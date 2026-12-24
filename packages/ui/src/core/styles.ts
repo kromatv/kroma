@@ -1,21 +1,30 @@
-import { use } from 'react';
-import { BreakpointIndexContext, useStyleScope } from './style-context';
-import { DEFAULT_STYLE_SCOPE, type StyleScope, scopedCache } from './style-scope';
 // Reusable styles that are not a variant of anything.
 //
 // `sv` covers a component's design: what changes with a prop or a state.
 // This covers the rest: the shapes a file reuses, which had no home but a
 // module constant.
 
+import { use } from 'react';
 import { type StyleProp, StyleSheet } from 'react-native';
 import { breakpointIndex, breakpointStep } from '#ui/core/breakpoint';
 import { normalize } from '#ui/core/normalize';
 import { declaredBreakpoints } from '#ui/core/shorthand-resolve';
 import { stabilise } from '#ui/core/stabilise';
+import { BreakpointIndexContext, useStyleScope } from '#ui/core/style-context';
+import { DEFAULT_STYLE_SCOPE, type StyleScope, scopedCache } from '#ui/core/style-scope';
 import { activeTheme, themedCache, themeVersion } from '#ui/core/theme';
 import type { AnyStyle, StyleDecl } from '#ui/core/types';
 
-export type Styles<S> = { readonly [K in keyof S]: AnyStyle };
+/** A resolved set of styles, by the names it was declared under. */
+export type Styles<N extends string> = { readonly [K in N]: AnyStyle };
+
+const RESOLVE = Symbol('scoped-styles');
+const MASK = Symbol('style-breakpoints');
+
+type StyleBinding<N extends string> = Styles<N> & {
+  [RESOLVE]: (scope: StyleScope, version?: number, index?: number) => Styles<N>;
+  readonly [MASK]: number;
+};
 
 /**
  * Resolve a named set of styles, once per theme, on first use - and once more
@@ -23,78 +32,77 @@ export type Styles<S> = { readonly [K in keyof S]: AnyStyle };
  * none.
  *
  * Shaped like `StyleSheet.create` so it reads the way React Native already
- * does, but speaking the kit's vocabulary (shorthands, colour tokens and the
- * `/NN` alpha suffix) and returning one lowercase binding instead of a spread
- * of shouting constants:
+ * does, but speaking the kit's vocabulary: shorthands, colour tokens with their
+ * `/NN` alpha suffix, and a value per breakpoint on any key:
  *
- *   const s = styles({
- *     row: { row: true, align: 'center', gap: 6, px: 8, radius: 'sm' },
+ *   const sDefinition = styles({
+ *     row: { row: true, align: 'center', gap: 6, px: { base: 8, md: 12 } },
  *     label: { fontSize: 13, color: 'textMuted' },
  *   });
  *
+ *   const s = useStyles(sDefinition);
  *   <Box style={s.row}><Text style={s.label} /></Box>
  *
- * Each value goes through `StyleSheet.create`, so react-native-web compiles it
- * to atomic CSS classes shared with every other style that declares the same
- * thing, rather than re-serialising it onto each element.
+ * Each value is registered, so react-native-web compiles it to atomic CSS
+ * classes shared with every other style that declares the same thing, rather
+ * than re-serialising it onto each element.
  *
- * Bind the definition with `const s = useStyles(definition)` inside a component.
- * The hook resolves against that styling root and subscribes to its theme and
- * only the breakpoint steps the declaration names. A swap returns fresh style
- * objects so the compiler and react-native-web can observe the change.
- * Outside React, pass an explicit StyleScope or use resolveStyles; an unbound
- * definition resolves against immutable KROMA defaults.
+ * `useStyles` resolves the set against the styling root around the component
+ * and follows its theme and the breakpoints the set names. Outside React, pass
+ * an explicit StyleScope or use `resolveStyles`; a set read directly resolves
+ * against the immutable KROMA defaults.
  */
-const RESOLVE = Symbol('scoped-styles');
-const MASK = Symbol('style-breakpoints');
-type StyleBinding<S> = Styles<S> & {
-  [RESOLVE]: (scope: StyleScope, version?: number, index?: number) => Styles<S>;
-  [MASK]: number;
-};
-
-export function styles<const S extends Record<string, StyleDecl>>(
-  decls: S,
+export function styles<const N extends string>(
+  decls: { readonly [K in N]: StyleDecl },
   owner: StyleScope = DEFAULT_STYLE_SCOPE,
-): Styles<S> {
-  const owners = new WeakMap<StyleScope, { at: number; step: number; built: Styles<S> }>();
-  const mask = Object.values(decls).reduce((bits, decl) => bits | declaredBreakpoints(decl), 0);
+): Styles<N> {
+  const owners = new WeakMap<StyleScope, { at: number; step: number; built: Styles<N> }>();
+  const sheet = Object.entries<StyleDecl>(decls);
+  let mask: number | undefined;
+  const steps = () => {
+    mask ??= sheet.reduce((bits, [, decl]) => bits | declaredBreakpoints(decl), 0);
+    return mask;
+  };
   const resolve = (
     scope: StyleScope,
     at = themeVersion(scope.theme),
     index = breakpointIndex(scope.breakpoints),
-  ): Styles<S> => {
-    const step = breakpointStep(mask, index);
+  ): Styles<N> => {
+    const step = breakpointStep(steps(), index);
     const cached = owners.get(scope);
     if (cached?.at === at && cached.step === step) {
       return cached.built;
     }
     const resolved: Record<string, AnyStyle> = {};
-    for (const [name, decl] of Object.entries(decls)) {
+    for (const [name, decl] of sheet) {
       resolved[name] = stabilise(normalize(decl, index, activeTheme(scope.theme)));
     }
-    const built = resolved as Styles<S>;
+    const built = resolved as Styles<N>;
     owners.set(scope, { at, step, built });
     return built;
   };
   const binding: Record<PropertyKey, unknown> = {};
-  for (const name of Object.keys(decls)) {
+  for (const [name] of sheet) {
     Object.defineProperty(binding, name, {
       enumerable: true,
       get: () => Reflect.get(resolve(owner), name),
     });
   }
   Object.defineProperty(binding, RESOLVE, { value: resolve });
-  Object.defineProperty(binding, MASK, { value: mask });
-  return Object.freeze(binding) as Styles<S>;
+  Object.defineProperty(binding, MASK, { get: steps });
+  return Object.freeze(binding) as Styles<N>;
 }
 
-export function resolveStyles<S>(definition: Styles<S>, scope: StyleScope): Styles<S> {
-  return (definition as StyleBinding<S>)[RESOLVE](scope);
+export function resolveStyles<N extends string>(
+  definition: Styles<N>,
+  scope: StyleScope,
+): Styles<N> {
+  return (definition as StyleBinding<N>)[RESOLVE](scope);
 }
 
 /** Bind a declaration to this root and subscribe only to relevant breakpoint steps. */
-export function useStyles<S>(definition: Styles<S>): Styles<S> {
-  const binding = definition as StyleBinding<S>;
+export function useStyles<N extends string>(definition: Styles<N>): Styles<N> {
+  const binding = definition as StyleBinding<N>;
   const scope = useStyleScope();
   if (binding[MASK] === 0) {
     return binding[RESOLVE](scope);
@@ -106,7 +114,7 @@ export function useStyles<S>(definition: Styles<S>): Styles<S> {
 /** One style, for the handful of places a set of one would be noise. Resolved
  *  against the theme active at the first read. A caller that must follow a
  *  swap uses `styles()` and reads at render time. */
-export function style<const T extends StyleDecl>(decl: T): AnyStyle {
+export function style(decl: StyleDecl): AnyStyle {
   return styles({ only: decl }).only;
 }
 

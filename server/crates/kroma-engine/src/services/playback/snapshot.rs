@@ -120,26 +120,9 @@ mod tests {
             year: Some(2020),
             duration_ms: Some(7_200_000),
             container: "mkv".into(),
-            video: None,
-            audio: None,
-            audio_tracks: Vec::new(),
-            subtitles: Vec::new(),
             library: "lib".into(),
-            show_id: None,
-            show_title: None,
-            season: None,
-            episode: None,
-            episode_end: None,
-            episode_title: None,
-            rel_path: None,
             added_at: "t".into(),
-            metadata: None,
-            abs_path: None,
-            files: Vec::new(),
-            editions: Vec::new(),
-            default_file_id: None,
-            markers: Vec::new(),
-            audio_analysis: None,
+            ..MediaItem::default()
         }
     }
 
@@ -260,19 +243,11 @@ mod tests {
         it.duration_ms = Some(1000); // 1 second
         it.files = vec![MediaFile {
             id: "f1".into(),
-            rel_path: None,
             container: "mkv".into(),
             duration_ms: Some(1000),
-            video: None,
-            audio: None,
-            audio_tracks: Vec::new(),
-            subtitles: Vec::new(),
             size: Some(1_000_000), // 1 MB -> 8 Mbit over 1 s = 8 Mb/s
-            edition: None,
             probed: true,
-            unreadable: None,
-            edition_id: None,
-            abs_path: None,
+            ..MediaFile::default()
         }];
         it.default_file_id = Some("f1".into());
         assert_eq!(bitrate_mbps(&it), 8.0);

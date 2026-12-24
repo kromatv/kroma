@@ -9,7 +9,7 @@ fn found(state: &SharedState, query: &str) -> Vec<String> {
 
 fn rename(pool: &db::Pool, title: &str) {
     let sql = format!("UPDATE items SET title = '{title}' WHERE id = 'itm-1'");
-    pool.get().unwrap().execute(&sql, []).unwrap();
+    pool.execute(&sql, []).unwrap();
 }
 
 #[test]

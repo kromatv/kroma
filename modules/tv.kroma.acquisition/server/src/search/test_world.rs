@@ -188,19 +188,10 @@ pub(crate) fn monitored(
         tmdb_id,
         title: name.into(),
         year,
-        poster_url: None,
         seasons: vec![1],
         monitor_new_seasons: true,
-        min_availability: Default::default(),
         last_season: Some(1),
-        added_by: None,
-        added_at: 0,
-        updated_at: 0,
-        original_language: None,
-        air_status: None,
-        refreshed_at: None,
-        known_episodes: Default::default(),
-        aliases: Vec::new(),
+        ..MonitoredTitle::default()
     }
 }
 
@@ -217,7 +208,6 @@ pub(crate) fn wanted_row(
 ) -> WantedRow {
     WantedRow {
         id: id.into(),
-        request_id: None,
         kind: if title.kind == RequestKind::Movie {
             "movie"
         } else {
@@ -225,14 +215,12 @@ pub(crate) fn wanted_row(
         }
         .into(),
         tmdb_id: title.tmdb_id,
-        imdb_id: None,
         title: title.title.clone(),
         year: title.year,
         season,
         episode,
-        air_date: None,
         status: status.into(),
-        last_search_at: None,
+        ..WantedRow::default()
     }
 }
 

@@ -182,15 +182,19 @@ What a dishonest relay, or anyone on the way, could try:
   in all. An IPv6 home counts as one address.
 - **By server.** 32 connections wait at most, and 2,000 visitors are there at once,
   so no server takes the places of the others. Of those 2,000, one address holds
-  256 at most, so one address can no longer take a whole server, and a flood from
-  a few addresses costs more. A large, distributed flood is for the network in
-  front of the relay to turn away, not for the relay.
+  256 at most.
+- **When all places are taken.** A newcomer still gets in, to the relay and to a
+  server. The network that holds the most places gives up its newest one, unless
+  the newcomer's would then hold as many as it does. For this, a network is the 256 IPv4
+  addresses that share their first three numbers, or an IPv6 /48. So a flood from a
+  few networks takes places from itself. A large, distributed flood is for the
+  network in front of the relay to turn away, not for the relay.
 - **By time.** A connection has 10 seconds to say what it is. A visitor waits 5
   seconds for a server that has no connection ready. A visitor the relay has
   brought to a server has 10 seconds to say something of their own; one that never
-  does is let go, so an open connection that carries nothing holds no place. A
-  visitor that has spoken once is left alone, however quiet they fall after, so a
-  paused film and an open event socket stay.
+  does is let go, so an open connection that carries nothing holds no place. No
+  time runs for a visitor that has spoken once, however quiet they fall after, so
+  a paused film and an open event socket stay.
 
 ## What it costs to run
 

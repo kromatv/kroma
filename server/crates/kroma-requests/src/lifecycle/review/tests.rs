@@ -4,20 +4,14 @@ use super::*;
 use crate::model::{Audience, NotificationEvent, RequestKind};
 use crate::lifecycle::test_fixtures::{episodes, movie_detail, param, show_detail};
 use crate::lifecycle::test_support::{
-    insert_req, insert_req_by, seed_movie_item, status_of_req, test_host,
+    film_req, insert_req, insert_req_by, seed_movie_item, show_req, status_of_req, test_host,
 };
 use crate::testing::FakeTmdb;
 
 #[test]
 fn deny_request_marks_denied_and_publishes() {
     let host = test_host();
-    insert_req(
-        &host,
-        "r1",
-        RequestKind::Movie,
-        603,
-        RequestStatus::Approved,
-    );
+    film_req(&host, "r1", RequestStatus::Approved);
     let denied = deny_request(&host, "r1", "mod", Some("nope")).unwrap();
     assert_eq!(denied.status, RequestStatus::Denied);
     assert_eq!(status_of_req(&host, "r1"), RequestStatus::Denied);
@@ -33,7 +27,7 @@ fn deny_request_unknown_request_errors() {
 #[test]
 fn approve_request_on_denied_bails_without_network() {
     let host = test_host();
-    insert_req(&host, "r1", RequestKind::Movie, 603, RequestStatus::Denied);
+    film_req(&host, "r1", RequestStatus::Denied);
     let err = approve_request(&host, "r1", Some("mod")).unwrap_err();
     assert!(
         err.to_string().contains("denied"),
@@ -112,13 +106,7 @@ fn approving_a_show_builds_one_wanted_row_per_episode_of_every_season() {
         "/tv/1396/season/2" => (200, episodes(&[1, 2], "2009-03-08")),
         _ => (404, json!({})),
     });
-    insert_req(
-        &host,
-        "r-show",
-        RequestKind::Show,
-        1396,
-        RequestStatus::Pending,
-    );
+    show_req(&host, "r-show", RequestStatus::Pending);
 
     approve_request(&host, "r-show", Some("mod-1")).unwrap();
 
@@ -184,13 +172,7 @@ fn a_show_tmdb_lists_no_episodes_for_is_refused_rather_than_approved_empty() {
         "/tv/1396" => (200, show_detail("Breaking Bad", &[1])),
         _ => (200, json!({ "episodes": [] })),
     });
-    insert_req(
-        &host,
-        "r-empty",
-        RequestKind::Show,
-        1396,
-        RequestStatus::Pending,
-    );
+    show_req(&host, "r-empty", RequestStatus::Pending);
 
     let err = approve_request(&host, "r-empty", Some("mod-1"))
         .unwrap_err()

@@ -1,5 +1,6 @@
 import type { SettingRow } from '@kromatv/client/admin';
-import { Switch, Text } from '@kromatv/ui/kit';
+import { useT } from '@kromatv/ui';
+import { CopyButton, Row, Switch, Text } from '@kromatv/ui/kit';
 import { ActionControl } from './action-control.component';
 import { EditableText } from './editable-text.component';
 import { SecretInput } from './secret-input.component';
@@ -17,6 +18,18 @@ function asText(v: unknown): string {
     return String(v);
   }
   return JSON.stringify(v);
+}
+
+function ReadOnlyValue({ label, value }: Readonly<{ label: string; value: string }>) {
+  const t = useT();
+  return (
+    <Row gap={4}>
+      <Text variant="meta" color="text/60" shrink={1} minW={0} selectable>
+        {value}
+      </Text>
+      {value ? <CopyButton value={value} iconOnly label={`${t('common.copy')}: ${label}`} /> : null}
+    </Row>
+  );
 }
 
 export function Control({
@@ -53,10 +66,5 @@ export function Control({
   if (row.kind === 'action') {
     return <ActionControl actionKey={row.key} />;
   }
-  // value (read-only)
-  return (
-    <Text variant="meta" color="text/60" textAlign="end">
-      {asText(row.value)}
-    </Text>
-  );
+  return <ReadOnlyValue label={row.label} value={asText(row.value)} />;
 }

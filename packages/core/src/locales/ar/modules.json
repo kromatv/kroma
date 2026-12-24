@@ -1,5 +1,6 @@
 {
   "modules.accessDenied": "الوصول مرفوض",
+  "modules.actionFailed": "تعذّر إكمال الإجراء",
   "modules.errorDetails": "التفاصيل",
   "modules.errorNotRunning": "الوحدة مثبّتة، لكن عمليتها لا تعمل.",
   "modules.errorNotRunningHint": "ربما تعذّر تشغيلها. غالبًا ما تحل إعادة تشغيلها المشكلة.",
@@ -9,6 +10,7 @@
   "modules.loadFailed": "تعذّر تحميل هذه الصفحة",
   "modules.loadFailedHint": "الوحدة مثبّتة، لكن بياناتها لم تستجب.",
   "modules.sectionDenied": "ليس لديك إذن بالوصول إلى هذا القسم.",
+  "modules.slotFailed": "تعذّر عرض هذا الجزء",
   "modules.unavailable": "الوحدة غير متاحة",
   "modules.unavailableHint": "لم يتم تثبيتها، أو تم إيقافها."
 }

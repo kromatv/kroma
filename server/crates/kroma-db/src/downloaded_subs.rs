@@ -98,14 +98,10 @@ mod tests {
 
     fn pool_with_item() -> TempPool {
         let pool = crate::testing::temp_pool("dsub");
-        let conn = pool.get().unwrap();
-        conn.execute("INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')", []).unwrap();
-        conn.execute(
-            "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','T','mkv','lib','t')",
-            [],
-        )
-        .unwrap();
-        drop(conn);
+        pool.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
+             INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','T','mkv','lib','t')",
+        );
         pool
     }
 

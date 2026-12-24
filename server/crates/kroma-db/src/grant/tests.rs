@@ -3,15 +3,12 @@ use kroma_sqlite::{init_scoped, Grant};
 fn core(tag: &str) -> (crate::testing::TempPool, std::path::PathBuf) {
     let pool = crate::testing::temp_pool(tag);
     let path = pool.path().to_path_buf();
-    pool.get()
-        .unwrap()
-        .execute_batch(
-            "INSERT INTO users (id,email,username,password_hash,created_at,permissions) \
+    pool.sql(
+        "INSERT INTO users (id,email,username,password_hash,created_at,permissions) \
              VALUES ('u1','a@b.c','ana','h','now','[\"playback\"]');
              INSERT INTO requests (id,kind,tmdb_id,title,status,created_at,updated_at) \
              VALUES ('rq1','movie',603,'The Matrix','approved',1,1);",
-        )
-        .unwrap();
+    );
     (pool, path)
 }
 
@@ -88,19 +85,14 @@ fn reading_is_not_writing() {
 fn a_write_grant_covers_the_three_verbs() {
     let (_keep, path) = core("grant-verbs");
     let pool = init_scoped(&path, "m", &grant(&["acq_file_tmdb"], &["acq_file_tmdb"])).unwrap();
-    let conn = pool.get().unwrap();
 
-    conn.execute(
-        "INSERT INTO acq_file_tmdb (abs_path, tmdb_id) VALUES ('/a.mkv', 603)",
-        [],
-    )
-    .unwrap();
-    conn.execute(
-        "UPDATE acq_file_tmdb SET tmdb_id = 604 WHERE abs_path = '/a.mkv'",
-        [],
-    )
-    .unwrap();
-    conn.execute("DELETE FROM acq_file_tmdb WHERE abs_path = '/a.mkv'", [])
+    pool.get()
+        .unwrap()
+        .execute_batch(
+            "INSERT INTO acq_file_tmdb (abs_path, tmdb_id) VALUES ('/a.mkv', 603);
+             UPDATE acq_file_tmdb SET tmdb_id = 604 WHERE abs_path = '/a.mkv';
+             DELETE FROM acq_file_tmdb WHERE abs_path = '/a.mkv'",
+        )
         .unwrap();
 }
 
@@ -116,16 +108,14 @@ fn a_foreign_key_pulls_its_other_table_into_the_grant() {
                   VALUES ('wt1','rq1','movie',603,'The Matrix','wanted',1)";
 
     let write_only = init_scoped(&path, "m", &grant(&[], &["wanted"])).unwrap();
-    assert!(write_only.get().unwrap().execute(insert, []).is_err());
+    assert!(write_only.execute(insert, []).is_err());
 
     let with_parent = init_scoped(&path, "m", &grant(&["requests.id"], &["wanted"])).unwrap();
-    with_parent.get().unwrap().execute(insert, []).unwrap();
+    with_parent.execute(insert, []).unwrap();
 
     // ON DELETE CASCADE: removing the parent writes the child.
     let parent_only = init_scoped(&path, "m", &grant(&["requests"], &["requests"])).unwrap();
     assert!(parent_only
-        .get()
-        .unwrap()
         .execute("DELETE FROM requests WHERE id='rq1'", [])
         .is_err());
 }

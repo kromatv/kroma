@@ -28,6 +28,7 @@ mod hls_query;
 mod native_subtitles;
 mod subtitle_track;
 
+pub(crate) use external_subtitles::convert_ahead;
 use download::{download_item, give_up_small, prepare_download, small_offer};
 use hls::{hls_file, hls_master};
 pub(crate) use subtitle_track::extract_webvtt;

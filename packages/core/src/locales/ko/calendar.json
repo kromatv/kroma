@@ -1,0 +1,10 @@
+{
+  "calendar.dayHint": "{date}, {hint}",
+  "calendar.month": "월",
+  "calendar.next": "다음 달",
+  "calendar.previous": "이전 달",
+  "calendar.today": "오늘, {date}",
+  "calendar.week": "{week}주차",
+  "calendar.weekColumn": "주",
+  "calendar.year": "년"
+}

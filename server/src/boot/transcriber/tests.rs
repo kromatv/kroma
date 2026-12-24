@@ -134,7 +134,7 @@ async fn what_the_module_writes_as_it_works_reaches_the_job() {
     let works = post(move |Json(ask): Json<Value>| async move {
         let sql = "UPDATE whisper_jobs SET stage = 'decoding', done = 3, total = 10 WHERE id = ?1";
         let id = ask["job_id"].as_str().unwrap().to_string();
-        rows.get().unwrap().execute(sql, [id]).unwrap();
+        rows.execute(sql, [id]).unwrap();
         seen.notified().await;
         seen.notified().await;
         Json("WEBVTT")

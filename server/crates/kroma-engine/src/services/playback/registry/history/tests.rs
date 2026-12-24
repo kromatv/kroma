@@ -10,26 +10,9 @@ fn film_in(library: &str) -> crate::model::MediaItem {
         year: Some(2020),
         duration_ms: Some(7_200_000),
         container: "mkv".into(),
-        video: None,
-        audio: None,
-        audio_tracks: Vec::new(),
-        subtitles: Vec::new(),
         library: library.into(),
-        show_id: None,
-        show_title: None,
-        season: None,
-        episode: None,
-        episode_end: None,
-        episode_title: None,
-        rel_path: None,
         added_at: "t".into(),
-        metadata: None,
-        abs_path: None,
-        files: Vec::new(),
-        editions: Vec::new(),
-        default_file_id: None,
-        markers: Vec::new(),
-        audio_analysis: None,
+        ..crate::model::MediaItem::default()
     }
 }
 
@@ -43,8 +26,6 @@ fn the_log_records_the_library_the_title_came_from() {
     record(&pool, &session);
 
     let library: Option<String> = pool
-        .get()
-        .unwrap()
         .query_row("SELECT library FROM play_history", [], |r| r.get(0))
         .unwrap();
     assert_eq!(library.as_deref(), Some("cinema"));
@@ -59,8 +40,6 @@ fn a_session_that_never_played_is_not_a_viewing() {
     record(&pool, &reg.remove("ghost").expect("the session was opened"));
 
     let count: i64 = pool
-        .get()
-        .unwrap()
         .query_row("SELECT COUNT(*) FROM play_history", [], |r| r.get(0))
         .unwrap();
     assert_eq!(count, 0, "one beat and silence is a reaped tab, not a play");
@@ -75,8 +54,6 @@ fn the_log_counts_the_time_played_rather_than_the_time_open() {
     record(&pool, &reg.remove("s1").expect("the session played"));
 
     let watched: i64 = pool
-        .get()
-        .unwrap()
         .query_row("SELECT watched_ms FROM play_history", [], |r| r.get(0))
         .unwrap();
     assert!(
@@ -95,8 +72,6 @@ fn record_appends_to_play_history() {
     record(&pool, &session);
 
     let count: i64 = pool
-        .get()
-        .unwrap()
         .query_row("SELECT COUNT(*) FROM play_history", [], |r| r.get(0))
         .unwrap();
     assert_eq!(count, 1);

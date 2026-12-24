@@ -1,0 +1,7 @@
+{
+  "questionnaire.required": "続けるには、この質問に答えてください。",
+  "questionnaire.reset": "変更を元に戻す",
+  "questionnaire.skip": "スキップ",
+  "questionnaire.status": "質問{position}/{count}",
+  "questionnaire.submit": "送信"
+}

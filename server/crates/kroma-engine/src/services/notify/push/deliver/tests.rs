@@ -8,7 +8,7 @@ use crate::services::notify::push::test_support::notification;
 use crate::services::notify::push::{is_subscribed, public_key, send_behind, VAPID_PRIVATE_KEY};
 
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::TcpListener;
+use std::net::{TcpListener, TcpStream};
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 use std::time::Instant;
@@ -21,7 +21,16 @@ struct FakeService {
     hits: Arc<Mutex<usize>>,
 }
 
-fn drain_request(stream: &std::net::TcpStream) -> bool {
+fn answer(mut stream: TcpStream, status: u16, body: &str) {
+    let resp = format!(
+        "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    let _ = stream.write_all(resp.as_bytes());
+    let _ = stream.flush();
+}
+
+fn drain_request(stream: &TcpStream) -> bool {
     let Ok(clone) = stream.try_clone() else {
         return false;
     };
@@ -53,82 +62,42 @@ impl FakeService {
     }
 
     fn answering_with(status: u16, body: String) -> Self {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
-        let port = listener.local_addr().unwrap().port();
-        let hits = Arc::new(Mutex::new(0usize));
-        let counter = Arc::clone(&hits);
-
-        std::thread::spawn(move || {
-            for stream in listener.incoming() {
-                let Ok(mut stream) = stream else { break };
-                if !drain_request(&stream) {
-                    continue;
-                }
-                *counter.lock().unwrap() += 1;
-                let resp = format!(
-                    "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                    body.len()
-                );
-                let _ = stream.write_all(resp.as_bytes());
-                let _ = stream.flush();
-            }
-        });
-
-        Self {
-            endpoint: format!("http://127.0.0.1:{port}/push/abc"),
-            hits,
-        }
+        Self::listening("abc", move |stream, _| answer(stream, status, &body))
     }
 
     // A service that answers by quoting the request back, which APNs and FCM
     // both do in their own words when they refuse a token.
     fn quoting_the_address(status: u16) -> Self {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
-        let port = listener.local_addr().unwrap().port();
-        let endpoint = format!("http://127.0.0.1:{port}/push/{ADDRESS}");
-        let hits = Arc::new(Mutex::new(0usize));
-        let counter = Arc::clone(&hits);
-        let quoted = endpoint.clone();
-
-        std::thread::spawn(move || {
-            for stream in listener.incoming() {
-                let Ok(mut stream) = stream else { break };
-                if !drain_request(&stream) {
-                    continue;
-                }
-                *counter.lock().unwrap() += 1;
-                let body = format!("BadDeviceToken: {quoted} is not registered");
-                let resp = format!(
-                    "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                    body.len()
-                );
-                let _ = stream.write_all(resp.as_bytes());
-                let _ = stream.flush();
-            }
-        });
-
-        Self { endpoint, hits }
+        Self::listening(ADDRESS, move |stream, endpoint| {
+            let body = format!("BadDeviceToken: {endpoint} is not registered");
+            answer(stream, status, &body);
+        })
     }
 
     fn hanging_up() -> Self {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
-        let port = listener.local_addr().unwrap().port();
-        let hits = Arc::new(Mutex::new(0usize));
-        let counter = Arc::clone(&hits);
+        Self::listening("abc", |_, _| {})
+    }
 
-        std::thread::spawn(move || {
+    fn listening(address: &str, reply: impl Fn(TcpStream, &str) + Send + 'static) -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+        let endpoint = format!("http://{}/push/{address}", listener.local_addr().unwrap());
+        let hits = Arc::new(Mutex::new(0usize));
+        let service = Self {
+            endpoint: endpoint.clone(),
+            hits: Arc::clone(&hits),
+        };
+
+        thread::spawn(move || {
             for stream in listener.incoming() {
                 let Ok(stream) = stream else { break };
                 if drain_request(&stream) {
-                    *counter.lock().unwrap() += 1;
+                    *hits.lock().unwrap() += 1;
+                    reply(stream, &endpoint);
                 }
             }
         });
 
-        Self {
-            endpoint: format!("http://127.0.0.1:{port}/push/abc"),
-            hits,
-        }
+        service
     }
 
     fn hits(&self) -> usize {
@@ -179,6 +148,11 @@ fn state_with_endpoint(
     (state, user)
 }
 
+fn push(state: &crate::state::SharedState, user: &str) -> usize {
+    let note = notification(NotificationCategory::Requests);
+    deliver(state, &sender(state), user, &note)
+}
+
 fn subscription_count(state: &crate::state::SharedState, user: &str) -> usize {
     let conn = state.db.get().unwrap();
     push_subs::subscriptions_for_user(&conn, user)
@@ -190,12 +164,7 @@ fn subscription_count(state: &crate::state::SharedState, user: &str) -> usize {
 fn a_push_the_service_accepts_is_counted() {
     let service = FakeService::answering(201);
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, true);
-    let sent = deliver(
-        &state,
-        &sender(&state),
-        &user,
-        &notification(NotificationCategory::Requests),
-    );
+    let sent = push(&state, &user);
     assert_eq!(sent, 1);
     assert_eq!(service.hits(), 1);
     assert_eq!(
@@ -210,15 +179,7 @@ fn an_endpoint_the_browser_retired_is_dropped_on_the_spot() {
     for gone in [404u16, 410] {
         let service = FakeService::answering(gone);
         let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, true);
-        assert_eq!(
-            deliver(
-                &state,
-                &sender(&state),
-                &user,
-                &notification(NotificationCategory::Requests)
-            ),
-            0
-        );
+        assert_eq!(push(&state, &user), 0);
         assert_eq!(
             subscription_count(&state, &user),
             0,
@@ -231,10 +192,9 @@ fn an_endpoint_the_browser_retired_is_dropped_on_the_spot() {
 fn a_service_having_a_bad_night_never_costs_the_reader_their_registration() {
     let service = FakeService::answering(500);
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, true);
-    let note = notification(NotificationCategory::Requests);
 
     for attempt in 1..=push_subs::MAX_FAILURES + 2 {
-        assert_eq!(deliver(&state, &sender(&state), &user, &note), 0);
+        assert_eq!(push(&state, &user), 0);
         assert_eq!(
             subscription_count(&state, &user),
             1,
@@ -263,17 +223,16 @@ fn an_endpoint_that_keeps_being_refused_is_still_retired() {
     // that answers it forever is dead in every way except saying so.
     let service = FakeService::answering(400);
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, true);
-    let note = notification(NotificationCategory::Requests);
 
     for attempt in 1..push_subs::MAX_FAILURES {
-        assert_eq!(deliver(&state, &sender(&state), &user, &note), 0);
+        assert_eq!(push(&state, &user), 0);
         assert_eq!(
             subscription_count(&state, &user),
             1,
             "dropped after only {attempt}"
         );
     }
-    assert_eq!(deliver(&state, &sender(&state), &user, &note), 0);
+    assert_eq!(push(&state, &user), 0);
     assert_eq!(subscription_count(&state, &user), 0);
 }
 
@@ -281,19 +240,13 @@ fn an_endpoint_that_keeps_being_refused_is_still_retired() {
 fn a_refusal_the_server_could_not_count_leaves_the_device_registered() {
     let service = FakeService::answering(400);
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, true);
-    let note = notification(NotificationCategory::Requests);
 
-    state
-        .db
-        .get()
-        .unwrap()
-        .execute_batch(
-            "CREATE TRIGGER uncounted BEFORE UPDATE OF failures ON push_subscriptions \
-             BEGIN SELECT RAISE(ABORT, 'uncounted'); END;",
-        )
-        .unwrap();
+    state.sql(
+        "CREATE TRIGGER uncounted BEFORE UPDATE OF failures ON push_subscriptions \
+         BEGIN SELECT RAISE(ABORT, 'uncounted'); END;",
+    );
 
-    let sent = deliver(&state, &sender(&state), &user, &note);
+    let sent = push(&state, &user);
 
     assert_eq!((sent, service.hits()), (0, 1));
     assert_eq!(subscription_count(&state, &user), 1);
@@ -303,26 +256,21 @@ fn a_refusal_the_server_could_not_count_leaves_the_device_registered() {
 fn a_success_forgives_the_failures_before_it() {
     let failing = FakeService::answering(500);
     let (state, user) = state_with_endpoint(&failing.endpoint, PushTransport::WebPush, true);
-    let note = notification(NotificationCategory::Requests);
-    deliver(&state, &sender(&state), &user, &note);
-    deliver(&state, &sender(&state), &user, &note);
+    push(&state, &user);
+    push(&state, &user);
 
     let ok = FakeService::answering(201);
     state
         .db
-        .get()
-        .unwrap()
         .execute(
             "UPDATE push_subscriptions SET endpoint = ?1 WHERE id = 'sub-1'",
             [&ok.endpoint],
         )
         .unwrap();
-    assert_eq!(deliver(&state, &sender(&state), &user, &note), 1);
+    assert_eq!(push(&state, &user), 1);
 
     let failures: i64 = state
         .db
-        .get()
-        .unwrap()
         .query_row(
             "SELECT failures FROM push_subscriptions WHERE id = 'sub-1'",
             [],
@@ -337,15 +285,7 @@ fn a_transport_we_cannot_speak_yet_is_left_alone() {
     // APNs/FCM rows are stored but not deliverable without credentials.
     let service = FakeService::answering(201);
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::Apns, true);
-    assert_eq!(
-        deliver(
-            &state,
-            &sender(&state),
-            &user,
-            &notification(NotificationCategory::Requests)
-        ),
-        0
-    );
+    assert_eq!(push(&state, &user), 0);
     assert_eq!(service.hits(), 0, "nothing should have been sent");
     assert_eq!(
         subscription_count(&state, &user),
@@ -359,15 +299,7 @@ fn a_web_push_row_without_its_keys_fails_that_endpoint_only() {
     // Without p256dh/auth there is nothing to encrypt to.
     let service = FakeService::answering(201);
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, false);
-    assert_eq!(
-        deliver(
-            &state,
-            &sender(&state),
-            &user,
-            &notification(NotificationCategory::Requests)
-        ),
-        0
-    );
+    assert_eq!(push(&state, &user), 0);
     assert_eq!(service.hits(), 0);
 }
 
@@ -392,15 +324,8 @@ fn no_endpoints_means_no_work_at_all() {
     let user = kroma_db::create_user(&state.db, "ana@t.dev", "Ana", "h", &[])
         .unwrap()
         .id;
-    assert_eq!(
-        deliver(
-            &state,
-            &sender(&state),
-            &user,
-            &notification(NotificationCategory::Media)
-        ),
-        0
-    );
+    let note = notification(NotificationCategory::Media);
+    assert_eq!(deliver(&state, &sender(&state), &user, &note), 0);
     assert!(!is_subscribed(&state, &user));
 }
 
@@ -420,15 +345,7 @@ fn endpoints_without_a_usable_key_are_skipped_rather_than_re_keyed() {
             keys_for(&credentials(&state)).web.is_none(),
             "{broken:?} must not be usable"
         );
-        assert_eq!(
-            deliver(
-                &state,
-                &sender(&state),
-                &user,
-                &notification(NotificationCategory::Requests)
-            ),
-            0
-        );
+        assert_eq!(push(&state, &user), 0);
         assert_eq!(service.hits(), 0);
         assert_eq!(
             subscription_count(&state, &user),
@@ -447,16 +364,11 @@ fn a_caller_that_says_nothing_is_not_counted_as_a_push() {
     let service = FakeService::answering(201);
     let addr = service.endpoint.trim_start_matches("http://");
     let addr = addr.split('/').next().unwrap();
-    drop(std::net::TcpStream::connect(addr).expect("connect"));
+    drop(TcpStream::connect(addr).expect("connect"));
 
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, true);
     assert_eq!(
-        deliver(
-            &state,
-            &sender(&state),
-            &user,
-            &notification(NotificationCategory::Requests)
-        ),
+        push(&state, &user),
         1,
         "the silent caller must not have consumed the listener"
     );
@@ -473,12 +385,7 @@ fn a_push_the_service_accepts_is_written_down_against_its_device() {
     let service = FakeService::answering(201);
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, true);
 
-    deliver(
-        &state,
-        &sender(&state),
-        &user,
-        &notification(NotificationCategory::Requests),
-    );
+    push(&state, &user);
 
     let written = records(&state, &user);
     assert_eq!(written.len(), 1);
@@ -493,12 +400,7 @@ fn a_retired_endpoint_leaves_a_record_its_own_deletion_cannot_take() {
     let service = FakeService::answering(410);
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, true);
 
-    deliver(
-        &state,
-        &sender(&state),
-        &user,
-        &notification(NotificationCategory::Requests),
-    );
+    push(&state, &user);
 
     let written = records(&state, &user);
     assert_eq!(written.len(), 1);
@@ -511,12 +413,7 @@ fn a_refusal_is_written_down_in_the_services_own_words() {
     let service = FakeService::answering(400);
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, true);
 
-    deliver(
-        &state,
-        &sender(&state),
-        &user,
-        &notification(NotificationCategory::Requests),
-    );
+    push(&state, &user);
 
     let written = records(&state, &user);
     assert_eq!(written[0].status, DeliveryStatus::Failed);
@@ -536,12 +433,7 @@ fn a_transport_this_server_cannot_speak_says_so_rather_than_nothing() {
     let service = FakeService::answering(201);
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::Apns, true);
 
-    deliver(
-        &state,
-        &sender(&state),
-        &user,
-        &notification(NotificationCategory::Requests),
-    );
+    push(&state, &user);
 
     let written = records(&state, &user);
     assert_eq!(written[0].status, DeliveryStatus::Failed);
@@ -556,12 +448,7 @@ fn a_service_that_quotes_the_address_back_does_not_get_it_written_down() {
     let service = FakeService::quoting_the_address(400);
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, true);
 
-    deliver(
-        &state,
-        &sender(&state),
-        &user,
-        &notification(NotificationCategory::Requests),
-    );
+    push(&state, &user);
 
     let written = records(&state, &user);
     let said = written[0].error.as_deref().unwrap_or_default();
@@ -576,12 +463,7 @@ fn a_web_push_endpoint_on_a_private_address_is_never_contacted() {
     let service = FakeService::answering(201);
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, true);
 
-    let sent = deliver(
-        &state,
-        &sender(&state),
-        &user,
-        &notification(NotificationCategory::Requests),
-    );
+    let sent = push(&state, &user);
 
     assert_eq!(sent, 0);
     assert_eq!(service.hits(), 0);
@@ -594,12 +476,7 @@ fn a_push_service_answer_longer_than_any_service_sends_is_refused_unread() {
     let service = FakeService::answering_with(400, "x".repeat(1 << 20));
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, true);
 
-    deliver(
-        &state,
-        &sender(&state),
-        &user,
-        &notification(NotificationCategory::Requests),
-    );
+    push(&state, &user);
 
     let written = records(&state, &user);
     let said = written[0].error.as_deref().unwrap_or_default();
@@ -611,10 +488,9 @@ fn a_push_service_answer_longer_than_any_service_sends_is_refused_unread() {
 fn a_web_push_endpoint_that_never_answers_is_dropped_after_repeated_failures() {
     let service = FakeService::hanging_up();
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, true);
-    let note = notification(NotificationCategory::Requests);
 
     for _ in 0..push_subs::MAX_FAILURES {
-        deliver(&state, &sender(&state), &user, &note);
+        push(&state, &user);
     }
 
     assert_eq!(subscription_count(&state, &user), 0);
@@ -643,11 +519,10 @@ fn answering_once_told(told: mpsc::Receiver<()>) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
     let endpoint = format!("http://{}/push/abc", listener.local_addr().unwrap());
     thread::spawn(move || {
-        let (mut stream, _) = listener.accept().expect("accept");
+        let (stream, _) = listener.accept().expect("accept");
         drain_request(&stream);
         told.recv().expect("told to answer");
-        let answer = "HTTP/1.1 201 X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
-        let _ = stream.write_all(answer.as_bytes());
+        answer(stream, 201, "");
     });
     endpoint
 }

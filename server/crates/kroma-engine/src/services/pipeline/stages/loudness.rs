@@ -101,8 +101,6 @@ mod tests {
     fn set_target(state: &crate::state::SharedState, file_id: &str, abs: &str, tracks: &str) {
         state
             .db
-            .get()
-            .unwrap()
             .execute(
                 &format!(
                     "UPDATE files SET abs_path = '{abs}', audio_tracks = '{tracks}', \
@@ -135,8 +133,6 @@ mod tests {
         assert!(process(&ctx, "gone-f").is_err());
         let n: i64 = state
             .db
-            .get()
-            .unwrap()
             .query_row("SELECT count(*) FROM audio_analysis", [], |r| r.get(0))
             .unwrap_or(0);
         assert_eq!(n, 0);
@@ -157,8 +153,6 @@ mod tests {
         assert!(process(&ctx, "m1-f").is_ok());
         let n: i64 = state
             .db
-            .get()
-            .unwrap()
             .query_row("SELECT count(*) FROM audio_analysis", [], |r| r.get(0))
             .unwrap_or(0);
         assert_eq!(n, 0);
@@ -177,8 +171,6 @@ mod tests {
     fn measured(state: &crate::state::SharedState, file_id: &str) -> (f64, Option<f64>) {
         state
             .db
-            .get()
-            .unwrap()
             .query_row(
                 "SELECT lufs_i, dialog_lufs FROM audio_analysis WHERE file_id = ?1",
                 [file_id],

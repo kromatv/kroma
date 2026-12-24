@@ -140,9 +140,7 @@ fn an_identity_an_account_that_waits_holds_makes_no_second_account() {
     let p = pool();
     let user = member(&p, "lea@test.dev", "lea");
     link(&p, &user, &lea()).unwrap();
-    p.get()
-        .unwrap()
-        .execute("UPDATE users SET waiting = 1 WHERE id = ?1", [&user])
+    p.execute("UPDATE users SET waiting = 1 WHERE id = ?1", [&user])
         .unwrap();
     let mut open = provider();
     open.new_people = NewPeople::Create;

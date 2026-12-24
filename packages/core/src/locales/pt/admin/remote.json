@@ -8,7 +8,7 @@
   "admin.remoteGetToken": "Obter um token no Cloudflare",
   "admin.remoteLogs": "Logs do conector",
   "admin.remoteManaged": "Conector gerenciado (Cloudflare Tunnel)",
-  "admin.remoteManagedHint": "Opcional. Se o servidor ainda não tem um túnel, o KROMA pode executar e monitorar o cloudflared para expor uma URL HTTPS pública sem encaminhamento de porta. Se você já usa um túnel (um contêiner compartilhado, um serviço do sistema), deixe isto desativado e só defina a URL pública.",
+  "admin.remoteManagedHint": "O KROMA inicia e monitora o cloudflared, sem redirecionar portas. Deixe desativado se você já tem um túnel.",
   "admin.remoteNoLogs": "Nenhum log ainda.",
   "admin.remoteSaved": "Salvo",
   "admin.remoteSince": "Desde",

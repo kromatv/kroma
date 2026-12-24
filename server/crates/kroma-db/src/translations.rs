@@ -2,7 +2,6 @@
 //! with `subject_kind` in `'item'|'show'|'episode'|'episode_guide'|'season_cast'|'curated'|'suggestion'`.
 //! Reads fall back requested lang -> `en`, and read only those two, so a
 //! catalog page costs the same whether the server stores two languages or ten.
-#![allow(dead_code)]
 
 use std::collections::HashMap;
 
@@ -20,7 +19,6 @@ use super::{params, Connection, Pool, Result};
 /// Values for the `source` column.
 pub const TMDB: &str = "tmdb";
 pub const LLM: &str = "llm";
-pub const MANUAL: &str = "manual";
 
 /// The payload stored per `(subject, lang)`; every field is skip-if-empty so a row
 /// only carries what its `subject_kind` needs.
@@ -166,24 +164,6 @@ pub fn all_for_kind(pool: &Pool, kind: &str) -> Result<HashMap<String, Vec<Trans
 /// Which of `langs` this subject cannot serve from a current row: absent
 /// entirely, or written before [`REV`] and so missing whatever that revision
 /// added.
-/// Whether any of `ids` still owes a current row for one of `langs`.
-///
-/// One query for a whole season, where asking per episode would be one each.
-pub fn any_stale(pool: &Pool, kind: &str, ids: &[&str], langs: &[&str]) -> Result<bool> {
-    if ids.is_empty() || langs.is_empty() {
-        return Ok(false);
-    }
-    let stored = load_all(pool, kind, ids)?;
-    Ok(ids.iter().any(|id| {
-        let by_lang = stored.get(*id);
-        langs.iter().any(|lang| {
-            by_lang
-                .and_then(|m| m.get(*lang))
-                .is_none_or(|d| d.rev < REV)
-        })
-    }))
-}
-
 pub fn stale_langs(pool: &Pool, kind: &str, id: &str, langs: &[&str]) -> Result<Vec<String>> {
     let conn = pool.get()?;
     let mut stmt = conn.prepare(
@@ -208,12 +188,6 @@ pub fn stale_langs(pool: &Pool, kind: &str, id: &str, langs: &[&str]) -> Result<
         .filter(|l| !current.iter().any(|c| c == *l))
         .map(|l| (*l).to_string())
         .collect())
-}
-
-const LANGUAGES: &str = "SELECT lang FROM translations WHERE subject_kind=?1 AND subject_id=?2";
-
-pub fn languages_for(pool: &Pool, kind: &str, id: &str) -> Result<Vec<String>> {
-    pool.query_map(LANGUAGES, params![kind, id], |r| r.get(0))
 }
 
 /// `id -> (lang -> data)` with no fallback applied; the caller picks per locale.
@@ -436,7 +410,7 @@ mod tests {
     fn upsert_replaces_and_languages_listed() {
         let p = pool();
         put(&p, "item", "m1", "fr", TMDB, &td("old")).unwrap();
-        put(&p, "item", "m1", "fr", MANUAL, &td("new")).unwrap();
+        put(&p, "item", "m1", "fr", LLM, &td("new")).unwrap();
         assert_eq!(
             resolve_one(&p, "item", "m1", "fr")
                 .unwrap()
@@ -447,9 +421,9 @@ mod tests {
         );
 
         put(&p, "item", "m1", "en", TMDB, &td("en title")).unwrap();
-        let mut langs = languages_for(&p, "item", "m1").unwrap();
-        langs.sort();
-        assert_eq!(langs, vec!["en".to_string(), "fr".to_string()]);
+        let stored = load_all(&p, "item", &["m1"]).unwrap();
+        assert_eq!(stored["m1"].len(), 2);
+        assert!(stored["m1"].contains_key("en") && stored["m1"].contains_key("fr"));
     }
 
     #[test]
@@ -613,10 +587,7 @@ mod tests {
     #[test]
     fn a_table_that_is_no_longer_there_surfaces_as_an_error_rather_than_silence() {
         let p = pool();
-        p.get()
-            .unwrap()
-            .execute_batch("DROP TABLE translations")
-            .unwrap();
+        p.sql("DROP TABLE translations");
 
         assert!(put(&p, "show", "s1", "en", TMDB, &td("A")).is_err());
         let conn = p.get().unwrap();
@@ -633,6 +604,6 @@ mod tests {
         delete_all(&conn, "show", "s1").unwrap();
         drop(conn);
         assert!(resolve_one(&p, "show", "s1", "fr").unwrap().is_none());
-        assert!(languages_for(&p, "show", "s1").unwrap().is_empty());
+        assert!(load_all(&p, "show", &["s1"]).unwrap().is_empty());
     }
 }

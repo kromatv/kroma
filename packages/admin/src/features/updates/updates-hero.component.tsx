@@ -16,7 +16,7 @@ import { Linking } from 'react-native';
 import { AdminLink } from '#admin/shared/platform/admin-platform';
 
 const ROOMY = { pad: 32, mark: 52, icon: 26, title: 'heading' } as const;
-const COMPACT = { pad: 22, mark: 40, icon: 22, title: 'h2' } as const;
+const COMPACT = { pad: 26, mark: 40, icon: 22, title: 'h2' } as const;
 
 function heroTitle(data: UpdateStatus): MessageKey {
   if (data.error) {
@@ -164,6 +164,7 @@ function InstallButton({ data, busy, onInstall }: Readonly<InstallProps>) {
   return (
     <Button
       variant="primary"
+      block
       icon="download"
       label={t('admin.updatesInstall')}
       disabled={busy || !ready}
@@ -174,23 +175,25 @@ function InstallButton({ data, busy, onInstall }: Readonly<InstallProps>) {
 
 function UpdateActions(install: Readonly<InstallProps>) {
   const t = useT();
+  const beside = useBreakpoint() !== 'base';
   const { data } = install;
   const { latest } = data;
   return (
-    <Row wrap gap={10}>
+    <Box row={beside} wrap={beside} gap={10}>
       {data.available ? <InstallButton {...install} /> : null}
       {latest ? (
         <Button
           variant="glass"
+          block
           icon="external-link"
           label={t('admin.updateNotes')}
           onPress={() => void Linking.openURL(latest.url)}
         />
       ) : null}
       <AdminLink to="/admin/backup">
-        <Button variant="glass" icon="archive" label={t('admin.updateBackup')} />
+        <Button variant="glass" block icon="archive" label={t('admin.updateBackup')} />
       </AdminLink>
-    </Row>
+    </Box>
   );
 }
 

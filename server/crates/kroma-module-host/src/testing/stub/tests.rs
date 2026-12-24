@@ -136,19 +136,15 @@ fn with_db_hands_out_a_writable_pool_and_never_the_same_file_twice() {
     let b = StubHost::with_db("selftest");
     let ddl = "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)";
     for host in [&a, &b] {
-        host.db().get().unwrap().execute(ddl, []).unwrap();
+        host.db().execute(ddl, []).unwrap();
     }
     // Separate: a row in one is not in the other. Two tests running in
     // parallel threads of one process must not share a database.
     a.db()
-        .get()
-        .unwrap()
         .execute("INSERT INTO settings (key, value) VALUES ('k', 'v')", [])
         .unwrap();
     let n: i64 = b
         .db()
-        .get()
-        .unwrap()
         .query_row("SELECT count(*) FROM settings WHERE key = 'k'", [], |r| {
             r.get(0)
         })

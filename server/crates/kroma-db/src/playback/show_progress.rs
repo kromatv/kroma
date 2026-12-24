@@ -166,11 +166,9 @@ mod tests {
         let (pool, uid) = pool_with_user();
         {
             let conn = pool.get().unwrap();
-            conn.execute(
+            pool.sql(
                 "INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
-                [],
-            )
-            .unwrap();
+            );
             conn.execute(
                 "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,metadata,added_at) \
                  VALUES ('e1','episode','Ep','mkv','lib','s1',1,1,?1,'t')",
@@ -244,16 +242,10 @@ mod tests {
     fn a_single_shows_progress_errors_rather_than_reading_as_untouched() {
         let (pool, uid) = pool_with_user();
         seed_show(&pool, "s1", "e", 3);
-        pool.get()
-            .unwrap()
-            .execute_batch("DROP TABLE watched")
-            .unwrap();
+        pool.sql("DROP TABLE watched");
         assert!(show_progress_one(&pool, (&uid, "s1"), WatchThresholds::default()).is_err());
 
-        pool.get()
-            .unwrap()
-            .execute_batch("DROP TABLE items")
-            .unwrap();
+        pool.sql("DROP TABLE items");
         assert!(show_progress_one(&pool, (&uid, "s1"), WatchThresholds::default()).is_err());
     }
 

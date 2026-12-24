@@ -6,6 +6,7 @@ import { HeadContent, Scripts } from '@tanstack/react-router';
 import { lazy, type ReactNode, Suspense } from 'react';
 import { preload } from 'react-dom';
 import { AppProviders } from '#web/app/app-providers.component';
+import { copyText } from '#web/shared/lib/device/copy-text';
 import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
 import { BlurPreferenceProvider } from '#web/shared/lib/settings/blur-pref';
 
@@ -16,7 +17,7 @@ const ReactQueryDevtools = import.meta.env.DEV
     )
   : () => null;
 
-const BROWSER_KIT = { formFactor: 'browser', ground: 'dark' } as const;
+const BROWSER_KIT = { formFactor: 'browser', ground: 'dark', copyText } as const;
 
 const sDefinition = styles({
   toasts: { position: 'fixed', inset: 0, zIndex: 90, pointerEvents: 'none' },

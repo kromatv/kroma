@@ -313,37 +313,10 @@ mod tests {
 
     fn metadata() -> Metadata {
         Metadata {
-            provider: default_provider(),
             tmdb_id: 603,
-            collection: None,
-            imdb_id: None,
             title: Some("The Matrix".into()),
-            original_title: None,
-            sort_title: None,
-            tagline: None,
-            overview: None,
-            release_date: None,
-            genres: Vec::new(),
-            tmdb_genre_ids: Vec::new(),
-            rating: None,
-            certification: None,
-            poster_url: None,
-            backdrop_url: None,
-            logo_url: None,
-            theme_url: None,
-            cast: Vec::new(),
-            crew: Vec::new(),
-            studios: Vec::new(),
-            countries: Vec::new(),
-            original_language: None,
-            runtime: None,
-            tags: Vec::new(),
-            keywords: Vec::new(),
-            tvdb_id: None,
             tmdb_url: "https://themoviedb.org/movie/603".into(),
-            ratings: Default::default(),
-            age_rating: None,
-            taste: TasteFacts::default(),
+            ..Metadata::blank()
         }
     }
 

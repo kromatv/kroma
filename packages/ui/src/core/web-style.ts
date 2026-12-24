@@ -45,6 +45,8 @@ export interface WebStyle {
   touchAction?: string;
   userSelect?: Wide<'userSelect', 'none' | 'text' | 'auto'>;
   whiteSpace?: 'normal' | 'nowrap' | 'pre' | 'pre-wrap';
+  wordSpacing?: number | string;
+  wordWrap?: 'normal' | 'break-word';
   display?: Wide<
     'display',
     'flex' | 'none' | 'block' | 'inline' | 'inline-flex' | 'grid' | 'contents'

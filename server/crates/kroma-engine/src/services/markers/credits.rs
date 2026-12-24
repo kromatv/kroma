@@ -111,8 +111,6 @@ mod tests {
         seed_library(state, "lib-movies", "movies");
         state
             .db
-            .get()
-            .unwrap()
             .execute(
                 &format!(
                     "INSERT INTO items (id,kind,title,container,library,abs_path,duration_ms,added_at) \

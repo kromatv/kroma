@@ -1,8 +1,8 @@
+import { SettingsSection } from '@kromatv/app';
 import type { PasskeyInfo } from '@kromatv/client/accounts';
 import { useFormat, useT } from '@kromatv/ui';
 import { Box, Button, Icon, ListRow, Text } from '@kromatv/ui/kit';
 import { NoteRow } from '#web/features/accounts/account/note-row.component';
-import { PrefRow } from '#web/features/accounts/account/ui';
 import {
   useAddPasskey,
   useDeletePasskey,
@@ -50,6 +50,7 @@ function AddKey({ busy, onPress }: Readonly<{ busy: boolean; onPress: () => void
   const t = useT();
   return (
     <Button
+      variant="glass"
       size="sm"
       icon="plus"
       label={busy ? t('common.saving') : t('account.passkeyAdd')}
@@ -68,19 +69,19 @@ export function PasskeysCard() {
   const { keys, refresh } = usePasskeys({ supported });
   const { busy, error, add } = useAddPasskey({ onAdded: refresh, onFailed: logFailure });
   return (
-    <ListRow.Group size="md">
-      <PrefRow
-        icon="shield-lock"
-        label={t('account.passkeys')}
-        desc={t('account.passkeysDesc')}
-        control={supported ? <AddKey busy={busy} onPress={() => void add()} /> : null}
-      />
-      {error ? <NoteRow text={error} color="danger" /> : null}
-      {supported ? null : <NoteRow text={t('account.passkeysInsecure')} />}
-      {supported && keys.length === 0 ? <NoteRow text={t('account.passkeysEmpty')} /> : null}
-      {keys.map((passkey) => (
-        <PasskeyRow key={passkey.id} passkey={passkey} onRemoved={() => void refresh()} />
-      ))}
-    </ListRow.Group>
+    <SettingsSection
+      title={t('account.passkeys')}
+      hint={t('account.passkeysDesc')}
+      actions={supported ? <AddKey busy={busy} onPress={() => void add()} /> : null}
+    >
+      <ListRow.Group>
+        {error ? <NoteRow text={error} color="danger" /> : null}
+        {supported ? null : <NoteRow text={t('account.passkeysInsecure')} />}
+        {supported && keys.length === 0 ? <NoteRow text={t('account.passkeysEmpty')} /> : null}
+        {keys.map((passkey) => (
+          <PasskeyRow key={passkey.id} passkey={passkey} onRemoved={() => void refresh()} />
+        ))}
+      </ListRow.Group>
+    </SettingsSection>
   );
 }

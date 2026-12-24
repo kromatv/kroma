@@ -1,7 +1,7 @@
 import { resolveImageUrl } from '@kromatv/core';
 import { useAdminHost } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Field, hasGlyph, ProviderMark, Row, Select, Text } from '@kromatv/ui/kit';
+import { Field, hasGlyph, ProviderMark, Section, Select } from '@kromatv/ui/kit';
 import type { ProviderForm } from '#admin/shared/sign-in/sign-in-form';
 import {
   PRESET_NOTES,
@@ -35,7 +35,7 @@ function PresetField({ provider: p, catalog, set }: Readonly<ButtonProps>) {
   const preset = presetOf(catalog, p.preset);
   const note = PRESET_NOTES[p.preset];
   return (
-    <Field.Root label={t('admin.signInPreset')} flex minW={220} maxW={320}>
+    <Field.Root label={t('admin.signInPreset')}>
       <Select.Root
         label={t('admin.signInPreset')}
         value={preset ? preset.id : OTHER}
@@ -55,7 +55,7 @@ function PresetField({ provider: p, catalog, set }: Readonly<ButtonProps>) {
 function IconField({ provider: p, set }: Readonly<Omit<ButtonProps, 'catalog'>>) {
   const t = useT();
   return (
-    <Field.Root label={t('admin.signInIcon')} w={200}>
+    <Field.Root label={t('admin.signInIcon')}>
       <Select.Root
         label={t('admin.signInIcon')}
         value={hasGlyph(p.icon) ? p.icon : 'key'}
@@ -79,23 +79,21 @@ export function ButtonFields(props: Readonly<ButtonProps>) {
   const t = useT();
   const { provider: p, set } = props;
   return (
-    <>
-      <Text variant="overline" color="textDim" mb={12}>
-        {t('admin.signInSectionButton')}
-      </Text>
-      <Row wrap gap={16} align="flex-start">
-        <PresetField {...props} />
-        <Field.Root label={t('admin.signInName')} flex minW={220} maxW={320}>
-          <Field.Input
-            icon="tag"
-            value={p.label}
-            onValueChange={(label) => set({ label })}
-            placeholder={t('admin.signInNamePlaceholder')}
-          />
-          <Field.Hint>{t('admin.signInNameHint')}</Field.Hint>
-        </Field.Root>
-        {presetOf(props.catalog, p.preset) ? null : <IconField provider={p} set={set} />}
-      </Row>
-    </>
+    <Section.Root>
+      <Section.Header>
+        <Section.Title>{t('admin.signInSectionButton')}</Section.Title>
+      </Section.Header>
+      <PresetField {...props} />
+      <Field.Root label={t('admin.signInName')}>
+        <Field.Input
+          icon="tag"
+          value={p.label}
+          onValueChange={(label) => set({ label })}
+          placeholder={t('admin.signInNamePlaceholder')}
+        />
+        <Field.Hint>{t('admin.signInNameHint')}</Field.Hint>
+      </Field.Root>
+      {presetOf(props.catalog, p.preset) ? null : <IconField provider={p} set={set} />}
+    </Section.Root>
   );
 }

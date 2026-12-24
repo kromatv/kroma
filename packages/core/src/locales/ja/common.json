@@ -7,6 +7,7 @@
   "common.close": "閉じる",
   "common.copied": "コピーしました",
   "common.copy": "コピー",
+  "common.copyFailed": "コピーできませんでした",
   "common.create": "作成",
   "common.creating": "作成中…",
   "common.decrease": "減らす",
@@ -31,7 +32,10 @@
   "common.saved": "保存しました",
   "common.saving": "保存中…",
   "common.share": "共有",
+  "common.showNext": "次を表示",
   "common.showPassword": "パスワードを表示",
+  "common.showPrevious": "前を表示",
   "common.space": "スペース",
-  "common.unsaved": "未保存の変更があります"
+  "common.unsaved": "未保存の変更があります",
+  "common.resize": "サイズを変更"
 }

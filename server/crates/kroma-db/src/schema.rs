@@ -167,8 +167,6 @@ mod tests {
         let pool = init(&path).unwrap();
 
         let row: (Option<String>, Option<i64>, Option<i64>, Option<String>) = pool
-            .get()
-            .unwrap()
             .query_row(
                 "SELECT show_title, season, episode, library FROM play_history WHERE id = 'p1'",
                 [],
@@ -202,21 +200,17 @@ mod tests {
         let dir = kroma_testing::temp_dir("schema-item-probe");
         let path = dir.path().join("kroma.db");
         let old = legacy_database(&path);
-        old.get()
-            .unwrap()
-            .execute(
+        old.execute(
                 "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');",
                 [],
             )
             .unwrap();
-        old.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO items (id,kind,title,container,library,added_at,v_codec,v_width) \
+        old.execute(
+            "INSERT INTO items (id,kind,title,container,library,added_at,v_codec,v_width) \
                  VALUES ('m1','movie','Dune','mkv','lib','t','hevc',3840)",
-                [],
-            )
-            .unwrap();
+            [],
+        )
+        .unwrap();
         drop(old);
 
         let pool = init(&path).unwrap();
@@ -228,8 +222,6 @@ mod tests {
             "{left:?}"
         );
         let title: String = pool
-            .get()
-            .unwrap()
             .query_row("SELECT title FROM items WHERE id='m1'", [], |r| r.get(0))
             .unwrap();
         assert_eq!(title, "Dune");
@@ -249,9 +241,7 @@ mod tests {
         let dir = kroma_testing::temp_dir("schema-history-gone");
         let path = dir.path().join("kroma.db");
         let old = legacy_database(&path);
-        old.get()
-            .unwrap()
-            .execute(
+        old.execute(
                 "INSERT INTO play_history (id,user_id,username,item_id,kind,title,started_at,ended_at,watched_ms) \
                  VALUES ('p1','u1','alice','deleted','episode','The Dundies',0,100,1000)",
                 [],
@@ -262,8 +252,6 @@ mod tests {
         let pool = init(&path).unwrap();
 
         let row: (Option<String>, Option<i64>, Option<String>) = pool
-            .get()
-            .unwrap()
             .query_row(
                 "SELECT show_title, season, library FROM play_history WHERE id = 'p1'",
                 [],
@@ -329,8 +317,6 @@ mod tests {
         let pool = init(&path).unwrap();
 
         let protocol: String = pool
-            .get()
-            .unwrap()
             .query_row("SELECT protocol FROM downloads WHERE id = 'd1'", [], |r| {
                 r.get(0)
             })
@@ -360,8 +346,6 @@ mod tests {
         let pool = init(&path).unwrap();
 
         let monitored: i64 = pool
-            .get()
-            .unwrap()
             .query_row("SELECT COUNT(*) FROM monitored", [], |r| r.get(0))
             .unwrap();
         assert_eq!(monitored, 0);

@@ -42,7 +42,7 @@ fn subject(kind: &str, id: &str) -> (String, String) {
 }
 
 fn exec(state: &SharedState, sql: &str) {
-    state.db.get().unwrap().execute(sql, []).unwrap();
+    state.db.execute(sql, []).unwrap();
 }
 
 fn seed_series(state: &SharedState) {
@@ -187,8 +187,6 @@ fn a_reprocess_forgets_what_the_stages_had_made() {
     let item = db::get_item(&state.db, "m1").unwrap().unwrap();
     let probed: i64 = state
         .db
-        .get()
-        .unwrap()
         .query_row("SELECT probed FROM files", [], |row| row.get(0))
         .unwrap();
     assert!(item.metadata.is_none());

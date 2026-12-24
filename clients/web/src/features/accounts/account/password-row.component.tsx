@@ -5,19 +5,20 @@ import { useT } from '@kromatv/ui';
 import { Button } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { PasswordDialog } from '#web/features/accounts/account/password-dialog.component';
-import { SettingCard } from '#web/shared/ui/page/setting-card.component';
+import { PrefRow } from '#web/features/accounts/account/ui';
 
-export function SecurityCard() {
+/** The account's password, changed in a dialog that asks for the current one. */
+export function PasswordRow() {
   const t = useT();
   const [open, setOpen] = useState(false);
 
   return (
     <>
-      <SettingCard
+      <PrefRow
         icon="key"
-        title={t('account.password')}
-        description={t('account.passwordSub')}
-        aside={
+        label={t('account.password')}
+        desc={t('account.passwordSub')}
+        control={
           <Button
             variant="glass"
             size="sm"

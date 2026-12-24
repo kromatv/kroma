@@ -28,27 +28,11 @@ fn a_preset_keeps_what_an_open_request_asked_for_and_drops_what_a_finished_one_d
         ("denied", vec![(Some(1), Some(1))]),
         ("failed", vec![(Some(1), Some(1))]),
     ] {
-        let host = host();
-        let _tmdb = tmdb();
-        monitor(
-            &host,
-            RequestKind::Show,
-            SHOW,
-            &with_preset(MonitorPreset::None),
-            None,
-        )
-        .unwrap();
+        let (host, _tmdb) = show_monitored(&with_preset(MonitorPreset::None));
         asked_for(&host, 2, 1);
         exec(&host, &format!("UPDATE requests SET status = '{status}'"));
 
-        monitor(
-            &host,
-            RequestKind::Show,
-            SHOW,
-            &with_preset(MonitorPreset::Pilot),
-            None,
-        )
-        .unwrap();
+        monitor_show(&host, &with_preset(MonitorPreset::Pilot));
 
         assert_eq!(held(&host), kept, "{status}");
     }

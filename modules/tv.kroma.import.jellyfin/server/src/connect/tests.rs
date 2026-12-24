@@ -159,8 +159,6 @@ fn a_user_who_is_no_administrator_is_refused_and_nothing_is_kept() {
     let kept: i64 = world
         .importer
         .store
-        .get()
-        .unwrap()
         .query_row("SELECT count(*) FROM sign_ins", (), |row| row.get(0))
         .unwrap();
     assert_eq!(refusal(answer), (RefusalReason::NotAdministrator, None));

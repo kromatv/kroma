@@ -242,10 +242,12 @@ mod tests {
         let src = fresh_pool("src");
         {
             let c = src.get().unwrap();
-            c.execute("INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movie','/x','t')", []).unwrap();
-            c.execute("INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('it1','movie','Film','mkv','lib','t')", []).unwrap();
-            c.execute("INSERT INTO users (id,email,username,password_hash,created_at) VALUES ('u1','a@b.c','Al','ph','t')", []).unwrap();
-            c.execute("INSERT INTO settings (key,value,updated_at) VALUES ('serverName','\"My KROMA\"','t')", []).unwrap();
+            src.sql(
+                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movie','/x','t');
+                 INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('it1','movie','Film','mkv','lib','t');
+                 INSERT INTO users (id,email,username,password_hash,created_at) VALUES ('u1','a@b.c','Al','ph','t');
+                 INSERT INTO settings (key,value,updated_at) VALUES ('serverName','\"My KROMA\"','t')",
+            );
             for key in NOT_PORTABLE {
                 c.execute(
                     "INSERT INTO settings (key,value,updated_at) VALUES (?1,'\"x\"','t')",
@@ -253,21 +255,17 @@ mod tests {
                 )
                 .unwrap();
             }
-            c.execute("INSERT INTO progress (user_id,item_id,position_ms,duration_ms,updated_at) VALUES ('u1','it1',1000,5000,'t')", []).unwrap();
-            c.execute("INSERT INTO play_history (id,kind,title,started_at,ended_at) VALUES ('h1','movie','Film',1,2)", []).unwrap();
-            c.execute(
-                "INSERT INTO watched (user_id,item_id,watched_at) VALUES ('u1','it1','t')",
-                [],
-            )
-            .unwrap();
-            c.execute(
-                "INSERT INTO my_list (user_id,item_id,added_at) VALUES ('u1','it1','t')",
-                [],
-            )
-            .unwrap();
+            src.sql(
+                "INSERT INTO progress (user_id,item_id,position_ms,duration_ms,updated_at) VALUES ('u1','it1',1000,5000,'t');
+                 INSERT INTO play_history (id,kind,title,started_at,ended_at) VALUES ('h1','movie','Film',1,2);
+                 INSERT INTO watched (user_id,item_id,watched_at) VALUES ('u1','it1','t');
+                 INSERT INTO my_list (user_id,item_id,added_at) VALUES ('u1','it1','t')",
+            );
             // A user's media request (wishlist) + its episode ledger.
-            c.execute("INSERT INTO requests (id,kind,tmdb_id,title,status,created_at,updated_at) VALUES ('rq1','movie',603,'The Matrix','approved',1,1)", []).unwrap();
-            c.execute("INSERT INTO wanted (id,request_id,kind,tmdb_id,title,status,updated_at) VALUES ('wt1','rq1','movie',603,'The Matrix','wanted',1)", []).unwrap();
+            src.sql(
+                "INSERT INTO requests (id,kind,tmdb_id,title,status,created_at,updated_at) VALUES ('rq1','movie',603,'The Matrix','approved',1,1);
+                 INSERT INTO wanted (id,request_id,kind,tmdb_id,title,status,updated_at) VALUES ('wt1','rq1','movie',603,'The Matrix','wanted',1)",
+            );
         }
 
         let doc = export_portable(&src, &data_dir(&src)).unwrap();
@@ -296,8 +294,6 @@ mod tests {
         assert_eq!(count(&dst, "wanted"), 1);
 
         let server_name: String = dst
-            .get()
-            .unwrap()
             .query_row(
                 "SELECT value FROM settings WHERE key='serverName'",
                 [],
@@ -308,8 +304,6 @@ mod tests {
 
         // foreign_keys must be back ON for the next user of any pooled connection.
         let fk: i64 = dst
-            .get()
-            .unwrap()
             .query_row("PRAGMA foreign_keys", [], |r| r.get(0))
             .unwrap();
         assert_eq!(fk, 1);
@@ -391,12 +385,10 @@ mod stats_identity_tests {
     }
 
     fn setting(pool: &Pool, key: &str) -> Option<String> {
-        pool.get()
-            .unwrap()
-            .query_row("SELECT value FROM settings WHERE key = ?1", [key], |r| {
-                r.get::<_, String>(0)
-            })
-            .ok()
+        pool.query_row("SELECT value FROM settings WHERE key = ?1", [key], |r| {
+            r.get::<_, String>(0)
+        })
+        .ok()
     }
 
     #[test]
@@ -425,8 +417,6 @@ mod stats_identity_tests {
         let doc = export_portable(&source, source_dir.path()).unwrap();
         let (target_dir, target) = seeded("backup-stats-dst");
         target
-            .get()
-            .unwrap()
             .execute(
                 "UPDATE settings SET value = '\"the-target-token\"' WHERE key = 'statsId'",
                 [],

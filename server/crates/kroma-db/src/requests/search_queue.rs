@@ -113,14 +113,13 @@ mod tests {
                     request_id: Some("r1".into()),
                     kind: "episode".into(),
                     tmdb_id: 1396,
-                    imdb_id: None,
                     title: "T".into(),
-                    year: None,
                     season: Some(1),
                     episode: Some(episode),
                     air_date: air.map(str::to_string),
                     status: status.into(),
                     last_search_at: searched,
+                    ..WantedRow::default()
                 }
             };
         let rows = vec![
@@ -169,14 +168,12 @@ mod tests {
             request_id: Some("r1".into()),
             kind: "episode".into(),
             tmdb_id: 1396,
-            imdb_id: None,
             title: "T".into(),
-            year: None,
             season: Some(1),
             episode: Some(episode),
             air_date: Some(air.into()),
             status: "wanted".into(),
-            last_search_at: None,
+            ..WantedRow::default()
         };
         claim_wanted(
             &p,
@@ -205,14 +202,12 @@ mod tests {
             request_id: Some("r1".into()),
             kind: "episode".into(),
             tmdb_id: 1396,
-            imdb_id: None,
             title: "T".into(),
-            year: None,
             season: Some(1),
             episode: Some(1),
             air_date: Some("2020-01-01".into()),
             status: "wanted".into(),
-            last_search_at: None,
+            ..WantedRow::default()
         };
         claim_wanted(&p, "r1", &[row], 1000).unwrap();
         let ids = vec!["w1".to_string()];
@@ -271,14 +266,10 @@ mod tests {
                 request_id: Some("r1".into()),
                 kind: "movie".into(),
                 tmdb_id: 603,
-                imdb_id: None,
                 title: "T".into(),
-                year: None,
-                season: None,
-                episode: None,
                 air_date: Some("2019-01-01".into()),
                 status: "wanted".into(),
-                last_search_at: None,
+                ..WantedRow::default()
             }],
             1000,
         )
@@ -308,14 +299,10 @@ mod tests {
             request_id: Some("m1".into()),
             kind: "movie".into(),
             tmdb_id: 603,
-            imdb_id: None,
             title: "M".into(),
-            year: None,
-            season: None,
-            episode: None,
             air_date: air.map(str::to_string),
             status: "wanted".into(),
-            last_search_at: None,
+            ..WantedRow::default()
         };
         insert_request(&p, &new_req("m2", RequestKind::Movie, 604, None), 1000).unwrap();
         insert_request(&p, &new_req("m3", RequestKind::Movie, 605, None), 1000).unwrap();

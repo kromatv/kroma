@@ -95,7 +95,6 @@ pub fn consume_reset(pool: &Pool, token: &str) -> Result<Option<String>> {
     )
 }
 
-/// Record a wrong code. Returns the new attempt count.
 /// Atomically claim one guess against a reset, but only while it is below the
 /// cap. Returns the new count, or `None` when the token is already at the cap,
 /// so concurrent guesses cannot all pass a separate check before any is counted.
@@ -106,13 +105,6 @@ pub fn reserve_reset_attempt(pool: &Pool, token: &str) -> Result<Option<i64>> {
         params![token, MAX_RESET_ATTEMPTS],
         |r| r.get(0),
     )
-}
-
-const BUMP_ATTEMPTS: &str =
-    "UPDATE credential_resets SET attempts = attempts + 1 WHERE token = ?1 RETURNING attempts";
-
-pub fn bump_reset_attempts(pool: &Pool, token: &str) -> Result<i64> {
-    pool.query_row(BUMP_ATTEMPTS, params![token], |r| r.get(0))
 }
 
 #[cfg(test)]
@@ -161,7 +153,7 @@ mod tests {
 
         create_reset(&p, "locked", &user.id, "h", &owner.id, FUTURE).unwrap();
         for _ in 0..MAX_RESET_ATTEMPTS {
-            bump_reset_attempts(&p, "locked").unwrap();
+            reserve_reset_attempt(&p, "locked").unwrap();
         }
         assert!(consume_reset(&p, "locked").unwrap().is_none());
     }
@@ -177,18 +169,6 @@ mod tests {
             assert_eq!(reserve_reset_attempt(&p, "tok").unwrap(), Some(n));
         }
         assert_eq!(reserve_reset_attempt(&p, "tok").unwrap(), None);
-    }
-
-    #[test]
-    fn bumping_attempts_counts_up() {
-        let p = pool();
-        let owner = mk_user(&p, "o@b.c", "owner");
-        let user = mk_user(&p, "u@b.c", "user");
-        create_reset(&p, "tok", &user.id, "h", &owner.id, FUTURE).unwrap();
-
-        assert_eq!(bump_reset_attempts(&p, "tok").unwrap(), 1);
-        assert_eq!(bump_reset_attempts(&p, "tok").unwrap(), 2);
-        assert_eq!(get_reset(&p, "tok").unwrap().unwrap().attempts, 2);
     }
 
     #[test]

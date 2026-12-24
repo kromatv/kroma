@@ -154,13 +154,10 @@ mod tests {
     #[test]
     fn a_refused_file_write_fails_the_probe_rather_than_reporting_success() {
         let p = pool_with_probed_movie();
-        p.get()
-            .unwrap()
-            .execute_batch(
-                "CREATE TRIGGER no_file_update BEFORE UPDATE ON files \
+        p.sql(
+            "CREATE TRIGGER no_file_update BEFORE UPDATE ON files \
                  BEGIN SELECT RAISE(ABORT, 'refused'); END",
-            )
-            .unwrap();
+        );
 
         assert!(set_file_probe(&p, "f1", &one_ms()).is_err());
     }
@@ -168,13 +165,10 @@ mod tests {
     #[test]
     fn a_refused_item_write_fails_the_probe_that_triggered_the_recompute() {
         let p = pool_with_probed_movie();
-        p.get()
-            .unwrap()
-            .execute_batch(
-                "CREATE TRIGGER no_item_update BEFORE UPDATE ON items \
+        p.sql(
+            "CREATE TRIGGER no_item_update BEFORE UPDATE ON items \
                  BEGIN SELECT RAISE(ABORT, 'refused'); END",
-            )
-            .unwrap();
+        );
 
         assert!(set_file_probe(&p, "f1", &one_ms()).is_err());
     }
@@ -185,8 +179,6 @@ mod tests {
         set_file_probe(&p, "no-such-file", &one_ms()).unwrap();
 
         let container: String = p
-            .get()
-            .unwrap()
             .query_row("SELECT container FROM items WHERE id='m1'", [], |r| {
                 r.get(0)
             })

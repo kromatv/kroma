@@ -4,6 +4,7 @@ import { useT } from '@kromatv/ui';
 import { Select } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { ConsoleFilters } from '#admin/shared/console/console-filters.component';
 import { FilterTrigger } from '#admin/shared/console/filter-trigger.component';
 
 /** The windows a panel reading the play log offers: no live ring, and nothing
@@ -95,6 +96,8 @@ export interface Choice<V extends string> {
   value: V;
   options: readonly FilterOption<V>[];
   onChange: (value: V) => void;
+  moved: boolean;
+  reset: () => void;
 }
 
 export function useChoice<V extends string>(
@@ -102,7 +105,13 @@ export function useChoice<V extends string>(
   initial: V,
 ): Choice<V> {
   const [value, setValue] = useState(initial);
-  return { value, options, onChange: setValue };
+  return {
+    value,
+    options,
+    onChange: setValue,
+    moved: value !== initial,
+    reset: () => setValue(initial),
+  };
 }
 
 function useLabelled<V extends string>(
@@ -154,5 +163,45 @@ export function FilterSelect<V extends string>({ label, choice }: Readonly<Filte
         </Select.Item>
       ))}
     </Select.Root>
+  );
+}
+
+type Resettable = Pick<Choice<string>, 'moved' | 'reset'>;
+
+interface PanelFiltersProps<R extends MetricRange> {
+  range: Choice<R>;
+  others: readonly Resettable[];
+  children: ReactNode;
+}
+
+function saidBy<V extends string>({ options, value }: Choice<V>): string | undefined {
+  return options.find((one) => one.value === value)?.label;
+}
+
+/** A panel's filters at the end of its heading. On a phone one button stands
+ *  for them, reading the period shown, and opens them in a sheet. */
+export function PanelFilters<R extends MetricRange>({
+  range,
+  others,
+  children,
+}: Readonly<PanelFiltersProps<R>>) {
+  const t = useT();
+  const all: readonly Resettable[] = [range, ...others];
+  const reset = () => {
+    for (const choice of all) {
+      choice.reset();
+    }
+  };
+  return (
+    <ConsoleFilters.Root
+      active={all.filter((choice) => choice.moved).length}
+      onReset={reset}
+      says={saidBy(range)}
+    >
+      {children}
+      <ConsoleFilters.Item label={t('perf.window')}>
+        <FilterSelect label={t('perf.window')} choice={range} />
+      </ConsoleFilters.Item>
+    </ConsoleFilters.Root>
   );
 }

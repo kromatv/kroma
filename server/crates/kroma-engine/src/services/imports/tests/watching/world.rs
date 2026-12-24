@@ -173,8 +173,6 @@ impl World {
         let name = file.rsplit('/').next().unwrap();
         self.state
             .db
-            .get()
-            .unwrap()
             .query_row(
                 "SELECT item_id FROM files WHERE abs_path LIKE '%/' || ?1",
                 [name],

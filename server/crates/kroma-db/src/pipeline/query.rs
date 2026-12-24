@@ -64,15 +64,6 @@ pub fn stage_statuses(
     )
 }
 
-/// The ledger status of one task, or `None` if no task exists for it yet.
-pub fn task_status(pool: &Pool, stage: &str, subject_id: &str) -> Result<Option<String>> {
-    pool.query_optional(
-        "SELECT status FROM pipeline_tasks WHERE stage=?1 AND subject_id=?2",
-        params![stage, subject_id],
-        |r| r.get(0),
-    )
-}
-
 const WORST_FIRST: [&str; 4] = ["failed", "running", "pending", "done"];
 
 /// The "worst" ledger status across several subjects of one stage, by severity
@@ -152,12 +143,6 @@ mod tests {
         let map = stage_statuses(&p, "st").unwrap();
         assert_eq!(map["f3"], ("failed".to_string(), Some("boom".to_string())));
         assert_eq!(map["f1"].0, "done");
-
-        assert_eq!(
-            task_status(&p, "st", "f3").unwrap().as_deref(),
-            Some("failed")
-        );
-        assert!(task_status(&p, "st", "ghost").unwrap().is_none());
 
         // worst_status ranks failed > running > pending > done.
         assert_eq!(

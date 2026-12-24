@@ -18,12 +18,9 @@ fn written(pool: &TempPool) -> Vec<String> {
 }
 
 fn refuse_log_writes(pool: &TempPool) {
-    pool.get()
-        .unwrap()
-        .execute_batch(
-            "CREATE TRIGGER no_logs BEFORE INSERT ON job_logs BEGIN SELECT RAISE(ABORT, 'full'); END",
-        )
-        .unwrap();
+    pool.sql(
+        "CREATE TRIGGER no_logs BEFORE INSERT ON job_logs BEGIN SELECT RAISE(ABORT, 'full'); END",
+    );
 }
 
 #[test]
@@ -50,10 +47,7 @@ fn a_write_that_fails_keeps_its_lines_for_the_next_one() {
     refuse_log_writes(&pool);
 
     journal.write_due(&pool, "run-1", 1_000);
-    pool.get()
-        .unwrap()
-        .execute_batch("DROP TRIGGER no_logs")
-        .unwrap();
+    pool.sql("DROP TRIGGER no_logs");
     journal.record(line("after"));
     journal.write_due(&pool, "run-1", 2_000);
 

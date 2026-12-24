@@ -15,8 +15,6 @@ fn credited(state: &SharedState, name: &str) {
     });
     state
         .db
-        .get()
-        .unwrap()
         .execute(
             "UPDATE items SET metadata = ?1 WHERE id = 'm0'",
             [metadata.to_string()],
@@ -85,12 +83,7 @@ async fn credits_read_once_are_read_again_once_their_tables_settle() {
 #[test]
 fn credits_that_cannot_be_read_at_a_start_are_left_to_the_first_visit() {
     let state = test_state();
-    state
-        .db
-        .get()
-        .unwrap()
-        .execute("DROP TABLE people_found", [])
-        .unwrap();
+    state.db.execute("DROP TABLE people_found", []).unwrap();
 
     warm(&state);
 

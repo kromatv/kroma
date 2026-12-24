@@ -10,8 +10,6 @@ fn viewer(state: &SharedState, name: &str) -> String {
 fn listed_behind_the_pool(state: &SharedState, user_id: &str) {
     db::init(state.db.path())
         .unwrap()
-        .get()
-        .unwrap()
         .execute(
             "INSERT INTO my_list (user_id, item_id, added_at) VALUES (?1, 'm0', 't')",
             [user_id],

@@ -17,7 +17,7 @@
   "admin.updatesBackupHint": "Um backup local das contas, das configurações e do histórico de exibição é salvo antes da instalação. Guarde também uma cópia exportada em um lugar seguro.",
   "admin.updatesBinaryHint": "Um comando gerenciado pelo host cuida da substituição e da reinicialização na sua plataforma. Depois, o atualizador verifica o build em execução.",
   "admin.updatesBuild": "Build {build}",
-  "admin.updatesCanaryHint": "Os builds mais novos, antes de todos. Pode haver imperfeições, e as atualizações são mais frequentes. Ao voltar, o servidor espera o Stable alcançar a versão instalada.",
+  "admin.updatesCanaryHint": "As novidades antes de todos, com possíveis imperfeições. Para voltar, é preciso esperar o Stable alcançar a versão.",
   "admin.updatesCheck": "Verificar atualizações",
   "admin.updatesCheckFailed": "Não foi possível verificar a versão mais recente.",
   "admin.updatesComplete": "Atualização concluída",

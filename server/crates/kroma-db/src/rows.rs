@@ -223,13 +223,12 @@ mod row_tests {
     fn a_file_probed_before_audio_tracks_existed_still_reports_its_audio() {
         let pool = crate::testing::temp_pool("row-file");
         let conn = pool.get().unwrap();
-        conn.execute_batch(
+        pool.sql(
             "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movie','/x','t');\
              INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('it','movie','F','mkv','lib','t');\
              INSERT INTO files (id,item_id,abs_path,container,probed,a_codec,a_channels,a_language,audio_tracks) \
              VALUES ('f1','it','/m/a.mkv','mkv',1,'eac3',6,'fr','[]');",
-        )
-        .unwrap();
+        );
 
         let file = conn
             .query_row(

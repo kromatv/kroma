@@ -6,6 +6,7 @@ import { KROMA, type Theme } from '#ui/core/theme';
 import { isStaticStyle, staticStates } from '#ui/core/atomic/static-style';
 import { COLOR_KEYS, color } from '#ui/core/color';
 import {
+  atBreakpoint,
   boxStyle,
   declaredBreakpoints,
   splitShorthand,
@@ -13,6 +14,7 @@ import {
 } from '#ui/core/shorthand-resolve';
 import type { BoxStyleProps } from '#ui/core/shorthands';
 import { STATE_KEYS, SV_STATES, type SvStateName } from '#ui/core/states';
+import { BREAKPOINTS } from '#ui/core/tokens/layout';
 
 export interface Split {
   rest: Record<string, unknown>;
@@ -21,31 +23,19 @@ export interface Split {
   breakpoints: number;
 }
 
-/**
- * Splits a declaration into its rest value and its per-state layers, normalising
- * each against the breakpoint at `index`. Throws on an unknown `_`-prefixed key:
- * TypeScript only guards those for an inline literal, and a layer built from a
- * variable would otherwise carry `_active` into the output as a style key React
- * Native silently ignores.
- *
- * A layer the build already compiled comes back as it is, its states read off
- * the compiled form.
- */
-const CONDITION_KEYS: ReadonlySet<string> = new Set(['base', ...SV_STATES]);
+const STATE_NAMES: ReadonlySet<string> = new Set(SV_STATES);
 
-// A value stated per interaction state, `base` for the rest: an object whose
-// keys are all conditions and at least one of them a state, which is what
-// tells it apart from a value stated per breakpoint.
-function conditional(value: unknown): value is Partial<Record<'base' | SvStateName, unknown>> {
+const STATED: ReadonlySet<string> = new Set([...BREAKPOINTS, ...SV_STATES]);
+
+// A value stated per interaction state, whatever it states per breakpoint
+// beside it: an object whose keys are all conditions, at least one of them a
+// state.
+function perState(value: unknown): value is Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return false;
   }
   const keys = Object.keys(value);
-  const stated =
-    keys.length > 0 &&
-    keys.every((key) => CONDITION_KEYS.has(key)) &&
-    keys.some((key) => key !== 'base');
-  return stated;
+  return keys.every((key) => STATED.has(key)) && SV_STATES.some((state) => state in value);
 }
 
 type StateLayers = Partial<Record<SvStateName, Record<string, unknown>>>;
@@ -66,21 +56,18 @@ function stateOf(key: string): SvStateName {
 }
 
 function sortValue(key: string, value: unknown, into: Sorted): void {
-  if (!conditional(value)) {
+  if (!perState(value)) {
     into.authored[key] = value;
     return;
   }
-  const stated = value;
-  if ('base' in stated) {
-    into.authored[key] = stated.base;
+  const steps = Object.entries(value).filter(([name]) => !STATE_NAMES.has(name));
+  if (steps.length > 0) {
+    into.authored[key] = Object.fromEntries(steps);
   }
   for (const name of SV_STATES) {
-    if (!(name in stated)) {
-      continue;
+    if (name in value) {
+      into.byState[name] = { ...into.byState[name], [key]: value[name] };
     }
-    const layer = into.byState[name] ?? {};
-    layer[key] = stated[name];
-    into.byState[name] = layer;
   }
 }
 
@@ -103,6 +90,16 @@ function sortKeys(decl: object): Sorted {
   return sorted;
 }
 
+/**
+ * Splits a declaration into its rest value and its per-state layers, normalising
+ * each against the breakpoint at `index`. Throws on an unknown `_`-prefixed key:
+ * TypeScript only guards those for an inline literal, and a layer built from a
+ * variable would otherwise carry `_active` into the output as a style key React
+ * Native silently ignores.
+ *
+ * A layer the build already compiled comes back as it is, its states read off
+ * the compiled form.
+ */
 export function split(
   decl: object | undefined,
   index: number,
@@ -158,7 +155,7 @@ export function normalize(
   if (isStaticStyle(decl)) {
     return decl;
   }
-  const { shorthand, rest, any } = splitShorthand(decl);
+  const { shorthand, rest, any } = splitShorthand(atBreakpoint(decl, index));
   // Text before colour: `text` may bring keys the loop below never touches, and
   // consuming `text`/`font` first keeps them out of the colour pass entirely.
   const type = textStyle(rest, theme);

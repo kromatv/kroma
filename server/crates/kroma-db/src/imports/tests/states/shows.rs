@@ -1,14 +1,12 @@
 use super::*;
 
-fn a_show(pool: &Pool, id: &str) {
+fn a_show(pool: &TempPool, id: &str) {
     a_film(pool, "heat");
-    pool.get()
-        .unwrap()
-        .execute(
-            "INSERT INTO shows (id,library,title,year,added_at) VALUES (?1,'lib',?1,2017,'t')",
-            [id],
-        )
-        .unwrap();
+    pool.execute(
+        "INSERT INTO shows (id,library,title,year,added_at) VALUES (?1,'lib',?1,2017,'t')",
+        [id],
+    )
+    .unwrap();
 }
 
 #[test]

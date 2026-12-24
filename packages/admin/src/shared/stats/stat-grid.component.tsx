@@ -1,7 +1,15 @@
 import type { MessageKey } from '@kromatv/i18n';
+import { SettingLine, TABULAR } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Grid, StatCard, type StatCardValueProps, Text, useBreakpoint } from '@kromatv/ui/kit';
-import { type SizeClass, statColumns } from '#admin/shared/stats/stat-columns';
+import {
+  Grid,
+  ListRow,
+  StatCard,
+  type StatCardValueProps,
+  Text,
+  useBreakpoint,
+} from '@kromatv/ui/kit';
+import { statColumns } from '#admin/shared/stats/stat-columns';
 
 /** One figure of a `StatGrid`: its label, its value, and what follows the
  *  value in smaller type. */
@@ -12,60 +20,48 @@ export interface Stat {
   color?: StatCardValueProps['color'];
 }
 
-const DESK_GAP = 16;
-const PHONE_GAP = 10;
-const TIGHT_PAD = 12;
+const GAP = 16;
 
-type Fit = 'roomy' | 'phone' | 'tight';
-
-function FigureValue({ stat, fit }: Readonly<{ stat: Stat; fit: Fit }>) {
-  const ink = stat.color ?? 'text';
-  if (fit === 'tight') {
-    return (
-      <Text variant="cardTitle" color={ink} lines={2}>
-        {stat.value}
-      </Text>
-    );
-  }
-  return (
-    <StatCard.Value unit={fit === 'roomy' ? stat.unit : undefined} color={ink}>
-      {stat.value}
-    </StatCard.Value>
-  );
-}
-
-function Figure({ stat, fit }: Readonly<{ stat: Stat; fit: Fit }>) {
+function Figure({ stat }: Readonly<{ stat: Stat }>) {
   const t = useT();
   return (
-    <StatCard.Root grow={1} p={fit === 'tight' ? TIGHT_PAD : undefined}>
+    <StatCard.Root grow={1}>
       <StatCard.Label>{t(stat.labelKey)}</StatCard.Label>
-      <FigureValue stat={stat} fit={fit} />
-      {fit !== 'roomy' && stat.unit ? (
-        <Text variant="meta" color="textDim" lines={1}>
-          {stat.unit}
-        </Text>
-      ) : null}
+      <StatCard.Value unit={stat.unit} color={stat.color ?? 'text'}>
+        {stat.value}
+      </StatCard.Value>
     </StatCard.Root>
   );
 }
 
-function fitOf(size: SizeClass, columns: number): Fit {
-  if (size === 'regular') {
-    return 'roomy';
-  }
-  return columns > 2 ? 'tight' : 'phone';
+function FigureLine({ stat }: Readonly<{ stat: Stat }>) {
+  const t = useT();
+  return (
+    <SettingLine label={t(stat.labelKey)} hint={stat.unit}>
+      <Text variant="label" color={stat.color ?? 'text'} style={TABULAR}>
+        {stat.value}
+      </Text>
+    </SettingLine>
+  );
 }
 
-/** The figures above a console page, in balanced lines so no tile is left
- *  alone on the last one: up to six to a line where there is room, and two or
- *  three on a phone, where three take a tighter tile. */
+/** The figures above a console page: in balanced lines of tiles, so none is
+ *  left alone on the last one, and on a phone a line each in one group, the
+ *  number at its end and what goes with it below. */
 export function StatGrid({ stats }: Readonly<{ stats: readonly Stat[] }>) {
-  const size: SizeClass = useBreakpoint() === 'base' ? 'compact' : 'regular';
-  const columns = statColumns(stats.length, size);
+  if (useBreakpoint() === 'base') {
+    return (
+      <ListRow.Group>
+        {stats.map((stat) => (
+          <FigureLine key={stat.labelKey} stat={stat} />
+        ))}
+      </ListRow.Group>
+    );
+  }
   return (
-    <Grid columns={columns} gap={size === 'compact' ? PHONE_GAP : DESK_GAP}>
+    <Grid columns={statColumns(stats.length)} gap={GAP}>
       {stats.map((stat) => (
-        <Figure key={stat.labelKey} stat={stat} fit={fitOf(size, columns)} />
+        <Figure key={stat.labelKey} stat={stat} />
       ))}
     </Grid>
   );

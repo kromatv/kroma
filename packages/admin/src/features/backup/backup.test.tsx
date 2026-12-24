@@ -83,16 +83,16 @@ describe('the backup page', () => {
   it('warns what a backup holds and offers the export and the import', async () => {
     console();
 
-    expect(await screen.findByText(/An unencrypted backup contains credentials/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Export' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Import a file' })).toBeTruthy();
+    expect(await screen.findByText(/Without a password, a backup holds credentials/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Export a backup' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Import a backup' })).toBeTruthy();
   });
 
   it('keeps the export and the import from an owner who does not manage accounts', () => {
     console({ permissions: ['settings.manage'] });
 
-    expect(screen.queryByRole('button', { name: 'Export' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Import a file' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Export a backup' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Import a backup' })).toBeNull();
   });
 
   it('turns away an account that cannot change the settings', () => {
@@ -108,7 +108,7 @@ describe('an export', () => {
     const saved: PickedFile[] = [];
     const heard = console({ saved });
 
-    press('Export');
+    press('Export a backup');
     press('Export');
 
     await waitFor(() => expect(saved.map((file) => file.name)).toHaveLength(1));
@@ -120,7 +120,7 @@ describe('an export', () => {
   it('asks for a password once it is to be encrypted', async () => {
     console();
 
-    press('Export');
+    press('Export a backup');
     choose('Encrypt with a password');
 
     expect(await screen.findByText('Encryption password')).toBeTruthy();
@@ -129,7 +129,7 @@ describe('an export', () => {
   it('stays open when no folder was chosen for it', async () => {
     const heard = console();
 
-    press('Export');
+    press('Export a backup');
     press('Export');
 
     await waitFor(() => expect(heard).toContain(EXPORT));
@@ -141,7 +141,7 @@ describe('an export', () => {
       answers: { [EXPORT]: Response.json({ error: 'The disk is full' }, { status: 500 }) },
     });
 
-    press('Export');
+    press('Export a backup');
     press('Export');
 
     expect(await screen.findByText('The disk is full')).toBeTruthy();
@@ -152,7 +152,7 @@ describe('an import', () => {
   it('restores the file picked and says what it restored', async () => {
     const heard = console({ file: PLAIN });
 
-    press('Import a file');
+    press('Import a backup');
     expect(await screen.findByDisplayValue('kroma-backup.kroma')).toBeTruthy();
     press('Restore');
 
@@ -164,7 +164,7 @@ describe('an import', () => {
   it('asks for the password of an encrypted backup', async () => {
     console({ file: LOCKED });
 
-    press('Import a file');
+    press('Import a backup');
 
     expect(
       await screen.findByText('This backup is encrypted. Enter its password to restore it.'),
@@ -177,7 +177,7 @@ describe('an import', () => {
       answers: { [PREVIEW]: { removedLibraries: [{ id: 'l-1', name: 'Films' }] } },
     });
 
-    press('Import a file');
+    press('Import a backup');
     await screen.findByDisplayValue('kroma-backup.kroma');
     choose('Reset before restoring');
     press('Restore');
@@ -191,7 +191,7 @@ describe('an import', () => {
   it('opens nothing when no file was picked', async () => {
     console();
 
-    press('Import a file');
+    press('Import a backup');
 
     await waitFor(() => expect(screen.queryByText('File')).toBeNull());
   });

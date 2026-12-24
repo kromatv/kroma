@@ -56,12 +56,11 @@ fn a_season_s_poster_is_kept_in_each_language_tmdb_answered() {
     Known::of(&eng, &["en", "fr"], &SHOW).store_faces(1, &per_lang);
 
     let fr = db::translations::resolve_one(&state.db, SEASON, "s1:1", "fr").unwrap();
-    let stale = db::translations::any_stale(&state.db, SEASON, &["s1:1"], &["en", "fr"]).unwrap();
     assert_eq!(
         fr.unwrap().poster_url.as_deref(),
         Some("/api/images/fr.webp")
     );
-    assert!(!stale);
+    assert!(stale_langs(&state, SEASON, "s1:1", &["en", "fr"]).is_empty());
 }
 
 #[test]

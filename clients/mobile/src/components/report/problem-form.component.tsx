@@ -1,6 +1,6 @@
+import { SettingsSection } from '@kromatv/app';
 import { ActionRow, Box, Button, Field, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
 import { FormScroll } from '#mobile/components/form-scroll.component';
-import { SettingsSection } from '#mobile/components/settings/settings-section.component';
 import { ErrorBanner } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';

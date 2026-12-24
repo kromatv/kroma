@@ -12,6 +12,8 @@ const owned = {
   frostHost: createFrostHost(),
 };
 
+const copyText = () => Promise.resolve(true);
+
 const outer: KitSettings = {
   deviceStore: undefined,
   menuKeys: null,
@@ -51,6 +53,14 @@ describe('settingsOf', () => {
     );
 
     expect(typing).toEqual([false, true, true]);
+  });
+
+  it('copies the way the root says, and the roots inside it do too', () => {
+    const root = settingsOf({ copyText }, outer, owned);
+    const inner = settingsOf({}, { ...outer, ...root }, owned);
+
+    expect(root.copyText).toBe(copyText);
+    expect(inner.copyText).toBe(copyText);
   });
 
   it('gives a phone its sheets as dialogs, with no veil bitmap', () => {

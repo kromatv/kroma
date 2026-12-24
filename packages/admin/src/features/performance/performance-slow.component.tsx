@@ -21,11 +21,11 @@ import { TextCell } from '#admin/shared/console/headed-table.component';
 
 const COLUMNS: readonly PerfColumn[] = [
   { column: 'at', labelKey: 'perf.colAt', width: 130 },
-  { column: 'name', labelKey: 'perf.colName', flex: 2.4, min: 220 },
+  { column: 'name', labelKey: 'perf.colName', flex: 1, min: 220 },
   { labelKey: 'perf.colStatus', width: 80, align: 'end' },
   { column: 'total', labelKey: 'perf.colTotal', width: 96, align: 'end' },
   { column: 'sql', labelKey: 'perf.colSql', width: 120, align: 'end' },
-  { labelKey: 'perf.colRepeat', flex: 1, min: 120, align: 'end' },
+  { labelKey: 'perf.colRepeat', width: 124, align: 'end' },
 ];
 
 function SlowRow({ row }: Readonly<{ row: PerfSlowRequest }>) {
@@ -37,7 +37,7 @@ function SlowRow({ row }: Readonly<{ row: PerfSlowRequest }>) {
       <TextCell color="textDim" lines={1}>
         {at}
       </TextCell>
-      <TextCell variant="label" font="mono" lines={1}>
+      <TextCell font="mono" lines={2}>
         {row.name}
       </TextCell>
       {figuresOf(row, SLOW_FIGURES).map(([column, value]) => (

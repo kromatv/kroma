@@ -195,9 +195,7 @@ mod tests {
         let u = mk_user(&p, "a@b.c", "alice");
         reserve(&p, &u.id);
 
-        p.get()
-            .unwrap()
-            .execute("DELETE FROM users WHERE id = ?1", params![u.id])
+        p.execute("DELETE FROM users WHERE id = ?1", params![u.id])
             .unwrap();
 
         assert_eq!(pin_attempts(&p, &u.id).unwrap(), PinAttempts::default());

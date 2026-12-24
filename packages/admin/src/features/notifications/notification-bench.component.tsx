@@ -4,16 +4,19 @@ import type { MessageKey } from '@kromatv/i18n';
 import { useAdminHost } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import {
+  ActionRow,
   Box,
+  type BoxProps,
   Button,
+  Callout,
   ChoiceList,
-  Divider,
   Field,
-  Icon,
   Row,
+  Section,
   Select,
   Surface,
   Text,
+  useBreakpoint,
 } from '@kromatv/ui/kit';
 import { NotificationCard } from '#admin/features/notifications/notification-card.component';
 import { NotificationImageField } from '#admin/features/notifications/notification-image-field.component';
@@ -61,11 +64,22 @@ function CategoryAndLink({ bench }: Part) {
   );
 }
 
+function BenchPanel({ children, ...room }: Readonly<BoxProps>) {
+  if (useBreakpoint() === 'base') {
+    return <Box gap={16}>{children}</Box>;
+  }
+  return (
+    <Surface elevated pad="none" radius="xl" gap={16} {...room}>
+      {children}
+    </Surface>
+  );
+}
+
 function Composer({ bench }: Part) {
   const t = useT();
   const { draft, edit } = bench;
   return (
-    <Surface elevated pad="none" radius="xl" px={22} py={20} gap={16} flex={1} minW={0}>
+    <BenchPanel px={22} py={20} flex={1} minW={0}>
       <Field.Root label={t('admin.notifFieldTitle')}>
         <Field.Input
           icon="tag"
@@ -84,7 +98,7 @@ function Composer({ bench }: Part) {
       </Field.Root>
       <CategoryAndLink bench={bench} />
       <NotificationImageField value={draft.imageUrl} onChange={(imageUrl) => edit({ imageUrl })} />
-    </Surface>
+    </BenchPanel>
   );
 }
 
@@ -93,28 +107,33 @@ function Preview({ bench }: Part) {
   const { client } = useAdminHost();
   const { title, body, imageUrl } = bench.draft;
   return (
-    <Box radius="xl" bg="surface2" p={10} ps={8}>
-      <NotificationCard
-        event="custom"
-        src={imageUrl ? client.media.artwork.resolve(imageUrl) : null}
-        unread
-        title={title || t('admin.notifTitlePlaceholder')}
-        titleTone={title ? 'text' : 'textDim'}
-        body={body || t('admin.notifBodyPlaceholder')}
-        bodyTone={body ? 'textMuted' : 'textDim'}
-        time={t('format.justNow')}
-      />
-    </Box>
+    <Section.Root>
+      <Section.Header>
+        <Section.Title>{t('admin.notifPreview')}</Section.Title>
+      </Section.Header>
+      <Box radius="xl" bg="surface2" p={10} ps={8}>
+        <NotificationCard
+          event="custom"
+          src={imageUrl ? client.media.artwork.resolve(imageUrl) : null}
+          unread
+          title={title || t('admin.notifTitlePlaceholder')}
+          titleTone={title ? 'text' : 'textDim'}
+          body={body || t('admin.notifBodyPlaceholder')}
+          bodyTone={body ? 'textMuted' : 'textDim'}
+          time={t('format.justNow')}
+        />
+      </Box>
+    </Section.Root>
   );
 }
 
 function Recipients({ bench }: Part) {
   const t = useT();
   return (
-    <Box gap={10}>
-      <Text variant="meta" color="textDim">
-        {t('admin.notifTestTarget')}
-      </Text>
+    <Section.Root>
+      <Section.Header>
+        <Section.Title>{t('admin.notifTestTarget')}</Section.Title>
+      </Section.Header>
       <ChoiceList.Root
         label={t('admin.notifTestTarget')}
         value={bench.target}
@@ -128,14 +147,11 @@ function Recipients({ bench }: Part) {
         ))}
       </ChoiceList.Root>
       {bench.target === 'everyone' ? (
-        <Row gap={10} align="flex-start" bg="accent/12" radius="sm" px={12} py={10}>
-          <Icon name="alert-triangle" size={16} color="accent" />
-          <Text variant="meta" color="accent" grow={1} shrink={1} minW={0}>
-            {t('admin.notifTestEveryoneWarning')}
-          </Text>
-        </Row>
+        <Callout.Root tone="accent" icon="alert-triangle">
+          <Callout.Title>{t('admin.notifTestEveryoneWarning')}</Callout.Title>
+        </Callout.Root>
       ) : null}
-    </Box>
+    </Section.Root>
   );
 }
 
@@ -162,24 +178,23 @@ function SendOutcome({ bench }: Part) {
 function SendPanel({ bench }: Part) {
   const t = useT();
   return (
-    <Surface elevated pad="none" radius="xl" p={20} gap={16}>
-      <Text variant="label">{t('admin.notifPreview')}</Text>
+    <BenchPanel p={20}>
       <Preview bench={bench} />
-      <Divider />
       <Recipients bench={bench} />
-      <Button
-        variant="primary"
-        icon="send"
-        block
-        label={bench.busy ? t('common.loading') : t('admin.notifTestSend')}
-        disabled={bench.busy || !bench.draft.title.trim()}
-        onPress={bench.send}
-      />
+      <ActionRow>
+        <Button
+          icon="send"
+          label={t('admin.notifTestSend')}
+          loading={bench.busy}
+          disabled={!bench.draft.title.trim()}
+          onPress={bench.send}
+        />
+      </ActionRow>
       <SendOutcome bench={bench} />
       <Text variant="meta" color="textDim">
         {t('admin.notifSendHint')}
       </Text>
-    </Surface>
+    </BenchPanel>
   );
 }
 

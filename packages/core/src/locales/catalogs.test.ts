@@ -33,6 +33,7 @@ const files: CatalogFile[] = Object.entries(ON_DISK).flatMap(([path, catalog]) =
   const at = parseCatalogPath(path);
   return at ? [{ locale: at.locale, file: at.file, catalog }] : [];
 });
+const TASK_LINE = 100;
 const locales = [...new Set(files.map((file) => file.locale))].sort();
 
 function fileOf(file: string, locale: string): Catalog {
@@ -105,5 +106,18 @@ describe('the discovered catalogs', () => {
 
     expect(samples.length).toBeGreaterThan(0);
     expect(unreadable).toEqual([]);
+  });
+
+  it('say what a scheduled task does in one line of the console', () => {
+    const tasks = files.filter(({ file }) => file === 'jobs');
+
+    const tooLong = tasks.flatMap(({ locale, catalog }) =>
+      Object.entries(catalog)
+        .filter(([key, text]) => key.endsWith('.desc') && text.length > TASK_LINE)
+        .map(([key]) => `${locale} ${key}`),
+    );
+
+    expect(tasks.map(({ locale }) => locale).sort()).toEqual(locales);
+    expect(tooLong).toEqual([]);
   });
 });

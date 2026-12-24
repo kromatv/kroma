@@ -48,11 +48,9 @@ fn played(names: &[&str]) -> TitleEdit {
 fn seeded_pool() -> TempPool {
     let pool = pool();
     let conn = pool.get().unwrap();
-    conn.execute(
+    pool.sql(
         "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movie','/x','t')",
-        [],
-    )
-    .unwrap();
+    );
     let movie = |id: &str, cast: &[Credited], crew: &[Credited]| {
         conn.execute(
             "INSERT INTO items (id,kind,title,container,library,added_at,metadata) \

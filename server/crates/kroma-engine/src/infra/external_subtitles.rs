@@ -154,19 +154,10 @@ mod tests {
     fn file_at(abs: &Path, probed: bool) -> MediaFile {
         MediaFile {
             id: "f1".into(),
-            rel_path: None,
             container: "mkv".into(),
-            duration_ms: None,
-            video: None,
-            audio: None,
-            audio_tracks: Vec::new(),
-            subtitles: Vec::new(),
-            size: None,
-            edition: None,
             probed,
-            unreadable: None,
-            edition_id: None,
             abs_path: Some(abs.to_string_lossy().into_owned()),
+            ..MediaFile::default()
         }
     }
 
@@ -175,12 +166,7 @@ mod tests {
             id: "i1".into(),
             title: "Film".into(),
             kind: crate::model::Kind::Movie,
-            year: None,
-            duration_ms: None,
             container: "mkv".into(),
-            video: None,
-            audio: None,
-            audio_tracks: Vec::new(),
             subtitles: vec![SubtitleTrack {
                 language: Some("eng".into()),
                 codec: "subrip".into(),
@@ -188,21 +174,9 @@ mod tests {
                 forced: false,
             }],
             library: "lib".into(),
-            show_id: None,
-            show_title: None,
-            season: None,
-            episode: None,
-            episode_end: None,
-            episode_title: None,
-            rel_path: None,
-            added_at: String::new(),
-            metadata: None,
             abs_path: Some(abs.to_string_lossy().into_owned()),
             files: vec![file_at(abs, probed)],
-            editions: Vec::new(),
-            default_file_id: None,
-            markers: Vec::new(),
-            audio_analysis: None,
+            ..MediaItem::default()
         }
     }
 

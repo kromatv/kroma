@@ -22,7 +22,7 @@
   "admin.transcodeCacheFolder": "트랜스코딩 캐시 폴더",
   "admin.transcodeCacheFolderDesc": "트랜스코딩 중 생성되는 임시 파일",
   "admin.transcodeCacheLimit": "트랜스코딩 캐시 한도",
-  "admin.transcodeCacheLimitDesc": "라이브 HLS 세그먼트에 쓸 디스크 한도입니다. 유휴 스트림은 오래된 것부터 정리하며, 재생 중인 스트림은 중단하지 않습니다",
+  "admin.transcodeCacheLimitDesc": "실시간으로 변환한 스트림이 쓰는 공간입니다. 오래된 것부터 비우며, 재생 중인 스트림은 비우지 않습니다.",
   "admin.transcodeCacheSize": "트랜스코딩 캐시",
   "admin.transcodeDir": "트랜스코딩 폴더",
   "admin.transcoderSpeed": "트랜스코더 속도"

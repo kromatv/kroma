@@ -1,6 +1,6 @@
 use super::super::write::*;
 use super::*;
-use crate::db::test_support::{download, seed_request, test_db};
+use crate::db::test_support::{download, test_db};
 
 #[test]
 fn active_completed_and_dedup_queries() {
@@ -76,55 +76,4 @@ fn other_active_download_with_ref_dedups_by_engine_ref() {
     assert!(other_active_download_with_ref(&conn, "x", "ref-b")
         .unwrap()
         .is_none());
-}
-
-#[test]
-fn requests_with_active_downloads_rollup() {
-    let pool = test_db();
-    seed_request(&pool, "req1", "T");
-    seed_request(&pool, "req2", "T");
-
-    let mut a = download("a", "downloading", 10);
-    a.request_id = Some("req1".into());
-    a.progress = 0.5;
-    let mut b = download("b", "completed", 20);
-    b.request_id = Some("req1".into());
-    b.progress = 1.0;
-    let mut c = download("c", "failed", 30);
-    c.request_id = Some("req1".into());
-    c.progress = 0.9;
-    let mut e = download("e", "downloading", 40);
-    e.request_id = Some("req2".into());
-    e.progress = 0.2;
-    let f = download("f", "downloading", 50);
-    for d in [a, b, c, e, f] {
-        insert_download(&pool, &d).unwrap();
-    }
-
-    let conn = pool.get().unwrap();
-    let by_req: std::collections::HashMap<String, ActiveDownload> =
-        requests_with_active_downloads(&conn)
-            .unwrap()
-            .into_iter()
-            .map(|r| (r.request_id.clone(), r))
-            .collect();
-    assert_eq!(by_req.len(), 2);
-
-    let r1 = &by_req["req1"];
-    assert!(r1.importing);
-    // AVG over live+completed only (the failed row is excluded): (0.5 + 1.0)/2.
-    assert!((r1.progress - 0.75).abs() < 1e-9);
-
-    let r2 = &by_req["req2"];
-    assert!(!r2.importing);
-    assert!((r2.progress - 0.2).abs() < 1e-9);
-}
-
-#[test]
-fn deriving_request_status_from_a_missing_downloads_table_errors_rather_than_reading_as_idle() {
-    let pool = test_db();
-    let conn = pool.get().unwrap();
-    conn.execute_batch("DROP TABLE downloads").unwrap();
-
-    assert!(requests_with_active_downloads(&conn).is_err());
 }

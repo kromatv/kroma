@@ -1,6 +1,5 @@
 //! Search results as render-ready items.
 
-use super::{for_you, similar, themed};
 use crate::{genre_guard, items_by_ids, items_by_ids_ordered, recently_added_ids, Pool};
 use anyhow::Result;
 
@@ -10,12 +9,6 @@ fn hydrate(pool: &Pool, ranked: &[(String, f32)]) -> Result<Vec<MediaItem>> {
     let conn = pool.get()?;
     let ids: Vec<&str> = ranked.iter().map(|(id, _)| id.as_str()).collect();
     Ok(items_by_ids_ordered(&conn, &ids)?)
-}
-
-/// "For You" as render-ready movies. Over-fetches since show ids drop during
-/// hydration, then trims to `n`.
-pub fn recommended_for(pool: &Pool, user_id: &str, n: usize) -> Result<Vec<MediaItem>> {
-    recommended_from(pool, &for_you(pool, user_id, ranking_depth(n))?, n)
 }
 
 /// How many neighbours a "For You" or themed row ranks before hydration drops
@@ -29,20 +22,17 @@ pub fn similar_depth(n: usize) -> usize {
     (n + 8).max(48)
 }
 
-/// [`recommended_for`] over a ranking already computed, nearest first.
+/// "For You" as render-ready movies, from a ranking already computed, nearest
+/// first, trimmed to `n`.
 pub fn recommended_from(pool: &Pool, ranked: &[(String, f32)], n: usize) -> Result<Vec<MediaItem>> {
     let mut items = hydrate(pool, ranked)?;
     items.truncate(n);
     Ok(items)
 }
 
-/// "More like this": [`similar`] + a genre-overlap guard (the lexical embedder is
-/// weakly discriminative item↔item) + hydration.
-pub fn similar_items(pool: &Pool, id: &str, n: usize) -> Result<Vec<MediaItem>> {
-    similar_items_from(pool, id, similar(pool, id, similar_depth(n))?, n)
-}
-
-/// [`similar_items`] over neighbours already ranked, nearest first.
+/// "More like this" from neighbours already ranked, nearest first: a
+/// genre-overlap guard (the lexical embedder is weakly discriminative
+/// item↔item), then hydration.
 pub fn similar_items_from(
     pool: &Pool,
     id: &str,
@@ -92,15 +82,9 @@ pub fn similar_items_from(
     Ok(items)
 }
 
-/// Themed row as render-ready movies: [`themed`] + hydration. `query` is an
-/// already-embedded phrase vector; matches below `floor` cosine are dropped as
-/// noise (so an off-library query like "christmas" returns few/none rather than
-/// random classics).
-pub fn themed_items(pool: &Pool, query: &[f32], n: usize, floor: f32) -> Result<Vec<MediaItem>> {
-    themed_items_from(pool, themed(pool, query, ranking_depth(n))?, n, floor)
-}
-
-/// [`themed_items`] over a ranking already computed, nearest first.
+/// Themed row as render-ready movies, from a ranking already computed, nearest
+/// first. Matches below `floor` cosine are dropped as noise (so an off-library
+/// query like "christmas" returns few/none rather than random classics).
 pub fn themed_items_from(
     pool: &Pool,
     ranked: Vec<(String, f32)>,
@@ -114,80 +98,67 @@ pub fn themed_items_from(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::vectors::set_item_vector;
     use crate::vectors::test_support::*;
-    use rusqlite::params;
+
+    fn ranked(neighbours: &[(&str, f32)]) -> Vec<(String, f32)> {
+        neighbours
+            .iter()
+            .map(|(id, score)| (id.to_string(), *score))
+            .collect()
+    }
+
+    fn ids(items: Vec<MediaItem>) -> Vec<String> {
+        items.into_iter().map(|item| item.id).collect()
+    }
 
     #[test]
     fn a_rail_that_the_genre_guard_already_fills_is_not_topped_up() {
         let p = seeded();
-        let one = similar_items(&p, "a", 1).unwrap();
-        assert_eq!(one.len(), 1);
-        assert_eq!(one[0].id, "b");
+        let near = ranked(&[("b", 0.8), ("c", 0.0)]);
+
+        assert_eq!(ids(similar_items_from(&p, "a", near, 1).unwrap()), ["b"]);
     }
 
     #[test]
     fn a_rail_stops_topping_up_the_moment_it_is_full() {
         let p = seeded();
-        p.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO items (id,kind,title,container,library,added_at,metadata) \
-                 VALUES ('d','movie','T','mkv','lib','t',?1)",
-                params![r#"{"tmdbId":1,"tmdbUrl":"x","genres":["Comedy"]}"#],
-            )
-            .unwrap();
-        set_item_vector(&p, "d", &[0.1, 0.99]).unwrap();
+        p.sql(
+            "INSERT INTO items (id,kind,title,container,library,added_at,metadata) \
+                 VALUES ('d','movie','T','mkv','lib','t','{\"tmdbId\":1,\"tmdbUrl\":\"x\",\"genres\":[\"Comedy\"]}')",
+        );
+        let near = ranked(&[("b", 0.8), ("d", 0.1), ("c", 0.0)]);
 
-        let ids: Vec<String> = similar_items(&p, "a", 2)
-            .unwrap()
-            .into_iter()
-            .map(|i| i.id)
-            .collect();
-        assert_eq!(ids, ["b", "d"]);
+        assert_eq!(
+            ids(similar_items_from(&p, "a", near, 2).unwrap()),
+            ["b", "d"]
+        );
     }
 
     #[test]
     fn render_ready_rows_hydrate() {
         let p = seeded();
-        // similar_items tops up past the genre guard so the rail fills.
-        let sim = similar_items(&p, "a", 2).unwrap();
-        assert_eq!(sim.len(), 2);
-        assert_eq!(sim[0].id, "b"); // nearest + shares Horror
+        let near = ranked(&[("b", 0.8), ("c", 0.0)]);
 
-        p.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
-                 VALUES ('h1','u1','a','movie','T',0,100)",
-                [],
-            )
-            .unwrap();
-        let recs = recommended_for(&p, "u1", 2).unwrap();
-        assert!(recs.iter().any(|i| i.id == "b"));
+        let similar = similar_items_from(&p, "a", near.clone(), 2).unwrap();
+        let shelf = recommended_from(&p, &near, 2).unwrap();
+        let themed = themed_items_from(&p, near, 5, 0.5).unwrap();
 
-        // Themed row keeps only above-floor matches, then hydrates.
-        let themed = themed_items(&p, &[1.0, 0.0], 5, 0.5).unwrap();
-        let ids: Vec<&str> = themed.iter().map(|i| i.id.as_str()).collect();
-        assert!(ids.contains(&"a") && ids.contains(&"b") && !ids.contains(&"c"));
+        assert_eq!(ids(similar), ["b", "c"]);
+        assert_eq!(ids(shelf), ["b", "c"]);
+        assert_eq!(ids(themed), ["b"]);
     }
 
     #[test]
     fn similar_items_fills_from_recent_when_no_embedding() {
         let p = seeded();
-        // 'z' is a movie with NO vector (un-embedded, like a fresh library or an
-        // episode id): similar() is empty, so the rail must fall back to
-        // recently-added titles rather than returning nothing.
-        p.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO items (id,kind,title,container,library,added_at,metadata) \
+        p.sql(
+            "INSERT INTO items (id,kind,title,container,library,added_at,metadata) \
                  VALUES ('z','movie','Z','mkv','lib','z','{\"tmdbId\":1,\"tmdbUrl\":\"x\",\"genres\":[\"SciFi\"]}')",
-                [],
-            )
-            .unwrap();
-        let sim = similar_items(&p, "z", 3).unwrap();
-        assert_eq!(sim.len(), 3); // filled from a/b/c
-        assert!(!sim.iter().any(|i| i.id == "z")); // never recommends the seed itself
+        );
+
+        let mut rail = ids(similar_items_from(&p, "z", Vec::new(), 3).unwrap());
+
+        rail.sort();
+        assert_eq!(rail, ["a", "b", "c"], "never recommends the seed itself");
     }
 }

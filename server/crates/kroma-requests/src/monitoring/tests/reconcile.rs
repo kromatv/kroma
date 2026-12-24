@@ -3,7 +3,7 @@ use super::*;
 fn monitored_show(host: &StubHost, on_disk: &[(u32, u32)]) -> FakeTmdb {
     let tmdb = tmdb();
     seed_show_on_disk(host, on_disk);
-    monitor(host, RequestKind::Show, SHOW, &MonitorBody::default(), None).unwrap();
+    monitor_show(host, &MonitorBody::default());
     tmdb
 }
 
@@ -102,14 +102,7 @@ fn a_show_the_catalogue_lost_entirely_keeps_its_episodes() {
 fn an_imported_film_is_on_disk_before_enrichment_matches_it() {
     let host = host();
     let _tmdb = tmdb();
-    monitor(
-        &host,
-        RequestKind::Movie,
-        MOVIE,
-        &MonitorBody::default(),
-        None,
-    )
-    .unwrap();
+    monitor_movie(&host, &MonitorBody::default());
     exec(
         &host,
         "INSERT OR IGNORE INTO libraries (id,name,kind,path,added_at) VALUES ('lib1','L','movies','/x','now')",
@@ -133,14 +126,7 @@ fn an_imported_film_is_on_disk_before_enrichment_matches_it() {
 fn a_film_the_library_matched_is_available_until_its_file_goes() {
     let host = host();
     let _tmdb = tmdb();
-    monitor(
-        &host,
-        RequestKind::Movie,
-        MOVIE,
-        &MonitorBody::default(),
-        None,
-    )
-    .unwrap();
+    monitor_movie(&host, &MonitorBody::default());
     for sql in [
         "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib1','L','movies','/x','now')".to_string(),
         "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','The Matrix','mkv','lib1','now')".to_string(),

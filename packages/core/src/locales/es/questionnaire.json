@@ -1,0 +1,7 @@
+{
+  "questionnaire.required": "Responde a esta pregunta para continuar.",
+  "questionnaire.reset": "Deshacer los cambios",
+  "questionnaire.skip": "Omitir",
+  "questionnaire.status": "Pregunta {position} de {count}",
+  "questionnaire.submit": "Enviar"
+}

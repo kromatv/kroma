@@ -10,12 +10,7 @@ use crate::model::Permission;
 const FUTURE: i64 = 9_999_999_999;
 
 async fn new_owner(t: &TestApp) -> String {
-    t.state
-        .db
-        .get()
-        .unwrap()
-        .execute("DELETE FROM users", [])
-        .unwrap();
+    t.state.db.execute("DELETE FROM users", []).unwrap();
     let body = json!({ "email": "owner@test.dev", "username": "owner", "password": PASSWORD });
     let (_, answer) = t.signed_out().post("/api/auth/register", body).await;
     answer["token"].as_str().unwrap().to_string()

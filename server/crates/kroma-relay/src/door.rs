@@ -96,7 +96,13 @@ impl Relay {
             };
             if let Some(place) = self.crowd.admit(from.ip()) {
                 let relay = self.clone();
-                open.spawn(async move { relay.greet(stream, (from, place)).await });
+                let given_away = place.given_away();
+                open.spawn(async move {
+                    tokio::select! {
+                        _ = relay.greet(stream, (from, place)) => {}
+                        () = given_away => {}
+                    }
+                });
             }
         }
     }

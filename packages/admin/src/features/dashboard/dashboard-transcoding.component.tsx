@@ -13,8 +13,8 @@ import {
   Box,
   type ColorValue,
   Divider,
-  EmptyState,
   Icon,
+  ListRow,
   Row,
   Section,
   Surface,
@@ -93,16 +93,13 @@ function producedSpan(s: LiveTranscode, t: ReturnType<typeof useT>, fmt: Format)
  *  reason is the half an operator can act on. */
 function HardwareLine({ hardware }: Readonly<Pick<Transcodes, 'hardware'>>) {
   const t = useT();
-  const tone = hardware.accelerated ? OK : WARN;
   return (
-    <Row gap={10} wrap>
-      <Pill ink={tone.ink} bg={tone.bg} leading={<Icon name="cpu" size={13} color={tone.ink} />}>
-        {encoderName(hardware.accel, t)}
-      </Pill>
-      <Text variant="meta" color="textDim" lines={2}>
+    <ListRow.Root icon="cpu">
+      <ListRow.Label>{encoderName(hardware.accel, t)}</ListRow.Label>
+      <ListRow.Hint>
         {hardware.accelerated ? hardware.reason : t('admin.tcSoftwareWarning')}
-      </Text>
-    </Row>
+      </ListRow.Hint>
+    </ListRow.Root>
   );
 }
 
@@ -181,31 +178,19 @@ function TranscodeRow({ s }: Readonly<{ s: LiveTranscode }>) {
   );
 }
 
-function Summary({ data }: Readonly<{ data: Transcodes }>) {
-  const t = useT();
-  const fmt = useFormat();
-  return (
-    <Text variant="label" color="textMuted">
-      {t('admin.tcSummary', {
-        live: data.sessions.length,
-        encoding: data.encoding,
-        cache: fmt.bytes(data.cacheBytes),
-      })}
-    </Text>
-  );
-}
-
 function Transcoding({ data }: Readonly<{ data: Transcodes }>) {
   const t = useT();
   const { sessions, hardware } = data;
   return (
-    <Box gap={sessions.length === 0 ? 0 : 14}>
-      <HardwareLine hardware={hardware} />
-      {sessions.length === 0 ? (
-        <EmptyState.Root size="sm" icon="transform">
-          <EmptyState.Title>{t('admin.tcNone')}</EmptyState.Title>
-        </EmptyState.Root>
-      ) : null}
+    <Box gap={14}>
+      <ListRow.Group>
+        <HardwareLine hardware={hardware} />
+        {sessions.length === 0 ? (
+          <ListRow.Root icon="transform">
+            <ListRow.Label>{t('admin.tcNone')}</ListRow.Label>
+          </ListRow.Root>
+        ) : null}
+      </ListRow.Group>
       {sessions.map((s) => (
         <TranscodeRow key={s.id} s={s} />
       ))}
@@ -215,15 +200,25 @@ function Transcoding({ data }: Readonly<{ data: Transcodes }>) {
 
 export function TranscodingSection({ poll }: Readonly<{ poll: PolledState<Transcodes> }>) {
   const t = useT();
+  const fmt = useFormat();
+  const { data } = poll;
   return (
     <Section.Root mt={28}>
       <Section.Header>
         <Section.Title>{t('admin.transcoding')}</Section.Title>
-        <Section.Actions>{poll.data ? <Summary data={poll.data} /> : null}</Section.Actions>
       </Section.Header>
       <Polled poll={firstRead(poll)} rows={2}>
-        {(data) => <Transcoding data={data} />}
+        {(shown) => <Transcoding data={shown} />}
       </Polled>
+      {data ? (
+        <Section.Footer>
+          {t('admin.tcSummary', {
+            live: data.sessions.length,
+            encoding: data.encoding,
+            cache: fmt.bytes(data.cacheBytes),
+          })}
+        </Section.Footer>
+      ) : null}
     </Section.Root>
   );
 }

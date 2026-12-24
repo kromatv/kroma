@@ -54,8 +54,6 @@ fn seed_film_at(state: &SharedState, film: &Path) {
     seed_movie(state, "m");
     state
         .db
-        .get()
-        .unwrap()
         .execute(
             "UPDATE files SET abs_path = ?1, probed = 1 WHERE id = 'm-f'",
             [film.to_string_lossy()],

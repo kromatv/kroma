@@ -23,13 +23,11 @@ mod tests {
     use super::*;
     use crate::pipeline::query::test_support::pool;
 
-    fn file(pool: &Pool, path: &str, size: Option<i64>, mtime: Option<i64>) {
+    fn file(pool: &crate::testing::TempPool, path: &str, size: Option<i64>, mtime: Option<i64>) {
         let conn = pool.get().unwrap();
-        conn.execute(
+        pool.sql(
             "INSERT OR IGNORE INTO libraries (id,name,kind,path,added_at) VALUES ('l','L','movies','/l','t')",
-            [],
-        )
-        .unwrap();
+        );
         conn.execute(
             "INSERT INTO items (id,kind,title,container,library,added_at) VALUES (?1,'movie','T','mkv','l','t')",
             params![path],

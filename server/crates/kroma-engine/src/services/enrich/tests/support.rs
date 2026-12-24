@@ -153,3 +153,12 @@ pub(super) fn catalog(
         db::list_shows(&state.db, None).unwrap(),
     )
 }
+
+pub(super) fn stale_langs(
+    state: &SharedState,
+    kind: &str,
+    id: &str,
+    langs: &[&str],
+) -> Vec<String> {
+    db::translations::stale_langs(&state.db, kind, id, langs).unwrap()
+}

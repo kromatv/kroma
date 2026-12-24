@@ -58,7 +58,7 @@ fn keep(p: &Pool, (table, column): (&str, &str), title: &str) {
         needed.join(","),
         values.join(",")
     );
-    p.get().unwrap().execute(&row, []).expect(table);
+    p.execute(&row, []).expect(table);
 }
 
 fn viewer(p: &Pool) -> String {

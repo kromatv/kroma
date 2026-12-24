@@ -17,7 +17,7 @@
   "admin.updatesBackupHint": "A local backup of accounts, settings, and watch history is saved before installation. Keep an exported copy somewhere safe, too.",
   "admin.updatesBinaryHint": "A host-managed command handles replacement and restart for your platform. The updater verifies the running build afterwards.",
   "admin.updatesBuild": "Build {build}",
-  "admin.updatesCanaryHint": "The newest builds, earlier. Expect rough edges and more frequent updates. Switching back waits for Stable to catch up.",
+  "admin.updatesCanaryHint": "The newest builds, earlier, with rough edges. Switching back waits for Stable to catch up.",
   "admin.updatesCheck": "Check for updates",
   "admin.updatesCheckFailed": "Couldn’t verify the latest release.",
   "admin.updatesComplete": "Update complete",

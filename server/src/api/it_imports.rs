@@ -83,8 +83,6 @@ async fn the_import_s_own_row_holds_the_reference_to_the_sign_in_the_importer_ga
     let held: Option<String> = t
         .state
         .db
-        .get()
-        .unwrap()
         .query_row(
             "SELECT sign_in FROM imports WHERE id = ?1",
             [id.as_str().unwrap()],

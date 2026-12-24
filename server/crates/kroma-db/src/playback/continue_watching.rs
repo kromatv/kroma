@@ -340,10 +340,7 @@ mod tests {
     fn a_position_saved_without_a_runtime_is_judged_against_the_catalogue_one() {
         let (pool, uid) = pool_with_user();
         seed_movie(&pool, "m2");
-        pool.get()
-            .unwrap()
-            .execute("UPDATE items SET duration_ms = 7200000", [])
-            .unwrap();
+        pool.sql("UPDATE items SET duration_ms = 7200000");
 
         upsert_progress(&pool, &uid, "m1", 7_000_000, None).unwrap();
         upsert_progress(&pool, &uid, "m2", 200_000, Some(0)).unwrap();

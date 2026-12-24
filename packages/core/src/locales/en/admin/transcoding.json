@@ -22,7 +22,7 @@
   "admin.transcodeCacheFolder": "Transcode cache folder",
   "admin.transcodeCacheFolderDesc": "Temporary files generated during transcoding",
   "admin.transcodeCacheLimit": "Transcode cache limit",
-  "admin.transcodeCacheLimitDesc": "Disk budget for live HLS segments. Idle streams are trimmed oldest-first; a stream playing now is never interrupted",
+  "admin.transcodeCacheLimitDesc": "Space for streams converted live. The oldest are cleared first, never one being played.",
   "admin.transcodeCacheSize": "Transcode cache",
   "admin.transcodeDir": "Transcode folder",
   "admin.transcoderSpeed": "Transcoder speed"

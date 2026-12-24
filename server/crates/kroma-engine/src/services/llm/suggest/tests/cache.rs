@@ -39,12 +39,9 @@ fn a_row_asked_for_other_languages_is_regenerated_once_and_then_lists_the_reader
 #[test]
 fn a_row_written_before_the_record_answers_the_two_languages_that_existed() {
     let state = seeded();
-    let conn = state.db.get().unwrap();
-    conn.execute(
+    state.sql(
         "INSERT INTO item_suggestions (item_id, item_ids, updated_at) VALUES ('itm-0', '[]', 0)",
-        [],
-    )
-    .unwrap();
+    );
 
     let row = cached(&state);
 

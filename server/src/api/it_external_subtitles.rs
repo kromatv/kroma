@@ -1,6 +1,11 @@
 mod embedded;
 
+use std::path::Path;
+use std::time::Duration;
+
 use axum::http::StatusCode;
+
+use crate::infra::subtitles::cache_path;
 
 use crate::api::test_support::{
     media_ticket_for, seed_playable_item, test_app, text, TestApp, FILM,
@@ -13,6 +18,16 @@ const CP1252_SRT: &[u8] = b"1\n00:00:01,000 --> 00:00:04,000\nIl \xE9tait d\xE9j
 fn beside(t: &TestApp, name: &str, body: &[u8]) {
     let path = t.state.config.data_dir.join(name);
     std::fs::write(path, body).expect("write a subtitle file beside the film");
+}
+
+async fn appears(path: &Path) -> bool {
+    for _ in 0..200 {
+        if path.is_file() {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    false
 }
 
 fn language_at(subtitles: &serde_json::Value, language: &str) -> usize {
@@ -75,6 +90,21 @@ async fn the_index_past_a_files_own_tracks_answers_the_file_beside_it_as_webvtt(
     assert!(cues.starts_with("WEBVTT"), "{cues}");
     assert!(cues.contains("Il était déjà là"), "{cues}");
     assert!(cues.contains("Naïvement"), "{cues}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn opening_a_film_converts_the_files_beside_it_before_one_is_chosen() {
+    let t = test_app();
+    let item = seed_playable_item(&t.state, "Ahead", FILM);
+    beside(&t, "Ahead.fr.srt", CP1252_SRT);
+    let data_dir = &t.state.config.data_dir;
+    let file = data_dir.join("Ahead.fr.srt");
+    let ready = cache_path(data_dir, &file.to_string_lossy(), 0);
+
+    let (status, _) = t.owner().get(&format!("/api/items/{item}")).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert!(appears(&ready).await, "converted with nobody asking for it");
 }
 
 #[tokio::test]

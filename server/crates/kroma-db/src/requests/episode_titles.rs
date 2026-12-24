@@ -81,21 +81,19 @@ fn guide_titles(conn: &Connection, keys: &[&str]) -> rusqlite::Result<HashMap<St
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Pool;
     use crate::requests::tests::*;
+    use crate::testing::TempPool;
     use crate::translations::TransData;
     use kroma_domain::ListedEpisode;
 
-    fn seed_guide(p: &Pool, show_id: &str, tmdb_id: u64, title: &str) {
+    fn seed_guide(p: &TempPool, show_id: &str, tmdb_id: u64, title: &str) {
         seed_show(p, show_id);
-        p.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO metadata_core (subject_kind, subject_id, tmdb_id, updated_at) \
+        p.execute(
+            "INSERT INTO metadata_core (subject_kind, subject_id, tmdb_id, updated_at) \
                  VALUES ('show', ?1, ?2, 0)",
-                rusqlite::params![show_id, tmdb_id as i64],
-            )
-            .unwrap();
+            rusqlite::params![show_id, tmdb_id as i64],
+        )
+        .unwrap();
         crate::replace_episode_guide(
             p,
             show_id,

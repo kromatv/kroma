@@ -40,7 +40,7 @@ fn a_show_takes_its_specials_only_when_they_are_asked_for() {
         ..MonitorBody::default()
     };
 
-    let title = monitor(&host, RequestKind::Show, SHOW, &body, None).unwrap();
+    let title = monitor_show(&host, &body);
 
     assert_eq!(title.seasons, [0, 1, 2]);
     assert!(held(&host).contains(&(Some(0), Some(1))));
@@ -52,14 +52,7 @@ fn an_episode_already_on_disk_is_monitored_as_available() {
     let _tmdb = tmdb();
     seed_show_on_disk(&host, &[(1, 1)]);
 
-    monitor(
-        &host,
-        RequestKind::Show,
-        SHOW,
-        &MonitorBody::default(),
-        None,
-    )
-    .unwrap();
+    monitor_show(&host, &MonitorBody::default());
 
     assert!(units(&host, RequestKind::Show, SHOW).contains(&(
         Some(1),
@@ -74,14 +67,7 @@ fn the_missing_preset_leaves_out_what_is_on_disk() {
     let _tmdb = tmdb();
     seed_show_on_disk(&host, &[(1, 1)]);
 
-    monitor(
-        &host,
-        RequestKind::Show,
-        SHOW,
-        &with_preset(MonitorPreset::Missing),
-        None,
-    )
-    .unwrap();
+    monitor_show(&host, &with_preset(MonitorPreset::Missing));
 
     assert_eq!(
         held(&host),
@@ -91,25 +77,9 @@ fn the_missing_preset_leaves_out_what_is_on_disk() {
 
 #[test]
 fn reapplying_a_preset_drops_what_it_no_longer_chooses() {
-    let host = host();
-    let _tmdb = tmdb();
-    monitor(
-        &host,
-        RequestKind::Show,
-        SHOW,
-        &MonitorBody::default(),
-        None,
-    )
-    .unwrap();
+    let (host, _tmdb) = show_monitored(&MonitorBody::default());
 
-    let title = monitor(
-        &host,
-        RequestKind::Show,
-        SHOW,
-        &with_preset(MonitorPreset::Pilot),
-        None,
-    )
-    .unwrap();
+    let title = monitor_show(&host, &with_preset(MonitorPreset::Pilot));
 
     assert_eq!(
         units(&host, RequestKind::Show, SHOW),
@@ -121,50 +91,19 @@ fn reapplying_a_preset_drops_what_it_no_longer_chooses() {
 
 #[test]
 fn a_preset_never_takes_an_episode_from_an_open_request() {
-    let host = host();
-    let _tmdb = tmdb();
-    monitor(
-        &host,
-        RequestKind::Show,
-        SHOW,
-        &with_preset(MonitorPreset::None),
-        None,
-    )
-    .unwrap();
+    let (host, _tmdb) = show_monitored(&with_preset(MonitorPreset::None));
     asked_for(&host, 2, 1);
 
-    monitor(
-        &host,
-        RequestKind::Show,
-        SHOW,
-        &with_preset(MonitorPreset::Pilot),
-        None,
-    )
-    .unwrap();
+    monitor_show(&host, &with_preset(MonitorPreset::Pilot));
 
     assert_eq!(held(&host), [(Some(1), Some(1)), (Some(2), Some(1))]);
 }
 
 #[test]
 fn switching_a_season_off_keeps_what_an_open_request_asked_for() {
-    let host = host();
-    let _tmdb = tmdb();
-    monitor(
-        &host,
-        RequestKind::Show,
-        SHOW,
-        &MonitorBody::default(),
-        None,
-    )
-    .unwrap();
+    let (host, _tmdb) = show_monitored(&MonitorBody::default());
     asked_for(&host, 2, 1);
-    let body = EpisodeMonitoringBody {
-        seasons: vec![SeasonSwitch {
-            season: 2,
-            monitored: false,
-        }],
-        ..EpisodeMonitoringBody::default()
-    };
+    let body = switches(&[(2, false)], &[]);
 
     set_episodes(&host, SHOW, &body).unwrap();
 
@@ -174,27 +113,9 @@ fn switching_a_season_off_keeps_what_an_open_request_asked_for() {
 
 #[test]
 fn switching_one_episode_off_keeps_it_when_an_open_request_asked_for_it() {
-    let host = host();
-    let _tmdb = tmdb();
-    monitor(
-        &host,
-        RequestKind::Show,
-        SHOW,
-        &MonitorBody::default(),
-        None,
-    )
-    .unwrap();
+    let (host, _tmdb) = show_monitored(&MonitorBody::default());
     asked_for(&host, 2, 1);
-    let body = EpisodeMonitoringBody {
-        episodes: vec![EpisodeSwitch {
-            episode: EpisodeRef {
-                season: 2,
-                episode: 1,
-            },
-            monitored: false,
-        }],
-        ..EpisodeMonitoringBody::default()
-    };
+    let body = switches(&[], &[(2, 1, false)]);
 
     set_episodes(&host, SHOW, &body).unwrap();
 
@@ -211,7 +132,7 @@ fn an_explicit_new_seasons_switch_wins_over_the_preset() {
         ..MonitorBody::default()
     };
 
-    let title = monitor(&host, RequestKind::Show, SHOW, &body, None).unwrap();
+    let title = monitor_show(&host, &body);
 
     assert!(title.monitor_new_seasons);
     assert_eq!(title.seasons, [1]);
@@ -219,16 +140,7 @@ fn an_explicit_new_seasons_switch_wins_over_the_preset() {
 
 #[test]
 fn searching_named_units_puts_back_only_those_and_creates_nothing() {
-    let host = host();
-    let _tmdb = tmdb();
-    monitor(
-        &host,
-        RequestKind::Show,
-        SHOW,
-        &MonitorBody::default(),
-        None,
-    )
-    .unwrap();
+    let (host, _tmdb) = show_monitored(&MonitorBody::default());
     let all: Vec<String> = db::wanted_for_title(&host.db().get().unwrap(), RequestKind::Show, SHOW)
         .unwrap()
         .into_iter()
@@ -274,18 +186,11 @@ fn a_movie_is_searched_from_its_minimum_availability() {
         ..MonitorBody::default()
     };
 
-    monitor(
-        &host,
-        RequestKind::Movie,
-        MOVIE,
-        &MonitorBody::default(),
-        None,
-    )
-    .unwrap();
+    monitor_movie(&host, &MonitorBody::default());
     let released = air_date(&host, MOVIE);
-    monitor(&host, RequestKind::Movie, MOVIE, &in_cinemas, None).unwrap();
+    monitor_movie(&host, &in_cinemas);
     let cinema = air_date(&host, MOVIE);
-    monitor(&host, RequestKind::Movie, MOVIE, &announced, None).unwrap();
+    monitor_movie(&host, &announced);
     let now = air_date(&host, MOVIE);
 
     assert_eq!(released.as_deref(), Some("1999-09-21"));
@@ -317,23 +222,8 @@ fn a_film_still_in_cinemas_is_not_released_at_its_cinema_date() {
 
 #[test]
 fn switching_a_season_off_unmonitors_its_episodes() {
-    let host = host();
-    let _tmdb = tmdb();
-    monitor(
-        &host,
-        RequestKind::Show,
-        SHOW,
-        &MonitorBody::default(),
-        None,
-    )
-    .unwrap();
-    let body = EpisodeMonitoringBody {
-        seasons: vec![SeasonSwitch {
-            season: 2,
-            monitored: false,
-        }],
-        ..EpisodeMonitoringBody::default()
-    };
+    let (host, _tmdb) = show_monitored(&MonitorBody::default());
+    let body = switches(&[(2, false)], &[]);
 
     let title = set_episodes(&host, SHOW, &body).unwrap();
 
@@ -347,26 +237,8 @@ fn switching_a_season_off_unmonitors_its_episodes() {
 
 #[test]
 fn switching_one_episode_on_monitors_just_that_episode() {
-    let host = host();
-    let _tmdb = tmdb();
-    monitor(
-        &host,
-        RequestKind::Show,
-        SHOW,
-        &with_preset(MonitorPreset::None),
-        None,
-    )
-    .unwrap();
-    let body = EpisodeMonitoringBody {
-        episodes: vec![EpisodeSwitch {
-            episode: EpisodeRef {
-                season: 2,
-                episode: 1,
-            },
-            monitored: true,
-        }],
-        ..EpisodeMonitoringBody::default()
-    };
+    let (host, _tmdb) = show_monitored(&with_preset(MonitorPreset::None));
+    let body = switches(&[], &[(2, 1, true)]);
 
     let title = set_episodes(&host, SHOW, &body).unwrap();
 
@@ -386,16 +258,7 @@ fn switching_episodes_of_a_show_nobody_monitors_is_refused() {
 
 #[test]
 fn unmonitoring_forgets_the_title_and_its_rows() {
-    let host = host();
-    let _tmdb = tmdb();
-    monitor(
-        &host,
-        RequestKind::Show,
-        SHOW,
-        &MonitorBody::default(),
-        None,
-    )
-    .unwrap();
+    let (host, _tmdb) = show_monitored(&MonitorBody::default());
 
     let removed = unmonitor(&host, RequestKind::Show, SHOW).unwrap();
 
@@ -406,16 +269,7 @@ fn unmonitoring_forgets_the_title_and_its_rows() {
 
 #[test]
 fn unmonitoring_keeps_what_an_open_request_asked_for() {
-    let host = host();
-    let _tmdb = tmdb();
-    monitor(
-        &host,
-        RequestKind::Show,
-        SHOW,
-        &MonitorBody::default(),
-        None,
-    )
-    .unwrap();
+    let (host, _tmdb) = show_monitored(&MonitorBody::default());
     asked_for(&host, 2, 1);
 
     unmonitor(&host, RequestKind::Show, SHOW).unwrap();
@@ -508,24 +362,9 @@ fn a_preview_aims_at_a_title_without_monitoring_it() {
 
 #[test]
 fn switching_a_season_on_monitors_its_episodes() {
-    let host = host();
-    let _tmdb = tmdb();
-    monitor(
-        &host,
-        RequestKind::Show,
-        SHOW,
-        &MonitorBody::default(),
-        None,
-    )
-    .unwrap();
+    let (host, _tmdb) = show_monitored(&MonitorBody::default());
     exec(&host, "DELETE FROM wanted WHERE season = 2");
-    let body = EpisodeMonitoringBody {
-        seasons: vec![SeasonSwitch {
-            season: 2,
-            monitored: true,
-        }],
-        ..EpisodeMonitoringBody::default()
-    };
+    let body = switches(&[(2, true)], &[]);
 
     let title = set_episodes(&host, SHOW, &body).unwrap();
 
@@ -566,41 +405,11 @@ fn a_preview_without_a_season_covers_every_season() {
 
 #[test]
 fn two_rows_of_one_open_request_are_both_held() {
-    let host = host();
-    let _tmdb = tmdb();
-    monitor(
-        &host,
-        RequestKind::Show,
-        SHOW,
-        &with_preset(MonitorPreset::None),
-        None,
-    )
-    .unwrap();
+    let (host, _tmdb) = show_monitored(&with_preset(MonitorPreset::None));
     asked_for(&host, 1, 1);
-    let second = db::WantedRow {
-        id: db::unit_id("episode", SHOW, Some(1), Some(2)),
-        request_id: Some("r1".into()),
-        kind: "episode".into(),
-        tmdb_id: SHOW,
-        imdb_id: None,
-        title: "Show".into(),
-        year: None,
-        season: Some(1),
-        episode: Some(2),
-        air_date: None,
-        status: "wanted".into(),
-        last_search_at: None,
-    };
-    db::claim_wanted(host.db(), "r1", &[second], 1).unwrap();
+    db::claim_wanted(host.db(), "r1", &[wanted_episode(1, 2)], 1).unwrap();
 
-    monitor(
-        &host,
-        RequestKind::Show,
-        SHOW,
-        &with_preset(MonitorPreset::None),
-        None,
-    )
-    .unwrap();
+    monitor_show(&host, &with_preset(MonitorPreset::None));
 
     assert_eq!(held(&host), [(Some(1), Some(1)), (Some(1), Some(2))]);
 }

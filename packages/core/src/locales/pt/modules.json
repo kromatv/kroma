@@ -1,5 +1,6 @@
 {
   "modules.accessDenied": "Acesso negado",
+  "modules.actionFailed": "Não foi possível concluir a ação",
   "modules.errorDetails": "Detalhes",
   "modules.errorNotRunning": "O módulo está instalado, mas o processo dele não está em execução.",
   "modules.errorNotRunningHint": "Talvez ele não tenha conseguido iniciar. Reiniciar costuma resolver.",
@@ -9,6 +10,7 @@
   "modules.loadFailed": "Não foi possível carregar esta página",
   "modules.loadFailedHint": "O módulo está instalado, mas os dados dele não responderam.",
   "modules.sectionDenied": "Você não tem permissão para acessar esta seção.",
+  "modules.slotFailed": "Não foi possível exibir esta parte",
   "modules.unavailable": "Módulo indisponível",
   "modules.unavailableHint": "Ele não está instalado ou foi desativado."
 }

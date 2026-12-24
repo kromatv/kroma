@@ -113,7 +113,6 @@ async function inviting() {
 }
 
 function figures() {
-  windowWidth(1200);
   measureEveryBox(document);
   const units = screen.getAllByText(/^(accounts|now|pending)$/);
   return units.map((unit) => unit.previousSibling?.textContent);
@@ -157,6 +156,7 @@ describe('the members of a server', () => {
   });
 
   it('counts the accounts, who is online now and the invitations still open', async () => {
+    windowWidth(1200);
     people();
     await screen.findByText('lea');
 

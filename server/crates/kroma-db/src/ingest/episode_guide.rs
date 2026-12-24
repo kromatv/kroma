@@ -113,16 +113,10 @@ mod tests {
     fn pool() -> TempPool {
         let p = crate::testing::temp_pool("episode-guide");
         let conn = p.get().unwrap();
-        conn.execute(
-            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t')",
-            [],
-        )
-        .unwrap();
-        conn.execute(
-            "INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
-            [],
-        )
-        .unwrap();
+        p.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
+             INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
+        );
         for (id, e, end) in [("e1", 1, None), ("e2", 2, Some(3))] {
             conn.execute(
                 "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,episode_end,added_at) \

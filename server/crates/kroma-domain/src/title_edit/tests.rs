@@ -78,12 +78,11 @@ fn tidying_trims_each_field_and_keeps_the_genres_that_say_something() {
         genres: Some(vec![" Crime".into(), "".into(), "Drama ".into()]),
         directors: Some(vec![" Michael Mann ".into(), " ".into()]),
         content_rating: Some(" R ".into()),
-        cast: None,
         studios: Some(vec![" Forward Pass ".into(), "".into()]),
         countries: Some(vec![" US ".into(), " ".into()]),
         original_language: Some(" en ".into()),
         runtime: Some(170),
-        tags: None,
+        ..TitleEdit::default()
     };
 
     let tidied = edit.tidied();
@@ -117,12 +116,11 @@ fn an_edit_fits_up_to_each_limit_and_no_further() {
         genres: Some(vec!["g".repeat(GENRE_MAX); GENRES_MAX]),
         directors: Some(vec!["d".repeat(PERSON_MAX); DIRECTORS_MAX]),
         content_rating: Some("FR-12".into()),
-        cast: None,
         studios: Some(vec!["s".repeat(STUDIO_MAX); STUDIOS_MAX]),
         countries: Some(vec!["c".repeat(COUNTRY_MAX); COUNTRIES_MAX]),
         original_language: Some("zh-Hant-HK".into()),
         runtime: Some(*RUNTIMES.end()),
-        tags: None,
+        ..TitleEdit::default()
     };
     let long_title = TitleEdit {
         title: Some("a".repeat(TITLE_MAX + 1)),
@@ -221,12 +219,11 @@ fn clipping_cuts_what_runs_long_and_leaves_out_a_year_no_title_has() {
         genres: Some(vec!["g".repeat(GENRE_MAX + 1); GENRES_MAX + 1]),
         directors: Some(vec!["d".repeat(PERSON_MAX + 1); DIRECTORS_MAX + 1]),
         content_rating: Some("Not Rated".into()),
-        cast: None,
         studios: Some(vec!["s".repeat(STUDIO_MAX + 1); STUDIOS_MAX + 1]),
         countries: Some(vec!["c".repeat(COUNTRY_MAX + 1); COUNTRIES_MAX + 1]),
         original_language: Some("Japanese".into()),
         runtime: Some(*RUNTIMES.end() + 1),
-        tags: None,
+        ..TitleEdit::default()
     };
 
     let clipped = long.clipped();
@@ -286,12 +283,11 @@ fn an_edit_over_another_keeps_its_own_fields_and_fills_the_rest() {
         genres: Some(vec!["Crime".into()]),
         directors: Some(vec!["Michael Mann".into()]),
         content_rating: Some("Rated R".into()),
-        cast: None,
         studios: Some(vec!["Forward Pass".into()]),
         countries: Some(vec!["United States of America".into()]),
         original_language: Some("en".into()),
         runtime: Some(170),
-        tags: None,
+        ..TitleEdit::default()
     };
 
     let shown = hand.over(file);

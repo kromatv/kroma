@@ -55,37 +55,16 @@ mod tests {
     #[test]
     fn library_and_metadata_stats() {
         let p = pool();
-        {
-            let conn = p.get().unwrap();
-            conn.execute("INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')", []).unwrap();
-            conn.execute(
-                "INSERT INTO items (id,kind,title,container,library,added_at,metadata) \
-                 VALUES ('m1','movie','Dune','mkv','lib','t','{\"tmdbId\":1}')",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m2','movie','U','mkv','lib','t')",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO files (id,item_id,abs_path,size) VALUES ('f1','m1','/a',1500)",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO files (id,item_id,abs_path,size) VALUES ('f2','m1','/b',500)",
-                [],
-            )
-            .unwrap();
-            conn.execute("INSERT INTO shows (id,library,title,added_at,metadata) VALUES ('s1','lib','S','t','{\"tmdbId\":2}')", []).unwrap();
-            conn.execute(
-                "INSERT INTO item_vectors (id,dim,vec,updated_at) VALUES ('m1',2,x'0000','t')",
-                [],
-            )
-            .unwrap();
-        }
+        p.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
+             INSERT INTO items (id,kind,title,container,library,added_at,metadata) \
+             VALUES ('m1','movie','Dune','mkv','lib','t','{\"tmdbId\":1}');
+             INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m2','movie','U','mkv','lib','t');
+             INSERT INTO files (id,item_id,abs_path,size) VALUES ('f1','m1','/a',1500);
+             INSERT INTO files (id,item_id,abs_path,size) VALUES ('f2','m1','/b',500);
+             INSERT INTO shows (id,library,title,added_at,metadata) VALUES ('s1','lib','S','t','{\"tmdbId\":2}');
+             INSERT INTO item_vectors (id,dim,vec,updated_at) VALUES ('m1',2,x'0000','t')",
+        );
         let stats = library_stats(&p).unwrap();
         assert_eq!(stats.len(), 1);
         assert_eq!(stats[0].id, "lib");
@@ -99,7 +78,7 @@ mod tests {
     #[test]
     fn the_cache_panel_counts_error_rather_than_reporting_an_empty_catalogue() {
         let p = pool();
-        p.get().unwrap().execute_batch("DROP TABLE items").unwrap();
+        p.sql("DROP TABLE items");
 
         assert!(metadata_counts(&p).is_err());
     }

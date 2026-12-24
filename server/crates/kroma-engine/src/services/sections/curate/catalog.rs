@@ -178,10 +178,9 @@ mod tests {
             library: "lib".into(),
             season_count: 1,
             episode_count: 3,
-            video: None,
             added_at: "t".into(),
             metadata: Some(meta(7.5, &["Comedy"], &["Someone"])),
-            progress: None,
+            ..Show::default()
         }];
         let cat = build_catalog(&items, &shows);
         let ids: Vec<&str> = cat.iter().map(|e| e.id.as_str()).collect();

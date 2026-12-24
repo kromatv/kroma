@@ -37,12 +37,11 @@ mod tests {
         let p = pool();
         {
             let conn = p.get().unwrap();
-            conn.execute_batch(
+            p.sql(
                 "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
                  INSERT INTO items (id,kind,title,container,library,added_at)
                    VALUES ('e1','episode','Pilot','mkv','lib','t');",
-            )
-            .unwrap();
+            );
             seed_movie(&conn, "m1", "dune", "lib");
             seed_movie(&conn, "m2", "Arrival", "lib");
             seed_probed_file(&conn, "f1", "m1", "/media/m1.mkv", 3840);

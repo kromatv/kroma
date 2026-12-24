@@ -22,7 +22,7 @@
   "admin.transcodeCacheFolder": "トランスコードキャッシュのフォルダー",
   "admin.transcodeCacheFolderDesc": "トランスコード中に生成される一時ファイル",
   "admin.transcodeCacheLimit": "トランスコードキャッシュの上限",
-  "admin.transcodeCacheLimitDesc": "ライブHLSセグメントに使うディスク容量の上限です。アイドル状態のストリームから古い順に削除され、再生中のストリームが中断されることはありません",
+  "admin.transcodeCacheLimitDesc": "リアルタイムで変換したストリームの保存領域です。古いものから削除され、再生中のものは削除されません。",
   "admin.transcodeCacheSize": "トランスコードキャッシュ",
   "admin.transcodeDir": "トランスコードフォルダー",
   "admin.transcoderSpeed": "トランスコードの速度"

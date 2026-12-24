@@ -1,11 +1,12 @@
 import { hasPermission, type Invite } from '@kromatv/client/accounts';
 import { useT } from '@kromatv/ui';
-import { Box, EmptyState, type IconName, PageHeader, Section } from '@kromatv/ui/kit';
+import { Box, EmptyState, type IconName, ListRow, PageHeader, Section } from '@kromatv/ui/kit';
 import { InviteForm } from '#web/features/accounts/invite/invite-form.component';
 import { PendingInviteRow } from '#web/features/accounts/invite/pending-invite-row.component';
 import { usePendingInvites } from '#web/features/accounts/invite/use-pending-invites.hook';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { PageFrame } from '#web/shared/ui';
+import { SettingsColumn } from '#web/shared/ui/page/settings-column.component';
 import { Unread } from '#web/shared/ui/page/unread.component';
 
 interface NoticeProps {
@@ -16,7 +17,7 @@ interface NoticeProps {
 
 function Notice({ icon, title, hint }: Readonly<NoticeProps>) {
   return (
-    <EmptyState.Root icon={icon}>
+    <EmptyState.Root icon={icon} size="sm">
       <EmptyState.Title>{title}</EmptyState.Title>
       {hint ? <EmptyState.Hint>{hint}</EmptyState.Hint> : null}
     </EmptyState.Root>
@@ -36,9 +37,13 @@ function PendingInvites({
       {pending.length === 0 ? (
         <Notice icon="mail" title={t('admin.invitesEmpty')} hint={t('admin.invitesEmptyHint')} />
       ) : null}
-      {pending.map((invite) => (
-        <PendingInviteRow key={invite.token} invite={invite} onChange={onChange} />
-      ))}
+      {pending.length > 0 ? (
+        <ListRow.Group>
+          {pending.map((invite) => (
+            <PendingInviteRow key={invite.token} invite={invite} onChange={onChange} />
+          ))}
+        </ListRow.Group>
+      ) : null}
     </Section.Root>
   );
 }
@@ -71,7 +76,13 @@ export function InvitePage() {
   const allowed = user !== null && hasPermission(user, 'users.manage');
   return (
     <PageFrame>
-      {allowed ? <Invitations /> : <Notice icon="lock" title={t('admin.noUsersPermission')} />}
+      {allowed ? (
+        <SettingsColumn>
+          <Invitations />
+        </SettingsColumn>
+      ) : (
+        <Notice icon="lock" title={t('admin.noUsersPermission')} />
+      )}
     </PageFrame>
   );
 }

@@ -3,7 +3,7 @@
 import { User } from '@kromatv/client/accounts';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AiScreen } from '#admin/features/ai/ai.component';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
@@ -104,7 +104,7 @@ describe('the AI settings', () => {
     expect(screen.getByText('Default')).toBeTruthy();
     expect(screen.getByText('claude-haiku-4-5 · api.anthropic.com')).toBeTruthy();
     expect(screen.getByText('qwen2.5:1.5b-instruct · localhost:11434')).toBeTruthy();
-    expect(screen.getByText('Enabled')).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Enable AI', checked: true })).toBeTruthy();
   });
 
   it('shows an account that may not change the settings that it has no access, and asks nothing', () => {
@@ -116,12 +116,13 @@ describe('the AI settings', () => {
 
   it('turns the AI off', async () => {
     ai();
-    await screen.findByText('Enabled');
+    const enable = await screen.findByRole('switch', { name: 'Enable AI' });
 
     inputHost.clearPressGuard();
-    fireEvent.click(screen.getByRole('switch', { name: 'Enable AI' }));
+    fireEvent.click(enable);
 
-    expect(screen.getByText('Off')).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Enable AI', checked: false })).toBeTruthy();
+    expect(screen.getByText('Unsaved changes')).toBeTruthy();
   });
 
   it('offers a first provider when there is none, opens it and makes it the default', async () => {
@@ -131,7 +132,7 @@ describe('the AI settings', () => {
     expect(screen.getByText('Add one to turn on the AI features.')).toBeTruthy();
     press('Add provider');
 
-    expect(screen.getByText('Untitled provider')).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Untitled provider' })).toBeTruthy();
     expect(screen.getByText('Default')).toBeTruthy();
     expect(screen.getByPlaceholderText('e.g. Local Ollama')).toBeTruthy();
   });
@@ -189,6 +190,10 @@ function saving(answers: Readonly<Record<string, unknown>> = {}) {
   return { sent: save.sent, heard };
 }
 
+function savedInDialog() {
+  return screen.findByRole('button', { name: 'Saved' });
+}
+
 describe('saving the AI settings', () => {
   it('sends the model picked from the list the provider offers, then reads the settings back', async () => {
     const { sent, heard } = saving(MODELS);
@@ -203,7 +208,7 @@ describe('saving the AI settings', () => {
     fireEvent.click(screen.getByRole('option', { name: 'llama3.2' }));
     press('Save');
 
-    expect(await screen.findByText('Saved')).toBeTruthy();
+    expect(await savedInDialog()).toBeTruthy();
     expect(sent).toEqual([
       {
         enabled: true,
@@ -221,7 +226,7 @@ describe('saving the AI settings', () => {
     choose(/^Provider/, 'OpenRouter');
     press('Save');
 
-    await screen.findByText('Saved');
+    await savedInDialog();
     expect(sent[0]).toMatchObject({
       providers: [{ provider: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1' }, CLAUDE_SENT],
     });
@@ -234,8 +239,39 @@ describe('saving the AI settings', () => {
     press('Set as default');
     press('Save');
 
-    await screen.findByText('Saved');
+    await savedInDialog();
     expect(sent[0]).toMatchObject({ defaultIndex: 0 });
+  });
+
+  it('keeps what was typed when the form is closed, and saves it from the page', async () => {
+    const { sent } = saving();
+    await open('Local Ollama');
+
+    fireEvent.change(screen.getByPlaceholderText('e.g. Local Ollama'), {
+      target: { value: 'At home' },
+    });
+    press('Close');
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('Unsaved changes')).toBeTruthy();
+    press('Save');
+    await screen.findByText('Saved');
+    expect(sent[0]).toMatchObject({ providers: [{ name: 'At home' }, CLAUDE_SENT] });
+  });
+
+  it('keeps the form of a new provider open once the server gave it an id', async () => {
+    const held = [NONE, { ...HELD, providers: [OLLAMA] }];
+    saving({ 'GET /admin/llm': () => held.shift() });
+    await screen.findByText('No providers yet');
+    press('Add provider');
+    fireEvent.change(screen.getByPlaceholderText('e.g. Local Ollama'), {
+      target: { value: 'Local Ollama' },
+    });
+
+    press('Save');
+
+    expect(await savedInDialog()).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Local Ollama' })).toBeTruthy();
   });
 
   it('hands the default to the provider left when the default is removed', async () => {
@@ -289,7 +325,8 @@ describe('saving the AI settings', () => {
     press('Set as default');
     press('Save');
 
-    expect(await screen.findByText("Couldn't save")).toBeTruthy();
-    await waitFor(() => expect(screen.queryByText('Saved')).toBeNull());
+    const form = within(screen.getByRole('dialog', { name: 'Local Ollama' }));
+    expect(await form.findByText("Couldn't save")).toBeTruthy();
+    expect(form.getByRole('button', { name: 'Save' })).toBeTruthy();
   });
 });

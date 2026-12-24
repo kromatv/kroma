@@ -1,0 +1,7 @@
+{
+  "questionnaire.required": "Trả lời câu hỏi này để tiếp tục.",
+  "questionnaire.reset": "Hoàn tác thay đổi",
+  "questionnaire.skip": "Bỏ qua",
+  "questionnaire.status": "Câu hỏi {position}/{count}",
+  "questionnaire.submit": "Gửi"
+}

@@ -5,11 +5,9 @@ use rusqlite::params;
 pub(super) fn seeded_pool() -> TempPool {
     let pool = crate::testing::temp_pool("catq");
     let conn = pool.get().unwrap();
-    conn.execute(
+    pool.sql(
         "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movie','/x','t')",
-        [],
-    )
-    .unwrap();
+    );
 
     let meta = |genres: &[&str], rating: f64, director: &str, actor: &str| {
         serde_json::json!({
@@ -77,12 +75,10 @@ pub(super) fn seeded_pool() -> TempPool {
         params![meta(&["Science Fiction", "Drama"], 8.7, "Ben Stiller", "Adam Scott")],
     )
     .unwrap();
-    conn.execute(
+    pool.sql(
         "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,added_at) \
          VALUES ('e1','episode','Ep1','mkv','lib','s1',1,1,'t')",
-        [],
-    )
-    .unwrap();
+    );
     drop(conn);
     pool
 }

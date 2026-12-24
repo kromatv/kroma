@@ -9,8 +9,8 @@ describe('sv over static layers', () => {
     base: staticStyle({ borderRadius: 999 }, { hover: staticStyle({ backgroundColor: 'hover' }) }),
     variants: {
       tone: {
-        neutral: staticStyle({ backgroundColor: 'neutral' }) as never,
-        accent: staticStyle({ backgroundColor: 'accent' }) as never,
+        neutral: staticStyle({ backgroundColor: 'neutral' }),
+        accent: staticStyle({ backgroundColor: 'accent' }),
       },
     },
     defaults: { tone: 'neutral' },

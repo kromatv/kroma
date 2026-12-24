@@ -46,12 +46,10 @@ fn signed_in(pool: &Pool, id: &str, servers: &[ServerRow]) -> SignIn {
 }
 
 fn rows(pool: &Pool, table: &str) -> i64 {
-    pool.get()
-        .unwrap()
-        .query_row(&format!("SELECT count(*) FROM {table}"), (), |row| {
-            row.get(0)
-        })
-        .unwrap()
+    pool.query_row(&format!("SELECT count(*) FROM {table}"), (), |row| {
+        row.get(0)
+    })
+    .unwrap()
 }
 
 #[test]

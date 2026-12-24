@@ -36,41 +36,33 @@ fn known_by_imdb(imdb: &str) -> Elsewhere {
     }
 }
 
-fn a_library(pool: &Pool) {
-    pool.get()
-        .unwrap()
-        .execute(
-            "INSERT OR IGNORE INTO libraries (id, name, kind, path, added_at) \
+fn a_library(pool: &TempPool) {
+    pool.sql(
+        "INSERT OR IGNORE INTO libraries (id, name, kind, path, added_at) \
              VALUES ('lib', 'Lib', 'mixed', '/lib', 't')",
-            [],
-        )
-        .unwrap();
+    );
 }
 
 fn a_file(pool: &Pool, item: &str, path: &str) {
-    pool.get()
-        .unwrap()
-        .execute(
-            "INSERT INTO files (id, item_id, abs_path) VALUES (?1, ?2, ?3)",
-            params![format!("f-{item}"), item, path],
-        )
-        .unwrap();
+    pool.execute(
+        "INSERT INTO files (id, item_id, abs_path) VALUES (?1, ?2, ?3)",
+        params![format!("f-{item}"), item, path],
+    )
+    .unwrap();
 }
 
-fn a_scanned_film(pool: &Pool, item: &str, path: &str) {
+fn a_scanned_film(pool: &TempPool, item: &str, path: &str) {
     a_library(pool);
-    pool.get()
-        .unwrap()
-        .execute(
-            "INSERT INTO items (id, title, kind, container, library, added_at) \
+    pool.execute(
+        "INSERT INTO items (id, title, kind, container, library, added_at) \
              VALUES (?1, 'X', 'movie', 'mkv', 'lib', 't')",
-            [item],
-        )
-        .unwrap();
+        [item],
+    )
+    .unwrap();
     a_file(pool, item, path);
 }
 
-fn a_scanned_episode(pool: &Pool, show: &str, item: &str, path: &str) {
+fn a_scanned_episode(pool: &TempPool, show: &str, item: &str, path: &str) {
     a_library(pool);
     let conn = pool.get().unwrap();
     conn.execute(
@@ -88,9 +80,7 @@ fn a_scanned_episode(pool: &Pool, show: &str, item: &str, path: &str) {
 }
 
 fn rows(pool: &Pool) -> i64 {
-    pool.get()
-        .unwrap()
-        .query_row("SELECT COUNT(*) FROM import_identities", [], |r| r.get(0))
+    pool.query_row("SELECT COUNT(*) FROM import_identities", [], |r| r.get(0))
         .unwrap()
 }
 

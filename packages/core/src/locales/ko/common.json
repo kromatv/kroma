@@ -7,6 +7,7 @@
   "common.close": "닫기",
   "common.copied": "복사됨",
   "common.copy": "복사",
+  "common.copyFailed": "복사하지 못했습니다",
   "common.create": "만들기",
   "common.creating": "만드는 중…",
   "common.decrease": "줄이기",
@@ -14,6 +15,7 @@
   "common.detecting": "감지 중…",
   "common.detection": "감지: {source}",
   "common.done": "완료",
+  "common.hidePassword": "비밀번호 숨기기",
   "common.increase": "늘리기",
   "common.language": "언어",
   "common.languageAll": "모든 언어",
@@ -30,6 +32,10 @@
   "common.saved": "저장됨",
   "common.saving": "저장 중…",
   "common.share": "공유",
+  "common.showNext": "다음 보기",
+  "common.showPassword": "비밀번호 표시",
+  "common.showPrevious": "이전 보기",
   "common.space": "공간",
-  "common.unsaved": "저장되지 않은 변경 사항"
+  "common.unsaved": "저장되지 않은 변경 사항",
+  "common.resize": "크기 조절"
 }

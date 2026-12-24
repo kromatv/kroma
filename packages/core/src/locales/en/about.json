@@ -1,7 +1,6 @@
 {
   "about.app": "This app",
   "about.appVersion": "App version",
-  "about.appWeb": "The web client, in this browser",
   "about.branch": "Branch",
   "about.build": "Build",
   "about.buildDate": "Built",

@@ -1,7 +1,7 @@
 import type { TopUser } from '@kromatv/client/admin';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { EmptyState, Grid, Pagination, Row, Section } from '@kromatv/ui/kit';
+import { Grid, Pagination, Row, Section } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import {
   daysOf,
@@ -10,6 +10,7 @@ import {
   useRangeOptions,
   WATCH_RANGES,
 } from '#admin/features/dashboard/dashboard-filters';
+import { EmptyLine } from '#admin/shared/page/empty-line.component';
 import { firstRead, Polled } from '#admin/shared/page/poll-status.component';
 import { TopViewerCard } from '#admin/features/dashboard/dashboard-top-viewer-card.component';
 
@@ -45,11 +46,7 @@ function TopViewers({ users }: Readonly<{ users: readonly TopUser[] }>) {
   const t = useT();
   const [page, setPage] = useState(1);
   if (users.length === 0) {
-    return (
-      <EmptyState.Root size="sm" icon="users">
-        <EmptyState.Title>{t('admin.topUsersEmpty')}</EmptyState.Title>
-      </EmptyState.Root>
-    );
+    return <EmptyLine icon="users" title="admin.topUsersEmpty" />;
   }
   const pageCount = Math.ceil(users.length / CARDS_PER_PAGE);
   const at = Math.min(page, pageCount);

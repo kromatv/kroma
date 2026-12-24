@@ -2,9 +2,9 @@
 
 import { type Permission, User } from '@kromatv/client/accounts';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost } from '@kromatv/ui/testing';
+import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   answeringClient,
   ConsoleStage,
@@ -13,7 +13,12 @@ import {
 import { ConsoleModalHosts } from '#admin/app/console-provider.component';
 import { LibrariesScreen } from '#admin/features/libraries/libraries.component';
 
-afterEach(cleanup);
+beforeEach(() => windowWidth(1280));
+
+afterEach(() => {
+  cleanup();
+  windowWidth(0);
+});
 
 const inputHost = createInputTestHost();
 
@@ -244,5 +249,28 @@ describe('a library opened to manage', () => {
 
     await waitFor(() => expect(screen.queryByText('Delete the library "Films"?')).toBeNull());
     expect(heard).not.toContain('DELETE /admin/libraries/l-1');
+  });
+});
+
+describe('the libraries on a phone', () => {
+  beforeEach(() => windowWidth(390));
+
+  it('are a row each, with what they hold and their size', async () => {
+    shelf();
+
+    const row = await screen.findByRole('button', { name: 'Films' });
+
+    expect(row.textContent).toContain('Movies · 42 items · 2.7 TB');
+    expect(screen.queryByRole('button', { name: 'Scan' })).toBeNull();
+  });
+
+  it('are scanned from where they are managed', async () => {
+    const heard = shelf({ answers: { 'POST /admin/libraries/l-1/scan': {} } });
+    tap(await screen.findByRole('button', { name: 'Films' }));
+    await screen.findByText('Manage "Films"');
+
+    press('Scan');
+
+    await waitFor(() => expect(heard).toContain('POST /admin/libraries/l-1/scan'));
   });
 });

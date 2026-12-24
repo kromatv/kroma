@@ -1,7 +1,7 @@
 {
   "admin.email": "Email",
   "admin.emailDelivery": "Cách gửi",
-  "admin.emailDeliveryHint": "Thủ công: bạn tự sao chép đường liên kết. Máy chủ SMTP: máy chủ thư của riêng bạn, cấu hình bên dưới. Chuyển tiếp qua kroma.tv: chuyển những gì máy chủ này soạn sau khi bạn đã cho phép máy chủ ở đó.",
+  "admin.emailDeliveryHint": "Thủ công: bạn tự sao chép liên kết. SMTP: máy chủ thư của bạn. Chuyển tiếp qua kroma.tv: sau khi bạn cho phép máy chủ này.",
   "admin.emailDeliveryManual": "Thủ công",
   "admin.emailDeliveryRelay": "Chuyển tiếp qua kroma.tv",
   "admin.emailDeliverySmtp": "Máy chủ SMTP",
@@ -12,7 +12,7 @@
   "admin.relayTestAsked": "Kết nối được dịch vụ chuyển tiếp và máy chủ này đã được đăng ký. Chưa ai cho phép máy chủ gửi email, nên câu hỏi của dịch vụ chuyển tiếp đã được gửi tới {email}: mở email đó, kiểm tra tên máy chủ và địa chỉ IP, nhấp Cho phép, rồi kiểm tra lại để thấy email được gửi tới.",
   "admin.relayTestDisabled": "Hãy chọn dịch vụ chuyển tiếp kroma.tv ở trên trước.",
   "admin.relayTestFailed": "Kiểm tra không thành công",
-  "admin.relayTestHint": "Đăng ký máy chủ này với dịch vụ chuyển tiếp và gửi email thử tới địa chỉ của bạn. Lần đầu, thay vì email thử, bạn sẽ nhận được câu hỏi của dịch vụ chuyển tiếp: hãy cho phép máy chủ này trong email đó, rồi kiểm tra lại.",
+  "admin.relayTestHint": "Gửi một email thử đến địa chỉ của bạn. Lần đầu, dịch vụ chuyển tiếp sẽ hỏi bạn có cho phép máy chủ này không.",
   "admin.relayTestNoAddress": "Hãy đặt địa chỉ công khai trước (Truy cập từ xa): dịch vụ chuyển tiếp gắn máy chủ này với địa chỉ đó.",
   "admin.relayTestOk": "Đã gửi email thử tới {email}.",
   "admin.relayTestRun": "Gửi email thử",

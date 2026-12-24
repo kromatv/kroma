@@ -54,7 +54,6 @@ mod tests {
     fn file(id: &str) -> MediaFile {
         MediaFile {
             id: id.into(),
-            rel_path: None,
             container: "mkv".into(),
             duration_ms: Some(7_200_000),
             video: Some(VideoStream {
@@ -76,14 +75,9 @@ mod tests {
                 default: true,
                 region: None,
             }),
-            audio_tracks: Vec::new(),
-            subtitles: Vec::new(),
             size: Some(1_000_000_000),
-            edition: None,
             probed: true,
-            unreadable: None,
-            edition_id: None,
-            abs_path: None,
+            ..MediaFile::default()
         }
     }
 

@@ -259,12 +259,6 @@ pub fn interrupted_jobs(pool: &Pool) -> Result<Vec<String>> {
 const OLDER_RUNS: &str = "SELECT id FROM job_runs WHERE job_key=?1 AND id NOT IN \
      (SELECT id FROM job_runs WHERE job_key=?1 ORDER BY started_at DESC LIMIT ?2)";
 
-/// Drop all but the newest `keep` runs for a job, and the logs of the runs it
-/// drops, in one write.
-pub fn prune_job_runs(pool: &Pool, key: &str, keep: usize) -> Result<()> {
-    in_transaction(pool, |conn| prune_in(conn, key, keep))
-}
-
 fn prune_in(conn: &Connection, key: &str, keep: usize) -> Result<()> {
     let args = params![key, keep as i64];
     conn.execute(

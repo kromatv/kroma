@@ -140,6 +140,19 @@ describe('where the server spends its time', () => {
     expect(await screen.findByText('Nothing measured in this period yet.')).toBeTruthy();
   });
 
+  it('says what is wrong with a request under its name, and keeps no column for it', async () => {
+    const looping = { ...BUSY, flags: ['n_plus_one'] };
+    performance({
+      answers: { 'GET /admin/performance': overview({ requests: [HOME, looping] }) },
+    });
+
+    const cell = (await screen.findByText('GET /api/busy')).closest('[role="cell"]');
+
+    expect(cell?.textContent).toContain('Query in a loop');
+    expect(screen.getAllByText('Query in a loop')).toHaveLength(1);
+    expect(screen.queryByText('Signals')).toBeNull();
+  });
+
   it('shows the jobs on their tab, and asks for another period', async () => {
     const heard = performance({
       answers: { 'GET /admin/performance?window=24h': overview({ window: '24h', jobs: [] }) },

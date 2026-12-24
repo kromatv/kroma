@@ -23,3 +23,12 @@ export function lineParts(entry: Pick<LogEntry, 'target' | 'message'>): LinePart
   }
   return { target: head, message: entry.message.slice(end + PATH_END.length) };
 }
+
+const PATH_STEP = '::';
+const STEPS_KEPT = 2;
+
+/** The end of a target, `services::jobs` for `kroma_engine::services::jobs`:
+ *  the part that tells two lines apart, where the whole path has no room. */
+export function shortTarget(target: string): string {
+  return target.split(PATH_STEP).slice(-STEPS_KEPT).join(PATH_STEP);
+}

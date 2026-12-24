@@ -49,8 +49,6 @@ fn a_tracker_that_answers_429_is_left_alone_by_the_next_instance_too() {
     let outcome = one_instance.search(&port_query(), &[2000]);
 
     let next_allowed: i64 = pool
-        .get()
-        .unwrap()
         .query_row(
             "SELECT next_allowed_at FROM indexer_pace WHERE id = 'builtin-429'",
             [],

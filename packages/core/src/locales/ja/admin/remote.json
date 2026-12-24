@@ -8,7 +8,7 @@
   "admin.remoteGetToken": "Cloudflareでトークンを取得",
   "admin.remoteLogs": "コネクターのログ",
   "admin.remoteManaged": "KROMAが管理するコネクター（Cloudflare Tunnel）",
-  "admin.remoteManagedHint": "任意。サーバーにまだトンネルがない場合は、KROMAがcloudflaredを実行・監視して、ポートフォワーディングなしで公開HTTPS URLを提供できます。すでにトンネルを運用している場合（共有コンテナー、システムサービスなど）は、オフのまま公開URLだけを設定してください。",
+  "admin.remoteManagedHint": "KROMAがcloudflaredを起動して監視します。ポート開放は不要です。すでにトンネルがある場合はオフのままにしてください。",
   "admin.remoteNoLogs": "ログはまだありません。",
   "admin.remoteSaved": "保存しました",
   "admin.remoteSince": "接続開始",

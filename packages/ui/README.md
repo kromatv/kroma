@@ -177,14 +177,23 @@ compile error.
 
 ### Responsive values
 
-Every value in the vocabulary can be stated per breakpoint instead of flat, so a
-screen that changes shape needs neither a raw `style` object nor a
-`useWindowDimensions()` branch at the call site:
+Any style can be stated per breakpoint instead of flat, a short name or one of
+React Native's, so a screen that changes shape needs neither a raw `style` object
+nor a `useWindowDimensions()` branch at the call site:
 
 ```tsx
 <Box px={{ base: 16, md: 40, lg: 64 }} row={{ base: false, md: true }} gap={{ base: 12, md: 24 }} />
 
-sv({ base: { p: { base: 12, lg: 24 } } })
+styles({ title: { fontSize: { base: 20, md: 24 }, display: { base: 'none', md: 'flex' } } })
+
+sv({ base: { p: { base: 12, lg: 24, hover: 16 } } })
+```
+
+What no style can say, a number of columns or which layout to draw, reads the same
+object through a hook:
+
+```tsx
+const columns = useResponsive({ base: 1, md: 3 });
 ```
 
 | Step | From | What it is for |
@@ -217,9 +226,9 @@ everything inside it resolves at the step of that width, keeping the window's
 step until the first measure.
 
 **Who re-renders.** `<Box>` and `<Text>` follow a crossing by themselves, and only
-when they hold a breakpoint object. Anywhere else, `useBreakpoint()` is the
-subscription. It is what a recipe read by a component of your own needs, and what a
-decision no style can carry uses (a different tree, one rail fewer).
+when they hold a breakpoint object, and a component follows one through `useStyles`,
+`useSv` and `useResponsive`, again only for the steps the declaration names.
+`useBreakpoint()` names the step itself, for a component that draws a different tree.
 
 **A declaration naming no breakpoint pays nothing.** No subscription, no rebuild,
 and the same single cache entry it minted before there was an axis at all, the way a
@@ -244,7 +253,8 @@ const chipVariants = sv({
 });
 ```
 
-- **Interaction states live inside the layer they change**, under a `_` prefix:
+- **Interaction states live inside the layer they change**, beside the value
+  (`bg: { base: 'accent', hover: 'accentHover' }`) or together under a `_` prefix:
   `_hover`, `_focus`, `_press`, `_disabled`. A variant's `_hover` beats the base's,
   so a variant cannot be given a rest fill and forgotten in the state tables.
   `<Focusable sv={...} vars={...}>` owns the live state and resolves the recipe
@@ -279,6 +289,22 @@ function LabelRow() {
   return <Box style={s.row}><Text style={s.label}>Label</Text></Box>;
 }
 ```
+
+### A mistake is an error on the key
+
+`styles()`, `sv()` and `svFor()` check every key where it is written, so a name the
+kit does not know is a type error there and never a style that paints nothing:
+
+```
+'gpa' does not exist in type 'StyleDecl'
+'mdd' does not exist in type 'Breakpoints<ColorValue>'
+'hver' does not exist in type 'Conditions<ColorValue>'
+'rot' does not exist in type '{ readonly root?: StatefulDecl }'. Did you mean to write 'root'?
+Type '"surfce1"' is not assignable to type 'Responsive<ColorValue>'. Did you mean '"surface1"'?
+```
+
+A set of styles has no interaction state, because nothing hands it one: `_hover` and
+`{ base, hover }` belong to a recipe.
 
 ### Compiled ahead of time
 

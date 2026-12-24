@@ -43,8 +43,6 @@ fn a_finished_task_never_runs_again_and_a_failed_one_runs_at_every_boot() {
     assert_eq!(runs(&state, "fails"), "xx");
     let error: Option<String> = state
         .db
-        .get()
-        .unwrap()
         .query_row(
             "SELECT last_error FROM upgrade_tasks WHERE name = 'fails'",
             [],

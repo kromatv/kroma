@@ -19,15 +19,12 @@ fn tasted() -> Metadata {
     }
 }
 
-fn seed(p: &crate::Pool) {
-    p.get()
-        .unwrap()
-        .execute_batch(
-            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
+fn seed(p: &crate::testing::TempPool) {
+    p.sql(
+        "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
              INSERT INTO items (id,kind,title,container,library,added_at)
                VALUES ('m1','movie','Dune','mkv','lib','t');",
-        )
-        .unwrap();
+    );
 }
 
 #[test]
@@ -55,9 +52,9 @@ fn a_title_tmdb_was_never_asked_about_stores_no_taste_facts() {
     set_item_metadata(&p, "m1", &meta(438_631, "Dune")).unwrap();
 
     let blob: String = p
-        .get()
-        .unwrap()
-        .query_row("SELECT metadata FROM items WHERE id = 'm1'", [], |r| r.get(0))
+        .query_row("SELECT metadata FROM items WHERE id = 'm1'", [], |r| {
+            r.get(0)
+        })
         .unwrap();
     assert!(!blob.contains("\"taste\""), "{blob}");
 }
