@@ -1,7 +1,7 @@
 {
   "admin.email": "メール",
   "admin.emailDelivery": "送信方法",
-  "admin.emailDeliveryHint": "手動：リンクを自分でコピーします。SMTPサーバー：以下で設定する独自のメールサーバーを使います。kroma.tvのリレー：リレーでこのサーバーを許可すると、このサーバーが作成したメールをリレーが配信します。",
+  "admin.emailDeliveryHint": "手動：リンクを自分でコピーします。SMTP：自分のメールサーバーを使います。kroma.tvのリレー：このサーバーを許可すると使えます。",
   "admin.emailDeliveryManual": "手動",
   "admin.emailDeliveryRelay": "kroma.tvのリレー",
   "admin.emailDeliverySmtp": "SMTPサーバー",
@@ -12,7 +12,7 @@
   "admin.relayTestAsked": "リレーに接続でき、このサーバーは登録済みです。まだ送信が許可されていないため、リレーからの確認メールを{email}に送信しました。メールを開いてサーバーのホストとIPを確認し、許可してから、もう一度テストすると配信を確認できます。",
   "admin.relayTestDisabled": "先に、上でkroma.tvのリレーを選択してください。",
   "admin.relayTestFailed": "テストできませんでした",
-  "admin.relayTestHint": "このサーバーをリレーに登録し、自分のアドレスにテストメールを送信します。初回は代わりにリレーからの確認メールが届くので、その中でこのサーバーを許可してから、もう一度テストしてください。",
+  "admin.relayTestHint": "自分のアドレスにテストメールを送信します。初回は代わりに、このサーバーを許可するかどうかの確認メールが届きます。",
   "admin.relayTestNoAddress": "先に公開アドレスを設定してください（リモートアクセス）。リレーはこのサーバーをそのアドレスに関連付けます。",
   "admin.relayTestOk": "{email}にテストメールを送信しました。",
   "admin.relayTestRun": "テストメールを送信",

@@ -1,7 +1,7 @@
 {
   "admin.email": "电子邮件",
   "admin.emailDelivery": "发送方式",
-  "admin.emailDeliveryHint": "手动：由你自行复制链接。SMTP 服务器：你自己的邮件服务器，在下方配置。kroma.tv 中继：你在中继上授权此服务器后，由它代为发送此服务器的邮件。",
+  "admin.emailDeliveryHint": "手动：自行复制链接。SMTP：使用自己的邮件服务器。kroma.tv 中继：授权此服务器后即可使用。",
   "admin.emailDeliveryManual": "手动",
   "admin.emailDeliveryRelay": "kroma.tv 中继",
   "admin.emailDeliverySmtp": "SMTP 服务器",
@@ -12,7 +12,7 @@
   "admin.relayTestAsked": "中继可以访问，此服务器已注册。由于还没有人授权它发送邮件，中继的确认邮件已发送到 {email}：打开邮件，核对服务器的主机名和 IP，点击“允许此服务器”，然后再次测试，确认能否送达。",
   "admin.relayTestDisabled": "请先在上方选择 kroma.tv 中继。",
   "admin.relayTestFailed": "测试失败",
-  "admin.relayTestHint": "向中继注册此服务器，并向你自己的地址发送一封测试邮件。第一次测试时，你的地址会改为收到中继的确认邮件：在邮件中授权此服务器，然后再次测试。",
+  "admin.relayTestHint": "向你的邮箱发送测试邮件。首次测试时，中继会先请你授权此服务器。",
   "admin.relayTestNoAddress": "请先设置公网地址（远程访问）：中继会将此服务器与该地址绑定。",
   "admin.relayTestOk": "已向 {email} 发送测试邮件。",
   "admin.relayTestRun": "发送测试邮件",

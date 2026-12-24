@@ -438,7 +438,7 @@
   "admin.restrictionsAdmin": "서버를 운영하는 프로필에는 관람 등급을 적용할 수 없습니다",
   "admin.restrictionsOwnProfile": "자신의 프로필 제한은 다른 관리자가 변경해야 합니다",
   "admin.maturity": "관람 등급",
-  "admin.maturityHint": "이 등급보다 높은 작품과 등급이 없는 작품은 이 프로필의 모든 기기에서 숨겨집니다. 전체 연령, 7세 이상, 10세 이상에서는 어린이용이 아닌 모든 작품도 숨겨집니다.",
+  "admin.maturityHint": "이보다 높은 등급과 등급이 없는 작품을 숨깁니다. 10+까지는 어린이용 작품만 남습니다.",
   "admin.maturityChange": "변경",
   "admin.maturityPasswordHint": "이 프로필의 제한을 변경하려면 자신의 비밀번호를 입력하세요.",
   "admin.maturityPassword": "비밀번호",

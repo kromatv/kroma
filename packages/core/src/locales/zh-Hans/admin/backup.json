@@ -10,7 +10,7 @@
   "admin.backupFile": "文件",
   "admin.backupFolderMissing": "此文件夹不存在。请在列表中重新选择。",
   "admin.backupFolderOutside": "此文件夹不在此服务器可使用的文件夹范围内。",
-  "admin.backupImportDesc": "从备份文件恢复账户、设置和历史记录，然后扫描媒体库。此服务器已有的设置以备份中的值为准。备份中的媒体库会加入此服务器现有的媒体库，不会移除任何媒体库。",
+  "admin.backupImportDesc": "从文件恢复账户、设置和历史记录，并添加其中的媒体库。同一设置以备份为准。",
   "admin.backupImportFailed": "导入失败。这是有效的 KROMA 备份文件吗？",
   "admin.backupImportTitle": "导入备份",
   "admin.backupImported": "已导入备份（{users} 个账户），并已开始重新扫描。如果媒体路径不同，请更新媒体库文件夹，然后重新扫描。",

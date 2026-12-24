@@ -10,7 +10,7 @@
   "admin.backupFile": "Arquivo",
   "admin.backupFolderMissing": "Esta pasta não existe. Escolha-a de novo na lista.",
   "admin.backupFolderOutside": "Esta pasta está fora das pastas que este servidor pode usar.",
-  "admin.backupImportDesc": "Restaura contas, configurações e histórico a partir de um arquivo de backup e depois analisa as bibliotecas. Uma configuração que este servidor também tem recebe o valor do backup. As bibliotecas do backup se juntam às deste servidor, e nenhuma é removida.",
+  "admin.backupImportDesc": "Restaura as contas, as configurações e o histórico de um arquivo e soma as bibliotecas dele às suas. Se uma configuração existir nos dois, vale a do backup.",
   "admin.backupImportFailed": "Não foi possível importar. Este é um arquivo de backup do KROMA válido?",
   "admin.backupImportTitle": "Importar um backup",
   "admin.backupImported": "Backup importado ({users} contas), e uma nova análise começou. Se os caminhos da mídia forem diferentes, atualize as pastas das bibliotecas e analise de novo.",

@@ -1,7 +1,7 @@
 {
   "admin.email": "Correo electrónico",
   "admin.emailDelivery": "Envío",
-  "admin.emailDeliveryHint": "Manual: copias el enlace tú. Servidor SMTP: tu propio servidor de correo, configurado abajo. Servicio de kroma.tv: entrega lo que escribe este servidor una vez que lo has autorizado allí.",
+  "admin.emailDeliveryHint": "Manual: copias tú el enlace. SMTP: tu propio servidor de correo. Servicio de kroma.tv: cuando hayas autorizado este servidor.",
   "admin.emailDeliveryManual": "Manual",
   "admin.emailDeliveryRelay": "Servicio de kroma.tv",
   "admin.emailDeliverySmtp": "Servidor SMTP",
@@ -12,7 +12,7 @@
   "admin.relayTestAsked": "El servicio de envío está disponible y este servidor está registrado. Nadie lo ha autorizado todavía a enviar, así que la solicitud del servicio ha ido a {email}: ábrela, comprueba el host y la IP del servidor, haz clic en Permitir y vuelve a probar para ver un envío.",
   "admin.relayTestDisabled": "Elige primero arriba el servicio de envío de kroma.tv.",
   "admin.relayTestFailed": "La prueba ha fallado",
-  "admin.relayTestHint": "Registra este servidor en el servicio de envío y manda un correo de prueba a tu propia dirección. La primera vez, tu dirección recibe en su lugar la solicitud del servicio: autoriza este servidor en ella y vuelve a probar.",
+  "admin.relayTestHint": "Envía un correo de prueba a tu dirección. La primera vez, el servicio te pide antes que autorices este servidor.",
   "admin.relayTestNoAddress": "Configura primero una dirección pública (Acceso remoto): el servicio de envío vincula este servidor a ella.",
   "admin.relayTestOk": "Correo de prueba enviado a {email}.",
   "admin.relayTestRun": "Enviar un correo de prueba",

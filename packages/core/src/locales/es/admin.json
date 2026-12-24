@@ -447,7 +447,7 @@
   "admin.restrictionsAdmin": "Un perfil que gestiona el servidor no puede tener límite de clasificación por edades",
   "admin.restrictionsOwnProfile": "Las restricciones de tu propio perfil las tiene que cambiar otro administrador",
   "admin.maturity": "Clasificación por edades",
-  "admin.maturityHint": "Los títulos con una clasificación superior a este nivel, y los que no tienen clasificación, se ocultan a este perfil en todos sus dispositivos. Con Todos los públicos, 7+ y 10+, también se oculta todo título que no esté hecho para niños.",
+  "admin.maturityHint": "Oculta los títulos con una clasificación superior o sin clasificar. Hasta 10+, solo quedan los títulos para niños.",
   "admin.maturityChange": "Cambiar",
   "admin.maturityPasswordHint": "Introduce tu contraseña para cambiar las restricciones de este perfil.",
   "admin.maturityPassword": "Tu contraseña",

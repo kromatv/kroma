@@ -452,7 +452,7 @@
   "admin.restrictionsAdmin": "Um perfil que administra o servidor não tem limite de classificação indicativa",
   "admin.restrictionsOwnProfile": "Só outro administrador pode alterar as restrições do seu perfil",
   "admin.maturity": "Classificação indicativa",
-  "admin.maturityHint": "Títulos com classificação acima deste nível, e os sem classificação, ficam ocultos para este perfil em todos os dispositivos. Em Livre, 7+ e 10+, também ficam ocultos todos os títulos que não são feitos para crianças.",
+  "admin.maturityHint": "Oculta títulos com classificação acima dela ou sem classificação. Até 10+, só ficam os títulos para crianças.",
   "admin.maturityChange": "Alterar",
   "admin.maturityPasswordHint": "Digite a sua senha para alterar as restrições deste perfil.",
   "admin.maturityPassword": "Sua senha",

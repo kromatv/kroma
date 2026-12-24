@@ -10,7 +10,7 @@
   "admin.backupFile": "Datei",
   "admin.backupFolderMissing": "Dieser Ordner existiert nicht. Wähle ihn in der Liste erneut aus.",
   "admin.backupFolderOutside": "Dieser Ordner liegt außerhalb der Ordner, die dieser Server verwenden darf.",
-  "admin.backupImportDesc": "Stellt Konten, Einstellungen und Verlauf aus einer Backup-Datei wieder her und scannt dann deine Bibliotheken. Bei einer Einstellung, die es auf diesem Server auch gibt, gilt der Wert aus dem Backup. Die Bibliotheken aus dem Backup kommen zu denen dieses Servers hinzu, keine wird entfernt.",
+  "admin.backupImportDesc": "Stellt Konten, Einstellungen und Verlauf aus einer Datei wieder her und fügt ihre Bibliotheken hinzu. Bei gleicher Einstellung gilt die Sicherung.",
   "admin.backupImportFailed": "Import fehlgeschlagen. Ist das eine gültige KROMA-Backup-Datei?",
   "admin.backupImportTitle": "Backup importieren",
   "admin.backupImported": "Backup importiert (Konten: {users}), ein neuer Scan läuft. Wenn sich deine Medienpfade unterscheiden, passe die Ordner der Bibliotheken an und scanne dann neu.",

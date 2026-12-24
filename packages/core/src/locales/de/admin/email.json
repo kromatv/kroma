@@ -1,7 +1,7 @@
 {
   "admin.email": "E-Mail",
   "admin.emailDelivery": "Versand",
-  "admin.emailDeliveryHint": "Manuell: Du kopierst den Link selbst. SMTP-Server: dein eigener E-Mail-Server, unten eingerichtet. Relay von kroma.tv: stellt die E-Mails dieses Servers zu, sobald du den Server dort zugelassen hast.",
+  "admin.emailDeliveryHint": "Manuell: Du kopierst den Link. SMTP: dein eigener E-Mail-Server. Relay von kroma.tv: sobald du diesen Server zugelassen hast.",
   "admin.emailDeliveryManual": "Manuell",
   "admin.emailDeliveryRelay": "Relay von kroma.tv",
   "admin.emailDeliverySmtp": "SMTP-Server",
@@ -12,7 +12,7 @@
   "admin.relayTestAsked": "Das Relay ist erreichbar und dieser Server ist registriert. Noch hat niemand den Versand erlaubt, daher ging die Frage des Relays an {email}: Öffne sie, prüfe Host und IP-Adresse des Servers, lass ihn zu und teste dann erneut, um eine Zustellung zu sehen.",
   "admin.relayTestDisabled": "Wähle zuerst oben das Relay von kroma.tv.",
   "admin.relayTestFailed": "Der Test ist fehlgeschlagen",
-  "admin.relayTestHint": "Registriert diesen Server beim Relay und sendet eine Test-E-Mail an deine eigene Adresse. Beim ersten Mal bekommst du stattdessen die Frage des Relays: Lass diesen Server darin zu und teste dann erneut.",
+  "admin.relayTestHint": "Schickt eine Test-E-Mail an deine Adresse. Beim ersten Mal bittet dich das Relay stattdessen, diesen Server zuzulassen.",
   "admin.relayTestNoAddress": "Lege zuerst eine öffentliche Adresse fest (Fernzugriff): Das Relay bindet diesen Server an sie.",
   "admin.relayTestOk": "Test-E-Mail an {email} gesendet.",
   "admin.relayTestRun": "Test-E-Mail senden",

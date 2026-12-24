@@ -445,7 +445,7 @@
   "admin.restrictionsAdmin": "Für ein Profil, das den Server verwaltet, gilt keine Altersfreigabe",
   "admin.restrictionsOwnProfile": "Die Einschränkungen deines eigenen Profils muss ein anderer Administrator ändern",
   "admin.maturity": "Altersfreigabe",
-  "admin.maturityHint": "Titel mit einer höheren Freigabe und Titel ohne Freigabe sind für dieses Profil auf all seinen Geräten ausgeblendet. Bei „Alle Altersstufen“, „Ab 7“ und „Ab 10“ gilt das auch für jeden Titel, der nicht für Kinder gemacht ist.",
+  "admin.maturityHint": "Blendet Titel mit höherer oder ohne Freigabe aus. Bis 10+ bleiben nur Titel für Kinder.",
   "admin.maturityChange": "Ändern",
   "admin.maturityPasswordHint": "Gib dein eigenes Passwort ein, um die Einschränkungen dieses Profils zu ändern.",
   "admin.maturityPassword": "Dein Passwort",

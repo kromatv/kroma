@@ -10,7 +10,7 @@
   "admin.backupFile": "Archivo",
   "admin.backupFolderMissing": "Esta carpeta no existe. Vuelve a elegirla en la lista.",
   "admin.backupFolderOutside": "Esta carpeta está fuera de las carpetas que puede usar este servidor.",
-  "admin.backupImportDesc": "Restaura las cuentas, los ajustes y el historial a partir de una copia de seguridad y después escanea tus bibliotecas. Si este servidor también tiene un ajuste, se queda el valor de la copia. Las bibliotecas de la copia se suman a las de este servidor y no se quita ninguna.",
+  "admin.backupImportDesc": "Restaura las cuentas, los ajustes y el historial de un archivo, y añade sus bibliotecas a las tuyas. Si un ajuste está en ambos, gana la copia.",
   "admin.backupImportFailed": "No se ha podido importar. ¿Es un archivo de copia de seguridad de KROMA válido?",
   "admin.backupImportTitle": "Importar una copia de seguridad",
   "admin.backupImported": "Copia de seguridad importada ({users} cuentas) y nuevo escaneo iniciado. Si las rutas de tus archivos son distintas, actualiza las carpetas de las bibliotecas y vuelve a escanear.",

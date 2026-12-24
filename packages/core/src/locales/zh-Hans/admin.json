@@ -438,7 +438,7 @@
   "admin.restrictionsAdmin": "不能为管理服务器的个人资料设置年龄分级",
   "admin.restrictionsOwnProfile": "自己个人资料的限制需由其他管理员更改",
   "admin.maturity": "年龄分级",
-  "admin.maturityHint": "分级高于此级别的作品以及未分级的作品，会在此个人资料的所有设备上隐藏。选择“全年龄”、7+ 或 10+ 时，所有不是面向儿童的作品也会隐藏。",
+  "admin.maturityHint": "隐藏分级更高和未分级的作品。10+ 及以下，只保留面向儿童的作品。",
   "admin.maturityChange": "更改",
   "admin.maturityPasswordHint": "输入你自己的密码，以更改此个人资料的限制。",
   "admin.maturityPassword": "你的密码",

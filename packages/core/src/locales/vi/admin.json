@@ -438,7 +438,7 @@
   "admin.restrictionsAdmin": "Không thể áp giới hạn độ tuổi cho hồ sơ quản lý máy chủ",
   "admin.restrictionsOwnProfile": "Giới hạn của hồ sơ của bạn phải do một quản trị viên khác thay đổi",
   "admin.maturity": "Giới hạn độ tuổi",
-  "admin.maturityHint": "Phim có mức phân loại cao hơn mức này, và phim chưa được phân loại, sẽ bị ẩn khỏi hồ sơ này trên mọi thiết bị. Ở mức Mọi lứa tuổi, Từ 7 tuổi và Từ 10 tuổi, mọi phim không dành cho trẻ em cũng bị ẩn.",
+  "admin.maturityHint": "Ẩn các tựa phim có mức cao hơn và chưa phân loại. Đến mức 10+, chỉ còn lại nội dung dành cho trẻ em.",
   "admin.maturityChange": "Thay đổi",
   "admin.maturityPasswordHint": "Nhập mật khẩu của bạn để thay đổi giới hạn của hồ sơ này.",
   "admin.maturityPassword": "Mật khẩu của bạn",

@@ -438,7 +438,7 @@
   "admin.restrictionsAdmin": "サーバーを管理するプロフィールには、視聴制限を設定できません",
   "admin.restrictionsOwnProfile": "自分のプロフィールの制限は、別の管理者が変更する必要があります",
   "admin.maturity": "視聴制限",
-  "admin.maturityHint": "このレベルより上の年齢区分の作品と、年齢区分のない作品は、このプロフィールのすべてのデバイスで非表示になります。全年齢、7歳以上、10歳以上の場合は、子ども向けでない作品もすべて非表示になります。",
+  "admin.maturityHint": "これより上の区分の作品と、区分のない作品を隠します。10+までは、子ども向けの作品だけが残ります。",
   "admin.maturityChange": "変更",
   "admin.maturityPasswordHint": "このプロフィールの制限を変更するには、自分のパスワードを入力してください。",
   "admin.maturityPassword": "パスワード",
