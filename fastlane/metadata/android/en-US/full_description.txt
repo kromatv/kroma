@@ -1,25 +1,36 @@
-Your library deserves a beautiful home.
+Your movies deserve better than a folder.
 
-KROMA brings your own movies and series together in a free, open-source app for Android phones, tablets and Android TV. Connect to your KROMA server and make your next movie night feel effortless.
+KROMA turns the movies and shows you own into your own streaming app. Keep them on a computer or a NAS at home, open KROMA and press play, on your phone, your tablet or your TV.
 
-EXPLORE YOUR COLLECTION
-Browse your movies and series with rich artwork, descriptions and cast information. Find a favorite with search, discover what is in your library and keep a personal watchlist for later.
+No ads. No tracking. And no title disappears at the end of the month.
 
-AT HOME ON EVERY SCREEN
-Enjoy an interface designed for the screen in front of you: touch navigation on your phone or tablet, and remote-control navigation on Android TV and Google TV.
+A HOME SCREEN YOU WILL WANT TO OPEN
+Posters, seasons and stories, all in order, and you sorted nothing by hand. Pick up where you stopped, see what is new and get an idea for tonight.
 
-KEEP YOUR PLACE
-Continue watching with playback progress saved to your KROMA account. Move between supported devices connected to the same server and account.
+THE PICTURE YOU PAID FOR
+When your device can play the original file, KROMA sends it untouched, 4K and HDR included. When it cannot, your server converts it while you watch. You choose the audio, the subtitles and how they look.
 
-TAKE YOUR LIBRARY WITH YOU
-On phones and tablets, download supported media for offline viewing. Available playback options depend on your server, your media and your device.
+STOP ON THE TV, FINISH IN BED
+Pause in the living room and go on from the same second on your phone. KROMA remembers where each person was, on every device.
 
-FREE AND OPEN SOURCE
-KROMA is built in the open. Explore the project, share feedback or contribute at https://github.com/kromatv/kroma.
+MOVIE NIGHT IN TWO HOMES
+Watch the same movie with someone who lives far away. When one of you pauses, it pauses for everyone. Talk, write or react while it plays.
 
-BRING YOUR OWN SERVER AND MEDIA
-This app is a client for a KROMA media server. You need access to a compatible KROMA server and your own media library. KROMA does not include movies, series, TV channels or streaming subscriptions. A network connection to your server is required for streaming and library access; remote access depends on your server setup.
+TAKE A MOVIE ON THE PLANE
+Download movies and episodes to your phone or tablet. They play without a connection.
 
-Get started: https://kroma.tv/download
-Support: support@kroma.tv
+A PROFILE FOR EACH PERSON
+Everyone has their own list, their own progress and their own suggestions. A PIN locks a profile, and a Kids profile only shows what suits their age.
+
+NO PASSWORD TO SPELL WITH A REMOTE
+Your Android TV or Google TV shows a code. Type it on your phone and the TV is signed in.
+
+IT STAYS AT YOUR PLACE
+KROMA is free and open source. There is no KROMA account. Your movies, your profiles and what you watch stay on your own machine.
+
+WHAT YOU NEED
+KROMA contains no movies or shows. It plays yours, from a KROMA server that you install on a computer or a NAS, or from the server of someone who invited you. The server is free too.
+
+Set up your server: https://kroma.tv/download
+Questions: support@kroma.tv
 Privacy: https://kroma.tv/privacy
