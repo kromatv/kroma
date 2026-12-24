@@ -1,12 +1,13 @@
 import type { Direction } from '@kromatv/spatial-nav';
-import { type ReactNode, type Ref, type RefObject, useMemo, useRef } from 'react';
+import { type ReactNode, type Ref, useMemo, useRef } from 'react';
 import { type StyleProp, View, type ViewProps, type ViewStyle } from 'react-native';
+import { activate } from './activate';
 import { bothRefs } from './both-refs';
-import { type ItemActions, type PointerProps, useItemPointer } from './item-pointer.hook';
-import { useNodeHost } from './navigator-context';
+import { type PointerProps, useItemPointer } from './item-pointer';
+import { ParentIdContext } from './navigator-context';
 import type { ItemState } from './node-registration.hook';
 import { onScreen } from './on-screen';
-import { type NodeHandle, SpatialNode } from './spatial-node.component';
+import { type NodeHandle, useSpatialNode } from './spatial-node.component';
 
 const ACTIVATE = [{ name: 'activate' }] as const;
 const SELECTED = { selected: true };
@@ -38,72 +39,39 @@ interface NavigatorItemProps {
  * view it draws. Throws with no `<NavigatorRoot>` above it, because a control
  * that quietly failed to register is one a remote can never reach.
  */
-function NavigatorItem({ children, style, viewProps, ...node }: Readonly<NavigatorItemProps>) {
-  const view = useRef<View>(null);
-  return (
-    <SpatialNode {...node} focusable rect={() => onScreen(view.current)}>
-      {(state) => (
-        <ItemView
-          view={view}
-          state={state}
-          style={style}
-          viewProps={viewProps}
-          onSelect={node.onSelect}
-          onLongSelect={node.onLongSelect}
-        >
-          {children}
-        </ItemView>
-      )}
-    </SpatialNode>
-  );
-}
-
-interface ItemViewProps extends ItemActions {
-  children: NavigatorItemProps['children'];
-  view: RefObject<View | null>;
-  state: ItemState;
-  style: StyleProp<ViewStyle>;
-  viewProps: NavigatorItemProps['viewProps'];
-}
-
-function ItemView({
+function NavigatorItem({
   children,
-  view,
-  state,
   style,
   viewProps = NO_PROPS,
-  onSelect,
-  onLongSelect,
-}: Readonly<ItemViewProps>) {
-  const { host, parentId: id } = useNodeHost();
+  ...node
+}: Readonly<NavigatorItemProps>) {
+  const view = useRef<View>(null);
+  const at = useSpatialNode({
+    ...node,
+    focusable: true,
+    watched: true,
+    rect: () => onScreen(view.current),
+  });
   const { ref: given, ...own } = viewProps;
   const attach = useMemo(() => bothRefs(view, given), [view, given]);
-  const pointer = useItemPointer(own, { onSelect, onLongSelect });
-
-  // The navigator's focus is not the platform's, so a screen reader activating
-  // an item the ring is not on has to move the ring before it acts.
-  const activate = () => {
-    if (host.navigator.focusedId === id) {
-      onSelect?.();
-    } else {
-      host.requestFocus(id);
-    }
-  };
+  const pointer = useItemPointer(at, own, node);
 
   return (
-    <View
-      accessible
-      accessibilityRole="button"
-      accessibilityActions={ACTIVATE}
-      onAccessibilityAction={activate}
-      accessibilityState={state.focused ? SELECTED : UNSELECTED}
-      style={style}
-      {...own}
-      {...pointer}
-      ref={attach}
-    >
-      {typeof children === 'function' ? children(state) : children}
-    </View>
+    <ParentIdContext.Provider value={at.id}>
+      <View
+        accessible
+        accessibilityRole="button"
+        accessibilityActions={ACTIVATE}
+        onAccessibilityAction={() => activate(at, node.onSelect)}
+        accessibilityState={at.state.focused ? SELECTED : UNSELECTED}
+        style={style}
+        {...own}
+        {...pointer}
+        ref={attach}
+      >
+        {typeof children === 'function' ? children(at.state) : children}
+      </View>
+    </ParentIdContext.Provider>
   );
 }
 

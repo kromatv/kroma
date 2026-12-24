@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { useStyleScope } from '#ui/core';
 import type { ArtLayers, ArtLayersInput } from './art-layers-types';
-import { StaticView } from '../host/static-view.component';
+import { StaticView } from '../host/static-view';
 import { webLayers } from './web-layers';
 
 /** Draws artwork as `<img>` layers whose fade the browser owns. */

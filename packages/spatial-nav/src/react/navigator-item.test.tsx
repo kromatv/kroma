@@ -115,6 +115,17 @@ describe('a pointer held on an item', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it('selects again on the click after the one its release made', () => {
+    const onSelect = vi.fn();
+    render(<Held onSelect={onSelect} onLongSelect={vi.fn()} />);
+    const box = screen.getByTestId('held-box');
+    holdThePointer(box, 500);
+
+    fireEvent.click(box);
+
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
   it('moves the ring to the item it holds', () => {
     render(
       <NavigatorRoot>

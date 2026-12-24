@@ -26,6 +26,7 @@ import {
 } from 'react';
 import { type StyleProp, View, type ViewStyle } from 'react-native';
 import { style } from '#ui/core';
+import { WEB } from '../platform';
 
 type Report = (focused: boolean) => void;
 
@@ -45,6 +46,11 @@ export const LIFTED: ViewStyle = style({ z: 1 });
  *  the mount operations aimed at the tag it just dropped are discarded
  *  ("Unable to find viewState for tag"), which loses the row's layout. */
 export const GROUNDED: ViewStyle = style({ z: 0 });
+
+/** What a control's face is lifted with. In a browser the face is the control's
+ *  one element; elsewhere the box around it rises in its place. */
+export const faceLift = ({ focused }: Readonly<{ focused: boolean }>) =>
+  WEB && focused ? LIFTED : GROUNDED;
 
 /**
  * Makes its subtree's focus visible to a container, so the container can lift

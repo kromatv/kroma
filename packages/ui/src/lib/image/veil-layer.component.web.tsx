@@ -3,7 +3,7 @@ import { classes } from '../style/classed';
 import { gradient } from '../style/css';
 import { useLineGradient } from '../language/direction';
 import { useKitSettings } from '../kit-settings';
-import { StaticView } from '../host/static-view.component';
+import { StaticView } from '../host/static-view';
 import { veilBitmap } from './veil-bitmap';
 
 const s = styles({
