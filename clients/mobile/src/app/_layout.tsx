@@ -11,7 +11,6 @@ import {
   onPaper,
   readMode,
   styles,
-  ThemeProvider,
   useStyles,
   useSystemGround,
   useTheme,
@@ -21,7 +20,7 @@ import {
 import { QueryClientProvider } from '@tanstack/react-query';
 import { BlurView } from 'expo-blur';
 import * as Device from 'expo-device';
-import { Stack, useSegments } from 'expo-router';
+import { useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -29,6 +28,7 @@ import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BrandIntro } from '#mobile/components/brand-intro.component';
 import { KitSafeInsets } from '#mobile/components/kit-safe-insets.component';
+import { RootStack } from '#mobile/components/root-stack.component';
 import { ZoomedSafeArea } from '#mobile/components/zoomed-safe-area.component';
 import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { useMobileAppPlatform } from '#mobile/lib/app-platform.hook';
@@ -154,16 +154,7 @@ function Shell() {
                   <BottomSheetModalProvider>
                     {/* Innermost: a theme swap REMOUNTS this subtree, so every provider
                     above it survives one and only the screens are drawn again. */}
-                    <ThemeProvider theme={theme}>
-                      <Stack
-                        screenOptions={{
-                          headerShown: false,
-                          contentStyle: { backgroundColor: theme.colors.bg },
-                          animation: 'fade',
-                          orientation: upright,
-                        }}
-                      />
-                    </ThemeProvider>
+                    <RootStack theme={theme} orientation={upright} />
                   </BottomSheetModalProvider>
                   <BrandIntro ready={status !== 'booting'} />
                 </CastProvider>
