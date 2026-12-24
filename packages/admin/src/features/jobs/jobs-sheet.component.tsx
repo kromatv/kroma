@@ -83,15 +83,28 @@ function JobAbout({ job }: Readonly<{ job: JobInfo }>) {
   );
 }
 
-function JobRuns({ job }: Readonly<{ job: JobInfo }>) {
+type BodyProps = PlanProps & Pick<JobProps, 'live'>;
+
+function JobBody({ job, live, actions }: Readonly<BodyProps>) {
   const t = useT();
+  const count = progressOf(job, live);
   return (
-    <Section.Root>
-      <Section.Header>
-        <Section.Title>{t('jobs.history')}</Section.Title>
-      </Section.Header>
-      <JobHistory jobKey={job.key} />
-    </Section.Root>
+    <Box gap={24}>
+      <JobAbout job={job} />
+      {actions.error ? (
+        <Callout.Root tone="danger">
+          <Callout.Title>{actions.error}</Callout.Title>
+        </Callout.Root>
+      ) : null}
+      {count ? <JobProgress count={count} /> : null}
+      <JobPlan job={job} actions={actions} />
+      <Section.Root>
+        <Section.Header>
+          <Section.Title>{t('jobs.history')}</Section.Title>
+        </Section.Header>
+        <JobHistory jobKey={job.key} />
+      </Section.Root>
+    </Box>
   );
 }
 
@@ -105,21 +118,10 @@ interface JobSheetProps extends JobProps {
 export function JobSheet({ job, live, reload, open, onClose }: Readonly<JobSheetProps>) {
   const actions = useJobsActions(job, reload);
   const { name } = useJobWords(job.key);
-  const count = progressOf(job, live);
   return (
     <Drawer.Root open={open} onClose={onClose} side="bottom" title={name}>
       <Drawer.Panel>
-        <Box gap={24}>
-          <JobAbout job={job} />
-          {actions.error ? (
-            <Callout.Root tone="danger">
-              <Callout.Title>{actions.error}</Callout.Title>
-            </Callout.Root>
-          ) : null}
-          {count ? <JobProgress count={count} /> : null}
-          <JobPlan job={job} actions={actions} />
-          <JobRuns job={job} />
-        </Box>
+        <JobBody job={job} live={live} actions={actions} />
       </Drawer.Panel>
       <Drawer.Footer>
         <ActionRow>

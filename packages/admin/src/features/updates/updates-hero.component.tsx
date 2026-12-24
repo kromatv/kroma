@@ -164,6 +164,7 @@ function InstallButton({ data, busy, onInstall }: Readonly<InstallProps>) {
   return (
     <Button
       variant="primary"
+      block
       icon="download"
       label={t('admin.updatesInstall')}
       disabled={busy || !ready}
@@ -183,13 +184,14 @@ function UpdateActions(install: Readonly<InstallProps>) {
       {latest ? (
         <Button
           variant="glass"
+          block
           icon="external-link"
           label={t('admin.updateNotes')}
           onPress={() => void Linking.openURL(latest.url)}
         />
       ) : null}
       <AdminLink to="/admin/backup">
-        <Button variant="glass" icon="archive" label={t('admin.updateBackup')} />
+        <Button variant="glass" block icon="archive" label={t('admin.updateBackup')} />
       </AdminLink>
     </Box>
   );

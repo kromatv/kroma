@@ -42,15 +42,6 @@ function EnableLine({ draft, config }: Readonly<PartProps>) {
   );
 }
 
-function NoProvider({ onAdd }: Readonly<{ onAdd: () => void }>) {
-  const t = useT();
-  return (
-    <EmptyNote icon="sparkles" title="admin.aiNoProvidersTitle" hint="admin.aiNoProvidersHint">
-      <Button variant="glass" icon="plus" label={t('admin.aiAddProvider')} onPress={onAdd} />
-    </EmptyNote>
-  );
-}
-
 function ProvidersSection({ draft, config }: Readonly<PartProps>) {
   const t = useT();
   return (
@@ -83,6 +74,7 @@ function OpenProvider({ draft, config }: Readonly<PartProps>) {
 /** The AI settings: whether the server uses a language model, and the
  *  providers it can reach one through, with the default among them. */
 export function AiScreen() {
+  const t = useT();
   const allowed = useCap('settings.manage');
   const draft = useAiDraft({ load: allowed });
   if (!allowed) {
@@ -96,7 +88,14 @@ export function AiScreen() {
       {config.providers.length > 0 ? (
         <ProvidersSection draft={draft} config={config} />
       ) : (
-        <NoProvider onAdd={draft.add} />
+        <EmptyNote icon="sparkles" title="admin.aiNoProvidersTitle" hint="admin.aiNoProvidersHint">
+          <Button
+            variant="glass"
+            icon="plus"
+            label={t('admin.aiAddProvider')}
+            onPress={draft.add}
+          />
+        </EmptyNote>
       )}
       <SaveBar {...draft} onSave={() => void draft.save(config)} />
       <OpenProvider draft={draft} config={config} />
