@@ -130,6 +130,16 @@ describe('a sheet on a phone', () => {
     expect(document.querySelector('[data-sheet="drawer"] [data-list="drawer"]')).toBeTruthy();
   });
 
+  it('leaves the space above the title to the drawer', () => {
+    windowOf(390);
+    const handle = sheet();
+
+    act(() => handle.current?.present());
+    const title = screen.getByText('Pick a genre');
+
+    expect(title.parentElement && getComputedStyle(title.parentElement).paddingTop).toBe('0px');
+  });
+
   it('says it is shown once the sheet has risen', () => {
     windowOf(390);
     const onPresent = vi.fn();
