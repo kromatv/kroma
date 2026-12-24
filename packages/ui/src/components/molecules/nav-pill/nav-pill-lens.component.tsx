@@ -1,5 +1,5 @@
-import { styles, useStyles } from '#ui/core';
-import { GlideBox } from '#ui/lib/motion/glide-box.component';
+import { FrostLens, useWearsGlass } from '#ui/components/atoms/frost';
+import { onPaper, styles, useStyles, useTheme } from '#ui/core';
 import type { LensRect, NavPillTone } from './nav-pill-context';
 
 const TRAVEL_MS = 260;
@@ -12,17 +12,26 @@ interface LensProps {
   slideX?: boolean;
 }
 
-/** The amber lens that travels to the item under it. The Root owns it: it is one
+function useLensFill(tone: NavPillTone): NavPillTone | 'smoked' {
+  const onGlass = useWearsGlass();
+  const theme = useTheme();
+  return tone === 'neutral' && onGlass && !onPaper(theme) ? 'smoked' : tone;
+}
+
+/** The lens that travels to the item under it. The Root owns it: it is one
  *  box crossing the whole capsule, so no item can draw it. */
 function Lens({ rect, chase, tone, slideX = true }: Readonly<LensProps>) {
   const s = useStyles(sDefinition);
-  const fill = useStyles(fillDefinition);
+  const paint = useStyles(fillDefinition);
+  const fill = useLensFill(tone);
   return (
-    <GlideBox
+    <FrostLens
       rect={rect}
+      swells
+      held={chase}
       durationMs={chase ? CHASE_MS : TRAVEL_MS}
       slideX={slideX}
-      style={[s.lens, fill[tone]]}
+      style={[s.lens, paint[fill]]}
     />
   );
 }
@@ -31,6 +40,10 @@ const sDefinition = styles({
   lens: { absolute: true, radius: 'pill', willChange: 'transform' },
 });
 
-const fillDefinition = styles({ accent: { bg: 'accentSoft' }, neutral: { bg: 'tint/12' } });
+const fillDefinition = styles({
+  accent: { bg: 'accentSoft' },
+  neutral: { bg: 'tint/12' },
+  smoked: { bg: 'surface1/30' },
+});
 
 export { Lens };
