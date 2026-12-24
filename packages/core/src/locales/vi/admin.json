@@ -344,7 +344,6 @@
   "admin.setupLineImport": "Chuyển thư viện, người dùng và lịch sử xem của từng người từ Plex hoặc Jellyfin sang.",
   "admin.setupLineMedia": "Thêm các thư mục chứa phim lẻ và phim bộ.",
   "admin.setupLineModules": "Chọn các mô-đun máy chủ này sẽ chạy.",
-  "admin.setupLineOpen": "Mở",
   "admin.setupLinePeople": "Mời gia đình và bạn bè.",
   "admin.setupLinePrivacy": "Chọn có gửi thống kê ẩn danh từ máy chủ này hay không.",
   "admin.showRecentHome": "Hiện nội dung mới thêm trên trang chủ",

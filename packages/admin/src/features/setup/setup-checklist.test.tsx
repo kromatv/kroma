@@ -40,7 +40,7 @@ async function openLinks(lineTarget?: SetupLineTarget) {
     </ConsoleStage>,
   );
   await screen.findByText('Finish setting up');
-  return screen.getAllByRole('link', { name: 'Open' }).map((link) => link.getAttribute('href'));
+  return screen.getAllByRole('link').map((link) => link.getAttribute('href'));
 }
 
 describe('the setup checklist', () => {
@@ -55,6 +55,13 @@ describe('the setup checklist', () => {
       '/admin/general',
       '/admin/import',
     ]);
+  });
+
+  it('names the way in after the step, and takes a line off the list beside it', async () => {
+    await openLinks();
+
+    expect(screen.getByRole('link', { name: 'Modules' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remove Modules from the list' })).toBeTruthy();
   });
 
   it('opens each line where the shell sends it, told the setup that left it', async () => {

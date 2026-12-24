@@ -351,7 +351,6 @@
   "admin.setupLineImport": "Trae desde Plex o Jellyfin las bibliotecas, los usuarios y lo que ha visto cada uno.",
   "admin.setupLineMedia": "Añade las carpetas donde están tus películas y series.",
   "admin.setupLineModules": "Elige los módulos que ejecuta este servidor.",
-  "admin.setupLineOpen": "Abrir",
   "admin.setupLinePeople": "Invita a tu familia y a tus amigos.",
   "admin.setupLinePrivacy": "Elige si este servidor envía estadísticas anónimas.",
   "admin.showRecentHome": "Mostrar lo último añadido en la pantalla de inicio",
