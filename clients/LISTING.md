@@ -125,22 +125,23 @@ attract a content-test question, and they describe someone else's product anyway
 
 Samsung takes at least 3 tags per language, and its form accepts **letters,
 digits and commas only**: no spaces, no hyphens, and 50 bytes for the whole
-field. Accented letters pass. So each tag is one word:
+field. Accented letters pass. So each tag is one word. The TV shows the **first
+three** under the app's title, so those say what it is for:
 
 ```
-media,server,player,video,library,HEVC,HDR
+movies,series,cinema,4K,HDR,subtitles,server,home
 ```
 
 French:
 
 ```
-multimédia,serveur,lecteur,vidéo,HEVC,HDR
+films,séries,cinéma,4K,HDR,serveur,maison,vidéo
 ```
 
 LG separates keywords with **spaces** and takes the longer list:
 
 ```
-media server self-hosted home media personal library video player direct play HEVC HDR subtitles home network
+movies series home cinema 4K HDR HEVC subtitles media server self-hosted personal library video player direct play home network
 ```
 
 ## Category
