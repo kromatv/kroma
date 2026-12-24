@@ -26,10 +26,10 @@ function device(id: string, extra: object = {}) {
   };
 }
 
-async function mount(devices: object[]) {
+async function mount(devices: object[], signOutStatus = 204) {
   const fetch = vi.fn(async (_url: string, init?: RequestInit) =>
     init?.method === 'DELETE'
-      ? new Response(null, { status: 204 })
+      ? new Response(null, { status: signOutStatus })
       : new Response(JSON.stringify(devices), { headers: { 'content-type': 'application/json' } }),
   );
   vi.stubGlobal('fetch', fetch);
@@ -46,6 +46,9 @@ async function mount(devices: object[]) {
   await screen.findAllByText(/Version/);
   return fetch;
 }
+
+const signOutOthers = () =>
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out everywhere else' }));
 
 const deleted = (fetch: ReturnType<typeof vi.fn>) =>
   fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE').map(([url]) => String(url));
@@ -113,5 +116,36 @@ describe('SessionsCard', () => {
     fireEvent.click(screen.getByText('Show all 7 devices'));
 
     expect(screen.getAllByLabelText(/Details for/)).toHaveLength(7);
+  });
+
+  it('says so when the server signs nobody out, and forgets it on the next try', async () => {
+    const fetch = await mount([device('a', { current: true }), device('b')], 500);
+
+    signOutOthers();
+    expect(await screen.findByText('The other devices could not be signed out')).toBeTruthy();
+
+    fetch.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    signOutOthers();
+    await waitFor(() =>
+      expect(screen.queryByText('The other devices could not be signed out')).toBeNull(),
+    );
+  });
+
+  it('says only that it did not work when one device could not be signed out', async () => {
+    await mount([device('a', { current: true }), device('b')], 500);
+
+    fireEvent.click(screen.getAllByLabelText(/Details for/)[1] ?? document.body);
+    fireEvent.click(screen.getByRole('button', { name: 'Sign this device out' }));
+
+    expect(await screen.findByText('That did not go through. Try again.')).toBeTruthy();
+    expect(screen.queryByText('The other devices could not be signed out')).toBeNull();
+  });
+
+  it('says it is loading until the devices are known', async () => {
+    const opened = mount([device('a', { current: true })]);
+
+    expect(screen.getByText('Loading…')).toBeTruthy();
+    await opened;
+    expect(screen.queryByText('Loading…')).toBeNull();
   });
 });

@@ -43,10 +43,10 @@ const PREFS = {
   ],
 };
 
-async function mount() {
+async function mount(prefs: object = PREFS) {
   const fetch = vi.fn(
     async (_url: string, _init?: RequestInit) =>
-      new Response(JSON.stringify(PREFS), { headers: { 'content-type': 'application/json' } }),
+      new Response(JSON.stringify(prefs), { headers: { 'content-type': 'application/json' } }),
   );
   vi.stubGlobal('fetch', fetch);
   const runtime = createWebTestRuntime({});
@@ -128,5 +128,67 @@ describe('NotificationMatrix', () => {
         { types: [{ type: 'request.declined', inApp: false, push: false }] },
       ]),
     );
+  });
+
+  it('closes a category again', async () => {
+    await mount();
+    const row = screen.getByRole('button', { name: 'Requests: show each kind' });
+    fireEvent.click(row);
+    expect(row.getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.click(row);
+
+    expect(row.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('New request')).toBeNull();
+  });
+
+  it('has nothing to open in a category without kinds', async () => {
+    await mount({ categories: PREFS.categories, types: [] });
+
+    expect(screen.queryByRole('button', { name: /show each kind/ })).toBeNull();
+    expect(screen.queryByText(/kinds?/)).toBeNull();
+    expect(toggle('Requests', 'Push')).toBeTruthy();
+  });
+
+  it('holds the toggles of a category and its kinds while it is being saved', async () => {
+    const fetch = await mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Requests: show each kind' }));
+    fetch.mockReturnValueOnce(new Promise(() => {}));
+
+    fireEvent.click(toggle('Requests', 'Push'));
+
+    await waitFor(() =>
+      expect(toggle('Requests', 'Push').getAttribute('aria-disabled')).toBe('true'),
+    );
+    expect(toggle('New request', 'Push').getAttribute('aria-disabled')).toBe('true');
+    expect(toggle('Downloads', 'Push').getAttribute('aria-disabled')).not.toBe('true');
+  });
+
+  it('holds only the kind being saved', async () => {
+    const fetch = await mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Requests: show each kind' }));
+    fetch.mockReturnValueOnce(new Promise(() => {}));
+
+    fireEvent.click(toggle('New request', 'Push'));
+
+    await waitFor(() =>
+      expect(toggle('New request', 'Push').getAttribute('aria-disabled')).toBe('true'),
+    );
+    expect(toggle('Request declined', 'Push').getAttribute('aria-disabled')).not.toBe('true');
+    expect(toggle('Requests', 'Push').getAttribute('aria-disabled')).not.toBe('true');
+  });
+
+  it('says a change was not saved, and forgets it on the next try', async () => {
+    const fetch = await mount();
+    fetch.mockResolvedValueOnce(new Response(null, { status: 500 }));
+
+    fireEvent.click(toggle('Requests', 'Push'));
+
+    expect(await screen.findByText("Couldn't save")).toBeTruthy();
+    expect(toggle('Requests', 'Push').getAttribute('aria-disabled')).not.toBe('true');
+
+    fireEvent.click(toggle('Requests', 'Push'));
+
+    await waitFor(() => expect(screen.queryByText("Couldn't save")).toBeNull());
   });
 });

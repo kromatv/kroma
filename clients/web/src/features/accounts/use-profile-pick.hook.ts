@@ -9,23 +9,35 @@ export type PickStep =
   | { kind: 'login'; user: PublicUser | null; expired?: boolean }
   | { kind: 'pin'; account: StoredSession };
 
+type OnStep = (step: PickStep) => void;
+
+function useEnterRemembered(onStep: OnStep) {
+  const { activate } = useAuth();
+  return async (account: StoredSession) => {
+    const entered = await activate(account);
+    if (entered.ok) {
+      return;
+    }
+    if (entered.unreachable) {
+      throw new Error('no answer');
+    }
+    onStep(
+      entered.needsPin
+        ? { kind: 'pin', account }
+        : { kind: 'login', user: account.user, expired: true },
+    );
+  };
+}
+
 /** What pressing a picker tile does: open a Kids profile with a member's
  * credential, enter a remembered profile (its PIN first when the server asks
  * for it), or sign one in. `addKids` enters the admin `door` the same way, then
- * opens the Kids profile form (ACCT-135). */
-export function useProfilePick(onStep: (step: PickStep) => void) {
-  const { client, accounts, activate, enter } = useAuth();
+ * opens the Kids profile form (ACCT-135). Both reject when the server does not
+ * answer, which says nothing of the access held. */
+export function useProfilePick(onStep: OnStep) {
+  const { client, accounts, enter } = useAuth();
   const kids = useKidsProfiles(accounts);
-
-  const enterRemembered = async (acc: StoredSession) => {
-    const r = await activate(acc);
-    if (r.ok) {
-      return;
-    }
-    onStep(
-      r.needsPin ? { kind: 'pin', account: acc } : { kind: 'login', user: acc.user, expired: true },
-    );
-  };
+  const enterRemembered = useEnterRemembered(onStep);
 
   const pick = async (tile: ProfileChoice) => {
     if (tile.kids && !tile.remembered && kids.access) {

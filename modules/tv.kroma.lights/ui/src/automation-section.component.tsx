@@ -166,7 +166,7 @@ function Deliveries({ deliveries }: Readonly<{ deliveries: readonly Delivery[] }
   if (deliveries.length === 0) {
     return (
       <Box w="100%">
-        <Text variant="meta" color="warning">
+        <Text variant="meta" color="accentText">
           {t('lights.noDestination')}
         </Text>
       </Box>
