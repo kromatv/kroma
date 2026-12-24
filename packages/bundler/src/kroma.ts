@@ -4,6 +4,7 @@ import { productVersion } from '@kromatv/build-info';
 import { bootScript as bootScriptLimit } from '@kromatv/bundler/boot-script';
 import { buildInfoPlugin, builtFrom } from '@kromatv/bundler/build-info';
 import { depsWithoutMaps } from '@kromatv/bundler/deps-without-maps';
+import { directImports } from '@kromatv/bundler/direct-imports';
 import { exitAfterBuild } from '@kromatv/bundler/exit-after-build';
 import { finishBuild } from '@kromatv/bundler/finish-build';
 import { kromaMdx } from '@kromatv/bundler/mdx';
@@ -102,6 +103,7 @@ export function kroma(options: KromaOptions = {}): PluginOption[] {
     start ? [tanstackStart(start), finishBuild({ precompress }), exitAfterBuild()] : [],
     reactCompiler(),
     react(),
+    directImports(),
     bootScript === undefined ? [] : bootScriptLimit({ kilobytes: bootScript }),
   ];
 }

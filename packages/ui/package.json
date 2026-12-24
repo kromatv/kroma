@@ -53,6 +53,7 @@
     "./vite": "./vite/index.ts",
     "./vite/bound-styles": "./vite/bind/index.ts",
     "./vite/icon-catalog": "./vite/icon-catalog.ts",
+    "./vite/module-shape": "./vite/names/module-shape.ts",
     "./vite/once-per-source": "./vite/once-per-source.ts",
     "./src/assets/*": "./src/assets/*"
   },
