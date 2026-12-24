@@ -46,6 +46,8 @@ vi.mock('#web/shared/lib/providers/auth', () => ({
 const { useVideoPlayback } =
   await import('#web/features/playback/controller/use-video-playback.hook');
 
+const { attachMediaSource } = await import('#web/features/playback/engine/video-engine');
+
 installHarness();
 
 const unsettled = (): void => undefined;
@@ -215,6 +217,35 @@ describe('useVideoPlayback resume', () => {
       await new Promise<void>((r) => setTimeout(r, 0));
     });
     expect(view.result.current.anchor).toBe(0);
+  });
+});
+
+const answering = (answer: () => Response) =>
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => answer()),
+  );
+const handedOver = () => vi.mocked(attachMediaSource).mock.lastCall?.[0].master;
+
+describe('useVideoPlayback HLS master, once read', () => {
+  it('is handed to the engine', async () => {
+    H.decision = { kind: 'web-mse', aacMaster: false };
+    answering(() => new Response('#EXTM3U'));
+
+    render();
+    await settle();
+
+    expect(handedOver()).toMatchObject({ url: 'hls://0', text: '#EXTM3U' });
+  });
+
+  it('is left for the engine to ask for where the server could not write it', async () => {
+    H.decision = { kind: 'web-mse', aacMaster: false };
+    answering(() => Response.json({ error: 'busy' }, { status: 503 }));
+
+    render();
+    await settle();
+
+    expect(handedOver()).toBeNull();
   });
 });
 

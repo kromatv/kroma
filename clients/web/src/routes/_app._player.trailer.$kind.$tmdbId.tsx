@@ -19,6 +19,7 @@ export const Route = createFileRoute('/_app/_player/trailer/$kind/$tmdbId')({
     return title;
   },
   pendingComponent: BlackScreen,
+  pendingMinMs: 0,
   component: TrailerRoute,
 });
 

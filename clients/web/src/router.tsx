@@ -17,7 +17,7 @@ export function getRouter() {
     context: { runtime, queryClient: runtime.queryClient },
     defaultPreloadStaleTime: 0,
     defaultPendingMs: 150,
-    defaultPendingMinMs: 400,
+    defaultPendingMinMs: 150,
   });
 }
 

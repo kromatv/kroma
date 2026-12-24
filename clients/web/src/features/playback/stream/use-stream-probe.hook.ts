@@ -2,6 +2,7 @@ import type { ItemId } from '@kromatv/client/media';
 import { decodableVideoCodecs, type EngineDecision, streamRefusal } from '@kromatv/core';
 import { useCallback, useEffect, useState } from 'react';
 import { type StreamClock, streamClock } from '#web/features/playback/stream/stream-clock';
+import type { ReadMaster } from '#web/features/playback/engine/read-master';
 import type { StreamFailure } from '#web/features/playback/engine/stream-failure';
 import { useStreamRefusal } from '#web/features/playback/engine/use-stream-refusal.hook';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
@@ -21,6 +22,8 @@ export interface StreamProbe {
   baseSec: number;
   srcReady: boolean;
   serverDurSec: number;
+  /** The master as the server answered it, for the engine not to ask again. */
+  master: ReadMaster | null;
   failure: StreamFailure | null;
   refused: (status: number, resumeAt?: number) => void;
   fail: (failure: StreamFailure) => void;
@@ -49,8 +52,8 @@ function useMoved(probe: Probe): boolean {
   return true;
 }
 
-type AnsweredStream = Pick<StreamProbe, 'baseSec' | 'srcReady' | 'serverDurSec'> & {
-  start: (clock: StreamClock) => void;
+type AnsweredStream = Pick<StreamProbe, 'baseSec' | 'srcReady' | 'serverDurSec' | 'master'> & {
+  start: (clock: StreamClock, master: ReadMaster | null) => void;
   startOver: () => void;
 };
 
@@ -58,7 +61,9 @@ function useAnsweredStream({ kind }: EngineDecision): AnsweredStream {
   const [baseSec, setBaseSec] = useState(0);
   const [srcReady, setSrcReady] = useState(false);
   const [serverDurSec, setServerDurSec] = useState(0);
-  const start = useCallback((clock: StreamClock) => {
+  const [master, setMaster] = useState<ReadMaster | null>(null);
+  const start = useCallback((clock: StreamClock, read: ReadMaster | null) => {
+    setMaster(read);
     setBaseSec(clock.baseSec);
     setServerDurSec((known) => clock.durationSec ?? known);
     setSrcReady(true);
@@ -69,7 +74,7 @@ function useAnsweredStream({ kind }: EngineDecision): AnsweredStream {
       setBaseSec(0);
     }
   };
-  return { baseSec, srcReady, serverDurSec, start, startOver };
+  return { baseSec, srcReady, serverDurSec, master, start, startOver };
 }
 
 /**
@@ -101,7 +106,7 @@ export function useStreamProbe({ restartAt, ...input }: ProbeInput): StreamProbe
       videoCodecs: decodableVideoCodecs(),
     });
     fetch(url)
-      .then((response) => {
+      .then(async (response) => {
         if (cancelled) {
           return;
         }
@@ -109,10 +114,15 @@ export function useStreamProbe({ restartAt, ...input }: ProbeInput): StreamProbe
           refused(response.status);
           return;
         }
-        accepted();
-        start(streamClock(response.headers, anchor));
+        const master = response.ok
+          ? { url, from: response.url, text: await response.text() }
+          : null;
+        if (!cancelled) {
+          accepted();
+          start(streamClock(response.headers, anchor), master);
+        }
       })
-      .catch(() => !cancelled && start({ baseSec: anchor, durationSec: null }));
+      .catch(() => !cancelled && start({ baseSec: anchor, durationSec: null }, null));
     return () => {
       cancelled = true;
     };

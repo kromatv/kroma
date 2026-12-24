@@ -11,6 +11,7 @@ import {
 import type { WebEnginePref } from '#web/features/playback/engine/engine-pref';
 import { attachHls, type HlsInstance } from '#web/features/playback/engine/hls-engine';
 import { playUrl } from '#web/features/playback/engine/media-source';
+import type { ReadMaster } from '#web/features/playback/engine/read-master';
 import { attachShaka, type ShakaPlayerLike } from '#web/features/playback/engine/shaka-engine';
 import type { StreamFailure } from '#web/features/playback/engine/stream-failure';
 import type { MovieView } from '#web/shared/lib/connection/api';
@@ -80,6 +81,7 @@ export interface AttachSourceOptions extends FailureRoute {
   useShaka: boolean;
   startSec: number;
   audioRel: number;
+  master?: ReadMaster | null;
   hlsRef: { current: HlsInstance | null };
   shakaRef: { current: ShakaPlayerLike | null };
   setUseHls: (b: boolean) => void;
