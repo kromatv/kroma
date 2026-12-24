@@ -1,5 +1,4 @@
 {
-  "notifications.actions": "通知の操作",
   "notifications.archive": "アーカイブ",
   "notifications.archiveRead": "既読の通知をアーカイブ",
   "notifications.category.downloads": "ダウンロード",
@@ -44,6 +43,7 @@
   "notifications.filterUnreadCount": "未読（{count}）",
   "notifications.groupEarlier": "それ以前",
   "notifications.groupToday": "今日",
+  "notifications.groupWaiting": "返事待ち",
   "notifications.groupYesterday": "昨日",
   "notifications.kids.created.body": "キッズプロフィールの利用者も、プロフィール選択画面からご自身のプロフィールを開けます。PINを設定すると、開けないようにできます。",
   "notifications.kids.created.title": "キッズプロフィールが作成されました",
@@ -94,5 +94,6 @@
   "notifications.together.invited.label": "同時視聴の招待",
   "notifications.together.invited.title": "{name}さんから同時視聴に招待されました",
   "notifications.unarchive": "受信トレイに戻す",
+  "notifications.unread": "未読",
   "notifications.viewAll": "すべて表示"
 }

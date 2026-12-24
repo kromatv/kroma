@@ -1,5 +1,4 @@
 {
-  "notifications.actions": "Ações da notificação",
   "notifications.archive": "Arquivar",
   "notifications.archiveRead": "Arquivar as lidas",
   "notifications.category.downloads": "Downloads",
@@ -98,5 +97,7 @@
   "notifications.together.invited.label": "Convites para assistir junto",
   "notifications.together.invited.title": "{name} convida você para assistir junto",
   "notifications.unarchive": "Voltar para a caixa de entrada",
-  "notifications.viewAll": "Ver todas"
+  "notifications.viewAll": "Ver todas",
+  "notifications.groupWaiting": "Aguardando sua resposta",
+  "notifications.unread": "Não lida"
 }

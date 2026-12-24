@@ -111,16 +111,16 @@ function Preview({ bench }: Part) {
       <Section.Header>
         <Section.Title>{t('admin.notifPreview')}</Section.Title>
       </Section.Header>
-      <Box radius="xl" bg="surface2" p={10} ps={8}>
+      <Box radius="xl" bg="surface2" p={16}>
         <NotificationCard
           event="custom"
           src={imageUrl ? client.media.artwork.resolve(imageUrl) : null}
           unread
-          title={title || t('admin.notifTitlePlaceholder')}
-          titleTone={title ? 'text' : 'textDim'}
-          body={body || t('admin.notifBodyPlaceholder')}
-          bodyTone={body ? 'textMuted' : 'textDim'}
-          time={t('format.justNow')}
+          news={title || t('admin.notifTitlePlaceholder')}
+          newsTone={title ? 'text' : 'textDim'}
+          detail={body || t('admin.notifBodyPlaceholder')}
+          detailTone={body ? 'textMuted' : 'textDim'}
+          about={t('format.justNow')}
         />
       </Box>
     </Section.Root>

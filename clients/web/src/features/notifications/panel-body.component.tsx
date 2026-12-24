@@ -1,5 +1,5 @@
 import type { Notification } from '@kromatv/client/notifications';
-import { groupNotificationsByDay, NOTIFICATION_DAY_LABEL } from '@kromatv/core';
+import { groupInbox, groupNotificationsByDay, INBOX_HEADING_LABEL } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, classes, EmptyState, ListRow, Row, Skeleton, styles, Text } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
@@ -23,8 +23,8 @@ function useRows(filter: NotificationFilter) {
   return { rows, isPending, empty };
 }
 
-/** The drawer's scrolling half: the rows the filter leaves, under the day they
- * last arrived. */
+/** The drawer's scrolling half: the rows the filter leaves, those that wait for
+ * an answer first, then by the day they last arrived. */
 export function PanelBody({
   filter,
   onNavigate,
@@ -38,10 +38,11 @@ export function PanelBody({
   if (rows.length === 0) {
     return <PanelEmpty filter={empty} />;
   }
-  return groupNotificationsByDay(rows).map((group) => (
+  const grouped = filter === 'archived' ? groupNotificationsByDay : groupInbox;
+  return grouped(rows).map((group) => (
     // Keyed on the run's first row, not the day: an unsorted inbox can open a
     // second "Earlier" run, and two sections must not share a key.
-    <DaySection key={group.items[0]?.id} label={t(NOTIFICATION_DAY_LABEL[group.day])}>
+    <RowSection key={group.items[0]?.id} label={t(INBOX_HEADING_LABEL[group.heading])}>
       {group.items.map((one) => (
         <NotificationEntry
           key={one.id}
@@ -50,16 +51,16 @@ export function PanelBody({
           onNavigate={onNavigate}
         />
       ))}
-    </DaySection>
+    </RowSection>
   ));
 }
 
-function DaySection({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
+function RowSection({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
   return (
     <section>
       {/* h3, not h2: the panel header renders the h2. */}
       <h3 className={classes(s.dayLabel)}>
-        <Box bg="bg" px={8} pt={12} pb={6}>
+        <Box bg="bg" pt={12} pb={8}>
           <Text variant="meta" color="textDim">
             {label}
           </Text>
@@ -93,7 +94,7 @@ function PanelSkeleton() {
   return (
     <Box>
       {[0, 1, 2, 3].map((i) => (
-        <Row key={i} align="flex-start" gap={12} p={10} ps={16}>
+        <Row key={i} align="flex-start" gap={12} py={10}>
           <Skeleton w={48} h={48} radius="xl" />
           <Box flex gap={8} pt={4}>
             <Skeleton h={12} w="40%" radius="pill" />

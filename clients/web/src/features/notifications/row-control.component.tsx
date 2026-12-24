@@ -1,4 +1,5 @@
 import type { Notification } from '@kromatv/client/notifications';
+import { notificationWords } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Icon, IconButton } from '@kromatv/ui/kit';
 import { useArchive } from '#web/features/notifications/use-archive.hook';
@@ -13,15 +14,10 @@ export function ReadToggle({ one }: Readonly<{ one: Notification }>) {
     <IconButton
       variant="ghost"
       diameter={34}
-      active={!one.read}
-      label={`${verb} · ${one.title}`}
+      label={`${verb} · ${notificationWords(one).news}`}
       onPress={() => (one.read ? markUnread(one.id) : markRead(one.id))}
     >
-      <Icon
-        name={one.read ? 'circle' : 'circle-filled'}
-        size={13}
-        color={one.read ? 'textDim' : 'accentText'}
-      />
+      <Icon name={one.read ? 'mail' : 'mail-opened'} size={17} color="textDim" />
     </IconButton>
   );
 }
@@ -34,7 +30,7 @@ export function RestoreButton({ one }: Readonly<{ one: Notification }>) {
     <IconButton
       variant="ghost"
       diameter={34}
-      label={`${t('notifications.unarchive')} · ${one.title}`}
+      label={`${t('notifications.unarchive')} · ${notificationWords(one).news}`}
       onPress={() => void unarchive(one.id)}
     >
       <Icon name="restore" size={16} color="textDim" />

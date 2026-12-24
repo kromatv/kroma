@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
+import { KromaApiError } from '@kromatv/client';
 import { Notification } from '@kromatv/client/notifications';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { Alert, type AlertButton } from 'react-native';
+import { I18nProvider } from '@kromatv/ui';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactNode, Ref } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const server = vi.hoisted(() => ({
@@ -11,29 +13,71 @@ const server = vi.hoisted(() => ({
   archive: vi.fn(async () => undefined),
   unarchive: vi.fn(async () => undefined),
   delete: vi.fn(async () => undefined),
+  press: vi.fn(async (): Promise<{ href: string | null }> => ({ href: null })),
 }));
-const phone = vi.hoisted(() => ({ follow: vi.fn(), refresh: vi.fn() }));
+const phone = vi.hoisted(() => ({
+  follow: vi.fn(),
+  refresh: vi.fn(),
+  play: vi.fn(async () => undefined),
+  playShow: vi.fn(async () => true),
+  swipedBack: vi.fn(),
+}));
 
+interface SwipeableProps {
+  ref: Ref<{ close(): void }>;
+  renderRightActions: (swiped: { value: number }) => ReactNode;
+  children: ReactNode;
+}
+
+vi.mock('react-native-gesture-handler/ReanimatedSwipeable', async () => {
+  const { useImperativeHandle } = await import('react');
+  function Swipeable({ ref, renderRightActions, children }: SwipeableProps) {
+    useImperativeHandle(ref, () => ({ close: phone.swipedBack }));
+    return (
+      <>
+        {children}
+        <section aria-label="swiped">{renderRightActions({ value: 1 })}</section>
+      </>
+    );
+  }
+  return { default: Swipeable };
+});
+vi.mock(
+  'react-native-reanimated',
+  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
+);
+vi.mock('./hold-menu/hold-menu.component', () => ({
+  HoldMenu: ({
+    name,
+    entries,
+    children,
+  }: {
+    name: string;
+    entries: readonly { label: string }[];
+    children: (hold: object) => ReactNode;
+  }) => (
+    <>
+      {children({})}
+      <p>{`Held ${name}: ${entries.map(({ label }) => label).join(', ')}`}</p>
+    </>
+  ),
+}));
 vi.mock('#mobile/lib/i18n', () => ({
   useT: () => (key: string, params?: object) =>
     params ? `${key} ${Object.values(params).join(' ')}` : key,
 }));
 vi.mock('#mobile/lib/modules/router-stand-in', () => ({ usePathFollower: () => phone.follow }));
 vi.mock('#mobile/lib/notifications', () => ({
-  notificationPath: ({ href }: { href?: string | null }) => href ?? null,
+  notificationPath: ({ link }: { link?: string }) => link,
   useRefreshNotifications: () => phone.refresh,
 }));
+vi.mock('#mobile/lib/play.hook', () => ({ usePlay: () => ({ play: phone.play }) }));
+vi.mock('#mobile/lib/play-show.hook', () => ({ usePlayShow: () => phone.playShow }));
 vi.mock('#mobile/lib/session', () => ({
   useClient: () => ({
     notifications: server,
     media: { artwork: { resolve: (url?: string | null) => url ?? null } },
   }),
-}));
-vi.mock('#mobile/components/fade-image.component', () => ({
-  FadeImage: ({ uri }: { uri: string }) => <img alt="poster" src={uri} />,
-}));
-vi.mock('#mobile/components/notification-row-buttons.component', () => ({
-  NotificationRowButtons: () => null,
 }));
 
 const { NotificationRow } = await import('./notification-row.component');
@@ -46,19 +90,14 @@ const ROW = Notification.parse({
   id: 'n1',
   category: 'media',
   event: 'media.added',
-  title: 'Heat is here',
-  body: 'Watch it tonight',
+  title: 'New in the library',
+  body: 'Heat',
   read: false,
   createdAt: NOW,
 });
 
-let menu: AlertButton[] = [];
-
 beforeEach(() => {
   vi.spyOn(Date, 'now').mockReturnValue(NOW);
-  vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons = []) => {
-    menu = buttons;
-  });
 });
 afterEach(() => {
   cleanup();
@@ -71,27 +110,33 @@ type Shelf = Partial<{ canArchive: boolean; archived: boolean }>;
 function showRow(fields: object = {}, shelf: Shelf = {}) {
   const onError = vi.fn();
   render(
-    <NotificationRow
-      row={{ ...ROW, ...fields }}
-      canArchive
-      archived={false}
-      onError={onError}
-      {...shelf}
-    />,
+    <I18nProvider locale="en">
+      <NotificationRow
+        row={Notification.parse({ ...ROW, ...fields })}
+        canArchive
+        archived={false}
+        onError={onError}
+        {...shelf}
+      />
+    </I18nProvider>,
   );
   return onError;
 }
 
-const openRow = () => fireEvent.click(screen.getByRole('button', { name: /Heat is here/ }));
+const openRow = () => fireEvent.click(screen.getByRole('button', { name: /^Heat/ }));
 
-const openMenu = () =>
-  fireEvent.click(screen.getByRole('button', { name: 'notifications.actions' }));
+const swiped = () => within(screen.getByRole('region', { name: 'swiped' }));
 
-function choose(text: string) {
-  menu.find((entry) => entry.text === text)?.onPress?.();
-}
+const watch = (href: string) => ({
+  actions: [{ id: 'watch', label: 'Watch', kind: 'link', href, verb: 'watch' }],
+});
 
-describe('what a notification says', () => {
+const pressWatch = () =>
+  act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Watch · Heat' }));
+  });
+
+describe('when a notification came', () => {
   it.each([
     ['time.justNow', 20_000],
     ['time.minutesAgo 1', MINUTE],
@@ -100,48 +145,16 @@ describe('what a notification says', () => {
     ['time.hoursAgo 23', 23 * HOUR],
     ['time.daysAgo 1', 24 * HOUR],
     ['time.justNow', -HOUR],
-  ])('dates it %s', (said, age) => {
+  ])('is said as %s', (said, age) => {
     showRow({ createdAt: NOW - age });
 
-    expect(screen.getByText(said)).toBeTruthy();
-  });
-
-  it('counts the ones it stands for', () => {
-    showRow({ count: 3 });
-
-    expect(screen.getByText('notifications.repeatCount 3')).toBeTruthy();
-  });
-
-  it.each([
-    ['notifications.resolved', { resolved: true }],
-    ['notifications.resolvedBy Ana', { resolved: true, resolvedBy: { id: 'u1', name: 'Ana' } }],
-  ])('says %s once settled', (said, fields) => {
-    showRow(fields);
-
-    expect(screen.getByText(said)).toBeTruthy();
-  });
-
-  it('shows its poster when it has one, and a glyph for what happened otherwise', () => {
-    showRow({ imageUrl: '/poster.jpg' });
-    const posters = screen.queryAllByRole('img', { name: 'poster' }).length;
-    cleanup();
-    showRow();
-
-    expect(posters).toBe(1);
-    expect(screen.queryByRole('img', { name: 'poster' })).toBeNull();
-    expect(document.querySelector('.tabler-icon-player-play-filled')).not.toBeNull();
-  });
-
-  it('shows a bell for an event this phone does not know', () => {
-    showRow({ event: 'from.the.future' });
-
-    expect(document.querySelector('.tabler-icon-bell')).not.toBeNull();
+    expect(screen.getByText(`New in the library · ${said}`)).toBeTruthy();
   });
 });
 
 describe('a press on a notification', () => {
   it('marks it read and opens what it is about', async () => {
-    showRow({ href: '/item/heat' });
+    showRow({ link: '/item/heat' });
 
     openRow();
 
@@ -171,16 +184,77 @@ describe('a press on a notification', () => {
   });
 });
 
-describe('the menu of a notification', () => {
+describe('its play button', () => {
+  it('plays the film it announces, and reads it', async () => {
+    showRow(watch('/movies/m1'));
+
+    await pressWatch();
+
+    expect(phone.play).toHaveBeenCalledExactlyOnceWith('m1');
+    expect(server.markRead).toHaveBeenCalledExactlyOnceWith(['n1']);
+    expect(phone.follow).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['plays the episode a viewer of the show is at', true, []],
+    ['opens a show that has nothing left to play', false, [['/shows/s1']]],
+  ])('%s', async (_what, left, opened) => {
+    phone.playShow.mockResolvedValueOnce(left);
+    showRow(watch('/shows/s1'));
+
+    await pressWatch();
+
+    expect(phone.playShow).toHaveBeenCalledExactlyOnceWith('s1');
+    expect(phone.follow.mock.calls).toEqual(opened);
+  });
+});
+
+describe('an answer', () => {
+  const invited = {
+    event: 'together.invited',
+    title: 'Ana invites you',
+    actions: [
+      { id: 'join', label: 'Join', kind: 'link', href: '/together/r1' },
+      { id: 'later', label: 'Not now', kind: 'api', href: '/api/together/rooms/r1/decline' },
+    ],
+  };
+
+  it.each([
+    { name: 'Join', action: 'join', href: '/together/r1', opened: [['/together/r1']] },
+    { name: 'Not now', action: 'later', href: null, opened: [] },
+  ])('$name is pressed on the server', async ({ name, action, href, opened }) => {
+    server.press.mockResolvedValueOnce({ href });
+    showRow(invited);
+
+    fireEvent.click(screen.getByRole('button', { name }));
+
+    await waitFor(() => expect(phone.refresh).toHaveBeenCalledOnce());
+    expect(server.press).toHaveBeenCalledExactlyOnceWith('n1', action);
+    expect(phone.follow.mock.calls).toEqual(opened);
+  });
+
+  it('says why the server refused', async () => {
+    server.press.mockRejectedValueOnce(
+      new KromaApiError(409, 'refused', { error: 'The room ended.' }),
+    );
+    const onError = showRow(invited);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+
+    await waitFor(() => expect(onError).toHaveBeenLastCalledWith('The room ended.'));
+  });
+});
+
+describe('what else can be done with it', () => {
   it.each([
     { read: false, entry: 'notifications.markRead', call: 'markRead' },
     { read: true, entry: 'notifications.markUnread', call: 'markUnread' },
   ] as const)('$entry changes one whose reading is $read', async ({ read, entry, call }) => {
     showRow({ read });
 
-    openMenu();
-    choose(entry);
+    fireEvent.click(swiped().getByRole('button', { name: entry }));
 
+    expect(phone.swipedBack).toHaveBeenCalledOnce();
     expect(server[call]).toHaveBeenCalledExactlyOnceWith(['n1']);
     await waitFor(() => expect(phone.refresh).toHaveBeenCalledOnce());
   });
@@ -197,15 +271,17 @@ describe('the menu of a notification', () => {
   ] as const)('$entry puts one away from $shelf', async ({ shelf, entry, call, asked }) => {
     showRow({}, shelf);
 
-    openMenu();
-    choose(entry);
+    fireEvent.click(swiped().getByRole('button', { name: entry }));
 
     expect(server[call]).toHaveBeenCalledExactlyOnceWith(asked);
-    expect(menu.map(({ text }) => text)).toEqual([
-      'notifications.markRead',
-      entry,
-      'common.cancel',
-    ]);
     await waitFor(() => expect(phone.refresh).toHaveBeenCalledOnce());
+  });
+
+  it('is reachable without a swipe, from its menu', () => {
+    showRow();
+
+    expect(
+      screen.getByText('Held Heat: notifications.markRead, notifications.archive'),
+    ).toBeTruthy();
   });
 });

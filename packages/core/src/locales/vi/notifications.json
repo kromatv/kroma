@@ -1,5 +1,4 @@
 {
-  "notifications.actions": "Thao tác với thông báo",
   "notifications.archive": "Lưu trữ",
   "notifications.archiveRead": "Lưu trữ thông báo đã đọc",
   "notifications.category.downloads": "Tải xuống",
@@ -44,6 +43,7 @@
   "notifications.filterUnreadCount": "Chưa đọc, {count}",
   "notifications.groupEarlier": "Trước đó",
   "notifications.groupToday": "Hôm nay",
+  "notifications.groupWaiting": "Đang chờ bạn trả lời",
   "notifications.groupYesterday": "Hôm qua",
   "notifications.kids.created.body": "Người dùng hồ sơ Trẻ em có thể mở hồ sơ của bạn từ màn hình chọn hồ sơ. Đặt mã PIN cho hồ sơ của bạn để họ không mở được.",
   "notifications.kids.created.title": "Đã có hồ sơ Trẻ em",
@@ -94,5 +94,6 @@
   "notifications.together.invited.label": "Lời mời xem cùng nhau",
   "notifications.together.invited.title": "{name} mời bạn xem cùng",
   "notifications.unarchive": "Chuyển lại vào hộp thư",
+  "notifications.unread": "Chưa đọc",
   "notifications.viewAll": "Xem tất cả"
 }

@@ -43,7 +43,9 @@ const RENAMED_PATH: Readonly<Record<string, string>> = {
   '/admin/requests': '/admin/monitoring?tab=requests',
 };
 
-function current(link: string): string {
+/** A link as the app names it now: one stored before a route was renamed comes
+ *  back under its current name. */
+export function currentLink(link: string): string {
   const whole = RENAMED_PATH[link];
   if (whole) {
     return whole;
@@ -73,5 +75,5 @@ export function notificationLink(notification: NotificationPointer): string | un
     return fromSubject;
   }
   const link = notification.link ?? notification.actions?.find((a) => a.kind === 'link')?.href;
-  return link === undefined ? undefined : current(link);
+  return link === undefined ? undefined : currentLink(link);
 }

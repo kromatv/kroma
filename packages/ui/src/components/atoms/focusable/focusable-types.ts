@@ -9,7 +9,7 @@ import type {
   ViewStyle,
 } from 'react-native';
 import type { AnySv, StyleDecl, SvStateName } from '#ui/core';
-import type { A11yProps, AdjustableValue } from '#ui/lib/a11y/a11y';
+import type { A11yAction, A11yProps, AdjustableValue } from '#ui/lib/a11y/a11y';
 import type { KeyProps } from '#ui/lib/keys/key-press.hook';
 import type { RingPlacement } from '#ui/lib/focus-ring/ring-scope';
 
@@ -153,6 +153,9 @@ interface FocusableProps<R extends AnySv = AnySv> {
   /** Where a `role="adjustable"` control sits in its range: a resize seam, a
    *  volume rail. Without it the control announces as a slider with no value. */
   value?: AdjustableValue;
+  /** What a swipe or a long press on it does, for a screen reader's own menu of
+   *  actions. Phones and tablets only: a browser has no such menu. */
+  a11yActions?: readonly A11yAction[];
   ref?: Ref<ComponentRef<typeof View>>;
 }
 
