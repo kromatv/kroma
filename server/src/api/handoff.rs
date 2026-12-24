@@ -34,7 +34,7 @@ use crate::api::error::lerr;
 use crate::api::accounts::AuthMember;
 use crate::api::extract::AuthUser;
 use crate::api::origin::{require_beacon_origin, ConfirmRequired};
-use crate::api::util::{client_ip, drop_orphans};
+use crate::api::util::{Answer, client_ip, drop_orphans};
 use crate::db;
 use crate::i18n::ReqLocale;
 use crate::services::pairing::handoff::{
@@ -283,17 +283,14 @@ pub async fn grant(
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
     Json(body): Json<GrantBody>,
-) -> Response {
+) -> Answer<StatusCode> {
     let ip = client_ip(&headers, &addr, &state.config.trusted_proxies);
 
     // The granting device is signed in and vouches for the TV, exactly as a
     // Quick Connect approval does. The TV is not the caller, so its user agent
     // is unknown here (NULL) until it first uses the token.
-    let (token, access) =
-        match mint_device_tokens(&state, &user.id, db::DeviceHints::default()).await {
-            Ok(pair) => pair,
-            Err(resp) => return resp,
-        };
+    let (token, access_token) =
+        mint_device_tokens(&state, &user.id, db::DeviceHints::default()).await?;
 
     settle(&state);
     let claim = Claim {
@@ -301,27 +298,18 @@ pub async fn grant(
         proof: body.proof.as_deref(),
         check: body.check.as_deref(),
     };
-    match state
+    let granted = state
         .handoff
-        .grant(&body.handle, claim, user, token.clone(), access.clone())
-    {
-        Ok(()) => {
-            sweep(&state, []).await;
-            StatusCode::NO_CONTENT.into_response()
-        }
-        // Don't leave the just-minted tokens dangling.
-        Err(refusal) => {
-            sweep(
-                &state,
-                [Orphaned {
-                    token,
-                    access_token: access,
-                }],
-            )
-            .await;
-            refused(loc, refusal)
-        }
-    }
+        .grant(&body.handle, claim, user, token.clone(), access_token.clone());
+    // Don't leave the just-minted tokens dangling.
+    let unused = granted.is_err().then_some(Orphaned {
+        token,
+        access_token,
+    });
+    sweep(&state, unused).await;
+    granted
+        .map(|()| StatusCode::NO_CONTENT)
+        .map_err(|refusal| refused(loc, refusal))
 }
 
 fn refused(loc: &str, refusal: Refusal) -> Response {

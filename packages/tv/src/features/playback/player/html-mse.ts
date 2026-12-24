@@ -3,8 +3,10 @@ import {
   type BufferPlan,
   type FailureRoute,
   hlsBufferConfig,
+  hlsRouteConfig,
   type ShakaPlayable,
   startShakaMaster,
+  type StreamAddresses,
 } from '@kromatv/core';
 
 type HlsInstance = import('hls.js').default;
@@ -30,6 +32,7 @@ export interface MseMasterOptions extends FailureRoute {
   url: string;
   fromSec: number;
   plan: BufferPlan;
+  addresses: StreamAddresses;
   shaka: boolean;
   stale(): boolean;
   onShaka(player: ShakaPlayerLike): void;
@@ -83,6 +86,7 @@ function startShaka(shaka: ShakaStatic, opts: Readonly<MseMasterOptions>): void 
     url: opts.url,
     startSec: opts.fromSec,
     plan: opts.plan,
+    addresses: opts.addresses,
     route: opts,
     stale: () => opts.stale(),
   });
@@ -102,6 +106,7 @@ function attachHls(opts: Readonly<MseMasterOptions>): void {
       lowLatencyMode: false,
       startPosition: opts.fromSec,
       ...hlsBufferConfig(opts.plan),
+      ...hlsRouteConfig(opts.addresses),
     });
     opts.onHls(hls);
     attachHlsRecovery(Hls, hls, opts.onGiveUp, opts.onRefused);

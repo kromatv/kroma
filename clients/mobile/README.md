@@ -61,6 +61,11 @@ commands the chrome issues (transport, track, filter, rate, shutdown):
 - Quick Connect (`/connect-device`): scan the TV's QR code (the code is read
   from the authorize URL's query params) or type the 4-digit code to sign that
   device into the account, like the web client.
+- Shortcuts on the app's icon (`src/lib/icon-shortcuts/`, native half
+  `modules/icon-shortcuts`): a long press on it resumes the last title, or opens
+  search, the viewer's list or the downloads. They follow the signed-in profile
+  and go when it is left. The platform facts are in
+  [docs/reference/app-icon-shortcuts.md](../../docs/reference/app-icon-shortcuts.md).
 - Offline downloads (`src/lib/downloads/` + `/downloads`): EVERY title is
   downloadable. When the device can play the original end to end (container,
   video and every audio track, per `canRawDownload`) it is fetched RAW, byte for

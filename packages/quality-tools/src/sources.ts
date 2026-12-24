@@ -39,6 +39,10 @@ export const isTestFile = (path: string) => matches(TEST_FILE, path);
 /** Code that ships in no build but is not a test file either: test support, demos and stories. Measured, then reported apart. */
 export const isTestSupport = (path: string) => matches(TEST_SUPPORT, path);
 
+/** The module `kroma create` copies out whole that a file belongs to: one example, or the templates. */
+export const starterOf = (path: string) =>
+  /^packages\/cli\/(?:templates|examples\/[^/]+)\//.exec(path)?.[0];
+
 /** The tracked files the tools measure: authored TypeScript, JavaScript and Rust, with tests and fixtures left out. */
 export function sourceFiles(tracked: readonly string[]): string[] {
   return tracked.filter(

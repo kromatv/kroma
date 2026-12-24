@@ -15,7 +15,7 @@ function source(kept: string[] = []) {
   queryClient.setQueryData(client.query.media.movieCards().queryKey, films);
   queryClient.setQueryData(client.query.media.showCards().queryKey, [seriesCard('s1', 'Dark')]);
   const vault = new ArtVault(
-    fakeDisk({ entries: kept.map((url) => ({ url, file: url, bytes: 1, at: 0 })) }).disk,
+    fakeDisk(kept.map((url) => ({ url, file: url, bytes: 1, at: 0 }))).disk,
   );
   const keep = vi.spyOn(vault, 'keep').mockImplementation(() => undefined);
   return { client, queryClient, vault, keep };

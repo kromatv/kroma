@@ -24,6 +24,9 @@ where
     kroma_module_host::blocking(kroma_perf::carry(f)).await
 }
 
+/// What a route answers, or the refusal it answers instead.
+pub(crate) type Answer<T = Response> = Result<T, Response>;
+
 /// [`kroma_module_host::query`], with the work counted in this request.
 pub(crate) async fn query<T, F>(pool: &db::Pool, f: F) -> Result<T, Response>
 where

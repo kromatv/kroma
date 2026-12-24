@@ -1,17 +1,17 @@
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
+import { useChromeText } from '#ui/components/organisms/player/hooks/use-chrome-text.hook';
 import { IconCollapse } from '#ui/components/organisms/player/parts/icons.component';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { typeSpec as textRoles } from '#ui/core/tokens';
 import { NO_OUTLINE } from '#ui/lib/field/field-shell';
 import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { usePointerDriving } from '#ui/lib/input/input-source';
 import { useT } from '#ui/services/i18n';
 
 const sDefinition = styles({
-  sheetTitle: { font: 'display', fontSize: textRoles.h2.size, fontWeight: '700' },
+  sheetTitle: { font: 'display', fontWeight: '700' },
   headerRow: { row: true },
   headerBox: { flex: true, pt: { base: 16, md: 28 }, pb: { base: 4, md: 18 } },
   chevronOpen: { transform: [{ rotate: '0deg' }] },
@@ -52,13 +52,21 @@ export function SheetHeader({ open, gutter, onToggle }: Readonly<SheetHeaderProp
         focusScale={1}
         style={[s.headerBox, { paddingHorizontal: gutter }, NO_OUTLINE]}
       >
-        <Box row align="center" gap={14}>
-          <Text style={s.sheetTitle}>{title}</Text>
-          <Box style={open ? s.chevronOpen : s.chevronClosed}>
-            <IconCollapse size={20} thickness={2.2} color="accentText" />
-          </Box>
-        </Box>
+        <SheetTitle title={title} open={open} />
       </Focusable>
     </FocusRegion>
+  );
+}
+
+function SheetTitle({ title, open }: Readonly<{ title: string; open: boolean }>) {
+  const s = useStyles(sDefinition);
+  const sized = useChromeText();
+  return (
+    <Box row align="center" gap={14}>
+      <Text style={[s.sheetTitle, sized('sheetTitle')]}>{title}</Text>
+      <Box style={open ? s.chevronOpen : s.chevronClosed}>
+        <IconCollapse size={20} thickness={2.2} color="accentText" />
+      </Box>
+    </Box>
   );
 }

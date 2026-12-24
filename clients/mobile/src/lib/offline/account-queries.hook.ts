@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { keepQueries } from './keep-queries';
 import { holdKeptQueries, restoreQueries } from './kept-queries';
 import type { OfflineOwner } from './account-folder';
-import { queryVault } from './query-vault';
+import { QueryVault } from './query-vault';
 
 /** One account's query cache, and whether what the phone kept for it is back
  *  in it yet. */
@@ -14,7 +14,7 @@ export interface AccountQueries {
 
 interface Held extends AccountQueries {
   key: string;
-  owner: OfflineOwner | null;
+  kept: { vault: QueryVault; serverUrl: string } | null;
 }
 
 const RESTORE_WAIT_MS = 2500;
@@ -36,15 +36,17 @@ function keyOf(owner: OfflineOwner | null): string {
 }
 
 function fresh(owner: OfflineOwner | null): Held {
-  return { key: keyOf(owner), owner, queryClient: makeQueryClient(owner), ready: owner === null };
+  return {
+    key: keyOf(owner),
+    kept: owner && { vault: new QueryVault(owner), serverUrl: owner.serverUrl },
+    queryClient: makeQueryClient(owner),
+    ready: owner === null,
+  };
 }
 
-async function restore(held: Held, owner: OfflineOwner): Promise<void> {
-  const late = new Promise<null>((resolve) => setTimeout(() => resolve(null), RESTORE_WAIT_MS));
-  const kept = await Promise.race([queryVault(owner).read(), late]);
-  if (kept) {
-    restoreQueries(held.queryClient, kept, Date.now());
-  }
+async function restore(queryClient: QueryClient, vault: QueryVault): Promise<void> {
+  const late = new Promise<[]>((resolve) => setTimeout(() => resolve([]), RESTORE_WAIT_MS));
+  restoreQueries(queryClient, await Promise.race([vault.read(), late]));
 }
 
 /** A query cache per signed-in account, so switching accounts drops everything.
@@ -59,12 +61,11 @@ export function useAccountQueries(owner: OfflineOwner | null): AccountQueries {
   }
 
   useEffect(() => {
-    const restoring = held.owner;
-    if (!restoring || held.ready) {
+    if (!held.kept || held.ready) {
       return undefined;
     }
     let live = true;
-    void restore(held, restoring).finally(() => {
+    void restore(held.queryClient, held.kept.vault).finally(() => {
       if (live) {
         setHeld((was) => (was === held ? { ...held, ready: true } : was));
       }
@@ -74,13 +75,13 @@ export function useAccountQueries(owner: OfflineOwner | null): AccountQueries {
     };
   }, [held]);
 
-  const { queryClient, ready, owner: keeping } = held;
+  const { queryClient, ready, kept } = held;
   useEffect(() => {
-    if (!ready || !keeping) {
+    if (!ready || !kept) {
       return undefined;
     }
-    return keepQueries(queryClient, keeping.serverUrl, queryVault(keeping));
-  }, [queryClient, ready, keeping]);
+    return keepQueries(queryClient, kept.serverUrl, kept.vault);
+  }, [queryClient, ready, kept]);
 
   return { queryClient, ready };
 }

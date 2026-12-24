@@ -66,7 +66,7 @@ function DashboardHeader() {
   const { serverInfo } = useAdmin();
   const server = serverInfo?.name ?? 'KROMA';
   if (useBreakpoint() === 'base') {
-    return <ConsoleHeader overline={server} title={t('admin.dashboard')} live />;
+    return <ConsoleHeader title={t('admin.dashboard')} subtitle={server} live />;
   }
   return <ConsoleHeader title={server} suffix={t('admin.dashboardSuffix')} live />;
 }

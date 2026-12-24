@@ -95,11 +95,9 @@ pub(super) fn insert_req_by(
             tmdb_id: tmdb,
             title: "T".into(),
             year: Some(2020),
-            poster_url: None,
-            seasons: None,
-            episodes: None,
             status,
             requested_by: requested_by.map(str::to_string),
+            ..db::NewRequest::default()
         },
         now_ms(),
     )

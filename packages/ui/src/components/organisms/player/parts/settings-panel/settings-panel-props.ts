@@ -42,7 +42,7 @@ export interface SettingsPanelProps extends PanelSettings {
   width?: number;
   /** The panel covers the stage, so there is no scrim left to tap. */
   covers?: boolean;
-  /** The chrome's scale (see ../lib/metrics). 1 on a television stage. */
+  /** The chrome's scale (see ../lib/metrics). */
   scale?: number;
   /** Open straight into a sub-view (the Audio / Subtitles cluster quick-access). */
   initialView?: View;

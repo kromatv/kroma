@@ -7,7 +7,12 @@ import { KitProvider } from '#ui/configure';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { IconButton } from '#ui/components/atoms/icon-button';
-import { Frost, type FrostBackdropProps, type GlassBackdropProps } from './frost.component';
+import {
+  Frost,
+  type FrostBackdropProps,
+  type GlassBackdropProps,
+  type GlassKind,
+} from './frost.component';
 
 describe('the blur view a native shell registers', () => {
   it('is asked for a strength and a tint, and for no Android blur method', () => {
@@ -77,6 +82,50 @@ describe('the glass a native shell registers', () => {
     );
 
     expect(glass).not.toHaveBeenCalled();
+  });
+});
+
+function stacked(kind: GlassKind, config: Partial<ReturnType<typeof shell>>) {
+  return render(
+    <KitProvider config={{ ...config, ground: 'dark' }}>
+      <Frost kind="bar">
+        <Box>
+          <Frost kind={kind}>
+            <Box testID="inner" bg="white/12" />
+          </Frost>
+        </Box>
+      </Frost>
+    </KitProvider>,
+  );
+}
+
+describe('a glass laid on a glass', () => {
+  it('is left out, for a surface that only holds content', () => {
+    const { frost, glass } = shell();
+
+    stacked('pane', { frost, glass });
+
+    expect(glass.mock.calls.map(([props]) => props.kind)).toEqual(['bar']);
+  });
+
+  it('is drawn for a lens, thin enough to see the first through', () => {
+    const { frost, glass } = shell();
+
+    stacked('lens', { frost, glass });
+
+    expect(glass.mock.calls.map(([props]) => props.kind)).toEqual(['bar', 'lens']);
+    expect(glass.mock.calls[1]?.[0].wash).toBe('rgba(255, 255, 255, 0.12)');
+  });
+
+  it('keeps its plain fill where the shell only has a blur', () => {
+    const { frost } = shell();
+
+    const { getByTestId } = stacked('lens', { frost });
+
+    expect(frost).toHaveBeenCalledTimes(1);
+    expect(getComputedStyle(getByTestId('inner')).backgroundColor).toBe(
+      'rgba(255, 255, 255, 0.12)',
+    );
   });
 });
 

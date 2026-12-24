@@ -36,11 +36,8 @@ fn file_request(host: &StubHost, status: RequestStatus) {
         tmdb_id: 2,
         title: "Dune".into(),
         year: Some(2021),
-        poster_url: None,
-        seasons: None,
-        episodes: None,
         status,
-        requested_by: None,
+        ..db::NewRequest::default()
     };
     db::insert_request(host.db(), &request, 1).unwrap();
 }

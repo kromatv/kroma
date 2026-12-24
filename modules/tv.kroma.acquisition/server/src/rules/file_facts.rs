@@ -100,13 +100,11 @@ mod tests {
             }),
             audio_tracks: vec![
                 AudioStream {
-                    index: 0,
                     codec: "eac3".into(),
                     channels: Some(6),
                     language: Some("eng".into()),
-                    title: None,
                     default: true,
-                    region: None,
+                    ..AudioStream::default()
                 },
                 AudioStream {
                     index: 1,

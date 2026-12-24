@@ -2,9 +2,9 @@ import { hashString } from '@kromatv/core';
 import { Box } from '#ui/components/atoms/box';
 import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
+import { useChromeText } from '#ui/components/organisms/player/hooks/use-chrome-text.hook';
 import { style, styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { typeSpec as textRoles } from '#ui/core/tokens';
 import { gradient } from '#ui/lib/style/css';
 import type { UpNextItem } from './up-next-card.component';
 
@@ -36,19 +36,16 @@ const sDefinition = styles({
   vignette: { pointerEvents: 'none' },
   category: {
     font: 'ui',
-    fontSize: textRoles.overline.size,
     fontWeight: '700',
     letterSpacing: 0.99,
     textTransform: 'uppercase',
   },
   title: {
     font: 'ui',
-    fontSize: textRoles.cardTitle.size,
-    lineHeight: 21,
     fontWeight: '700',
     color: 'white',
   },
-  subtitle: { font: 'ui', fontSize: textRoles.meta.size, fontWeight: '500' },
+  subtitle: { font: 'ui', fontWeight: '500' },
 });
 
 /** The card's face: artwork, its scrim, and the caption ON it.
@@ -58,6 +55,7 @@ const sDefinition = styles({
  * scale slid them into the row beneath. */
 export function UpNextFace({ item }: Readonly<{ item: UpNextItem }>) {
   const s = useStyles(sDefinition);
+  const sized = useChromeText();
   return (
     <Box style={s.face}>
       {/* Eager: the sheet slides in on a transform, and a lazily loaded image
@@ -67,15 +65,15 @@ export function UpNextFace({ item }: Readonly<{ item: UpNextItem }>) {
       <Box fill style={[s.vignette, VIGNETTE]} />
       <Box absolute start={14} end={14} bottom={12} gap={2}>
         {item.categoryLabel ? (
-          <Text lines={1} style={s.category} color="accentText">
+          <Text lines={1} style={[s.category, sized('cardEyebrow')]} color="accentText">
             {item.categoryLabel}
           </Text>
         ) : null}
-        <Text lines={1} style={s.title}>
+        <Text lines={1} style={[s.title, sized('faceTitle')]}>
           {item.title}
         </Text>
         {item.subtitle ? (
-          <Text lines={1} style={s.subtitle} color="white/72">
+          <Text lines={1} style={[s.subtitle, sized('note')]} color="white/72">
             {item.subtitle}
           </Text>
         ) : null}

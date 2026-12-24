@@ -153,10 +153,10 @@ impl Pool {
     // started, nothing else.
     pub(super) fn call(&self, request: &Request) -> Result<kroma_wasm_host::Response, String> {
         let mut parked = self.instance()?;
-        self.awake.store(true, Ordering::Relaxed);
         match parked.instance.handle(request) {
             Ok(response) => {
                 self.park(parked.used(true));
+                self.awake.store(true, Ordering::Release);
                 Ok(response)
             }
             Err(error) => Err(self.lost(parked.role, &error)),
@@ -168,34 +168,38 @@ impl Pool {
     // call that arrives meanwhile finds another idle, so the pool never grows past
     // its slots. An instance with nothing left running costs nothing until the next
     // call wakes it.
+    //
+    // The pool falls asleep before the turns, not after: a call that ends during
+    // them wakes it again.
     fn tick(&self) {
+        self.awake.swap(false, Ordering::AcqRel);
         let turns = self.idle.lock().unwrap_or_else(PoisonError::into_inner).len();
-        let mut still_running = false;
         for _ in 0..turns {
-            let next = {
-                let mut idle = self.idle.lock().unwrap_or_else(PoisonError::into_inner);
-                if idle.is_empty() {
-                    break;
-                }
-                idle.remove(0)
+            let Some(parked) = self.next_idle() else {
+                break;
             };
-            let mut parked = next;
-            match parked.instance.tick() {
-                Ok(running) => {
-                    still_running |= running;
-                    if running {
-                        parked.since = Instant::now();
-                    }
-                    parked.running = running;
-                    self.park(parked);
-                }
-                Err(error) => {
-                    self.lost(parked.role, &error);
-                }
-            }
+            self.turn(parked);
         }
-        if !still_running {
-            self.awake.store(false, Ordering::Relaxed);
+    }
+
+    fn next_idle(&self) -> Option<Parked> {
+        let mut idle = self.idle.lock().unwrap_or_else(PoisonError::into_inner);
+        (!idle.is_empty()).then(|| idle.remove(0))
+    }
+
+    fn turn(&self, mut parked: Parked) {
+        match parked.instance.tick() {
+            Ok(true) => {
+                self.park(parked.used(true));
+                self.awake.store(true, Ordering::Release);
+            }
+            Ok(false) => {
+                parked.running = false;
+                self.park(parked);
+            }
+            Err(error) => {
+                self.lost(parked.role, &error);
+            }
         }
     }
 

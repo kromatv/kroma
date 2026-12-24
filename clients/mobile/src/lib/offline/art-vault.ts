@@ -1,11 +1,13 @@
 import { hashString } from '@kromatv/core';
 import { z } from 'zod';
 import type { JsonFile } from './json-file';
+import type { LogFile } from './log-file';
 
 const MAX_BYTES = 300 * 1024 * 1024;
 const SAVE_AFTER_MS = 3000;
 const DRAIN_AFTER_MS = 2000;
-const INDEX_FILES = new Set(['index.json', 'index.draft.json']);
+const INDEX_FILE = 'index.log';
+const DRAWN_AGAIN_MS = 24 * 60 * 60 * 1000;
 
 const ArtEntry = z.object({
   url: z.string(),
@@ -15,16 +17,17 @@ const ArtEntry = z.object({
 });
 type ArtEntry = z.infer<typeof ArtEntry>;
 
-/** The vault's index: every picture it holds, by the address it was drawn from. */
+/** The index an earlier version wrote whole at each change. */
 export const KeptArt = z.object({ entries: z.array(ArtEntry) });
 export type KeptArt = z.infer<typeof KeptArt>;
 
-/** What the vault needs of the phone: its folder, its index file, the image
- *  cache's file for an address, and the file operations. `copy` answers the
- *  bytes it wrote. */
+/** What the vault needs of the phone: its folder, its index with a line for
+ *  each picture, the index an earlier version left, the image cache's file for
+ *  an address, and the file operations. `copy` answers the bytes it wrote. */
 export interface ArtDisk {
   folder: string;
-  index: JsonFile<KeptArt>;
+  index: LogFile;
+  oldIndex: JsonFile<KeptArt>;
   cachedFile(url: string): Promise<string | null>;
   copy(from: string, to: string): Promise<number>;
   remove(file: string): Promise<void>;
@@ -40,7 +43,31 @@ export function artFileName(url: string): string {
 
 const ignore = () => undefined;
 
+const writeEntries = (entries: Iterable<ArtEntry>) =>
+  [...entries].map((entry) => `\n${JSON.stringify(entry)}`).join('');
+
+function readEntry(line: string): ArtEntry[] {
+  try {
+    return [ArtEntry.parse(JSON.parse(line))];
+  } catch {
+    return [];
+  }
+}
+
 const oldestFirst = (a: ArtEntry, b: ArtEntry) => a.at - b.at;
+
+function oldestWeighing(entries: Iterable<ArtEntry>, bytes: number): ArtEntry[] {
+  const oldest: ArtEntry[] = [];
+  let weight = 0;
+  for (const entry of [...entries].sort(oldestFirst)) {
+    if (weight >= bytes) {
+      break;
+    }
+    weight += entry.bytes;
+    oldest.push(entry);
+  }
+  return oldest;
+}
 
 /** The pictures the phone keeps for its server going out of reach: a copy of
  *  each one drawn, taken from the image cache, which can drop a picture on its
@@ -48,6 +75,7 @@ const oldestFirst = (a: ArtEntry, b: ArtEntry) => a.at - b.at;
 export class ArtVault {
   private readonly entries = new Map<string, ArtEntry>();
   private readonly pending = new Set<string>();
+  private readonly unsaved = new Set<ArtEntry>();
   private readonly listeners = new Set<() => void>();
   private opening: Promise<void> | null = null;
   private draining: Promise<void> = Promise.resolve();
@@ -69,12 +97,12 @@ export class ArtVault {
   }
 
   /** Notes that the picture at `url` was just drawn: a copy is taken a moment
-   *  later if the vault has none. */
+   *  later if the vault has none. One drawn again the same day is not noted
+   *  twice. */
   keep(url: string): void {
     const entry = this.entries.get(url);
     if (entry) {
-      entry.at = Date.now();
-      this.saveSoon();
+      this.drawnAgain(entry);
       return;
     }
     this.pending.add(url);
@@ -107,22 +135,42 @@ export class ArtVault {
     const gone = [...this.entries.values()];
     this.entries.clear();
     this.pending.clear();
-    await Promise.all(gone.map((entry) => this.disk.remove(`${this.disk.folder}${entry.file}`)));
-    await this.disk.index.write({ entries: [] }).catch(ignore);
+    this.unsaved.clear();
+    await this.removeAll(gone);
+    await this.disk.index.replace('').catch(ignore);
     this.changed();
   }
 
   private async load(): Promise<void> {
-    const kept = await this.disk.index.read();
-    for (const entry of kept?.entries ?? []) {
+    const text = (await this.disk.index.read()) ?? (await this.fromOldIndex());
+    const files = await this.disk.list();
+    const there = new Set(files);
+    const lines = text.split('\n').flatMap(readEntry);
+    for (const entry of lines.filter(({ file }) => there.has(file))) {
       this.entries.set(entry.url, entry);
     }
+    if (lines.length > 2 * this.entries.size) {
+      await this.disk.index.replace(writeEntries(this.entries.values()));
+    }
     const named = new Set([...this.entries.values()].map((entry) => entry.file));
-    const strays = (await this.disk.list()).filter(
-      (name) => !named.has(name) && !INDEX_FILES.has(name),
-    );
+    const strays = files.filter((name) => !named.has(name) && name !== INDEX_FILE);
     await Promise.all(strays.map((name) => this.disk.remove(`${this.disk.folder}${name}`)));
     this.changed();
+  }
+
+  private async fromOldIndex(): Promise<string> {
+    const old = await this.disk.oldIndex.read();
+    const text = old ? writeEntries(old.entries) : '';
+    await this.disk.index.replace(text);
+    return text;
+  }
+
+  private drawnAgain(entry: ArtEntry): void {
+    const now = Date.now();
+    if (now - entry.at > DRAWN_AGAIN_MS) {
+      entry.at = now;
+      this.saveSoon(entry);
+    }
   }
 
   private drain(): void {
@@ -143,33 +191,30 @@ export class ArtVault {
     }
     const file = artFileName(url);
     const bytes = await this.disk.copy(from, `${this.disk.folder}${file}`);
-    this.entries.set(url, { url, file, bytes, at: Date.now() });
-    this.saveSoon();
+    const entry = { url, file, bytes, at: Date.now() };
+    this.entries.set(url, entry);
+    this.saveSoon(entry);
   }
 
   private async evict(): Promise<void> {
-    let total = this.bytes();
-    const gone: ArtEntry[] = [];
-    for (const entry of [...this.entries.values()].sort(oldestFirst)) {
-      if (total <= MAX_BYTES) {
-        break;
-      }
-      total -= entry.bytes;
-      gone.push(entry);
-    }
+    const gone = oldestWeighing(this.entries.values(), this.bytes() - MAX_BYTES);
     for (const entry of gone) {
       this.entries.delete(entry.url);
     }
-    await Promise.all(gone.map((entry) => this.disk.remove(`${this.disk.folder}${entry.file}`)));
-    if (gone.length > 0) {
-      this.saveSoon();
-    }
+    await this.removeAll(gone);
   }
 
-  private saveSoon(): void {
+  private async removeAll(entries: readonly ArtEntry[]): Promise<void> {
+    await Promise.all(entries.map(({ file }) => this.disk.remove(`${this.disk.folder}${file}`)));
+  }
+
+  private saveSoon(entry: ArtEntry): void {
+    this.unsaved.add(entry);
     this.saveTimer ??= setTimeout(() => {
       this.saveTimer = undefined;
-      void this.disk.index.write({ entries: [...this.entries.values()] }).catch(ignore);
+      const text = writeEntries(this.unsaved);
+      this.unsaved.clear();
+      void this.disk.index.append(text).catch(ignore);
     }, SAVE_AFTER_MS);
   }
 

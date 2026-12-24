@@ -6,24 +6,8 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { RemoteAccessView } from './api.gen';
-import { LICENSED } from './plus.fixture';
+import { LICENSED, VIEW } from './plus.fixture';
 import RemotePage from './remote-page.component';
-
-const VIEW: RemoteAccessView = {
-  enabled: false,
-  url: 'https://tv.example.org',
-  hasToken: true,
-  status: {
-    running: true,
-    connecting: false,
-    connections: 2,
-    binaryFound: true,
-    binaryVersion: 'cloudflared version 2026.10.7',
-    logs: ['connected to edge'],
-  },
-  direct: false,
-  directStatus: { state: 'off', behindAnotherRouter: false, certifiable: false },
-};
 
 const inputHost = createInputTestHost();
 
@@ -217,6 +201,28 @@ describe('RemotePage', () => {
         body: { enabled: false, url: 'https://tv.example.org', direct: true },
       }),
     );
+  });
+
+  it('shows the direct way in as on once a licence turned it on', async () => {
+    const answers = { 'GET /plus': LICENSED, 'GET /remote': VIEW };
+    await renderPage(moduleHost(answers));
+    const off = screen.getByRole('switch', { name: 'admin.remoteDirectEnable' });
+    expect(off.getAttribute('aria-checked')).toBe('false');
+
+    answers['GET /remote'] = { ...VIEW, direct: true };
+
+    const on = { name: 'admin.remoteDirectEnable', checked: true };
+    await screen.findByRole('switch', on, { timeout: 6000 });
+  });
+
+  it('shows the direct way in as off at once while the server is still saving it', async () => {
+    const host = await renderPage(answering({ ...VIEW, direct: true }));
+
+    fireEvent.click(screen.getByRole('switch', { name: 'admin.remoteDirectEnable' }));
+
+    const off = { name: 'admin.remoteDirectEnable', checked: false };
+    expect(screen.getByRole('switch', off)).toBeTruthy();
+    await waitFor(() => expect(host.requests.at(-1)?.route).toBe('GET /remote'));
   });
 
   it('saves as soon as the connector is switched on', async () => {

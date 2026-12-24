@@ -12,15 +12,14 @@ use kroma_tls::{Authority, Keeper, LETS_ENCRYPT, Shown, Standing};
 
 const LOOK_EVERY: Duration = Duration::from_secs(30);
 
-pub fn keep(state: SharedState, shown: Arc<Shown>) {
+/// Never returns.
+pub async fn keep(state: SharedState, shown: Arc<Shown>) {
     let folder = state.config.tls_dir();
     let mut keeper = Keeper::new(folder.clone(), authority(&state, &folder), shown);
-    tokio::spawn(async move {
-        loop {
-            tend(&state, &mut keeper).await;
-            tokio::time::sleep(LOOK_EVERY).await;
-        }
-    });
+    loop {
+        tend(&state, &mut keeper).await;
+        tokio::time::sleep(LOOK_EVERY).await;
+    }
 }
 
 /// The certificate authority this server asks, with its account there kept in

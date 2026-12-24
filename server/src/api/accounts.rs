@@ -9,7 +9,7 @@ use axum::Json;
 use serde_json::json;
 
 use crate::api::extract::AuthUser;
-use crate::api::util::query;
+use crate::api::util::{Answer, query};
 use crate::db;
 use crate::model::PublicUser;
 use crate::state::SharedState;
@@ -38,7 +38,7 @@ use session::{
 use verify_email::{check_verification, confirm_verification};
 
 pub(crate) use kids::{AuthMember, kept_from_kids, wears_kids};
-pub(crate) use session::{auth_result, issue_tokens};
+pub(crate) use session::auth_result;
 pub(super) use session::mint_device_tokens;
 
 /// PIN routes live in [`super::pin`]; invitations in [`super::invites`].
@@ -219,14 +219,11 @@ pub async fn me(
 /// `GET /api/users` → `PublicUser[]` for the profile picker. Gated by the
 /// `publicUserList` setting (off by default): when disabled this returns an empty
 /// list, so knowing the server URL never reveals who has an account.
-pub async fn list_users(State(state): State<SharedState>) -> Response {
+pub async fn list_users(State(state): State<SharedState>) -> Answer<Json<Vec<PublicUser>>> {
     if !state.settings.get_bool("publicUserList", false) {
-        return Json(Vec::<PublicUser>::new()).into_response();
+        return Ok(Json(Vec::new()));
     }
-    match query(&state.db, move |pool| db::list_users(&pool)).await {
-        Ok(users) => Json(users).into_response(),
-        Err(resp) => resp,
-    }
+    query(&state.db, move |pool| db::list_users(&pool)).await.map(Json)
 }
 
 #[cfg(test)]

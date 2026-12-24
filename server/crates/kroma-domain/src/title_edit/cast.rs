@@ -56,9 +56,7 @@ fn member(provider: &[CastMember], actor: &Actor) -> CastMember {
         .find(|member| member.name.eq_ignore_ascii_case(&actor.name));
     let mut member = known.cloned().unwrap_or_else(|| CastMember {
         name: actor.name.clone(),
-        tmdb_id: None,
-        character: None,
-        profile_url: None,
+        ..CastMember::default()
     });
     if actor.role.is_some() {
         member.character.clone_from(&actor.role);

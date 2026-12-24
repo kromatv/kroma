@@ -161,10 +161,8 @@ pub fn demo_data() -> ScanData {
             library: shows_lib.clone(),
             season_count: 1,
             episode_count: 2,
-            video: None,
             added_at: added.clone(),
-            metadata: None,
-            progress: None,
+            ..Show::default()
         },
         Show {
             id: the_office,
@@ -173,10 +171,8 @@ pub fn demo_data() -> ScanData {
             library: shows_lib.clone(),
             season_count: 1,
             episode_count: 2,
-            video: None,
             added_at: added.clone(),
-            metadata: None,
-            progress: None,
+            ..Show::default()
         },
     ];
 

@@ -1,6 +1,7 @@
 import { Box } from '#ui/components/atoms/box';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
+import { useEntryDefaults } from '#ui/lib/field/field-shell';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import type { PlayerView } from './hooks/use-player-root.hook';
 import { BAR_BUTTON, CONTROL_SIZE } from './lib/metrics';
@@ -106,12 +107,19 @@ function BottomEdge({ player }: Readonly<PlayerControlsProps>) {
   );
 }
 
+/** Whether a card over the picture has the remote, and the controls wait behind it. */
+function useWaiting({ notice, ending }: PlayerView): boolean {
+  const tv = useEntryDefaults().size === 'tv';
+  return tv && (notice.shown || ending.credits.show);
+}
+
 /** The column the remote walks: the top bar, the skip pill, the seek bar and the row
  *  of controls. */
 export function PlayerControls({ player }: Readonly<PlayerControlsProps>) {
   const s = useStyles(sDefinition);
+  const waiting = useWaiting(player);
   return (
-    <Box style={s.layer}>
+    <Box style={[s.layer, waiting && s.waiting]}>
       <FocusColumn style={s.column} onKey={player.nav.chromeKey}>
         <TopEdge player={player} />
         <SkipPill player={player} />
@@ -124,6 +132,7 @@ export function PlayerControls({ player }: Readonly<PlayerControlsProps>) {
 const sDefinition = styles({
   layer: { fill: true, z: 20, pointerEvents: 'box-none' },
   column: { fill: true, pointerEvents: 'box-none' },
+  waiting: { opacity: 0.4 },
   inert: { pointerEvents: 'none' },
   live: { pointerEvents: 'box-none' },
 });

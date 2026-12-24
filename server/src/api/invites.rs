@@ -10,9 +10,10 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
 
+use crate::api::dto::InviteCheck;
 use crate::api::extract::AuthUser;
 use crate::api::permission::require;
-use crate::api::util::query;
+use crate::api::util::{query, Answer};
 use crate::db;
 use crate::model::Permission;
 use crate::services::auth;
@@ -88,26 +89,25 @@ pub async fn list_invites(
 /// so the join page can validate before showing the form (the invitee isn't a
 /// user yet). A live invitation of an account that waits also says the name and
 /// the address that account waits under, for the person to keep or correct.
-pub async fn check_invite(State(state): State<SharedState>, Path(token): Path<String>) -> Response {
+pub async fn check_invite(
+    State(state): State<SharedState>,
+    Path(token): Path<String>,
+) -> Answer<Json<InviteCheck>> {
     let now = time::OffsetDateTime::now_utc().unix_timestamp();
-    let found = query(&state.db, move |pool| {
+    let (invite, invitee) = query(&state.db, move |pool| {
         Ok((db::get_invite(&pool, &token)?, db::invitee(&pool, &token)?))
     })
-    .await;
-    match found {
-        Ok((Some(inv), invitee)) => {
-            let (username, email) = invitee.map(|i| (i.username, i.email)).unzip();
-            Json(super::dto::InviteCheck {
-                valid: !inv.used && inv.expires_at > now,
-                expires_at: Some(inv.expires_at),
-                username,
-                email: email.flatten(),
-            })
-            .into_response()
-        }
-        Ok((None, _)) => Json(super::dto::InviteCheck::default()).into_response(),
-        Err(resp) => resp,
-    }
+    .await?;
+    let Some(invite) = invite else {
+        return Ok(Json(InviteCheck::default()));
+    };
+    let (username, email) = invitee.map(|i| (i.username, i.email)).unzip();
+    Ok(Json(InviteCheck {
+        valid: !invite.used && invite.expires_at > now,
+        expires_at: Some(invite.expires_at),
+        username,
+        email: email.flatten(),
+    }))
 }
 
 /// `DELETE /api/invites/:token` (Bearer + `users.manage`) → revoke an invite.

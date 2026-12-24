@@ -112,13 +112,10 @@ async fn cues(
     let track = match source.strip_prefix("g:") {
         Some(generated) => {
             let named = Path((id, generated.to_string()));
-            crate::api::online_subs::file(state, viewer, named).await
+            crate::api::online_subs::file(state, viewer, named).await?
         }
-        None => super::subtitles(state, viewer, Path((id, source))).await,
+        None => super::subtitles(state, viewer, Path((id, source))).await?,
     };
-    if !track.status().is_success() {
-        return Err(track);
-    }
     let unusable = |message| json_error(StatusCode::UNPROCESSABLE_ENTITY, message);
     let bytes = to_bytes(track.into_body(), MAX_TRACK_BYTES)
         .await

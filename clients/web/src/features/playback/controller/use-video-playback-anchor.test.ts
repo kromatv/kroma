@@ -75,6 +75,31 @@ describe('useVideoPlayback seeking (HLS remux)', () => {
   });
 });
 
+describe('useVideoPlayback on a lost address', () => {
+  const RELAY = 'https://home.kroma.example';
+  const DIRECT = 'https://81.2.69.160';
+
+  it('mounts a new element where the film stood, even at its anchor', async () => {
+    H.decision = { kind: 'direct' };
+    H.route.useDirect(DIRECT);
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (new URL(url).origin !== RELAY) {
+        throw new TypeError('Failed to fetch');
+      }
+      return { ok: true, url, json: async () => ({ status: 'ok' }) };
+    });
+    const { result } = render();
+    await settle();
+    const { mounted } = result.current;
+
+    act(() => H.route.drop());
+    await settle();
+
+    expect(result.current.anchor).toBe(0);
+    expect(result.current.mounted).not.toBe(mounted);
+  });
+});
+
 describe('useVideoPlayback resume', () => {
   it('anchors at the stored position once it is past the 15s floor', async () => {
     H.user = { id: 'u1' };

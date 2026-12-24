@@ -5,7 +5,7 @@ use crate::config::Config;
 use crate::i18n;
 
 use super::option_names::OptionNames;
-use super::schema::SettingRow;
+use super::schema::{Page, SettingRow};
 use super::store::Settings;
 use super::TMDB_LANGUAGE_AUTO;
 
@@ -78,18 +78,10 @@ fn language_of_reader(configured: &str, reads: &str) -> String {
 }
 
 /// The admin row that picks [`metadata_language`].
-pub(super) fn metadata_language_row(locale: &str, value: serde_json::Value) -> SettingRow {
+pub(super) fn row(page: &Page) -> SettingRow {
     SettingRow {
-        key: "tmdbLanguage".into(),
-        label: i18n::t(locale, "admin.tmdbLanguage", &[]),
-        desc: Some(i18n::t(locale, "admin.tmdbLanguageHint", &[])),
-        kind: "select",
-        options: tmdb_language_options(),
-        option_labels: None,
-        value,
-        applied: true,
-        configured: None,
         names: Some(OptionNames::Language),
+        ..page.select("tmdbLanguage", tmdb_language_options())
     }
 }
 
@@ -231,7 +223,12 @@ mod tests {
 
     #[test]
     fn the_row_tells_the_console_its_options_are_language_codes() {
-        let row = metadata_language_row("en", json!("Auto"));
+        let pool = crate::db::testing::temp_pool("settings-metadata-language");
+        let settings = Settings::load(&pool);
+        let row = row(&Page {
+            settings: &settings,
+            locale: "en",
+        });
 
         let wire = serde_json::to_value(&row).unwrap();
 

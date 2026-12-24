@@ -22,20 +22,8 @@ pub(crate) fn req(kind: RequestKind, status: RequestStatus) -> MediaRequest {
         tmdb_id: 42,
         title: "Title".into(),
         year: Some(2020),
-        poster_url: None,
-        seasons: None,
-        episodes: None,
         status,
-        requested_by: None,
-        requested_by_name: None,
-        reviewed_by: None,
-        note: None,
-        created_at: 0,
-        updated_at: 0,
-        progress: None,
-        air_status: None,
-        next_air_date: None,
-        last_refresh_at: None,
+        ..MediaRequest::default()
     }
 }
 

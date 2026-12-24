@@ -3,15 +3,15 @@
 
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Value, json};
 
-use crate::api::util::query;
+use crate::api::util::{Answer, query};
 use crate::api::visibility::{self, AuthViewer, Title};
 use crate::db::{self, ItemMarks};
 use crate::i18n::ContentLocale;
+use crate::model::{ContinueItem, ProgressEntry};
 use crate::services::progress::Reported;
 use crate::services::settings;
 use crate::state::SharedState;
@@ -34,14 +34,9 @@ pub async fn save_progress(
     AuthViewer(viewer): AuthViewer,
     Path(item_id): Path<String>,
     Json(body): Json<ProgressBody>,
-) -> Response {
-    if let Err(resp) = visibility::gate(&state, &viewer, Title::Item(&item_id)).await {
-        return resp;
-    }
-    let marks = match item_marks(&state, &item_id).await {
-        Ok(marks) => marks,
-        Err(resp) => return resp,
-    };
+) -> Answer<Json<Value>> {
+    visibility::gate(&state, &viewer, Title::Item(&item_id)).await?;
+    let marks = item_marks(&state, &item_id).await?;
     let reported = Reported {
         user_id: viewer.user.id,
         item_id,
@@ -51,10 +46,10 @@ pub async fn save_progress(
     let watched = state
         .progress
         .save(reported, marks, settings::played_percent(&state.settings));
-    Json(json!({ "watched": watched })).into_response()
+    Ok(Json(json!({ "watched": watched })))
 }
 
-pub(super) async fn item_marks(state: &SharedState, item_id: &str) -> Result<ItemMarks, Response> {
+pub(super) async fn item_marks(state: &SharedState, item_id: &str) -> Answer<ItemMarks> {
     if let Some(marks) = state.progress.cached_marks(item_id) {
         return Ok(marks);
     }
@@ -70,16 +65,13 @@ pub(super) async fn overrule(
     state: &SharedState,
     (user_id, item_id): (String, String),
     write: fn(&db::Pool, &str, &str) -> anyhow::Result<()>,
-) -> Response {
+) -> Answer<StatusCode> {
     let progress = state.progress.clone();
-    match query(&state.db, move |pool| {
+    query(&state.db, move |pool| {
         progress.after_pending(|| write(&pool, &user_id, &item_id))
     })
-    .await
-    {
-        Ok(()) => StatusCode::NO_CONTENT.into_response(),
-        Err(resp) => resp,
-    }
+    .await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// `DELETE /api/progress/:id` (Bearer) → 204 (finished / removed from Continue).
@@ -87,10 +79,8 @@ pub async fn delete_progress(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
     Path(item_id): Path<String>,
-) -> Response {
-    if let Err(resp) = visibility::gate(&state, &viewer, Title::Item(&item_id)).await {
-        return resp;
-    }
+) -> Answer<StatusCode> {
+    visibility::gate(&state, &viewer, Title::Item(&item_id)).await?;
     overrule(&state, (viewer.user.id, item_id), db::delete_progress).await
 }
 
@@ -102,42 +92,31 @@ pub async fn get_progress(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
     Path(item_id): Path<String>,
-) -> Response {
-    if let Err(resp) = visibility::gate(&state, &viewer, Title::Item(&item_id)).await {
-        return resp;
-    }
+) -> Answer<Json<Option<ProgressEntry>>> {
+    visibility::gate(&state, &viewer, Title::Item(&item_id)).await?;
     let thresholds = settings::watch_thresholds(&state.settings);
     let progress = state.progress.clone();
-    match query(&state.db, move |_| {
+    let entry = query(&state.db, move |_| {
         progress.read((&viewer.user.id, &item_id), thresholds)
-    })
-    .await
-    {
-        Ok(entry) => Json(entry).into_response(),
-        Err(resp) => resp,
-    }
+    });
+    entry.await.map(Json)
 }
 
 /// `GET /api/progress` (Bearer) → `ProgressEntry[]` (all saved positions).
-pub async fn list_progress(State(state): State<SharedState>, AuthViewer(viewer): AuthViewer) -> Response {
+pub async fn list_progress(
+    State(state): State<SharedState>,
+    AuthViewer(viewer): AuthViewer,
+) -> Answer<Json<Vec<ProgressEntry>>> {
     let uid = viewer.user.id.clone();
     let thresholds = settings::watch_thresholds(&state.settings);
-    let mut entries = match query(&state.db, move |pool| {
+    let mut entries = query(&state.db, move |pool| {
         db::list_progress(&pool, &uid, thresholds)
     })
-    .await
-    {
-        Ok(p) => p,
-        Err(resp) => return resp,
-    };
+    .await?;
     let ids = entries.iter().map(|e| e.item_id.clone()).collect();
-    match visibility::visible_item_ids(&state, &viewer, ids).await {
-        Ok(visible) => {
-            entries.retain(|e| visible.contains(&e.item_id));
-            Json(entries).into_response()
-        }
-        Err(resp) => resp,
-    }
+    let visible = visibility::visible_item_ids(&state, &viewer, ids).await?;
+    entries.retain(|e| visible.contains(&e.item_id));
+    Ok(Json(entries))
 }
 
 /// `GET /api/continue` (Bearer) → `ContinueItem[]` (resumable, newest first).
@@ -145,22 +124,15 @@ pub async fn continue_watching(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
     ContentLocale(locale): ContentLocale,
-) -> Response {
+) -> Answer<Json<Vec<ContinueItem>>> {
     let uid = viewer.user.id.clone();
     let thresholds = settings::watch_thresholds(&state.settings);
-    match query(&state.db, move |pool| {
+    let mut rows = query(&state.db, move |pool| {
         let mut rows = db::continue_watching(&pool, &uid, thresholds)?;
         db::localize::overlay_each(&pool, rows.iter_mut().map(|r| &mut r.item), locale)?;
         Ok(rows)
     })
-    .await
-    {
-        Ok(mut rows) => {
-            match visibility::keep_items(&state, &viewer, &mut rows).await {
-                Ok(()) => Json(rows).into_response(),
-                Err(resp) => resp,
-            }
-        }
-        Err(resp) => resp,
-    }
+    .await?;
+    visibility::keep_items(&state, &viewer, &mut rows).await?;
+    Ok(Json(rows))
 }

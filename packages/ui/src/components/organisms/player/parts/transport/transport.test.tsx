@@ -35,7 +35,7 @@ function transport(over: Partial<PlayerController> = {}) {
         controller={fakeController({ cur: 60, dur: 3600, ...over })}
         chapters={[{ startMs: 0, endMs: 3_600_000, title: 'The heist', kind: 'chapter' }]}
         tileAt={() => null}
-        metrics={chromeMetrics(controls, 1920)}
+        metrics={chromeMetrics(controls, { width: 1920 })}
         nav={nav}
         onSeekNudge={vi.fn()}
         onVolumeNudge={vi.fn()}

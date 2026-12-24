@@ -5,12 +5,17 @@ import { startShakaMaster } from './shaka-master';
 
 const PLAN = bufferPlan(8_000_000);
 
+type RequestFilter = (type: unknown, request: { uris: string[] }) => void;
+
 function shakaPlayer(load: () => Promise<void> = () => Promise.resolve()) {
   const listeners: Array<(event: { detail?: unknown }) => void> = [];
+  const registerRequestFilter = vi.fn<(filter: RequestFilter) => void>();
   return {
     attach: vi.fn(() => Promise.resolve()),
     load: vi.fn(load),
     configure: vi.fn(() => true),
+    getNetworkingEngine: () => ({ registerRequestFilter }),
+    registerRequestFilter,
     addEventListener: vi.fn((_type: 'error', listener: (event: { detail?: unknown }) => void) => {
       listeners.push(listener);
     }),
@@ -37,6 +42,7 @@ async function started(
     url: 'master@42',
     startSec: 0,
     plan: PLAN,
+    addresses: (uri) => [`direct/${uri}`, `relay/${uri}`],
     route: to,
     stale,
   });
@@ -52,6 +58,17 @@ describe('startShakaMaster', () => {
     expect(player.configure).toHaveBeenCalledWith(shakaConfig(PLAN));
     expect(player.attach).toHaveBeenCalledWith(media);
     expect(player.load).toHaveBeenCalledWith('master@42', 0);
+  });
+
+  it('asks for each piece at its first address, and at the next one on a retry', async () => {
+    const player = shakaPlayer();
+    await started(player);
+    const request = { uris: ['seg_1'] };
+
+    const filter = player.registerRequestFilter.mock.calls[0]?.[0];
+    filter?.(1, request);
+
+    expect(request.uris).toEqual(['direct/seg_1', 'relay/seg_1']);
   });
 
   it('hands a segment the server no longer holds to the refusal', async () => {

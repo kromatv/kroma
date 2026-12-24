@@ -49,16 +49,27 @@ export class VlcEngine extends BaseTvEngine implements TvEngine {
   private bufferPercent = 0;
   private lastState = 'idle';
   private stats: VlcPlaneStats | null = null;
-  readonly source: VlcSourceState;
+  source: VlcSourceState;
 
   constructor(opts: EngineOptions) {
     super({ ...opts, direct: true });
-    this.source = {
-      uri: this.sourceUrl(),
-      startMs: Math.max(0, Math.round(opts.startSec * 1000)),
-    };
+    this.source = this.sourceAt(opts.startSec);
     // `engineRef` is a ref, so building this engine renders nothing: without the
     // nonce the plane that IS the player never mounts, and the screen stays black.
+    this.listeners.onSurfaceChange?.();
+  }
+
+  private sourceAt(absSec: number): VlcSourceState {
+    return { uri: this.sourceUrl(), startMs: Math.max(0, Math.round(absSec * 1000)) };
+  }
+
+  override restart(absSec: number): void {
+    const next = this.sourceAt(absSec);
+    if (next.uri === this.source.uri) {
+      this.seekTo(absSec);
+      return;
+    }
+    this.source = next;
     this.listeners.onSurfaceChange?.();
   }
 

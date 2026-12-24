@@ -36,9 +36,10 @@ kroma_module_wire::spellings! {
 /// acquisition states (`searching`/`downloading`/`importing`) are derived from
 /// the wanted/downloads ledgers when a view is built, so clients get one enum
 /// for the whole status chip vocabulary.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RequestStatus {
+    #[default]
     Pending,
     Approved,
     Searching,
@@ -75,7 +76,7 @@ pub struct EpisodeRef {
 
 /// One media request, as listed to clients (the requester sees their own; a
 /// `requests.manage` holder sees everyone's, with the requester hydrated).
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MediaRequest {
     pub id: String,

@@ -11,10 +11,8 @@ async fn refusal(response: Result<String, Response>) -> (StatusCode, Value) {
 
 async fn moved(state: &SharedState, id: &str, folders: &[&str]) -> Result<String, Response> {
     let body = UpdateLibraryBody {
-        name: None,
-        kind: None,
         folders: Some(folders.iter().map(ToString::to_string).collect()),
-        auto_scan: None,
+        ..UpdateLibraryBody::default()
     };
     update_library(
         State(state.clone()),

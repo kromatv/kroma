@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { PageHeader } from '@kromatv/ui/kit';
+import { windowWidth } from '@kromatv/ui/testing';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -36,13 +37,29 @@ vi.mock('#mobile/lib/session', () => ({
 
 const { default: ModulePage } = await import('./module-page-screen.component');
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  windowWidth(0);
+});
+
+const barName = () => within(screen.getByRole('banner')).getByText('Page lights');
 
 describe("a module's page outside the console", () => {
-  it('lends the title it draws to the bar over it', () => {
+  it('has its title in the bar on a phone', () => {
+    windowWidth(390);
+
     render(<ModulePage />);
 
+    expect(barName()).toBeTruthy();
+    expect(screen.queryByRole('heading')).toBeNull();
+  });
+
+  it('lends the bar the title it draws where there is room', () => {
+    windowWidth(1024);
+
+    render(<ModulePage />);
+
+    expect(barName()).toBeTruthy();
     expect(screen.getByRole('heading').textContent).toBe('Page lights');
-    expect(within(screen.getByRole('banner')).getByText('Page lights')).toBeTruthy();
   });
 });

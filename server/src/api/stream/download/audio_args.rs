@@ -95,11 +95,7 @@ mod tests {
         crate::model::AudioStream {
             index,
             codec: codec.into(),
-            channels: None,
-            language: None,
-            title: None,
-            default: false,
-            region: None,
+            ..crate::model::AudioStream::default()
         }
     }
 

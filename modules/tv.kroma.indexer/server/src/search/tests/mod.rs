@@ -9,16 +9,12 @@ fn port_row() -> db::IndexerRow {
         id: "a".into(),
         name: "N".into(),
         url: "http://x".into(),
-        api_key: String::new(),
         categories: vec![2000],
         enabled: true,
-        priority: 0,
         kind: admin::KIND_BUILTIN.into(),
         definition_id: Some("def".into()),
         settings: "{}".into(),
-        last_ok_at: None,
-        last_error: None,
-        created_at: 0,
+        ..db::IndexerRow::default()
     }
 }
 

@@ -4,10 +4,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { type ConsoleLayout, ConsoleLayoutContext } from '#mobile/lib/console-layout';
 import { ConsoleScreen } from './console-screen.component';
+import type { TitledPageProps } from './titled-page.component';
 
 vi.mock('#mobile/components/titled-page.component', () => ({
-  TitledPage: ({ children }: Readonly<{ children: ReactNode }>) => children,
+  TitledPage: ({ children, title }: Readonly<TitledPageProps>) => (
+    <main aria-label={title}>{children}</main>
+  ),
 }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 
@@ -47,5 +51,25 @@ describe('a console page that throws while drawing', () => {
     fireEvent.click(screen.getByText('error.retry'));
 
     expect(screen.getByText('page')).toBeTruthy();
+  });
+});
+
+const page = (layout: ConsoleLayout, title?: TitledPageProps['title']) => (
+  <QueryClientProvider client={new QueryClient()}>
+    <ConsoleLayoutContext value={layout}>
+      <ConsoleScreen title={title}>page</ConsoleScreen>
+    </ConsoleLayoutContext>
+  </QueryClientProvider>
+);
+
+describe('where a console page says its name', () => {
+  it.each([
+    ['stack', undefined, 'bar'],
+    ['stack', 'page', 'page'],
+    ['split', undefined, 'page'],
+  ] as const)('laid out as a %s, asked for %s: in the %s', (layout, asked, place) => {
+    render(page(layout, asked));
+
+    expect(screen.getByRole('main').getAttribute('aria-label')).toBe(place);
   });
 });

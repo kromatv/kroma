@@ -66,7 +66,7 @@ pub struct FormatScoreView {
 
 /// One release from an interactive search, scored (or rejected with the rule
 /// that fired). Sorted accepted-first, best score first.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ScoredReleaseView {
     pub title: String,

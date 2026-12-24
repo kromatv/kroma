@@ -137,6 +137,11 @@ pub fn test_app_served_at(web_url: Option<&str>, public_ip_url: Option<&str>) ->
     })
 }
 
+/// Like [`test_app`] but with HTTPS refused by the environment (`KROMA_HTTPS=0`).
+pub fn test_app_without_https() -> TestApp {
+    build_app_with(None, &[], |config| config.https_override = Some(false))
+}
+
 /// Like [`test_app`] but answering the origins the operator named.
 pub fn test_app_allowing(origins: &[&str]) -> TestApp {
     build_app_with(None, &[], |config| {

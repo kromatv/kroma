@@ -1,12 +1,13 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
+import { reopenOnLostRoute } from '@kromatv/core';
 import { useEffect, useMemo, useState } from 'react';
 import { decideSource } from '#mobile/player/caps';
 import { usePlaybackOwner } from '#mobile/player/playback-owner';
 import { setSubtitle } from './controls';
 import { useEngineControls } from './controls.hook';
 import { listen } from './events';
-import { load } from './load';
+import { load, reload } from './load';
 import { useNativePlayer } from './native-player.hook';
 import { openingCore, openingView } from './opening';
 import type { Engine, EngineRig } from './types';
@@ -23,6 +24,17 @@ export interface EngineRequest {
   localUri?: string;
   audioIndex?: number;
   subtitle?: string | null;
+}
+
+function useLostRoute(rig: EngineRig): void {
+  useEffect(
+    () =>
+      reopenOnLostRoute(rig.client.route, {
+        follows: () => rig.localUri !== undefined,
+        reopen: () => reload(rig),
+      }),
+    [rig],
+  );
 }
 
 /** expo-video over one absolute clock: a file uses its own timeline, and a
@@ -48,6 +60,7 @@ export function useKromaEngine(request: EngineRequest): Engine {
   }, [item.id]);
 
   useEffect(() => setSubtitle(rig, subtitle), [rig, subtitle]);
+  useLostRoute(rig);
 
   const controls = useEngineControls(rig, { durSec: view.dur, directPlayable: decision.direct });
   usePlaybackOwner(controls.shutdown);

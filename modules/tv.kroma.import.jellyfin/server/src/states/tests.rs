@@ -58,12 +58,11 @@ fn a_film_stopped_part_way_comes_with_the_place_in_milliseconds() {
         page.states[1],
         WatchState {
             title: ALIEN.to_string(),
-            watched: false,
             play_count: Some(1),
             position_ms: Some(1_234_000),
             duration_ms: Some(7_020_000),
             last_played_at: Some(1_700_086_400),
-            favourite: false,
+            ..WatchState::default()
         }
     );
 }
@@ -158,11 +157,7 @@ fn a_date_the_server_writes_badly_leaves_the_state_without_one() {
         vec![WatchState {
             title: "c1".to_string(),
             watched: true,
-            play_count: None,
-            position_ms: None,
-            duration_ms: None,
-            last_played_at: None,
-            favourite: false,
+            ..WatchState::default()
         }]
     );
 }
@@ -187,12 +182,8 @@ fn a_favourite_on_a_whole_show_comes_with_the_show_s_id() {
         page.states,
         vec![WatchState {
             title: "e0000000000000000000000000000001".to_string(),
-            watched: false,
-            play_count: None,
-            position_ms: None,
-            duration_ms: None,
-            last_played_at: None,
             favourite: true,
+            ..WatchState::default()
         }]
     );
 }

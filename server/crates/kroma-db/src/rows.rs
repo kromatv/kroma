@@ -107,13 +107,11 @@ pub(crate) fn row_to_file(r: &Row) -> rusqlite::Result<MediaFile> {
             .ok()
             .flatten()
             .map(|codec| AudioStream {
-                index: 0,
                 codec,
                 channels: r.get(13).ok().flatten(),
                 language: r.get(14).ok().flatten(),
-                title: None,
                 default: true,
-                region: None,
+                ..AudioStream::default()
             })
     });
 
@@ -152,9 +150,6 @@ pub(crate) fn row_to_item(r: &Row) -> rusqlite::Result<MediaItem> {
         year: r.get(3)?,
         duration_ms: r.get::<_, Option<i64>>(4)?.map(|d| d as u64),
         container: r.get(5)?,
-        video: None,
-        audio: None,
-        audio_tracks: Vec::new(),
         subtitles,
         library: r.get(11)?,
         show_id: r.get(12)?,
@@ -167,11 +162,7 @@ pub(crate) fn row_to_item(r: &Row) -> rusqlite::Result<MediaItem> {
         abs_path: r.get(19)?,
         added_at: r.get(20)?,
         metadata,
-        files: Vec::new(),
-        editions: Vec::new(),
-        default_file_id: None,
-        markers: Vec::new(),
-        audio_analysis: None,
+        ..MediaItem::default()
     })
 }
 

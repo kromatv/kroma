@@ -73,19 +73,11 @@ async fn builtin_row(host: &Host, body: &SaveIndexerBody) -> Result<IndexerRow> 
 
 fn fresh_row(body: &SaveIndexerBody) -> IndexerRow {
     IndexerRow {
-        id: String::new(),
-        name: String::new(),
-        url: String::new(),
-        api_key: String::new(),
         categories: body.categories.clone().unwrap_or_else(default_cats),
         enabled: body.enabled.unwrap_or(true),
         priority: body.priority.unwrap_or(0),
-        kind: String::new(),
-        definition_id: None,
-        settings: String::new(),
-        last_ok_at: None,
-        last_error: None,
         created_at: now_ms(),
+        ..IndexerRow::default()
     }
 }
 

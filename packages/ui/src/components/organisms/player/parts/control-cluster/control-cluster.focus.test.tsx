@@ -31,7 +31,7 @@ function Row({ hasNext }: Readonly<{ hasNext: boolean }>) {
           volume={0.5}
           pipActive={false}
           fullscreen={false}
-          metrics={chromeMetrics(controlOrder(TV_FLAGS, hasNext), 1920)}
+          metrics={chromeMetrics(controlOrder(TV_FLAGS, hasNext), { width: 1920 })}
           onActivate={vi.fn()}
           onFocus={vi.fn()}
           onBlur={vi.fn()}

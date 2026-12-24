@@ -18,11 +18,9 @@ fn asked_for(t: &TestApp, user_id: &str, (id, status): (&str, RequestStatus)) {
         tmdb_id: 603,
         title: "The Matrix".to_string(),
         year: Some(1999),
-        poster_url: None,
-        seasons: None,
-        episodes: None,
         status,
         requested_by: Some(user_id.to_string()),
+        ..db::NewRequest::default()
     };
     db::insert_request(&t.state.db, &request, 1).expect("file a request");
 }

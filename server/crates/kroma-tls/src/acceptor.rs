@@ -31,6 +31,17 @@ impl ByPeer {
         })
     }
 
+    /// Show every caller the signed certificate, for a port that only the router
+    /// leads to: a device of the house it leads out and back in seems to come
+    /// from an address of the house, and still asked for the public one.
+    pub fn signed_for_all(shown: &Arc<Shown>) -> anyhow::Result<Self> {
+        let signed = facing(shown, Side::Internet)?;
+        Ok(Self {
+            house: signed.clone(),
+            internet: signed,
+        })
+    }
+
     fn facing(&self, side: Side) -> &RustlsAcceptor {
         match side {
             Side::House => &self.house,
@@ -60,6 +71,7 @@ impl<S> Accept<TcpStream, S> for ByPeer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::shown::certified;
     use crate::testing::{own_certificate, shown_at, shown_to};
 
     #[tokio::test]
@@ -76,6 +88,25 @@ mod tests {
 
         assert!(accepted.is_ok());
         assert_eq!(caller.await.unwrap(), Some(expected));
+    }
+
+    #[tokio::test]
+    async fn every_caller_is_shown_the_signed_certificate_where_only_the_router_leads() {
+        let folder = kroma_testing::temp_dir("signed-for-all");
+        let shown = own_certificate(folder.path());
+        let signed = rcgen::generate_simple_self_signed(["81.2.69.160".to_string()]).unwrap();
+        let (chain, key) = (signed.cert.pem(), signed.signing_key.serialize_pem());
+        shown.sign_with(Some(certified(chain.as_bytes(), key.as_bytes()).unwrap()));
+        let door = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let at = door.local_addr().unwrap();
+        let caller = tokio::task::spawn_blocking(move || shown_at(at));
+
+        let (stream, _) = door.accept().await.unwrap();
+        let accepted = ByPeer::signed_for_all(&shown).unwrap().accept(stream, ()).await;
+
+        assert!(accepted.is_ok());
+        assert_eq!(caller.await.unwrap(), shown_to(&shown, Side::Internet, &[]));
+        assert_ne!(shown_to(&shown, Side::House, &[]), shown_to(&shown, Side::Internet, &[]));
     }
 
     #[test]

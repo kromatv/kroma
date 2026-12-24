@@ -14,11 +14,8 @@ fn video(codec: &str, width: u32, height: u32, bit_depth: Option<u32>) -> VideoS
         codec: codec.into(),
         width: Some(width),
         height: Some(height),
-        hdr: false,
         bit_depth,
-        hdr_format: None,
-        dolby_vision_profile: None,
-        color: None,
+        ..VideoStream::default()
     }
 }
 
@@ -28,9 +25,8 @@ fn audio(index: u32, codec: &str) -> AudioStream {
         codec: codec.into(),
         channels: Some(2),
         language: Some("eng".into()),
-        title: None,
         default: index == 0,
-        region: None,
+        ..AudioStream::default()
     }
 }
 

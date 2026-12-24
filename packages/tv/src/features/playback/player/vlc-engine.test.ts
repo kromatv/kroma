@@ -33,6 +33,7 @@ describe('VlcEngine source', () => {
 
   it('carries the resume point as the media start, in milliseconds', () => {
     expect(engine(354.729).e.source.startMs).toBe(354_729);
+    expect(engine(0).e.source.startMs).toBe(0);
   });
 
   // `engineRef` is a ref, so nothing re-renders when the engine is built: without

@@ -1,3 +1,4 @@
+import { createRoute } from '@kromatv/client';
 import { act, cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import type { MovieView } from '#web/shared/lib/connection/api';
@@ -19,12 +20,14 @@ export const H = {
   // A STABLE client reference: the resume effect keys on client identity, so a
   // fresh object each render would loop and clobber `anchor`.
   client: { playback: { itemProgress } },
+  route: createRoute('https://home.kroma.example'),
 };
 
 export function kromaClientStub() {
   return {
     media: { hlsMasterUrl: (_id: string, _aac: boolean, anchor: number) => `hls://${anchor}` },
     refreshSession: H.refreshSession,
+    route: H.route,
   };
 }
 

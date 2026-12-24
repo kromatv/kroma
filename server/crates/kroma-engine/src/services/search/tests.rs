@@ -16,9 +16,7 @@ pub(crate) fn meta(title: &str, overview: &str, genres: &[&str], cast: &[&str]) 
             .iter()
             .map(|n| CastMember {
                 name: n.to_string(),
-                tmdb_id: None,
-                character: None,
-                profile_url: None,
+                ..CastMember::default()
             })
             .collect(),
         ..Metadata::blank()

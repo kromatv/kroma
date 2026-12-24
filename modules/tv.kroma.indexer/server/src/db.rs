@@ -17,7 +17,7 @@ pub const STEPS: &[Step] = SCHEMA.steps;
 /// A stored indexer row, credentials and all. This module's own, and it stays
 /// here: what a consumer sees is [`crate::contract::IndexerRef`], which carries no
 /// secret.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct IndexerRow {
     pub id: String,
     pub name: String,

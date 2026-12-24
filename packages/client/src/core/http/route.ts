@@ -9,7 +9,10 @@
  * `directSignal()` aborts when the route in use is dropped, so a request still
  * waiting on it can go to `canonical` instead. `drop(base)` leaves the route
  * only while `base` is still the one in use, so a request that failed on a
- * route already replaced cannot drop its successor.
+ * route already replaced cannot drop its successor. `verify(base, answers)`
+ * leaves it too when `answers` finds nobody there and somebody at `canonical`:
+ * a connection that dies in silence fails no request for minutes, and one whose
+ * two ends are both out of reach has nowhere better to go.
  */
 export interface Route {
   readonly canonical: string;
@@ -20,8 +23,12 @@ export interface Route {
   directSignal(): AbortSignal | undefined;
   useDirect(base: string): void;
   drop(base?: string): void;
+  verify(base: string, answers: Answers): Promise<void>;
   subscribe(listener: (direct: string | undefined) => void): () => void;
 }
+
+/** Whether the server answers at `base` right now. */
+export type Answers = (base: string) => Promise<boolean>;
 
 export interface RouteOptions {
   directMedia?: boolean;
@@ -45,6 +52,11 @@ export function createRoute(canonical: string, options: RouteOptions = {}): Rout
   const direct = directSlot();
   const follows = followers(options);
   const api = () => direct.base() ?? canonical;
+  const drop = (base = direct.base()) => {
+    if (base !== undefined && direct.base() === base) {
+      direct.hold(undefined);
+    }
+  };
 
   return {
     canonical,
@@ -58,12 +70,28 @@ export function createRoute(canonical: string, options: RouteOptions = {}): Rout
         direct.hold(base);
       }
     },
-    drop(base = direct.base()) {
-      if (base !== undefined && direct.base() === base) {
-        direct.hold(undefined);
+    drop,
+    verify: oneAtATime(async (base, answers) => {
+      if (await isLost(base, canonical, answers)) {
+        drop(base);
       }
-    },
+    }),
     subscribe: direct.subscribe,
+  };
+}
+
+async function isLost(base: string, canonical: string, answers: Answers): Promise<boolean> {
+  const [isDirect, isCanonical] = await Promise.all([answers(base), answers(canonical)]);
+  return !isDirect && isCanonical;
+}
+
+function oneAtATime(ask: Route['verify']): Route['verify'] {
+  let asked: Promise<void> | undefined;
+  return (base, answers) => {
+    asked ??= ask(base, answers).finally(() => {
+      asked = undefined;
+    });
+    return asked;
   };
 }
 
@@ -91,13 +119,16 @@ function directSlot() {
 // was lost is sent twice only when sending it twice changes nothing.
 const IDEMPOTENT = new Set(['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE']);
 
+const SLOW_MS = 4000;
+
 /** Send one request on the route's current base. On the direct route, a request
  * that fails before an answer (fetch rejects), or is still waiting when the
  * route is dropped, drops the route and, when it is idempotent, goes once more
- * to the canonical base. A request the caller aborted is never sent again. */
+ * to the canonical base. One that waits four seconds has the route verified. A
+ * request the caller aborted is never sent again. */
 export async function sendOnRoute(
   route: Route,
-  request: { method: string; signal?: AbortSignal | null },
+  request: { method: string; signal?: AbortSignal | null; answers: Answers },
   send: (base: string, signal: AbortSignal | undefined) => Promise<Response>,
 ): Promise<Response> {
   const caller = request.signal ?? undefined;
@@ -107,6 +138,7 @@ export async function sendOnRoute(
     return send(base, caller);
   }
   const both = linked(caller, dropped);
+  const slow = setTimeout(() => void route.verify(base, request.answers), SLOW_MS);
   try {
     return await send(base, both.signal);
   } catch (error) {
@@ -119,6 +151,7 @@ export async function sendOnRoute(
     }
     return send(route.canonical, caller);
   } finally {
+    clearTimeout(slow);
     both.settle();
   }
 }

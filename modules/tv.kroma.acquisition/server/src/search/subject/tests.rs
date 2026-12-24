@@ -50,11 +50,8 @@ fn approve(host: &StubHost, id: &str, kind: RequestKind, tmdb_id: u64) {
         tmdb_id,
         title: "Show".into(),
         year: Some(2020),
-        poster_url: None,
-        seasons: None,
-        episodes: None,
         status: RequestStatus::Approved,
-        requested_by: None,
+        ..db::NewRequest::default()
     };
     db::insert_request(host.db(), &request, 1).unwrap();
 }

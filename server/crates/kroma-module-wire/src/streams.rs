@@ -48,7 +48,7 @@ impl ColorInfo {
 /// and still true where the variant itself was never recorded, which is how a row
 /// probed before the column existed keeps reading as HDR. So `hdr` without
 /// `hdr_format` means "HDR, variant unknown", never SDR.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct VideoStream {
     pub codec: String,
     pub width: Option<u32>,
@@ -72,7 +72,7 @@ pub struct VideoStream {
 /// director's commentary); `index` is the audio-relative position (0-based
 /// among audio streams only), matching ffmpeg's `-map 0:a:<index>` selector
 /// used when remuxing a chosen track.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct AudioStream {
     #[serde(default)]
     pub index: u32,

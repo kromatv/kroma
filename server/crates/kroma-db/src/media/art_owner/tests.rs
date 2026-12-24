@@ -93,9 +93,8 @@ fn a_languages_poster_a_season_portrait_and_a_listed_still_name_their_subject() 
         1,
         &[kroma_domain::CastMember {
             name: "A".into(),
-            tmdb_id: None,
-            character: None,
             profile_url: Some("/api/images/face.webp".into()),
+            ..kroma_domain::CastMember::default()
         }],
     )
     .unwrap();

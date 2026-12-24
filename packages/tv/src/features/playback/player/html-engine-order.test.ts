@@ -33,6 +33,7 @@ vi.mock('shaka-player/dist/shaka-player.compiled.js', () => ({
         H.note('new Shaka');
       }
       configure = () => H.note('shaka.configure');
+      getNetworkingEngine = () => null;
       addEventListener = (event: string) => H.note(`shaka.on ${event}`);
       attach = () => Promise.resolve(H.note('shaka.attach'));
       load = (url: string, at: number) => Promise.resolve(H.note(`shaka.load ${url} ${at}`));

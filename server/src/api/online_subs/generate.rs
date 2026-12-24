@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::api::error::json_error;
 use crate::api::permission::require;
+use crate::api::util::Answer;
 use crate::api::visibility::{self, AuthViewer, Title, Viewer};
 use crate::model::Permission;
 use crate::services::subtitles::{Admission, GenMode, GenRequest};
@@ -56,14 +57,10 @@ pub async fn generate(
     AuthViewer(viewer): AuthViewer,
     Path(id): Path<String>,
     Json(req): Json<GenerateReq>,
-) -> Response {
-    let started = admit(&state, &viewer, (&id, req))
-        .await
-        .and_then(|admitted| start(&state, &viewer.user.id, admitted));
-    match started {
-        Ok(gen_id) => (StatusCode::ACCEPTED, Json(GenStarted { gen_id })).into_response(),
-        Err(resp) => resp,
-    }
+) -> Answer {
+    let admitted = admit(&state, &viewer, (&id, req)).await?;
+    let gen_id = start(&state, &viewer.user.id, admitted)?;
+    Ok((StatusCode::ACCEPTED, Json(GenStarted { gen_id })).into_response())
 }
 
 struct Admitted {
@@ -123,11 +120,9 @@ pub async fn generations(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
     Path(id): Path<String>,
-) -> Response {
-    if let Err(resp) = visibility::gate(&state, &viewer, Title::Item(&id)).await {
-        return resp;
-    }
-    Json(state.subtitle_gen.views_for(&id)).into_response()
+) -> Answer {
+    visibility::gate(&state, &viewer, Title::Item(&id)).await?;
+    Ok(Json(state.subtitle_gen.views_for(&id)).into_response())
 }
 
 /// `DELETE /api/items/:id/subtitles/generations/:gen` → request cancellation, by
@@ -136,18 +131,15 @@ pub async fn cancel_generation(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
     Path((id, gen)): Path<(String, String)>,
-) -> Response {
-    if let Err(resp) = visibility::gate(&state, &viewer, Title::Item(&id)).await {
-        return resp;
-    }
-    let Some(starter) = state.subtitle_gen.starter_on(&id, &gen) else {
-        return json_error(StatusCode::NOT_FOUND, "generation not found");
-    };
+) -> Answer<StatusCode> {
+    visibility::gate(&state, &viewer, Title::Item(&id)).await?;
+    let starter = state
+        .subtitle_gen
+        .starter_on(&id, &gen)
+        .ok_or_else(|| json_error(StatusCode::NOT_FOUND, "generation not found"))?;
     if starter != viewer.user.id {
-        if let Err(resp) = require(&viewer.user, Permission::LibraryManage) {
-            return resp;
-        }
+        require(&viewer.user, Permission::LibraryManage)?;
     }
     state.subtitle_gen.cancel(&gen);
-    StatusCode::NO_CONTENT.into_response()
+    Ok(StatusCode::NO_CONTENT)
 }

@@ -163,9 +163,7 @@ async fn an_update_touches_only_the_fields_it_names() {
 
     let body = UpdateLibraryBody {
         name: Some("Cinéma".into()),
-        kind: None,
-        folders: None,
-        auto_scan: None,
+        ..UpdateLibraryBody::default()
     };
     let res = update_library(
         State(state.clone()),
@@ -191,10 +189,8 @@ async fn an_update_can_turn_auto_scan_off_without_touching_anything_else() {
     let id = create(&state, "Films", vec!["/media/films"]).await.unwrap();
 
     let body = UpdateLibraryBody {
-        name: None,
-        kind: None,
-        folders: None,
         auto_scan: Some(false),
+        ..UpdateLibraryBody::default()
     };
     update_library(
         State(state.clone()),
@@ -218,9 +214,7 @@ async fn a_blank_new_name_is_ignored_rather_than_applied() {
 
     let body = UpdateLibraryBody {
         name: Some("   ".into()),
-        kind: None,
-        folders: None,
-        auto_scan: None,
+        ..UpdateLibraryBody::default()
     };
     update_library(
         State(state.clone()),
@@ -241,14 +235,13 @@ async fn replacing_the_folders_cleans_them_too() {
     let id = create(&state, "Films", vec!["/media/films"]).await.unwrap();
 
     let body = UpdateLibraryBody {
-        name: None,
         kind: Some("shows".into()),
         folders: Some(vec![
             " /media/shows ".into(),
             "".into(),
             "/media/shows".into(),
         ]),
-        auto_scan: None,
+        ..UpdateLibraryBody::default()
     };
     update_library(
         State(state.clone()),
@@ -272,9 +265,7 @@ async fn editing_a_library_that_is_not_there_is_a_404() {
 
     let body = UpdateLibraryBody {
         name: Some("Ghost".into()),
-        kind: None,
-        folders: None,
-        auto_scan: None,
+        ..UpdateLibraryBody::default()
     };
     let err = update_library(
         State(state.clone()),

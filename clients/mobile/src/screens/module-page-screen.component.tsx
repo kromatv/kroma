@@ -4,7 +4,7 @@ import {
   ModuleRouteOutlet,
   ModuleUnavailable,
 } from '@kromatv/module-sdk';
-import { ConfirmHost, styles, Toaster, useStyles } from '@kromatv/ui/kit';
+import { ConfirmHost, styles, Toaster, useBreakpoint, useStyles } from '@kromatv/ui/kit';
 import { useLocalSearchParams } from 'expo-router';
 import { Fragment, type ReactNode, useMemo } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,16 +24,17 @@ function AccountModuleHost({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 /** The page a module registered outside the console at the path the address
- *  names, under a bar that takes the page's own title over, reaching the
+ *  names, under a bar that holds the page's title on a phone, reaching the
  *  module's routes at the mount any account may use. */
 export default function ModulePage() {
   const s = useStyles(sDefinition);
   const insets = useSafeAreaInsets();
+  const title = useBreakpoint() === 'base' ? 'bar' : 'page';
   const path = modulePagePath(useLocalSearchParams<{ path?: string | string[] }>().path);
   return (
     <AccountModuleHost>
       <ConfirmHost>
-        <TitledPage contentContainerStyle={s.body}>
+        <TitledPage title={title} contentContainerStyle={s.body}>
           <ModuleRouteOutlet path={path} notFound={<ModuleUnavailable />} frame={Fragment} />
         </TitledPage>
         <Toaster

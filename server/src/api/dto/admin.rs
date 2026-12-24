@@ -29,7 +29,7 @@ pub struct Health {
     #[serde(rename = "minClient")]
     pub min_client: &'static str,
     pub build: u64,
-    pub commit: String,
+    pub commit: &'static str,
     #[serde(rename = "bootId")]
     pub boot_id: &'static str,
     #[serde(rename = "activeStreams", skip_serializing_if = "Option::is_none")]

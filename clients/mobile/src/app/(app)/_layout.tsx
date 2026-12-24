@@ -6,6 +6,7 @@ import { SteeredRoom } from '#mobile/components/cast/remote-room.component';
 import { CompatGate } from '#mobile/components/compat-gate.component';
 import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { useT } from '#mobile/lib/i18n';
+import { IconShortcuts } from '#mobile/lib/icon-shortcuts/icon-shortcuts.component';
 import { SystemIntents } from '#mobile/lib/intents/system-intents.component';
 import { AppModuleHost } from '#mobile/lib/modules/app-module-host.component';
 import { appEntry } from '#mobile/lib/offline/app-entry';
@@ -83,6 +84,7 @@ export default function AppLayout() {
       <AppModuleHost>
         <SystemIntents />
         <WidgetsPublisher />
+        <IconShortcuts />
         <SteeredRoom>
           <AppStack />
         </SteeredRoom>

@@ -81,9 +81,7 @@ fn picture(hdr: bool) -> VideoStream {
         height: Some(72),
         hdr,
         bit_depth: Some(8),
-        hdr_format: None,
-        dolby_vision_profile: None,
-        color: None,
+        ..VideoStream::default()
     }
 }
 

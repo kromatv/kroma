@@ -47,7 +47,7 @@ export function Live({ playing, muted, volume, ...rest }: Readonly<LiveProps>) {
         <ControlCluster
           {...rest}
           {...player}
-          metrics={chromeMetrics(ALL, width)}
+          metrics={chromeMetrics(ALL, { width })}
           onFocus={idle}
           onBlur={idle}
         />

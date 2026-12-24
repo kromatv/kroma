@@ -98,18 +98,9 @@ fn offered(release: &Release, indexer: &IndexerRef, st: &SearchTarget) -> Scored
         published_at: release.published_at.clone(),
         target: st.kind.to_string(),
         season: st.season,
-        episodes: None,
-        score: None,
-        breakdown: Vec::new(),
-        rejected: None,
-        refusal: None,
         grabbable: has_link(release),
-        upgrade: false,
         details_url: release.details_url.clone(),
-        quality: None,
-        formats: Vec::new(),
-        flags: Vec::new(),
-        verdict: None,
+        ..ScoredReleaseView::default()
     }
 }
 

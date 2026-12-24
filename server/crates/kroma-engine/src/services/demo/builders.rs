@@ -14,14 +14,11 @@ pub(super) fn demo_file(item: &MediaItem) -> MediaFile {
         audio: item.audio.clone(),
         audio_tracks: item.audio_tracks.clone(),
         subtitles: item.subtitles.clone(),
-        size: None,
-        edition: None,
         probed: true,
-        unreadable: None,
-        edition_id: None,
         // No real path on disk; a synthetic URI satisfies the DB's NOT NULL
         // UNIQUE `abs_path` column. Can't be streamed, matching demo behaviour.
         abs_path: Some(format!("demo://{fid}")),
+        ..MediaFile::default()
     }
 }
 
@@ -62,21 +59,8 @@ pub(super) fn movie(
         audio_tracks,
         subtitles,
         library: library.into(),
-        show_id: None,
-        show_title: None,
-        season: None,
-        episode: None,
-        episode_end: None,
-        episode_title: None,
-        rel_path: None,
         added_at: added_at.into(),
-        metadata: None,
-        abs_path: None,
-        files: Vec::new(),
-        editions: Vec::new(),
-        default_file_id: None,
-        markers: Vec::new(),
-        audio_analysis: None,
+        ..MediaItem::default()
     })
 }
 
@@ -113,17 +97,9 @@ pub(super) fn episode(
         show_title: Some(show_title.into()),
         season: Some(season),
         episode: Some(episode),
-        episode_end: None,
         episode_title: Some(episode_title.into()),
-        rel_path: None,
         added_at: added_at.into(),
-        metadata: None,
-        abs_path: None,
-        files: Vec::new(),
-        editions: Vec::new(),
-        default_file_id: None,
-        markers: Vec::new(),
-        audio_analysis: None,
+        ..MediaItem::default()
     })
 }
 
@@ -162,13 +138,10 @@ fn demo_color(hdr_format: Option<HdrFormat>) -> ColorInfo {
 
 pub(super) fn audio(codec: &str, channels: u32, language: Option<&str>) -> AudioStream {
     AudioStream {
-        index: 0,
         codec: codec.into(),
         channels: Some(channels),
         language: language.map(Into::into),
-        title: None,
-        default: false,
-        region: None,
+        ..AudioStream::default()
     }
 }
 

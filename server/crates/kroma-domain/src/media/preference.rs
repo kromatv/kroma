@@ -60,20 +60,14 @@ mod tests {
                 codec: "hevc".into(),
                 width: Some(1920),
                 height: Some(1080),
-                hdr: false,
                 bit_depth: Some(8),
-                hdr_format: None,
-                dolby_vision_profile: None,
-                color: None,
+                ..VideoStream::default()
             }),
             audio: Some(AudioStream {
-                index: 0,
                 codec: "eac3".into(),
                 channels: Some(2),
-                language: None,
-                title: None,
                 default: true,
-                region: None,
+                ..AudioStream::default()
             }),
             size: Some(1_000_000_000),
             probed: true,

@@ -115,12 +115,23 @@ function useFade(
   }, [visible]);
 }
 
-function TravellingBox({ rect, durationMs, slideX = false, style }: Readonly<GlideBoxProps>) {
-  const [motion] = useState(createMotion);
+function useLastRect(rect: GlideRect | null) {
   const [last, setLast] = useState<GlideRect | null>(null);
   if (rect && !sameRect(rect, last)) {
     setLast(rect);
   }
+  return last;
+}
+
+function TravellingBox({
+  rect,
+  durationMs,
+  slideX = false,
+  style,
+  children,
+}: Readonly<GlideBoxProps>) {
+  const [motion] = useState(createMotion);
+  const last = useLastRect(rect);
   useTravel(motion, last, { durationMs, slideX });
   useFade(motion, { visible: rect !== null, durationMs });
 
@@ -135,17 +146,19 @@ function TravellingBox({ rect, durationMs, slideX = false, style }: Readonly<Gli
         { opacity: shown, transform: [{ translateX: x }, { translateY: y }] },
       ]}
     >
-      <Animated.View style={[style, sDefinition.origin, { width, height }]} />
+      <Animated.View style={[style, sDefinition.origin, { width, height }]}>
+        {children}
+      </Animated.View>
     </Animated.View>
   );
 }
 
-function JumpingBox({ rect, style }: Readonly<GlideBoxProps>) {
+function JumpingBox({ rect, style, children }: Readonly<GlideBoxProps>) {
   if (!rect) {
     return null;
   }
   const box = { left: rect.x, top: rect.y, width: rect.width, height: rect.height };
-  return <View style={[style, box]} />;
+  return <View style={[style, box]}>{children}</View>;
 }
 
 /** A box that travels to each rect it is given and fades out on null. It

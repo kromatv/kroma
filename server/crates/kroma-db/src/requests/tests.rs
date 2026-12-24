@@ -40,11 +40,9 @@ pub(super) fn new_req(
         tmdb_id: tmdb,
         title: "T".into(),
         year: Some(2020),
-        poster_url: None,
         seasons,
-        episodes: None,
         status: RequestStatus::Pending,
-        requested_by: None,
+        ..NewRequest::default()
     }
 }
 

@@ -114,7 +114,7 @@ describe('the import in the admin console', () => {
     show({ locale: 'fr' });
     await settle();
 
-    expect(screen.getByText('Migrer depuis un autre serveur')).toBeTruthy();
+    expect(screen.getByText('Migrer un autre serveur')).toBeTruthy();
     expect(screen.getByText('Connexions gardées par KROMA')).toBeTruthy();
     expect(screen.getByLabelText('Oublier')).toBeTruthy();
   });

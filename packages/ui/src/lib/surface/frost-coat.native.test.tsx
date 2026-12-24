@@ -8,6 +8,7 @@ import { BARE } from './frost-coat-types';
 
 const Backdrop = (_props: FrostBackdropProps) => null;
 const LOOK = {
+  kind: 'pane',
   amount: 12,
   tint: undefined,
   scope: DEFAULT_STYLE_SCOPE,
@@ -15,7 +16,7 @@ const LOOK = {
   glass: null,
   source: null,
   layerOnly: false,
-};
+} as const;
 
 type Layer = ReactElement<{ style?: StyleProp<ViewStyle>; children?: ReactNode }>;
 

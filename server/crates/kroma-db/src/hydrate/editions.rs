@@ -59,12 +59,8 @@ mod tests {
             video: Some(VideoStream {
                 codec: "hevc".into(),
                 width: Some(width),
-                height: None,
-                hdr: false,
                 bit_depth: Some(8),
-                hdr_format: None,
-                dolby_vision_profile: None,
-                color: None,
+                ..VideoStream::default()
             }),
             edition: edition.map(str::to_owned),
             probed: true,

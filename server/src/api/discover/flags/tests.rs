@@ -30,11 +30,9 @@ fn requested_by_someone_else(t: &TestApp) {
         tmdb_id: SINTEL,
         title: "Sintel".into(),
         year: Some(2010),
-        poster_url: None,
-        seasons: None,
-        episodes: None,
         status: RequestStatus::Pending,
         requested_by: Some(t.user_id.clone()),
+        ..db::NewRequest::default()
     };
     db::insert_request(&t.state.db, &request, 1).unwrap();
 }
@@ -137,11 +135,10 @@ fn open_request(t: &TestApp, status: RequestStatus, seasons: Option<Vec<u32>>) {
         tmdb_id: OFFICE,
         title: "The Office".into(),
         year: Some(2005),
-        poster_url: None,
         seasons,
-        episodes: None,
         status,
         requested_by: Some(t.user_id.clone()),
+        ..db::NewRequest::default()
     };
     db::insert_request(&t.state.db, &request, 1).unwrap();
 }

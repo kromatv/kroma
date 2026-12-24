@@ -1,7 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { KeptQueries } from './kept-queries';
-import type { QueryVault } from './query-vault';
+import type { KeptQuery } from './query-lines';
 
 const app = vi.hoisted(() => ({ change: (_state: string): void => undefined }));
 
@@ -13,21 +12,27 @@ vi.mock('react-native', () => ({
     },
   },
 }));
+vi.mock(
+  'expo-file-system/legacy',
+  async () => (await import('./fake-disk.fixture')).fakeFileSystem,
+);
 
 const { keepQueries } = await import('./keep-queries');
+const { QueryVault } = await import('./query-vault');
 
 const BASE = 'https://kroma.test';
+const FILM_A = ['kroma', BASE, 'media', 'item', 'a'];
+const FILM_B = ['kroma', BASE, 'media', 'item', 'b'];
 
-function vault(): QueryVault & { written: KeptQueries[] } {
-  const written: KeptQueries[] = [];
-  return {
-    written,
-    read: () => Promise.resolve(null),
-    write: (kept) => {
-      written.push(kept);
-      return Promise.resolve();
-    },
-  };
+function spyVault() {
+  const vault = new QueryVault({ serverUrl: BASE, userId: 'anna' });
+  const kept: KeptQuery[] = [];
+  vi.spyOn(vault, 'keep').mockImplementation((query) => {
+    kept.push(query);
+    return Promise.resolve();
+  });
+  const trim = vi.spyOn(vault, 'trim').mockResolvedValue(undefined);
+  return { vault, kept, trim, keys: () => kept.map((query) => query.key) };
 }
 
 beforeEach(() => {
@@ -39,56 +44,88 @@ afterEach(() => {
 });
 
 describe('saving what an account read', () => {
-  it('saves once, a moment after answers land', async () => {
+  it('saves each read that answered, once, a moment after', async () => {
     const client = new QueryClient();
-    const disk = vault();
-    const stop = keepQueries(client, BASE, disk);
+    const { vault, kept, keys } = spyVault();
+    const stop = keepQueries(client, BASE, vault);
 
-    client.setQueryData(['kroma', BASE, 'media', 'item', 'a'], { id: 'a' });
-    client.setQueryData(['kroma', BASE, 'media', 'item', 'b'], { id: 'b' });
-    await vi.advanceTimersByTimeAsync(3000);
+    client.setQueryData(FILM_A, { id: 'a' }, { updatedAt: 1 });
+    client.setQueryData(FILM_A, { id: 'a', seen: true }, { updatedAt: 2 });
+    client.setQueryData(FILM_B, { id: 'b' });
+    await vi.advanceTimersByTimeAsync(2999);
+    const early = kept.length;
+    await vi.advanceTimersByTimeAsync(1);
 
-    expect(disk.written).toHaveLength(1);
-    expect(disk.written[0]?.queries).toHaveLength(2);
+    expect(early).toBe(0);
+    expect(keys()).toEqual([FILM_A, FILM_B]);
+    expect(kept[0]).toEqual({ key: FILM_A, data: { id: 'a', seen: true }, at: 2 });
     stop();
   });
 
-  it('saves at once when the app leaves the screen', async () => {
+  it('saves only what answered since the last time', async () => {
     const client = new QueryClient();
-    const disk = vault();
-    const stop = keepQueries(client, BASE, disk);
+    const { vault, keys } = spyVault();
+    const stop = keepQueries(client, BASE, vault);
+    client.setQueryData(FILM_A, { id: 'a' });
+    await vi.advanceTimersByTimeAsync(3000);
 
-    client.setQueryData(['kroma', BASE, 'media', 'item', 'a'], { id: 'a' });
+    client.setQueryData(FILM_B, { id: 'b' });
+    await vi.advanceTimersByTimeAsync(3000);
+
+    expect(keys()).toEqual([FILM_A, FILM_B]);
+    stop();
+  });
+
+  it('saves what the cache held before it started', async () => {
+    const client = new QueryClient();
+    client.setQueryData(FILM_A, { id: 'a' });
+    const { vault, keys } = spyVault();
+
+    const stop = keepQueries(client, BASE, vault);
+    await vi.advanceTimersByTimeAsync(3000);
+
+    expect(keys()).toEqual([FILM_A]);
+    stop();
+  });
+
+  it('leaves out what is not kept on the phone', async () => {
+    const client = new QueryClient();
+    const { vault, kept } = spyVault();
+    const stop = keepQueries(client, BASE, vault);
+
+    client.setQueryData(['kroma', BASE, 'admin', 'logs'], ['line']);
+    await vi.advanceTimersByTimeAsync(3000);
+
+    expect(kept).toEqual([]);
+    stop();
+  });
+
+  it('saves at once when the app leaves the screen, then trims', () => {
+    const client = new QueryClient();
+    const { vault, kept, trim } = spyVault();
+    const stop = keepQueries(client, BASE, vault);
+    client.setQueryData(FILM_A, { id: 'a' });
+
+    app.change('active');
+    const still = kept.length;
     app.change('background');
-    await vi.advanceTimersByTimeAsync(0);
 
-    expect(disk.written).toHaveLength(1);
+    expect(still).toBe(0);
+    expect(kept).toHaveLength(1);
+    expect(trim).toHaveBeenCalledTimes(1);
     stop();
   });
 
   it('saves what is waiting when it stops, and nothing after', async () => {
     const client = new QueryClient();
-    const disk = vault();
-    const stop = keepQueries(client, BASE, disk);
-    client.setQueryData(['kroma', BASE, 'media', 'item', 'a'], { id: 'a' });
+    const { vault, keys } = spyVault();
+    const stop = keepQueries(client, BASE, vault);
+    client.setQueryData(FILM_A, { id: 'a' });
 
     stop();
-    client.setQueryData(['kroma', BASE, 'media', 'item', 'b'], { id: 'b' });
+    client.setQueryData(FILM_B, { id: 'b' });
     await vi.advanceTimersByTimeAsync(10_000);
 
-    expect(disk.written).toHaveLength(1);
-    expect(disk.written[0]?.queries).toHaveLength(1);
-  });
-
-  it('writes nothing when nothing answered', async () => {
-    const client = new QueryClient();
-    const disk = vault();
-    const stop = keepQueries(client, BASE, disk);
-
-    app.change('background');
-    stop();
-    await vi.advanceTimersByTimeAsync(10_000);
-
-    expect(disk.written).toEqual([]);
+    expect(keys()).toEqual([FILM_A]);
   });
 });
