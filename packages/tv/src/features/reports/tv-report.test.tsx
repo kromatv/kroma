@@ -15,9 +15,10 @@ import {
   type TvNav,
   TvNavProvider,
   TvOutlet,
+  type TvRoutes,
   useNav,
 } from '#tv/shared/navigation/router';
-import { stubScreens } from '#tv/shared/navigation/router.fixtures';
+import { inFront, stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { TvReport } from '#tv/features/reports/tv-report.component';
 
 const inputHost = createInputTestHost();
@@ -76,28 +77,28 @@ function mountApp(createReport = vi.fn().mockResolvedValue({})) {
   return { nav: () => nav, createReport };
 }
 
-function openReport(app: ReturnType<typeof mountApp>) {
-  act(() => {
-    app.nav().go('report', { kind: 'movie', id: 'm1', title: 'Blade Runner 2049' });
-  });
-}
+type Subject = TvRoutes['report'];
+const FILM: Subject = { kind: 'movie', id: 'm1', title: 'Blade Runner 2049' };
+
+const openReport = (app: ReturnType<typeof mountApp>, subject = FILM) =>
+  act(async () => app.nav().go('report', subject));
 
 describe('TvReport in the app', () => {
-  it('stays on screen once opened, instead of being bounced away by the guard', () => {
+  it('stays on screen once opened, instead of being bounced away by the guard', async () => {
     const app = mountApp();
-    openReport(app);
+    await openReport(app);
 
     expect(screen.getByText('Report a problem')).toBeTruthy();
     expect(screen.getByText('Blade Runner 2049')).toBeTruthy();
     // The bug this pins: the guard replaced the stack and the film's report
     // turned into the home page on the very next tick.
-    expect(screen.queryByText('screen:home')).toBeNull();
+    expect(inFront('screen:home')).toBeNull();
     expect(app.nav().route.name).toBe('report');
   });
 
   it('sends the report for the title it was opened on', async () => {
     const app = mountApp();
-    openReport(app);
+    await openReport(app);
 
     inputHost.clearPressGuard();
     fireEvent.click(screen.getByText('Audio problem'));
@@ -112,9 +113,9 @@ describe('TvReport in the app', () => {
     expect(await screen.findByText('Thanks, your report has been sent.')).toBeTruthy();
   });
 
-  it('will not send until a category has been picked', () => {
+  it('will not send until a category has been picked', async () => {
     const app = mountApp();
-    openReport(app);
+    await openReport(app);
 
     inputHost.clearPressGuard();
     fireEvent.click(screen.getByText('Send report'));
@@ -123,7 +124,7 @@ describe('TvReport in the app', () => {
 
   it('says why a report the server refused did not go', async () => {
     const app = mountApp(vi.fn().mockRejectedValue(new Error('offline')));
-    openReport(app);
+    await openReport(app);
 
     inputHost.clearPressGuard();
     fireEvent.click(screen.getByText('Audio problem'));
@@ -154,7 +155,7 @@ describe('a report on a series', () => {
     ['the whole series', 'The whole series', { subjectKind: 'show', subjectId: 's1' }],
   ])('goes to %s when that is picked', async (_, label, subject) => {
     const app = mountApp();
-    act(() => app.nav().go('report', SILO));
+    await openReport(app, SILO);
 
     inputHost.clearPressGuard();
     fireEvent.click(screen.getByText(label));
@@ -166,9 +167,9 @@ describe('a report on a series', () => {
 });
 
 describe('a report on its way', () => {
-  it('is sent once, however often the button is pressed', () => {
+  it('is sent once, however often the button is pressed', async () => {
     const app = mountApp(vi.fn(() => new Promise(() => undefined)));
-    openReport(app);
+    await openReport(app);
 
     send();
     fireEvent.click(screen.getByText('Send report'));
@@ -179,7 +180,7 @@ describe('a report on its way', () => {
   it('leaves the screen a moment after it is in', async () => {
     vi.useFakeTimers();
     const app = mountApp();
-    openReport(app);
+    await openReport(app);
 
     send();
     await act(async () => void (await vi.advanceTimersByTimeAsync(1799)));
@@ -193,7 +194,7 @@ describe('a report on its way', () => {
   it('leaves the next screen alone when Back is quicker', async () => {
     vi.useFakeTimers();
     const app = mountApp();
-    openReport(app);
+    await openReport(app);
     send();
     await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
 
@@ -205,8 +206,8 @@ describe('a report on its way', () => {
   });
 });
 
-function openTyping(app: ReturnType<typeof mountApp>) {
-  openReport(app);
+async function openTyping(app: ReturnType<typeof mountApp>) {
+  await openReport(app);
   inputHost.clearPressGuard();
   fireEvent.click(screen.getByText('Add details'));
   inputHost.clearPressGuard();
@@ -215,17 +216,17 @@ function openTyping(app: ReturnType<typeof mountApp>) {
 // The keyboard needs the whole screen, so the details are a step rather than a
 // field on the form.
 describe('the details step', () => {
-  it('replaces the form rather than sharing the screen with it', () => {
+  it('replaces the form rather than sharing the screen with it', async () => {
     const app = mountApp();
-    openTyping(app);
+    await openTyping(app);
 
     expect(screen.queryByText('Send report')).toBeNull();
     expect(screen.getByLabelText('Done')).toBeTruthy();
   });
 
-  it('comes back to the form on Back, and only then leaves the screen', () => {
+  it('comes back to the form on Back, and only then leaves the screen', async () => {
     const app = mountApp();
-    openTyping(app);
+    await openTyping(app);
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.getByText('Send report')).toBeTruthy();
@@ -235,9 +236,9 @@ describe('the details step', () => {
     expect(app.nav().route.name).not.toBe('report');
   });
 
-  it('returns to the form when the field is submitted, carrying what was typed', () => {
+  it('returns to the form when the field is submitted, carrying what was typed', async () => {
     const app = mountApp();
-    openTyping(app);
+    await openTyping(app);
 
     const field = screen.getByLabelText('Details (optional)');
     fireEvent.change(field, { target: { value: 'no sound after ten minutes' } });
@@ -247,9 +248,9 @@ describe('the details step', () => {
     expect(screen.getByText('no sound after ten minutes')).toBeTruthy();
   });
 
-  it('returns to the form from the keyboard’s own Done', () => {
+  it('returns to the form from the keyboard’s own Done', async () => {
     const app = mountApp();
-    openTyping(app);
+    await openTyping(app);
 
     fireEvent.change(screen.getByLabelText('Details (optional)'), {
       target: { value: 'subtitles are late' },
@@ -262,7 +263,7 @@ describe('the details step', () => {
 
   it('sends the details along with the report', async () => {
     const app = mountApp();
-    openTyping(app);
+    await openTyping(app);
 
     fireEvent.change(screen.getByLabelText('Details (optional)'), {
       target: { value: '  it stutters  ' },

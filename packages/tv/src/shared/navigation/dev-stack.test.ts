@@ -3,6 +3,7 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadDevStack, useDevStackMirror } from '#tv/shared/navigation/dev-stack';
+import { stackOf } from '#tv/shared/navigation/nav-stack';
 import type { TvRoute } from '#tv/shared/navigation/router';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 
@@ -17,7 +18,7 @@ describe('the stack a development reload left behind', () => {
   it('comes back as it was', () => {
     const genre: TvRoute = { name: 'genre', params: { slug: 'drama' } };
 
-    renderHook(() => useDevStackMirror([HOME, genre]));
+    renderHook(() => useDevStackMirror(stackOf([HOME, genre])));
 
     expect(loadDevStack(SCREENS)).toEqual([{ name: 'home' }, genre]);
   });
@@ -47,7 +48,7 @@ describe('the stack a development reload left behind', () => {
       throw new Error('quota');
     });
 
-    renderHook(() => useDevStackMirror([HOME]));
+    renderHook(() => useDevStackMirror(stackOf([HOME])));
 
     expect(loadDevStack(SCREENS)).toBeNull();
   });

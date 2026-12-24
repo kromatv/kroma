@@ -21,6 +21,9 @@ interface NavigatorNodeProps {
    *  highest declared so far, so a tile that remounts at the head of a sliding
    *  window keeps its place only if it says where that is. */
   index?: number;
+  /** Takes the focus back where it last was inside this node when an
+   *  `<Activity>` shows it again. */
+  resumes?: boolean;
   onActive?: () => void;
   onInactive?: () => void;
   /** Answers a press while the focus is inside this node, before the navigator moves; true keeps it. */

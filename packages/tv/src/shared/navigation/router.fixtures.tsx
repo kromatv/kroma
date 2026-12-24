@@ -1,3 +1,4 @@
+import { screen } from '@testing-library/react';
 import type { TvScreens } from '#tv/shared/navigation/router';
 
 const stub = (name: string) => () => <div>{`screen:${name}`}</div>;
@@ -28,4 +29,12 @@ export function stubScreens(screens: Partial<TvScreens> = {}): TvScreens {
     releases: stub('releases'),
     ...screens,
   };
+}
+
+const HIDDEN = '[style*="display: none"]';
+
+/** The element that draws `text` on the screen in front, or null while only a
+ * screen kept behind it, or none, draws it. */
+export function inFront(text: string): HTMLElement | null {
+  return screen.queryAllByText(text).find((node) => !node.closest(HIDDEN)) ?? null;
 }
