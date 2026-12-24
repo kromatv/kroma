@@ -17,7 +17,7 @@
   "admin.updatesBackupHint": "安装前会在本地备份账户、设置和观看历史。另外请把导出的副本保存在安全的地方。",
   "admin.updatesBinaryHint": "由主机管理的命令负责为你的平台替换程序并重启。之后，更新程序会验证正在运行的构建版本。",
   "admin.updatesBuild": "构建版本 {build}",
-  "admin.updatesCanaryHint": "最新的构建版本，更早推送。可能不够完善，更新也更频繁。切换回 Stable 需要等待 Stable 跟上。",
+  "admin.updatesCanaryHint": "最新的构建版本，更早推送，可能不够完善。切换回 Stable 需要等待它跟上。",
   "admin.updatesCheck": "检查更新",
   "admin.updatesCheckFailed": "无法确认最新版本。",
   "admin.updatesComplete": "更新完成",

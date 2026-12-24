@@ -5,16 +5,13 @@ use crate::testing::{keep_beside, temp_pool, TempPool};
 
 fn pool_with_files() -> TempPool {
     let pool = temp_pool("art-embedded");
-    pool.get()
-        .unwrap()
-        .execute_batch(
-            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
+    pool.sql(
+        "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
              INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m','movie','M','mkv','lib','t');
              INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('e','episode','E','mkv','lib','t');
              INSERT INTO files (id,item_id,abs_path,probed) VALUES ('f','m','/x/m.mkv',1);
              INSERT INTO files (id,item_id,abs_path,probed) VALUES ('g','e','/x/e.mkv',1);",
-        )
-        .unwrap();
+    );
     pool
 }
 
@@ -113,10 +110,7 @@ fn the_pictures_of_a_file_that_is_gone_go_with_it() {
     let pool = pool_with_files();
     replace(&pool, "f", &[poster("/api/images/embedded-a.webp")]).unwrap();
 
-    pool.get()
-        .unwrap()
-        .execute("DELETE FROM files WHERE id = 'f'", [])
-        .unwrap();
+    pool.sql("DELETE FROM files WHERE id = 'f'");
 
     assert_eq!(poster_of(&pool, ITEM, "m").unwrap(), None);
     assert_eq!(

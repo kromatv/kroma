@@ -47,12 +47,15 @@ const VAGUE = { language: '', label: '', name: '', isDefault: false, autoSelect:
 const engine = (fields: Partial<Engine>): Engine =>
   ({ offline: false, localAudio: [], ...fields }) as Engine;
 
-const labelsOffline = (localAudio: Partial<LocalAudioTrack>[], tracks: AudioTrack[]) =>
+const optionsOffline = (localAudio: Partial<LocalAudioTrack>[], tracks: AudioTrack[]) =>
   audioOptions(
     { offline: true, localAudio: localAudio.map((native) => ({ id: '', ...VAGUE, ...native })) },
     item(tracks),
     t,
-  ).map(({ label }) => label);
+  );
+
+const labelsOffline = (localAudio: Partial<LocalAudioTrack>[], tracks: AudioTrack[]) =>
+  optionsOffline(localAudio, tracks).map(({ label }) => label);
 
 const named = (fields: Partial<SubView>) =>
   subtitleRowLabel(t, { index: 2, language: null, url: '', ...fields });
@@ -80,7 +83,13 @@ describe('the audio picker while streaming from the server', () => {
       t,
     );
 
-    expect(options[0].label).toBe('#1');
+    expect(options[0]).toMatchObject({ label: '#1', brief: '#1' });
+  });
+
+  it('leaves the codec out of the brief', () => {
+    const options = audioOptions(engine({}), item([track({ title: 'VFF' })]), t);
+
+    expect(options[0]).toMatchObject({ label: 'VFF · 5.1 · EAC3', brief: 'VFF · 5.1' });
   });
 });
 
@@ -171,6 +180,18 @@ describe('a local track the file does not name well', () => {
     const labels = labelsOffline([{ name: ' Director ', label: 'Track' }], []);
 
     expect(labels).toEqual(['Director']);
+  });
+
+  it('is as brief as its name when the server knows no such track', () => {
+    const options = optionsOffline([{ name: 'Director' }], []);
+
+    expect(options[0].brief).toBe('Director');
+  });
+
+  it('borrows the brief of the track it lines up with', () => {
+    const options = optionsOffline([{ language: 'fra' }], [track({ title: 'VFF' })]);
+
+    expect(options[0].brief).toBe('VFF · 5.1');
   });
 });
 

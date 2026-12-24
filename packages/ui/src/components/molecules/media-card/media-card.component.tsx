@@ -111,7 +111,7 @@ const sDefinition = styles({
     font: 'ui',
     fontWeight: '700',
     fontSize: textSizes.caption,
-    lineHeight: 14,
+    lineHeight: 15,
     letterSpacing: 1.2,
     textTransform: 'uppercase',
     color: 'white/80',

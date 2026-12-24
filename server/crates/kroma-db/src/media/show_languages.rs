@@ -98,11 +98,10 @@ mod tests {
     fn a_show_is_heard_and_read_in_every_language_any_of_its_episodes_has() {
         let p = pool();
         let conn = p.get().unwrap();
-        conn.execute_batch(
+        p.sql(
             "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t'); \
              INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t');",
-        )
-        .unwrap();
+        );
         seed_episode(
             &conn,
             "e1",
@@ -121,8 +120,7 @@ mod tests {
             r#"[{"codec":"aac","channels":2,"language":"ger"}]"#,
             "[]",
         );
-        conn.execute("UPDATE items SET absent_since = 1 WHERE id = 'e3'", [])
-            .unwrap();
+        p.sql("UPDATE items SET absent_since = 1 WHERE id = 'e3'");
         seed_movie(&conn, "m1", "Film", "lib");
         drop(conn);
 
@@ -137,11 +135,10 @@ mod tests {
     fn each_episode_keeps_its_own_languages_beside_the_show_s() {
         let p = pool();
         let conn = p.get().unwrap();
-        conn.execute_batch(
+        p.sql(
             "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t'); \
              INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t');",
-        )
-        .unwrap();
+        );
         seed_episode(
             &conn,
             "e1",
@@ -176,23 +173,20 @@ mod tests {
     fn a_subtitle_downloaded_for_an_episode_counts_for_that_episode() {
         let p = pool();
         let conn = p.get().unwrap();
-        conn.execute_batch(
+        p.sql(
             "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t'); \
              INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t');",
-        )
-        .unwrap();
+        );
         seed_episode(
             &conn,
             "e1",
             r#"[{"codec":"aac","channels":2,"language":"eng"}]"#,
             "[]",
         );
-        conn.execute(
+        p.sql(
             "INSERT INTO downloaded_subtitles (id,item_id,language,label,provider,path,created_at) \
              VALUES ('d1','e1','spa','Spanish','opensubtitles','/data/d1.vtt','t')",
-            [],
-        )
-        .unwrap();
+        );
         drop(conn);
 
         let languages = show_languages(&p).unwrap();
@@ -205,18 +199,15 @@ mod tests {
     fn a_subtitle_file_beside_an_episode_counts_for_that_episode() {
         let p = pool();
         let conn = p.get().unwrap();
-        conn.execute_batch(
+        p.sql(
             "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t'); \
              INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t');",
-        )
-        .unwrap();
+        );
         seed_episode(&conn, "e1", "[]", "[]");
         seed_episode(&conn, "e2", "[]", "[]");
-        conn.execute(
+        p.sql(
             "UPDATE files SET external_subtitle_languages = '[\"en\",\"pt\"]' WHERE item_id = 'e2'",
-            [],
-        )
-        .unwrap();
+        );
         drop(conn);
 
         let languages = show_languages(&p).unwrap();
@@ -228,7 +219,7 @@ mod tests {
     #[test]
     fn the_languages_error_when_the_file_table_is_gone() {
         let p = pool();
-        p.get().unwrap().execute_batch("DROP TABLE files").unwrap();
+        p.sql("DROP TABLE files");
 
         assert!(show_languages(&p).is_err());
     }

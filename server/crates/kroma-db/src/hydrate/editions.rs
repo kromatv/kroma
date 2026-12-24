@@ -45,36 +45,15 @@ mod tests {
             id: "m1".into(),
             title: "Blade Runner".into(),
             kind: Kind::Movie,
-            year: None,
-            duration_ms: None,
-            container: String::new(),
-            video: None,
-            audio: None,
-            audio_tracks: Vec::new(),
-            subtitles: Vec::new(),
             library: "lib".into(),
-            show_id: None,
-            show_title: None,
-            season: None,
-            episode: None,
-            episode_end: None,
-            episode_title: None,
-            rel_path: None,
             added_at: "t".into(),
-            metadata: None,
-            abs_path: None,
-            files: Vec::new(),
-            editions: Vec::new(),
-            default_file_id: None,
-            markers: Vec::new(),
-            audio_analysis: None,
+            ..MediaItem::default()
         }
     }
 
     fn file(id: &str, edition: Option<&str>, width: u32, duration_ms: u64) -> MediaFile {
         MediaFile {
             id: id.into(),
-            rel_path: None,
             container: "mkv".into(),
             duration_ms: Some(duration_ms),
             video: Some(VideoStream {
@@ -87,15 +66,9 @@ mod tests {
                 dolby_vision_profile: None,
                 color: None,
             }),
-            audio: None,
-            audio_tracks: Vec::new(),
-            subtitles: Vec::new(),
-            size: None,
             edition: edition.map(str::to_owned),
             probed: true,
-            unreadable: None,
-            edition_id: None,
-            abs_path: None,
+            ..MediaFile::default()
         }
     }
 

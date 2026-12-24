@@ -27,35 +27,27 @@ fn seed_monitored(t: &TestApp, tmdb_id: u64) {
             tmdb_id,
             title: "Severance".into(),
             year: Some(2022),
-            poster_url: None,
             seasons: vec![1],
             monitor_new_seasons: true,
             min_availability: MinAvailability::Released,
             last_season: Some(1),
-            added_by: None,
             added_at: 1,
             updated_at: 1,
             original_language: Some("en-US".into()),
-            air_status: None,
-            refreshed_at: None,
-            known_episodes: Default::default(),
-            aliases: Vec::new(),
+            ..MonitoredTitle::default()
         },
     )
     .unwrap();
     let row = db::WantedRow {
         id: db::unit_id("episode", tmdb_id, Some(1), Some(1)),
-        request_id: None,
         kind: "episode".into(),
         tmdb_id,
-        imdb_id: None,
         title: "Severance".into(),
-        year: None,
         season: Some(1),
         episode: Some(1),
         air_date: Some("2022-02-18".into()),
         status: "wanted".into(),
-        last_search_at: None,
+        ..db::WantedRow::default()
     };
     db::insert_wanted(&t.state.db, &[row], 1).unwrap();
 }

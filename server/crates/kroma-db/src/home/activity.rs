@@ -63,14 +63,12 @@ mod tests {
     use crate::home::test_support::{seeded, seeded_user};
 
     fn play(pool: &Pool, id: &str, user: &str, ended_at: i64) {
-        pool.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
+        pool.execute(
+            "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
                  VALUES (?1,?2,'c1','movie','T',0,?3)",
-                params![id, user, ended_at],
-            )
-            .unwrap();
+            params![id, user, ended_at],
+        )
+        .unwrap();
     }
 
     #[test]

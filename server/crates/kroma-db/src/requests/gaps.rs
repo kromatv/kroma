@@ -219,8 +219,7 @@ mod tests {
     fn the_calendar_and_episode_readers_error_when_their_tables_are_gone() {
         let pool = pool();
         let conn = pool.get().unwrap();
-        conn.execute_batch("DROP TABLE library_gaps; DROP TABLE items")
-            .unwrap();
+        pool.sql("DROP TABLE library_gaps; DROP TABLE items");
 
         assert!(library_gaps_list(&conn, 10).is_err());
         assert!(episodes_present(&conn, "s1").is_err());

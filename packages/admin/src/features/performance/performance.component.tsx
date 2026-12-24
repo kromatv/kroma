@@ -2,7 +2,7 @@ import type { PerfOverview, PerfWindow } from '@kromatv/client/performance';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
-import { Box, Callout, PageHeader, useStableCallback } from '@kromatv/ui/kit';
+import { Box, Callout, PageHeader, useBreakpoint, useStableCallback } from '@kromatv/ui/kit';
 import { PerfScopeDrawer } from '#admin/features/performance/performance-scope-drawer.component';
 import { PerfScopeTable } from '#admin/features/performance/performance-scope-table.component';
 import { PerfSegmentDrawer } from '#admin/features/performance/performance-segment-drawer.component';
@@ -133,20 +133,38 @@ function OffNotice({ overview }: Readonly<{ overview: PerfOverview | null }>) {
 function Tabs({ tab, onTab }: Readonly<{ tab: PerfTab; onTab: (next: PerfTab) => void }>) {
   const t = useT();
   return (
-    <Box mb={20} align={{ base: 'stretch', md: 'flex-start' }}>
-      <TabBar
-        label={t('perf.title')}
-        value={tab}
-        options={PERF_TABS}
-        labels={TAB_LABEL}
-        onChange={onTab}
-      />
+    <TabBar
+      label={t('perf.title')}
+      value={tab}
+      options={PERF_TABS}
+      labels={TAB_LABEL}
+      onChange={onTab}
+    />
+  );
+}
+
+function TabsLine({ children }: Readonly<{ children: ReactNode }>) {
+  if (useBreakpoint() === 'base') {
+    return null;
+  }
+  return (
+    <Box mb={20} align="flex-start">
+      {children}
     </Box>
   );
 }
 
-function PerformanceBody({ search, onSearch }: Readonly<PerformancePageProps>) {
+function PerfHeader() {
   const t = useT();
+  return (
+    <PageHeader.Root>
+      <PageHeader.Title>{t('perf.title')}</PageHeader.Title>
+      <PageHeader.Subtitle>{t('perf.sub')}</PageHeader.Subtitle>
+    </PageHeader.Root>
+  );
+}
+
+function PerformanceBody({ search, onSearch }: Readonly<PerformancePageProps>) {
   const { client } = useAdminHost();
   const { tab, window } = shownIn(search);
   const { reload, ...poll } = usePoll(
@@ -155,20 +173,19 @@ function PerformanceBody({ search, onSearch }: Readonly<PerformancePageProps>) {
     10000,
   );
   const overview = poll.data;
+  const tabs = <Tabs tab={tab} onTab={(next) => onSearch({ ...search, tab: next })} />;
   return (
     <>
-      <PageHeader.Root>
-        <PageHeader.Title>{t('perf.title')}</PageHeader.Title>
-        <PageHeader.Subtitle>{t('perf.sub')}</PageHeader.Subtitle>
-      </PageHeader.Root>
+      <PerfHeader />
       <PerfToolbar
         overview={overview}
         window={window}
         onWindow={(next) => onSearch({ ...search, window: next })}
         onSwitched={() => void reload()}
+        tabs={tabs}
       />
       <OffNotice overview={overview} />
-      <Tabs tab={tab} onTab={(next) => onSearch({ ...search, tab: next })} />
+      <TabsLine>{tabs}</TabsLine>
       <Body tab={tab} window={window} poll={poll} />
       <Drawers search={search} overview={overview} onSearch={onSearch} />
     </>

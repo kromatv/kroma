@@ -22,7 +22,7 @@
   "admin.transcodeCacheFolder": "Thư mục bộ nhớ đệm chuyển mã",
   "admin.transcodeCacheFolderDesc": "Tệp tạm được tạo trong quá trình chuyển mã",
   "admin.transcodeCacheLimit": "Giới hạn bộ nhớ đệm chuyển mã",
-  "admin.transcodeCacheLimitDesc": "Dung lượng ổ đĩa dành cho các phân đoạn HLS đang phát. Luồng không hoạt động bị cắt bớt từ cũ nhất; luồng đang phát không bao giờ bị gián đoạn",
+  "admin.transcodeCacheLimitDesc": "Dung lượng cho các luồng chuyển mã trực tiếp. Luồng cũ nhất bị xóa trước, không bao giờ xóa luồng đang phát.",
   "admin.transcodeCacheSize": "Bộ nhớ đệm chuyển mã",
   "admin.transcodeDir": "Thư mục chuyển mã",
   "admin.transcoderSpeed": "Tốc độ chuyển mã"

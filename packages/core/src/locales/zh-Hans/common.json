@@ -7,6 +7,7 @@
   "common.close": "关闭",
   "common.copied": "已复制",
   "common.copy": "复制",
+  "common.copyFailed": "无法复制",
   "common.create": "创建",
   "common.creating": "正在创建…",
   "common.decrease": "减少",
@@ -31,7 +32,10 @@
   "common.saved": "已保存",
   "common.saving": "正在保存…",
   "common.share": "分享",
+  "common.showNext": "查看后面的",
   "common.showPassword": "显示密码",
+  "common.showPrevious": "查看前面的",
   "common.space": "空格",
-  "common.unsaved": "有未保存的更改"
+  "common.unsaved": "有未保存的更改",
+  "common.resize": "调整大小"
 }

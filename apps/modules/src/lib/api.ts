@@ -4,6 +4,7 @@
 // the rendered page.
 
 import { trimTrailingSlashes } from '@kromatv/registry';
+import { wantsPage } from '@kromatv/site-kit/wants-page';
 import { workerContext } from '@kromatv/site-kit/worker-env';
 import { type Context, Hono } from 'hono';
 import {
@@ -35,7 +36,6 @@ const app = new Hono<Ctx>();
 // The background hook and the origin, in the shape the loaders take.
 const later = (c: Context<Ctx>) => (p: Promise<unknown>) => c.env.ctx.waitUntil(p);
 const origin = (c: Context<Ctx>) => new URL(c.req.url).origin;
-const wantsHtml = (c: Context<Ctx>) => (c.req.header('accept') ?? '').includes('text/html');
 const moduleId = (param: string) => decodeURIComponent(param.replace(/\.json$/, ''));
 
 app.get('/ping', (c) => c.text('pong'));
@@ -73,7 +73,7 @@ app.get(`${COMMUNITY_PATH}/m/:id{[^/]+[.]json}`, (c) =>
 );
 
 app.get(COMMUNITY_PATH, async (c): Promise<Response> => {
-  if (wantsHtml(c)) {
+  if (wantsPage(c.req.raw.headers)) {
     return c.redirect('/#community', 302);
   }
   return communityDescriptor(c);
@@ -100,7 +100,7 @@ const catalog = async (c: Context<Ctx>) => {
 };
 app.get('/modules.json', catalog);
 app.get('/all.json', catalog);
-app.get('/', (c) => (wantsHtml(c) ? c.notFound() : catalog(c)));
+app.get('/', (c) => (wantsPage(c.req.raw.headers) ? c.notFound() : catalog(c)));
 
 app.notFound(() => new Response(null, { status: 404, headers: { [FALL_THROUGH]: '1' } }));
 

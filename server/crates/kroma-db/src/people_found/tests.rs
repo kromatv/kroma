@@ -33,11 +33,9 @@ fn written(cast: &[&str], directors: &[&str]) -> TitleEdit {
 fn library() -> TempPool {
     let pool = temp_pool("people");
     let conn = pool.get().unwrap();
-    conn.execute(
+    pool.sql(
         "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movie','/x','t')",
-        [],
-    )
-    .unwrap();
+    );
     conn.execute(
         "INSERT INTO items (id,kind,title,container,library,added_at,metadata) \
          VALUES ('m1','movie','Dune','mkv','lib','t',?1)",

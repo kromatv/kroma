@@ -93,12 +93,7 @@ fn an_embedder_that_answers_nothing_is_asked_again_next_time() {
 fn a_phrase_vector_that_cannot_be_kept_is_still_used() {
     let calls = Arc::new(AtomicUsize::new(0));
     let state = vector_module(&calls);
-    state
-        .db
-        .get()
-        .unwrap()
-        .execute("DROP TABLE phrase_vectors", [])
-        .unwrap();
+    state.db.execute("DROP TABLE phrase_vectors", []).unwrap();
     let phrases = Phrases::default();
 
     let first = phrases.vector(&state, 2, "slow burn mystery");

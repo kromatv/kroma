@@ -8,7 +8,9 @@ pub(super) fn seeded() -> TempPool {
     let pool = crate::testing::temp_pool("vec");
     {
         let conn = pool.get().unwrap();
-        conn.execute("INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')", []).unwrap();
+        pool.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
+        );
         let mk = |id: &str, genre: &str| {
             conn.execute(
                 "INSERT INTO items (id,kind,title,container,library,added_at,metadata) \

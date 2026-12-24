@@ -103,10 +103,7 @@ mod tests {
     #[test]
     fn a_ledger_that_cannot_be_read_at_boot_is_logged_rather_than_fatal() {
         let pool = crate::db::testing::temp_pool("pipeline-recover-broken");
-        pool.get()
-            .unwrap()
-            .execute_batch("DROP TABLE pipeline_tasks")
-            .unwrap();
+        pool.sql("DROP TABLE pipeline_tasks");
         assert!(crate::db::pipeline::reset_running(&pool, None).is_err());
 
         recover_on_boot(&pool);

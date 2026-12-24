@@ -3,7 +3,6 @@ import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import {
   Box,
-  Icon,
   IconButton,
   type IconName,
   ListRow,
@@ -52,19 +51,14 @@ interface ColumnSelectProps {
 function ColumnSelect({ columns, value, onPick }: Readonly<ColumnSelectProps>) {
   const t = useT();
   return (
-    <Box grow={1} minW={0}>
-      <Select.Root label={t('perf.sortBy')} value={value} onValueChange={onPick}>
-        <Select.Trigger size="sm" block>
-          <Icon name="arrows-sort" size={16} color="textDim" />
-          <Select.Value />
-        </Select.Trigger>
-        {columns.map((one) =>
-          one.column ? (
-            <Select.Item key={one.column} value={one.column} label={t(one.labelKey)} />
-          ) : null,
-        )}
-      </Select.Root>
-    </Box>
+    <Select.Root label={t('perf.sortBy')} value={value} onValueChange={onPick}>
+      <Select.Trigger size="sm" />
+      {columns.map((one) =>
+        one.column ? (
+          <Select.Item key={one.column} value={one.column} label={t(one.labelKey)} />
+        ) : null,
+      )}
+    </Select.Root>
   );
 }
 
@@ -78,6 +72,9 @@ function SortPicker({ columns, sort, onSortChange }: Readonly<SortProps>) {
   const order = ORDER[direction];
   return (
     <Row gap={8} align="center">
+      <Text variant="overline" color="textDim" grow={1}>
+        {t('perf.sortBy')}
+      </Text>
       <ColumnSelect
         columns={columns}
         value={column}

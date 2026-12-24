@@ -35,11 +35,6 @@ pub fn season_on_disk(pool: &Pool, id: &str) -> Result<bool> {
     )
 }
 
-/// `metadata.posterUrl`, when enrichment found one.
-pub fn show_poster_art(pool: &Pool, id: &str) -> Result<Option<String>> {
-    Ok(show_metadata(pool, id)?.and_then(|m| m.poster_url))
-}
-
 const SHOW_METADATA: &str = "SELECT metadata FROM shows WHERE id = ?1";
 
 /// The show's full enrichment metadata, when one is stored.
@@ -117,16 +112,10 @@ mod tests {
         let p = pool();
         {
             let conn = p.get().unwrap();
-            conn.execute(
-                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t')",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
-                [],
-            )
-            .unwrap();
+            p.sql(
+                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
+                 INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
+            );
             for (id, s, e) in [("e1", 1, 1), ("e2", 1, 2), ("e3", 2, 1)] {
                 conn.execute(
                     "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,added_at) \
@@ -171,11 +160,9 @@ mod tests {
         let p = pool();
         {
             let conn = p.get().unwrap();
-            conn.execute(
+            p.sql(
                 "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t')",
-                [],
-            )
-            .unwrap();
+            );
             conn.execute(
                 "INSERT INTO shows (id,library,title,added_at,metadata) VALUES ('s1','lib','Show','t',?1)",
                 params![
@@ -188,34 +175,25 @@ mod tests {
                 params![r#"{"tmdbId":2,"tmdbUrl":"x","genres":[]}"#],
             )
             .unwrap();
-            conn.execute(
-                "INSERT INTO shows (id,library,title,added_at) VALUES ('s3','lib','Raw','t')",
-                [],
-            )
-            .unwrap();
+            p.sql("INSERT INTO shows (id,library,title,added_at) VALUES ('s3','lib','Raw','t')");
         }
-        assert_eq!(
-            show_poster_art(&p, "s1").unwrap().as_deref(),
-            Some("/art/poster.jpg")
-        );
-        assert!(show_poster_art(&p, "s2").unwrap().is_none());
-        assert!(show_poster_art(&p, "s3").unwrap().is_none());
-        assert!(show_poster_art(&p, "missing").unwrap().is_none());
+        let poster = |id| show_metadata(&p, id).unwrap().and_then(|m| m.poster_url);
+        assert_eq!(poster("s1").as_deref(), Some("/art/poster.jpg"));
+        assert!(poster("s2").is_none());
+        assert!(poster("s3").is_none());
+        assert!(poster("missing").is_none());
     }
 
     #[test]
     fn a_season_is_on_disk_while_one_of_its_episodes_is() {
         let p = pool();
-        p.get()
-            .unwrap()
-            .execute_batch(
-                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
+        p.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
                  INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t');
                  INSERT INTO items (id,kind,title,container,library,added_at,show_id,season,episode,absent_since)
                    VALUES ('e1','episode','E','mkv','lib','t','s1',1,1,NULL),
                           ('e2','episode','E','mkv','lib','t','s1',2,1,5);",
-            )
-            .unwrap();
+        );
 
         assert!(season_on_disk(&p, "s1:1").unwrap());
         assert!(!season_on_disk(&p, "s1:2").unwrap());
@@ -225,17 +203,14 @@ mod tests {
     #[test]
     fn an_episode_with_no_season_sits_first_beside_the_specials() {
         let p = pool();
-        p.get()
-            .unwrap()
-            .execute_batch(
-                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
+        p.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
                  INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t');
                  INSERT INTO items (id,kind,title,container,library,added_at,show_id,season,episode)
                    VALUES ('e1','episode','E','mkv','lib','t','s1',1,1),
                           ('special','episode','E','mkv','lib','t','s1',0,1),
                           ('loose','episode','E','mkv','lib','t','s1',NULL,NULL);",
-            )
-            .unwrap();
+        );
 
         let seasons = get_show(&p, "s1").unwrap().unwrap().seasons;
 
@@ -255,15 +230,12 @@ mod tests {
     #[test]
     fn a_season_lists_the_episodes_it_misses() {
         let p = pool();
-        p.get()
-            .unwrap()
-            .execute_batch(
-                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
+        p.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
                  INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t');
                  INSERT INTO items (id,kind,title,container,library,added_at,show_id,season,episode)
                    VALUES ('e1','episode','E','mkv','lib','t','s1',1,1);",
-            )
-            .unwrap();
+        );
         let listed = [1, 2].map(|episode| kroma_domain::ListedEpisode {
             episode,
             title: None,

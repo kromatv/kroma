@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
+import { sizedBy } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CatalogGrid, MovieGrid, ShowGrid } from '#web/features/catalog/catalog-grid.component';
 import {
   filmCard,
@@ -10,15 +11,10 @@ import {
   showInCatalog,
 } from '#web/features/catalog/catalog-stage.fixture';
 
-class QuietResizeObserver {
-  observe = vi.fn();
-  unobserve = vi.fn();
-  disconnect = vi.fn();
-}
+beforeAll(() => sizedBy(() => undefined));
 
 beforeEach(() => {
   serveCatalog();
-  vi.stubGlobal('ResizeObserver', QuietResizeObserver);
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1046);
 });
 

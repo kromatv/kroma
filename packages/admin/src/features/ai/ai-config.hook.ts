@@ -38,25 +38,32 @@ function useLoadedConfig({ client, load }: Readonly<{ client: KromaClient; load:
 
 function useProviderEdits(change: (next: (config: AiConfig) => AiConfig) => void) {
   const seq = useRef(0);
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const add = () => {
     const row = emptyProvider(`draft-${seq.current++}`);
     change((config) => withProvider(config, row));
-    setExpanded(row.key);
+    setOpenKey(row.key);
   };
   return {
-    expanded,
+    openKey,
     add,
-    toggle: (key: string) => setExpanded((open) => (open === key ? null : key)),
+    open: (key: string) => setOpenKey(key),
+    close: () => setOpenKey(null),
     remove: (key: string) => change((config) => withoutProvider(config, key)),
     patch: (key: string, patch: Partial<ProviderForm>) =>
       change((config) => withPatch(config, key, patch)),
     makeDefault: (key: string) => change((config) => ({ ...config, defaultKey: key })),
     setEnabled: (enabled: boolean) => change((config) => ({ ...config, enabled })),
+    follow: (before: AiConfig, after: AiConfig) => {
+      const at = before.providers.findIndex((provider) => provider.key === openKey);
+      setOpenKey(after.providers[at]?.key ?? null);
+    },
   };
 }
 
-function useSave(client: KromaClient, adopt: (config: AiConfig) => void) {
+type Adopt = (fresh: AiConfig, sent: AiConfig) => void;
+
+function useSave(client: KromaClient, adopt: Adopt) {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +72,7 @@ function useSave(client: KromaClient, adopt: (config: AiConfig) => void) {
     setError(null);
     try {
       await client.llm.save(saveBody(config));
-      adopt(toConfig(await client.llm.config()));
+      adopt(toConfig(await client.llm.config()), config);
     } catch {
       setError(t('jobs.saveFailed'));
     } finally {
@@ -87,8 +94,9 @@ export function useAiDraft({ load }: Readonly<{ load: boolean }>) {
     setConfig((was) => (was ? next(was) : was));
     setStands('changed');
   });
-  const { busy, error, save } = useSave(client, (fresh) => {
+  const { busy, error, save } = useSave(client, (fresh, sent) => {
     setConfig(fresh);
+    edits.follow(sent, fresh);
     setStands('saved');
   });
   const [changed, saved] = [stands === 'changed', stands === 'saved'];

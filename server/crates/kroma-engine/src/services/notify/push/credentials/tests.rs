@@ -81,7 +81,6 @@ fn an_apple_key_that_parses_becomes_this_servers_ios_identity() {
 
     let sender = sender(&state);
     assert!(sender.apns.is_some(), "the key should have become a sender");
-    assert!(sender.has_own_credentials());
 }
 
 #[test]

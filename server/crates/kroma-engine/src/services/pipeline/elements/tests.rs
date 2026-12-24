@@ -172,9 +172,7 @@ fn an_episode_with_no_season_waits_for_no_markers() {
     let state = test_support::test_state();
     test_support::seed_show_episode(&state, "sh1", "ep1");
     test_support::seed_task(&state, "markers", "season", "sh1#1", "failed", Some("x"));
-    let conn = state.db.get().unwrap();
-    conn.execute("UPDATE items SET season = NULL WHERE id = 'ep1'", [])
-        .unwrap();
+    state.sql("UPDATE items SET season = NULL WHERE id = 'ep1'");
 
     let page = list(&state, &all_filter()).unwrap();
 

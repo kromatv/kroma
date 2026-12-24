@@ -124,7 +124,7 @@ mod tests {
     fn an_identity_that_could_not_be_stored_is_an_error_rather_than_a_key_the_relay_outlives() {
         let pool = crate::db::testing::temp_pool("relay-identity-unwritable");
         let settings = Settings::load(&pool);
-        pool.get().unwrap().execute_batch("DROP TABLE settings").unwrap();
+        pool.sql("DROP TABLE settings");
 
         assert!(ensure_identity(&settings, &pool).is_err());
     }

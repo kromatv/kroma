@@ -6,17 +6,14 @@ const LOST_SHOW: u64 = SHOW + 1;
 fn episode(tmdb_id: u64, episode: u32) -> db::WantedRow {
     db::WantedRow {
         id: db::unit_id("episode", tmdb_id, Some(1), Some(episode)),
-        request_id: None,
         kind: "episode".into(),
         tmdb_id,
-        imdb_id: None,
         title: "Show".into(),
-        year: None,
         season: Some(1),
         episode: Some(episode),
         air_date: Some("2020-01-01".into()),
         status: "available".into(),
-        last_search_at: None,
+        ..db::WantedRow::default()
     }
 }
 

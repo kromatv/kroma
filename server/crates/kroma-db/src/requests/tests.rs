@@ -54,25 +54,20 @@ pub(super) fn ep_row(id: &str, season: u32, episode: u32, status: &str) -> Wante
         request_id: Some("r1".into()),
         kind: "episode".into(),
         tmdb_id: 1396,
-        imdb_id: None,
         title: "T".into(),
-        year: None,
         season: Some(season),
         episode: Some(episode),
-        air_date: None,
         status: status.into(),
-        last_search_at: None,
+        ..WantedRow::default()
     }
 }
 
-pub(super) fn seed_show(p: &Pool, show_id: &str) {
+pub(super) fn seed_show(p: &crate::testing::TempPool, show_id: &str) {
     let conn = p.get().unwrap();
-    conn.execute(
+    p.sql(
         "INSERT OR IGNORE INTO libraries (id, name, kind, path, added_at) \
          VALUES ('lib1','Films','movies','/x','now')",
-        [],
-    )
-    .unwrap();
+    );
     conn.execute(
         "INSERT INTO shows (id, library, title, added_at) VALUES (?1,'lib1','S','now')",
         params![show_id],
@@ -112,15 +107,15 @@ pub(super) fn wanted_row(id: &str, request_id: &str, air: Option<&str>, status: 
         id: id.into(),
         request_id: Some(request_id.into()),
         kind: "movie".into(),
-        tmdb_id: id.bytes().fold(7u64, |h, b| h.wrapping_mul(31).wrapping_add(u64::from(b))) % 1_000_000,
-        imdb_id: None,
+        tmdb_id: id
+            .bytes()
+            .fold(7u64, |h, b| h.wrapping_mul(31).wrapping_add(u64::from(b)))
+            % 1_000_000,
         title: "T".into(),
         year: Some(2020),
-        season: None,
-        episode: None,
         air_date: air.map(str::to_string),
         status: status.into(),
-        last_search_at: None,
+        ..WantedRow::default()
     }
 }
 
@@ -204,14 +199,12 @@ fn request_roundtrip_merge_and_cascade() {
         request_id: Some("r1".into()),
         kind: "episode".into(),
         tmdb_id: 1396,
-        imdb_id: None,
         title: "T".into(),
-        year: None,
         season: Some(1),
         episode: Some(1),
         air_date: Some("2020-01-01".into()),
         status: "wanted".into(),
-        last_search_at: None,
+        ..WantedRow::default()
     }];
     claim_wanted(&p, "r1", &rows, 4000).unwrap();
     let conn = p.get().unwrap();

@@ -22,7 +22,7 @@
   "admin.transcodeCacheFolder": "转码缓存文件夹",
   "admin.transcodeCacheFolderDesc": "转码过程中生成的临时文件",
   "admin.transcodeCacheLimit": "转码缓存上限",
-  "admin.transcodeCacheLimitDesc": "实时 HLS 分段可占用的磁盘空间。空闲的流会从最旧的开始清理；正在播放的流不会被中断",
+  "admin.transcodeCacheLimitDesc": "实时转换的流所用的空间。最旧的先清理，正在播放的不会被清理。",
   "admin.transcodeCacheSize": "转码缓存",
   "admin.transcodeDir": "转码文件夹",
   "admin.transcoderSpeed": "转码速度"

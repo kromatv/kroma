@@ -22,7 +22,7 @@
   "admin.transcodeCacheFolder": "Pasta do cache de transcodificação",
   "admin.transcodeCacheFolderDesc": "Arquivos temporários gerados durante a transcodificação",
   "admin.transcodeCacheLimit": "Limite do cache de transcodificação",
-  "admin.transcodeCacheLimitDesc": "Espaço em disco para os segmentos HLS em andamento. As transmissões ociosas são reduzidas a partir das mais antigas; uma transmissão em reprodução nunca é interrompida",
+  "admin.transcodeCacheLimitDesc": "Espaço das transmissões convertidas ao vivo. As mais antigas são apagadas primeiro, nunca a que está em reprodução.",
   "admin.transcodeCacheSize": "Cache de transcodificação",
   "admin.transcodeDir": "Pasta de transcodificação",
   "admin.transcoderSpeed": "Velocidade do transcodificador"

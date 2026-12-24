@@ -1,5 +1,6 @@
 import type { UserId } from '@kromatv/client/accounts';
 import type { RoomCall, RoomSession } from '@kromatv/core';
+import { useLiveSession } from '@kromatv/core/react';
 import { createContext, useContext } from 'react';
 import { useSession } from '#mobile/lib/session';
 import type { EngineRoomPlayer } from '#mobile/player/room/engine-room-player';
@@ -32,4 +33,9 @@ export function useRoomViewer(): {
   const room = usePlayerRoom();
   const { user } = useSession();
   return { session: room?.session ?? null, viewer: user?.id ?? null, kids: user?.kids === true };
+}
+
+/** Whether the player around the caller plays in a room. */
+export function useInRoom(): boolean {
+  return useLiveSession(usePlayerRoom()?.session ?? null) !== null;
 }

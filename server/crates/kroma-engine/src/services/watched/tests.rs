@@ -9,23 +9,19 @@ fn libraries(pool: &Pool) -> Result<i64> {
 }
 
 fn add_library(pool: &Pool, id: &str) {
-    pool.get()
-        .unwrap()
-        .execute(
-            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES (?1,?1,'movie','/x','t')",
-            [id],
-        )
-        .unwrap();
+    pool.execute(
+        "INSERT INTO libraries (id,name,kind,path,added_at) VALUES (?1,?1,'movie','/x','t')",
+        [id],
+    )
+    .unwrap();
 }
 
 fn set_setting(pool: &Pool, key: &str) {
-    pool.get()
-        .unwrap()
-        .execute(
-            "INSERT INTO settings (key,value,updated_at) VALUES (?1,'v','t')",
-            [key],
-        )
-        .unwrap();
+    pool.execute(
+        "INSERT INTO settings (key,value,updated_at) VALUES (?1,'v','t')",
+        [key],
+    )
+    .unwrap();
 }
 
 #[test]

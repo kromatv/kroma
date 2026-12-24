@@ -1,16 +1,5 @@
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  Button,
-  Combobox,
-  Divider,
-  Field,
-  Row,
-  Select,
-  styles,
-  useStyles,
-} from '@kromatv/ui/kit';
-import { CardActions } from '#admin/features/ai/ai-provider-actions.component';
+import { Box, Button, Combobox, Field, Select, styles, useStyles } from '@kromatv/ui/kit';
 import { AdvancedSettings } from '#admin/features/ai/ai-provider-advanced.component';
 import {
   BASE_HINT_KEY,
@@ -23,13 +12,15 @@ import {
 } from '#admin/features/ai/ai-provider-spec';
 import type { ProviderFieldsProps } from '#admin/features/ai/ai-provider-tools.hook';
 
+const BESIDE = { base: false, md: true } as const;
+
 const sDefinition = styles({
   mono: { fontFamily: 'monospace' },
 });
 
 function ModelPicker({ form, tools }: Readonly<ProviderFieldsProps>) {
   return (
-    <Box w={288} grow={1} maxW={480}>
+    <Box grow={1} shrink={1} minW={0}>
       <Combobox.Root
         value={form.model}
         onValueChange={(model) => tools.set({ model })}
@@ -47,18 +38,17 @@ function ModelField({ form, tools }: Readonly<ProviderFieldsProps>) {
   const t = useT();
   const count = tools.models.length;
   return (
-    <Field.Root label={t('admin.aiModel')} mb={16}>
-      <Row wrap gap={8}>
+    <Field.Root label={t('admin.aiModel')}>
+      <Box row={BESIDE} gap={10}>
         <ModelPicker form={form} tools={tools} />
         <Button
           variant="glass"
-          size="sm"
           label={tools.busy === 'models' ? t('admin.aiLoading') : t('admin.aiLoadModels')}
           icon="reload"
           onPress={tools.loadModels}
           disabled={tools.busy !== 'idle'}
         />
-      </Row>
+      </Box>
       <Field.Hint>
         {count > 0 ? t('admin.aiModelsCount', { count }) : t('admin.aiModelHint')}
       </Field.Hint>
@@ -69,7 +59,7 @@ function ModelField({ form, tools }: Readonly<ProviderFieldsProps>) {
 function NameField({ form, tools }: Readonly<ProviderFieldsProps>) {
   const t = useT();
   return (
-    <Field.Root label={t('admin.aiProviderName')} maxW={480} mb={16}>
+    <Field.Root label={t('admin.aiProviderName')}>
       <Field.Input
         icon="tag"
         value={form.name}
@@ -83,7 +73,7 @@ function NameField({ form, tools }: Readonly<ProviderFieldsProps>) {
 function KindField({ form, tools }: Readonly<ProviderFieldsProps>) {
   const t = useT();
   return (
-    <Field.Root label={t('admin.aiProvider')} maxW={480} mb={16}>
+    <Field.Root label={t('admin.aiProvider')}>
       <Select.Root
         label={t('admin.aiProvider')}
         value={form.provider}
@@ -94,7 +84,6 @@ function KindField({ form, tools }: Readonly<ProviderFieldsProps>) {
           <Select.Item key={kind.value} value={kind.value} label={t(kind.labelKey)} />
         ))}
       </Select.Root>
-      <Field.Hint>{t('admin.aiProviderHint')}</Field.Hint>
     </Field.Root>
   );
 }
@@ -103,7 +92,7 @@ function BaseUrlField({ form, tools }: Readonly<ProviderFieldsProps>) {
   const s = useStyles(sDefinition);
   const t = useT();
   return (
-    <Field.Root label={t('admin.aiBaseUrl')} maxW={480} mb={16}>
+    <Field.Root label={t('admin.aiBaseUrl')}>
       <Field.Input
         icon="world"
         value={form.baseUrl}
@@ -121,7 +110,7 @@ function KeyField({ form, tools, spec }: Readonly<ProviderFieldsProps & { spec: 
   const t = useT();
   const need = spec.apiKey === 'required' ? t('admin.aiRequired') : t('admin.aiOptional');
   return (
-    <Field.Root label={`${t('admin.aiApiKey')} · ${need}`} maxW={480} mb={16}>
+    <Field.Root label={`${t('admin.aiApiKey')} · ${need}`}>
       <Field.Input
         type="password"
         icon="key"
@@ -135,34 +124,24 @@ function KeyField({ form, tools, spec }: Readonly<ProviderFieldsProps & { spec: 
   );
 }
 
-interface ProviderBodyProps extends ProviderFieldsProps {
-  isDefault: boolean;
-  onSetDefault: () => void;
-  onRemove: () => void;
-}
-
-/** An open provider card: its name, kind, endpoint, key and model, the
- *  advanced settings its kind has, and its actions. */
-export function ProviderBody({ form, tools, ...actions }: Readonly<ProviderBodyProps>) {
+/** A provider's form: its name, kind, endpoint, key and model, then the
+ *  advanced settings its kind has. */
+export function ProviderFields({ form, tools }: Readonly<ProviderFieldsProps>) {
   const spec = SPEC[form.provider] ?? SPEC_OPENAI;
   const baseUrl = <BaseUrlField form={form} tools={tools} />;
   return (
     <>
-      <Divider />
-      <Box px={20} pt={20}>
-        <NameField form={form} tools={tools} />
-        <KindField form={form} tools={tools} />
-        {spec.baseUrl === 'required' ? baseUrl : null}
-        <KeyField form={form} tools={tools} spec={spec} />
-        <ModelField form={form} tools={tools} />
-        <AdvancedSettings
-          form={form}
-          tools={tools}
-          spec={spec}
-          baseUrl={spec.baseUrl === 'advanced' ? baseUrl : null}
-        />
-        <CardActions tools={tools} {...actions} />
-      </Box>
+      <NameField form={form} tools={tools} />
+      <KindField form={form} tools={tools} />
+      {spec.baseUrl === 'required' ? baseUrl : null}
+      <KeyField form={form} tools={tools} spec={spec} />
+      <ModelField form={form} tools={tools} />
+      <AdvancedSettings
+        form={form}
+        tools={tools}
+        spec={spec}
+        baseUrl={spec.baseUrl === 'advanced' ? baseUrl : null}
+      />
     </>
   );
 }

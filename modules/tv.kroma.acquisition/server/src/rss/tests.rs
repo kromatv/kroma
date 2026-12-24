@@ -20,36 +20,24 @@ fn title(
         tmdb_id,
         title: name.into(),
         year,
-        poster_url: None,
         seasons: vec![1],
         monitor_new_seasons: true,
-        min_availability: Default::default(),
         last_season: Some(1),
-        added_by: None,
-        added_at: 0,
-        updated_at: 0,
-        original_language: None,
-        air_status: None,
-        refreshed_at: None,
-        known_episodes: Default::default(),
         aliases: aliases.iter().map(|a| (*a).to_string()).collect(),
+        ..MonitoredTitle::default()
     }
 }
 
 fn row(id: &str, season: Option<u32>, episode: Option<u32>) -> WantedRow {
     WantedRow {
         id: id.into(),
-        request_id: None,
         kind: if season.is_some() { "episode" } else { "movie" }.into(),
         tmdb_id: 1,
-        imdb_id: None,
         title: "T".into(),
-        year: None,
         season,
         episode,
-        air_date: None,
         status: "wanted".into(),
-        last_search_at: None,
+        ..WantedRow::default()
     }
 }
 

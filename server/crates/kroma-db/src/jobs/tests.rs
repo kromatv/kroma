@@ -23,12 +23,7 @@ fn a_write_against_a_held_lock_is_busy() {
 fn a_missing_table_is_not_busy() {
     let p = pool();
 
-    let err = p
-        .get()
-        .unwrap()
-        .execute("DELETE FROM no_such_table", [])
-        .map_err(anyhow::Error::from)
-        .unwrap_err();
+    let err = p.execute("DELETE FROM no_such_table", []).unwrap_err();
 
     assert!(!is_busy(&err));
 }
@@ -165,7 +160,7 @@ fn pruning_keeps_the_newest_runs_of_a_job_and_drops_the_logs_of_the_rest() {
     run_with_a_log(&p, "new", "library.scan", 3);
     run_with_a_log(&p, "other", "cache.cleanup", 0);
 
-    prune_job_runs(&p, "library.scan", 2).unwrap();
+    prune_in(&p.get().unwrap(), "library.scan", 2).unwrap();
 
     let kept: Vec<String> = list_job_runs(&p, "library.scan", 10)
         .unwrap()

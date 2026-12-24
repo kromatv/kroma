@@ -157,6 +157,19 @@ describe('machineResponse', () => {
     expect(calls).toEqual([]);
   });
 
+  it('lets an app drawing a link preview fall through to the rendered page', async () => {
+    const calls = upstreamServing(CATALOG);
+
+    const res = await machineResponse(
+      req('/', { headers: { accept: '*/*', 'user-agent': 'Twitterbot/1.0' } }),
+      {},
+      ctx(),
+    );
+
+    expect(res).toBeNull();
+    expect(calls).toEqual([]);
+  });
+
   it('serves the catalog at /modules.json and /all.json, browser or not', async () => {
     upstreamServing(CATALOG);
     for (const path of ['/modules.json', '/all.json']) {

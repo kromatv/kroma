@@ -1,9 +1,17 @@
 use super::*;
 use crate::lifecycle::test_fixtures::{wanted, wr};
 use crate::lifecycle::test_support::{
-    insert_req, insert_req_by, seed_movie_item, seed_show, status_of_req, test_host,
+    claim, film_req, insert_req, insert_req_by, seed_movie_item, seed_show, show_req,
+    status_of_req, test_host,
 };
 use crate::model::{LibraryScope, RequestKind};
+
+fn aired_pair(first: &str, second: &str) -> [db::WantedRow; 2] {
+    [
+        wanted("w1", "r1", Some(1), Some(1), Some("2020-01-01"), first),
+        wanted("w2", "r1", Some(1), Some(2), Some("2020-01-02"), second),
+    ]
+}
 
 #[test]
 fn a_tally_counts_what_aired_and_what_is_newly_on_disk() {
@@ -50,20 +58,8 @@ fn a_tally_skips_a_row_that_names_no_episode() {
 fn match_one_movie_flips_wanted_and_request_to_available() {
     let host = test_host();
     seed_movie_item(&host, "m1", 603);
-    insert_req(
-        &host,
-        "r1",
-        RequestKind::Movie,
-        603,
-        RequestStatus::Approved,
-    );
-    db::claim_wanted(
-        host.db(),
-        "r1",
-        &[wanted("w1", "r1", None, None, None, "wanted")],
-        now_ms(),
-    )
-    .unwrap();
+    film_req(&host, "r1", RequestStatus::Approved);
+    claim(&host, &[wanted("w1", "r1", None, None, None, "wanted")]);
 
     let status = match_one(&host, "r1").unwrap();
     assert_eq!(status, Some(RequestStatus::Available));
@@ -152,23 +148,8 @@ fn match_one_movie_absent_from_catalog_is_no_judgement() {
 fn match_one_show_available_when_all_aired_episodes_present() {
     let host = test_host();
     seed_show(&host, "s1", 1396, &[(1, 1), (1, 2)]);
-    insert_req(
-        &host,
-        "r1",
-        RequestKind::Show,
-        1396,
-        RequestStatus::Approved,
-    );
-    db::claim_wanted(
-        host.db(),
-        "r1",
-        &[
-            wanted("w1", "r1", Some(1), Some(1), Some("2020-01-01"), "wanted"),
-            wanted("w2", "r1", Some(1), Some(2), Some("2020-01-02"), "wanted"),
-        ],
-        now_ms(),
-    )
-    .unwrap();
+    show_req(&host, "r1", RequestStatus::Approved);
+    claim(&host, &aired_pair("wanted", "wanted"));
 
     assert_eq!(
         match_one(&host, "r1").unwrap(),
@@ -181,23 +162,8 @@ fn match_one_show_available_when_all_aired_episodes_present() {
 fn match_one_show_partial_when_some_episodes_missing() {
     let host = test_host();
     seed_show(&host, "s1", 1396, &[(1, 1)]);
-    insert_req(
-        &host,
-        "r1",
-        RequestKind::Show,
-        1396,
-        RequestStatus::Approved,
-    );
-    db::claim_wanted(
-        host.db(),
-        "r1",
-        &[
-            wanted("w1", "r1", Some(1), Some(1), Some("2020-01-01"), "wanted"),
-            wanted("w2", "r1", Some(1), Some(2), Some("2020-01-02"), "wanted"),
-        ],
-        now_ms(),
-    )
-    .unwrap();
+    show_req(&host, "r1", RequestStatus::Approved);
+    claim(&host, &aired_pair("wanted", "wanted"));
 
     assert_eq!(
         match_one(&host, "r1").unwrap(),
@@ -213,7 +179,7 @@ fn match_one_show_partial_when_some_episodes_missing() {
 fn match_one_show_pending_without_ledger_is_no_judgement() {
     let host = test_host();
     seed_show(&host, "s1", 1396, &[(1, 1)]);
-    insert_req(&host, "r1", RequestKind::Show, 1396, RequestStatus::Pending);
+    show_req(&host, "r1", RequestStatus::Pending);
     assert_eq!(match_one(&host, "r1").unwrap(), None);
 }
 
@@ -221,27 +187,9 @@ fn match_one_show_pending_without_ledger_is_no_judgement() {
 fn availability_pass_checks_nonterminal_and_counts_changes() {
     let host = test_host();
     seed_movie_item(&host, "m1", 603);
-    insert_req(
-        &host,
-        "r1",
-        RequestKind::Movie,
-        603,
-        RequestStatus::Approved,
-    );
-    db::claim_wanted(
-        host.db(),
-        "r1",
-        &[wanted("w1", "r1", None, None, None, "wanted")],
-        now_ms(),
-    )
-    .unwrap();
-    insert_req(
-        &host,
-        "r2",
-        RequestKind::Show,
-        1396,
-        RequestStatus::Approved,
-    );
+    film_req(&host, "r1", RequestStatus::Approved);
+    claim(&host, &[wanted("w1", "r1", None, None, None, "wanted")]);
+    show_req(&host, "r2", RequestStatus::Approved);
     insert_req(&host, "r3", RequestKind::Movie, 700, RequestStatus::Denied);
 
     let summary = availability_pass(&host).unwrap();
@@ -260,37 +208,8 @@ fn match_one_unknown_request_is_none() {
 fn match_show_never_regresses_a_fully_available_request() {
     let host = test_host();
     seed_show(&host, "s1", 1396, &[(1, 1)]);
-    insert_req(
-        &host,
-        "r1",
-        RequestKind::Show,
-        1396,
-        RequestStatus::Available,
-    );
-    db::claim_wanted(
-        host.db(),
-        "r1",
-        &[
-            wanted(
-                "w1",
-                "r1",
-                Some(1),
-                Some(1),
-                Some("2020-01-01"),
-                "available",
-            ),
-            wanted(
-                "w2",
-                "r1",
-                Some(1),
-                Some(2),
-                Some("2020-01-02"),
-                "available",
-            ),
-        ],
-        now_ms(),
-    )
-    .unwrap();
+    show_req(&host, "r1", RequestStatus::Available);
+    claim(&host, &aired_pair("available", "available"));
     assert_eq!(
         match_one(&host, "r1").unwrap(),
         Some(RequestStatus::Available)
@@ -302,23 +221,8 @@ fn match_show_never_regresses_a_fully_available_request() {
 fn match_show_no_verdict_when_aired_but_none_present() {
     let host = test_host();
     seed_show(&host, "s1", 1396, &[]);
-    insert_req(
-        &host,
-        "r1",
-        RequestKind::Show,
-        1396,
-        RequestStatus::Approved,
-    );
-    db::claim_wanted(
-        host.db(),
-        "r1",
-        &[
-            wanted("w1", "r1", Some(1), Some(1), Some("2020-01-01"), "wanted"),
-            wanted("w2", "r1", Some(1), Some(2), Some("2020-01-02"), "wanted"),
-        ],
-        now_ms(),
-    )
-    .unwrap();
+    show_req(&host, "r1", RequestStatus::Approved);
+    claim(&host, &aired_pair("wanted", "wanted"));
     assert_eq!(match_one(&host, "r1").unwrap(), None);
     assert_eq!(status_of_req(&host, "r1"), RequestStatus::Approved);
 }
@@ -327,20 +231,8 @@ fn match_show_no_verdict_when_aired_but_none_present() {
 fn a_film_already_marked_available_is_matched_again_without_a_second_announcement() {
     let host = test_host();
     seed_movie_item(&host, "m1", 603);
-    insert_req(
-        &host,
-        "r1",
-        RequestKind::Movie,
-        603,
-        RequestStatus::Available,
-    );
-    db::claim_wanted(
-        host.db(),
-        "r1",
-        &[wanted("w1", "r1", None, None, None, "wanted")],
-        now_ms(),
-    )
-    .unwrap();
+    film_req(&host, "r1", RequestStatus::Available);
+    claim(&host, &[wanted("w1", "r1", None, None, None, "wanted")]);
 
     assert_eq!(
         match_one(&host, "r1").unwrap(),
@@ -358,30 +250,8 @@ fn a_film_already_marked_available_is_matched_again_without_a_second_announcemen
 fn a_show_that_is_still_exactly_as_partial_as_before_announces_nothing_new() {
     let host = test_host();
     seed_show(&host, "s1", 1396, &[(1, 1)]);
-    insert_req(
-        &host,
-        "r1",
-        RequestKind::Show,
-        1396,
-        RequestStatus::PartiallyAvailable,
-    );
-    db::claim_wanted(
-        host.db(),
-        "r1",
-        &[
-            wanted(
-                "w1",
-                "r1",
-                Some(1),
-                Some(1),
-                Some("2020-01-01"),
-                "available",
-            ),
-            wanted("w2", "r1", Some(1), Some(2), Some("2020-01-02"), "wanted"),
-        ],
-        now_ms(),
-    )
-    .unwrap();
+    show_req(&host, "r1", RequestStatus::PartiallyAvailable);
+    claim(&host, &aired_pair("available", "wanted"));
 
     assert_eq!(
         match_one(&host, "r1").unwrap(),

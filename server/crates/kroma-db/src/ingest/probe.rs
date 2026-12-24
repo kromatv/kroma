@@ -102,11 +102,9 @@ mod tests {
         let p = pool();
         {
             let conn = p.get().unwrap();
-            conn.execute(
+            p.sql(
                 "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
-                [],
-            )
-            .unwrap();
+            );
             for id in ["m1", "m2"] {
                 conn.execute(
                     "INSERT INTO items (id,kind,title,container,library,added_at) VALUES (?1,'movie','T','mkv','lib','t')",
@@ -115,22 +113,14 @@ mod tests {
                 .unwrap();
             }
             // m1: one probed + one unprobed (not fully probed).
-            conn.execute(
-                "INSERT INTO files (id,item_id,abs_path,container,probed,mtime,size) VALUES ('f1','m1','/a',' ',1,100,2000)",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO files (id,item_id,abs_path,container,probed) VALUES ('f2','m1','/b','',0)",
-                [],
-            )
-            .unwrap();
+            p.sql(
+                "INSERT INTO files (id,item_id,abs_path,container,probed,mtime,size) VALUES ('f1','m1','/a',' ',1,100,2000);
+                 INSERT INTO files (id,item_id,abs_path,container,probed) VALUES ('f2','m1','/b','',0)",
+            );
             // m2: a single probed file (fully probed).
-            conn.execute(
+            p.sql(
                 "INSERT INTO files (id,item_id,abs_path,container,probed) VALUES ('f3','m2','/c','',1)",
-                [],
-            )
-            .unwrap();
+            );
         }
 
         assert!(!item_probed(&p, "m1").unwrap());
@@ -190,7 +180,7 @@ mod tests {
     #[test]
     fn the_probe_state_readers_error_when_the_file_table_is_gone() {
         let p = pool();
-        p.get().unwrap().execute_batch("DROP TABLE files").unwrap();
+        p.sql("DROP TABLE files");
 
         assert!(item_probed(&p, "m1").is_err());
         assert!(item_has_probed_file(&p, "m1").is_err());

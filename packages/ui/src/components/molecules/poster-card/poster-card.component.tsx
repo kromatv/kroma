@@ -178,7 +178,7 @@ const sDefinition = styles({
     font: 'ui',
     fontWeight: '700',
     fontSize: textRoles.overline.size,
-    lineHeight: 13,
+    lineHeight: 14,
     letterSpacing: 1.1,
     textTransform: 'uppercase',
     color: 'white/65',
@@ -187,7 +187,7 @@ const sDefinition = styles({
     font: 'display',
     fontWeight: '700',
     fontSize: textSizes.largeLabel,
-    lineHeight: 19,
+    lineHeight: 22,
     color: 'white',
   },
 });

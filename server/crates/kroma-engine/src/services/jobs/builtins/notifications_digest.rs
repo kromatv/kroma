@@ -57,8 +57,6 @@ mod tests {
 
         let inbox: i64 = state
             .db
-            .get()
-            .unwrap()
             .query_row("SELECT COUNT(*) FROM notifications", [], |r| r.get(0))
             .unwrap();
         assert_eq!(inbox, 0);
@@ -85,8 +83,6 @@ mod tests {
         seed_movie(&state, "m2");
         state
             .db
-            .get()
-            .unwrap()
             .execute("UPDATE items SET added_at='u' WHERE id='m2'", [])
             .unwrap();
         run(&ctx).unwrap();

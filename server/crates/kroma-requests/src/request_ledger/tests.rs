@@ -15,7 +15,7 @@ fn host(key: Option<&str>) -> StubHost {
 }
 
 fn exec(host: &StubHost, sql: &str) {
-    host.db().get().unwrap().execute(sql, []).unwrap();
+    host.db().execute(sql, []).unwrap();
 }
 
 fn seed_show(host: &StubHost, show_id: &str, tmdb: u64, present: &[(u32, u32)]) {
@@ -87,14 +87,11 @@ fn wanted(host: &StubHost, request_id: &str, eps: &[(u32, u32, &str)]) {
             request_id: Some(request_id.into()),
             kind: "episode".into(),
             tmdb_id: 1,
-            imdb_id: None,
             title: "Show".into(),
-            year: None,
             season: Some(*s),
             episode: Some(*e),
-            air_date: None,
             status: (*status).into(),
-            last_search_at: None,
+            ..db::WantedRow::default()
         })
         .collect();
     db::claim_wanted(host.db(), request_id, &rows, 0).unwrap();
@@ -335,17 +332,13 @@ fn a_title_ledger_counts_every_row_whatever_it_answers_to() {
     seed_show(&host, "show1", 42, &[(1, 1)]);
     let row = |episode: u32| db::WantedRow {
         id: db::unit_id("episode", 42, Some(1), Some(episode)),
-        request_id: None,
         kind: "episode".into(),
         tmdb_id: 42,
-        imdb_id: None,
         title: "Show".into(),
-        year: None,
         season: Some(1),
         episode: Some(episode),
-        air_date: None,
         status: "wanted".into(),
-        last_search_at: None,
+        ..db::WantedRow::default()
     };
     db::insert_wanted(host.db(), &[row(1), row(2)], 0).unwrap();
     let _tmdb = FakeTmdb::start(|path| match path {

@@ -22,7 +22,7 @@
   "admin.transcodeCacheFolder": "مجلد ذاكرة التخزين المؤقت لتحويل الترميز",
   "admin.transcodeCacheFolderDesc": "الملفات المؤقتة التي تُنشأ أثناء تحويل الترميز",
   "admin.transcodeCacheLimit": "حد ذاكرة التخزين المؤقت لتحويل الترميز",
-  "admin.transcodeCacheLimitDesc": "مساحة القرص المخصصة لمقاطع HLS المباشرة. تُقلّص عمليات البث الخاملة بدءًا بالأقدم، ولا يُقاطع أي بث قيد التشغيل أبدًا",
+  "admin.transcodeCacheLimitDesc": "مساحة عمليات البث المحوّلة مباشرةً. يُحذف الأقدم أولًا، ولا يُحذف أبدًا ما هو قيد التشغيل.",
   "admin.transcodeCacheSize": "ذاكرة التخزين المؤقت لتحويل الترميز",
   "admin.transcodeDir": "مجلد تحويل الترميز",
   "admin.transcoderSpeed": "سرعة تحويل الترميز"

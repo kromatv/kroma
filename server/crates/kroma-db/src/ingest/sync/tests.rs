@@ -96,13 +96,10 @@ fn sync_preserves_metadata_and_probe_across_rescans() {
 #[test]
 fn a_scan_that_cannot_write_an_item_fails_whole_rather_than_half() {
     let p = pool();
-    p.get()
-        .unwrap()
-        .execute_batch(
-            "CREATE TRIGGER no_item_insert BEFORE INSERT ON items \
+    p.sql(
+        "CREATE TRIGGER no_item_insert BEFORE INSERT ON items \
              BEGIN SELECT RAISE(ABORT, 'refused'); END",
-        )
-        .unwrap();
+    );
 
     let items = vec![movie(
         "m1",
@@ -127,18 +124,15 @@ fn every_kind_is_stored_under_the_spelling_the_queries_filter_on() {
 #[test]
 fn the_episodes_each_show_holds_are_read_by_show() {
     let p = pool();
-    p.get()
-        .unwrap()
-        .execute_batch(
-            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
+    p.sql(
+        "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
              INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','A','t'),('s2','lib','B','t');
              INSERT INTO items (id,kind,title,container,library,added_at,show_id)
                VALUES ('e1','episode','E','mkv','lib','t','s1'),
                       ('e2','episode','E','mkv','lib','t','s1'),
                       ('e3','episode','E','mkv','lib','t','s2'),
                       ('m1','movie','M','mkv','lib','t',NULL);",
-        )
-        .unwrap();
+    );
 
     let held = episode_ids_by_show(&p).unwrap();
 

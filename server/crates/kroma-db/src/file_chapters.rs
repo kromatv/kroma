@@ -43,14 +43,11 @@ mod tests {
 
     fn pool_with_file() -> TempPool {
         let pool = temp_pool("chapters");
-        let conn = pool.get().unwrap();
-        conn.execute_batch(
+        pool.sql(
             "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
              INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m','movie','M','mkv','lib','t');
              INSERT INTO files (id,item_id,abs_path) VALUES ('f','m','/x/m.mkv');",
-        )
-        .unwrap();
-        drop(conn);
+        );
         pool
     }
 
@@ -98,13 +95,10 @@ mod tests {
     #[test]
     fn lists_a_probed_file_until_its_chapters_are_kept() {
         let pool = pool_with_file();
-        pool.get()
-            .unwrap()
-            .execute_batch(
-                "UPDATE files SET probed = 1 WHERE id = 'f';
+        pool.sql(
+            "UPDATE files SET probed = 1 WHERE id = 'f';
                  INSERT INTO files (id,item_id,abs_path) VALUES ('waiting','m','/x/w.mkv');",
-            )
-            .unwrap();
+        );
         let before = files_without_chapters(&pool).unwrap();
 
         set_file_chapters(&pool, "f", &[]).unwrap();
@@ -118,10 +112,7 @@ mod tests {
         let pool = pool_with_file();
         set_file_chapters(&pool, "f", &[chapter(0, 60_000, None)]).unwrap();
 
-        pool.get()
-            .unwrap()
-            .execute("DELETE FROM files WHERE id = 'f'", [])
-            .unwrap();
+        pool.sql("DELETE FROM files WHERE id = 'f'");
 
         assert_eq!(file_chapters(&pool, "f").unwrap(), None);
     }

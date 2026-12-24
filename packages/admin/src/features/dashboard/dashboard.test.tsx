@@ -3,7 +3,7 @@
 import { User } from '@kromatv/client/accounts';
 import { ServerInfo } from '@kromatv/client/media';
 import { windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   answeringClient,
@@ -131,5 +131,46 @@ describe('the dashboard heading', () => {
 
     expect(await screen.findByText('Attic')).toBeTruthy();
     expect(screen.getAllByRole('heading')[0]?.textContent).toBe('Dashboard');
+  });
+});
+
+function openHistoryFilters() {
+  const heading = screen.getByRole('heading', { name: 'Playback history' });
+  const band = heading.parentElement?.parentElement ?? document.body;
+  fireEvent.click(within(band).getByRole('button'));
+}
+
+describe('the filters of a panel on a phone', () => {
+  afterEach(() => {
+    windowWidth(0);
+  });
+
+  it('stand behind one button that reads the period shown', async () => {
+    windowWidth(390);
+    stage(BUSY_SERVER);
+    await screen.findByText('Dune Part Two');
+
+    openHistoryFilters();
+
+    const sheet = within(await screen.findByRole('dialog', { name: 'Filters' }));
+    expect(sheet.getByRole('combobox', { name: /^Type/ })).toBeTruthy();
+    expect(sheet.getByRole('combobox', { name: /^User/ })).toBeTruthy();
+    expect(sheet.getByRole('combobox', { name: /^Period/ })).toBeTruthy();
+    expect(sheet.getByRole('button', { name: 'Show results' })).toBeTruthy();
+  });
+
+  it('go back to where they started from the sheet', async () => {
+    windowWidth(390);
+    stage(BUSY_SERVER);
+    await screen.findByText('Dune Part Two');
+    openHistoryFilters();
+    fireEvent.click(await screen.findByRole('combobox', { name: /^Period/ }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Last 7 days' }));
+    const reset = await screen.findByRole('button', { name: 'Reset' });
+    expect(screen.getByRole('combobox', { name: /^Period/ }).textContent).toContain('Last 7 days');
+
+    fireEvent.click(reset);
+
+    expect(screen.getByRole('combobox', { name: /^Period/ }).textContent).toContain('Last 30 days');
   });
 });

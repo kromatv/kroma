@@ -139,20 +139,7 @@ fn an_upgrade_search_that_found_nothing_waits_longer_each_time() {
         kind: RequestKind::Movie,
         tmdb_id: 603,
         title: "M".into(),
-        year: None,
-        poster_url: None,
-        seasons: Vec::new(),
-        monitor_new_seasons: false,
-        min_availability: Default::default(),
-        last_season: None,
-        added_by: None,
-        added_at: 0,
-        updated_at: 0,
-        original_language: None,
-        air_status: None,
-        refreshed_at: None,
-        known_episodes: Default::default(),
-        aliases: Vec::new(),
+        ..kroma::domain::MonitoredTitle::default()
     };
     const HOUR: i64 = 60 * 60 * 1000;
     let due = |at: i64| store::upgrade_due(host.store(), RequestKind::Movie, 603, at).unwrap();

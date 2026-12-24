@@ -41,49 +41,29 @@ pub(crate) fn download(id: &str, status: &str, grabbed_at: i64) -> DownloadRow {
     DownloadRow {
         id: id.into(),
         client_id: "embedded".into(),
-        client_ref: String::new(),
-        request_id: None,
         kind: "movie".into(),
         tmdb_id: Some(42),
         title: Some("Dune".into()),
         year: Some(2021),
-        season: None,
-        episodes: None,
         release_title: format!("Rel.{id}.mkv"),
-        indexer_id: None,
-        info_hash: None,
         magnet_or_url: format!("magnet:?xt=urn:btih:{id}"),
         size_bytes: Some(1024),
         score: Some(5),
-        score_breakdown: None,
         status: status.into(),
-        progress: 0.0,
-        save_path: None,
-        imported_paths: None,
-        error: None,
         grabbed_at,
-        completed_at: None,
-        imported_at: None,
-        details_url: None,
-        only_files: None,
-        upgrade: false,
-        lifetime_downloaded_bytes: 0,
-        lifetime_uploaded_bytes: 0,
-        match_source: None,
         protocol: "torrent".into(),
+        ..DownloadRow::default()
     }
 }
 
 // Seeds a bare `requests` row so a download's `request_id` FK is satisfiable.
 pub(super) fn seed_request(pool: &Pool, id: &str, title: &str) {
-    pool.get()
-        .unwrap()
-        .execute(
-            "INSERT INTO requests (id,kind,tmdb_id,title,status,created_at,updated_at) \
+    pool.execute(
+        "INSERT INTO requests (id,kind,tmdb_id,title,status,created_at,updated_at) \
              VALUES (?1,'movie',1,?2,'pending',0,0)",
-            params![id, title],
-        )
-        .unwrap();
+        params![id, title],
+    )
+    .unwrap();
 }
 
 pub(super) fn seeded_ledger() -> TempPool {

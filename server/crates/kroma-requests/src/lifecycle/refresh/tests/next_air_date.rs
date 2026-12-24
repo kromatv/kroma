@@ -14,13 +14,7 @@ fn film_released_on(date: &'static str) -> FakeTmdb {
 }
 
 fn approved_film(host: &TestHost, row_status: &str) {
-    insert_req(
-        host,
-        "r-1",
-        RequestKind::Movie,
-        603,
-        RequestStatus::Approved,
-    );
+    film_req(host, "r-1", RequestStatus::Approved);
     let undated = wanted("w1", "r-1", None, None, None, row_status);
     db::insert_wanted(host.db(), &[undated], now_ms()).unwrap();
 }
@@ -77,13 +71,7 @@ fn a_show_shows_the_date_of_its_next_episode() {
         }
         _ => (200, json!({ "episodes": [] })),
     });
-    insert_req(
-        &host,
-        "r-show",
-        RequestKind::Show,
-        1396,
-        RequestStatus::Approved,
-    );
+    show_req(&host, "r-show", RequestStatus::Approved);
 
     refresh_pass(&host).unwrap();
 
@@ -102,13 +90,7 @@ fn a_film_tmdb_has_no_date_for_gets_its_airing_signals_and_nothing_else() {
         d["status"] = json!("In Production");
         (200, d)
     });
-    insert_req(
-        &host,
-        "r-1",
-        RequestKind::Movie,
-        603,
-        RequestStatus::Approved,
-    );
+    film_req(&host, "r-1", RequestStatus::Approved);
     let undated = wanted("w1", "r-1", None, None, None, "wanted");
     db::insert_wanted(host.db(), std::slice::from_ref(&undated), now_ms()).unwrap();
 

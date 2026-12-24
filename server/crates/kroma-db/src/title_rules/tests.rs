@@ -3,16 +3,13 @@ use crate::testing::{TempPool, temp_pool};
 
 fn seeded() -> TempPool {
     let pool = temp_pool("title-rules");
-    pool.get()
-        .unwrap()
-        .execute_batch(
-            r#"INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('films','Films','movies','/m','t');
+    pool.sql(
+        r#"INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('films','Films','movies','/m','t');
                INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Alien','mkv','films','t');
                INSERT INTO shows (id,title,library,added_at) VALUES ('s1','Bluey','films','t');
                INSERT INTO items (id,kind,title,container,library,show_id,added_at) VALUES ('e1','episode','Ep','mkv','films','s1','t');
                INSERT INTO users (id,email,username,password_hash,permissions,created_at) VALUES ('u1','a@b.c','kid','h','["playback"]','t');"#,
-        )
-        .unwrap();
+    );
     pool
 }
 
@@ -40,13 +37,9 @@ fn lifting_a_rule_leaves_the_title_with_none() {
 #[test]
 fn a_stored_rule_that_no_longer_parses_reads_as_no_rule() {
     let pool = seeded();
-    pool.get()
-        .unwrap()
-        .execute(
-            "INSERT INTO profile_title_rules (user_id,title_id,rule,created_at) VALUES ('u1','m1','deny','t')",
-            [],
-        )
-        .unwrap();
+    pool.sql(
+        "INSERT INTO profile_title_rules (user_id,title_id,rule,created_at) VALUES ('u1','m1','deny','t')",
+    );
 
     assert!(title_rules(&pool, "u1").unwrap().is_empty());
     assert!(ruled_titles(&pool, "u1").unwrap().is_empty());
@@ -86,10 +79,7 @@ fn a_profiles_rules_go_with_the_profile() {
     let pool = seeded();
     set_title_rule(&pool, ("u1", "m1"), Some(TitleRule::Block)).unwrap();
 
-    pool.get()
-        .unwrap()
-        .execute("DELETE FROM users WHERE id = 'u1'", [])
-        .unwrap();
+    pool.sql("DELETE FROM users WHERE id = 'u1'");
 
     assert!(title_rules(&pool, "u1").unwrap().is_empty());
 }

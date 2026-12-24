@@ -41,7 +41,7 @@ describe('the menu of the sheet', () => {
   it('names a speed of its own', () => {
     open({ engine: { ...engine, rate: 1.5 } });
 
-    expect(rows()).toContain('player.speed1.5x');
+    expect(rows()).toContain('player.speed1.5×');
   });
 
   it('names no audio track the title does not have', () => {
@@ -92,7 +92,7 @@ describe('a view of the sheet', () => {
     },
     {
       row: 'player.speed',
-      shown: ['player.speed', '0.75x', 'player.normalSpeed', '1.25x', '1.5x', '2x'],
+      shown: ['player.speed', '0.75×', 'player.normalSpeed', '1.25×', '1.5×', '2×'],
     },
   ])('opens from $row', ({ row, shown }) => {
     open();
@@ -175,7 +175,7 @@ describe('a choice in the sheet', () => {
     },
     { view: 'subtitles', row: 'French', does: ['subtitle 2', 'keep subtitle "fr"', 'close'] },
     { view: 'subtitles', row: 'Unknown', does: ['subtitle 5', 'close'] },
-    { view: 'speed', row: '1.25x', does: ['rate 1.25', 'close'] },
+    { view: 'speed', row: '1.25×', does: ['rate 1.25', 'close'] },
   ] as const)('is made, kept and closes the sheet: $row', ({ view, row, does }) => {
     open({ initialView: view });
 

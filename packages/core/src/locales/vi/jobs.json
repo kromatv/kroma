@@ -95,6 +95,7 @@
   "jobs.status.success": "Thành công",
   "jobs.trigger.chain": "nối tiếp",
   "jobs.trigger.manual": "thủ công",
+  "jobs.trigger.resume": "sau khi khởi động lại",
   "jobs.trigger.schedule": "theo lịch",
   "jobs.trigger.watch": "tệp thay đổi",
   "jobs.update.check.desc": "Kiểm tra kênh phát hành đã chọn sáu giờ một lần. Hiện các bản cập nhật có sẵn và, chỉ khi bạn đã đồng ý, chuẩn bị cập nhật tự động khi máy rảnh.",
@@ -105,5 +106,10 @@
   "jobs.runsEveryHours": "Mỗi {count} giờ",
   "jobs.runsEveryMinutes": "Mỗi {count} phút",
   "jobs.runsMonthly": "Ngày {count} hằng tháng lúc {time}",
-  "jobs.runsWeekly": "{weekday} hằng tuần lúc {time}"
+  "jobs.runsWeekly": "{weekday} hằng tuần lúc {time}",
+  "jobs.schedule": "Lịch chạy",
+  "jobs.automatic": "Tự động chạy",
+  "jobs.nextRun": "Lần chạy tiếp theo",
+  "jobs.lastRun": "Lần chạy gần nhất",
+  "jobs.paused": "tạm dừng"
 }

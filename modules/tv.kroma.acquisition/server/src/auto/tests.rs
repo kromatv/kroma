@@ -34,17 +34,11 @@ fn ids(v: &[&str]) -> HashSet<String> {
 fn row(id: &str, kind: &str, tmdb_id: u64) -> db::WantedRow {
     db::WantedRow {
         id: id.into(),
-        request_id: None,
         kind: kind.into(),
         tmdb_id,
-        imdb_id: None,
         title: "T".into(),
-        year: None,
-        season: None,
-        episode: None,
-        air_date: None,
         status: "wanted".into(),
-        last_search_at: None,
+        ..db::WantedRow::default()
     }
 }
 

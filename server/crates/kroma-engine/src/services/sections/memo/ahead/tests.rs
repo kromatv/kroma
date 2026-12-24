@@ -23,8 +23,6 @@ fn viewer(state: &SharedState, name: &str) -> String {
 fn renamed_and_announced(state: &SharedState) {
     state
         .db
-        .get()
-        .unwrap()
         .execute("UPDATE items SET title = 'Renamed' WHERE id = 'm0'", [])
         .unwrap();
     state

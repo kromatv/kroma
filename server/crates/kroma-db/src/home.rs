@@ -73,29 +73,6 @@ pub fn recently_added_ids(pool: &Pool, n: usize) -> Result<Vec<String>> {
     pool.query_map(NEWEST_TITLES, params![n as i64], |r| r.get(0))
 }
 
-/// The user's most recently **finished** title id (for "Because you watched …").
-///
-/// Finished means what it means in "Continue watching": marked watched, or left
-/// past the credits or `played_percent` of the runtime. Merely opening a title
-/// is not a taste signal. An episode answers as its parent show, the only seed
-/// of the two that carries an embedding to rank from.
-pub fn last_finished(pool: &Pool, user_id: &str, played_percent: i64) -> Result<Option<String>> {
-    pool.query_optional(
-        &format!(
-            "SELECT COALESCE(i.show_id, f.item_id) FROM ( \
-                 SELECT item_id, watched_at AS at FROM watched WHERE user_id = ?1 \
-                 UNION ALL \
-                 SELECT p.item_id, p.updated_at FROM progress p \
-                  WHERE p.user_id = ?1 AND {} \
-             ) f LEFT JOIN items i ON i.id = f.item_id \
-             ORDER BY f.at DESC LIMIT 1",
-            crate::playback::finished_sql(played_percent)
-        ),
-        params![user_id],
-        |r| r.get::<_, String>(0),
-    )
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -123,72 +100,6 @@ mod tests {
                                                       // Newest added_at first: nogen (2022) before c2 (2021) before c1 (2020).
         let idx = |id: &str| recent.iter().position(|x| x == id).unwrap();
         assert!(idx("nogen") < idx("c2") && idx("c2") < idx("c1"));
-    }
-
-    #[test]
-    fn a_film_sampled_for_a_few_seconds_seeds_nothing() {
-        let p = seeded();
-        let user = seeded_user(&p);
-        let conn = p.get().unwrap();
-        conn.execute(
-            "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
-             VALUES ('p1',?1,'c1','movie','T',0,strftime('%s','now'))",
-            params![user],
-        )
-        .unwrap();
-        conn.execute(
-            "INSERT INTO progress (user_id,item_id,position_ms,duration_ms,updated_at) \
-             VALUES (?1,'c1',5000,7200000,'2026-01-01T00:00:00Z')",
-            params![user],
-        )
-        .unwrap();
-        drop(conn);
-
-        assert!(last_finished(&p, &user, 90).unwrap().is_none());
-        assert!(last_finished(&p, "nobody", 90).unwrap().is_none());
-    }
-
-    #[test]
-    fn the_newest_finished_title_is_the_seed() {
-        let p = seeded();
-        let user = seeded_user(&p);
-        let conn = p.get().unwrap();
-        conn.execute(
-            "INSERT INTO progress (user_id,item_id,position_ms,duration_ms,updated_at) \
-             VALUES (?1,'c1',6900000,7200000,'2026-01-01T00:00:00Z')",
-            params![user],
-        )
-        .unwrap();
-        drop(conn);
-
-        assert_eq!(last_finished(&p, &user, 90).unwrap().as_deref(), Some("c1"));
-
-        p.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO watched (user_id,item_id,watched_at) \
-                 VALUES (?1,'c2','2026-02-01T00:00:00Z')",
-                params![user],
-            )
-            .unwrap();
-
-        assert_eq!(last_finished(&p, &user, 90).unwrap().as_deref(), Some("c2"));
-    }
-
-    #[test]
-    fn a_finished_episode_seeds_its_show() {
-        let p = seeded();
-        let user = seeded_user(&p);
-        p.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO watched (user_id,item_id,watched_at) \
-                 VALUES (?1,'e1','2026-02-01T00:00:00Z')",
-                params![user],
-            )
-            .unwrap();
-
-        assert_eq!(last_finished(&p, &user, 90).unwrap().as_deref(), Some("sh1"));
     }
 
     #[test]
@@ -243,16 +154,11 @@ mod tests {
     #[test]
     fn trending_folds_episodes_into_their_show() {
         let p = seeded();
-        {
-            let conn = p.get().unwrap();
-            // A single fresh episode play. 'e1' belongs to show 'sh1'.
-            conn.execute(
-                "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
-                 VALUES ('phe','u1','e1','episode','Ep',0,strftime('%s','now'))",
-                [],
-            )
-            .unwrap();
-        }
+        // A single fresh episode play. 'e1' belongs to show 'sh1'.
+        p.sql(
+            "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
+             VALUES ('phe','u1','e1','episode','Ep',0,strftime('%s','now'))",
+        );
         let top = trending_ids(&p, 10).unwrap();
         // The episode surfaces as its parent show, never as the raw episode id
         // (episodes have no poster art and route to the wrong page).

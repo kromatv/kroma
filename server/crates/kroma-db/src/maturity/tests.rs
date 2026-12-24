@@ -6,8 +6,7 @@ use kroma_domain::title_edit::TitleEdit;
 
 fn seeded() -> TempPool {
     let pool = temp_pool("maturity");
-    let conn = pool.get().unwrap();
-    conn.execute_batch(
+    pool.sql(
         r#"INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('films','Films','movies','/m','t');
            INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('series','Series','shows','/s','t');
            INSERT INTO items (id,kind,title,container,library,added_at,metadata) VALUES ('m1','movie','A','mkv','films','t','{"ratings":{"FR":"12","US":"PG-13"},"certification":"12"}');
@@ -16,8 +15,7 @@ fn seeded() -> TempPool {
            INSERT INTO shows (id,title,library,added_at,metadata) VALUES ('s1','S','series','t','{"ratings":{"US":"TV-Y7"},"tmdbGenreIds":[10762,16]}');
            INSERT INTO items (id,kind,title,container,library,show_id,added_at,metadata) VALUES ('e1','episode','B','mkv','series','s1','t','{"ratings":{"US":"TV-MA"}}');
            INSERT INTO users (id,email,username,password_hash,permissions,created_at) VALUES ('u1','a@b.c','alice','h','["playback"]','t');"#,
-    )
-    .unwrap();
+    );
     pool
 }
 
@@ -70,8 +68,6 @@ fn eighteen_is_stored_as_the_null_every_account_started_with() {
     set_maturity_level(&pool, "u1", MaturityLevel::Adult).unwrap();
 
     let stored: Option<i64> = pool
-        .get()
-        .unwrap()
         .query_row("SELECT maturity FROM users WHERE id = 'u1'", [], |r| {
             r.get(0)
         })
@@ -83,10 +79,7 @@ fn eighteen_is_stored_as_the_null_every_account_started_with() {
 #[test]
 fn a_stored_age_that_is_no_level_reads_as_the_strictest_level_below_it() {
     let pool = seeded();
-    pool.get()
-        .unwrap()
-        .execute("UPDATE users SET maturity = 12 WHERE id = 'u1'", [])
-        .unwrap();
+    pool.sql("UPDATE users SET maturity = 12 WHERE id = 'u1'");
 
     assert_eq!(
         profile_maturity(&pool, "u1").unwrap().level,

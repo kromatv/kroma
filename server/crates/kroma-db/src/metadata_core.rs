@@ -3,12 +3,6 @@
 //! layer that never changes with the UI language the per-language text lives in
 //! [`super::translations`]. Promoting `tmdb_id` to a real column here also makes
 //! availability matching a plain indexed seek instead of a `json_extract` scan.
-//!
-//! Not yet wired into the read/write paths (built additively ahead of the
-//! cutover); remove the `dead_code` allowance once enrichment + serving move over.
-#![allow(dead_code)]
-
-use std::collections::HashMap;
 
 use super::{params, Connection, Pool, Result, Row};
 
@@ -42,14 +36,8 @@ const CORE_COLS: &str = "tmdb_id,imdb_id,tvdb_id,release_date,rating,certificati
      backdrop_url,logo_url,cast_json,crew_json,tmdb_genre_ids";
 
 /// Upsert one subject's invariant core. Character names are stripped from `cast`
-/// before storing they are language-variant and belong in `translations`.
-pub fn set_core(pool: &Pool, kind: &str, id: &str, core: &MetaCore) -> Result<()> {
-    let conn = pool.get()?;
-    write_core(&conn, kind, id, core)
-}
-
-/// Connection-level upsert (shares one tx/connection with a caller doing a batch).
-pub(crate) fn write_core(conn: &Connection, kind: &str, id: &str, core: &MetaCore) -> Result<()> {
+/// before storing: they are language-variant and belong in `translations`.
+pub fn write_core(conn: &Connection, kind: &str, id: &str, core: &MetaCore) -> Result<()> {
     // Store people without their (localized) character it lives in translations.
     let cast: Vec<CastMember> = core
         .cast
@@ -107,44 +95,20 @@ pub fn get_core(pool: &Pool, kind: &str, id: &str) -> Result<Option<MetaCore>> {
     )
 }
 
-/// Invariant cores for a batch of ids (one query per id-chunk), keyed by id.
-pub fn get_cores(conn: &Connection, kind: &str, ids: &[&str]) -> Result<HashMap<String, MetaCore>> {
-    let rows = super::query_by_subject_ids(
-        conn,
-        kind,
-        ids,
-        &[],
-        |ph| {
-            format!(
-                "SELECT subject_id,{CORE_COLS} FROM metadata_core \
-                 WHERE subject_kind=? AND subject_id IN ({ph})"
-            )
-        },
-        // subject_id is col 0; core cols shift by one.
-        |r| Ok((r.get::<_, String>(0)?, row_to_core_offset(r, 1)?)),
-    )?;
-    Ok(rows.into_iter().collect())
-}
-
 fn row_to_core(r: &Row) -> rusqlite::Result<MetaCore> {
-    row_to_core_offset(r, 0)
-}
-
-// Row mapper starting at column `base` (so callers can prepend `subject_id`).
-fn row_to_core_offset(r: &Row, base: usize) -> rusqlite::Result<MetaCore> {
-    let cast_json: String = r.get(base + 9)?;
-    let crew_json: String = r.get(base + 10)?;
-    let genre_ids_json: String = r.get(base + 11)?;
+    let cast_json: String = r.get(9)?;
+    let crew_json: String = r.get(10)?;
+    let genre_ids_json: String = r.get(11)?;
     Ok(MetaCore {
-        tmdb_id: r.get::<_, Option<i64>>(base)?.map(|v| v as u64),
-        imdb_id: r.get(base + 1)?,
-        tvdb_id: r.get::<_, Option<i64>>(base + 2)?.map(|v| v as u64),
-        release_date: r.get(base + 3)?,
-        rating: r.get(base + 4)?,
-        certification: r.get(base + 5)?,
-        poster_url: r.get(base + 6)?,
-        backdrop_url: r.get(base + 7)?,
-        logo_url: r.get(base + 8)?,
+        tmdb_id: r.get::<_, Option<i64>>(0)?.map(|v| v as u64),
+        imdb_id: r.get(1)?,
+        tvdb_id: r.get::<_, Option<i64>>(2)?.map(|v| v as u64),
+        release_date: r.get(3)?,
+        rating: r.get(4)?,
+        certification: r.get(5)?,
+        poster_url: r.get(6)?,
+        backdrop_url: r.get(7)?,
+        logo_url: r.get(8)?,
         cast: serde_json::from_str(&cast_json).unwrap_or_default(),
         crew: serde_json::from_str(&crew_json).unwrap_or_default(),
         tmdb_genre_ids: serde_json::from_str(&genre_ids_json).unwrap_or_default(),
@@ -201,7 +165,7 @@ mod tests {
     #[test]
     fn set_get_upsert_and_strip_character() {
         let p = pool();
-        set_core(&p, ITEM, "m1", &sample_core()).unwrap();
+        write_core(&p.get().unwrap(), ITEM, "m1", &sample_core()).unwrap();
         let got = get_core(&p, ITEM, "m1").unwrap().unwrap();
         assert_eq!(got.tmdb_id, Some(603));
         assert_eq!(got.imdb_id.as_deref(), Some("tt0133093"));
@@ -223,7 +187,7 @@ mod tests {
         let mut updated = sample_core();
         updated.tmdb_id = Some(999);
         updated.rating = None;
-        set_core(&p, ITEM, "m1", &updated).unwrap();
+        write_core(&p.get().unwrap(), ITEM, "m1", &updated).unwrap();
         let got = get_core(&p, ITEM, "m1").unwrap().unwrap();
         assert_eq!(got.tmdb_id, Some(999));
         assert!(got.rating.is_none());
@@ -235,7 +199,7 @@ mod tests {
     fn the_age_rating_survives_a_round_trip() {
         let p = pool();
 
-        set_core(&p, ITEM, "m1", &sample_core()).unwrap();
+        write_core(&p.get().unwrap(), ITEM, "m1", &sample_core()).unwrap();
 
         assert_eq!(
             get_core(&p, ITEM, "m1").unwrap().unwrap().certification,
@@ -246,14 +210,10 @@ mod tests {
     #[test]
     fn a_row_stored_before_the_age_rating_reads_as_having_none() {
         let p = pool();
-        p.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO metadata_core (subject_kind,subject_id,tmdb_id,updated_at) \
+        p.sql(
+            "INSERT INTO metadata_core (subject_kind,subject_id,tmdb_id,updated_at) \
                  VALUES ('item','old',603,0)",
-                [],
-            )
-            .unwrap();
+        );
 
         assert!(get_core(&p, ITEM, "old")
             .unwrap()
@@ -266,7 +226,7 @@ mod tests {
     fn the_genre_ids_survive_a_round_trip() {
         let p = pool();
 
-        set_core(&p, ITEM, "m1", &sample_core()).unwrap();
+        write_core(&p.get().unwrap(), ITEM, "m1", &sample_core()).unwrap();
 
         assert_eq!(
             get_core(&p, ITEM, "m1").unwrap().unwrap().tmdb_genre_ids,
@@ -277,14 +237,10 @@ mod tests {
     #[test]
     fn a_row_stored_before_the_genre_ids_reads_as_having_none() {
         let p = pool();
-        p.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO metadata_core (subject_kind,subject_id,tmdb_id,updated_at) \
+        p.sql(
+            "INSERT INTO metadata_core (subject_kind,subject_id,tmdb_id,updated_at) \
                  VALUES ('item','old',603,0)",
-                [],
-            )
-            .unwrap();
+        );
 
         let got = get_core(&p, ITEM, "old").unwrap().unwrap();
 
@@ -297,8 +253,8 @@ mod tests {
         let p = pool();
         let mut show = sample_core();
         show.tmdb_id = Some(1396);
-        set_core(&p, ITEM, "x", &sample_core()).unwrap();
-        set_core(&p, SHOW, "x", &show).unwrap();
+        write_core(&p.get().unwrap(), ITEM, "x", &sample_core()).unwrap();
+        write_core(&p.get().unwrap(), SHOW, "x", &show).unwrap();
         // Same id, different kind: no collision.
         assert_eq!(get_core(&p, ITEM, "x").unwrap().unwrap().tmdb_id, Some(603));
         assert_eq!(
@@ -308,19 +264,14 @@ mod tests {
     }
 
     #[test]
-    fn get_cores_batch_and_delete() {
+    fn deleting_one_core_leaves_the_others() {
         let p = pool();
-        set_core(&p, ITEM, "m1", &sample_core()).unwrap();
+        write_core(&p.get().unwrap(), ITEM, "m1", &sample_core()).unwrap();
         let mut second = sample_core();
         second.tmdb_id = Some(500);
-        set_core(&p, ITEM, "m2", &second).unwrap();
+        write_core(&p.get().unwrap(), ITEM, "m2", &second).unwrap();
 
         let conn = p.get().unwrap();
-        let cores = get_cores(&conn, ITEM, &["m1", "m2", "ghost"]).unwrap();
-        assert_eq!(cores.len(), 2);
-        assert_eq!(cores["m1"].tmdb_id, Some(603));
-        assert_eq!(cores["m2"].tmdb_id, Some(500));
-
         delete_core(&conn, ITEM, "m1").unwrap();
         assert!(get_core(&p, ITEM, "m1").unwrap().is_none());
         assert!(get_core(&p, ITEM, "m2").unwrap().is_some());
@@ -331,14 +282,11 @@ mod tests {
     #[test]
     fn a_core_table_that_is_gone_errors_on_every_operation() {
         let p = pool();
-        p.get()
-            .unwrap()
-            .execute_batch("DROP TABLE metadata_core")
-            .unwrap();
+        p.sql("DROP TABLE metadata_core");
 
-        assert!(set_core(&p, ITEM, "m1", &sample_core()).is_err());
+        assert!(write_core(&p.get().unwrap(), ITEM, "m1", &sample_core()).is_err());
         let conn = p.get().unwrap();
-        assert!(get_cores(&conn, ITEM, &["m1"]).is_err());
+        assert!(get_core(&p, ITEM, "m1").is_err());
         assert!(delete_core(&conn, ITEM, "m1").is_err());
     }
 }

@@ -124,10 +124,9 @@ mod tests {
 
         // Vector staleness stamp: None until a vector exists.
         assert!(vectors_max_updated_at(&p).unwrap().is_none());
-        p.get()
-            .unwrap()
-            .execute("INSERT INTO item_vectors (id,dim,vec,updated_at) VALUES ('c1',2,x'0000','2026-01-01')", [])
-            .unwrap();
+        p.sql(
+            "INSERT INTO item_vectors (id,dim,vec,updated_at) VALUES ('c1',2,x'0000','2026-01-01')",
+        );
         assert_eq!(
             vectors_max_updated_at(&p).unwrap().as_deref(),
             Some("2026-01-01")
@@ -143,10 +142,7 @@ mod tests {
     #[test]
     fn what_is_hydratable_is_what_hydrates_a_title_on_disk_or_a_show_that_is() {
         let p = seeded();
-        p.get()
-            .unwrap()
-            .execute("UPDATE items SET absent_since = 1 WHERE id = 'c2'", [])
-            .unwrap();
+        p.sql("UPDATE items SET absent_since = 1 WHERE id = 'c2'");
         let asked = ["c1", "c2", "sh1", "e1", "ghost"];
 
         let hydratable = sorted(hydratable_ids(&p, &asked).unwrap());
@@ -165,10 +161,7 @@ mod tests {
     #[test]
     fn a_show_whose_every_episode_left_the_disk_is_not_hydratable() {
         let p = seeded();
-        p.get()
-            .unwrap()
-            .execute("UPDATE items SET absent_since = 1 WHERE id = 'e1'", [])
-            .unwrap();
+        p.sql("UPDATE items SET absent_since = 1 WHERE id = 'e1'");
 
         let hydratable = hydratable_ids(&p, &["sh1", "e1"]).unwrap();
 

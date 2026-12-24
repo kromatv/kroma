@@ -2,7 +2,8 @@
 
 Most of KROMA is set up in its web app, under **Server**. Environment variables
 cover what the server needs before it starts: ports, folders, hardware and
-network. This page lists the ones an operator sets.
+network. This page lists the ones an operator sets, then
+[what the web app's own settings do](#settings-in-the-web-app).
 
 Set them under `environment:` in a compose file, or with `-e` on
 `docker run`. On the Synology package, add them to
@@ -121,6 +122,25 @@ in **Admin → Sign-in** need none of them.
 
 The image runs as `root` unless you set `user:`. See
 [Docker](docker.md#how-kroma-stores-things).
+
+## Settings in the web app
+
+The settings whose effect needs more than the line under them. Each keeps its
+default until you change it.
+
+| Setting | Where | What it does |
+| --- | --- | --- |
+| **Resume threshold** | **Server** > **General** | How much of a title to play before it can be resumed. The default is 5%, as in Jellyfin. At 0%, only the first 15 seconds are ignored. |
+| **Played threshold** | **Server** > **General** | How much of a title to play before it counts as watched. The default is 90%, as in Plex and Jellyfin. When KROMA found where the credits start, reaching them always counts. |
+| **Fallback metadata language (TMDB)** | **Server** > **General** | The language KROMA matches titles in, and the one its tasks and modules use. A person who is signed in reads their own language where TMDB has it. |
+| **Ratings country** | **Server** > **General** | The country whose age ratings a profile uses until it chooses its own. **Automatic** takes the region of the owner's language, then the country of the metadata language. |
+| **Intro / credits detection** | **Server** > **General** | **Chapters** reads the chapters in the file. **Fingerprint** also compares the sound of episodes and the picture at the end of films. The **Marker detection** task does that work. |
+| **Direct connection at home** | **Server** > **Network** | Lets an app on the same network skip the internet and use the server's local address. That traffic is not encrypted. |
+| **HTTPS (self-signed)** | **Server** > **Network** | Serves HTTPS next to HTTP, with a certificate the server makes. A browser needs it for the features it keeps for secure pages. |
+| **Redirect HTTP to HTTPS** | **Server** > **Network** | Sends every visitor to HTTPS. The page that downloads the certificate stays on HTTP. A TV that cannot trust the certificate stops working. |
+| **Media processing (max)** | **Server** > **Transcoding** | How many heavy tasks run at once. **Automatic** leaves one core free. On Linux, fewer run while memory is short. |
+| **Video encoder** | **Server** > **Transcoding** | **Automatic** takes the best encoder that passed a test at startup. **Software (CPU)** converts on the processor. |
+| **Back up every night** | **Server** > **Backup** | Saves a ZIP file with the accounts, settings, watch history, resume points, invitations and avatars, and removes the oldest past the number kept. It holds password hashes and keys, and it is not encrypted. The catalogue is not in it: a scan rebuilds it. |
 
 ## For developers and forks
 

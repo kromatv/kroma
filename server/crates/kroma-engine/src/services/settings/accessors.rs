@@ -2,7 +2,6 @@
 //! actually reads to change behaviour (LAN nets, server name, transcode cap),
 //! plus the persisted multi-folder library definitions.
 
-use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
@@ -97,13 +96,6 @@ pub fn theme_songs_enabled(settings: &Settings) -> bool {
     settings.get_bool("themeSongs", false)
 }
 
-/// Whether the managed `cloudflared` connector is enabled (off by default). When
-/// on and a token is stored, the server supervises the tunnel (see
-/// the `kroma-remote` crate). Installs with their own tunnel leave this off.
-pub fn remote_access_enabled(settings: &Settings) -> bool {
-    settings.get_bool("remoteAccess", false)
-}
-
 /// The public base URL clients reach the server at (e.g. `https://kroma.example.com`),
 /// used for share / Quick Connect links. Trailing slash trimmed; empty if unset.
 pub fn public_url(settings: &Settings) -> String {
@@ -112,31 +104,6 @@ pub fn public_url(settings: &Settings) -> String {
         .trim()
         .trim_end_matches('/')
         .to_string()
-}
-
-/// The stored Cloudflare Tunnel token for the managed connector. Secret never
-/// returned to clients (the admin API exposes only a `hasToken` bool).
-pub fn remote_access_token(settings: &Settings) -> String {
-    settings.get_str("remoteAccessToken", "")
-}
-
-/// Persist the remote-access config. `token` is `Some` only when the admin
-/// provided a new value: a blank field keeps the stored secret rather than wiping
-/// it.
-pub fn set_remote_config(
-    settings: &Settings,
-    pool: &Pool,
-    enabled: bool,
-    url: &str,
-    token: Option<&str>,
-) {
-    let mut patch = BTreeMap::new();
-    patch.insert("remoteAccess".to_string(), json!(enabled));
-    patch.insert("remoteUrl".to_string(), json!(url.trim()));
-    if let Some(tok) = token {
-        patch.insert("remoteAccessToken".to_string(), json!(tok));
-    }
-    settings.set_patch(pool, patch);
 }
 
 /// A named, runtime-editable library spanning one or more scan folders. Persisted
@@ -295,6 +262,8 @@ pub fn all_folders(settings: &Settings, config: &crate::config::Config) -> Vec<P
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use super::*;
     use crate::db::testing::TempPool;
 
@@ -440,35 +409,16 @@ mod tests {
         let pool = test_pool();
         let s = settings(&pool);
         assert!(!theme_songs_enabled(&s));
-        assert!(!remote_access_enabled(&s));
         assert_eq!(public_url(&s), "");
-        assert_eq!(remote_access_token(&s), "");
         s.set_patch(
             &pool,
             BTreeMap::from([
                 ("themeSongs".to_string(), json!(true)),
-                ("remoteAccess".to_string(), json!(true)),
                 ("remoteUrl".to_string(), json!("https://kroma.example.com/")),
-                ("remoteAccessToken".to_string(), json!("secret")),
             ]),
         );
         assert!(theme_songs_enabled(&s));
-        assert!(remote_access_enabled(&s));
         assert_eq!(public_url(&s), "https://kroma.example.com"); // trailing slash trimmed
-        assert_eq!(remote_access_token(&s), "secret");
-    }
-
-    #[test]
-    fn set_remote_config_merges_token() {
-        let pool = test_pool();
-        let s = settings(&pool);
-        set_remote_config(&s, &pool, true, "  https://a.b/  ", Some("tok1"));
-        assert!(remote_access_enabled(&s));
-        assert_eq!(public_url(&s), "https://a.b");
-        assert_eq!(remote_access_token(&s), "tok1");
-        set_remote_config(&s, &pool, false, "https://a.b", None);
-        assert!(!remote_access_enabled(&s));
-        assert_eq!(remote_access_token(&s), "tok1");
     }
 
     #[test]

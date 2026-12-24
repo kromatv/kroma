@@ -135,20 +135,12 @@ mod tests {
 
     fn pool_with_file() -> TempPool {
         let pool = crate::testing::temp_pool("loud");
-        let conn = pool.get().unwrap();
-        conn.execute("INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')", []).unwrap();
-        conn.execute(
-            "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','T','mkv','lib','t')",
-            [],
-        )
-        .unwrap();
-        conn.execute(
-            "INSERT INTO files (id,item_id,abs_path,container,probed,mtime,size,audio_tracks) \
+        pool.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
+             INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','T','mkv','lib','t');
+             INSERT INTO files (id,item_id,abs_path,container,probed,mtime,size,audio_tracks) \
              VALUES ('f1','m1','/media/m1.mkv','mkv',1,100,2000,'[{\"index\":0,\"codec\":\"eac3\"}]')",
-            [],
-        )
-        .unwrap();
-        drop(conn);
+        );
         pool
     }
 
@@ -224,11 +216,7 @@ mod tests {
         let p = pool_with_file();
         set_audio_analysis(&p, "f1", 0, &analysis(AudioVerdict::QuietDialog)).unwrap();
         let conn = p.get().unwrap();
-        conn.execute(
-            "UPDATE audio_analysis SET verdict='clipping' WHERE file_id='f1'",
-            [],
-        )
-        .unwrap();
+        p.sql("UPDATE audio_analysis SET verdict='clipping' WHERE file_id='f1'");
 
         assert!(audio_analysis_for_file(&conn, "f1").unwrap().is_none());
         assert!(audio_analysis_for_files(&conn, &["f1"]).unwrap().is_empty());
@@ -238,7 +226,7 @@ mod tests {
     fn a_missing_analysis_table_errors_rather_than_reading_as_never_measured() {
         let p = pool_with_file();
         let conn = p.get().unwrap();
-        conn.execute_batch("DROP TABLE audio_analysis").unwrap();
+        p.sql("DROP TABLE audio_analysis");
 
         assert!(audio_analysis_for_file(&conn, "f1").is_err());
     }

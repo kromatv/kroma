@@ -111,26 +111,13 @@ mod tests {
     #[test]
     fn raw_rows_and_title_lookups() {
         let p = pool();
-        {
-            let conn = p.get().unwrap();
-            conn.execute("INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')", []).unwrap();
-            conn.execute(
-                "INSERT INTO items (id,kind,title,year,container,library,added_at,metadata) \
-                 VALUES ('m1','movie','Dune',2021,'mkv','lib','t','{\"posterUrl\":\"/p.webp\",\"genres\":[\"Horror\",\"Thriller\"]}')",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m2','movie','Bare','mkv','lib','t')",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO shows (id,library,title,added_at,metadata) VALUES ('s1','lib','Show','t','{\"posterUrl\":\"/s.webp\",\"genres\":[\"Drama\"]}')",
-                [],
-            )
-            .unwrap();
-        }
+        p.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
+             INSERT INTO items (id,kind,title,year,container,library,added_at,metadata) \
+             VALUES ('m1','movie','Dune',2021,'mkv','lib','t','{\"posterUrl\":\"/p.webp\",\"genres\":[\"Horror\",\"Thriller\"]}');
+             INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m2','movie','Bare','mkv','lib','t');
+             INSERT INTO shows (id,library,title,added_at,metadata) VALUES ('s1','lib','Show','t','{\"posterUrl\":\"/s.webp\",\"genres\":[\"Drama\"]}')",
+        );
         let items = raw_items(&p).unwrap();
         let m1 = items.iter().find(|i| i.id == "m1").unwrap();
         assert!(m1.has_meta);
@@ -163,15 +150,10 @@ mod tests {
     fn a_title_lookup_longer_than_sqlite_can_bind_still_answers() {
         const SQLITE_BIND_LIMIT: usize = 32_766;
         let p = pool();
-        {
-            let conn = p.get().unwrap();
-            conn.execute("INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')", []).unwrap();
-            conn.execute(
-                "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Dune','mkv','lib','t')",
-                [],
-            )
-            .unwrap();
-        }
+        p.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
+             INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Dune','mkv','lib','t')",
+        );
         let mut ids: Vec<String> = (0..=SQLITE_BIND_LIMIT)
             .map(|n| format!("absent{n}"))
             .collect();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lineParts } from '#admin/shared/logs/log-line-parts';
+import { lineParts, shortTarget } from '#admin/shared/logs/log-line-parts';
 
 describe('a log line in parts', () => {
   it('keeps the target the core gave the line', () => {
@@ -30,5 +30,16 @@ describe('a log line in parts', () => {
     const message = 'error: disk full';
 
     expect(lineParts({ target: '', message })).toEqual({ target: '', message });
+  });
+});
+
+describe('a target where the whole path has no room', () => {
+  it('keeps the last two steps, which tell two lines apart', () => {
+    expect(shortTarget('kroma_engine::services::jobs::run')).toBe('jobs::run');
+  });
+
+  it('keeps a short one whole', () => {
+    expect(shortTarget('kroma_vpn::tunnel')).toBe('kroma_vpn::tunnel');
+    expect(shortTarget('')).toBe('');
   });
 });

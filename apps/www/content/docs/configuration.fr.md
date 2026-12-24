@@ -3,7 +3,8 @@
 La plus grande partie de KROMA se configure dans son application web, sous
 **Serveur**. Les variables d'environnement couvrent ce dont le serveur a besoin
 avant de démarrer : ports, dossiers, matériel et réseau. Cette page liste
-celles qu'un administrateur définit.
+celles qu'un administrateur définit, puis
+[ce que font les réglages de l'application web](#réglages-de-lapplication-web).
 
 Définissez-les sous `environment:` dans un fichier compose, ou avec `-e` sur
 `docker run`. Avec le paquet Synology, ajoutez-les dans
@@ -110,6 +111,25 @@ Ensuite, les bibliothèques se gèrent là, et les variables sont ignorées.
 
 L'image s'exécute en tant que `root`, sauf si vous définissez `user:`. Consultez
 [Docker](docker.md#où-kroma-garde-ses-données).
+
+## Réglages de l'application web
+
+Les réglages dont l'effet ne tient pas dans la ligne affichée en dessous. Chacun
+garde sa valeur par défaut tant que vous ne le changez pas.
+
+| Réglage | Emplacement | Rôle |
+| --- | --- | --- |
+| **Seuil de reprise** | **Serveur** > **Général** | La part d'un titre à regarder avant de pouvoir le reprendre. 5 % par défaut, comme dans Jellyfin. À 0 %, seules les 15 premières secondes sont ignorées. |
+| **Seuil de visionnage** | **Serveur** > **Général** | La part d'un titre à regarder pour qu'il compte comme vu. 90 % par défaut, comme dans Plex et Jellyfin. Quand KROMA a trouvé le début du générique de fin, l'atteindre suffit toujours. |
+| **Langue de repli des métadonnées (TMDB)** | **Serveur** > **Général** | La langue dans laquelle KROMA identifie les titres, et celle de ses tâches et de ses modules. Une personne connectée lit sa propre langue quand TMDB la propose. |
+| **Pays des classifications** | **Serveur** > **Général** | Le pays dont un profil suit les classifications d'âge tant qu'il n'a pas choisi le sien. **Automatique** prend la région de la langue du propriétaire, puis le pays de la langue des métadonnées. |
+| **Détection des génériques** | **Serveur** > **Général** | **Chapitres** lit les chapitres du fichier. **Empreinte** compare aussi le son des épisodes et l'image à la fin des films. La tâche **Détection des marqueurs** fait ce travail. |
+| **Connexion directe à la maison** | **Serveur** > **Réseau** | Permet à une app sur le même réseau d'éviter Internet et d'utiliser l'adresse locale du serveur. Ces échanges ne sont pas chiffrés. |
+| **HTTPS (auto-signé)** | **Serveur** > **Réseau** | Ajoute HTTPS à côté de HTTP, avec un certificat créé par le serveur. Un navigateur en a besoin pour les fonctions qu'il réserve aux pages sécurisées. |
+| **Rediriger HTTP vers HTTPS** | **Serveur** > **Réseau** | Envoie chaque visiteur vers HTTPS. La page qui télécharge le certificat reste en HTTP. Un téléviseur qui ne peut pas accepter le certificat cesse de fonctionner. |
+| **Traitements en arrière-plan (max)** | **Serveur** > **Transcodage** | Le nombre de tâches lourdes lancées en même temps. **Automatique** laisse un cœur libre. Sous Linux, il y en a moins quand la mémoire manque. |
+| **Encodeur vidéo** | **Serveur** > **Transcodage** | **Automatique** prend le meilleur encodeur qui a réussi un test au démarrage. **Logiciel (processeur)** convertit sur le processeur. |
+| **Sauvegarder chaque nuit** | **Serveur** > **Sauvegarde** | Enregistre un fichier ZIP avec les comptes, les réglages, l'historique, les points de reprise, les invitations et les avatars, et supprime les plus anciens au-delà du nombre conservé. Il contient des empreintes de mots de passe et des clés, et il n'est pas chiffré. Le catalogue n'y est pas : un scan le reconstruit. |
 
 ## Pour les développeurs et les forks
 

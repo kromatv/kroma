@@ -19,8 +19,6 @@ fn seen_lately(state: &SharedState) -> String {
 fn renamed(state: &SharedState) {
     state
         .db
-        .get()
-        .unwrap()
         .execute("UPDATE items SET title = 'Renamed' WHERE id = 'm0'", [])
         .unwrap();
 }

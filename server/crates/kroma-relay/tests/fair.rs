@@ -6,21 +6,12 @@ mod world;
 use std::net::SocketAddr;
 
 use serde_json::json;
-use tokio::net::{TcpSocket, TcpStream};
+use tokio::net::TcpStream;
 use tokio_rustls::client::TlsStream;
 use world::*;
 
-fn from(tail: u8) -> TcpSocket {
-    let socket = TcpSocket::new_v4().unwrap();
-    socket
-        .bind(format!("127.0.0.{tail}:0").parse().unwrap())
-        .unwrap();
-    socket
-}
-
 async fn held(relay: SocketAddr, server: &Server, tail: u8) -> Option<TlsStream<TcpStream>> {
-    let stream = from(tail).connect(relay).await.ok()?;
-    let mut session = server.visited_over(stream).await.ok()?;
+    let mut session = server.visited_from(tail, relay).await.ok()?;
     (echoed(&mut session, b"x").await == b"x").then_some(session)
 }
 

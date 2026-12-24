@@ -28,7 +28,7 @@ pub(super) fn host_with_tmdb(key: Option<&str>) -> TestHost {
 }
 
 pub(super) fn exec(host: &TestHost, sql: &str) {
-    host.db().get().unwrap().execute(sql, []).unwrap();
+    host.db().execute(sql, []).unwrap();
 }
 
 pub(super) fn seed_library(host: &TestHost) {
@@ -58,6 +58,18 @@ pub(super) fn insert_req(
     status: RequestStatus,
 ) {
     insert_req_by(host, id, kind, tmdb, status, None);
+}
+
+pub(super) fn film_req(host: &TestHost, id: &str, status: RequestStatus) {
+    insert_req(host, id, RequestKind::Movie, 603, status);
+}
+
+pub(super) fn show_req(host: &TestHost, id: &str, status: RequestStatus) {
+    insert_req(host, id, RequestKind::Show, 1396, status);
+}
+
+pub(super) fn claim(host: &TestHost, rows: &[db::WantedRow]) {
+    db::claim_wanted(host.db(), "r1", rows, now_ms()).unwrap();
 }
 
 pub(super) fn seed_user(host: &TestHost, id: &str) {
@@ -121,28 +133,9 @@ pub(super) fn raw_title(
         tmdb_id,
         title: "T".into(),
         year: Some(2020),
-        poster_url: None,
-        backdrop_url: None,
-        overview: None,
-        tagline: None,
-        genres: Vec::new(),
-        tmdb_genre_ids: Vec::new(),
-        rating: None,
-        runtime_min: None,
         imdb_id: imdb.map(str::to_string),
-        seasons: Vec::new(),
-        cast: Vec::new(),
-        crew: Vec::new(),
-        similar: Vec::new(),
-        studios: Vec::new(),
-        ratings: Default::default(),
-        status: None,
-        next_air: None,
         available_date: available.map(str::to_string),
         home_date: available.map(str::to_string),
-        cinema_date: None,
-        original_language: None,
-        original_title: None,
-        origin_country: None,
+        ..discover::DiscoverRawDetail::default()
     }
 }

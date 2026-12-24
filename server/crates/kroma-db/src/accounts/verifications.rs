@@ -87,13 +87,6 @@ pub fn confirm_verification(pool: &Pool, token: &str) -> Result<Option<String>> 
     Ok(user_id)
 }
 
-const VERIFIED_AT: &str = "UPDATE users SET email_verified_at = ?2 WHERE id = ?1";
-
-/// Set or clear the address's proof of ownership directly.
-pub fn set_email_verified(pool: &Pool, user_id: &str, verified: bool) -> Result<()> {
-    pool.write(VERIFIED_AT, params![user_id, verified.then(now_or_blank)])
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -154,8 +147,10 @@ mod tests {
     #[test]
     fn changing_the_address_clears_the_verified_state() {
         let p = pool();
+        let owner = mk_user(&p, "o@b.c", "owner");
         let user = mk_user(&p, "u@b.c", "user");
-        set_email_verified(&p, &user.id, true).unwrap();
+        create_verification(&p, "tok", &user.id, "u@b.c", &owner.id, FUTURE).unwrap();
+        confirm_verification(&p, "tok").unwrap();
         assert!(email_verified(&p, &user.id));
 
         crate::accounts::set_user_email(&p, &user.id, "new@b.c").unwrap();
@@ -163,13 +158,11 @@ mod tests {
     }
 
     fn email_verified(p: &Pool, id: &str) -> bool {
-        p.get()
-            .unwrap()
-            .query_row(
-                "SELECT email_verified_at IS NOT NULL FROM users WHERE id = ?1",
-                params![id],
-                |r| r.get(0),
-            )
-            .unwrap()
+        p.query_row(
+            "SELECT email_verified_at IS NOT NULL FROM users WHERE id = ?1",
+            params![id],
+            |r| r.get(0),
+        )
+        .unwrap()
     }
 }

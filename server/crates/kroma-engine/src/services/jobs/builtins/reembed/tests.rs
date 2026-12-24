@@ -27,8 +27,6 @@ fn seed_enriched_movie(state: &SharedState, id: &str) {
     .to_string();
     state
         .db
-        .get()
-        .unwrap()
         .execute(
             &format!("UPDATE items SET metadata = json('{meta}') WHERE id = '{id}'"),
             [],
@@ -85,8 +83,6 @@ fn a_show_is_re_embedded_from_its_own_metadata_like_a_film() {
     .to_string();
     state
         .db
-        .get()
-        .unwrap()
         .execute(
             &format!("UPDATE shows SET metadata = json('{meta}') WHERE id = '{show}'"),
             [],
@@ -109,8 +105,6 @@ fn a_title_whose_vector_will_not_store_is_reported_and_the_pass_goes_on() {
     seed_enriched_movie(&state, "itm-2");
     state
         .db
-        .get()
-        .unwrap()
         .execute(
             "CREATE TRIGGER no_writes BEFORE INSERT ON item_vectors                  BEGIN SELECT RAISE(ABORT, 'read-only'); END",
             [],

@@ -52,8 +52,6 @@ mod tests {
     fn probed_flag(state: &SharedState, file_id: &str) -> i64 {
         state
             .db
-            .get()
-            .unwrap()
             .query_row("SELECT probed FROM files WHERE id=?1", [file_id], |r| {
                 r.get(0)
             })
@@ -71,8 +69,6 @@ mod tests {
 
         state
             .db
-            .get()
-            .unwrap()
             .execute("UPDATE files SET mtime=42, size=99 WHERE id='m1-f'", [])
             .unwrap();
         assert_eq!(enumerate(&state).unwrap()[0].1, "42:99");
@@ -91,8 +87,6 @@ mod tests {
         seed_movie(&state, "m1");
         state
             .db
-            .get()
-            .unwrap()
             .execute("UPDATE files SET probed=1 WHERE id='m1-f'", [])
             .unwrap();
         let mut rx = state.events.subscribe();
@@ -109,8 +103,6 @@ mod tests {
         seed_movie(&state, "m1");
         state
             .db
-            .get()
-            .unwrap()
             .execute(
                 "UPDATE files SET probed=1, unreadable='ffprobe was killed' WHERE id='m1-f'",
                 [],
@@ -121,8 +113,6 @@ mod tests {
 
         let fault: Option<String> = state
             .db
-            .get()
-            .unwrap()
             .query_row("SELECT unreadable FROM files WHERE id='m1-f'", [], |r| {
                 r.get(0)
             })

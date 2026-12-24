@@ -10,14 +10,13 @@ fn row(season: u32, episode: u32, air_date: Option<&str>, status: &str) -> Wante
         request_id: Some("r1".into()),
         kind: "episode".into(),
         tmdb_id: 42,
-        imdb_id: None,
         title: "Show".into(),
         year: Some(2026),
         season: Some(season),
         episode: Some(episode),
         air_date: air_date.map(str::to_string),
         status: status.into(),
-        last_search_at: None,
+        ..WantedRow::default()
     }
 }
 
@@ -30,11 +29,9 @@ fn movie_row(year: Option<u32>, air_date: Option<&str>) -> WantedRow {
         imdb_id: Some("tt1".into()),
         title: "Film".into(),
         year,
-        season: None,
-        episode: None,
         air_date: air_date.map(str::to_string),
         status: "wanted".into(),
-        last_search_at: None,
+        ..WantedRow::default()
     }
 }
 

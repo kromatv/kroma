@@ -1,9 +1,12 @@
 {
   "format.durationHours": "{hours}시간 {minutes}분",
   "format.durationMinutes": "{minutes}분",
+  "format.hours": "{hours}시간",
   "format.justNow": "방금",
   "format.never": "없음",
   "format.numberSample": "12,345.6",
+  "format.runtimeHours": "{hours}시간 {minutes}분",
+  "format.runtimeMinutes": "{minutes}분",
   "format.size.bytes": "{size} B",
   "format.size.gigabytes": "{size} GB",
   "format.size.kilobytes": "{size} KB",

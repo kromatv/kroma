@@ -242,7 +242,7 @@ describe('the panels over the player', () => {
     openPlayer();
     Object.assign(part('video').ref ?? {}, { current: { startPip: () => trail.push('pip') } });
 
-    part('details').onPip();
+    part('transport').onPip?.();
 
     expect(trail).toContain('pip');
   });

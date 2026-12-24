@@ -29,8 +29,6 @@ fn a_stage_with_nothing_in_scope_clears_its_ledger_instead_of_draining() {
 
     let left: i64 = state
         .db
-        .get()
-        .unwrap()
         .query_row(
             "SELECT COUNT(*) FROM pipeline_tasks WHERE stage='teststage'",
             [],
@@ -134,8 +132,6 @@ fn drain(state: &SharedState, subjects: &[(&str, &str)]) -> Vec<String> {
 fn status_of(state: &SharedState, id: &str) -> Option<String> {
     state
         .db
-        .get()
-        .unwrap()
         .query_row(
             "SELECT status FROM pipeline_tasks WHERE stage='testing' AND subject_id=?1",
             [id],

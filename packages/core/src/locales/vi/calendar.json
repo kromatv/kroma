@@ -1,0 +1,10 @@
+{
+  "calendar.dayHint": "{date}, {hint}",
+  "calendar.month": "Tháng",
+  "calendar.next": "Tháng sau",
+  "calendar.previous": "Tháng trước",
+  "calendar.today": "Hôm nay, {date}",
+  "calendar.week": "Tuần {week}",
+  "calendar.weekColumn": "Tuần",
+  "calendar.year": "Năm"
+}

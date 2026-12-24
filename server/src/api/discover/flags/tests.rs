@@ -41,13 +41,13 @@ fn requested_by_someone_else(t: &TestApp) {
 
 fn viewer(t: &TestApp, name: &str, perms: &[Permission]) -> User {
     let (id, _) = seed_session(&t.state, &format!("{name}@t.dev"), name, perms);
-    db::get_user(&t.state.db, &id).unwrap().unwrap()
+    db::user_by_id(&t.state.db, &id).unwrap().unwrap()
 }
 
 fn granted(t: &TestApp, name: &str, library: String) -> User {
     let user = viewer(t, name, &[]);
     grant_libraries(&t.state, &user.id, &[library]);
-    db::get_user(&t.state.db, &user.id).unwrap().unwrap()
+    db::user_by_id(&t.state.db, &user.id).unwrap().unwrap()
 }
 
 fn flagged(t: &TestApp, viewer: &User, tmdb_id: u64) -> DiscoverEntry {
@@ -73,8 +73,17 @@ fn a_viewer_who_may_request_sees_the_request_someone_else_made() {
 fn only_a_member_granted_its_library_learns_the_title_is_in_it() {
     let t = test_app();
     let matrix = demo_item_id("The Matrix");
-    let core = MetaCore { tmdb_id: Some(MATRIX), ..MetaCore::default() };
-    metadata_core::set_core(&t.state.db, metadata_core::ITEM, &matrix, &core).unwrap();
+    let core = MetaCore {
+        tmdb_id: Some(MATRIX),
+        ..MetaCore::default()
+    };
+    metadata_core::write_core(
+        &t.state.db.get().unwrap(),
+        metadata_core::ITEM,
+        &matrix,
+        &core,
+    )
+    .unwrap();
     let (films, shows) = demo_library_ids();
     let users = [granted(&t, "ana", films), granted(&t, "bo", shows)];
 
@@ -90,29 +99,7 @@ fn raw(kind: RequestKind, tmdb_id: u64) -> discover::DiscoverRawDetail {
         tmdb_id,
         title: "The Office".into(),
         year: Some(2005),
-        poster_url: None,
-        backdrop_url: None,
-        overview: None,
-        tagline: None,
-        genres: Vec::new(),
-        tmdb_genre_ids: Vec::new(),
-        rating: None,
-        runtime_min: None,
-        imdb_id: None,
-        seasons: Vec::new(),
-        cast: Vec::new(),
-        crew: Vec::new(),
-        similar: Vec::new(),
-        studios: Vec::new(),
-        ratings: Default::default(),
-        status: None,
-        next_air: None,
-        available_date: None,
-        home_date: None,
-        cinema_date: None,
-        original_language: None,
-        original_title: None,
-        origin_country: None,
+        ..discover::DiscoverRawDetail::default()
     }
 }
 
@@ -132,7 +119,13 @@ fn office_in_the_library(t: &TestApp) -> (String, User) {
         tmdb_id: Some(OFFICE),
         ..MetaCore::default()
     };
-    metadata_core::set_core(&t.state.db, metadata_core::SHOW, &show, &core).unwrap();
+    metadata_core::write_core(
+        &t.state.db.get().unwrap(),
+        metadata_core::SHOW,
+        &show,
+        &core,
+    )
+    .unwrap();
     let (_, shows) = demo_library_ids();
     (show, granted(t, "ana", shows))
 }

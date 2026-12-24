@@ -15,7 +15,6 @@
     "clients/mobile/src/components/auth-phases.component.tsx": 2,
     "clients/mobile/src/components/cast/cast-device-list.component.tsx": 1,
     "clients/mobile/src/components/cast/cast-mini-bar.component.tsx": 1,
-    "clients/mobile/src/components/cast/remote-actions.component.tsx": 1,
     "clients/mobile/src/components/cast/track-picker-sheet.component.tsx": 1,
     "clients/mobile/src/components/detail-actions.component.tsx": 2,
     "clients/mobile/src/components/notification-row.component.tsx": 1,

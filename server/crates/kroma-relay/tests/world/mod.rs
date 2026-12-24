@@ -16,7 +16,7 @@ use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 use rustls::{ClientConfig, ClientConnection, RootCertStore, ServerConfig};
 use serde_json::json;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
-use tokio::net::{TcpListener, TcpStream};
+use tokio::net::{TcpListener, TcpSocket, TcpStream};
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
@@ -224,6 +224,17 @@ impl Server {
     pub async fn visited(&self, relay: SocketAddr) -> std::io::Result<TlsStream<TcpStream>> {
         let stream = TcpStream::connect(relay).await?;
         self.visited_over(stream).await
+    }
+
+    /// A visitor from `127.0.0.<tail>`, when the server comes from `127.0.0.1`.
+    pub async fn visited_from(
+        &self,
+        tail: u8,
+        relay: SocketAddr,
+    ) -> std::io::Result<TlsStream<TcpStream>> {
+        let socket = TcpSocket::new_v4()?;
+        socket.bind(([127, 0, 0, tail], 0).into())?;
+        self.visited_over(socket.connect(relay).await?).await
     }
 
     pub async fn visited_over(&self, stream: TcpStream) -> std::io::Result<TlsStream<TcpStream>> {

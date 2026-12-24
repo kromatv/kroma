@@ -32,13 +32,9 @@ const fn opened(id: &str, width: u32, hdr: bool) -> File<'_> {
 
 fn catalogue() -> TempPool {
     let pool = temp_pool("hero-candidates");
-    pool.get()
-        .unwrap()
-        .execute(
-            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','mixed','/x','t')",
-            [],
-        )
-        .unwrap();
+    pool.sql(
+        "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','mixed','/x','t')",
+    );
     pool
 }
 

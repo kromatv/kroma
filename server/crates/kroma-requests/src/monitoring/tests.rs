@@ -21,7 +21,7 @@ pub(super) fn host() -> StubHost {
 }
 
 pub(super) fn exec(host: &StubHost, sql: &str) {
-    host.db().get().unwrap().execute(sql, []).unwrap();
+    host.db().execute(sql, []).unwrap();
 }
 
 pub(super) fn episode(n: u32, air: &str) -> serde_json::Value {
@@ -164,27 +164,60 @@ pub(super) fn asked_for(host: &StubHost, season: u32, episode: u32) {
         1,
     )
     .unwrap();
-    let asked = db::WantedRow {
-        id: db::unit_id("episode", SHOW, Some(season), Some(episode)),
-        request_id: Some("r1".into()),
-        kind: "episode".into(),
-        tmdb_id: SHOW,
-        imdb_id: None,
-        title: "Show".into(),
-        year: None,
-        season: Some(season),
-        episode: Some(episode),
-        air_date: None,
-        status: "wanted".into(),
-        last_search_at: None,
-    };
-    db::claim_wanted(host.db(), "r1", &[asked], 1).unwrap();
+    db::claim_wanted(host.db(), "r1", &[wanted_episode(season, episode)], 1).unwrap();
 }
 
 pub(super) fn with_preset(preset: MonitorPreset) -> MonitorBody {
     MonitorBody {
         preset: Some(preset),
         ..MonitorBody::default()
+    }
+}
+
+pub(super) fn monitor_show(host: &StubHost, body: &MonitorBody) -> MonitoredTitle {
+    monitor(host, RequestKind::Show, SHOW, body, None).unwrap()
+}
+
+pub(super) fn monitor_movie(host: &StubHost, body: &MonitorBody) -> MonitoredTitle {
+    monitor(host, RequestKind::Movie, MOVIE, body, None).unwrap()
+}
+
+pub(super) fn show_monitored(body: &MonitorBody) -> (StubHost, FakeTmdb) {
+    let (host, tmdb) = (host(), tmdb());
+    monitor_show(&host, body);
+    (host, tmdb)
+}
+
+pub(super) fn switches(
+    seasons: &[(u32, bool)],
+    episodes: &[(u32, u32, bool)],
+) -> EpisodeMonitoringBody {
+    EpisodeMonitoringBody {
+        seasons: seasons
+            .iter()
+            .map(|&(season, monitored)| SeasonSwitch { season, monitored })
+            .collect(),
+        episodes: episodes
+            .iter()
+            .map(|&(season, episode, monitored)| EpisodeSwitch {
+                episode: EpisodeRef { season, episode },
+                monitored,
+            })
+            .collect(),
+    }
+}
+
+pub(super) fn wanted_episode(season: u32, episode: u32) -> db::WantedRow {
+    db::WantedRow {
+        id: db::unit_id("episode", SHOW, Some(season), Some(episode)),
+        request_id: Some("r1".into()),
+        kind: "episode".into(),
+        tmdb_id: SHOW,
+        title: "Show".into(),
+        season: Some(season),
+        episode: Some(episode),
+        status: "wanted".into(),
+        ..db::WantedRow::default()
     }
 }
 

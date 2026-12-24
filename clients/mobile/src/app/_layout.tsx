@@ -40,6 +40,7 @@ import { useNotificationStream } from '#mobile/lib/notifications';
 import { usePushTaps } from '#mobile/lib/notifications/use-push-taps.hook';
 import { usePushLabels, usePushUpkeep } from '#mobile/lib/notifications/use-push.hook';
 import { useAccountQueries } from '#mobile/lib/offline/account-queries.hook';
+import { useKitFonts } from '#mobile/lib/kit-fonts.hook';
 import { useOfflineOwner } from '#mobile/lib/offline/app-entry';
 import { useKeepUser } from '#mobile/lib/offline/kept-user';
 import { OfflineProvider } from '#mobile/lib/offline/offline';
@@ -173,7 +174,8 @@ export default function RootLayout() {
     const deviceStore = createDeviceStore();
     return configureKit({ ...MOBILE_KIT, deviceStore, ground: readMode(undefined, deviceStore) });
   });
-  return (
+  const typeface = useKitFonts();
+  return typeface === 'loading' ? null : (
     <KitProvider config={kitConfig}>
       <WindowZoom by={APP_ZOOM}>
         <PlaybackOwnerProvider>

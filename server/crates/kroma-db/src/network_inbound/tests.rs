@@ -138,15 +138,13 @@ fn a_user_agent_already_kept_still_takes_its_counts() {
 fn a_full_day_folds_a_new_address_into_one_row() {
     let pool = crate::testing::temp_pool("inbound-full-day");
     let today = day_of(NOW_MS);
-    pool.get()
-        .unwrap()
-        .execute(
-            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000) \
+    pool.execute(
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000) \
              INSERT INTO network_inbound_daily \
              SELECT ?1, 'a' || i, 'lan', '', 1, 0, 0, 0 FROM n",
-            params![today],
-        )
-        .unwrap();
+        params![today],
+    )
+    .unwrap();
 
     add(
         &pool,

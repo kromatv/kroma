@@ -1,3 +1,4 @@
+import { wantsPage } from '@kromatv/site-kit/wants-page';
 import { type Catalog, type Env, loadCatalog } from '#site/lib/catalog';
 import { type Asked, FEEDS, type Feed } from '#site/lib/feeds';
 import { iconResponse } from '#site/lib/icon';
@@ -32,7 +33,7 @@ const ASSETS = new Map<string, (visit: Visit) => Response | Promise<Response>>([
 // and answering it with HTML makes DSM parse the page as JSON and fail silently.
 const isBrowser = ({ request, url }: Asked): boolean =>
   request.method === 'GET' &&
-  (request.headers.get('accept') ?? '').includes('text/html') &&
+  wantsPage(request.headers) &&
   !url.searchParams.has('arch') &&
   !url.searchParams.has('unique');
 

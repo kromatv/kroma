@@ -118,8 +118,6 @@ mod tests {
         seed_movie(&state, "m");
         state
             .db
-            .get()
-            .unwrap()
             .execute("UPDATE files SET probed = 1 WHERE id = 'm-f'", [])
             .unwrap();
 

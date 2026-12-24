@@ -42,8 +42,6 @@ fn seen_days_ago(state: &SharedState, user: &str, days: i64) {
     let at = kroma_primitives::iso8601_of_secs(crate::test_support::now_secs() - days * 86_400);
     state
         .db
-        .get()
-        .unwrap()
         .execute(
             &format!("UPDATE users SET last_seen = '{at}' WHERE id = '{user}'"),
             [],
@@ -138,8 +136,6 @@ fn a_viewer_that_cannot_be_read_builds_no_home() {
     db::touch_last_seen(&state.db, &user).unwrap();
     state
         .db
-        .get()
-        .unwrap()
         .execute("ALTER TABLE users RENAME TO users_gone", [])
         .unwrap();
 
@@ -231,8 +227,6 @@ fn viewers_that_cannot_be_read_still_leave_every_mood_embedded() {
     let state = counted(&calls);
     state
         .db
-        .get()
-        .unwrap()
         .execute("ALTER TABLE users RENAME TO users_gone", [])
         .unwrap();
     let mood = themes::BANK.iter().find_map(|theme| theme.vibe).unwrap();

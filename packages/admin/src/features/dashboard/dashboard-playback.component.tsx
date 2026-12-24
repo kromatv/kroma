@@ -11,6 +11,7 @@ import {
   EVERYONE,
   FilterSelect,
   kindLabelKey,
+  PanelFilters,
   useChoice,
   useKindOptions,
   useRangeOptions,
@@ -18,6 +19,7 @@ import {
   WATCH_RANGES,
 } from '#admin/features/dashboard/dashboard-filters';
 import { kindTotals } from '#admin/features/dashboard/dashboard-kind-totals';
+import { ConsoleFilters } from '#admin/shared/console/console-filters.component';
 import { firstRead, Polled } from '#admin/shared/page/poll-status.component';
 
 const POLL_MS = 60000;
@@ -58,9 +60,14 @@ export function PlaybackSection() {
       <Section.Header>
         <Section.Title>{t('admin.playHistory')}</Section.Title>
         <Section.Actions>
-          <FilterSelect label={t('admin.colType')} choice={kind} />
-          <FilterSelect label={t('admin.colUser')} choice={account} />
-          <FilterSelect label={t('admin.playHistory')} choice={range} />
+          <PanelFilters range={range} others={[kind, account]}>
+            <ConsoleFilters.Item label={t('admin.colType')}>
+              <FilterSelect label={t('admin.colType')} choice={kind} />
+            </ConsoleFilters.Item>
+            <ConsoleFilters.Item label={t('admin.colUser')}>
+              <FilterSelect label={t('admin.colUser')} choice={account} />
+            </ConsoleFilters.Item>
+          </PanelFilters>
         </Section.Actions>
       </Section.Header>
       <Polled poll={firstRead(poll)} rows={4}>

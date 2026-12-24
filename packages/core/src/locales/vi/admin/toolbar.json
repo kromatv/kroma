@@ -2,5 +2,6 @@
   "admin.toolbar.filters": "Bộ lọc",
   "admin.toolbar.filtersActive": "Bộ lọc đang dùng: {amount}",
   "admin.toolbar.more": "Thao tác khác",
-  "admin.toolbar.reset": "Đặt lại"
+  "admin.toolbar.reset": "Đặt lại",
+  "admin.toolbar.show": "Xem kết quả"
 }

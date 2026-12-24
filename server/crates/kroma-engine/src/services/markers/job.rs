@@ -271,8 +271,6 @@ mod tests {
         } else {
             state
                 .db
-                .get()
-                .unwrap()
                 .execute(
                     &format!(
                         "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,added_at) \
@@ -322,8 +320,6 @@ mod tests {
     fn marker(state: &SharedState, id: &str, kind: &str) -> Option<(i64, i64, String)> {
         state
             .db
-            .get()
-            .unwrap()
             .query_row(
                 &format!("SELECT start_ms, end_ms, source FROM markers WHERE item_id = '{id}' AND kind = '{kind}'"),
                 [],

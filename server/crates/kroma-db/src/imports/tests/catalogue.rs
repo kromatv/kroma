@@ -4,10 +4,8 @@ use super::*;
 
 fn a_catalogue() -> TempPool {
     let pool = pool();
-    pool.get()
-        .unwrap()
-        .execute_batch(
-            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES
+    pool.sql(
+        "INSERT INTO libraries (id,name,kind,path,added_at) VALUES
                ('lib','Films','mixed','/media','t');
              INSERT INTO shows (id,library,title,year,added_at) VALUES
                ('dark','lib','Dark',2017,'t'),
@@ -29,8 +27,7 @@ fn a_catalogue() -> TempPool {
                ('item','dark-1-1',949,NULL,NULL,0),
                ('show','dark',70523,'tt5753856',334824,0),
                ('show','gone',949,NULL,NULL,0);",
-        )
-        .unwrap();
+    );
     pool
 }
 

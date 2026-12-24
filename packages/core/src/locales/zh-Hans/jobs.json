@@ -95,6 +95,7 @@
   "jobs.status.success": "成功",
   "jobs.trigger.chain": "链式触发",
   "jobs.trigger.manual": "手动",
+  "jobs.trigger.resume": "重启后",
   "jobs.trigger.schedule": "定时",
   "jobs.trigger.watch": "文件变化",
   "jobs.update.check.desc": "每六小时检查一次所选的更新渠道。显示可用更新；仅在你选择开启时，才会在空闲时准备自动更新。",
@@ -105,5 +106,10 @@
   "jobs.runsEveryHours": "每 {count} 小时",
   "jobs.runsEveryMinutes": "每 {count} 分钟",
   "jobs.runsMonthly": "每月 {count} 日 {time}",
-  "jobs.runsWeekly": "每{weekday} {time}"
+  "jobs.runsWeekly": "每{weekday} {time}",
+  "jobs.schedule": "计划",
+  "jobs.automatic": "自动运行",
+  "jobs.nextRun": "下次运行",
+  "jobs.lastRun": "上次运行",
+  "jobs.paused": "已暂停"
 }

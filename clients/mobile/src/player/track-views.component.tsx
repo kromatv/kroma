@@ -13,6 +13,7 @@ import {
   type AudioOption,
   audioOptions,
   qualityBadge,
+  speedLabel,
   subNote,
   subtitleLabel,
   subtitleOptions,
@@ -72,10 +73,6 @@ function Choice<Value>({
 // which is exactly what the TV's row says too.
 function qualityLabel(t: Translate, item: MediaItem): string {
   return `${t('player.qualityAuto')}${qualityBadge(item)}`;
-}
-
-function speedLabel(t: Translate, rate: number): string {
-  return rate === 1 ? t('player.normalSpeed') : `${rate}x`;
 }
 
 export function MenuView({ engine, subs, item, onClose, ...at }: ViewProps) {

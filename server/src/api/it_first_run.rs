@@ -15,12 +15,7 @@ use crate::model::Permission;
 // A fresh server: no accounts at all. `test_app` seeds an owner, so the very
 // first-registration path is otherwise unreachable.
 fn empty_of_accounts(t: &TestApp) {
-    t.state
-        .db
-        .get()
-        .unwrap()
-        .execute("DELETE FROM users", [])
-        .unwrap();
+    t.state.db.execute("DELETE FROM users", []).unwrap();
 }
 
 async fn register(app: &Router, email: &str, username: &str) -> (StatusCode, serde_json::Value) {

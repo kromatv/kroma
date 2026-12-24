@@ -177,8 +177,6 @@ fn reader(state: &crate::state::SharedState, email: &str, language: Option<&str>
         .id;
     state
         .db
-        .get()
-        .unwrap()
         .execute(
             "UPDATE users SET language = ?1 WHERE id = ?2",
             [language, Some(id.as_str())],

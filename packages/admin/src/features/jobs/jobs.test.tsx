@@ -2,15 +2,18 @@
 
 import { type Permission, User } from '@kromatv/client/accounts';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost } from '@kromatv/ui/testing';
+import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { ConsoleModalHosts } from '#admin/app/console-provider.component';
 import { JobsScreen } from '#admin/features/jobs/jobs.component';
 
+beforeEach(() => windowWidth(1280));
+
 afterEach(() => {
   cleanup();
+  windowWidth(0);
   vi.unstubAllGlobals();
 });
 
@@ -342,5 +345,103 @@ describe('the history of a job', () => {
 
     expect(await screen.findByText('No runs yet.')).toBeTruthy();
     expect(screen.getByText('No logs.')).toBeTruthy();
+  });
+});
+
+describe('the jobs on a phone', () => {
+  const RUNS = {
+    'GET /admin/jobs/library.scan': { info: SCAN, runs: [run('r1'), run('r0')] },
+    'GET /admin/job-runs/r1/logs': {
+      logs: [{ ts: Date.now(), level: 'info', message: 'Scanned 12 files' }],
+    },
+  };
+
+  async function sheet(server: Server = {}) {
+    const heard = tasks({ jobs: [SCAN], ...server, answers: { ...RUNS, ...server.answers } });
+    tap(await screen.findByRole('button', { name: 'Library scan' }));
+    return { heard, sheet: await screen.findByRole('dialog', { name: 'Library scan' }) };
+  }
+
+  beforeEach(() => windowWidth(390));
+
+  it('are a row each, that says when the job runs and no more', async () => {
+    tasks({ jobs: [SCAN, CLEANUP] });
+
+    const row = await screen.findByRole('button', { name: 'Library scan' });
+
+    expect(row.textContent).toMatch(/Every day at 04:00 AM · in 3 hours$/);
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.queryByText('Run now')).toBeNull();
+  });
+
+  it.each([
+    ['one that failed', { lastRun: run('r1', { status: 'failed' }) }, /Failed$/],
+    ['one that runs', { running: true, progressDone: 3, progressTotal: 10 }, /3\/10Running$/],
+    ['one whose schedule is off', { enabled: false }, /04:00 AM · paused$/],
+    ['one with no date yet', { nextRunAt: null }, /04:00 AM$/],
+  ])('say so of %s', async (_, change, said) => {
+    tasks({ jobs: [job('library.scan', change)] });
+
+    const row = await screen.findByRole('button', { name: 'Library scan' });
+
+    expect(row.textContent).toMatch(said);
+  });
+
+  it('open on what the job does, its dates and its last runs', async () => {
+    const { sheet: panel } = await sheet();
+
+    expect(panel.textContent).toContain('Next runin 3 hours');
+    expect(panel.textContent).toContain('Last run2 hours ago · 4.3 s');
+    expect(await screen.findByText('Scanned 12 files')).toBeTruthy();
+  });
+
+  it('start from the foot of the sheet', async () => {
+    const { heard } = await sheet({
+      answers: { 'POST /admin/jobs/library.scan/run': { runId: 'r2' } },
+    });
+
+    press('Run now');
+
+    await waitFor(() => expect(heard).toContain('POST /admin/jobs/library.scan/run'));
+  });
+
+  it('say in the sheet why the server refused', async () => {
+    await sheet({
+      answers: {
+        'POST /admin/jobs/library.scan/run': Response.json(
+          { error: 'It already runs' },
+          { status: 409 },
+        ),
+      },
+    });
+
+    press('Run now');
+
+    expect(await screen.findByText('It already runs')).toBeTruthy();
+  });
+
+  it('stop running by themselves from the sheet', async () => {
+    const { heard } = await sheet({ answers: { 'PATCH /admin/jobs/library.scan': {} } });
+
+    tap(screen.getByRole('switch', { name: 'Run automatically' }));
+
+    await waitFor(() => expect(heard).toContain('PATCH /admin/jobs/library.scan'));
+  });
+
+  it('take another schedule from the sheet', async () => {
+    await sheet();
+
+    press('Schedule: Every day at 04:00 AM');
+
+    expect(await screen.findByText('Edit schedule')).toBeTruthy();
+  });
+
+  it('close and leave the list', async () => {
+    await sheet();
+
+    press('Close');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Library scan' })).toBeTruthy();
   });
 });

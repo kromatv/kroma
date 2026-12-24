@@ -93,20 +93,16 @@ mod tests {
 
     fn pool_with_a_job() -> db::testing::TempPool {
         let pool = db::testing::temp_pool("whisper-serve");
-        pool.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO whisper_jobs (id, stage, done, total, cancel) VALUES (?1,'',0,0,0)",
-                [JOB],
-            )
-            .unwrap();
+        pool.execute(
+            "INSERT INTO whisper_jobs (id, stage, done, total, cancel) VALUES (?1,'',0,0,0)",
+            [JOB],
+        )
+        .unwrap();
         pool
     }
 
     fn raise_the_flag(pool: &Pool) {
-        pool.get()
-            .unwrap()
-            .execute("UPDATE whisper_jobs SET cancel = 1 WHERE id = ?1", [JOB])
+        pool.execute("UPDATE whisper_jobs SET cancel = 1 WHERE id = ?1", [JOB])
             .unwrap();
     }
 
@@ -160,9 +156,7 @@ mod tests {
         let flag = CancelFlag::of(&pool, JOB);
         assert!(flag.is_raised());
 
-        pool.get()
-            .unwrap()
-            .execute("DELETE FROM whisper_jobs WHERE id = ?1", [JOB])
+        pool.execute("DELETE FROM whisper_jobs WHERE id = ?1", [JOB])
             .unwrap();
         std::thread::sleep(CANCEL_POLL + Duration::from_millis(20));
 
@@ -186,9 +180,9 @@ mod tests {
         let text = run(&pool, &req);
 
         let stage: String = pool
-            .get()
-            .unwrap()
-            .query_row("SELECT stage FROM whisper_jobs WHERE id = ?1", [JOB], |r| r.get(0))
+            .query_row("SELECT stage FROM whisper_jobs WHERE id = ?1", [JOB], |r| {
+                r.get(0)
+            })
             .unwrap();
         assert_eq!(text, None);
         assert_eq!(stage, "model");

@@ -67,8 +67,6 @@ mod tests {
     fn set_duration(state: &SharedState, item_id: &str, ms: i64) {
         state
             .db
-            .get()
-            .unwrap()
             .execute(
                 &format!("UPDATE items SET duration_ms = {ms} WHERE id = '{item_id}'"),
                 [],

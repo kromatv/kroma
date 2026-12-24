@@ -9,31 +9,22 @@ use kroma_domain::Permission;
 pub(super) fn pool_with_user() -> (TempPool, String) {
     let pool = crate::testing::temp_pool("watched");
     let user = crate::create_user(&pool, "w@e.com", "w", "hash", &[Permission::Playback]).unwrap();
-    let conn = pool.get().unwrap();
-    conn.execute(
-        "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movie','/x','t')",
-        [],
-    )
-    .unwrap();
-    conn.execute(
-        "INSERT INTO items (id,kind,title,container,library,added_at) \
+    pool.sql(
+        "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movie','/x','t');
+         INSERT INTO items (id,kind,title,container,library,added_at) \
          VALUES ('m1','movie','Dune','mkv','lib','t')",
-        [],
-    )
-    .unwrap();
+    );
     (pool, user.id)
 }
 
 // Insert a movie item so `progress`'s items FK is satisfied.
 pub(super) fn seed_movie(pool: &Pool, id: &str) {
-    pool.get()
-        .unwrap()
-        .execute(
-            "INSERT INTO items (id,kind,title,container,library,added_at) \
+    pool.execute(
+        "INSERT INTO items (id,kind,title,container,library,added_at) \
              VALUES (?1,'movie','T','mkv','lib','t')",
-            params![id],
-        )
-        .unwrap();
+        params![id],
+    )
+    .unwrap();
 }
 
 // Show `sid` with `n` episodes `{prefix}1..{prefix}n`.

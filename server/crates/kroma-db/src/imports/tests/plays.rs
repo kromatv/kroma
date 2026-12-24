@@ -18,13 +18,11 @@ struct Household {
 
 fn a_server(pool: &Pool, origin: &Origin) -> String {
     let id = server_key(IMPORTER, &origin.id);
-    pool.get()
-        .unwrap()
-        .execute(
-            "INSERT INTO import_servers (id, importer, server, name) VALUES (?1, ?2, ?3, ?4)",
-            params![id, IMPORTER, origin.id, origin.name],
-        )
-        .unwrap();
+    pool.execute(
+        "INSERT INTO import_servers (id, importer, server, name) VALUES (?1, ?2, ?3, ?4)",
+        params![id, IMPORTER, origin.id, origin.name],
+    )
+    .unwrap();
     id
 }
 
@@ -36,14 +34,12 @@ fn a_household() -> Household {
     Household { pool, server, ana }
 }
 
-fn an_episode(pool: &Pool, id: &str) {
+fn an_episode(pool: &TempPool, id: &str) {
     let conn = pool.get().unwrap();
-    conn.execute(
+    pool.sql(
         "INSERT INTO shows (id,library,title,year,added_at) \
          VALUES ('sev','lib','Severance',2022,'t')",
-        [],
-    )
-    .unwrap();
+    );
     conn.execute(
         "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,added_at) \
          VALUES (?1,'episode','Half Loop','mkv','lib','sev',1,2,'t')",
@@ -53,13 +49,11 @@ fn an_episode(pool: &Pool, id: &str) {
 }
 
 fn runs_for(pool: &Pool, item: &str, runtime_ms: i64) {
-    pool.get()
-        .unwrap()
-        .execute(
-            "UPDATE items SET duration_ms = ?2 WHERE id = ?1",
-            params![item, runtime_ms],
-        )
-        .unwrap();
+    pool.execute(
+        "UPDATE items SET duration_ms = ?2 WHERE id = ?1",
+        params![item, runtime_ms],
+    )
+    .unwrap();
 }
 
 fn played<'a>(id: &'a str, account: &'a str, place: Place<'a>) -> NewPlay<'a> {

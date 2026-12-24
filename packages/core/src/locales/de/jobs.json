@@ -95,6 +95,7 @@
   "jobs.status.success": "Erfolgreich",
   "jobs.trigger.chain": "verkettet",
   "jobs.trigger.manual": "manuell",
+  "jobs.trigger.resume": "nach einem Neustart",
   "jobs.trigger.schedule": "geplant",
   "jobs.trigger.watch": "Dateiänderung",
   "jobs.update.check.desc": "Prüft alle sechs Stunden deinen gewählten Update-Kanal. Zeigt verfügbare Updates an und bereitet, nur wenn du das aktiviert hast, ein automatisches Update vor, sobald der Server nichts zu tun hat.",
@@ -108,5 +109,10 @@
   "jobs.runsEveryMinutes_one": "Jede Minute",
   "jobs.runsMonthly": "Jeden Monat am {count}. um {time}",
   "jobs.runsMonthly_one": "Jeden Monat am 1. um {time}",
-  "jobs.runsWeekly": "Jeden {weekday} um {time}"
+  "jobs.runsWeekly": "Jeden {weekday} um {time}",
+  "jobs.schedule": "Zeitplan",
+  "jobs.automatic": "Automatisch ausführen",
+  "jobs.nextRun": "Nächste Ausführung",
+  "jobs.lastRun": "Letzte Ausführung",
+  "jobs.paused": "pausiert"
 }

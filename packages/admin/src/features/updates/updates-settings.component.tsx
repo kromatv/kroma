@@ -2,18 +2,7 @@ import type { UpdateStatus } from '@kromatv/client/admin';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { SettingLine } from '@kromatv/module-sdk';
-import {
-  Badge,
-  Button,
-  ChoiceList,
-  Icon,
-  ListRow,
-  Row,
-  Section,
-  Surface,
-  Switch,
-  Text,
-} from '@kromatv/ui/kit';
+import { Badge, ChoiceList, ListRow, Section, Switch, Text } from '@kromatv/ui/kit';
 import { Linking } from 'react-native';
 
 type Channel = UpdateStatus['channel'];
@@ -124,28 +113,29 @@ export function ChannelSettings(settings: Readonly<ChannelSettingsProps>) {
   );
 }
 
-function HostSetup({ platform }: Readonly<{ platform: keyof typeof SETUP_HINTS }>) {
+type Platform = keyof typeof SETUP_HINTS;
+
+function SetupGuide({ platform }: Readonly<{ platform: Platform }>) {
   const t = useT();
   return (
-    <>
-      <Text variant="meta" color="textDim">
-        {t(SETUP_HINTS[platform])}
-      </Text>
-      {platform === 'synology' ? null : (
-        <Text variant="meta" color="textMuted">
-          {t('admin.updatesSetupHint')}
-        </Text>
-      )}
-      <Row wrap gap={10}>
-        <Button
-          size="sm"
-          variant="outline"
-          icon="external-link"
-          label={t('admin.updatesSetupGuide')}
-          onPress={() => void Linking.openURL(DOCS)}
-        />
-      </Row>
-    </>
+    <ListRow.Root chevron="external-link" onPress={() => void Linking.openURL(DOCS)}>
+      <ListRow.Label>{t('admin.updatesSetupGuide')}</ListRow.Label>
+      {platform === 'synology' ? null : <ListRow.Hint>{t('admin.updatesSetupHint')}</ListRow.Hint>}
+    </ListRow.Root>
+  );
+}
+
+function HostLine({ platform, ready }: Readonly<{ platform: Platform; ready: boolean }>) {
+  const t = useT();
+  return (
+    <SettingLine
+      label={PLATFORM_NAMES[platform] ?? t('admin.updatesNative')}
+      hint={ready ? null : t(SETUP_HINTS[platform])}
+    >
+      <Badge tone={ready ? 'success' : 'neutral'}>
+        {t(ready ? 'admin.updatesHostReady' : 'admin.updatesHostSetup')}
+      </Badge>
+    </SettingLine>
   );
 }
 
@@ -153,24 +143,16 @@ function HostSetup({ platform }: Readonly<{ platform: keyof typeof SETUP_HINTS }
 export function InstallMethod({ data }: Readonly<{ data: UpdateStatus }>) {
   const t = useT();
   const platform = data.installer?.platform ?? 'unknown';
-  const ready = !!data.installer?.ready;
+  const ready = Boolean(data.installer?.ready);
   return (
     <Section.Root mt={32} mb={24}>
       <Section.Header>
         <Section.Title>{t('admin.updatesDelivery')}</Section.Title>
       </Section.Header>
-      <Surface elevated border="border" radius="lg" pad="lg" gap={16}>
-        <Row wrap between gap={12}>
-          <Row gap={10}>
-            <Icon name="server" size={20} color="textDim" />
-            <Text variant="cardTitle">{PLATFORM_NAMES[platform] ?? t('admin.updatesNative')}</Text>
-          </Row>
-          <Badge tone={ready ? 'success' : 'neutral'}>
-            {t(ready ? 'admin.updatesHostReady' : 'admin.updatesHostSetup')}
-          </Badge>
-        </Row>
-        {ready ? null : <HostSetup platform={platform} />}
-      </Surface>
+      <ListRow.Group>
+        <HostLine platform={platform} ready={ready} />
+        {ready ? null : <SetupGuide platform={platform} />}
+      </ListRow.Group>
     </Section.Root>
   );
 }

@@ -57,7 +57,7 @@ fn a_household_of_several_leads_its_trending_with_what_it_played() {
 fn a_broken_trending_query_costs_the_row_and_nothing_else() {
     let state = test_support::test_state();
     seed_many(&state, "m", 8, &[COMEDY]);
-    state.db.get().unwrap().execute("DROP TABLE play_history", []).unwrap();
+    state.sql("DROP TABLE play_history");
 
     assert!(trending_ids(&state.db, 10).is_empty());
     let sections = build_home(&state, &state.db, "en", "u1");

@@ -72,21 +72,16 @@ mod tests {
     use crate::test_support::{now_secs, seed_play, test_state, test_state_with_embedder};
 
     fn seed_catalog(state: &SharedState) {
-        let conn = state.db.get().unwrap();
-        conn.execute(
+        state.sql(
             "INSERT OR IGNORE INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
-            [],
-        )
-        .unwrap();
+        );
         for (id, genre, vector) in CATALOG {
-            conn.execute(
+            state.sql(
                 &format!(
                     "INSERT INTO items (id,kind,title,container,library,added_at,metadata) \
                      VALUES ('{id}','movie','{id}','mkv','lib','t','{{\"tmdbId\":1,\"tmdbUrl\":\"x\",\"genres\":[\"{genre}\"]}}')"
                 ),
-                [],
-            )
-            .unwrap();
+            );
             db::set_item_vector(&state.db, id, vector).unwrap();
         }
     }
@@ -124,13 +119,13 @@ mod tests {
     }
 
     #[test]
-    fn similar_ranks_the_same_rail_as_the_database_does() {
+    fn similar_ranks_the_titles_of_the_same_genre_first_then_the_nearest_others() {
         let state = test_state();
         seed_catalog(&state);
 
         let rail = similar(&state, "a", row(3)).unwrap();
 
-        assert_eq!(ids(rail), ids(db::similar_items(&state.db, "a", 3).unwrap()));
+        assert_eq!(ids(rail), ["b", "d", "e"]);
     }
 
     #[test]
@@ -157,14 +152,14 @@ mod tests {
     }
 
     #[test]
-    fn for_you_ranks_the_same_shelf_as_the_database_does() {
+    fn for_you_ranks_the_unwatched_titles_nearest_to_what_was_watched() {
         let state = test_state();
         seed_catalog(&state);
         seed_play(&state, "u1", "a", now_secs());
 
         let shelf = for_you(&state, row(3)).unwrap();
 
-        assert_eq!(ids(shelf), ids(db::recommended_for(&state.db, "u1", 3).unwrap()));
+        assert_eq!(ids(shelf), ["b", "e", "c"]);
     }
 
     #[test]

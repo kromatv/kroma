@@ -60,8 +60,6 @@ fn titles(state: &SharedState) -> Vec<String> {
 fn stored_titles(state: &SharedState) -> i64 {
     state
         .db
-        .get()
-        .unwrap()
         .query_row("SELECT COUNT(*) FROM items", [], |r| r.get(0))
         .unwrap()
 }
@@ -70,8 +68,6 @@ fn resume_a_share_film(state: &SharedState) {
     let user = crate::db::create_user(&state.db, "ana@test.dev", "Ana", "h", &[]).unwrap();
     let item: String = state
         .db
-        .get()
-        .unwrap()
         .query_row("SELECT id FROM items WHERE library = 'share'", [], |r| {
             r.get(0)
         })
@@ -82,8 +78,6 @@ fn resume_a_share_film(state: &SharedState) {
 fn resume_positions(state: &SharedState) -> i64 {
     state
         .db
-        .get()
-        .unwrap()
         .query_row("SELECT COUNT(*) FROM progress", [], |r| r.get(0))
         .unwrap()
 }

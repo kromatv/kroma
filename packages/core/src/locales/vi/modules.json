@@ -1,5 +1,6 @@
 {
   "modules.accessDenied": "Không có quyền truy cập",
+  "modules.actionFailed": "Không thể hoàn tất thao tác",
   "modules.errorDetails": "Chi tiết",
   "modules.errorNotRunning": "Mô-đun đã được cài đặt nhưng tiến trình của mô-đun không chạy.",
   "modules.errorNotRunningHint": "Có thể mô-đun không khởi động được. Khởi động lại thường sẽ khắc phục được.",
@@ -9,6 +10,7 @@
   "modules.loadFailed": "Không tải được trang này",
   "modules.loadFailedHint": "Mô-đun đã được cài đặt nhưng dữ liệu của mô-đun không phản hồi.",
   "modules.sectionDenied": "Bạn không có quyền truy cập mục này.",
+  "modules.slotFailed": "Không thể hiển thị phần này",
   "modules.unavailable": "Mô-đun không khả dụng",
   "modules.unavailableHint": "Mô-đun chưa được cài đặt hoặc đã bị tắt."
 }

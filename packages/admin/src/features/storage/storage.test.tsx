@@ -2,9 +2,9 @@
 
 import { User } from '@kromatv/client/accounts';
 import { ConfirmHost, KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
+import { createInputTestHost, rowHolding, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   answeringClient,
   ConsoleStage,
@@ -12,7 +12,12 @@ import {
 } from '#admin/shared/platform/console.fixture';
 import { StorageScreen } from '#admin/features/storage/storage.component';
 
-afterEach(cleanup);
+beforeEach(() => windowWidth(1280));
+
+afterEach(() => {
+  cleanup();
+  windowWidth(0);
+});
 
 const inputHost = createInputTestHost();
 
@@ -157,21 +162,23 @@ describe('the storage page', () => {
 });
 
 describe('the storage page on a phone', () => {
-  afterEach(() => {
-    windowWidth(0);
+  beforeEach(() => windowWidth(390));
+
+  it('gives each figure and each disk a line, what goes with it below', async () => {
+    storage();
+
+    const media = rowHolding(await screen.findByText('Media'), '838 GB / 931 GB');
+    const used = rowHolding(screen.getByText('Used'), '861 GB');
+
+    expect(media).toBeTruthy();
+    expect(used).toBeTruthy();
+    expect(screen.getByText('/volume1 · btrfs')).toBeTruthy();
+    expect(screen.getByText('84%')).toBeTruthy();
   });
 
-  it('lays three totals on one line and four figures two by two, units under numbers', async () => {
-    windowWidth(390);
-    storage();
-    await screen.findByText('Media');
+  it('says so when the server sees no disk', async () => {
+    storage({ ...STORAGE, volumes: [] });
 
-    measureEveryBox(document, 358);
-    const total = screen.getByText('Total capacity').parentElement?.parentElement;
-    const images = screen.getByText('Cached images').parentElement?.parentElement;
-
-    expect(total ? getComputedStyle(total).width : '').toBe('112px');
-    expect(images ? getComputedStyle(images).width : '').toBe('174px');
-    expect(screen.getByText('84%').parentElement).toBe(screen.getByText('Used').parentElement);
+    expect(await screen.findByText('No volume detected.')).toBeTruthy();
   });
 });

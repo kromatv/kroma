@@ -1,5 +1,12 @@
 import type { AudioTrack, MediaItem } from '@kromatv/client/media';
-import { audioTrackLabel, audioTracksOf, langBase, langName, refineTrackLang } from '@kromatv/core';
+import {
+  audioTrackBrief,
+  audioTrackLabel,
+  audioTracksOf,
+  langBase,
+  langName,
+  refineTrackLang,
+} from '@kromatv/core';
 import type { useT } from '#mobile/lib/i18n';
 import type { Engine } from './engine';
 import type { SubView } from './subtitle-tracks';
@@ -9,6 +16,8 @@ export interface AudioOption {
   index: number;
   prefCode: string | null;
   label: string;
+  /** The label without the codec, for a row too narrow for it all. */
+  brief: string;
 }
 
 type Translate = ReturnType<typeof useT>;
@@ -22,6 +31,7 @@ function streamedOption(t: Translate, track: AudioTrack, position: number): Audi
     index: track.index,
     prefCode: refineTrackLang(track.language, track.title),
     label: audioTrackLabel(t, track) ?? `#${position + 1}`,
+    brief: audioTrackBrief(t, track) ?? `#${position + 1}`,
   };
 }
 
@@ -63,6 +73,7 @@ function localOption(
     index,
     prefCode: refineTrackLang(native.language, native.name || metadata?.title || native.label),
     label: audioTrackLabel(t, metadata) ?? nativeLabel(t, native, index),
+    brief: audioTrackBrief(t, metadata) ?? nativeLabel(t, native, index),
   };
 }
 
@@ -170,4 +181,9 @@ export function qualityBadge(item: MediaItem): string {
   const codec = v.codec ? v.codec.toUpperCase() : null;
   const parts = [res, codec, v.hdr ? 'HDR' : null].filter(Boolean);
   return parts.length ? ` · ${parts.join(' ')}` : '';
+}
+
+/** A speed as its row and its choices name it. */
+export function speedLabel(t: Translate, rate: number): string {
+  return rate === 1 ? t('player.normalSpeed') : `${rate}×`;
 }

@@ -15,25 +15,19 @@ fn host() -> StubHost {
 fn grabbed(host: &StubHost, id: &str, episode: u32) {
     let row = WantedRow {
         id: id.into(),
-        request_id: None,
         kind: "episode".into(),
         tmdb_id: 77,
-        imdb_id: None,
         title: "Show".into(),
-        year: None,
         season: Some(1),
         episode: Some(episode),
-        air_date: None,
         status: "grabbed".into(),
-        last_search_at: None,
+        ..WantedRow::default()
     };
     db::insert_wanted(host.db(), &[row], 1).unwrap();
 }
 
 fn download(host: &StubHost, id: &str, episodes: &str, status: &str) {
     host.db()
-        .get()
-        .unwrap()
         .execute(
             "INSERT INTO downloads (id, client_id, client_ref, kind, tmdb_id, season, episodes, \
                  release_title, magnet_or_url, status, error, progress, grabbed_at) \
@@ -115,8 +109,6 @@ fn a_season_pack_covers_every_episode_of_its_season() {
     grabbed(&host, "w1", 1);
     grabbed(&host, "w2", 2);
     host.db()
-        .get()
-        .unwrap()
         .execute(
             "INSERT INTO downloads (id, client_id, client_ref, kind, tmdb_id, season, \
                  release_title, magnet_or_url, status, grabbed_at) \
@@ -133,8 +125,6 @@ fn a_season_pack_covers_every_episode_of_its_season() {
 
 fn handed_to(host: &StubHost, id: &str, client_ref: &str) {
     host.db()
-        .get()
-        .unwrap()
         .execute(
             "UPDATE downloads SET client_ref = ?2 WHERE id = ?1",
             rusqlite::params![id, client_ref],
@@ -144,8 +134,6 @@ fn handed_to(host: &StubHost, id: &str, client_ref: &str) {
 
 fn schedule_of(host: &StubHost, id: &str) -> (Option<i64>, i64) {
     host.db()
-        .get()
-        .unwrap()
         .query_row(
             "SELECT next_search_at, search_attempts FROM wanted WHERE id = ?1",
             [id],
@@ -156,8 +144,6 @@ fn schedule_of(host: &StubHost, id: &str) -> (Option<i64>, i64) {
 
 fn grabbed_at(host: &StubHost, id: &str, at: i64) {
     host.db()
-        .get()
-        .unwrap()
         .execute(
             "UPDATE downloads SET grabbed_at = ?2 WHERE id = ?1",
             rusqlite::params![id, at],

@@ -72,16 +72,7 @@ fn a_season_with_an_undated_episode_is_read_again_whatever_it_counts() {
 
 #[test]
 fn a_title_refreshed_recently_is_left_alone() {
-    let host = host();
-    let _tmdb = tmdb();
-    monitor(
-        &host,
-        RequestKind::Show,
-        SHOW,
-        &MonitorBody::default(),
-        None,
-    )
-    .unwrap();
+    let (host, _tmdb) = show_monitored(&MonitorBody::default());
 
     assert_eq!(refresh_pass(&host).unwrap(), 0);
 }

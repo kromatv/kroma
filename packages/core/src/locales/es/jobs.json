@@ -95,6 +95,7 @@
   "jobs.status.success": "Completada",
   "jobs.trigger.chain": "encadenada",
   "jobs.trigger.manual": "manual",
+  "jobs.trigger.resume": "tras un reinicio",
   "jobs.trigger.schedule": "programada",
   "jobs.trigger.watch": "cambio de archivo",
   "jobs.update.check.desc": "Comprueba cada seis horas el canal de versiones que has elegido. Muestra las actualizaciones disponibles y, solo si lo has activado, prepara una actualización automática cuando el servidor está inactivo.",
@@ -111,5 +112,10 @@
   "jobs.runsMonthly": "El día {count} de cada mes a las {time}",
   "jobs.runsMonthly_many": "El día {count} de cada mes a las {time}",
   "jobs.runsMonthly_one": "El día 1 de cada mes a las {time}",
-  "jobs.runsWeekly": "Cada {weekday} a las {time}"
+  "jobs.runsWeekly": "Cada {weekday} a las {time}",
+  "jobs.schedule": "Programación",
+  "jobs.automatic": "Ejecución automática",
+  "jobs.nextRun": "Próxima ejecución",
+  "jobs.lastRun": "Última ejecución",
+  "jobs.paused": "en pausa"
 }

@@ -50,24 +50,20 @@ mod tests {
     use crate::{home_activity, Pool};
 
     fn resumed(pool: &Pool, user: &str, item: &str, at: &str) {
-        pool.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO progress (user_id,item_id,position_ms,duration_ms,updated_at) \
+        pool.execute(
+            "INSERT INTO progress (user_id,item_id,position_ms,duration_ms,updated_at) \
                  VALUES (?1,?2,60000,7200000,?3)",
-                params![user, item, at],
-            )
-            .unwrap();
+            params![user, item, at],
+        )
+        .unwrap();
     }
 
     fn finished(pool: &Pool, user: &str, item: &str, at: &str) {
-        pool.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO watched (user_id,item_id,watched_at) VALUES (?1,?2,?3)",
-                params![user, item, at],
-            )
-            .unwrap();
+        pool.execute(
+            "INSERT INTO watched (user_id,item_id,watched_at) VALUES (?1,?2,?3)",
+            params![user, item, at],
+        )
+        .unwrap();
     }
 
     fn title(id: &str, show: bool, finished: bool) -> WatchedTitle {
