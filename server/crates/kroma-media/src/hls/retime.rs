@@ -31,6 +31,11 @@ impl Shift {
 }
 
 pub(super) async fn shift_of(dir: &Path, first_segment: &str) -> Option<Shift> {
+    let (init, head) = opening_of(dir, first_segment).await?;
+    shift(&init, &head)
+}
+
+pub(super) async fn opening_of(dir: &Path, first_segment: &str) -> Option<(Vec<u8>, Vec<u8>)> {
     let init = tokio::fs::read(dir.join("init.mp4")).await.ok()?;
     let mut head = Vec::new();
     tokio::fs::File::open(dir.join(first_segment))
@@ -40,7 +45,7 @@ pub(super) async fn shift_of(dir: &Path, first_segment: &str) -> Option<Shift> {
         .read_to_end(&mut head)
         .await
         .ok()?;
-    shift(&init, &head)
+    Some((init, head))
 }
 
 pub(super) fn shift(init: &[u8], first_segment: &[u8]) -> Option<Shift> {
@@ -105,7 +110,7 @@ pub(super) fn clocks(segment: &[u8]) -> Vec<(u32, (usize, u8))> {
         .collect()
 }
 
-fn decode_times(segment: &[u8]) -> Option<Vec<(u32, u64)>> {
+pub(super) fn decode_times(segment: &[u8]) -> Option<Vec<(u32, u64)>> {
     let moof = top(segment, b"moof")?;
     children(segment, moof.inner())
         .filter(|child| &child.kind == b"traf")

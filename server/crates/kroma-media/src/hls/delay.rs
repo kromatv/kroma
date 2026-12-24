@@ -55,6 +55,17 @@ pub(super) fn delayed(mut segment: Vec<u8>, delays: &Delays) -> Vec<u8> {
     segment
 }
 
+pub(super) fn opening_edit(init: &[u8], trak: &Child) -> Option<(u64, u64)> {
+    let Some((_, elst)) = edit_list(init, trak) else {
+        return Some((0, 0));
+    };
+    let version = elst.version(init);
+    let (held, entry) = empty_opening(init, &elst)
+        .map_or((0, elst.body + 8), |(held, empty)| (held, empty.end));
+    let media = read_time(init, entry + edit_width(version), version)?;
+    Some((held, media))
+}
+
 fn held_back(init: &[u8]) -> Vec<Held> {
     let Some(moov) = top(init, b"moov") else {
         return Vec::new();
@@ -106,7 +117,7 @@ fn locate(init: &[u8], track: u32) -> Option<([Child; 4], Range<usize>)> {
 
 fn empty_opening(init: &[u8], elst: &Child) -> Option<(u64, Range<usize>)> {
     let version = elst.version(init);
-    let width = if version == 1 { 8 } else { 4 };
+    let width = edit_width(version);
     let empty = if version == 1 {
         u64::MAX
     } else {
@@ -119,18 +130,22 @@ fn empty_opening(init: &[u8], elst: &Child) -> Option<(u64, Range<usize>)> {
     (count >= 2 && media == empty).then_some((held, at..at + 2 * width + RATE_BYTES))
 }
 
+fn edit_width(version: u8) -> usize {
+    if version == 1 { 8 } else { 4 }
+}
+
 fn edit_list(init: &[u8], trak: &Child) -> Option<(Child, Child)> {
     let edts = first(init, trak, b"edts")?;
     let elst = first(init, &edts, b"elst")?;
     Some((edts, elst))
 }
 
-fn movie_timescale(init: &[u8], moov: &Child) -> Option<u32> {
+pub(super) fn movie_timescale(init: &[u8], moov: &Child) -> Option<u32> {
     let mvhd = first(init, moov, b"mvhd")?;
     read_u32(init, mvhd.body + header_field(init, &mvhd)).filter(|timescale| *timescale > 0)
 }
 
-fn traks<'a>(init: &'a [u8], moov: &Child) -> impl Iterator<Item = Child> + 'a {
+pub(super) fn traks<'a>(init: &'a [u8], moov: &Child) -> impl Iterator<Item = Child> + 'a {
     children(init, moov.inner()).filter(|child| &child.kind == b"trak")
 }
 
