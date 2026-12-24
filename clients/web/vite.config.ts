@@ -10,7 +10,7 @@ export default defineConfig({
     kroma({
       alias: { '#web': './src' },
       dedupe: ['react-call'],
-      start: { spa: { enabled: true } },
+      start: { spa: { enabled: true }, importProtection: { enabled: false } },
       precompress: true,
       bootMessages: 500,
       bootScript: 1600,

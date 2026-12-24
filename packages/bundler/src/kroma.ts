@@ -9,6 +9,7 @@ import { exitAfterBuild } from '@kromatv/bundler/exit-after-build';
 import { finishBuild } from '@kromatv/bundler/finish-build';
 import { kromaMdx } from '@kromatv/bundler/mdx';
 import { reactCompiler } from '@kromatv/bundler/react-compiler';
+import { rootOnServer } from '@kromatv/bundler/root-on-server';
 import {
   KROMA_SOURCE_PACKAGES,
   RNW_DEFINE,
@@ -81,6 +82,18 @@ function shell({ alias = {}, dedupe }: KromaOptions): Plugin {
   };
 }
 
+function startOf({ start, precompress = false }: KromaOptions): PluginOption[] {
+  if (!start) {
+    return [];
+  }
+  return [
+    start.spa?.enabled ? rootOnServer() : [],
+    tanstackStart(start),
+    finishBuild({ precompress }),
+    exitAfterBuild(),
+  ];
+}
+
 /**
  * Everything a KROMA shell takes from the workspace, as one plugin entry: the
  * config every shell shares (react-native-web resolution, the build identity,
@@ -91,7 +104,7 @@ function shell({ alias = {}, dedupe }: KromaOptions): Plugin {
  * own.
  */
 export function kroma(options: KromaOptions = {}): PluginOption[] {
-  const { mdx = false, start, precompress = false, bootMessages, bootScript } = options;
+  const { mdx = false, bootMessages, bootScript } = options;
   return [
     shell(options),
     depsWithoutMaps(),
@@ -100,7 +113,7 @@ export function kroma(options: KromaOptions = {}): PluginOption[] {
     kromaUI(),
     kromaI18nDevtools(),
     mdx ? kromaMdx() : [],
-    start ? [tanstackStart(start), finishBuild({ precompress }), exitAfterBuild()] : [],
+    startOf(options),
     reactCompiler(),
     react(),
     directImports(),

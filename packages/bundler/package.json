@@ -30,6 +30,7 @@
     "./react-compiler": "./src/react-compiler/react-compiler.ts",
     "./regexp-floor": "./src/legacy/regexp-floor.ts",
     "./rnw": "./src/rnw.ts",
+    "./root-on-server": "./src/root-on-server/root-on-server.ts",
     "./shell": "./src/shell/shell.ts",
     "./shell-parts": "./src/shell/shell-parts.ts",
     "./site": "./src/site/site.ts",
