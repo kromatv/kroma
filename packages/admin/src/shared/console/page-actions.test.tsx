@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { KitProvider } from '@kromatv/ui/kit';
+import { KitProvider, type PageBar, PageBarContext } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -23,6 +23,9 @@ function actions() {
   const upload: PageAction = { label: 'Upload', icon: 'upload', onPress: vi.fn() };
   return { invite, kids, upload };
 }
+
+const shellBar = (): PageBar => ({ name: vi.fn(), title: 'bar', hold: vi.fn() });
+const heldBy = ({ hold }: PageBar) => vi.mocked(hold).mock.calls.map(([, item]) => item?.label);
 
 function press(element: Element) {
   inputHost.clearPressGuard();
@@ -89,6 +92,43 @@ describe("a console page's actions", () => {
     press(screen.getByRole('menuitem', { name: 'Upload' }));
 
     expect(upload.onPress).not.toHaveBeenCalled();
+  });
+});
+
+describe("a console page's actions under a bar of the shell", () => {
+  it('leave the toolbar for the bar with the one thing the page is for, which comes last', () => {
+    windowWidth(390);
+    const { invite, kids } = actions();
+    const over = shellBar();
+
+    inputHost.render(
+      <ConsoleStage>
+        <PageBarContext value={over}>
+          <ConsoleToolbar actions={<PageActions primary={invite} more={[kids]} />} />
+        </PageBarContext>
+      </ConsoleStage>,
+    );
+
+    expect(heldBy(over)).toEqual(['More actions', 'Invite']);
+    expect(vi.mocked(over.hold).mock.calls[0]?.[1]?.menu).toMatchObject([{ label: kids.label }]);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('stay in a toolbar that has only what goes with its list', () => {
+    windowWidth(390);
+    const { upload } = actions();
+    const over = shellBar();
+
+    inputHost.render(
+      <ConsoleStage>
+        <PageBarContext value={over}>
+          <ConsoleToolbar actions={<PageActions more={[upload]} />} />
+        </PageBarContext>
+      </ConsoleStage>,
+    );
+
+    expect(heldBy(over)).toEqual([]);
+    expect(screen.getByRole('button', { name: 'Upload' })).toBeTruthy();
   });
 });
 

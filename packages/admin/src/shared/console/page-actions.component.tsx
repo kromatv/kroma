@@ -9,8 +9,10 @@ import {
   Row,
   useBreakpoint,
   useEntryDefaults,
+  useInPageBar,
+  useTitleInBar,
 } from '@kromatv/ui/kit';
-import { useToolbarRoom } from '#admin/shared/console/toolbar-room';
+import { ToolbarRoomContext, useToolbarRoom } from '#admin/shared/console/toolbar-room';
 
 /** One thing a console page lets its reader do from its header or toolbar. */
 export interface PageAction {
@@ -107,6 +109,18 @@ function MoreMenu({ actions }: Readonly<{ actions: readonly PageAction[] }>) {
   );
 }
 
+function BarMenu({ actions }: Readonly<{ actions: readonly PageAction[] }>) {
+  const t = useT();
+  const menu = actions.map((action) => ({
+    label: action.label,
+    icon: action.icon,
+    disabled: idle(action),
+    onPress: action.onPress,
+  }));
+  useInPageBar({ icon: 'dots', label: t('admin.toolbar.more'), menu });
+  return null;
+}
+
 interface CompactSplit {
   shown: PageAction | undefined;
   tone: Tone;
@@ -123,8 +137,23 @@ function compactSplit({ primary, more = NONE }: PageActionsProps): CompactSplit 
   return { shown: undefined, tone: 'glass', menu: more };
 }
 
+/** Whether the bar over the page takes the actions: those of the page's header,
+ *  and those of a toolbar that holds the one thing the page is for. */
+function useBarTakes({ primary }: PageActionsProps): boolean {
+  const room = useToolbarRoom();
+  return useTitleInBar() && (room === 'header' || primary !== undefined);
+}
+
 function CompactActions(props: Readonly<PageActionsProps>) {
   const { shown, tone, menu } = compactSplit(props);
+  if (useBarTakes(props)) {
+    return (
+      <ToolbarRoomContext value="header">
+        {menu.length > 0 ? <BarMenu actions={menu} /> : null}
+        {shown ? <CompactAction action={shown} tone={tone} /> : null}
+      </ToolbarRoomContext>
+    );
+  }
   return (
     <Row gap={8} align="center" shrink={0}>
       {shown ? <CompactAction action={shown} tone={tone} /> : null}
@@ -136,7 +165,8 @@ function CompactActions(props: Readonly<PageActionsProps>) {
 /** A console page's actions. Where there is room each is a button, `primary`
  *  last and filled; on a phone they keep to one line, down to their glyphs in
  *  the header or beside a search field, `more` behind one menu, or as a button
- *  of its own when it is the only one. */
+ *  of its own when it is the only one. Under a shell's bar that holds the
+ *  page's title they stand in that bar, `primary` at its end. */
 export function PageActions(props: Readonly<PageActionsProps>) {
   if (useBreakpoint() === 'base') {
     return <CompactActions {...props} />;

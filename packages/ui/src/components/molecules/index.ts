@@ -126,11 +126,13 @@ export {
 } from './otp-field';
 export type {
   PageBar,
+  PageBarEntry,
+  PageBarItem,
   PageHeaderActionProps,
   PageHeaderRootProps,
   PageHeaderTitleProps,
 } from './page-header';
-export { PageBarContext, PageHeader } from './page-header';
+export { PageBarContext, PageHeader, useInPageBar, useTitleInBar } from './page-header';
 export type {
   PageSlot,
   PaginationItemProps,

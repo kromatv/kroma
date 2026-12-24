@@ -30,7 +30,7 @@ export default function DownloadsScreen() {
 
   return (
     <Screen padded={false} scrolls={any}>
-      <PageHeader title={t('offline.downloads')} right={useClearWatchedAction()} />
+      <PageHeader title={t('offline.downloads')} action={useClearWatchedAction()} />
       {any ? (
         <DownloadList entries={entries} unfinished={unfinished} />
       ) : (

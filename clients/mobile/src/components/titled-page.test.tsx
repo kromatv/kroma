@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { PageHeader } from '@kromatv/ui/kit';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('expo-router', async () => ({ Stack: (await import('./stack.fixture')).stackStub }));
@@ -28,6 +28,17 @@ const users = (
 
 const inBar = () => within(screen.getByRole('banner')).getByText('Users');
 
+const invite = vi.fn();
+
+const usersWithInvite = (
+  <PageHeader.Root>
+    <PageHeader.Title>Users</PageHeader.Title>
+    <PageHeader.Actions>
+      <PageHeader.Action icon="plus" label="Invite" onPress={invite} />
+    </PageHeader.Actions>
+  </PageHeader.Root>
+);
+
 describe('a page named by the header it opens on', () => {
   it('shows its name in the bar from the start, and only there', () => {
     render(<TitledPage title="bar">{users}</TitledPage>);
@@ -42,5 +53,21 @@ describe('a page named by the header it opens on', () => {
 
     expect(inBar().parentElement?.style.opacity).toBe('0');
     expect(screen.getByRole('heading').textContent).toContain('Users');
+  });
+
+  it("puts the page's action in the bar that holds its name, and only there", () => {
+    render(<TitledPage title="bar">{usersWithInvite}</TitledPage>);
+
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Invite' }));
+
+    expect(invite).toHaveBeenCalledOnce();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('leaves the action in a page that keeps its name', () => {
+    render(<TitledPage title="page">{usersWithInvite}</TitledPage>);
+
+    expect(within(screen.getByRole('banner')).queryByRole('button')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Invite' })).toBeTruthy();
   });
 });
