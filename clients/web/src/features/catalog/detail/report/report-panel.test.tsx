@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { createCallable } from 'react-call';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ReportDialog } from './report-dialog.component';
+import { ReportPanel } from './report-panel.component';
 import { press } from '#web/shared/lib/providers/page-stage.fixture';
-import { showOnTitlePage, titleServer } from './title-stage.fixture';
+import { showOnTitlePage, titleServer } from '../title-stage.fixture';
+
+const ReportDialog = createCallable(ReportPanel);
 
 const SENT = {
   id: 'r1',

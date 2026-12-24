@@ -6,8 +6,11 @@ import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { createCallable } from 'react-call';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ArtworkDialog } from './artwork-dialog.component';
+import { ArtworkPanel } from './artwork-panel.component';
+
+const ArtworkDialog = createCallable(ArtworkPanel);
 
 const art = vi.hoisted(() => ({
   get: vi.fn(),

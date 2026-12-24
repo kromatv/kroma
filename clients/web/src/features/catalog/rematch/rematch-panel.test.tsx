@@ -3,15 +3,18 @@
 import type { MatchCandidate, MatchCandidates } from '@kromatv/client/media';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { createCallable } from 'react-call';
 import { describe, expect, it, vi } from 'vitest';
 import { serveCatalog, showInCatalog } from '#web/features/catalog/catalog-stage.fixture';
-import { RematchDialog } from '#web/features/catalog/rematch/rematch-dialog.component';
+import { RematchPanel } from '#web/features/catalog/rematch/rematch-panel.component';
 import {
   pendingAnswer,
   press,
   settled,
   type as write,
 } from '#web/shared/lib/providers/page-stage.fixture';
+
+const RematchDialog = createCallable(RematchPanel);
 
 vi.mock('#web/shared/ui/posters/tile-grid.component', () => ({
   TileGrid: ({ children }: { children: (width: number) => ReactNode }) => children(180),

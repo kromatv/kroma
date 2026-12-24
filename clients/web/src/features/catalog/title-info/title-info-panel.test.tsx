@@ -5,9 +5,12 @@ import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { createCallable } from 'react-call';
 import { afterEach, expect, it, vi } from 'vitest';
-import { TitleInfoDialog } from './title-info-dialog.component';
+import { TitleInfoPanel } from './title-info-panel.component';
 import type { TitleShown } from './title-shown';
+
+const TitleInfoDialog = createCallable(TitleInfoPanel);
 
 const edits = vi.hoisted(() => ({
   get: vi.fn(),

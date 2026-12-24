@@ -2,13 +2,16 @@
 
 import { QueryClient } from '@tanstack/react-query';
 import { act, cleanup, screen } from '@testing-library/react';
+import { createCallable } from 'react-call';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { press, settled, showOnStage } from '#web/shared/lib/providers/page-stage.fixture';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { measure } from '#web/shared/ui/page/measure.fixture';
 import { ENGLISH, HEVC, mediaFile as file } from './file.fixture';
-import { MediaInfoModal } from './media-info-modal.component';
+import { MediaInfoPanel } from './media-info-panel.component';
+
+const MediaInfoModal = createCallable(MediaInfoPanel);
 
 async function open(answer: () => Promise<Response>) {
   vi.stubGlobal('fetch', answer);

@@ -103,7 +103,7 @@
     {
       "files": [
         "clients/web/src/features/catalog/detail/episode-row.component.tsx",
-        "clients/web/src/features/catalog/detail/report-dialog.component.tsx"
+        "clients/web/src/features/catalog/detail/report/report-panel.component.tsx"
       ],
       "rules": {
         "jsx-a11y/role-has-required-aria-props": "off"
