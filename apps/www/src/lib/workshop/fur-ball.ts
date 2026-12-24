@@ -134,7 +134,7 @@ export class FurBall extends Group {
     );
     this.#hairs.frustumCulled = false;
     this.#skin = new Mesh(
-      new SphereGeometry(1, 96, 64),
+      new SphereGeometry(1, 64, 40),
       new ShaderMaterial({ ...lit, vertexShader: SKIN }),
     );
     this.add(this.#skin, this.#hairs);

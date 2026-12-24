@@ -31,7 +31,7 @@ ${PULSE}
 void main() {
   float along = uStart + vAlong * uLong;
   float light = pulse(along);
-  float round = 0.55 + 0.45 * vNormal.z;
+  float round = 0.55 + 0.45 * normalize(vNormal).z;
   vec3 seen = uColor * (0.3 + 1.9 * light) * round + vec3(1.0) * pow(light, 4.0);
   gl_FragColor = vec4(seen, 1.0);
   #include <colorspace_fragment>
@@ -43,7 +43,7 @@ ${AS_LIGHT_GLSL}
 uniform float uSoft;
 void main() {
   float light = pulse(uStart + vAlong * uLong);
-  float facing = max(0.0, vNormal.z);
+  float facing = max(0.0, normalize(vNormal).z);
   float core = smoothstep(0.0, 0.6, facing);
   float glow = 0.34 * pow(facing, 3.5);
   vec3 seen = mix(uColor * (0.72 + 0.9 * light) + vec3(0.75 * pow(light, 4.0)), uColor * (0.55 + 0.9 * light) * glow, uSoft);
