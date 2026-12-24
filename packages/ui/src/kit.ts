@@ -60,6 +60,7 @@ export {
   themed,
   themeVersion,
   useBreakpoint,
+  useResponsive,
   useSystemGround,
   useTheme,
   writeMode,

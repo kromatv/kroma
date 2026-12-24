@@ -53,7 +53,7 @@ export interface StyleTestHost {
   pinDesignWidth: StyleRuntime['breakpoints']['pinDesignWidth'];
   currentBreakpoint: () => ReturnType<typeof readCurrentBreakpoint>;
   breakpointIndex: () => number;
-  styles: <const S extends Record<string, StyleDecl>>(decls: S) => Styles<S>;
+  styles: <const N extends string>(decls: { readonly [K in N]: StyleDecl }) => Styles<N>;
   sv: typeof defineRecipe;
   color: typeof resolveColor;
   normalize: typeof normalizeDecl;

@@ -9,9 +9,10 @@ import { BREAKPOINTS, type BreakpointName, breakpoint } from '#ui/core/tokens/la
  * until the next breakpoint the object names. A missing middle step inherits
  * from below, never from above.
  */
-export type Breakpoints<T> = { base: T } & {
-  [K in Exclude<BreakpointName, 'base'>]?: T;
-};
+export type Breakpoints<T> = { base: T } & { [K in Step]?: T };
+
+/** Every breakpoint above the first. */
+export type Step = Exclude<BreakpointName, 'base'>;
 
 /** Any value in the vocabulary: one value, or one per breakpoint. */
 export type Responsive<T> = T | Breakpoints<T>;
@@ -42,18 +43,24 @@ export function breakpointAt(width: number): number {
   return at;
 }
 
+/** Whether a value is stated per breakpoint, rather than a plain value, an
+ *  Animated node, a transform array or any other object. */
+export function isPerBreakpoint<T>(value: Responsive<T>): value is Breakpoints<T> {
+  return typeof value === 'object' && value !== null && BREAKPOINTS.some((name) => name in value);
+}
+
 /**
- * Which breakpoints a value names, as a bitmask, and 0 for anything that is not
- * a breakpoint object - a plain value, an Animated node, a transform array.
- * Zero is the whole zero-cost path: it is what keeps a flat declaration off the
- * breakpoint axis, exactly as an empty state mask keeps it off the state axis.
+ * Which breakpoints above `base` a value names, as a bitmask, and 0 for one
+ * that reads the same at every width. Zero is the whole zero-cost path: it is
+ * what keeps a flat declaration off the breakpoint axis, exactly as an empty
+ * state mask keeps it off the state axis.
  */
 export function breakpointBits(value: unknown): number {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+  if (!isPerBreakpoint(value)) {
     return 0;
   }
   let bits = 0;
-  for (let at = 0; at <= LAST_BREAKPOINT; at++) {
+  for (let at = 1; at <= LAST_BREAKPOINT; at++) {
     if ((BREAKPOINTS[at] as string) in value) {
       bits |= 1 << at;
     }
@@ -61,16 +68,18 @@ export function breakpointBits(value: unknown): number {
   return bits;
 }
 
-/** The value at a breakpoint, mobile-first. A value naming no breakpoint at all
- *  passes through, so an Animated node stays itself. */
-export function valueAt(value: object, index: number): unknown {
-  for (let at = Math.min(index, LAST_BREAKPOINT); at >= 0; at--) {
-    const found: unknown = Reflect.get(value, BREAKPOINTS[at] as string);
-    if (found !== undefined) {
-      return found;
-    }
+/** The value at a breakpoint, mobile-first. A value stated once for every width
+ *  passes through. */
+export function valueAt<T>(value: Responsive<T>, index: number): T {
+  if (!isPerBreakpoint(value)) {
+    return value;
   }
-  return breakpointBits(value) === 0 ? value : undefined;
+  const { base, ...steps } = value;
+  let found = base;
+  for (let at = 1; at <= Math.min(index, LAST_BREAKPOINT); at++) {
+    found = steps[BREAKPOINTS[at] as Step] ?? found;
+  }
+  return found;
 }
 
 /**
