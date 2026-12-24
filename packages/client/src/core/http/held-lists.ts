@@ -54,13 +54,14 @@ function readAll(schema: z.ZodArray, sent: unknown[]): Reading {
 function readBeside(schema: z.ZodArray, sent: unknown[], last: HeldList): Reading {
   const known = new Map<unknown, unknown>(last.texts().map((text, at) => [text, last.read[at]]));
   const texts = textsOf(sent);
-  const isNew = (_: unknown, at: number) => !known.has(texts[at]);
-  const newTexts = texts.filter(isNew);
-  const fresh = schema.safeParse(sent.filter(isNew));
+  const added = texts
+    .map((text, at) => ({ text, entry: sent[at] }))
+    .filter(({ text }) => !known.has(text));
+  const fresh = schema.safeParse(added.map(({ entry }) => entry));
   if (!fresh.success) {
     return readAll(schema, sent);
   }
-  fresh.data.forEach((entry, at) => known.set(newTexts[at], entry));
+  added.forEach(({ text }, at) => known.set(text, fresh.data[at]));
   const data = texts.map((text) => known.get(text));
   return { read: { success: true, data }, texts: () => texts };
 }
