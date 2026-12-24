@@ -3,7 +3,7 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { styles, useStyles } from '#ui/core';
-import { VALUE_ROW_FOCUS } from './panel-style';
+import { ROW_INSET, VALUE_ROW_FOCUS } from './panel-style';
 import { usePanelText } from './panel-text.hook';
 import { StepArrow } from './step-arrow.component';
 import { type Step, stepKeys } from './step-keys';
@@ -81,7 +81,7 @@ const definition = styles({
     between: true,
     gap: 18,
     radius: 'xl',
-    px: 22,
+    px: ROW_INSET,
     py: 18,
     bg: 'tint/4',
   },

@@ -1,4 +1,5 @@
 import type { PlayerView } from './hooks/use-player-root.hook';
+import { px, sideGutter, TOP_BAR_HEIGHT } from './lib/metrics';
 import { CreditsCard } from './parts/credits-card';
 import { ResumePrompt } from './parts/resume-prompt';
 import { StatsPanel } from './parts/stats-panel';
@@ -56,12 +57,20 @@ function NextCard({ player }: Readonly<{ player: PlayerView }>) {
 /** What stands over the picture and under the controls: the resume card, the next
  *  episode's card and the statistics. */
 export function PlayerCards({ player, title }: Readonly<PlayerCardsProps>) {
-  const { c, statsOn, setStatsOn } = player;
+  const { c, statsOn, setStatsOn, layout } = player;
+  const { scale } = layout.metrics;
   return (
     <>
       <ResumeCard player={player} title={title} />
       <NextCard player={player} />
-      {statsOn ? <StatsPanel controller={c} onClose={() => setStatsOn(false)} /> : null}
+      {statsOn ? (
+        <StatsPanel
+          controller={c}
+          top={px(scale, TOP_BAR_HEIGHT)}
+          start={sideGutter(scale)}
+          onClose={() => setStatsOn(false)}
+        />
+      ) : null}
     </>
   );
 }

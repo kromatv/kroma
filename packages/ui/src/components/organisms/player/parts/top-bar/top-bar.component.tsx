@@ -2,21 +2,18 @@ import { memo, type ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { BackButton } from '#ui/components/molecules/back-button';
+import { useChromeText } from '#ui/components/organisms/player/hooks/use-chrome-text.hook';
 import {
-  BAR_BUTTON,
-  GUTTER,
-  type Px,
+  barButton,
   scaler,
+  sideGutter,
   TOP_BAR_PADDING,
 } from '#ui/components/organisms/player/lib/metrics';
-import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
+import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { gradient } from '#ui/lib/style/css';
 import { NO_OUTLINE } from '#ui/lib/field/field-shell';
 import { useT } from '#ui/services/i18n';
-
-const sizeOf = (fontSize: number, scope: StyleScope) =>
-  sharedStyle(`top-bar:size:${fontSize}`, { fontSize }, scope);
 
 /**
  * Player top chrome (§ top chrome): a gradient bar holding the round back
@@ -37,7 +34,7 @@ export interface TopBarProps {
   /** Host-supplied controls for the right edge (the web's "play on TV"). The
    * TV passes none: it is the screen things are cast TO. */
   actions?: ReactNode;
-  /** The chrome's scale (see ../lib/metrics). 1 on a television stage. */
+  /** The chrome's scale (see ../lib/metrics). */
   scale?: number;
 }
 
@@ -55,39 +52,39 @@ export const TopBar = memo(function TopBar(props: Readonly<TopBarProps>) {
       row
       align="center"
       gap={px(18)}
-      px={px(GUTTER)}
+      px={sideGutter(scale)}
       py={px(TOP_BAR_PADDING)}
       style={[s.bar, gradient(SCRIM)]}
     >
       <BackButton
         variant="glass"
-        diameter={BAR_BUTTON}
+        diameter={barButton(scale)}
         style={NO_OUTLINE}
         onFocus={onBackFocus}
         onBlur={onBackBlur}
         onPress={onBack}
         label={t('player.back')}
       />
-      <Titles title={props.title} subtitle={props.subtitle} px={px} />
-      <RightEdge warn={props.warn} actions={props.actions} px={px} />
+      <Titles title={props.title} subtitle={props.subtitle} scale={scale} />
+      <RightEdge warn={props.warn} actions={props.actions} scale={scale} />
     </Box>
   );
 });
 
-type Part<Name extends keyof TopBarProps> = Readonly<Pick<TopBarProps, Name> & { px: Px }>;
+type Part<Name extends keyof TopBarProps> = Readonly<Pick<TopBarProps, Name> & { scale: number }>;
 
 // `shrink`: a long film title truncates rather than pushing the warning pill and
 // the host's own actions off the right edge of a narrow window.
-function Titles({ title, subtitle, px }: Part<'title' | 'subtitle'>) {
-  const scope = useStyleScope();
+function Titles({ title, subtitle, scale }: Part<'title' | 'subtitle'>) {
+  const sized = useChromeText(scale);
   const s = useStyles(sDefinition);
   return (
     <Box shrink={1} minW={0}>
-      <Text lines={1} style={[s.title, sizeOf(px(19), scope)]}>
+      <Text lines={1} style={[s.title, sized('title')]}>
         {title}
       </Text>
       {subtitle ? (
-        <Text lines={1} style={[s.subtitle, sizeOf(px(13), scope)]} color="text/60">
+        <Text lines={1} style={[s.subtitle, sized('subtitle')]} color="text/60">
           {subtitle}
         </Text>
       ) : null}
@@ -98,8 +95,9 @@ function Titles({ title, subtitle, px }: Part<'title' | 'subtitle'>) {
 // The pill is the one thing here that may lose width before the title does: a
 // codec notice is a sentence, and it wraps to two lines sooner than it crowds
 // out what is playing.
-function RightEdge({ warn, actions, px }: Part<'warn' | 'actions'>) {
-  const scope = useStyleScope();
+function RightEdge({ warn, actions, scale }: Part<'warn' | 'actions'>) {
+  const sized = useChromeText(scale);
+  const px = scaler(scale);
   const s = useStyles(sDefinition);
   if (!warn && !actions) {
     return null;
@@ -108,7 +106,7 @@ function RightEdge({ warn, actions, px }: Part<'warn' | 'actions'>) {
     <Box shrink={1} ms="auto" row align="center" gap={px(12)}>
       {warn ? (
         <Box shrink={1} radius="pill" bg="accentSoft" px={px(14)} py={px(8)}>
-          <Text lines={2} style={[s.warn, sizeOf(px(13), scope)]} color="accentText">
+          <Text lines={2} style={[s.warn, sized('subtitle')]} color="accentText">
             {warn}
           </Text>
         </Box>

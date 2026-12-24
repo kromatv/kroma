@@ -1,30 +1,28 @@
 import { memo } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
+import { useChromeText } from '#ui/components/organisms/player/hooks/use-chrome-text.hook';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
 import { COLUMN_GAP } from './stats-layout';
 import type { StatGroup } from './stats-rows';
 
 const sDefinition = styles({
-  headline: { font: 'ui', fontSize: textRoles.cardTitle.size, fontWeight: '700', color: 'text' },
-  pair: { font: 'ui', fontSize: textSizes.caption, fontWeight: '500' },
+  headline: { font: 'ui', fontWeight: '700', color: 'text' },
+  pair: { font: 'ui', fontWeight: '500' },
   topRule: { borderTopWidth: 1, borderTopColor: 'tint/8', pt: 16 },
   // flexBasis is kept under a third of the inner width (724px): at exactly a
   // third, sub-pixel rounding tips the third column onto its own line.
   column: { flexBasis: 200, grow: 1, shrink: 1, minW: 180 },
   blockTitle: {
     font: 'ui',
-    fontSize: textSizes.micro,
     fontWeight: '700',
     letterSpacing: 1.4,
     textTransform: 'uppercase',
   },
-  label: { font: 'ui', fontSize: textRoles.meta.size, fontWeight: '500' },
+  label: { font: 'ui', fontWeight: '500' },
   value: {
     font: 'ui',
-    fontSize: textRoles.meta.size,
     fontWeight: '500',
     textAlign: 'end',
     fontVariant: ['tabular-nums'],
@@ -44,16 +42,18 @@ interface StatsSummaryProps {
 export const StatsSummary = memo(function StatsSummary(props: Readonly<StatsSummaryProps>) {
   const { headline, pairs } = props;
   const s = useStyles(sDefinition);
+  const sized = useChromeText();
+  const fact = [s.pair, sized('fact')];
   if (!headline && pairs.length === 0) {
     return null;
   }
   return (
     <Box gap={8}>
-      {headline ? <Text style={s.headline}>{headline}</Text> : null}
+      {headline ? <Text style={[s.headline, sized('headline')]}>{headline}</Text> : null}
       {pairs.length > 0 ? (
         <Box row wrap gap={14} align="center">
           {pairs.map((pair) => (
-            <Text key={pair} style={s.pair} color="textMuted">
+            <Text key={pair} style={fact} color="textMuted">
               {pair}
             </Text>
           ))}
@@ -82,17 +82,21 @@ export const StatsGroups = memo(function StatsGroups({
 
 function StatBlock({ title, rows }: Readonly<StatGroup>) {
   const s = useStyles(sDefinition);
+  const sized = useChromeText();
+  const figure = sized('figure');
+  const labelStyle = [s.label, figure];
+  const valueStyle = [s.value, figure];
   return (
     <Box gap={8} style={s.column}>
-      <Text style={s.blockTitle} color="text/38">
+      <Text style={[s.blockTitle, sized('figureTitle')]} color="text/38">
         {title}
       </Text>
       {rows.map(({ label, value }) => (
         <Box key={label} row between gap={16}>
-          <Text style={s.label} color="text/50">
+          <Text style={labelStyle} color="text/50">
             {label}
           </Text>
-          <Text style={s.value} color="text/82">
+          <Text style={valueStyle} color="text/82">
             {value}
           </Text>
         </Box>

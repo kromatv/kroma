@@ -35,7 +35,7 @@ It is drawn for the 1920 stage but not fixed to it: `metrics` (from `chromeMetri
   volume={volume}
   pipActive={pipActive}
   fullscreen={fullscreen}
-  metrics={chromeMetrics(controls, stageWidth)}
+  metrics={chromeMetrics(controls, { width: stageWidth })}
   onActivate={run}
   onFocus={nav.focus}
   onBlur={nav.blur}

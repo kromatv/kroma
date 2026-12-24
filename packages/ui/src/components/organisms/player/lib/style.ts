@@ -1,4 +1,3 @@
-import { typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
 // Shared React Native styles for the unified player chrome.
 //
 // Focus is state-driven, never CSS :hover / :focus: a pointer moves focus exactly
@@ -33,13 +32,10 @@ export const SCRIM = 'rgba(0, 0, 0, 0.45)';
 export const playerStyle = styles({
   eyebrow: {
     font: 'ui',
-    fontSize: textSizes.caption,
     fontWeight: '700',
     letterSpacing: 1.68,
     textTransform: 'uppercase',
     color: 'textDim',
   },
   panel: { absolute: true, top: 0, bottom: 0, end: 0, z: 42, bg: 'playerSurface/94' },
-  body: { font: 'ui', fontSize: textRoles.label.size, color: 'text' },
-  meta: { font: 'ui', fontSize: textRoles.meta.size, color: 'text/55' },
 });
