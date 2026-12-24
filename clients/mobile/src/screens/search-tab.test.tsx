@@ -147,7 +147,7 @@ describe('the search tab before a query', () => {
         metadata: { ...filmCard('f1', 'Heat', 'Heat').metadata, genres: ['Crime'] },
       },
     ];
-    signedInPhone.answers['/shows'] = [];
+    signedInPhone.answers['/shows?view=card'] = [];
 
     openScreen(<Search />);
 

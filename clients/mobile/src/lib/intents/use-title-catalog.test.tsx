@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ListedTitle } from './title-catalog';
 
 const state = vi.hoisted(() => ({
+  quiet: true,
   publish: vi.fn(async () => undefined),
   show: vi.fn(async () => undefined),
   keep: vi.fn(async (_posters: Record<string, string>) => undefined),
@@ -14,6 +15,7 @@ const state = vi.hoisted(() => ({
   shows: vi.fn(),
 }));
 
+vi.mock('#mobile/lib/quiet.hook', () => ({ useQuiet: () => state.quiet }));
 vi.mock('expo-app-intents', () => ({ setEntityCatalogAsync: state.publish }));
 vi.mock('./app-intents-setup', () => ({ keepPosters: state.keep, showTitles: state.show }));
 vi.mock('#mobile/lib/i18n', () => ({
@@ -37,8 +39,7 @@ const { useTitleCatalog } = await import('./use-title-catalog.hook');
 
 const listed = (id: string, title: string): ListedTitle => ({ id, title, year: null });
 
-function renderCatalog() {
-  const queries = new QueryClient();
+function renderCatalog(queries = new QueryClient()) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queries}>{children}</QueryClientProvider>
   );
@@ -46,6 +47,7 @@ function renderCatalog() {
 }
 
 beforeEach(() => {
+  state.quiet = true;
   vi.clearAllMocks();
 });
 
@@ -61,6 +63,31 @@ describe('useTitleCatalog', () => {
       { id: 'movie:m1', title: 'Heat', subtitle: 'Film', synonyms: [] },
       { id: 'show:s1', title: 'Dark', subtitle: 'Série', synonyms: [] },
     ]);
+  });
+
+  it('leaves the page being opened go first', async () => {
+    state.quiet = false;
+    state.movies.mockResolvedValue([listed('m1', 'Heat')]);
+    state.shows.mockResolvedValue([]);
+    const view = renderCatalog();
+    const before = state.movies.mock.calls.length;
+
+    state.quiet = true;
+    view.rerender();
+
+    await waitFor(() => expect(state.publish).toHaveBeenCalled());
+    expect(before).toBe(0);
+  });
+
+  it('keeps the titles the phone held to itself until then', () => {
+    state.quiet = false;
+    const queries = new QueryClient();
+    queries.setQueryData(['movies'], [listed('m1', 'Heat')]);
+    queries.setQueryData(['shows'], []);
+
+    renderCatalog(queries);
+
+    expect(state.publish).not.toHaveBeenCalled();
   });
 
   it('publishes nothing while a list is still on its way', async () => {

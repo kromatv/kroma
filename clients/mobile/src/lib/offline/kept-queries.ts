@@ -2,7 +2,7 @@ import type { Query, QueryClient, QueryKey } from '@tanstack/react-query';
 import type { KeptQuery } from './query-lines';
 
 const KEPT_DOMAINS = ['media', 'playback', 'discovery', 'trailers', 'notifications', 'ui'];
-const KEPT_APP_KEYS = ['genreCatalogue', 'myListItems'];
+const KEPT_APP_KEYS = ['myListItems'];
 
 /** The key prefixes whose answers are kept for an account on `baseUrl`. */
 export function keptPrefixes(baseUrl: string): QueryKey[] {

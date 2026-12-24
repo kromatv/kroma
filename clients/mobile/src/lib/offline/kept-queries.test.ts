@@ -20,14 +20,14 @@ describe('the reads a phone keeps for an account', () => {
     const client = new QueryClient();
     client.setQueryData(['kroma', BASE, 'media', 'movieCards'], [{ id: 'm1' }]);
     client.setQueryData(['kroma', BASE, 'playback', 'myList'], ['m1']);
-    client.setQueryData(['genreCatalogue'], []);
+    client.setQueryData(['myListItems'], []);
     client.setQueryData(['kroma', BASE, 'admin', 'logs'], ['line']);
     client.setQueryData(['kroma', 'https://other.test', 'media', 'movieCards'], []);
 
     expect(keptKeys(client)).toEqual([
       ['kroma', BASE, 'media', 'movieCards'],
       ['kroma', BASE, 'playback', 'myList'],
-      ['genreCatalogue'],
+      ['myListItems'],
     ]);
   });
 
