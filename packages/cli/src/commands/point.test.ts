@@ -1,7 +1,6 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { put } from '../module-files.fixture';
 import { contractOf, moduleIn, repository } from './point.fixture';
 import { manifestEntries, pointAdd, pointSync } from './point';
 import { PointsFile } from '@kromatv/registry';
@@ -63,7 +62,7 @@ describe('pointAdd', () => {
 
   it('takes the file from a path when told to', async () => {
     const deluge = moduleIn(root, { id: 'tv.acme.deluge' });
-    put(join(root, 'elsewhere.json'), contractOf(ENGINES, 4));
+    writeFileSync(join(root, 'elsewhere.json'), JSON.stringify(contractOf(ENGINES, 4)));
 
     await pointAdd({ definer: ENGINES, from: '../../elsewhere.json', cwd: deluge });
 
@@ -98,7 +97,7 @@ describe('pointAdd', () => {
 
   it('refuses a definer it has no contract for, its own id, and a file of another definer', async () => {
     const deluge = moduleIn(root, { id: 'tv.acme.deluge' });
-    put(join(root, 'other.json'), contractOf('tv.acme.other'));
+    writeFileSync(join(root, 'other.json'), JSON.stringify(contractOf('tv.acme.other')));
 
     await expect(pointAdd({ definer: ENGINES, cwd: deluge })).rejects.toThrow('pass --from');
     await expect(pointAdd({ definer: 'tv.acme.deluge', cwd: deluge })).rejects.toThrow(
@@ -112,7 +111,7 @@ describe('pointAdd', () => {
   it('refuses a contract that does not hold together', async () => {
     const deluge = moduleIn(root, { id: 'tv.acme.deluge' });
     const broken = { ...contractOf(ENGINES), types: {} };
-    put(join(root, 'broken.json'), broken);
+    writeFileSync(join(root, 'broken.json'), JSON.stringify(broken));
     writeFileSync(join(root, 'garbage.json'), '{');
 
     await expect(

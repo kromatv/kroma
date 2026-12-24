@@ -1,9 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { put } from '../module-files.fixture';
 import { commitsSince } from './commits';
 
 let repo: string;
@@ -17,7 +16,8 @@ function git(...args: string[]): void {
 }
 
 function commit(file: string, subject: string, body = ''): void {
-  put(join(repo, file), subject);
+  mkdirSync(join(repo, file, '..'), { recursive: true });
+  writeFileSync(join(repo, file), subject);
   git('add', '.');
   git('commit', '-q', '-m', subject, ...(body ? ['-m', body] : []));
 }

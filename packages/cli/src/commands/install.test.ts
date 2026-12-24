@@ -1,8 +1,8 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { MODULE_SCHEMA_VERSION } from '@kromatv/registry';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { manifestOf, put } from '../module-files.fixture';
 import { installCommand } from './install';
 
 let dir: string;
@@ -28,7 +28,8 @@ const uploaded = () =>
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'kroma-install-'));
   calls.length = 0;
-  put(join(dir, 'dist', 'modules', 'tv.acme.notes.kmod'), 'component');
+  mkdirSync(join(dir, 'dist', 'modules'), { recursive: true });
+  writeFileSync(join(dir, 'dist', 'modules', 'tv.acme.notes.kmod'), 'component');
   vi.stubEnv('KROMA_TOKEN', 'tok');
   vi.stubEnv('KROMA_SERVER', 'http://server.test:4040/');
   vi.stubEnv('KROMA_CLI_CONFIG', join(dir, 'none.json'));
@@ -57,7 +58,15 @@ describe('installCommand', () => {
 
   it('takes the module id from the cwd when it is a module', async () => {
     stubServer();
-    put(join(dir, 'module.json'), manifestOf());
+    writeFileSync(
+      join(dir, 'module.json'),
+      JSON.stringify({
+        schemaVersion: MODULE_SCHEMA_VERSION,
+        id: 'tv.acme.notes',
+        name: 'Notes',
+        version: '0.1.0',
+      }),
+    );
 
     await installCommand({ cwd: dir });
 

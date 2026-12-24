@@ -3,7 +3,6 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { put } from '../module-files.fixture';
 import type { Project } from '../project';
 import { readTableVersions } from './core-engine';
 import { bundleName, type PackInput, packBundle, packForDev } from './pack';
@@ -19,7 +18,7 @@ function fixture(): PackInput {
   const dir = join(work, `notes-${made}`);
   mkdirSync(join(dir, 'fe'), { recursive: true });
   const manifest = { schemaVersion: 3, id: 'tv.kroma.notes', name: 'Notes', version: '1.2.0' };
-  put(join(dir, 'module.json'), manifest);
+  writeFileSync(join(dir, 'module.json'), JSON.stringify(manifest));
   writeFileSync(join(dir, 'icon.svg'), '<svg/>');
   writeFileSync(join(dir, 'kroma-module-notes.wasm'), '\0asm component');
   writeFileSync(join(dir, 'fe', 'remoteEntry.js'), 'export default 1;');
@@ -35,7 +34,8 @@ function fixture(): PackInput {
 
 function catalog(input: PackInput, path: string, text: string): void {
   const full = join(input.project.dir, 'locales', path);
-  put(full, text);
+  mkdirSync(join(full, '..'), { recursive: true });
+  writeFileSync(full, text);
 }
 
 const bytesOf = (path: string) => new Uint8Array(readFileSync(path));
@@ -55,7 +55,7 @@ describe('packBundle', () => {
   it('records the interface the component imports in the manifest it carries', () => {
     const input = fixture();
     const authored = { ...input.project.manifest, engines: { server: '>=0.1.40' } };
-    put(join(input.project.dir, 'module.json'), authored);
+    writeFileSync(join(input.project.dir, 'module.json'), JSON.stringify(authored));
     writeFileSync(input.binPath ?? '', '\0asm kroma:module/net@0.2.0');
 
     const packed = packBundle(input);
@@ -71,7 +71,7 @@ describe('packBundle', () => {
     const input = fixture();
     const grant = { core: { read: ['downloads', 'users.username'] } };
     const authored = { ...input.project.manifest, engines: { server: '>=0.1.40' }, storage: grant };
-    put(join(input.project.dir, 'module.json'), authored);
+    writeFileSync(join(input.project.dir, 'module.json'), JSON.stringify(authored));
     input.project.manifest = authored;
 
     const packed = packBundle(input);
@@ -85,7 +85,7 @@ describe('packBundle', () => {
   it('records no core schema for a module without a core grant', () => {
     const input = fixture();
     const authored = { ...input.project.manifest, engines: { server: '>=0.1.40' } };
-    put(join(input.project.dir, 'module.json'), authored);
+    writeFileSync(join(input.project.dir, 'module.json'), JSON.stringify(authored));
 
     const packed = packBundle(input);
 
@@ -129,7 +129,8 @@ describe('packBundle', () => {
 
   it('carries the module’s catalogs, which the server renders its notifications from', () => {
     const input = fixture();
-    put(join(input.project.dir, 'locales', 'en.json'), '{}');
+    mkdirSync(join(input.project.dir, 'locales'));
+    writeFileSync(join(input.project.dir, 'locales', 'en.json'), '{}');
     writeFileSync(join(input.project.dir, 'locales', 'notes.md'), 'draft');
 
     const packed = packBundle(input);

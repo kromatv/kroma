@@ -1,5 +1,13 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,7 +18,7 @@ import {
   signedMessage,
   verifySignature,
 } from '@kromatv/registry';
-import { manifestOf, packLibrary } from '../module-files.fixture';
+import { packBundle } from '../bundle/pack';
 import { readBundles } from '../bundle/read';
 import { type FakeGitHub, fakeGitHub, seedRelease } from '../publish/github.fixture';
 import { createSigner, loadSigner } from '../publish/signing';
@@ -20,8 +28,16 @@ let dir: string;
 let gh: FakeGitHub;
 
 function pack(id: string, version: string, extra: Record<string, unknown> = {}): void {
-  const manifest = manifestOf({ id, version, library: true, ...extra });
-  packLibrary(join(dir, 'src', id), manifest, join(dir, 'dist', 'modules'));
+  const project = join(dir, 'src', id);
+  mkdirSync(project, { recursive: true });
+  const manifest = { schemaVersion: 3, id, name: 'Notes', version, library: true, ...extra };
+  writeFileSync(join(project, 'module.json'), JSON.stringify(manifest));
+  packBundle({
+    project: { dir: project, manifest, server: null, ui: null },
+    binPath: null,
+    feDir: null,
+    outDir: join(dir, 'dist', 'modules'),
+  });
 }
 
 function deps(token: string | null = 'token'): PublishDeps {

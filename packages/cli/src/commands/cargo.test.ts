@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,7 +8,6 @@ vi.mock('../cargo', async (importActual) => ({
   cargo: vi.fn(),
 }));
 
-import { put } from '../module-files.fixture';
 import { cargo } from '../cargo';
 import { cargoCommand } from './cargo';
 
@@ -18,9 +17,14 @@ const ran = () => vi.mocked(cargo).mock.calls;
 
 function moduleCrate(id: string, withServer = true): string {
   const project = join(dir, 'modules', id);
-  put(join(project, 'module.json'), { schemaVersion: 3, id, name: id, version: '0.1.0' });
+  mkdirSync(project, { recursive: true });
+  writeFileSync(
+    join(project, 'module.json'),
+    JSON.stringify({ schemaVersion: 3, id, name: id, version: '0.1.0' }),
+  );
   if (withServer) {
-    put(
+    mkdirSync(join(project, 'server'), { recursive: true });
+    writeFileSync(
       join(project, 'server', 'Cargo.toml'),
       `[package]\nname = "kroma-${id.split('.').pop()}"\n\n[[bin]]\nname = "module"\n`,
     );
@@ -30,7 +34,8 @@ function moduleCrate(id: string, withServer = true): string {
 
 function libCrate(): string {
   const lib = join(dir, 'modules', 'lib');
-  put(join(lib, 'Cargo.toml'), '[package]\nname = "kroma-naming"\n');
+  mkdirSync(lib, { recursive: true });
+  writeFileSync(join(lib, 'Cargo.toml'), '[package]\nname = "kroma-naming"\n');
   return lib;
 }
 

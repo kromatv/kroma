@@ -1,10 +1,10 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VersionHistory } from '@kromatv/registry';
-import { manifestOf, put, packLibrary } from '../module-files.fixture';
 import type { Catalog } from '../bundle/catalog';
+import { packBundle } from '../bundle/pack';
 import type { ReleasePlan } from './release';
 import { releaseCommand } from './release';
 
@@ -14,11 +14,18 @@ let dir: string;
 
 function pack(id: string, version: string, icon?: string): void {
   const project = join(dir, 'modules', id);
+  mkdirSync(project, { recursive: true });
+  const manifest = { schemaVersion: 3, id, name: id, version, library: true };
+  writeFileSync(join(project, 'module.json'), JSON.stringify(manifest));
   if (icon) {
-    put(join(project, 'icon.svg'), icon);
+    writeFileSync(join(project, 'icon.svg'), icon);
   }
-  const manifest = manifestOf({ id, name: id, version, library: true });
-  packLibrary(project, manifest, join(dir, 'dist', 'modules'));
+  packBundle({
+    project: { dir: project, manifest, server: null, ui: null },
+    binPath: null,
+    feDir: null,
+    outDir: join(dir, 'dist', 'modules'),
+  });
 }
 
 function stubCatalog(published: Catalog | null, history: unknown = null): void {
@@ -177,7 +184,7 @@ describe('releaseCommand', () => {
   it('reads the published catalog off disk when it is named as a path', async () => {
     const live = await firstRelease('tv.acme.notes', '0.1.0');
     const path = join(dir, 'live.json');
-    put(path, live);
+    writeFileSync(path, JSON.stringify(live));
     stubCatalog(null);
 
     const code = await releaseCommand({ repo: REPO, cwd: dir, published: path });

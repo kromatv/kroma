@@ -2,7 +2,6 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
-import { put } from './module-files.fixture';
 import { resolveServer, type Server, uploadBundle } from './server';
 
 const work = mkdtempSync(join(tmpdir(), 'kroma-server-'));
@@ -18,7 +17,7 @@ describe('resolveServer', () => {
   const stored = (config: object) => {
     written += 1;
     const path = join(work, `cli-${written}.json`);
-    put(path, config);
+    writeFileSync(path, JSON.stringify(config));
     vi.stubEnv('KROMA_CLI_CONFIG', path);
   };
 

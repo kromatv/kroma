@@ -1,9 +1,9 @@
-import { mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MODULE_SCHEMA_VERSION } from '@kromatv/registry';
 import { afterAll, describe, expect, it } from 'vitest';
-import { manifestOf, put } from '../module-files.fixture';
 import { openProject } from '../project';
 import { serveUi, uiServerConfig } from './dev-server';
 
@@ -11,10 +11,22 @@ const REPO = fileURLToPath(new URL('../../../..', import.meta.url));
 const dir = realpathSync(mkdtempSync(join(tmpdir(), 'kroma-dev-ui-')));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-const write = (rel: string, body: string | object) => put(join(dir, rel), body);
+function write(rel: string, body: string): void {
+  const at = join(dir, rel);
+  mkdirSync(join(at, '..'), { recursive: true });
+  writeFileSync(at, body);
+}
 
-write('module.json', manifestOf());
-write('locales/en.json', { title: 'Notes' });
+write(
+  'module.json',
+  JSON.stringify({
+    schemaVersion: MODULE_SCHEMA_VERSION,
+    id: 'tv.acme.notes',
+    name: 'Notes',
+    version: '0.1.0',
+  }),
+);
+write('locales/en.json', JSON.stringify({ title: 'Notes' }));
 symlinkSync(join(REPO, 'node_modules'), join(dir, 'node_modules'));
 write(
   'ui/src/module.tsx',

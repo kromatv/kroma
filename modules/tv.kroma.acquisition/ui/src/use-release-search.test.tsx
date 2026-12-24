@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
-import { type InteractiveSearchView, RequestId } from '@kromatv/client/requests';
+import {
+  IndexerId,
+  type InteractiveSearchView,
+  RequestId,
+  type ScoredReleaseView,
+} from '@kromatv/client/requests';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { scoredRelease } from './release.fixture';
 import { useReleaseSearch } from './use-release-search.hook';
 
 const client = {
@@ -18,7 +22,30 @@ const REQUEST = RequestId.parse('r1');
 
 const VIEW: InteractiveSearchView = { releases: [], indexers: [] };
 
-const RELEASE = scoredRelease({ title: 'Show.S01E01' });
+function release(): ScoredReleaseView {
+  return {
+    title: 'Show.S01E01',
+    guid: 'g1',
+    protocol: 'torrent',
+    indexerId: IndexerId.parse('i1'),
+    indexerName: 'T',
+    sizeBytes: null,
+    seeders: null,
+    leechers: null,
+    publishedAt: null,
+    target: 'episode',
+    season: 1,
+    episodes: [1],
+    score: 10,
+    breakdown: [],
+    rejected: null,
+    flags: [],
+    grabbable: true,
+    upgrade: false,
+    detailsUrl: null,
+    formats: [],
+  };
+}
 
 describe('useReleaseSearch', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -58,7 +85,7 @@ describe('useReleaseSearch', () => {
     act(() => result.current.run({ scope: 'episode', season: 1, episode: 1 }));
     await waitFor(() => expect(result.current.state.view).not.toBeNull());
 
-    act(() => result.current.grab(RELEASE));
+    act(() => result.current.grab(release()));
     await waitFor(() => expect(result.current.state.grabbed).not.toBeNull());
     expect(client.requests.grab).toHaveBeenCalledWith(REQUEST, {
       guid: 'g1',
@@ -72,7 +99,7 @@ describe('useReleaseSearch', () => {
 
   it('does nothing on a grab with no search behind it', () => {
     const { result } = renderHook(() => useReleaseSearch(REQUEST));
-    act(() => result.current.grab(RELEASE));
+    act(() => result.current.grab(release()));
     expect(client.requests.grab).not.toHaveBeenCalled();
   });
 
@@ -83,7 +110,7 @@ describe('useReleaseSearch', () => {
     act(() => result.current.run({ scope: 'all' }));
     await waitFor(() => expect(result.current.state.view).not.toBeNull());
 
-    act(() => result.current.grab(RELEASE));
+    act(() => result.current.grab(release()));
     await waitFor(() => expect(result.current.state.grabbed?.error).toBe(true));
     expect(result.current.state.view).toEqual(VIEW);
     expect(result.current.state.grabbing).toBe(false);

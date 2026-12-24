@@ -1,8 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { put } from './module-files.fixture';
 import { findProjects, isDirectory, isModuleSet, moduleDirs, openProject } from './project';
 
 const work = mkdtempSync(join(tmpdir(), 'kroma-project-'));
@@ -30,7 +29,8 @@ function tree(files: Record<string, string>): string {
   mkdirSync(dir, { recursive: true });
   for (const [rel, body] of Object.entries(files)) {
     const path = join(dir, rel);
-    put(path, body);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, body);
   }
   return dir;
 }

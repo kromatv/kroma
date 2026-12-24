@@ -1,6 +1,6 @@
 import { defineCommand } from 'citty';
 import { exitAfter } from '../exit-after';
-import { fromArg, serverArgs, text } from './args';
+import { serverArgs, text } from './args';
 
 export const install = defineCommand({
   meta: { name: 'install', description: 'Upload a packed .kmod to a running server.' },
@@ -11,7 +11,11 @@ export const install = defineCommand({
       description: 'The module id (default: this module)',
     },
     file: { type: 'string', valueHint: 'path', description: 'A .kmod to upload instead' },
-    from: fromArg,
+    from: {
+      type: 'string',
+      valueHint: 'dir',
+      description: 'Where the bundles are (default: dist/modules)',
+    },
     ...serverArgs,
   },
   run: ({ args }) =>

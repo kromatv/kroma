@@ -1,6 +1,6 @@
 import { defineCommand } from 'citty';
 import { exitAfter } from '../exit-after';
-import { fromArg, registryOutArg, text } from './args';
+import { text } from './args';
 
 export const release = defineCommand({
   meta: { name: 'release', description: 'Decide which packed modules publish on their own tags.' },
@@ -20,8 +20,16 @@ export const release = defineCommand({
       valueHint: 'url|file',
       description: 'The version history to fold this run into',
     },
-    from: fromArg,
-    out: registryOutArg,
+    from: {
+      type: 'string',
+      valueHint: 'dir',
+      description: 'Where the bundles are (default: dist/modules)',
+    },
+    out: {
+      type: 'string',
+      valueHint: 'dir',
+      description: 'Output directory (default: dist/registry)',
+    },
     'dry-run': { type: 'boolean', default: false, description: 'Decide and print, write nothing' },
     strict: {
       type: 'boolean',

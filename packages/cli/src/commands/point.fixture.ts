@@ -2,7 +2,6 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MODULE_SCHEMA_VERSION } from '@kromatv/registry';
-import { put } from '../module-files.fixture';
 
 /** A contract of `definer` with one point, `client`, at `revision`, and
  *  `extra` methods besides its required `add`. */
@@ -24,7 +23,8 @@ export function contractOf(definer: string, revision = 1, extra: Record<string, 
 /** A repository root holding `modules/`, the way `repoRoot` recognises one. */
 export function repository(): string {
   const root = mkdtempSync(join(tmpdir(), 'kroma-points-'));
-  put(join(root, 'server', 'Cargo.toml'), '[workspace]\n');
+  mkdirSync(join(root, 'server'), { recursive: true });
+  writeFileSync(join(root, 'server', 'Cargo.toml'), '[workspace]\n');
   mkdirSync(join(root, 'modules'));
   return root;
 }
@@ -44,7 +44,7 @@ export function moduleIn(
     version: '0.1.0',
     ...manifest,
   };
-  put(join(dir, 'module.json'), full);
+  writeFileSync(join(dir, 'module.json'), JSON.stringify(full));
   for (const [definer, contract] of Object.entries(contracts)) {
     writeFileSync(join(dir, 'points', `${definer}.json`), `${JSON.stringify(contract, null, 2)}\n`);
   }

@@ -1,8 +1,7 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { put } from '../module-files.fixture';
 import { uploadBundle } from '../server';
 import { devCommand } from './dev';
 
@@ -58,7 +57,7 @@ const fakeHot = () => ({
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'kroma-dev-command-'));
-  put(join(dir, 'module.json'), MANIFEST);
+  writeFileSync(join(dir, 'module.json'), JSON.stringify(MANIFEST));
   watchers.clear();
   live.hot = null;
   live.web = 'http://nas.local:4040';

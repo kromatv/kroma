@@ -1,4 +1,4 @@
-import { DownloadClientId, type DownloadStatsView, type DownloadView } from './schemas';
+import { DownloadClientId, type DownloadView } from './schemas';
 
 const HALFWAY: DownloadView = {
   id: 'd1',
@@ -39,15 +39,3 @@ const HALFWAY: DownloadView = {
 export function aDownload(overrides: Partial<DownloadView> = {}): DownloadView {
   return { ...HALFWAY, ...overrides };
 }
-
-/** What the queue counts while nothing moves. */
-export const IDLE: DownloadStatsView = {
-  downBps: 0,
-  upBps: 0,
-  peers: 0,
-  active: 0,
-  byStatus: {},
-  totalDownloadedBytes: 0,
-  totalUploadedBytes: 0,
-  history: [],
-};

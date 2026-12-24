@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { main } from './test';
 
-const { shell, repo } = await vi.hoisted(() => import('../shell-and-repo.fixture'));
+const { shell, repo } = await vi.hoisted(async () => {
+  const { FakeShell } = await import('../shell.fixture');
+  const { TempRoot } = await import('../temp-root.fixture');
+  return { shell: new FakeShell(), repo: new TempRoot() };
+});
 
 vi.mock('bun', () => ({ $: shell.$ }));
 vi.mock('../root', () => ({ root: repo.path }));

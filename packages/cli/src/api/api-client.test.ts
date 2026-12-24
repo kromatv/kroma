@@ -2,7 +2,6 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { manifestOf, put } from '../module-files.fixture';
 import type { Project } from '../project';
 import { API_CLIENT, writeApiClient } from './api-client';
 import type { ApiTable } from './api-table';
@@ -20,11 +19,12 @@ let dir: string;
 
 function project(cargo: string): Project {
   const server = join(dir, 'server');
-  put(join(server, 'Cargo.toml'), cargo);
+  mkdirSync(server, { recursive: true });
+  writeFileSync(join(server, 'Cargo.toml'), cargo);
   mkdirSync(join(dir, 'ui', 'src'), { recursive: true });
   return {
     dir,
-    manifest: manifestOf(),
+    manifest: { schemaVersion: 3, id: 'tv.acme.notes', name: 'Notes', version: '0.1.0' },
     server: { dir: server, crate: 'kroma-notes', bin: 'kroma-notes', features: [] },
     ui: { dir: join(dir, 'ui'), entry: join(dir, 'ui', 'src', 'module.tsx') },
   };

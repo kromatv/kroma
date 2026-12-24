@@ -1,6 +1,6 @@
 import { defineCommand } from 'citty';
 import { exitAfter } from '../exit-after';
-import { bundlesOutArg, dirsArg, list, text } from './args';
+import { dirsArg, list, text } from './args';
 
 export const stamp = defineCommand({
   meta: {
@@ -15,7 +15,11 @@ export const stamp = defineCommand({
       valueHint: 'url|file',
       description: 'The live catalog to start from (default: https://modules.kroma.tv)',
     },
-    out: bundlesOutArg,
+    out: {
+      type: 'string',
+      valueHint: 'dir',
+      description: 'Output directory (default: dist/modules)',
+    },
   },
   run: ({ args }) =>
     exitAfter(

@@ -1,20 +1,22 @@
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
   symlinkSync,
+  writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileFunction } from 'node:vm';
 import { REMOTE_STYLES } from '@kromatv/module-sdk/shared';
+import { MODULE_SCHEMA_VERSION } from '@kromatv/registry';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { manifestOf, put } from '../module-files.fixture';
 import { openProject } from '../project';
 import { buildFrontend } from './build';
 
@@ -22,12 +24,24 @@ const REPO = fileURLToPath(new URL('../../../..', import.meta.url));
 
 let dir = '';
 
-const write = (rel: string, body: string | object) => put(join(dir, rel), body);
+function write(rel: string, body: string): void {
+  const at = join(dir, rel);
+  mkdirSync(join(at, '..'), { recursive: true });
+  writeFileSync(at, body);
+}
 
 function bare(): string {
   dir = realpathSync(mkdtempSync(join(tmpdir(), 'kroma-fe-')));
-  write('module.json', manifestOf());
-  write('locales/en.json', { title: 'Notes' });
+  write(
+    'module.json',
+    JSON.stringify({
+      schemaVersion: MODULE_SCHEMA_VERSION,
+      id: 'tv.acme.notes',
+      name: 'Notes',
+      version: '0.1.0',
+    }),
+  );
+  write('locales/en.json', JSON.stringify({ title: 'Notes' }));
   return dir;
 }
 

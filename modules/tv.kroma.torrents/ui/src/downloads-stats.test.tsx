@@ -2,10 +2,20 @@
 
 import { act, cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { IDLE } from './download.fixture';
 import { DownloadStats } from './downloads-stats.component';
 import { measure, mount } from './module-stage.fixture';
 import type { DownloadStatsView, SpeedSample } from './schemas';
+
+const IDLE: DownloadStatsView = {
+  downBps: 0,
+  upBps: 0,
+  peers: 0,
+  active: 0,
+  byStatus: {},
+  totalDownloadedBytes: 0,
+  totalUploadedBytes: 0,
+  history: [],
+};
 
 const TILES = ['down', 'up', 'active', 'peers'] as const;
 

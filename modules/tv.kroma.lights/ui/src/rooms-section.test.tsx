@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
-import type { Answers } from '@kromatv/module-sdk/testing';
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
-import type { ComponentProps } from 'react';
+import { type Answers, moduleHost } from '@kromatv/module-sdk/testing';
+import { I18nProvider } from '@kromatv/ui';
+import { KitProvider } from '@kromatv/ui/kit';
+import { createInputTestHost } from '@kromatv/ui/testing';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { Suspense } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Bridge, HueGroup, Placed, Rule } from './api.gen';
 import { RoomsSection } from './rooms-section.component';
-import { click, onStage } from './stage.fixture';
+
+const inputHost = createInputTestHost();
 
 const BRIDGE: Bridge = { id: '001788fffe123456', name: 'Hue Bridge', address: '192.168.1.20' };
 const SALON_TV: Placed = { id: 'd1', name: 'Salon TV', room: 'Salon', seenAt: 1 };
@@ -26,15 +30,45 @@ const DIM: Rule = {
   seconds: 1,
 };
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  inputHost.clearPressGuard();
+});
 
-type Home = Partial<ComponentProps<typeof RoomsSection>>;
+function click(element: HTMLElement) {
+  inputHost.clearPressGuard();
+  fireEvent.click(element);
+}
 
-const render = (home: Home, answers: Answers = {}) =>
-  onStage(<RoomsSection bridge={BRIDGE} devices={[SALON_TV]} rules={[DIM]} {...home} />, {
-    'GET /hue/groups': { reachable: true, groups: [SALON] },
-    ...answers,
+interface Home {
+  bridge?: Bridge | null;
+  devices?: readonly Placed[];
+  rules?: readonly Rule[];
+}
+
+async function render(home: Home, answers: Answers = {}) {
+  const host = moduleHost({ 'GET /hue/groups': { reachable: true, groups: [SALON] }, ...answers });
+  const Host = host.wrapper;
+  await act(async () => {
+    inputHost.render(
+      <KitProvider config={{ entry: { physicalKeyboard: true } }}>
+        <I18nProvider locale="en">
+          <Host>
+            <Suspense fallback="waiting">
+              <RoomsSection
+                bridge={home.bridge === undefined ? BRIDGE : home.bridge}
+                devices={home.devices ?? [SALON_TV]}
+                rules={home.rules ?? [DIM]}
+              />
+            </Suspense>
+          </Host>
+        </I18nProvider>
+      </KitProvider>,
+    );
   });
+  await waitFor(() => expect(screen.queryByText('waiting')).toBeNull());
+  return host;
+}
 
 function setMoment(index: number) {
   const buttons = screen.getAllByRole('button', { name: 'lights.setMoment' });

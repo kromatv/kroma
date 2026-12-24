@@ -1,8 +1,7 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { put } from '../module-files.fixture';
 import { openProject } from '../project';
 import { catalogsOf, i18nCommand, writeMessageTypes } from './i18n';
 
@@ -28,8 +27,9 @@ const FOLDERS = {
 function moduleAt(dependency: string, locales: Record<string, object> = FILES): string {
   const dir = mkdtempSync(join(tmpdir(), 'kroma-cli-i18n-'));
   dirs.push(dir);
-  const write = (path: string, content: string | object) => {
-    put(join(dir, path), content);
+  const write = (path: string, content: unknown) => {
+    mkdirSync(join(dir, path, '..'), { recursive: true });
+    writeFileSync(join(dir, path), typeof content === 'string' ? content : JSON.stringify(content));
   };
   write('module.json', { schemaVersion: 3, id: 'tv.kroma.notes', name: 'Notes', version: '0.1.0' });
   write('package.json', { name: 'notes', dependencies: { [dependency]: '*' } });
