@@ -18,7 +18,8 @@ every other screen gets the fix too.
 - The title says where the reader is. One sentence under it, two lines at most on a
   phone, or nothing.
 - A page's own actions ("Add a library", "Invite") are `<PageHeader.Action>`s beside
-  the title: a glyph on a phone, a button with its label from 600 px up. The order is
+  the title: a glyph on a phone, a button with its label from 600 px up. In the phone
+  app, where the bar holds the title, they end the sentence's line. The order is
   secondary, primary, overflow menu. None is a gold slab over the content.
 - A state beside the title ("Live", "On") is a short tag, never a sentence.
 - A list's own bar (search, filters, sort) stays on one line on a phone: a short
@@ -28,13 +29,16 @@ every other screen gets the fix too.
 
 - On a phone it is the system's own bar, never one the page draws. The page gives it a
   title and, when it has one, an action.
+- The title stands in it from the start, on the line of the way back. An arrow alone
+  over a large title spends two lines on one, and Apple keeps large titles for the
+  first page of a tab.
+- Only a page about one thing keeps its name in the page, because the name can be long:
+  a film, a request. The bar shows it once the page's has scrolled away.
 - It stays while the page scrolls. The first page of a tab has no bar: the tab's name,
   or the mark on Home, stays in place instead.
 - The way back is the system's button. On an iPhone it opens the pages behind it on a
   long press, each under its title, so every page has one, even a page that draws
   nothing in the bar.
-- A page whose title is in its picture shows it in the bar once the picture's has
-  scrolled away.
 - The title is short, 15 letters or so, and is the words that opened the page.
 
 ## One edge
