@@ -5,7 +5,6 @@
   },
   "eslint/max-lines-per-function": {
     "apps/modules/src/components/module-card.component.tsx": 1,
-    "apps/modules/src/components/module-history.component.tsx": 1,
     "apps/modules/src/components/module-search.component.tsx": 1,
     "apps/modules/src/routes/index.tsx": 1,
     "apps/modules/src/routes/module.$id.tsx": 1
@@ -13,19 +12,16 @@
   "eslint/no-await-in-loop": {
     "apps/modules/src/lib/api.test.ts": 9,
     "apps/modules/src/lib/get-module.test.ts": 1,
-    "apps/modules/src/lib/history.test.ts": 1,
     "apps/modules/src/lib/icon.test.ts": 1,
     "apps/modules/src/lib/releases.ts": 2
   },
   "eslint/no-console": {
-    "apps/modules/src/lib/history.ts": 1,
     "apps/modules/src/lib/releases.ts": 1
   },
   "typescript/consistent-type-assertions": {
     "apps/modules/src/components/module-card.test.tsx": 2,
     "apps/modules/src/lib/api.test.ts": 8,
     "apps/modules/src/lib/get-module.test.ts": 1,
-    "apps/modules/src/lib/history.test.ts": 1,
     "apps/modules/src/lib/registry.ts": 1,
     "apps/modules/src/lib/releases.ts": 1,
     "apps/modules/src/lib/source.ts": 2,
@@ -37,7 +33,6 @@
   "typescript/no-unsafe-type-assertion": {
     "apps/modules/src/components/module-card.test.tsx": 2,
     "apps/modules/src/lib/api.test.ts": 8,
-    "apps/modules/src/lib/history.test.ts": 1,
     "apps/modules/src/lib/releases.ts": 1,
     "apps/modules/src/lib/source.ts": 1,
     "apps/modules/src/server.test.ts": 1
