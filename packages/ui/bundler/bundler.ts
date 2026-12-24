@@ -15,6 +15,7 @@ import { drawingCall } from './drawings.ts';
 
 const ICONS = join('packages', 'ui', 'src', 'lib', 'icons');
 const GLYPH_SOURCE = join(ICONS, 'glyph-source.ts');
+const EVERY_GLYPH = join(ICONS, 'every-glyph-source.ts');
 const PATH_GLYPH = join(ICONS, 'path-glyph');
 
 type TablerPkg = '@tabler/icons-react' | '@tabler/icons-react-native';
@@ -176,6 +177,7 @@ interface IconScan {
   used: Set<string>;
   walked: boolean;
   subset?: Subset;
+  every?: string;
 }
 
 const CACHE = new Map<string, IconScan>();
@@ -243,21 +245,32 @@ export function iconPass(repoRoot: string): SourcePass | null {
   return scanPass(iconScan(repoRoot, '@tabler/icons-react'));
 }
 
+function drawingsOf(repoRoot: string, scan: IconScan, names: Iterable<string>): string[] {
+  const drawings = [...names]
+    .sort(byCodeUnit)
+    .map((name) => `  ${name}: ${drawingCall(scan.available.get(name) ?? '')},`);
+  return [
+    `import { filled, outline } from ${JSON.stringify(join(repoRoot, PATH_GLYPH))};`,
+    'export const EXPORTS = {',
+    ...drawings,
+    '};',
+  ];
+}
+
 function emit(repoRoot: string, scan: IconScan): Subset {
-  const names = [...scan.used].sort(byCodeUnit);
-  const drawings = names.map(
-    (name) => `  ${name}: ${drawingCall(scan.available.get(name) ?? '')},`,
-  );
   return {
     code: [
-      `import { filled, outline } from ${JSON.stringify(join(repoRoot, PATH_GLYPH))};`,
-      'export const EXPORTS = {',
-      ...drawings,
-      '};',
+      ...drawingsOf(repoRoot, scan, scan.used),
       'export const FALLBACK = EXPORTS.IconHelpCircle;',
     ].join('\n'),
-    note: `[kroma-ui] ${names.length} of ${scan.available.size} Tabler icons kept`,
+    note: `[kroma-ui] ${scan.used.size} of ${scan.available.size} Tabler icons kept`,
   };
+}
+
+function everyIcon(repoRoot: string, pkg: TablerPkg): string {
+  const scan = iconScan(repoRoot, pkg);
+  scan.every ??= drawingsOf(repoRoot, scan, scan.available.keys()).join('\n');
+  return scan.every;
 }
 
 function iconSubset(repoRoot: string, pkg: TablerPkg): Subset {
@@ -319,6 +332,9 @@ export const kromaUi = {
     return {
       name: 'kroma-ui',
       load(id) {
+        if (id.endsWith(EVERY_GLYPH)) {
+          return everyIcon(repoRoot, pkg);
+        }
         if (icons === 'full' || !id.endsWith(GLYPH_SOURCE)) {
           return null;
         }

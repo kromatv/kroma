@@ -71,8 +71,10 @@ export const EXPORTS = {
 
 The strokes of an outline are one path, where Tabler has one element per stroke
 (four on average), so an icon is an `<svg>` with one child in a browser and one
-shape on a device. A stroke with paint of its own keeps its own path. The full
-set, in a test and in the gallery, is Tabler's own components.
+shape on a device. A stroke with paint of its own keeps its own path. A web page
+fetches the icons that were cut the first time one is named, and that file,
+`every-glyph-source.ts`, is written the same way. A test draws Tabler's own
+components.
 
 The walk reads `.ts`, `.tsx` and `.mdx`. A guide page draws icons like any other
 source and is not typechecked, so a name only its prose spells would otherwise be
