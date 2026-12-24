@@ -77,6 +77,13 @@ fn refuses(manifest: &ModuleManifest, candidate: &CatalogModule) -> bool {
     })
 }
 
+fn starts_programs(manifest: &ModuleManifest) -> bool {
+    manifest
+        .permissions
+        .as_ref()
+        .is_some_and(|permissions| !permissions.run.is_empty())
+}
+
 fn takes_update(entry: &CatalogModule, current: &str) -> bool {
     kroma_module_manifest::is_newer(&entry.version, current)
         && catalog::compat_verdict(entry).is_ok()
@@ -102,12 +109,12 @@ impl<'a> Review<'a> {
         }
     }
 
-    /// The updates to run, of every module or of the `only` ones. What cannot
-    /// move on its own goes straight to `outcome`.
+    /// The updates to run, of every module or of the `only` ones, those of
+    /// modules that start programs first. What cannot move on its own goes
+    /// straight to `outcome`.
     fn updates(&self, only: Option<&[String]>, outcome: &mut UpdateOutcome) -> Vec<Update<'a>> {
         let mut updates = Vec::new();
-        let asked = |id: &String| only.is_none_or(|ids| ids.contains(id));
-        for manifest in self.installed.iter().filter(|m| asked(&m.id)) {
+        for manifest in self.asked(only) {
             let Some(entry) = self.newer(manifest) else {
                 continue;
             };
@@ -123,6 +130,16 @@ impl<'a> Review<'a> {
             }
         }
         updates
+    }
+
+    fn asked(&self, only: Option<&[String]>) -> Vec<&'a ModuleManifest> {
+        let mut asked: Vec<&ModuleManifest> = self
+            .installed
+            .iter()
+            .filter(|m| only.is_none_or(|ids| ids.contains(&m.id)))
+            .collect();
+        asked.sort_by_key(|manifest| !starts_programs(manifest));
+        asked
     }
 
     fn newer(&self, manifest: &ModuleManifest) -> Option<&'a CatalogModule> {
