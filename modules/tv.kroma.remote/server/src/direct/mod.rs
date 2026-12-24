@@ -27,7 +27,7 @@ use router::Router;
 use soap::{Failure, PORT_TAKEN};
 use status::behind_another_router;
 pub use status::{DirectState, DirectStatus};
-pub(crate) use wish::Wish;
+pub(crate) use wish::{DIRECT_SETTING, Wish};
 
 use crate::kept;
 
@@ -42,6 +42,8 @@ pub(crate) struct Pace {
     pub(crate) retry: Duration,
     pub(crate) search_every: Duration,
     pub(crate) patience: Duration,
+    /// How long a server may take to start its HTTPS listener.
+    pub(crate) https_patience: Duration,
 }
 
 impl Default for Pace {
@@ -51,6 +53,7 @@ impl Default for Pace {
             retry: Duration::from_secs(30),
             search_every: Duration::from_secs(60),
             patience: Duration::from_secs(600),
+            https_patience: Duration::from_secs(15),
         }
     }
 }
@@ -121,16 +124,28 @@ impl Direct {
     pub(crate) fn step(&self, wish: Wish) {
         let mut opening = self.opening.lock().unwrap_or_else(PoisonError::into_inner);
         match wish {
-            Wish::Open(port) => self.open(&mut opening, port),
-            Wish::HttpsOff => {
-                opening.release();
-                self.show(DirectStatus::of(DirectState::HttpsOff, None));
+            Wish::Open(port) => {
+                opening.https_awaited_since = None;
+                self.open(&mut opening, port);
             }
+            Wish::HttpsOff => self.wait_for_https(&mut opening),
             Wish::Off => {
                 opening.release();
+                opening.https_awaited_since = None;
                 self.show(DirectStatus::default());
             }
         }
+    }
+
+    fn wait_for_https(&self, opening: &mut Opening) {
+        opening.release();
+        let since = *opening.https_awaited_since.get_or_insert_with(Instant::now);
+        let state = if since.elapsed() < self.pace.https_patience {
+            DirectState::Searching
+        } else {
+            DirectState::HttpsOff
+        };
+        self.show(DirectStatus::of(state, None));
     }
 
     fn open(&self, opening: &mut Opening, port: u16) {

@@ -5,7 +5,7 @@ use kroma::prelude::*;
 use serde_json::json;
 
 use crate::access::{RemoteAccess, RemoteStatus};
-use crate::direct::DirectStatus;
+use crate::direct::{DirectStatus, DIRECT_SETTING};
 
 pub fn routes() -> Routes {
     routes![status, save]
@@ -33,7 +33,7 @@ impl RemoteAccessView {
                 .to_string(),
             has_token: !host.setting_str("remoteAccessToken", "").trim().is_empty(),
             status: remote.status().await,
-            direct: host.setting_bool("remoteDirect", false),
+            direct: host.setting_bool(DIRECT_SETTING, false),
             direct_status: remote.direct.status(),
         }
     }
@@ -58,7 +58,7 @@ impl RemoteSettings {
             patch.insert("remoteAccessToken".to_string(), json!(token));
         }
         if let Some(direct) = self.direct {
-            patch.insert("remoteDirect".to_string(), json!(direct));
+            patch.insert(DIRECT_SETTING.to_string(), json!(direct));
         }
         patch
     }

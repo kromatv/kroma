@@ -17,11 +17,13 @@ use kroma_module_supervisor::Supervisor;
 use tokio::net::TcpListener;
 use tracing::info;
 
+use super::door;
 use super::folders::folder_roots;
 use super::https::{
     build_https, cert_download_route, https_redirect_router, redirects, spawn_https_listener,
     Https, CERT_ROUTE,
 };
+use super::public_certificate;
 use super::seam::{SeamSocket, Served};
 use super::shutdown;
 use super::sockets::{own_ports_of, NetworkSockets};
@@ -95,12 +97,16 @@ impl Serving {
         let seam = open_seam(&self.state, &self.supervisor, self.subscriptions);
         start_modules(&self.state, &self.supervisor);
         let relayed = super::relay::keep(&self.state, self.app.clone());
+        let door = self
+            .https
+            .is_none()
+            .then(|| door::keep(&self.state, self.app.clone()));
         let https = serve_https(&self.state, &self.app, self.https);
 
         shutdown::serve_until(listener, redirecting.unwrap_or(self.app), stop).await?;
 
         https.graceful_shutdown(Some(HTTPS_DRAIN));
-        drop(relayed);
+        drop((relayed, door));
         shutdown::stop_work(&self.state, self.supervisor).await;
         drop(seam);
         shutdown::write_what_is_pending(&self.state).await;
@@ -112,7 +118,7 @@ fn serve_https(state: &SharedState, app: &Router, https: Option<Https>) -> Handl
     let handle = Handle::new();
     if let Some(https) = https {
         spawn_https_listener(&https, app, handle.clone());
-        super::public_certificate::keep(state.clone(), https.shown);
+        tokio::spawn(public_certificate::keep(state.clone(), https.shown));
     }
     handle
 }

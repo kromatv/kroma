@@ -1,15 +1,17 @@
 import { useT } from '@kromatv/module-sdk';
 import { Box, Button, Callout, Field, Row, Spinner, Text } from '@kromatv/ui/kit';
-import { Suspense, useState } from 'react';
+import { type ReactNode, Suspense, useState } from 'react';
 import { PlusPlans } from './plus-plans.component';
 import type { PlusActs } from './use-plus-acts.hook';
 
 interface PlusOfferProps {
   isBuying: boolean;
   acts: PlusActs;
+  /** What to choose before the licence is used. */
+  children: ReactNode;
 }
 
-export function PlusOffer({ isBuying, acts }: Readonly<PlusOfferProps>) {
+export function PlusOffer({ isBuying, acts, children }: Readonly<PlusOfferProps>) {
   const t = useT();
   const [isOpen, setIsOpen] = useState(false);
   return (
@@ -22,6 +24,7 @@ export function PlusOffer({ isBuying, acts }: Readonly<PlusOfferProps>) {
           <Callout.Title>{t('admin.plusBuying')}</Callout.Title>
         </Callout.Root>
       ) : null}
+      {children}
       {isOpen ? (
         <Suspense fallback={<Spinner />}>
           <PlusPlans acts={acts} />

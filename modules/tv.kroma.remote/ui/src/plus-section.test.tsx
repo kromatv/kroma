@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PlusView } from './api.gen';
-import { click, FREE, LICENCE, LICENSED, mount, outcome, press } from './plus.fixture';
+import { click, FREE, LICENCE, LICENSED, mount, outcome, press, VIEW } from './plus.fixture';
 import { PlusSection } from './plus-section.component';
 
 const PAGE = 'https://checkout.example.org/c/1';
@@ -56,7 +56,7 @@ describe('PlusSection where a purchase can be opened', () => {
       'GET /plus/plans': { plans: [PLAN], soldIn: ['CH'] },
       'POST /plus/purchase': outcome({ url: PAGE }),
     });
-    expect(requests.map(({ route }) => route)).toEqual(['GET /plus']);
+    expect(requests.map(({ route }) => route)).not.toContain('GET /plus/plans');
 
     press('admin.plusSeePlans');
     await screen.findByText('admin.plusPlanSize {"size":"1 TB"}');
@@ -65,7 +65,7 @@ describe('PlusSection where a purchase can be opened', () => {
     await waitFor(() => expect(openShop).toHaveBeenCalledWith(PAGE));
     expect(requests).toContainEqual({
       route: 'POST /plus/purchase',
-      body: { plan: 'plus-home', every: 'year' },
+      body: { plan: 'plus-home', every: 'year', direct: true },
     });
     expect(screen.queryByRole('radiogroup')).toBeNull();
   });
@@ -86,7 +86,7 @@ describe('PlusSection where a purchase can be opened', () => {
     await waitFor(() =>
       expect(requests).toContainEqual({
         route: 'POST /plus/purchase',
-        body: { plan: 'plus-home', every: 'month' },
+        body: { plan: 'plus-home', every: 'month', direct: true },
       }),
     );
     expect(
@@ -143,8 +143,50 @@ describe('PlusSection where a purchase can be opened', () => {
     enterKey();
 
     await waitFor(() =>
-      expect(requests).toContainEqual({ route: 'PUT /plus/key', body: { key: KEY } }),
+      expect(requests).toContainEqual({
+        route: 'PUT /plus/key',
+        body: { key: KEY, direct: true },
+      }),
     );
+  });
+
+  it('leaves the direct connection alone for whoever says no to it', async () => {
+    history.replaceState(null, '', `/admin/remote#plus=${KEY}`);
+    const { requests } = await onTheWeb(FREE, { 'PUT /plus/key': outcome() });
+
+    click(screen.getByRole('switch', { name: 'admin.plusDirect' }));
+    press('admin.plusTurnOn');
+
+    await waitFor(() =>
+      expect(requests).toContainEqual({
+        route: 'PUT /plus/key',
+        body: { key: KEY, direct: false },
+      }),
+    );
+  });
+
+  it('asks nothing of the router for a key typed while a purchase is under way', async () => {
+    const buying = { ...FREE, isBuying: true };
+    const { requests } = await onTheWeb(buying, { 'PUT /plus/key': outcome() });
+
+    enterKey();
+
+    await waitFor(() =>
+      expect(requests).toContainEqual({
+        route: 'PUT /plus/key',
+        body: { key: KEY, direct: false },
+      }),
+    );
+  });
+
+  it.each([
+    ['is on already', FREE, { ...VIEW, direct: true }],
+    ['was chosen with the purchase under way', { ...FREE, isBuying: true }, VIEW],
+  ])('does not ask about a direct connection that %s', async (_, plus, remote) => {
+    await onTheWeb(plus, { 'GET /remote': remote });
+
+    expect(screen.getByText('admin.plusOffer')).toBeTruthy();
+    expect(screen.queryByRole('switch')).toBeNull();
   });
 
   it('turns on a licence bought on the site with one press', async () => {
@@ -157,7 +199,10 @@ describe('PlusSection where a purchase can be opened', () => {
     press('admin.plusTurnOn');
 
     await waitFor(() => expect(location.href).toMatch(/\/admin\/remote\?x=1$/));
-    expect(requests).toContainEqual({ route: 'PUT /plus/key', body: { key: KEY } });
+    expect(requests).toContainEqual({
+      route: 'PUT /plus/key',
+      body: { key: KEY, direct: true },
+    });
     expect(screen.queryByText('admin.plusAlreadyLicensed')).toBeNull();
   });
 
