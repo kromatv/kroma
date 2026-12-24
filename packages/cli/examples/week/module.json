@@ -1,0 +1,26 @@
+{
+  "$schema": "https://modules.kroma.tv/schemas/3/manifest.json",
+  "schemaVersion": 3,
+  "id": "tv.acme.week",
+  "name": "New this week",
+  "version": "0.1.0",
+  "tagline": "Every Friday, says which films are new.",
+  "description": "Tells everyone how many films came in this week",
+  "engines": {
+    "server": ">=0.1.40"
+  },
+  "notifications": [
+    {
+      "type": "tv.acme.week/new-films",
+      "category": "media",
+      "titleKey": "notice.title",
+      "bodyKey": "notice.body",
+      "labelKey": "notice.label"
+    }
+  ],
+  "storage": {
+    "core": {
+      "read": ["items.title", "items.kind", "items.added_at"]
+    }
+  }
+}

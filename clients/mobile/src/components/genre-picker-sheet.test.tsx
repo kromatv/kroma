@@ -59,7 +59,7 @@ describe('the genre picker', () => {
       withGenres(filmCard('m1', 'Dune'), ['Drama']),
       withGenres(filmCard('m2', 'Heat'), ['Drama', 'Crime']),
     ];
-    phone.answers['/shows'] = [withGenres(seriesCard('s1', 'Dark'), ['Drama'])];
+    phone.answers['/shows?view=card'] = [withGenres(seriesCard('s1', 'Dark'), ['Drama'])];
     const { present } = sheet();
 
     present();
@@ -73,7 +73,7 @@ describe('the genre picker', () => {
 
   it('hands back the genre pressed', async () => {
     phone.answers['/movies?view=card'] = [withGenres(filmCard('m1', 'Dune'), ['Science Fiction'])];
-    phone.answers['/shows'] = [];
+    phone.answers['/shows?view=card'] = [];
     const { onPick, present } = sheet();
     present();
 

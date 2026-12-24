@@ -1,10 +1,10 @@
-import { exampleCode, exampleFile } from '#site/lib/developers/example';
-import type { ExamplePath } from '#site/lib/developers/example-files';
-import type { Excerpt } from '#site/lib/developers/excerpt';
+import { exampleCode, exampleFile, smallFile } from '#site/lib/developers/example';
+import type { ExamplePath, SmallName } from '#site/lib/developers/example-files';
+import { type Excerpt, excerpt } from '#site/lib/developers/excerpt';
 import type { Call, View } from '#site/lib/developers/playground';
 
 export interface Source extends Excerpt {
-  path: ExamplePath;
+  path: string;
   /** What the lines that matter hold. */
   marks?: readonly string[];
 }
@@ -13,6 +13,13 @@ export interface Source extends Excerpt {
 export function sourceOf(path: ExamplePath, anchor?: string, marks?: readonly string[]): Source {
   const code = anchor ? exampleCode(path, anchor) : exampleFile(path);
   return { code: code.code, lines: code.lines, path, marks };
+}
+
+/** The part of a file of a smaller example that starts at `anchor`, or all of it. */
+export function smallSourceOf(name: SmallName, path: string, anchor?: string): Source {
+  const file = smallFile(name, path);
+  const { code, lines } = anchor ? excerpt(file, anchor) : file;
+  return { code, lines, path };
 }
 
 const PAGE_RUNS: Record<Call['method'], string> = {

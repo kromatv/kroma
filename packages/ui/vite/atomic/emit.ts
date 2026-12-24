@@ -1,5 +1,6 @@
 import { MagicString } from 'magic-string';
 import type { RuleEntry } from '#ui/core/atomic';
+import { type BoundRead, writeBindings } from '../bind/bind.ts';
 import type { BoxLeaf } from './box-props.ts';
 import type { CompiledRule } from './compile.ts';
 import type { CompiledLeaf } from './declaration.ts';
@@ -58,20 +59,33 @@ export interface EmitInput {
   inject: boolean;
 }
 
-/** Writes the compiled leaves over the declarations they came from. */
-export function emitModule({ code, file, inject }: EmitInput, rewrite: Rewrite): EmittedModule {
-  const s = new MagicString(code);
+function writeLeaves(s: MagicString, rewrite: Rewrite, { inject }: EmitInput): string {
   for (const { node, leaf } of rewrite.edits) {
     s.overwrite(node.start, node.end, leafCode(leaf));
   }
   const hoisted = rewrite.boxes.map((box, at) => wearLayout(s, box, `${BOX}${at}`)).join('');
-  const rules = [...rewrite.edits, ...rewrite.boxes].flatMap(({ leaf }) => leaf.rules);
   const names = [`staticStyle as ${HELPER}`, ...(inject ? [`injectRules as ${INJECT}`] : [])];
-  const injected = inject ? injection(rules) : '';
-  s.prepend(`import { ${names.join(', ')} } from '${RUNTIME}';${hoisted}${injected}\n`);
+  const injected = inject ? injection(rulesOf(rewrite)) : '';
+  return `import { ${names.join(', ')} } from '${RUNTIME}';${hoisted}${injected}\n`;
+}
+
+const rulesOf = (rewrite: Rewrite) =>
+  [...rewrite.edits, ...rewrite.boxes].flatMap(({ leaf }) => leaf.rules);
+
+/** Writes the compiled leaves over the declarations they came from, and the
+ *  hooks that bind the ones the build left to the runtime. */
+export function emitModule(
+  input: EmitInput,
+  rewrite: Rewrite,
+  bound: readonly BoundRead[],
+): EmittedModule {
+  const { code, file } = input;
+  const s = new MagicString(code);
+  const leaves = rewrite.isEmpty ? '' : writeLeaves(s, rewrite, input);
+  s.prepend(`${writeBindings(s, bound, file)}${leaves}`);
   return {
     code: s.toString(),
     map: s.generateMap({ hires: true, source: file, includeContent: false }),
-    rules,
+    rules: rulesOf(rewrite),
   };
 }

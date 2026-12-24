@@ -283,7 +283,7 @@ describe('createCommand from an example', () => {
     const cwd = plain();
 
     await expect(create(cwd, { example: 'todo' })).rejects.toThrow(
-      'no example is called "todo"; there is tonight',
+      'no example is called "todo"; there is bedtime, diary, dim, next, tonight, week',
     );
   });
 

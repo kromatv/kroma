@@ -3,12 +3,14 @@ import { dirname, join } from 'node:path';
 import { iconPass, kromaUi, sourceRoots, walkSources } from '../bundler/index.ts';
 import { alphaPass } from './alpha-scan.ts';
 import { kromaAtomic } from './atomic/index.ts';
+import { kromaBoundStyles } from './bind/index.ts';
 import { kromaFontPreload } from './font-preload.ts';
 import { kromaNames } from './names/index.ts';
 import { kromaTokens } from './stylesheet.ts';
 import { KNOWN_COLOR_NAMES } from './tokens.ts';
 
 export { appendNames, kromaNames, namesHash, walkKit } from './names/index.ts';
+export { kromaBoundStyles, styleBinder } from './bind/index.ts';
 export { tokensCss } from './tokens.ts';
 
 function findRepoRoot(from = process.cwd()): string {
@@ -70,6 +72,6 @@ export function kromaUI({
     kromaTokens(),
     kromaFontPreload(),
     ...(names ? [kromaNames({ repoRoot: root })] : []),
-    ...(atomic ? [kromaAtomic({ repoRoot: root })] : []),
+    atomic ? kromaAtomic({ repoRoot: root }) : kromaBoundStyles({ repoRoot: root }),
   ];
 }

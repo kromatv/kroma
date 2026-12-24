@@ -97,6 +97,7 @@
     "no-var": "error",
     "kroma/no-react-forward-ref": "error",
     "kroma/no-react-native-modal": "error",
+    "kroma/worklet-reads-above": "error",
     "kroma/no-comment-banners": "error",
     "kroma/no-constructed-context-value": "error",
     "kroma/index-reexports-only": "error",
@@ -332,6 +333,22 @@
       "rules": {
         "kroma/no-physical-side": "error",
         "kroma/row-child-shrinks": "error"
+      }
+    },
+    {
+      "files": [
+        "packages/*/src/**/*.ts",
+        "packages/*/src/**/*.tsx",
+        "clients/*/src/**/*.ts",
+        "clients/*/src/**/*.tsx",
+        "apps/*/src/**/*.ts",
+        "apps/*/src/**/*.tsx",
+        "modules/*/ui/src/**/*.ts",
+        "modules/*/ui/src/**/*.tsx"
+      ],
+      "excludeFiles": ["**/*.test.*", "**/*.fixture.*", "**/*.fixtures.*"],
+      "rules": {
+        "kroma/styles-read-in-component": "error"
       }
     },
     {

@@ -10,6 +10,9 @@ const loader = new ModuleLoader({ repoRoot: REPO });
 
 const run = (code: string, inject = false) => transformModule({ code, file: FILE, loader, inject });
 
+const setWith = (entry: string) =>
+  `import { styles } from '#ui/core';\nconst s = styles({ row: { p: 4 }, cell: ${entry} });\nexport const Row = () => <View style={s.row} />;`;
+
 describe('transformModule', () => {
   it('compiles each static entry of a set and leaves the rest as written', () => {
     const out = run(`import { styles } from '#ui/core';
@@ -100,6 +103,15 @@ const v = svFor<{ root: StyleDecl; icon: Pick<IconProps, 'color'> }>()({
     expect(out?.skipped.map((skip) => skip.reason)).toEqual([
       'a declaration that is not an object',
     ]);
+    expect(out?.compiled).toBe(0);
+  });
+
+  it('binds only a set with an entry left to the browser', () => {
+    const whole = run(setWith('{ m: 2 }'));
+    const part = run(setWith('{ m: gap() }'));
+
+    expect(whole?.code).toContain('style={s.row}');
+    expect(part?.code).toContain('style={s$.row}');
   });
 
   it('leaves a recipe whose config or layers are not written inline', () => {

@@ -75,6 +75,16 @@ describe('the transformer Metro reaches a .docs.mdx through', () => {
     expect(out).toMatchObject({ src: expect.stringContaining('__kromaName(Column, "Column");') });
   });
 
+  it('gives a component that reads its styles the hook that binds them', async () => {
+    wraps(ECHO);
+    const source =
+      "import { Box, styles } from '@kromatv/ui/kit';\nconst s = styles({ row: { p: 4 } });\nexport const Row = () => <Box style={s.row} />;\n";
+
+    const out = await transform(going('/kit/row.tsx', source));
+
+    expect(out).toMatchObject({ src: expect.stringContaining('const s$ = useKitStyles(s);') });
+  });
+
   it('names the variable it is missing rather than failing inside require', async () => {
     delete process.env[VARIABLE];
 

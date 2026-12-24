@@ -47,6 +47,7 @@
     "@kromatv/i18n-tools": "workspace:*",
     "@kromatv/module-sdk": "workspace:*",
     "@kromatv/registry": "workspace:*",
+    "@kromatv/ui": "workspace:*",
     "citty": "0.2.2",
     "es-module-lexer": "^3.0.6",
     "hono": "^4.13.27",

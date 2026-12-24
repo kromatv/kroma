@@ -77,6 +77,15 @@ build that opens one over a screen on its side. Import the kit's `Modal`, which
 turns to every side; its own file is the one exception.
 Run `bun run --cwd packages/lint-rules rules no-react-native-modal` for repair steps.
 
+### worklet-reads-above
+
+A module-level function that starts with `'worklet'` may only read what is
+declared above it. The worklets plugin turns it into a constant that captures
+what it reads as the module loads, so a worklet, a constant or a class declared
+below makes the built app throw before its first screen. Unit tests run without
+that plugin and pass. A plain function declared below is hoisted and allowed.
+Run `bun run --cwd packages/lint-rules rules worklet-reads-above` for repair steps.
+
 ### no-platform-branch
 
 Reject any platform branch in `packages/ui/src/components` and `packages/tv/src`:
@@ -110,6 +119,17 @@ leaves a long label at its full width and pushes the switch or the button beside
 it off a phone screen. Add `shrink={1}`, or `flex` where the child takes the
 room the row leaves. A child given its props by a spread is skipped.
 Run `bun run --cwd packages/lint-rules rules row-child-shrinks` for repair steps.
+
+### styles-read-in-component
+
+Reject a set of `styles()` read, or an `sv()` / `svFor()` recipe called, where the
+build writes no hook to bind it: in a plain function, at the top of a module, or
+in the default of a parameter. Such a style keeps the default theme and the base
+breakpoint whatever styling root it is shown in. Read it in the component and
+pass the style in; a shared constant that names no token is a `style()`. A set
+bound by hand (`useStyles`, `useSv`, `resolveStyles`) and one imported from
+another file are left alone.
+Run `bun run --cwd packages/lint-rules rules styles-read-in-component` for repair steps.
 
 ### no-constructed-context-value
 

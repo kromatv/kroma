@@ -227,8 +227,8 @@ everything inside it resolves at the step of that width, keeping the window's
 step until the first measure.
 
 **Who re-renders.** `<Box>` and `<Text>` follow a crossing by themselves, and only
-when they hold a breakpoint object, and a component follows one through `useStyles`,
-`useSv` and `useResponsive`, again only for the steps the declaration names.
+when they hold a breakpoint object, and a component follows one through the styles it
+reads and `useResponsive`, again only for the steps the declaration names.
 `useBreakpoint()` names the step itself, for a component that draws a different tree.
 
 **A declaration naming no breakpoint pays nothing.** No subscription, no rebuild,
@@ -276,20 +276,34 @@ so a one-off tweak at a call site never has to fight the component.
 ### `styles()`: the rest
 
 For shapes that are not a variant of anything, `styles()` is `StyleSheet.create` in
-the kit's vocabulary. Bind the declaration inside a component with `useStyles` so
-it resolves against that root's theme and relevant breakpoint steps.
+the kit's vocabulary. Declare a set once at the top of the file and read it where it
+is worn.
 
 ```tsx
-const rowStyles = styles({
-  row: { row: true, align: 'center', gap: 6, px: 8, radius: 'sm' },
+const s = styles({
+  row: { row: true, align: 'center', gap: 6, px: { base: 8, md: 12 }, radius: 'sm' },
   label: { text: 'meta', color: 'textMuted' },
 });
 
 function LabelRow() {
-  const s = useStyles(rowStyles);
   return <Box style={s.row}><Text style={s.label}>Label</Text></Box>;
 }
 ```
+
+The style follows the theme and the breakpoint of the root the component is shown in.
+Every KROMA bundler (the browser build, Metro, the test runner, `kroma build`) writes
+the hook that does it, `const s$ = useStyles(s)`, at the top of the component or the
+hook that reads the set, and does the same for a recipe a component calls. A set the
+browser build compiled whole needs no hook and gets none. The pass is
+[`vite/bind/`](vite/bind/bind.ts). A `useMemo` or an effect that reads a set needs no
+dependency for it: the build adds the bound style to the list, so it runs again when the
+theme or the breakpoint changes.
+
+A plain function has no hook to write, so read the style in the component and pass it
+in; `kroma/styles-read-in-component` reports the ones that forget. One shared constant
+that names no token is a `style({ ... })`. An app that takes the published kit through a
+bundler of its own binds by hand, with `useStyles(set)` or `useSv(recipe)` in each
+component.
 
 ### A mistake is an error on the key
 
@@ -352,8 +366,8 @@ recipe actually rendered. Browser sheets and responsive custom properties are
 scoped to their root and removed on unmount. A width-only nested provider keeps
 its parent's palette. Native targets use the same context without another view.
 
-Use `useSv(recipe)` when invoking a recipe directly in a component. Passing the
-declaration to `<Focusable sv={recipe}>` binds it there. Pure helpers accept an
+Call a recipe in the component that wears it, or hand it to `<Focusable sv={recipe}>`,
+which binds it there. Pure helpers accept an
 explicit `StyleScope`; `useStyleScope()` supplies the current root snapshot.
 `createStyleRuntime()` creates an explicit owner for tools and non-React hosts.
 The former process-wide `setTheme`, `applyTheme` and `pinDesignWidth` exports are

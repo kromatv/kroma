@@ -1,0 +1,17 @@
+[workspace]
+
+[package]
+name = "kroma-module-dim"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.100"
+license = "AGPL-3.0-or-later"
+
+[dependencies]
+kroma = { path = "../node_modules/@kromatv/sdk/rust/kroma" }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+kroma = { path = "../node_modules/@kromatv/sdk/rust/kroma", features = [
+  "testing",
+] }

@@ -1,4 +1,5 @@
 import type { NativeStackNavigationOptions } from 'expo-router';
+import { StyleSheet } from 'react-native';
 
 interface StackScreenProps {
   options: NativeStackNavigationOptions;
@@ -7,10 +8,13 @@ interface StackScreenProps {
 const BAR = { canGoBack: true };
 
 function Screen({ options }: Readonly<StackScreenProps>) {
-  const { title = '', headerTitle, headerRight } = options;
+  const { title = '', headerTitle, headerTitleStyle, headerRight } = options;
+  const { color = '' } = StyleSheet.flatten(headerTitleStyle) ?? {};
   return (
     <header>
-      <p>{typeof headerTitle === 'function' ? headerTitle({ children: title }) : title}</p>
+      <p style={{ color: String(color) }}>
+        {typeof headerTitle === 'function' ? headerTitle({ children: title }) : title}
+      </p>
       {headerRight?.(BAR)}
     </header>
   );

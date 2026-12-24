@@ -70,7 +70,7 @@ that server's log it shows what is about the module, or all of it with
 
 | Command | What it does |
 |---|---|
-| `create [dir]` | Scaffold a module, with tests and a git history. `--yes` takes every default; `--kind full\|server\|ui`, `--storage` for one that keeps notes in a database, `--example tonight` for a complete one. |
+| `create [dir]` | Scaffold a module, with tests and a git history. `--yes` takes every default; `--kind full\|server\|ui`, `--storage` for one that keeps notes in a database, `--example tonight` for a complete one, or a smaller one: `bedtime`, `diary`, `dim`, `next`, `week`. |
 | `dev` | Build once, install, then rebuild and reinstall on every save; the frontend reloads live in the page. `--server`, `--token`; with no server running, starts a throwaway one: `--server-bin`, `--server-image`, `--server-logs`. |
 | `build [dirs]` | Pack `.kmod` bundles into `dist/modules`. `--out`, `--debug`. |
 | `check [dirs]` | Manifest valid, migrations locked, generated client current, frontend typed and its imports in bounds, clippy clean here and for `wasm32-wasip2`. `--fix` locks new migrations; `--no-rust`, `--no-ts`. |

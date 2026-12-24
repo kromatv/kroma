@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { KitProvider } from '@kromatv/ui/kit';
+import { color, KitProvider } from '@kromatv/ui/kit';
 import { cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import type { NativeStackNavigationOptions } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -63,6 +63,12 @@ describe('the bar over a page', () => {
   it('stands on the ground of the page, and is left as the system draws it where it is glass', () => {
     expect(barOver('person').headerStyle).toHaveProperty('backgroundColor');
     expect(barOver('person', () => null).headerStyle).toBeUndefined();
+  });
+
+  it("writes its title in the app's own ink, whichever ground the phone is on", () => {
+    const bar = barOver('person', () => null);
+
+    expect(bar.headerTitleStyle).toHaveProperty('color', color('text'));
   });
 
   it('asks the system for a crisp edge under its title, at the top alone', () => {

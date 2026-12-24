@@ -25,7 +25,7 @@ import {
   useState,
 } from 'react';
 import { type StyleProp, View, type ViewStyle } from 'react-native';
-import { styles } from '#ui/core';
+import { style } from '#ui/core';
 
 type Report = (focused: boolean) => void;
 
@@ -36,17 +36,15 @@ export function useFocusLift(): Report | null {
   return useContext(LiftContext);
 }
 
-const sDefinition = styles({ lifted: { z: 1 }, grounded: { z: 0 } });
-
 /** One layer clear of a sibling, the same step <Focusable> and <ButtonGroup>
  *  use, so a control sitting in several of these cannot fight itself. */
-export const LIFTED: ViewStyle = sDefinition.lifted;
+export const LIFTED: ViewStyle = style({ z: 1 });
 
 /** The resting half of <LIFTED>, and never `null`: on Fabric a `zIndex` that
  *  appears and disappears flattens and unflattens the native view under it, and
  *  the mount operations aimed at the tag it just dropped are discarded
  *  ("Unable to find viewState for tag"), which loses the row's layout. */
-export const GROUNDED: ViewStyle = sDefinition.grounded;
+export const GROUNDED: ViewStyle = style({ z: 0 });
 
 /**
  * Makes its subtree's focus visible to a container, so the container can lift
@@ -57,7 +55,7 @@ export const GROUNDED: ViewStyle = sDefinition.grounded;
  *
  * ```tsx
  * <FocusLiftHost>
- *   {(held) => <View style={[style, held ? LIFTED : GROUNDED]}>{children}</View>}
+ *   {(held) => <View style={[worn, held ? LIFTED : GROUNDED]}>{children}</View>}
  * </FocusLiftHost>
  * ```
  */
@@ -93,14 +91,14 @@ export function FocusLiftHost({ children }: Readonly<{ children: (held: boolean)
  * focus, and reports the same edge to the container around it.
  */
 export function FocusLiftView({
-  style,
+  style: worn,
   ref,
   children,
 }: Readonly<{ style?: StyleProp<ViewStyle>; ref?: Ref<View>; children: ReactNode }>) {
   return (
     <FocusLiftHost>
       {(held) => (
-        <View ref={ref} style={[style, held ? LIFTED : GROUNDED]}>
+        <View ref={ref} style={[worn, held ? LIFTED : GROUNDED]}>
           {children}
         </View>
       )}

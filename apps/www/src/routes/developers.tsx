@@ -1,13 +1,15 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { LitName } from '#site/components/cinema/lit-name.component';
+import { Abilities } from '#site/components/developers/abilities.component';
+import { Build, SmallModules } from '#site/components/developers/build.component';
 import { Commands } from '#site/components/developers/commands.component';
 import { CopyCommand } from '#site/components/developers/copy-command.component';
 import { Declared } from '#site/components/developers/declared.component';
-import { Files } from '#site/components/developers/files.component';
+import { Help, Questions } from '#site/components/developers/help.component';
+import { Inside } from '#site/components/developers/inside.component';
 import { OwnModules } from '#site/components/developers/own-modules.component';
 import { PlaygroundSection } from '#site/components/developers/playground.component';
 import { Publish } from '#site/components/developers/publish.component';
-import { Recipes } from '#site/components/developers/recipes.component';
 import { Start } from '#site/components/developers/start.component';
 import { Tests } from '#site/components/developers/tests.component';
 import { DevelopersTop } from '#site/components/developers/top.component';
@@ -34,13 +36,17 @@ function Developers() {
     <>
       <DevelopersTop />
       <PlaygroundSection />
+      <Inside />
+      <Abilities />
       <Start />
-      <Files />
-      <Recipes />
+      <Build />
+      <SmallModules />
       <OwnModules />
       <Tests />
       <Declared />
       <Publish />
+      <Help />
+      <Questions />
       <Commands />
       <LitName
         name={<Lockup className="h-[clamp(3.5rem,13vw,10.5rem)]" />}

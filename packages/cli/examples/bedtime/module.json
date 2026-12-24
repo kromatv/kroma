@@ -1,0 +1,15 @@
+{
+  "$schema": "https://modules.kroma.tv/schemas/3/manifest.json",
+  "schemaVersion": 3,
+  "id": "tv.acme.bedtime",
+  "name": "Bedtime",
+  "version": "0.1.0",
+  "tagline": "Shows the films that end before you go to bed.",
+  "description": "Finds a film for the time you have left",
+  "engines": {
+    "server": ">=0.1.40"
+  },
+  "feRemote": {
+    "module": "./remoteEntry.js"
+  }
+}

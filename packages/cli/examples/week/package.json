@@ -1,0 +1,16 @@
+{
+  "name": "tv.acme.week",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tells everyone how many films came in this week",
+  "scripts": {
+    "dev": "kroma dev",
+    "test": "kroma test",
+    "check": "kroma check",
+    "build": "kroma build"
+  },
+  "dependencies": {
+    "@kromatv/sdk": "^0.1.40"
+  }
+}

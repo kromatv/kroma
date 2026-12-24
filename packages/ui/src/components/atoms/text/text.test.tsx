@@ -32,6 +32,18 @@ describe('Text', () => {
     expect(getComputedStyle(screen.getByText('18+')).flexShrink).toBe('0');
   });
 
+  it('starts a single line at the edge its language reads from, and lets a block inherit', () => {
+    render(
+      <>
+        <Text>Dune</Text>
+        <Text lines={2}>A noble family</Text>
+      </>,
+    );
+
+    expect(getComputedStyle(screen.getByText('Dune')).textAlign).toBe('left');
+    expect(getComputedStyle(screen.getByText('A noble family')).textAlign).not.toBe('left');
+  });
+
   it('draws no halo under a string on the page ground', () => {
     render(<Text>Dune</Text>);
 

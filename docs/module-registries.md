@@ -17,7 +17,7 @@ a clear refusal instead.
 | | |
 |---|---|
 | **Official** | Pinned first, cannot be removed or disabled. Points at `https://modules.kroma.tv/modules.json`, the first-party registry worker (`apps/modules`), which serves the merged `modules.json` this project's module release train publishes, with edge caching and a stale fallback. The URL is editable (`moduleRegistryUrl`) so it can be aimed at a mirror or a private build. |
-| **Community** | Pinned second, off until the operator turns it on (`moduleCommunityRegistry`). Points at `https://modules.kroma.tv/community/registry.json`, the registries listed on modules.kroma.tv gathered into one (see below). Its modules are not official: they get no core-database grant. |
+| **Community** | Pinned second, off until the operator turns it on (`moduleCommunityRegistry`). Points at `https://modules.kroma.tv/community/registry.json`, the registries listed on modules.kroma.tv gathered into one (see below). Its modules are not official: they never reach the core tables that hold accounts and credentials. |
 | **Added** | Any number of operator-added registries (`moduleRegistries`), each with a name, an https URL and an enabled flag. |
 
 **Official always wins.** When two registries publish the same module id, the

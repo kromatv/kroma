@@ -51,4 +51,10 @@ describe('Text under the system text size on a native target', () => {
 
     expect(cap()).toBe(growth.none);
   });
+
+  it('lets a caller ask for no cap at all', () => {
+    render(<Text maxFontSizeMultiplier={0}>3</Text>);
+
+    expect(cap()).toBe(0);
+  });
 });

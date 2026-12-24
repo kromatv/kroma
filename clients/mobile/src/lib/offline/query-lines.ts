@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 const MAX_KEPT = 2000;
 const MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
+const RETIRED = new Set([hashKey(['genreCatalogue'])]);
 
 const KeptKey = z.array(z.unknown());
 
@@ -44,7 +45,7 @@ function merged(held: QueryLine | undefined, line: QueryLine): QueryLine | undef
 }
 
 /** What each read in `text` last answered, newest first: at most two thousand,
- *  none older than three months at `now`. */
+ *  none older than three months at `now`, and none this version stopped asking. */
 export function newestLines(text: string, now: number): QueryLine[] {
   const newest = new Map<string, QueryLine>();
   for (const line of text.split('\n').map(parseRow)) {
@@ -54,7 +55,7 @@ export function newestLines(text: string, now: number): QueryLine[] {
     }
   }
   return [...newest.values()]
-    .filter((line) => now - line.at <= MAX_AGE_MS)
+    .filter((line) => now - line.at <= MAX_AGE_MS && !RETIRED.has(line.hash))
     .sort((a, b) => b.at - a.at)
     .slice(0, MAX_KEPT);
 }

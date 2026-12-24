@@ -19,8 +19,8 @@ every other screen gets the fix too.
   phone, or nothing.
 - A page's own actions ("Add a library", "Invite") are `<PageHeader.Action>`s beside
   the title: a glyph on a phone, a button with its label from 600 px up. In the phone
-  app, where the bar holds the title, they end the sentence's line. The order is
-  secondary, primary, overflow menu. None is a gold slab over the content.
+  app, where the bar holds the title, they stand in the bar. The order is secondary,
+  primary, overflow menu. None is a gold slab over the content.
 - A state beside the title ("Live", "On") is a short tag, never a sentence.
 - A list's own bar (search, filters, sort) stays on one line on a phone: a short
   placeholder, and the filters behind one button.
@@ -34,6 +34,13 @@ every other screen gets the fix too.
   first page of a tab.
 - Only a page about one thing keeps its name in the page, because the name can be long:
   a film, a request. The bar shows it once the page's has scrolled away.
+- The page's actions stand at the end of it, across from the way back: the overflow
+  menu, then the one thing the page is for. They are the system's own buttons on an
+  iPhone, none of them filled: gold stays with the form's Save. Two at most, the rest in
+  the menu, so that the title keeps its room. `<PageHeader.Action>` goes there by itself.
+- What acts on a list (search, filters, sort, pause) stays with the list, not in the bar.
+- What scrolls under it blurs and fades, down to just below the title. That is the
+  system's own edge effect: no page draws a ground of its own behind the bar.
 - It stays while the page scrolls. The first page of a tab has no bar: the tab's name,
   or the mark on Home, stays in place instead.
 - The way back is the system's button. On an iPhone it opens the pages behind it on a
