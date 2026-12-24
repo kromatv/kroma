@@ -8,20 +8,20 @@ vi.mock(
   'expo-file-system/legacy',
   async () => (await import('./fake-disk.fixture')).fakeFileSystem,
 );
-vi.mock('react-native', () => ({
-  AppState: { addEventListener: () => ({ remove: () => undefined }) },
-}));
+const saving = vi.hoisted(() => vi.fn(() => ({ remove: () => undefined })));
+vi.mock('react-native', () => ({ AppState: { addEventListener: saving } }));
 
 const { useAccountQueries } = await import('./account-queries.hook');
-const { disk } = await import('./fake-disk.fixture');
+const { disk, fakeFileSystem } = await import('./fake-disk.fixture');
 
 const BASE = 'https://kroma.test';
 const ANNA: OfflineOwner = { serverUrl: BASE, userId: 'anna' };
 const BEN: OfflineOwner = { serverUrl: BASE, userId: 'ben' };
-const ANNAS_FILE = 'file:///docs/kroma-offline/https_kroma_test-anna/queries.json';
+const ANNAS_LOG = 'file:///docs/kroma-offline/https_kroma_test-anna/queries.log';
 
 afterEach(() => {
   disk.files.clear();
+  vi.clearAllMocks();
 });
 
 describe('one query cache per signed-in account', () => {
@@ -33,10 +33,7 @@ describe('one query cache per signed-in account', () => {
 
   it('puts back what the phone kept for the account before it says it is ready', async () => {
     const key = ['kroma', BASE, 'media', 'movieCards'];
-    disk.files.set(
-      ANNAS_FILE,
-      JSON.stringify({ v: 1, queries: [{ key, data: ['m1'], at: Date.now() }] }),
-    );
+    disk.files.set(ANNAS_LOG, `\n${JSON.stringify(key)}\t${Date.now()}\t["m1"]`);
 
     const { result } = renderHook(() => useAccountQueries(ANNA));
     const waited = result.current.ready;
@@ -44,6 +41,18 @@ describe('one query cache per signed-in account', () => {
 
     expect(waited).toBe(false);
     expect(result.current.queryClient.getQueryData(key)).toEqual(['m1']);
+  });
+
+  it('reads what the phone kept once, and saves nothing before that', async () => {
+    const { result } = renderHook(() => useAccountQueries(ANNA));
+    const savedEarly = saving.mock.calls.length;
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    const reads = fakeFileSystem.readAsStringAsync.mock.calls.length;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(savedEarly).toBe(0);
+    expect(saving).toHaveBeenCalledTimes(1);
+    expect(fakeFileSystem.readAsStringAsync).toHaveBeenCalledTimes(reads);
   });
 
   it('starts empty for an account the phone kept nothing for', async () => {
@@ -77,7 +86,6 @@ describe('one query cache per signed-in account', () => {
     unmount();
     vi.useRealTimers();
 
-    const saved = JSON.parse(disk.files.get(ANNAS_FILE) ?? '{}');
-    expect(saved.queries[0].data).toEqual(['m1']);
+    expect(disk.files.get(ANNAS_LOG)).toMatch(/myList"\]\t\d+\t\["m1"\]$/);
   });
 });

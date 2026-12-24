@@ -1,10 +1,10 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import type { z } from 'zod';
+import { writeWhole } from './whole-file';
 
 /** A JSON document on the phone. `read` answers null for a file that is
  *  missing, unreadable, or written by a build that kept another shape. A write
- *  lands whole or not at all: it goes to a draft beside the file, then takes
- *  its place. */
+ *  lands whole or not at all. */
 export interface JsonFile<T> {
   read(): Promise<T | null>;
   write(value: T): Promise<void>;
@@ -17,7 +17,6 @@ export function jsonFile<S extends z.ZodType>(
   schema: S,
 ): JsonFile<z.infer<S>> {
   const file = `${folder}${name}.json`;
-  const draft = `${folder}${name}.draft.json`;
   return {
     async read() {
       try {
@@ -27,10 +26,6 @@ export function jsonFile<S extends z.ZodType>(
         return null;
       }
     },
-    async write(value) {
-      await FileSystem.makeDirectoryAsync(folder, { intermediates: true }).catch(() => undefined);
-      await FileSystem.writeAsStringAsync(draft, JSON.stringify(value));
-      await FileSystem.moveAsync({ from: draft, to: file });
-    },
+    write: (value) => writeWhole(folder, `${name}.json`, JSON.stringify(value)),
   };
 }

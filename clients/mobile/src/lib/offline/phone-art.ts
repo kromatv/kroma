@@ -4,6 +4,7 @@ import * as Network from 'expo-network';
 import { Dimensions } from 'react-native';
 import { type ArtDisk, ArtVault, KeptArt } from './art-vault';
 import { jsonFile } from './json-file';
+import { logFile } from './log-file';
 import type { ArtPlatform } from './warm-art';
 
 const FOLDER = `${FileSystem.documentDirectory}kroma-art/`;
@@ -24,7 +25,8 @@ async function copy(from: string, to: string): Promise<number> {
 export function phoneArtDisk(): ArtDisk {
   return {
     folder: FOLDER,
-    index: jsonFile(FOLDER, 'index', KeptArt),
+    index: logFile(FOLDER, 'index'),
+    oldIndex: jsonFile(FOLDER, 'index', KeptArt),
     cachedFile: (url) => Image.getCachePathAsync(url).catch(() => null),
     copy,
     remove: (file) => FileSystem.deleteAsync(file, { idempotent: true }).catch(ignore),

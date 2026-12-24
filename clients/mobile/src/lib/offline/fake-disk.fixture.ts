@@ -41,9 +41,9 @@ export const fakeFileSystem = {
   documentDirectory: 'file:///docs/',
   makeDirectoryAsync: vi.fn(() => Promise.resolve()),
   readAsStringAsync: vi.fn((path: string) => settled(() => held(path))),
-  writeAsStringAsync: vi.fn((path: string, body: string) =>
+  writeAsStringAsync: vi.fn((path: string, body: string, { append = false } = {}) =>
     settled(() => {
-      disk.files.set(path, body);
+      disk.files.set(path, append ? `${disk.files.get(path) ?? ''}${body}` : body);
     }),
   ),
   moveAsync: vi.fn((paths: { from: string; to: string }) => settled(() => move(paths))),

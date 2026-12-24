@@ -28,7 +28,7 @@ function drawing() {
 
 async function opened(kept: string[] = []) {
   const vault = new ArtVault(
-    fakeDisk({ entries: kept.map((url) => ({ url, file: 'dune', bytes: 1, at: 0 })) }).disk,
+    fakeDisk(kept.map((url) => ({ url, file: 'dune', bytes: 1, at: 0 }))).disk,
   );
   await vault.open();
   return vault;
@@ -80,9 +80,7 @@ describe('vaultedImages', () => {
 
   it('draws the kept copy once the vault reads its index, after a first draw without it', async () => {
     phone.reachable = false;
-    const vault = new ArtVault(
-      fakeDisk({ entries: [{ url: POSTER, file: 'dune', bytes: 1, at: 0 }] }).disk,
-    );
+    const vault = new ArtVault(fakeDisk([{ url: POSTER, file: 'dune', bytes: 1, at: 0 }]).disk);
     const { backend, drawn } = drawing();
 
     render(vaultedImages(backend, vault).render(image));
