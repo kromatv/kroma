@@ -20,11 +20,11 @@ const INK = '#0A0A0C';
 
 const LOOKS: Look[] = [
   { bar: ['regular', DARK(0.55)], lens: null, span: [6, 6], ink: INK, bubble: null },
-  { bar: ['regular', DARK(0.25)], lens: ['regular', AMBER(1)], span: [6, 6], ink: INK, bubble: ['regular', AMBER(1)] },
-  { bar: ['regular', DARK(0.25)], lens: ['regular', AMBER(0.7)], span: [6, 9], ink: INK, bubble: ['regular', AMBER(0.7)] },
-  { bar: ['regular', DARK(0.25)], lens: ['clear', AMBER(0.7)], span: [6, 9], ink: INK, bubble: ['clear', AMBER(0.7)] },
-  { bar: ['regular', DARK(0.25)], lens: ['clear', AMBER(0.35)], span: [6, 9], ink: '#fff', bubble: ['clear', AMBER(0.35)] },
-  { bar: ['regular', DARK(0.25)], lens: ['regular', AMBER(0.35)], span: [6, 6], ink: '#F4B642', bubble: ['regular', DARK(0.25)] },
+  { bar: ['clear', DARK(0.55)], lens: ['regular', AMBER(1)], span: [6, 6], ink: INK, bubble: ['regular', AMBER(1)] },
+  { bar: ['clear', DARK(0.55)], lens: ['clear', AMBER(0.8)], span: [6, 6], ink: INK, bubble: ['clear', AMBER(0.8)] },
+  { bar: ['clear', DARK(0.55)], lens: ['clear', AMBER(0.8)], span: [6, 9], ink: INK, bubble: ['regular', AMBER(0.8)] },
+  { bar: ['clear', DARK(0.55)], lens: ['regular', AMBER(0.8)], span: [6, 9], ink: INK, bubble: ['clear', AMBER(0.65)] },
+  { bar: ['clear', DARK(0.62)], lens: ['clear', AMBER(0.65)], span: [6, 9], ink: INK, bubble: ['clear', AMBER(0.5)] },
 ];
 
 function Glassy({ look, style }: { look: [Glass, string | undefined] | null; style: object }) {
@@ -62,7 +62,7 @@ function Rail({ look }: { look: Look }) {
 
 export function RawRail() {
   return (
-    <View style={{ flexDirection: 'row', paddingTop: 30, paddingHorizontal: 16, justifyContent: 'space-between' }}>
+    <View style={{ flexDirection: 'row', paddingTop: 66, paddingHorizontal: 16, justifyContent: 'space-between' }}>
       {LOOKS.map((look, n) => (
         <Rail key={n} look={look} />
       ))}

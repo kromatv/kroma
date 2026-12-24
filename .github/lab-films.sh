@@ -3,11 +3,18 @@ APP=/tmp/lab-app/KROMA.app
 OUT=/tmp/lab-films
 mkdir -p "$OUT" /tmp/page
 (
+  brew install facebook/fb/idb-companion
+  PY=$(command -v python3.12 || command -v python3.11 || command -v python3)
+  "$PY" -m venv /tmp/idbenv && /tmp/idbenv/bin/pip install fb-idb
+) > /tmp/idb.log 2>&1 &
+IDB_PID=$!
+(
   cd clients/mobile
   ENTRY=$(node -e "require('expo/scripts/resolveAppEntry')" "$PWD" ios absolute)
   npx expo export:embed --platform ios --entry-file "$ENTRY" --dev false --minify false --reset-cache \
     --bundle-output "$APP/main.jsbundle" --assets-dest "$APP"
-) || exit 1
+) &
+BUNDLE_PID=$!
 DEVICE=$(xcrun simctl list devices available -j | python3 -c '
 import json, re, sys
 def version(name):
@@ -27,6 +34,7 @@ xcrun simctl bootstatus "$DEVICE" -b
 xcrun simctl ui "$DEVICE" appearance dark
 xcrun simctl spawn "$DEVICE" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true
 xcrun simctl spawn "$DEVICE" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+wait "$BUNDLE_PID" || exit 1
 echo dark:raw > /tmp/page/page
 (cd /tmp/page && python3 -m http.server 9191 >/dev/null 2>&1 &)
 xcrun simctl install "$DEVICE" "$APP"

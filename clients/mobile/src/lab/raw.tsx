@@ -23,15 +23,14 @@ const WHITE = (alpha: number) => `rgba(255, 255, 255, ${alpha})`;
 export const LOOKS: Look[] = [
   { name: 'now', bar: ['regular', DARK(0.55)], lens: null, place: 'under' },
   { name: 'reg.55 / reg w.12', bar: ['regular', DARK(0.55)], lens: ['regular', WHITE(0.12)], place: 'under' },
-  { name: 'reg.25 / reg w.12', bar: ['regular', DARK(0.25)], lens: ['regular', WHITE(0.12)], place: 'under' },
-  { name: 'reg.25 / clear', bar: ['regular', DARK(0.25)], lens: ['clear', undefined], place: 'under' },
-  { name: 'reg.25 / clear w.12', bar: ['regular', DARK(0.25)], lens: ['clear', WHITE(0.12)], place: 'under' },
-  { name: 'reg.25 / clear over', bar: ['regular', DARK(0.25)], lens: ['clear', undefined], place: 'over' },
-  { name: 'reg.25 / clear over grown', bar: ['regular', DARK(0.25)], lens: ['clear', undefined], place: 'over', grow: 9 },
-  { name: 'reg none / clear w.12', bar: ['regular', undefined], lens: ['clear', WHITE(0.12)], place: 'under' },
-  { name: 'nested reg.25 / clear w.12', bar: ['regular', DARK(0.25)], lens: ['clear', WHITE(0.12)], place: 'nested' },
-  { name: 'clear.35 / reg w.12', bar: ['clear', DARK(0.35)], lens: ['regular', WHITE(0.12)], place: 'under' },
-  { name: 'container', bar: ['regular', DARK(0.25)], lens: ['clear', WHITE(0.12)], place: 'container' },
+  { name: 'clear.45 / reg w.12', bar: ['clear', DARK(0.45)], lens: ['regular', WHITE(0.12)], place: 'under' },
+  { name: 'clear.55 / reg w.12', bar: ['clear', DARK(0.55)], lens: ['regular', WHITE(0.12)], place: 'under' },
+  { name: 'clear.55 / clear w.12', bar: ['clear', DARK(0.55)], lens: ['clear', WHITE(0.12)], place: 'under' },
+  { name: 'clear.55 / clear w.2', bar: ['clear', DARK(0.55)], lens: ['clear', WHITE(0.2)], place: 'under' },
+  { name: 'clear.55 / reg none', bar: ['clear', DARK(0.55)], lens: ['regular', undefined], place: 'under' },
+  { name: 'clear.55 / clear amber.2', bar: ['clear', DARK(0.55)], lens: ['clear', 'rgba(244, 182, 66, 0.2)'], place: 'under' },
+  { name: 'clear.55 / clear w.12 grown', bar: ['clear', DARK(0.55)], lens: ['clear', WHITE(0.12)], place: 'under', grow: 8 },
+  { name: 'clear.55 / reg w.12 grown', bar: ['clear', DARK(0.55)], lens: ['regular', WHITE(0.12)], place: 'under', grow: 8 },
 ];
 
 function Lens({ look }: { look: Look }) {
@@ -110,7 +109,7 @@ function Pill({ look }: { look: Look }) {
 
 export function Raw() {
   return (
-    <View style={{ paddingTop: 20, gap: 14, alignItems: 'center' }}>
+    <View style={{ paddingTop: 66, gap: 22, alignItems: 'center' }}>
       {LOOKS.map((look, n) => (
         <View key={look.name}>
           <Pill look={look} />
