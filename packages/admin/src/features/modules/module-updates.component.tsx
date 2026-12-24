@@ -1,9 +1,9 @@
 import type { StoreModule } from '@kromatv/client/modules';
 import { useFormat, useT } from '@kromatv/ui';
 import { Box, Button, Icon, ListRow, Row, Text } from '@kromatv/ui/kit';
-import { ModuleIcon } from '#admin/features/modules/module-icon.component';
 import type { ActiveModule, OpModule } from '#admin/features/modules/module-ops';
-import { OpProgress } from '#admin/features/modules/module-store.component';
+import { ModuleRow } from '#admin/features/modules/module-row.component';
+import { OpProgress } from '#admin/features/modules/module-store-action.component';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
 
 function UpdateRow({
@@ -21,12 +21,14 @@ function UpdateRow({
 }>) {
   const t = useT();
   const fmt = useFormat();
+  const review = t(m.widensPermissions ? 'admin.modulesReview' : 'admin.modulesUpdate');
+  const action = op ? (
+    <OpProgress op={op} />
+  ) : (
+    <Button variant="glass" size="sm" label={review} onPress={onUpdate} disabled={busy} />
+  );
   return (
-    <ListRow.Root size="md" onPress={onOpen}>
-      <ListRow.Leading>
-        <ModuleIcon src={m.icon} size={36} />
-      </ListRow.Leading>
-      <ListRow.Label>{m.name}</ListRow.Label>
+    <ModuleRow icon={m.icon} name={m.name} onOpen={onOpen} action={action}>
       <Row gap={6}>
         <Text variant="meta" color="textDim">
           v{m.installedVersion}
@@ -41,20 +43,7 @@ function UpdateRow({
           </Text>
         ) : null}
       </Row>
-      <ListRow.Trailing>
-        {op ? (
-          <OpProgress op={op} />
-        ) : (
-          <Button
-            variant="glass"
-            size="sm"
-            label={t(m.widensPermissions ? 'admin.modulesReview' : 'admin.modulesUpdate')}
-            onPress={onUpdate}
-            disabled={busy}
-          />
-        )}
-      </ListRow.Trailing>
-    </ListRow.Root>
+    </ModuleRow>
   );
 }
 

@@ -5,6 +5,7 @@ import { useAdminHost } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Avatar, Chip, Select } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
+import { HistoryOrder } from '#admin/features/history/history-order.component';
 import { ConsoleFilters } from '#admin/shared/console/console-filters.component';
 import { FilterTrigger } from '#admin/shared/console/filter-trigger.component';
 import {
@@ -192,6 +193,7 @@ export function HistoryFilters({
       <ConsoleFilters.Item label={t('admin.colWhen')}>
         <RangeFilter value={search.range} narrow={narrow} />
       </ConsoleFilters.Item>
+      <HistoryOrder search={search} onSearchChange={onSearchChange} />
     </ConsoleFilters.Root>
   );
 }

@@ -32,7 +32,7 @@ export default function DownloadsScreen() {
       {entries.length + unfinished.length > 0 ? (
         <DownloadList entries={entries} unfinished={unfinished} />
       ) : (
-        <EmptyPage icon="download" title={t('offline.downloads')} hint={t('offline.empty')} />
+        <EmptyPage icon="download" title={t('offline.empty')} hint={t('offline.emptyHint')} />
       )}
     </Screen>
   );

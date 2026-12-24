@@ -4,24 +4,18 @@ import { TABULAR } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
 import { Box, type SortColumn, Table, Text } from '@kromatv/ui/kit';
 import type { ComponentType } from 'react';
+import { type HistoryColumn, kindKey, titleLines } from '#admin/features/history/history-columns';
 import {
-  type HistoryColumn,
-  kindKey,
-  type TitleLines,
-  titleLines,
-  titlePage,
-  watchedTime,
-} from '#admin/features/history/history-columns';
+  ABSENT,
+  type CellProps,
+  PlayLink,
+  TitleFace,
+  usePlayer,
+  WatchedCell,
+} from '#admin/features/history/history-facts';
 import type { HistorySort } from '#admin/features/history/history-query';
-import { AdminLink } from '#admin/shared/platform/admin-platform';
 import { Pill } from '#admin/shared/pills/pill.component';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
-
-const ABSENT = '-';
-
-interface CellProps {
-  play: PlayEntry;
-}
 
 function UserCell({ play }: Readonly<CellProps>) {
   const t = useT();
@@ -48,32 +42,8 @@ function KindCell({ play }: Readonly<CellProps>) {
   );
 }
 
-function TitleFace({ lead, detail }: Readonly<TitleLines>) {
-  return (
-    <Box minW={0}>
-      <Text variant="meta" lines={1}>
-        {lead}
-      </Text>
-      {detail ? (
-        <Text variant="meta" color="textDim" lines={1}>
-          {detail}
-        </Text>
-      ) : null}
-    </Box>
-  );
-}
-
 function TitleCell({ play }: Readonly<CellProps>) {
   return <TitleFace {...titleLines(play)} />;
-}
-
-function usePlayer(play: PlayEntry): string {
-  const t = useT();
-  const server = play.importedFrom?.name;
-  if (!play.importedFrom) {
-    return play.player ?? ABSENT;
-  }
-  return server ? t('admin.historyFrom', { name: server }) : t('admin.historyFromUnnamed');
 }
 
 function PlayerCell({ play }: Readonly<CellProps>) {
@@ -91,25 +61,6 @@ function PlatformCell({ play }: Readonly<CellProps>) {
     <Text variant="meta" color="textDim" lines={1}>
       {play.device ?? unknown}
     </Text>
-  );
-}
-
-function WatchedCell({ play }: Readonly<CellProps>) {
-  const t = useT();
-  const fmt = useFormat();
-  const time = watchedTime(play);
-  if (time.kind === 'unknown') {
-    return (
-      <Text variant="meta" color="textDim" lines={1}>
-        {t('admin.historyUnknown')}
-      </Text>
-    );
-  }
-  return (
-    <TitleFace
-      lead={fmt.duration(time.ms)}
-      detail={time.kind === 'runtime' ? t('admin.historyRuntime') : null}
-    />
   );
 }
 
@@ -145,18 +96,15 @@ function HistoryRow({ play, columns }: Readonly<HistoryRowProps>) {
       </Table.Cell>
     );
   });
-  const goes = titlePage(play);
-  if (!goes) {
-    return <Table.Row>{cells}</Table.Row>;
-  }
   return (
-    <AdminLink to={goes.page === 'show' ? '/shows/$id' : '/movies/$id'} params={{ id: goes.id }}>
+    <PlayLink play={play}>
       <Table.Row>{cells}</Table.Row>
-    </AdminLink>
+    </PlayLink>
   );
 }
 
-interface HistoryTableProps {
+/** What the list and the table of plays both take. */
+export interface HistoryTableProps {
   columns: readonly HistoryColumn[];
   plays: readonly PlayEntry[];
   sort: readonly SortColumn[];
@@ -205,6 +153,7 @@ function HistoryGrid({
   );
 }
 
+/** The plays on a wide window: a table whose columns order it. */
 export function HistoryTable({ emptyKey, loaded, ...grid }: Readonly<HistoryTableProps>) {
   if (loaded && grid.plays.length === 0) {
     return <EmptyNote icon="history" title={emptyKey} />;

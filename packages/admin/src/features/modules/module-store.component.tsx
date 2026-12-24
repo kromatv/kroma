@@ -2,101 +2,36 @@ import type { StoreCatalog, StoreModule } from '@kromatv/client/modules';
 import { moduleWords } from '@kromatv/core';
 import { useFormat, useLocale, useT } from '@kromatv/ui';
 import {
-  Badge,
   Box,
-  Button,
   CardSkeleton,
   Focusable,
   Grid,
-  Icon,
-  Progress,
+  ListRow,
   Row,
   Surface,
-  Text,
   styles,
+  TableSkeleton,
+  Text,
+  useBreakpoint,
   useStyles,
 } from '@kromatv/ui/kit';
 import { canUpdate, matchesQuery } from '#admin/shared/module-api/module-api';
 import { ModuleIcon } from '#admin/features/modules/module-icon.component';
 import { OFFICIAL_SOURCE, sourceName } from '#admin/features/modules/module-identity';
 import { NoMatch } from '#admin/features/modules/module-installed.component';
-import {
-  type ActiveModule,
-  type OpModule,
-  opPct,
-  PHASE_KEY,
-  runningPct,
-} from '#admin/features/modules/module-ops';
+import type { ActiveModule } from '#admin/features/modules/module-ops';
 import {
   refusedAsInstalled,
   useNewestText,
   useRefusalText,
 } from '#admin/features/modules/module-refusal';
+import {
+  StoreAction,
+  type StoreItemProps,
+} from '#admin/features/modules/module-store-action.component';
+import { StoreRow } from '#admin/features/modules/module-store-row.component';
 
 const CARD_STATES = { hover: { bg: 'tint/4' }, press: { bg: 'tint/8' } } as const;
-
-/** A module's live progress in a small space: the phase above a thin bar. */
-export function OpProgress({ op }: Readonly<{ op: OpModule }>) {
-  const t = useT();
-  const pct = opPct(op);
-  return (
-    <Box w={112} shrink={0}>
-      <Row between mb={4}>
-        <Text variant="overline" color="textDim">
-          {t(PHASE_KEY[op.phase])}
-        </Text>
-        {pct !== null && op.phase === 'download' ? (
-          <Text variant="overline" color="textDim">
-            {pct}%
-          </Text>
-        ) : null}
-      </Row>
-      <Progress value={runningPct(op.phase, pct) / 100} thickness={4} rounded />
-    </Box>
-  );
-}
-
-function Installed() {
-  const t = useT();
-  return (
-    <Row shrink={0} gap={4}>
-      <Icon name="circle-check-filled" size={15} color="success" />
-      <Text variant="meta" color="success">
-        {t('admin.modulesInstalled')}
-      </Text>
-    </Row>
-  );
-}
-
-interface CardHandlers {
-  onOpen: () => void;
-  onInstall: () => void;
-  onUpdate: () => void;
-}
-
-interface CardProps extends CardHandlers {
-  m: StoreModule;
-  op: OpModule | undefined;
-}
-
-function CardAction({ m, op, onInstall, onUpdate }: Readonly<CardProps>) {
-  const t = useT();
-  if (op) {
-    return <OpProgress op={op} />;
-  }
-  if (canUpdate(m)) {
-    return (
-      <Button variant="primary" size="sm" label={t('admin.modulesUpdate')} onPress={onUpdate} />
-    );
-  }
-  if (m.installedVersion && !refusedAsInstalled(m)) {
-    return <Installed />;
-  }
-  if (!m.compatible) {
-    return <Badge tone="neutral">{t('admin.modulesIncompatible')}</Badge>;
-  }
-  return <Button variant="glass" size="sm" label={t('admin.modulesInstall')} onPress={onInstall} />;
-}
 
 function offeredSize(m: StoreModule): number | null {
   const offered = m.compatible && (!m.installedVersion || m.updateAvailable);
@@ -155,7 +90,7 @@ function Notes({ m, description }: Readonly<{ m: StoreModule; description: strin
   );
 }
 
-function StoreCard(props: Readonly<CardProps>) {
+function StoreCard(props: Readonly<StoreItemProps>) {
   const { m, onOpen } = props;
   const s = useStyles(sDefinition);
   const words = moduleWords(m, useLocale());
@@ -171,7 +106,7 @@ function StoreCard(props: Readonly<CardProps>) {
             <Text variant="label" flex={1}>
               {words.name}
             </Text>
-            <CardAction {...props} />
+            <StoreAction {...props} />
           </Row>
           <Facts m={m} />
           <Notes m={m} description={words.description} />
@@ -199,6 +134,9 @@ function CatalogDown({ error }: Readonly<{ error: string }>) {
 }
 
 function Loading() {
+  if (useBreakpoint() === 'base') {
+    return <TableSkeleton rows={6} />;
+  }
   return (
     <Box aria-busy>
       <Grid min={320} gap={12}>
@@ -226,6 +164,25 @@ function shownIn(catalog: StoreCatalog, query: string): StoreModule[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+function StoreItems({ items }: Readonly<{ items: readonly StoreItemProps[] }>) {
+  if (useBreakpoint() === 'base') {
+    return (
+      <ListRow.Group>
+        {items.map((item) => (
+          <StoreRow key={item.m.id} {...item} />
+        ))}
+      </ListRow.Group>
+    );
+  }
+  return (
+    <Grid min={320} gap={12}>
+      {items.map((item) => (
+        <StoreCard key={item.m.id} {...item} />
+      ))}
+    </Grid>
+  );
+}
+
 /** Every module the registries offer, with this server's verdict on each.
  *  Only a catalog with no module at all and an error is a failure: one
  *  registry down among several still leaves a catalog to browse. */
@@ -241,18 +198,15 @@ export function StoreGrid({ catalog, query, active, ...on }: Readonly<StoreGridP
     return <NoMatch query={query} />;
   }
   return (
-    <Grid min={320} gap={12}>
-      {shown.map((m) => (
-        <StoreCard
-          key={m.id}
-          m={m}
-          op={active.get(m.id)}
-          onOpen={() => on.onOpen(m.id)}
-          onInstall={() => on.onInstall(m.id)}
-          onUpdate={() => on.onUpdate(m.id)}
-        />
-      ))}
-    </Grid>
+    <StoreItems
+      items={shown.map((m) => ({
+        m,
+        op: active.get(m.id),
+        onOpen: () => on.onOpen(m.id),
+        onInstall: () => on.onInstall(m.id),
+        onUpdate: () => on.onUpdate(m.id),
+      }))}
+    />
   );
 }
 

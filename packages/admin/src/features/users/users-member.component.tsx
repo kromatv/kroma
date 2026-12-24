@@ -14,7 +14,8 @@ const INVITATION: Record<InvitationState, { label: MessageKey; ink: ColorValue; 
     none: { label: 'admin.invitationNone', ink: 'textMuted', bg: 'tint/6' },
   };
 
-function InvitationPill({ state }: Readonly<{ state: InvitationState }>) {
+/** Where the invitation of an account that waits for its person stands. */
+export function InvitationPill({ state }: Readonly<{ state: InvitationState }>) {
   const t = useT();
   const { label, ink, bg } = INVITATION[state];
   return (
@@ -24,19 +25,26 @@ function InvitationPill({ state }: Readonly<{ state: InvitationState }>) {
   );
 }
 
+/** A member's picture, or their initials. */
+export function MemberFace({ user, size }: Readonly<{ user: AdminUser; size: number }>) {
+  const { apiBase } = useAdminHost();
+  return (
+    <Avatar
+      name={user.username}
+      src={resolveImageUrl(apiBase, user.avatarUrl)}
+      size={size}
+      circle
+    />
+  );
+}
+
 /** Who a row of the member table is: avatar, name, address, whether they asked
  * for a reset, and where the invitation of an account that waits stands. */
 export function MemberIdentity({ user }: Readonly<{ user: AdminUser }>) {
   const t = useT();
-  const { apiBase } = useAdminHost();
   return (
     <>
-      <Avatar
-        name={user.username}
-        src={resolveImageUrl(apiBase, user.avatarUrl)}
-        size={42}
-        circle
-      />
+      <MemberFace user={user} size={42} />
       <Box minW={0} flex={1}>
         <Box row align="center" gap={8} wrap>
           <Text variant="label" lines={1}>

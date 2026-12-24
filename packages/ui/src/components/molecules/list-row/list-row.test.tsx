@@ -260,6 +260,16 @@ describe('ListRow', () => {
     expect(container.querySelector('.tabler-icon-chevron-right')).toBeTruthy();
   });
 
+  it('starts a title read right to left on the same edge as the ones around it', () => {
+    render(
+      <ListRow.Root>
+        <ListRow.Label lang="ar">العربية</ListRow.Label>
+      </ListRow.Root>,
+    );
+
+    expect(declared(screen.getByText('العربية'), 'textAlign')).toBe('left');
+  });
+
   it('does not announce a display row as a button it cannot activate', () => {
     render(
       <ListRow.Root>

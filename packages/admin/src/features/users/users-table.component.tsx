@@ -1,14 +1,12 @@
 import type { AdminUser } from '@kromatv/client/admin';
 import { Table } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
-import { Button, type ColorValue, type TableColumn, Text } from '@kromatv/ui/kit';
+import { type ColorValue, type TableColumn, Text } from '@kromatv/ui/kit';
 import { accessLabel } from '#admin/shared/access/library-visibility.component';
 import { Pill, PillDot } from '#admin/shared/pills/pill.component';
+import type { MembersProps } from '#admin/features/users/users-list.component';
 import { MemberIdentity } from '#admin/features/users/users-member.component';
-import { EmptyNote } from '#admin/shared/page/empty-note.component';
-
-const ROLES = ['admin.roleOwner', 'admin.roleMember', 'admin.roleRestricted'] as const;
-type Role = (typeof ROLES)[number];
+import { type Role, roleKey } from '#admin/features/users/users-role';
 
 const ROLE_STYLES: Readonly<Record<Role, { ink: ColorValue; bg: ColorValue }>> = {
   'admin.roleOwner': { ink: 'accentText', bg: 'accentWash/16' },
@@ -22,10 +20,6 @@ const COLUMNS: readonly TableColumn[] = [
   { flex: 1.3, min: 140, from: 'md' },
   { flex: 1.2, min: 130, from: 'md' },
 ];
-
-function roleKey(role: string): Role {
-  return ROLES.find((key) => key === role) ?? 'admin.roleMember';
-}
 
 function LastSeenCell({ user }: Readonly<{ user: AdminUser }>) {
   const t = useT();
@@ -71,15 +65,9 @@ function MemberRow({ user, onEdit }: Readonly<{ user: AdminUser; onEdit: () => v
   );
 }
 
-interface MembersTableProps {
-  users: readonly AdminUser[];
-  onEdit: (user: AdminUser) => void;
-  onInvite: () => void;
-}
-
 /** The server's accounts, one row each, with the role, the libraries they see
  *  and when they were last there. */
-export function MembersTable({ users, onEdit, onInvite }: Readonly<MembersTableProps>) {
+export function MembersTable({ users, onEdit }: Readonly<MembersProps>) {
   const t = useT();
   return (
     <Table.Root columns={COLUMNS}>
@@ -92,11 +80,6 @@ export function MembersTable({ users, onEdit, onInvite }: Readonly<MembersTableP
       {users.map((user) => (
         <MemberRow key={user.id} user={user} onEdit={() => onEdit(user)} />
       ))}
-      {users.length === 0 ? (
-        <EmptyNote icon="users" title="admin.usersEmpty" hint="admin.usersEmptyHint">
-          <Button icon="plus" label={t('nav.inviteUser')} onPress={onInvite} />
-        </EmptyNote>
-      ) : null}
     </Table.Root>
   );
 }

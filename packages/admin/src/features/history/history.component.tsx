@@ -2,7 +2,7 @@ import type { AdminUser, PlayEntry, PlaysPage } from '@kromatv/client/admin';
 import type { AdminLibrary } from '@kromatv/client/library';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Pagination, Row } from '@kromatv/ui/kit';
+import { Box, Pagination, Row, useBreakpoint } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
 import { CapGate } from '#admin/shared/page/cap-gate.component';
 import { ConsoleHeader } from '#admin/shared/console/console-header.component';
@@ -15,6 +15,7 @@ import {
   historyRequest,
   historySort,
 } from '#admin/features/history/history-query';
+import { HistoryList } from '#admin/features/history/history-list.component';
 import { HistoryTable } from '#admin/features/history/history-table.component';
 import { ReadFailed } from '#admin/shared/page/read-failed.component';
 
@@ -113,12 +114,13 @@ function HistoryPageInner({ search, onSearchChange }: Readonly<HistoryScreenProp
   const poll = usePlays(search);
   const page = poll.data ?? NO_PLAYS;
   const oneTitle = search.item !== undefined;
+  const Plays = useBreakpoint() === 'base' ? HistoryList : HistoryTable;
   return (
     <>
       <HistoryHeader search={search} page={page} onSearchChange={onSearchChange} />
       <Box mt={24} gap={16}>
         {poll.failed ? <ReadFailed error={poll.error} /> : null}
-        <HistoryTable
+        <Plays
           columns={oneTitle ? ITEM_HISTORY_COLUMNS : HISTORY_COLUMNS}
           plays={page.plays}
           sort={historySort(search)}

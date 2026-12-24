@@ -3,7 +3,7 @@ import type { Invite } from '@kromatv/client/accounts';
 import { takeKidsProfileAsk } from '@kromatv/core';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Section } from '@kromatv/ui/kit';
+import { Box, Button, Section, useBreakpoint } from '@kromatv/ui/kit';
 import { useEffect } from 'react';
 import { CapGate } from '#admin/shared/page/cap-gate.component';
 import { ConsoleHeader } from '#admin/shared/console/console-header.component';
@@ -14,7 +14,9 @@ import { InviteModal } from '#admin/features/users/users-invite-modal.component'
 import { JoinRequests } from '#admin/features/users/users-join-requests.component';
 import { KidsModal } from '#admin/features/users/users-kids-modal.component';
 import { PendingInvite } from '#admin/features/users/users-pending-invite.component';
+import { MembersList } from '#admin/features/users/users-list.component';
 import { MembersTable } from '#admin/features/users/users-table.component';
+import { EmptyNote } from '#admin/shared/page/empty-note.component';
 import { Polled, type PolledState } from '#admin/shared/page/poll-status.component';
 import { ReadFailed } from '#admin/shared/page/read-failed.component';
 
@@ -114,15 +116,22 @@ function PendingInvites({ poll, onChange }: Readonly<PendingInvitesProps>) {
 
 function Members({ members }: Readonly<{ members: ReturnType<typeof useMembers> }>) {
   const t = useT();
+  const MembersView = useBreakpoint() === 'base' ? MembersList : MembersTable;
   return (
     <Section.Root mt={28}>
       <Section.Header>
         <Section.Title>{t('admin.membersSharing')}</Section.Title>
       </Section.Header>
       <Polled poll={members.users}>
-        {({ users }) => (
-          <MembersTable users={users} onEdit={members.edit} onInvite={members.invite} />
-        )}
+        {({ users }) =>
+          users.length > 0 ? (
+            <MembersView users={users} onEdit={members.edit} />
+          ) : (
+            <EmptyNote icon="users" title="admin.usersEmpty" hint="admin.usersEmptyHint">
+              <Button icon="plus" label={t('nav.inviteUser')} onPress={members.invite} />
+            </EmptyNote>
+          )
+        }
       </Polled>
     </Section.Root>
   );

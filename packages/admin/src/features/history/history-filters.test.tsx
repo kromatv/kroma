@@ -144,7 +144,18 @@ describe("the watch history's filters on a phone", () => {
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
 
     const boxes = await screen.findAllByRole('combobox');
-    expect(boxes.map((one) => getComputedStyle(one).flexGrow)).toEqual(['1', '1', '1']);
+    expect(boxes.map((one) => getComputedStyle(one).flexGrow)).toEqual(['1', '1', '1', '1']);
+  });
+
+  it('order the plays from the sheet, where a list has no column to press', async () => {
+    windowWidth(390);
+    const asked = mount({ page: 3 });
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+
+    fireEvent.click(await screen.findByRole('combobox', { name: /Sort by/ }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Title' }));
+
+    expect(asked).toHaveBeenCalledWith({ sort: 'title', dir: 'asc', page: 1 });
   });
 
   it('go back to every play from the sheet in one press', async () => {

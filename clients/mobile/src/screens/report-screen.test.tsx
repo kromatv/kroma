@@ -81,7 +81,7 @@ describe('reporting a problem on a title', () => {
   it('sends the problem picked with what the viewer wrote', async () => {
     opened();
     fireEvent.click(screen.getByText('report.category.audio'));
-    fireEvent.change(screen.getByLabelText('report.messagePlaceholder'), {
+    fireEvent.change(screen.getByPlaceholderText('report.messagePlaceholder'), {
       target: { value: '  Out of sync ' },
     });
 

@@ -138,8 +138,9 @@ describe('the members of a server', () => {
     people();
 
     expect(await screen.findByText('lea')).toBeTruthy();
-    expect(screen.getByText('Member')).toBeTruthy();
-    expect(screen.queryByText('All libraries')).toBeNull();
+    expect(screen.getByText(/^Owner ·/).textContent).toBe('Owner · Online');
+    expect(screen.getByText(/^Member · No library ·/)).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
     expect(await editing('lea')).toBeTruthy();
   });
 

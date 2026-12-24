@@ -29,7 +29,7 @@ function EpisodeRow({ episode }: Readonly<{ episode: DiscoverEpisode }>) {
         style={s.thumb}
       />
       <Box style={s.text}>
-        <Text lines={1} style={s.title}>
+        <Text lines={2} style={s.title}>
           {`${episode.episode}. ${episode.title ?? t('requests.episodeUnnamed')}`}
         </Text>
         {episode.overview ? (
@@ -102,8 +102,8 @@ export function DiscoverEpisodes({
 const sDefinition = styles({
   seasonHeader: { row: true, align: 'center', mb: spacing.sm },
   list: { gap: 4 },
-  episode: { row: true, align: 'center', gap: 12, p: 8, radius: radius.md },
-  thumb: { w: 140, h: 79 },
+  episode: { row: true, align: 'center', gap: 12, p: 8, mx: -8, radius: radius.md },
+  thumb: { w: 128, h: 72 },
   text: { flex: true, gap: 3 },
   title: { ...type.body, shrink: 1, fontWeight: '600' },
   overview: { ...type.small, color: 'textMuted', lineHeight: 17, fontWeight: '400' },

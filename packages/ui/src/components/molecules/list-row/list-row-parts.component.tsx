@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
+import { useDirection } from '#ui/lib/language/direction';
+import { lineStartOf } from '#ui/lib/language/line-start';
 import { useListRow } from './list-row-context';
 
 /** The head of the row, for media rather than a glyph: an <Avatar>, a poster
@@ -26,8 +28,10 @@ interface LabelProps {
 /** The row's title. Written first, its plain text is the row's accessible name. */
 function Label({ lang, lines = 2, children }: Readonly<LabelProps>) {
   const { slots } = useListRow('Label');
+  const layout = useDirection();
+  const textAlign = lang ? lineStartOf(lang, layout) : undefined;
   return (
-    <Text lines={lines} lang={lang} style={slots.label}>
+    <Text lines={lines} lang={lang} textAlign={textAlign} style={slots.label}>
       {children}
     </Text>
   );
