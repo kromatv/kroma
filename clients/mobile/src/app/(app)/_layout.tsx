@@ -3,6 +3,7 @@ import { Redirect, Stack } from 'expo-router';
 import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
 import type { ComponentProps } from 'react';
 import { SteeredRoom } from '#mobile/components/cast/remote-room.component';
+import { underBar } from '#mobile/components/under-bar-layout';
 import { CompatGate } from '#mobile/components/compat-gate.component';
 import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { useT } from '#mobile/lib/i18n';
@@ -46,6 +47,7 @@ function AppStack() {
 
   return (
     <Stack
+      screenLayout={underBar}
       screenOptions={(bar) => ({
         ...topBar(bar),
         contentStyle: { backgroundColor: color('bg', theme) },

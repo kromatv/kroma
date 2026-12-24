@@ -1,15 +1,12 @@
 import { BackButton, color, useTheme, useWearsGlass } from '@kromatv/ui/kit';
 import { type NativeStackNavigationOptions, useRouter } from 'expo-router';
+import { BarTitle } from '#mobile/components/bar-title.component';
 import { useT } from '#mobile/lib/i18n';
 import { goBack } from '#mobile/lib/nav';
-import { type } from '#mobile/lib/theme';
 
-const { fontFamily, fontSize, fontWeight } = type.section;
-
-/** The type of a title the system draws in the bar. */
-export const BAR_TITLE = { fontFamily, fontSize, fontWeight };
+/** The top edge is `UnderBar`'s to draw. */
 const EDGES: NativeStackNavigationOptions['scrollEdgeEffects'] = {
-  top: 'hard',
+  top: 'hidden',
   bottom: 'automatic',
   left: 'automatic',
   right: 'automatic',
@@ -46,23 +43,22 @@ function drawnBack({ label, leave }: WayBack): NativeStackNavigationOptions {
 }
 
 /** The bar every page of a stack stands under: the system's own, so it stays
- *  while the page scrolls, a crisp edge under its title, and its way back opens
- *  the pages behind it on a long press. The first page of a stack, which the system gives no way back, is
+ *  while the page scrolls, and its way back opens the pages behind it on a long
+ *  press. The first page of a stack, which the system gives no way back, is
  *  given one that leaves the stack. */
 export function useTopBar(): (page: Page) => NativeStackNavigationOptions {
   const t = useT();
   const theme = useTheme();
   const router = useRouter();
-  const ground = useWearsGlass()
-    ? null
-    : { headerStyle: { backgroundColor: color('bg', theme) }, headerShadowVisible: false };
+  const ground = useWearsGlass() ? null : { headerStyle: { backgroundColor: color('bg', theme) } };
   const back = drawnBack({ label: t('common.back'), leave: () => goBack(router) });
 
   return (page) => ({
     title: '',
     headerBackButtonDisplayMode: 'minimal',
     headerTitleAlign: 'center',
-    headerTitleStyle: { ...BAR_TITLE, color: color('text', theme) },
+    headerTitle: ({ children }) => <BarTitle>{children}</BarTitle>,
+    headerShadowVisible: false,
     scrollEdgeEffects: EDGES,
     ...ground,
     ...(opensItsStack(page) ? back : null),

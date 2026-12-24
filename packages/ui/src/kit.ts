@@ -98,6 +98,7 @@ export { textRuns } from './lib/search/text-runs';
 export type { Rect } from './lib/image/cover-rect';
 export { coverRect, parsePosition } from './lib/image/cover-rect';
 export { backdropBlur, bgPosition, bgSize, gradient, promote } from './lib/style/css';
+export { FrostFade } from './lib/mask/frost-fade.component';
 export { ScrollMask } from './lib/mask/scroll-mask.component';
 export { TopFade } from './lib/mask/top-fade.component';
 export { TopFadeBand } from './lib/mask/top-fade-band.component';

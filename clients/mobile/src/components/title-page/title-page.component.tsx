@@ -7,8 +7,8 @@ import { useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { BarGround } from '#mobile/components/bar-ground.component';
 import { DetailHero, type DetailHeroProps } from '#mobile/components/detail-hero.component';
-import { titleOnScroll } from '#mobile/components/title-on-scroll';
 import { useBarFade } from '#mobile/lib/bar-fade.hook';
+import { barOptions } from '#mobile/lib/bar-options';
 import { useBarRoom } from '#mobile/lib/bar-room.hook';
 import { heroArtWidth, heroHeight } from '#mobile/lib/hero-height';
 import { spacing } from '#mobile/lib/theme';
@@ -38,7 +38,7 @@ export function TitlePage({ art, children, ...hero }: TitlePageProps) {
   return (
     <Box style={s.screen}>
       <Stack.Screen
-        options={{ ...titleOnScroll(hero.title, fade), ...(bar.glass ? null : CLEAR_BAR) }}
+        options={{ ...barOptions({ title: hero.title, fade }), ...(bar.glass ? null : CLEAR_BAR) }}
       />
       <Animated.ScrollView
         contentContainerStyle={{ paddingBottom: spacing.xl }}

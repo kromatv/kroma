@@ -25,6 +25,10 @@ describe('the ground behind the top that stays', () => {
   });
 
   it('reaches a little below that top', () => {
-    expect(groundAfter(0)?.height).toBe('124px');
+    const { container } = render(<BarGround height={100} fade={scrolled(100)} />);
+
+    const band = container.firstElementChild?.firstElementChild;
+
+    expect(band).toHaveProperty('style.height', '128px');
   });
 });

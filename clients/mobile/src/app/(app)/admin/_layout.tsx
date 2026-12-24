@@ -17,6 +17,7 @@ import { Redirect, Stack } from 'expo-router';
 import { useMemo } from 'react';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConsoleSidebar } from '#mobile/components/console-sidebar.component';
+import { underBar } from '#mobile/components/under-bar-layout';
 import { useMobileAdminPlatform } from '#mobile/lib/admin-platform.hook';
 import { ConsoleLayoutContext, useConsoleLayout, backHidden } from '#mobile/lib/console-layout';
 import { useClient, useSession } from '#mobile/lib/session';
@@ -30,6 +31,7 @@ function ConsoleStack() {
   const topBar = useTopBar();
   return (
     <Stack
+      screenLayout={underBar}
       screenOptions={(bar) => ({
         ...topBar(bar),
         ...backHidden(layout, bar.route.name),

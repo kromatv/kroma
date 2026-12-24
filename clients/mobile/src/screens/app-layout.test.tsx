@@ -34,6 +34,9 @@ vi.mock('#mobile/components/cast/remote-room.component', () => ({
 vi.mock('#mobile/components/compat-gate.component', () => ({
   CompatGate: ({ children }: { children: ReactNode }) => children,
 }));
+vi.mock('#mobile/components/under-bar-layout', () => ({
+  underBar: ({ children }: { children: ReactNode }) => children,
+}));
 vi.mock('#mobile/lib/modules/app-module-host.component', () => ({
   AppModuleHost: ({ children }: { children: ReactNode }) => children,
 }));
