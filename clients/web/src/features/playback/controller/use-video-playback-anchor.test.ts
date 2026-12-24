@@ -88,7 +88,7 @@ describe('useVideoPlayback on a lost address', () => {
       }
       return { ok: true, url, json: async () => ({ status: 'ok' }) };
     });
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle();
     const { mounted } = result.current;
 
