@@ -1660,6 +1660,8 @@
     "content.withPerson": "d30d7cb5 9e261ea6 mt",
     "crash.body": "5feeae46 42c91f15 mt",
     "crash.title": "534e4679 9be63c58 mt",
+    "demo.closed": "3cd578dc 02e07200 mt",
+    "demo.closedHint": "6803b2d0 c39699b4 mt",
     "deviceSettings.title": "a39d0bba 6cd1b428 mt",
     "discover.back": "881ada67 ffe14d67 mt",
     "discover.discoverEmpty": "0e268a7b c43f56b4 mt",

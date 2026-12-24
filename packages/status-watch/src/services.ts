@@ -73,8 +73,8 @@ export const SERVICES: readonly Service[] = [
   {
     id: 'tv',
     plan: 'free',
-    outside: 'host',
-    probe: { kind: 'page', url: 'https://tv.kroma.tv/' },
+    outside: 'edge',
+    probe: { kind: 'page', url: 'https://demo.kroma.tv/' },
   },
   {
     id: 'licences',

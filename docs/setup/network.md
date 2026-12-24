@@ -290,9 +290,9 @@ off if you use a TV app.
 ## Serve the web app from another address
 
 A browser only lets a page read KROMA's answers if the page comes from an
-address KROMA trusts: KROMA itself, your home network, `tv.kroma.tv`, the
-address in `KROMA_WEB_URL`, and the HTTPS address a trusted proxy serves KROMA
-at. The apps for phones, TVs and computers are not affected.
+address KROMA trusts: KROMA itself, your home network, the address in
+`KROMA_WEB_URL`, and the HTTPS address a trusted proxy serves KROMA at. The apps
+for phones, TVs and computers are not affected.
 
 If you host a KROMA web client yourself at another address, add it:
 

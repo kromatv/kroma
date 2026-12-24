@@ -47,7 +47,7 @@
   },
   // Served at https://kroma.tv/ and https://www.kroma.tv/. Requires the kroma.tv
   // zone on this Cloudflare account; wrangler provisions the custom domains + DNS
-  // records on deploy. (tv.kroma.tv is the 10-foot app — see clients/tv-web.)
+  // records on deploy. (The demo is demo.kroma.tv: see clients/tv-web.)
   "routes": [
     { "pattern": "kroma.tv", "custom_domain": true },
     { "pattern": "www.kroma.tv", "custom_domain": true },

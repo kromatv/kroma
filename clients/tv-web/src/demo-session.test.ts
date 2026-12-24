@@ -1,10 +1,4 @@
-import {
-  loadAccounts,
-  loadSession,
-  saveServer,
-  saveSession,
-  UserId,
-} from '@kromatv/client/accounts';
+import { loadAccounts, loadSession, saveSession, UserId } from '@kromatv/client/accounts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_SERVER, enterDemo } from './demo-session';
 
@@ -44,12 +38,11 @@ afterEach(() => {
 });
 
 describe('enterDemo', () => {
-  it('signs a browser that knows no server in to the demo', async () => {
+  it('signs a new visitor in to the demo', async () => {
     demoAnswers();
 
-    const onDemo = await enterDemo();
+    await enterDemo();
 
-    expect(onDemo).toBe(true);
     expect(loadSession()).toMatchObject({ accessToken: 'a', serverUrl: DEMO_SERVER });
   });
 
@@ -57,39 +50,26 @@ describe('enterDemo', () => {
     saveSession({ accessToken: 'earlier', user: VISITOR, serverUrl: DEMO_SERVER });
     const answer = demoAnswers();
 
-    const onDemo = await enterDemo();
+    await enterDemo();
 
-    expect(onDemo).toBe(true);
     expect(answer).not.toHaveBeenCalled();
     expect(loadSession()?.accessToken).toBe('earlier');
   });
 
-  it('opens the demo again for a visitor who signed out of it', async () => {
-    saveServer({ url: DEMO_SERVER });
+  it('takes a browser that was on a server of its own to the demo', async () => {
+    saveSession({ accessToken: 'home', user: VISITOR, serverUrl: HOME_SERVER });
     demoAnswers();
 
-    const onDemo = await enterDemo();
+    await enterDemo();
 
-    expect(onDemo).toBe(true);
-  });
-
-  it('leaves a browser that has a server of its own on that server', async () => {
-    saveServer({ url: HOME_SERVER });
-    const answer = demoAnswers();
-
-    const onDemo = await enterDemo();
-
-    expect(onDemo).toBe(false);
-    expect(answer).not.toHaveBeenCalled();
-    expect(loadAccounts()).toEqual([]);
+    expect(loadSession()).toMatchObject({ accessToken: 'a', serverUrl: DEMO_SERVER });
   });
 
   it('leaves the browser as it was when the demo cannot be reached', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
 
-    const onDemo = await enterDemo();
+    await enterDemo();
 
-    expect(onDemo).toBe(false);
     expect(loadAccounts()).toEqual([]);
   });
 
@@ -100,6 +80,7 @@ describe('enterDemo', () => {
     const entering = enterDemo();
     await vi.advanceTimersByTimeAsync(5000);
 
-    await expect(entering).resolves.toBe(false);
+    await expect(entering).resolves.toBeUndefined();
+    expect(loadSession()).toBeNull();
   });
 });

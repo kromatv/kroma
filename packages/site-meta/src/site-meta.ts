@@ -10,7 +10,7 @@ export const site = {
   domain: 'kroma.tv',
   url,
   repo,
-  tvUrl: 'https://tv.kroma.tv',
+  demoUrl: 'https://demo.kroma.tv',
   uiUrl: 'https://ui.kroma.tv',
   modulesUrl: 'https://modules.kroma.tv',
   packagesUrl: 'https://packages.kroma.tv',

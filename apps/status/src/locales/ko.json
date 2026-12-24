@@ -26,7 +26,7 @@
   "service_mail_about": "KROMA를 통해 메일을 보내는 서버의 새 비밀번호와 주소 확인 메일입니다.",
   "service_packages_name": "Synology 패키지",
   "service_packages_about": "Synology가 KROMA와 업데이트를 받는 곳입니다.",
-  "service_tv_name": "tv.kroma.tv",
+  "service_tv_name": "demo.kroma.tv",
   "service_tv_about": "브라우저에서 여는 TV 앱입니다.",
   "service_licences_name": "라이선스",
   "service_licences_about": "라이선스를 구매하고 서버에서 활성화하는 서비스입니다. 이미 활성화한 서버는 이 서비스가 없어도 12시간 동안 작동합니다.",

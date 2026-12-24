@@ -1,8 +1,1 @@
-{
-  "eslint/max-lines-per-function": {
-    "clients/tv-web/src/mixed-content.ts": 1
-  },
-  "unicorn/prefer-add-event-listener": {
-    "clients/tv-web/src/mixed-content.ts": 1
-  }
-}
+{}

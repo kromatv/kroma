@@ -3,6 +3,7 @@ import type { User } from '@kromatv/client/accounts';
 import { Avatar, Box, Text } from '@kromatv/ui/kit';
 import { useAuth } from '#tv/shared/providers/auth';
 import { useConnection } from '#tv/shared/providers/connection';
+import { useDemo } from '#tv/shared/providers/demo';
 import { PROFILE_GROUPS } from '#tv/shared/settings/groups';
 import { accountPanes } from './settings/account-panes';
 import { appPanes } from './settings/app-panes';
@@ -14,10 +15,12 @@ const GROUP_PANES: readonly SettingsPane[] = PROFILE_GROUPS.map((group) => ({
   group,
 }));
 
-/** The signed-in settings (route `profileMenu`): the profile's groups, then its account actions. */
+/** The signed-in settings (route `profileMenu`): the profile's groups, then its
+ * account actions, which the shared account of the public demo has none of. */
 export function TvProfileMenu() {
   const { activeServerUrl, client } = useConnection();
   const { user, switchProfile, logout, forget } = useAuth();
+  const demo = useDemo();
   if (!user || !client) {
     return null;
   }
@@ -30,10 +33,12 @@ export function TvProfileMenu() {
     }
   };
 
+  const account = demo ? [] : accountPanes(user, { switchProfile, signOut });
+
   return (
     <SettingsPanes
       header={<SignedInProfile user={user} client={client} />}
-      sections={[GROUP_PANES, accountPanes(user, { switchProfile, signOut }), appPanes]}
+      sections={[GROUP_PANES, account, appPanes]}
     />
   );
 }
