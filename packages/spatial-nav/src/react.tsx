@@ -15,6 +15,7 @@ export type { NavigatorViewProps } from './react/navigator-view.component';
 export { NavigatorView } from './react/navigator-view.component';
 export { PointerDeviceProvider } from './react/pointer-device';
 export type { ItemState, NodeState } from './react/node-registration.hook';
+export { setRef } from './react/set-ref';
 export type { NodeHandle } from './react/spatial-node.component';
 export type { LockActions } from './react/use-lock-navigator.hook';
 export { useLockNavigator } from './react/use-lock-navigator.hook';

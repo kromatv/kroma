@@ -1,7 +1,7 @@
 import { type Ref, useCallback, useContext, useEffect, useRef } from 'react';
 import type { View } from 'react-native';
 import { PageScrollContext } from '#ui/lib/scroll/reveal-contexts';
-import { setRef } from '#ui/lib/parts/slot.component';
+import { setRef } from '@kromatv/spatial-nav/react';
 
 /**
  * The anchor of a row that marks the page being shown: each time `current`

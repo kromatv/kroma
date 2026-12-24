@@ -16,6 +16,7 @@
 // Anything subtler than that (state-dependent styles, slots, focus scales) is
 // not a merge and never will be: it stays on the component that owns it.
 
+import { setRef } from '@kromatv/spatial-nav/react';
 import {
   Children,
   cloneElement,
@@ -41,15 +42,6 @@ function composeHandlers(child: unknown, slot: unknown): unknown {
     child(...args);
     slot(...args);
   };
-}
-
-/** Hands `node` to `ref`, a callback or an object, as React would. */
-function setRef<T>(ref: Ref<T> | undefined, node: T | null): void {
-  if (typeof ref === 'function') {
-    ref(node);
-  } else if (ref) {
-    ref.current = node;
-  }
 }
 
 function composeRefs<T>(child: Ref<T> | undefined, slot: Ref<T> | undefined): Ref<T> | undefined {
@@ -152,4 +144,4 @@ function cloneHost(host: ReactElement, props: AnyProps): ReactElement {
 }
 
 export type { SlotProps };
-export { cloneHost, mergeSlotProps, setRef, Slot, slotted };
+export { cloneHost, mergeSlotProps, Slot, slotted };
