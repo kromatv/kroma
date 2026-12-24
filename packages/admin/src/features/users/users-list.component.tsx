@@ -1,23 +1,12 @@
 import type { AdminUser } from '@kromatv/client/admin';
 import { useFormat, useT } from '@kromatv/ui';
-import { Button, ListRow, Text } from '@kromatv/ui/kit';
+import { ListRow, Text } from '@kromatv/ui/kit';
 import { MemberMarks } from '#admin/features/users/member-marks.component';
 import { InvitationPill, MemberFace } from '#admin/features/users/users-member.component';
 import { roleKey } from '#admin/features/users/users-role';
 import { accessLabel } from '#admin/shared/access/library-visibility.component';
-import { EmptyNote } from '#admin/shared/page/empty-note.component';
 
 const FACE = 40;
-
-/** What the member list says while the server holds no account. */
-export function NoMembers({ onInvite }: Readonly<{ onInvite: () => void }>) {
-  const t = useT();
-  return (
-    <EmptyNote icon="users" title="admin.usersEmpty" hint="admin.usersEmptyHint">
-      <Button icon="plus" label={t('nav.inviteUser')} onPress={onInvite} />
-    </EmptyNote>
-  );
-}
 
 function Presence({ user }: Readonly<{ user: AdminUser }>) {
   const t = useT();
@@ -74,15 +63,11 @@ function MemberRow({ user, onEdit }: Readonly<{ user: AdminUser; onEdit: () => v
 export interface MembersProps {
   users: readonly AdminUser[];
   onEdit: (user: AdminUser) => void;
-  onInvite: () => void;
 }
 
 /** The server's accounts on a phone, one row each: who it is, their role and
  *  when they were last there. A row opens the account. */
-export function MembersList({ users, onEdit, onInvite }: Readonly<MembersProps>) {
-  if (users.length === 0) {
-    return <NoMembers onInvite={onInvite} />;
-  }
+export function MembersList({ users, onEdit }: Readonly<MembersProps>) {
   return (
     <ListRow.Group>
       {users.map((user) => (

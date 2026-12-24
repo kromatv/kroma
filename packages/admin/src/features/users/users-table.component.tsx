@@ -4,7 +4,7 @@ import { useFormat, useT } from '@kromatv/ui';
 import { type ColorValue, type TableColumn, Text } from '@kromatv/ui/kit';
 import { accessLabel } from '#admin/shared/access/library-visibility.component';
 import { Pill, PillDot } from '#admin/shared/pills/pill.component';
-import { type MembersProps, NoMembers } from '#admin/features/users/users-list.component';
+import type { MembersProps } from '#admin/features/users/users-list.component';
 import { MemberIdentity } from '#admin/features/users/users-member.component';
 import { type Role, roleKey } from '#admin/features/users/users-role';
 
@@ -67,7 +67,7 @@ function MemberRow({ user, onEdit }: Readonly<{ user: AdminUser; onEdit: () => v
 
 /** The server's accounts, one row each, with the role, the libraries they see
  *  and when they were last there. */
-export function MembersTable({ users, onEdit, onInvite }: Readonly<MembersProps>) {
+export function MembersTable({ users, onEdit }: Readonly<MembersProps>) {
   const t = useT();
   return (
     <Table.Root columns={COLUMNS}>
@@ -80,7 +80,6 @@ export function MembersTable({ users, onEdit, onInvite }: Readonly<MembersProps>
       {users.map((user) => (
         <MemberRow key={user.id} user={user} onEdit={() => onEdit(user)} />
       ))}
-      {users.length === 0 ? <NoMembers onInvite={onInvite} /> : null}
     </Table.Root>
   );
 }

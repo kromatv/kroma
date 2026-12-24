@@ -135,21 +135,13 @@ function updatesBy(catalog: StoreCatalog | null): Map<string, string> {
 }
 
 function InstalledRows({ rows }: Readonly<{ rows: readonly InstalledRowProps[] }>) {
-  if (useBreakpoint() === 'base') {
-    return (
-      <ListRow.Group>
-        {rows.map((row) => (
-          <InstalledModuleRow key={row.m.id} {...row} />
-        ))}
-      </ListRow.Group>
-    );
-  }
-  return (
-    <Table.Root columns={COLUMNS}>
-      {rows.map((row) => (
-        <InstalledRow key={row.m.id} {...row} />
-      ))}
-    </Table.Root>
+  const phone = useBreakpoint() === 'base';
+  const Line = phone ? InstalledModuleRow : InstalledRow;
+  const lines = rows.map((row) => <Line key={row.m.id} {...row} />);
+  return phone ? (
+    <ListRow.Group>{lines}</ListRow.Group>
+  ) : (
+    <Table.Root columns={COLUMNS}>{lines}</Table.Root>
   );
 }
 
