@@ -7,12 +7,15 @@ const urlOf = (asked: Asked) =>
 
 function memoryCache(fetchFile: (url: string) => Promise<Response>) {
   const held = new Map<string, Response>();
-  const put = async (asked: Asked, answer: Response) => void held.set(urlOf(asked), answer);
+  const put = (asked: Asked, answer: Response) => {
+    held.set(urlOf(asked), answer);
+    return Promise.resolve();
+  };
   return {
-    match: async (asked: Asked) => held.get(urlOf(asked))?.clone(),
+    match: (asked: Asked) => Promise.resolve(held.get(urlOf(asked))?.clone()),
     put,
-    delete: async (asked: Asked) => held.delete(urlOf(asked)),
-    keys: async () => [...held.keys()].map((url) => new Request(url)),
+    delete: (asked: Asked) => Promise.resolve(held.delete(urlOf(asked))),
+    keys: () => Promise.resolve([...held.keys()].map((url) => new Request(url))),
     async addAll(files: string[]) {
       const answers = await Promise.all(files.map((file) => fetchFile(urlOf(file))));
       if (!answers.every(({ ok }) => ok)) {
@@ -26,16 +29,16 @@ function memoryCache(fetchFile: (url: string) => Promise<Response>) {
 /** A browser's Cache Storage in memory, on `https://kroma.test`. `fetchFile`
  *  answers what `addAll` downloads. */
 export function memoryCaches(
-  fetchFile: (url: string) => Promise<Response> = async () => new Response('file'),
+  fetchFile: (url: string) => Promise<Response> = () => Promise.resolve(new Response('file')),
 ) {
   const caches = new Map<string, ReturnType<typeof memoryCache>>();
   return {
-    async open(name: string) {
+    open(name: string) {
       const cache = caches.get(name) ?? memoryCache(fetchFile);
       caches.set(name, cache);
-      return cache;
+      return Promise.resolve(cache);
     },
-    delete: async (name: string) => caches.delete(name),
+    delete: (name: string) => Promise.resolve(caches.delete(name)),
     /** The paths held under `name`, in the order they came. */
     async paths(name: string): Promise<string[]> {
       const held = (await caches.get(name)?.keys()) ?? [];

@@ -77,7 +77,7 @@ function expectSignedIn({ auth, client, cached }: Browser) {
   expect(client.sessionToken).toBe('session-1');
   expect(loadSession()?.accessToken).toBe('access-1');
   expect(router.invalidate).toHaveBeenCalledTimes(1);
-  expect(cached()?.isInvalidated).toBe(true);
+  expect(cached()?.data).toBeUndefined();
 }
 
 function expectStillSignedOut({ auth, client, cached }: Browser) {
@@ -85,7 +85,7 @@ function expectStillSignedOut({ auth, client, cached }: Browser) {
   expect(client.hasAuth).toBe(false);
   expect(loadSession()).toBeNull();
   expect(router.invalidate).not.toHaveBeenCalled();
-  expect(cached()?.isInvalidated).toBe(false);
+  expect(cached()?.data).toBe('cached');
 }
 
 beforeEach(() => {

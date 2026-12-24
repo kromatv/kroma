@@ -1,9 +1,14 @@
+import {
+  holdKeptQueries,
+  keepQueries,
+  type KeptScope,
+  restoreQueries,
+} from '@kromatv/client/query';
 import { QueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { keepQueries } from './keep-queries';
-import { holdKeptQueries, restoreQueries } from './kept-queries';
 import type { OfflineOwner } from './account-folder';
 import { QueryVault } from './query-vault';
+import { vaultStore } from './vault-store';
 
 /** One account's query cache, and whether what the phone kept for it is back
  *  in it yet. */
@@ -14,10 +19,15 @@ export interface AccountQueries {
 
 interface Held extends AccountQueries {
   key: string;
-  kept: { vault: QueryVault; serverUrl: string } | null;
+  kept: { vault: QueryVault; scope: KeptScope } | null;
 }
 
 const RESTORE_WAIT_MS = 2500;
+
+const keptScope = ({ serverUrl }: OfflineOwner): KeptScope => ({
+  baseUrl: serverUrl,
+  also: [['myListItems']],
+});
 
 function makeQueryClient(owner: OfflineOwner | null): QueryClient {
   const client = new QueryClient({
@@ -26,7 +36,7 @@ function makeQueryClient(owner: OfflineOwner | null): QueryClient {
     },
   });
   if (owner) {
-    holdKeptQueries(client, owner.serverUrl);
+    holdKeptQueries(client, keptScope(owner));
   }
   return client;
 }
@@ -38,7 +48,7 @@ function keyOf(owner: OfflineOwner | null): string {
 function fresh(owner: OfflineOwner | null): Held {
   return {
     key: keyOf(owner),
-    kept: owner && { vault: new QueryVault(owner), serverUrl: owner.serverUrl },
+    kept: owner && { vault: new QueryVault(owner), scope: keptScope(owner) },
     queryClient: makeQueryClient(owner),
     ready: owner === null,
   };
@@ -80,7 +90,7 @@ export function useAccountQueries(owner: OfflineOwner | null): AccountQueries {
     if (!ready || !kept) {
       return undefined;
     }
-    return keepQueries(queryClient, kept.serverUrl, kept.vault);
+    return keepQueries(queryClient, kept.scope, vaultStore(kept.vault));
   }, [queryClient, ready, kept]);
 
   return { queryClient, ready };

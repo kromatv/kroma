@@ -1,21 +1,18 @@
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
-import { holdKeptQueries, isKept, keptPrefixes, restoreQueries } from './kept-queries';
+import { holdKeptQueries, keptIn, keptQuery, restoreQueries } from './kept-queries';
 
 const BASE = 'https://kroma.test';
+const SCOPE = { baseUrl: BASE, also: [['myListItems']] };
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = 1_800_000_000_000;
 
-function keptKeys(client: QueryClient): unknown[] {
-  const prefixes = keptPrefixes(BASE);
-  return client
-    .getQueryCache()
-    .getAll()
-    .filter((query) => isKept(query, prefixes))
-    .map((query) => query.queryKey);
-}
+const kept = (client: QueryClient) =>
+  client.getQueryCache().getAll().filter(keptIn(SCOPE)).map(keptQuery);
 
-describe('the reads a phone keeps for an account', () => {
+const keptKeys = (client: QueryClient) => kept(client).map((query) => query.key);
+
+describe('the reads a device keeps for an account', () => {
   it('keeps what a viewer browses and leaves the console and other servers out', () => {
     const client = new QueryClient();
     client.setQueryData(['kroma', BASE, 'media', 'movieCards'], [{ id: 'm1' }]);
@@ -41,6 +38,26 @@ describe('the reads a phone keeps for an account', () => {
       .catch(() => undefined);
 
     expect(keptKeys(client)).toEqual([]);
+  });
+
+  it('leaves out an answer the server has since refused', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const queryKey = ['kroma', BASE, 'media', 'item', 'x'];
+    client.setQueryData(queryKey, { id: 'x' }, { updatedAt: 1 });
+    await client
+      .query({ queryKey, staleTime: 0, queryFn: () => Promise.reject(new Error('gone')) })
+      .catch(() => undefined);
+
+    expect(client.getQueryData(queryKey)).toEqual({ id: 'x' });
+    expect(keptKeys(client)).toEqual([]);
+  });
+
+  it('keeps an answer with the time it came', () => {
+    const client = new QueryClient();
+    const key = ['kroma', BASE, 'media', 'item', 'a'];
+    client.setQueryData(key, { id: 'a' }, { updatedAt: NOW });
+
+    expect(kept(client)).toEqual([{ key, data: { id: 'a' }, at: NOW }]);
   });
 });
 
@@ -88,11 +105,11 @@ describe('holding kept reads in memory', () => {
   it('never drops a kept read, and drops the others as before', () => {
     const client = new QueryClient({ defaultOptions: { queries: { gcTime: 1000 } } });
 
-    holdKeptQueries(client, BASE);
+    holdKeptQueries(client, SCOPE);
 
-    const kept = client.defaultQueryOptions({ queryKey: ['kroma', BASE, 'media', 'item', 'a'] });
+    const held = client.defaultQueryOptions({ queryKey: ['kroma', BASE, 'media', 'item', 'a'] });
     const other = client.defaultQueryOptions({ queryKey: ['kroma', BASE, 'admin', 'logs'] });
-    expect(kept.gcTime).toBe(Infinity);
+    expect(held.gcTime).toBe(Infinity);
     expect(other.gcTime).toBe(1000);
   });
 });

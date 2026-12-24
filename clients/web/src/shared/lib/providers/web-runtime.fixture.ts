@@ -34,6 +34,8 @@ export function createWebTestRuntime(client: object, queryCache?: () => QueryCli
     },
     queries: createQueries(owned),
     moduleApi: createAdminApi(owned),
+    kept: { restored: Promise.resolve(false), sweep: async () => {} },
     ensureSession: async () => {},
+    ensureDrawable: async () => {},
   };
 }
