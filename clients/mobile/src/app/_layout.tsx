@@ -4,6 +4,7 @@ import { lanBeacon } from '@kromatv/lan-beacon';
 import { CastProvider, I18nProvider as KitI18nProvider, useDirectConnection } from '@kromatv/ui';
 import { expoGlass } from '@kromatv/ui/expo-glass';
 import { expoImageBackend } from '@kromatv/ui/expo-image';
+import { KIT_FONTS } from '@kromatv/ui/fonts';
 import {
   closeNewestModal,
   configureKit,
@@ -20,6 +21,7 @@ import {
 import { QueryClientProvider } from '@tanstack/react-query';
 import { BlurView } from 'expo-blur';
 import * as Device from 'expo-device';
+import { useFonts } from 'expo-font';
 import { useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -173,6 +175,10 @@ export default function RootLayout() {
     const deviceStore = createDeviceStore();
     return configureKit({ ...MOBILE_KIT, deviceStore, ground: readMode(undefined, deviceStore) });
   });
+  const [fontsLoaded, fontError] = useFonts(KIT_FONTS);
+  if (!fontsLoaded && !fontError) {
+    return null;
+  }
   return (
     <KitProvider config={kitConfig}>
       <WindowZoom by={APP_ZOOM}>

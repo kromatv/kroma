@@ -119,6 +119,19 @@ describe('the base ramp', () => {
   });
 });
 
+const ACCENTED_CAPITAL = { display: 1.229, ui: 1.216 } as const;
+
+describe('the leading of a role read up close', () => {
+  it('keeps the accent of a capital, which a phone cuts at the top of the line', () => {
+    const upClose = base.filter(([role]) => role !== 'hero');
+
+    for (const [role, spec] of [...upClose, ...Object.entries(mobileTypeSpec)]) {
+      const face = spec.family === 'display' ? 'display' : 'ui';
+      expect(spec.ratio, role).toBeGreaterThanOrEqual(ACCENTED_CAPITAL[face]);
+    }
+  });
+});
+
 const LARGE_TITLE_AT_AX5 = 60;
 
 const display = (specs: Readonly<Record<string, TypeSpec>>) =>
