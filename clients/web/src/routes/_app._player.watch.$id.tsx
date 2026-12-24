@@ -17,7 +17,7 @@ export const Route = createFileRoute('/_app/_player/watch/$id')({
     const id = ItemId.parse(params.id);
     const viewer = loadSession()?.user.id ?? null;
     if (viewer && !deps.room) {
-      askOpeningProgress(runtime.client, { itemId: id, viewer });
+      void askOpeningProgress(runtime.client, { itemId: id, viewer });
     }
     const [room] = await Promise.all([
       roomToWatch(runtime.client.together, deps.room, { itemId: id, viewer }),

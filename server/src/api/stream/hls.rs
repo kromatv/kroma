@@ -8,7 +8,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
 
 use kroma_media::hls::{Refusal, StreamMode};
-use kroma_media::program::{self, Session, Wanted};
+use kroma_media::program::{self, Opening, Session, Wanted};
 
 use crate::api::error::json_error;
 use crate::api::media_ticket::MediaViewer;
@@ -40,7 +40,6 @@ pub async fn hls_master(
         session,
         opener,
         credential,
-        ..
     } = wanted.over(&file);
     let program = wanted.program();
     let playlist = program
@@ -81,10 +80,14 @@ pub async fn hls_beginning(
     wanted: HlsWanted,
 ) -> Result<Response, Response> {
     let file = wanted.mounted_file().await?;
-    let address = path_of(&wanted, PARTS);
+    let opening = Opening {
+        wanted: wanted.over(&file),
+        address: &path_of(&wanted, PARTS),
+        ahead: wanted.query.ahead,
+    };
     wanted
         .program()
-        .beginning(&state.hls, &wanted.over(&file), &address, wanted.sink.clone())
+        .beginning(&state.hls, &opening, wanted.sink.clone())
         .await
         .map_err(refused)
 }

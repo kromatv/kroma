@@ -254,21 +254,24 @@ async fn the_beginning_answers_the_playlist_and_the_film_it_lists_in_one_go() {
     let engine = engine(dir.path());
     let tracks = [audio(0, "aac")];
     let credential = Credential::new("t", Some("tok"));
-    let wanted = Wanted {
-        input: input.to_str().unwrap(),
-        session: Session {
-            mode: COPY,
-            anchor: 0,
-            audio: 0,
+    let opening = Opening {
+        wanted: Wanted {
+            input: input.to_str().unwrap(),
+            session: Session {
+                mode: COPY,
+                anchor: 0,
+                audio: 0,
+            },
+            opener: None,
+            credential: &credential,
         },
-        opener: None,
-        credential: &credential,
+        address: "/film/parts.m3u8?t=tok",
         ahead: false,
     };
     let program = program(None, &tracks);
 
     let resp = program
-        .beginning(&engine, &wanted, "/film/parts.m3u8?t=tok", Unmetered)
+        .beginning(&engine, &opening, Unmetered)
         .await
         .expect("a beginning out of a file ffmpeg can read");
 
@@ -276,7 +279,7 @@ async fn the_beginning_answers_the_playlist_and_the_film_it_lists_in_one_go() {
     assert_eq!(resp.headers().get(header::CACHE_CONTROL).unwrap(), "no-store");
     assert_eq!(resp.headers().get("X-Hls-Start").unwrap(), "0.000");
     assert_eq!(resp.headers().get("X-Media-Duration").unwrap(), "8.000");
-    let parts = program.parts(&engine, &wanted, Unmetered).await.expect("a playlist");
+    let parts = program.parts(&engine, &opening.wanted, Unmetered).await.expect("a playlist");
     let playlist = body_of(parts).await;
     let bytes = to_bytes(resp.into_body(), 1 << 24).await.expect("read the body");
     let files = unpacked(&bytes);

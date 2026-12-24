@@ -50,6 +50,13 @@ pub struct Wanted<'a> {
     pub opener: Option<&'a str>,
     /// Carried by every address in the answer.
     pub credential: &'a Credential,
+}
+
+/// The first seconds of what is wanted, for a player that shows nothing yet.
+pub struct Opening<'a> {
+    pub wanted: Wanted<'a>,
+    /// Where [`Program::parts`] answers for it, which the player goes on from.
+    pub address: &'a str,
     /// Whether it is asked for before anyone pressed Play.
     pub ahead: bool,
 }
@@ -111,12 +118,11 @@ impl Program<'_> {
             session,
             opener,
             credential,
-            ahead: false,
         };
         let (playlist, start) = engine.master(self.asked(&wanted)).await?;
         let playlist = playlist::with_credential(&playlist, credential);
         let answer = playlist_response(playlist, meter);
-        Ok(self.timed(answer, engine, input, start).await)
+        Ok(timed(answer, start, self.length(engine, input).await))
     }
 
     /// [`Self::master`] with the opening of the film listed in parts of half a
@@ -130,38 +136,37 @@ impl Program<'_> {
         let (playlist, start) = engine.parts(self.asked(wanted)).await?;
         let playlist = playlist::with_credential(&playlist, wanted.credential);
         let answer = playlist_response(playlist, meter);
-        Ok(self.timed(answer, engine, wanted.input, start).await)
+        Ok(timed(answer, start, self.length(engine, wanted.input).await))
     }
 
     /// The first seconds of the film in one answer: the playlist of
-    /// [`Self::parts`], under `address`, where it is asked for from then on,
-    /// then the init and the first parts it lists. The name of each file, how
-    /// many seconds of film it holds and its size come first, as JSON behind its
-    /// own length in four bytes.
+    /// [`Self::parts`] under its address, then the init and the first parts it
+    /// lists. The name of each file, how many seconds of film it holds and its
+    /// size come first, as JSON behind its own length in four bytes.
     pub async fn beginning<M: ByteMeter>(
         &self,
         engine: &HlsEngine,
-        wanted: &Wanted<'_>,
-        address: &str,
+        opening: &Opening<'_>,
         meter: M,
     ) -> Result<Response, Refusal> {
+        let wanted = &opening.wanted;
         let Beginning {
             playlist,
             start,
             files,
-        } = match wanted.ahead {
+        } = match opening.ahead {
             true => engine.ahead(self.asked(wanted)).await?,
             false => engine.beginning(self.asked(wanted)).await?,
         };
         let playlist = playlist::with_credential(&playlist, wanted.credential);
         let mut all = vec![File {
-            name: address.to_string(),
+            name: opening.address.to_string(),
             seconds: 0.0,
             bytes: playlist.into_bytes(),
         }];
         all.extend(files);
         let answer = uncached(BEGINNING, packed(&all), meter);
-        Ok(self.timed(answer, engine, wanted.input, start).await)
+        Ok(timed(answer, start, self.length(engine, wanted.input).await))
     }
 
     fn asked<'a>(&'a self, wanted: &Wanted<'a>) -> Asked<'a> {
@@ -181,31 +186,28 @@ impl Program<'_> {
         }
     }
 
-    // `X-Hls-Start` is the real start (the keyframe at-or-before the anchor, where
-    // `-noaccurate_seek` begins); the client needs it to align clock and subtitles.
-    // `X-Media-Duration` is the true total length in seconds: without it a client
-    // missing `durationMs` would size its slider to the growing EVENT playlist's
-    // live edge.
-    async fn timed(
-        &self,
-        mut answer: Response,
-        engine: &HlsEngine,
-        input: &str,
-        start: f64,
-    ) -> Response {
-        insert_seconds(&mut answer, "X-Hls-Start", start);
-        let duration_ms = match self.duration_ms {
+    async fn length(&self, engine: &HlsEngine, input: &str) -> Option<u64> {
+        match self.duration_ms {
             Some(known) => Some(known),
             None => engine.input_duration_ms(input).await,
-        };
-        if let Some(secs) = duration_ms
-            .map(|ms| ms as f64 / 1000.0)
-            .filter(|secs| *secs > 0.0)
-        {
-            insert_seconds(&mut answer, "X-Media-Duration", secs);
         }
-        answer
     }
+}
+
+// `X-Hls-Start` is the real start (the keyframe at-or-before the anchor, where
+// `-noaccurate_seek` begins); the client needs it to align clock and subtitles.
+// `X-Media-Duration` is the true total length in seconds: without it a client
+// missing `durationMs` would size its slider to the growing EVENT playlist's
+// live edge.
+fn timed(mut answer: Response, start: f64, duration_ms: Option<u64>) -> Response {
+    insert_seconds(&mut answer, "X-Hls-Start", start);
+    if let Some(secs) = duration_ms
+        .map(|ms| ms as f64 / 1000.0)
+        .filter(|secs| *secs > 0.0)
+    {
+        insert_seconds(&mut answer, "X-Media-Duration", secs);
+    }
+    answer
 }
 
 fn packed(files: &[File]) -> Vec<u8> {

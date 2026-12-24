@@ -147,7 +147,7 @@ impl HlsEngine {
         let (playlist, start) = self.playlist(&asked, Detail::Parts).await?;
         let files = self
             .sessions
-            .beginning(&key_of(&asked), &playlist)
+            .beginning(&asked.key(), &playlist)
             .await
             .ok_or(Refusal::Unavailable)?;
         Ok(Beginning {
@@ -161,7 +161,7 @@ impl HlsEngine {
     /// where it costs more than reading the file or half the sessions are taken,
     /// and what it starts is given up first when nothing more is asked of it.
     pub async fn ahead(&self, asked: Asked<'_>) -> Result<Beginning, Refusal> {
-        let key = key_of(&asked);
+        let key = asked.key();
         let is_open = self.sessions.serving_session(&key).await.is_some();
         let is_cheap = asked.mode.video == VideoMode::Copy;
         if !is_open && !(is_cheap && self.sessions.has_spare_room().await) {
@@ -175,10 +175,7 @@ impl HlsEngine {
     }
 
     async fn playlist(&self, asked: &Asked<'_>, detail: Detail) -> Result<(String, f64), Refusal> {
-        let (bytes, start) = self
-            .sessions
-            .master(&key_of(asked), asked, detail)
-            .await?;
+        let (bytes, start) = self.sessions.master(asked, detail).await?;
         let playlist = String::from_utf8(bytes).map_err(|_| Refusal::Unavailable)?;
         Ok((cut::from_its_first_segment(playlist), start))
     }
@@ -210,8 +207,10 @@ impl HlsEngine {
     }
 }
 
-fn key_of(asked: &Asked<'_>) -> String {
-    session_key(asked.item_id, asked.mode, asked.anchor, asked.audio)
+impl Asked<'_> {
+    fn key(&self) -> String {
+        session_key(self.item_id, self.mode, self.anchor, self.audio)
+    }
 }
 
 #[cfg(test)]

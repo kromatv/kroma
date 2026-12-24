@@ -42,6 +42,15 @@ impl Fields<'_> {
         self.at += 4;
         Some(Some(value))
     }
+
+    fn sample(&mut self, usual: Usual, special: Option<u32>) -> Option<Sample> {
+        Some(Sample {
+            duration: self.next(DURATION)?.or(usual.duration)?,
+            size: self.next(SIZE)?.or(usual.size)?,
+            flags: special.or(self.next(SAMPLE_FLAGS)?).or(usual.flags)?,
+            offset: self.next(COMPOSITION)?.unwrap_or(0),
+        })
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -79,15 +88,7 @@ pub(super) fn samples_of(segment: &[u8], track: &Track) -> Option<Vec<Sample>> {
     fields.next(DATA_OFFSET)?;
     let opening = fields.next(FIRST_SAMPLE_FLAGS)?;
     (0..count)
-        .map(|index| {
-            let special = opening.filter(|_| index == 0);
-            Some(Sample {
-                duration: fields.next(DURATION)?.or(usual.duration)?,
-                size: fields.next(SIZE)?.or(usual.size)?,
-                flags: special.or(fields.next(SAMPLE_FLAGS)?).or(usual.flags)?,
-                offset: fields.next(COMPOSITION)?.unwrap_or(0),
-            })
-        })
+        .map(|index| fields.sample(usual, opening.filter(|_| index == 0)))
         .collect()
 }
 

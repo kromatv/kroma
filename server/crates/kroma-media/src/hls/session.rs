@@ -117,10 +117,10 @@ impl Sessions {
     /// Returns the media playlist bytes plus the real stream start (s) for `baseSec`.
     pub async fn master(
         self: &Arc<Self>,
-        key: &str,
         asked: &Asked<'_>,
         detail: Detail,
     ) -> Result<(Vec<u8>, f64), Refusal> {
+        let key = &asked.key();
         let start_secs = asked.anchor as f64;
         if let Some(reused) = self.reuse(key, start_secs).await {
             reused.session.touch().await;
@@ -143,22 +143,7 @@ impl Sessions {
         }
         let (session, answer) = self.serving_session(key).await?;
         session.touch().await;
-        if let Some(part) = Part::of_name(name) {
-            let whole = session
-                .joined(part.segment..=part.segment, answer.as_ref())
-                .await?;
-            return Some((part.out_of(&whole), content_type(name)));
-        }
-        let bytes = match seg_span(name) {
-            Some(span) => session.joined(span, answer.as_ref()).await?,
-            None => {
-                let bytes = session.produced(name, None).await?;
-                match name.ends_with(".m3u8") {
-                    true => listing(&session, bytes, Detail::Pieces).await,
-                    false => session.served(bytes, None, answer.as_ref()).await,
-                }
-            }
-        };
+        let bytes = session.bytes_of(name, answer.as_ref()).await?;
         Some((bytes, content_type(name)))
     }
 
@@ -254,6 +239,23 @@ async fn launch(key: &str, remux: &Remux<'_>, dir: &Path) -> Result<Child, Refus
         warn!(error = %e, session = %key, "failed to start HLS remux");
         Refusal::Unavailable
     })
+}
+
+impl Session {
+    async fn bytes_of(&self, name: &str, answer: Option<&Answer>) -> Option<Vec<u8>> {
+        if let Some(part) = Part::of_name(name) {
+            let whole = self.joined(part.segment..=part.segment, answer).await?;
+            return Some(part.out_of(&whole));
+        }
+        if let Some(span) = seg_span(name) {
+            return self.joined(span, answer).await;
+        }
+        let bytes = self.produced(name, None).await?;
+        Some(match name.ends_with(".m3u8") {
+            true => listing(self, bytes, Detail::Pieces).await,
+            false => self.served(bytes, None, answer).await,
+        })
+    }
 }
 
 // A finished remux writes no `#EXT-X-ENDLIST` of its own under an EVENT
