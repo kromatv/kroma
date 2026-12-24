@@ -115,6 +115,14 @@ function useFade(
   }, [visible]);
 }
 
+function useLastRect(rect: GlideRect | null) {
+  const [last, setLast] = useState<GlideRect | null>(null);
+  if (rect && !sameRect(rect, last)) {
+    setLast(rect);
+  }
+  return last;
+}
+
 function TravellingBox({
   rect,
   durationMs,
@@ -123,10 +131,7 @@ function TravellingBox({
   children,
 }: Readonly<GlideBoxProps>) {
   const [motion] = useState(createMotion);
-  const [last, setLast] = useState<GlideRect | null>(null);
-  if (rect && !sameRect(rect, last)) {
-    setLast(rect);
-  }
+  const last = useLastRect(rect);
   useTravel(motion, last, { durationMs, slideX });
   useFade(motion, { visible: rect !== null, durationMs });
 
@@ -141,7 +146,9 @@ function TravellingBox({
         { opacity: shown, transform: [{ translateX: x }, { translateY: y }] },
       ]}
     >
-      <Animated.View style={[style, sDefinition.origin, { width, height }]}>{children}</Animated.View>
+      <Animated.View style={[style, sDefinition.origin, { width, height }]}>
+        {children}
+      </Animated.View>
     </Animated.View>
   );
 }

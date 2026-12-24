@@ -20,7 +20,8 @@ function Lens({ rect, chase, tone, slideX = true }: Readonly<LensProps>) {
   return (
     <FrostLens
       rect={rect}
-      lifted={chase}
+      swells
+      held={chase}
       durationMs={chase ? CHASE_MS : TRAVEL_MS}
       slideX={slideX}
       style={[s.lens, fill[tone]]}

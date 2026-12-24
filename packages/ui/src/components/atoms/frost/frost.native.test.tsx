@@ -85,21 +85,21 @@ describe('the glass a native shell registers', () => {
   });
 });
 
-describe('a glass laid on a glass', () => {
-  function stacked(kind: GlassKind, config: Partial<ReturnType<typeof shell>>) {
-    return render(
-      <KitProvider config={{ ...config, ground: 'dark' }}>
-        <Frost kind="bar">
-          <Box>
-            <Frost kind={kind}>
-              <Box testID="inner" bg="white/12" />
-            </Frost>
-          </Box>
-        </Frost>
-      </KitProvider>,
-    );
-  }
+function stacked(kind: GlassKind, config: Partial<ReturnType<typeof shell>>) {
+  return render(
+    <KitProvider config={{ ...config, ground: 'dark' }}>
+      <Frost kind="bar">
+        <Box>
+          <Frost kind={kind}>
+            <Box testID="inner" bg="white/12" />
+          </Frost>
+        </Box>
+      </Frost>
+    </KitProvider>,
+  );
+}
 
+describe('a glass laid on a glass', () => {
   it('is left out, for a surface that only holds content', () => {
     const { frost, glass } = shell();
 

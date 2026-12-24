@@ -6,7 +6,12 @@ const STYLE_OF = { pane: 'regular', bar: 'clear', lens: 'clear' } as const;
 
 function LiquidGlass({ kind, tint, wash, style }: Readonly<GlassBackdropProps>) {
   return (
-    <GlassView glassEffectStyle={STYLE_OF[kind]} colorScheme={tint} tintColor={wash} style={style} />
+    <GlassView
+      glassEffectStyle={STYLE_OF[kind]}
+      colorScheme={tint}
+      tintColor={wash}
+      style={style}
+    />
   );
 }
 

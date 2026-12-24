@@ -53,6 +53,12 @@ interface FrostOptions {
   tint?: 'light' | 'dark' | 'default';
 }
 
+function useShown(kind: GlassKind): boolean {
+  const { glass, frostEnabled } = useKitSettings();
+  const grounded = useContext(FrostGround);
+  return frostEnabled && (kind === 'lens' ? glass !== null : !grounded);
+}
+
 /**
  * The frost a glass surface wears, for a control that places the layer itself.
  * `surface` is the surface's own resolved style: the native layer takes its
@@ -65,11 +71,10 @@ interface FrostOptions {
 function useFrostCoat(surface: StyleProp<ViewStyle>, options: FrostOptions = {}): FrostCoat {
   const scope = useStyleScope();
   const source = useFrostLayer();
-  const { frost, glass, frostEnabled, frostLayerOnly: layerOnly } = useKitSettings();
-  const grounded = useContext(FrostGround);
+  const { frost, glass, frostLayerOnly: layerOnly } = useKitSettings();
   const { on = true, amount = 12, kind = 'pane', tint } = options;
-  const covered = kind === 'lens' ? glass === null : grounded;
-  if (covered || !(frostEnabled && on)) {
+  const shown = useShown(kind);
+  if (!(shown && on)) {
     return BARE;
   }
   return frostCoat(surface, { kind, amount, tint, scope, frost, glass, source, layerOnly });

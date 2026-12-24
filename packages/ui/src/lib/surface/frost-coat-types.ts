@@ -1,10 +1,6 @@
 import type { ComponentType, ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import type {
-  FrostBackdropProps,
-  GlassBackdropProps,
-  GlassKind,
-} from '#ui/components/atoms/frost';
+import type { FrostBackdropProps, GlassBackdropProps, GlassKind } from '#ui/components/atoms/frost';
 import type { StyleScope } from '#ui/core';
 import type { FrostLayer } from '../gl-frost/context';
 
