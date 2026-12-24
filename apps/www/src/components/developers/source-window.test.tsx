@@ -22,12 +22,13 @@ const lit = (container: HTMLElement) =>
 afterEach(cleanup);
 
 describe('SourceWindow', () => {
-  it('names a single file and offers nothing to choose', () => {
-    const { container } = render(<SourceWindow sources={[LIB]} />);
+  it('shows a single file as the one open tab', () => {
+    render(<SourceWindow sources={[LIB]} />);
 
-    expect(screen.queryByRole('tab')).toBeNull();
-    expect(screen.getByText('server/src/lib.rs')).toBeDefined();
-    expect(container.querySelector('pre')?.tabIndex).toBe(0);
+    const tab = screen.getByRole('tab', { name: 'server/src/lib.rs', selected: true });
+    const panel = screen.getByRole('tabpanel', { name: 'server/src/lib.rs' });
+    expect(tab.getAttribute('aria-controls')).toBe(panel.id);
+    expect(panel.tabIndex).toBe(0);
   });
 
   it('opens the first of several files, then the one that is chosen', () => {

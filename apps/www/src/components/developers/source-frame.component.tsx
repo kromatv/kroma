@@ -15,40 +15,24 @@ export interface SourceFrameProps {
   status?: ReactNode;
 }
 
-function Names({
-  sources,
-  at,
-  onOpen,
-  controls,
-}: Readonly<Omit<SourceFrameProps, 'children' | 'status'> & { controls: string }>) {
-  if (sources.length < 2) {
-    return (
-      <code className="truncate font-mono text-[0.8125rem] font-medium">{sources[at]?.path}</code>
-    );
-  }
-  return (
-    <TabList
-      label={m.dev_files()}
-      choices={sources.map(({ path }, index) => ({ id: String(index), label: path }))}
-      value={String(at)}
-      onChange={(id) => onOpen(Number(id))}
-      controls={controls}
-    />
-  );
-}
-
 /** The window around source code: its files by name, a button that copies, and the lines. */
 export function SourceFrame({ sources, at, onOpen, children, status }: Readonly<SourceFrameProps>) {
   const panel = useId();
   return (
     <div className="code-window dev-source">
       <div className="code-window-bar" dir="ltr">
-        <Names sources={sources} at={at} onOpen={onOpen} controls={panel} />
+        <TabList
+          label={m.dev_files()}
+          choices={sources.map(({ path }, index) => ({ id: String(index), label: path }))}
+          value={String(at)}
+          onChange={(id) => onOpen(Number(id))}
+          controls={panel}
+        />
         <CopyButton value={sources[at]?.code ?? ''} className="code-window-copy" />
       </div>
       <pre
         id={panel}
-        role={sources.length > 1 ? 'tabpanel' : 'region'}
+        role="tabpanel"
         aria-label={sources[at]?.path}
         dir="ltr"
         tabIndex={0}

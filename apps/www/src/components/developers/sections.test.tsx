@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { appWords, exampleWords } from '#site/lib/developers/example';
+import { m } from '#site/paraglide/messages';
 import { Abilities } from './abilities.component';
 import { Build, SmallModules } from './build.component';
 import { Commands } from './commands.component';
@@ -12,7 +13,6 @@ import { Inside } from './inside.component';
 import { Publish } from './publish.component';
 import { Tests } from './tests.component';
 
-const tabs = () => screen.getAllByRole('tab');
 const outside = (part: HTMLElement) => part.querySelectorAll('.dev-walk-notes a');
 const online = () => screen.getByText(appWords('internet')).closest('li');
 const database = () => screen.getByText(appWords('database')).closest('li');
@@ -90,12 +90,13 @@ describe('Declared', () => {
 describe('Tests', () => {
   it('shows what each kind of test prints', () => {
     const { container } = render(<Tests />);
-    const seen = tabs().map((tab) => {
+    const kinds = within(screen.getByRole('tablist', { name: m.dev_test_title() }));
+    const seen = kinds.getAllByRole('tab').map((tab) => {
       fireEvent.click(tab);
       return container.textContent;
     });
 
-    expect(new Set(seen).size).toBe(tabs().length);
+    expect(new Set(seen).size).toBe(4);
   });
 });
 
