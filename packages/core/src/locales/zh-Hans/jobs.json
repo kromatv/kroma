@@ -105,5 +105,10 @@
   "jobs.runsEveryHours": "每 {count} 小时",
   "jobs.runsEveryMinutes": "每 {count} 分钟",
   "jobs.runsMonthly": "每月 {count} 日 {time}",
-  "jobs.runsWeekly": "每{weekday} {time}"
+  "jobs.runsWeekly": "每{weekday} {time}",
+  "jobs.schedule": "计划",
+  "jobs.automatic": "自动运行",
+  "jobs.nextRun": "下次运行",
+  "jobs.lastRun": "上次运行",
+  "jobs.paused": "已暂停"
 }

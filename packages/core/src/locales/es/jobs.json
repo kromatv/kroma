@@ -111,5 +111,10 @@
   "jobs.runsMonthly": "El día {count} de cada mes a las {time}",
   "jobs.runsMonthly_many": "El día {count} de cada mes a las {time}",
   "jobs.runsMonthly_one": "El día 1 de cada mes a las {time}",
-  "jobs.runsWeekly": "Cada {weekday} a las {time}"
+  "jobs.runsWeekly": "Cada {weekday} a las {time}",
+  "jobs.schedule": "Programación",
+  "jobs.automatic": "Ejecución automática",
+  "jobs.nextRun": "Próxima ejecución",
+  "jobs.lastRun": "Última ejecución",
+  "jobs.paused": "en pausa"
 }

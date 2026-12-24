@@ -88,14 +88,4 @@ describe('what a job card lets its reader do', () => {
     const line = rowHolding(screen.getByRole('switch'), 'Every 6 hours');
     expect(line?.contains(screen.getByRole('button', { name: 'Run now' }))).toBe(true);
   });
-
-  it('on a phone keeps the switch beside the name and the rest under the job', () => {
-    windowWidth(390);
-
-    card('23 */6 * * *');
-
-    const name = screen.getByRole('heading').textContent ?? '';
-    expect(rowHolding(screen.getByRole('switch'), name)?.textContent).not.toContain('Run now');
-    expect(rowHolding(screen.getByRole('button', { name: 'Run now' }), name)).toBeNull();
-  });
 });

@@ -31,7 +31,7 @@ export type { ModuleMutation, MutationRoute, QueryRoute, RouteParams } from './a
 export { routePath, useModuleMutation, useModuleQuery } from './admin/module-route';
 export { ModuleFailed, ModuleLoading, ModuleUnavailable } from './admin/page-states.component';
 export { SaveBar } from './admin/save-bar.component';
-export { SettingHint, SettingLine } from './admin/setting-line.component';
+export { SettingHint, SettingLine, SettingLink } from './admin/setting-line.component';
 export { SettingsView } from './admin/settings.component';
 export type { EventBus, EventKey } from './bus';
 export { createEventBus } from './bus';
