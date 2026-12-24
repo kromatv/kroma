@@ -3,6 +3,7 @@
 // the sheet. A leaf the evaluator cannot read stays as written and resolves at
 // runtime, so a module is never rejected, only left partly compiled.
 
+import { type BoundRead, boundReads } from '../bind/bind.ts';
 import { child, children, isNode, nameOf, type Node, optional } from './ast.ts';
 import { boxLocals } from './box-props.ts';
 import { type EmitInput, type EmittedModule, emitModule } from './emit.ts';
@@ -20,7 +21,7 @@ const KIT_SOURCES = new Set([
 
 const APIS: ReadonlySet<string> = new Set(['styles', 'style', 'sv', 'svFor']);
 
-const PREFILTER = /\b(styles|style|sv)\s*\(|\bsvFor\b|<Box\b/;
+const PREFILTER = /[sS]tyle|\bsv(?:For)?\b|<Box\b/;
 
 export interface TransformResult {
   /** Null when nothing compiled: the module is left as written, and `skipped` says why. */
@@ -91,35 +92,51 @@ function visitCall(node: Node, bindings: Bindings, rewrite: Rewrite): void {
   }
 }
 
-function read({ code, file, loader }: TransformInput): Rewrite | null {
-  const program = parseModule(code, file);
-  const scope = scopeOf(program, file);
-  const bindings = kitBindings(scope);
-  const boxes = boxLocals(scope);
-  if (bindings.size === 0 && boxes.size === 0) {
-    return null;
-  }
-  const rewrite = new Rewrite(code, scope, loader);
-  walk(program.body, (node) => {
-    if (node.type === 'CallExpression') {
-      visitCall(node, bindings, rewrite);
-    } else if (node.type === 'JSXOpeningElement' && boxes.size > 0) {
-      rewrite.box(node, boxes);
-    }
+/** The top-level names whose every layer the build compiled: they paint the
+ *  same under every styling root, so no component has to bind them. */
+function compiledWhole(scope: ModuleScope, rewrite: Rewrite): Set<string> {
+  const whole = [...scope.consts].filter(([, init]) => {
+    const [argument] = init.type === 'CallExpression' ? children(init, 'arguments') : [];
+    return argument && rewrite.whole.has(argument);
   });
-  return rewrite;
+  return new Set(whole.map(([name]) => name));
 }
 
-/** Rewrites `code`, or returns null when it declares nothing to compile. */
+interface Reading {
+  readonly rewrite: Rewrite;
+  readonly bound: readonly BoundRead[];
+}
+
+function read({ code, file, loader }: TransformInput): Reading {
+  const { body } = parseModule(code, file);
+  const scope = scopeOf({ body }, file);
+  const bindings = kitBindings(scope);
+  const boxes = boxLocals(scope);
+  const rewrite = new Rewrite(code, scope, loader);
+  if (bindings.size > 0 || boxes.size > 0) {
+    walk(body, (node) => {
+      if (node.type === 'CallExpression') {
+        visitCall(node, bindings, rewrite);
+      } else if (node.type === 'JSXOpeningElement' && boxes.size > 0) {
+        rewrite.box(node, boxes);
+      }
+    });
+  }
+  const fixed = compiledWhole(scope, rewrite);
+  return { rewrite, bound: boundReads({ body, scope, loader, fixed }) };
+}
+
+/** Rewrites `code`, or returns null when it declares and reads nothing to
+ *  compile or to bind. */
 export function transformModule(input: TransformInput): TransformResult | null {
-  const rewrite = PREFILTER.test(input.code) ? read(input) : null;
-  if (!rewrite) {
+  if (!PREFILTER.test(input.code)) {
     return null;
   }
+  const { rewrite, bound } = read(input);
   const { skipped } = rewrite;
-  if (!rewrite.isEmpty) {
+  if (!rewrite.isEmpty || bound.length > 0) {
     const compiled = rewrite.edits.length + rewrite.boxes.length;
-    return { ...emitModule(input, rewrite), compiled, skipped };
+    return { ...emitModule(input, rewrite, bound), compiled, skipped };
   }
   return skipped.length === 0 ? null : { code: null, map: null, rules: [], compiled: 0, skipped };
 }

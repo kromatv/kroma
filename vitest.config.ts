@@ -10,7 +10,7 @@ import { WEB_EXTENSIONS } from '@kromatv/bundler/rnw';
 import { storyCode } from '@kromatv/bundler/story-code';
 import { kromaCatalogs } from '@kromatv/core/vite';
 import { kromaModule } from '@kromatv/module-sdk/vite';
-import { kromaNames } from '@kromatv/ui/vite';
+import { kromaBoundStyles, kromaNames } from '@kromatv/ui/vite';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { configDefaults, defineConfig } from 'vitest/config';
@@ -36,6 +36,8 @@ const plugins = () => [
   kromaCatalogs({ eager: true }),
   // The site's developer page shows the CLI's example module, file by file.
   examplePlugin(),
+  // A component under test follows its styling root, as it does in every shell.
+  kromaBoundStyles({ repoRoot: dir('.') }),
 ];
 
 // Shared by both projects below: they differ only in which half of a platform

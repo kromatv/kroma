@@ -19,6 +19,7 @@ import noUnresolvedColorTokens from './rules/no-unresolved-color-tokens.mjs';
 import ownedTaskComments from './rules/owned-task-comments.mjs';
 import reExportFrom from './rules/re-export-from.mjs';
 import rowChildShrinks from './rules/row-child-shrinks.mjs';
+import stylesReadInComponent from './rules/styles-read-in-component.mjs';
 import useStatePair from './rules/use-state-pair.mjs';
 import zodNonempty from './rules/zod-nonempty.mjs';
 
@@ -43,6 +44,7 @@ export default {
     'no-constructed-context-value': noConstructedContextValue,
     're-export-from': reExportFrom,
     'row-child-shrinks': rowChildShrinks,
+    'styles-read-in-component': stylesReadInComponent,
     'use-state-pair': useStatePair,
     'no-boolean-flag-param': noBooleanFlagParam,
     'zod-nonempty': zodNonempty,

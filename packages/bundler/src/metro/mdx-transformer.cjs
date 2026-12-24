@@ -1,4 +1,4 @@
-// Metro's babel transformer, wrapped for the three rewrites Metro cannot do on
+// Metro's babel transformer, wrapped for the four rewrites Metro cannot do on
 // its own. A `.mdx` file is compiled to a React component before babel ever
 // sees it:
 //
@@ -7,8 +7,11 @@
 // and the kit's `WEB` platform constant is collapsed to a literal (see
 // inline-platform.cjs), so Metro's own constant folding deletes web-only
 // branches from a release bundle the way it already deletes `Platform.OS` ones.
-// Last, every component the kit's doors export is given its public name, by the
-// same door walk the browser build runs (packages/ui/vite/names).
+// Then every component that reads a set of styles is given the hook that binds
+// it to its styling root (packages/ui/vite/bind), before the React Compiler
+// decides what a render may keep. Last, every component the kit's doors export
+// is given its public name, by the same door walk the browser build runs
+// (packages/ui/vite/names).
 //
 // Vite spells that `@mdx-js/rollup`; `babelTransformerPath` is Metro's
 // equivalent hook, which is why a story's `.docs.mdx` renders on a television
@@ -40,6 +43,8 @@ let loading;
 
 let walked;
 
+let bind;
+
 function upstream() {
   const at = process.env[UPSTREAM];
   if (!at) {
@@ -70,9 +75,13 @@ function kitNames() {
   return walked;
 }
 
-function withNames(source, filename, projectRoot) {
+function withBoundStyles(source, file) {
+  bind ??= require('@kromatv/ui/vite').styleBinder(REPO_ROOT);
+  return bind(source, file)?.code ?? source;
+}
+
+function withNames(source, file) {
   const kit = kitNames();
-  const file = path.resolve(projectRoot ?? '', filename);
   const named = kit?.walk.names.get(file);
   return named ? kit.appendNames(source, file, named).code : source;
 }
@@ -84,15 +93,18 @@ async function transform({ src, filename, options, plugins }) {
     source = await compileMdx(src, filename);
   }
   source = inlinePlatformConst(source, options.platform);
-  source = withNames(source, filename, options.projectRoot);
+  const file = path.resolve(options.projectRoot ?? '', filename);
+  source = withNames(withBoundStyles(source, file), file);
   return upstream().transform({ src: source, filename, options, plugins });
 }
 
 const MDX_DIR = path.join(__dirname, '..', 'mdx');
 
-function mdxSources() {
-  const names = readdirSync(MDX_DIR).filter((name) => name.endsWith('.mjs'));
-  return Buffer.concat(names.map((name) => readFileSync(path.join(MDX_DIR, name))));
+const KIT_PASSES = path.join(REPO_ROOT, 'packages/ui/vite');
+
+function sourcesIn(dir, extension) {
+  const names = readdirSync(dir).filter((name) => name.endsWith(extension));
+  return Buffer.concat(names.map((name) => readFileSync(path.join(dir, name))));
 }
 
 // Hashed rather than versioned by hand. Metro's transform cache keys on this,
@@ -104,8 +116,10 @@ function getCacheKey() {
   const inherited = typeof parent.getCacheKey === 'function' ? parent.getCacheKey() : '';
   const own = createHash('sha256')
     .update(readFileSync(__filename))
-    .update(mdxSources())
-    .update(readFileSync(path.join(REPO_ROOT, 'packages/ui/vite/names/append.ts')))
+    .update(sourcesIn(MDX_DIR, '.mjs'))
+    .update(sourcesIn(path.join(KIT_PASSES, 'bind'), '.ts'))
+    .update(readFileSync(path.join(KIT_PASSES, 'atomic/module-scope.ts')))
+    .update(readFileSync(path.join(KIT_PASSES, 'names/append.ts')))
     .update(kitNames()?.hash ?? 'unnamed')
     .digest('hex');
   return `${inherited}$${own}`;

@@ -137,13 +137,15 @@ describe('the text half of the vocabulary', () => {
 
 describe('splitShorthand keys', () => {
   it('answers the same key whatever order the props were written in', () => {
-    expect(splitShorthand({ row: true, gap: 4 }).key).toBe(
-      splitShorthand({ gap: 4, row: true }).key,
-    );
+    const { key } = splitShorthand({ gap: 4, mt: 2, row: true });
+
+    expect(splitShorthand({ row: true, gap: 4, mt: 2 }).key).toBe(key);
+    expect(splitShorthand({ mt: 2, row: true, gap: 4 }).key).toBe(key);
+    expect(splitShorthand({ row: true, mt: 2, gap: 4 }).key).toBe(key);
   });
 
   it('answers an empty key when nothing needs resolving', () => {
-    expect(splitShorthand({ onLayout: 1 }).key).toBe('');
+    expect(splitShorthand({ onLayout: 1 })).toMatchObject({ key: '', any: false });
     expect(splitShorthand({ gap: undefined }).key).toBe('');
   });
 });

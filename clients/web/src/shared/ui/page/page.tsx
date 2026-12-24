@@ -1,4 +1,4 @@
-import { Box, type BoxProps, PageMain, styles } from '@kromatv/ui/kit';
+import { Box, type BoxProps, PageMain, style, styles } from '@kromatv/ui/kit';
 
 export const PAGE_GUTTER = { base: 16, md: 24, lg: 40, tv: 56 } as const;
 
@@ -27,17 +27,16 @@ export const PAGE_RADIAL =
 
 /** The page-level shapes a route states on its own elements. */
 export const page = styles({
-  scrim: {
-    position: 'fixed',
-    inset: 0,
-    zIndex: SCRIM_Z,
-    bg: 'black/66',
-    backdropFilter: 'blur(3px)',
-    WebkitBackdropFilter: 'blur(3px)',
-  },
   gutter: { paddingStart: 'var(--gutter-web)', paddingEnd: 'var(--gutter-web)' },
   screen: { minHeight: '100vh', display: 'flex' },
   radial: { backgroundImage: PAGE_RADIAL },
 });
 
-export const MODAL_SCRIM = page.scrim;
+export const MODAL_SCRIM = style({
+  position: 'fixed',
+  inset: 0,
+  zIndex: SCRIM_Z,
+  bg: 'black/66',
+  backdropFilter: 'blur(3px)',
+  WebkitBackdropFilter: 'blur(3px)',
+});
