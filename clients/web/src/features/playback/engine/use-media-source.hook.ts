@@ -1,7 +1,7 @@
 import { type FailureRoute, type RestartBudget, rescueRoute } from '@kromatv/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { HlsInstance } from '#web/features/playback/engine/hls-engine';
-import type { ShakaPlayerLike } from '#web/features/playback/engine/shaka-engine';
+import { prepareShaka, type ShakaPlayerLike } from '#web/features/playback/engine/shaka-engine';
 import type { AnchoredStream } from '#web/features/playback/stream/use-anchored-stream.hook';
 import { attachMediaSource } from '#web/features/playback/engine/video-engine';
 import type { MovieView } from '#web/shared/lib/connection/api';
@@ -40,24 +40,39 @@ function useFailureRoute({
   );
 }
 
+// Shaka is the default MSE engine; hls.js only on the explicit `remux` override.
+// Safari keeps native HLS unless the user picks Shaka.
+function playsThroughShaka({ nativeHls, enginePref }: AnchoredStream): boolean {
+  return !nativeHls && enginePref !== 'remux';
+}
+
+function useShakaAhead(stream: AnchoredStream): void {
+  const ahead = stream.decision.kind !== 'direct' && playsThroughShaka(stream);
+  useEffect(() => {
+    if (ahead) {
+      prepareShaka();
+    }
+  }, [ahead]);
+}
+
 /** What the engine is attached with, or `null` until the server has answered. */
 function useSource(item: MovieView, stream: AnchoredStream) {
-  const { decision, nativeHls, enginePref, anchor, audioIndex, bootAnchor, srcReady } = stream;
+  const { decision, nativeHls, anchor, audioIndex, bootAnchor, srcReady, master } = stream;
+  const useShaka = playsThroughShaka(stream);
   return useMemo(() => {
     if (bootAnchor === null || !srcReady) {
       return null;
     }
-    // Shaka is the default MSE engine; hls.js only on the explicit `remux`
-    // override. Safari keeps native HLS unless the user picks Shaka.
     return {
       item,
       decision,
       useNativeHls: nativeHls,
-      useShaka: !nativeHls && enginePref !== 'remux',
+      useShaka,
       startSec: anchor,
       audioRel: audioIndex,
+      master,
     };
-  }, [item, decision, nativeHls, enginePref, anchor, audioIndex, bootAnchor, srcReady]);
+  }, [item, decision, nativeHls, useShaka, anchor, audioIndex, bootAnchor, srcReady, master]);
 }
 
 /** Points the `<video>` at its stream once the server has answered for it. The
@@ -67,6 +82,7 @@ export function useMediaSource(options: MediaSourceOptions): MediaSource {
   const { videoRef, item, stream, setReady } = options;
   const webRuntime = useWebRuntime();
   const source = useSource(item, stream);
+  useShakaAhead(stream);
   const routeFailures = useFailureRoute(options);
   const [useHls, setUseHls] = useState(false);
   const hlsRef = useRef<HlsInstance | null>(null);

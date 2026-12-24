@@ -2,6 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import type { UserId } from '@kromatv/client/accounts';
 import { resumeSeconds } from '@kromatv/core';
 import { useEffect, useState } from 'react';
+import { openingProgress } from '#web/features/playback/stream/opening-progress';
 import type { HeldStart } from '#web/features/playback/engine/video-engine';
 import type { MovieView } from '#web/shared/lib/connection/api';
 
@@ -65,8 +66,7 @@ export function useResumeAnchor(
       return undefined;
     }
     let cancelled = false;
-    void client.playback
-      .itemProgress(item.id)
+    void openingProgress(client, { itemId: item.id, viewer })
       .then((progress) => resumeSeconds(progress, item.durationMs))
       .catch(() => 0)
       .then((value) => {

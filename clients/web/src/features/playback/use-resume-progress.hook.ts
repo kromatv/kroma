@@ -1,6 +1,7 @@
 import { resumeSeconds } from '@kromatv/core';
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { addMediaListeners } from '#web/features/playback/element/media-listeners';
+import { openingProgress } from '#web/features/playback/stream/opening-progress';
 import type { MovieView } from '#web/shared/lib/connection/api';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { useWatched } from '#web/shared/lib/providers/watched';
@@ -18,8 +19,7 @@ function useResumeAt(item: MovieView): number | null {
       return undefined;
     }
     let cancelled = false;
-    client.playback
-      .itemProgress(item.id)
+    openingProgress(client, { itemId: item.id, viewer })
       .then((progress) => {
         const at = resumeSeconds(progress, item.durationMs);
         if (!cancelled && at > 0) {
