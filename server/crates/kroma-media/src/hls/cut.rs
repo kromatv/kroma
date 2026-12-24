@@ -6,10 +6,11 @@ pub(super) struct Cut {
     pub(super) sequence: u64,
 }
 
-struct Segment<'a> {
+pub(super) struct Segment<'a> {
     extinf: &'a str,
-    name: &'a str,
-    ends_at: f64,
+    pub(super) name: &'a str,
+    pub(super) seconds: f64,
+    pub(super) ends_at: f64,
 }
 
 /// `#EXT-X-MEDIA-SEQUENCE` names the first segment kept, which RFC 8216
@@ -38,7 +39,7 @@ pub(super) fn from_the_second(playlist: &str, second: f64) -> Option<Cut> {
     })
 }
 
-fn segments_of(playlist: &str) -> Vec<Segment<'_>> {
+pub(super) fn segments_of(playlist: &str) -> Vec<Segment<'_>> {
     let mut segments = Vec::new();
     let mut extinf = "";
     let mut ends_at = 0.0;
@@ -46,10 +47,12 @@ fn segments_of(playlist: &str) -> Vec<Segment<'_>> {
         if line.starts_with("#EXTINF:") {
             extinf = line;
         } else if !line.starts_with('#') {
-            ends_at += seconds_of(extinf);
+            let seconds = seconds_of(extinf);
+            ends_at += seconds;
             segments.push(Segment {
                 extinf,
                 name: line.trim(),
+                seconds,
                 ends_at,
             });
         }

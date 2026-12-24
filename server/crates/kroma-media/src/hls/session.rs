@@ -11,11 +11,10 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use tokio::process::Child;
 use tokio::sync::Mutex;
-use tokio::time::sleep;
 use tracing::{debug, info, warn};
 
 use super::admission::{max_live_transcodes, Refusal};
@@ -25,14 +24,12 @@ use super::covered::{Answer, Serving};
 use super::ffmpeg::{detect_burst, Remux};
 use super::hwaccel::Pipeline;
 use super::live::Plan;
-use super::naming::{contains, content_type, is_safe_name, seg_index, session_dir};
+use super::listing::listed;
+use super::naming::{content_type, is_safe_name, seg_span, session_dir};
 use super::start::{entry_before, Start};
 use super::window::Window;
 use super::{StreamMode, VideoMode};
 use crate::ffmpeg_gate;
-
-const FILE_WAIT: Duration = Duration::from_secs(20);
-const LOOK_AGAIN: Duration = Duration::from_millis(20);
 
 pub(super) struct Session {
     pub(super) dir: PathBuf,
@@ -127,27 +124,13 @@ impl Sessions {
             reused.session.touch().await;
             self.serving.note(key, reused.answer.clone()).await;
             debug!(session = %key, serving = %reused.answer.key, "answered a re-anchor out of a running session");
-            return Ok((ended(&reused.session, reused.playlist).await, reused.start));
+            return Ok((listing(&reused.session, reused.playlist).await, reused.start));
         }
         self.serving.forget(key).await;
         let session = self.ensure(key, asked).await?;
-        let path = session.dir.join("index.m3u8");
-        let deadline = Instant::now() + FILE_WAIT;
-        loop {
-            if let Ok(bytes) = tokio::fs::read(&path).await {
-                // A media playlist is only valid once it carries a target duration.
-                if contains(&bytes, b"#EXT-X-TARGETDURATION") {
-                    return Ok((bytes, session.start.settle(key, &session.dir).await));
-                }
-            }
-            if Instant::now() >= deadline {
-                return tokio::fs::read(&path)
-                    .await
-                    .map(|b| (b, session.start.secs()))
-                    .map_err(|_| Refusal::Unavailable);
-            }
-            sleep(LOOK_AGAIN).await;
-        }
+        let written = session.opening().await.ok_or(Refusal::Unavailable)?;
+        let start = session.start.settle(key, &session.dir).await;
+        Ok((listing(&session, written.into_bytes()).await, start))
     }
 
     /// A finished playlist gains `#EXT-X-ENDLIST` so it becomes seekable VOD; a
@@ -158,32 +141,17 @@ impl Sessions {
         }
         let (session, answer) = self.serving_session(key).await?;
         session.touch().await;
-        let idx = seg_index(name);
-        // A pruned segment is never reproduced (the remux only moves forward), so
-        // 404 now instead of burning FILE_WAIT on a poll that cannot succeed.
-        if idx.is_some_and(|i| !session.window.note(i)) {
-            return None;
-        }
-        let path = session.dir.join(name);
-        let deadline = Instant::now() + FILE_WAIT;
-        loop {
-            if let Ok(bytes) = tokio::fs::read(&path).await {
-                let bytes = if name.ends_with(".m3u8") {
-                    ended(&session, bytes).await
-                } else {
-                    session.served(bytes, idx, answer.as_ref()).await
-                };
-                return Some((bytes, content_type(name)));
+        let bytes = match seg_span(name) {
+            Some(span) => session.joined(span, answer.as_ref()).await?,
+            None => {
+                let bytes = session.produced(name, None).await?;
+                match name.ends_with(".m3u8") {
+                    true => listing(&session, bytes).await,
+                    false => session.served(bytes, None, answer.as_ref()).await,
+                }
             }
-            // A reap during the wait can delete what this poll is waiting for.
-            if idx.is_some_and(|i| session.window.is_pruned(i)) {
-                return None;
-            }
-            if Instant::now() >= deadline {
-                return None;
-            }
-            sleep(LOOK_AGAIN).await;
-        }
+        };
+        Some((bytes, content_type(name)))
     }
 
     async fn ensure(self: &Arc<Self>, key: &str, asked: &Asked<'_>) -> Result<Arc<Session>, Refusal> {
@@ -282,11 +250,12 @@ async fn launch(key: &str, remux: &Remux<'_>, dir: &Path) -> Result<Child, Refus
 
 // A finished remux writes no `#EXT-X-ENDLIST` of its own under an EVENT
 // playlist, and without one the playlist is never seekable VOD to a player.
-async fn ended(session: &Session, mut playlist: Vec<u8>) -> Vec<u8> {
-    if session.finished().await && !contains(&playlist, b"#EXT-X-ENDLIST") {
-        playlist.extend_from_slice(b"#EXT-X-ENDLIST\n");
+async fn listing(session: &Session, written: Vec<u8>) -> Vec<u8> {
+    let mut written = String::from_utf8_lossy(&written).into_owned();
+    if session.finished().await {
+        written.push_str("#EXT-X-ENDLIST\n");
     }
-    playlist
+    listed(&written).into_bytes()
 }
 
 #[cfg(test)]

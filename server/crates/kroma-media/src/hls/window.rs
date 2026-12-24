@@ -8,9 +8,13 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use super::cut::segments_of;
+use super::naming::seg_index;
+
 // History kept behind the slowest reader, so it bounds a backward seek rather
-// than a buffer depth.
-pub(super) const KEEP_BEHIND_SEGS: u64 = 45;
+// than a buffer depth. In seconds of film: ffmpeg cuts where it finds a
+// keyframe, so a count of segments would hold anything from one minute to ten.
+const KEEP_BEHIND_SECONDS: f64 = 270.0;
 
 pub(super) struct Window {
     // Lowest segment asked for since the last reap, i.e. the trailing edge of
@@ -43,23 +47,40 @@ impl Window {
         idx < self.pruned.load(Ordering::Relaxed)
     }
 
-    /// How far the retention window may advance, or `None` to keep everything.
-    ///
-    /// Taking the floor also resets it: a session nobody read this round keeps
-    /// everything it has rather than pruning against a stale mark.
-    pub(super) fn cutoff(&self) -> Option<u64> {
+    /// The slowest reader's place since the last time it was asked for, or
+    /// `None` where nobody read, and then everything is kept rather than pruned
+    /// against a stale mark.
+    pub(super) fn floor(&self) -> Option<u64> {
         let floor = self.low.swap(u64::MAX, Ordering::Relaxed);
-        if floor == u64::MAX {
-            return None;
-        }
-        let cutoff = floor.checked_sub(KEEP_BEHIND_SEGS).filter(|c| *c > 0)?;
-        self.pruned.fetch_max(cutoff, Ordering::Relaxed);
-        Some(cutoff)
+        (floor != u64::MAX).then_some(floor)
     }
+
+    pub(super) fn prune(&self, cutoff: u64) {
+        self.pruned.fetch_max(cutoff, Ordering::Relaxed);
+    }
+}
+
+/// The first segment of `playlist` to keep for a reader at `floor`, or `None` to
+/// keep everything.
+pub(super) fn kept_from(playlist: &str, floor: u64) -> Option<u64> {
+    let mut held = 0.0;
+    segments_of(playlist)
+        .iter()
+        .rev()
+        .filter_map(|segment| Some((seg_index(segment.name)?, segment.seconds)))
+        .filter(|(idx, _)| *idx < floor)
+        .find(|(_, seconds)| {
+            held += seconds;
+            held >= KEEP_BEHIND_SECONDS
+        })
+        .map(|(idx, _)| idx)
+        .filter(|idx| *idx > 0)
 }
 
 #[cfg(test)]
 mod tests {
+    use std::fmt::Write;
+
     use super::*;
 
     fn window(low: Option<u64>) -> Window {
@@ -70,68 +91,81 @@ mod tests {
         w
     }
 
+    fn playlist(seconds: &[f64]) -> String {
+        let mut text = String::from("#EXTM3U\n");
+        for (idx, seconds) in seconds.iter().enumerate() {
+            let _ = write!(text, "#EXTINF:{seconds:.6},\nseg_{idx:05}.m4s\n");
+        }
+        text
+    }
+
     #[test]
     fn a_session_nobody_read_this_round_keeps_everything() {
-        assert_eq!(window(None).cutoff(), None);
+        assert_eq!(window(None).floor(), None);
     }
 
     #[test]
-    fn the_window_is_kept_behind_the_trailing_reader() {
-        let w = window(Some(KEEP_BEHIND_SEGS + 10));
-
-        assert_eq!(w.cutoff(), Some(10));
-        assert!(w.is_pruned(9));
-        assert!(!w.is_pruned(10));
-    }
-
-    #[test]
-    fn a_prefetch_far_ahead_does_not_prune_what_the_reader_still_needs() {
+    fn a_reader_further_ahead_does_not_move_the_floor_of_one_behind_it() {
         let w = window(Some(5));
+
         w.note(5_000);
 
-        assert_eq!(w.cutoff(), None);
-        assert!(!w.is_pruned(0));
+        assert_eq!(w.floor(), Some(5));
     }
 
-    // Two viewers share a session key: the one further ahead must not evict the
-    // segments the one behind is about to play.
     #[test]
-    fn a_reader_further_ahead_does_not_prune_a_reader_behind_it() {
-        let w = window(Some(KEEP_BEHIND_SEGS + 2));
-        w.note(KEEP_BEHIND_SEGS * 4);
+    fn what_is_kept_behind_a_reader_is_a_length_of_film() {
+        let short = playlist(&[2.0; 400]);
+        let long = playlist(&[10.0; 400]);
 
-        assert_eq!(w.cutoff(), Some(2));
-        assert!(!w.is_pruned(2));
+        assert_eq!(kept_from(&short, 300), Some(300 - 135));
+        assert_eq!(kept_from(&long, 300), Some(300 - 27));
+    }
+
+    #[test]
+    fn a_reader_near_the_beginning_keeps_everything() {
+        let film = playlist(&[6.0; 400]);
+
+        assert_eq!(kept_from(&film, 0), None);
+        assert_eq!(kept_from(&film, 44), None);
+        assert_eq!(kept_from(&film, 45), None);
+        assert_eq!(kept_from(&film, 46), Some(1));
+    }
+
+    #[test]
+    fn a_playlist_that_cannot_be_read_keeps_everything() {
+        assert_eq!(kept_from("", 5_000), None);
     }
 
     #[test]
     fn a_request_for_a_pruned_segment_does_not_reopen_the_window() {
-        let w = window(Some(KEEP_BEHIND_SEGS + 100));
-        assert_eq!(w.cutoff(), Some(100));
+        let w = window(None);
+        w.prune(100);
 
-        assert!(!w.note(5), "a backward seek the reaper already deleted");
-        assert_eq!(w.cutoff(), None);
+        assert!(!w.note(99), "a backward seek the reaper already deleted");
+        assert_eq!(w.floor(), None);
+        assert!(w.note(100));
+        assert_eq!(w.floor(), Some(100));
+    }
 
-        w.note(KEEP_BEHIND_SEGS + 200);
-        assert_eq!(
-            w.cutoff(),
-            Some(200),
-            "a servable request still advances it"
-        );
+    #[test]
+    fn a_later_round_never_brings_back_what_an_earlier_one_took() {
+        let w = window(None);
+        w.prune(100);
+
+        w.prune(20);
+
+        assert!(w.is_pruned(99));
+        assert!(!w.is_pruned(100));
     }
 
     #[test]
     fn the_floor_resets_each_round_so_a_seek_back_is_not_pruned() {
-        let w = window(Some(KEEP_BEHIND_SEGS + 100));
-        assert_eq!(w.cutoff(), Some(100));
+        let w = window(Some(145));
+        assert_eq!(w.floor(), Some(145));
 
-        w.note(KEEP_BEHIND_SEGS + 120);
+        w.note(120);
 
-        assert_eq!(
-            w.cutoff(),
-            Some(120),
-            "a later round never prunes past its own floor"
-        );
-        assert!(w.is_pruned(119));
+        assert_eq!(w.floor(), Some(120));
     }
 }

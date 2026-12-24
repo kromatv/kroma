@@ -10,7 +10,7 @@ use super::restate::{carried, restated};
 use super::retime::retimed;
 use super::session::Session;
 
-const LOOK_BACK: u64 = 3;
+const LOOK_BACK: u64 = 9;
 
 #[derive(Default)]
 pub(super) struct Carried {

@@ -15,6 +15,7 @@ use super::admission::SUPERSEDED_TRANSCODE_GRACE;
 use super::key::same_program;
 use super::naming::seg_index;
 use super::session::{Session, Sessions};
+use super::window::kept_from;
 
 const IDLE_TIMEOUT: Duration = Duration::from_secs(180);
 const REAP_INTERVAL: Duration = Duration::from_secs(30);
@@ -144,16 +145,16 @@ impl Sessions {
             for (id, s) in map.iter() {
                 if s.idle_past_its_limit(now).await {
                     dead.push(id.clone());
-                } else if let Some(cutoff) = s.window.cutoff() {
-                    plans.push((s.dir.clone(), cutoff));
+                } else if let Some(floor) = s.window.floor() {
+                    plans.push((s.clone(), floor));
                 }
             }
             (dead, plans)
         };
         if !plans.is_empty() {
             let _ = tokio::task::spawn_blocking(move || {
-                for (dir, cutoff) in plans {
-                    prune_dir(&dir, cutoff);
+                for (session, floor) in plans {
+                    session.prune_behind(floor);
                 }
             })
             .await;
@@ -188,6 +189,16 @@ impl Sessions {
 }
 
 impl Session {
+    // The mark moves before the files go, so a request never waits for one that
+    // is being taken away.
+    fn prune_behind(&self, floor: u64) {
+        let playlist = std::fs::read_to_string(self.dir.join("index.m3u8")).unwrap_or_default();
+        if let Some(cutoff) = kept_from(&playlist, floor) {
+            self.window.prune(cutoff);
+            prune_dir(&self.dir, cutoff);
+        }
+    }
+
     pub(super) fn supersede(&self) {
         self.superseded.store(true, Ordering::Relaxed);
     }
