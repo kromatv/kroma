@@ -11,6 +11,7 @@ const NAV = [
   { to: '/plus', label: m.nav_plus },
   { to: '/download', label: m.nav_install },
   { to: '/docs', label: m.nav_docs },
+  { to: '/developers', label: m.nav_developers },
   { to: '/blog', label: m.nav_blog },
 ] as const;
 
@@ -19,7 +20,7 @@ const menuRow =
 
 function Menu() {
   return (
-    <details className="relative md:hidden">
+    <details className="relative lg:hidden">
       <summary
         className="flex size-11 cursor-pointer list-none items-center justify-center rounded-lg transition-colors hover:bg-wash [&::-webkit-details-marker]:hidden"
         aria-label={m.header_menu()}
@@ -44,13 +45,13 @@ function Menu() {
 function Actions() {
   return (
     <div className="flex items-center gap-1 sm:gap-2">
-      <LangSwitcher className="max-md:hidden" />
+      <LangSwitcher className="max-lg:hidden" />
       <a
         href={site.repo}
         target="_blank"
         rel="noreferrer noopener"
         aria-label={m.header_github()}
-        className="flex size-9 items-center justify-center rounded-lg text-muted transition-colors hover:text-text max-md:hidden"
+        className="flex size-9 items-center justify-center rounded-lg text-muted transition-colors hover:text-text max-lg:hidden"
       >
         <IconBrandGithub size={20} stroke={1.75} aria-hidden />
       </a>
@@ -70,7 +71,7 @@ export function SiteHeader() {
         style={{ paddingInline: 'var(--gutter-web)' }}
       >
         <Logo />
-        <nav aria-label={m.header_menu()} className="hidden flex-1 items-center gap-7 md:flex">
+        <nav aria-label={m.header_menu()} className="hidden flex-1 items-center gap-7 lg:flex">
           {NAV.map(({ to, label }) => (
             <L
               key={to}

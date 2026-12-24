@@ -4,6 +4,11 @@
   --code-name: #c9a5ff;
   --code-value: #8fe0a8;
   --code-comment: rgb(255 255 255 / 0.42);
+  --code-keyword: #c9a5ff;
+  --code-string: #8fe0a8;
+  --code-type: #ffd08a;
+  --code-call: #8fd3ff;
+  --code-number: #ff9f8a;
   position: relative;
   overflow: hidden;
   border-radius: 1.25rem;
@@ -113,6 +118,26 @@
 
 .code-comment {
   color: var(--code-comment);
+}
+
+.code-keyword {
+  color: var(--code-keyword);
+}
+
+.code-string {
+  color: var(--code-string);
+}
+
+.code-type {
+  color: var(--code-type);
+}
+
+.code-call {
+  color: var(--code-call);
+}
+
+.code-number {
+  color: var(--code-number);
 }
 
 .code-caret {

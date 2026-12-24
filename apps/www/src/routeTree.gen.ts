@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as R404RouteImport } from './routes/404'
+import { Route as DevelopersRouteImport } from './routes/developers'
 import { Route as DownloadRouteImport } from './routes/download'
 import { Route as ModulesRouteImport } from './routes/modules'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -36,6 +37,11 @@ const IndexRoute = IndexRouteImport.update({
 const R404Route = R404RouteImport.update({
   id: '/404',
   path: '/404',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DevelopersRoute = DevelopersRouteImport.update({
+  id: '/developers',
+  path: '/developers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DownloadRoute = DownloadRouteImport.update({
@@ -122,6 +128,7 @@ const PlusThanksRoute = PlusThanksRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/404': typeof R404Route
+  '/developers': typeof DevelopersRoute
   '/download': typeof DownloadRoute
   '/modules': typeof ModulesRoute
   '/privacy': typeof PrivacyRoute
@@ -142,6 +149,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/404': typeof R404Route
+  '/developers': typeof DevelopersRoute
   '/download': typeof DownloadRoute
   '/modules': typeof ModulesRoute
   '/privacy': typeof PrivacyRoute
@@ -163,6 +171,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/404': typeof R404Route
+  '/developers': typeof DevelopersRoute
   '/download': typeof DownloadRoute
   '/modules': typeof ModulesRoute
   '/privacy': typeof PrivacyRoute
@@ -185,6 +194,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/404'
+    | '/developers'
     | '/download'
     | '/modules'
     | '/privacy'
@@ -205,6 +215,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/404'
+    | '/developers'
     | '/download'
     | '/modules'
     | '/privacy'
@@ -225,6 +236,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/404'
+    | '/developers'
     | '/download'
     | '/modules'
     | '/privacy'
@@ -246,6 +258,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   R404Route: typeof R404Route
+  DevelopersRoute: typeof DevelopersRoute
   DownloadRoute: typeof DownloadRoute
   ModulesRoute: typeof ModulesRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -278,6 +291,13 @@ declare module '@tanstack/react-router' {
       path: '/404'
       fullPath: '/404'
       preLoaderRoute: typeof R404RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/developers': {
+      id: '/developers'
+      path: '/developers'
+      fullPath: '/developers'
+      preLoaderRoute: typeof DevelopersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/download': {
@@ -398,6 +418,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   R404Route: R404Route,
+  DevelopersRoute: DevelopersRoute,
   DownloadRoute: DownloadRoute,
   ModulesRoute: ModulesRoute,
   PrivacyRoute: PrivacyRoute,

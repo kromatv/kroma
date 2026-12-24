@@ -14,6 +14,7 @@ import { kromaNames } from '@kromatv/ui/vite';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { configDefaults, defineConfig } from 'vitest/config';
+import { examplePlugin } from './apps/www/vite/example.ts';
 
 const dir = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
@@ -33,6 +34,8 @@ const plugins = () => [
   kromaModule(),
   // A component under test gets the namespaces its keys name, synchronously.
   kromaCatalogs({ eager: true }),
+  // The site's developer page shows the CLI's example module, file by file.
+  examplePlugin(),
 ];
 
 // Shared by both projects below: they differ only in which half of a platform
