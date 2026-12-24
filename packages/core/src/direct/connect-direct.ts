@@ -2,19 +2,22 @@ import type { KromaClient } from '@kromatv/client';
 import { type DirectOffer, DirectProof } from '@kromatv/client/server';
 import { probeHealth } from '../connection/health-probe';
 import { isLanBase, isLanRoute, isPublicRoute } from './lan-base';
+import { isBetterWay } from './round-trip';
 
 const LAN_TIMEOUT_MS = 1500;
 const PUBLIC_TIMEOUT_MS = 5000;
 const MAX_PROOF_BYTES = 1024;
 
-/** How one attempt at a direct route ended. `unknown` is an offer that could
+/** How one attempt at a direct route ended. `far` is a public address that works
+ * and that the usual one is better than (see `isBetterWay`). `unknown` is an offer that could
  * not be asked: the route in use, if any, is left as it was. */
 export type DirectOutcome =
   | { kind: 'direct'; route: string }
-  | { kind: 'canonical'; reason: 'no-route' | 'unreachable' | 'unproven' }
+  | { kind: 'canonical'; reason: 'no-route' | 'unreachable' | 'unproven' | 'far' }
   | { kind: 'unknown' };
 
 const UNPROVEN: DirectOutcome = { kind: 'canonical', reason: 'unproven' };
+const FAR: DirectOutcome = { kind: 'canonical', reason: 'far' };
 
 export interface ConnectDirectOptions {
   fetch: typeof globalThis.fetch;
@@ -53,10 +56,11 @@ export function publicRoutes(offer: DirectOffer, client: KromaClient): string[] 
  * the offer on the configured base, race `/api/health` on every route for the
  * same `instanceId` (each given `timeoutMs`, by default 1.5 s inside the house
  * and 5 s from the internet), then require the route that answered first to
- * return the offer's answer to its challenge. The probes go through `fetch` and
- * carry no credential. Only a route that answers
- * is taken; any other outcome drops the direct route in use, except an offer
- * that could not be asked at all. A client already configured with a base on
+ * return the offer's answer to its challenge. A public address must also be a
+ * better way to the server than the configured base. The probes go through
+ * `fetch` and carry no credential. Only a route that passes is taken; any other
+ * outcome drops the direct route in use, except an offer that could not be
+ * asked at all. A client already configured with a base on
  * its own network is left alone.
  *
  * `offer` is one just asked for, used as it is. `routesFrom` is an older one
@@ -89,7 +93,7 @@ export async function connectDirect(
     return { kind: 'unknown' };
   }
   const sameServer = offer.instanceId === known.instanceId;
-  return settle(client, sameServer ? await proven(route, offer, probe) : UNPROVEN);
+  return settle(client, sameServer ? await judged(route, offer, { client, probe }) : UNPROVEN);
 }
 
 interface Probe {
@@ -105,8 +109,25 @@ function usualPatience(route: string): number {
   return isPublicRoute(route) ? PUBLIC_TIMEOUT_MS : LAN_TIMEOUT_MS;
 }
 
-async function proven(route: string, offer: DirectOffer, probe: Probe): Promise<DirectOutcome> {
-  return (await answers(route, offer, probe)) ? { kind: 'direct', route } : UNPROVEN;
+interface Judge {
+  client: KromaClient;
+  probe: Probe;
+}
+
+async function judged(route: string, offer: DirectOffer, judge: Judge): Promise<DirectOutcome> {
+  if (!(await answers(route, offer, judge.probe))) {
+    return UNPROVEN;
+  }
+  return (await isNearEnough(route, judge)) ? { kind: 'direct', route } : FAR;
+}
+
+async function isNearEnough(route: string, { client, probe }: Judge): Promise<boolean> {
+  if (!isPublicRoute(route)) {
+    return true;
+  }
+  const ask = async (base: string) =>
+    (await probeHealth(probe.fetch, base, probe.patience(route))) !== null;
+  return isBetterWay(route, client.route.canonical, ask);
 }
 
 function routesThrough(

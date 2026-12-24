@@ -46,7 +46,8 @@ tourne, et referme le port quand vous désactivez l'option.
 
 Une app qui joint déjà votre serveur à une autre adresse publique, une adresse
 KROMA+ ou votre propre domaine, passe d'elle-même à celle-ci, vidéos comprises.
-Elle revient à la première quand celle-ci ne répond plus. Dans une app sans
+Elle revient à la première quand celle-ci ne répond plus. Très loin de chez vous,
+une app garde la première adresse si le chemin est meilleur. Dans une app sans
 adresse publique, saisissez celle-ci. Votre fournisseur d'accès peut la changer de
 temps en temps : une app qui connaît aussi l'autre adresse y trouve la nouvelle.
 
