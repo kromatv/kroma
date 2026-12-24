@@ -27,7 +27,7 @@ const TV = controlOrder(TV_FLAGS, true);
 // arithmetic.
 function designWidth(
   controls: readonly ReturnType<typeof controlOrder>[number][],
-  rail = true,
+  { rail = true, clusters = 1 } = {},
 ): number {
   const width = (ids: typeof controls, gap: number) =>
     ids.reduce(
@@ -45,7 +45,8 @@ function designWidth(
     width(
       controls.filter((id) => !isTransport(id)),
       CLUSTER_GAP,
-    )
+    ) *
+      clusters
   );
 }
 
@@ -100,17 +101,17 @@ describe('chromeMetrics', () => {
     // 44pt is the smallest tappable circle.
     expect(px(phone.scale, CONTROL_SIZE.subtitles)).toBeGreaterThanOrEqual(44);
     expect(phone.controls).toContain('play');
-    expect(phone.controls).toContain('settings');
     expect(phone.controls).toContain('fullscreen');
     expect(phone.controls).not.toContain('pip');
-    expect(designWidth(phone.controls, phone.rail) * phone.scale).toBeLessThanOrEqual(390);
+    expect(designWidth(phone.controls, phone) * phone.scale).toBeLessThanOrEqual(390);
   });
 
   it('reports every shed control, so the panel can offer it', () => {
     for (const w of [1920, 900, 700, 600, 500, 420, 360, 280]) {
       const m = chromeMetrics(WEB, w);
-      expect([...m.controls, ...m.overflow].sort()).toEqual([...WEB].sort());
-      expect(m.overflow).toEqual(WEB.filter((id) => !m.controls.includes(id)));
+      const missing = WEB.filter((id) => !m.controls.includes(id));
+      expect(m.overflow).toEqual(missing.filter((id) => id !== 'settings'));
+      expect(missing.includes('settings')).toBe(m.settingsInBar);
     }
     expect(chromeMetrics(WEB, 1920).overflow).toEqual([]);
     const railless = chromeMetrics(WEB, Math.round(designWidth(WEB) * MIN_SCALE) - 1);
@@ -118,6 +119,32 @@ describe('chromeMetrics', () => {
     expect(railless.overflow).toEqual([]);
     expect(chromeMetrics(WEB, 390).overflow).toContain('cast');
     expect(chromeMetrics(WEB, 390).overflow).toContain('pip');
+  });
+
+  it('stands the settings in the top bar on a phone, and in the row from a tablet on', () => {
+    const phone = chromeMetrics(WEB, 599);
+    const tablet = chromeMetrics(WEB, 600);
+
+    expect([phone.settingsInBar, tablet.settingsInBar]).toEqual([true, false]);
+    expect(phone.controls).not.toContain('settings');
+    expect(tablet.controls).toContain('settings');
+    expect(chromeMetrics(WEB, 1).settingsInBar).toBe(true);
+  });
+
+  it('keeps as much room before the transport of a phone as after it', () => {
+    for (let w = 360; w < 600; w += 1) {
+      const m = chromeMetrics(WEB, w);
+      expect(designWidth(m.controls, { rail: m.rail, clusters: 2 }) * m.scale).toBeLessThanOrEqual(
+        w,
+      );
+    }
+  });
+
+  it('gives up the centring of the narrowest phone before its skips', () => {
+    const narrow = chromeMetrics(WEB, 320);
+
+    expect(narrow.controls).toEqual(['rewind', 'play', 'forward', 'fullscreen']);
+    expect(narrow.rail).toBe(false);
   });
 
   it('sheds the controls the panel reaches before the ones it does not', () => {
@@ -129,7 +156,7 @@ describe('chromeMetrics', () => {
   it('keeps the row on one line at every width, down to a phone', () => {
     for (let w = 260; w <= 1920; w += 1) {
       const m = chromeMetrics(WEB, w);
-      expect(designWidth(m.controls, m.rail) * m.scale).toBeLessThanOrEqual(w);
+      expect(designWidth(m.controls, m) * m.scale).toBeLessThanOrEqual(w);
       expect(m.scale).toBeGreaterThanOrEqual(MIN_SCALE);
       expect(m.controls).toContain('play');
     }
@@ -165,11 +192,11 @@ describe('chromeMetrics', () => {
   });
 
   it('shrinks the controls of a stage too short for them under the top bar', () => {
-    const tall = chromeMetrics(WEB, 375, 553);
+    const tall = chromeMetrics(WEB, 430, 553);
 
-    const short = chromeMetrics(WEB, 375, 224);
+    const short = chromeMetrics(WEB, 430, 224);
 
-    expect([tall.scale, short.scale]).toEqual([1, 0.84]);
+    expect([tall.scale, short.scale]).toEqual([0.92, 0.82]);
     expect(short.controls).toEqual(tall.controls);
   });
 

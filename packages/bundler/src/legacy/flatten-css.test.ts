@@ -21,6 +21,14 @@ describe('flattenCustomProperties', () => {
       'keeps a descendant selector scoped to the pinned theme',
       ':root{--bg:#000}[data-theme=dark] .a{color:var(--bg)}',
     ],
+    [
+      'resolves a property defined through another property',
+      ':root{--ink:#000;--text:var(--ink)}.a{color:var(--text)}',
+    ],
+    [
+      'draws a style that follows the breakpoints at the last step, as a television does',
+      '.a{color:var(--c,#fff)}[data-kroma-bp~=md]{--c:#333}[data-kroma-bp~="tv"]{--c:#000}',
+    ],
   ])('%s', async (_name, css) => {
     const path = sheet(css);
     await flattenCustomProperties(path, 'dark');
@@ -45,14 +53,23 @@ describe('flattenCustomProperties', () => {
     expect(css).not.toContain('#fff');
   });
 
-  it('resolves a property defined through another property', async () => {
-    const path = sheet(':root{--ink:#0a0a0c;--text:var(--ink)}.a{color:var(--text)}');
+  it.each([
+    ['32px|8px', '[data-kroma-bp~=md]{--g:32px}'],
+    ['24px|8px', ''],
+    ['|8px', ':root{--g:;}'],
+  ])('writes the gap %s into the marker that names it', async (gap, step) => {
+    const path = sheet(`.a[data-kroma-gap-static="var(--g,24px)|var(--f,8px)"]{order:0}${step}`);
+
     await flattenCustomProperties(path, 'dark');
-    expect(readFileSync(path, 'utf8')).toBe('.a{color:#0a0a0c}');
+
+    expect(readFileSync(path, 'utf8')).toBe(`.a[data-kroma-gap-static="${gap}"]{order:0}`);
   });
 
-  it('throws rather than emit a sheet an engine below M49 would drop', async () => {
-    const path = sheet('.a{color:var(--never-defined)}');
+  it.each([
+    '.a{color:var(--never-defined)}',
+    '.a[data-kroma-gap-static="var(--never-defined)|"]{order:0}',
+  ])('throws rather than emit %s, which an engine below M49 would drop', async (css) => {
+    const path = sheet(css);
     await expect(flattenCustomProperties(path, 'dark')).rejects.toThrow('--never-defined');
   });
 });

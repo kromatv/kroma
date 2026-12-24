@@ -227,7 +227,7 @@ describe('a library opened to manage', () => {
     const heard = shelf({ answers: { 'DELETE /admin/libraries/l-1': {} } });
     await managing('Films');
 
-    press('Delete');
+    press('Delete library');
     await screen.findByText('Delete the library "Films"?');
     press('Delete');
 
@@ -238,7 +238,7 @@ describe('a library opened to manage', () => {
     const heard = shelf();
     await managing('Films');
 
-    press('Delete');
+    press('Delete library');
     await screen.findByText('Delete the library "Films"?');
     press('Cancel');
 

@@ -284,8 +284,9 @@ describe('saving the AI settings', () => {
 
   it('says so when the server refuses the save', async () => {
     ai({ answers: { 'PUT /admin/llm': new Response(null, { status: 500 }) } });
-    await screen.findByText('Claude');
+    await open('Local Ollama');
 
+    press('Set as default');
     press('Save');
 
     expect(await screen.findByText("Couldn't save")).toBeTruthy();

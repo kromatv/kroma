@@ -7,8 +7,9 @@ import {
   UP_NEXT_GAP,
   UpNextCard,
   type UpNextItem,
+  UpNextLine,
 } from '#ui/components/organisms/player/parts/up-next-card';
-import { RING_ROOM, styles } from '#ui/core';
+import { RING_ROOM, styles, useBreakpoint } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { FocusColumn, FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { FocusScroll } from '#ui/lib/scroll/focus-scroll.component';
@@ -22,7 +23,8 @@ const TOP_FADE = maskImage('linear-gradient(180deg, transparent 0, #000 40px)');
 
 const sDefinition = styles({
   list: { flex: true, minH: 0 },
-  grid: { gap: 32 },
+  grid: { gap: { base: 24, md: 32 } },
+  group: { gap: 14 },
   row: { row: true, align: 'flex-start', gap: UP_NEXT_GAP },
 });
 
@@ -38,6 +40,8 @@ interface SheetGridProps {
   /** Every group of the sheet; a parked one draws only their first line. */
   sections: readonly UpNextSection[];
   live: boolean;
+  /** What the sheet keeps from the edges of the stage, as the controls do. */
+  gutter: number;
   /** The measured width of a line, 0 until it has been laid out. */
   rowWidth: number;
   onRowWidth: (width: number) => void;
@@ -46,7 +50,7 @@ interface SheetGridProps {
 
 /** The scrolling grid the remote walks as one flat list, or the picture of it a
  * parked sheet shows. */
-export function SheetGrid({ sections, rowWidth, ...group }: Readonly<SheetGridProps>) {
+export function SheetGrid({ sections, gutter, rowWidth, ...group }: Readonly<SheetGridProps>) {
   const drawn = group.live ? sections : peekOf(sections);
   const s = useStyles(sDefinition);
   const width = rowWidth > 0 ? cellWidth(rowWidth, UP_NEXT_COLUMNS, UP_NEXT_GAP) : undefined;
@@ -55,7 +59,7 @@ export function SheetGrid({ sections, rowWidth, ...group }: Readonly<SheetGridPr
     <FocusScroll
       style={[s.list, TOP_FADE]}
       offsetFromStart={headroom}
-      contentStyle={{ paddingHorizontal: 56, paddingTop: headroom, paddingBottom: 72 }}
+      contentStyle={{ paddingHorizontal: gutter, paddingTop: headroom, paddingBottom: 72 }}
     >
       <FocusColumn grid style={s.grid}>
         {drawn.map((section, at) => (
@@ -86,10 +90,11 @@ interface SheetGroupProps extends Omit<SheetRowProps, 'row'>, Pick<SheetGridProp
 }
 
 function SheetGroup({ section, titled, onRowWidth, first, ...cards }: Readonly<SheetGroupProps>) {
+  const s = useStyles(sDefinition);
   const { eyebrow } = useStyles(playerStyle);
   const t = useT();
   return (
-    <Box gap={14} onLayout={(event) => onRowWidth(event.nativeEvent.layout.width)}>
+    <Box style={s.group} onLayout={(event) => onRowWidth(event.nativeEvent.layout.width)}>
       {titled ? <Text style={eyebrow}>{t(section.title)}</Text> : null}
       {section.rows.map((row, line) => (
         <SheetRow
@@ -108,18 +113,22 @@ function SheetGroup({ section, titled, onRowWidth, first, ...cards }: Readonly<S
 
 function SheetRow({ row, width, first, live, onPlay }: Readonly<SheetRowProps>) {
   const s = useStyles(sDefinition);
+  const phone = useBreakpoint() === 'base';
   return (
     <FocusRegion style={s.row}>
-      {row.map((item, column) => (
-        <UpNextCard
-          key={item.id}
-          item={item}
-          width={width}
-          interactive={live}
-          autoFocus={live && first && column === 0}
-          onActivate={onPlay}
-        />
-      ))}
+      {row.map((item, column) => {
+        const card = {
+          item,
+          interactive: live,
+          autoFocus: live && first && column === 0,
+          onActivate: onPlay,
+        };
+        return phone ? (
+          <UpNextLine key={item.id} {...card} />
+        ) : (
+          <UpNextCard key={item.id} {...card} width={width} />
+        );
+      })}
     </FocusRegion>
   );
 }

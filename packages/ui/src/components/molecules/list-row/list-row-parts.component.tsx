@@ -17,14 +17,17 @@ interface LabelProps {
   /** The language the title is written in, where it is not the interface's,
    *  as `<Text lang>` takes it. */
   lang?: string;
+  /** Where it is cut. Two lines by default; one for a list that recycles rows
+   *  of a set height. */
+  lines?: number;
   children: ReactNode;
 }
 
 /** The row's title. Written first, its plain text is the row's accessible name. */
-function Label({ lang, children }: Readonly<LabelProps>) {
+function Label({ lang, lines = 2, children }: Readonly<LabelProps>) {
   const { slots } = useListRow('Label');
   return (
-    <Text lines={1} lang={lang} style={slots.label}>
+    <Text lines={lines} lang={lang} style={slots.label}>
       {children}
     </Text>
   );

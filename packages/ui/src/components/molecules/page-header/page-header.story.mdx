@@ -1,6 +1,4 @@
 import { defineStory } from '@kromatv/workbench/story';
-import { Button } from '#ui/components/atoms/button';
-import { Chip } from '#ui/components/atoms/chip';
 import { PageHeader } from './page-header.component';
 import { Parts, Glyph } from './page-header.fixtures';
 
@@ -14,7 +12,7 @@ export const story = defineStory({
       <PageHeader.Title suffix={suffix || undefined}>{title}</PageHeader.Title>
       {subtitle ? <PageHeader.Subtitle>{subtitle}</PageHeader.Subtitle> : null}
       <PageHeader.Actions>
-        <Button variant="primary" size="sm" icon="plus" label="Invite" />
+        <PageHeader.Action icon="plus" label="Invite" />
       </PageHeader.Actions>
     </PageHeader.Root>
   ),
@@ -24,18 +22,20 @@ A page's opening line: the display title (with an optional quiet `suffix`, a cou
 
 Composed: `Root` owns the row, and `Title`, `Subtitle` and `Actions` are named parts. `Root` sorts its direct children once, so an `Actions` reaches the far end wherever it was written and everything else joins the title column. Yoga has no `order` to fix it afterwards.
 
+On a phone the actions stay beside the title and the subtitle runs under both. A `PageHeader.Action` is a button with its words from 600 px up and its glyph alone on a phone, where it keeps its label for a screen reader. Actions too wide to leave the title its room start a line of their own.
+
 ```tsx
 <PageHeader.Root>
   <PageHeader.Title icon="flame">Trending</PageHeader.Title>
   <PageHeader.Subtitle>What the world is watching</PageHeader.Subtitle>
   <PageHeader.Actions>
-    <Button variant="primary" icon="plus" label="Invite" onPress={invite} />
+    <PageHeader.Action icon="plus" label="Invite" onPress={invite} />
   </PageHeader.Actions>
 </PageHeader.Root>
 ```
 
 <Scene name="A cluster of actions">
-  `Actions` is a cluster rather than a single slot, so a chip and a button share the end of the row without a layout view of their own.
+  `Actions` is a cluster rather than a single slot, so a chip and an action share the end of the row without a layout view of their own.
 
   <Parts />
 </Scene>
@@ -50,6 +50,7 @@ Composed: `Root` owns the row, and `Title`, `Subtitle` and `Actions` are named p
 - One PageHeader per page, at the top. It is the h1.
 - Write the way back as a link: `<PageHeader.Back label="Modules" asChild><RouteLink to="/admin/modules" /></PageHeader.Back>`.
 - Put a glyph and a count on the title itself: `<PageHeader.Title icon suffix>`.
+- Write the page's own verb as a `<PageHeader.Action>`, `primary` once and `glass` beside it.
 - Keep the actions to one cluster; a whole toolbar up here belongs under the header.
 </Do>
 

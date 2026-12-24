@@ -1,17 +1,7 @@
-import { useT } from '@kromatv/ui';
-import {
-  Box,
-  ExpandableText,
-  Focusable,
-  Icon,
-  Text,
-  useBreakpoint,
-  useControlMetrics,
-} from '@kromatv/ui/kit';
+import { Box, Focusable, Icon, Text, useBreakpoint, useControlMetrics } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 
 const TRAILING_SHARE = '55%';
-const HINT_LINES = 3;
 const LABEL_ROOM = 144;
 const WRAPPED_GAP = 8;
 const PRESSED_WASH = { hover: { bg: 'tint/6' }, press: { bg: 'tint/10' } } as const;
@@ -23,22 +13,8 @@ interface SettingLineProps {
   children: ReactNode;
 }
 
-/** A setting's hint: whole where there is room, three lines on a compact width
- *  with a press that opens the rest in place. */
+/** A setting's hint, in full at every width. */
 export function SettingHint({ text }: Readonly<{ text: string }>) {
-  const t = useT();
-  if (useBreakpoint() === 'base') {
-    return (
-      <ExpandableText
-        variant="meta"
-        color="textDim"
-        lines={HINT_LINES}
-        moreLabel={t('admin.hintMore')}
-      >
-        {text}
-      </ExpandableText>
-    );
-  }
   return (
     <Text variant="meta" color="textDim">
       {text}
@@ -97,7 +73,7 @@ function Line(props: Readonly<LineProps>) {
 /** One setting as a settings list reads it: the label and its hint lead and
  *  the control trails, centred on them. On a compact width the control sits
  *  beside the label alone, or under it when the two do not fit, and the hint
- *  runs the whole width below, three lines with the rest opened in place. */
+ *  runs the whole width below. */
 export function SettingLine({ label, hint, note, children }: Readonly<SettingLineProps>) {
   const below = (
     <>
@@ -117,14 +93,9 @@ interface SettingLinkProps {
 }
 
 /** A setting edited somewhere else: the whole line is one press, and its value
- *  trails in a quieter ink with a chevron. The hint keeps to three lines, since
- *  what the press opens says the rest. */
+ *  trails in a quieter ink with a chevron. */
 export function SettingLink({ label, hint, value, unset, onPress }: Readonly<SettingLinkProps>) {
-  const below = hint ? (
-    <Text variant="meta" color="textDim" lines={HINT_LINES}>
-      {hint}
-    </Text>
-  ) : null;
+  const below = hint ? <SettingHint text={hint} /> : null;
   const trailing = (
     <Box row align="center" gap={6}>
       <Text color={unset ? 'textDim' : 'textMuted'} lines={1} shrink={1} minW={0}>

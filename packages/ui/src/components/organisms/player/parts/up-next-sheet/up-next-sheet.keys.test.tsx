@@ -2,10 +2,10 @@
 
 import { act, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PanelHandle } from '#ui/components/organisms/player/lib/nav';
 import type { RemoteKey } from '#ui/lib/keys/remote-keys';
-import { onScreen, wearsRing } from '#ui/testing';
+import { onScreen, wearsRing, windowWidth } from '#ui/testing';
 import { UpNextSheet } from './up-next-sheet.component';
 import { DATA } from './up-next-sheet.fixtures';
 
@@ -15,6 +15,10 @@ vi.hoisted(() => {
 
 afterAll(() => {
   vi.unstubAllEnvs();
+});
+
+beforeEach(() => {
+  windowWidth(1920);
 });
 
 afterEach(() => {
@@ -109,5 +113,16 @@ describe('the up-next sheet on a browser television, whose remote the player swa
     press('Down');
 
     expect(wearsRing(control('Blade Runner 2049'))).toBe(true);
+  });
+});
+
+describe('the up-next sheet on a phone', () => {
+  it('lists one title to a line, so ▼ goes to the next', () => {
+    windowWidth(390);
+    const { press } = sheet();
+
+    press('Down');
+
+    expect(wearsRing(control('Lord Snow'))).toBe(true);
   });
 });

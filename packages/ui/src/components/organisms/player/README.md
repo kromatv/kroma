@@ -105,11 +105,18 @@ in three stages:
 2. **tight**: everything shrinks together, and the cluster claims its width from the
    centring spacer, so the transport drifts left rather than being overdrawn;
 3. **compact**: below the point where a circle would stop being tappable
-   (56 × 0.78 ≈ 44px), the cluster moves under the transport and wraps.
+   (56 × 0.78 ≈ 44px), the row sheds controls one at a time, and the settings panel
+   offers each of them instead.
 
-Nothing is ever dropped to make room. A control removed from the row keeps its
-D-pad stop (see `lib/nav.ts`), so a hidden one would be a trap rather than a
-tidy-up. The same file places the settings panel: its 44% share, a floor below
+Under 600 px, a phone held upright, the settings stand in the top bar and the
+transport is dead centre again. The narrowest phones give up the centring before
+they give up the skips. Every button of the top bar is 44 px at any scale.
+
+The up-next sheet lists one title to a line there, its still beside its name. On a
+stage too short for that line, a phone on its side, the parked sheet shows its
+title alone.
+
+The same file places the settings panel: its 44% share, a floor below
 which its rows stop being readable, and the point where it covers the stage instead
 of shrinking the picture into a card beside it.
 

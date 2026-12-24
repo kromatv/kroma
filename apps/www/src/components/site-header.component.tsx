@@ -8,6 +8,7 @@ import { m } from '#site/paraglide/messages';
 
 const NAV = [
   { to: '/modules', label: m.nav_modules },
+  { to: '/plus', label: m.nav_plus },
   { to: '/download', label: m.nav_install },
   { to: '/docs', label: m.nav_docs },
   { to: '/blog', label: m.nav_blog },
@@ -53,7 +54,7 @@ function Actions() {
       >
         <IconBrandGithub size={20} stroke={1.75} aria-hidden />
       </a>
-      <Button to="/download" size="sm" className="ms-1 max-sm:hidden">
+      <Button to="/download" size="sm" className="ms-1 max-sm:hidden md:max-lg:hidden">
         {m.header_install()}
       </Button>
       <Menu />

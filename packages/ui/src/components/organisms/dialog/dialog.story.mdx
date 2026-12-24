@@ -48,9 +48,10 @@ The panel is made of three bands, and only the middle one scrolls:
 | `Dialog.Footer` | no | a shelf for `Dialog.Actions` |
 
 So a long form never scrolls its own title away or its actions out of reach.
-**Dialog.Actions** is the row of controls itself, one right-aligned focus
-group, so a footer is a shelf holding an actions row rather than a
-second row competing with it.
+**Dialog.Actions** is the row of controls itself, an `<ActionRow>`: at the end
+of the line where there is room, across the panel on a phone. Written straight
+into the Root it is pinned under what scrolls, so a `Dialog.Footer` is only for
+a shelf that holds something else as well.
 
 Every band is what the caller composed and nothing more. A footer holding
 nothing draws no shelf, and an actions row draws each of `onCancel` and
@@ -135,7 +136,7 @@ ordinary header when nothing else does. Everything else is a band you write.
 </Scene>
 
 <Scene name="A third action">
-  Children are extra controls, pushed to the edge opposite the pair. This is where a "Delete account" belongs, as a real button rather than a config object.
+  Children are extra controls, at the edge opposite the pair, or over it on a phone. What deletes the thing being edited is better as the last line of the form.
 
   {story.take((props) => (
     <Demo
@@ -149,7 +150,7 @@ ordinary header when nothing else does. Everything else is a band you write.
             confirmLabel="Save"
             onConfirm={close}
           >
-            <Button variant="dangerGhost" size="sm" label="Delete account" onPress={close} />
+            <Button variant="ghost" label="Export" onPress={close} />
           </Dialog.Actions>
         </Dialog.Footer>
       )}

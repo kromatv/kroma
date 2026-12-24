@@ -2,7 +2,13 @@ import { memo, type ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { BackButton } from '#ui/components/molecules/back-button';
-import { GUTTER, type Px, scaler } from '#ui/components/organisms/player/lib/metrics';
+import {
+  BAR_BUTTON,
+  GUTTER,
+  type Px,
+  scaler,
+  TOP_BAR_PADDING,
+} from '#ui/components/organisms/player/lib/metrics';
 import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { gradient } from '#ui/lib/style/css';
@@ -50,12 +56,12 @@ export const TopBar = memo(function TopBar(props: Readonly<TopBarProps>) {
       align="center"
       gap={px(18)}
       px={px(GUTTER)}
-      py={px(26)}
+      py={px(TOP_BAR_PADDING)}
       style={[s.bar, gradient(SCRIM)]}
     >
       <BackButton
         variant="glass"
-        diameter={px(42)}
+        diameter={BAR_BUTTON}
         style={NO_OUTLINE}
         onFocus={onBackFocus}
         onBlur={onBackBlur}

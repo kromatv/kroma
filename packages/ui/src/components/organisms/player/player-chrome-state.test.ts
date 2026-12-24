@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Overlay } from './lib/nav';
 import { chromeMetrics, panelGeometry } from './lib/metrics';
-import { PEEK_HEIGHT, type UpNextData } from './parts/up-next-sheet';
+import { PEEK_HEIGHT, PEEK_TITLE_HEIGHT, type UpNextData } from './parts/up-next-sheet';
 import { chromeState, hasUpNext } from './player-chrome-state';
 
 const NOTHING = { nextEpisodes: [], recommendations: [] };
@@ -55,7 +55,7 @@ describe('the controls and the up-next peek', () => {
   it('stand on the peek, with the skip pill and the cues above them', () => {
     expect(state()).toMatchObject({
       shown: true,
-      peekVisible: true,
+      peek: PEEK_HEIGHT,
       bottomInset: PEEK_HEIGHT,
       introLift: PEEK_HEIGHT + 140 + 24,
       cueClearance: PEEK_HEIGHT + 140 + 24,
@@ -65,7 +65,7 @@ describe('the controls and the up-next peek', () => {
   it('stand on the foot of the stage with nothing up next', () => {
     expect(state({ upNext: NOTHING })).toMatchObject({
       shown: true,
-      peekVisible: false,
+      peek: 0,
       bottomInset: 28,
       cueClearance: 28 + 140 + 24,
     });
@@ -82,18 +82,35 @@ describe('the controls and the up-next peek', () => {
   ] as const)('are away while %s, and the skip pill comes down', (_, setup) => {
     expect(state(setup)).toMatchObject({
       shown: false,
-      peekVisible: false,
+      peek: 0,
       introLift: 56,
       cueClearance: 0,
     });
   });
 
-  it('keep the peek on a stage that holds it to the pixel, and on one not measured yet', () => {
-    const needed = PEEK_HEIGHT + 140 + 72;
+  it('show a line of titles only where the picture keeps its room', () => {
+    const needed = PEEK_HEIGHT + 140 + 26 + 44 + 120;
 
-    expect(state({ height: needed }).peekVisible).toBe(true);
-    expect(state({ height: needed - 1 }).peekVisible).toBe(false);
-    expect(state({ height: 0 }).peekVisible).toBe(true);
+    expect(state({ height: needed }).peek).toBe(PEEK_HEIGHT);
+    expect(state({ height: needed - 1 }).peek).toBe(PEEK_TITLE_HEIGHT);
+    expect(state({ height: 0 }).peek).toBe(PEEK_HEIGHT);
+  });
+
+  it('show the title alone down to the last stage it fits on', () => {
+    const needed = PEEK_TITLE_HEIGHT + 140 + 26 + 44;
+
+    const peeks = [needed, needed - 1, 1].map((height) => state({ height }).peek);
+
+    expect(peeks).toEqual([PEEK_TITLE_HEIGHT, 0, 0]);
+  });
+
+  it('show the title of the sheet on a phone on its side, and nothing on less', () => {
+    const { bottomInset, peek } = state({ width: 844, height: 342 });
+
+    const docked = state({ width: 390, height: 220 });
+
+    expect([peek, bottomInset]).toEqual([PEEK_TITLE_HEIGHT, PEEK_TITLE_HEIGHT]);
+    expect(docked.peek).toBe(0);
   });
 });
 

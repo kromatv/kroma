@@ -67,8 +67,7 @@ function ExportSection() {
   return (
     <ActionSection title={t('admin.backupExportTitle')} desc={t('admin.backupExportDesc')}>
       <Button
-        variant="outline"
-        active
+        variant="glass"
         size="sm"
         icon="download"
         label={t('admin.backupExport')}
@@ -99,8 +98,7 @@ function ImportSection() {
     <>
       <ActionSection title={t('admin.backupImportTitle')} desc={t('admin.backupImportDesc')}>
         <Button
-          variant="outline"
-          active
+          variant="glass"
           size="sm"
           icon="upload"
           label={t('admin.backupImport')}

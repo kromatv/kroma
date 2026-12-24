@@ -46,6 +46,14 @@ it('lights the name under the pointer', async () => {
   expect(ink()).not.toBe(idle);
 });
 
+it('leaves a long name a second line', async () => {
+  await showOnTitlePage(
+    <CastRail cast={[{ name: 'Stephen McKinley Henderson', character: null }]} />,
+  );
+
+  expect(declared(screen.getByText('Stephen McKinley Henderson'), '-webkit-line-clamp')).toBe('2');
+});
+
 it('is not there when nobody is known', async () => {
   await showOnTitlePage(<CastRail cast={[]} />);
 

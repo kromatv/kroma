@@ -2,9 +2,9 @@
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PanelHandle } from '#ui/components/organisms/player/lib/nav';
-import { layout, onScreen } from '#ui/testing';
+import { declared, layout, onScreen, windowWidth } from '#ui/testing';
 import { UpNextSheet, type UpNextSheetProps } from './up-next-sheet.component';
 import { DATA } from './up-next-sheet.fixtures';
 
@@ -51,6 +51,10 @@ function parked(over: Partial<UpNextSheetProps> = {}) {
   return { ...shown, box, peek };
 }
 
+beforeEach(() => {
+  windowWidth(1920);
+});
+
 describe('the parked up-next sheet', () => {
   it('shows its top edge and one row of what comes next', () => {
     const { box } = parked();
@@ -58,6 +62,18 @@ describe('the parked up-next sheet', () => {
     expect(box.style.transform).toBe(PARKED);
     expect(screen.getByText('The Kingsroad')).toBeTruthy();
     expect(screen.queryByText('Arrival')).toBeNull();
+  });
+
+  it('shows as much of itself as it is told', () => {
+    const { box } = parked({ peek: 72 });
+
+    expect(box.style.transform).toBe('translateY(728px)');
+  });
+
+  it('stands whole, and no higher, when it is no taller than what it shows', () => {
+    const { box } = parked({ peek: SHEET_HEIGHT + 1 });
+
+    expect(box.style.transform).toBe('translateY(0px)');
   });
 
   it('opens from a press on the peek', () => {
@@ -150,6 +166,20 @@ describe('the open up-next sheet', () => {
     }
 
     expect(widthOf('Lord Snow')).toBe('400px');
+  });
+
+  it('writes each title beside its still on a phone, not over it', () => {
+    windowWidth(390);
+    sheet({ open: true });
+
+    expect(widthOf('Lord Snow')).toBe('');
+    expect(screen.getByText('S1 E3 · Episode')).toBeTruthy();
+  });
+
+  it('keeps the edges of the controls above it', () => {
+    sheet({ open: true, gutter: 29 });
+
+    expect(declared(screen.getByRole('button', { name: 'Up next' }), 'padding-left')).toBe('29px');
   });
 
   it('keeps the width of its cards while it is off the screen', () => {

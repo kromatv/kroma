@@ -90,7 +90,7 @@ describe('a single folder field', () => {
   it('climbs back to the parent folder', async () => {
     stage(<OneFolder start="/media/films" />);
 
-    press('Change folder');
+    press('/media/films. Change folder');
     await screen.findByText('No subfolders');
     press('Parent folder');
 
@@ -108,7 +108,7 @@ describe('a single folder field', () => {
   it('closes the browser without a change when it is cancelled', async () => {
     stage(<OneFolder start="/media" />);
 
-    press('Change folder');
+    press('/media. Change folder');
     await screen.findByText('films');
     press('Cancel');
 
@@ -132,7 +132,7 @@ describe('a list of folders', () => {
   it('replaces the folder that was changed', async () => {
     stage(<ManyFolders start={['/media', '/backups']} />);
 
-    tap(screen.getAllByRole('button', { name: 'Change folder' })[0]);
+    press('/media. Change folder');
     await open('films');
     press('Use this folder');
 
@@ -143,7 +143,7 @@ describe('a list of folders', () => {
   it('holds a folder chosen twice only once', async () => {
     stage(<ManyFolders start={['/media', '/backups']} />);
 
-    tap(screen.getAllByRole('button', { name: 'Change folder' })[1]);
+    press('/backups. Change folder');
     await waitFor(() => expect(screen.getAllByText('media')).toHaveLength(2));
     await open('media');
     await screen.findByText('films');

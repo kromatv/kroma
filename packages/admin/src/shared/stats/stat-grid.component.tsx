@@ -37,7 +37,7 @@ function FigureValue({ stat, fit }: Readonly<{ stat: Stat; fit: Fit }>) {
 function Figure({ stat, fit }: Readonly<{ stat: Stat; fit: Fit }>) {
   const t = useT();
   return (
-    <StatCard.Root p={fit === 'tight' ? TIGHT_PAD : undefined}>
+    <StatCard.Root grow={1} p={fit === 'tight' ? TIGHT_PAD : undefined}>
       <StatCard.Label>{t(stat.labelKey)}</StatCard.Label>
       <FigureValue stat={stat} fit={fit} />
       {fit !== 'roomy' && stat.unit ? (
