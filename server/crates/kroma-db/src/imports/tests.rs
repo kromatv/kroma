@@ -105,12 +105,10 @@ fn entry<'a>(id: &'a str, fingerprint: &'a str, target: Option<&'a str>) -> Entr
 }
 
 fn brought_by(pool: &Pool, source_id: &str) -> String {
-    pool.get()
-        .unwrap()
-        .query_row(
-            "SELECT import_id FROM import_records WHERE source_id = ?1",
-            [source_id],
-            |r| r.get(0),
-        )
-        .unwrap()
+    pool.query_row(
+        "SELECT import_id FROM import_records WHERE source_id = ?1",
+        [source_id],
+        |r| r.get(0),
+    )
+    .unwrap()
 }

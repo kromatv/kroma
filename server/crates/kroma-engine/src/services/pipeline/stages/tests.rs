@@ -17,12 +17,7 @@ fn films(folder: &std::path::Path) -> LibraryDef {
 fn a_file_the_scan_recorded_is_never_looked_up_on_the_disk() {
     let state = test_state();
     seed_movie(&state, "heat");
-    state
-        .db
-        .get()
-        .unwrap()
-        .execute("UPDATE files SET size = 4096, mtime = 1795000000 WHERE item_id = 'heat'", [])
-        .unwrap();
+    state.sql("UPDATE files SET size = 4096, mtime = 1795000000 WHERE item_id = 'heat'");
 
     let sigs = FileSigs::recorded(&state).unwrap();
 

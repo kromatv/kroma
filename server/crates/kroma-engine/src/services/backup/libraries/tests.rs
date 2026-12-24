@@ -35,20 +35,16 @@ fn unlocked(bytes: &[u8]) -> Backup<'_> {
 fn holding(pool: &Pool, libraries: &[LibraryDef]) {
     db::settings_set(pool, "libraries", &json!(libraries)).unwrap();
     for def in libraries {
-        pool.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES (?1,?1,'movies','',  't')",
-                [&def.id],
-            )
-            .unwrap();
+        pool.execute(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES (?1,?1,'movies','',  't')",
+            [&def.id],
+        )
+        .unwrap();
     }
 }
 
 fn saved_libraries(pool: &Pool) -> Vec<String> {
     let stored: String = pool
-        .get()
-        .unwrap()
         .query_row(
             "SELECT value FROM settings WHERE key = 'libraries'",
             [],
@@ -171,8 +167,6 @@ fn a_restore_without_reset_onto_a_list_that_cannot_be_read_restores_nothing() {
     assert!(matches!(restored, Err(ImportError::LibraryListUnreadable)));
     assert_eq!(user_count(&target), 0);
     let named: i64 = target
-        .get()
-        .unwrap()
         .query_row(
             "SELECT COUNT(*) FROM settings WHERE key = 'serverName'",
             [],

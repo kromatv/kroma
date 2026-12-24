@@ -41,9 +41,7 @@ pub(super) fn store_count(store: &std::path::Path, table: &str) -> i64 {
 }
 
 pub(super) fn count(pool: &Pool, table: &str) -> i64 {
-    pool.get()
-        .unwrap()
-        .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
+    pool.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
         .unwrap()
 }
 

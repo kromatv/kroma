@@ -334,9 +334,7 @@ mod tests {
         let user = mk_user(&p, "a@test.dev", "a");
         link_identity(&p, &user.id, &lea()).unwrap();
 
-        p.get()
-            .unwrap()
-            .execute("DELETE FROM users WHERE id = ?1", params![user.id])
+        p.execute("DELETE FROM users WHERE id = ?1", params![user.id])
             .unwrap();
 
         assert!(identity_user(&p, ISSUER, "sub-lea").unwrap().is_none());

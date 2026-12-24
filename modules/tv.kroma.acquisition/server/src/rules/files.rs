@@ -236,19 +236,9 @@ mod tests {
             episode_end: Some(episodes),
             file: MediaFile {
                 id: "f1".into(),
-                rel_path: None,
                 container: "mkv".into(),
-                size: None,
-                edition: None,
-                probed: false,
-                unreadable: None,
                 duration_ms: Some(duration_ms),
-                abs_path: None,
-                video: None,
-                audio: None,
-                audio_tracks: Vec::new(),
-                subtitles: Vec::new(),
-                edition_id: None,
+                ..MediaFile::default()
             },
         }
     }

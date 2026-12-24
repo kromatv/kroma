@@ -191,11 +191,10 @@ mod tests {
     fn every_sqlite_value_kind_survives_the_dump_as_json() {
         let pool = crate::testing::temp_pool("bkp-values");
         let conn = pool.get().unwrap();
-        conn.execute_batch(
+        pool.sql(
             "CREATE TABLE v (i INTEGER, r REAL, t TEXT, b BLOB, n TEXT);\
              INSERT INTO v VALUES (7, 1.5, 'text', x'00ff', NULL);",
-        )
-        .unwrap();
+        );
 
         let rows = dump_query(&conn, "SELECT * FROM v").unwrap();
         assert_eq!(rows[0]["i"], Value::from(7));

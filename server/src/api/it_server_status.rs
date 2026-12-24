@@ -35,8 +35,6 @@ async fn a_health_probe_answers_from_the_counts_it_last_read() {
     t.signed_out().get("/api/health").await;
     t.state
         .db
-        .get()
-        .unwrap()
         .execute(
             "INSERT INTO libraries (id, name, kind, path, added_at) \
              VALUES ('lib-late', 'Late', 'movies', '/late', '2026-01-01')",

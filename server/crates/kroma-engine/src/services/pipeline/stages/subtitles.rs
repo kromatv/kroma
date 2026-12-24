@@ -63,14 +63,11 @@ mod tests {
     use crate::test_support;
 
     fn set_subs(state: &SharedState, item_id: &str, subs_json: &str) {
-        let conn = state.db.get().unwrap();
         for table in ["items", "files"] {
             let key = if table == "items" { "id" } else { "item_id" };
-            conn.execute(
-                &format!("UPDATE {table} SET subtitles = '{subs_json}' WHERE {key} = '{item_id}'"),
-                [],
-            )
-            .unwrap();
+            state.sql(&format!(
+                "UPDATE {table} SET subtitles = '{subs_json}' WHERE {key} = '{item_id}'"
+            ));
         }
     }
 
@@ -133,14 +130,10 @@ mod tests {
         set_subs(&state, "m7", r#"[{"codec":"subrip"}]"#);
         state
             .db
-            .get()
-            .unwrap()
             .execute("UPDATE items SET abs_path = NULL WHERE id = 'm7'", [])
             .unwrap();
         state
             .db
-            .get()
-            .unwrap()
             .execute("DELETE FROM files WHERE item_id = 'm7'", [])
             .unwrap();
 
@@ -178,14 +171,10 @@ mod tests {
         test_support::seed_movie(&state, "m6");
         state
             .db
-            .get()
-            .unwrap()
             .execute("UPDATE items SET abs_path = NULL WHERE id = 'm6'", [])
             .unwrap();
         state
             .db
-            .get()
-            .unwrap()
             .execute("DELETE FROM files WHERE item_id = 'm6'", [])
             .unwrap();
 

@@ -72,8 +72,6 @@ mod tests {
         let via_arc: &dyn HostStorage = &host;
         via_arc
             .store()
-            .get()
-            .unwrap()
             .execute("CREATE TABLE IF NOT EXISTS mine (id TEXT PRIMARY KEY)", [])
             .unwrap();
 
@@ -81,8 +79,6 @@ mod tests {
         // is not visible in the core database.
         let in_core: i64 = via_arc
             .db()
-            .get()
-            .unwrap()
             .query_row(
                 "SELECT count(*) FROM sqlite_master WHERE name = 'mine'",
                 [],

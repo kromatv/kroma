@@ -253,15 +253,8 @@ mod tests {
     fn season_cast_round_trips() {
         use kroma_domain::CastMember;
         let (pool, _uid) = pool_with_user();
-        {
-            let conn = pool.get().unwrap();
-            conn.execute(
-                "INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
-                [],
-            )
-            .unwrap();
-        }
-        assert!(crate::seasons_with_cast(&pool, "s1").unwrap().is_empty());
+        pool.sql("INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')");
+        assert!(crate::season_casts(&pool, "s1").unwrap().is_empty());
         let cast = vec![CastMember {
             name: "Alice".into(),
             tmdb_id: None,
@@ -270,7 +263,6 @@ mod tests {
         }];
         crate::set_season_cast(&pool, "s1", 1, &cast).unwrap();
         crate::set_season_cast(&pool, "s1", 1, &cast).unwrap(); // idempotent upsert
-        assert!(crate::seasons_with_cast(&pool, "s1").unwrap().contains(&1));
         let casts = crate::season_casts(&pool, "s1").unwrap();
         assert_eq!(casts.get(&1).map(|c| c.len()), Some(1));
         assert_eq!(casts[&1][0].name, "Alice");

@@ -51,14 +51,12 @@ pub(super) fn an_account(pool: &Pool, name: &str) -> String {
     account.id
 }
 
-pub(super) fn a_film(pool: &Pool, id: &str) {
+pub(super) fn a_film(pool: &TempPool, id: &str) {
     let conn = pool.get().unwrap();
-    conn.execute(
+    pool.sql(
         "INSERT OR IGNORE INTO libraries (id,name,kind,path,added_at) \
          VALUES ('lib','Films','movies','/films','t')",
-        [],
-    )
-    .unwrap();
+    );
     conn.execute(
         "INSERT INTO items (id,kind,title,container,library,added_at) \
          VALUES (?1,'movie',?1,'mkv','lib','t')",
@@ -201,10 +199,7 @@ fn a_favourite_is_saved_to_the_list_once() {
 fn a_time_this_server_cannot_read_stands_against_any_other() {
     let (pool, ana) = a_film_with_a_library_and_an_account();
     crate::upsert_progress(&pool, &ana, "heat", 6_000_000, None).unwrap();
-    pool.get()
-        .unwrap()
-        .execute("UPDATE progress SET updated_at = ''", [])
-        .unwrap();
+    pool.sql("UPDATE progress SET updated_at = ''");
 
     let merged = merge(&pool, &ana, Place::Title("heat"), stopped(1_200_000, YESTERDAY));
 

@@ -153,7 +153,7 @@ fn a_page_is_not_served_when_what_was_watched_cannot_be_read() {
     seed_movie(&state, "m0");
     let ann = viewer(&state);
     let page = Arc::new(vec![row(&state, "recent", &["m0"])]);
-    state.db.get().unwrap().execute("DROP TABLE watched", []).unwrap();
+    state.sql("DROP TABLE watched");
 
     assert!(stale(page).caught_up(&state.db, &ann).is_none());
 }

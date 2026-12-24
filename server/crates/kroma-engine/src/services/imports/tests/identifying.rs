@@ -48,8 +48,6 @@ fn titles(read: u64, brought: u64) -> Tally {
 fn forget_the_titles_recorded(state: &SharedState) {
     state
         .db
-        .get()
-        .unwrap()
         .execute("DELETE FROM import_records WHERE kind = 'title'", [])
         .unwrap();
 }

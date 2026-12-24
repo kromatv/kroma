@@ -103,21 +103,11 @@ mod tests {
         let state = test_support::test_state();
         test_support::seed_movie(&state, "m1");
         test_support::seed_show_episode(&state, "sh1", "e1");
-        state
-            .db
-            .get()
-            .unwrap()
-            .execute("DROP TABLE shows", [])
-            .unwrap();
+        state.db.execute("DROP TABLE shows", []).unwrap();
 
         assert_eq!(ids(&state.db), vec!["m1".to_string()]);
 
-        state
-            .db
-            .get()
-            .unwrap()
-            .execute("DROP TABLE items", [])
-            .unwrap();
+        state.db.execute("DROP TABLE items", []).unwrap();
         assert!(candidates(&state.db).is_empty());
     }
 
@@ -127,12 +117,7 @@ mod tests {
         let (_show, ep) = test_support::seed_show_episode(&state, "sh1", "e1");
         seed_user(&state, "u1");
         db::mark_watched(&state.db, "u1", &ep).unwrap();
-        state
-            .db
-            .get()
-            .unwrap()
-            .execute("DROP TABLE items", [])
-            .unwrap();
+        state.db.execute("DROP TABLE items", []).unwrap();
 
         let seen = seen_ids(&state.db, "u1", &["m1".to_string()]);
         assert!(seen.contains(&ep) && seen.contains("m1"));

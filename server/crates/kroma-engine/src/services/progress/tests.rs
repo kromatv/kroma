@@ -24,14 +24,11 @@ struct World {
 fn world() -> World {
     let pool = crate::db::testing::temp_pool("progress-writer");
     let user = crate::db::create_user(&pool, "ana@test.dev", "Ana", "h", &[Permission::Playback]);
-    pool.get()
-        .unwrap()
-        .execute_batch(
-            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movie','/x','t'); \
+    pool.sql(
+        "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movie','/x','t'); \
              INSERT INTO items (id,kind,title,container,library,added_at) \
              VALUES ('m1','movie','Dune','mkv','lib','t');",
-        )
-        .unwrap();
+    );
     let writer = Arc::new(ProgressWriter::new((*pool).clone()));
     World {
         pool,
@@ -67,11 +64,7 @@ impl World {
     }
 
     fn number(&self, sql: &str) -> Option<i64> {
-        self.pool
-            .get()
-            .unwrap()
-            .query_row(sql, [], |r| r.get(0))
-            .unwrap()
+        self.pool.query_row(sql, [], |r| r.get(0)).unwrap()
     }
 
     fn run(&self, sql: &str) {

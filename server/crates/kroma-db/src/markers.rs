@@ -29,13 +29,6 @@ fn marker_at(r: &Row, first: usize) -> rusqlite::Result<Option<Marker>> {
     }))
 }
 
-const MARKER_COUNT: &str = "SELECT COUNT(*) FROM markers WHERE item_id=?1";
-
-/// An intro-less episode also has none: combine with the ledger.
-pub fn has_markers(pool: &Pool, item_id: &str) -> Result<bool> {
-    pool.query_row(MARKER_COUNT, params![item_id], |r| r.get(0))
-}
-
 /// Where the credits of `item_id` start, when a marker says so.
 pub fn credits_start_ms(conn: &Connection, item_id: &str) -> rusqlite::Result<Option<i64>> {
     conn.query_row(
@@ -124,28 +117,22 @@ mod tests {
 
     fn pool_with_item() -> TempPool {
         let pool = crate::testing::temp_pool("mark");
-        let conn = pool.get().unwrap();
-        conn.execute("INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t')", []).unwrap();
-        conn.execute(
-            "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('e1','episode','Ep','mkv','lib','t')",
-            [],
-        )
-        .unwrap();
-        drop(conn);
+        pool.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
+             INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('e1','episode','Ep','mkv','lib','t')",
+        );
         pool
     }
 
     #[test]
     fn set_read_and_order_markers() {
         let p = pool_with_item();
-        assert!(!has_markers(&p, "e1").unwrap());
+        let conn = p.get().unwrap();
+        assert!(markers_for_item(&conn, "e1").unwrap().is_empty());
 
         set_marker(&p, "e1", MarkerKind::Credits, 60_000, 65_000, "chapters").unwrap();
         set_marker(&p, "e1", MarkerKind::Intro, 0, 5_000, "chapters").unwrap();
 
-        assert!(has_markers(&p, "e1").unwrap());
-
-        let conn = p.get().unwrap();
         let markers = markers_for_item(&conn, "e1").unwrap();
         assert_eq!(markers.len(), 2);
         assert_eq!(markers[0].kind, MarkerKind::Intro);
@@ -192,14 +179,18 @@ mod tests {
     #[test]
     fn a_film_is_hydrated_with_its_markers_like_an_episode() {
         let p = pool_with_item();
-        p.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Film','mkv','lib','t')",
-                [],
-            )
-            .unwrap();
-        set_marker(&p, "m1", MarkerKind::Credits, 5_000_000, 5_400_000, "chapters").unwrap();
+        p.sql(
+            "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Film','mkv','lib','t')",
+        );
+        set_marker(
+            &p,
+            "m1",
+            MarkerKind::Credits,
+            5_000_000,
+            5_400_000,
+            "chapters",
+        )
+        .unwrap();
 
         let one = crate::media::get_item(&p, "m1").unwrap().unwrap();
         let conn = p.get().unwrap();
@@ -215,12 +206,11 @@ mod tests {
     fn a_marker_kind_this_build_does_not_know_is_skipped_rather_than_fatal() {
         let p = pool_with_item();
         let conn = p.get().unwrap();
-        conn.execute_batch(
+        p.sql(
             "INSERT INTO markers (item_id,kind,start_ms,end_ms,source,updated_at) VALUES ('e1','intro',0,30000,'chapters','t');\
              INSERT INTO markers (item_id,kind,start_ms,end_ms,source,updated_at) VALUES ('e1','recap',30000,45000,'chapters','t');\
              INSERT INTO markers (item_id,kind,start_ms,end_ms,source,updated_at) VALUES ('e1','credits',3500000,3600000,'chapters','t');",
-        )
-        .unwrap();
+        );
 
         let markers = markers_for_item(&conn, "e1").unwrap();
         assert_eq!(

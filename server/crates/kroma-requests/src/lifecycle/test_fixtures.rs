@@ -45,14 +45,13 @@ pub(crate) fn wr(season: u32, episode: u32, air: Option<&str>, status: &str) -> 
         request_id: Some("r1".into()),
         kind: "episode".into(),
         tmdb_id: 42,
-        imdb_id: None,
         title: "Title".into(),
         year: Some(2020),
         season: Some(season),
         episode: Some(episode),
         air_date: air.map(str::to_string),
         status: status.into(),
-        last_search_at: None,
+        ..db::WantedRow::default()
     }
 }
 
@@ -80,14 +79,12 @@ pub(super) fn wanted(
             "movie".into()
         },
         tmdb_id: 100,
-        imdb_id: None,
         title: "T".into(),
-        year: None,
         season,
         episode,
         air_date: air.map(str::to_string),
         status: status.into(),
-        last_search_at: None,
+        ..db::WantedRow::default()
     }
 }
 

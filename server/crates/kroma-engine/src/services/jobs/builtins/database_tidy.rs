@@ -33,22 +33,17 @@ mod tests {
     #[test]
     fn a_run_removes_an_expired_session() {
         let state = test_state();
-        let conn = state.db.get().unwrap();
-        conn.execute_batch(
+        state.sql(
             "INSERT INTO users (id, email, username, password_hash, created_at) \
                  VALUES ('u-tidy', 'tidy@b.c', 'tidy', 'x', '2026-01-01');
              INSERT INTO sessions (token, user_id, created_at, expires_at) \
                  VALUES ('expired', 'u-tidy', '2026-01-01', 1);",
-        )
-        .unwrap();
-        drop(conn);
+        );
 
         run(&JobContext::for_test(state.clone())).unwrap();
 
         let left: i64 = state
             .db
-            .get()
-            .unwrap()
             .query_row(
                 "SELECT COUNT(*) FROM sessions WHERE token = 'expired'",
                 [],

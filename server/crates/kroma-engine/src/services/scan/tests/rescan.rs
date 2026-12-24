@@ -16,8 +16,6 @@ fn configured_library(dir: &std::path::Path) -> LibraryDef {
 fn item_count(state: &crate::state::SharedState) -> i64 {
     state
         .db
-        .get()
-        .unwrap()
         .query_row("SELECT COUNT(*) FROM items", [], |r| r.get(0))
         .unwrap()
 }

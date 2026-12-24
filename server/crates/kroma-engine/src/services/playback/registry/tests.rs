@@ -235,8 +235,6 @@ async fn the_reaper_ends_stale_sessions_and_writes_them_to_history() {
     assert!(!reg.contains("dead"));
     assert!(reg.contains("live"));
     let logged: i64 = pool
-        .get()
-        .unwrap()
         .query_row("SELECT COUNT(*) FROM play_history", [], |r| r.get(0))
         .unwrap();
     assert_eq!(logged, 1);

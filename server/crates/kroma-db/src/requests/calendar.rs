@@ -137,14 +137,12 @@ mod tests {
             request_id: Some("r1".into()),
             kind: "episode".into(),
             tmdb_id: 1396,
-            imdb_id: None,
             title: "T".into(),
-            year: None,
             season: Some(1),
             episode: Some(episode),
             air_date: air.map(str::to_string),
             status: status.into(),
-            last_search_at: None,
+            ..WantedRow::default()
         };
         claim_wanted(
             &p,

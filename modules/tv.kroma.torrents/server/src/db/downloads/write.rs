@@ -236,23 +236,6 @@ mod tests {
         assert!(got.completed_at.is_none());
 
         assert!(get_download(&conn, "missing").unwrap().is_none());
-
-        // Newest-first (grabbed_at DESC), honouring the limit.
-        let ids: Vec<String> = list_downloads(&conn, 2)
-            .unwrap()
-            .into_iter()
-            .map(|d| d.id)
-            .collect();
-        assert_eq!(ids, vec!["d3".to_string(), "d2".to_string()]);
-        let ids: Vec<String> = list_downloads(&conn, 10)
-            .unwrap()
-            .into_iter()
-            .map(|d| d.id)
-            .collect();
-        assert_eq!(
-            ids,
-            vec!["d3".to_string(), "d2".to_string(), "d1".to_string()]
-        );
     }
 
     #[test]

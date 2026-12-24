@@ -174,8 +174,6 @@ fn an_account_that_owns_no_server_is_refused_and_its_token_is_not_kept() {
 
     let kept: i64 = home
         .pool
-        .get()
-        .unwrap()
         .query_row("SELECT count(*) FROM sign_ins", (), |row| row.get(0))
         .unwrap();
     assert_eq!(answer, refused(RefusalReason::NotAdministrator));

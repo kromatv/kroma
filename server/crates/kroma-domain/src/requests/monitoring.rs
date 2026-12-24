@@ -45,7 +45,7 @@ pub enum MonitorPreset {
 /// season TMDB announces above `last_season` to them. `known_episodes` is the
 /// last episode of each season TMDB had listed, so "newly announced" is what
 /// came after it.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MonitoredTitle {
     pub kind: RequestKind,

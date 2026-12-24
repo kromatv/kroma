@@ -75,8 +75,7 @@ fn an_attempt_survives_the_device_it_was_sent_to() {
     let conn = p.get().unwrap();
     record(&conn, &attempt("d1", &ana, DeliveryStatus::Gone, NOW)).unwrap();
 
-    conn.execute("DELETE FROM push_subscriptions WHERE id = 'sub-1'", [])
-        .unwrap();
+    p.sql("DELETE FROM push_subscriptions WHERE id = 'sub-1'");
 
     let list = deliveries_for_user(&conn, &ana, 50).unwrap();
     assert_eq!(list.len(), 1);

@@ -225,8 +225,6 @@ mod tests {
     fn recording_hands_its_inner_hosts_database_through() {
         let host = Recording::new(StubHost::with_db("recording"));
         host.db()
-            .get()
-            .unwrap()
             .execute("CREATE TABLE seen (id TEXT PRIMARY KEY)", [])
             .unwrap();
     }

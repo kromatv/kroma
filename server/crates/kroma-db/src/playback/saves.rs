@@ -157,10 +157,7 @@ mod tests {
     #[test]
     fn an_items_marks_are_its_runtime_and_where_its_credits_start() {
         let (pool, _uid) = pool_with_user();
-        pool.get()
-            .unwrap()
-            .execute("UPDATE items SET duration_ms = 100000 WHERE id = 'm1'", [])
-            .unwrap();
+        pool.sql("UPDATE items SET duration_ms = 100000 WHERE id = 'm1'");
         crate::set_marker(&pool, "m1", MarkerKind::Credits, 70_000, 100_000, "video").unwrap();
 
         let marks = [

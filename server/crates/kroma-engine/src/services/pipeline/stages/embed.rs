@@ -87,8 +87,6 @@ mod tests {
     fn give_metadata(state: &SharedState, table: &str, id: &str) {
         state
             .db
-            .get()
-            .unwrap()
             .execute(
                 &format!("UPDATE {table} SET metadata = json('{META}') WHERE id = '{id}'"),
                 [],

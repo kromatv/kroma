@@ -168,12 +168,10 @@ mod tests {
             tmdb_id,
             title: "Show".into(),
             year: Some(2020),
-            poster_url: None,
             seasons,
             monitor_new_seasons: true,
             min_availability: MinAvailability::Released,
             last_season: Some(2),
-            added_by: None,
             added_at: 1,
             updated_at: 1,
             original_language: Some("en-US".into()),
@@ -181,6 +179,7 @@ mod tests {
             refreshed_at: Some(5),
             known_episodes: [(1, 10)].into(),
             aliases: vec!["Show Original".into()],
+            ..MonitoredTitle::default()
         }
     }
 

@@ -10,32 +10,12 @@ fn movie_with(id: &str, tmdb: u64) -> MediaItem {
         id: id.into(),
         title: "Dune".into(),
         kind: Kind::Movie,
-        year: None,
-        duration_ms: None,
-        container: String::new(),
-        video: None,
-        audio: None,
-        audio_tracks: Vec::new(),
-        subtitles: Vec::new(),
         library: "lib".into(),
-        show_id: None,
-        show_title: None,
-        season: None,
-        episode: None,
-        episode_end: None,
-        episode_title: None,
-        rel_path: None,
-        added_at: String::new(),
         metadata: (tmdb != 0).then(|| Metadata {
             tmdb_id: tmdb,
             ..Metadata::blank()
         }),
-        abs_path: None,
-        files: Vec::new(),
-        editions: Vec::new(),
-        default_file_id: None,
-        markers: Vec::new(),
-        audio_analysis: None,
+        ..MediaItem::default()
     }
 }
 
@@ -126,14 +106,11 @@ fn show_with(id: &str, tmdb: u64) -> Show {
     Show {
         id: id.into(),
         title: "Breaking Bad".into(),
-        year: None,
         library: "lib".into(),
         season_count: 1,
         episode_count: 1,
-        video: None,
-        added_at: String::new(),
         metadata: movie_with("x", tmdb).metadata,
-        progress: None,
+        ..Show::default()
     }
 }
 

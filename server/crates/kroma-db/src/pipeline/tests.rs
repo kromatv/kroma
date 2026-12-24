@@ -75,8 +75,6 @@ fn a_task_a_worker_already_claimed_is_left_alone_when_its_input_changes() {
     reconcile(&p, "s", "item", &subj(&[("a", "v2")]), 3).unwrap();
     assert_eq!(c(&p), (0, 1, 0, 0, 0));
     let sig: Option<String> = p
-        .get()
-        .unwrap()
         .query_row(
             "SELECT input_sig FROM pipeline_tasks WHERE stage='s' AND subject_id='a'",
             [],
@@ -205,15 +203,10 @@ fn manual_retry_ignores_the_backoff_window() {
 fn manual_retry_jumps_the_queue() {
     let p = pool();
     reconcile(&p, "s", "item", &subj(&[("routine", "v1")]), 1).unwrap();
-    {
-        let conn = p.get().unwrap();
-        conn.execute(
-            "INSERT INTO pipeline_tasks(stage,subject_kind,subject_id,status,attempts,priority,enqueued_at,updated_at) \
-             VALUES ('s','item','boom','failed',1,0,0,0)",
-            [],
-        )
-        .unwrap();
-    }
+    p.sql(
+        "INSERT INTO pipeline_tasks(stage,subject_kind,subject_id,status,attempts,priority,enqueued_at,updated_at) \
+         VALUES ('s','item','boom','failed',1,0,0,0)",
+    );
     assert_eq!(retry(&p, "s", Some("boom")).unwrap(), 1);
     let batch = claim_batch(&p, "s", 1, 5).unwrap();
     assert_eq!(

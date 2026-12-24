@@ -131,14 +131,6 @@ fn admin_user(
 /// treated as stale.
 const RESET_REQUEST_FRESH_DAYS: i64 = 30;
 
-const USER_BY_ID: &str = "SELECT id,email,username,avatar_url,created_at,permissions,language,(pin_hash IS NOT NULL),audio_language,subtitle_language,libraries FROM users WHERE id = ?1";
-
-/// Fetch one full user by id (with email + permissions), or `None`.
-#[allow(dead_code)] // public lookup helper; used by admin tooling/tests.
-pub fn get_user(pool: &Pool, id: &str) -> Result<Option<User>> {
-    pool.query_optional(USER_BY_ID, params![id], row_to_user)
-}
-
 /// Replace a user's permission set.
 pub fn update_user_permissions(pool: &Pool, id: &str, permissions: &[Permission]) -> Result<()> {
     let perms_json = serde_json::to_string(permissions).unwrap_or_else(|_| "[\"playback\"]".into());

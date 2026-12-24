@@ -232,13 +232,11 @@ mod tests {
         .unwrap();
         create_access_token(&p, "never-seen", &u.id, FUTURE, false, &ua("Chrome")).unwrap();
         create_access_token(&p, "expired", &u.id, 1, false, &ua("Tizen")).unwrap();
-        p.get()
-            .unwrap()
-            .execute(
-                "UPDATE access_tokens SET last_seen = NULL WHERE token = ?1",
-                [stored("never-seen")],
-            )
-            .unwrap();
+        p.execute(
+            "UPDATE access_tokens SET last_seen = NULL WHERE token = ?1",
+            [stored("never-seen")],
+        )
+        .unwrap();
 
         let seen = devices_seen_since(&p, "1970-01-01T00:00:00Z").unwrap();
 

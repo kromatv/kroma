@@ -86,18 +86,14 @@ mod tests {
         let p = pool();
         {
             let conn = p.get().unwrap();
-            conn.execute(
+            p.sql(
                 "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
-                [],
-            )
-            .unwrap();
+            );
             seed_movie(&conn, "m1", "Dune", "lib");
             seed_backdrop(&conn, metadata_core::ITEM, "m1", "/b/m1.jpg");
-            conn.execute(
+            p.sql(
                 "INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Severance','t')",
-                [],
-            )
-            .unwrap();
+            );
             seed_backdrop(&conn, metadata_core::SHOW, "s1", "/b/s1.jpg");
         }
         crate::translations::put(
@@ -139,11 +135,9 @@ mod tests {
         let p = pool();
         {
             let conn = p.get().unwrap();
-            conn.execute(
+            p.sql(
                 "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
-                [],
-            )
-            .unwrap();
+            );
             seed_movie(&conn, "m1", "Dune", "lib");
             seed_backdrop(&conn, metadata_core::ITEM, "m1", "/b/m1.jpg");
         }
@@ -160,11 +154,9 @@ mod tests {
         let p = pool();
         {
             let conn = p.get().unwrap();
-            conn.execute(
+            p.sql(
                 "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
-                [],
-            )
-            .unwrap();
+            );
             seed_movie(&conn, "m1", "Dune", "lib");
             seed_movie(&conn, "m2", "Arrival", "lib");
             seed_backdrop(&conn, metadata_core::ITEM, "m1", "/b/m1.jpg");
@@ -179,11 +171,9 @@ mod tests {
         let p = pool();
         {
             let conn = p.get().unwrap();
-            conn.execute(
+            p.sql(
                 "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
-                [],
-            )
-            .unwrap();
+            );
             for n in 0..5 {
                 let id = format!("m{n}");
                 seed_movie(&conn, &id, &format!("Film {n}"), "lib");
@@ -199,11 +189,9 @@ mod tests {
         let p = pool();
         {
             let conn = p.get().unwrap();
-            conn.execute(
+            p.sql(
                 "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
-                [],
-            )
-            .unwrap();
+            );
             seed_movie(&conn, "m1", "dune.part.one", "lib");
             seed_backdrop(&conn, metadata_core::ITEM, "m1", "/b/m1.jpg");
         }

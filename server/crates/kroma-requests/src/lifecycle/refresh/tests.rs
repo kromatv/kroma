@@ -7,7 +7,7 @@ use crate::lifecycle::test_fixtures::{
     breaking_bad, detail, movie_detail, raw_detail, req, show_detail, wanted,
 };
 use crate::lifecycle::test_support::{
-    host_without_tmdb, insert_req, test_host, wanted_pairs, TestHost,
+    film_req, host_without_tmdb, insert_req, show_req, test_host, wanted_pairs, TestHost,
 };
 use crate::testing::FakeTmdb;
 
@@ -181,13 +181,7 @@ fn the_refresh_pass_backfills_a_release_date_tmdb_did_not_have_before() {
         });
         (200, d)
     });
-    insert_req(
-        &host,
-        "r-1",
-        RequestKind::Movie,
-        603,
-        RequestStatus::Approved,
-    );
+    film_req(&host, "r-1", RequestStatus::Approved);
     let undated = wanted("w1", "r-1", None, None, None, "wanted");
     db::insert_wanted(host.db(), std::slice::from_ref(&undated), now_ms()).unwrap();
 
@@ -205,13 +199,7 @@ fn the_refresh_pass_backfills_a_release_date_tmdb_did_not_have_before() {
 fn the_refresh_pass_extends_a_shows_ledger_with_the_episodes_tmdb_has_since_listed() {
     let host = test_host();
     let _tmdb = breaking_bad();
-    insert_req(
-        &host,
-        "r-show",
-        RequestKind::Show,
-        1396,
-        RequestStatus::Approved,
-    );
+    show_req(&host, "r-show", RequestStatus::Approved);
     db::insert_wanted(
         host.db(),
         &[wanted("w1", "r-show", Some(1), Some(1), None, "wanted")],
@@ -253,13 +241,7 @@ fn an_episode_tmdb_still_has_no_air_date_for_keeps_its_undated_row() {
             json!({ "episodes": [{ "episode_number": 1, "name": "E1" }] }),
         ),
     });
-    insert_req(
-        &host,
-        "r-show",
-        RequestKind::Show,
-        1396,
-        RequestStatus::Approved,
-    );
+    show_req(&host, "r-show", RequestStatus::Approved);
     db::insert_wanted(
         host.db(),
         &[wanted("w1", "r-show", Some(1), Some(1), None, "wanted")],
@@ -282,13 +264,7 @@ fn an_episode_tmdb_still_has_no_air_date_for_keeps_its_undated_row() {
 fn a_refresh_that_cannot_store_the_airing_signals_is_not_counted_as_refreshed() {
     let host = test_host();
     let _tmdb = FakeTmdb::start(|_| (200, movie_detail("The Matrix", "1999-03-31")));
-    insert_req(
-        &host,
-        "r-1",
-        RequestKind::Movie,
-        603,
-        RequestStatus::Approved,
-    );
+    film_req(&host, "r-1", RequestStatus::Approved);
     host.db()
         .get()
         .unwrap()

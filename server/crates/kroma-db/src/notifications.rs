@@ -254,7 +254,7 @@ mod tests {
         insert(&p, "n1", &u1, 1_000);
         insert(&p, "n2", &u1, 2_000);
         let conn = p.get().unwrap();
-        conn.execute_batch("ANALYZE").unwrap();
+        p.sql("ANALYZE");
 
         let plans: Vec<String> = [false, true]
             .into_iter()
@@ -558,11 +558,10 @@ mod tests {
         for n in 0..=RETENTION_PER_USER {
             insert_read(&p, &format!("n{n}"), &u1, n as i64);
         }
-        conn.execute_batch(
+        p.sql(
             "CREATE TRIGGER no_prune BEFORE DELETE ON notifications \
              BEGIN SELECT RAISE(ABORT, 'refused'); END",
-        )
-        .unwrap();
+        );
 
         assert!(insert_notification(&conn, &u1, &new("over", 9_999)).is_err());
     }

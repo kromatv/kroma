@@ -332,12 +332,7 @@ mod tests {
         let images = images_dir(&state);
         sparse(&images.join("avatar.png"), 1500 * 1_000_000, 1);
         sparse(&images.join("poster.jpg"), 1500 * 1_000_000, 9);
-        state
-            .db
-            .get()
-            .unwrap()
-            .execute("DROP TABLE users", [])
-            .unwrap();
+        state.db.execute("DROP TABLE users", []).unwrap();
 
         enforce_image_limit(&JobContext::for_test(state.clone()), &images);
         assert_eq!(names(&images), vec!["avatar.png", "poster.jpg"]);

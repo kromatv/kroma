@@ -97,8 +97,6 @@ fn enrich_one_renames_a_pinned_movie_to_the_title_tmdb_gives() {
     let state = state_with_movie();
     state
         .db
-        .get()
-        .unwrap()
         .execute("UPDATE items SET title = 'wrong' WHERE id = 'm1'", [])
         .unwrap();
     crate::db::tmdb_pin::set(
@@ -121,8 +119,6 @@ fn enrich_one_renames_a_pinned_show() {
     let state = state_with_show();
     state
         .db
-        .get()
-        .unwrap()
         .execute("UPDATE shows SET title = 'wrong' WHERE id = 's1'", [])
         .unwrap();
     crate::db::tmdb_pin::set(

@@ -33,18 +33,6 @@ pub struct Senders {
     pub fcm: Option<Fcm>,
 }
 
-impl Senders {
-    /// Whether this server holds credentials of its own, and so can reach Apple
-    /// or Google without the relay.
-    ///
-    /// Not a precondition for sending — the relay covers every server, including
-    /// the ones this returns `false` for. It answers the admin console's "what
-    /// is this build capable of on its own".
-    pub fn has_own_credentials(&self) -> bool {
-        self.apns.is_some() || self.fcm.is_some()
-    }
-}
-
 /// Self-hosted Web Push: the server's own VAPID identity.
 pub struct WebPush {
     pub key: Arc<VapidKey>,
@@ -324,7 +312,6 @@ mod tests {
             let built = build(&senders, &subscription(transport), &out, 0).unwrap();
             assert!(built.is_none(), "{transport:?} should be skipped");
         }
-        assert!(!senders.has_own_credentials());
 
         // …but the relay still builds on that same credential-less server: a
         // self-hosted install can never hold Apple's or Google's keys, so if this

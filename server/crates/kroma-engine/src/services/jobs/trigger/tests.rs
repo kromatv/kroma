@@ -187,12 +187,7 @@ async fn a_builtin_runs_through_the_same_path_as_a_module_job() {
 #[tokio::test]
 async fn a_run_whose_ledger_refuses_every_write_still_releases_its_slot() {
     let state = test_support::test_state();
-    state
-        .db
-        .get()
-        .unwrap()
-        .execute("DROP TABLE job_runs", [])
-        .unwrap();
+    state.db.execute("DROP TABLE job_runs", []).unwrap();
     let run: RemoteRun = Arc::new(|_ctx: &JobContext| Ok(()));
     state
         .jobs

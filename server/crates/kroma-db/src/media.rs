@@ -147,17 +147,11 @@ mod tests {
         let p = pool();
         {
             let conn = p.get().unwrap();
-            conn.execute(
+            p.sql(
                 "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
-                [],
-            )
-            .unwrap();
+            );
             seed_movie(&conn, "m1", "Dune", "lib");
-            conn.execute(
-                "INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
-                [],
-            )
-            .unwrap();
+            p.sql("INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')");
         }
         assert_eq!(counts(&p).unwrap(), (1, 1, 1));
     }
@@ -167,30 +161,18 @@ mod tests {
         let p = pool();
         {
             let conn = p.get().unwrap();
-            conn.execute(
-                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib2','L2','movies','/y','t')",
-                [],
-            )
-            .unwrap();
+            p.sql(
+                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
+                 INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib2','L2','movies','/y','t')",
+            );
             seed_movie(&conn, "m1", "Dune", "lib");
             seed_movie(&conn, "m2", "Arrival", "lib");
             seed_movie(&conn, "mo", "Other", "lib2");
-            conn.execute(
-                "INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
-                [],
-            )
-            .unwrap();
-            conn.execute(
-                "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,added_at) \
+            p.sql(
+                "INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t');
+                 INSERT INTO items (id,kind,title,container,library,show_id,season,episode,added_at) \
                  VALUES ('e1','episode','Ep','mkv','lib','s1',1,1,'t')",
-                [],
-            )
-            .unwrap();
+            );
         }
         let movies = list_movies(&p, None).unwrap();
         assert_eq!(
@@ -215,11 +197,9 @@ mod tests {
         let p = pool();
         {
             let conn = p.get().unwrap();
-            conn.execute(
+            p.sql(
                 "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
-                [],
-            )
-            .unwrap();
+            );
             seed_movie(&conn, "m1", "Dune", "lib");
             seed_probed_file(&conn, "f1", "m1", "/media/dune.mkv", 3840);
         }
@@ -241,18 +221,12 @@ mod tests {
         let p = pool();
         {
             let conn = p.get().unwrap();
-            conn.execute(
+            p.sql(
                 "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
-                [],
-            )
-            .unwrap();
+            );
             seed_movie(&conn, "m1", "Dune", "lib");
             seed_movie(&conn, "m2", "Arrival", "lib");
-            conn.execute(
-                "INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
-                [],
-            )
-            .unwrap();
+            p.sql("INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')");
         }
         assert!(get_items_by_ids(&p, &[]).unwrap().is_empty());
         assert!(get_shows_by_ids(&p, &[]).unwrap().is_empty());
@@ -286,17 +260,11 @@ mod tests {
         let p = pool();
         {
             let conn = p.get().unwrap();
-            conn.execute(
+            p.sql(
                 "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
-                [],
-            )
-            .unwrap();
+            );
             seed_movie(&conn, "m1", "Dune", "lib");
-            conn.execute(
-                "INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
-                [],
-            )
-            .unwrap();
+            p.sql("INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')");
         }
 
         let items = get_items_by_ids(&p, &padded_past_the_bind_limit("m1")).unwrap();

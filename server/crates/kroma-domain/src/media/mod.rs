@@ -30,9 +30,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::metadata::{CastMember, Metadata};
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
+    #[default]
     Movie,
     Episode,
     Video,
@@ -41,7 +42,7 @@ pub enum Kind {
 /// One physical file backing a logical [`MediaItem`]. A single item can have
 /// several of these (Director's Cut + Theatrical, 1080p + 4K, …); they all share
 /// the same logical item id but each maps to a distinct file on disk.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct MediaFile {
     // `short_hash(abs_path)`, stable per physical file.
     pub id: String,
@@ -79,7 +80,7 @@ pub struct MediaFile {
 /// `video`/`audio`/`duration_ms`/`container`/`subtitles`/`abs_path` fields
 /// mirror the preferred one ([`by_preference`]), for clients that read
 /// `item.video.codec` directly.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct MediaItem {
     pub id: String,
     pub title: String,
@@ -161,7 +162,7 @@ pub struct Marker {
 }
 
 /// A TV show aggregate (not a file). Built by grouping episodes during a scan.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Show {
     pub id: String,
     pub title: String,

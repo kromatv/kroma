@@ -228,13 +228,10 @@ mod tests {
     #[test]
     fn a_scan_that_cannot_write_a_file_fails_on_both_the_probed_and_unprobed_paths() {
         let p = pool();
-        p.get()
-            .unwrap()
-            .execute_batch(
-                "CREATE TRIGGER no_file_insert BEFORE INSERT ON files \
+        p.sql(
+            "CREATE TRIGGER no_file_insert BEFORE INSERT ON files \
                  BEGIN SELECT RAISE(ABORT, 'refused'); END",
-            )
-            .unwrap();
+        );
 
         for probed in [false, true] {
             let items = vec![movie(

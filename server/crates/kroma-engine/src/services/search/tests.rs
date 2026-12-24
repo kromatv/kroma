@@ -9,19 +9,9 @@ pub(crate) fn meta(title: &str, overview: &str, genres: &[&str], cast: &[&str]) 
     Metadata {
         provider: "tmdb",
         tmdb_id: 1,
-        imdb_id: None,
         title: Some(title.into()),
-        tagline: None,
         overview: Some(overview.into()),
-        release_date: None,
         genres: genres.iter().map(ToString::to_string).collect(),
-        tmdb_genre_ids: Vec::new(),
-        rating: None,
-        certification: None,
-        poster_url: None,
-        backdrop_url: None,
-        logo_url: None,
-        theme_url: None,
         cast: cast
             .iter()
             .map(|n| CastMember {
@@ -31,10 +21,6 @@ pub(crate) fn meta(title: &str, overview: &str, genres: &[&str], cast: &[&str]) 
                 profile_url: None,
             })
             .collect(),
-        crew: Vec::new(),
-        keywords: Vec::new(),
-        tvdb_id: None,
-        tmdb_url: String::new(),
         ..Metadata::blank()
     }
 }
@@ -44,29 +30,9 @@ pub(crate) fn movie(id: &str, title: &str, m: Option<Metadata>) -> MediaItem {
         id: id.into(),
         title: title.into(),
         kind: Kind::Movie,
-        year: None,
-        duration_ms: None,
-        container: String::new(),
-        video: None,
-        audio: None,
-        audio_tracks: Vec::new(),
-        subtitles: Vec::new(),
         library: "lib".into(),
-        show_id: None,
-        show_title: None,
-        season: None,
-        episode: None,
-        episode_end: None,
-        episode_title: None,
-        rel_path: None,
-        added_at: String::new(),
         metadata: m,
-        abs_path: None,
-        files: Vec::new(),
-        editions: Vec::new(),
-        default_file_id: None,
-        markers: Vec::new(),
-        audio_analysis: None,
+        ..MediaItem::default()
     }
 }
 
@@ -84,14 +50,9 @@ pub(crate) fn show(id: &str, title: &str, m: Option<Metadata>) -> Show {
     Show {
         id: id.into(),
         title: title.into(),
-        year: None,
         library: "lib".into(),
-        season_count: 0,
-        episode_count: 0,
-        video: None,
-        added_at: String::new(),
         metadata: m,
-        progress: None,
+        ..Show::default()
     }
 }
 
@@ -313,8 +274,6 @@ fn put_translation(
 ) {
     state
         .db
-        .get()
-        .unwrap()
         .execute(
             &format!(
                 "INSERT INTO translations (subject_kind,subject_id,lang,source,data,updated_at) \
@@ -341,8 +300,6 @@ fn seed_titled_movie(state: &crate::state::SharedState, id: &str, file_title: &s
     });
     state
         .db
-        .get()
-        .unwrap()
         .execute(
             &format!(
                 "UPDATE items SET title = '{sql_title}', metadata = json('{}') WHERE id = '{id}'",
@@ -375,25 +332,12 @@ fn a_title_is_findable_in_a_language_the_household_did_not_enrich_in() {
 
     state.search.reindex_from_db(&state.db).unwrap();
     assert_eq!(
-        state
-            .search
-            .search("Amelie", 5)
-            .first()
-            .map(|h| h.id.clone())
-            .as_deref(),
+        top_id(&state.search, "Amelie").as_deref(),
         Some("itm-1"),
         "the English title was not indexed",
     );
     // ...and the filename title still matches.
-    assert_eq!(
-        state
-            .search
-            .search("Fabuleux", 5)
-            .first()
-            .map(|h| h.id.clone())
-            .as_deref(),
-        Some("itm-1"),
-    );
+    assert_eq!(top_id(&state.search, "Fabuleux").as_deref(), Some("itm-1"));
 }
 
 #[test]
@@ -441,15 +385,7 @@ fn a_translation_that_matches_the_filename_does_not_become_an_alt_title() {
 
     state.search.reindex_from_db(&state.db).unwrap();
     // Still findable - the point is only that it was not indexed twice.
-    assert_eq!(
-        state
-            .search
-            .search("Amelie", 5)
-            .first()
-            .map(|h| h.id.clone())
-            .as_deref(),
-        Some("itm-1"),
-    );
+    assert_eq!(top_id(&state.search, "Amelie").as_deref(), Some("itm-1"));
 }
 
 #[test]
@@ -458,15 +394,7 @@ fn a_catalogue_with_no_translations_still_indexes() {
     let state = test_state();
     seed_titled_movie(&state, "itm-1", "Amelie");
     state.search.reindex_from_db(&state.db).unwrap();
-    assert_eq!(
-        state
-            .search
-            .search("Amelie", 5)
-            .first()
-            .map(|h| h.id.clone())
-            .as_deref(),
-        Some("itm-1"),
-    );
+    assert_eq!(top_id(&state.search, "Amelie").as_deref(), Some("itm-1"));
 }
 
 #[test]
@@ -524,24 +452,14 @@ fn a_rebuild_that_fails_keeps_the_index_that_was_working() {
     seed_titled_movie(&state, "itm-1", "Amelie");
     state.search.reindex_from_db(&state.db).unwrap();
     seed_movie(&state, "itm-2");
-    state
-        .db
-        .get()
-        .unwrap()
-        .execute("DROP TABLE items", [])
-        .unwrap();
+    state.db.execute("DROP TABLE items", []).unwrap();
 
     assert!(state.search.reindex_from_db(&state.db).is_err());
     spawn_reindex(state.clone());
     std::thread::sleep(std::time::Duration::from_millis(50));
 
     assert_eq!(
-        state
-            .search
-            .search("Amelie", 5)
-            .first()
-            .map(|h| h.id.clone())
-            .as_deref(),
+        top_id(&state.search, "Amelie").as_deref(),
         Some("itm-1"),
         "a failed rebuild must not empty the index",
     );

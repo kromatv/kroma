@@ -216,8 +216,6 @@ mod tests {
         let title = title.replace('\'', "''");
         state
             .db
-            .get()
-            .unwrap()
             .execute(
                 &format!("UPDATE items SET title = '{title}', year = {year_sql} WHERE id = '{id}'"),
                 [],

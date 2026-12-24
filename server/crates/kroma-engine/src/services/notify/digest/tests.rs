@@ -13,35 +13,27 @@ fn seeded() -> (crate::state::SharedState, String) {
     let user = kroma_db::create_user(&state.db, "ana@test.dev", "Ana", "h", &[])
         .unwrap()
         .id;
-    let conn = state.db.get().unwrap();
-    conn.execute(
+    state.sql(
         "INSERT INTO libraries (id,name,kind,path,added_at) \
          VALUES ('lib','Films','movies','/x','2020-01-01T00:00:00Z')",
-        [],
-    )
-    .unwrap();
-    drop(conn);
+    );
     (state, user)
 }
 
 // `rusqlite` isn't a dependency of this crate, so this interpolates raw SQL;
 // the literals are test constants, never external input.
 fn add_movie(state: &crate::state::SharedState, id: &str, title: &str, added_at: &str) {
-    let conn = state.db.get().unwrap();
-    conn.execute_batch(&format!(
+    state.sql(&format!(
         "INSERT INTO items (id,kind,title,container,library,added_at) \
          VALUES ('{id}','movie','{title}','mkv','lib','{added_at}')"
-    ))
-    .unwrap();
+    ));
 }
 
 fn add_poster(state: &crate::state::SharedState, kind: &str, id: &str, url: &str) {
-    let conn = state.db.get().unwrap();
-    conn.execute_batch(&format!(
+    state.sql(&format!(
         "INSERT INTO metadata_core (subject_kind,subject_id,poster_url,updated_at) \
          VALUES ('{kind}','{id}','{url}',0)"
-    ))
-    .unwrap();
+    ));
 }
 
 fn unread(state: &crate::state::SharedState, user: &str) -> u32 {
@@ -276,15 +268,13 @@ fn a_non_episode_row_carrying_a_show_id_stays_a_standalone_title() {
 
 // A show plus a follower, so an episode announcement has an audience.
 fn add_show(state: &crate::state::SharedState, show_id: &str, title: &str, follower: &str) {
-    let conn = state.db.get().unwrap();
-    conn.execute_batch(&format!(
+    state.sql(&format!(
         "INSERT INTO libraries (id,name,kind,path,added_at) \
            VALUES ('lib-tv','Séries','shows','/tv','2020-01-01T00:00:00Z'); \
          INSERT INTO shows (id,library,title,added_at) \
            VALUES ('{show_id}','lib-tv','{title}','2020-01-01T00:00:00Z'); \
          INSERT INTO my_list (user_id,item_id,added_at) VALUES ('{follower}','{show_id}',0);"
-    ))
-    .unwrap();
+    ));
 }
 
 fn add_episode(
@@ -295,12 +285,12 @@ fn add_episode(
     episode: u32,
     added_at: &str,
 ) {
-    let conn = state.db.get().unwrap();
-    conn.execute_batch(&format!(
+    state.sql(
+        &format!(
         "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,added_at) \
          VALUES ('{id}','episode','Ep {episode}','mkv','lib-tv','{show_id}',{season},{episode},'{added_at}')"
-    ))
-    .unwrap();
+    ),
+    );
 }
 
 // The notification bodies a user was sent, newest first.
@@ -436,16 +426,12 @@ fn an_episode_nobody_follows_notifies_nobody() {
     // The audience is the show's followers, so a series no account has
     // touched is silent - it is not news to anyone.
     let (state, user) = seeded();
-    {
-        let conn = state.db.get().unwrap();
-        conn.execute_batch(
-            "INSERT INTO libraries (id,name,kind,path,added_at) \
-               VALUES ('lib-tv','Séries','shows','/tv','2020-01-01T00:00:00Z'); \
-             INSERT INTO shows (id,library,title,added_at) \
-               VALUES ('shw','lib-tv','Unwatched','2020-01-01T00:00:00Z');",
-        )
-        .unwrap();
-    }
+    state.sql(
+        "INSERT INTO libraries (id,name,kind,path,added_at) \
+           VALUES ('lib-tv','Séries','shows','/tv','2020-01-01T00:00:00Z'); \
+         INSERT INTO shows (id,library,title,added_at) \
+           VALUES ('shw','lib-tv','Unwatched','2020-01-01T00:00:00Z');",
+    );
     adopt(&state);
 
     add_episode(&state, "e1", "shw", 1, 1, "2026-02-01T00:00:00Z");
@@ -481,14 +467,12 @@ fn keep_to_films(state: &crate::state::SharedState, user: &str) {
 }
 
 fn add_movie_elsewhere(state: &crate::state::SharedState, id: &str, added_at: &str) {
-    let conn = state.db.get().unwrap();
-    conn.execute_batch(&format!(
+    state.sql(&format!(
         "INSERT OR IGNORE INTO libraries (id,name,kind,path,added_at) \
            VALUES ('lib-b','Archive','movies','/b','2020-01-01T00:00:00Z'); \
          INSERT INTO items (id,kind,title,container,library,added_at) \
            VALUES ('{id}','movie','Kept {id}','mkv','lib-b','{added_at}')"
-    ))
-    .unwrap();
+    ));
 }
 
 fn subjects(state: &crate::state::SharedState, user: &str) -> Vec<Option<NotificationSubject>> {

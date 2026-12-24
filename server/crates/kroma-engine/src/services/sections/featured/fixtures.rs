@@ -14,24 +14,9 @@ pub(super) fn meta(rating: Option<f32>, backdrop: bool, overview: bool) -> Metad
     Metadata {
         provider: "tmdb",
         tmdb_id: 1,
-        imdb_id: None,
-        title: None,
-        tagline: None,
         overview: overview.then(|| "An epic.".to_string()),
-        release_date: None,
-        genres: Vec::new(),
-        tmdb_genre_ids: Vec::new(),
         rating,
-        certification: None,
-        poster_url: None,
         backdrop_url: backdrop.then(|| "https://img/b.jpg".to_string()),
-        logo_url: None,
-        theme_url: None,
-        cast: Vec::new(),
-        crew: Vec::new(),
-        keywords: Vec::new(),
-        tvdb_id: None,
-        tmdb_url: String::new(),
         ..Metadata::blank()
     }
 }
@@ -71,8 +56,6 @@ pub(super) fn shown(id: &str) -> HeroCandidate {
 pub(super) fn seed_user(state: &SharedState, id: &str) {
     state
         .db
-        .get()
-        .unwrap()
         .execute(
             &format!(
                 "INSERT OR IGNORE INTO users (id,email,username,password_hash,avatar_url,permissions,created_at) \

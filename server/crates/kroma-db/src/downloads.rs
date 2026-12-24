@@ -111,14 +111,12 @@ mod tests {
     // Insert a movie item with one file at `abs_path`, so the hint join has
     // something to resolve against. `foreign_keys` is ON, so the parent library
     // must exist first.
-    fn seed_movie(pool: &Pool, item_id: &str, abs_path: &str) {
+    fn seed_movie(pool: &TempPool, item_id: &str, abs_path: &str) {
         let conn = pool.get().unwrap();
-        conn.execute(
+        pool.sql(
             "INSERT OR IGNORE INTO libraries (id, name, kind, path, added_at) \
              VALUES ('lib', 'Lib', 'movies', '/lib', '2026-01-01')",
-            [],
-        )
-        .unwrap();
+        );
         conn.execute(
             "INSERT INTO items (id, title, kind, container, library, added_at) \
              VALUES (?1, 'X', 'movie', 'mkv', 'lib', '2026-01-01')",
@@ -166,14 +164,12 @@ mod tests {
         assert_eq!(map.get("item-b"), None);
     }
 
-    fn seed_episode(pool: &Pool, show_id: &str, item_id: &str, abs_path: &str) {
+    fn seed_episode(pool: &TempPool, show_id: &str, item_id: &str, abs_path: &str) {
         let conn = pool.get().unwrap();
-        conn.execute(
+        pool.sql(
             "INSERT OR IGNORE INTO libraries (id, name, kind, path, added_at) \
              VALUES ('lib', 'Lib', 'shows', '/lib', '2026-01-01')",
-            [],
-        )
-        .unwrap();
+        );
         conn.execute(
             "INSERT OR IGNORE INTO shows (id, library, title, added_at) \
              VALUES (?1, 'lib', 'Show', '2026-01-01')",

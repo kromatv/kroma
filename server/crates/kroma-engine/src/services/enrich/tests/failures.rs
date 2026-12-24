@@ -14,8 +14,6 @@ const THEME: u64 = 81189;
 fn refusing_metadata(state: &SharedState, table: &str) {
     state
         .db
-        .get()
-        .unwrap()
         .execute(
             &format!(
                 "CREATE TRIGGER no_writes BEFORE UPDATE ON {table} \

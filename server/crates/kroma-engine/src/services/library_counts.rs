@@ -102,14 +102,12 @@ mod tests {
     use super::*;
 
     fn add_library(pool: &Pool, id: &str) {
-        pool.get()
-            .unwrap()
-            .execute(
-                "INSERT INTO libraries (id, name, kind, path, added_at) \
+        pool.execute(
+            "INSERT INTO libraries (id, name, kind, path, added_at) \
                  VALUES (?1, ?1, 'movies', '/media', '2026-01-01')",
-                [id],
-            )
-            .unwrap();
+            [id],
+        )
+        .unwrap();
     }
 
     #[tokio::test]

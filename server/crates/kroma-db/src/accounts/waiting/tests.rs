@@ -30,14 +30,12 @@ fn with_password<'a>(email: &'a str, username: &'a str) -> Claim<'a> {
 }
 
 fn stored_address(pool: &Pool, user_id: &str) -> Option<String> {
-    pool.get()
-        .unwrap()
-        .query_row(
-            "SELECT email FROM users WHERE id = ?1",
-            params![user_id],
-            |r| r.get(0),
-        )
-        .unwrap()
+    pool.query_row(
+        "SELECT email FROM users WHERE id = ?1",
+        params![user_id],
+        |r| r.get(0),
+    )
+    .unwrap()
 }
 
 #[test]
@@ -183,8 +181,6 @@ fn what_a_waiting_account_held_is_still_its_own_once_redeemed() {
     claim_account(&p, "inv", &with_password("ana@test.dev", "ana")).unwrap();
 
     let position: i64 = p
-        .get()
-        .unwrap()
         .query_row(
             "SELECT position_ms FROM progress WHERE user_id = ?1 AND item_id = 'dune'",
             params![ana.id],

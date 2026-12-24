@@ -87,15 +87,6 @@ pub fn delete_passkey(pool: &Pool, user_id: &str, id: &str) -> Result<bool> {
     Ok(pool.execute(DELETE_PASSKEY, params![id, user_id])? > 0)
 }
 
-#[allow(dead_code)]
-pub fn passkey_exists(pool: &Pool, id: &str) -> Result<bool> {
-    let found: Option<i64> =
-        pool.query_optional("SELECT 1 FROM passkeys WHERE id = ?1", params![id], |r| {
-            r.get(0)
-        })?;
-    Ok(found.is_some())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -126,8 +117,6 @@ mod tests {
         let mut want = vec![alice.clone(), bob.clone()];
         want.sort();
         assert_eq!(ids, want);
-        assert!(passkey_exists(&p, "cred-a1").unwrap());
-        assert!(!passkey_exists(&p, "nope").unwrap());
     }
 
     #[test]

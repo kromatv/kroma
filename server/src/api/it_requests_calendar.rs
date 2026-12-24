@@ -34,17 +34,15 @@ fn requester(t: &TestApp) -> String {
 fn seed_monitored_unit(t: &TestApp, season: u32, episode: u32, air_date: &str) {
     let row = db::WantedRow {
         id: db::unit_id("episode", SEVERANCE, Some(season), Some(episode)),
-        request_id: None,
         kind: "episode".into(),
         tmdb_id: SEVERANCE,
-        imdb_id: None,
         title: "Severance".into(),
         year: Some(2022),
         season: Some(season),
         episode: Some(episode),
         air_date: Some(air_date.into()),
         status: "wanted".into(),
-        last_search_at: None,
+        ..db::WantedRow::default()
     };
     db::insert_wanted(&t.state.db, &[row], 1).unwrap();
 }

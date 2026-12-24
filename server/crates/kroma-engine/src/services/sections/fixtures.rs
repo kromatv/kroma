@@ -57,8 +57,6 @@ pub(super) fn seed(state: &SharedState, film: Film) {
     let meta = metadata(&film);
     state
         .db
-        .get()
-        .unwrap()
         .execute(
             &format!(
                 "INSERT INTO items (id,kind,title,year,duration_ms,container,library,added_at,metadata) \

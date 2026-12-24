@@ -65,11 +65,9 @@ pub(super) fn insert(p: &Pool, id: &str, user: &str, at: i64) -> u32 {
 
 pub(super) fn insert_read(p: &Pool, id: &str, user: &str, at: i64) {
     insert(p, id, user, at);
-    p.get()
-        .unwrap()
-        .execute(
-            "UPDATE notifications SET read_at = ?2 WHERE id = ?1",
-            rusqlite::params![id, at],
-        )
-        .unwrap();
+    p.execute(
+        "UPDATE notifications SET read_at = ?2 WHERE id = ?1",
+        rusqlite::params![id, at],
+    )
+    .unwrap();
 }

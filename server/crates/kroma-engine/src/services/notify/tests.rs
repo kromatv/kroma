@@ -52,11 +52,7 @@ fn emit_to_one_user_writes_a_row_and_wakes_only_them() {
 fn an_audience_that_cannot_be_resolved_notifies_nobody_rather_than_failing() {
     let host = recording_host();
     user(&host, "ana@t.dev", "Ana", &[]);
-    host.db()
-        .get()
-        .unwrap()
-        .execute("DROP TABLE users", [])
-        .unwrap();
+    host.db().execute("DROP TABLE users", []).unwrap();
 
     assert_eq!(emit(&host, &Audience::Everyone, &spec()), 0);
     assert!(host.published().is_empty());
@@ -71,11 +67,7 @@ fn a_recipient_whose_row_cannot_be_written_does_not_cost_the_others_theirs() {
     let recipients = db::notifications::recipients(&conn).unwrap();
     drop(conn);
     assert_eq!(recipients.len(), 2);
-    host.db()
-        .get()
-        .unwrap()
-        .execute("DROP TABLE notifications", [])
-        .unwrap();
+    host.db().execute("DROP TABLE notifications", []).unwrap();
 
     assert_eq!(emit_to(&host, &recipients, &spec()), 0);
     assert!(

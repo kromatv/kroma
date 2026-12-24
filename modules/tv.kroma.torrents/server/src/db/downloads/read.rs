@@ -2,15 +2,6 @@ use rusqlite::{params, Connection};
 
 use super::{row_to_download, DownloadRow, DL_COLS};
 
-/// Every download newest-first.
-pub fn list_downloads(conn: &Connection, limit: usize) -> rusqlite::Result<Vec<DownloadRow>> {
-    let mut stmt = conn.prepare(&format!(
-        "SELECT {DL_COLS} FROM downloads ORDER BY grabbed_at DESC LIMIT ?1"
-    ))?;
-    let rows = stmt.query_map(params![limit as i64], row_to_download)?;
-    rows.collect()
-}
-
 pub fn get_download(conn: &Connection, id: &str) -> rusqlite::Result<Option<DownloadRow>> {
     let mut stmt = conn.prepare(&format!("SELECT {DL_COLS} FROM downloads WHERE id = ?1"))?;
     let mut rows = stmt.query_map(params![id], row_to_download)?;
@@ -67,30 +58,6 @@ pub fn completed_downloads(conn: &Connection) -> rusqlite::Result<Vec<DownloadRo
         "SELECT {DL_COLS} FROM downloads WHERE status = 'completed'"
     ))?;
     let rows = stmt.query_map([], row_to_download)?;
-    rows.collect()
-}
-
-pub struct ActiveDownload {
-    pub request_id: String,
-    pub importing: bool,
-    pub progress: f64,
-}
-
-/// Requests with a live grab, for deriving the transient `downloading` /
-/// `importing` status + progress in list views.
-pub fn requests_with_active_downloads(conn: &Connection) -> rusqlite::Result<Vec<ActiveDownload>> {
-    let mut stmt = conn.prepare(
-        "SELECT request_id, MAX(status = 'completed'), AVG(progress) FROM downloads \
-         WHERE request_id IS NOT NULL AND status IN ('queued', 'downloading', 'seeding', 'completed', 'paused') \
-         GROUP BY request_id",
-    )?;
-    let rows = stmt.query_map([], |r| {
-        Ok(ActiveDownload {
-            request_id: r.get::<_, String>(0)?,
-            importing: r.get::<_, i64>(1)? != 0,
-            progress: r.get::<_, Option<f64>>(2)?.unwrap_or(0.0),
-        })
-    })?;
     rows.collect()
 }
 

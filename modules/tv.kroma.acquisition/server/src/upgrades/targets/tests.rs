@@ -5,17 +5,13 @@ use kroma_scene::{Evaluation, Quality};
 fn row(id: &str, season: Option<u32>, episode: Option<u32>) -> WantedRow {
     WantedRow {
         id: id.into(),
-        request_id: None,
         kind: if season.is_some() { "episode" } else { "movie" }.into(),
         tmdb_id: 7,
-        imdb_id: None,
         title: "T".into(),
-        year: None,
         season,
         episode,
-        air_date: None,
         status: "available".into(),
-        last_search_at: None,
+        ..WantedRow::default()
     }
 }
 

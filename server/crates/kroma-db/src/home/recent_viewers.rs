@@ -38,13 +38,11 @@ mod tests {
     }
 
     fn seen_at(pool: &Pool, id: &str, at: &str) {
-        pool.get()
-            .unwrap()
-            .execute(
-                "UPDATE users SET last_seen = ?2, language = 'de' WHERE id = ?1",
-                rusqlite::params![id, at],
-            )
-            .unwrap();
+        pool.execute(
+            "UPDATE users SET last_seen = ?2, language = 'de' WHERE id = ?1",
+            rusqlite::params![id, at],
+        )
+        .unwrap();
     }
 
     fn device(pool: &Pool, id: &str, language: Option<&str>, at: &str) {
@@ -54,9 +52,7 @@ mod tests {
             ..crate::DeviceHints::default()
         };
         crate::create_access_token(pool, &token, id, i64::MAX, false, &hints).unwrap();
-        pool.get()
-            .unwrap()
-            .execute(
+        pool.execute(
                 "UPDATE access_tokens SET last_seen = ?1 WHERE rowid = (SELECT MAX(rowid) FROM access_tokens)",
                 [at],
             )

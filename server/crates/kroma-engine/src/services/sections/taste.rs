@@ -313,8 +313,6 @@ mod tests {
             .to_string();
             state
                 .db
-                .get()
-                .unwrap()
                 .execute(
                     &format!("UPDATE items SET title = \'{title}\', metadata = json(\'{meta}\') WHERE id = \'{id}\'"),
                     [],

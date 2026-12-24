@@ -40,8 +40,6 @@ fn a_library_with_a_film_the_owner_stopped_in(t: &TestApp, root: &std::path::Pat
 fn the_stored_row_stops_being_json(t: &TestApp) {
     t.state
         .db
-        .get()
-        .unwrap()
         .execute(
             "UPDATE settings SET value = '[{' WHERE key = 'libraries'",
             [],
@@ -167,8 +165,6 @@ async fn the_refusal_is_said_in_the_language_of_the_account() {
     a_library_with_a_film_the_owner_stopped_in(&t, root.path());
     t.state
         .db
-        .get()
-        .unwrap()
         .execute(
             "UPDATE users SET language = 'fr' WHERE id = ?1",
             [&t.user_id],

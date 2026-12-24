@@ -200,19 +200,11 @@ mod tests {
         enqueue(&p, "probe", "item", "a", 0, 1).unwrap();
         claim_batch(&p, "probe", 10, 2).unwrap();
         finish_batch(&p, "probe", &[ok("a")], 3).unwrap();
-        p.get()
-            .unwrap()
-            .execute(
-                "UPDATE pipeline_tasks SET input_sig='sig' WHERE subject_id='a'",
-                [],
-            )
-            .unwrap();
+        p.sql("UPDATE pipeline_tasks SET input_sig='sig' WHERE subject_id='a'");
 
         assert_eq!(requeue_stage(&p, "probe", 10).unwrap(), 1);
         assert_eq!(row(&p, "probe", "a").0, "pending");
         let sig: Option<String> = p
-            .get()
-            .unwrap()
             .query_row(
                 "SELECT input_sig FROM pipeline_tasks WHERE subject_id='a'",
                 [],
@@ -236,13 +228,10 @@ mod tests {
     fn a_refused_update_aborts_the_whole_reconcile_instead_of_half_writing_it() {
         let p = pool();
         reconcile(&p, "probe", "item", &[("m1".into(), "sig-a".into())], 1_000).unwrap();
-        p.get()
-            .unwrap()
-            .execute_batch(
-                "CREATE TRIGGER no_update BEFORE UPDATE ON pipeline_tasks \
+        p.sql(
+            "CREATE TRIGGER no_update BEFORE UPDATE ON pipeline_tasks \
                  BEGIN SELECT RAISE(ABORT, 'refused'); END",
-            )
-            .unwrap();
+        );
 
         assert!(reconcile(&p, "probe", "item", &[("m1".into(), "sig-b".into())], 2_000).is_err());
         assert_eq!(row(&p, "probe", "m1").0, "pending");

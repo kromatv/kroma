@@ -34,7 +34,6 @@ pub(crate) mod zero_as_none;
 pub use dtos::*;
 pub use folder_mapping::FolderMapping;
 pub use rqbit::{LookingAgain, RqbitConfig, RqbitEngine, StillAdding};
-pub use db::{requests_with_active_downloads, ActiveDownload};
 pub use downloads::{active_proxy_url, DownloadDb, DownloadManager, GrabSpec, LABEL};
 
 /// The Downloads module: the queue, the download-client and organize admin
