@@ -13,6 +13,7 @@ import {
   typed,
   useControl,
 } from '#ui/lib/control';
+import { useEntryDefaults } from '#ui/lib/field/field-shell';
 import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { partContext } from '#ui/lib/parts/part-context';
 import { partsOf, sortParts } from '#ui/lib/parts/parts';
@@ -43,11 +44,13 @@ interface ReactionPickerItemProps {
 type ReactionPickerState = Pick<ControlOf<typeof reactionPickerControl>, 'value' | 'choose'> & {
   label: string;
   chosen: ReactionPickerItemProps | undefined;
+  entry: string | undefined;
 };
 
 const [Context, useReactionPicker] = partContext<ReactionPickerState>('ReactionPicker.Root');
 
-const ITEM_WIDTH = 80;
+const ITEM_WIDTH = { base: 80, tv: 160 } as const;
+const ITEM_DIAMETER = { base: undefined, tv: 84 } as const;
 const ITEM_GAP = 8;
 const FACE_BOX = 44;
 const FACE_GAP = 4;
@@ -59,9 +62,15 @@ const sDefinition = styles({
   item: { flex: true, minW: 0, align: 'center', gap: 12 },
 });
 
-function rowOf(items: readonly { props: ReactionPickerItemProps }[]) {
+type Reach = keyof typeof ITEM_WIDTH;
+
+function useReach(): Reach {
+  return useEntryDefaults().size === 'tv' ? 'tv' : 'base';
+}
+
+function rowOf(items: readonly { props: ReactionPickerItemProps }[], reach: Reach) {
   const faces = items.some((item) => item.props.children !== undefined);
-  const [each, gap] = faces ? [FACE_BOX, FACE_GAP] : [ITEM_WIDTH, ITEM_GAP];
+  const [each, gap] = faces ? [FACE_BOX, FACE_GAP] : [ITEM_WIDTH[reach], ITEM_GAP];
   return { faces, width: items.length * (each + gap) - gap };
 }
 
@@ -95,11 +104,13 @@ function Root({
   const s = useStyles(sDefinition);
   const [{ value, open, choose, setOpen }] = useControl(reactionPickerControl, props);
   const [items, rest] = sortParts(children, Item);
-  const { faces, width } = rowOf(partsOf(children, Item));
-  const chosen = partsOf(children, Item).find((item) => item.props.value === value)?.props;
+  const parts = partsOf(children, Item);
+  const { faces, width } = rowOf(parts, useReach());
+  const chosen = parts.find((item) => item.props.value === value)?.props;
+  const entry = chosen?.value ?? parts[0]?.props.value;
   const state = useMemo<ReactionPickerState>(
-    () => ({ value, choose, label, chosen }),
-    [value, choose, label, chosen],
+    () => ({ value, choose, label, chosen, entry }),
+    [value, choose, label, chosen, entry],
   );
   return (
     <Context value={state}>
@@ -150,7 +161,7 @@ function useItemButton({ value, label }: Pick<ReactionPickerItemProps, 'value' |
   return {
     active: chosen,
     pressed: chosen,
-    autoFocus: chosen,
+    autoFocus: picker.entry === value,
     label,
     onPress: () => picker.choose(value),
   };
@@ -159,6 +170,7 @@ function useItemButton({ value, label }: Pick<ReactionPickerItemProps, 'value' |
 function Item({ value, icon, activeIcon, label, children }: Readonly<ReactionPickerItemProps>) {
   const s = useStyles(sDefinition);
   const button = useItemButton({ value, label });
+  const reach = useReach();
   const chosen = button.active;
   if (children !== undefined) {
     return (
@@ -169,9 +181,13 @@ function Item({ value, icon, activeIcon, label, children }: Readonly<ReactionPic
   }
   return (
     <Box style={s.item}>
-      <IconButton {...button} icon={chosen ? (activeIcon ?? icon) : icon} />
+      <IconButton
+        {...button}
+        icon={chosen ? (activeIcon ?? icon) : icon}
+        diameter={ITEM_DIAMETER[reach]}
+      />
       <Text
-        variant="meta"
+        variant={reach === 'tv' ? 'metaTv' : 'meta'}
         textAlign="center"
         color={chosen ? 'accentText' : 'textMuted'}
         aria-hidden

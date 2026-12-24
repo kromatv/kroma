@@ -95,10 +95,10 @@ export const CONTROL: Record<ControlSize, ControlMetrics> = {
     bg: CONTROL_FILL,
     radius: '2xl',
     px: 26,
-    py: 18,
-    line: 30,
+    py: 15,
+    line: 36,
     height: 68,
-    fontSize: 20,
+    fontSize: 26,
     gap: 16,
   },
 };

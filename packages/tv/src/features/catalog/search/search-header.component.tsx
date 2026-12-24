@@ -12,7 +12,7 @@ export function SearchHeader() {
       {canGoBack ? <BackButton onPress={back} label={t('common.back')} /> : null}
       <KromaMark size={28} />
       <Box flex />
-      <Text variant="label" color="textDim">
+      <Text variant="labelTv" color="textDim">
         {t('search.backHint')}
       </Text>
       <WallClock />

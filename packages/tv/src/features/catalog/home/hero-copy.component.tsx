@@ -1,12 +1,6 @@
 import { ageRatingOf, entryMetadata, entryMetaLine, entryTitle, synopsisLead } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import {
-  styles,
-  Text,
-  typeSpec as textRoles,
-  fontSizes as textSizes,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { styles, Text, typeSpec as textRoles, useStyles } from '@kromatv/ui/kit';
 import { TitleFacts } from '#tv/features/catalog/detail/title-facts.component';
 import type { HeroSlide } from '#tv/features/catalog/home/hero-slides';
 
@@ -25,7 +19,7 @@ export function HeroCopy({ slide }: Readonly<{ slide: HeroSlide }>) {
       <Text variant="overlineTv" style={s.note} color="accentText">
         {note ?? t('content.featured')}
       </Text>
-      <Text variant="hero" style={s.title}>
+      <Text variant="heroTv" mt={4} mb={4}>
         {entryTitle(entry)}
       </Text>
       <TitleFacts
@@ -37,7 +31,7 @@ export function HeroCopy({ slide }: Readonly<{ slide: HeroSlide }>) {
         mb={14}
       />
       {synopsis ? (
-        <Text variant="bodyTv" maxW={720} mb={22} color="text/82">
+        <Text variant="bodyTv" maxW={900} mb={22} color="text/82">
           {synopsis}
         </Text>
       ) : null}
@@ -46,13 +40,5 @@ export function HeroCopy({ slide }: Readonly<{ slide: HeroSlide }>) {
 }
 
 const sDefinition = styles({
-  note: { fontSize: textSizes.compactLabel },
-  title: {
-    mt: 16,
-    mb: 14,
-    fontSize: textRoles.heroTv.size,
-    lineHeight: 79,
-    fontWeight: '700',
-    letterSpacing: -1.64,
-  },
+  note: { fontSize: textRoles.metaTv.size },
 });

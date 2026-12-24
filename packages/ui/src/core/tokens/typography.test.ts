@@ -43,7 +43,17 @@ const BASE_RAMP_SPECS: Readonly<Record<string, TypeSpec>> = Object.fromEntries(b
 // the drift a ramp exists to stop.
 const MAX_STEP = 1.45;
 
+// The smallest size Apple allows on tvOS, in points, which are the pixels of
+// the 1920 px the TV app is drawn at (Human Interface Guidelines, Typography).
+const SMALLEST_ON_A_TELEVISION = 23;
+
 describe('the 10-foot ramp', () => {
+  it('sets nothing smaller than what is read across a room', () => {
+    for (const [role, spec] of ramp) {
+      expect(spec.size, role).toBeGreaterThanOrEqual(SMALLEST_ON_A_TELEVISION);
+    }
+  });
+
   it('runs largest to smallest', () => {
     const sizes = ramp.map(([, spec]) => spec.size);
     expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
@@ -121,11 +131,11 @@ describe('the base ramp', () => {
 
 const ACCENTED_CAPITAL = { display: 1.229, ui: 1.216 } as const;
 
-describe('the leading of a role read up close', () => {
-  it('keeps the accent of a capital, which a phone cuts at the top of the line', () => {
-    const upClose = base.filter(([role]) => role !== 'hero');
+describe('the leading of a role', () => {
+  it('keeps the accent of a capital, which iOS and tvOS cut at the top of the line', () => {
+    const words = [...base, ...ramp].filter(([role]) => role !== 'hero' && role !== 'codeTv');
 
-    for (const [role, spec] of [...upClose, ...Object.entries(mobileTypeSpec)]) {
+    for (const [role, spec] of [...words, ...Object.entries(mobileTypeSpec)]) {
       const face = spec.family === 'display' ? 'display' : 'ui';
       expect(spec.ratio, role).toBeGreaterThanOrEqual(ACCENTED_CAPITAL[face]);
     }

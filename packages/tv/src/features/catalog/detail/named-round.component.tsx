@@ -1,11 +1,11 @@
 import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 
-const DIAMETER = 60;
-const NAME_W = 220;
+const DIAMETER = 68;
+const NAME_W = 280;
 
 /** The size of every round of a title page's action row. */
-export const ROUND = { diameter: DIAMETER, glyph: 24 } as const;
+export const ROUND = { diameter: DIAMETER, glyph: 28 } as const;
 
 interface NamedRoundProps {
   name: string;

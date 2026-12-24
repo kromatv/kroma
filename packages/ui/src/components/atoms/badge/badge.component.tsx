@@ -72,8 +72,8 @@ const badgeVariants = svFor<{
       },
       tv: {
         root: { py: 5, px: 11 },
-        label: { fontSize: textRoles.meta.size, letterSpacing: 0.26 },
-        glyph: { size: 14 },
+        label: { fontSize: textRoles.footnoteTv.size, letterSpacing: 0.26 },
+        glyph: { size: 23 },
       },
     },
     variant: {

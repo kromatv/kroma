@@ -25,7 +25,7 @@ export function TvQuickConnect() {
       </Text>
       <ServerPill />
       <PairingStatus />
-      <Text variant="meta" mt={24} color="textDim">
+      <Text variant="metaTv" mt={24} color="textDim">
         {t('connect.backToProfiles')}
       </Text>
     </AuthScreen>
@@ -36,7 +36,11 @@ function PairingStatus() {
   const t = useT();
   const { shown, unavailable } = usePairing();
   if (unavailable) {
-    return <Text color="danger">{t('connect.quickConnectUnavailable')}</Text>;
+    return (
+      <Text variant="leadTv" color="danger">
+        {t('connect.quickConnectUnavailable')}
+      </Text>
+    );
   }
   return shown ? <PairingSteps {...shown} /> : <Spinner size={40} thickness={3} />;
 }
@@ -56,7 +60,7 @@ function ServerPill() {
       bg="white/5"
     >
       <Box w={8} h={8} radius="pill" bg="accent" />
-      <Text variant="label" color="text/88">
+      <Text variant="labelTv" color="text/88">
         {activeServerName ?? 'KROMA'}
       </Text>
     </Box>

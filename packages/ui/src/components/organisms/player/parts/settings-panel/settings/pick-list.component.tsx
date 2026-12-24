@@ -3,6 +3,7 @@ import { Text } from '#ui/components/atoms/text';
 import { useStyles } from '#ui/core';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { panel } from './panel-style';
+import { usePanelText } from './panel-text.hook';
 import { SelectRow } from './select-row.component';
 
 export interface Picking<V> {
@@ -23,7 +24,7 @@ export function PickList<V extends string | number>({
   hint,
   ...picking
 }: Readonly<PickListProps<V>>) {
-  const s = useStyles(panel);
+  const text = usePanelText();
 
   if (!hint) {
     return <Options {...picking} />;
@@ -31,7 +32,7 @@ export function PickList<V extends string | number>({
   return (
     <Box>
       <Options {...picking} />
-      <Text style={s.panelHint}>{hint}</Text>
+      <Text style={text.hint}>{hint}</Text>
     </Box>
   );
 }

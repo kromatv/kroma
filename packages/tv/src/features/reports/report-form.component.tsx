@@ -68,7 +68,7 @@ function SendRow({ report }: Readonly<{ report: Report }>) {
         </Text>
       ) : null}
       <Button
-        size="lg"
+        size="tv"
         block
         icon="flag"
         disabled={!draft.category || state === 'busy'}

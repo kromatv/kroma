@@ -44,10 +44,10 @@ export function TvVoiceSearch({
           <Icon name="microphone" size={34} color="accentText" />
         </Pulse>
         <Box flex gap={6}>
-          <Text variant="h2" lines={2} color={heard ? 'text' : 'textMuted'}>
+          <Text variant="subheadingTv" lines={2} color={heard ? 'text' : 'textMuted'}>
             {heard || t('search.voiceListening')}
           </Text>
-          <Text variant="meta" color="textDim">
+          <Text variant="metaTv" color="textDim">
             {t('search.voiceHint')}
           </Text>
         </Box>

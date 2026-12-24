@@ -29,7 +29,7 @@ export function TrailerButton({
   return (
     <Button
       variant="outline"
-      size="lg"
+      size="tv"
       icon="movie"
       autoFocus={autoFocus}
       label={t(TRAILER_LABEL[trailer.version])}

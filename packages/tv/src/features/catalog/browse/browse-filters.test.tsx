@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { typeSpec } from '@kromatv/ui/kit';
+import { declared } from '@kromatv/ui/testing';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrowseFilters } from '#tv/features/catalog/browse/browse-filters.component';
@@ -49,6 +51,16 @@ describe('the browse filters', () => {
 
     expect(screen.getByText('144')).toBeTruthy();
     expect(screen.getByText('12')).toBeTruthy();
+  });
+
+  it('are written at the size of the other chips of a television', async () => {
+    await open([FRENCH]);
+
+    const sizes = ['Recently added', 'French', 'Horror'].map((label) =>
+      declared(screen.getByText(label), 'font-size'),
+    );
+
+    expect(new Set(sizes)).toEqual(new Set([`${typeSpec.metaTv.size}px`]));
   });
 
   it('show which order and which genre are picked', async () => {

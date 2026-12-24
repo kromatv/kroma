@@ -133,8 +133,10 @@ function PrivacyRow({ handle }: Readonly<{ handle?: RefObject<FocusHandle | null
         title={t('about.privacyTitle')}
         width="lg"
       >
-        <Text color="textMuted">{t('about.privacyBody')}</Text>
-        <Text color="textDim" mt={12}>
+        <Text variant="leadTv" color="textMuted">
+          {t('about.privacyBody')}
+        </Text>
+        <Text variant="metaTv" color="textDim" mt={12}>
           {t('about.privacyUrl')}
         </Text>
       </Dialog.Root>

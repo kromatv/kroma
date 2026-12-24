@@ -35,7 +35,7 @@ function Shelf({ title, reason, children }: Readonly<ShelfProps>) {
     <Box mt={40} gap={16}>
       <Text style={s.label}>{title}</Text>
       {reason ? (
-        <Text maxW={680} color="textMuted">
+        <Text variant="leadTv" maxW={900} color="textMuted">
           {reason}
         </Text>
       ) : null}
@@ -64,7 +64,9 @@ function SuggestionsPending() {
     <Shelf title={t('content.aiSuggestions')}>
       <Box row align="center" gap={16}>
         <PendingRing />
-        <Text color="textDim">{t('content.aiSuggestionsLoading')}</Text>
+        <Text variant="leadTv" color="textDim">
+          {t('content.aiSuggestionsLoading')}
+        </Text>
       </Box>
     </Shelf>
   );
@@ -97,8 +99,8 @@ export function TvAiSuggestRow({ id }: Readonly<{ id: ItemId }>) {
 const sDefinition = styles({
   label: {
     fontWeight: '700',
-    fontSize: textRoles.label.size,
-    lineHeight: 18,
+    fontSize: textRoles.sectionTv.size,
+    lineHeight: 30,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
     color: 'text/55',

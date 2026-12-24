@@ -151,19 +151,20 @@ It does NOT take the container rows (`row`, `gap`, `align`) or the surface paint
 and `style={{ fontSize }}` is drift. If no role fits, the ramp is missing one. The
 ramp has a base tier and a 10-foot tier authored for three metres rather than scaled
 up from the phone's. Each is a named ladder in order: `BASE_RAMP` runs 66 down to
-11, `TV_RAMP` 96 down to 13.
+11, `TV_RAMP` 96 down to 23, the smallest size Apple allows on tvOS. Nothing on a
+television is set under it.
 
 | Tier | Face | Roles, largest first |
 | --- | --- | --- |
 | base | `display` | `hero` 66 · `h1` 38 · `heading` 30 · `subheading` 26 · `h2` 22 · `title` 20 |
 | base | `ui` | `body` 16 · `label` 15 · `meta` 13 · `overline` 11 |
-| 10-foot | `display` | `codeTv` 96 · `heroTv` 82 · `bannerTv` 59 · `titleTv` 44 · `headingTv` 32 · `subheadingTv` 28 |
-| 10-foot | `ui` | `bodyTv` 20 · `leadTv`/`labelTv`/`strongTv` 17 · `captionTv`/`metaTv`/`sectionTv` 15 · `footnoteTv`/`overlineTv` 13 |
+| 10-foot | `display` | `codeTv` 96 · `heroTv` 82 · `bannerTv` 59 · `titleTv` 48 · `headingTv` 38 · `subheadingTv` 31 |
+| 10-foot | `ui` | `bodyTv` 29 · `leadTv`/`labelTv`/`strongTv` 26 · `captionTv`/`metaTv`/`sectionTv` 24 · `footnoteTv`/`overlineTv` 23 |
 
 A step is a size AND its leading (and its tracking where the design has one), which
 is why a role carries a `ratio` rather than a second number to keep in step. Where
 one size holds several roles, they differ in weight and leading: `labelTv` is the
-600 at 17, `strongTv` the 700. A one-off weight bump at a call site is legal; a
+600 at 26, `strongTv` the 700. A one-off weight bump at a call site is legal; a
 one-off `fontSize` is not.
 
 Sizes are plain numbers, deliberately. Every TV screen is authored against the fixed
