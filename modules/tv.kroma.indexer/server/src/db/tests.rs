@@ -46,13 +46,10 @@ fn row(id: &str, created_at: i64) -> IndexerRow {
         api_key: "secret".into(),
         categories: vec![2000, 5000],
         enabled: true,
-        priority: 0,
         kind: "torznab".into(),
-        definition_id: None,
         settings: "{}".into(),
-        last_ok_at: None,
-        last_error: None,
         created_at,
+        ..IndexerRow::default()
     }
 }
 

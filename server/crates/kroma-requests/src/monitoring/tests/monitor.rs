@@ -311,21 +311,8 @@ fn a_whole_show_request_monitors_new_seasons_too() {
         kind: RequestKind::Show,
         tmdb_id: SHOW,
         title: "Show".into(),
-        year: None,
-        poster_url: None,
-        seasons: None,
-        episodes: None,
         status: RequestStatus::Approved,
-        requested_by: None,
-        requested_by_name: None,
-        reviewed_by: None,
-        note: None,
-        created_at: 0,
-        updated_at: 0,
-        progress: None,
-        air_status: None,
-        next_air_date: None,
-        last_refresh_at: None,
+        ..crate::model::MediaRequest::default()
     };
     let detail = title::fetch_detail(&host, RequestKind::Show, SHOW).unwrap();
 

@@ -69,6 +69,7 @@ fn row_to_request(r: &Row) -> rusqlite::Result<MediaRequest> {
     })
 }
 
+#[derive(Default)]
 pub struct NewRequest {
     pub id: String,
     pub kind: RequestKind,

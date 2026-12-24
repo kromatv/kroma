@@ -12,7 +12,7 @@ const REPEATS_LISTED: usize = 5;
 
 /// One request worth looking at after the fact: slower than the threshold, or
 /// running one segment over and over. Carries its whole waterfall.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SlowRequest {
     pub id: u64,
     pub at_ms: i64,
@@ -114,16 +114,9 @@ mod tests {
     fn request(id: u64) -> SlowRequest {
         SlowRequest {
             id,
-            at_ms: 0,
             name: "GET /api/x".into(),
             status: Some(200),
-            total_us: 0,
-            kinds: BTreeMap::new(),
-            segments: 0,
-            bytes: None,
-            repeats: Vec::new(),
-            events: Vec::new(),
-            dropped_events: 0,
+            ..SlowRequest::default()
         }
     }
 

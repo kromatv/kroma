@@ -257,9 +257,8 @@ mod tests {
         assert!(crate::season_casts(&pool, "s1").unwrap().is_empty());
         let cast = vec![CastMember {
             name: "Alice".into(),
-            tmdb_id: None,
             character: Some("Lead".into()),
-            profile_url: None,
+            ..CastMember::default()
         }];
         crate::set_season_cast(&pool, "s1", 1, &cast).unwrap();
         crate::set_season_cast(&pool, "s1", 1, &cast).unwrap(); // idempotent upsert

@@ -7,7 +7,7 @@ use crate::i18n;
 use crate::model::ratings_countries;
 
 use super::option_names::OptionNames;
-use super::schema::SettingRow;
+use super::schema::{Page, SettingRow};
 use super::store::Settings;
 use super::tmdb_language::metadata_country;
 
@@ -46,22 +46,11 @@ pub fn known(country: &str) -> Option<String> {
 
 /// The admin row that picks the household's ratings country, beside the
 /// metadata language: `Auto`, then every country the rating table knows.
-pub(super) fn ratings_country_row(locale: &str, value: serde_json::Value) -> SettingRow {
+pub(super) fn row(page: &Page) -> SettingRow {
     let auto = std::iter::once(super::TMDB_LANGUAGE_AUTO);
     SettingRow {
-        key: RATINGS_COUNTRY_KEY.into(),
-        label: i18n::t(locale, "admin.ratingsCountry", &[]),
-        desc: Some(i18n::t(locale, "admin.ratingsCountryHint", &[])),
-        kind: "select",
-        options: auto
-            .chain(ratings_countries())
-            .map(str::to_string)
-            .collect(),
-        option_labels: None,
-        value,
-        applied: true,
-        configured: None,
         names: Some(OptionNames::Region),
+        ..page.select(RATINGS_COUNTRY_KEY, auto.chain(ratings_countries()))
     }
 }
 

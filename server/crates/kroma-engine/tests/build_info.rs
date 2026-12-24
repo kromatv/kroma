@@ -1,4 +1,4 @@
-use kroma_engine::services::settings::{self, SettingGroup, Settings};
+use kroma_engine::services::settings::{self, Build, SettingGroup, Settings};
 
 fn version_row(groups: &[SettingGroup]) -> String {
     groups
@@ -23,14 +23,15 @@ fn the_console_reports_the_build_the_binary_handed_it_and_only_the_first_one() {
         ..Default::default()
     };
 
-    settings::set_build_info(
-        "9.9.9",
-        "cafed00d",
-        "2026-08-10",
-        "x86_64-unknown-linux-gnu",
-        "3571174",
-    );
-    settings::set_build_info("0.0.0", "ffffffff", "1970-01-01", "aarch64-apple-darwin", "1");
+    let first = Build {
+        version: "9.9.9",
+        commit: "cafed00d",
+        built: "2026-08-10",
+        target: "x86_64-unknown-linux-gnu",
+        number: 3_571_174,
+    };
+    settings::set_build_info(first);
+    settings::set_build_info(Build { version: "0.0.0", number: 1, ..first });
 
     let shown = version_row(&settings::groups("general", &store, &config, "en"));
     assert_eq!(shown, "9.9.9 (cafed00d · 2026-08-10)");

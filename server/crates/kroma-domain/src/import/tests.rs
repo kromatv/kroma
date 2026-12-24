@@ -257,12 +257,7 @@ fn a_watch_state_named_by_its_title_alone_is_unwatched_and_unplaced() {
         page.states,
         vec![WatchState {
             title: "t1".into(),
-            watched: false,
-            play_count: None,
-            position_ms: None,
-            duration_ms: None,
-            last_played_at: None,
-            favourite: false,
+            ..WatchState::default()
         }]
     );
 }

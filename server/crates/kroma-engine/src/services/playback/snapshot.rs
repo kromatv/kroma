@@ -134,20 +134,17 @@ mod tests {
             hdr,
             bit_depth: Some(10),
             hdr_format: hdr.then_some(HdrFormat::Hdr10),
-            dolby_vision_profile: None,
-            color: None,
+            ..VideoStream::default()
         }
     }
 
     fn aud(codec: &str, ch: u32) -> AudioStream {
         AudioStream {
-            index: 0,
             codec: codec.into(),
             channels: Some(ch),
             language: Some("eng".into()),
-            title: None,
             default: true,
-            region: None,
+            ..AudioStream::default()
         }
     }
 

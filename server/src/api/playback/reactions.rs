@@ -2,18 +2,18 @@
 
 use axum::Json;
 use axum::extract::{Path, State};
-use axum::response::{IntoResponse, Response};
+use axum::http::StatusCode;
 use serde::Serialize;
 
 use super::choose;
-use crate::api::util::query;
+use crate::api::util::{Answer, query};
 use crate::api::visibility::{self, AuthViewer, Title};
 use crate::db;
 use crate::model::Reaction;
 use crate::state::SharedState;
 
 #[derive(Debug, Serialize)]
-struct Reacted {
+pub struct Reacted {
     id: String,
     reaction: Reaction,
 }
@@ -25,10 +25,8 @@ pub async fn react(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
     Path((title_id, reaction)): Path<(String, Reaction)>,
-) -> Response {
-    if let Err(resp) = visibility::gate(&state, &viewer, Title::Subject(&title_id)).await {
-        return resp;
-    }
+) -> Answer<StatusCode> {
+    visibility::gate(&state, &viewer, Title::Subject(&title_id)).await?;
     choose(&state, (viewer.user.id, title_id), move |pool, uid, title| {
         db::react(pool, uid, (title, reaction))
     })
@@ -41,27 +39,23 @@ pub async fn unreact(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
     Path(title_id): Path<String>,
-) -> Response {
+) -> Answer<StatusCode> {
     choose(&state, (viewer.user.id, title_id), db::unreact).await
 }
 
 /// `GET /api/reactions` (Bearer) → `{ id, reaction }[]`, the latest first,
 /// keeping only the titles the caller may still see.
-pub async fn list(State(state): State<SharedState>, AuthViewer(viewer): AuthViewer) -> Response {
+pub async fn list(
+    State(state): State<SharedState>,
+    AuthViewer(viewer): AuthViewer,
+) -> Answer<Json<Vec<Reacted>>> {
     let uid = viewer.user.id.clone();
-    let said = match query(&state.db, move |pool| db::reactions(&pool, &uid)).await {
-        Ok(said) => said,
-        Err(resp) => return resp,
-    };
+    let said = query(&state.db, move |pool| db::reactions(&pool, &uid)).await?;
     let ids = said.iter().map(|(id, _, _)| id.clone()).collect();
-    match visibility::visible_saved_ids(&state, &viewer, ids).await {
-        Ok(visible) => Json(
-            said.into_iter()
-                .filter(|(id, _, _)| visible.contains(id))
-                .map(|(id, reaction, _)| Reacted { id, reaction })
-                .collect::<Vec<_>>(),
-        )
-        .into_response(),
-        Err(resp) => resp,
-    }
+    let visible = visibility::visible_saved_ids(&state, &viewer, ids).await?;
+    let kept = said
+        .into_iter()
+        .filter(|(id, _, _)| visible.contains(id))
+        .map(|(id, reaction, _)| Reacted { id, reaction });
+    Ok(Json(kept.collect()))
 }

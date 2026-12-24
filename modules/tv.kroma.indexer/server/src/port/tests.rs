@@ -24,9 +24,7 @@ fn host_with(rows: &[(&str, &str, bool, i32)]) -> DbHost {
             kind: (*kind).into(),
             definition_id: Some("def".into()),
             settings: "{}".into(),
-            last_ok_at: None,
-            last_error: None,
-            created_at: 0,
+            ..crate::db::IndexerRow::default()
         };
         if *kind != crate::admin::KIND_BUILTIN {
             row.definition_id = None;

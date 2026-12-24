@@ -235,9 +235,8 @@ mod tests {
     fn cast_member(name: &str) -> kroma_domain::CastMember {
         kroma_domain::CastMember {
             name: name.into(),
-            tmdb_id: None,
             character: Some(format!("{name} part")),
-            profile_url: None,
+            ..CastMember::default()
         }
     }
 
@@ -453,9 +452,8 @@ mod tests {
         assert!(season_casts(&p, "s1").unwrap().is_empty());
         let cast = vec![CastMember {
             name: "Adam".into(),
-            tmdb_id: None,
             character: Some("Mark".into()),
-            profile_url: None,
+            ..CastMember::default()
         }];
         set_season_cast(&p, "s1", 1, &cast).unwrap();
         set_season_cast(&p, "s1", 2, &cast).unwrap();

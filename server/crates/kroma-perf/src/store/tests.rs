@@ -1,4 +1,3 @@
-use std::collections::BTreeMap;
 
 use super::retention::DAY_MS;
 use super::*;
@@ -32,12 +31,7 @@ fn slow(id: u64, at_ms: i64) -> SlowRequest {
         name: "GET /api/admin/storage".into(),
         status: Some(200),
         total_us: 32_000_000,
-        kinds: BTreeMap::new(),
-        segments: 0,
-        bytes: None,
-        repeats: Vec::new(),
-        events: Vec::new(),
-        dropped_events: 0,
+        ..SlowRequest::default()
     }
 }
 

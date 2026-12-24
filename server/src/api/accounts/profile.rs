@@ -6,13 +6,13 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{json, Value};
 
 use super::AuthMember;
 use crate::api::error::lerr;
 use crate::api::extract::AuthUser;
 use crate::api::patch::present;
-use crate::api::util::{blocking, query};
+use crate::api::util::{blocking, query, Answer};
 use crate::db;
 use crate::i18n::{self, ReqLocale};
 use crate::model::User;
@@ -184,42 +184,26 @@ pub async fn upload_avatar(
     ReqLocale(loc): ReqLocale,
     AuthMember(user): AuthMember,
     body: Bytes,
-) -> Response {
+) -> Answer<Json<Value>> {
     if body.is_empty() {
-        return lerr(loc, StatusCode::BAD_REQUEST, "error.emptyBody");
+        return Err(lerr(loc, StatusCode::BAD_REQUEST, "error.emptyBody"));
     }
-
     let data_dir = state.config.data_dir.clone();
-    let bytes = body.to_vec();
-    let url = match blocking(move || {
+    let stored = blocking(move || {
+        let width = Some(AVATAR_MAX_WIDTH);
         Ok(crate::infra::image::store_upload(
-            &data_dir,
-            &bytes,
-            Some(AVATAR_MAX_WIDTH),
-            "",
+            &data_dir, &body, width, "",
         ))
     })
-    .await
-    {
-        Ok(Some(u)) => u,
-        Ok(None) => {
-            return lerr(
-                loc,
-                StatusCode::UNSUPPORTED_MEDIA_TYPE,
-                "error.imageUnreadable",
-            )
-        }
-        Err(resp) => return resp,
+    .await?;
+    let Some(url) = stored else {
+        let status = StatusCode::UNSUPPORTED_MEDIA_TYPE;
+        return Err(lerr(loc, status, "error.imageUnreadable"));
     };
-
-    let uid = user.id.clone();
     let url_db = url.clone();
-    if let Err(resp) = query(&state.db, move |pool| {
-        db::set_user_avatar(&pool, &uid, Some(&url_db))
+    query(&state.db, move |pool| {
+        db::set_user_avatar(&pool, &user.id, Some(&url_db))
     })
-    .await
-    {
-        return resp;
-    }
-    Json(json!({ "avatarUrl": url })).into_response()
+    .await?;
+    Ok(Json(json!({ "avatarUrl": url })))
 }

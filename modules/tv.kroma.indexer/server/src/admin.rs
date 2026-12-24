@@ -244,16 +244,11 @@ mod tests {
             id: id.into(),
             name: id.into(),
             url: "http://tracker.example/api".into(),
-            api_key: String::new(),
             categories: vec![2000],
             enabled: true,
-            priority: 0,
             kind: "torznab".into(),
-            definition_id: None,
             settings: "{}".into(),
-            last_ok_at: None,
-            last_error: None,
-            created_at: 0,
+            ..IndexerRow::default()
         }
     }
 

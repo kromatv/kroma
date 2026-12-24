@@ -4,7 +4,6 @@
 //! returns a `genId` immediately, then runs on a blocking thread reporting progress
 //! into [`crate::services::subtitles::GenRegistry`]; the client polls `generations`.
 
-use axum::body::Body;
 use axum::extract::{DefaultBodyLimit, Path, State};
 use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -15,7 +14,7 @@ use crate::api::error::json_error;
 use crate::api::extract::AuthUser;
 use crate::api::media_ticket::MediaViewer;
 use crate::api::permission::require;
-use crate::api::util::query;
+use crate::api::util::{query, Answer};
 use crate::api::visibility::{self, AuthViewer, Title};
 use crate::boot::transcriber::TranscriberClient;
 use crate::db;
@@ -122,25 +121,15 @@ pub async fn list(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
     Path(id): Path<String>,
-) -> Response {
-    if let Err(resp) = visibility::gate(&state, &viewer, Title::Item(&id)).await {
-        return resp;
-    }
+) -> Answer<Json<Vec<DownloadedSubView>>> {
+    visibility::gate(&state, &viewer, Title::Item(&id)).await?;
     let item = id.clone();
-    match query(&state.db, move |pool| {
+    let subs = query(&state.db, move |pool| {
         let conn = pool.get()?;
         Ok(db::downloaded_subs_for_item(&conn, &item)?)
     })
-    .await
-    {
-        Ok(subs) => Json(
-            subs.into_iter()
-                .map(|s| to_view(&id, s))
-                .collect::<Vec<_>>(),
-        )
-        .into_response(),
-        Err(resp) => resp,
-    }
+    .await?;
+    Ok(Json(subs.into_iter().map(|s| to_view(&id, s)).collect()))
 }
 
 /// `DELETE /api/items/:id/subtitles/downloaded/:dl` → remove a generated track
@@ -150,37 +139,17 @@ pub async fn delete_downloaded(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
     Path((id, dl)): Path<(String, String)>,
-) -> Response {
-    if let Err(resp) = visibility::gate(&state, &viewer, Title::Item(&id)).await {
-        return resp;
-    }
-    if let Err(resp) = require(&viewer.user, Permission::LibraryManage) {
-        return resp;
-    }
-    remove_track(&state, id, dl.trim_end_matches(".vtt").to_string()).await
-}
-
-async fn remove_track(state: &SharedState, id: String, dl_id: String) -> Response {
-    let pool = state.db.clone();
-    let path =
-        match tokio::task::spawn_blocking(move || db::delete_downloaded_sub(&pool, &id, &dl_id))
-            .await
-        {
-            Ok(Ok(p)) => p,
-            _ => {
-                return json_error(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "could not delete subtitle",
-                )
-            }
-        };
-    match path {
-        Some(p) => {
-            let _ = tokio::fs::remove_file(&p).await;
-            StatusCode::NO_CONTENT.into_response()
-        }
-        None => json_error(StatusCode::NOT_FOUND, "subtitle not found"),
-    }
+) -> Answer<StatusCode> {
+    visibility::gate(&state, &viewer, Title::Item(&id)).await?;
+    require(&viewer.user, Permission::LibraryManage)?;
+    let dl_id = dl.trim_end_matches(".vtt").to_string();
+    let path = query(&state.db, move |pool| {
+        db::delete_downloaded_sub(&pool, &id, &dl_id)
+    })
+    .await?
+    .ok_or_else(|| json_error(StatusCode::NOT_FOUND, "subtitle not found"))?;
+    let _ = tokio::fs::remove_file(&path).await;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// `GET /api/items/:id/subtitles/dl/:dl.vtt` → serve a cached generated WebVTT.
@@ -188,27 +157,21 @@ pub async fn file(
     State(state): State<SharedState>,
     MediaViewer(viewer): MediaViewer,
     Path((id, dl)): Path<(String, String)>,
-) -> Response {
-    if let Err(resp) = visibility::gate(&state, &viewer, Title::Item(&id)).await {
-        return resp;
-    }
+) -> Answer {
+    visibility::gate(&state, &viewer, Title::Item(&id)).await?;
     let dl_id = dl.trim_end_matches(".vtt").to_string();
-    let sub = match query(&state.db, move |pool| {
+    let sub = query(&state.db, move |pool| {
         let conn = pool.get()?;
         Ok(db::downloaded_sub(&conn, &id, &dl_id)?)
     })
-    .await
-    {
-        Ok(Some(s)) => s,
-        Ok(None) => return json_error(StatusCode::NOT_FOUND, "subtitle not found"),
-        Err(resp) => return resp,
-    };
-    match tokio::fs::read(&sub.path).await {
-        Ok(bytes) => Response::builder()
-            .header(header::CONTENT_TYPE, "text/vtt; charset=utf-8")
-            .header(header::CACHE_CONTROL, "public, max-age=86400")
-            .body(Body::from(bytes))
-            .unwrap(),
-        Err(_) => json_error(StatusCode::NOT_FOUND, "subtitle file missing"),
-    }
+    .await?
+    .ok_or_else(|| json_error(StatusCode::NOT_FOUND, "subtitle not found"))?;
+    let bytes = tokio::fs::read(&sub.path)
+        .await
+        .map_err(|_| json_error(StatusCode::NOT_FOUND, "subtitle file missing"))?;
+    let headers = [
+        (header::CONTENT_TYPE, "text/vtt; charset=utf-8"),
+        (header::CACHE_CONTROL, "public, max-age=86400"),
+    ];
+    Ok((headers, bytes).into_response())
 }

@@ -17,9 +17,9 @@ use serde_json::json;
 use super::profile::UpdateMeBody;
 use super::{ThisDevice, auth_result};
 use crate::api::error::json_error;
-use crate::api::dto::SessionUser;
+use crate::api::dto::{AuthResult, SessionUser};
 use crate::api::extract::{self, AuthUser, bearer_from_headers, profile_of};
-use crate::api::util::query;
+use crate::api::util::{Answer, query};
 use crate::db::{self, KidsProfile};
 use crate::model::User;
 use crate::state::SharedState;
@@ -66,7 +66,7 @@ pub async fn open(
     State(state): State<SharedState>,
     ThisDevice(hints): ThisDevice,
     Json(body): Json<OpenBody>,
-) -> Result<Response, Response> {
+) -> Answer<Json<AuthResult>> {
     member_of(&state, body.access_token).await?;
     let id = body.profile;
     let kid = query(&state.db, move |pool| {
@@ -77,7 +77,7 @@ pub async fn open(
     })
     .await?
     .ok_or_else(|| json_error(StatusCode::NOT_FOUND, "profile not found"))?;
-    Ok(Json(auth_result(&state, kid, hints).await?).into_response())
+    auth_result(&state, kid, hints).await.map(Json)
 }
 
 async fn member_of(state: &SharedState, access: String) -> Result<User, Response> {

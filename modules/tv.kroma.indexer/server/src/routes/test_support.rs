@@ -55,13 +55,10 @@ pub(super) fn row(id: &str, kind: &str) -> IndexerRow {
         api_key: "SECRET".into(),
         categories: vec![2000],
         enabled: true,
-        priority: 0,
         kind: kind.into(),
         definition_id: builtin.then(|| "demo".to_string()),
         settings: json!({ "username": "ana", "password": "hunter2" }).to_string(),
-        last_ok_at: None,
-        last_error: None,
-        created_at: 0,
+        ..IndexerRow::default()
     }
 }
 

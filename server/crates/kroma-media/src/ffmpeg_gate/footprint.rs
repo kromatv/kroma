@@ -53,11 +53,8 @@ mod tests {
             codec: "hevc".to_string(),
             width: Some(width),
             height: Some(height),
-            hdr: false,
             bit_depth: Some(bit_depth),
-            hdr_format: None,
-            dolby_vision_profile: None,
-            color: None,
+            ..VideoStream::default()
         }
     }
 

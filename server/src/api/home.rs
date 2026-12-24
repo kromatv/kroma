@@ -3,13 +3,13 @@
 //! assembled + de-duplicated server-side so clients render them generically.
 
 use axum::extract::{Query, State};
-use axum::response::{IntoResponse, Response};
+use axum::response::IntoResponse;
 use axum::Json;
 use serde::Deserialize;
 
 use crate::api::media::ListView;
 use crate::api::visibility::AuthViewer;
-use crate::api::util::query;
+use crate::api::util::{Answer, query};
 use crate::api::{etag, visibility};
 use crate::i18n::ReqLocale;
 use crate::model::{CardSection, Section};
@@ -47,25 +47,20 @@ pub async fn home(
     AuthViewer(viewer): AuthViewer,
     ReqLocale(locale): ReqLocale,
     Query(q): Query<HomeQuery>,
-) -> Response {
+) -> Answer {
     let gen_state = state.clone();
     let user_id = viewer.user.id.clone();
-    match query(&state.db, move |pool| {
+    let list = query(&state.db, move |pool| {
         Ok(sections::home(&gen_state, &pool, locale, &user_id))
     })
-    .await
-    {
-        Ok(list) => {
-            let list = visibility::keep_sections(&viewer, list);
-            sections::note_shown(&state, &viewer.user.id, &list);
-            let list = sections::adapt(&list, sections::Accepts::parse(q.layouts.as_deref()));
-            match q.view {
-                Some(ListView::Card) => Json(cards(&list)).into_response(),
-                None => Json(list).into_response(),
-            }
-        }
-        Err(resp) => resp,
-    }
+    .await?;
+    let list = visibility::keep_sections(&viewer, list);
+    sections::note_shown(&state, &viewer.user.id, &list);
+    let list = sections::adapt(&list, sections::Accepts::parse(q.layouts.as_deref()));
+    Ok(match q.view {
+        Some(ListView::Card) => Json(cards(&list)).into_response(),
+        None => Json(list).into_response(),
+    })
 }
 
 fn cards(list: &[Section]) -> Vec<CardSection> {
@@ -79,17 +74,14 @@ pub async fn featured(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,
     ReqLocale(locale): ReqLocale,
-) -> Response {
+) -> Answer {
     let gen_state = state.clone();
     let user_id = viewer.user.id.clone();
-    match query(&state.db, move |pool| {
+    let hero = query(&state.db, move |pool| {
         Ok(sections::hero(&gen_state, &pool, locale, &user_id))
     })
-    .await
-    {
-        Ok(hero) => Json(visibility::keep_section_item(&viewer, hero)).into_response(),
-        Err(resp) => resp,
-    }
+    .await?;
+    Ok(Json(visibility::keep_section_item(&viewer, hero)).into_response())
 }
 
 #[derive(Debug, Deserialize)]
@@ -119,23 +111,18 @@ pub async fn bands(
     State(state): State<SharedState>,
     (AuthViewer(viewer), ReqLocale(locale)): (AuthViewer, ReqLocale),
     Query(q): Query<BandsQuery>,
-) -> Response {
+) -> Answer {
     let gen_state = state.clone();
     let user_id = viewer.user.id.clone();
     let (browse, sort, day) = (q.browse, q.sort, viewer_day(q.day));
-    let built = query(&state.db, move |pool| {
+    let list = query(&state.db, move |pool| {
         let ask = BandAsk { user_id: &user_id, locale, browse, sort, day };
         Ok(sections::bands(&gen_state, &pool, ask))
     })
-    .await;
-    match built {
-        Ok(list) => {
-            let list = visibility::keep_sections(&viewer, list);
-            match q.view {
-                Some(ListView::Card) => Json(cards(&list)).into_response(),
-                None => Json(list.as_slice()).into_response(),
-            }
-        }
-        Err(resp) => resp,
-    }
+    .await?;
+    let list = visibility::keep_sections(&viewer, list);
+    Ok(match q.view {
+        Some(ListView::Card) => Json(cards(&list)).into_response(),
+        None => Json(list.as_slice()).into_response(),
+    })
 }

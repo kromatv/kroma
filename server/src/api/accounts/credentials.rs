@@ -4,14 +4,15 @@ use std::net::SocketAddr;
 
 use axum::extract::{ConnectInfo, State};
 use axum::http::{HeaderMap, StatusCode};
-use axum::response::{IntoResponse, Response};
+use axum::response::Response;
 use axum::Json;
 use serde::Deserialize;
 
 use super::AuthMember;
+use crate::api::dto::AuthResult;
 use crate::api::error::{cooldown, lerr};
 use crate::api::extract::AuthToken;
-use crate::api::util::{client_ip, query};
+use crate::api::util::{client_ip, query, Answer};
 use crate::db;
 use crate::i18n::ReqLocale;
 use crate::services::auth;
@@ -19,7 +20,7 @@ use crate::services::loginguard;
 use crate::state::SharedState;
 
 use super::registration::{from_lan, open_account, registrant, Arrival};
-use super::{issue_tokens, ThisDevice};
+use super::{auth_result, ThisDevice};
 
 pub(crate) const MIN_PASSWORD_LEN: usize = 8;
 
@@ -47,7 +48,7 @@ pub async fn register(
     ThisDevice(device): ThisDevice,
     headers: HeaderMap,
     Json(body): Json<RegisterBody>,
-) -> Result<Response, Response> {
+) -> Answer<Json<AuthResult>> {
     let who = registrant(&body)
         .ok_or_else(|| lerr(loc, StatusCode::BAD_REQUEST, "auth.registerInvalid"))?;
     let arrival = Arrival {
@@ -56,7 +57,7 @@ pub async fn register(
         is_local: from_lan(&state, &headers, &addr),
     };
     let user = open_account(&state, loc, arrival).await?;
-    Ok(issue_tokens(state, user, device).await)
+    auth_result(&state, user, device).await.map(Json)
 }
 
 #[derive(Debug, Deserialize)]
@@ -81,23 +82,17 @@ pub async fn login(
     ThisDevice(device): ThisDevice,
     headers: HeaderMap,
     Json(body): Json<LoginBody>,
-) -> Response {
+) -> Answer<Json<AuthResult>> {
     let ip = client_ip(&headers, &addr, &state.config.trusted_proxies);
-    let armed = match loginguard::reserve(&ip) {
-        Ok(armed) => armed,
-        Err(secs) => return cooldown(loc, "auth.loginLocked", secs),
-    };
-
-    let user = match account_for(&state, &body).await {
-        Ok(Some(user)) => user,
-        Ok(None) => return login_failed(armed, loc),
-        Err(resp) => return resp,
-    };
+    let armed = loginguard::reserve(&ip).map_err(|secs| cooldown(loc, "auth.loginLocked", secs))?;
+    let user = account_for(&state, &body)
+        .await?
+        .ok_or_else(|| login_failed(armed, loc))?;
     loginguard::reset(&ip);
     if !password_admits(&state, &user) {
-        return lerr(loc, StatusCode::FORBIDDEN, "sso.passwordOff");
+        return Err(lerr(loc, StatusCode::FORBIDDEN, "sso.passwordOff"));
     }
-    issue_tokens(state, user, device.clone()).await
+    auth_result(&state, user, device.clone()).await.map(Json)
 }
 
 // Same response, and the same cost, whether the account is unknown or the
@@ -151,33 +146,29 @@ pub async fn change_password(
     AuthToken(keep): AuthToken,
     AuthMember(user): AuthMember,
     Json(body): Json<ChangePasswordBody>,
-) -> Response {
+) -> Answer<StatusCode> {
+    let refused = |status, key| Err(lerr(loc, status, key));
     if body.next.len() < MIN_PASSWORD_LEN {
-        return lerr(loc, StatusCode::BAD_REQUEST, "auth.passwordTooShort");
+        return refused(StatusCode::BAD_REQUEST, "auth.passwordTooShort");
     }
     let uid = user.id.clone();
-    let stored = match query(&state.db, move |pool| db::user_password_hash(&pool, &uid)).await {
-        Ok(Some(h)) => h,
-        Ok(None) => return lerr(loc, StatusCode::NOT_FOUND, "auth.invalidCredentials"),
-        Err(resp) => return resp,
+    let stored = query(&state.db, move |pool| db::user_password_hash(&pool, &uid)).await?;
+    let Some(stored) = stored else {
+        return refused(StatusCode::NOT_FOUND, "auth.invalidCredentials");
     };
     if !auth::verify_password(&body.current, &stored) {
-        return lerr(loc, StatusCode::UNAUTHORIZED, "auth.passwordCurrentWrong");
+        return refused(StatusCode::UNAUTHORIZED, "auth.passwordCurrentWrong");
     }
     let hash = auth::hash_password(&body.next);
     let uid = user.id.clone();
-    if let Err(resp) = query(&state.db, move |pool| {
+    query(&state.db, move |pool| {
         db::set_user_password(&pool, &uid, &hash)
     })
-    .await
-    {
-        return resp;
-    }
+    .await?;
     // Best-effort: failing to evict the other credentials must not fail the change.
-    let uid = user.id.clone();
     let _ = query(&state.db, move |pool| {
-        db::revoke_other_sessions(&pool, &uid, &keep)
+        db::revoke_other_sessions(&pool, &user.id, &keep)
     })
     .await;
-    StatusCode::NO_CONTENT.into_response()
+    Ok(StatusCode::NO_CONTENT)
 }

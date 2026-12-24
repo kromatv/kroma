@@ -93,7 +93,11 @@ fn a_server_with_no_account_takes_the_country_of_the_metadata_language() {
 
 #[test]
 fn the_row_tells_the_console_its_options_are_region_codes() {
-    let row = ratings_country_row("en", json!("Auto"));
+    let state = test_state();
+    let row = row(&Page {
+        settings: &state.settings,
+        locale: "en",
+    });
 
     let wire = serde_json::to_value(&row).unwrap();
 

@@ -113,9 +113,8 @@ fn overlay_show_detail_covers_show_episodes_and_season_cast() {
             poster_url: None,
             cast: vec![CastMember {
                 name: "A".into(),
-                tmdb_id: None,
                 character: Some("orig".into()),
-                profile_url: None,
+                ..CastMember::default()
             }],
             missing: vec![ListedEpisode {
                 episode: 2,

@@ -4,11 +4,10 @@
 
 use axum::extract::DefaultBodyLimit;
 use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post, put};
 use axum::{Json, Router};
 
-use crate::api::util::query;
+use crate::api::util::{query, Answer};
 use crate::api::visibility::{self, AuthViewer};
 use crate::db::Pool;
 use crate::state::SharedState;
@@ -75,27 +74,21 @@ async fn choose(
     state: &SharedState,
     (user_id, title_id): (String, String),
     write: impl FnOnce(&Pool, &str, &str) -> anyhow::Result<()> + Send + 'static,
-) -> Response {
+) -> Answer<StatusCode> {
     let uid = user_id.clone();
-    match query(&state.db, move |pool| write(&pool, &uid, &title_id)).await {
-        Ok(()) => {
-            state.home.moved(&user_id);
-            StatusCode::NO_CONTENT.into_response()
-        }
-        Err(resp) => resp,
-    }
+    query(&state.db, move |pool| write(&pool, &uid, &title_id)).await?;
+    state.home.moved(&user_id);
+    Ok(StatusCode::NO_CONTENT)
 }
-
-type Answer = Result<Response, Response>;
 
 async fn visible_ids(
     state: &SharedState,
     AuthViewer(viewer): AuthViewer,
     read: impl FnOnce(&Pool, &str) -> anyhow::Result<Vec<String>> + Send + 'static,
-) -> Answer {
+) -> Answer<Json<Vec<String>>> {
     let uid = viewer.user.id.clone();
     let mut ids = query(&state.db, move |pool| read(&pool, &uid)).await?;
     let visible = visibility::visible_saved_ids(state, &viewer, ids.clone()).await?;
     ids.retain(|id| visible.contains(id));
-    Ok(Json(ids).into_response())
+    Ok(Json(ids))
 }

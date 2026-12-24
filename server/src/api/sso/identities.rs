@@ -1,6 +1,5 @@
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
 use axum::Json;
 
 use super::finish::FlowKeys;
@@ -8,7 +7,7 @@ use super::{now, provider_name, providers_at, sign_in_config};
 use crate::api::dto::IdentityView;
 use crate::api::error::lerr;
 use crate::api::extract::AuthUser;
-use crate::api::util::query;
+use crate::api::util::{Answer, query};
 use crate::db;
 use crate::i18n::ReqLocale;
 use crate::model::{Permission, User};
@@ -18,26 +17,23 @@ use crate::services::sso::flows::Collected;
 use crate::state::SharedState;
 
 /// `GET /api/auth/me/identities` (Bearer) → `IdentityView[]`, newest first.
-pub async fn list(State(state): State<SharedState>, AuthUser(user): AuthUser) -> Response {
+pub async fn list(
+    State(state): State<SharedState>,
+    AuthUser(user): AuthUser,
+) -> Answer<Json<Vec<IdentityView>>> {
     let config = sign_in_config(&state);
-    match query(&state.db, move |pool| db::list_identities(&pool, &user.id)).await {
-        Ok(rows) => Json(
-            rows.into_iter()
-                .map(|row| IdentityView {
-                    provider: provider_name(&config, &row.issuer),
-                    provider_id: providers_at(&config, &row.issuer)
-                        .next()
-                        .map(|p| p.id.clone()),
-                    id: row.id,
-                    name: row.label,
-                    created_at: row.created_at,
-                    last_used: row.last_used,
-                })
-                .collect::<Vec<_>>(),
-        )
-        .into_response(),
-        Err(resp) => resp,
-    }
+    let rows = query(&state.db, move |pool| db::list_identities(&pool, &user.id)).await?;
+    let views = rows.into_iter().map(|row| IdentityView {
+        provider: provider_name(&config, &row.issuer),
+        provider_id: providers_at(&config, &row.issuer)
+            .next()
+            .map(|p| p.id.clone()),
+        id: row.id,
+        name: row.label,
+        created_at: row.created_at,
+        last_used: row.last_used,
+    });
+    Ok(Json(views.collect()))
 }
 
 /// Whether `means` still lets `user` sign in: a password counts while
@@ -61,7 +57,7 @@ pub async fn unlink(
     ReqLocale(loc): ReqLocale,
     AuthUser(user): AuthUser,
     Path(id): Path<String>,
-) -> Response {
+) -> Answer<StatusCode> {
     let config = sign_in_config(&state);
     let removed = query(&state.db, move |pool| {
         let mut means = db::sign_in_means(&pool, &user.id)?;
@@ -71,12 +67,11 @@ pub async fn unlink(
         }
         db::unlink_identity(&pool, &user.id, &id).map(Some)
     })
-    .await;
+    .await?;
     match removed {
-        Ok(Some(true)) => StatusCode::NO_CONTENT.into_response(),
-        Ok(Some(false)) => lerr(loc, StatusCode::NOT_FOUND, "sso.identityUnknown"),
-        Ok(None) => lerr(loc, StatusCode::CONFLICT, "sso.lastWayIn"),
-        Err(resp) => resp,
+        Some(true) => Ok(StatusCode::NO_CONTENT),
+        Some(false) => Err(lerr(loc, StatusCode::NOT_FOUND, "sso.identityUnknown")),
+        None => Err(lerr(loc, StatusCode::CONFLICT, "sso.lastWayIn")),
     }
 }
 
@@ -88,7 +83,7 @@ pub async fn claim(
     ReqLocale(loc): ReqLocale,
     AuthUser(user): AuthUser,
     Json(keys): Json<FlowKeys>,
-) -> Response {
+) -> Answer<StatusCode> {
     let collected = state
         .sso
         .flows
@@ -100,19 +95,15 @@ pub async fn claim(
         },
         _ => None,
     };
-    let Some((flow, identity)) = waiting else {
-        return lerr(loc, StatusCode::NOT_FOUND, "sso.flowExpired");
-    };
+    let (flow, identity) =
+        waiting.ok_or_else(|| lerr(loc, StatusCode::NOT_FOUND, "sso.flowExpired"))?;
     let linked = query(&state.db, move |pool| {
         admit::link(&pool, &user.id, &identity)
     })
-    .await;
-    match linked {
-        Ok(true) => {
-            state.sso.flows.close(&flow.id);
-            StatusCode::NO_CONTENT.into_response()
-        }
-        Ok(false) => lerr(loc, StatusCode::CONFLICT, "sso.linkedElsewhere"),
-        Err(resp) => resp,
+    .await?;
+    if !linked {
+        return Err(lerr(loc, StatusCode::CONFLICT, "sso.linkedElsewhere"));
     }
+    state.sso.flows.close(&flow.id);
+    Ok(StatusCode::NO_CONTENT)
 }

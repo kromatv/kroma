@@ -5,19 +5,19 @@
 
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
 
+use crate::api::dto::ResetCheck;
 use crate::api::error::lerr;
-use crate::api::util::query;
+use crate::api::util::{query, Answer};
 use crate::db;
 use crate::i18n::ReqLocale;
 use crate::state::SharedState;
 
 /// A token is usable only while unused, unexpired, and still naming the
 /// account's current address.
-async fn usable(state: &SharedState, token: &str) -> Result<Option<(String, String)>, Response> {
+async fn usable(state: &SharedState, token: &str) -> Answer<Option<(String, String)>> {
     let token = token.trim().to_string();
     let Some(v) = query(&state.db, move |pool| db::get_verification(&pool, &token)).await? else {
         return Ok(None);
@@ -41,20 +41,12 @@ async fn usable(state: &SharedState, token: &str) -> Result<Option<(String, Stri
 pub async fn check_verification(
     State(state): State<SharedState>,
     Path(token): Path<String>,
-) -> Response {
-    match usable(&state, &token).await {
-        Ok(Some((_, username))) => Json(crate::api::dto::ResetCheck {
-            valid: true,
-            username: Some(username),
-        })
-        .into_response(),
-        Ok(None) => Json(crate::api::dto::ResetCheck {
-            valid: false,
-            username: None,
-        })
-        .into_response(),
-        Err(resp) => resp,
-    }
+) -> Answer<Json<ResetCheck>> {
+    let username = usable(&state, &token).await?.map(|(_, username)| username);
+    Ok(Json(ResetCheck {
+        valid: username.is_some(),
+        username,
+    }))
 }
 
 #[derive(Debug, Deserialize)]
@@ -68,15 +60,12 @@ pub async fn confirm_verification(
     State(state): State<SharedState>,
     ReqLocale(loc): ReqLocale,
     Json(body): Json<VerifyEmailBody>,
-) -> Response {
+) -> Answer<StatusCode> {
     let token = body.token.trim().to_string();
-    match query(&state.db, move |pool| {
+    query(&state.db, move |pool| {
         db::confirm_verification(&pool, &token)
     })
-    .await
-    {
-        Ok(Some(_)) => StatusCode::NO_CONTENT.into_response(),
-        Ok(None) => lerr(loc, StatusCode::BAD_REQUEST, "auth.verificationInvalid"),
-        Err(resp) => resp,
-    }
+    .await?
+    .ok_or_else(|| lerr(loc, StatusCode::BAD_REQUEST, "auth.verificationInvalid"))?;
+    Ok(StatusCode::NO_CONTENT)
 }

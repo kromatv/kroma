@@ -24,9 +24,9 @@ pub const SCHEMA: u32 = 4;
 pub struct Payload {
     pub schema: u32,
     pub id: String,
-    pub version: String,
-    pub commit: String,
-    pub target: String,
+    pub version: &'static str,
+    pub commit: &'static str,
+    pub target: &'static str,
     pub install: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub build: Option<u64>,

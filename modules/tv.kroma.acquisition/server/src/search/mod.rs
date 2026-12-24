@@ -127,8 +127,6 @@ mod tests {
             indexer_name: "T".into(),
             size_bytes: Some(1024),
             seeders: Some(9),
-            leechers: None,
-            published_at: None,
             target: target.into(),
             season,
             episodes,
@@ -140,15 +138,9 @@ mod tests {
                 code: "res".into(),
                 params: Default::default(),
             }],
-            rejected: None,
-            refusal: None,
             grabbable: true,
-            upgrade: false,
             details_url: Some("https://t/1".into()),
-            quality: None,
-            formats: Vec::new(),
-            flags: Vec::new(),
-            verdict: None,
+            ..ScoredReleaseView::default()
         }
     }
 

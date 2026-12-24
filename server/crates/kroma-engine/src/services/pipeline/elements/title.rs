@@ -32,14 +32,7 @@ mod tests {
             title: "Some Title".into(),
             year: Some(2020),
             duration_ms: Some(6_000_000),
-            show_id: None,
-            show_title: None,
-            season: None,
-            episode: None,
-            episode_title: None,
-            has_meta: false,
-            poster: None,
-            genre: None,
+            ..RawItem::default()
         }
     }
 
