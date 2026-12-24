@@ -3,7 +3,8 @@ import { KromaApiError, KromaSchemaError } from './api-error';
 import { answersOver } from './answers';
 import { APP_VERSION_HEADER } from './app-version';
 import { readBoundedJson } from './body';
-import type { Call, ResponseSchema } from './request-call';
+import { type HeldLists, NOT_MODIFIED } from './held-lists';
+import type { Call } from './request-call';
 import type { RequestOptions } from './request-options';
 import { type Route, sendOnRoute } from './route';
 
@@ -19,6 +20,8 @@ export interface TransportConfig {
   refresh(): Promise<string | undefined>;
   mediaTicket: () => string | undefined;
   setMediaTicket: (ticket: string | undefined) => void;
+  /** Where the lists read under `hold` are kept. */
+  held: HeldLists;
   /** Aborts every request this context makes unless the call named its own.
    * A query adapter builds one context per fetch and hands it the runner's
    * signal, so an endpoint needs no signal parameter of its own. */
@@ -60,8 +63,7 @@ async function failure(res: Response, path: string, { method = 'GET' }: RequestI
   return new KromaApiError(res.status, `${method} ${path} failed (${res.status})`, body);
 }
 
-async function parsed(res: Response, path: string, schema: ResponseSchema): Promise<unknown> {
-  const answer = z.safeParse(schema, await readBoundedJson(res, path));
+function dataOf(path: string, answer: z.ZodSafeParseResult<unknown>): unknown {
   if (!answer.success) {
     throw new KromaSchemaError(path, answer.error.issues);
   }
@@ -70,6 +72,17 @@ async function parsed(res: Response, path: string, schema: ResponseSchema): Prom
 
 const isStale = (res: Response, policy: Policy | undefined) =>
   res.status === 401 && policy?.auth !== 'public';
+
+function decodedOver(checked: Transport['checked'], held: HeldLists): Transport['decoded'] {
+  return async ({ target, response, options }, init) => {
+    const ask = (asked: RequestInit) => checked(target, asked, options);
+    if (options?.hold && response instanceof z.ZodArray) {
+      return dataOf(target, await held.read({ target, schema: response, init }, ask));
+    }
+    const res = await ask(init);
+    return response && dataOf(target, z.safeParse(response, await readBoundedJson(res, target)));
+  };
+}
 
 /** The shared transport: auth and locale headers, the 64 MiB body bound, one
  *  silent refresh per 401, and a zod parse of every JSON answer. */
@@ -91,16 +104,11 @@ export function createTransport(config: TransportConfig): Transport {
     const first = await send(path, init, policy);
     const isRefreshed = isStale(first, policy) && (await config.refresh());
     const res = isRefreshed ? await send(path, init, policy) : first;
-    if (!res.ok) {
+    if (!res.ok && res.status !== NOT_MODIFIED) {
       throw await failure(res, path, init);
     }
     return res;
   };
 
-  const decoded: Transport['decoded'] = async ({ target, response, options }, init) => {
-    const res = await checked(target, init, options);
-    return response && parsed(res, target, response);
-  };
-
-  return { send, checked, decoded };
+  return { send, checked, decoded: decodedOver(checked, config.held) };
 }

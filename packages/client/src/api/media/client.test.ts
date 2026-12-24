@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkEndpoint, type Endpoint } from '../../endpoints.fixture';
+import { createKromaClient, type KromaClient } from '../../kroma-client';
 import { recordingClient, ticketedClient } from '../../kroma-client.fixture';
 import { ItemId, LibraryId, SeasonId, ShowId } from './ids';
 
@@ -429,5 +430,28 @@ describe('chapters', () => {
     const { client } = recordingClient(() => ({ json: { chapters } }));
 
     await expect(client.media.chapters(item)).resolves.toEqual(chapters);
+  });
+});
+
+describe('the long lists', () => {
+  it.each<[string, (client: KromaClient) => Promise<unknown>]>([
+    ['movies', ({ media }) => media.movies()],
+    ['movieCards', ({ media }) => media.movieCards()],
+    ['shows', ({ media }) => media.shows()],
+    ['showCards', ({ media }) => media.showCards()],
+    ['home', ({ media }) => media.home()],
+    ['homeCards', ({ media }) => media.homeCards()],
+  ])('%s is the same array while the server has nothing newer', async (_, read) => {
+    const client = createKromaClient({
+      baseUrl: 'http://kroma.test',
+      fetch: async (_input, init) =>
+        new Headers(init?.headers).get('If-None-Match') === '"a"'
+          ? new Response(null, { status: 304 })
+          : new Response('[]', { headers: { ETag: '"a"' } }),
+    });
+
+    const first = await read(client);
+
+    await expect(read(client)).resolves.toBe(first);
   });
 });

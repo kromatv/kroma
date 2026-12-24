@@ -176,7 +176,6 @@
     },
     {
       "files": [
-        "packages/tv/src/app/auth-boot.test.tsx",
         "packages/tv/src/app/client-outdated-screen.test.tsx",
         "packages/tv/src/app/use-catalogue.test.ts",
         "packages/tv/src/features/accounts/settings/about-panel.test.tsx",
@@ -279,7 +278,6 @@
     },
     {
       "files": [
-        "packages/tv/src/app/auth-boot.test.tsx",
         "packages/tv/src/app/client-outdated-screen.test.tsx",
         "packages/tv/src/app/use-catalogue.test.ts",
         "packages/tv/src/features/accounts/settings/about-panel.test.tsx",
