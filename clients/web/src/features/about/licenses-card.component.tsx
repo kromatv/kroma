@@ -1,3 +1,4 @@
+import { SettingsSection } from '@kromatv/app';
 import {
   matchingPackages,
   ofKind,
@@ -12,7 +13,6 @@ import { LicenseDrawer } from '#web/features/about/license-drawer.component';
 import { LicenseKindFilter } from '#web/features/about/license-kind-filter.component';
 import { LicenseRow } from '#web/features/about/license-row.component';
 import { SearchField } from '#web/shared/ui/search-field.component';
-import { SettingCard } from '#web/shared/ui/page/setting-card.component';
 import { useShippedPackages } from '#web/features/about/use-shipped-packages.hook';
 
 const SHOWN_AT_FIRST = 50;
@@ -100,11 +100,10 @@ export function LicensesCard() {
   const tally = { query, kind, shown: matches.length, total: packages.length };
 
   return (
-    <SettingCard
-      icon="license"
+    <SettingsSection
       title={t('licenses.title')}
-      description={t('licenses.body')}
-      aside={pending ? null : <Tally {...tally} />}
+      actions={pending ? null : <Tally {...tally} />}
+      hint={t('licenses.body')}
     >
       <SearchField label={t('licenses.search')} value={query} onValueChange={setQuery} />
       <LicenseKindFilter
@@ -119,6 +118,6 @@ export function LicensesCard() {
         </Text>
       ) : null}
       <PackageList matches={matches} pending={pending} />
-    </SettingCard>
+    </SettingsSection>
   );
 }

@@ -1,7 +1,7 @@
+import { SettingsSection } from '@kromatv/app';
 import { SettingLine } from '@kromatv/module-sdk';
 import { Box, ListRow, styles, Switch, Text, useStyles } from '@kromatv/ui/kit';
 import { Platform } from 'react-native';
-import { SettingsSection } from '#mobile/components/settings/settings-section.component';
 import { ErrorBanner } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
@@ -58,7 +58,7 @@ export function LockMenu({ lock, hasPin }: LockProps) {
     <Box style={s.body}>
       <SettingsSection
         title={t('account.pin')}
-        note={t(hasPin ? 'account.pinSubSet' : 'account.pinSub')}
+        hint={t(hasPin ? 'account.pinSubSet' : 'account.pinSub')}
       >
         <LockRows lock={lock} hasPin={hasPin} />
       </SettingsSection>

@@ -1,3 +1,4 @@
+import { SettingsSection } from '@kromatv/app';
 import { formatBuildDate, LOCALES, localeLabel } from '@kromatv/core';
 import { SettingLine } from '@kromatv/module-sdk';
 import { useFormat } from '@kromatv/ui';
@@ -6,7 +7,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Alert, Linking, ScrollView } from 'react-native';
 import { PageHeader } from '#mobile/components/page-header.component';
-import { SettingsSection } from '#mobile/components/settings/settings-section.component';
 import { ValueRow } from '#mobile/components/settings/value-row.component';
 import { Screen } from '#mobile/components/ui';
 import { buildInfo, commitLabel, repoLabel } from '#mobile/lib/build-info';

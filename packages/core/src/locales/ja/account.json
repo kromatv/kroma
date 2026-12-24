@@ -73,7 +73,6 @@
   "account.pinSubSet": "共有デバイスでこのプロフィールを開くときにPINが必要です。",
   "account.preferences": "設定",
   "account.profile": "プロフィール",
-  "account.profileInfoDesc": "ほかのユーザーに表示される名前と、ログインに使うメールアドレスです。",
   "account.profileInfoHint": "名前はリクエストや報告に表示されます。",
   "account.profileLock": "プロフィールのロック",
   "account.profileSaved": "プロフィールを保存しました",

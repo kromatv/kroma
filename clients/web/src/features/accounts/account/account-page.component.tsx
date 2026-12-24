@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { Box, EmptyState } from '@kromatv/ui/kit';
+import { Box, EmptyState, ListRow } from '@kromatv/ui/kit';
 import type { ComponentType } from 'react';
 import { AccountHeader } from '#web/features/accounts/account/account-header.component';
 import type { AccountSection } from '#web/features/accounts/account/account-sections';
@@ -10,15 +10,14 @@ import {
 import { IdentitiesCard } from '#web/features/accounts/account/identities-card.component';
 import { NotificationsCard } from '#web/features/accounts/account/notifications-card.component';
 import { PasskeysCard } from '#web/features/accounts/account/passkeys-card.component';
-import { PinCard } from '#web/features/accounts/account/pin-card.component';
+import { PinRow } from '#web/features/accounts/account/pin-row.component';
 import { PreferencesCard } from '#web/features/accounts/account/preferences-card.component';
 import { ProfileSection } from '#web/features/accounts/account/profile-section.component';
-import { SecurityCard } from '#web/features/accounts/account/security-card.component';
+import { PasswordRow } from '#web/features/accounts/account/password-row.component';
 import { SessionsCard } from '#web/features/accounts/account/sessions-card.component';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { PageFrame } from '#web/shared/ui';
-
-const COLUMN = 920;
+import { SettingsColumn } from '#web/shared/ui/page/settings-column.component';
 
 interface SectionProps {
   pinAsked?: boolean;
@@ -27,10 +26,12 @@ interface SectionProps {
 function SecuritySection({ pinAsked }: Readonly<SectionProps>) {
   return (
     <>
-      <SecurityCard />
+      <ListRow.Group>
+        <PasswordRow />
+        <PinRow asked={pinAsked} />
+      </ListRow.Group>
       <PasskeysCard />
       <IdentitiesCard />
-      <PinCard asked={pinAsked} />
     </>
   );
 }
@@ -64,14 +65,14 @@ export function AccountPage({ pinAsked, ...tabs }: Readonly<AccountTabsProps & S
   const Section = SECTION[tabs.section];
   return (
     <PageFrame pt={20}>
-      <Box w="100%" maxW={COLUMN} self="center">
+      <SettingsColumn>
         <AccountHeader />
         <AccountTabs {...tabs} />
         {/* Keyed by account id so switching profiles re-seeds every form. */}
-        <Box key={user.id} gap={16}>
+        <Box key={user.id} gap={28}>
           <Section pinAsked={pinAsked} />
         </Box>
-      </Box>
+      </SettingsColumn>
     </PageFrame>
   );
 }

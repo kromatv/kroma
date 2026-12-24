@@ -1,5 +1,7 @@
+import { SettingsSection } from '@kromatv/app';
+import type { SessionInfo } from '@kromatv/client/accounts';
 import { useT } from '@kromatv/ui';
-import { Button, IconWell, ListRow } from '@kromatv/ui/kit';
+import { Button, ListRow } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { NoteRow } from '#web/features/accounts/account/note-row.component';
@@ -11,56 +13,33 @@ const SHOWN_AT_FIRST = 5;
 
 type SignOutState = ReturnType<typeof useSignOutDevices>;
 
-function DevicesHead({
-  others,
-  devices: { busy, signOut },
-}: Readonly<{ others: number; devices: SignOutState }>) {
+function SignOutOthers({ devices: { busy, signOut } }: Readonly<{ devices: SignOutState }>) {
   const t = useT();
   return (
-    <ListRow.Root>
-      <ListRow.Label>{t('account.devices')}</ListRow.Label>
-      <ListRow.Hint>{t('account.devicesDesc')}</ListRow.Hint>
-      <ListRow.Leading>
-        <IconWell name="devices" size="sm" tone="accent" />
-      </ListRow.Leading>
-      {others > 0 ? (
-        <ListRow.Trailing>
-          <Button
-            variant="dangerGhost"
-            size="sm"
-            label={t('account.signOutOthers')}
-            onPress={() => void signOut('others')}
-            loading={busy === 'others'}
-          />
-        </ListRow.Trailing>
-      ) : null}
-    </ListRow.Root>
+    <Button
+      variant="glass"
+      size="sm"
+      label={t('account.signOutOthers')}
+      onPress={() => void signOut('others')}
+      loading={busy === 'others'}
+    />
   );
 }
 
-function SignOutFailed({ failed }: Readonly<Pick<SignOutState, 'failed'>>) {
-  const t = useT();
-  if (!failed) {
-    return null;
-  }
-  const said = failed === 'others' ? 'account.signOutOthersFailed' : 'form.submitFailed';
-  return <NoteRow color="danger" text={t(said)} />;
+function failureOf(failed: NonNullable<SignOutState['failed']>) {
+  return failed === 'others' ? 'account.signOutOthersFailed' : 'form.submitFailed';
 }
 
-/** Every device this account is signed in on: this one first, then the one
- * used most recently, with one action that signs all the others out. */
-export function SessionsCard() {
+function DeviceList({
+  sessions,
+  devices,
+}: Readonly<{ sessions: readonly SessionInfo[]; devices: SignOutState }>) {
   const t = useT();
-  const { queries } = useWebRuntime();
-  const { data: sessions = [], isPending } = useQuery(queries.userQueries.sessions());
   const [all, setAll] = useState(false);
-  const devices = useSignOutDevices();
   const shown = all ? sessions : sessions.slice(0, SHOWN_AT_FIRST);
   return (
-    <ListRow.Group size="md">
-      <DevicesHead others={sessions.filter(({ current }) => !current).length} devices={devices} />
-      <SignOutFailed failed={devices.failed} />
-      {isPending ? <NoteRow text={t('common.loading')} /> : null}
+    <ListRow.Group>
+      {devices.failed ? <NoteRow color="danger" text={t(failureOf(devices.failed))} /> : null}
       {shown.map((session) => (
         <SessionRow
           key={session.id}
@@ -75,5 +54,30 @@ export function SessionsCard() {
         </ListRow.Root>
       ) : null}
     </ListRow.Group>
+  );
+}
+
+/** Every device this account is signed in on: this one first, then the one
+ * used most recently, with one action that signs all the others out. */
+export function SessionsCard() {
+  const t = useT();
+  const { queries } = useWebRuntime();
+  const { data: sessions } = useQuery(queries.userQueries.sessions());
+  const devices = useSignOutDevices();
+  const others = sessions?.some(({ current }) => !current) ?? false;
+  return (
+    <SettingsSection
+      title={t('account.devices')}
+      hint={t('account.devicesDesc')}
+      actions={others ? <SignOutOthers devices={devices} /> : null}
+    >
+      {sessions ? (
+        <DeviceList sessions={sessions} devices={devices} />
+      ) : (
+        <ListRow.Group>
+          <NoteRow text={t('common.loading')} />
+        </ListRow.Group>
+      )}
+    </SettingsSection>
   );
 }

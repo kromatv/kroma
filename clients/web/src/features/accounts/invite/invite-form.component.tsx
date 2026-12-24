@@ -1,17 +1,8 @@
+import { SettingsSection } from '@kromatv/app';
 import { Permission } from '@kromatv/client/accounts';
 import { PERMISSIONS } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  Button,
-  ChoiceList,
-  Divider,
-  Field,
-  Row,
-  SegmentGroup,
-  Surface,
-  Text,
-} from '@kromatv/ui/kit';
+import { Box, Button, ChoiceList, Field, Row, SegmentGroup, Text } from '@kromatv/ui/kit';
 import { MadeInviteLink } from '#web/features/accounts/invite/made-invite-link.component';
 import { EXPIRY_DAYS, useInviteForm } from '#web/features/accounts/invite/use-invite-form.hook';
 
@@ -22,8 +13,7 @@ type Form = Readonly<{ form: ReturnType<typeof useInviteForm> }>;
 function RightsField({ form }: Form) {
   const t = useT();
   return (
-    <Box gap={10}>
-      <Text variant="label">{t('admin.permissions')}</Text>
+    <SettingsSection title={t('admin.permissions')}>
       <ChoiceList.Root
         mode="multiple"
         label={t('admin.permissions')}
@@ -37,7 +27,7 @@ function RightsField({ form }: Form) {
           </ChoiceList.Item>
         ))}
       </ChoiceList.Root>
-    </Box>
+    </SettingsSection>
   );
 }
 
@@ -89,13 +79,9 @@ function MadeLink({ form }: Form) {
     return null;
   }
   return (
-    <>
-      <Divider />
-      <Box gap={14}>
-        <Text variant="label">{t('admin.inviteLink')}</Text>
-        <MadeInviteLink {...form.made} />
-      </Box>
-    </>
+    <SettingsSection title={t('admin.inviteLink')}>
+      <MadeInviteLink {...form.made} />
+    </SettingsSection>
   );
 }
 
@@ -104,12 +90,11 @@ function MadeLink({ form }: Form) {
 export function InviteForm({ onMade }: Readonly<{ onMade: () => void }>) {
   const form = useInviteForm(onMade);
   return (
-    <Surface elevated pad="none" px={22} py={20} gap={18} minW={0}>
+    <Box gap={24} minW={0}>
       <RightsField form={form} />
-      <Divider />
       <ExpiryField form={form} />
       <CreateRow form={form} />
       <MadeLink form={form} />
-    </Surface>
+    </Box>
   );
 }
