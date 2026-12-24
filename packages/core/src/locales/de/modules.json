@@ -1,5 +1,6 @@
 {
   "modules.accessDenied": "Zugriff verweigert",
+  "modules.actionFailed": "Die Aktion ist fehlgeschlagen",
   "modules.errorDetails": "Details",
   "modules.errorNotRunning": "Das Modul ist installiert, aber sein Prozess läuft nicht.",
   "modules.errorNotRunningHint": "Möglicherweise konnte es nicht starten. Ein Neustart behebt das meist.",
@@ -9,6 +10,7 @@
   "modules.loadFailed": "Diese Seite konnte nicht geladen werden",
   "modules.loadFailedHint": "Das Modul ist installiert, liefert aber keine Daten.",
   "modules.sectionDenied": "Du hast keine Berechtigung für diesen Bereich.",
+  "modules.slotFailed": "Dieser Teil konnte nicht angezeigt werden",
   "modules.unavailable": "Modul nicht verfügbar",
   "modules.unavailableHint": "Es ist nicht installiert oder wurde deaktiviert."
 }

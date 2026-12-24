@@ -146,5 +146,14 @@
   "content.maturity10": "من سن 10",
   "content.maturity13": "من سن 13",
   "content.maturity16": "من سن 16",
-  "content.maturity18": "من سن 18"
+  "content.maturity18": "من سن 18",
+  "content.decade": "عقد {decade}",
+  "content.longUnwatched": "في مكتبتك منذ أشهر",
+  "content.longUnwatchedReason": "لم تبدأ مشاهدتها بعد",
+  "content.collectionOf": "مجموعة · {count} عنوان",
+  "content.collectionOf_few": "مجموعة · {count} عناوين",
+  "content.collectionOf_many": "مجموعة · {count} عنوانًا",
+  "content.collectionOf_two": "مجموعة · عنوانان",
+  "content.collectionOf_zero": "مجموعة · لا عناوين",
+  "content.collectionOf_one": "مجموعة · عنوان واحد"
 }

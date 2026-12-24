@@ -95,6 +95,7 @@
   "jobs.status.success": "Thành công",
   "jobs.trigger.chain": "nối tiếp",
   "jobs.trigger.manual": "thủ công",
+  "jobs.trigger.resume": "sau khi khởi động lại",
   "jobs.trigger.schedule": "theo lịch",
   "jobs.trigger.watch": "tệp thay đổi",
   "jobs.update.check.desc": "Kiểm tra kênh phát hành đã chọn sáu giờ một lần. Hiện các bản cập nhật có sẵn và, chỉ khi bạn đã đồng ý, chuẩn bị cập nhật tự động khi máy rảnh.",

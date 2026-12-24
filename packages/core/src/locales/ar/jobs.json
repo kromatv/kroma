@@ -97,6 +97,7 @@
   "jobs.status.success": "نجح",
   "jobs.trigger.chain": "متسلسل",
   "jobs.trigger.manual": "يدوي",
+  "jobs.trigger.resume": "بعد إعادة التشغيل",
   "jobs.trigger.schedule": "مجدول",
   "jobs.trigger.watch": "تغيّر ملف",
   "jobs.update.check.desc": "يتحقق من قناة التحديث التي اخترتها كل ست ساعات. يعرض التحديثات المتاحة، وإن فعّلت ذلك فقط، يجهّز تحديثًا تلقائيًا عندما يكون الخادم خاملًا.",

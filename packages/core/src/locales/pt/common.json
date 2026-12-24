@@ -7,6 +7,7 @@
   "common.close": "Fechar",
   "common.copied": "Copiado",
   "common.copy": "Copiar",
+  "common.copyFailed": "Não foi possível copiar",
   "common.create": "Criar",
   "common.creating": "Criando…",
   "common.decrease": "Diminuir",
@@ -31,7 +32,10 @@
   "common.saved": "Salvo",
   "common.saving": "Salvando…",
   "common.share": "Compartilhar",
+  "common.showNext": "Ver os próximos",
   "common.showPassword": "Mostrar senha",
+  "common.showPrevious": "Ver os anteriores",
   "common.space": "Espaço",
-  "common.unsaved": "Alterações não salvas"
+  "common.unsaved": "Alterações não salvas",
+  "common.resize": "Redimensionar"
 }

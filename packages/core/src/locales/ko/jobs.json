@@ -93,6 +93,7 @@
   "jobs.status.success": "완료",
   "jobs.trigger.chain": "연쇄 실행",
   "jobs.trigger.manual": "수동 실행",
+  "jobs.trigger.resume": "재시작 후",
   "jobs.trigger.schedule": "예약 실행",
   "jobs.trigger.watch": "파일 변경",
   "jobs.update.check.desc": "선택한 릴리스 채널을 6시간마다 확인합니다. 사용 가능한 업데이트를 표시하고, 동의한 경우에만 유휴 시 자동 업데이트를 준비합니다.",
