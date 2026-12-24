@@ -11,6 +11,10 @@ export interface WalkthroughProps {
   isOrdered?: boolean;
 }
 
+const nameOf = ({ id, label }: Walk) => ({ id, label: label() });
+
+const stepOf = ({ id, label }: Walk, index: number) => ({ id, label: `${index + 1}. ${label()}` });
+
 /** Pieces of code to go through, one at a time, each explained line by line. */
 export function Walkthrough({ label, walks, isOrdered = false }: Readonly<WalkthroughProps>) {
   const [chosen, setChosen] = useState(walks[0]?.id);
@@ -29,10 +33,7 @@ export function Walkthrough({ label, walks, isOrdered = false }: Readonly<Walkth
     <div ref={target} className="dev-walkthrough">
       <TabList
         label={label}
-        choices={walks.map((one, index) => ({
-          id: one.id,
-          label: isOrdered ? `${index + 1}. ${one.label()}` : one.label(),
-        }))}
+        choices={walks.map(isOrdered ? stepOf : nameOf)}
         value={walk.id}
         onChange={setChosen}
         controls={panel}

@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 import { CodeLine } from '#site/components/terminal/code-line.component';
 import type { Source } from '#site/lib/developers/scenes';
 import { type Note, notedLines, revealLine } from '#site/lib/developers/walk';
@@ -12,18 +11,16 @@ export interface NotedLinesProps {
   lit?: number;
 }
 
+const reveal = (line: HTMLSpanElement | null) => {
+  const within = line?.closest('pre');
+  if (line && within) {
+    revealLine(line, within);
+  }
+};
+
 /** The lines of a file, those a note speaks of under its number. */
 export function NotedLines({ source, file, notes, lit }: Readonly<NotedLinesProps>) {
-  const target = useRef<HTMLSpanElement>(null);
   const noted = notedLines(source.code, notes, file);
-
-  useEffect(() => {
-    const within = target.current?.closest('pre');
-    if (target.current && within) {
-      revealLine(target.current, within);
-    }
-  }, [lit, file]);
-
   return source.lines.map((words, index) => {
     const { note, isFirst } = noted[index] ?? { isFirst: false };
     const isLit = note !== undefined && note === lit;
@@ -31,7 +28,7 @@ export function NotedLines({ source, file, notes, lit }: Readonly<NotedLinesProp
       <span
         // oxlint-disable-next-line react/no-array-index-key -- lines of code keep their order
         key={index}
-        ref={isLit && isFirst ? target : undefined}
+        ref={isLit && isFirst ? reveal : undefined}
         className={isLit ? 'dev-line dev-line-lit' : 'dev-line'}
       >
         {isFirst && note !== undefined && (

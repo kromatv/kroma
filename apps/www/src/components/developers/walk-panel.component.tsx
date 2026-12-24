@@ -45,12 +45,30 @@ function Outside({ href, children }: Readonly<{ href: string; children: string }
   );
 }
 
-function Leads({ walk }: Readonly<{ walk: Walk }>) {
+function Story({ body, picture }: Readonly<Pick<Walk, 'body' | 'picture'>>) {
   return (
-    <>
+    <div className="dev-walk-text">
+      <p className="text-pretty text-lg leading-relaxed text-muted">
+        <Rich>{body()}</Rich>
+      </p>
+      {picture && (
+        <img src={picture.src} alt={picture.alt()} loading="lazy" className="dev-walk-picture" />
+      )}
+    </div>
+  );
+}
+
+function Leads({ walk, next, onNext }: Readonly<WalkPanelProps>) {
+  return (
+    <p className="mt-6 flex flex-wrap gap-x-8 gap-y-3">
+      {next && (
+        <button type="button" onClick={() => onNext(next.id)} className={textLink}>
+          {m.dev_walk_next({ name: next.label() })}
+        </button>
+      )}
       {walk.guide && <Outside href={guide(walk.guide)}>{m.dev_guide()}</Outside>}
       {walk.whole && <Outside href={walk.whole}>{m.dev_small_source()}</Outside>}
-    </>
+    </p>
   );
 }
 
@@ -68,36 +86,22 @@ export interface WalkPanelProps {
 
 /** One piece of code beside what its lines do. */
 export function WalkPanel({ walk, next, onNext }: Readonly<WalkPanelProps>) {
-  const { notes, picture } = walk;
+  const { notes } = walk;
   const [{ file, lit }, setReading] = useState<Reading>({ file: notes[0]?.file ?? 0, lit: 0 });
   const sources = walk.sources();
   const source = sources[file];
   const choose = (note: number) => setReading({ file: notes[note]?.file ?? 0, lit: note });
   return (
     <div className="dev-walk">
-      <div className="dev-walk-text">
-        <p className="text-pretty text-lg leading-relaxed text-muted">
-          <Rich>{walk.body()}</Rich>
-        </p>
-        {picture && (
-          <img src={picture.src} alt={picture.alt()} loading="lazy" className="dev-walk-picture" />
-        )}
-      </div>
+      <Story body={walk.body} picture={walk.picture} />
       <div className="dev-walk-code">
         <SourceFrame sources={sources} at={file} onOpen={(at) => setReading({ file: at })}>
-          {source && <NotedLines source={source} file={file} notes={notes} lit={lit} />}
+          {source && <NotedLines key={file} source={source} file={file} notes={notes} lit={lit} />}
         </SourceFrame>
       </div>
       <div className="dev-walk-notes">
         <Notes notes={notes} lit={lit} onChoose={choose} />
-        <p className="mt-6 flex flex-wrap gap-x-8 gap-y-3">
-          {next && (
-            <button type="button" onClick={() => onNext(next.id)} className={textLink}>
-              {m.dev_walk_next({ name: next.label() })}
-            </button>
-          )}
-          <Leads walk={walk} />
-        </p>
+        <Leads walk={walk} next={next} onNext={onNext} />
       </div>
     </div>
   );

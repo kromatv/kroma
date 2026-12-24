@@ -17,11 +17,19 @@ const missed = ({ sources, notes }: Walk) => {
 
 const unnumbered = ({ sources, notes }: Walk) => {
   const read = sources();
-  const numbered = read.flatMap(({ code }, file) =>
-    notedLines(code, notes, file).flatMap(({ note, isFirst }) => (isFirst ? [note] : [])),
+  const numbered = new Set(
+    read.flatMap(({ code }, file) =>
+      notedLines(code, notes, file).flatMap(({ note, isFirst }) => (isFirst ? [note] : [])),
+    ),
   );
-  return notes.map((_, index) => index).filter((index) => !numbered.includes(index));
+  return notes.map((_, index) => index).filter((index) => !numbered.has(index));
 };
+
+const boxOf = (sizes: Partial<HTMLElement>) =>
+  Object.defineProperties(
+    document.createElement('div'),
+    Object.fromEntries(Object.entries(sizes).map(([name, value]) => [name, { value }])),
+  );
 
 describe('the pieces the page explains', () => {
   it.each([...LESSONS, ...SMALL_MODULES])('$id speaks only of lines its code has', (walk) => {
@@ -49,12 +57,6 @@ describe('notedLines', () => {
 });
 
 describe('revealLine', () => {
-  const boxOf = (sizes: Partial<HTMLElement>) =>
-    Object.defineProperties(
-      document.createElement('div'),
-      Object.fromEntries(Object.entries(sizes).map(([name, value]) => [name, { value }])),
-    );
-
   it.each([
     { at: 100, before: 0, after: 0, what: 'leaves a line that can be read' },
     { at: 900, before: 0, after: 800, what: 'goes down to a line under the window' },

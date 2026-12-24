@@ -80,29 +80,32 @@ const STEPS: readonly Step[] = [
   },
 ];
 
+function Stage({ step, at }: Readonly<{ step: Step; at: number }>) {
+  return (
+    <li className="grid gap-x-20 gap-y-6 border-t border-border py-10 lg:grid-cols-2">
+      <div className="flex gap-6">
+        <span aria-hidden className="w-5 flex-none font-display text-2xl font-bold">
+          {at}
+        </span>
+        <div className="min-w-0">
+          <h3 className="text-2xl font-bold tracking-[-0.025em]">{step.title()}</h3>
+          <p className="mt-2 text-pretty text-lg leading-relaxed text-muted">
+            <Rich to={COMMUNITY_LIST}>{step.body()}</Rich>
+          </p>
+        </div>
+      </div>
+      <div className="min-w-0">{step.shows()}</div>
+    </li>
+  );
+}
+
 /** From a folder on a computer to a catalog any server can add. */
 export function Publish() {
   return (
     <Section id="publish" title={m.dev_publish_title()} lead={m.dev_publish_lead()}>
       <ol>
-        {STEPS.map(({ title, body, shows }, index) => (
-          <li
-            key={title()}
-            className="grid gap-x-20 gap-y-6 border-t border-border py-10 lg:grid-cols-2"
-          >
-            <div className="flex gap-6">
-              <span aria-hidden className="w-5 flex-none font-display text-2xl font-bold">
-                {index + 1}
-              </span>
-              <div className="min-w-0">
-                <h3 className="text-2xl font-bold tracking-[-0.025em]">{title()}</h3>
-                <p className="mt-2 text-pretty text-lg leading-relaxed text-muted">
-                  <Rich to={COMMUNITY_LIST}>{body()}</Rich>
-                </p>
-              </div>
-            </div>
-            <div className="min-w-0">{shows()}</div>
-          </li>
+        {STEPS.map((step, index) => (
+          <Stage key={step.title()} step={step} at={index + 1} />
         ))}
       </ol>
       <a
