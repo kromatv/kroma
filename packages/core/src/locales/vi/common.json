@@ -7,6 +7,7 @@
   "common.close": "Đóng",
   "common.copied": "Đã sao chép",
   "common.copy": "Sao chép",
+  "common.copyFailed": "Không thể sao chép",
   "common.create": "Tạo",
   "common.creating": "Đang tạo…",
   "common.decrease": "Giảm",
@@ -31,7 +32,10 @@
   "common.saved": "Đã lưu",
   "common.saving": "Đang lưu…",
   "common.share": "Chia sẻ",
+  "common.showNext": "Xem phần tiếp theo",
   "common.showPassword": "Hiện mật khẩu",
+  "common.showPrevious": "Xem phần trước",
   "common.space": "Dấu cách",
-  "common.unsaved": "Có thay đổi chưa lưu"
+  "common.unsaved": "Có thay đổi chưa lưu",
+  "common.resize": "Đổi kích thước"
 }

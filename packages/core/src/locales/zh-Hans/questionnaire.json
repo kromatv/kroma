@@ -1,0 +1,7 @@
+{
+  "questionnaire.required": "回答此问题后才能继续。",
+  "questionnaire.reset": "撤销更改",
+  "questionnaire.skip": "跳过",
+  "questionnaire.status": "第 {position} 题，共 {count} 题",
+  "questionnaire.submit": "提交"
+}

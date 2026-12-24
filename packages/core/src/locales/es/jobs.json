@@ -95,6 +95,7 @@
   "jobs.status.success": "Completada",
   "jobs.trigger.chain": "encadenada",
   "jobs.trigger.manual": "manual",
+  "jobs.trigger.resume": "tras un reinicio",
   "jobs.trigger.schedule": "programada",
   "jobs.trigger.watch": "cambio de archivo",
   "jobs.update.check.desc": "Comprueba cada seis horas el canal de versiones que has elegido. Muestra las actualizaciones disponibles y, solo si lo has activado, prepara una actualización automática cuando el servidor está inactivo.",

@@ -1,0 +1,10 @@
+{
+  "calendar.dayHint": "{date}, {hint}",
+  "calendar.month": "Monat",
+  "calendar.next": "Nächster Monat",
+  "calendar.previous": "Vorheriger Monat",
+  "calendar.today": "Heute, {date}",
+  "calendar.week": "Woche {week}",
+  "calendar.weekColumn": "Woche",
+  "calendar.year": "Jahr"
+}

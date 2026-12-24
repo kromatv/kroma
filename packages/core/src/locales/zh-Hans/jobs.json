@@ -95,6 +95,7 @@
   "jobs.status.success": "成功",
   "jobs.trigger.chain": "链式触发",
   "jobs.trigger.manual": "手动",
+  "jobs.trigger.resume": "重启后",
   "jobs.trigger.schedule": "定时",
   "jobs.trigger.watch": "文件变化",
   "jobs.update.check.desc": "每六小时检查一次所选的更新渠道。显示可用更新；仅在你选择开启时，才会在空闲时准备自动更新。",

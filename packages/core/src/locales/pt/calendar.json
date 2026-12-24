@@ -1,0 +1,10 @@
+{
+  "calendar.dayHint": "{date}, {hint}",
+  "calendar.month": "Mês",
+  "calendar.next": "Próximo mês",
+  "calendar.previous": "Mês anterior",
+  "calendar.today": "Hoje, {date}",
+  "calendar.week": "Semana {week}",
+  "calendar.weekColumn": "Semana",
+  "calendar.year": "Ano"
+}

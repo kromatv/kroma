@@ -1,0 +1,10 @@
+{
+  "calendar.dayHint": "{date}，{hint}",
+  "calendar.month": "月",
+  "calendar.next": "下个月",
+  "calendar.previous": "上个月",
+  "calendar.today": "今天，{date}",
+  "calendar.week": "第 {week} 周",
+  "calendar.weekColumn": "周",
+  "calendar.year": "年"
+}

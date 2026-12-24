@@ -1,0 +1,6 @@
+{
+  "pagination.next": "Tiếp",
+  "pagination.page": "Trang {page}",
+  "pagination.pageOf": "Trang {page}/{count}",
+  "pagination.previous": "Trước"
+}

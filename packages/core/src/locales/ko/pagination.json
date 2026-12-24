@@ -1,0 +1,6 @@
+{
+  "pagination.next": "다음",
+  "pagination.page": "{page}페이지",
+  "pagination.pageOf": "{count}페이지 중 {page}페이지",
+  "pagination.previous": "이전"
+}

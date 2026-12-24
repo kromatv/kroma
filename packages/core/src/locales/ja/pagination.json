@@ -1,0 +1,6 @@
+{
+  "pagination.next": "次へ",
+  "pagination.page": "{page}ページ",
+  "pagination.pageOf": "{page}/{count}ページ",
+  "pagination.previous": "前へ"
+}
