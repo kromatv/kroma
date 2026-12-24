@@ -1,3 +1,238 @@
+diff --git a/Libraries/Renderer/implementations/ReactFabric-dev.js b/Libraries/Renderer/implementations/ReactFabric-dev.js
+index ffa8c39b136d0a6272a73d6c41bd541b93bdc050..8d627083949c7147613bd9da6050b98a520e9417 100644
+--- a/Libraries/Renderer/implementations/ReactFabric-dev.js
++++ b/Libraries/Renderer/implementations/ReactFabric-dev.js
+@@ -3345,10 +3345,12 @@ __DEV__ &&
+       }
+     }
+     function resetContextDependencies() {
+-      lastContextDependency = currentlyRenderingFiber$1 = null;
++      parentWithoutChange = lastContextDependency = currentlyRenderingFiber$1 = null;
+       isDisallowedContextReadInDEV = !1;
+     }
++    var parentWithoutChange = null;
+     function pushProvider(providerFiber, context, nextValue) {
++      parentWithoutChange = null;
+       push(valueCursor, context._currentValue2, providerFiber);
+       context._currentValue2 = nextValue;
+       push(renderer2CursorDEV, context._currentRenderer2, providerFiber);
+@@ -3473,6 +3475,16 @@ __DEV__ &&
+       renderLanes,
+       forcePropagateEntireTree
+     ) {
++      var onlyParents =
++        10 !== workInProgress.tag &&
++        0 === (workInProgress.flags & 786432) &&
++        null === hostTransitionProviderCursor.current;
++      if (
++        onlyParents &&
++        null !== parentWithoutChange &&
++        workInProgress.return === parentWithoutChange
++      )
++        return (workInProgress.flags |= 262144), !1;
+       current = null;
+       for (
+         var parent = workInProgress, isInsidePropagationBailout = !1;
+@@ -3506,13 +3518,14 @@ __DEV__ &&
+         }
+         parent = parent.return;
+       }
+-      null !== current &&
+-        propagateContextChanges(
+-          workInProgress,
+-          current,
+-          renderLanes,
+-          forcePropagateEntireTree
+-        );
++      null !== current
++        ? propagateContextChanges(
++            workInProgress,
++            current,
++            renderLanes,
++            forcePropagateEntireTree
++          )
++        : onlyParents && (parentWithoutChange = workInProgress.return);
+       workInProgress.flags |= 262144;
+       return null !== current;
+     }
+diff --git a/Libraries/Renderer/implementations/ReactFabric-prod.js b/Libraries/Renderer/implementations/ReactFabric-prod.js
+index 97526fd2a9bf935ef965253d04720bba83df30e7..3cb70bd7dfb375d896d3c4744924eaad1eee13d5 100644
+--- a/Libraries/Renderer/implementations/ReactFabric-prod.js
++++ b/Libraries/Renderer/implementations/ReactFabric-prod.js
+@@ -2017,7 +2017,9 @@ function upgradeHydrationErrorsToRecoverable() {
+ var valueCursor = createCursor(null),
+   currentlyRenderingFiber$1 = null,
+   lastContextDependency = null;
++var parentWithoutChange = null;
+ function pushProvider(providerFiber, context, nextValue) {
++  parentWithoutChange = null;
+   push(valueCursor, context._currentValue2);
+   context._currentValue2 = nextValue;
+ }
+@@ -2119,6 +2121,16 @@ function propagateParentContextChanges(
+   renderLanes,
+   forcePropagateEntireTree
+ ) {
++  var onlyParents =
++    10 !== workInProgress.tag &&
++    0 === (workInProgress.flags & 786432) &&
++    null === hostTransitionProviderCursor.current;
++  if (
++    onlyParents &&
++    null !== parentWithoutChange &&
++    workInProgress.return === parentWithoutChange
++  )
++    return (workInProgress.flags |= 262144), !1;
+   current = null;
+   for (
+     var parent = workInProgress, isInsidePropagationBailout = !1;
+@@ -2150,13 +2162,14 @@ function propagateParentContextChanges(
+     }
+     parent = parent.return;
+   }
+-  null !== current &&
+-    propagateContextChanges(
+-      workInProgress,
+-      current,
+-      renderLanes,
+-      forcePropagateEntireTree
+-    );
++  null !== current
++    ? propagateContextChanges(
++        workInProgress,
++        current,
++        renderLanes,
++        forcePropagateEntireTree
++      )
++    : onlyParents && (parentWithoutChange = workInProgress.return);
+   workInProgress.flags |= 262144;
+   return null !== current;
+ }
+@@ -10210,7 +10223,7 @@ function resetWorkInProgressStack() {
+       var interruptedWork = workInProgress.return;
+     else
+       (interruptedWork = workInProgress),
+-        (lastContextDependency = currentlyRenderingFiber$1 = null),
++        (parentWithoutChange = lastContextDependency = currentlyRenderingFiber$1 = null),
+         resetHooksOnUnwind(interruptedWork),
+         (thenableState$1 = null),
+         (thenableIndexCounter$1 = 0),
+@@ -10355,7 +10368,7 @@ function renderRootSync(root, lanes, shouldYieldForPrerendering) {
+     }
+   while (1);
+   lanes && root.shellSuspendCounter++;
+-  lastContextDependency = currentlyRenderingFiber$1 = null;
++  parentWithoutChange = lastContextDependency = currentlyRenderingFiber$1 = null;
+   executionContext = prevExecutionContext;
+   ReactSharedInternals.H = prevDispatcher;
+   ReactSharedInternals.A = prevAsyncDispatcher;
+@@ -10470,7 +10483,7 @@ function renderRootConcurrent(root, lanes) {
+       handleThrow(root, thrownValue$137);
+     }
+   while (1);
+-  lastContextDependency = currentlyRenderingFiber$1 = null;
++  parentWithoutChange = lastContextDependency = currentlyRenderingFiber$1 = null;
+   ReactSharedInternals.H = prevDispatcher;
+   ReactSharedInternals.A = prevAsyncDispatcher;
+   executionContext = prevExecutionContext;
+@@ -10531,7 +10544,7 @@ function throwAndUnwindWorkLoop(
+   thrownValue,
+   suspendedReason
+ ) {
+-  lastContextDependency = currentlyRenderingFiber$1 = null;
++  parentWithoutChange = lastContextDependency = currentlyRenderingFiber$1 = null;
+   resetHooksOnUnwind(unitOfWork);
+   thenableState$1 = null;
+   thenableIndexCounter$1 = 0;
+diff --git a/Libraries/Renderer/implementations/ReactFabric-profiling.js b/Libraries/Renderer/implementations/ReactFabric-profiling.js
+index dbffa3aca64f09d2d750e6194086e94f09970aab..c3fe7d616362a79032deaec0b90d3c077d0c10ec 100644
+--- a/Libraries/Renderer/implementations/ReactFabric-profiling.js
++++ b/Libraries/Renderer/implementations/ReactFabric-profiling.js
+@@ -2306,7 +2306,9 @@ function upgradeHydrationErrorsToRecoverable() {
+ var valueCursor = createCursor(null),
+   currentlyRenderingFiber$1 = null,
+   lastContextDependency = null;
++var parentWithoutChange = null;
+ function pushProvider(providerFiber, context, nextValue) {
++  parentWithoutChange = null;
+   push(valueCursor, context._currentValue2);
+   context._currentValue2 = nextValue;
+ }
+@@ -2408,6 +2410,16 @@ function propagateParentContextChanges(
+   renderLanes,
+   forcePropagateEntireTree
+ ) {
++  var onlyParents =
++    10 !== workInProgress.tag &&
++    0 === (workInProgress.flags & 786432) &&
++    null === hostTransitionProviderCursor.current;
++  if (
++    onlyParents &&
++    null !== parentWithoutChange &&
++    workInProgress.return === parentWithoutChange
++  )
++    return (workInProgress.flags |= 262144), !1;
+   current = null;
+   for (
+     var parent = workInProgress, isInsidePropagationBailout = !1;
+@@ -2439,13 +2451,14 @@ function propagateParentContextChanges(
+     }
+     parent = parent.return;
+   }
+-  null !== current &&
+-    propagateContextChanges(
+-      workInProgress,
+-      current,
+-      renderLanes,
+-      forcePropagateEntireTree
+-    );
++  null !== current
++    ? propagateContextChanges(
++        workInProgress,
++        current,
++        renderLanes,
++        forcePropagateEntireTree
++      )
++    : onlyParents && (parentWithoutChange = workInProgress.return);
+   workInProgress.flags |= 262144;
+   return null !== current;
+ }
+@@ -11597,7 +11610,7 @@ function resetWorkInProgressStack() {
+       var interruptedWork = workInProgress.return;
+     else
+       (interruptedWork = workInProgress),
+-        (lastContextDependency = currentlyRenderingFiber$1 = null),
++        (parentWithoutChange = lastContextDependency = currentlyRenderingFiber$1 = null),
+         resetHooksOnUnwind(interruptedWork),
+         (thenableState$1 = null),
+         (thenableIndexCounter$1 = 0),
+@@ -11995,7 +12008,7 @@ function renderRootSync(root, lanes, shouldYieldForPrerendering) {
+     }
+   while (1);
+   lanes && root.shellSuspendCounter++;
+-  lastContextDependency = currentlyRenderingFiber$1 = null;
++  parentWithoutChange = lastContextDependency = currentlyRenderingFiber$1 = null;
+   executionContext = prevExecutionContext;
+   ReactSharedInternals.H = prevDispatcher;
+   ReactSharedInternals.A = prevAsyncDispatcher;
+@@ -12116,7 +12129,7 @@ function renderRootConcurrent(root, lanes) {
+       handleThrow(root, thrownValue$178);
+     }
+   while (1);
+-  lastContextDependency = currentlyRenderingFiber$1 = null;
++  parentWithoutChange = lastContextDependency = currentlyRenderingFiber$1 = null;
+   ReactSharedInternals.H = prevDispatcher;
+   ReactSharedInternals.A = prevAsyncDispatcher;
+   executionContext = prevExecutionContext;
+@@ -12188,7 +12201,7 @@ function throwAndUnwindWorkLoop(
+   thrownValue,
+   suspendedReason
+ ) {
+-  lastContextDependency = currentlyRenderingFiber$1 = null;
++  parentWithoutChange = lastContextDependency = currentlyRenderingFiber$1 = null;
+   resetHooksOnUnwind(unitOfWork);
+   thenableState$1 = null;
+   thenableIndexCounter$1 = 0;
 diff --git a/React/Base/RCTTVRemoteSelectHandler.m b/React/Base/RCTTVRemoteSelectHandler.m
 index 8023963e8977ef3b9c9549e28bb9467e4a02ce25..b69472cad9803d3a2cd6286c20b3bffb651fd5c6 100644
 --- a/React/Base/RCTTVRemoteSelectHandler.m
