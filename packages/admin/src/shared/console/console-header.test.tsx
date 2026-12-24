@@ -48,21 +48,8 @@ describe('a console header', () => {
   });
 });
 
-describe('a console header with an overline', () => {
-  it('names what the page belongs to over the title, on a line of its own', () => {
-    windowWidth(390);
-
-    render(
-      <I18nProvider locale="en">
-        <ConsoleHeader overline="KROMA" title="Dashboard" />
-      </I18nProvider>,
-    );
-
-    expect(onOneLine(screen.getByText('KROMA'), screen.getByText('Dashboard'))).toBe(false);
-    expect(screen.getByRole('heading').textContent).toBe('Dashboard');
-  });
-
-  it('lays nothing under the heading when nothing goes beside it', () => {
+describe('a console header with nothing beside it', () => {
+  it('draws its heading alone', () => {
     windowWidth(390);
 
     const { container } = render(

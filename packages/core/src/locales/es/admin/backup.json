@@ -36,7 +36,7 @@
   "admin.backupScheduleTitle": "Copias de seguridad programadas",
   "admin.backupScheduleWhen": "Cambiar la hora",
   "admin.backupSub": "Lleva tu servidor a otro equipo: exporta tus datos y luego impórtalos allí.",
-  "admin.backupTitle": "Copia de seguridad y migración",
+  "admin.backupTitle": "Copias y migración",
   "admin.backupWarning": "Sin contraseña, una copia contiene credenciales legibles: guárdala en un lugar seguro.",
   "admin.backupWrongPassword": "La contraseña de esta copia de seguridad no es correcta.",
   "admin.backupImportHint": "Restaura un archivo en este servidor.",

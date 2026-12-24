@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
-import { Text } from '#ui/components/atoms/text';
+import { Text, type TextProps } from '#ui/components/atoms/text';
 import { BackButton } from '#ui/components/molecules/back-button';
 import { styles, useBreakpoint } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
+import { useNameBar, useTitleInBar } from './page-bar.hook';
 import { Action } from './page-header-action.component';
 import { type HeaderParts, headerParts, tag } from './page-header-parts';
-import { useTellTitle } from './tell-title.hook';
 
 interface PageHeaderRootProps extends Omit<BoxProps, 'children'> {
   /** The parts, in any order. Only a DIRECT child is sorted into its place;
@@ -48,17 +48,35 @@ function Phone({ parts, box }: Readonly<LayoutProps>) {
   );
 }
 
+function UnderBar({ parts, box }: Readonly<LayoutProps>) {
+  const { over, title, under, actions } = parts;
+  if (over.length + under.length + actions.length === 0) {
+    return title;
+  }
+  return (
+    <Box row wrap align="center" gapX={BACK_GAP} gapY={12} {...box}>
+      <Box grow={1} shrink={1} basis={0} minW={TITLE_ROOM}>
+        {over}
+        {title}
+        {under}
+      </Box>
+      {actions}
+    </Box>
+  );
+}
+
 interface LayoutProps {
   parts: HeaderParts;
   box: Omit<BoxProps, 'children'>;
 }
 
 function Root({ children, ...box }: Readonly<PageHeaderRootProps>) {
-  const Layout = useBreakpoint() === 'base' ? Phone : Wide;
+  const Titled = useBreakpoint() === 'base' ? Phone : Wide;
+  const Layout = useTitleInBar() ? UnderBar : Titled;
   return <Layout parts={headerParts(children)} box={box} />;
 }
 
-interface PageHeaderTitleProps {
+interface PageHeaderTitleProps extends Pick<TextProps, 'lines'> {
   /** A quiet tail after the title: a count, a category. */
   suffix?: string;
   /** A glyph before the title, drawn in the accent at heading scale. */
@@ -66,14 +84,10 @@ interface PageHeaderTitleProps {
   children: ReactNode;
 }
 
-/** The page's heading. It carries the header role, so a screen reader lands
- *  on it and the glyph beside it is not announced. */
-function Title({ suffix, icon, children }: Readonly<PageHeaderTitleProps>) {
+function Heading({ suffix, icon, lines, children }: Readonly<PageHeaderTitleProps>) {
   const s = useStyles(sDefinition);
-  useTellTitle(children);
-
   const heading = (
-    <Text variant="h1" accessibilityRole="header">
+    <Text variant="h1" lines={lines} accessibilityRole="header">
       {children}
       {suffix ? (
         <Text variant="h1" color="text/40" style={s.quiet}>
@@ -94,6 +108,14 @@ function Title({ suffix, icon, children }: Readonly<PageHeaderTitleProps>) {
       </Box>
     </Box>
   );
+}
+
+/** The page's heading. It carries the header role, so a screen reader lands
+ *  on it and the glyph beside it is not announced. Under a shell's bar that
+ *  holds the title, its words stand there and nothing is drawn here. */
+function Title(props: Readonly<PageHeaderTitleProps>) {
+  useNameBar(props.children);
+  return useTitleInBar() ? null : <Heading {...props} />;
 }
 
 /** The line under the title: what the page holds, in one sentence. */
@@ -182,5 +204,5 @@ const PageHeader = {
 
 export type { PageHeaderActionProps } from './page-header-action.component';
 export type { PageHeaderBackProps, PageHeaderRootProps, PageHeaderTitleProps };
-export { PageTitleContext } from './page-title';
+export { type PageBar, PageBarContext } from './page-bar';
 export { PageHeader };
