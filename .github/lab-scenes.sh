@@ -22,7 +22,7 @@ quiet after:idle 5
 film drawer after:drawer 3
 quiet after:idle
 slow 1
-for sheet in fit share typed glass full; do
+for sheet in fit share typed glass full expo-fit expo-typed; do
   film "$sheet" "after:$sheet" 8
   film "$sheet-close" after:idle 7
 done

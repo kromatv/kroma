@@ -1,3 +1,9 @@
+import {
+  BottomSheetFlatList as ExpoList,
+  BottomSheetModal as ExpoSheet,
+  BottomSheetTextInput as ExpoInput,
+  BottomSheetView as ExpoView,
+} from '@expo/ui/community/bottom-sheet';
 import { BottomSheetModal, BottomSheetView } from '@gorhom/bottom-sheet';
 import { Text, useStyleScope } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
@@ -25,6 +31,8 @@ export default function One() {
   const fit = useRef<SheetHandle>(null);
   const share = useRef<SheetHandle>(null);
   const typed = useRef<SheetHandle>(null);
+  const expoFit = useRef<ExpoSheet>(null);
+  const expoShare = useRef<ExpoSheet>(null);
   const scope = useStyleScope();
   useEffect(() => {
     if (action.startsWith('go-')) router.push(`/${action.slice(3)}` as never);
@@ -34,7 +42,11 @@ export default function One() {
     if (action === 'share') share.current?.present();
     if (action === 'typed') typed.current?.present();
     if (action === 'swap') fit.current?.dismiss(() => share.current?.present());
+    if (action === 'expo-fit') expoFit.current?.present();
+    if (action === 'expo-typed') expoShare.current?.present();
     if (action === 'idle') {
+      expoFit.current?.dismiss();
+      expoShare.current?.dismiss();
       drawer.current?.dismiss();
       fit.current?.dismiss();
       share.current?.dismiss();
@@ -71,6 +83,20 @@ export default function One() {
           />
         </SheetModal>
       ))}
+      <ExpoSheet ref={expoFit} enablePanDownToClose backgroundStyle={{ backgroundColor: '#1A1A20' }}>
+        <ExpoView>
+          <SheetRows />
+        </ExpoView>
+      </ExpoSheet>
+      <ExpoSheet ref={expoShare} snapPoints={['85%', '100%']} enablePanDownToClose backgroundStyle={{ backgroundColor: '#1A1A20' }}>
+        <ExpoInput autoFocus placeholder="Search" style={{ height: 44, color: 'white', backgroundColor: '#333', paddingHorizontal: 12, margin: 18 }} />
+        <ExpoList
+          style={{ flex: 1 }}
+          data={LANGUAGES}
+          keyExtractor={(name) => name}
+          renderItem={({ item }) => <Text style={{ padding: 18 }}>{item}</Text>}
+        />
+      </ExpoSheet>
       <FormSheet isOpen={action === 'glass'} detents="fitToContents" prefersGrabberVisible>
         <SheetRows />
       </FormSheet>
