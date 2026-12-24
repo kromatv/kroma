@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 
-const FACTORY = /create\w+Component\(\s*"(outline|filled)",\s*"([^"]+)"/;
-const NODES = /\[\[[\s\S]*\]\]/;
+const FACTORY = /Component\(\s*"(outline|filled)",\s*"([^"]+)"/;
 
 const Nodes = z.array(
   z.tuple([
@@ -33,6 +32,11 @@ function inOneStroke(paths: readonly Path[]): Path[] {
   return out;
 }
 
+function nodesIn(source: string) {
+  const written = source.slice(source.indexOf('[['), source.lastIndexOf(']]') + 2);
+  return Nodes.safeParse(written.startsWith('[[') ? JSON.parse(written) : null);
+}
+
 /**
  * The call that draws one Tabler icon, `outline("check", "M5 12l5 5l10 -10")`,
  * read from the module Tabler ships it in. The strokes of an outline are one
@@ -41,7 +45,7 @@ function inOneStroke(paths: readonly Path[]): Path[] {
 export function drawingCall(file: string): string {
   const source = readFileSync(file, 'utf8');
   const [, kind, slug] = FACTORY.exec(source) ?? [];
-  const nodes = Nodes.safeParse(JSON.parse(NODES.exec(source)?.[0] ?? 'null'));
+  const nodes = nodesIn(source);
   if (!kind || !nodes.success) {
     throw new Error(
       `[kroma-ui] ${file} does not read as a Tabler icon. Tabler changed how it writes one: update packages/ui/bundler/drawings.ts.`,
