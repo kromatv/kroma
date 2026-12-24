@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   type DryReport,
+  type Duplicate,
   duplicateRows,
   parseDrySnapshot,
   type Span,
@@ -14,7 +15,7 @@ import { type Layout, layout } from './layout';
 import { root } from './root';
 import { type LineSpan, rustTestSpans } from './rust-test-spans';
 import { parseScope, type Scope } from './scope';
-import { isTestSupport } from './sources';
+import { isTestSupport, starterOf } from './sources';
 import { renderDry } from './summary';
 import { captureTool } from './tool';
 import { measuredSources } from './tracked-files';
@@ -40,7 +41,13 @@ function testCode(at: Layout): (span: Span) => boolean {
     inlineTests(span.file).some((test) => span.start >= test.start && span.end <= test.end);
 }
 
-/** Every pair dryer finds among the given source files, production apart from test. */
+const canShare = ({ left, right }: Duplicate) => starterOf(left.file) === starterOf(right.file);
+
+/**
+ * Every pair dryer finds among the given source files, production apart from
+ * test. A module `kroma create` copies out has to stand alone, so it is
+ * compared with itself only.
+ */
 export async function measureDuplicates(sources: readonly string[]): Promise<SplitDuplicates> {
   if (sources.length === 0) {
     return { production: [], test: [] };
@@ -57,7 +64,7 @@ export async function measureDuplicates(sources: readonly string[]): Promise<Spl
     throw new Error(`dryer exited ${done.exitCode}: ${done.stderr.trim()}`);
   }
   const pairs = parseDrySnapshot(readBounded(join(at.metrics, 'dry.edn'), MAX_SNAPSHOT_BYTES));
-  return splitDuplicates(pairs, testCode(at));
+  return splitDuplicates(pairs.filter(canShare), testCode(at));
 }
 
 /** Compares every measured source file under the scope and writes the pairs, production apart from test, into `.metrics`. */

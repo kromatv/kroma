@@ -6,6 +6,7 @@ import {
   isTestSupport,
   languageOf,
   sourceFiles,
+  starterOf,
   underPaths,
   comparedSources,
 } from './sources';
@@ -49,6 +50,22 @@ describe('isTestFile', () => {
     expect(isTestFile('packages/ci-tools/src/checks/test.ts')).toBe(false);
     expect(isTestFile('server/crates/kroma-engine/src/latest.rs')).toBe(false);
     expect(isTestFile('server/crates/kroma-module-host/src/testing.rs')).toBe(false);
+  });
+});
+
+describe('starterOf', () => {
+  it('names the module a file is copied out with', () => {
+    expect(starterOf('packages/cli/examples/dim/server/src/lib.rs')).toBe(
+      'packages/cli/examples/dim/',
+    );
+    expect(starterOf('packages/cli/templates/samples/notes/ui/ui/src/__PAGE__.tsx')).toBe(
+      'packages/cli/templates/',
+    );
+  });
+
+  it('has none for the rest of the tree', () => {
+    expect(starterOf('packages/cli/src/commands/create.ts')).toBeUndefined();
+    expect(starterOf('modules/tv.kroma.lights/server/src/devices.rs')).toBeUndefined();
   });
 });
 
