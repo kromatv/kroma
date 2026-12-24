@@ -28,8 +28,8 @@ async fn a_film_that_ended_is_in_the_diary() {
 async fn what_ana_writes_stays_beside_the_film() {
     let app = after_sintel().await;
 
-    let note = json!({ "text": "The dragon!" });
-    app.put("/seen/1", note).await.expect(204);
+    let note = json!({ "id": 1, "text": "The dragon!" });
+    app.put("/seen", note).await.expect(204);
 
     let seen: Vec<Seen> = app.get("/seen").await.json();
     assert_eq!(seen[0].note, "The dragon!");
@@ -43,6 +43,6 @@ async fn sam_cannot_read_or_change_the_diary_of_ana() {
     let seen: Vec<Seen> = sam.get("/seen").await.json();
     assert!(seen.is_empty());
 
-    let note = json!({ "text": "Sam was here" });
-    sam.put("/seen/1", note).await.expect(404);
+    let note = json!({ "id": 1, "text": "Sam was here" });
+    sam.put("/seen", note).await.expect(404);
 }

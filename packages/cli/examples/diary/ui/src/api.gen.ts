@@ -5,6 +5,7 @@ import { useModuleMutation, useModuleQuery } from '@kromatv/sdk';
 import { z } from 'zod';
 
 export const Note = z.object({
+  id: z.number().int(),
   text: z.string(),
 });
 export type Note = z.infer<typeof Note>;
@@ -22,10 +23,10 @@ export function useList() {
 }
 
 export function useWrite() {
-  return useModuleMutation<{ id: number } & Note, void>({
+  return useModuleMutation<Note, void>({
     method: 'PUT',
-    path: '/seen/{id}',
-    params: ['id'],
+    path: '/seen',
+    params: [],
     body: 'fields',
     answer: null,
     touches: ['/seen'],

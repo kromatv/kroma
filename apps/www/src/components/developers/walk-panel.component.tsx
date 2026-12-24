@@ -84,13 +84,17 @@ export interface WalkPanelProps {
   onNext: (id: string) => void;
 }
 
+const readingOf = (notes: readonly Note[], lit: number): Reading => ({
+  file: notes[lit]?.file ?? 0,
+  lit,
+});
+
 /** One piece of code beside what its lines do. */
 export function WalkPanel({ walk, next, onNext }: Readonly<WalkPanelProps>) {
   const { notes } = walk;
-  const [{ file, lit }, setReading] = useState<Reading>({ file: notes[0]?.file ?? 0, lit: 0 });
+  const [{ file, lit }, setReading] = useState(() => readingOf(notes, 0));
   const sources = walk.sources();
   const source = sources[file];
-  const choose = (note: number) => setReading({ file: notes[note]?.file ?? 0, lit: note });
   return (
     <div className="dev-walk">
       <Story body={walk.body} picture={walk.picture} />
@@ -100,7 +104,7 @@ export function WalkPanel({ walk, next, onNext }: Readonly<WalkPanelProps>) {
         </SourceFrame>
       </div>
       <div className="dev-walk-notes">
-        <Notes notes={notes} lit={lit} onChoose={choose} />
+        <Notes notes={notes} lit={lit} onChoose={(note) => setReading(readingOf(notes, note))} />
         <Leads walk={walk} next={next} onNext={onNext} />
       </div>
     </div>

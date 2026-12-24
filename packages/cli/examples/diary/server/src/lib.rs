@@ -26,6 +26,7 @@ struct Seen {
 
 #[kroma::dto]
 struct Note {
+    id: i64,
     text: String,
 }
 
@@ -52,16 +53,11 @@ async fn list(ctx: Ctx, user: User) -> Result<Vec<Seen>> {
     ctx.store().all(sql, (user.id.clone(),)).await
 }
 
-#[kroma::put("/seen/{id}")]
-async fn write(
-    ctx: Ctx,
-    user: User,
-    id: i64,
-    note: Note,
-) -> Result<()> {
+#[kroma::put("/seen")]
+async fn write(ctx: Ctx, user: User, note: Note) -> Result<()> {
     let sql = "UPDATE seen SET note = ?1
                WHERE id = ?2 AND user_id = ?3";
-    let row = (note.text, id, user.id.clone());
+    let row = (note.text, note.id, user.id.clone());
     match ctx.store().execute(sql, row).await? {
         0 => Err(Error::not_found("not found")),
         _ => Ok(()),

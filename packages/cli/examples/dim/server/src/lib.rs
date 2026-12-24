@@ -27,20 +27,20 @@ struct Viewing {
 }
 
 async fn dark(ctx: Ctx, viewing: Viewing) -> Result {
-    let settings: Settings = ctx.settings().await?;
-    tell_the_lamps(settings.dark, viewing).await
+    tell_the_lamps(ctx, viewing, |settings| settings.dark).await
 }
 
 async fn bright(ctx: Ctx, viewing: Viewing) -> Result {
-    let settings: Settings = ctx.settings().await?;
-    tell_the_lamps(settings.bright, viewing).await
+    tell_the_lamps(ctx, viewing, |settings| settings.bright).await
 }
 
 async fn tell_the_lamps(
-    webhook: Option<String>,
+    ctx: Ctx,
     viewing: Viewing,
+    webhook: fn(Settings) -> Option<String>,
 ) -> Result {
-    let Some(url) = webhook.filter(|_| viewing.home) else {
+    let settings: Settings = ctx.settings().await?;
+    let Some(url) = webhook(settings).filter(|_| viewing.home) else {
         return Ok(());
     };
     kroma::blocking(move || {

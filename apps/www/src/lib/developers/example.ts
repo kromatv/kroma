@@ -4,13 +4,12 @@ import type { ExamplePath, SmallName, SourceFile } from '#site/lib/developers/ex
 import { type Excerpt, excerpt } from '#site/lib/developers/excerpt';
 import { getLocale } from '#site/lib/i18n';
 
-function fileAt(among: readonly SourceFile[], path: string): SourceFile {
-  const file = among.find((one) => one.path === path);
-  if (!file) {
-    throw new Error(`The example has no ${path}`);
-  }
-  return file;
+function missing(path: string): never {
+  throw new Error(`The example has no ${path}`);
 }
+
+const fileAt = (among: readonly SourceFile[], path: string) =>
+  among.find((one) => one.path === path) ?? missing(path);
 
 /** A file of the example module, whole. */
 export function exampleFile(path: ExamplePath): SourceFile {
