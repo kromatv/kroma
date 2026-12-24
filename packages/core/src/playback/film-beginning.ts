@@ -59,7 +59,7 @@ async function readContents(take: Take): Promise<z.infer<typeof Contents>> {
   return Contents.parse(JSON.parse(await (await take(length)).text()));
 }
 
-const placeOf = (uri: string) => uri.replace(/\?.*$/, '');
+const placeOf = (uri: string) => uri.split('?', 1)[0] ?? uri;
 
 function arriving(
   film: readonly FileEntry[],
