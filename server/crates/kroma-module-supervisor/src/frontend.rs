@@ -44,16 +44,16 @@ impl FrontendCache {
         RwLock::new(Self::default())
     }
 
-    pub(crate) fn forget(&mut self) {
+    fn forget(&mut self, id: &str) {
         self.generation += 1;
-        self.known.clear();
+        self.known.remove(id);
     }
 }
 
 impl Supervisor {
     /// `id`'s frontend, when its installed bundle carries an entry. Hashed once
-    /// per install, then answered from memory until the next install or
-    /// uninstall.
+    /// per install, then answered from memory until that module is installed
+    /// again or uninstalled.
     pub fn frontend(&self, id: &str) -> Option<Frontend> {
         validate_id(id).ok()?;
         let generation = {
@@ -73,6 +73,10 @@ impl Supervisor {
             cache.known.insert(id.to_string(), frontend.clone());
         }
         Some(frontend)
+    }
+
+    pub(crate) fn forget_frontend(&self, id: &str) {
+        self.frontends.write().unwrap().forget(id);
     }
 
     /// Hash every installed module's frontend into memory, so the first module
