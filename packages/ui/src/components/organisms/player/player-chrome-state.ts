@@ -15,6 +15,7 @@ interface ChromeNow {
   upNext: UpNextData;
   /** The film ended and the end screen has the stage. */
   over: boolean;
+  nextCard: boolean;
   layout: Pick<StageLayout, 'stageSize' | 'metrics' | 'panel' | 'transportHeight'>;
 }
 
@@ -32,16 +33,19 @@ function peekFor(free: number, { stageSize, metrics }: ChromeNow['layout']): num
 
 const showsControls = ({ nav, over }: ChromeNow): boolean => !over && nav.revealed && !nav.overlay;
 
+const showsPeek = (now: ChromeNow): boolean =>
+  showsControls(now) && !now.nextCard && hasUpNext(now.upNext);
+
 /** Whether the controls and the up-next peek show, and how far up from the foot of the
  *  stage the controls stand, the skip pill floats and the cues keep clear. */
 function controlEdges(now: ChromeNow) {
-  const { upNext, layout } = now;
+  const { layout } = now;
   const { scale } = layout.metrics;
   const drawn = scaler(scale);
   const shown = showsControls(now);
   const transport = layout.transportHeight || drawn(TRANSPORT_HEIGHT);
   const free = layout.stageSize.height - transport - topRowFoot(scale);
-  const peek = shown && hasUpNext(upNext) ? peekFor(free, layout) : 0;
+  const peek = showsPeek(now) ? peekFor(free, layout) : 0;
   const bottomInset = peek || drawn(CONTROLS_FOOT);
   const clearance = bottomInset + transport + drawn(SKIP_GAP);
   return {

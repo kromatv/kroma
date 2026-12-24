@@ -18,8 +18,13 @@ export const story = defineStory({
     subtitle: 'S1 E8',
     secondsLeft: 3,
     total: 5,
+    lift: 56,
   },
-  controls: { secondsLeft: { min: 0, max: 10, step: 1 }, total: { min: 1, max: 10, step: 1 } },
+  controls: {
+    secondsLeft: { min: 0, max: 10, step: 1 },
+    total: { min: 1, max: 10, step: 1 },
+    lift: { min: 40, max: 400, step: 2 },
+  },
   render: ({ title, subtitle, ...props }) => (
     <Ground tone="dark">
       <Box aspect={16 / 9} minH={400} bg="surface2" radius="lg" overflow="hidden">
@@ -41,6 +46,7 @@ The card that appears over the credits: what is next, and a ring draining toward
   item={{ title: next.title, subtitle: next.episodeLabel, posterUrl: next.poster }}
   secondsLeft={countdown}
   total={AUTOPLAY_SECONDS}
+  lift={transportHeight + gap}
   onPlay={playNext}
   onCancel={stopAutoplay}
 />
@@ -52,6 +58,7 @@ The card that appears over the credits: what is next, and a ring draining toward
 
 <Do>
 - Keep the countdown in the player and pass its position in; the card is not a timer.
+- Give it the lift the resume card takes, so the controls stay in reach beside it.
 - Always offer the cancel: autoplay that cannot be stopped is a complaint.
 </Do>
 

@@ -1,6 +1,7 @@
 import { Box } from '#ui/components/atoms/box';
-import { scaler } from '#ui/components/organisms/player/lib/metrics';
+import { shortStage, sideGutter } from '#ui/components/organisms/player/lib/metrics';
 import { CountdownCard } from '#ui/components/organisms/player/parts/countdown-card';
+import { styles } from '#ui/core';
 import { useT } from '#ui/services/i18n';
 
 /**
@@ -23,6 +24,11 @@ export interface CreditsCardProps {
   total: number;
   /** The chrome's scale (see ../lib/metrics). */
   scale?: number;
+  /** How high it sits above the bottom edge, in real pixels (already scaled). */
+  lift: number;
+  /** The height of the stage it is drawn over, in real pixels. A short stage
+   *  gets the compact card, without the picture. Default 0, unmeasured: the full card. */
+  stageHeight?: number;
   onPlay: () => void;
   onCancel: () => void;
 }
@@ -30,20 +36,15 @@ export interface CreditsCardProps {
 /**
  * Credits autoplay card (§11): a bottom-right card that surfaces during the
  * closing credits with the next episode, a draining amber countdown ring around
- * the seconds-left number, and a cancel escape.
+ * the seconds-left number, and a cancel escape. `lift` keeps it above the
+ * controls, so each stays in reach of the pointer.
  */
-export function CreditsCard({
-  item,
-  secondsLeft,
-  total,
-  scale = 1,
-  onPlay,
-  onCancel,
-}: Readonly<CreditsCardProps>) {
+export function CreditsCard(props: Readonly<CreditsCardProps>) {
+  const { item, secondsLeft, total, scale = 1, lift, stageHeight = 0, onPlay, onCancel } = props;
   const t = useT();
-  const px = scaler(scale);
+  const gutter = sideGutter(scale);
   return (
-    <Box absolute end={px(40)} bottom={px(56)} z={38} maxW="100%">
+    <Box bottom={lift} start={gutter} end={gutter} style={s.corner}>
       <CountdownCard
         art={item.posterUrl}
         eyebrow={t('player.nextEpisode')}
@@ -52,6 +53,7 @@ export function CreditsCard({
         secondsLeft={secondsLeft}
         total={total}
         scale={scale}
+        compact={shortStage(stageHeight, scale)}
         secondary={{ label: t('player.cancel'), onPress: onCancel }}
         primary={{
           label: t('player.playNow'),
@@ -62,3 +64,7 @@ export function CreditsCard({
     </Box>
   );
 }
+
+const s = styles({
+  corner: { absolute: true, align: 'flex-end', z: 38, pointerEvents: 'box-none' },
+});
