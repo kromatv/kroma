@@ -66,7 +66,7 @@ export function frostCoat(surface: StyleProp<ViewStyle>, look: FrostLook): Frost
     return BARE;
   }
   if (look.glass) {
-    return glassCoat(surface, look.glass, look.scope);
+    return glassCoat(surface, look.glass, look);
   }
   return look.frost ? blurCoat(surface, look.frost, look) : BARE;
 }

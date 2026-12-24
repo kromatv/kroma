@@ -2,8 +2,17 @@ import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'ex
 import type { ComponentType } from 'react';
 import type { GlassBackdropProps } from '#ui/components/atoms/frost';
 
-function LiquidGlass({ tint, wash, style }: Readonly<GlassBackdropProps>) {
-  return <GlassView glassEffectStyle="regular" colorScheme={tint} tintColor={wash} style={style} />;
+const STYLE_OF = { pane: 'regular', bar: 'clear', lens: 'clear' } as const;
+
+function LiquidGlass({ kind, tint, wash, style }: Readonly<GlassBackdropProps>) {
+  return (
+    <GlassView
+      glassEffectStyle={STYLE_OF[kind]}
+      colorScheme={tint}
+      tintColor={wash}
+      style={style}
+    />
+  );
 }
 
 function drawsGlass(): boolean {

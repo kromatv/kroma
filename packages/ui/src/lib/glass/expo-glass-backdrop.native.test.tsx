@@ -27,17 +27,27 @@ async function glassOn(device: { liquidGlass: boolean; api: boolean }) {
 }
 
 describe('expoGlass', () => {
-  it('draws the regular glass in the ground and the wash it is handed', async () => {
+  it('draws a pane as the regular glass, in the ground and the wash it is handed', async () => {
     const { expoGlass, drawn } = await glassOn({ liquidGlass: true, api: true });
     const Glass = expoGlass ?? (() => null);
 
-    render(<Glass tint="light" wash="rgba(255, 254, 251, 0.55)" />);
+    render(<Glass kind="pane" tint="light" wash="rgba(255, 254, 251, 0.55)" />);
 
     expect(drawn.mock.calls[0]?.[0]).toMatchObject({
       glassEffectStyle: 'regular',
       colorScheme: 'light',
       tintColor: 'rgba(255, 254, 251, 0.55)',
     });
+  });
+
+  it('draws a bar and its lens as the clear glass, which bends what is behind', async () => {
+    const { expoGlass, drawn } = await glassOn({ liquidGlass: true, api: true });
+    const Glass = expoGlass ?? (() => null);
+
+    render(<Glass kind="bar" tint="dark" wash="black" />);
+    render(<Glass kind="lens" tint="dark" wash="white" />);
+
+    expect(drawn.mock.calls.map(([props]) => props.glassEffectStyle)).toEqual(['clear', 'clear']);
   });
 
   it('is undefined on a device without Liquid Glass', async () => {
