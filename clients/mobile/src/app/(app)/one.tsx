@@ -37,7 +37,7 @@ export default function One() {
       drawer.current?.present();
     }
     if (action === 'glass') setGlass(true);
-    if (action === 'typed-end') list.current?.scrollToEnd({ animated: false });
+    if (action === 'typed-end') list.current?.getScrollResponder()?.scrollToEnd({ animated: false });
     if (action === 'fit') fit.current?.present();
     if (action === 'share') share.current?.present();
     if (action === 'typed') typed.current?.present();
