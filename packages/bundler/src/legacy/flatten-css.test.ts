@@ -61,14 +61,16 @@ describe('flattenCustomProperties', () => {
     expect(readFileSync(path, 'utf8')).toBe('.a{height:40px}');
   });
 
-  it('writes the value of a gap into the marker that names it', async () => {
-    const path = sheet(
-      '.a[data-kroma-gap-static="var(--g,24px)|var(--f,8px)"]{order:0}[data-kroma-bp~=md]{--g:32px}',
-    );
+  it.each([
+    ['32px|8px', '[data-kroma-bp~=md]{--g:32px}'],
+    ['24px|8px', ''],
+    ['|8px', ':root{--g:;}'],
+  ])('writes the gap %s into the marker that names it', async (gap, step) => {
+    const path = sheet(`.a[data-kroma-gap-static="var(--g,24px)|var(--f,8px)"]{order:0}${step}`);
 
     await flattenCustomProperties(path, 'dark');
 
-    expect(readFileSync(path, 'utf8')).toBe('.a[data-kroma-gap-static="32px|8px"]{order:0}');
+    expect(readFileSync(path, 'utf8')).toBe(`.a[data-kroma-gap-static="${gap}"]{order:0}`);
   });
 
   it.each([
