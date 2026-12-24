@@ -75,18 +75,16 @@ export function written(outfit: Outfit): string {
   return worn.length > 0 ? [`${root}>`, ...worn, '</Kromie.Root>'].join('\n') : `${root} />`;
 }
 
-function anyOf<T>(options: readonly T[], chance: () => number): T | undefined {
-  return options[Math.floor(chance() * options.length)];
-}
-
 /** Another one, left to chance. */
 export function another(chance: () => number = Math.random): Outfit {
+  const anyOf = <T>(options: readonly T[], otherwise: T): T =>
+    options[Math.floor(chance() * options.length)] ?? otherwise;
   return {
-    who: anyOf(WHO, chance) ?? FIRST.who,
-    mood: anyOf(CHOICES.mood, chance) ?? FIRST.mood,
-    move: anyOf(CHOICES.move, chance) ?? FIRST.move,
-    head: anyOf(CHOICES.head, chance) ?? FIRST.head,
-    face: anyOf(CHOICES.face, chance) ?? FIRST.face,
-    hand: anyOf(CHOICES.hand, chance) ?? FIRST.hand,
+    who: anyOf(WHO, FIRST.who),
+    mood: anyOf(CHOICES.mood, FIRST.mood),
+    move: anyOf(CHOICES.move, FIRST.move),
+    head: anyOf(CHOICES.head, FIRST.head),
+    face: anyOf(CHOICES.face, FIRST.face),
+    hand: anyOf(CHOICES.hand, FIRST.hand),
   };
 }
