@@ -1,0 +1,10 @@
+{
+  "platforms": ["android", "apple"],
+  "android": {
+    "modules": ["expo.modules.iconshortcuts.IconShortcutsModule"]
+  },
+  "apple": {
+    "modules": ["IconShortcutsModule"],
+    "appDelegateSubscribers": ["ShortcutPressSubscriber"]
+  }
+}
