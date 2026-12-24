@@ -31,9 +31,9 @@ describe('where playback of a title starts', () => {
   });
 
   it.each([
-    [10_000, 0],
+    [15_000, 0],
     [600_000, 600],
-    [6_900_000, 0],
+    [6_840_000, 0],
   ])('judges %i ms by the former rule on a server too old to say', (positionMs, seconds) => {
     expect(resumeSeconds(saved(positionMs))).toBe(seconds);
   });

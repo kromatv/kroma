@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GoogleCastSnapshot } from './bridge';
 import type { Casting } from './casting';
-import { hear, renditionTrack, reportedPlayhead } from './status';
+import { afterReport, hear, renditionTrack, reportedPlayhead } from './status';
 import { castItem, mediaStatus } from './testing';
 
 const SALON = { id: 'chromecast-1', name: 'Salon', model: null };
@@ -70,6 +70,28 @@ describe('reportedPlayhead', () => {
 
   it('holds still while the TV buffers', () => {
     expect(reportedPlayhead(REMUX, mediaStatus({ state: 'buffering' }), 0).playing).toBe(false);
+  });
+});
+
+const after = (over: Partial<Parameters<typeof afterReport>[0]>) =>
+  afterReport({ casting: REMUX, was: null, media: mediaStatus(), now: 7, ...over });
+
+describe('afterReport', () => {
+  const paused = mediaStatus({ positionSec: 2.5, state: 'paused' });
+
+  it('saves the spot once, when the picture stops', () => {
+    const { playhead: moving } = after({});
+    const { playhead: still, saveAt } = after({ was: moving, media: paused });
+
+    expect(saveAt).toBe(600_000);
+    expect([null, still].map((was) => after({ was, media: paused }).saveAt)).toEqual([null, null]);
+  });
+
+  it('asks for no subtitle nobody chose', () => {
+    const tracks = [{ id: 3, kind: 'text' as const, name: null, language: null }];
+
+    expect(after({}).casting.textPending).toBe(false);
+    expect(after({ media: mediaStatus({ tracks }) }).showTrack).toBeNull();
   });
 });
 
