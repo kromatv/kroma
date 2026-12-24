@@ -2,19 +2,24 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { moduleIdInput, moduleVersions } from './get-module';
 import { requestUrl } from './request-url.fixture';
 
-const RELEASES = [
-  {
-    tag_name: 'tv.kroma.vpn@1.0.0',
-    published_at: '2026-02-01T00:00:00Z',
-    assets: [
-      {
-        name: 'tv.kroma.vpn-x86_64-unknown-linux-musl.kmod',
-        browser_download_url: 'https://dl.test/vpn.kmod',
-        size: 42,
+const HISTORY = {
+  schema: 1,
+  modules: {
+    'tv.kroma.vpn': {
+      '1.0.0': {
+        artifacts: [
+          {
+            target: null,
+            url: 'https://dl.test/vpn.kmod',
+            size: 42,
+            integrity: `sha256-${btoa('\xab'.repeat(32))}`,
+          },
+        ],
       },
-    ],
+    },
   },
-];
+  releasedAt: { 'tv.kroma.vpn@1.0.0': '2026-02-01T00:00:00Z' },
+};
 
 function upstream() {
   const calls: string[] = [];
@@ -23,7 +28,7 @@ function upstream() {
     'fetch',
     vi.fn(async (input: RequestInfo | URL) => {
       calls.push(requestUrl(input));
-      return Response.json(RELEASES);
+      return Response.json(HISTORY);
     }),
   );
   return calls;

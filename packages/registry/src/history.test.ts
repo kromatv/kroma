@@ -53,6 +53,33 @@ describe('foldHistory', () => {
     expect(Object.keys(next.modules)).toEqual(['tv.acme.gone', 'tv.acme.notes']);
   });
 
+  it('dates a version by the run that adds it, and keeps that date', () => {
+    const first = foldHistory(null, [entry('tv.acme.notes', '0.1.0')], NOW);
+
+    const next = foldHistory(
+      first,
+      [entry('tv.acme.notes', '0.1.0'), entry('tv.acme.notes', '0.2.0')],
+      '2026-11-11T12:00:00.000Z',
+    );
+
+    expect(next.releasedAt).toEqual({
+      'tv.acme.notes@0.1.0': NOW,
+      'tv.acme.notes@0.2.0': '2026-11-11T12:00:00.000Z',
+    });
+  });
+
+  it('leaves a version of an earlier history undated rather than dating it today', () => {
+    const { releasedAt: _dates, ...undated } = foldHistory(
+      null,
+      [entry('tv.acme.notes', '0.1.0')],
+      NOW,
+    );
+
+    const next = foldHistory(VersionHistory.parse(undated), [entry('tv.acme.notes', '0.1.0')], NOW);
+
+    expect(next.releasedAt).toEqual({});
+  });
+
   it('orders versions newest first by semver, not by text', () => {
     const history = foldHistory(
       null,

@@ -16,7 +16,7 @@ import type { ModuleEntry } from '#site/catalog';
 import { releaseHistory } from '#site/lib/releases';
 import { type Env, jsonResponse, loadCatalog } from '#site/lib/source';
 import { SETUP_OFFER } from '#site/lib/setup-offer';
-import { describedVersions, withDescriptions } from '#site/lib/version-history';
+import { publishedVersions, withDescriptions } from '#site/lib/version-history';
 
 const REGISTRY_NAME = 'KROMA modules';
 
@@ -87,11 +87,11 @@ export async function moduleResponse(id: string, env: Env, waitUntil: WaitUntil)
   // Only the full record carries history: the catalog names the current version
   // of each module, the releases hold every version ever cut, and the version
   // history says what each of them needs.
-  const [listed, descriptions] = await Promise.all([
+  const [listed, published] = await Promise.all([
     releaseHistory(env, waitUntil),
-    describedVersions(env, waitUntil, id),
+    publishedVersions(env, waitUntil, id),
   ]);
-  const known = withDescriptions(listed[id], descriptions);
+  const known = withDescriptions(listed[id], published?.versions);
   return jsonResponse(JSON.stringify(buildModuleRecord(entry, known)), DOCUMENT_TTL);
 }
 
