@@ -4,7 +4,6 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { iconPass } from '../bundler/index.ts';
-import { alphaPass } from './alpha-scan.ts';
 import { kromaUI } from './index.ts';
 import { KNOWN_COLOR_NAMES, SOURCE_ROOTS } from './tokens.ts';
 
@@ -43,8 +42,12 @@ describe('kromaUI', () => {
     expect(kromaUI({ names: false }).map((p) => p.name)).not.toContain('kroma-names');
   });
 
-  it('answers both collectors from one walk, and only on a build', () => {
-    const scan = kromaUI().find((plugin) => plugin.name === 'kroma-scan');
+  it('answers both collectors from one walk, and only on a build', async () => {
+    vi.resetModules();
+    const kit = await import('./index.ts');
+    const { alphaPass } = await import('./alpha-scan.ts');
+    const bundler = await import('../bundler/index.ts');
+    const scan = kit.kromaUI().find((plugin) => plugin.name === 'kroma-scan');
     if (!scan || !('apply' in scan)) {
       throw new Error('kromaUI() lost its scan');
     }
@@ -55,7 +58,7 @@ describe('kromaUI', () => {
 
     // Null on both sides is the walk each would otherwise have made itself.
     expect(alphaPass(SOURCE_ROOTS, KNOWN_COLOR_NAMES)).toBeNull();
-    expect(iconPass(REPO)).toBeNull();
+    expect(bundler.iconPass(REPO)).toBeNull();
   }, 30_000);
 
   it('discovers the workspace root, so a shell config passes nothing', () => {
