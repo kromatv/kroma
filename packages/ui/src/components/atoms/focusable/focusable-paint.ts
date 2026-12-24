@@ -110,7 +110,7 @@ function useStateCoats(states: Coats | undefined, theme: Theme) {
 
 type RecipeInput = Pick<
   PaintInput,
-  'recipe' | 'vars' | 'hovered' | 'focusVisible' | 'disabled' | 'inert'
+  'recipe' | 'vars' | 'hovered' | 'focusVisible' | 'disabled' | 'inert' | 'canPress'
 >;
 
 function useRecipePaint({
@@ -120,6 +120,7 @@ function useRecipePaint({
   focusVisible,
   disabled,
   inert,
+  canPress,
 }: RecipeInput): { rest: ReturnType<AnySv>; resolve: Resolve } {
   const recipe = useSv(definition);
   const paint = (press: boolean): ReturnType<AnySv> =>
@@ -127,7 +128,7 @@ function useRecipePaint({
       ? recipe(vars as never, { hover: !inert && hovered, focus: focusVisible, press, disabled })
       : NO_SLOTS;
   const rest = paint(false);
-  return { rest, resolve: (pressed) => (pressed && !inert ? paint(true) : rest) };
+  return { rest, resolve: (pressed) => (pressed && canPress && !inert ? paint(true) : rest) };
 }
 
 interface PaintInput {
@@ -146,7 +147,7 @@ interface PaintInput {
 
 /** Resolves the recipe and the one-off state coats into the styles a form
  *  paints with: `dressed` for the rest state, the rest per interaction. */
-function useFocusablePaint({ beneath, states, style, canPress, actionable, ...input }: PaintInput) {
+function useFocusablePaint({ beneath, states, style, actionable, ...input }: PaintInput) {
   const scope = useStyleScope();
   const theme = useTheme();
   const { rest, resolve } = useRecipePaint(input);
@@ -158,8 +159,8 @@ function useFocusablePaint({ beneath, states, style, canPress, actionable, ...in
   // Only what the press ADDS, not the whole root: the press coat lands after the
   // caller's `style`, so re-applying the resolved root there would revert a
   // one-off override for as long as the finger is down.
-  const pressDelta = canPress ? under(deltaOf(rest.root, resolve(true).root), style) : null;
-  const paintedPressed = pressDelta ?? pressedStyle;
+  const pressDelta = under(deltaOf(rest.root, resolve(true).root), style);
+  const paintedPressed = input.canPress ? (pressDelta ?? pressedStyle) : null;
 
   // Native renders the control as two views, so the half of the style that says
   // how the parent places this control has to ride on the outer one; the web

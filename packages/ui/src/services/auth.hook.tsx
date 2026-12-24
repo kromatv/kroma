@@ -20,7 +20,8 @@ export interface AuthSession {
   user: User | null;
   /** Accounts remembered on this device switchable via {@link activate}. */
   accounts: StoredSession[];
-  /** True once storage hydration + the boot token exchange have run. */
+  /** True once storage hydration + the boot token exchange have run, or before
+   * the exchange when the caller could draw without it (`early`). */
   ready: boolean;
   /** Persist a login/register result (access token + first session) and sign in. */
   apply: (res: AuthResult) => void;
@@ -99,8 +100,10 @@ function useSignOut(client: KromaClient | null, device: DeviceSession): SignOut 
 
 /** The per-user session behind a client's `<AuthProvider>`, on one server. The device
  * holds only a long-lived access token per remembered account, never a bearer: the
- * session token it buys stays in memory. */
-export function useAuthSession(client: KromaClient | null): AuthSession {
+ * session token it buys stays in memory. `early`, when it answers true, has the
+ * remembered account signed in on the screen while the server is still being
+ * asked: for a caller with that account's reads at hand. A refusal signs it out. */
+export function useAuthSession(client: KromaClient | null, early?: Promise<boolean>): AuthSession {
   const { session, accounts, device } = useRememberedSession();
 
   const adopt = useCallback(
@@ -110,7 +113,7 @@ export function useAuthSession(client: KromaClient | null): AuthSession {
     },
     [client, device],
   );
-  const ready = useResumedSession({ client, device, adopt });
+  const ready = useResumedSession({ client, device, adopt, early });
   const signIn = useSignIn(client, adopt);
   const signOut = useSignOut(client, device);
 

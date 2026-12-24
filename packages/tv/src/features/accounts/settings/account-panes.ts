@@ -1,3 +1,4 @@
+import { AvatarPanel } from './avatar-panel.component';
 import type { SettingsPane } from './panes';
 import { PinPanel } from './pin-panel.component';
 
@@ -7,7 +8,15 @@ export interface AccountActions {
   signOut: () => void;
 }
 
-/** The profile's own panes in the settings: its PIN, switching profile and
+const AVATAR: SettingsPane = {
+  kind: 'panel',
+  id: 'avatar',
+  icon: 'mood-smile',
+  label: 'account.sectionPhoto',
+  Panel: AvatarPanel,
+};
+
+/** The profile's own panes in the settings: its picture, its PIN, switching profile and
  *  signing out. A Kids session keeps only switching profile, its one way out
  *  (ACCT-131, ACCT-137). */
 export function accountPanes(
@@ -22,7 +31,7 @@ export function accountPanes(
     description: 'settings.changeProfileDesc',
     run: actions.switchProfile,
   };
-  return user.kids ? [change] : [pinPane(user), change, signOutPane(actions.signOut)];
+  return user.kids ? [change] : [AVATAR, pinPane(user), change, signOutPane(actions.signOut)];
 }
 
 function pinPane({ hasPin }: Readonly<{ hasPin: boolean }>): SettingsPane {

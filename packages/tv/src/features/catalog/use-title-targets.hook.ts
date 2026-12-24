@@ -1,6 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import type { ShowId, UpNext } from '@kromatv/client/media';
-import { useAnswer } from '#tv/features/catalog/use-answer.hook';
+import { useAnswer } from '#tv/shared/use-answer.hook';
 import { useConnection } from '#tv/shared/providers/connection';
 import { useClient, useNav } from '#tv/shared/navigation/router';
 

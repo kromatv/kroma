@@ -19,6 +19,8 @@ export {
   useAppPlatform,
   useSignedInClient,
 } from './shared/platform/app-platform';
+export type { AvatarChooserProps } from './features/accounts/avatar/avatar-chooser.component';
+export { AvatarChooser } from './features/accounts/avatar/avatar-chooser.component';
 export { CheckPrompt } from './features/accounts/check-prompt.component';
 export { NearbyTvs } from './features/accounts/nearby-tvs.component';
 export { ProviderButton } from './features/accounts/provider-button.component';

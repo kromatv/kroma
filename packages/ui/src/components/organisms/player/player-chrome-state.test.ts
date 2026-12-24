@@ -11,6 +11,7 @@ interface Setup {
   overlay: Overlay;
   revealed: boolean;
   over: boolean;
+  nextCard: boolean;
   width: number;
   height: number;
   transportHeight: number;
@@ -22,6 +23,7 @@ const WATCHING: Setup = {
   overlay: null,
   revealed: true,
   over: false,
+  nextCard: false,
   width: 1920,
   height: 1080,
   transportHeight: 140,
@@ -31,11 +33,12 @@ const WATCHING: Setup = {
 
 function state(setup: Partial<Setup> = {}) {
   const now = { ...WATCHING, ...setup };
-  const { width, height, tv, transportHeight, upNext, over } = now;
+  const { width, height, tv, transportHeight, upNext, over, nextCard } = now;
   return chromeState({
     nav: now,
     upNext,
     over,
+    nextCard,
     layout: {
       stageSize: { width, height },
       metrics: chromeMetrics(['play'], { width, height, tv }),
@@ -74,6 +77,14 @@ describe('the controls and the up-next peek', () => {
       peek: 0,
       bottomInset: 28,
       cueClearance: 28 + 140 + 24,
+    });
+  });
+
+  it('stand on the foot of the stage while the next episode counts down over the peek', () => {
+    expect(state({ nextCard: true })).toMatchObject({
+      shown: true,
+      peek: 0,
+      bottomInset: 28,
     });
   });
 

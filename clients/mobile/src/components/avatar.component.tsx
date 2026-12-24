@@ -2,7 +2,8 @@
 // `posterColors(name)`, the per-title palette used for artwork placeholders,
 // not the five-way profile palette the TV pickers use.
 
-import { posterColors } from '@kromatv/core';
+import { movingAvatar } from '@kromatv/client/accounts';
+import { posterColors, sizedImageUrl } from '@kromatv/core';
 import { Avatar as KitAvatar, tintGradient } from '@kromatv/ui/kit';
 
 export function Avatar({
@@ -11,6 +12,7 @@ export function Avatar({
   size = 40,
   circle = true,
   locked = false,
+  playing = false,
 }: Readonly<{
   uri: string | null | undefined;
   name: string | null | undefined;
@@ -19,12 +21,17 @@ export function Avatar({
   circle?: boolean;
   /** Draws the kit's padlock, scaled with the avatar. */
   locked?: boolean;
+  /** Keeps an avatar of the server moving. */
+  playing?: boolean;
 }>) {
   const label = name?.trim() || '?';
+  const src = uri ? sizedImageUrl(uri, size) : null;
   return (
     <KitAvatar
       name={label}
-      src={uri ?? null}
+      src={src}
+      motion={movingAvatar(src)}
+      playing={playing}
       size={size}
       circle={circle}
       locked={locked}

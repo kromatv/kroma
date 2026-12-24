@@ -16,13 +16,24 @@ import { Route } from './_app';
 
 const fetched = vi.fn(async () => Response.json({ unread: 0, items: [] }));
 
+const handed = (context: object) => ({ context }) as never;
+
+async function open(ensureDrawable: () => Promise<void>) {
+  const { beforeLoad } = Route.options;
+  if (typeof beforeLoad !== 'function') {
+    throw new Error('the app layout opens with a function');
+  }
+  const runtime = { ...createWebTestRuntime({}), ensureDrawable };
+  await beforeLoad(handed({ runtime }));
+}
+
 async function load() {
   const runtime = createWebTestRuntime({});
   const loader = Route.options.loader;
   if (typeof loader !== 'function') {
     throw new Error('the app layout loads with a function');
   }
-  await loader({ context: { runtime, queryClient: runtime.queryClient } } as never);
+  await loader(handed({ runtime, queryClient: runtime.queryClient }));
 }
 
 const requestedPaths = () =>
@@ -50,4 +61,14 @@ it('asks for nothing before an account is signed in', async () => {
   await load();
 
   expect(fetched).not.toHaveBeenCalled();
+});
+
+it('opens a page once there is something to draw for the account', async () => {
+  const ensureDrawable = vi.fn(async () => undefined);
+
+  await open(ensureDrawable);
+  H.authed = false;
+  await open(ensureDrawable);
+
+  expect(ensureDrawable).toHaveBeenCalledTimes(1);
 });

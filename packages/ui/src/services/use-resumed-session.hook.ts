@@ -8,6 +8,7 @@ interface Resumption {
   client: KromaClient | null;
   device: DeviceSession;
   adopt: (account: StoredSession, opened: SessionResult) => void;
+  early?: Promise<boolean>;
 }
 
 /** Back to the picker: nobody signed in, every account still remembered. */
@@ -56,7 +57,38 @@ function useSilentRefresh({ client, device }: Resumption): void {
   }, [client, device]);
 }
 
-function useBoot({ client, device, adopt }: Resumption): boolean {
+/** Signs `active` in as soon as something is known of it: that it can be drawn
+ * without the server, then what the server says. Returns what ends it. */
+function boot(
+  active: StoredSession,
+  { client, device, adopt, early }: Resumption & { client: KromaClient },
+  onReady: () => void,
+): () => void {
+  const over = new AbortController();
+  const settle = (apply: () => void) => {
+    if (!over.signal.aborted) {
+      over.abort();
+      apply();
+      onReady();
+    }
+  };
+  void early?.then((isDrawable) => {
+    if (isDrawable && !over.signal.aborted) {
+      device.setSession(active);
+      onReady();
+    }
+  });
+  bootExchange(client, active).then(
+    (opened) => settle(() => adopt(active, opened)),
+    (error: unknown) =>
+      settle(() =>
+        isTokenRefused(error) ? leaveSession(client, device) : device.setSession(active),
+      ),
+  );
+  return () => over.abort();
+}
+
+function useBoot({ client, device, adopt, early }: Resumption): boolean {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -67,24 +99,8 @@ function useBoot({ client, device, adopt }: Resumption): boolean {
       setReady(true);
       return undefined;
     }
-    let open = true;
-    const settle = (apply: () => void) => {
-      if (open) {
-        apply();
-        setReady(true);
-      }
-    };
-    bootExchange(client, active).then(
-      (opened) => settle(() => adopt(active, opened)),
-      (error: unknown) =>
-        settle(() =>
-          isTokenRefused(error) ? leaveSession(client, device) : device.setSession(active),
-        ),
-    );
-    return () => {
-      open = false;
-    };
-  }, [client, device, adopt]);
+    return boot(active, { client, device, adopt, early }, () => setReady(true));
+  }, [client, device, adopt, early]);
 
   return ready;
 }

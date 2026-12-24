@@ -1,4 +1,4 @@
-import type { AuthResult, User } from '@kromatv/client/accounts';
+import type { AccountAvatar, AuthResult, User } from '@kromatv/client/accounts';
 import { type AuthSession, useAuthSession } from '@kromatv/ui';
 import { useRouter } from '@tanstack/react-router';
 import { type ReactNode, useCallback, useMemo } from 'react';
@@ -11,11 +11,17 @@ export { useAuth, useViewerId } from '#web/shared/lib/providers/auth-context';
 
 type Client = AuthValue['client'];
 type SignIn = Pick<AuthValue, 'enter' | 'login' | 'loginPasskey' | 'register' | 'activate'>;
-type SignOut = Pick<AuthValue, 'logout' | 'switchProfile'>;
+type SignOut = Pick<AuthValue, 'logout' | 'switchProfile' | 'forget'>;
 
-async function storedAvatar({ accounts }: Client, avatar: File): Promise<Partial<User>> {
+async function dressed(
+  { accounts }: Client,
+  picture: File | AccountAvatar,
+): Promise<Partial<User>> {
   try {
-    const { avatarUrl } = await accounts.uploadAvatar(avatar);
+    const { avatarUrl } =
+      picture instanceof File
+        ? await accounts.uploadAvatar(picture)
+        : (await accounts.update({ avatar: picture.id })).user;
     return { avatarUrl };
   } catch {
     return {};
@@ -33,7 +39,7 @@ function useAskAgain(): () => void {
   const router = useRouter();
   return useCallback(() => {
     void router.invalidate();
-    void queryClient.invalidateQueries();
+    void queryClient.resetQueries();
   }, [router, queryClient]);
 }
 
@@ -48,11 +54,11 @@ function useSignIn(client: Client, auth: AuthSession): SignIn {
       enter,
       login: async (email, password) => enter(await client.accounts.login(email, password)),
       loginPasskey: async () => enter(await passkeySession(client)),
-      async register(email, username, password, avatar, inviteToken) {
+      async register(email, username, password, picture, inviteToken) {
         const result = await client.accounts.register(email, username, password, inviteToken);
         auth.apply(result);
-        if (avatar) {
-          auth.updateUser({ id: result.user.id, ...(await storedAvatar(client, avatar)) });
+        if (picture) {
+          auth.updateUser({ id: result.user.id, ...(await dressed(client, picture)) });
         }
         askAgain();
       },
@@ -68,20 +74,25 @@ function useSignIn(client: Client, auth: AuthSession): SignIn {
 }
 
 function useSignOut(auth: AuthSession): SignOut {
-  const { queryClient } = useWebRuntime();
+  const { queryClient, kept } = useWebRuntime();
   // Every cached per-user entry must go, or it leaks into the next session.
   return useMemo(
     () => ({
       async logout() {
         await auth.logout();
         queryClient.clear();
+        void kept.sweep();
       },
       switchProfile() {
         auth.switchProfile();
         queryClient.clear();
       },
+      forget(userId) {
+        auth.forget(userId);
+        void kept.sweep();
+      },
     }),
-    [auth, queryClient],
+    [auth, queryClient, kept],
   );
 }
 
@@ -89,7 +100,8 @@ function useSignOut(auth: AuthSession): SignOut {
  * of an account. */
 export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   const client = useKromaClient();
-  const auth = useAuthSession(client);
+  const { kept } = useWebRuntime();
+  const auth = useAuthSession(client, kept.restored);
   const signIn = useSignIn(client, auth);
   const signOut = useSignOut(auth);
 
@@ -99,7 +111,6 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       user: auth.user,
       ready: auth.ready,
       accounts: auth.accounts,
-      forget: auth.forget,
       updateUser: auth.updateUser,
       ...signIn,
       ...signOut,

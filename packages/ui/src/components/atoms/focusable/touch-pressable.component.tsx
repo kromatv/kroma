@@ -29,6 +29,11 @@ function boxLayout(
   };
 }
 
+const both = (first: () => void, second?: () => void) => () => {
+  first();
+  second?.();
+};
+
 function TouchPressable({
   base,
   pressedStyle,
@@ -40,6 +45,8 @@ function TouchPressable({
   onFocus,
   onBlur,
   onLayout,
+  onPressIn,
+  onPressOut,
   hitSlop,
   unfocusable = false,
   label,
@@ -60,6 +67,8 @@ function TouchPressable({
   onFocus?: () => void;
   onBlur?: () => void;
   onLayout?: (event: LayoutChangeEvent) => void;
+  onPressIn?: () => void;
+  onPressOut?: () => void;
   hitSlop?: number | Insets;
   unfocusable?: boolean;
   label?: string;
@@ -90,8 +99,8 @@ function TouchPressable({
     onBlur,
     hitSlop: target.hitSlop,
     onLayout: target.onLayout,
-    onPressIn: dip.onPressIn,
-    onPressOut: dip.onPressOut,
+    onPressIn: both(dip.onPressIn, onPressIn),
+    onPressOut: both(dip.onPressOut, onPressOut),
     style: [...base, dip.pressed ? pressedStyle : null, dip.style],
     children: children(dip.pressed),
   });

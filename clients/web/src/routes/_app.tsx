@@ -21,11 +21,9 @@ import { DirectOffer } from '#web/shared/ui/connection/direct-offer.component';
 import { CAST_PICKER_Z } from '#web/shared/ui/page/page';
 
 export const Route = createFileRoute('/_app')({
-  // Without this the loaders race the boot exchange and 401-then-retry every
-  // request on each reload.
   beforeLoad: async ({ context: { runtime: webRuntime } }) => {
     if (isAuthed()) {
-      await webRuntime.ensureSession();
+      await webRuntime.ensureDrawable();
     }
   },
   loader: ({ context: { runtime: webRuntime, queryClient } }) => {

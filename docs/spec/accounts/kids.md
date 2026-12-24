@@ -135,8 +135,8 @@ clears the other.
 ## A Kids profile
 
 Status: **SHIPPED** in part, on the server and on every picker: web, desktop, television
-and phone. Each requirement carries its own. The avatar is the drawn one: no picture is
-offered.
+and phone. Each requirement carries its own. The avatar is the one the server gives any new
+account (ACCT-205): no other is offered yet.
 
 **ACCT-122** (AGREED) - An admin creates a Kids profile under Users, with a name and an
 avatar. It has no email, no password, no passkey, no sign-in provider and no invitation.

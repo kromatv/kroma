@@ -5,8 +5,9 @@ use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 
 use kroma_domain::{LibraryScope, Permission, User};
 
-use super::{minted_user, permissions_json};
-use crate::rows::{row_to_user, stored_library_scope};
+use super::passwordless::{insert_passwordless, Passwordless};
+use super::{minted_user, with_avatar};
+use crate::rows::row_to_user;
 use crate::{now_or_blank, Pool};
 
 pub struct IdentityRow {
@@ -157,20 +158,15 @@ pub fn create_member_with_identity(
     if taken {
         return Ok(None);
     }
-    let mut user = minted_user(member.email, member.username, member.permissions);
-    user.libraries = member.libraries.clone();
-    tx.execute(
-        "INSERT INTO users (id,email,username,password_hash,avatar_url,permissions,created_at,libraries) \
-         VALUES (?1,?2,?3,'',NULL,?4,?5,?6)",
-        params![
-            user.id,
-            user.email,
-            user.username,
-            permissions_json(&user.permissions),
-            user.created_at,
-            stored_library_scope(member.libraries)?
-        ],
-    )?;
+    let mut minted = minted_user(member.email, member.username, member.permissions);
+    minted.libraries = member.libraries.clone();
+    let user = with_avatar(&tx, minted)?;
+    let row = Passwordless {
+        user: &user,
+        email: Some(member.email),
+        waiting: false,
+    };
+    insert_passwordless(&tx, &row)?;
     sign_in_as(&tx, &user.id, identity, &user.created_at)?;
     tx.commit()?;
     Ok(Some(user))

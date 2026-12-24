@@ -1,5 +1,8 @@
+// @vitest-environment jsdom
+import { saveSession, UserId } from '@kromatv/client/accounts';
 import { createQueryClient } from '@kromatv/client/query';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { memoryCaches } from '../device/cache-storage.fixture';
 import { createWebRuntime } from './create-web-runtime';
 
 describe('router-owned API state', () => {
@@ -19,5 +22,63 @@ describe('router-owned API state', () => {
     expect(b.client.sessionToken).toBe('b');
     a.queryClient.clear();
     b.queryClient.clear();
+  });
+});
+
+async function isSettled(promise: Promise<unknown>): Promise<boolean> {
+  let settled = false;
+  void promise.then(() => {
+    settled = true;
+  });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  return settled;
+}
+
+describe('ensureDrawable', () => {
+  const user = {
+    id: UserId.parse('ada'),
+    email: 'ada@kroma.test',
+    username: 'ada',
+    permissions: [],
+    createdAt: '2026-01-01T00:00:00Z',
+    hasPin: false,
+  };
+  let answerExchange: (answer: Response) => void;
+
+  function visit() {
+    const exchange = new Promise<Response>((resolve) => {
+      answerExchange = resolve;
+    });
+    const fetch = vi.fn(() => exchange);
+    const client = createQueryClient({ baseUrl: 'http://a.test', fetch });
+    return { runtime: createWebRuntime({ client, build: 'b1' }), fetch };
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('caches', memoryCaches());
+    saveSession({ accessToken: 'access-1', user });
+  });
+
+  it('waits for the session when this browser kept nothing of the account', async () => {
+    const { runtime } = visit();
+
+    const drawable = runtime.ensureDrawable();
+    const before = await isSettled(drawable);
+    answerExchange(Response.json({ token: 'session-1', user }));
+    await drawable;
+
+    expect(before).toBe(false);
+    expect(runtime.client.sessionToken).toBe('session-1');
+  });
+
+  it('settles with what this browser kept, the session asked for meanwhile', async () => {
+    const cache = await caches.open('kroma-kept-reads');
+    await cache.put('/b1/ada', Response.json([]));
+    const { runtime, fetch } = visit();
+
+    await runtime.ensureDrawable();
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(runtime.client.sessionToken).toBeUndefined();
   });
 });

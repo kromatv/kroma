@@ -65,7 +65,12 @@ async fn a_kids_profile_is_among_the_people_for_a_title_under_its_ceiling_and_sa
 
     assert_eq!(
         people,
-        json!([{ "userId": kid.id, "name": "Léo", "kids": true }])
+        json!([{
+            "userId": kid.id,
+            "name": "Léo",
+            "avatarUrl": h.picture_of(&kid),
+            "kids": true
+        }])
     );
 }
 

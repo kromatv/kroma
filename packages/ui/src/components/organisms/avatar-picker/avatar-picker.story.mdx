@@ -1,0 +1,53 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Box } from '#ui/components/atoms/box';
+import { Pictures } from './avatar-picker.fixtures';
+
+export const story = defineStory({
+  group: 'Input',
+  args: { size: 'md' },
+  controls: { size: ['md', 'tv'] },
+  render: ({ size }) => (
+    <Box w={size === 'tv' ? 1000 : 520}>
+      <Pictures size={size} defaultValue="Say hello 2" />
+    </Box>
+  ),
+});
+
+Drawn pictures to choose one from, in titled groups, for who a person is on the server. Composed, in Radix's shape: **Root** owns the one chosen, a **Group** lays its **Item**s in lines of as many as the room allows, and its **GroupLabel** says what they have in common.
+
+An item is a picture and nothing else, so its `label` is all a screen reader has: say the group and its place in it. Give it a `motion`, the same picture moving, and it plays under the pointer and under the focus, and for as long as the avatar is the one chosen. A reader who asked for less movement sees the still one.
+
+```tsx
+<AvatarPicker.Root label="Your picture" value={avatar} onValueChange={setAvatar}>
+  <AvatarPicker.Group>
+    <AvatarPicker.GroupLabel>Say hello</AvatarPicker.GroupLabel>
+    <AvatarPicker.Item value="wave" src={wave} motion={waving} label="Say hello, 1" />
+  </AvatarPicker.Group>
+</AvatarPicker.Root>
+```
+
+<Scene name="Nothing chosen">
+  A set opens with no avatar marked until there is one.
+
+  <Box w={520}>
+    <Pictures />
+  </Box>
+</Scene>
+
+<Scene name="On a television">
+  Larger tiles, one D-pad stop each. Down from a tile lands on the one under it.
+
+  <Box w={1000}>
+    <Pictures size="tv" defaultValue="Party 1" />
+  </Box>
+</Scene>
+
+<Do>
+- Ask for the pictures at the size the tiles draw them.
+- Put it in a surface that scrolls: a set is taller than a screen.
+</Do>
+
+<Dont>
+- Use it for a photo a person took. That one is picked from the device and framed with a `<Cropper>`.
+- Write a name under each picture. The picture is what tells them apart.
+</Dont>

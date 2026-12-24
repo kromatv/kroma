@@ -135,6 +135,13 @@ describe('the accounts endpoints', () => {
       body: { current: '1234' },
     },
     {
+      name: 'avatars',
+      call: (c) => c.accounts.avatars(),
+      method: 'GET',
+      path: '/avatars',
+      auth: 'public',
+    },
+    {
       name: 'uploadAvatar',
       call: (c) => c.accounts.uploadAvatar(new Blob(['x'], { type: 'image/png' })),
       method: 'POST',

@@ -12,7 +12,7 @@ import {
   remote,
   walk,
 } from '#tv/features/catalog/catalog-stage.fixture';
-import { pendingAnswer } from '#tv/features/catalog/pending-answer.fixture';
+import { pendingAnswer } from '#tv/shared/pending-answer.fixture';
 import { TvMovieDetail } from '#tv/features/catalog/tv-movie-detail.component';
 
 vi.mock('#tv/shared/providers/watched.component', () => ({

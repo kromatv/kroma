@@ -1,4 +1,5 @@
 import type {
+  AccountAvatar,
   AuthResult,
   InviteToken,
   StoredSession,
@@ -23,7 +24,7 @@ export interface AuthValue {
     email: string,
     username: string,
     password: string,
-    avatar?: File | null,
+    picture?: File | AccountAvatar | null,
     inviteToken?: InviteToken,
   ) => Promise<void>;
   activate: (s: StoredSession, pin?: string) => Promise<ActivateResult>;

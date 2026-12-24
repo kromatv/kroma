@@ -158,6 +158,8 @@ kroma-engine = { path = "crates/kroma-engine" }
 # Request, job, statement and span timing. No module links it.
 kroma-perf = { path = "crates/kroma-perf" }
 kroma-notices = { path = "crates/kroma-notices" }
+# The pictures of the Kromies an account can wear, still and moving.
+kroma-avatars = { path = "crates/kroma-avatars" }
 # No module is named here. Every one of them is reached at runtime over HTTP by
 # the supervisor, resolved from a point name the core holds and a manifest it
 # reads, so nothing in this tree links a module or knows what one is for.
@@ -198,6 +200,7 @@ kroma-db = { workspace = true }
 kroma-pass = { workspace = true }
 kroma-tunnel = { workspace = true }
 kroma-seal = { workspace = true }
+kroma-avatars = { workspace = true }
 # The byte routes are a thin shell over this: the HLS engine, the per-request
 # program over it, and the range streamer.
 kroma-media = { workspace = true }

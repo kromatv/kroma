@@ -16,7 +16,7 @@ use tower_http::trace::TraceLayer;
 use super::admin::module_dev::DevEntries;
 use super::spa::{accepts_html, spa_cache_headers};
 use super::{
-    accounts, admin, cast, chapters, chosen_art, diagnostics, direct, discover, handoff, home,
+    accounts, admin, avatars, cast, chapters, chosen_art, diagnostics, direct, discover, handoff, home,
     images, inbound, invites, mail, media, metadata, modules, monitoring, notifications,
     online_subs, origin, passkeys, people, pin, playback, plugin, presence, profiling, recommend,
     releases, rematch, remote_art, reports, requests, search, server_status, sso, stream, suggest,
@@ -138,6 +138,7 @@ fn public_routes(state: &SharedState) -> Router<SharedState> {
         .merge(handoff::public_routes(state.clone()))
         .merge(invites::routes())
         .merge(mail::routes())
+        .merge(avatars::routes())
         .merge(presence::browsed(state, images::routes()))
         .merge(presence::browsed(state, remote_art::routes()))
         .merge(media::public_routes())

@@ -9,13 +9,13 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use super::AuthMember;
-use crate::api::error::lerr;
+use crate::api::error::{json_error, lerr};
 use crate::api::extract::AuthUser;
 use crate::api::patch::present;
 use crate::api::util::{blocking, query, Answer};
 use crate::db;
 use crate::i18n::{self, ReqLocale};
-use crate::model::User;
+use crate::model::{avatar_url, is_avatar, User};
 use crate::state::SharedState;
 
 const AVATAR_MAX_WIDTH: u32 = 512;
@@ -28,6 +28,9 @@ pub struct UpdateMeBody {
     pub username: Option<Option<String>>,
     #[serde(default, deserialize_with = "present")]
     pub email: Option<Option<String>>,
+    /// The id of a drawn avatar, or `null` to go back to the initials.
+    #[serde(default, deserialize_with = "present")]
+    pub avatar: Option<Option<String>>,
     #[serde(rename = "audioLanguage", default, deserialize_with = "present")]
     pub audio_language: Option<Option<String>>,
     #[serde(rename = "subtitleLanguage", default, deserialize_with = "present")]
@@ -61,6 +64,9 @@ pub async fn update_me(
     if let Some(email) = &body.email {
         edit.readdress(email.as_deref().unwrap_or_default().trim())
             .await?;
+    }
+    if let Some(avatar) = &body.avatar {
+        edit.wear(avatar.as_deref()).await?;
     }
     edit.set_languages(body).await?;
     Ok(Json(json!({ "user": edit.user })).into_response())
@@ -101,6 +107,18 @@ impl AccountEdit<'_> {
             return Err(self.refused(StatusCode::CONFLICT, "auth.emailTaken"));
         }
         self.user.email = self.stored_address(email).await?;
+        Ok(())
+    }
+
+    async fn wear(&mut self, avatar: Option<&str>) -> Result<(), Response> {
+        if avatar.is_some_and(|id| !is_avatar(id)) {
+            return Err(json_error(StatusCode::BAD_REQUEST, "unknown avatar"));
+        }
+        self.user.avatar_url = self
+            .stored(avatar.map(avatar_url), |pool, id, url| {
+                db::set_user_avatar(pool, id, url.as_deref())
+            })
+            .await?;
         Ok(())
     }
 

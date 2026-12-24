@@ -4,7 +4,7 @@ import { EMPTY_ACCOUNT, isComplete } from './new-account';
 const TYPED = { ...EMPTY_ACCOUNT, email: 'ana@kroma.test', username: 'ana', password: 'a secret' };
 
 describe('isComplete', () => {
-  it('takes an email, a name and a password, with no photo', () => {
+  it('takes an email, a name and a password, with no picture', () => {
     expect(isComplete(TYPED)).toBe(true);
   });
 

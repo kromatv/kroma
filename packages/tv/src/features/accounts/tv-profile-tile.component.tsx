@@ -1,3 +1,4 @@
+import { movingAvatar } from '@kromatv/client/accounts';
 import { useT } from '@kromatv/ui';
 import {
   Avatar,
@@ -48,7 +49,14 @@ export function TvProfileTile(tile: Readonly<TvProfileTileProps>) {
 function TileFace(tile: Readonly<TvProfileTileProps>) {
   return (
     <Box opacity={tile.online === false ? 0.4 : 1}>
-      <Avatar name={tile.name} seed={tile.seed} size={146} src={tile.src} locked={tile.locked} />
+      <Avatar
+        name={tile.name}
+        seed={tile.seed}
+        size={146}
+        src={tile.src}
+        motion={movingAvatar(tile.src)}
+        locked={tile.locked}
+      />
       {tile.kids ? (
         <Box absolute start={10} bottom={10}>
           <KidsMark size="md" />
