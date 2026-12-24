@@ -20,7 +20,7 @@ reqwest = { workspace = true, features = ["json", "rustls-tls"] }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std"] }
 rustix = { version = "1", features = ["pipe", "process"] }
 serde_json = { workspace = true }
-socket2 = "0.6"
+socket2 = { version = "0.6", features = ["all"] }
 tokio = { workspace = true }
 tokio-util = { workspace = true, features = ["rt"] }
 tracing = { workspace = true }

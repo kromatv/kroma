@@ -40,15 +40,22 @@ jobs:
         working-directory: server
         run: cargo build --release --locked --package kroma-relay
 
+      - name: Build what carries a film far away
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -qq --no-install-recommends clang libbpf-dev
+          mkdir -p out/kroma-relay
+          server/crates/kroma-relay/far/build.sh out/kroma-relay
+
       - name: Pack
         run: |
           set -euo pipefail
-          mkdir -p out/kroma-relay
           cp server/target/release/kroma-relay server/crates/kroma-relay/deploy/* LICENSE out/kroma-relay/
           tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$(git log -1 --format=%ct)" \
             -cJf out/kroma-relay-linux-x86_64.tar.xz -C out kroma-relay
 
-      - name: Install it here, twice
+      - name: Install it here, three times
         run: |
           set -euo pipefail
           printf '%s\n' KROMA_RELAY_NAME=test KROMA_RELAY_ZONE=example.net \
@@ -56,6 +63,8 @@ jobs:
           mkdir installed && tar -xJf out/kroma-relay-linux-x86_64.tar.xz -C installed
           sudo installed/kroma-relay/install.sh
           systemctl is-active kroma-relay@blue
+          systemctl is-active kroma-relay-far
+          ss -tlni 'sport = :443' | tee /dev/stderr | grep -q kroma_far
           sudo installed/kroma-relay/install.sh
           systemctl is-active kroma-relay@green
           systemctl is-enabled kroma-relay@green
@@ -63,6 +72,10 @@ jobs:
           timeout 10 sh -c 'while systemctl --quiet is-active kroma-relay@blue; do sleep 0.2; done'
           answer="$(openssl s_client -connect 127.0.0.1:443 -servername nobody.example.net </dev/null 2>&1 || true)"
           grep -q 'unrecognized name' <<<"$answer"
+          sudo systemctl disable --now kroma-relay-far
+          sudo installed/kroma-relay/install.sh
+          systemctl is-active kroma-relay@blue
+          [ "$(ss -tlni 'sport = :443' | grep -c kroma_far)" = 0 ]
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

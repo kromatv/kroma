@@ -1,0 +1,35 @@
+[Unit]
+Description=TCP for the visitors far from the KROMA+ relay
+Documentation=https://github.com/kromatv/kroma/blob/main/docs/relay.md#visitors-far-away
+After=systemd-sysctl.service
+Before=kroma-relay@blue.service kroma-relay@green.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/kroma-relay/far load /usr/local/lib/kroma-relay/kroma_far.o
+ExecStop=/usr/local/lib/kroma-relay/far unload
+
+CapabilityBoundingSet=CAP_BPF CAP_NET_ADMIN CAP_PERFMON CAP_SYS_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+RestrictAddressFamilies=none
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service bpf
+
+[Install]
+WantedBy=multi-user.target

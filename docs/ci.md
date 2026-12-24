@@ -323,8 +323,9 @@ check. Snyk Code is switched on per organization (Settings, Snyk Code); off,
 ## relay.yml: the relay as a machine installs it
 
 A push that touches the relay packs its program, its unit and `install.sh` in one
-archive, installs it on the runner, twice, and asks the running relay for a host it does
-not know. On main the archive becomes a prerelease, `relay@<commit>`, and the run's
+archive, installs it on the runner, once with
+[what carries a film far away](relay.md#visitors-far-away), once over itself and once without,
+and asks the running relay for a host it does not know. On main the archive becomes a prerelease, `relay@<commit>`, and the run's
 summary prints its address and SHA-256: the pin that says what new relays are made of.
 See [the relay](relay.md#run-one).
 
