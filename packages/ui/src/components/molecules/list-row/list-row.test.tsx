@@ -240,6 +240,17 @@ describe('ListRow', () => {
     expect(container.querySelector('.tabler-icon-chevron-right')).toBeNull();
   });
 
+  it("draws the glyph a row names in the chevron's place", () => {
+    const { container } = render(
+      <ListRow.Root chevron="selector" onPress={vi.fn()}>
+        <ListRow.Label>Audio language</ListRow.Label>
+      </ListRow.Root>,
+    );
+
+    expect(container.querySelector('.tabler-icon-selector')).toBeTruthy();
+    expect(container.querySelector('.tabler-icon-chevron-right')).toBeNull();
+  });
+
   it('draws a chevron on a pressable row that goes somewhere', () => {
     const { container } = render(
       <ListRow.Root onPress={vi.fn()}>

@@ -1,10 +1,11 @@
 import type { UpdateStatus } from '@kromatv/client/admin';
+import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { SettingLine } from '@kromatv/module-sdk';
 import {
   Badge,
-  Box,
   Button,
+  ChoiceList,
   Icon,
   ListRow,
   Row,
@@ -12,7 +13,6 @@ import {
   Surface,
   Switch,
   Text,
-  useBreakpoint,
 } from '@kromatv/ui/kit';
 import { Linking } from 'react-native';
 
@@ -41,56 +41,28 @@ interface ChannelChoice {
   onChannel: (channel: Channel) => void;
 }
 
-function ChannelTitle({ channel, followed }: Readonly<{ channel: Channel; followed: boolean }>) {
-  const t = useT();
-  return (
-    <Row between gap={16}>
-      <Row gap={10}>
-        <Icon
-          name={channel === 'Stable' ? 'shield-check' : 'flask'}
-          size={20}
-          color={followed ? 'accentText' : 'textDim'}
-        />
-        <Text variant="cardTitle">{channel}</Text>
-      </Row>
-      {followed ? <Badge tone="4K">{t('admin.updatesSelected')}</Badge> : null}
-    </Row>
-  );
-}
+const CHANNEL_HINTS = {
+  Stable: 'admin.updatesStableHint',
+  Canary: 'admin.updatesCanaryHint',
+} as const satisfies Record<Channel, MessageKey>;
 
-function ChannelCard({
-  channel,
-  current,
-  disabled,
-  onChannel,
-}: Readonly<ChannelChoice & { channel: Channel }>) {
+function Channels({ current, disabled, onChannel }: Readonly<ChannelChoice>) {
   const t = useT();
-  const followed = current === channel;
+  const follow = (picked: string) => {
+    const next = CHANNELS.find((channel) => channel === picked);
+    if (next && next !== current) {
+      onChannel(next);
+    }
+  };
   return (
-    <Surface elevated border={followed ? 'accent/45' : 'border'} radius="lg" pad="lg" flex gap={12}>
-      <ChannelTitle channel={channel} followed={followed} />
-      <Text variant="meta" color="textDim">
-        {t(channel === 'Stable' ? 'admin.updatesStableHint' : 'admin.updatesCanaryHint')}
-      </Text>
-      <Button
-        size="sm"
-        variant={followed ? 'glass' : 'outline'}
-        label={t(followed ? 'admin.updatesFollowing' : 'admin.updatesChoose', { channel })}
-        disabled={disabled || followed}
-        onPress={() => onChannel(channel)}
-      />
-    </Surface>
-  );
-}
-
-function Channels(choice: Readonly<ChannelChoice>) {
-  const narrow = useBreakpoint() === 'base';
-  return (
-    <Box row={!narrow} gap={12}>
+    <ChoiceList.Root label={t('admin.updateChannel')} value={current} onValueChange={follow}>
       {CHANNELS.map((channel) => (
-        <ChannelCard key={channel} channel={channel} {...choice} />
+        <ChoiceList.Item key={channel} value={channel} disabled={disabled}>
+          <ChoiceList.Label>{channel}</ChoiceList.Label>
+          <ChoiceList.Hint>{t(CHANNEL_HINTS[channel])}</ChoiceList.Hint>
+        </ChoiceList.Item>
       ))}
-    </Box>
+    </ChoiceList.Root>
   );
 }
 

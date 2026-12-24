@@ -8,8 +8,6 @@
   "push.channel.mediaAvailable": "Disponible",
   "push.channel.requestReview": "Demandes à examiner",
   "push.description": "Recevez des notifications même quand KROMA est fermé. Ce réglage est propre à cet appareil. Les catégories ci-dessous valent pour tout votre compte.",
-  "push.disable": "Désactiver",
-  "push.enable": "Activer",
   "push.failed": "Impossible d'activer les notifications push.",
   "push.sendTest": "Envoyer un test",
   "push.testFailed": "Aucune notification n'est arrivée.",

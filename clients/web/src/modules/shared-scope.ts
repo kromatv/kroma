@@ -4,16 +4,16 @@ import { SHARED_GLOBAL, type SharedModule, WHOLE_NAMESPACE } from '@kromatv/modu
 
 /** What the host hands a runtime-loaded module, by the specifier its source
  *  imported. Loaded on demand: a page with no module installed pays nothing.
- *  A workspace barrel goes through a one-line re-export in `scope/`: the app
- *  imports these barrels statically, and a namespace `import()` of a module
- *  the app also imports keeps every export of it alive in the app's own chunk,
- *  which put the whole kit and the player on first paint. */
+ *  A barrel goes through a one-line re-export in `scope/`: the app imports
+ *  these barrels statically, and a namespace `import()` of a module the app
+ *  also imports keeps every export of it alive in the app's own chunk, which
+ *  put the whole kit and the player on first paint. */
 const PROVIDERS: Record<SharedModule, () => Promise<unknown>> = {
   react: () => import('react'),
   'react/jsx-runtime': () => import('react/jsx-runtime'),
   'react/jsx-dev-runtime': () => import('react/jsx-dev-runtime'),
   'react-dom': () => import('react-dom'),
-  'react-native': () => import('react-native'),
+  'react-native': () => import('#web/modules/scope/react-native'),
   '@kromatv/module-sdk': () => import('#web/modules/scope/module-sdk'),
   '@kromatv/ui': () => import('#web/modules/scope/ui'),
   '@kromatv/ui/kit': () => import('#web/modules/scope/ui-kit'),
@@ -24,8 +24,8 @@ const PROVIDERS: Record<SharedModule, () => Promise<unknown>> = {
   '@kromatv/client/query': () => import('#web/modules/scope/client-query'),
   '@kromatv/i18n': () => import('#web/modules/scope/i18n'),
   '@kromatv/i18n/react': () => import('#web/modules/scope/i18n-react'),
-  '@tanstack/react-query': () => import('@tanstack/react-query'),
-  '@tanstack/react-router': () => import('@tanstack/react-router'),
+  '@tanstack/react-query': () => import('#web/modules/scope/react-query'),
+  '@tanstack/react-router': () => import('#web/modules/scope/react-router'),
   'react-call': () => import('react-call'),
 };
 

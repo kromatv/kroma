@@ -42,6 +42,7 @@ const columns = (): Column[] => [
     links: [
       { label: m.footer_link_install(), to: '/download' },
       { label: m.footer_link_modules(), to: '/modules' },
+      { label: m.nav_plus(), to: '/plus' },
       { label: m.footer_link_tv_demo(), href: site.tvUrl },
       { label: m.footer_link_packages(), href: site.packagesUrl },
     ],
@@ -60,6 +61,7 @@ const columns = (): Column[] => [
     title: m.footer_col_project(),
     links: [
       { label: m.footer_link_source(), href: site.repo },
+      { label: m.nav_developers(), to: '/developers' },
       { label: m.footer_link_contribute(), href: site.links.contributing },
       { label: m.footer_link_ui_kit(), href: site.uiUrl },
       { label: m.footer_link_sponsor(), to: '/sponsor' },

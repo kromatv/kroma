@@ -1,67 +1,114 @@
 <div align="center">
 
-<img src=".github/assets/banner.svg" alt="KROMA" width="100%">
-
-<br/>
 <br/>
 
-<h3>Your own streaming service, on hardware you own.</h3>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset=".github/assets/kroma-lockup-ivory.svg">
+<img src=".github/assets/kroma-lockup-ink.svg" alt="KROMA" width="300">
+</picture>
+
+<h3>Your own streaming service</h3>
 
 <p>
-A self-hosted media server and the apps that play from it.<br/>
-One Rust binary scans your files and streams them to the web, your phone, your TV and your desktop.<br/>
-Everything past playback and catalog is a module you install from inside the app.
+KROMA turns the films and series you own into an app for your television,
+your phone and every other screen. It is free, and it runs on a computer you already have.
 </p>
-
-[![CI](https://github.com/kromatv/kroma/actions/workflows/ci.yml/badge.svg)](https://github.com/kromatv/kroma/actions/workflows/ci.yml) [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=kromatv_kroma&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=kromatv_kroma) [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=kromatv_kroma&metric=coverage)](https://sonarcloud.io/component_measures?id=kromatv_kroma&metric=coverage) [![Release](https://img.shields.io/github/v/release/kromatv/kroma?style=flat-square&color=F4B642&labelColor=0A0A0C)](https://github.com/kromatv/kroma/releases)<br/>
-[![Rust](https://img.shields.io/badge/Rust-1.100-0A0A0C.svg?style=flat-square&logo=rust&logoColor=F4B642)](rust-toolchain.toml) [![TypeScript](https://img.shields.io/badge/TypeScript-strict-0A0A0C.svg?style=flat-square&logo=typescript&logoColor=3178C6)](tsconfig.base.json) [![Bun](https://img.shields.io/badge/Bun-1.4-0A0A0C.svg?style=flat-square&logo=bun&logoColor=F4B642)](https://bun.sh) [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-F4B642.svg?style=flat-square)](LICENSE)
 
 <p>
 <a href="https://kroma.tv">Website</a> ·
-<a href="https://kroma.tv/download">Download</a> ·
+<a href="https://demo.kroma.tv">Try the television app</a> ·
+<a href="#get-started">Install</a> ·
 <a href="docs/setup/README.md">Setup guides</a> ·
 <a href="BETA.md">Join the beta</a> ·
-<a href="CONTRIBUTING.md">Contributing</a> ·
 <a href="https://kroma.tv/sponsor">Sponsor</a>
 </p>
 
+<img src="docs/readme/devices.webp" alt="KROMA open on a television, a laptop, a tablet and a phone, between two Kromies: one waves in 3D glasses, the other brought popcorn" width="100%">
+
+<br/>
 <br/>
 
-<table>
-<tr>
-<td><img src="clients/webos/store/shots/00-home.jpg" alt="KROMA home screen on a television" width="100%"></td>
-<td><img src="clients/webos/store/shots/02-browse.jpg" alt="KROMA films grid on a television" width="100%"></td>
-</tr>
-<tr>
-<td align="center"><sub>The home the server builds</sub></td>
-<td align="center"><sub>The library, by remote</sub></td>
-</tr>
-</table>
+[![Release](https://img.shields.io/github/v/release/kromatv/kroma?style=flat-square&color=F4B642&labelColor=0A0A0C)](https://github.com/kromatv/kroma/releases) [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-F4B642.svg?style=flat-square&labelColor=0A0A0C)](LICENSE) [![CI](https://github.com/kromatv/kroma/actions/workflows/ci.yml/badge.svg)](https://github.com/kromatv/kroma/actions/workflows/ci.yml) [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=kromatv_kroma&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=kromatv_kroma) [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=kromatv_kroma&metric=coverage)](https://sonarcloud.io/component_measures?id=kromatv_kroma&metric=coverage)
 
 </div>
 
-## Features
+## One server for the whole house
+
+<p><img src="docs/readme/house.webp" alt="A house cut open. Lines of light go from a NAS that runs KROMA to the television in the living room, a tablet in the child's room, a laptop in the bedroom and a phone on a bench outside" width="100%"></p>
+
+Install KROMA on a machine you can leave on, and every screen at home plays from
+it. So does your phone when you are out.
+
+There is an app for iPhone, iPad and Android, for Samsung, LG, Apple TV,
+Android TV and Fire TV, and for macOS, Windows, Linux and the Steam Deck. Any browser works
+too. A television shows a code, you type it on your phone, and it is signed in:
+no password to spell with a remote.
+
+## Made for the people who live with it
 
 <table>
 <tr>
-<td width="50%" valign="top"><b>Direct play first</b><br/>The server ships the original bytes whenever the client can decode them, 10-bit and HDR included, so a NAS CPU stays idle. What a client cannot decode goes through an on-demand re-encode, on hardware where the box has it.</td>
-<td width="50%" valign="top"><b>One binary</b><br/>Rust, axum and SQLite. Starts in milliseconds and idles at almost no CPU. No JVM, no compose file.</td>
+<td width="50%" valign="top">
+<img src="docs/readme/profiles.webp" alt="Four Kromies on lit steps, each under the poster of a different film" width="100%">
+<br/>
+<b>A profile for each person</b><br/>
+Everyone has their own list, their own progress and their own suggestions. A PIN locks a profile, and children get one that only shows what suits their age.
+</td>
+<td width="50%" valign="top">
+<img src="docs/readme/onward.webp" alt="A film stopped on a television, playing on from the same second on the phone in front of it" width="100%">
+<br/>
+<b>Stop here, finish there</b><br/>
+Stop a film on the television and finish it on the phone. KROMA remembers where each person was, on every device.
+</td>
 </tr>
 <tr>
-<td valign="top"><b>Every screen</b><br/>Web, iPhone, iPad, Android, Samsung Tizen, LG webOS, Apple TV, Android TV, macOS, Windows, Linux and Steam Deck, from one codebase and one design language.</td>
-<td valign="top"><b>A library from filenames</b><br/>The scanner tells movies from shows by their filenames, groups episodes into seasons, and fetches artwork and metadata with a built-in key.</td>
+<td valign="top">
+<img src="docs/readme/mood.webp" alt="Two Kromies on the floor before a film, between two lamps turned low" width="100%">
+<br/>
+<b>The lights go down when the film starts</b><br/>
+With the Lights module, the Philips Hue lamps of the room dim at the first image, come up a little when you pause, and return for the credits.
+</td>
+<td valign="top">
+<img src="docs/readme/together.webp" alt="Two televisions in two homes show the same film, joined by an arc of light" width="100%">
+<br/>
+<b>The same film, in two houses</b><br/>
+Watch with someone who is somewhere else. When one of you pauses, it pauses for everyone, and you can talk while it plays.
+</td>
 </tr>
 <tr>
-<td valign="top"><b>A home screen the server builds</b><br/>Continue watching, recently added, trending and, with the Embeddings module, rows picked for you.</td>
-<td valign="top"><b>Multi-user</b><br/>Profiles, PIN locks, passkeys, invite links, per-user permissions, resume anywhere.</td>
-</tr>
-<tr>
-<td valign="top"><b>Phone to TV</b><br/>A television on the same network shows up in the phone app: tap it and type the code on its screen to sign it in. Start a title from the phone, then drive it.</td>
-<td valign="top"><b>Private</b><br/>Your library and your activity never leave your network.</td>
+<td valign="top">
+<img src="docs/readme/plane.webp" alt="Kromies on a flight of KROMA Airlines, the first one with a film on a tablet" width="100%">
+<br/>
+<b>Take a film on the plane</b><br/>
+Download it to your phone or your tablet, and it plays without a connection.
+</td>
+<td valign="top">
+<img src="docs/readme/dashboard.webp" alt="A Kromie with glasses next to a laptop that shows the KROMA dashboard" width="100%">
+<br/>
+<b>See what it is doing</b><br/>
+Who is watching, on which screen, and whether the file is sent as it is or converted. The history, the storage and the logs are there too.
+</td>
 </tr>
 </table>
 
+## The server behind it
+
+- **It sends the original file.** When a screen can decode a file, 10-bit and HDR
+  included, KROMA sends it untouched and the processor of the NAS stays idle.
+  When it cannot, KROMA converts that one stream while it plays, on the graphics
+  chip if the machine has one.
+- **It reads your folders as they are.** The scanner tells films from series by
+  their file names, groups episodes into seasons and fetches the artwork. No file
+  is moved or renamed.
+- **It is one program.** Rust, axum and SQLite in a single binary. There is no
+  database server and no second container to run beside it.
+- **It stays at your place.** There is no KROMA account. Your films, your
+  profiles and what you watch stay on your machine. Once a day a server sends
+  [anonymous totals](docs/anonymous-stats.md), and one switch turns that off.
+
 ## Get started
+
+<p><img src="docs/readme/machines.webp" alt="A NAS, a laptop and a small PC: any of them can run KROMA" width="100%"></p>
 
 KROMA is a server that holds your films and series, and apps that play them.
 On a Linux computer or a NAS with Docker, one command starts the server:
@@ -94,21 +141,27 @@ join the beta.
 
 ## Modules
 
-A fresh install is a media server, not a download stack. The rest is opt-in from
-**Server** > **Modules** in the app. Each module installs in one click and releases on its own tag,
-independently of the server.
+<p><img src="docs/readme/juggler.webp" alt="A Kromie juggles with the icons of the KROMA modules" width="100%"></p>
+
+A fresh install plays your files and sorts them. Everything else is a module you
+add from **Server** > **Modules** in the app, in one click, and remove just as
+easily. Each one releases on its own, independently of the server.
 
 | Module | What it adds |
 | --- | --- |
-| Indexers | a native engine running the community-maintained tracker definitions directly |
-| Torznab | external Torznab and Newznab indexers |
-| Downloads | an embedded torrent engine, or an external client you already run: qBittorrent, Transmission, SABnzbd or NZBGet |
-| Acquisition | request a title, score the releases, grab the best one, import and rename it |
-| VPN | a managed WireGuard bridge with a live seal test and a kill switch |
-| Embeddings | the rows picked for you, themed rows and search by meaning |
-| Whisper | on-device subtitle transcription |
+| Import | your libraries, your users and what each of them watched, from Plex, Jellyfin or Emby |
 | Remote access | a public HTTPS address, on a port of your router or through KROMA's relay |
-| mDNS | the server advertises itself on the LAN |
+| Lights | the Philips Hue lamps of the room, and Home Assistant or a webhook told what plays |
+| Whisper | subtitles written from the soundtrack, on the server itself |
+| Embeddings | suggestions to your taste, themed rows and search by meaning |
+| Trailers | a title's trailer, in the KROMA player |
+| Acquisition | request a title, score the releases, grab the best one, import and rename it |
+| Indexers | a native engine that runs the tracker definitions the community maintains |
+| Torznab | the indexers you already run in Jackett, Prowlarr or another Torznab or Newznab service |
+| Downloads | a torrent engine of its own, or the client you already run: qBittorrent, Transmission, SABnzbd or NZBGet |
+| VPN | a WireGuard tunnel for the torrents, with a live leak test and a kill switch |
+| Roku | the KROMA channel, installed on the Roku devices of your network |
+| mDNS | the server announces itself on your network, so the apps find it |
 
 A module runs inside the server as a WebAssembly component that reaches only what
 it declared, and the server checks its sha256 before unpacking it. The official catalog is
@@ -162,6 +215,19 @@ and thin shells. Each package and client has its own README.
 Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md)
 and [CODE_STYLE.md](CODE_STYLE.md) first. Security reports go through
 [SECURITY.md](SECURITY.md).
+
+## Credits
+
+<p><img src="docs/readme/family.webp" alt="The six Kromies side by side under beams of light in the colours of KROMA" width="100%"></p>
+
+Every film on these screens is an open film by
+[Blender Studio](https://studio.blender.org/films/), shared under
+[Creative Commons Attribution](https://creativecommons.org/licenses/by/4.0/):
+Big Buck Bunny, Caminandes, Charge, Coffee Run, Cosmos Laundromat, Elephants
+Dream, Sintel, Spring, Sprite Fright, Wing It! and Tears of Steel. The pictures
+are made in Blender too. The six above are the Kromies, and we wrote down
+[how we made them](https://kroma.tv/blog/how-we-made-the-kromies). KROMA Airlines
+does not exist.
 
 ## License
 

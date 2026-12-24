@@ -11,6 +11,7 @@ const src = (p: string) => fileURLToPath(new URL(`./src/${p}`, import.meta.url))
 
 const NATIVE = process.env.KROMA_UI_TARGET === 'native';
 const NO_LOCALE_NAMES = '\0kroma-ui-no-locale-names';
+const NO_CATALOG_FILES = '\0kroma-ui-no-catalog-files';
 const FLAG_DIR = '/node_modules/country-flag-icons/';
 const FLAG_MODULE = /\/string\/1x1\/([A-Z]{2})\.js$/;
 const NO_FLAG = '\0kroma-ui-no-flag';
@@ -56,11 +57,17 @@ export default defineConfig({
       name: 'kroma-ui-inject-i18n',
       enforce: 'pre' as const,
       resolveId(id: string) {
+        if (id === 'virtual:kroma-catalog-files') {
+          return NO_CATALOG_FILES;
+        }
         return id === 'virtual:kroma-locale-names' ? NO_LOCALE_NAMES : null;
       },
       load(id: string) {
         if (id === NO_LOCALE_NAMES) {
           return 'export default undefined;';
+        }
+        if (id === NO_CATALOG_FILES) {
+          return 'export default [];';
         }
         for (const swap of PUBLISHED_TWINS) {
           if (id.endsWith(`${swap}.ts`)) {

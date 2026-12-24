@@ -1,0 +1,56 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Button } from '#ui/components/atoms/button';
+import { ActionRow } from './action-row.component';
+
+export const story = defineStory({
+  group: 'Layout',
+  width: 'fill',
+  args: { cancel: 'Cancel', confirm: 'Save' },
+  controls: { cancel: 'text', confirm: 'text' },
+  render: ({ cancel, confirm }) => (
+    <ActionRow>
+      <Button variant="ghost" label={cancel} />
+      <Button label={confirm} />
+    </ActionRow>
+  ),
+});
+
+The buttons that end a form, a sheet or a dialog, the same way everywhere: the way out first and quiet, the action last and filled, both at the app's control size.
+
+On a phone they share the whole width, where a thumb reaches them. When the two labels do not fit side by side they stand one over the other with the action on top. From 600 px up they take their own width at the end of the line.
+
+```tsx
+<ActionRow>
+  <Button variant="ghost" label="Cancel" onPress={close} />
+  <Button label="Save" onPress={save} />
+</ActionRow>
+```
+
+A `<Dialog.Actions>` is one of these with the two buttons already written.
+
+<Scene name="Labels too long for one line">
+  Neither label is cut: the action moves over the way out.
+
+  <ActionRow>
+    <Button variant="ghost" label="Keep my library as it is" />
+    <Button label="Restore and remove two libraries" />
+  </ActionRow>
+</Scene>
+
+<Scene name="One button">
+  Alone, it takes the whole width of a phone.
+
+  <ActionRow>
+    <Button label="Create the profile" />
+  </ActionRow>
+</Scene>
+
+<Do>
+- Name the action by what it does: "Save", "Create the link", never "OK" alone.
+- Leave a button out by writing `null` in its place: the one that stays takes its room.
+</Do>
+
+<Dont>
+- Put a third button here. What deletes the thing being edited is the last line of the form.
+- Mix sizes: both buttons are the app's control size.
+</Dont>

@@ -3,6 +3,7 @@ import { Text } from '#ui/components/atoms/text';
 import type { Naming } from '#ui/lib/a11y/naming-props';
 import { sortParts } from '#ui/lib/parts/parts';
 import { surfaceBands } from '#ui/lib/surface/surface-bands';
+import { Actions } from './dialog-actions.component';
 import { Footer, Header, Media, Panel, type Shell } from './dialog-parts.component';
 import type { DialogRootProps } from './dialog-props';
 
@@ -49,6 +50,15 @@ function useShell({
   return useMemo<Shell>(() => ({ pad, hasHeader, hasFooter }), [pad, hasHeader, hasFooter]);
 }
 
+/** The footer the caller wrote, or one around its `<Dialog.Actions>`. Actions
+ *  beside a footer of the caller's own are not drawn, and count as unplaced. */
+function footed(own: ReactNode, actions: readonly ReactNode[]) {
+  if (own || actions.length === 0) {
+    return { footer: own, dropped: actions.length };
+  }
+  return { footer: <Footer>{actions}</Footer>, dropped: 0 };
+}
+
 /** The three bands of a panel, and what names it: by reference only where the
  *  Root drew the header itself, because a composed `<Dialog.Header>` holds
  *  neither id. */
@@ -61,9 +71,10 @@ export function useDialogBands({
 }: Readonly<Asked>) {
   const titleId = useId();
   const descriptionId = useId();
-  const [media, rest] = sortParts(children, Media);
+  const [media, actions, rest] = sortParts(children, Media, Actions);
   const parts = { header: Header, panel: Panel, footer: Footer };
-  const { panel, footer, loose, unplaced, ...own } = surfaceBands(rest, parts);
+  const { panel, loose, unplaced, ...own } = surfaceBands(rest, parts);
+  const { footer, dropped } = footed(own.footer, actions);
   const drawn = own.header ? {} : { title: titleHidden ? undefined : title, description };
   const header = own.header ?? headerOf({ ...drawn, titleId, descriptionId, media });
   const shell = useShell({ pad, header, footer });
@@ -72,5 +83,6 @@ export function useDialogBands({
     titleId: drawn.title ? titleId : undefined,
     descriptionId: drawn.description ? descriptionId : undefined,
   };
-  return { header, panel: panel ?? <Panel>{loose}</Panel>, footer, unplaced, naming, shell };
+  const bands = { header, panel: panel ?? <Panel>{loose}</Panel>, footer };
+  return { ...bands, unplaced: unplaced + dropped, naming, shell };
 }

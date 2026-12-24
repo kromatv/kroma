@@ -2,14 +2,17 @@
 import { User } from '@kromatv/client/accounts';
 import { JobInfo } from '@kromatv/client/jobs';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost } from '@kromatv/ui/testing';
+import { createInputTestHost, rowHolding, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { ConsoleModalHosts } from '#admin/app/console-provider.component';
 import { JobCard } from '#admin/features/jobs/jobs-card.component';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  windowWidth(0);
+});
 
 const inputHost = createInputTestHost();
 
@@ -73,5 +76,26 @@ describe('the schedule on a job card', () => {
 
     expect(screen.getByText('Every 15 minutes')).toBeTruthy();
     expect(screen.getByText('Every Sunday at 03:00 AM')).toBeTruthy();
+  });
+});
+
+describe('what a job card lets its reader do', () => {
+  it('is at the end of the job where there is room', () => {
+    windowWidth(1200);
+
+    card('23 */6 * * *');
+
+    const line = rowHolding(screen.getByRole('switch'), 'Every 6 hours');
+    expect(line?.contains(screen.getByRole('button', { name: 'Run now' }))).toBe(true);
+  });
+
+  it('on a phone keeps the switch beside the name and the rest under the job', () => {
+    windowWidth(390);
+
+    card('23 */6 * * *');
+
+    const name = screen.getByRole('heading').textContent ?? '';
+    expect(rowHolding(screen.getByRole('switch'), name)?.textContent).not.toContain('Run now');
+    expect(rowHolding(screen.getByRole('button', { name: 'Run now' }), name)).toBeNull();
   });
 });

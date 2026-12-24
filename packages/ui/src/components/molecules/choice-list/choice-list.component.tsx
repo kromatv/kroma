@@ -9,11 +9,12 @@ import { Text } from '#ui/components/atoms/text';
 import { ListRow, type RowGround } from '#ui/components/molecules/list-row';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import type { ControlSize } from '#ui/lib/field/field-shell';
+import { type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
 import { partContext } from '#ui/lib/parts/part-context';
 import { sortParts } from '#ui/lib/parts/parts';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 
+const CARD_GAP = 12;
 const FACE: Record<ControlSize, CheckboxSize> = { sm: 'sm', md: 'sm', tv: 'tv' };
 
 interface ChoiceContext {
@@ -33,13 +34,14 @@ const [ItemContext, useItem] = partContext<{ value: string; on: boolean }>('Choi
 interface RootBase {
   /** Names the group to assistive tech: what the choices are choices OF. */
   label: string;
+  /** The rows' size, defaulting to the app's (`KitProvider`). */
   size?: ControlSize;
-  /** What the rows are drawn on, as `<ListRow.Root ground>` says. On a
-   *  `surface` each choice is a card, and the chosen one wears the accent. */
+  /** `artwork` (the default) draws the choices as the rows of one
+   *  <ListRow.Group>. On a `surface` each choice is a card of its own, and the
+   *  chosen one wears the accent: for two or three big choices, not a list. */
   ground?: RowGround;
   /** Draws every row's indicator with the danger edge of a field in error. */
   invalid?: boolean;
-  gap?: number;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }
@@ -59,15 +61,9 @@ interface MultipleRootProps extends RootBase {
 type ChoiceRootProps = SingleRootProps | MultipleRootProps;
 
 function Root(props: Readonly<ChoiceRootProps>) {
-  const {
-    label,
-    size = 'sm',
-    ground = 'artwork',
-    invalid = false,
-    gap = 8,
-    style,
-    children,
-  } = props;
+  const { label, size: asked, ground = 'artwork', invalid = false, style, children } = props;
+  const defaults = useEntryDefaults();
+  const size = asked ?? defaults.size;
   const many = props.mode === 'multiple';
   const value = props.value;
   const onValueChange = props.onValueChange;
@@ -100,14 +96,14 @@ function Root(props: Readonly<ChoiceRootProps>) {
   return (
     <Context value={ctx}>
       <Box
-        gap={gap}
+        gap={CARD_GAP}
         // `radiogroup` is the one-of-N contract; a set of checkboxes is a
         // plain labelled group, because each row answers on its own.
         role={many ? 'group' : 'radiogroup'}
         accessibilityLabel={label}
         style={style}
       >
-        {children}
+        {ground === 'surface' ? children : <ListRow.Group size={size}>{children}</ListRow.Group>}
       </Box>
     </Context>
   );
@@ -165,26 +161,21 @@ function Indicator() {
   );
 }
 
-/** The row's title: one line, or two on a card. */
+/** The row's title, on two lines at most. */
 function Label({ children }: Readonly<{ children: ReactNode }>) {
-  const { size, ground } = useChoice('Label');
+  const { size } = useChoice('Label');
   return (
-    <Text variant={size === 'tv' ? 'title' : 'label'} lines={ground === 'surface' ? 2 : 1}>
+    <Text variant={size === 'tv' ? 'title' : 'label'} lines={2}>
       {children}
     </Text>
   );
 }
 
-/** The quieter second line: the fact that settles the choice. Two lines at
- *  most on a row, whole on a card. */
+/** The quieter second line: the fact that settles the choice, in full. */
 function Hint({ children }: Readonly<{ children: ReactNode }>) {
-  const { size, ground } = useChoice('Hint');
+  const { size } = useChoice('Hint');
   return (
-    <Text
-      variant={size === 'tv' ? 'body' : 'meta'}
-      color="textDim"
-      lines={ground === 'surface' ? undefined : 2}
-    >
+    <Text variant={size === 'tv' ? 'body' : 'meta'} color="textDim">
       {children}
     </Text>
   );

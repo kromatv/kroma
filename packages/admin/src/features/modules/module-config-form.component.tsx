@@ -1,8 +1,8 @@
 import { apiErrorText } from '@kromatv/client';
 import type { ModuleConfigForm as Form, ModuleId } from '@kromatv/client/modules';
-import { FieldForm, useAdminHost, useAsyncAction } from '@kromatv/module-sdk';
+import { FieldForm, SaveBar, useAdminHost, useAsyncAction } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Button, Row, Text } from '@kromatv/ui/kit';
+import { Box } from '@kromatv/ui/kit';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { draftOf, patchOf, shownFields } from '#admin/features/modules/module-config';
@@ -47,22 +47,12 @@ function ConfigEditor({ moduleId, initial }: Readonly<{ moduleId: ModuleId; init
         values={draft}
         onChange={(key, value) => setDraft((d) => ({ ...d, [key]: value }))}
       />
-      {error ? (
-        <Text variant="meta" color="danger">
-          {error}
-        </Text>
-      ) : null}
-      <Row justify="flex-end">
-        <Button
-          variant="outline"
-          active
-          size="sm"
-          label={t('common.save')}
-          loading={busy}
-          disabled={Object.keys(changes).length === 0}
-          onPress={() => void save()}
-        />
-      </Row>
+      <SaveBar
+        changed={Object.keys(changes).length > 0}
+        busy={busy}
+        error={error}
+        onSave={() => void save()}
+      />
     </Box>
   );
 }

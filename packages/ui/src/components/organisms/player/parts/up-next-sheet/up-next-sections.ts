@@ -1,8 +1,5 @@
 import type { MessageKey } from '@kromatv/i18n';
-import {
-  UP_NEXT_COLUMNS,
-  type UpNextItem,
-} from '#ui/components/organisms/player/parts/up-next-card';
+import type { UpNextItem } from '#ui/components/organisms/player/parts/up-next-card';
 
 export interface UpNextData {
   nextEpisodes: UpNextItem[];
@@ -15,16 +12,15 @@ export interface UpNextSection {
   rows: UpNextItem[][];
 }
 
-const rowsOf = (items: readonly UpNextItem[]): UpNextItem[][] =>
-  items.flatMap((_, at) =>
-    at % UP_NEXT_COLUMNS === 0 ? [items.slice(at, at + UP_NEXT_COLUMNS)] : [],
-  );
+const rowsOf = (items: readonly UpNextItem[], columns: number): UpNextItem[][] =>
+  items.flatMap((_, at) => (at % columns === 0 ? [items.slice(at, at + columns)] : []));
 
-/** The groups an open sheet lists, the next episodes first, empty ones left out. */
-export function upNextSections(data: UpNextData): UpNextSection[] {
+/** The groups an open sheet lists, `columns` to a line, the next episodes first and
+ *  empty ones left out. */
+export function upNextSections(data: UpNextData, columns: number): UpNextSection[] {
   const sections: UpNextSection[] = [
-    { title: 'player.nextEpisodes', rows: rowsOf(data.nextEpisodes) },
-    { title: 'player.recommendations', rows: rowsOf(data.recommendations) },
+    { title: 'player.nextEpisodes', rows: rowsOf(data.nextEpisodes, columns) },
+    { title: 'player.recommendations', rows: rowsOf(data.recommendations, columns) },
   ];
   return sections.filter(({ rows }) => rows.length > 0);
 }

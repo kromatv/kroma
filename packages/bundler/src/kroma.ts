@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { productVersion } from '@kromatv/build-info';
+import { bootScript as bootScriptLimit } from '@kromatv/bundler/boot-script';
 import { buildInfoPlugin, builtFrom } from '@kromatv/bundler/build-info';
 import { depsWithoutMaps } from '@kromatv/bundler/deps-without-maps';
 import { exitAfterBuild } from '@kromatv/bundler/exit-after-build';
@@ -42,6 +43,9 @@ export interface KromaOptions {
   /** The most messages the client build may fetch before its first screen. A
    *  build past it fails, naming each catalog file and the imports behind it. */
   bootMessages?: number;
+  /** The most kilobytes of minified script the client build may load before its
+   *  first screen. A build past it fails, naming the heaviest packages in it. */
+  bootScript?: number;
 }
 
 function buildDefine(dir: string): Record<string, string> {
@@ -83,7 +87,7 @@ function shell({ alias = {}, dedupe }: KromaOptions): Plugin {
  * own.
  */
 export function kroma(options: KromaOptions = {}): PluginOption[] {
-  const { mdx = false, start, precompress = false, bootMessages } = options;
+  const { mdx = false, start, precompress = false, bootMessages, bootScript } = options;
   return [
     shell(options),
     depsWithoutMaps(),
@@ -95,5 +99,6 @@ export function kroma(options: KromaOptions = {}): PluginOption[] {
     start ? [tanstackStart(start), finishBuild({ precompress }), exitAfterBuild()] : [],
     reactCompiler(),
     react(),
+    bootScript === undefined ? [] : bootScriptLimit({ kilobytes: bootScript }),
   ];
 }

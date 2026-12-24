@@ -44,8 +44,10 @@ interface ListRowRootProps extends Omit<FocusableProps, 'children' | 'style' | '
   /** Whether the row draws the disclosure chevron. Defaults to true for a
    *  pressable row with no <ListRow.Trailing>. Set false for a row that acts in
    *  place: a choice, a toggle, anything that goes nowhere; set true to keep it
-   *  after a trailing value, a size or a count, on a row that still leads on. */
-  chevron?: boolean;
+   *  after a trailing value, a size or a count, on a row that still leads on.
+   *  A glyph's name draws that glyph in its place, for a press that opens
+   *  something other than a page: `selector` a picker, `external-link` a site. */
+  chevron?: boolean | IconName;
   /** The page or step being shown: announced as current, washed like `selected`, and where a D-pad lands. */
   current?: FocusCurrent;
   /** The row's parts. Only a DIRECT <ListRow.Leading> or <ListRow.Trailing>
@@ -75,6 +77,15 @@ function traitsOf(control: Omit<FocusableProps, 'children' | 'style' | 'label'>)
   };
 }
 
+const DISCLOSURE = 'chevron-right';
+
+function endOf(chevron: boolean | IconName): IconName | null {
+  if (typeof chevron === 'string') {
+    return chevron;
+  }
+  return chevron ? DISCLOSURE : null;
+}
+
 function Root({
   icon,
   label,
@@ -94,7 +105,7 @@ function Root({
   const vars = { size, standalone, ground, pressable, selected: lit, lead };
   const slots = listRowVariants(vars);
   const ctx = useMemo(() => ({ size, metrics, slots }), [size, metrics, slots]);
-  const leadsOn = chevron ?? (pressable && trailing.length === 0);
+  const end = endOf(chevron ?? (pressable && trailing.length === 0));
 
   return (
     <ListRowContext value={ctx}>
@@ -121,7 +132,7 @@ function Root({
                 {leading}
                 <Middle content={content} trailing={trailing} gap={metrics.gap} />
               </OnFrost>
-              {leadsOn ? <Icon name="chevron-right" {...state.slots.chevron} /> : null}
+              {end ? <Icon name={end} {...state.slots.chevron} /> : null}
             </>,
           )
         }

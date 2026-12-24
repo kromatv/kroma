@@ -7,20 +7,24 @@ import {
   prefsSections,
   typeSwitched,
 } from '@kromatv/core';
-import { Box, fontSizes, styles, Switch, Text, useStyles } from '@kromatv/ui/kit';
+import type { MessageKey } from '@kromatv/i18n';
+import { Box, ListRow, MEMBER_INSET, Row, Switch, Text, useControlMetrics } from '@kromatv/ui/kit';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
-import { radius, type } from '#mobile/lib/theme';
 
 type Channels = Record<NotificationChannel, boolean>;
 
-/** How the account is told about each category and each kind under it: one
- *  switch for the app, one for push. A switch saves at once. */
-export function DeliveryMatrix() {
-  const s = useStyles(sDefinition);
-  const t = useT();
+const CHANNELS = ['inApp', 'push'] as const satisfies readonly NotificationChannel[];
+const CHANNEL_LABEL = {
+  inApp: 'notifications.channelInApp',
+  push: 'notifications.channelPush',
+} as const satisfies Record<NotificationChannel, MessageKey>;
+const CELL = 64;
+const HAIRLINE = 1;
+
+function useDelivery() {
   const client = useClient();
   const queries = useQueryClient();
   const query = client.query.notifications.prefs();
@@ -29,82 +33,117 @@ export function DeliveryMatrix() {
     mutationFn: (update: PrefsUpdate) => client.notifications.setPrefs(update),
     onSuccess: (saved) => queries.setQueryData(query.queryKey, saved),
   });
-
-  return (
-    <>
-      <Box style={s.header}>
-        <Text style={s.headerSpacer} />
-        <Text style={s.headerCell}>{t('notifications.channelInApp')}</Text>
-        <Text style={s.headerCell}>{t('notifications.channelPush')}</Text>
-      </Box>
-      {(prefs.data ? prefsSections(prefs.data) : []).map((section) => (
-        <CategoryCard key={section.category.category} section={section} save={save} />
-      ))}
-    </>
-  );
+  return { sections: prefs.data ? prefsSections(prefs.data) : [], save };
 }
 
-function CategoryCard({
-  section: { category, types },
-  save,
-}: Readonly<{ section: PrefsSection; save(update: PrefsUpdate): void }>) {
-  const s = useStyles(sDefinition);
+/** How the account is told about each category and each kind under it: one
+ *  switch for the app, one for push. A switch saves at once. */
+export function DeliveryMatrix() {
   const t = useT();
+  const { sections, save } = useDelivery();
+  const explained = sections.find((section) => section.types.length > 0);
 
   return (
-    <Box style={s.card}>
-      <Row channels={category} onSwitch={(patch) => save(categorySwitched(category, patch))}>
-        <Text style={s.category}>{t(NOTIFICATION_CATEGORY_LABEL[category.category])}</Text>
-        {types.length > 0 ? <Text style={s.hint}>{t('notifications.categoryHint')}</Text> : null}
-      </Row>
-      {types.map((kind) => (
-        <Row key={kind.type} channels={kind} onSwitch={(patch) => save(typeSwitched(kind, patch))}>
-          <Text style={s.kind}>{kind.label}</Text>
-        </Row>
+    <Box gap={16}>
+      <ChannelNames />
+      {sections.map((section) => (
+        <CategoryGroup
+          key={section.category.category}
+          section={section}
+          hint={section === explained ? t('notifications.categoryHint') : undefined}
+          save={save}
+        />
       ))}
     </Box>
   );
 }
 
-interface RowProps {
-  channels: Channels;
-  onSwitch(patch: Partial<Channels>): void;
-  children: ReactNode;
-}
-
-function Row({ channels, onSwitch, children }: Readonly<RowProps>) {
-  const s = useStyles(sDefinition);
-
+function ChannelNames() {
+  const t = useT();
+  const { px } = useControlMetrics();
   return (
-    <Box style={s.row}>
-      <Box style={s.rowText}>{children}</Box>
-      <Box style={s.cell}>
-        <Switch checked={channels.inApp} onCheckedChange={(inApp) => onSwitch({ inApp })} />
-      </Box>
-      <Box style={s.cell}>
-        <Switch checked={channels.push} onCheckedChange={(push) => onSwitch({ push })} />
-      </Box>
-    </Box>
+    <Row justify="flex-end" px={HAIRLINE + MEMBER_INSET + px} mb={-8}>
+      <Cells>
+        {(channel) => (
+          <Text variant="meta" color="textDim" textAlign="center">
+            {t(CHANNEL_LABEL[channel])}
+          </Text>
+        )}
+      </Cells>
+    </Row>
   );
 }
 
-const sDefinition = styles({
-  header: { row: true, align: 'center', px: 12 },
-  headerSpacer: { flex: true },
-  headerCell: {
-    ...type.small,
-    w: 64,
-    color: 'textDim',
-    textAlign: 'center',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    fontSize: fontSizes.micro,
-  },
-  card: { px: 12, py: 8, bg: 'surface1', radius: radius.lg },
-  row: { row: true, align: 'center', py: 10 },
-  rowText: { flex: true, gap: 2 },
-  category: { ...type.body, color: 'text' },
-  kind: { ...type.body, color: 'textDim' },
-  hint: { ...type.small, color: 'textDim' },
-  cell: { align: 'center', w: 64 },
-});
+function Cells({ children }: Readonly<{ children: (channel: NotificationChannel) => ReactNode }>) {
+  return (
+    <Row gap={8} shrink={0}>
+      {CHANNELS.map((channel) => (
+        <Box key={channel} w={CELL} align="center">
+          {children(channel)}
+        </Box>
+      ))}
+    </Row>
+  );
+}
+
+interface CategoryGroupProps {
+  section: PrefsSection;
+  hint: string | undefined;
+  save: (update: PrefsUpdate) => void;
+}
+
+function CategoryGroup({ section, hint, save }: Readonly<CategoryGroupProps>) {
+  const { category, types } = section;
+  const t = useT();
+  return (
+    <ListRow.Group>
+      <DeliveryLine
+        name={t(NOTIFICATION_CATEGORY_LABEL[category.category])}
+        hint={hint}
+        channels={category}
+        onSwitch={(patch) => save(categorySwitched(category, patch))}
+      />
+      {types.map((kind) => (
+        <DeliveryLine
+          key={kind.type}
+          name={kind.label}
+          channels={kind}
+          onSwitch={(patch) => save(typeSwitched(kind, patch))}
+        />
+      ))}
+    </ListRow.Group>
+  );
+}
+
+interface LineProps {
+  name: string;
+  hint?: string;
+  channels: Channels;
+  onSwitch: (patch: Partial<Channels>) => void;
+}
+
+function DeliveryLine({ name, hint, channels, onSwitch }: Readonly<LineProps>) {
+  const t = useT();
+  const { px, py, height } = useControlMetrics();
+  return (
+    <Row gap={8} px={px} py={py} minH={height}>
+      <Box flex minW={0} gap={2}>
+        <Text variant="label">{name}</Text>
+        {hint ? (
+          <Text variant="meta" color="textDim">
+            {hint}
+          </Text>
+        ) : null}
+      </Box>
+      <Cells>
+        {(channel) => (
+          <Switch
+            label={`${name}, ${t(CHANNEL_LABEL[channel])}`}
+            checked={channels[channel]}
+            onCheckedChange={(on) => onSwitch({ [channel]: on })}
+          />
+        )}
+      </Cells>
+    </Row>
+  );
+}

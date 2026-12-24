@@ -1,4 +1,4 @@
-import { Denied, SettingHint, useCap } from '@kromatv/module-sdk';
+import { Denied, SaveBar, SettingHint, useCap } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import {
   Badge,
@@ -99,31 +99,6 @@ function ProviderList({ draft, config, add }: Readonly<ListProps>) {
   );
 }
 
-function SaveRow({ draft, config }: Readonly<{ draft: AiDraft; config: AiConfig }>) {
-  const t = useT();
-  return (
-    <Row wrap gap={12} mt={24}>
-      <Button
-        label={draft.busy ? t('admin.aiSaving') : t('common.save')}
-        icon="device-floppy"
-        variant="primary"
-        onPress={() => void draft.save(config)}
-        disabled={draft.busy}
-      />
-      {draft.saved ? (
-        <Text variant="meta" color="success">
-          {t('admin.aiSaved')}
-        </Text>
-      ) : null}
-      {draft.error ? (
-        <Text variant="meta" color="danger">
-          {draft.error}
-        </Text>
-      ) : null}
-    </Row>
-  );
-}
-
 function ProvidersSection({ draft, config }: Readonly<{ draft: AiDraft; config: AiConfig }>) {
   const t = useT();
   const add = (
@@ -139,7 +114,7 @@ function ProvidersSection({ draft, config }: Readonly<{ draft: AiDraft; config: 
     <Section.Root mt={28}>
       <Section.Header>
         <Section.Title>{t('admin.aiProviders')}</Section.Title>
-        <Section.Actions>{add}</Section.Actions>
+        {config.providers.length > 0 ? <Section.Actions>{add}</Section.Actions> : null}
       </Section.Header>
       <Text variant="meta" color="textDim" mt={-8} mb={16}>
         {t('admin.aiProvidersHint')}
@@ -163,7 +138,7 @@ export function AiScreen() {
       <AiHeader enabled={config.enabled} />
       <EnableCard draft={draft} config={config} />
       <ProvidersSection draft={draft} config={config} />
-      <SaveRow draft={draft} config={config} />
+      <SaveBar {...draft} onSave={() => void draft.save(config)} />
     </>
   ) : null;
 }

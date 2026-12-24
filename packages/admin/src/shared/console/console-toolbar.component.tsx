@@ -32,30 +32,6 @@ function SharedLine({ search, filters, actions }: Readonly<ConsoleToolbarProps>)
   );
 }
 
-function SearchAbove({ search, filters, actions }: Readonly<ConsoleToolbarProps>) {
-  return (
-    <Box gap={10}>
-      {search}
-      <Row gap={8} align="center">
-        {filters}
-        <Spacer />
-        {actions}
-      </Row>
-    </Box>
-  );
-}
-
-function crowded({ search, filters, actions }: Readonly<ConsoleToolbarProps>): boolean {
-  return Boolean(search && filters && actions);
-}
-
-function LineToolbar(props: Readonly<ConsoleToolbarProps>) {
-  if (useBreakpoint() === 'base' && crowded(props)) {
-    return <SearchAbove {...props} />;
-  }
-  return <SharedLine {...props} />;
-}
-
 function WideToolbar({ search, filters, actions }: Readonly<ConsoleToolbarProps>) {
   if (!actions && !search) {
     return filters;
@@ -85,24 +61,22 @@ function SteppedToolbar(props: Readonly<ConsoleToolbarProps>) {
   if (useBreakpoint() !== 'base') {
     return <WideToolbar {...props} />;
   }
-  return <LineToolbar {...props} />;
+  return <SharedLine {...props} />;
 }
 
 /** The controls over a console page's content. Where there is room the search
  *  shares a line with the actions, or with the filters when there are none,
  *  and the filters otherwise take the next. On a phone the filters fold into
  *  their button and the actions keep to their glyphs beside the search, all on
- *  one line. With both beside it the search is too narrow to read, so it
- *  takes its own line above them. `oneLine` keeps to one line at every width,
- *  that phone case aside, and everything on it then follows the toolbar's own
- *  width rather than the window's. */
+ *  one line. `oneLine` keeps to one line at every width, and everything on it
+ *  then follows the toolbar's own width rather than the window's. */
 export function ConsoleToolbar({ oneLine = false, ...props }: Readonly<ConsoleToolbarProps>) {
   if (!oneLine) {
     return <SteppedToolbar {...props} />;
   }
   return (
     <BreakpointScope>
-      <LineToolbar {...props} />
+      <SharedLine {...props} />
     </BreakpointScope>
   );
 }

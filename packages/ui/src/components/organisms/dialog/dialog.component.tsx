@@ -22,7 +22,7 @@ function Root({ open, onClose, ...panel }: Readonly<DialogRootProps>) {
  * ```tsx
  * <Dialog.Root open onClose={close} title="Supprimer">
  *   <Text>…</Text>
- *   <Dialog.Footer><Dialog.Actions … /></Dialog.Footer>
+ *   <Dialog.Actions … />
  * </Dialog.Root>
  *
  * <Dialog.Root open onClose={close}>
@@ -34,8 +34,8 @@ function Root({ open, onClose, ...panel }: Readonly<DialogRootProps>) {
  *
  * Either way only `Panel` scrolls; the header and the footer stay put. A
  * `Media` written as a direct child heads the header the Root draws.
- * `Footer` is the pinned shelf and `Actions` is the row of controls, so the two
- * nest rather than compete.
+ * `Actions` written as a direct child is pinned at the foot; `Footer` is that
+ * shelf, for a panel that puts something above its buttons there.
  */
 const Dialog = { Root, Header, Panel, Footer, Actions, Media };
 

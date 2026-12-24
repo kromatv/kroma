@@ -16,12 +16,14 @@ interface SearchControls {
 
 export interface BrowseControlsProps extends SearchControls {
   innerRef: RefObject<HTMLDivElement | null>;
+  reserve: number;
 }
 
 /** The bar over a catalogue grid, offering the genres and the languages the
  * whole catalogue holds and writing each pick to the url. */
 export function BrowseControls({
   innerRef,
+  reserve,
   items,
   search,
   onSearch,
@@ -31,6 +33,7 @@ export function BrowseControls({
   return (
     <BrowseBar
       innerRef={innerRef}
+      reserve={reserve}
       sort={browseSort(search)}
       onSort={(sort) => onSearch({ sort })}
       genres={genres}

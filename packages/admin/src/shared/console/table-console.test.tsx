@@ -76,7 +76,7 @@ describe('the console search on a phone', () => {
 describe('a console filter chip', () => {
   it('picks its filter when pressed', () => {
     const onClick = vi.fn();
-    show(<Chip label="Vidéo" count={2} tone="blue" on onClick={onClick} />);
+    show(<Chip label="Vidéo" count={2} on onClick={onClick} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Vidéo/ }));
 

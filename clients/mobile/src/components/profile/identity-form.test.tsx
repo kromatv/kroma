@@ -76,10 +76,19 @@ describe('IdentityForm', () => {
     update.mockRejectedValue(cause);
     open();
 
+    type('username', 'Leo');
     await save();
 
     expect(screen.getByRole('alert').textContent).toBe(said);
     expect(setUser).not.toHaveBeenCalled();
+  });
+
+  it('has nothing to save until something changed', async () => {
+    open();
+
+    await save();
+
+    expect(update).not.toHaveBeenCalled();
   });
 
   it.each(['username', 'email'])('sends nothing with a blank %s', async (name) => {

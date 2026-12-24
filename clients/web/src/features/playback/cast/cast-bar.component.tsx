@@ -18,12 +18,16 @@ import {
   Text,
   useStyles,
 } from '@kromatv/ui/kit';
+import { lazy, Suspense } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { castPicker } from '#web/shared/ui/cast/cast-picker.component';
-import { CastRemote } from './cast-remote.component';
 import { secondLine } from './second-line';
 import { TransportButton } from './transport-button.component';
+
+const CastRemote = lazy(() =>
+  import('./cast-remote.component').then((module) => ({ default: module.CastRemote })),
+);
 
 /** `inset` is the width the app's rail takes at the start, which the bar stays
  * clear of. Default 0. */
@@ -107,7 +111,11 @@ function Middle({ active, cast, scrub }: Readonly<MiddleProps>) {
   if (!active.nowPlaying) {
     return <Notice>{t('cast.idleHint', { device: active.name })}</Notice>;
   }
-  return <CastRemote playing={active.nowPlaying} send={cast.send} scrub={scrub} />;
+  return (
+    <Suspense fallback={null}>
+      <CastRemote playing={active.nowPlaying} send={cast.send} scrub={scrub} />
+    </Suspense>
+  );
 }
 
 function Notice({ busy, children }: Readonly<{ busy?: boolean; children: string }>) {

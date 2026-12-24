@@ -8,8 +8,6 @@
   "push.channel.mediaAvailable": "Jetzt verfügbar",
   "push.channel.requestReview": "Zu prüfende Anfragen",
   "push.description": "Lass dich benachrichtigen, auch wenn KROMA geschlossen ist. Diese Einstellung gilt nur für dieses Gerät, die Kategorien darunter für dein ganzes Konto.",
-  "push.disable": "Deaktivieren",
-  "push.enable": "Aktivieren",
   "push.failed": "Push-Benachrichtigungen konnten nicht aktiviert werden.",
   "push.sendTest": "Test senden",
   "push.testFailed": "Es wurde nichts zugestellt.",

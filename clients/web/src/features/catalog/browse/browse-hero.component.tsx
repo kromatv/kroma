@@ -50,8 +50,7 @@ const bleed = (gutter: number, scope: StyleScope) =>
     scope,
   );
 
-const creditAt = (gutter: number, scope: StyleScope) =>
-  sharedStyle(`credit:${gutter}`, { end: gutter }, scope);
+const creditAt = (end: number, scope: StyleScope) => sharedStyle(`credit:${end}`, { end }, scope);
 
 export interface BrowseHeroProps {
   heading: string;
@@ -59,6 +58,8 @@ export interface BrowseHeroProps {
   countText?: string;
   backdrop?: string | null;
   creditTitle?: string;
+  /** What the artwork's credit keeps clear at its end for the A to Z rail, in px. */
+  reserve?: number;
 }
 
 /** The top of a browse page: its heading and its count over the artwork of one
@@ -69,6 +70,7 @@ export function BrowseHero({
   countText,
   backdrop = null,
   creditTitle,
+  reserve = 0,
 }: Readonly<BrowseHeroProps>) {
   const scope = useStyleScope();
   useThemeVersion();
@@ -86,7 +88,9 @@ export function BrowseHero({
           {countText ? <Count text={countText} /> : null}
         </Box>
       </Box>
-      {backdrop && creditTitle ? <Credit key={creditTitle} title={creditTitle} /> : null}
+      {backdrop && creditTitle ? (
+        <Credit key={creditTitle} title={creditTitle} end={gutter + reserve} />
+      ) : null}
     </section>
   );
 }
@@ -102,12 +106,11 @@ function Count({ text }: Readonly<{ text: string }>) {
   );
 }
 
-function Credit({ title }: Readonly<{ title: string }>) {
+function Credit({ title, end }: Readonly<{ title: string; end: number }>) {
   const scope = useStyleScope();
   const s = useStyles(sDefinition);
-  const gutter = PAGE_GUTTER[useBreakpoint()];
   return (
-    <Box style={[s.credit, creditAt(gutter, scope)]}>
+    <Box style={[s.credit, creditAt(end, scope)]}>
       <Text variant="meta" color="white/56" onArt>
         {title}
       </Text>

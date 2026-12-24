@@ -55,14 +55,20 @@ const barStyleDefinition = styles({
   },
 });
 
-const barGeometry = (gutter: number, top: number | string, scope: StyleScope) =>
+interface BarBox {
+  gutter: number;
+  reserve: number;
+  top: number | string;
+}
+
+const barGeometry = ({ gutter, reserve, top }: BarBox, scope: StyleScope) =>
   sharedStyle(
-    `bar:${gutter}:${top}`,
+    `bar:${gutter}:${reserve}:${top}`,
     {
       marginStart: -gutter,
       marginEnd: -gutter,
       paddingStart: gutter,
-      paddingEnd: gutter,
+      paddingEnd: gutter + reserve,
       top,
     },
     scope,
@@ -80,6 +86,8 @@ export interface BrowseBarProps {
   /** The bar's root element, for callers that need its docked height (the
    *  letter-jump scroll offset). A wrapper div would break `position: sticky`. */
   innerRef?: RefObject<HTMLDivElement | null>;
+  /** What the bar keeps clear at its end for the A to Z rail, in px. */
+  reserve?: number;
 }
 
 /** The controls above a catalogue grid: a line of quick genre chips, a Genres
@@ -94,6 +102,7 @@ export function BrowseBar({
   onGenre,
   filters,
   innerRef,
+  reserve = 0,
 }: Readonly<BrowseBarProps>) {
   const fallbackRef = useRef<HTMLDivElement>(null);
   const bar = innerRef ?? fallbackRef;
@@ -101,7 +110,7 @@ export function BrowseBar({
   const hasGenres = genres.length > 0;
 
   return (
-    <div ref={bar} className={useBarLook(bar)}>
+    <div ref={bar} className={useBarLook(bar, reserve)}>
       <BarRows
         phone={useBreakpoint() === 'base'}
         strip={hasGenres ? <GenreStrip {...picks} /> : <Box flex />}
@@ -121,7 +130,7 @@ export function BrowseBar({
   );
 }
 
-function useBarLook(bar: RefObject<HTMLDivElement | null>): string | undefined {
+function useBarLook(bar: RefObject<HTMLDivElement | null>, reserve: number): string | undefined {
   const scope = useStyleScope();
   useThemeVersion();
   const barStyle = useStyles(barStyleDefinition);
@@ -131,7 +140,7 @@ function useBarLook(bar: RefObject<HTMLDivElement | null>): string | undefined {
   return classes(
     barStyle.root,
     stuck ? barStyle.stuck : null,
-    barGeometry(PAGE_GUTTER[step], wide ? 0 : DOCK_TOP, scope),
+    barGeometry({ gutter: PAGE_GUTTER[step], reserve, top: wide ? 0 : DOCK_TOP }, scope),
   );
 }
 

@@ -116,6 +116,7 @@ function LibraryButtons({ lib, onManage }: Readonly<{ lib: AdminLibrary; onManag
   return (
     <Row gap={10} px={20} py={14}>
       <Button
+        variant="glass"
         size="sm"
         icon="refresh"
         label={busy ? t('admin.scanning') : t('admin.scan')}

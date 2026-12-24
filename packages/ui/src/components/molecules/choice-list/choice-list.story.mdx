@@ -14,7 +14,7 @@ export const story = defineStory({
   render: () => <Single />,
 });
 
-A list whose rows ARE the control: pick one (`single`, radios) or pick several (`multiple`, checkboxes). Composed rather than configured, in Radix's shape: **Root** owns the value and the group semantics, **Item** reads them through context, and **Indicator / Label / Hint** are the row's faces, always written out. The whole row is the target, so there is one D-pad stop per row and a pointer hit area the size of the thing a reader is aiming at; the row carries `radio`/`checkbox` with its state, inside a named `radiogroup` (single) or group (multiple). Rows can carry their own `actions`, which stay their own controls.
+A list whose rows ARE the control: pick one (`single`, radios) or pick several (`multiple`, checkboxes). Composed rather than configured, in Radix's shape: **Root** owns the value and the group semantics, **Item** reads them through context, and **Indicator / Label / Hint** are the row's faces, always written out. The whole row is the target, so there is one D-pad stop per row and a pointer hit area the size of the thing a reader is aiming at; the row carries `radio`/`checkbox` with its state, inside a named `radiogroup` (single) or group (multiple). The rows share one card, as every list of rows does. Rows can carry their own `actions`, which stay their own controls.
 
 ```tsx
 <ChoiceList.Root label="Quality" value={quality} onValueChange={setQuality}>

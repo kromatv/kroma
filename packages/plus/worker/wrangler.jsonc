@@ -30,10 +30,10 @@
     // Where a buyer lands after paying, or after changing their mind.
     "SITE_URL": "https://kroma.tv/plus",
     // Where anyone who paid finds their own orders: the customer portal's login page.
-    "ORDERS_URL": "https://kroma.tv/plus",
+    "ORDERS_URL": "https://billing.stripe.com/p/login/eVq6oGgU68c64Nqetr7AI00",
     // What a buyer may change on Stripe's page: a portal configuration, "bpc_...". The
     // account's default when empty.
-    "PORTAL": "",
+    "PORTAL": "bpc_1UphGXCpSRF9i990ofmpVbQD",
     // The countries a buyer may live in, none listed for any of them. Which ones wait,
     // and for what, is in ../README.md.
     "SOLD_IN": ["US", "AU", "HK", "NZ", "TW", "CH"],
@@ -49,7 +49,45 @@
     //     "currencies": ["usd", "eur", "chf"],
     //   }
     // Selling also needs the secrets STRIPE_KEY and STRIPE_WEBHOOK_SECRET.
-    "OFFERS": {},
+    "OFFERS": {
+      "plus-home": {
+        "product": "prod_VrI0Jeegv12Z3C",
+        "year": {
+          "price": "price_1UpZQmCpSRF9i990JWfhh7Z2",
+          "amount": 2900,
+        },
+        "month": {
+          "price": "price_1UpnKcCpSRF9i990hRv3zYah",
+          "amount": 300,
+        },
+        "currencies": ["usd", "eur", "chf"],
+      },
+      "plus-family": {
+        "product": "prod_VrI3E6t6LADr1D",
+        "year": {
+          "price": "price_1UpZTRCpSRF9i99076NKHiFt",
+          "amount": 5900,
+        },
+        "month": {
+          "price": "price_1UpnMbCpSRF9i990EPAlcqF4",
+          "amount": 600,
+        },
+        "currencies": ["usd", "eur", "chf"],
+      },
+      "plus-circle": {
+        "product": "prod_VrI4EzM1auceXx",
+        "year": {
+          "price": "price_1UpZUmCpSRF9i9903nHV990z",
+          "amount": 9900,
+        },
+        "month": {
+          "price": "price_1UpnO8CpSRF9i990j7XVKJ3h",
+          "amount": 1000,
+        },
+        "currencies": ["usd", "eur", "chf"],
+        "isHeld": true,
+      },
+    },
   },
   "d1_databases": [
     {

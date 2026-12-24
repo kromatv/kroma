@@ -38,12 +38,13 @@ describe('a console header', () => {
     expect(onOneLine(screen.getByText('Live'), screen.getByText('Logs'))).toBe(true);
   });
 
-  it('lays what goes beside the heading under it on a phone', () => {
+  it('keeps it there on a phone, with the subtitle under both', () => {
     windowWidth(390);
 
     header();
 
-    expect(onOneLine(screen.getByText('Live'), screen.getByText('Logs'))).toBe(false);
+    expect(onOneLine(screen.getByText('Live'), screen.getByText('Logs'))).toBe(true);
+    expect(onOneLine(screen.getByText('Live'), screen.getByText('The latest lines'))).toBe(false);
   });
 });
 

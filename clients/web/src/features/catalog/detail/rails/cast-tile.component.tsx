@@ -36,7 +36,7 @@ function Portrait({ person }: Person) {
 function CastWords({ person, lit }: Person & Readonly<{ lit: boolean }>) {
   return (
     <>
-      <Text variant="label" color={lit ? 'accent' : 'text'} textAlign="center" lines={1}>
+      <Text variant="label" color={lit ? 'accent' : 'text'} textAlign="center" lines={2}>
         {person.name}
       </Text>
       {person.character ? (

@@ -1,5 +1,7 @@
 import {
+  type AnyI18n,
   type Catalog,
+  createI18n,
   hasUnresolvedRef,
   LABEL_NAMESPACE,
   type Locale,
@@ -48,13 +50,33 @@ describe('the discovered catalogs', () => {
   });
 
   it('fetch a file one locale at a time', async () => {
-    // `lazy` is `{}` to the type checker: tsc reads the Metro half, which ships
-    // every namespace eagerly and offers none.
-    const sources = lazy as Record<string, Record<string, () => Promise<Catalog>>>;
-
-    const nav = await sources.nav?.[i18n.defaultLocale]?.();
+    const nav = await lazy.nav?.[i18n.defaultLocale]?.();
 
     expect(nav).toEqual(fileOf('nav', i18n.defaultLocale));
+  });
+
+  it('read as empty in a language that has not started the file', async () => {
+    const without = files.flatMap(({ file }) =>
+      locales
+        .filter((locale) => !files.some((own) => own.file === file && own.locale === locale))
+        .map((locale) => ({ file, locale })),
+    );
+    const fetches = without.flatMap(({ file, locale }) => lazy[file]?.[locale] ?? []);
+
+    const read = await Promise.all(fetches.map((fetchIt) => fetchIt()));
+
+    expect(read).toEqual(without.map(() => ({})));
+  });
+
+  it('keep a screen waiting for a key of theirs, and never for words that are not a key', () => {
+    const fresh: AnyI18n = createI18n({ catalogs, lazy, defaultLocale: 'en' });
+    fresh.warm('en');
+
+    fresh.translator('en')('Downloads');
+    expect(fresh.pending('en')).toBeNull();
+
+    fresh.translator('en')('nav.home');
+    expect(fresh.pending('en')).not.toBeNull();
   });
 
   it('resolve every $t() reference they write', () => {

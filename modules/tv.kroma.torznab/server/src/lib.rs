@@ -6,6 +6,7 @@
 
 use attempts::attempts;
 use indexer::{Caps, Endpoint, EngineQuery, Release};
+use kroma::http::Response;
 
 mod attempts;
 mod port;
@@ -25,7 +26,7 @@ pub const USENET: &str = "usenet";
 // Network budget per Torznab call: trackers behind Jackett can be slow.
 const MAX_TIME_SECS: u32 = 40;
 
-fn fetch_xml(endpoint: &Endpoint, params: &[(&str, String)]) -> anyhow::Result<Vec<u8>> {
+fn ask(endpoint: &Endpoint, params: &[(&str, String)]) -> anyhow::Result<Response> {
     let mut req = kroma::http::Fetch::new()
         .purpose("torznab")
         .max_time(MAX_TIME_SECS);
@@ -38,13 +39,13 @@ fn fetch_xml(endpoint: &Endpoint, params: &[(&str, String)]) -> anyhow::Result<V
     for (k, v) in params {
         req = req.query(k, v.clone());
     }
-    Ok(req.get(&endpoint.url)?.ensure_ok()?.body)
+    req.get(&endpoint.url)
 }
 
 /// Fetch `t=caps` (also the admin test-connection call).
 pub fn caps(endpoint: &Endpoint) -> anyhow::Result<Caps> {
-    let body = fetch_xml(endpoint, &[("t", "caps".to_string())])?;
-    xml::parse_caps(&body)
+    let answer = ask(endpoint, &[("t", "caps".to_string())])?.ensure_ok()?;
+    xml::parse_caps(&answer.body)
 }
 
 /// Run one query against one indexer and normalize the results.
@@ -52,7 +53,8 @@ pub fn caps(endpoint: &Endpoint) -> anyhow::Result<Caps> {
 /// Attempts the strongest parameter set the indexer supports first (tmdb id,
 /// then imdb id, then a structured `tvsearch`, then free text) and falls back on
 /// an empty answer: not every tracker behind Jackett resolves external ids, and
-/// an id miss must not hide releases a text query would find.
+/// an id miss must not hide releases a text query would find. An endpoint that
+/// never answers is not asked again: each attempt would wait its whole budget.
 pub fn search(
     endpoint: &Endpoint,
     query: &EngineQuery,
@@ -69,7 +71,8 @@ pub fn search(
         if !cats.is_empty() {
             params.push(("cat", cats.clone()));
         }
-        match fetch_xml(endpoint, &params).and_then(|body| xml::parse_items(&body)) {
+        let answer = ask(endpoint, &params)?.ensure_ok();
+        match answer.and_then(|answer| xml::parse_items(&answer.body)) {
             Ok(items) if !items.is_empty() => return Ok(items),
             Ok(_) => {}
             Err(e) => last_err = Some(e),

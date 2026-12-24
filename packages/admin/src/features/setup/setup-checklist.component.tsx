@@ -49,6 +49,7 @@ function ChecklistLine({ line, target, onDismiss }: Readonly<LineProps>) {
             </IconButton>
           </AdminLink>
           <IconButton
+            variant="ghost"
             control="sm"
             label={t('admin.setupLineDismiss', { name: t(words.name) })}
             onPress={() => onDismiss(line)}

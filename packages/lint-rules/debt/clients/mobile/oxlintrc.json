@@ -175,8 +175,7 @@
         "clients/mobile/src/player/use-storyboard.test.ts",
         "clients/mobile/src/player/use-sub-appearance.test.ts",
         "clients/mobile/src/player/use-subtitles.test.ts",
-        "clients/mobile/src/player/use-visible-playback.test.ts",
-        "clients/mobile/src/screens/settings-screen.component.tsx"
+        "clients/mobile/src/player/use-visible-playback.test.ts"
       ],
       "rules": {
         "typescript/consistent-type-assertions": "off"
@@ -186,8 +185,7 @@
       "files": [
         "clients/mobile/src/components/sign-in-hooks.test.ts",
         "clients/mobile/src/lib/notifications/push.test.ts",
-        "clients/mobile/src/lib/notifications/use-push.test.ts",
-        "clients/mobile/src/screens/settings-screen.component.tsx"
+        "clients/mobile/src/lib/notifications/use-push.test.ts"
       ],
       "rules": {
         "typescript/no-unnecessary-type-assertion": "off"
@@ -235,8 +233,7 @@
         "clients/mobile/src/player/use-pip-subtitles.test.ts",
         "clients/mobile/src/player/use-storyboard.test.ts",
         "clients/mobile/src/player/use-subtitles.test.ts",
-        "clients/mobile/src/player/use-visible-playback.test.ts",
-        "clients/mobile/src/screens/settings-screen.component.tsx"
+        "clients/mobile/src/player/use-visible-playback.test.ts"
       ],
       "rules": {
         "typescript/no-unsafe-type-assertion": "off"

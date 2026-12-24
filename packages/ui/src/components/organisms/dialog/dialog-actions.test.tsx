@@ -3,7 +3,8 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
-import { declared } from '#ui/testing';
+import { Text } from '#ui/components/atoms/text';
+import { windowWidth } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
 
 import { Dialog } from './dialog.component';
@@ -13,6 +14,7 @@ const { clearPressGuard, render } = createInputTestHost();
 afterEach(() => {
   cleanup();
   clearPressGuard();
+  windowWidth(0);
 });
 
 const control = (label: string) => screen.getByLabelText(label);
@@ -103,6 +105,8 @@ describe('Dialog.Actions', () => {
   });
 
   it('keeps an extra action at the edge opposite the pair', () => {
+    windowWidth(1024);
+
     const { container } = render(
       <Dialog.Actions
         cancelLabel="Annuler"
@@ -110,59 +114,31 @@ describe('Dialog.Actions', () => {
         confirmLabel="Enregistrer"
         onConfirm={vi.fn()}
       >
-        <Button variant="dangerGhost" label="Supprimer le compte" onPress={vi.fn()} />
+        <Button label="Exporter" onPress={vi.fn()} />
       </Dialog.Actions>,
     );
-    const row = container.firstElementChild as HTMLElement;
-    expect(getComputedStyle(row).justifyContent).toBe('space-between');
-    expect(row.children).toHaveLength(2);
-    expect(row.children[0]?.textContent).toBe('Supprimer le compte');
-    expect(row.children[1]?.textContent).toBe('AnnulerEnregistrer');
+
+    const line = container.firstElementChild ?? document.body;
+    expect(getComputedStyle(line).flexDirection).toBe('row');
+    expect(getComputedStyle(line).justifyContent).toBe('space-between');
+    expect([...line.children].map((end) => end.textContent)).toEqual([
+      'Exporter',
+      'AnnulerEnregistrer',
+    ]);
   });
 
-  it('keeps it there beside the way out alone', () => {
-    render(
+  it('puts an extra action on a line of its own over the pair on a phone', () => {
+    windowWidth(390);
+
+    const { container } = render(
       <Dialog.Actions cancelLabel="Fermer" onCancel={vi.fn()}>
-        <Button label="Supprimer" onPress={vi.fn()} />
+        <Button label="Exporter" onPress={vi.fn()} />
       </Dialog.Actions>,
     );
 
-    const row = control('Supprimer').parentElement?.parentElement ?? document.body;
-
-    expect(declared(row, 'justify-content')).toBe('space-between');
-  });
-
-  it('drops the pair under the extra action, still at the end, when the row runs out of room', () => {
-    const { container } = render(
-      <Dialog.Actions
-        cancelLabel="Annuler"
-        onCancel={vi.fn()}
-        confirmLabel="Enregistrer"
-        onConfirm={vi.fn()}
-      >
-        <Button variant="dangerGhost" label="Supprimer le compte" onPress={vi.fn()} />
-      </Dialog.Actions>,
-    );
-    const row = container.firstElementChild;
-    const pair = row?.lastElementChild;
-    expect(row && getComputedStyle(row).flexWrap).toBe('wrap');
-    expect(pair && (declared(pair, 'marginInlineStart') ?? declared(pair, 'marginLeft'))).toBe(
-      'auto',
-    );
-  });
-
-  it('right-aligns the pair when nothing sits beside it', () => {
-    const { container } = render(
-      <Dialog.Actions
-        cancelLabel="Annuler"
-        onCancel={vi.fn()}
-        confirmLabel="Enregistrer"
-        onConfirm={vi.fn()}
-      />,
-    );
-    expect(getComputedStyle(container.firstElementChild as HTMLElement).justifyContent).toBe(
-      'flex-end',
-    );
+    const column = container.firstElementChild ?? document.body;
+    expect(getComputedStyle(column).flexDirection).toBe('column');
+    expect([...column.children].map((line) => line.textContent)).toEqual(['Exporter', 'Fermer']);
   });
 
   it('locks the confirm while the work runs, and leaves the way out open when it cannot be taken', () => {
@@ -195,18 +171,35 @@ describe('Dialog.Actions', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it('sits inside the footer shelf, which lays out nothing of its own', () => {
-    const { container } = render(
-      <Dialog.Footer>
-        <Dialog.Actions>
+  it('ends the panel under what scrolls, without a footer written around it', () => {
+    render(
+      <Dialog.Root open title="Renommer">
+        <Dialog.Actions cancelLabel="Annuler" onCancel={vi.fn()} />
+        <Text>Le nom de la liste</Text>
+      </Dialog.Root>,
+    );
+
+    const body = screen.getByText('Le nom de la liste');
+
+    expect(body.compareDocumentPosition(control('Annuler'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('gives way to the footer the caller wrote, and says so', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    render(
+      <Dialog.Root open title="Renommer">
+        <Text>Le nom de la liste</Text>
+        <Dialog.Actions cancelLabel="Annuler" onCancel={vi.fn()} />
+        <Dialog.Footer>
           <Button label="Fermer" onPress={vi.fn()} />
-        </Dialog.Actions>
-      </Dialog.Footer>,
+        </Dialog.Footer>
+      </Dialog.Root>,
     );
-    const shelf = container.firstElementChild as HTMLElement;
-    expect(getComputedStyle(shelf).flexDirection).not.toBe('row');
-    expect(getComputedStyle(shelf.firstElementChild as HTMLElement).justifyContent).toBe(
-      'flex-end',
-    );
+
+    expect(control('Fermer')).toBeTruthy();
+    expect(screen.queryByLabelText('Annuler')).toBeNull();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 });

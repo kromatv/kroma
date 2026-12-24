@@ -5,12 +5,11 @@ import {
   Field,
   IconButton,
   Chip as KitChip,
-  styles,
   Text,
   toast,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { useCallback, useRef } from 'react';
+import { useToolbarRoom } from '#admin/shared/console/toolbar-room';
 
 const RELOAD_WINDOW_MS = 1500;
 
@@ -46,19 +45,23 @@ function Clear({ onClear }: Readonly<{ onClear: () => void }>) {
   );
 }
 
-/** The header search box with a clear button, as wide as its line on a phone. */
+/** The header search box with a clear button, as wide as its line on a phone.
+ *  Where its line is a phone's it says "Search" alone, and keeps the whole of
+ *  `placeholder` as its name. */
 export function ConsoleSearch({
   value,
   onChange,
   placeholder,
 }: Readonly<{ value: string; onChange: (v: string) => void; placeholder: string }>) {
+  const t = useT();
+  const tight = useToolbarRoom() === 'tight';
   return (
     <Box w={{ base: '100%', md: 320 }} maxW="100%">
       <Field.Root label={placeholder} hideLabel>
         <Field.Input
           type="search"
           icon="search"
-          placeholder={placeholder}
+          placeholder={tight ? t('nav.search') : placeholder}
           value={value}
           onValueChange={onChange}
           trailing={value ? <Clear onClear={() => onChange('')} /> : null}
@@ -86,35 +89,19 @@ export function ConsoleSummary({
   );
 }
 
-const sDefinition = styles({ blueActive: { bg: 'info' } });
-
-/** A filter chip on the kit pill. `tone` picks the active fill (defaults to the
- * amber accent; `blue` keeps the console's type-filter family). */
+/** A filter chip on the kit pill, with how many it stands for. */
 export function Chip({
   label,
   count,
   dot,
   on,
-  tone = 'accent',
   onClick,
 }: Readonly<{
   label: string;
   count?: number;
   dot?: ColorValue;
   on: boolean;
-  tone?: 'accent' | 'blue';
   onClick: () => void;
 }>) {
-  const s = useStyles(sDefinition);
-
-  return (
-    <KitChip
-      active={on}
-      label={label}
-      dot={dot}
-      count={count}
-      onPress={onClick}
-      style={on && tone === 'blue' ? s.blueActive : null}
-    />
-  );
+  return <KitChip active={on} label={label} dot={dot} count={count} onPress={onClick} />;
 }
