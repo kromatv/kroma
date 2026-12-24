@@ -44,6 +44,7 @@ film() {
   echo "$2" > /tmp/page/page
   sleep "${3:-7}"
   kill -INT "$recorder"
+  ( sleep 10; kill -9 "$recorder" ) >/dev/null 2>&1 &
   wait "$recorder"
   xcrun simctl io "$DEVICE" screenshot "$OUT/$1-end.png" >/dev/null 2>&1
 }

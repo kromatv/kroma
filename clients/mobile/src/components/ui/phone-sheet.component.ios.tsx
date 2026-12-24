@@ -1,3 +1,4 @@
+import { expoGlass } from '@kromatv/ui/expo-glass';
 import { resolveStyles, styles, useStyleScope, useThemeVersion } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { FormSheet } from 'react-native-screens/experimental';
@@ -6,6 +7,8 @@ import { useSheetHandle } from './sheet-handle.hook';
 import type { SheetModalProps } from './sheet-props';
 
 const FULL_HEIGHT = 1;
+
+const GROUND = expoGlass ? 'glass' : 'solid';
 
 function restingHeights(share: SheetModalProps['share']) {
   return share ? [Number.parseFloat(share) / 100, FULL_HEIGHT] : 'fitToContents';
@@ -29,8 +32,9 @@ function usePresence({ ref, onDismiss }: Pick<SheetModalProps, 'ref' | 'onDismis
 }
 
 /** The system's own sheet: iOS draws its edges, its grabber and what the page
- *  behind does while it is up. A sheet with a `share` rests there and pulls up
- *  to the full height. */
+ *  behind does while it is up, and its Liquid Glass where it has it, under a
+ *  wash that keeps the text readable. A sheet with a `share` rests there and
+ *  pulls up to the full height. */
 export function PhoneSheet({
   share,
   onPresent,
@@ -45,7 +49,7 @@ export function PhoneSheet({
       isOpen={open}
       detents={restingHeights(share)}
       prefersGrabberVisible
-      nativeContainerStyle={resolveStyles(sDefinition, scope).ground}
+      nativeContainerStyle={resolveStyles(sDefinition, scope)[GROUND]}
       onWillAppear={onPresent}
       onDismiss={left}
       onNativeDismiss={swipedAway}
@@ -55,4 +59,4 @@ export function PhoneSheet({
   );
 }
 
-const sDefinition = styles({ ground: { bg: 'surface2' } });
+const sDefinition = styles({ solid: { bg: 'surface2' }, glass: { bg: 'surface2/55' } });
