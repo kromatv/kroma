@@ -20,7 +20,8 @@
       ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]
     ],
     "experiments": {
-      "tsconfigPaths": true
+      "tsconfigPaths": true,
+      "reactCompiler": true
     }
   }
 }
