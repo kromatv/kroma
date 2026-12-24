@@ -26,7 +26,7 @@ const TIERS = {
     head: 56,
     copy: 900,
   },
-  wide: { ...DESK, title: 'hero', gutter: 80, foot: 76, head: 56, copy: 760 },
+  wide: { ...DESK, title: 'bannerTv', gutter: 80, foot: 76, head: 56, copy: 760 },
   desk: DESK,
 } as const;
 

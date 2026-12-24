@@ -11,6 +11,6 @@ it('types the end screen of a television for three metres, at any width', () => 
 it('types it for a desk everywhere else, with a larger title on a wide window', () => {
   const near = { overview: 'body', button: 'lg' };
 
-  expect(tierOf({ stageWidth: 1600, tv: false })).toMatchObject({ ...near, title: 'hero' });
+  expect(tierOf({ stageWidth: 1600, tv: false })).toMatchObject({ ...near, title: 'bannerTv' });
   expect(tierOf({ stageWidth: 1599, tv: false })).toMatchObject({ ...near, title: 'h1' });
 });
