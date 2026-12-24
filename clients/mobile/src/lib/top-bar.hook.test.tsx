@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const router = vi.hoisted(() => ({ back: vi.fn(), canGoBack: () => true, replace: vi.fn() }));
 
 vi.mock('expo-router', () => ({ useRouter: () => router }));
+vi.mock('react-native-safe-area-context', () => ({}));
 vi.mock(
   'react-native-reanimated',
   async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,

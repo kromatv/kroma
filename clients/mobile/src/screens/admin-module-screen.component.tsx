@@ -10,7 +10,7 @@ export default function AdminModule() {
     return <Redirect href="/admin/modules" />;
   }
   return (
-    <ConsoleScreen>
+    <ConsoleScreen title="bar">
       <ModuleDetailScreen id={id} />
     </ConsoleScreen>
   );

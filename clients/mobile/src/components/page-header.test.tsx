@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('expo-router', async () => ({ Stack: (await import('./stack.fixture')).stackStub }));
+vi.mock('react-native-safe-area-context', () => ({}));
 vi.mock(
   'react-native-reanimated',
   async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
