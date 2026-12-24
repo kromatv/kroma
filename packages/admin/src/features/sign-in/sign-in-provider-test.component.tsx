@@ -1,6 +1,6 @@
 import type { FlowResult, TestReport } from '@kromatv/client/sso';
 import { useT } from '@kromatv/ui';
-import { Box, Button, Callout, Row, Text } from '@kromatv/ui/kit';
+import { Box, Button, Callout, Row, Section, Text } from '@kromatv/ui/kit';
 import type { SignInDraft } from '#admin/features/sign-in/sign-in-draft.hook';
 import type { ProviderForm } from '#admin/shared/sign-in/sign-in-form';
 import { reasonText } from '#admin/features/sign-in/sign-in-reasons';
@@ -58,10 +58,9 @@ function TestAction({
   const blocked = draft.unsaved || !p.id;
   const testing = draft.testing === p.key;
   return (
-    <Box row={{ base: false, md: true }} align={{ base: 'flex-start', md: 'center' }} gap={12}>
+    <Box row={{ base: false, md: true }} align={{ base: 'stretch', md: 'center' }} gap={12}>
       <Button
         variant={p.live || blocked ? 'glass' : 'primary'}
-        size="sm"
         icon="plug-connected"
         label={testing ? t('admin.signInTesting') : t('admin.signInTest')}
         onPress={() => void draft.test(p)}
@@ -83,16 +82,12 @@ export function TestFields({
   const { outcome } = draft;
   const result = outcome && outcome.provider === p.id ? outcome.result : null;
   return (
-    <Box>
-      <Text variant="overline" color="textDim" mb={12}>
-        {t('admin.signInSectionTest')}
-      </Text>
-      {result ? (
-        <Box mb={12} maxW={560}>
-          <TestResult result={result} />
-        </Box>
-      ) : null}
+    <Section.Root gap={12}>
+      <Section.Header>
+        <Section.Title>{t('admin.signInSectionTest')}</Section.Title>
+      </Section.Header>
+      {result ? <TestResult result={result} /> : null}
       <TestAction provider={p} draft={draft} />
-    </Box>
+    </Section.Root>
   );
 }

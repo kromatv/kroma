@@ -24,6 +24,7 @@ const HEADER_SHAPE = { diameter: 44, glyph: 20 };
 interface ConsoleFiltersRootProps {
   active: number;
   onReset: () => void;
+  says?: string;
   stacked?: boolean;
   inlineFrom?: 'md' | 'lg';
   children: ReactNode;
@@ -41,6 +42,7 @@ function CountPill({ active }: Readonly<{ active: number }>) {
 
 interface OpenerProps {
   active: number;
+  says?: string;
   onPress: () => void;
 }
 
@@ -71,7 +73,7 @@ function GlyphOpener({ active, onPress }: Readonly<OpenerProps>) {
   );
 }
 
-function Opener({ active, onPress }: Readonly<OpenerProps>) {
+function Opener({ active, says, onPress }: Readonly<OpenerProps>) {
   const t = useT();
   const { size } = useEntryDefaults();
   const phone = useBreakpoint() === 'base';
@@ -83,7 +85,7 @@ function Opener({ active, onPress }: Readonly<OpenerProps>) {
       variant="glass"
       size={phone ? 'sm' : size}
       icon={GLYPH}
-      label={t('admin.toolbar.filters')}
+      label={says ?? t('admin.toolbar.filters')}
       onPress={onPress}
     >
       {active > 0 ? <CountPill active={active} /> : null}
@@ -118,7 +120,7 @@ function FilterSheet({ open, onClose, active, onReset, children }: Readonly<Shee
             disabled={active === 0}
             onPress={onReset}
           />
-          <Button label={t('common.done')} onPress={onClose} />
+          <Button label={t('admin.toolbar.show')} onPress={onClose} />
         </ActionRow>
       </Drawer.Footer>
     </Drawer.Root>
@@ -142,6 +144,7 @@ function Inline({
 function Root({
   active,
   onReset,
+  says,
   stacked,
   inlineFrom = 'md',
   children,
@@ -152,7 +155,7 @@ function Root({
   }
   return (
     <>
-      <Opener active={active} onPress={() => setOpen(true)} />
+      <Opener active={active} says={says} onPress={() => setOpen(true)} />
       <FilterSheet open={open} onClose={() => setOpen(false)} active={active} onReset={onReset}>
         {children}
       </FilterSheet>
@@ -179,6 +182,7 @@ function Item({ label, children }: Readonly<{ label: string; children: ReactNode
 /** A console page's filters. From the `inlineFrom` breakpoint (`md` unless
  *  told) they sit in a row of their own, or one line each when `stacked`;
  *  below it one button stands for them, counting the `active` ones, and opens
- *  a sheet that holds them with a way back to `onReset`'s defaults. Each
+ *  a sheet that holds them with a way back to `onReset`'s defaults. The button
+ *  reads "Filters", or what `says` names, such as the period shown. Each
  *  filter is a `ConsoleFilters.Item`. */
 export const ConsoleFilters = { Root, Item };

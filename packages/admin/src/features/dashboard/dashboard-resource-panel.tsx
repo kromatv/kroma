@@ -1,17 +1,20 @@
 import type { MetricRange, MetricsSnapshot } from '@kromatv/client/admin';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { EmptyState, Section } from '@kromatv/ui/kit';
+import { Section } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import {
   type ChartScope,
   type Choice,
   FilterSelect,
   METRIC_RANGES,
+  PanelFilters,
   useChoice,
   useRangeOptions,
   useScopeOptions,
 } from '#admin/features/dashboard/dashboard-filters';
+import { ConsoleFilters } from '#admin/shared/console/console-filters.component';
+import { EmptyLine } from '#admin/shared/page/empty-line.component';
 import { firstRead, type PolledState } from '#admin/shared/page/poll-status.component';
 import { ReadFailed } from '#admin/shared/page/read-failed.component';
 
@@ -88,13 +91,17 @@ export function ResourceSection<S extends ChartScope>({
   shown,
   children,
 }: Readonly<ResourceSectionProps<S>>) {
+  const t = useT();
   return (
     <Section.Root mt={28}>
       <Section.Header>
         <Section.Title>{title}</Section.Title>
         <Section.Actions>
-          <FilterSelect label={title} choice={scope} />
-          <FilterSelect label={title} choice={shown.range} />
+          <PanelFilters range={shown.range} others={[scope]}>
+            <ConsoleFilters.Item label={t('logs.source')}>
+              <FilterSelect label={t('logs.source')} choice={scope} />
+            </ConsoleFilters.Item>
+          </PanelFilters>
         </Section.Actions>
       </Section.Header>
       <Measured poll={shown.poll}>{children}</Measured>
@@ -103,14 +110,11 @@ export function ResourceSection<S extends ChartScope>({
 }
 
 function Measured({ poll, children }: Readonly<Pick<MetricsWindow, 'poll'> & Children>) {
-  const t = useT();
   if (firstRead(poll).failed) {
     return <ReadFailed error={poll.error} />;
   }
   return poll.data?.complete === false ? (
-    <EmptyState.Root size="sm" icon="chart-line">
-      <EmptyState.Title>{t('admin.rangeIncomplete')}</EmptyState.Title>
-    </EmptyState.Root>
+    <EmptyLine icon="chart-line" title="admin.rangeIncomplete" />
   ) : (
     children
   );

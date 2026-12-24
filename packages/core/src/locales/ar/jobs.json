@@ -122,5 +122,10 @@
   "jobs.runsMonthly_two": "في اليوم {count} من كل شهر الساعة {time}",
   "jobs.runsMonthly_zero": "في اليوم {count} من كل شهر الساعة {time}",
   "jobs.runsMonthly_one": "في اليوم الأول من كل شهر الساعة {time}",
-  "jobs.runsWeekly": "كل يوم {weekday} الساعة {time}"
+  "jobs.runsWeekly": "كل يوم {weekday} الساعة {time}",
+  "jobs.schedule": "الجدولة",
+  "jobs.automatic": "التشغيل التلقائي",
+  "jobs.nextRun": "التشغيل التالي",
+  "jobs.lastRun": "آخر تشغيل",
+  "jobs.paused": "متوقفة مؤقتًا"
 }

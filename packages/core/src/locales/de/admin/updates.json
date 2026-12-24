@@ -17,7 +17,7 @@
   "admin.updatesBackupHint": "Vor der Installation wird ein lokales Backup von Konten, Einstellungen und Wiedergabeverlauf gespeichert. Bewahre zusätzlich eine exportierte Kopie an einem sicheren Ort auf.",
   "admin.updatesBinaryHint": "Ein vom Host verwalteter Befehl übernimmt Austausch und Neustart für deine Plattform. Danach prüft der Updater den laufenden Build.",
   "admin.updatesBuild": "Build {build}",
-  "admin.updatesCanaryHint": "Die neuesten Builds, vor allen anderen. Rechne mit Ecken und Kanten und häufigeren Updates. Wenn du zurückwechselst, wartest du, bis Stable aufgeholt hat.",
+  "admin.updatesCanaryHint": "Die neuesten Builds zuerst, mit Ecken und Kanten. Beim Zurückwechseln wartest du, bis Stable aufgeholt hat.",
   "admin.updatesCheck": "Nach Updates suchen",
   "admin.updatesCheckFailed": "Die neueste Version konnte nicht geprüft werden.",
   "admin.updatesComplete": "Update abgeschlossen",

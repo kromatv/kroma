@@ -80,7 +80,7 @@ function NetworkBody({ tab, onTab }: Readonly<NetworkBodyProps>) {
         <PageHeader.Title>{t('admin.pageNetwork')}</PageHeader.Title>
         <PageHeader.Subtitle>{t('network.pageSub')}</PageHeader.Subtitle>
       </PageHeader.Root>
-      <Box mt={20} mb={20} align="flex-start">
+      <Box mt={20} mb={{ base: 12, md: 20 }} align={{ base: 'stretch', md: 'flex-start' }}>
         <TabBar
           label={t('admin.pageNetwork')}
           value={tab}

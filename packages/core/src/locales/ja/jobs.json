@@ -105,5 +105,10 @@
   "jobs.runsEveryHours": "{count}時間ごと",
   "jobs.runsEveryMinutes": "{count}分ごと",
   "jobs.runsMonthly": "毎月{count}日の{time}",
-  "jobs.runsWeekly": "毎週{weekday}の{time}"
+  "jobs.runsWeekly": "毎週{weekday}の{time}",
+  "jobs.schedule": "スケジュール",
+  "jobs.automatic": "自動実行",
+  "jobs.nextRun": "次回の実行",
+  "jobs.lastRun": "前回の実行",
+  "jobs.paused": "一時停止中"
 }

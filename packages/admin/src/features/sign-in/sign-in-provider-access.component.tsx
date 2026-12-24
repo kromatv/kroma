@@ -2,7 +2,7 @@ import type { Permission } from '@kromatv/client/accounts';
 import type { NewPeople } from '@kromatv/client/sso';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Box, Field, Text } from '@kromatv/ui/kit';
+import { Box, Field, Section } from '@kromatv/ui/kit';
 import { ChoiceBar } from '#admin/shared/console/choice-bar.component';
 import { LibraryVisibility } from '#admin/shared/access/library-visibility.component';
 import type { ProviderForm } from '#admin/shared/sign-in/sign-in-form';
@@ -31,7 +31,7 @@ interface AccessProps {
 function GroupsField({ provider: p, set }: Readonly<AccessProps>) {
   const t = useT();
   return (
-    <Field.Root label={t('admin.signInRequiredGroups')} maxW={560} mb={16}>
+    <Field.Root label={t('admin.signInRequiredGroups')}>
       <TagsInput
         label={t('admin.signInRequiredGroups')}
         icon="users-group"
@@ -56,7 +56,7 @@ function Grants({ provider: p, set }: Readonly<AccessProps>) {
         : [...p.permissions, permission],
     });
   return (
-    <Box gap={16} mb={16} maxW={560}>
+    <Box gap={16}>
       <PermPicker selected={new Set(p.permissions)} toggle={toggle} />
       <LibraryVisibility
         granted={p.libraries}
@@ -71,12 +71,12 @@ function Grants({ provider: p, set }: Readonly<AccessProps>) {
 export function AccessFields({ provider: p, set }: Readonly<AccessProps>) {
   const t = useT();
   return (
-    <>
-      <Text variant="overline" color="textDim" mb={12}>
-        {t('admin.signInWhoGetsIn')}
-      </Text>
+    <Section.Root>
+      <Section.Header>
+        <Section.Title>{t('admin.signInWhoGetsIn')}</Section.Title>
+      </Section.Header>
       <GroupsField provider={p} set={set} />
-      <Field.Root label={t('admin.signInNewPeople')} mb={16}>
+      <Field.Root label={t('admin.signInNewPeople')}>
         <ChoiceBar
           label={t('admin.signInNewPeople')}
           value={p.newPeople}
@@ -87,6 +87,6 @@ export function AccessFields({ provider: p, set }: Readonly<AccessProps>) {
         <Field.Hint>{t(NEW_PEOPLE_HINT[p.newPeople])}</Field.Hint>
       </Field.Root>
       {p.newPeople === 'create' ? <Grants provider={p} set={set} /> : null}
-    </>
+    </Section.Root>
   );
 }

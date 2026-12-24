@@ -2,5 +2,6 @@
   "admin.toolbar.filters": "Filtros",
   "admin.toolbar.filtersActive": "Filtros activos: {amount}",
   "admin.toolbar.more": "Más acciones",
-  "admin.toolbar.reset": "Restablecer"
+  "admin.toolbar.reset": "Restablecer",
+  "admin.toolbar.show": "Ver resultados"
 }

@@ -2,8 +2,8 @@ import type { PerfOverview, PerfWindow } from '@kromatv/client/performance';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { useAdminHost, useCap } from '@kromatv/module-sdk';
-import { Box, Row, Switch, Text } from '@kromatv/ui/kit';
-import { useState } from 'react';
+import { Box, Row, Switch, Text, useBreakpoint } from '@kromatv/ui/kit';
+import { type ReactNode, useState } from 'react';
 import { PERF_WINDOWS } from '#admin/features/performance/performance-tabs';
 import { useAdminPlatform } from '#admin/shared/platform/admin-platform';
 import { ChoiceBar } from '#admin/shared/console/choice-bar.component';
@@ -64,6 +64,7 @@ interface ToolbarProps {
   window: PerfWindow;
   onWindow: (next: PerfWindow) => void;
   onSwitched: () => void;
+  tabs: ReactNode;
 }
 
 function WindowChoice({ window, onWindow }: Readonly<Pick<ToolbarProps, 'window' | 'onWindow'>>) {
@@ -82,15 +83,24 @@ function WindowChoice({ window, onWindow }: Readonly<Pick<ToolbarProps, 'window'
 
 /** The period, the measuring switch and the export, on one line at every
  *  width: the period as a select until the line has room for every one, and
- *  behind the filter button with the switch on a phone. */
-export function PerfToolbar({ overview, window, onWindow, onSwitched }: Readonly<ToolbarProps>) {
+ *  behind the filter button with the switch on a phone, where `tabs` take the
+ *  start of the line. */
+export function PerfToolbar({
+  overview,
+  window,
+  onWindow,
+  onSwitched,
+  tabs,
+}: Readonly<ToolbarProps>) {
   const t = useT();
   const first = PERF_WINDOWS[0];
   const exporting = useExport(window);
+  const phone = useBreakpoint() === 'base';
   return (
-    <Box mt={8} mb={16}>
+    <Box mt={20} mb={16}>
       <ConsoleToolbar
         oneLine
+        search={phone ? tabs : undefined}
         filters={
           <ConsoleFilters.Root active={Number(window !== first)} onReset={() => onWindow(first)}>
             <ConsoleFilters.Item label={t('perf.window')}>

@@ -17,7 +17,7 @@
   "admin.updatesBackupHint": "Antes de instalar se guarda una copia de seguridad local de las cuentas, los ajustes y el historial de reproducción. Guarda también una copia exportada en un lugar seguro.",
   "admin.updatesBinaryHint": "Un comando gestionado por el host se encarga de la sustitución y el reinicio en tu plataforma. Después, la herramienta de actualización verifica la compilación en ejecución.",
   "admin.updatesBuild": "Compilación {build}",
-  "admin.updatesCanaryHint": "Las compilaciones más recientes, antes que nadie. Puede haber fallos y las actualizaciones son más frecuentes. Si vuelves atrás, hay que esperar a que Stable se ponga al día.",
+  "admin.updatesCanaryHint": "Las novedades antes que nadie, con posibles fallos. Para volver, hay que esperar a que Stable se ponga al día.",
   "admin.updatesCheck": "Buscar actualizaciones",
   "admin.updatesCheckFailed": "No se ha podido comprobar la última versión.",
   "admin.updatesComplete": "Actualización completada",

@@ -2,7 +2,7 @@ import { apiErrorText } from '@kromatv/client';
 import type { AdminLibrary } from '@kromatv/client/library';
 import type { MessageKey } from '@kromatv/i18n';
 import { DeleteLine, useAdminHost, useAsyncAction } from '@kromatv/module-sdk';
-import { useT } from '@kromatv/ui';
+import { useFormat, useT } from '@kromatv/ui';
 import {
   Box,
   ConfirmHost,
@@ -18,6 +18,7 @@ import { useState } from 'react';
 import { createCallable } from 'react-call';
 import { FolderField, FolderListEditor } from '#admin/shared/folders/folder-field.component';
 import { type LibKind, normalizeLibKind } from '#admin/features/libraries/library-kind';
+import { LibraryScanButton } from '#admin/features/libraries/library-scan-button.component';
 import { DialogError } from '#admin/shared/dialogs/dialog-error.component';
 
 type Action = ReturnType<typeof useAsyncAction>;
@@ -151,6 +152,22 @@ function useLibraryEdit(lib: AdminLibrary) {
 
 type LibraryEdit = ReturnType<typeof useLibraryEdit>;
 
+function ScanLine({ lib }: Readonly<{ lib: AdminLibrary }>) {
+  const t = useT();
+  const fmt = useFormat();
+  return (
+    <Row between gap={16}>
+      <Box shrink={1}>
+        <Text variant="label">{t('admin.statLastScan')}</Text>
+        <Text variant="meta" color="textDim" mt={2}>
+          {fmt.elapsed(lib.lastScan)}
+        </Text>
+      </Box>
+      <LibraryScanButton lib={lib} />
+    </Row>
+  );
+}
+
 function AutoScanRow({ edit }: Readonly<{ edit: LibraryEdit }>) {
   const t = useT();
   return (
@@ -239,6 +256,7 @@ export const ManageLibraryModal = createCallable<{ lib: AdminLibrary }, boolean>
         onClose={() => call.end(false)}
       >
         <ManageFields edit={edit} />
+        <ScanLine lib={lib} />
         <DialogError error={action.error} />
         <ConfirmHost>
           <DeleteLibrary lib={lib} action={action} end={call.end} />

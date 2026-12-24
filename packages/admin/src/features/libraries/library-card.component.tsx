@@ -1,49 +1,22 @@
 import type { AdminLibrary } from '@kromatv/client/library';
-import { useAdminHost, useAsyncAction } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
-import {
-  Box,
-  Button,
-  DataField,
-  Divider,
-  Icon,
-  type IconName,
-  Row,
-  Surface,
-  Text,
-} from '@kromatv/ui/kit';
-import { normalizeLibKind } from '#admin/features/libraries/library-kind';
-import { useShownLongEnough } from '#admin/features/libraries/use-shown-long-enough.hook';
+import { Box, Button, DataField, Divider, Icon, Row, Surface, Text } from '@kromatv/ui/kit';
+import { libraryKind } from '#admin/features/libraries/library-kind';
+import { LibraryScanButton } from '#admin/features/libraries/library-scan-button.component';
 import { Pill } from '#admin/shared/pills/pill.component';
-
-const SCAN_SHOWN_MS = 1200;
-
-const ICONS: Readonly<Record<string, IconName>> = {
-  film: 'movie',
-  tv: 'device-tv',
-  music: 'music',
-  photo: 'photo',
-};
-
-const KIND_LABEL = {
-  '': 'admin.typeAuto',
-  movies: 'admin.typeMovies',
-  shows: 'admin.typeShows',
-  mixed: 'admin.typeMixed',
-} as const;
 
 function LibraryHead({ lib }: Readonly<{ lib: AdminLibrary }>) {
   const t = useT();
+  const kind = libraryKind(lib);
   return (
     <Row gap={14} px={20} py={18} bg="success/7">
       <Row center w={46} h={46} shrink={0} radius="sm" bg="success/16">
-        <Icon name={ICONS[lib.kind] ?? 'movie'} size={22} thickness={1.8} color="success" />
+        <Icon name={kind.icon} size={22} thickness={1.8} color="success" />
       </Row>
       <Box flex minW={0}>
         <Text variant="h2">{lib.name}</Text>
         <Text variant="meta" color="textDim">
-          {t(KIND_LABEL[normalizeLibKind(lib.kind)])} ·{' '}
-          {t('admin.itemsCount', { count: lib.itemCount })}
+          {t(kind.label)} · {t('admin.itemsCount', { count: lib.itemCount })}
         </Text>
       </Box>
       {lib.autoScan ? (
@@ -105,23 +78,9 @@ function LibraryFolders({ folders }: Readonly<{ folders: readonly string[] }>) {
 
 function LibraryButtons({ lib, onManage }: Readonly<{ lib: AdminLibrary; onManage: () => void }>) {
   const t = useT();
-  const { client } = useAdminHost();
-  const { busy, run } = useAsyncAction();
-  const shownLongEnough = useShownLongEnough(SCAN_SHOWN_MS);
-  const scan = () =>
-    void run(async () => {
-      await Promise.all([client.library.scan(lib.id), shownLongEnough()]);
-    });
   return (
     <Row gap={10} px={20} py={14}>
-      <Button
-        variant="glass"
-        size="sm"
-        icon="refresh"
-        label={busy ? t('admin.scanning') : t('admin.scan')}
-        onPress={scan}
-        loading={busy}
-      />
+      <LibraryScanButton lib={lib} />
       <Button variant="glass" size="sm" label={t('common.manage')} onPress={onManage} />
     </Row>
   );

@@ -22,7 +22,7 @@
   "admin.transcodeCacheFolder": "Dossier de cache des transcodages",
   "admin.transcodeCacheFolderDesc": "Fichiers temporaires générés pendant le transcodage",
   "admin.transcodeCacheLimit": "Limite du cache de transcodage",
-  "admin.transcodeCacheLimitDesc": "Espace disque réservé aux segments HLS en direct. Les flux inactifs sont vidés en commençant par les plus anciens. Un flux en cours de lecture n'est jamais interrompu.",
+  "admin.transcodeCacheLimitDesc": "Espace des flux convertis en direct. Les plus anciens sont vidés d'abord, jamais celui en cours de lecture.",
   "admin.transcodeCacheSize": "Cache de transcodage",
   "admin.transcodeDir": "Dossier de transcodage",
   "admin.transcoderSpeed": "Vitesse du transcodeur"

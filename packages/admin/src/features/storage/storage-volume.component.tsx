@@ -1,7 +1,17 @@
 import type { Volume } from '@kromatv/client/admin';
-import { TABULAR } from '@kromatv/module-sdk';
+import { SettingLine, TABULAR } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
-import { Box, Icon, Progress, Row, Section, Surface, Text } from '@kromatv/ui/kit';
+import {
+  Box,
+  Icon,
+  ListRow,
+  Progress,
+  Row,
+  Section,
+  Surface,
+  Text,
+  useBreakpoint,
+} from '@kromatv/ui/kit';
 import { percentUsed } from '#admin/features/storage/storage-usage';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
 
@@ -43,19 +53,63 @@ function VolumeFigures({ volume, pct }: Readonly<{ volume: Volume; pct: number }
   );
 }
 
+function VolumeBar({ pct }: Readonly<{ pct: number }>) {
+  const color = pct >= NEAR_FULL ? 'danger' : 'accent';
+  return <Progress value={pct / 100} color={color} thickness={9} rounded />;
+}
+
 function VolumeCard({ volume }: Readonly<{ volume: Volume }>) {
   const pct = percentUsed(volume);
   return (
     <Surface elevated pad="none" border="border" px={22} py={18} gap={12}>
       <VolumeName volume={volume} />
-      <Progress
-        value={pct / 100}
-        color={pct >= NEAR_FULL ? 'danger' : 'accent'}
-        thickness={9}
-        rounded
-      />
+      <VolumeBar pct={pct} />
       <VolumeFigures volume={volume} pct={pct} />
     </Surface>
+  );
+}
+
+function VolumeLine({ volume }: Readonly<{ volume: Volume }>) {
+  const fmt = useFormat();
+  const pct = percentUsed(volume);
+  const fill = `${fmt.bytes(volume.usedBytes)} / ${fmt.bytes(volume.totalBytes)}`;
+  return (
+    <SettingLine
+      label={volume.name || volume.mount}
+      hint={`${volume.mount} · ${volume.fs}`}
+      note={
+        <Box mt={8}>
+          <VolumeBar pct={pct} />
+        </Box>
+      }
+    >
+      <Text color="textMuted" style={TABULAR}>
+        {fill}
+      </Text>
+    </SettingLine>
+  );
+}
+
+function VolumeList({ volumes }: Readonly<{ volumes: readonly Volume[] }>) {
+  const phone = useBreakpoint() === 'base';
+  if (volumes.length === 0) {
+    return <EmptyNote icon="database" title="admin.noVolumes" />;
+  }
+  if (phone) {
+    return (
+      <ListRow.Group>
+        {volumes.map((volume) => (
+          <VolumeLine key={volume.mount} volume={volume} />
+        ))}
+      </ListRow.Group>
+    );
+  }
+  return (
+    <Box gap={14}>
+      {volumes.map((volume) => (
+        <VolumeCard key={volume.mount} volume={volume} />
+      ))}
+    </Box>
   );
 }
 
@@ -67,12 +121,7 @@ export function StorageVolumes({ volumes }: Readonly<{ volumes: readonly Volume[
       <Section.Header>
         <Section.Title>{t('admin.volumes')}</Section.Title>
       </Section.Header>
-      <Box gap={14}>
-        {volumes.map((volume) => (
-          <VolumeCard key={volume.mount} volume={volume} />
-        ))}
-        {volumes.length === 0 ? <EmptyNote icon="database" title="admin.noVolumes" /> : null}
-      </Box>
+      <VolumeList volumes={volumes} />
     </Section.Root>
   );
 }

@@ -6,7 +6,6 @@
         "packages/admin/src/features/dashboard/dashboard-most-watched.component.tsx",
         "packages/admin/src/features/dashboard/dashboard-now-playing.component.tsx",
         "packages/admin/src/features/dashboard/dashboard-playback.component.tsx",
-        "packages/admin/src/features/dashboard/dashboard-top-viewers.component.tsx",
         "packages/admin/src/features/dashboard/dashboard-transcoding.component.tsx",
         "packages/admin/src/features/modules/module-config-form.component.tsx",
         "packages/admin/src/features/modules/module-detail-actions.component.tsx",

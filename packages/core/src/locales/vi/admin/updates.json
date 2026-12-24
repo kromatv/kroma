@@ -17,7 +17,7 @@
   "admin.updatesBackupHint": "Một bản sao lưu cục bộ gồm tài khoản, cài đặt và lịch sử xem được lưu trước khi cài đặt. Hãy giữ thêm một bản đã xuất ở nơi an toàn.",
   "admin.updatesBinaryHint": "Một lệnh do máy chủ quản lý sẽ thay thế và khởi động lại theo nền tảng của bạn. Sau đó, công cụ cập nhật kiểm tra bản dựng đang chạy.",
   "admin.updatesBuild": "Bản dựng {build}",
-  "admin.updatesCanaryHint": "Bản dựng mới nhất, có sớm hơn. Có thể còn lỗi vặt và cập nhật thường xuyên hơn. Khi chuyển lại, bạn phải chờ Stable bắt kịp.",
+  "admin.updatesCanaryHint": "Bản dựng mới nhất, có sớm hơn, có thể còn lỗi vặt. Khi chuyển lại, bạn phải chờ Stable bắt kịp.",
   "admin.updatesCheck": "Kiểm tra bản cập nhật",
   "admin.updatesCheckFailed": "Không thể xác minh bản phát hành mới nhất.",
   "admin.updatesComplete": "Đã cập nhật xong",

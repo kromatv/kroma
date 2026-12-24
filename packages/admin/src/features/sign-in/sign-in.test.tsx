@@ -4,7 +4,7 @@ import { User } from '@kromatv/client/accounts';
 import { type FlowResult, ProviderId } from '@kromatv/client/sso';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import type { TestOutcome } from '#admin/features/sign-in/sign-in-draft.hook';
@@ -219,7 +219,7 @@ describe('the sign-in page', () => {
 
     press('Add a provider');
 
-    expect(await screen.findByText('New provider')).toBeTruthy();
+    expect(await screen.findByRole('dialog', { name: 'New provider' })).toBeTruthy();
     expect(screen.getByText('Not tested')).toBeTruthy();
     expect(screen.getByText('Save your changes to test')).toBeTruthy();
   });
@@ -272,7 +272,8 @@ describe("a provider's test sign-in", () => {
 
     press('Test sign-in');
 
-    expect(await screen.findByText('The test sign-in failed')).toBeTruthy();
+    const form = within(screen.getByRole('dialog', { name: 'Home' }));
+    expect(await form.findByText('The test sign-in failed')).toBeTruthy();
   });
 
   it('says nothing of a test that was left before its end', async () => {
@@ -328,7 +329,7 @@ describe("a provider's test sign-in", () => {
 
 async function saved(save: ReturnType<typeof recorder>) {
   press('Save');
-  await screen.findByText('Saved');
+  await screen.findByRole('button', { name: 'Saved' });
   return save.sent;
 }
 
@@ -396,6 +397,19 @@ describe('the preview', () => {
     expect(
       screen.getByText('Not shown yet: Work. A provider appears after a test sign-in passes.'),
     ).toBeTruthy();
+  });
+});
+
+describe('a provider on a phone', () => {
+  it('leaves its switch to its form, so the name keeps the room of the row', async () => {
+    signIn({ width: 390 });
+    await screen.findByText('Home');
+    const shown = { name: 'Show Home on the sign-in screen' };
+
+    expect(screen.queryByRole('switch', shown)).toBeNull();
+    press('Home');
+
+    expect(screen.getByRole('switch', shown)).toBeTruthy();
   });
 });
 

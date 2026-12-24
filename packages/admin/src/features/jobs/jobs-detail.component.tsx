@@ -7,6 +7,7 @@ import { clock, dur, rel } from '#admin/features/jobs/jobs-format';
 import { Polled } from '#admin/shared/page/poll-status.component';
 
 const PANE = 320;
+const PHONE_RUNS = 5;
 const RUNS_POLL_MS = 4000;
 const LOGS_POLL_MS = 2500;
 
@@ -135,5 +136,25 @@ export function JobDetailPanel({ jobKey }: Readonly<{ jobKey: JobKey }>) {
         </Box>
       </Box>
     </>
+  );
+}
+
+/** A job's last runs over the log of the one picked, on a phone, where the
+ *  sheet around them is what scrolls. */
+export function JobHistory({ jobKey }: Readonly<{ jobKey: JobKey }>) {
+  const { poll, runId, select } = useRuns(jobKey);
+  return (
+    <Polled poll={poll} rows={3}>
+      {({ runs }) => (
+        <Box gap={12}>
+          <Runs runs={runs.slice(0, PHONE_RUNS)} runId={runId} select={select} />
+          {runId ? (
+            <Box p={14} gap={2} radius="lg" bg="tint/4">
+              <RunLogs runId={runId} />
+            </Box>
+          ) : null}
+        </Box>
+      )}
+    </Polled>
   );
 }

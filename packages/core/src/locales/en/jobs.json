@@ -111,5 +111,10 @@
   "jobs.runsEveryMinutes_one": "Every minute",
   "jobs.runsMonthly": "On day {count} of every month at {time}",
   "jobs.runsMonthly_one": "On the 1st of every month at {time}",
-  "jobs.runsWeekly": "Every {weekday} at {time}"
+  "jobs.runsWeekly": "Every {weekday} at {time}",
+  "jobs.schedule": "Schedule",
+  "jobs.automatic": "Run automatically",
+  "jobs.nextRun": "Next run",
+  "jobs.lastRun": "Last run",
+  "jobs.paused": "paused"
 }
