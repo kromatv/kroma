@@ -139,6 +139,10 @@ lcov.info
 # The artwork it produces IS committed (clients/*/store/); this is the scratch.
 /.store-art/
 
+# What `store-shots.ts` photographs. The frames a listing uses are committed under
+# clients/*/store/shots/.
+/.store-shots/
+
 # Xcode DerivedData for the Apple builds, cached by CI (see _release-mobile.yml).
 # Out of ios/ deliberately: `expo prebuild` wipes that directory.
 /.derived/

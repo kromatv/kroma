@@ -65,9 +65,9 @@ Upload limits: IPK up to 2 GB. With no standing LGE contract, set **Chipset =
 | In-package large icon | `public/icon-large.png` | 130×130, submission/testing only |
 | Splash background | `public/splash.png` | 1920×1080, referenced by `appinfo.splashBackground` |
 | Store icon | `store/icon-512.png` | 512×512 (LG minimum is 400×400) |
-| Screenshots | `store/shots/` | up to 6, 1920×1080; **not yet captured, see §7** |
+| Screenshots | `store/shots/en/`, `store/shots/fr/` | up to 6 a language, 1920×1080 |
 
-Regenerate the derived art with `bun run store:art`.
+Regenerate the splash and the store icon with `bun run store:art`.
 
 Two rules the art is built to satisfy:
 
@@ -198,6 +198,10 @@ else, remembering that **every update is a fresh approval round** (§9).
 
 ## 7. Screenshots
 
+The six pictures of a language are in `store/shots/`, numbered in the order to
+upload them. They are frames of the real interface and show only Blender's open
+films (© Blender Foundation, CC BY 4.0).
+
 `bun clients/tv-build/store-shots.ts` drives the built app with arrow keys and
 captures 1920×1080 frames. It is verified working against the signed-out screens;
 the screens worth showing a buyer (home, a detail page, the player) need a server
@@ -206,7 +210,7 @@ with a catalogue, so the key sequence must be tuned against that server:
 ```bash
 VITE_KROMA_SERVER=http://your-server:4040 bun run build:webos
 (cd clients/webos && bunx vite preview --port 4173 --strictPort) &
-bun clients/tv-build/store-shots.ts 4173 clients/webos/store/shots
+bun clients/tv-build/store-shots.ts 4173 .store-shots
 ```
 
 The first screenshot is what webOS 6.0+ shows on the Apps main screen, so lead
