@@ -253,8 +253,8 @@ fn decoded(dir: &Path, name: &str, film: &[u8]) -> String {
     let at = dir.join(name);
     std::fs::write(&at, film).expect("write the film");
     let output = std::process::Command::new("ffmpeg")
-        .args(["-v", "error", "-xerror", "-i"])
-        .arg(&at)
+        .args(["-v", "error", "-xerror"])
+        .args(crate::input::file(&at))
         .args(["-map", "0", "-f", "framemd5", "-"])
         .output()
         .expect("run ffmpeg");
