@@ -24,6 +24,7 @@ export interface NamesPlugin {
   watchChange(id: string): void;
   transform: {
     order: 'pre';
+    filter: { id: { include: RegExp; exclude: RegExp } };
     handler(code: string, id: string): Pick<AppendResult, 'code' | 'map'> | null;
   };
   buildEnd(this: { info: (message: string) => void }): void;
@@ -111,7 +112,11 @@ export function kromaNames({ repoRoot }: NamesOptions): NamesPlugin {
     },
     buildStart: () => kit.restart(),
     watchChange: (id) => kit.changed(id),
-    transform: { order: 'pre', handler: (code, id) => kit.append(code, id) },
+    transform: {
+      order: 'pre',
+      filter: { id: { include: /\.tsx?(?:$|\?)/, exclude: /node_modules/ } },
+      handler: (code, id) => kit.append(code, id),
+    },
     buildEnd() {
       if (kit.appended > 0) {
         this.info(`[kroma-names] ${kit.appended} names appended to the modules this build loaded`);

@@ -52,6 +52,7 @@
     "./fonts": "./src/assets/fonts.ts",
     "./vite": "./vite/index.ts",
     "./vite/icon-catalog": "./vite/icon-catalog.ts",
+    "./vite/once-per-source": "./vite/once-per-source.ts",
     "./src/assets/*": "./src/assets/*"
   },
   "scripts": {

@@ -1,5 +1,6 @@
 import { sep } from 'node:path';
 import { sourceRoots } from '../../bundler/index.ts';
+import { oncePerSource } from '../once-per-source.ts';
 import { CompileTally } from './compile-tally.ts';
 import { ModuleLoader } from './module-scope.ts';
 import { RuleSheet } from './sheet.ts';
@@ -23,6 +24,7 @@ interface OutputOptions {
 
 interface ResolvedConfig {
   command: 'serve' | 'build';
+  build?: { watch?: unknown };
 }
 
 interface PluginContext {
@@ -50,6 +52,11 @@ export interface AtomicPlugin {
 export interface AtomicOptions {
   repoRoot: string;
 }
+
+const fileOf = (id: string) => id.split('?')[0] ?? id;
+
+const readsEachFileOnce = ({ command, build }: ResolvedConfig) =>
+  command === 'build' && !build?.watch;
 
 function shippedSource(repoRoot: string): (file: string) => boolean {
   const roots = sourceRoots(repoRoot).map((root) => `${root}${sep}`);
@@ -91,11 +98,15 @@ export function kromaAtomic({ repoRoot }: AtomicOptions): AtomicPlugin {
   const tally = new CompileTally();
   const isReporting = process.env.KROMA_ATOMIC_REPORT === '1';
   let command: ResolvedConfig['command'] = 'build';
+  const compile = (code: string, id: string) =>
+    transformModule({ code, file: fileOf(id), loader, inject: command === 'serve' });
+  let compileModule = compile;
   return {
     name: 'kroma-atomic',
     enforce: 'pre',
     configResolved(config) {
       command = config.command;
+      compileModule = readsEachFileOnce(config) ? oncePerSource(compile) : compile;
     },
     // Per environment: a server build counts its own modules, not the client's.
     buildStart: () => tally.reset(),
@@ -104,10 +115,8 @@ export function kromaAtomic({ repoRoot }: AtomicOptions): AtomicPlugin {
       assetFileNames: assetNames(sheet, options.assetFileNames),
     }),
     transform(code, id) {
-      const [file = ''] = id.split('?');
-      const out = isSource(file)
-        ? transformModule({ code, file, loader, inject: command === 'serve' })
-        : null;
+      const file = fileOf(id);
+      const out = isSource(file) ? compileModule(code, id) : null;
       if (!out) {
         return null;
       }

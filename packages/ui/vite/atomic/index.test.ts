@@ -1,4 +1,6 @@
-import { resolve } from 'node:path';
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { kromaAtomic } from './index.ts';
@@ -190,6 +192,52 @@ describe('kromaAtomic', () => {
     atomic.buildEnd.call(ctx);
 
     expect(ctx.info).not.toHaveBeenCalled();
+  });
+
+  it('counts a module in every environment that reads it', () => {
+    const atomic = plugin();
+    const ctx = context();
+    const file = `${REPO}/packages/ui/src/probe.ts`;
+
+    const browser = atomic.transform.call(ctx, SOURCE, file);
+    atomic.buildStart.call(ctx);
+    const server = atomic.transform.call(ctx, SOURCE, file);
+    atomic.buildEnd.call(ctx);
+
+    expect(server).toEqual(browser);
+    expect(ctx.info).toHaveBeenLastCalledWith(
+      '[kroma-atomic] 1 declarations compiled ahead of time, 0 left to the runtime',
+    );
+  });
+
+  it.each([
+    ['the dev server', { command: 'serve' as const }],
+    ['a watched build', { command: 'build' as const, build: { watch: {} } }],
+  ])('reads an imported constant again on %s', (_, config) => {
+    const repoRoot = mkdtempSync(join(tmpdir(), 'kroma-atomic-'));
+    const dir = join(repoRoot, 'packages/ui/src');
+    mkdirSync(dir, { recursive: true });
+    const file = join(dir, 'row.ts');
+    const source = `import { styles } from '#ui/core';
+import { FADED } from './faded';
+export const s = styles({ a: { opacity: FADED } });`;
+    const write = (opacity: number, mtime: number) => {
+      writeFileSync(join(dir, 'faded.ts'), `export const FADED = ${opacity};`);
+      utimesSync(join(dir, 'faded.ts'), mtime, mtime);
+    };
+    try {
+      const atomic = kromaAtomic({ repoRoot });
+      atomic.configResolved(config);
+      write(0.5, 1000);
+      const before = atomic.transform.call(context(), source, file);
+      write(0.6, 2000);
+      const after = atomic.transform.call(context(), source, file);
+
+      expect(before?.code).toContain('{"opacity":0.5}');
+      expect(after?.code).toContain('{"opacity":0.6}');
+    } finally {
+      rmSync(repoRoot, { recursive: true });
+    }
   });
 
   it('names each declaration left to the runtime when asked to report', () => {

@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { collectBuildInfo, productVersion } from '@kromatv/build-info';
-import { buildInfoPlugin } from '@kromatv/bundler/build-info';
+import { productVersion } from '@kromatv/build-info';
+import { buildInfoPlugin, builtFrom } from '@kromatv/bundler/build-info';
 import { depsWithoutMaps } from '@kromatv/bundler/deps-without-maps';
 import { exitAfterBuild } from '@kromatv/bundler/exit-after-build';
 import { finishBuild } from '@kromatv/bundler/finish-build';
@@ -45,7 +45,7 @@ export interface KromaOptions {
 }
 
 function buildDefine(dir: string): Record<string, string> {
-  const info = collectBuildInfo(dir, { version: productVersion(REPO_ROOT) ?? 'dev' });
+  const info = { ...builtFrom(dir), version: productVersion(REPO_ROOT) ?? 'dev' };
   return {
     __KROMA_VERSION__: JSON.stringify(info.version),
     __KROMA_BUILD__: JSON.stringify(info),

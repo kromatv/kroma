@@ -20,8 +20,7 @@
     "packages/bundler/src/legacy/deep-tier.test.ts": 1
   },
   "kroma/no-boolean-flag-param": {
-    "packages/bundler/src/legacy/deep-tier.ts": 2,
-    "packages/bundler/src/prerender/finish-build.test.ts": 1
+    "packages/bundler/src/legacy/deep-tier.ts": 2
   },
   "oxc/no-map-spread": {
     "packages/bundler/src/notices/notices.ts": 1
@@ -38,7 +37,7 @@
     "packages/bundler/src/metro/mdx-transformer.test.ts": 2,
     "packages/bundler/src/notices/third-party-notices.test.ts": 2,
     "packages/bundler/src/prerender/exit-after-build.test.ts": 2,
-    "packages/bundler/src/prerender/finish-build.test.ts": 2,
+    "packages/bundler/src/prerender/finish-build.test.ts": 1,
     "packages/bundler/src/props-docs/props-docs.test.ts": 2,
     "packages/bundler/src/props-docs/props-read.ts": 5,
     "packages/bundler/src/site/message-subset.test.ts": 6,
@@ -63,7 +62,7 @@
     "packages/bundler/src/metro/mdx-transformer.test.ts": 2,
     "packages/bundler/src/notices/third-party-notices.test.ts": 1,
     "packages/bundler/src/prerender/exit-after-build.test.ts": 2,
-    "packages/bundler/src/prerender/finish-build.test.ts": 2,
+    "packages/bundler/src/prerender/finish-build.test.ts": 1,
     "packages/bundler/src/props-docs/props-docs.test.ts": 1,
     "packages/bundler/src/props-docs/props-read.ts": 3,
     "packages/bundler/src/site/message-subset.test.ts": 6,
