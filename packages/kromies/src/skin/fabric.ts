@@ -2,6 +2,7 @@ import { Box3, type Color, Mesh, MeshStandardMaterial, type Object3D } from 'thr
 import { BEHIND, lampsOnThings } from './behind';
 import { FurMaterial } from './fur.material';
 import { groomed } from './groom';
+import { lighten } from './levels';
 import type { Look } from './look.context';
 import { SkinMaterial } from './skin.material';
 import { thin } from './thin';
@@ -93,6 +94,7 @@ export function finished(model: Object3D, look: Look): Object3D {
     }
   });
   for (const part of parts) {
+    lighten(part);
     if (part.material instanceof MeshStandardMaterial) {
       finish(part, part.material, look);
     }

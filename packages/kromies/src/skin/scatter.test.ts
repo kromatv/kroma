@@ -53,6 +53,15 @@ describe('scatter', () => {
     expect(Math.min(...sums)).toBeCloseTo(1);
   });
 
+  it('leaves out the lighter meshes that a body holds for far away', () => {
+    const body = twoFaces().setIndex([0, 1, 2, 3, 4, 5, 0, 1, 2]);
+    body.userData = { levels: [{ start: 3, count: 3, error: 0 }] };
+
+    const spots = scatter(body, 20, { next: numbers(7), wantedAt: EVERYWHERE });
+
+    expect(new Set(facesOf(spots))).toEqual(new Set([3]));
+  });
+
   it('follows the index of a body whose faces share corners', () => {
     const body = twoFaces().setIndex([3, 4, 5]);
 

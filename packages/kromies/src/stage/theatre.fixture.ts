@@ -5,8 +5,12 @@ import { act, type ReactNode } from 'react';
 import { BoxGeometry, Group, Mesh, PlaneGeometry } from 'three';
 import { type GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { expect, vi } from 'vitest';
+import { unpacked } from './unpacked';
 
 const NOTHING = () => undefined;
+
+/** Milliseconds that a busy computer may need to unpack the model and plant its hairs. */
+const PATIENCE = 10_000;
 
 const BODY = join(import.meta.dirname, '../assets/body.glb');
 
@@ -16,6 +20,7 @@ export function modelsFromDisk(): void {
   const bytes = new ArrayBuffer(file.byteLength);
   new Uint8Array(bytes).set(file);
   const loader = new GLTFLoader();
+  unpacked(loader);
   vi.spyOn(GLTFLoader.prototype, 'load').mockImplementation(function load(src, onLoad) {
     const answer = (body: GLTF) => {
       if (!src.includes('body')) {
@@ -45,7 +50,8 @@ export async function perform(parts: ReactNode) {
     return store.getState();
   };
   const state = await show(parts);
-  const settled = () => act(() => vi.waitFor(() => expect(state.scene.children).not.toEqual([])));
+  const arrived = () => expect(state.scene.children).not.toEqual([]);
+  const settled = () => act(() => vi.waitFor(arrived, { timeout: PATIENCE }));
   await settled();
   return {
     state,

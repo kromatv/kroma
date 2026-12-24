@@ -102,7 +102,7 @@ shows its lamps as a glow around its ring.
 
 ## What it costs
 
-three.js and the body are about 1.2 MB before compression, so load the package
+three.js and the body are about 0.9 MB before compression, so load the package
 where it is used:
 
 ```tsx
@@ -137,3 +137,15 @@ To add an accessory, model it on the resting body, export it as a `.glb` in
 `assets/`, and give it a part in `parts/clothes.component.tsx` or
 `parts/held.component.tsx`. A material called `fluff` becomes fur, for a pompom
 or a cuff.
+
+A `.glb` here is packed with `EXT_meshopt_compression`, and each of its meshes holds
+a few lighter ones of itself for far away. They are parts of one index over the same
+corners, from the finest to the lightest, named in the `extras` of the primitive:
+
+```json
+{ "levels": [{ "start": 0, "count": 3786, "error": 0.0002 }, { "start": 3786, "count": 2160, "error": 0.0008 }] }
+```
+
+`error` is how far that mesh is from the real surface, in metres. `skin/levels.ts`
+draws the lightest one that is less than half a pixel off. The hairs are planted on
+the finest. A model without `levels` works too, and is always drawn whole.

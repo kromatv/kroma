@@ -92,11 +92,14 @@ feet tells them apart.
 A Python script writes the body. Each part is a function that says where the
 surface is: the ring is a tube that gets thinner at every seam, the feet are
 balls pressed flat against the floor, the face is a stuffed cushion. The script
-sews them together and saves a file of 420 KB.
-
-There are 17,592 triangles in it and nine bones: one for the ring, two for each
-arm, one for each leg and one for each foot. One file does for all six, because
+sews them together: 17,592 triangles and nine bones, one for the ring, two for each
+arm, one for each leg and one for each foot. One model does for all six, because
 the colours come later.
+
+At first the file weighed 420 KB. A second script takes out what nobody can see,
+such as the back of the face, deep in the ring, and packs the rest with
+[meshoptimizer](https://meshoptimizer.org/): 115 KB. Up close we now draw 7,420
+triangles instead of 17,592, and we could not find the difference.
 
 Go through the layers. The first one is all that the file holds.
 
@@ -226,8 +229,14 @@ const kept = Math.min(1, material.wide / pixel / 0.5);
 geometry.instanceCount = Math.ceil(planted * kept);
 ```
 
-Up close a Kromie is 197,592 triangles. At the size of a thumb it is under
-50,000. [Games](https://dev.epicgames.com/documentation/unreal-engine/setting-up-level-of-detail-for-grooms-in-unreal-engine)
+The model under the fur gets lighter too. Its file holds a few meshes of the same
+body, all made of the same corners, and we draw the lightest one that is less than
+half a pixel off. The woolly hat needed it most. It has 1,508 stitches, each one a
+small tube of yarn, and went from 44,367 triangles to 26,503 up close and 3,403
+from far away.
+
+Up close a Kromie is 187,420 triangles. At the size of a thumb it is about
+30,000. [Games](https://dev.epicgames.com/documentation/unreal-engine/setting-up-level-of-detail-for-grooms-in-unreal-engine)
 do the same with the hair of their heroes.
 
 ## The face
@@ -324,7 +333,7 @@ moves a little. The clouds outside are live.
 
 ## What it costs
 
-Three.js and the body weigh about 1.2 MB before compression. The page does not
+Three.js and the body weigh about 0.9 MB before compression. The page does not
 wait for them: you get the text and a still picture first, and a scene is fetched
 when you come close to it. When it leaves the screen it stops, and when you are
 past it, its memory goes back.

@@ -94,11 +94,14 @@ de leurs bras et de leurs pieds.
 C'est un script Python qui écrit le corps. Chaque partie est une fonction qui dit
 où passe la surface : l'anneau est un tube qui s'amincit à chaque couture, les
 pieds sont des boules écrasées contre le sol, le visage est un coussin rembourré.
-Le script coud le tout et enregistre un fichier de 420 Ko.
+Le script coud le tout : 17 592 triangles et neuf os, un pour l'anneau, deux par
+bras, un par jambe et un par pied. Un seul modèle suffit pour les six, parce que les
+couleurs viennent après.
 
-Il contient 17 592 triangles et neuf os : un pour l'anneau, deux par bras, un par
-jambe et un par pied. Un seul fichier suffit pour les six, parce que les couleurs
-viennent après.
+Au départ, le fichier pesait 420 Ko. Un deuxième script retire ce que personne ne
+voit, comme l'arrière du visage, enfoui dans l'anneau, et compresse le reste avec
+[meshoptimizer](https://meshoptimizer.org/) : 115 Ko. De près, on dessine maintenant
+7 420 triangles au lieu de 17 592, et on n'a pas réussi à voir la différence.
 
 Passez d'une couche à l'autre. La première montre tout ce qu'il y a dans le
 fichier.
@@ -233,8 +236,14 @@ const kept = Math.min(1, material.wide / pixel / 0.5);
 geometry.instanceCount = Math.ceil(planted * kept);
 ```
 
-De près, un Kromie fait 197 592 triangles. À la taille d'un pouce, il en fait
-moins de 50 000. Les
+Le modèle, sous les poils, s'allège aussi. Son fichier contient plusieurs versions du
+même corps, faites avec les mêmes points, et on dessine la plus légère de celles qui
+s'écartent de moins d'un demi-pixel. C'est le bonnet de laine qui en avait le plus
+besoin. Il a 1 508 mailles, et chacune est un petit tube de laine : il est passé de
+44 367 triangles à 26202F503 de près et 3202F403 de loin.
+
+De près, un Kromie fait 187 420 triangles. À la taille d'un pouce, il en fait environ
+30 000. Les
 [jeux vidéo](https://dev.epicgames.com/documentation/unreal-engine/setting-up-level-of-detail-for-grooms-in-unreal-engine)
 font pareil avec les cheveux de leurs héros.
 
@@ -334,7 +343,7 @@ en direct.
 
 ## Ce que ça coûte
 
-Three.js et le corps pèsent environ 1,2 Mo avant compression. La page ne les
+Three.js et le corps pèsent environ 0,9 Mo avant compression. La page ne les
 attend pas : le texte et une image fixe arrivent d'abord, et une scène n'est
 téléchargée que quand vous en approchez. Elle s'arrête dès qu'elle sort de
 l'écran, et sa mémoire est libérée une fois que vous l'avez passée.

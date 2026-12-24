@@ -9,9 +9,17 @@ function kromie(geometry: BufferGeometry = new InstancedBufferGeometry()): Group
   return new Group().add(hairs);
 }
 
+/** Some of the plush under the hairs, with so many of its corners drawn. */
+function plush(name: string, corners: number): Mesh {
+  const part = new Mesh(new BufferGeometry());
+  part.geometry.setDrawRange(0, corners);
+  part.name = name;
+  return part;
+}
+
 describe('watchHairs', () => {
   it('counts the triangles of the body and those of the hairs that are drawn', () => {
-    const body = kromie();
+    const body = kromie().add(plush('fur', 3000), plush('face', 600));
     const onDrawn = vi.fn();
     watchHairs(body, onDrawn);
 
@@ -19,8 +27,8 @@ describe('watchHairs', () => {
     drawHairs(body, 30_000, 3);
 
     expect(onDrawn.mock.calls).toEqual([
-      [{ hairs: 90_000, triangles: 197_592 }],
-      [{ hairs: 30_000, triangles: 47_592 }],
+      [{ hairs: 90_000, triangles: 181_200 }],
+      [{ hairs: 30_000, triangles: 31_200 }],
     ]);
   });
 

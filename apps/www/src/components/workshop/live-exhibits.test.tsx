@@ -146,7 +146,7 @@ describe('LiveFarAway', () => {
 
     drawHairs(state.scene, 500, 3);
 
-    expect(onDrawn).toHaveBeenCalledExactlyOnceWith({ hairs: 500, triangles: 18_092 });
+    expect(onDrawn).toHaveBeenCalledExactlyOnceWith({ hairs: 500, triangles: 500 });
   });
 });
 
