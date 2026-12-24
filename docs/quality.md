@@ -68,6 +68,10 @@ a pair is the share of structural fingerprints the two functions have in
 common: 1.0 means the same structure, and the report keeps every pair at 0.8
 or above with at least four lines.
 
+An example or a template in `packages/cli` is compared with itself only.
+`kroma create` copies it out of the repository, so it has to stand alone and
+there is nowhere to share its code from.
+
 Choosing the pairs to score is `packages/quality-tools/python/fast_dry.py`'s
 job, because scoring all of them takes ten minutes or more. Two functions can
 only reach 0.8 when they share one of their rarest fingerprints, so it scores
