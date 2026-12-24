@@ -51,8 +51,31 @@ describe('flattenCustomProperties', () => {
     expect(readFileSync(path, 'utf8')).toBe('.a{color:#0a0a0c}');
   });
 
-  it('throws rather than emit a sheet an engine below M49 would drop', async () => {
-    const path = sheet('.a{color:var(--never-defined)}');
+  it('draws a style that follows the breakpoints at the last step, as a television does', async () => {
+    const path = sheet(
+      '.a{height:var(--h,16px)}[data-kroma-bp~=md]{--h:28px}[data-kroma-bp~="tv"]{--h:40px}',
+    );
+
+    await flattenCustomProperties(path, 'dark');
+
+    expect(readFileSync(path, 'utf8')).toBe('.a{height:40px}');
+  });
+
+  it('writes the value of a gap into the marker that names it', async () => {
+    const path = sheet(
+      '.a[data-kroma-gap-static="var(--g,24px)|var(--f,8px)"]{order:0}[data-kroma-bp~=md]{--g:32px}',
+    );
+
+    await flattenCustomProperties(path, 'dark');
+
+    expect(readFileSync(path, 'utf8')).toBe('.a[data-kroma-gap-static="32px|8px"]{order:0}');
+  });
+
+  it.each([
+    '.a{color:var(--never-defined)}',
+    '.a[data-kroma-gap-static="var(--never-defined)|"]{order:0}',
+  ])('throws rather than emit %s, which an engine below M49 would drop', async (css) => {
+    const path = sheet(css);
     await expect(flattenCustomProperties(path, 'dark')).rejects.toThrow('--never-defined');
   });
 });
