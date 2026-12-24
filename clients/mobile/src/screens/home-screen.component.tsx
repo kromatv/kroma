@@ -1,3 +1,4 @@
+import { homeScroller } from '#mobile/lib/lab.hook';
 import { ContinueRail, HeroCarousel } from '@kromatv/app';
 import type { ContinueItem } from '@kromatv/client/media';
 import type { HomeEntry } from '@kromatv/core';
@@ -71,6 +72,7 @@ function HomePage({ children, ...pull }: Readonly<HomePageProps>) {
   return (
     <Box style={s.screen}>
       <Animated.ScrollView
+        ref={(at: any) => { if (at) homeScroller.current = at; }}
         contentContainerStyle={[s.body, { paddingTop: top }]}
         onScroll={onScroll}
         scrollEventThrottle={16}

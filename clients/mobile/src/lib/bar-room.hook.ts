@@ -1,6 +1,7 @@
 import { useWearsGlass } from '@kromatv/ui/kit';
 import { HeaderHeightContext, HeaderShownContext } from 'expo-router/react-navigation';
 import { use } from 'react';
+import { labScroller } from '#mobile/lib/lab.hook';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScrolledContext } from '#mobile/lib/scrolled-context';
@@ -37,6 +38,7 @@ export function useUnderBar(onScroll?: Scrolled) {
   const scrollY = use(ScrolledContext);
   const { bar } = useBarRoom();
   return {
+    ref: (at: any) => { if (at) labScroller.current = at; },
     contentInsetAdjustmentBehavior: shown ? 'automatic' : 'never',
     scrollEventThrottle: 16,
     onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {

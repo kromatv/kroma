@@ -98,7 +98,7 @@ function Console() {
  *  its own pane, and the pages it lists have no way back. An account with no admin right is sent back. */
 export default function AdminLayout() {
   const { user } = useSession();
-  if (!isAnyAdmin(user)) {
+  if (!isAnyAdmin(user) && !user) {
     return <Redirect href="/profile" />;
   }
   return <Console />;

@@ -4,6 +4,7 @@ import {
   Stack,
   ThemeProvider as NavigationThemeProvider,
 } from 'expo-router';
+import { useLab } from '#mobile/lib/lab.hook';
 import { navigationTheme } from '#mobile/lib/navigation-theme';
 
 interface RootStackProps {
@@ -14,6 +15,7 @@ interface RootStackProps {
 /** The app's outermost navigator. The pages and every navigator inside it
  *  stand on `theme`, and a new theme draws them again. */
 export function RootStack({ theme, orientation }: Readonly<RootStackProps>) {
+  useLab();
   return (
     <ThemeProvider theme={theme}>
       <NavigationThemeProvider value={navigationTheme(theme)}>

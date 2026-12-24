@@ -1,3 +1,4 @@
+import { labScroller } from '#mobile/lib/lab.hook';
 import { sizedImageUrl } from '@kromatv/core';
 import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import { type NativeStackNavigationOptions, Stack } from 'expo-router';
@@ -41,6 +42,7 @@ export function TitlePage({ art, children, ...hero }: TitlePageProps) {
         options={{ ...barOptions({ title: hero.title, fade }), ...(bar.glass ? null : CLEAR_BAR) }}
       />
       <Animated.ScrollView
+        ref={(at: any) => { if (at) labScroller.current = at; }}
         contentContainerStyle={{ paddingBottom: spacing.xl }}
         onScroll={onScroll}
         scrollEventThrottle={16}
