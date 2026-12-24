@@ -13,10 +13,11 @@
 
 import { NavigatorRoot, NavigatorView } from '@kromatv/spatial-nav/react';
 import type { ReactNode } from 'react';
-import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { type StyleProp, View, type ViewStyle } from 'react-native';
 import { style } from '#ui/core';
 import { useRemoteHostProps } from './focus-remote.hook';
 import { FocusShield } from './focus-shield.component';
+import { KeyHost } from './key-host.component';
 import { flat } from './nav-style';
 import { NativeFocusProvider, useNativeFocusHost } from './native-focus';
 
@@ -78,14 +79,7 @@ export function FocusRoot({
           must be the ONLY node on the bubble path carrying them, or the first
           press arrives twice. Empty off Android. */}
         <View style={FILL} {...hostProps}>
-          {keyHost && bridge ? (
-            <Pressable
-              focusable={free}
-              isTVSelectable={free}
-              hasTVPreferredFocus={free}
-              style={KEY_HOST}
-            />
-          ) : null}
+          {keyHost && bridge ? <KeyHost free={free} /> : null}
           <FocusShield shielded={keyHost} style={FILL}>
             <NavigatorView direction="vertical" style={flat([FILL, rootStyle])}>
               {children}
@@ -98,4 +92,3 @@ export function FocusRoot({
 }
 
 const FILL = style({ flex: true });
-const KEY_HOST = StyleSheet.absoluteFill;

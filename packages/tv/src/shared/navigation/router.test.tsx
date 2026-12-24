@@ -11,7 +11,7 @@ import {
   TvOutlet,
   useNav,
 } from '#tv/shared/navigation/router';
-import { stubScreens } from '#tv/shared/navigation/router.fixtures';
+import { inFront, stubScreens } from '#tv/shared/navigation/router.fixtures';
 
 afterEach(() => {
   cleanup();
@@ -19,11 +19,15 @@ afterEach(() => {
 });
 
 let entry: ReturnType<typeof useFocusEntry>;
-function Bar() {
+function Entry() {
   const current = useFocusEntry();
   useEffect(() => {
     entry = current;
   });
+  return null;
+}
+
+function Bar() {
   const mounts = useRef(0);
   useEffect(() => {
     mounts.current += 1;
@@ -33,14 +37,15 @@ function Bar() {
 }
 
 function Movie() {
-  const current = useFocusEntry();
-  useEffect(() => {
-    entry = current;
-  });
   useEffect(() => {
     MOUNTS.movie += 1;
   }, []);
-  return <div>screen:movie</div>;
+  return (
+    <>
+      <Entry />
+      <div>screen:movie</div>
+    </>
+  );
 }
 
 const film = (id: string) => ({ id, title: id }) as unknown as MediaItem;
@@ -80,23 +85,24 @@ describe('browse chrome', () => {
     expect(MOUNTS.bar).toBe(mountsAfterHome);
   });
 
-  it('unmounts the bar on a screen that does not wear it', () => {
+  it('takes the bar off a screen that does not wear it', () => {
     mount();
     act(() => nav.reset('home'));
-    expect(screen.getByText('bar')).toBeTruthy();
+    expect(inFront('bar')).toBeTruthy();
+
     act(() => nav.reset('search'));
-    expect(screen.queryByText('bar')).toBeNull();
+
+    expect(inFront('bar')).toBeNull();
   });
 
   it('lets each arriving screen decide where focus opens', () => {
-    mount();
+    mount(stubScreens({ home: Entry, grid: Entry }));
     act(() => nav.reset('home'));
     act(() => entry.markFocusSettled());
     expect(entry.focusSettled()).toBe(true);
 
-    // The shared scope does not remount, so clearing this can only come from
-    // `entryKey`; otherwise the new screen's `autoFocus` is ignored.
     act(() => nav.reset('grid', { kind: 'films' }));
+
     expect(entry.focusSettled()).toBe(false);
   });
 });

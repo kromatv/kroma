@@ -8,7 +8,11 @@ export function useFocusedEntry(
   section: string,
 ): [CatalogEntry | null, (id: string) => void] {
   const [held, setHeld] = useState<{ section: string; id: string } | null>(null);
-  const focus = useCallback((id: string) => setHeld({ section, id }), [section]);
+  const focus = useCallback(
+    (id: string) =>
+      setHeld((now) => (now?.section === section && now.id === id ? now : { section, id })),
+    [section],
+  );
   const focusId = held?.section === section ? held.id : null;
   return [entries.find(({ item }) => item.id === focusId) ?? entries[0] ?? null, focus];
 }

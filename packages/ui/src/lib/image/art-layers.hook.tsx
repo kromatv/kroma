@@ -1,4 +1,4 @@
-import { type ReactNode, useLayoutEffect, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import {
   Animated,
   type LayoutChangeEvent,
@@ -16,6 +16,19 @@ const isCentred = ({ x, y }: ReturnType<typeof parsePosition>) => x === 0.5 && y
 const sameSize = (held: Size | null, { width, height }: Size) =>
   held?.width === width && held.height === height;
 
+function useFadeStart(src: string | null, opacity: Animated.Value) {
+  const drawn = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (drawn.current === src) {
+      return;
+    }
+    drawn.current = src;
+    if (src) {
+      opacity.setValue(0);
+    }
+  }, [src, opacity]);
+}
+
 /** Draws artwork through the image backend, placing a cover by its focal point. */
 export function useArtLayers(input: Readonly<ArtLayersInput>): ArtLayers {
   const backend = useImageBackend();
@@ -26,11 +39,7 @@ export function useArtLayers(input: Readonly<ArtLayersInput>): ArtLayers {
   const focal = parsePosition(input.position);
   const placed = fit === 'cover' && !isCentred(focal);
 
-  useLayoutEffect(() => {
-    if (src) {
-      opacity.setValue(0);
-    }
-  }, [src, opacity]);
+  useFadeStart(src, opacity);
 
   const rect = placed ? coverRect(box, natural, focal) : null;
 

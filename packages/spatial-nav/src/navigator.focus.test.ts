@@ -207,6 +207,24 @@ describe('the active path', () => {
     expect(page.events).toContain('active:row0');
   });
 
+  it('tells a container where the focus is inside it, from the focus up', () => {
+    const paths: (readonly string[])[] = [];
+    const { nav } = board(ROWS);
+    nav.registerNode('side', { onFocusInside: (path) => paths.push(path) });
+    nav.registerNode('list', { parent: 'side', orientation: 'vertical' });
+    nav.registerNode('l0', { parent: 'list', focusable: true });
+    nav.registerNode('l1', { parent: 'list', focusable: true });
+
+    nav.focus('l0');
+    nav.handle('down');
+    nav.focus('a0');
+
+    expect(paths).toEqual([
+      ['l0', 'list'],
+      ['l1', 'list'],
+    ]);
+  });
+
   it('leaves an ancestor active while the focus moves inside it', () => {
     const page = board(ROWS);
     page.nav.focus('a0');

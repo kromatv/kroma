@@ -131,7 +131,6 @@
         "packages/ui/src/foundations/form.fixtures.tsx",
         "packages/ui/src/lib/focus/focus-mirror.web.ts",
         "packages/ui/src/lib/focus/focus-nav.hook.web.ts",
-        "packages/ui/src/lib/focus/focus-root.component.tsx",
         "packages/ui/src/lib/focus/focus-scope.component.tsx",
         "packages/ui/src/lib/focus/navigator-item-host.component.tsx",
         "packages/ui/src/lib/focus/navigator-item-host.component.web.tsx",
@@ -143,7 +142,6 @@
         "packages/ui/src/lib/gl-frost/renderer.ts",
         "packages/ui/src/lib/gl-frost/scale.web.ts",
         "packages/ui/src/lib/icons/library.ts",
-        "packages/ui/src/lib/image/art-layers.hook.tsx",
         "packages/ui/src/lib/image/prefetch-queue.ts",
         "packages/ui/src/lib/image/web-layers.tsx",
         "packages/ui/src/lib/keys/remote-transport.ts",
@@ -706,7 +704,6 @@
     },
     {
       "files": [
-        "packages/ui/src/lib/focus/focus-root.component.tsx",
         "packages/ui/src/lib/image/prefetch-image.test.ts",
         "packages/ui/src/lib/pointer/drag-select.test.ts",
         "packages/ui/src/lib/pointer/drag-select.web.ts",

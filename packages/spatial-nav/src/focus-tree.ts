@@ -34,6 +34,9 @@ export interface NodeConfig {
   onBlur?: () => void;
   onActive?: () => void;
   onInactive?: () => void;
+  /** The focus landed inside this container: the ids from the node holding it up
+   *  to the child of this container it is in. */
+  onFocusInside?: (path: readonly string[]) => void;
   onSelect?: () => void;
   holds?: () => boolean;
   onLongSelect?: () => void;
