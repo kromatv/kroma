@@ -110,8 +110,9 @@ fn a_log_that_grew_long_is_cut_back_to_eight_megabytes() {
     let grown = log_size(&pool);
 
     drop(conn);
-    let cut_back = within_ten_seconds(|| {
-        thread::sleep(Duration::from_millis(250));
+    let mut pauses = (0..8).map(|doubled| Duration::from_millis(100 << doubled));
+    let cut_back = pauses.any(|pause| {
+        thread::sleep(pause);
         pool.get()
             .unwrap()
             .execute("INSERT INTO t (payload) VALUES (x'07')", [])
