@@ -37,7 +37,7 @@ export function footerColumns({
       title: 'KROMA',
       links: [
         { label: 'Website', href: site.url },
-        { label: 'TV demo', href: site.tvUrl },
+        { label: 'TV demo', href: site.demoUrl },
         { label: 'UI kit', href: site.uiUrl },
         sibling,
       ],

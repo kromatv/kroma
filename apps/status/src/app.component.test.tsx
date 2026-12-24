@@ -49,7 +49,7 @@ describe('App', () => {
       'Notifications',
       'Emails',
       'Synology packages',
-      'tv.kroma.tv',
+      'demo.kroma.tv',
       'KROMA+',
       'Licences',
       'Relay',

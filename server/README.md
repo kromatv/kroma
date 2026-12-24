@@ -129,7 +129,6 @@ whether it may READ the answer, and the policy is a list, not a wildcard:
   than `http(s)`: `file://`, `tauri://localhost`.
 - `null`, which a current browser engine reports for that same device-loaded
   document, and which any page on the web can present by sandboxing an iframe.
-- KROMA's own hosted TV client, `https://tv.kroma.tv`.
 - whatever you name in `KROMA_ALLOWED_ORIGINS`.
 - the origin of `KROMA_WEB_URL`, and the `https` origin a trusted proxy was seen
   serving this server at, so the web client can use the

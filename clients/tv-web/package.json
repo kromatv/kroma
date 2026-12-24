@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "KROMA 10-foot TV experience served from the web (tv.kroma.tv) thin shell over @kromatv/tv.",
+  "description": "The public demo of KROMA (demo.kroma.tv): the 10-foot TV experience in a browser, a thin shell over @kromatv/tv.",
   "author": "KROMA",
   "license": "AGPL-3.0-or-later",
   "repository": {

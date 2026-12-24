@@ -254,9 +254,9 @@ TV.
 
 Un navigateur ne laisse une page lire les réponses de KROMA que si la page vient
 d'une adresse à laquelle KROMA fait confiance : KROMA lui-même, votre réseau
-local, `tv.kroma.tv`, l'adresse de `KROMA_WEB_URL`, et l'adresse HTTPS à
-laquelle un proxy de confiance sert KROMA. Les apps pour téléphones,
-téléviseurs et ordinateurs ne sont pas concernées.
+local, l'adresse de `KROMA_WEB_URL`, et l'adresse HTTPS à laquelle un proxy de
+confiance sert KROMA. Les apps pour téléphones, téléviseurs et ordinateurs ne
+sont pas concernées.
 
 Si vous hébergez vous-même un client web KROMA à une autre adresse, ajoutez-la :
 

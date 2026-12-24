@@ -28,7 +28,7 @@ function Words({ words }: Readonly<{ words: Ref<HTMLDivElement> }>) {
         <Button to="/download" size="lg">
           {m.home_hero_install()}
         </Button>
-        <Button href={site.tvUrl} size="lg" variant="ghost">
+        <Button href={site.demoUrl} size="lg" variant="ghost">
           {m.home_hero_demo()}
         </Button>
       </div>

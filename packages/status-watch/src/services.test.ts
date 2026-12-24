@@ -18,7 +18,7 @@ describe('the services watched', () => {
   it('believes about each of them the watcher that stands elsewhere', () => {
     const elsewhere = SERVICES.filter(({ outside }) => outside === 'edge').map(({ id }) => id);
 
-    expect(elsewhere).toEqual(['downloads', 'relay']);
+    expect(elsewhere).toEqual(['downloads', 'tv', 'relay']);
   });
 });
 
