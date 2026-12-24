@@ -68,14 +68,16 @@ impl Watching {
     /// time of its own: it carries the newest time of the rest of the state,
     /// and none when the state has no other part.
     pub fn newer_than(&self, removed: &Removed) -> Watching {
-        let outlives = |at: i64, gone: Option<i64>| gone.is_none_or(|gone| at > gone);
+        let outlives = |at: Option<i64>, gone: Option<i64>| gone.is_none() || at > gone;
         let listed_at = self.watched_at.max(self.resume.map(|resume| resume.at));
         Watching {
-            watched_at: self.watched_at.filter(|at| outlives(*at, removed.watched)),
+            watched_at: self
+                .watched_at
+                .filter(|at| outlives(Some(*at), removed.watched)),
             resume: self
                 .resume
-                .filter(|resume| outlives(resume.at, removed.resume)),
-            listed: self.listed && outlives(listed_at.unwrap_or(0), removed.listed),
+                .filter(|resume| outlives(Some(resume.at), removed.resume)),
+            listed: self.listed && outlives(listed_at, removed.listed),
         }
     }
 }

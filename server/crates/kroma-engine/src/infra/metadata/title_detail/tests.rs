@@ -75,9 +75,7 @@ fn a_detail_kept_by_another_reader_answers_without_tmdb() {
         _ => (404, json!({})),
     });
     let pool = temp_pool("title-detail-given");
-    let read = discover::detail("key", "fr-FR", RequestKind::Show, 95396)
-        .unwrap()
-        .unwrap();
+    let read = ask(RequestKind::Show, 95396).read().unwrap().unwrap();
     keep_title_detail(&pool, &ask(RequestKind::Show, 95396), &read);
 
     let kept = title_detail(&pool, ask(RequestKind::Show, 95396))

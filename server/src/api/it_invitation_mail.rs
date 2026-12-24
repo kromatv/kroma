@@ -4,21 +4,14 @@ use axum::http::StatusCode;
 use serde_json::{json, Value};
 
 use crate::api::test_support::{
-    get, mint_invitation, relay_app, relay_paths, seed_session, seed_waiting, send, stub_relay,
-    test_app, TestApp,
+    mint_invitation, relay_app, relay_paths, seed_waiting, store_settings, stub_relay, test_app,
+    TestApp,
 };
 use crate::db;
 use crate::model::Permission;
 
 async fn invite(t: &TestApp) -> String {
-    let (status, body) = send(
-        &t.app,
-        "POST",
-        "/api/invites",
-        Some(&t.token),
-        Some(json!({})),
-    )
-    .await;
+    let (status, body) = t.owner().post("/api/invites", json!({})).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     body["token"]
         .as_str()
@@ -28,11 +21,11 @@ async fn invite(t: &TestApp) -> String {
 
 async fn mail(t: &TestApp, token: &str, body: Value) -> (StatusCode, Value) {
     let uri = format!("/api/invites/{token}/mail");
-    send(&t.app, "POST", &uri, Some(&t.token), Some(body)).await
+    t.owner().post(&uri, body).await
 }
 
 async fn still_works(t: &TestApp, token: &str) -> bool {
-    let (_, body) = get(&t.app, &format!("/api/invites/{token}"), None).await;
+    let (_, body) = t.signed_out().get(&format!("/api/invites/{token}")).await;
     body["valid"] == json!(true)
 }
 
@@ -91,12 +84,7 @@ async fn an_invitation_the_relay_will_not_carry_yet_answers_inactive_and_still_w
 async fn a_server_that_sends_no_mail_answers_manual_and_asks_nobody() {
     let stub = stub_relay();
     let t = relay_app(&stub);
-    t.state.settings.set_patch(
-        &t.state.db,
-        [("emailDelivery".to_string(), json!("manual"))]
-            .into_iter()
-            .collect(),
-    );
+    store_settings(&t, &[("emailDelivery", json!("manual"))]);
     let token = invite(&t).await;
 
     let (status, body) = mail(&t, &token, json!({ "to": "lea@test.dev" })).await;
@@ -109,12 +97,7 @@ async fn a_server_that_sends_no_mail_answers_manual_and_asks_nobody() {
 #[tokio::test]
 async fn a_server_with_no_public_address_answers_manual_since_no_link_could_be_written() {
     let t = test_app();
-    t.state.settings.set_patch(
-        &t.state.db,
-        [("emailDelivery".to_string(), json!("smtp"))]
-            .into_iter()
-            .collect(),
-    );
+    store_settings(&t, &[("emailDelivery", json!("smtp"))]);
     let token = invite(&t).await;
 
     let (status, body) = mail(&t, &token, json!({ "to": "lea@test.dev" })).await;
@@ -126,17 +109,15 @@ async fn a_server_with_no_public_address_answers_manual_since_no_link_could_be_w
 #[tokio::test]
 async fn a_mail_that_cannot_leave_says_why_and_leaves_the_invitation_as_it_was() {
     let t = test_app();
-    t.state.settings.set_patch(
-        &t.state.db,
-        [
-            ("emailDelivery".to_string(), json!("smtp")),
-            ("smtpHost".to_string(), json!("127.0.0.1")),
-            ("smtpPort".to_string(), json!("1")),
-            ("smtpFrom".to_string(), json!("kroma@test.dev")),
-            ("remoteUrl".to_string(), json!("https://kroma.test")),
-        ]
-        .into_iter()
-        .collect(),
+    store_settings(
+        &t,
+        &[
+            ("emailDelivery", json!("smtp")),
+            ("smtpHost", json!("127.0.0.1")),
+            ("smtpPort", json!("1")),
+            ("smtpFrom", json!("kroma@test.dev")),
+            ("remoteUrl", json!("https://kroma.test")),
+        ],
     );
     let token = invite(&t).await;
     let before = db::get_invite(&t.state.db, &token).unwrap().unwrap();
@@ -208,11 +189,11 @@ async fn an_address_that_is_not_one_is_refused_before_anything_leaves() {
 async fn only_an_account_that_manages_users_sends_an_invitation() {
     let t = test_app();
     let token = invite(&t).await;
-    let (_, member) = seed_session(&t.state, "pat@test.dev", "pat", &[Permission::Playback]);
+    let (_, member) = t.member("pat");
 
     let uri = format!("/api/invites/{token}/mail");
     let body = json!({ "to": "lea@test.dev" });
-    let (status, _) = send(&t.app, "POST", &uri, Some(&member), Some(body)).await;
+    let (status, _) = t.signed_in(&member).post(&uri, body).await;
 
     assert_eq!(status, StatusCode::FORBIDDEN);
 }

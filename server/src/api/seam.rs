@@ -77,7 +77,7 @@ mod tests {
     use axum::http::{HeaderMap, StatusCode};
     use serde_json::json;
 
-    use crate::api::test_support::{TestApp, get, installed_module, raw, test_app, text};
+    use crate::api::test_support::{TestApp, installed_module, raw, test_app, text};
 
     #[tokio::test]
     async fn the_module_socket_answers_none_of_the_routes_a_client_reaches() {
@@ -240,12 +240,10 @@ mod tests {
         let t = test_app();
         let caller = caller_of_one_point_of_the_peer(&t);
 
-        let (status, answers) = get(
-            &t.seam,
-            "/api/_host/contributions?point=tv.kroma.peer/one",
-            Some(&caller),
-        )
-        .await;
+        let (status, answers) = t
+            .module(&caller)
+            .get("/api/_host/contributions?point=tv.kroma.peer/one")
+            .await;
 
         assert_eq!(status, StatusCode::OK);
         assert_eq!(answers[0]["module_id"], json!(PEER));

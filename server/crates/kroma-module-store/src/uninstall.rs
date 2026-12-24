@@ -4,7 +4,7 @@ use kroma_module_supervisor::Supervisor;
 /// The enabled modules that hard-depend on `id`, which removing it would break
 /// at their next call to it.
 pub fn enabled_dependents(state: &SharedState, id: &str) -> Vec<String> {
-    kroma_module_kernel::manifests(state)
+    kroma_module_supervisor::installed::manifests(state)
         .into_iter()
         .filter(|m| m.id != id && m.dependencies.iter().any(|d| d.id == id))
         .filter(|m| kroma_engine::modules::module_enabled(&state.settings, &m.id))

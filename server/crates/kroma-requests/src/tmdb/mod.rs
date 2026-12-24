@@ -8,7 +8,7 @@ pub mod discover;
 mod seasons;
 mod transport;
 
-pub use seasons::{season_episodes, season_episodes_multi, EpisodeArt, SeasonData};
+pub use seasons::{season_episodes_multi, EpisodeArt, SeasonData};
 pub use transport::{keep_connections, Ask, Kept};
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -27,6 +27,25 @@ pub const PURPOSE: &str = "metadata";
 
 /// Where TMDB's images are served from.
 pub const IMG: &str = "https://image.tmdb.org/t/p";
+
+/// Who reads TMDB, and in which language it is answered.
+#[derive(Debug, Clone, Copy)]
+pub struct Reader<'a> {
+    key: &'a str,
+    language: &'a str,
+}
+
+impl<'a> Reader<'a> {
+    pub fn new(key: &'a str, language: &'a str) -> Self {
+        Self { key, language }
+    }
+
+    fn read<T: DeserializeOwned>(self, path: &str, asked: &[(&str, String)]) -> Result<T, ()> {
+        let mut params = vec![("language", self.language.to_string())];
+        params.extend_from_slice(asked);
+        tmdb_json(PURPOSE, &format!("{}/{path}", api()), self.key, &params)
+    }
+}
 
 /// The API base every lookup is built on.
 pub fn api() -> String {

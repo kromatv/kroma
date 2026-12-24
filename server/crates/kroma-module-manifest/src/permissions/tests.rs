@@ -162,41 +162,10 @@ fn a_media_tool_is_read_by_its_name() {
     let p = parse(json!({ "media": ["decode"] })).unwrap();
 
     assert_eq!(p.media, [MediaTool::Decode]);
-    assert_eq!(serde_json::to_value(&p).unwrap(), json!({ "net": {}, "fs": {}, "media": ["decode"] }));
-}
-
-#[test]
-fn a_well_formed_block_has_no_problem() {
-    assert_eq!(torrents().problem(), None);
-    assert_eq!(Permissions::default().problem(), None);
-}
-
-#[test]
-fn each_unusable_declaration_is_named() {
-    let problem = |value: serde_json::Value| parse(value).unwrap().problem().unwrap();
-
-    assert!(
-        problem(json!({ "net": { "connect": [{ "purpose": "Peers", "to": ["public"] }] } }))
-            .contains("purpose name")
+    assert_eq!(
+        serde_json::to_value(&p).unwrap(),
+        json!({ "net": {}, "fs": {}, "media": ["decode"] })
     );
-    assert!(
-        problem(json!({ "net": { "connect": [{ "purpose": "peers", "to": [] }] } }))
-            .contains("no destination")
-    );
-    assert!(
-        problem(json!({ "net": { "connect": [{ "purpose": "peers", "to": ["anywhere"] }] } }))
-            .contains("not a destination")
-    );
-    assert!(problem(
-        json!({ "net": { "connect": [{ "purpose": "peers", "to": ["public"], "ports": [0] }] } })
-    )
-    .contains("port 0"));
-    assert!(
-        problem(json!({ "net": { "listen": [{ "purpose": "peers", "port": 70000 }] } }))
-            .contains("1-65535")
-    );
-    assert!(problem(json!({ "run": ["/usr/bin/curl"] })).contains("bare binary name"));
-    assert!(problem(json!({ "env": ["path"] })).contains("environment variable"));
 }
 
 #[test]
@@ -314,7 +283,8 @@ fn an_empty_block_widens_nothing() {
 #[test]
 fn a_new_destination_widens_the_block() {
     let before = block(json!({ "net": { "connect": [{ "purpose": "a", "to": ["public"] }] } }));
-    let after = block(json!({ "net": { "connect": [{ "purpose": "a", "to": ["public", "lan"] }] } }));
+    let after =
+        block(json!({ "net": { "connect": [{ "purpose": "a", "to": ["public", "lan"] }] } }));
 
     assert!(after.widens(&before));
     assert!(!before.widens(&after));
@@ -330,7 +300,9 @@ fn a_new_purpose_widens_the_block() {
 
 #[test]
 fn losing_a_port_limit_widens_the_block() {
-    let before = block(json!({ "net": { "connect": [{ "purpose": "a", "to": ["x.example"], "ports": [443] }] } }));
+    let before = block(
+        json!({ "net": { "connect": [{ "purpose": "a", "to": ["x.example"], "ports": [443] }] } }),
+    );
     let after = block(json!({ "net": { "connect": [{ "purpose": "a", "to": ["x.example"] }] } }));
 
     assert!(after.widens(&before));
@@ -340,7 +312,9 @@ fn losing_a_port_limit_widens_the_block() {
 #[test]
 fn a_new_protocol_widens_the_block() {
     let before = block(json!({ "net": { "connect": [{ "purpose": "a", "to": ["public"] }] } }));
-    let after = block(json!({ "net": { "connect": [{ "purpose": "a", "to": ["public"], "proto": ["tcp", "udp"] }] } }));
+    let after = block(
+        json!({ "net": { "connect": [{ "purpose": "a", "to": ["public"], "proto": ["tcp", "udp"] }] } }),
+    );
 
     assert!(after.widens(&before));
 }
@@ -397,6 +371,17 @@ fn a_listener_on_a_setting_nobody_set_holds_nothing() {
     let unset = listen(json!({ "purpose": "a", "port": "setting:unset", "count": 2 }));
 
     assert!(unset.ports(&|_| None).is_empty());
+    assert!(unset.ports(&|_| Some(0)).is_empty());
+    assert_eq!(unset.ports(&|_| Some(1)), [1, 2]);
+}
+
+#[test]
+fn a_new_way_to_discover_devices_widens_the_block() {
+    let before = block(json!({ "net": { "discovery": ["mdns"] } }));
+    let after = block(json!({ "net": { "discovery": ["mdns", "ssdp"] } }));
+
+    assert!(after.widens(&before));
+    assert!(!before.widens(&after));
 }
 
 #[test]
@@ -411,18 +396,6 @@ fn a_range_stops_at_the_last_port_there_is() {
     let top = listen(json!({ "purpose": "a", "port": 65534, "count": 4 }));
 
     assert_eq!(top.ports(&|_| None), [65534, 65535]);
-}
-
-#[test]
-fn a_listener_count_is_between_one_and_sixteen() {
-    let problem = |count: u64| {
-        block(json!({ "net": { "listen": [{ "purpose": "a", "port": 1, "count": count }] } }))
-            .problem()
-    };
-
-    assert!(problem(0).unwrap().contains("count"));
-    assert!(problem(17).unwrap().contains("count"));
-    assert_eq!(problem(16), None);
 }
 
 #[test]

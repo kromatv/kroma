@@ -113,32 +113,30 @@ fn move_one(core: &Connection, table: &str) -> Result<i64> {
     }
 
     core.execute_batch("BEGIN IMMEDIATE")?;
-    let result = (|| -> Result<i64> {
-        for sql in &ddl {
-            // sqlite_master stores the statement unqualified; the destination has
-            // to be named or it would recreate the table it is being moved from.
-            core.execute_batch(&qualify(sql, table))?;
-        }
-        core.execute(
-            &format!("INSERT INTO store.\"{table}\" SELECT * FROM main.\"{table}\""),
-            [],
-        )?;
-        let copied: i64 = count(core, "store", table)?;
-        let original: i64 = count(core, "main", table)?;
-        anyhow::ensure!(copied == original, "copied {copied} of {original} rows");
-        core.execute_batch(&format!("DROP TABLE main.\"{table}\""))?;
-        Ok(copied)
-    })();
-    match result {
-        Ok(rows) => {
-            core.execute_batch("COMMIT")?;
-            Ok(rows)
-        }
-        Err(e) => {
-            let _ = core.execute_batch("ROLLBACK");
-            Err(e)
-        }
+    let moved = copy_and_drop(core, table, &ddl);
+    if moved.is_ok() {
+        core.execute_batch("COMMIT")?;
+    } else {
+        let _ = core.execute_batch("ROLLBACK");
     }
+    moved
+}
+
+fn copy_and_drop(core: &Connection, table: &str, ddl: &[String]) -> Result<i64> {
+    for sql in ddl {
+        // sqlite_master stores the statement unqualified; the destination has
+        // to be named or it would recreate the table it is being moved from.
+        core.execute_batch(&qualify(sql, table))?;
+    }
+    core.execute(
+        &format!("INSERT INTO store.\"{table}\" SELECT * FROM main.\"{table}\""),
+        [],
+    )?;
+    let copied = count(core, "store", table)?;
+    let original = count(core, "main", table)?;
+    anyhow::ensure!(copied == original, "copied {copied} of {original} rows");
+    core.execute_batch(&format!("DROP TABLE main.\"{table}\""))?;
+    Ok(copied)
 }
 
 // The table's own `CREATE TABLE` plus every index on it, exactly as SQLite

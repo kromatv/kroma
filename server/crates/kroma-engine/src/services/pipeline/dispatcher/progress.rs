@@ -1,6 +1,7 @@
 use std::time::{Duration, Instant};
 
 use crate::db;
+use crate::db::pipeline::TaskResult;
 use crate::infra::events::ServerEvent;
 use crate::services::jobs::{now_ms, JobContext};
 
@@ -28,44 +29,88 @@ pub(super) fn fmt_dur(d: Duration) -> String {
     }
 }
 
-// Throttled progress line during a drain: `storyboard: 605/4146, 0 failed ·
-// 3 min 12 s elapsed · ~18 min 40 s left`.
-pub(super) fn maybe_log_progress(
-    ctx: &JobContext,
-    short: &str,
-    processed: usize,
+const STATS_EVERY_MS: i64 = 1000;
+
+/// How far one drain has come: what it processed out of the tasks it started
+/// with, and when it last said so.
+pub(super) struct Progress<'a> {
+    stage: &'a Stage,
+    ctx: &'a JobContext,
     total: usize,
+    processed: usize,
     failed: usize,
-    drain_started: Instant,
-    last_ms: &mut i64,
-) {
-    let now = now_ms();
-    if now - *last_ms < LOG_EVERY_MS {
-        return;
-    }
-    *last_ms = now;
-    let elapsed = drain_started.elapsed();
-    let rate = processed as f64 / elapsed.as_secs_f64().max(0.001);
-    let remaining = total.saturating_sub(processed);
-    let eta = if rate > 0.0 {
-        fmt_dur(Duration::from_secs_f64((remaining as f64 / rate).min(1e8)))
-    } else {
-        "?".to_string()
-    };
-    ctx.info(format!(
-        "{short}: {processed}/{total}, {failed} failed · {} elapsed · ~{eta} left",
-        fmt_dur(elapsed),
-    ));
+    started: Instant,
+    stats_sent_at: i64,
+    logged_at: i64,
 }
 
-// Throttled to ~1/s: the WS event is cheap but the count query is a round-trip.
-pub(super) fn maybe_emit_stats(stage: &Stage, ctx: &JobContext, last_ms: &mut i64) {
-    let now = now_ms();
-    if now - *last_ms < 1000 {
-        return;
+impl<'a> Progress<'a> {
+    pub(super) fn of(stage: &'a Stage, ctx: &'a JobContext, total: usize) -> Self {
+        Self {
+            stage,
+            ctx,
+            total,
+            processed: 0,
+            failed: 0,
+            started: Instant::now(),
+            stats_sent_at: 0,
+            logged_at: now_ms(),
+        }
     }
-    *last_ms = now;
-    emit_stats(stage, ctx);
+
+    pub(super) fn record(&mut self, results: &[TaskResult]) {
+        self.processed += results.len();
+        self.failed += results.iter().filter(|r| r.error.is_some()).count();
+        self.ctx
+            .progress(self.processed.min(self.total), self.total);
+        self.send_stats_at(now_ms());
+        self.log_at(now_ms());
+    }
+
+    pub(super) fn log_cancelled(&self) {
+        self.ctx.info(format!(
+            "{}: cancelled after {}/{} in {}",
+            self.stage.short,
+            self.processed,
+            self.total,
+            fmt_dur(self.started.elapsed()),
+        ));
+    }
+
+    // At most once a second: the event is cheap but the count query is a
+    // round-trip.
+    fn send_stats_at(&mut self, now: i64) {
+        if now - self.stats_sent_at >= STATS_EVERY_MS {
+            self.stats_sent_at = now;
+            emit_stats(self.stage, self.ctx);
+        }
+    }
+
+    // `storyboard: 605/4146, 0 failed · 3 min 12 s elapsed · ~18 min 40 s left`
+    fn log_at(&mut self, now: i64) {
+        if now - self.logged_at < LOG_EVERY_MS {
+            return;
+        }
+        self.logged_at = now;
+        self.ctx.info(format!(
+            "{}: {}/{}, {} failed · {} elapsed · ~{} left",
+            self.stage.short,
+            self.processed,
+            self.total,
+            self.failed,
+            fmt_dur(self.started.elapsed()),
+            self.time_left(),
+        ));
+    }
+
+    fn time_left(&self) -> String {
+        let rate = self.processed as f64 / self.started.elapsed().as_secs_f64().max(0.001);
+        if rate <= 0.0 {
+            return "?".to_string();
+        }
+        let remaining = self.total.saturating_sub(self.processed) as f64;
+        fmt_dur(Duration::from_secs_f64((remaining / rate).min(1e8)))
+    }
 }
 
 pub(super) fn emit_stats(stage: &Stage, ctx: &JobContext) {
@@ -102,41 +147,57 @@ mod tests {
         assert_eq!(fmt_dur(Duration::from_secs(3600)), "1 h 00 min");
     }
 
+    fn result(error: Option<&str>) -> TaskResult {
+        TaskResult {
+            id: "f1".into(),
+            error: error.map(str::to_string),
+            duration_ms: 5,
+        }
+    }
+
     #[test]
-    fn a_progress_line_waits_out_the_throttle_and_admits_when_it_cannot_guess() {
+    fn a_progress_line_waits_out_the_throttle() {
         let state = test_support::test_state();
         let ctx = JobContext::for_test(state.clone());
+        let stage = test_stage(process_ok);
         let mut rx = state.events.subscribe();
-        let started = Instant::now();
+        let mut progress = Progress::of(&stage, &ctx, 10);
+        let due = progress.logged_at + LOG_EVERY_MS;
 
-        let mut last = now_ms();
-        maybe_log_progress(&ctx, "teststage", 5, 10, 0, started, &mut last);
-        assert!(
-            log_lines(&mut rx).is_empty(),
-            "a line inside the window is skipped"
-        );
+        progress.log_at(due - 1);
+        assert!(log_lines(&mut rx).is_empty());
 
-        let mut last = now_ms() - LOG_EVERY_MS;
-        maybe_log_progress(&ctx, "teststage", 0, 10, 0, started, &mut last);
+        progress.log_at(due);
+        progress.log_at(due + 1);
+        assert_eq!(log_lines(&mut rx).len(), 1);
+    }
+
+    #[test]
+    fn a_progress_line_guesses_the_time_left_once_something_is_done() {
+        let state = test_support::test_state();
+        let ctx = JobContext::for_test(state.clone());
+        let stage = test_stage(process_ok);
+        let mut rx = state.events.subscribe();
+        let mut progress = Progress::of(&stage, &ctx, 10);
+        progress.started = Instant::now() - Duration::from_secs(8);
+
+        progress.log_at(progress.logged_at + LOG_EVERY_MS);
+        progress.record(&[
+            result(None),
+            result(Some("boom")),
+            result(None),
+            result(None),
+        ]);
+        progress.log_at(progress.logged_at + LOG_EVERY_MS);
+
         let lines = log_lines(&mut rx);
-        assert_eq!(lines.len(), 1);
-        assert!(lines[0].contains("0/10, 0 failed"), "{}", lines[0]);
         assert!(
-            lines[0].contains("~? left"),
-            "nothing done yet, so no rate: {}",
-            lines[0]
+            lines[0].starts_with("teststage: 0/10, 0 failed · 8."),
+            "{lines:?}"
         );
-        assert!(now_ms() - last < LOG_EVERY_MS, "the throttle re-armed");
-
-        let mut last = now_ms() - LOG_EVERY_MS;
-        maybe_log_progress(&ctx, "teststage", 4, 10, 1, started, &mut last);
-        let lines = log_lines(&mut rx);
-        assert!(lines[0].contains("4/10, 1 failed"), "{}", lines[0]);
-        assert!(
-            !lines[0].contains("~? left"),
-            "a rate is known now: {}",
-            lines[0]
-        );
+        assert!(lines[0].ends_with("~? left"), "{lines:?}");
+        assert!(lines[1].contains("4/10, 1 failed"), "{lines:?}");
+        assert!(lines[1].contains("~12."), "{lines:?}");
     }
 
     #[test]
@@ -145,17 +206,16 @@ mod tests {
         let ctx = JobContext::for_test(state.clone());
         let stage = test_stage(process_ok);
         let mut rx = state.events.subscribe();
+        let mut progress = Progress::of(&stage, &ctx, 1);
+        progress.stats_sent_at = 5_000;
 
-        let mut last = now_ms();
-        maybe_emit_stats(&stage, &ctx, &mut last);
-        assert!(
-            rx.try_recv().is_err(),
-            "the count query is a round-trip; don't repeat it"
-        );
+        progress.send_stats_at(5_999);
+        assert!(rx.try_recv().is_err());
 
-        let mut last = now_ms() - 1000;
-        maybe_emit_stats(&stage, &ctx, &mut last);
+        progress.send_stats_at(6_000);
+        progress.send_stats_at(6_001);
         assert!(rx.try_recv().is_ok());
+        assert!(rx.try_recv().is_err());
     }
 
     #[test]

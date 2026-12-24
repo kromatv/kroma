@@ -67,16 +67,6 @@ fn one() -> u32 {
     1
 }
 
-impl PointDef {
-    pub fn new(name: impl Into<String>) -> Self {
-        Self {
-            name: name.into(),
-            version: 1,
-            methods: Vec::new(),
-        }
-    }
-}
-
 /// One thing a module contributes: it answers `point` (a full
 /// `<definer>/<name>`), under `id` when several contributions to that point can
 /// be live at once.
@@ -152,7 +142,7 @@ pub struct ConfigField {
 /// The frontend half of a module, when it ships a Module Federation remote. The
 /// remote's entry URL is derived by the server (`/modules/<id>/remoteEntry.js`),
 /// so this only names the exposed module the host `loadRemote`s. Absent for
-/// backend-only modules and for compile-time-bundled frontends.
+/// backend-only modules.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FeRemote {
@@ -507,12 +497,26 @@ mod tests {
     }
 
     #[test]
-    fn describe_sets_the_description_the_admin_lists() {
-        let m = ModuleManifest::new("a", "A", "1.0.0").describe("Grabs torrents");
-        assert_eq!(m.description, "Grabs torrents");
-        assert_eq!(
-            serde_json::to_value(&m).unwrap()["description"],
-            "Grabs torrents"
-        );
+    fn a_point_named_without_a_version_is_at_its_first() {
+        let m: ModuleManifest = serde_json::from_str(
+            r#"{ "id": "a", "name": "A", "version": "1.0.0",
+                 "definesPoints": [{ "name": "search" }],
+                 "contributes": [{ "point": "b/search" }] }"#,
+        )
+        .unwrap();
+
+        assert_eq!(m.defines_points[0].version, 1);
+        assert_eq!(m.contributes, [Contribution::new("b/search")]);
+        assert_eq!(m.contributes[0].version, 1);
+    }
+
+    #[test]
+    fn a_scope_is_empty_only_when_it_neither_reads_nor_writes() {
+        let tables = || vec!["requests".to_string()];
+        let scope = |read, write| CoreScope { read, write }.is_empty();
+
+        assert!(scope(vec![], vec![]));
+        assert!(!scope(tables(), vec![]));
+        assert!(!scope(vec![], tables()));
     }
 }

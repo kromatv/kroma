@@ -135,8 +135,7 @@ pub(crate) async fn read_bytes<S: AsyncRead + Unpin>(
 
 pub(crate) fn encode_short(value: &str) -> Result<Vec<u8>> {
     let len = u8::try_from(value.len()).context("a SOCKS5 string longer than 255 bytes")?;
-    let mut out = Vec::with_capacity(value.len() + 1);
-    out.push(len);
+    let mut out = vec![len];
     out.extend_from_slice(value.as_bytes());
     Ok(out)
 }

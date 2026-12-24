@@ -60,7 +60,9 @@ impl LocalNetwork {
             (IpAddr::V4(network), IpAddr::V4(ip)) => {
                 under_prefix((u32::from(ip).into(), u32::from(network).into()), 32, bits)
             }
-            (IpAddr::V6(network), IpAddr::V6(ip)) => under_prefix((ip.into(), network.into()), 128, bits),
+            (IpAddr::V6(network), IpAddr::V6(ip)) => {
+                under_prefix((ip.into(), network.into()), 128, bits)
+            }
             _ => false,
         }
     }
@@ -69,9 +71,7 @@ impl LocalNetwork {
         let IpAddr::V4(address) = self.address else {
             return None;
         };
-        let host_bits = u32::MAX
-            .checked_shr(u32::from(self.prefix))
-            .filter(|bits| *bits > 0)?;
+        let host_bits = u32::MAX.checked_shr(u32::from(self.prefix))?;
         Some(Ipv4Addr::from(u32::from(address) | host_bits).into())
     }
 }
@@ -127,7 +127,9 @@ pub fn place_of(ip: IpAddr, networks: &[LocalNetwork]) -> Place {
 /// this machine hears too.
 pub fn reaches_this_machine(ip: IpAddr, networks: &[LocalNetwork]) -> bool {
     let ip = ip.to_canonical();
-    is_this_host(ip) || spreads(ip, networks) || networks.iter().any(|network| network.address == ip)
+    is_this_host(ip)
+        || spreads(ip, networks)
+        || networks.iter().any(|network| network.address == ip)
 }
 
 /// Whether `ip` is link-local, IPv4-mapped forms included: `169.254.0.0/16` or

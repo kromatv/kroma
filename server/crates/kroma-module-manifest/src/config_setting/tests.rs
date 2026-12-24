@@ -106,12 +106,14 @@ fn a_setting_admits_only_values_of_its_type_within_its_bounds_and_options() {
     };
 
     let admitted = [
+        limit.admits(&json!(1)),
         limit.admits(&json!(50)),
         mode.admits(&json!("fast")),
         loud.admits(&json!(false)),
         name.admits(&json!("")),
     ];
     let refused = [
+        limit.admits(&json!(0)),
         limit.admits(&json!(51)),
         limit.admits(&json!("10")),
         mode.admits(&json!("medium")),
@@ -119,8 +121,8 @@ fn a_setting_admits_only_values_of_its_type_within_its_bounds_and_options() {
         name.admits(&json!(3)),
     ];
 
-    assert_eq!(admitted, [true; 4]);
-    assert_eq!(refused, [false; 5]);
+    assert_eq!(admitted, [true; 5]);
+    assert_eq!(refused, [false; 6]);
 }
 
 #[test]
@@ -155,6 +157,15 @@ fn a_type_this_build_does_not_draw_is_refused() {
         refused.contains("is none of string, number, bool, select"),
         "{refused}"
     );
+}
+
+#[test]
+fn a_number_may_be_held_to_a_single_value() {
+    let only = json!([{ "key": "limit", "label": "l", "type": "number", "min": 5, "max": 5 }]);
+
+    let manifest = declaring(&only.to_string()).unwrap();
+
+    assert!(manifest.config[0].admits(&json!(5)));
 }
 
 #[test]

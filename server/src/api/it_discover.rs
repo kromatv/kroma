@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use kroma_requests::testing::FakeTmdb;
 use serde_json::{json, Value};
 
-use crate::api::test_support::{get, raw, test_app_with_tmdb, TestApp};
+use crate::api::test_support::{raw, test_app_with_tmdb, TestApp};
 
 fn film(n: u64) -> Value {
     json!({ "id": 9_000 + n, "title": format!("Film {n}"), "poster_path": format!("/{n}.jpg") })
@@ -29,7 +29,7 @@ async fn a_trending_page_holds_sixty_titles_and_counts_the_pages_of_its_list() {
     let t = test_app_with_tmdb();
     let _tmdb = FakeTmdb::start_shared(|_| (200, seventy_films()));
 
-    let (status, body) = get(&t.app, "/api/discover/trending?type=movie", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/discover/trending?type=movie").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(titles(&body), 60);
@@ -40,14 +40,12 @@ async fn a_trending_page_holds_sixty_titles_and_counts_the_pages_of_its_list() {
 async fn the_next_trending_page_comes_from_the_same_read() {
     let t = test_app_with_tmdb();
     let tmdb = FakeTmdb::start_shared(|_| (200, seventy_films()));
-    get(&t.app, "/api/discover/trending?type=movie", Some(&t.token)).await;
+    t.owner().get("/api/discover/trending?type=movie").await;
 
-    let (_, body) = get(
-        &t.app,
-        "/api/discover/trending?type=movie&page=2",
-        Some(&t.token),
-    )
-    .await;
+    let (_, body) = t
+        .owner()
+        .get("/api/discover/trending?type=movie&page=2")
+        .await;
 
     assert_eq!((titles(&body), body["page"].clone()), (10, json!(2)));
     assert_eq!(trending_reads(&tmdb), 1);

@@ -44,25 +44,6 @@ fn install_accepts_a_satisfied_engine_range() {
 }
 
 #[test]
-fn install_still_rejects_reserved_ids() {
-    let scratch = temp_modules_dir("reserved");
-    let dir = scratch.path();
-    let sup = supervisor(dir, "0.1.4");
-    let bundle = tar_with_manifest(&current(
-        r#""id": "tv.kroma.reserved", "name": "Shadow", "version": "1.0.0",
-             "library": true"#,
-    ));
-    let err = sup
-        .install(&bundle, None, uploaded())
-        .unwrap_err()
-        .to_string();
-    assert!(
-        err.contains("built into this server"),
-        "unexpected error: {err}"
-    );
-}
-
-#[test]
 fn install_refuses_an_engine_this_server_cannot_check() {
     let scratch = temp_modules_dir("engine");
     let dir = scratch.path();

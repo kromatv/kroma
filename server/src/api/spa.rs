@@ -64,8 +64,8 @@ fn ends_in_base64url_hash(stem: &[u8]) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
     use axum::http::StatusCode;
+    use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
 
     use super::*;
     use crate::api::test_support::{raw, test_app_with_web};
@@ -92,7 +92,7 @@ mod tests {
         assert_eq!(headers[CONTENT_TYPE], "text/html");
         assert_eq!(headers[CACHE_CONTROL], "no-cache");
 
-        let (status, body) = crate::api::test_support::get(&t.app, "/api/auth/config", None).await;
+        let (status, body) = t.signed_out().get("/api/auth/config").await;
         assert_eq!(status, StatusCode::OK);
         assert!(body.get("hasAccounts").is_some(), "{body}");
     }

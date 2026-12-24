@@ -83,31 +83,49 @@ fn read_zip_within(bytes: &[u8], mut budget: u64) -> Result<(BackupDoc, Assets)>
     let mut assets = Assets::new();
     for i in 0..za.len() {
         let mut entry = za.by_index(i)?;
-        let name = entry.name()?.to_string();
-        let packed = Folder::ALL.into_iter().find_map(|folder| {
-            name.strip_prefix(folder.prefix())
-                .filter(|n| !n.is_empty())
-                .map(|n| (folder, n.to_string()))
-        });
-        if name != MANIFEST && packed.is_none() {
+        let Some(place) = Place::of(&entry.name()?) else {
             continue;
-        }
-        let mut buf = Vec::new();
-        let read = Read::take(&mut entry, budget + 1).read_to_end(&mut buf)? as u64;
-        if read > budget {
-            bail!("backup archive inflates past what an import will read");
-        }
-        budget -= read;
-        match packed {
-            Some((folder, name)) => assets.push(Asset {
+        };
+        let bytes = inflate(&mut entry, budget)?;
+        budget -= bytes.len() as u64;
+        match place {
+            Place::Manifest => {
+                doc = Some(serde_json::from_slice(&bytes).context("parse backup.json")?);
+            }
+            Place::Asset(folder, name) => assets.push(Asset {
                 folder,
                 name,
-                bytes: buf,
+                bytes,
             }),
-            None => doc = Some(serde_json::from_slice(&buf).context("parse backup.json")?),
         }
     }
     Ok((doc.context("backup.json missing from archive")?, assets))
+}
+
+enum Place {
+    Manifest,
+    Asset(Folder, String),
+}
+
+impl Place {
+    fn of(entry: &str) -> Option<Self> {
+        if entry == MANIFEST {
+            return Some(Self::Manifest);
+        }
+        Folder::ALL.into_iter().find_map(|folder| {
+            let name = entry.strip_prefix(folder.prefix())?;
+            (!name.is_empty()).then(|| Self::Asset(folder, name.to_string()))
+        })
+    }
+}
+
+fn inflate(entry: &mut impl Read, budget: u64) -> Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    let read = entry.take(budget + 1).read_to_end(&mut bytes)? as u64;
+    if read > budget {
+        bail!("backup archive inflates past what an import will read");
+    }
+    Ok(bytes)
 }
 
 /// Read a legacy v1 backup (raw JSON with avatars hex-embedded in `doc.assets`).

@@ -4,38 +4,32 @@
 /// matching the TS `\{(\w+)\}`). Unknown tokens are kept verbatim; single pass,
 /// so a substituted value is never re-scanned.
 pub fn interpolate(template: &str, vars: &[(&str, &str)]) -> String {
-    if vars.is_empty() || !template.contains('{') {
-        return template.to_string();
-    }
     let mut out = String::with_capacity(template.len());
     let mut rest = template;
-    while let Some(open) = rest.find('{') {
-        out.push_str(&rest[..open]);
-        let after = &rest[open + 1..];
-        match after.find('}') {
-            Some(close) => {
-                let name = &after[..close];
-                let is_token = !name.is_empty()
-                    && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
-                match vars.iter().find(|(k, _)| *k == name) {
-                    Some((_, value)) if is_token => out.push_str(value),
-                    _ => {
-                        out.push('{');
-                        out.push_str(name);
-                        out.push('}');
-                    }
-                }
-                rest = &after[close + 1..];
-            }
-            None => {
-                out.push('{');
-                out.push_str(after);
-                return out;
-            }
+    while let Some((before, name, after)) = next_token(rest) {
+        out.push_str(before);
+        match value_of(name, vars) {
+            Some(value) => out.push_str(value),
+            None => out.extend(["{", name, "}"]),
         }
+        rest = after;
     }
     out.push_str(rest);
     out
+}
+
+// The text before the next `{name}`, the name, and the text after it.
+fn next_token(text: &str) -> Option<(&str, &str, &str)> {
+    let (before, opened) = text.split_once('{')?;
+    let (name, after) = opened.split_once('}')?;
+    Some((before, name, after))
+}
+
+fn value_of<'a>(name: &str, vars: &[(&str, &'a str)]) -> Option<&'a str> {
+    let is_token = !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
+    vars.iter()
+        .find(|(known, _)| is_token && *known == name)
+        .map(|(_, value)| *value)
 }
 
 #[cfg(test)]
@@ -69,5 +63,23 @@ mod tests {
         // token shows a translator exactly what is missing.
         assert_eq!(interpolate("Salut {name}", &[]), "Salut {name}");
         assert_eq!(interpolate("{a} et {b}", &[("a", "x")]), "x et {b}");
+    }
+    #[test]
+    fn only_letters_digits_and_underscores_name_a_token() {
+        let vars = [
+            ("first_name", "Ana"),
+            ("a-b", "no"),
+            ("", "no"),
+            ("n2", "2"),
+        ];
+
+        assert_eq!(interpolate("{first_name} {n2}", &vars), "Ana 2");
+        assert_eq!(interpolate("{a-b} {}", &vars), "{a-b} {}");
+    }
+
+    #[test]
+    fn a_message_with_no_variable_is_kept_as_written() {
+        assert_eq!(interpolate("Salut", &[("name", "Ana")]), "Salut");
+        assert_eq!(interpolate("", &[]), "");
     }
 }

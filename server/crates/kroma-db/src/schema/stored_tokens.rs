@@ -12,12 +12,10 @@ pub(super) fn hash_bearers(conn: &Connection) -> rusqlite::Result<()> {
             params![token, kroma_primitives::sha256_hex(&token)],
         )?;
     }
-    let mut stmt = conn.prepare("SELECT token, access_token FROM sessions")?;
-    let sessions = stmt
-        .query_map([], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?))
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let sessions: Vec<(String, Option<String>)> =
+        conn.query_map("SELECT token, access_token FROM sessions", [], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })?;
     for (token, access) in sessions {
         conn.execute(
             "UPDATE sessions SET token = ?2, access_token = ?3 WHERE token = ?1",

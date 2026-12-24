@@ -3,14 +3,19 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use super::*;
-use crate::model::Audience;
-use crate::lifecycle::test_fixtures::{
-    body, breaking_bad, ep, movie_detail, show_body, user,
-};
+use crate::lifecycle::test_fixtures::{body, breaking_bad, ep, movie_detail, show_body, user};
 use crate::lifecycle::test_support::{
-    host_without_tmdb, seed_user, test_host, wanted_pairs,
+    host_without_tmdb, seed_movie_item, seed_show, seed_user, test_host, wanted_pairs, TestHost,
 };
+use crate::model::Audience;
 use crate::testing::FakeTmdb;
+
+fn pages_the_moderators(host: &TestHost) -> bool {
+    let moderators = Audience::permission(Permission::RequestsManage);
+    host.notifications()
+        .iter()
+        .any(|(audience, _)| *audience == moderators)
+}
 
 fn self_approving(id: &str) -> User {
     user(id, vec![Permission::Playback, Permission::RequestsAuto])
@@ -117,6 +122,37 @@ fn creating_a_movie_request_takes_its_title_from_tmdb() {
 }
 
 #[test]
+fn a_film_already_in_the_library_is_available_at_once_and_asks_no_moderator() {
+    let host = test_host();
+    let _tmdb = FakeTmdb::start(|_| (200, movie_detail("The Matrix", "1999-03-31")));
+    seed_user(&host, "u1");
+    seed_movie_item(&host, "m1", 603);
+
+    let req = create_request(&host, &user("u1", vec![Permission::Playback]), &body("u1")).unwrap();
+
+    assert_eq!(req.status, RequestStatus::Available);
+    assert!(!pages_the_moderators(&host));
+}
+
+#[test]
+fn a_season_missing_from_a_show_in_the_library_still_asks_a_moderator() {
+    let host = test_host();
+    let _tmdb = breaking_bad();
+    seed_user(&host, "u1");
+    seed_show(&host, "s1", 1396, &[(1, 1), (1, 2), (1, 3)]);
+
+    let req = create_request(
+        &host,
+        &user("u1", vec![Permission::Playback]),
+        &show_body(Some(vec![2]), None),
+    )
+    .unwrap();
+
+    assert_eq!(req.status, RequestStatus::Pending);
+    assert!(pages_the_moderators(&host));
+}
+
+#[test]
 fn a_tmdb_id_that_does_not_resolve_is_refused_two_different_ways() {
     seed_user_and_fail(
         // curl -f turns a 404 into a transport failure, indistinguishable from
@@ -170,9 +206,7 @@ fn a_requester_who_may_self_approve_skips_the_queue() {
     drop(conn);
 
     assert!(
-        host.notifications()
-            .iter()
-            .all(|(a, _)| a != &Audience::permission(Permission::RequestsManage)),
+        !pages_the_moderators(&host),
         "a self-approved request should not page the moderators"
     );
 }

@@ -133,7 +133,7 @@ async fn a_passkey_says_when_it_last_signed_someone_in() {
 
     sign_in(&t, &passkey).await;
 
-    let (_, listed) = get(&t.app, "/api/auth/me/passkeys", Some(&token)).await;
+    let (_, listed) = t.signed_in(&token).get("/api/auth/me/passkeys").await;
     assert_eq!(kept["lastUsed"], Value::Null);
     assert!(listed.to_string().contains("\"lastUsed\":\""), "{listed}");
 }

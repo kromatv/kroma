@@ -24,7 +24,6 @@ impl Server {
             host_token: "fabric".into(),
             db_path: dir.path().join("kroma.db"),
             data_dir: dir.path().to_path_buf(),
-            reserved_ids: Vec::new(),
             server_version: "0.1.4".into(),
             core_schema: Default::default(),
             log_line: Some(Arc::new(move |id, line| {

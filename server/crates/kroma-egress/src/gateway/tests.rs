@@ -197,6 +197,7 @@ async fn a_blocked_connection_is_refused_and_still_reported() {
     assert_eq!(flow.route, Route::Blocked);
     assert_eq!(flow.host, "tracker.example.org");
     assert_eq!(flow.error.as_deref(), Some("not on the list"));
+    assert_eq!((flow.bytes_up, flow.bytes_down), (0, 0));
 }
 
 #[tokio::test]

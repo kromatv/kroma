@@ -23,7 +23,10 @@ pub(crate) fn fetch_detail<S: HostStorage>(
     tmdb_id: u64,
 ) -> Result<DiscoverRawDetail> {
     let key = tmdb_key(state)?;
-    tmdb::discover::detail(&key, &state.metadata_language(), kind, tmdb_id)
+    let language = state.metadata_language();
+    let reader = tmdb::Reader::new(&key, &language);
+    reader
+        .detail(kind, tmdb_id)
         .map_err(|()| anyhow!("TMDB lookup failed"))?
         .ok_or_else(|| anyhow!("title not found on TMDB"))
 }
@@ -35,9 +38,10 @@ pub(crate) fn roster<S: HostStorage>(
     seasons: impl IntoIterator<Item = u32>,
 ) -> Result<Vec<RosterEpisode>> {
     let key = tmdb_key(state)?;
-    let lang = state.metadata_language();
+    let language = state.metadata_language();
+    let reader = tmdb::Reader::new(&key, &language);
     let listed = seasons.into_iter().flat_map(|season| {
-        let episodes = tmdb::season_episodes(&key, &lang, tmdb_id, season).episodes;
+        let episodes = reader.season(tmdb_id, season).episodes;
         episodes.into_iter().map(move |e| RosterEpisode {
             season,
             episode: e.episode,
@@ -86,8 +90,10 @@ pub(crate) fn new_title(
 /// Records the last episode of each season in `listed` as known.
 pub(crate) fn note_known(title: &mut MonitoredTitle, listed: &[RosterEpisode]) {
     for episode in listed {
-        let known = title.known_episodes.entry(episode.season).or_insert(0);
-        *known = (*known).max(episode.episode);
+        let known = title.known_episodes.entry(episode.season);
+        known
+            .and_modify(|last| *last = (*last).max(episode.episode))
+            .or_insert(episode.episode);
     }
 }
 

@@ -20,6 +20,7 @@ mod signature;
 #[cfg(test)]
 mod test_support;
 pub mod uninstall;
+pub mod update;
 
 // Default module registry: the first-party catalog worker (see
 // apps/modules). It reads `modules.json` off the latest GitHub

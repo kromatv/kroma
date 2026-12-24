@@ -98,11 +98,10 @@ impl ConfigSetting {
     }
 
     fn within(&self, n: &Number) -> bool {
-        let Some(n) = n.as_f64() else {
-            return false;
-        };
-        bound(self.min.as_ref()).is_none_or(|min| n >= min)
-            && bound(self.max.as_ref()).is_none_or(|max| n <= max)
+        n.as_f64().is_some_and(|n| {
+            bound(self.min.as_ref()).is_none_or(|min| n >= min)
+                && bound(self.max.as_ref()).is_none_or(|max| n <= max)
+        })
     }
 
     fn inverted(&self) -> bool {

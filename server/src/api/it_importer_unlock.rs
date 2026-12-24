@@ -1,9 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 
-use crate::api::test_support::{
-    IMPORTER, TestApp, importer_answering, on_disk, seed_session, send,
-};
+use crate::api::test_support::{IMPORTER, TestApp, importer_answering, on_disk};
 
 const PIN: &str = "4821903716552038";
 
@@ -16,7 +14,7 @@ fn for_cleo(pin: &str) -> Value {
 }
 
 async fn unlock(t: &TestApp, body: Value) -> (StatusCode, Value) {
-    send(&t.app, "POST", &unlock_url(), Some(&t.token), Some(body)).await
+    t.owner().post(&unlock_url(), body).await
 }
 
 #[tokio::test]
@@ -58,17 +56,13 @@ async fn the_core_keeps_no_pin_and_says_none_back() {
 #[tokio::test]
 async fn unlocking_is_for_whoever_manages_settings() {
     let (t, sent) = importer_answering(json!({ "Ok": { "status": "unlocked" } }));
-    let (_, member) = seed_session(&t.state, "ana@test.dev", "ana", &[]);
+    let (_, member) = t.account("ana", &[]);
 
-    let (as_member, _) = send(
-        &t.app,
-        "POST",
-        &unlock_url(),
-        Some(&member),
-        Some(for_cleo(PIN)),
-    )
-    .await;
-    let (anonymous, _) = send(&t.app, "POST", &unlock_url(), None, Some(for_cleo(PIN))).await;
+    let (as_member, _) = t
+        .signed_in(&member)
+        .post(&unlock_url(), for_cleo(PIN))
+        .await;
+    let (anonymous, _) = t.signed_out().post(&unlock_url(), for_cleo(PIN)).await;
 
     assert_eq!(as_member, StatusCode::FORBIDDEN);
     assert_eq!(anonymous, StatusCode::UNAUTHORIZED);

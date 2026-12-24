@@ -15,8 +15,8 @@ pub(super) struct MovieDates {
 
 // Reads the US window (most complete for digital) and falls back to any
 // country. All dates normalized to `YYYY-MM-DD`.
-pub(super) fn movie_dates(rd: Option<Certifications>, basic: Option<&str>) -> MovieDates {
-    let results = rd.map(|r| r.results).unwrap_or_default();
+pub(super) fn movie_dates(rated: Option<&Certifications>, basic: Option<&str>) -> MovieDates {
+    let results = rated.map(|r| r.results.as_slice()).unwrap_or_default();
     let block = results
         .iter()
         .find(|c| c.country == "US")

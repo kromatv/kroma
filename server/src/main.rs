@@ -60,7 +60,7 @@ async fn main() -> anyhow::Result<()> {
     services::updates::recover(&state)?;
     plan.applied(&state);
 
-    boot::background::spawn(&state).await;
+    boot::background::spawn(&state);
     plan.deferred(&state);
 
     #[cfg(feature = "hotpatch")]

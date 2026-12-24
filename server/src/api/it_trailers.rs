@@ -5,8 +5,8 @@ use kroma_requests::testing::FakeTmdb;
 use serde_json::json;
 
 use crate::api::test_support::{
-    get, media_ticket_for, module_answering, raw, send, test_app, test_app_with_tmdb, ticketed,
-    HeardCalls, TestApp,
+    HeardCalls, TestApp, media_ticket_for, module_answering, raw, test_app, test_app_with_tmdb,
+    ticketed,
 };
 
 const STREAM: &str = "/api/trailers/movie/1061474/qu5n7RALVpE/stream";
@@ -21,7 +21,7 @@ fn module_refusing_to_fetch(t: &TestApp) -> HeardCalls {
 }
 
 async fn standing(t: &TestApp, uri: &str) -> (StatusCode, serde_json::Value) {
-    send(&t.app, "POST", uri, Some(&t.token), None).await
+    t.owner().post(uri, None).await
 }
 
 fn prepared(t: &TestApp) {
@@ -34,7 +34,7 @@ fn prepared(t: &TestApp) {
 async fn without_a_tmdb_key_the_list_is_empty_and_nothing_plays() {
     let t = test_app();
 
-    let (status, body) = get(&t.app, "/api/trailers/movie/1061474", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/trailers/movie/1061474").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, json!({ "playable": false, "trailers": [] }));
@@ -44,7 +44,7 @@ async fn without_a_tmdb_key_the_list_is_empty_and_nothing_plays() {
 async fn the_list_needs_a_session() {
     let t = test_app();
 
-    let (status, _) = get(&t.app, "/api/trailers/movie/1061474", None).await;
+    let (status, _) = t.signed_out().get("/api/trailers/movie/1061474").await;
 
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
@@ -53,7 +53,7 @@ async fn the_list_needs_a_session() {
 async fn a_kind_that_is_neither_a_film_nor_a_show_is_a_404() {
     let t = test_app();
 
-    let (status, _) = get(&t.app, "/api/trailers/album/1", Some(&t.token)).await;
+    let (status, _) = t.owner().get("/api/trailers/album/1").await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
@@ -62,14 +62,10 @@ async fn a_kind_that_is_neither_a_film_nor_a_show_is_a_404() {
 async fn preparing_with_no_module_answering_is_a_404() {
     let t = test_app();
 
-    let (status, _) = send(
-        &t.app,
-        "POST",
-        "/api/trailers/movie/1061474/qu5n7RALVpE/prepare",
-        Some(&t.token),
-        None,
-    )
-    .await;
+    let (status, _) = t
+        .owner()
+        .post("/api/trailers/movie/1061474/qu5n7RALVpE/prepare", None)
+        .await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
@@ -120,11 +116,14 @@ async fn a_list_asked_again_is_answered_the_same_without_asking_tmdb() {
     let t = test_app_with_tmdb();
     let trailer = json!({ "key": "qu5n7RALVpE", "site": "YouTube", "type": "Trailer", "iso_639_1": "en", "name": "Official Trailer", "official": true });
     let tmdb = FakeTmdb::start_shared(move |_| {
-        (200, json!({ "original_language": "en", "videos": { "results": [trailer.clone()] } }))
+        (
+            200,
+            json!({ "original_language": "en", "videos": { "results": [trailer.clone()] } }),
+        )
     });
-    let (_, first) = get(&t.app, "/api/trailers/movie/1061474", Some(&t.token)).await;
+    let (_, first) = t.owner().get("/api/trailers/movie/1061474").await;
 
-    let (status, again) = get(&t.app, "/api/trailers/movie/1061474", Some(&t.token)).await;
+    let (status, again) = t.owner().get("/api/trailers/movie/1061474").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(again, first);
@@ -138,9 +137,12 @@ async fn a_listed_trailer_is_fetched_by_the_module_until_it_says_how_it_went() {
     let heard = module_refusing_to_fetch(&t);
     let trailer = json!({ "key": "qu5n7RALVpE", "site": "YouTube", "type": "Trailer", "iso_639_1": "en", "name": "Official Trailer", "official": true });
     let _tmdb = FakeTmdb::start_shared(move |_| {
-        (200, json!({ "original_language": "en", "videos": { "results": [trailer.clone()] } }))
+        (
+            200,
+            json!({ "original_language": "en", "videos": { "results": [trailer.clone()] } }),
+        )
     });
-    let (_, listed) = get(&t.app, "/api/trailers/movie/1061474", Some(&t.token)).await;
+    let (_, listed) = t.owner().get("/api/trailers/movie/1061474").await;
 
     let (status, mut standing_now) = standing(&t, PREPARE).await;
     let first = standing_now.clone();
@@ -150,7 +152,10 @@ async fn a_listed_trailer_is_fetched_by_the_module_until_it_says_how_it_went() {
     }
 
     assert_eq!(listed["playable"], true);
-    assert_eq!((status, first), (StatusCode::OK, json!({ "status": "preparing" })));
+    assert_eq!(
+        (status, first),
+        (StatusCode::OK, json!({ "status": "preparing" }))
+    );
     assert_eq!(standing_now, json!({ "status": "failed" }));
     let heard = heard.lock().unwrap();
     assert_eq!(heard[0].path, "trailer/fetch");
@@ -176,7 +181,10 @@ async fn a_shows_trailer_streams_and_a_kind_nobody_knows_does_not() {
     prepared(&t);
     let ticket = media_ticket_for(&t.state, &t.token);
     let stream_of = |kind: &str| {
-        ticketed(&format!("/api/trailers/{kind}/1396/qu5n7RALVpE/stream"), &ticket)
+        ticketed(
+            &format!("/api/trailers/{kind}/1396/qu5n7RALVpE/stream"),
+            &ticket,
+        )
     };
 
     let (show, _, _) = raw(&t.app, "GET", &stream_of("tv"), None, None, &[]).await;

@@ -1,6 +1,5 @@
 use std::path::PathBuf;
 use std::process::Command;
-use std::sync::PoisonError;
 
 use super::{signal, Programs, State};
 
@@ -17,7 +16,7 @@ impl Programs {
     // hide a long one.
     pub(super) fn reap_stale(&self, program: &str) -> Vec<u32> {
         let recorded = std::fs::read_to_string(self.pid_file(program)).unwrap_or_default();
-        let children = self.children.lock().unwrap_or_else(PoisonError::into_inner);
+        let children = self.children();
         let ours: Vec<u32> = children
             .values()
             .filter(|spawned| matches!(spawned.state, State::Running(_)))

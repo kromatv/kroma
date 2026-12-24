@@ -63,19 +63,13 @@ use crate::state::SharedState;
 /// so every path here is relative to that prefix. Each managed noun owns its
 /// routes in its submodule; the dashboard handlers (status / sessions / metrics)
 /// live in this file.
-pub fn routes(state: SharedState) -> Router<SharedState> {
-    // Core admin routers merged directly; each backend module's routers are
-    // mounted behind its enabled-gate (404 when the module is disabled), so a
-    // disabled module's whole admin surface disappears. Downloads / VPN /
-    // Indexers / Remote are modules, merged via `kroma_module_kernel::mount_admin`
-    // below instead.
+pub fn routes() -> Router<SharedState> {
     let router = Router::new()
         .route("/server", get(server_info))
         .route("/sessions", get(sessions))
         .route("/sessions/{id}/stop", post(terminate_session))
         .route("/metrics", get(metrics))
-        .merge(noun_routes())
-        .merge(kroma_module_kernel::mount_admin(state.clone()));
+        .merge(noun_routes());
     // Installed modules with admin routes: `/api/admin/m/<id>/*` is
     // reverse-proxied to that module. The mount is the module's id, so
     // it needs no declaration and two modules cannot claim the same path.

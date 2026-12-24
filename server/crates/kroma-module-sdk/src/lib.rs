@@ -5,39 +5,6 @@
 
 pub use kroma_module_manifest::*;
 
-#[doc(hidden)]
-pub use kroma_module_macros::embedded_module as __embedded_module;
-
-/// `embedded_module!()` builds a module's `MODULE` const by discovering its
-/// `module.json` + `icon.<ext>` at compile time. Write
-/// `pub const MODULE: EmbeddedModule = kroma_module_sdk::embedded_module!();`.
-/// Under the `testing` feature it also links the hook that holds the crate's
-/// tests to that manifest (see [`testing`]).
-#[macro_export]
-macro_rules! embedded_module {
-    () => {{
-        $crate::__link_test_hook!();
-        $crate::__embedded_module!()
-    }};
-}
-
-#[cfg(feature = "testing")]
-#[doc(hidden)]
-#[macro_export]
-macro_rules! __link_test_hook {
-    () => {
-        #[used]
-        static LINKED_TEST_HOOK: fn() = $crate::testing::hook::hold_this_test_binary_to_its_module;
-    };
-}
-
-#[cfg(not(feature = "testing"))]
-#[doc(hidden)]
-#[macro_export]
-macro_rules! __link_test_hook {
-    () => {};
-}
-
 /// `embedded_locales!()` collects a module's catalogs at compile time into the
 /// `&[(code, json)]` [`i18n::engine`] takes: its `locales/<code>.json`, or the
 /// `locales/<code>/<namespace>.json` files of a module that keeps one folder

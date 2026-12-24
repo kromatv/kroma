@@ -42,12 +42,8 @@ pub(super) fn put(to: &mut Option<String>, written: &Option<String>) {
 }
 
 pub(super) fn cut(text: String, max: usize) -> String {
-    if text.chars().count() <= max {
-        return text;
+    match text.char_indices().nth(max) {
+        Some((end, _)) => text[..end].trim_end().to_string(),
+        None => text,
     }
-    text.chars()
-        .take(max)
-        .collect::<String>()
-        .trim_end()
-        .to_string()
 }

@@ -1,12 +1,12 @@
 use crate::domain::metadata::{CastMember, CrewMember, Metadata};
-use crate::domain::ratings::{reader_rating, AgeRating, CountryRatings};
+use crate::domain::ratings::{AgeRating, CountryRatings, reader_rating};
 
 use super::super::certifications::Certifications;
 use super::super::common::{build_cast, build_crew, studios_of};
 use super::certification::country_of;
-use super::details_json::{origin_of, pick_logo, Details};
+use super::details_json::{Details, origin_of, pick_logo};
 use super::taste::{APPEND, take_collection, taste_of};
-use super::{api, tmdb_json, Target, IMG, MAX_CAST, MAX_CREW};
+use super::{IMG, MAX_CAST, MAX_CREW, Target, api, tmdb_json};
 
 pub(super) fn fetch_details(
     api_key: &str,
@@ -113,7 +113,7 @@ fn people_of(d: &mut Details) -> (Vec<CastMember>, Vec<CrewMember>) {
         .unwrap_or_default();
     let created_by = std::mem::take(&mut d.created_by);
     (
-        build_cast(raw_cast, MAX_CAST, false),
+        build_cast(raw_cast, MAX_CAST),
         build_crew(raw_crew, created_by, MAX_CREW),
     )
 }

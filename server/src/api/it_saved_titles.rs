@@ -2,8 +2,7 @@ use axum::http::StatusCode;
 use serde_json::json;
 
 use crate::api::test_support::{
-    demo_item_id, demo_library_ids, demo_show_id, get, grant_libraries, seed_session, send,
-    test_app, TestApp,
+    demo_item_id, demo_library_ids, demo_show_id, grant_libraries, seed_session, test_app, TestApp,
 };
 use crate::model::Permission;
 
@@ -14,7 +13,7 @@ fn member(t: &TestApp, email: &str) -> (String, String) {
 }
 
 async fn put(t: &TestApp, token: &str, uri: &str) -> StatusCode {
-    send(&t.app, "PUT", uri, Some(token), None).await.0
+    t.signed_in(token).put(uri, None).await.0
 }
 
 #[tokio::test]
@@ -27,8 +26,8 @@ async fn a_member_saves_a_title_that_is_not_in_the_library_yet() {
 
     assert_eq!(listed, StatusCode::NO_CONTENT);
     assert_eq!(watched, StatusCode::NO_CONTENT);
-    let (_, list) = get(&t.app, "/api/my-list", Some(&token)).await;
-    let (_, seen) = get(&t.app, "/api/watched", Some(&token)).await;
+    let (_, list) = t.signed_in(&token).get("/api/my-list").await;
+    let (_, seen) = t.signed_in(&token).get("/api/watched").await;
     assert_eq!(list, json!([NOT_IN_LIBRARY]));
     assert_eq!(seen, json!([NOT_IN_LIBRARY]));
 }
@@ -44,8 +43,8 @@ async fn a_member_saves_a_whole_show() {
 
     assert_eq!(listed, StatusCode::NO_CONTENT);
     assert_eq!(watched, StatusCode::NO_CONTENT);
-    let (_, list) = get(&t.app, "/api/my-list", Some(&token)).await;
-    let (_, seen) = get(&t.app, "/api/watched", Some(&token)).await;
+    let (_, list) = t.signed_in(&token).get("/api/my-list").await;
+    let (_, seen) = t.signed_in(&token).get("/api/watched").await;
     assert_eq!(list, json!([show]));
     assert_eq!(seen, json!([show]));
 }
@@ -65,7 +64,7 @@ async fn a_restricted_member_saves_a_tmdb_title_but_not_a_show_outside_the_grant
     assert_eq!(tmdb, StatusCode::NO_CONTENT);
     assert_eq!(show, StatusCode::NOT_FOUND);
     assert_eq!(watched_show, StatusCode::NOT_FOUND);
-    let (_, list) = get(&t.app, "/api/my-list", Some(&token)).await;
+    let (_, list) = t.signed_in(&token).get("/api/my-list").await;
     assert_eq!(list, json!([NOT_IN_LIBRARY]));
 }
 
@@ -78,10 +77,10 @@ async fn a_show_saved_before_the_grant_narrowed_drops_out_of_the_list() {
     let movie = demo_item_id("Blade Runner 2049");
     put(&t, &token, &format!("/api/my-list/{show}")).await;
     put(&t, &token, &format!("/api/my-list/{movie}")).await;
-    let (_, before) = get(&t.app, "/api/my-list", Some(&token)).await;
+    let (_, before) = t.signed_in(&token).get("/api/my-list").await;
 
     grant_libraries(&t.state, &viewer_id, &[movies_lib]);
-    let (_, after) = get(&t.app, "/api/my-list", Some(&token)).await;
+    let (_, after) = t.signed_in(&token).get("/api/my-list").await;
 
     assert_eq!(before.as_array().map(Vec::len), Some(2));
     assert_eq!(after, json!([movie]));

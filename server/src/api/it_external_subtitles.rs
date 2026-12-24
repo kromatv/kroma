@@ -3,7 +3,7 @@ mod embedded;
 use axum::http::StatusCode;
 
 use crate::api::test_support::{
-    get, media_ticket_for, seed_playable_item, test_app, text, TestApp, FILM,
+    media_ticket_for, seed_playable_item, test_app, text, TestApp, FILM,
 };
 
 // A French subtitle saved by a Windows editor: `\xE9` is é in Windows-1252 and
@@ -30,7 +30,7 @@ async fn a_subtitle_file_beside_a_film_is_offered_after_the_tracks_inside_it() {
     let item = seed_playable_item(&t.state, "Sidecar", FILM);
     beside(&t, "Sidecar.fr.forced.srt", CP1252_SRT);
 
-    let (status, body) = get(&t.app, &format!("/api/items/{item}"), Some(&t.token)).await;
+    let (status, body) = t.owner().get(&format!("/api/items/{item}")).await;
 
     assert_eq!(status, StatusCode::OK);
     let external = language_at(&body["subtitles"], "fr");
@@ -47,7 +47,7 @@ async fn a_picture_subtitle_beside_a_film_is_never_offered() {
     beside(&t, "Bitmap.fr.sub", CP1252_SRT);
     beside(&t, "Bitmap.fr.idx", CP1252_SRT);
 
-    let (_, body) = get(&t.app, &format!("/api/items/{item}"), Some(&t.token)).await;
+    let (_, body) = t.owner().get(&format!("/api/items/{item}")).await;
 
     let offered = body["subtitles"].as_array().expect("a subtitle list");
     assert!(offered.iter().all(|track| track["language"] != "fr"));
@@ -59,7 +59,7 @@ async fn the_index_past_a_files_own_tracks_answers_the_file_beside_it_as_webvtt(
     let item = seed_playable_item(&t.state, "Accents", FILM);
     beside(&t, "Accents.fr.srt", CP1252_SRT);
     let ticket = media_ticket_for(&t.state, &t.token);
-    let (_, body) = get(&t.app, &format!("/api/items/{item}"), Some(&t.token)).await;
+    let (_, body) = t.owner().get(&format!("/api/items/{item}")).await;
     let external = language_at(&body["subtitles"], "fr");
 
     let (status, cues) = text(
@@ -83,12 +83,10 @@ async fn an_index_naming_neither_a_track_nor_a_file_beside_one_is_not_found() {
     let item = seed_playable_item(&t.state, "Nothing", FILM);
     let ticket = media_ticket_for(&t.state, &t.token);
 
-    let (status, _) = get(
-        &t.app,
-        &format!("/api/items/{item}/subtitles/9.vtt?t={ticket}"),
-        Some(&t.token),
-    )
-    .await;
+    let (status, _) = t
+        .owner()
+        .get(&format!("/api/items/{item}/subtitles/9.vtt?t={ticket}"))
+        .await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
@@ -99,7 +97,7 @@ async fn native_subtitles_keep_the_ticket_and_source_clock() {
     let item = seed_playable_item(&t.state, "Native", FILM);
     beside(&t, "Native.fr.srt", CP1252_SRT);
     let ticket = media_ticket_for(&t.state, &t.token);
-    let (_, body) = get(&t.app, &format!("/api/items/{item}"), Some(&t.token)).await;
+    let (_, body) = t.owner().get(&format!("/api/items/{item}")).await;
     let external = language_at(&body["subtitles"], "fr");
     let base = format!("/api/items/{item}/subtitles/{external}/600");
     let (status, playlist) = text(
@@ -161,7 +159,7 @@ async fn a_native_rendition_that_makes_no_sense_is_refused() {
     let item = seed_playable_item(&t.state, "Native", FILM);
     let base = format!("/api/items/{item}/subtitles");
     let answer = async |path: &str| {
-        let (status, body) = get(&t.app, path, Some(&t.token)).await;
+        let (status, body) = t.owner().get(path).await;
         (
             status,
             body["error"].as_str().unwrap_or_default().to_string(),
