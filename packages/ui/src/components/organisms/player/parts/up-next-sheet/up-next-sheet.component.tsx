@@ -2,8 +2,12 @@ import { memo, type ReactNode, type Ref, useState } from 'react';
 import { Animated, Pressable } from 'react-native';
 import { Veil } from '#ui/components/atoms/veil';
 import type { PanelHandle } from '#ui/components/organisms/player/lib/nav';
-import type { UpNextItem } from '#ui/components/organisms/player/parts/up-next-card';
-import { styles } from '#ui/core';
+import { GUTTER } from '#ui/components/organisms/player/lib/metrics';
+import {
+  UP_NEXT_COLUMNS,
+  type UpNextItem,
+} from '#ui/components/organisms/player/parts/up-next-card';
+import { styles, useBreakpoint } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { NO_OUTLINE } from '#ui/lib/field/field-shell';
 import { FocusColumn, FocusScope, useLockFocusBehind } from '#ui/lib/focus/focus-scope.component';
@@ -12,17 +16,22 @@ import { useT } from '#ui/services/i18n';
 import { SheetGrid } from './sheet-grid.component';
 import { SheetHeader } from './sheet-header.component';
 import { SheetKeys, type SheetKeysProps } from './sheet-keys.component';
-import { SHEET_FRACTION, useSheetPosition } from './sheet-position.hook';
+import { PEEK_HEIGHT, SHEET_FRACTION, useSheetPosition } from './sheet-position.hook';
 import { type UpNextData, upNextSections } from './up-next-sections';
 
 export type { UpNextItem } from '#ui/components/organisms/player/parts/up-next-card';
-export { PEEK_HEIGHT } from './sheet-position.hook';
+export { PEEK_HEIGHT, PEEK_TITLE_HEIGHT } from './sheet-position.hook';
 export type { UpNextData } from './up-next-sections';
 
 export interface UpNextSheetProps {
   data: UpNextData;
   open: boolean;
   revealed: boolean;
+  /** What the sheet keeps from the edges of the stage. Defaults to the gutter of
+   *  the controls at full size. */
+  gutter?: number;
+  /** How much of the parked sheet shows. Defaults to `PEEK_HEIGHT`. */
+  peek?: number;
   onOpen: () => void;
   onClose: () => void;
   onPlay: (item: UpNextItem) => void;
@@ -51,19 +60,23 @@ const sDefinition = styles({
   fill: { flex: true, minH: 0 },
 });
 
+function useSections(data: UpNextData) {
+  const columns = useBreakpoint() === 'base' ? 1 : UP_NEXT_COLUMNS;
+  return upNextSections(data, columns);
+}
+
 /** One sliding sheet with two positions: parked as a non-focusable peek, or
  * risen over a scrim into a scrollable grid the D-pad walks as one flat list. */
 function UpNextSheetBase({ ref, ...props }: Readonly<UpNextSheetProps>) {
-  const { open, onOpen, onClose } = props;
+  const { open, gutter = GUTTER, peek = PEEK_HEIGHT, onOpen, onClose } = props;
   const s = useStyles(sDefinition);
-  const { live, slide, onLayout, onHover } = useSheetPosition({ open });
+  const { live, slide, onLayout, onHover } = useSheetPosition({ open, peek });
   const [rowWidth, setRowWidth] = useState(0);
   // Called out here so it locks the scope the sheet sits IN, not the one it opens.
   useLockFocusBehind(open);
 
-  const sections = upNextSections(props.data);
-  const shown = open || live || (props.revealed && sections.length > 0);
-  if (!shown) {
+  const sections = useSections(props.data);
+  if (!open && !live && !(props.revealed && sections.length > 0)) {
     return null;
   }
 
@@ -72,10 +85,11 @@ function UpNextSheetBase({ ref, ...props }: Readonly<UpNextSheetProps>) {
       <Scrim open={open} onClose={onClose} />
       <Animated.View onLayout={onLayout} style={[s.sheetBox, slide]}>
         <Veil ramp={SHEET_FILL} />
-        <SheetScope handle={ref} open={live} onOpen={onOpen} onClose={onClose}>
+        <SheetScope handle={ref} open={live} gutter={gutter} onOpen={onOpen} onClose={onClose}>
           <SheetGrid
             sections={sections}
             live={live}
+            gutter={gutter}
             rowWidth={rowWidth}
             onRowWidth={setRowWidth}
             onPlay={props.onPlay}
@@ -128,6 +142,7 @@ function PeekTarget({ onOpen, onHover }: Readonly<PeekTargetProps>) {
 }
 
 interface SheetScopeProps extends SheetKeysProps {
+  gutter: number;
   onOpen: () => void;
   children: ReactNode;
 }
@@ -139,14 +154,14 @@ interface SheetScopeProps extends SheetKeysProps {
  * again. `entryKey` re-decides where focus opens as the sheet rises. No bridge:
  * the screen's own is already listening, and a second would fire every press
  * twice. */
-function SheetScope({ onOpen, children, ...keys }: Readonly<SheetScopeProps>) {
+function SheetScope({ gutter, onOpen, children, ...keys }: Readonly<SheetScopeProps>) {
   const { open, onClose } = keys;
   const s = useStyles(sDefinition);
   return (
     <FocusScope bridge={false} active={open} entryKey={open ? 'open' : 'parked'}>
       <FocusColumn style={s.fill}>
         <SheetKeys {...keys} />
-        <SheetHeader open={open} onToggle={open ? onClose : onOpen} />
+        <SheetHeader open={open} gutter={gutter} onToggle={open ? onClose : onOpen} />
         {children}
       </FocusColumn>
     </FocusScope>

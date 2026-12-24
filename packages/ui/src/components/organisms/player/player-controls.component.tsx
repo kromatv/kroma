@@ -3,12 +3,43 @@ import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import type { PlayerView } from './hooks/use-player-root.hook';
+import { BAR_BUTTON, CONTROL_SIZE } from './lib/metrics';
+import { CircleControl } from './parts/control-cluster/circle-control.component';
 import { SkipIntroButton } from './parts/skip-intro-button';
 import { TopBar } from './parts/top-bar';
 import { Transport } from './parts/transport';
 
 interface PlayerControlsProps {
   player: PlayerView;
+}
+
+const BAR_SCALE = BAR_BUTTON / CONTROL_SIZE.settings;
+
+function BarSettings({ player: { c, nav } }: Readonly<PlayerControlsProps>) {
+  return (
+    <CircleControl
+      id="settings"
+      scale={BAR_SCALE}
+      pipActive={c.pipActive}
+      fullscreen={c.fullscreen}
+      onActivate={nav.activate}
+      onFocus={nav.focus}
+      onBlur={nav.blur}
+    />
+  );
+}
+
+function barActions(player: PlayerView) {
+  const { actions } = player.slots;
+  if (!player.layout.metrics.settingsInBar) {
+    return actions;
+  }
+  return (
+    <>
+      {actions}
+      <BarSettings player={player} />
+    </>
+  );
 }
 
 function TopEdge({ player }: Readonly<PlayerControlsProps>) {
@@ -28,7 +59,7 @@ function TopEdge({ player }: Readonly<PlayerControlsProps>) {
         title={slots.title}
         subtitle={slots.subtitle}
         warn={slots.warning}
-        actions={slots.actions}
+        actions={barActions(player)}
         scale={layout.metrics.scale}
         onBackFocus={() => nav.focus('back')}
         onBackBlur={() => nav.blur('back')}

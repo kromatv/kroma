@@ -5,7 +5,7 @@ import { createElement, Fragment, type ReactNode } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 import { onScreen } from '#ui/testing';
-import { PEEK_HEIGHT } from '../parts/up-next-sheet';
+import { PEEK_HEIGHT, PEEK_TITLE_HEIGHT } from '../parts/up-next-sheet';
 import { fakeController } from '../player.fixture';
 import { Credits, Resume, SkipIntro, UpNext } from '../player-settings.component';
 import { type PlayerController, WEB_FLAGS } from '../types';
@@ -89,17 +89,16 @@ describe('usePlayerRoot', () => {
   });
 
   it.each([
-    [390, 844, true],
-    [844, 390, true],
-    [390, 219, false],
-  ])('on a stage of %i by %i, shows the up-next peek: %s', (width, height, shown) => {
+    [390, 844, PEEK_HEIGHT],
+    [844, 390, PEEK_TITLE_HEIGHT],
+    [390, 219, 0],
+  ])('on a stage of %i by %i, shows %i of the up-next sheet', (width, height, peek) => {
     const { result } = root({}, createElement(UpNext, { data: ONE_MORE }));
 
     act(() => result.current.layout.onStageLayout(layout(width, height)));
     act(() => result.current.layout.onTransportLayout(layout(width, 150)));
 
-    expect(result.current.chrome.peekVisible).toBe(shown);
-    expect(result.current.chrome.bottomInset < PEEK_HEIGHT).toBe(!shown);
+    expect(result.current.chrome.peek).toBe(peek);
   });
 
   it('lets the cue rest at the foot of the picture while the controls are hidden', () => {

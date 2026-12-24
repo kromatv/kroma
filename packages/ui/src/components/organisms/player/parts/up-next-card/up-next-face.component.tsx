@@ -8,7 +8,8 @@ import { typeSpec as textRoles } from '#ui/core/tokens';
 import { gradient } from '#ui/lib/style/css';
 import type { UpNextItem } from './up-next-card.component';
 
-function placeholderGradient(id: string): string {
+/** What stands in for a still until it loads, or where there is none. */
+export function placeholderGradient(id: string): string {
   const tilt = 138 + (hashString(id) % 54);
   return `linear-gradient(${tilt}deg, rgba(244,182,66,0.16) 0%, rgba(20,18,22,0.96) 64%)`;
 }

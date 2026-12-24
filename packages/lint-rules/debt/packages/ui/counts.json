@@ -256,7 +256,6 @@
     "packages/ui/src/components/organisms/keyboard/use-physical-typing.hook.ts": 1,
     "packages/ui/src/components/organisms/keyboard/use-physical-typing.test.ts": 1,
     "packages/ui/src/components/organisms/player/hooks/use-resume-notice.test.ts": 1,
-    "packages/ui/src/components/organisms/player/lib/metrics.test.ts": 1,
     "packages/ui/src/components/organisms/player/lib/nav.ts": 1,
     "packages/ui/src/components/organisms/player/lib/panel-slide.hook.ts": 1,
     "packages/ui/src/components/organisms/player/lib/player-keys.test.ts": 1,

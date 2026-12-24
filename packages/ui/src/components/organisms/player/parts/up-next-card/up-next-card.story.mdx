@@ -4,6 +4,7 @@ import { Ground } from '#ui/components/atoms/ground';
 import { stillArt } from '#ui/lib/image/sample-art';
 import { UP_NEXT_COLUMNS, UP_NEXT_GAP, UpNextCard } from './up-next-card.component';
 import { ROW } from './up-next-card.fixtures';
+import { UpNextLine } from './up-next-line.component';
 
 export const story = defineStory({
   group: 'Player',
@@ -52,6 +53,23 @@ One candidate in the up-next sheet: a 16:9 still, the title, and the kind of thi
           <Box key={item.id} flex>
             <UpNextCard item={item} interactive={Boolean(interactive)} onActivate={() => {}} />
           </Box>
+        ))}
+      </Box>
+    </Ground>
+  ))}
+</Scene>
+
+<Scene name="The lines of a phone">
+  {story.take(({ interactive }) => (
+    <Ground tone="dark">
+      <Box gap={14} maxW={360}>
+        {ROW.map((item) => (
+          <UpNextLine
+            key={item.id}
+            item={item}
+            interactive={Boolean(interactive)}
+            onActivate={() => {}}
+          />
         ))}
       </Box>
     </Ground>
