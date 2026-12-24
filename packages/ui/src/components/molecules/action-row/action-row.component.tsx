@@ -17,23 +17,11 @@ interface ActionRowProps {
   children: ReactNode;
 }
 
-function Across({ children }: Readonly<ActionRowProps>) {
-  const s = useStyles(sDefinition);
-  return (
-    <FocusRegion style={s.across}>
-      {Children.map(children, (action) => (
-        <Box grow={1} shrink={1} minW={HALF}>
-          {action}
-        </Box>
-      ))}
-    </FocusRegion>
-  );
-}
-
-function AtTheEnd({ children }: Readonly<ActionRowProps>) {
-  const s = useStyles(sDefinition);
-  return <FocusRegion style={s.end}>{children}</FocusRegion>;
-}
+const share = (action: ReactNode) => (
+  <Box grow={1} shrink={1} minW={HALF}>
+    {action}
+  </Box>
+);
 
 /**
  * The buttons that end a form, a sheet or a dialog. On a phone they share the
@@ -49,9 +37,17 @@ function AtTheEnd({ children }: Readonly<ActionRowProps>) {
  * ```
  */
 function ActionRow({ children }: Readonly<ActionRowProps>) {
-  const Row = useBreakpoint() === 'base' ? Across : AtTheEnd;
+  const s = useStyles(sDefinition);
+  const phone = useBreakpoint() === 'base';
   const actions = Children.toArray(children);
-  return actions.length === 0 ? null : <Row>{actions}</Row>;
+  if (actions.length === 0) {
+    return null;
+  }
+  return (
+    <FocusRegion style={phone ? s.across : s.end}>
+      {phone ? Children.map(actions, share) : actions}
+    </FocusRegion>
+  );
 }
 
 export type { ActionRowProps };
