@@ -19,7 +19,7 @@ export function Ground({ kind }: { kind: string }) {
   const white = kind.includes('white') || kind.includes('light');
   const bg = white ? '#fff' : '#0A0A0C';
   const ink = white ? '#111' : '#fff';
-  if (kind.startsWith('picture')) {
+  if (kind.includes('picture')) {
     return (
       <View style={[StyleSheet.absoluteFill, { backgroundColor: bg, flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 12, overflow: 'hidden' }]}>
         {Array.from({ length: 18 }, (_, n) => (
