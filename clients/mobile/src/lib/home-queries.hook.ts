@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useHomeFeed } from './home-feed.hook';
 import { servesHero } from './home-sections';
 import { useRecheckServer } from './offline/offline';
+import { useResumeList } from './resume-list.hook';
 import { useClient } from './session';
 
 /** What the home is drawn from: its sections, the titles left to finish, the
@@ -17,10 +18,7 @@ export function useHomeQueries() {
     staleTime: 5 * 60_000,
     enabled: olderServer,
   });
-  const resumable = useQuery({
-    ...client.query.playback.continueWatching(),
-    staleTime: 30_000,
-  });
+  const resumable = useResumeList();
 
   const refresh = () => {
     recheck();

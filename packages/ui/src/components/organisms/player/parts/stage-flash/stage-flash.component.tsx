@@ -25,7 +25,7 @@ export type StageFlash =
 
 export interface StageFlashProps {
   flash: StageFlash | null;
-  /** The chrome's scale (see ../lib/metrics). 1 on a television stage. */
+  /** The chrome's scale (see ../lib/metrics). */
   scale?: number;
   /** How high the pill sits above the bottom edge, in real pixels (already
    *  scaled): clear of the transport while the chrome is up, close to the edge

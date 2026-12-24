@@ -9,7 +9,7 @@ import type { StoryboardTile } from '#ui/services/storyboard.hook';
 import type { PlayerNav } from '../../hooks/use-player-nav.hook';
 import { currentChapter } from '../../lib/chapters';
 import { endsAtClock } from '../../lib/fmt';
-import { type ChromeMetrics, GUTTER, scaler } from '../../lib/metrics';
+import { type ChromeMetrics, scaler, sideGutter } from '../../lib/metrics';
 import type { Chapter, PlayerController } from '../../types';
 import { ControlCluster } from '../control-cluster';
 import { SeekBar } from '../seek-bar';
@@ -48,7 +48,7 @@ function Transport(props: Readonly<TransportProps>) {
       end={0}
       bottom={0}
       z={15}
-      px={px(GUTTER)}
+      px={sideGutter(metrics.scale)}
       pt={px(80)}
       pb={bottomInset}
       opacity={chromeShown ? 1 : 0}

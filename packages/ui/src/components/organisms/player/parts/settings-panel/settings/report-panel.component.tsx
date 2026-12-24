@@ -27,7 +27,7 @@ export function ReportPanel({ onReport }: Readonly<ReportPanelProps>) {
   if (state === 'done') {
     return (
       <Box style={s.panelList}>
-        <Text style={text.heading}>{t('report.sent')}</Text>
+        <Text style={[text.heading, s.loose]}>{t('report.sent')}</Text>
       </Box>
     );
   }
@@ -38,7 +38,7 @@ export function ReportPanel({ onReport }: Readonly<ReportPanelProps>) {
         <Category key={category.key} category={category} autoFocus={i === 0} onPick={send} />
       ))}
       {state === 'failed' ? (
-        <Text style={text.label} color="danger">
+        <Text style={[text.label, s.loose]} color="danger">
           {t('report.failed')}
         </Text>
       ) : null}

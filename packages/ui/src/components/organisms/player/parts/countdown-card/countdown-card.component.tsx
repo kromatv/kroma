@@ -4,6 +4,7 @@ import type { IconName } from '#ui/components/atoms/icon';
 import { scaler } from '#ui/components/organisms/player/lib/metrics';
 import { activeTheme, scaledRadius, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
+import { useEntryDefaults } from '#ui/lib/field/field-shell';
 import { FocusRegion, FocusScope, useLockFocusBehind } from '#ui/lib/focus/focus-scope.component';
 import { CompactHead, PictureHead } from './countdown-head.component';
 
@@ -34,7 +35,10 @@ export interface CountdownCardProps {
   compact?: boolean;
 }
 
-const CARD_WIDTH = 392;
+const CARD = { width: 392, button: 'sm' } as const;
+const TV_CARD = { width: 460, button: 'tv' } as const;
+
+const useCard = () => (useEntryDefaults().size === 'tv' ? TV_CARD : CARD);
 
 const SECONDARY_FOCUS = { focus: { bg: 'tint/16' } } as const;
 const PRIMARY_FOCUS = { focus: { bg: 'accentHover' } } as const;
@@ -64,11 +68,12 @@ export function CountdownCard({
   const s = useStyles(sDefinition);
   const scope = useStyleScope();
   const px = scaler(scale);
+  const { width } = useCard();
   const radiusOf = (size: 'lg' | '2xl') => scaledRadius(size, scale, activeTheme(scope.theme));
   const layout = compact ? COMPACT : FULL;
   return (
     <Box
-      w={px(CARD_WIDTH)}
+      w={px(width)}
       radius={radiusOf('2xl')}
       p={px(layout.pad)}
       style={s.card}
@@ -87,13 +92,14 @@ function Actions({
   gap,
 }: Readonly<Pick<CountdownCardProps, 'secondary' | 'primary'> & { active: boolean; gap: number }>) {
   const s = useStyles(sDefinition);
+  const { button: size } = useCard();
   return (
     <FocusScope bridge={false} active={active} entryKey={active ? 'up' : 'down'}>
       <FocusRegion style={[s.actions, { gap, marginTop: gap }]}>
-        <Button variant="ghost" size="sm" states={SECONDARY_FOCUS} {...secondary} />
+        <Button variant="ghost" size={size} states={SECONDARY_FOCUS} {...secondary} />
         <Button
           variant="primary"
-          size="sm"
+          size={size}
           autoFocus
           states={PRIMARY_FOCUS}
           style={s.primary}

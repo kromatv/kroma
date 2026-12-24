@@ -1,10 +1,11 @@
 import { Box } from '#ui/components/atoms/box';
 import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
+import { useChromeText } from '#ui/components/organisms/player/hooks/use-chrome-text.hook';
 import type { Px } from '#ui/components/organisms/player/lib/metrics';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { type Radius, typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
+import type { Radius } from '#ui/core/tokens';
 import { gradient } from '#ui/lib/style/css';
 import type { CountdownCardProps } from './countdown-card.component';
 import { CountdownRing, type RingSize } from './countdown-ring.component';
@@ -19,7 +20,6 @@ const sDefinition = styles({
   vignette: { pointerEvents: 'none' },
   eyebrow: {
     font: 'ui',
-    fontSize: textRoles.overline.size,
     fontWeight: '700',
     letterSpacing: 1.76,
     textTransform: 'uppercase',
@@ -27,11 +27,9 @@ const sDefinition = styles({
   title: {
     mt: 4,
     font: 'display',
-    fontSize: textSizes.controlTitle,
-    lineHeight: 23,
     fontWeight: '700',
   },
-  subtitle: { mt: 3, font: 'ui', fontSize: textRoles.meta.size, fontWeight: '600' },
+  subtitle: { mt: 3, font: 'ui', fontWeight: '600' },
 });
 
 type HeadProps = Readonly<
@@ -80,16 +78,17 @@ function Words({
   subtitle,
 }: Readonly<Pick<CountdownCardProps, 'eyebrow' | 'title' | 'subtitle'>>) {
   const s = useStyles(sDefinition);
+  const sized = useChromeText();
   return (
     <>
-      <Text style={s.eyebrow} color="text/50">
+      <Text style={[s.eyebrow, sized('cardEyebrow')]} color="text/50">
         {eyebrow}
       </Text>
-      <Text lines={1} style={s.title}>
+      <Text lines={1} style={[s.title, sized('cardTitle')]}>
         {title}
       </Text>
       {subtitle ? (
-        <Text style={s.subtitle} color="accentText">
+        <Text style={[s.subtitle, sized('note')]} color="accentText">
           {subtitle}
         </Text>
       ) : null}

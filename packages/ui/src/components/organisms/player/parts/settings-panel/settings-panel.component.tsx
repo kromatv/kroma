@@ -6,7 +6,6 @@ import { movedEntries } from './settings/moved-entries';
 import { PanelSurface } from './settings/panel-surface.component';
 import { usePanelView } from './settings/panel-view.hook';
 import { SubView } from './settings/sub-view.component';
-import { TitleBar } from './settings/title-bar.component';
 import type { SettingsPanelProps } from './settings-panel-props';
 
 /**
@@ -15,15 +14,8 @@ import type { SettingsPanelProps } from './settings-panel-props';
  * the way a dialog opens over a screen: the remote walks its rows, and Back steps
  * from a sub-view to the menu and from the menu out (`PanelHandle`).
  */
-export function SettingsPanel({
-  width,
-  covers,
-  scale = 1,
-  shown = true,
-  initialView = 'menu',
-  ref,
-  ...settings
-}: Readonly<SettingsPanelProps>) {
+export function SettingsPanel(props: Readonly<SettingsPanelProps>) {
+  const { width, covers, scale = 1, shown = true, initialView = 'menu', ref, ...settings } = props;
   const { onClose } = settings;
   const t = useT();
   const px = scaler(scale);
@@ -31,13 +23,16 @@ export function SettingsPanel({
   const entries = menuEntries(settings, t, open);
 
   return (
-    <PanelSurface width={width} shown={shown} entryKey={view} px={px} onClose={onClose}>
-      <TitleBar
-        title={panelTitle(view, entries, t)}
-        back={view === 'menu' ? undefined : backToMenu}
-        onClose={covers ? onClose : undefined}
-        px={px}
-      />
+    <PanelSurface
+      width={width}
+      shown={shown}
+      entryKey={view}
+      title={panelTitle(view, entries, t)}
+      back={view === 'menu' ? undefined : backToMenu}
+      close={covers ? onClose : undefined}
+      px={px}
+      onClose={onClose}
+    >
       {view === 'menu' ? (
         <MenuList moved={movedEntries(settings, t)} settings={entries} px={px} />
       ) : (

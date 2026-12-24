@@ -1,6 +1,6 @@
 import type { PlayerNav } from './hooks/use-player-nav.hook';
 import type { StageLayout } from './hooks/use-stage-layout.hook';
-import { CONTROLS_FOOT, scaler, topRowFoot, TRANSPORT_HEIGHT } from './lib/metrics';
+import { CONTROLS_FOOT, px, scaler, topRowFoot, TRANSPORT_HEIGHT } from './lib/metrics';
 import { PEEK_HEIGHT, PEEK_TITLE_HEIGHT, type UpNextData } from './parts/up-next-sheet';
 
 const SKIP_GAP = 24;
@@ -22,9 +22,10 @@ function hasUpNext(data: UpNextData): boolean {
   return data.nextEpisodes.length + data.recommendations.length > 0;
 }
 
-function peekFor(free: number, stageHeight: number): number {
-  if (stageHeight <= 0 || free >= PEEK_HEIGHT + PICTURE_ROOM) {
-    return PEEK_HEIGHT;
+function peekFor(free: number, { stageSize, metrics }: ChromeNow['layout']): number {
+  const whole = px(Math.max(1, metrics.scale), PEEK_HEIGHT);
+  if (stageSize.height <= 0 || free >= whole + PICTURE_ROOM) {
+    return whole;
   }
   return free >= PEEK_TITLE_HEIGHT ? PEEK_TITLE_HEIGHT : 0;
 }
@@ -36,19 +37,18 @@ const showsControls = ({ nav, over }: ChromeNow): boolean => !over && nav.reveal
 function controlEdges(now: ChromeNow) {
   const { upNext, layout } = now;
   const { scale } = layout.metrics;
-  const px = scaler(scale);
+  const drawn = scaler(scale);
   const shown = showsControls(now);
-  const transport = layout.transportHeight || px(TRANSPORT_HEIGHT);
-  const { height } = layout.stageSize;
-  const free = height - transport - topRowFoot(scale);
-  const peek = shown && hasUpNext(upNext) ? peekFor(free, height) : 0;
-  const bottomInset = peek || px(CONTROLS_FOOT);
-  const clearance = bottomInset + transport + px(SKIP_GAP);
+  const transport = layout.transportHeight || drawn(TRANSPORT_HEIGHT);
+  const free = layout.stageSize.height - transport - topRowFoot(scale);
+  const peek = shown && hasUpNext(upNext) ? peekFor(free, layout) : 0;
+  const bottomInset = peek || drawn(CONTROLS_FOOT);
+  const clearance = bottomInset + transport + drawn(SKIP_GAP);
   return {
     shown,
     peek,
     bottomInset,
-    introLift: shown ? clearance : px(SKIP_REST),
+    introLift: shown ? clearance : drawn(SKIP_REST),
     cueClearance: shown ? clearance : 0,
   };
 }

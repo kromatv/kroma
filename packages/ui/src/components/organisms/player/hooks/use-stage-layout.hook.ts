@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Dimensions } from 'react-native';
+import { useEntryDefaults } from '#ui/lib/field/field-shell';
 import {
   type ChromeMetrics,
   chromeMetrics,
@@ -57,10 +58,8 @@ export function useStageLayout(opts: { flags: PlayerFlags; hasNext: boolean }): 
   };
 
   const row = useMemo(() => controlOrder(flags, hasNext), [flags, hasNext]);
-  const metrics = useMemo(
-    () => chromeMetrics(row, stageSize.width, stageSize.height),
-    [row, stageSize],
-  );
+  const tv = useEntryDefaults().size === 'tv';
+  const metrics = useMemo(() => chromeMetrics(row, { ...stageSize, tv }), [row, stageSize, tv]);
   const panel = useMemo(() => panelGeometry(stageSize.width), [stageSize.width]);
   return { stageSize, onStageLayout, transportHeight, onTransportLayout, metrics, panel };
 }
