@@ -17,6 +17,7 @@ import {
 } from '#tv/features/playback/player/use-engine-state.hook';
 import { useEngineSwitch } from '#tv/features/playback/player/use-engine-switch.hook';
 import { useLoadWatchdog } from '#tv/features/playback/player/use-load-watchdog.hook';
+import { useLostRoute } from '#tv/features/playback/player/use-lost-route.hook';
 import { useResolvedStart } from '#tv/features/playback/player/use-resolved-start.hook';
 import { usePlaybackCapabilities } from '#tv/shared/providers/playback-capabilities';
 import { useStallGuard } from '#tv/features/playback/player/use-stall-guard.hook';
@@ -101,6 +102,7 @@ export function useEngineLifecycle(
   });
 
   const stalled = useStallGuard(engineRef, state.ready && state.error === null);
+  useLostRoute({ client, engineRef, isActive: state.error === null });
 
   return {
     ...state,

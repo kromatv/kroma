@@ -3,6 +3,8 @@ import {
   type BufferPlan,
   type FailureRoute,
   hlsBufferConfig,
+  hlsRouteConfig,
+  type StreamAddresses,
 } from '@kromatv/core';
 import { clearSource } from '#web/features/playback/engine/media-source';
 
@@ -12,11 +14,12 @@ export interface HlsAttachment extends FailureRoute {
   v: HTMLVideoElement;
   url: string;
   plan: BufferPlan;
+  addresses: StreamAddresses;
   hlsRef: { current: HlsInstance | null };
 }
 
 function startHls(Hls: typeof import('hls.js').default, attachment: HlsAttachment): void {
-  const { v, url, plan, hlsRef, onGiveUp, onRefused } = attachment;
+  const { v, url, plan, addresses, hlsRef, onGiveUp, onRefused } = attachment;
   if (!Hls.isSupported()) {
     v.src = url;
     return;
@@ -27,6 +30,7 @@ function startHls(Hls: typeof import('hls.js').default, attachment: HlsAttachmen
     lowLatencyMode: false,
     startPosition: 0,
     ...hlsBufferConfig(plan),
+    ...hlsRouteConfig(addresses),
   });
   hlsRef.current = hls;
   attachHlsRecovery(Hls, hls, onGiveUp, onRefused);

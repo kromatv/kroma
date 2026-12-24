@@ -66,6 +66,10 @@ export interface TvEngine {
   // rebuilding the source. `false` where the backend has no such recovery and
   // the caller should reach for `restart` instead.
   recoverStall?(): boolean;
+  /** Whether the open stream moves by itself to the address in use when the
+   *  client's route changes. Left out by an engine whose player holds on to the
+   *  one it was opened at. */
+  followsRoute?(): boolean;
   // Rebuild the source at `absSec`, discarding whatever the backend still holds.
   restart(absSec: number): void;
   setAudioRendition(rendition: number): void;

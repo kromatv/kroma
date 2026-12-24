@@ -24,6 +24,7 @@ vi.mock('shaka-player/dist/shaka-player.compiled.js', () => ({
       attach = () => Promise.resolve();
       load = () => Promise.resolve();
       configure = () => true;
+      getNetworkingEngine = () => null;
       destroy = () => Promise.resolve();
       retryStreaming = () => true;
       addEventListener = (_type: string, listener: (event: { detail: unknown }) => void) => {

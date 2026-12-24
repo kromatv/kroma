@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { KromaApiError, KromaSchemaError } from './api-error';
+import { answersOver } from './answers';
 import { APP_VERSION_HEADER } from './app-version';
 import { readBoundedJson } from './body';
 import type { Call, ResponseSchema } from './request-call';
@@ -74,6 +75,7 @@ const isStale = (res: Response, policy: Policy | undefined) =>
  *  silent refresh per 401, and a zod parse of every JSON answer. */
 export function createTransport(config: TransportConfig): Transport {
   const { route, fetchFn } = config;
+  const answers = answersOver(fetchFn);
 
   const send: Transport['send'] = (path, init, { auth, canonical } = {}) => {
     const headers = headersFor(config, init, auth);
@@ -82,7 +84,7 @@ export function createTransport(config: TransportConfig): Transport {
       fetchFn(`${base}/api${path}`, { ...init, headers, signal: until });
     return canonical
       ? sendTo(route.canonical, signal)
-      : sendOnRoute(route, { method: init.method ?? 'GET', signal }, sendTo);
+      : sendOnRoute(route, { method: init.method ?? 'GET', signal, answers }, sendTo);
   };
 
   const checked: Transport['checked'] = async (path, init, policy) => {

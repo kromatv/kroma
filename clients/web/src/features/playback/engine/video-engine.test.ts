@@ -56,6 +56,7 @@ const H = vi.hoisted(() => {
     );
     destroy = vi.fn(() => Promise.resolve());
     configure = vi.fn(() => true);
+    getNetworkingEngine = vi.fn(() => null);
     retryStreaming = vi.fn(() => true);
     errorListeners: Array<(event: { detail: unknown }) => void> = [];
     addEventListener = vi.fn((_type: string, listener: (event: { detail: unknown }) => void) => {

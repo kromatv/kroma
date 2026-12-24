@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { type BufferPlan, shakaConfig } from './playback-buffer';
 import { type FailureRoute, routeHttpStatus } from './stream-rescue';
+import type { StreamAddresses } from './stream-route';
 
 const BAD_HTTP_STATUS = 1001;
 const CRITICAL = 2;
@@ -33,12 +34,17 @@ function routeStreamingFailure(error: unknown, route: FailureRoute): void {
   }
 }
 
+interface ShakaNetwork {
+  registerRequestFilter(filter: (type: unknown, request: { uris: string[] }) => void): void;
+}
+
 /** The slice of a Shaka player `startShakaMaster` drives, typed structurally so
  * Shaka's generated namespace types stay out of every program. */
 export interface ShakaPlayable {
   attach(media: HTMLMediaElement): Promise<void>;
   load(uri: string, startTime?: number | null): Promise<void>;
   configure(config: Record<string, unknown>): boolean;
+  getNetworkingEngine(): ShakaNetwork | null;
   addEventListener(type: 'error', listener: (event: { detail?: unknown }) => void): void;
 }
 
@@ -47,6 +53,7 @@ export interface ShakaMasterOptions {
   url: string;
   startSec: number;
   plan: BufferPlan;
+  addresses: StreamAddresses;
   route: FailureRoute;
   stale: () => boolean;
 }
@@ -57,14 +64,20 @@ export interface ShakaMasterOptions {
  * streaming for good on a fatal HTTP error: a refusal (see `streamRefusal`) goes
  * to `onRefused`, any other status to `onGiveUp`. A failure Shaka retries by
  * itself, as it does on a stream still being produced, goes nowhere. A load the
- * server refused hands its status to `onRefused`. Never rejects.
+ * server refused hands its status to `onRefused`. Every request goes where
+ * `addresses` says, and its retry to the next address. Never rejects.
  */
 export async function startShakaMaster(
   player: ShakaPlayable,
   opts: Readonly<ShakaMasterOptions>,
 ): Promise<void> {
-  const { media, url, startSec, plan, route, stale } = opts;
+  const { media, url, startSec, plan, addresses, route, stale } = opts;
   player.configure(shakaConfig(plan));
+  // Shaka filters a request again before each retry, whose address it picks by
+  // number: the list must never get shorter.
+  player.getNetworkingEngine()?.registerRequestFilter((_type, request) => {
+    request.uris = request.uris.slice(0, 1).flatMap(addresses);
+  });
   player.addEventListener('error', (event) => {
     if (!stale()) {
       routeStreamingFailure(event.detail, route);

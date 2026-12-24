@@ -37,6 +37,7 @@ vi.mock('shaka-player/dist/shaka-player.compiled.js', () => ({
       attach = shakaMock.attach;
       load = shakaMock.load;
       configure = shakaMock.configure;
+      getNetworkingEngine = () => null;
       destroy = shakaMock.destroy;
       retryStreaming = shakaMock.retryStreaming;
       addEventListener = shakaMock.addEventListener;
@@ -777,6 +778,47 @@ describe('HtmlEngine stall recovery', () => {
       videoCodecs: DECLARED,
     });
     expect(engine.position()).toBe(7.5);
+  });
+
+  it('opens a file again for a restart, and lands where it is told', async () => {
+    const fv = fakeVideo();
+    const { engine, streamUrl } = makeEngine({ fv, direct: true });
+    streamUrl.mockReturnValue('stream:moved');
+
+    engine.restart(1800);
+    fv.set('readyState', 4);
+    fv.fire('loadedmetadata');
+    fv.fire('canplay');
+
+    expect(fv.get('src')).toBe('stream:moved');
+    expect(fv.get('currentTime')).toBe(1800);
+    expect(engine.position()).toBe(1800);
+  });
+
+  it('lets a file restarted within its first half second open at its start', () => {
+    const fv = fakeVideo();
+    const { engine } = makeEngine({ fv, direct: true });
+
+    engine.restart(0.5);
+    fv.set('readyState', 4);
+    fv.fire('loadedmetadata');
+    fv.fire('canplay');
+
+    expect(fv.get('currentTime')).toBe(0);
+  });
+
+  it('follows the route by itself only where an MSE library feeds the element', async () => {
+    const file = makeEngine({ fv: fakeVideo(), direct: true });
+    const native = makeEngine({ fv: fakeVideo(), direct: false, forceNativeHls: true });
+    const hls = makeEngine({ fv: fakeVideo(), direct: false, forceNativeHls: false });
+    await tick();
+    await tick();
+
+    expect([file, native, hls].map(({ engine }) => engine.followsRoute())).toEqual([
+      false,
+      false,
+      true,
+    ]);
   });
 
   it('re-anchors where hls.js has given up on a fatal error', async () => {

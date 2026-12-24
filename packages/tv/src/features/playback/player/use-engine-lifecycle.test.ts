@@ -22,6 +22,7 @@ const H = vi.hoisted(() => ({
     setAudioRendition: vi.fn(),
     audioFilterSupported: () => true,
     canChangeRate: () => H.fineRate,
+    restart: vi.fn(),
   },
 }));
 
@@ -192,6 +193,31 @@ describe('useEngineLifecycle VLC fallback', () => {
     act(() => on.onError());
 
     expect(H.setStartSec).not.toHaveBeenCalled();
+  });
+});
+
+describe('useEngineLifecycle on a lost address', () => {
+  const DIRECT = 'https://81.2.69.160';
+
+  beforeEach(() => {
+    H.engine.restart.mockClear();
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (new URL(url).origin === DIRECT) {
+        throw new TypeError('Failed to fetch');
+      }
+      return { ok: true, url, json: async () => ({ status: 'ok' }) };
+    });
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('opens the title again where it stands', async () => {
+    CLIENT.route.useDirect(DIRECT);
+    open();
+
+    CLIENT.route.drop();
+
+    await waitFor(() => expect(H.engine.restart).toHaveBeenCalledWith(265));
   });
 });
 

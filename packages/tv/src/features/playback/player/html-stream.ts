@@ -1,4 +1,10 @@
-import { type BufferPlan, type FailureRoute, recoverMse, resolveMasterStart } from '@kromatv/core';
+import {
+  type BufferPlan,
+  type FailureRoute,
+  recoverMse,
+  resolveMasterStart,
+  type StreamAddresses,
+} from '@kromatv/core';
 import { joinsHlsNearItsEnd } from '#tv/features/playback/player/detect-tv-env';
 import {
   onceCanPlay,
@@ -12,6 +18,7 @@ type HlsInstance = import('hls.js').default;
 interface StreamOptions {
   video: HTMLVideoElement;
   plan: BufferPlan;
+  addresses: StreamAddresses;
   /** Drives an MSE master through Shaka Player rather than hls.js. */
   shaka: boolean;
   /** Bypasses MSE for the element's own HLS stack. */
@@ -65,6 +72,11 @@ export class HtmlStream {
     this.resume = onceCanPlay(this.video, then);
   }
 
+  /** Whether an MSE library feeds the element: it changes address by itself. */
+  followsRoute(): boolean {
+    return this.shaka !== null || this.hls !== null;
+  }
+
   recover(): boolean {
     return recoverMse(this.shaka, this.hls);
   }
@@ -102,6 +114,7 @@ export class HtmlStream {
       url,
       fromSec: 0,
       plan: this.opts.plan,
+      addresses: this.opts.addresses,
       shaka: this.opts.shaka,
       stale: superseded,
       onShaka: (player) => {

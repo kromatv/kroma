@@ -16,6 +16,7 @@ import {
   reachableBufferEnd,
   restartBudget,
   STALL_NUDGE_SEC,
+  streamAddresses,
 } from '@kromatv/core';
 import type { EngineListeners, TvEngine } from '#tv/shared/playback/engine';
 import { engineRescue } from '#tv/features/playback/player/engine-rescue';
@@ -51,7 +52,7 @@ export class HtmlEngine implements TvEngine {
   private readonly durSec: number;
   private readonly stream: HtmlStream;
   private direct: boolean;
-  private baseSec: number;
+  private baseSec = 0;
   private rendition: number;
   private destroyed = false;
   private readonly restarts = restartBudget();
@@ -72,23 +73,28 @@ export class HtmlEngine implements TvEngine {
       // Sized from THIS title's bitrate: a flat seconds goal that a web-dl fits in
       // asks a remux for gigabytes, and the browser answers by evicting all film.
       plan: itemBufferPlan(opts.item),
+      addresses: streamAddresses(opts.client.route),
       shaka: opts.masterShaka,
       forceNativeHls: opts.forceNativeHls === true,
       route: this.rescue,
     });
     this.direct = opts.direct;
-    this.baseSec = opts.direct ? 0 : opts.startSec;
     this.rendition = opts.initialRendition;
     this.cleanupEvents = this.bindEvents();
 
-    if (opts.direct) {
-      attachDirectPlay(this.v, opts.client, opts.item, { autoplay: false });
-      if (opts.startSec > AT_FILM_START_SEC) {
-        this.stream.startAt(opts.startSec);
-      }
+    this.attach(opts.startSec);
+  }
+
+  private attach(absSec: number): void {
+    if (!this.direct) {
+      this.baseSec = absSec;
+      this.attachMaster();
       return;
     }
-    this.attachMaster();
+    attachDirectPlay(this.v, this.opts.client, this.opts.item, { autoplay: false });
+    if (absSec > AT_FILM_START_SEC) {
+      this.stream.startAt(absSec);
+    }
   }
 
   private bindEvents(): () => void {
@@ -132,9 +138,8 @@ export class HtmlEngine implements TvEngine {
 
   private reanchor(absSec: number): void {
     const wasPlaying = !this.v.paused;
-    this.baseSec = absSec;
     this.stream.release();
-    this.attachMaster();
+    this.attach(absSec);
     if (wasPlaying) {
       this.stream.whenPlayable(() => this.play());
     }
@@ -170,6 +175,10 @@ export class HtmlEngine implements TvEngine {
 
   recoverStall(): boolean {
     return this.stream.recover();
+  }
+
+  followsRoute(): boolean {
+    return this.stream.followsRoute();
   }
 
   restart(absSec: number): void {
