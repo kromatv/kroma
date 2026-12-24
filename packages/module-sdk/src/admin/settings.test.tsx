@@ -133,6 +133,24 @@ describe('rendering', () => {
     expect(container.textContent).toContain('{"host":"nas"}');
   });
 
+  it('copies a value nobody can edit in one press, and offers nothing to copy where there is none', async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    mount([
+      group([
+        { kind: 'value', value: 'e734f6d4', label: 'Statistics ID' },
+        { kind: 'value', value: null, label: 'Nothing' },
+      ]),
+    ]);
+
+    fireEvent.click(await screen.findByLabelText('Copy: Statistics ID'));
+
+    expect(await screen.findByLabelText('Copied')).toBeTruthy();
+    expect(writeText).toHaveBeenCalledWith('e734f6d4');
+    expect(screen.queryByLabelText('Copy: Nothing')).toBeNull();
+    Reflect.deleteProperty(navigator, 'clipboard');
+  });
+
   it('asks the server for the view it was given', async () => {
     const { admin } = mount([]);
     await waitFor(() => expect(admin.settings).toHaveBeenCalledWith('general'));
