@@ -38,7 +38,7 @@ function flightOf(way: number): Flight {
 function Ways({ colors }: Readonly<{ colors: readonly string[] }>) {
   return (
     <div className="relative mt-3">
-      <svg viewBox={`0 0 ${WIDE} 120`} className="w-full">
+      <svg aria-hidden viewBox={`0 0 ${WIDE} 120`} className="w-full">
         {WAYS.slice(0, colors.length).map(({ path }, way) => (
           <path key={path} d={path} stroke={colors[way]} className="import-way" />
         ))}
