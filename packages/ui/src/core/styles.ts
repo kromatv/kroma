@@ -1,6 +1,6 @@
 import { use } from 'react';
 import { BreakpointIndexContext, useStyleScope } from './style-context';
-import { DEFAULT_STYLE_SCOPE, type StyleScope } from './style-scope';
+import { DEFAULT_STYLE_SCOPE, type StyleScope, scopedCache } from './style-scope';
 // Reusable styles that are not a variant of anything.
 //
 // `sv` covers a component's design: what changes with a prop or a state.
@@ -110,10 +110,7 @@ export function style<const T extends StyleDecl>(decl: T): AnyStyle {
   return styles({ only: decl }).only;
 }
 
-const shared = new WeakMap<
-  StyleScope,
-  ReturnType<typeof themedCache<AnyStyle & Record<string, unknown>>>
->();
+const shared = scopedCache<AnyStyle & Record<string, unknown>>();
 
 const rebuilt = themedCache<AnyStyle>(4096);
 
@@ -146,12 +143,7 @@ export function sharedStyle(
   decl: StyleDecl,
   scope: StyleScope = DEFAULT_STYLE_SCOPE,
 ): AnyStyle & Record<string, unknown> {
-  let cache = shared.get(scope);
-  if (!cache) {
-    cache = themedCache<AnyStyle & Record<string, unknown>>(4096, scope.theme);
-    shared.set(scope, cache);
-  }
-  return cache(key, () =>
+  return shared(scope, key, () =>
     stabilise(normalize(decl, breakpointIndex(scope.breakpoints), activeTheme(scope.theme))),
   );
 }

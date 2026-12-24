@@ -32,7 +32,7 @@ interface BoxProps extends BoxStyleProps, Omit<ViewProps, 'style'> {
 
 // A style, never the prop of the same name: react-native-web deprecated the
 // prop form, and every target has read it off the style since RN 0.71.
-const HITDefinition = styles({
+const HIT = styles({
   auto: { pointerEvents: 'auto' },
   none: { pointerEvents: 'none' },
   'box-none': { pointerEvents: 'box-none' },
@@ -43,7 +43,6 @@ const HITDefinition = styles({
  *  directly, so a screen reads as layout instead of as a StyleSheet lookup table.
  *  `style` always wins, for the genuinely one-off cases. */
 function Box({ children, asChild, style, ref, pointerEvents, ...props }: Readonly<BoxProps>) {
-  const HIT = useStyles(HITDefinition);
   const scope = useStyleScope();
 
   const split = splitShorthand(props);
@@ -139,16 +138,13 @@ const sDefinition = styles({ spacer: { flex: true } });
 // rather than on the finished style, since the key is thrown away on a hit. The
 // step joins that key only for a box that states a value per breakpoint, so a
 // flat one still mints the single entry it always has.
-function layoutOf(split: Split, step: number, scope: StyleScope): ViewStyle {
+function layoutOf(split: Split, step: number, scope: StyleScope): ViewStyle | null {
   if (!split.key) {
-    return EMPTY;
+    return null;
   }
   const key = split.breakpoints === 0 ? split.key : `${step}|${split.key}`;
   return sharedBoxStyle(key, split.shorthand, scope);
 }
-
-// A box with no shorthand at all still must not mint an object per render.
-const EMPTY: ViewStyle = {};
 
 export type { BoxProps };
 export { Box, Column, Row, Spacer };

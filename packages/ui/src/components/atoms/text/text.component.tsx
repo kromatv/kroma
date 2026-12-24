@@ -1,5 +1,3 @@
-import { useStyleScope } from '#ui/core/style-context';
-import type { StyleScope } from '#ui/core/style-scope';
 // Typed text. In CSS, `body { color; font-family }` cascades into every
 // descendant; in React Native it does NOT, so a bare <Text> would render as
 // black 14px system font. Every string in the app goes through this component,
@@ -19,28 +17,18 @@ import {
   type ColorToken,
   type FontToken,
   growthCap,
-  type StyleDecl,
   sharedStyle,
   splitShorthand,
   TEXT_STYLE_PROPS,
   type TextLayoutProps,
   type TypeRole,
-  themed,
   useBreakpointStep,
 } from '#ui/core';
+import { useStyleScope } from '#ui/core/style-context';
+import type { StyleScope } from '#ui/core/style-scope';
 import { languageProps } from '#ui/lib/language/language-props';
 import { isStaticText, StaticText } from '#ui/lib/host/static-text.component';
 import { sizeFix } from './text-size-fix';
-
-// Registered, not spread: a role read straight off the theme is a plain object,
-// which react-native-web re-serialises onto every string it paints.
-const typeStyles = themed((theme) => StyleSheet.create(theme.type as Record<TypeRole, TextStyle>));
-
-const familyStyles = themed((theme) =>
-  StyleSheet.create(
-    Object.fromEntries(Object.entries(theme.fonts).map(([k, v]) => [k, { fontFamily: v }])),
-  ),
-);
 
 interface TextProps extends Omit<RNTextProps, 'style' | 'role'>, TextLayoutProps {
   /** Design type role. Defaults to `body`. (Named `variant`, not `role`, which
@@ -77,84 +65,67 @@ function Text({
   maxFontSizeMultiplier,
   ...props
 }: Readonly<TextProps>) {
-  const paint = {
-    variant,
-    color,
-    font,
-    style,
-    lines,
-    onArt,
-    grow: maxFontSizeMultiplier ?? undefined,
-    split: splitShorthand(lang ? { ...props, ...languageProps(lang) } : props, TEXT_STYLE_PROPS),
-  };
+  const scope = useStyleScope();
+  const split = splitShorthand(
+    lang ? { ...props, ...languageProps(lang) } : props,
+    TEXT_STYLE_PROPS,
+  );
+  const grow = maxFontSizeMultiplier ?? undefined;
+  const paint = { variant, color, font, style, lines, onArt, grow, split };
   // Only a string stating a value per breakpoint follows the design width, and
   // only it pays for a subscription; see <Box>.
-  return paint.split.breakpoints === 0 ? (
-    <PaintedText {...paint} step={0} />
-  ) : (
-    <FluidText {...paint} />
-  );
+  return split.breakpoints === 0 ? paintedText(paint, 0, scope) : <FluidText {...paint} />;
 }
 
-function FluidText(paint: Readonly<FluidTextProps>) {
-  const step = useBreakpointStep(paint.split.breakpoints);
-  return <PaintedText {...paint} step={step} />;
-}
-
-interface FluidTextProps {
+interface TextPaint extends Pick<TextProps, 'font' | 'style' | 'lines' | 'onArt'> {
   variant: TypeRole;
   color: ColorToken | (string & {});
-  font?: FontToken;
-  style?: StyleProp<TextStyle>;
-  lines?: number;
-  onArt?: boolean;
   grow?: number;
   split: ReturnType<typeof splitShorthand>;
 }
 
-type PaintedTextProps = Readonly<FluidTextProps & { step: number }>;
-
-function PaintedText(paint: PaintedTextProps) {
+function FluidText(paint: Readonly<TextPaint>) {
   const scope = useStyleScope();
-  const flat = paint.style ? StyleSheet.flatten(paint.style) : undefined;
-  const spec = activeTheme(scope.theme).typeSpec[paint.variant];
+  const step = useBreakpointStep(paint.split.breakpoints);
+  return paintedText(paint, step, scope);
+}
+
+function paintedText(paint: Readonly<TextPaint>, step: number, scope: StyleScope) {
+  const { variant, style, lines, split } = paint;
+  const stated = style ? StyleSheet.flatten(style) : undefined;
+  const spec = activeTheme(scope.theme).typeSpec[variant];
   return hostText({
-    rest: paint.split.rest,
-    style: paintStack(paint, flat, scope),
-    lines: paint.lines,
-    grow: paint.grow ?? growthCap(spec, flat?.fontSize),
+    rest: split.rest,
+    style: [typeStyle(paint, step, scope), style, sizeFix(variant, stated, scope)],
+    lines,
+    grow: paint.grow ?? growthCap(spec, stated?.fontSize),
   });
 }
 
-// Shared by identity per (colour, theme): a fresh `{ color }` per render would
-// be a styleq miss for every string on the screen. The layout half is shared
-// the same way, keyed on the split's canonical key, which the step joins only
-// when the string actually states one.
-function paintStack(
-  { variant, color, font, style, lines, onArt, split, step }: PaintedTextProps,
-  flat: TextStyle | undefined,
+function typeStyle(
+  { variant, color, font, lines, onArt, split }: Readonly<TextPaint>,
+  step: number,
   scope: StyleScope,
 ): StyleProp<TextStyle> {
-  const ink = sharedStyle(`txt:${color}`, { color }, scope);
-  const key = split.breakpoints === 0 ? split.key : `${step}|${split.key}`;
-  const layout = split.key
-    ? sharedStyle(`txt:layout:${key}`, split.shorthand as StyleDecl, scope)
-    : null;
-  return [
-    sharedStyle('txt:shrink', { flexShrink: 1 }, scope),
-    (lines ?? 1) > 1 ? null : sharedStyle('txt:line-start', { textAlign: 'start' }, scope),
-    typeStyles(scope.theme)[variant],
-    font ? familyStyles(scope.theme)[font] : null,
-    ink,
-    onArt ? sharedStyle('txt:on-art', artHalo, scope) : null,
-    layout,
-    style,
-    sizeFix(variant, flat, scope),
-  ];
+  const wraps = (lines ?? 1) > 1;
+  const key = `txt:${variant}|${color}|${font}|${wraps}|${onArt}|${step}|${split.key}`;
+  return sharedStyle(
+    key,
+    {
+      text: variant,
+      ...(font && { font }),
+      color,
+      ...(onArt && artHalo),
+      shrink: 1,
+      ...(!wraps && { textAlign: 'start' }),
+      ...split.shorthand,
+    },
+    scope,
+  );
 }
 
 interface HostTextProps {
-  rest: FluidTextProps['split']['rest'];
+  rest: TextPaint['split']['rest'];
   style: StyleProp<TextStyle>;
   lines?: number;
   grow: number;
