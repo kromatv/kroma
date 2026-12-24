@@ -5,13 +5,15 @@ import { dirname, join } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { createServer } from 'vite';
 import { describe, expect, it } from 'vitest';
-import { reactCompiler } from './react-compiler';
-import { compileReactSource } from './react-compiler-transform.cjs';
+import { COMPILED, reactCompiler } from './react-compiler';
+import { compileReactSource, compileReactSourceOffThread } from './react-compiler-transform.cjs';
 
 const source = `import { createElement } from 'react';
 export function Counter({value}: {value: number}) {
  return <span>{value + 1}</span>;
 }`;
+
+const takes = (id: string) => COMPILED.include.test(id) && !COMPILED.exclude.test(id);
 
 describe('Oxc React Compiler', () => {
   it('memoizes original TSX, preserves JSX for Vite and emits source maps', () => {
@@ -48,6 +50,22 @@ describe('Oxc React Compiler', () => {
   it('reports a fatal transform with its source filename', () => {
     expect(() => compileReactSource('export function Broken( {', '/app/Broken.tsx')).toThrow(
       '/app/Broken.tsx',
+    );
+  });
+  it('compiles off the main thread to the same code, and refuses the same source', async () => {
+    const result = await compileReactSourceOffThread(source, '/app/Counter.tsx');
+
+    expect(result).toEqual(compileReactSource(source, '/app/Counter.tsx'));
+    expect(await compileReactSourceOffThread(source, '/node_modules/pkg/index.tsx')).toBeNull();
+    await expect(
+      compileReactSourceOffThread('export function Broken( {', '/app/Broken.tsx'),
+    ).rejects.toThrow('/app/Broken.tsx');
+  });
+  it('is handed the scripts of the workspace, and none of a dependency', () => {
+    expect(reactCompiler()).toMatchObject({ transform: { filter: { id: COMPILED } } });
+    expect(['/app/a.tsx', '/app/a.mjs', '/app/a.tsx?tsr-split=component'].every(takes)).toBe(true);
+    expect(['/app/a.css', '/app/a.story.mdx', '/node_modules/pkg/index.js'].some(takes)).toBe(
+      false,
     );
   });
   it('composes with Vite JSX lowering and development Fast Refresh', async () => {

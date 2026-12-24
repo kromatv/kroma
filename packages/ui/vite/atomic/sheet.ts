@@ -1,4 +1,5 @@
 import type { CompiledRule } from './compile.ts';
+import { withEqualSides } from './equal-sides.ts';
 
 // Not `localeCompare`: this order ends up in a shipped stylesheet, so it must
 // be the same on every machine rather than follow the build's locale.
@@ -40,7 +41,7 @@ export class RuleSheet {
 
   toCss(): string {
     return this.entries()
-      .map(([, css]) => css)
+      .map(([, css]) => withEqualSides(css))
       .join('\n');
   }
 }

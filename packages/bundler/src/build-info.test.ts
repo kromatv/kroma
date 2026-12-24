@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { buildInfoPlugin } from './build-info';
+import { buildInfoPlugin, builtFrom } from './build-info';
 
 const PROJECT_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
@@ -31,6 +31,13 @@ function hooks(root = PROJECT_ROOT): Hooks {
 describe('the plugin', () => {
   it('is named, so it can be found in a build log', () => {
     expect(hooks().name).toBe('kroma-build-info');
+  });
+});
+
+describe('builtFrom', () => {
+  it('asks git once for a client, however often its config is read', () => {
+    expect(builtFrom(PROJECT_ROOT)).toBe(builtFrom(PROJECT_ROOT));
+    expect(builtFrom(PROJECT_ROOT)).not.toBe(builtFrom(REPO_ROOT));
   });
 });
 

@@ -32,12 +32,16 @@ async function compress(file: string): Promise<number> {
   return source.length - br.length;
 }
 
+export interface Precompressed {
+  /** How many files were compressed. */
+  assets: number;
+  /** The bytes brotli saved on them. */
+  saved: number;
+}
+
 /** Writes a `.br` and a `.gz` beside every compressible file of at least 1 KiB,
- *  for a server that serves them precompressed, and answers how many files it
- *  compressed and how many bytes brotli saved. */
-export async function precompress(
-  files: readonly string[],
-): Promise<{ assets: number; saved: number }> {
+ *  for a server that serves them precompressed. */
+export async function precompress(files: readonly string[]): Promise<Precompressed> {
   const gains = await Promise.all(
     files.filter((file) => COMPRESSIBLE.has(extname(file))).map(compress),
   );

@@ -1,4 +1,4 @@
-import { collectBuildInfo } from '@kromatv/build-info';
+import { type BuildInfo as CollectedBuildInfo, collectBuildInfo } from '@kromatv/build-info';
 import type { Plugin } from 'vite';
 
 /**
@@ -16,6 +16,16 @@ export interface BuildInfo {
   repository: string | null;
 }
 
+const collected = new Map<string, CollectedBuildInfo>();
+
+/** The build metadata of the client at `root`, collected once for the process:
+ *  git takes a second to say whether a tree this size is clean. */
+export function builtFrom(root: string): CollectedBuildInfo {
+  const info = collected.get(root) ?? collectBuildInfo(root);
+  collected.set(root, info);
+  return info;
+}
+
 /**
  * Serves `virtual:build-info`, a module with no on-disk file. The version is
  * read and git runs in the config's root, the client being built, so the
@@ -28,12 +38,12 @@ export function buildInfoPlugin(): Plugin {
   return {
     name: 'kroma-build-info',
     configResolved(config) {
-      const collected = collectBuildInfo(config.root);
+      const built = builtFrom(config.root);
       const info: BuildInfo = {
-        ...collected,
-        commit: collected.commit ?? 'unknown',
-        commitFull: collected.commitFull ?? 'unknown',
-        branch: collected.branch ?? 'unknown',
+        ...built,
+        commit: built.commit ?? 'unknown',
+        commitFull: built.commitFull ?? 'unknown',
+        branch: built.branch ?? 'unknown',
       };
       const json = JSON.stringify(info);
       const names = 'version, build, commit, commitFull, branch, dirty, buildDate, repository';

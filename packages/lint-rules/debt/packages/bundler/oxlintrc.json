@@ -42,10 +42,7 @@
       }
     },
     {
-      "files": [
-        "packages/bundler/src/legacy/deep-tier.ts",
-        "packages/bundler/src/prerender/finish-build.test.ts"
-      ],
+      "files": ["packages/bundler/src/legacy/deep-tier.ts"],
       "rules": {
         "kroma/no-boolean-flag-param": "off"
       }

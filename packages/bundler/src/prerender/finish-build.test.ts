@@ -2,8 +2,9 @@ import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { Plugin } from 'vite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { finishBuild } from './finish-build';
+import { type FinishBuildOptions, finishBuild } from './finish-build';
 
 const ENTRY = '/assets/index-A1b2C3d4.js';
 const SHELL = [
@@ -28,17 +29,22 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-async function finish(precompress: boolean): Promise<void> {
+function run(hook: Plugin['writeBundle'] | Plugin['buildApp'], self: object, args: object[]) {
+  const handler = typeof hook === 'object' ? hook.handler : hook;
+  return handler && Reflect.apply(handler, self, args);
+}
+
+function built(options: FinishBuildOptions = { precompress: true }) {
   const info = vi.fn();
-  const builder = {
-    environments: {
-      client: { config: { root, build: { outDir: 'dist/client' }, logger: { info } } },
-    },
+  const client = { config: { root, build: { outDir: 'dist/client' }, logger: { info } } };
+  const { writeBundle, buildApp } = finishBuild(options);
+  const files = { 'index-A1b2C3d4.js': {}, '_shell.html': {} };
+  return {
+    info,
+    write: (name: string) =>
+      run(writeBundle, { environment: { name } }, [{ dir: join(root, 'dist/client') }, files]),
+    build: () => run(buildApp, {}, [{ environments: { client } }]),
   };
-  const { handler } = finishBuild({ precompress }).buildApp as {
-    handler: (b: unknown) => Promise<void>;
-  };
-  await handler(builder);
 }
 
 describe('finishBuild', () => {
@@ -50,7 +56,7 @@ describe('finishBuild', () => {
   });
 
   it('preloads the entry at high priority on every built page', async () => {
-    await finish(false);
+    await built({ precompress: false }).build();
 
     for (const page of ['dist/client/_shell.html', 'dist/client/fr/index.html']) {
       expect(await readFile(join(root, page), 'utf8')).toContain(
@@ -72,11 +78,37 @@ describe('finishBuild', () => {
   it('compresses the pages only when asked to', async () => {
     const shell = join(root, 'dist/client/_shell.html');
 
-    await finish(false);
+    const plain = built({ precompress: false });
+    plain.write('client');
+    await plain.build();
     expect(existsSync(`${shell}.br`)).toBe(false);
 
-    await finish(true);
+    await built({ precompress: true }).build();
     expect(existsSync(`${shell}.br`)).toBe(true);
     expect(existsSync(`${shell}.gz`)).toBe(true);
+  });
+
+  it('starts on the assets as soon as the browser build has written them', async () => {
+    const script = join(root, 'dist/client/index-A1b2C3d4.js');
+    await writeFile(script, 'console.log("kroma");'.repeat(200));
+    const { info, write, build } = built();
+
+    write('client');
+    await vi.waitFor(() => expect(existsSync(`${script}.gz`)).toBe(true));
+    await build();
+
+    expect(existsSync(join(root, 'dist/client/_shell.html.br'))).toBe(true);
+    expect(info).toHaveBeenCalledWith('precompress: 3 assets, 8 KiB saved');
+  });
+
+  it('leaves what a server build writes alone', async () => {
+    const script = join(root, 'dist/client/index-A1b2C3d4.js');
+    const { info, write, build } = built();
+
+    write('ssr');
+    await build();
+
+    expect(existsSync(`${script}.br`)).toBe(false);
+    expect(info).toHaveBeenCalledWith(expect.stringMatching(/^precompress: 2 assets, /));
   });
 });

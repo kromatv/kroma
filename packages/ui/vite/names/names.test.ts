@@ -29,6 +29,14 @@ describe('kromaNames', () => {
     expect(out?.code).toContain('__kromaName(Column, "Column");');
   });
 
+  it('is handed the modules of the workspace, and none of a dependency', () => {
+    const { include, exclude } = kromaNames({ repoRoot: REPO }).transform.filter.id;
+    const takes = (id: string) => include.test(id) && !exclude.test(id);
+
+    expect([BOX, `${BOX}?v=1`, '/app/names.ts'].every(takes)).toBe(true);
+    expect(['/app/a.tsx.css', '/node_modules/pkg/index.ts'].some(takes)).toBe(false);
+  });
+
   it('leaves a module the doors do not reach alone', () => {
     expect(
       started().transform.handler(
