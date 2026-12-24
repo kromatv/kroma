@@ -2,8 +2,10 @@
 
 import type { User } from '@kromatv/client/accounts';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { useMemo, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { showPage } from '#web/features/accounts/accounts-stage.fixture';
+import { AuthContext, useAuth } from '#web/shared/lib/providers/auth-context';
 import { pendingAnswer, person, press } from '#web/shared/lib/providers/page-stage.fixture';
 import { ProfileSection } from './profile-section.component';
 
@@ -17,6 +19,20 @@ function open(user: User | null = ADA) {
     client: { accounts: { update } },
     auth: { user, updateUser },
   });
+}
+
+function BeforeTheAccount() {
+  const auth = useAuth();
+  const [user, setUser] = useState<User | null>(null);
+  const arrived = useMemo(() => ({ ...auth, user }), [auth, user]);
+  return (
+    <AuthContext.Provider value={arrived}>
+      <button type="button" onClick={() => setUser(ADA)}>
+        Arrive
+      </button>
+      <ProfileSection />
+    </AuthContext.Provider>
+  );
 }
 
 const save = () => screen.getByRole('button', { name: 'Save' });
@@ -116,6 +132,15 @@ describe('the personal information card', () => {
 
     expect(reloads).toBe(false);
     expect(update).not.toHaveBeenCalled();
+  });
+
+  it('fills the fields when the account arrives after the page', async () => {
+    await showPage(<BeforeTheAccount />);
+
+    await press('Arrive');
+
+    expect(screen.getByDisplayValue('Ada Lovelace')).toBeTruthy();
+    expect(screen.getByDisplayValue('ada@kroma.test')).toBeTruthy();
   });
 
   it('draws nothing for a signed-out visitor', async () => {
