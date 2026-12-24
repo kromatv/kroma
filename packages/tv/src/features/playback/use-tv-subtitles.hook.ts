@@ -3,10 +3,8 @@ import type { MediaItem, SubtitleTrack } from '@kromatv/client/media';
 import { LANG_OFF } from '@kromatv/core';
 import type { PlayerSub, SubtitleGenBundle } from '@kromatv/ui';
 import { useCallback, useMemo } from 'react';
-import {
-  type SubView,
-  useSubtitleSelection,
-} from '#tv/features/playback/player/use-subtitle-selection.hook';
+import type { SubView } from '#tv/features/playback/player/subtitle-views';
+import { useSubtitleSelection } from '#tv/features/playback/player/use-subtitle-selection.hook';
 import { useSubtitleGen } from '#tv/features/playback/use-subtitle-gen.hook';
 import type { LangPrefs } from '#tv/shared/settings/lang-pref.hook';
 
