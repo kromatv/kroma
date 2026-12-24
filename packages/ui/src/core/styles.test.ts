@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { type StyleProp, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import { describe, expect, it } from 'vitest';
-import { registered, sharedStyle, style, styles } from './styles';
+import { bindRecipe, sv } from './recipe';
+import { createStyleRuntime } from './style-runtime';
+import { registered, resolveStyles, sharedStyle, style, styles } from './styles';
 
 const flat = (s: StyleProp<ViewStyle & TextStyle>) => StyleSheet.flatten(s);
 
@@ -68,6 +70,15 @@ describe('styles', () => {
 });
 
 describe('style', () => {
+  it('comes back as it is once it is bound', () => {
+    const scope = createStyleRuntime();
+    const bound = resolveStyles(styles({ row: { p: 8 } }), scope);
+    const recipe = bindRecipe(sv({ base: { p: 8 } }), scope);
+
+    expect(resolveStyles(bound, scope)).toBe(bound);
+    expect(bindRecipe(recipe, scope)).toBe(recipe);
+  });
+
   it('is the single-value form', () => {
     expect(flat(style({ px: 12, bg: 'surface2' }))).toEqual({
       paddingStart: 12,

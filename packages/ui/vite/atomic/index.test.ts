@@ -18,7 +18,7 @@ const context = () => ({ info: vi.fn(), warn: vi.fn() });
 
 function compiled(opacity: number) {
   const atomic = plugin();
-  atomic.transform.call(
+  atomic.transform.handler.call(
     context(),
     `import { styles } from '#ui/core';\nexport const s = styles({ a: { opacity: ${opacity} } });`,
     `${REPO}/packages/ui/src/probe.ts`,
@@ -83,12 +83,22 @@ describe('kromaAtomic', () => {
     const atomic = plugin();
     const ctx = context();
 
-    const inside = atomic.transform.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.ts?v=1`);
+    const inside = atomic.transform.handler.call(
+      ctx,
+      SOURCE,
+      `${REPO}/packages/ui/src/probe.ts?v=1`,
+    );
     expect(inside?.code).toContain('__kromaStatic(');
-    expect(atomic.transform.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.test.ts`)).toBeNull();
-    expect(atomic.transform.call(ctx, SOURCE, `${REPO}/node_modules/x/index.ts`)).toBeNull();
-    expect(atomic.transform.call(ctx, SOURCE, '/elsewhere/probe.ts')).toBeNull();
-    expect(atomic.transform.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.css`)).toBeNull();
+    expect(
+      atomic.transform.handler.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.test.ts`),
+    ).toBeNull();
+    expect(
+      atomic.transform.handler.call(ctx, SOURCE, `${REPO}/node_modules/x/index.ts`),
+    ).toBeNull();
+    expect(atomic.transform.handler.call(ctx, SOURCE, '/elsewhere/probe.ts')).toBeNull();
+    expect(
+      atomic.transform.handler.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.css`),
+    ).toBeNull();
   });
 
   it('lands its sheet after Vite has emitted the stylesheet', () => {
@@ -98,7 +108,7 @@ describe('kromaAtomic', () => {
   it('lands the sheet in the token stylesheet of a build', () => {
     const atomic = plugin();
     const ctx = context();
-    atomic.transform.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.ts`);
+    atomic.transform.handler.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.ts`);
     const bundle = {
       'assets/kroma-abc.css': {
         type: 'asset',
@@ -121,7 +131,7 @@ describe('kromaAtomic', () => {
   it('lands in a token stylesheet that arrives minified, as bytes', () => {
     const atomic = plugin();
     const ctx = context();
-    atomic.transform.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.ts`);
+    atomic.transform.handler.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.ts`);
     const bundle = {
       'style.css': {
         type: 'asset',
@@ -138,7 +148,7 @@ describe('kromaAtomic', () => {
   it('warns when a build has no token stylesheet to land in', () => {
     const atomic = plugin();
     const ctx = context();
-    atomic.transform.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.ts`);
+    atomic.transform.handler.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.ts`);
 
     atomic.generateBundle.handler.call(
       ctx,
@@ -152,7 +162,7 @@ describe('kromaAtomic', () => {
   it('stays quiet in a server build, whose client carries the sheet', () => {
     const atomic = plugin();
     const ctx = { ...context(), environment: { config: { consumer: 'server' } } };
-    atomic.transform.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.ts`);
+    atomic.transform.handler.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.ts`);
 
     atomic.generateBundle.handler.call(ctx, {}, {});
 
@@ -162,7 +172,11 @@ describe('kromaAtomic', () => {
   it('injects on the dev server instead of writing a sheet', () => {
     const atomic = plugin('serve');
 
-    const out = atomic.transform.call(context(), SOURCE, `${REPO}/packages/ui/src/probe.ts`);
+    const out = atomic.transform.handler.call(
+      context(),
+      SOURCE,
+      `${REPO}/packages/ui/src/probe.ts`,
+    );
 
     expect(out?.code).toContain('__kromaInject([[3,');
   });
@@ -170,7 +184,7 @@ describe('kromaAtomic', () => {
   it('counts what a build compiled, from the start of each environment', () => {
     const atomic = plugin();
     const ctx = context();
-    atomic.transform.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.ts`);
+    atomic.transform.handler.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.ts`);
     atomic.buildEnd.call(ctx);
     expect(ctx.info).toHaveBeenLastCalledWith(
       '[kroma-atomic] 1 declarations compiled ahead of time, 0 left to the runtime',
@@ -186,7 +200,7 @@ describe('kromaAtomic', () => {
     const atomic = plugin('serve');
     const ctx = context();
 
-    atomic.transform.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.ts`);
+    atomic.transform.handler.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.ts`);
     atomic.buildEnd.call(ctx);
 
     expect(ctx.info).not.toHaveBeenCalled();
@@ -197,7 +211,7 @@ describe('kromaAtomic', () => {
     try {
       const atomic = plugin();
       const ctx = context();
-      atomic.transform.call(
+      atomic.transform.handler.call(
         ctx,
         "import { style } from '#ui/core';\nexport const s = style(width());",
         `${REPO}/packages/ui/src/probe.ts`,
@@ -215,7 +229,7 @@ describe('kromaAtomic', () => {
   it('skips a stylesheet whose source it cannot read', () => {
     const atomic = plugin();
     const ctx = context();
-    atomic.transform.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.ts`);
+    atomic.transform.handler.call(ctx, SOURCE, `${REPO}/packages/ui/src/probe.ts`);
     const bundle = {
       'assets/kroma-abc.css': {
         type: 'asset',

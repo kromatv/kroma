@@ -3,21 +3,12 @@ import {
   resolveStyles,
   type StyleScope,
   sharedStyle,
+  style,
   styles,
 } from '@kromatv/ui/kit';
 import { SCRIM_Z } from '#web/shared/ui/page/page';
 
-const sDefinition = styles({
-  layer: {
-    pointerEvents: 'none',
-    position: 'fixed',
-    inset: 0,
-    zIndex: SCRIM_Z + 1,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    p: 16,
-  },
+const s = styles({
   panel: {
     pointerEvents: 'auto',
     display: 'flex',
@@ -31,32 +22,38 @@ const sDefinition = styles({
     borderColor: 'white/10',
     backgroundColor: 'var(--kroma-bg)',
   },
-  body: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 20,
-    flex: true,
-    minHeight: 0,
-    overflowY: 'auto',
-    px: 28,
-    py: 20,
-  },
-  headerRule: { borderBottomWidth: 1, borderBottomColor: 'white/7' },
-  footerRule: { borderTopWidth: 1, borderTopColor: 'white/7' },
 });
 
-export const MODAL_LAYER = sDefinition.layer;
+export const MODAL_LAYER = style({
+  pointerEvents: 'none',
+  position: 'fixed',
+  inset: 0,
+  zIndex: SCRIM_Z + 1,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  p: 16,
+});
 
-export const MODAL_BODY = sDefinition.body;
+export const MODAL_BODY = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 20,
+  flex: true,
+  minHeight: 0,
+  overflowY: 'auto',
+  px: 28,
+  py: 20,
+});
 
-export const HEADER_RULE = sDefinition.headerRule;
+export const HEADER_RULE = style({ borderBottomWidth: 1, borderBottomColor: 'white/7' });
 
-export const FOOTER_RULE = sDefinition.footerRule;
+export const FOOTER_RULE = style({ borderTopWidth: 1, borderTopColor: 'white/7' });
 
 /** The panel's styles at a width, for `classes(...modalPanel(w))`. */
 export function modalPanel(maxWidth: number, scope: StyleScope = DEFAULT_STYLE_SCOPE): object[] {
   return [
-    resolveStyles(sDefinition, scope).panel,
+    resolveStyles(s, scope).panel,
     sharedStyle(`modal:width:${maxWidth}`, { maxWidth }, scope),
   ];
 }

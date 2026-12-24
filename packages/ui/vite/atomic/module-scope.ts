@@ -197,11 +197,7 @@ export class ModuleLoader {
     const scope = this.scope(file);
     const binding = scope.exports.get(name);
     if (binding && 'local' in binding) {
-      const init = scope.consts.get(binding.local);
-      if (!init) {
-        throw new Unstatic(`${name} in ${file} is not a const`);
-      }
-      return { init, scope };
+      return this.localOf(binding.local, scope, chain);
     }
     if (binding) {
       return this.follow(binding, scope, chain);
@@ -216,6 +212,18 @@ export class ModuleLoader {
       }
     }
     throw new Unstatic(`${file} does not export ${name}`);
+  }
+
+  private localOf(name: string, scope: ModuleScope, chain: number) {
+    const init = scope.consts.get(name);
+    if (init) {
+      return { init, scope };
+    }
+    const imported = scope.imports.get(name);
+    if (!imported) {
+      throw new Unstatic(`${name} in ${scope.file} is not a const`);
+    }
+    return this.follow(imported, scope, chain);
   }
 
   private follow(binding: ImportBinding, scope: ModuleScope, chain: number) {

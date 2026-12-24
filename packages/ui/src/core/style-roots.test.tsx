@@ -5,19 +5,26 @@ import { describe, expect, it } from 'vitest';
 import { Box } from '../components/atoms/box';
 import { Text } from '../components/atoms/text';
 import { KitProvider } from '../configure';
-import { styles, useStyles } from './styles';
+import { styles, useStyles } from '#ui/core/styles';
 import { createTheme, type ThemeRuntime } from './theme';
 import { useThemeControls } from './use-theme.hook';
 
-const PAINT = styles({ panel: { bg: 'accent', px: { base: 8, lg: 32 } } });
+const s = styles({ panel: { bg: 'accent', px: { base: 8, lg: 32 } } });
 function Probe({ capture }: Readonly<{ capture: (controls: ThemeRuntime) => void }>) {
-  const s = useStyles(PAINT);
   capture(useThemeControls());
   return (
     <Box testID="panel" style={s.panel}>
       <Text variant="body">Root</Text>
     </Box>
   );
+}
+
+const sm = styles({ box: { bg: 'accent' } });
+const md = styles({ box: { bg: 'bg' } });
+
+function Picked({ small }: Readonly<{ small: boolean }>) {
+  const look = useStyles(small ? sm : md);
+  return <Box testID="picked" style={look.box} />;
 }
 
 const steps = (root: { container: HTMLElement }) =>
@@ -62,6 +69,18 @@ describe('owned styling roots', () => {
     expect(right.container.querySelector('[data-kroma-theme]')).not.toBeNull();
     right.unmount();
     expect(document.querySelectorAll('style[id^="kroma-theme-"]')).toHaveLength(0);
+  });
+
+  it('binds a set picked at render to the root around it', () => {
+    const theme = createTheme({ colors: { accent: '#FF0000' } });
+
+    const view = render(
+      <KitProvider config={{ theme }}>
+        <Picked small />
+      </KitProvider>,
+    );
+
+    expect(getComputedStyle(view.getByTestId('picked')).backgroundColor).toBe('rgb(255, 0, 0)');
   });
 
   it('publishes and removes scoped sheets through StrictMode and nested widths', () => {

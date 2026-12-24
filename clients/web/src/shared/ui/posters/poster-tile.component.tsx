@@ -6,6 +6,7 @@ import {
   motion,
   type StyleScope,
   sharedStyle,
+  style,
   styles,
   useFocusVisible,
   useHover,
@@ -30,12 +31,11 @@ const transition = (property: string) => ({
 });
 
 const moveDefinition = styles({
-  artFade: transition('opacity'),
   lift: transition('transform'),
   art: transition('box-shadow'),
 });
 
-export const ART_FADE = moveDefinition.artFade;
+export const ART_FADE = style(transition('opacity'));
 
 const washOf = (image: string, scope: StyleScope) =>
   sharedStyle(`poster:wash:${image}`, { backgroundImage: image }, scope);

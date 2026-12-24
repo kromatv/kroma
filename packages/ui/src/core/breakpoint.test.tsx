@@ -1,14 +1,38 @@
 // @vitest-environment jsdom
 
 import { act, cleanup } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { Platform, type StyleProp, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
-import { createTheme, declaredBreakpoints, KROMA, splitShorthand } from '#ui/core';
+import {
+  createTheme,
+  declaredBreakpoints,
+  KROMA,
+  splitShorthand,
+  styles as kitStyles,
+  sv as kitSv,
+} from '#ui/core';
 import { breakpoint, CANVAS } from '#ui/core/tokens';
 import { createStyleTestHost } from '#ui/testing-style';
 import { stepsReached } from './breakpoint-cascade';
+
+const stillRow = kitStyles({ row: { gap: 6 } });
+const fluidRow = kitStyles({ row: { gap: { base: 6, md: 12 } } });
+const stillChip = kitSv({ base: { gap: 6 } });
+const fluidChip = kitSv({ base: { gap: { base: 6, md: 12 } } });
+
+const drawn = vi.fn();
+
+function Still() {
+  drawn();
+  return <Box style={[stillRow.row, stillChip().root]} />;
+}
+
+const Fluid = () => <Box style={fluidRow.row} />;
+
+const FluidChip = () => <Box style={fluidChip().root} />;
 
 const styleHost = createStyleTestHost();
 const { render, boxStyle, currentBreakpoint, pinDesignWidth, setTheme, styles, sv } = styleHost;
@@ -136,6 +160,8 @@ describe('the zero-cost path', () => {
   it('reports no breakpoints for a flat declaration', () => {
     expect(splitShorthand({ px: 16, row: true }).breakpoints).toBe(0);
     expect(declaredBreakpoints({ px: 16, gap: 8 })).toBe(0);
+    expect(declaredBreakpoints({ px: { base: 16 } })).toBe(0);
+    expect(declaredBreakpoints({ px: { base: 16, tv: 40 } })).not.toBe(0);
     expect(splitShorthand({ px: { base: 16, md: 40 } }).breakpoints).not.toBe(0);
   });
 
@@ -220,6 +246,29 @@ describe('<Box> and <Text> follow the width', () => {
     at(breakpoint.lg);
     const { container } = render(<Text maxW={{ base: 320, lg: 640 }}>hello</Text>);
     expect(css(box(container)).maxWidth).toBe('640px');
+  });
+});
+
+function across(element: ReactElement) {
+  at(0);
+  const { container } = render(element);
+  act(() => {
+    at(breakpoint.tv);
+  });
+  return css(box(container));
+}
+
+describe('what a crossing draws again', () => {
+  it('leaves alone a component whose set and recipe name no breakpoint', () => {
+    across(<Still />);
+
+    expect(drawn).toHaveBeenCalledOnce();
+  });
+
+  it('draws a string, a set and a recipe that name one', () => {
+    expect(across(<Text maxW={{ base: 320, md: 640 }}>hello</Text>).maxWidth).toBe('640px');
+    expect(across(<Fluid />).gap).toBe('12px');
+    expect(across(<FluidChip />).gap).toBe('12px');
   });
 });
 

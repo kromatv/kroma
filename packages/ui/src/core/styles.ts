@@ -22,8 +22,8 @@ const RESOLVE = Symbol('scoped-styles');
 const MASK = Symbol('style-breakpoints');
 
 type StyleBinding<N extends string> = Styles<N> & {
-  [RESOLVE]: (scope: StyleScope, version?: number, index?: number) => Styles<N>;
-  readonly [MASK]: number;
+  readonly [RESOLVE]?: (scope: StyleScope, version?: number, index?: number) => Styles<N>;
+  readonly [MASK]?: number;
 };
 
 /**
@@ -35,22 +35,20 @@ type StyleBinding<N extends string> = Styles<N> & {
  * does, but speaking the kit's vocabulary: shorthands, colour tokens with their
  * `/NN` alpha suffix, and a value per breakpoint on any key:
  *
- *   const sDefinition = styles({
+ *   const s = styles({
  *     row: { row: true, align: 'center', gap: 6, px: { base: 8, md: 12 } },
  *     label: { fontSize: 13, color: 'textMuted' },
  *   });
  *
- *   const s = useStyles(sDefinition);
  *   <Box style={s.row}><Text style={s.label} /></Box>
  *
  * Each value is registered, so react-native-web compiles it to atomic CSS
  * classes shared with every other style that declares the same thing, rather
  * than re-serialising it onto each element.
  *
- * `useStyles` resolves the set against the styling root around the component
- * and follows its theme and the breakpoints the set names. Outside React, pass
- * an explicit StyleScope or use `resolveStyles`; a set read directly resolves
- * against the immutable KROMA defaults.
+ * A component reads the set as it is written, and follows the theme and the
+ * breakpoints of the styling root around it: the build binds the read. A
+ * function outside a component takes the scope and calls `resolveStyles`.
  */
 export function styles<const N extends string>(
   decls: { readonly [K in N]: StyleDecl },
@@ -97,18 +95,16 @@ export function resolveStyles<N extends string>(
   definition: Styles<N>,
   scope: StyleScope,
 ): Styles<N> {
-  return (definition as StyleBinding<N>)[RESOLVE](scope);
+  return (definition as StyleBinding<N>)[RESOLVE]?.(scope) ?? definition;
 }
 
-/** Bind a declaration to this root and subscribe only to relevant breakpoint steps. */
+/** Bind a declaration to this root and subscribe only to relevant breakpoint steps.
+ *  A set already bound comes back as it is. */
 export function useStyles<N extends string>(definition: Styles<N>): Styles<N> {
   const binding = definition as StyleBinding<N>;
   const scope = useStyleScope();
-  if (binding[MASK] === 0) {
-    return binding[RESOLVE](scope);
-  }
-  const at = use(BreakpointIndexContext);
-  return binding[RESOLVE](scope, undefined, at < 0 ? undefined : at);
+  const at = binding[MASK] ? use(BreakpointIndexContext) : -1;
+  return binding[RESOLVE]?.(scope, undefined, at < 0 ? undefined : at) ?? definition;
 }
 
 /** One style, for the handful of places a set of one would be noise. Resolved
