@@ -67,6 +67,18 @@ type Client = ReturnType<typeof sessionClient>;
 
 const lastBearer = (client: Client) => client.setAuthToken.mock.lastCall?.[0];
 
+const noop = () => undefined;
+
+function deferred<T>() {
+  let resolve: (value: T) => void = noop;
+  let reject: (reason: Error) => void = noop;
+  const promise = new Promise<T>((settle, fail) => {
+    resolve = settle;
+    reject = fail;
+  });
+  return { promise, resolve, reject };
+}
+
 async function mount(client: Client | null) {
   const view = renderHook(() => useAuthSession(client));
   await waitFor(() => expect(view.result.current.ready).toBe(true));
@@ -160,6 +172,68 @@ describe('boot', () => {
     const { result } = renderHook(() => useAuthSession(client));
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.user).toBeNull();
+  });
+
+  describe('with the reads of the account at hand', () => {
+    const drawable = Promise.resolve(true);
+
+    it('signs the account in on the screen before the server has answered', async () => {
+      saveSession(stored());
+      const answer = deferred<SessionResult>();
+      const client = sessionClient({ exchangeToken: () => answer.promise });
+
+      const { result } = renderHook(() => useAuthSession(client, drawable));
+      await waitFor(() => expect(result.current.ready).toBe(true));
+      const early = { user: result.current.user?.username, bearer: lastBearer(client) };
+      await act(async () =>
+        answer.resolve({ token: 'session-1', user: user({ username: 'eve' }) }),
+      );
+
+      expect(early).toEqual({ user: 'ada', bearer: undefined });
+      expect(result.current.user?.username).toBe('eve');
+      expect(lastBearer(client)).toBe('session-1');
+    });
+
+    it('signs it out when the server refuses it', async () => {
+      saveSession(stored());
+      const answer = deferred<SessionResult>();
+      const client = sessionClient({ exchangeToken: () => answer.promise });
+
+      const { result } = renderHook(() => useAuthSession(client, drawable));
+      await waitFor(() => expect(result.current.user?.username).toBe('ada'));
+      await act(async () => answer.reject(apiError(401)));
+
+      expect(result.current.user).toBeNull();
+      expect(result.current.ready).toBe(true);
+    });
+
+    it('goes by the server when it answered first', async () => {
+      saveSession(stored());
+      const reads = deferred<boolean>();
+      const client = sessionClient({
+        exchangeToken: async () => {
+          throw apiError(401);
+        },
+      });
+
+      const { result } = renderHook(() => useAuthSession(client, reads.promise));
+      await waitFor(() => expect(result.current.ready).toBe(true));
+      await act(async () => reads.resolve(true));
+
+      expect(result.current.user).toBeNull();
+    });
+
+    it('waits for the server when there are none', async () => {
+      saveSession(stored());
+      const client = sessionClient({ exchangeToken: () => new Promise(() => undefined) });
+
+      const none = Promise.resolve(false);
+      const { result } = renderHook(() => useAuthSession(client, none));
+      await act(async () => void (await none));
+
+      expect(result.current.ready).toBe(false);
+      expect(result.current.user).toBeNull();
+    });
   });
 
   it('installs a refresh handler and removes it on unmount', () => {

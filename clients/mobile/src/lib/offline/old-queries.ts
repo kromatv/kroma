@@ -1,7 +1,7 @@
+import type { KeptQuery } from '@kromatv/client/query';
 import * as FileSystem from 'expo-file-system/legacy';
 import { z } from 'zod';
 import { jsonFile } from './json-file';
-import type { KeptQuery } from './query-lines';
 
 const OldQueries = z.object({
   v: z.literal(1),

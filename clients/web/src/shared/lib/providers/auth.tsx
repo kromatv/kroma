@@ -11,7 +11,7 @@ export { useAuth, useViewerId } from '#web/shared/lib/providers/auth-context';
 
 type Client = AuthValue['client'];
 type SignIn = Pick<AuthValue, 'enter' | 'login' | 'loginPasskey' | 'register' | 'activate'>;
-type SignOut = Pick<AuthValue, 'logout' | 'switchProfile'>;
+type SignOut = Pick<AuthValue, 'logout' | 'switchProfile' | 'forget'>;
 
 async function storedAvatar({ accounts }: Client, avatar: File): Promise<Partial<User>> {
   try {
@@ -33,7 +33,7 @@ function useAskAgain(): () => void {
   const router = useRouter();
   return useCallback(() => {
     void router.invalidate();
-    void queryClient.invalidateQueries();
+    void queryClient.resetQueries();
   }, [router, queryClient]);
 }
 
@@ -68,20 +68,25 @@ function useSignIn(client: Client, auth: AuthSession): SignIn {
 }
 
 function useSignOut(auth: AuthSession): SignOut {
-  const { queryClient } = useWebRuntime();
+  const { queryClient, kept } = useWebRuntime();
   // Every cached per-user entry must go, or it leaks into the next session.
   return useMemo(
     () => ({
       async logout() {
         await auth.logout();
         queryClient.clear();
+        void kept.sweep();
       },
       switchProfile() {
         auth.switchProfile();
         queryClient.clear();
       },
+      forget(userId) {
+        auth.forget(userId);
+        void kept.sweep();
+      },
     }),
-    [auth, queryClient],
+    [auth, queryClient, kept],
   );
 }
 
@@ -89,7 +94,8 @@ function useSignOut(auth: AuthSession): SignOut {
  * of an account. */
 export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   const client = useKromaClient();
-  const auth = useAuthSession(client);
+  const { kept } = useWebRuntime();
+  const auth = useAuthSession(client, kept.restored);
   const signIn = useSignIn(client, auth);
   const signOut = useSignOut(auth);
 
@@ -99,7 +105,6 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       user: auth.user,
       ready: auth.ready,
       accounts: auth.accounts,
-      forget: auth.forget,
       updateUser: auth.updateUser,
       ...signIn,
       ...signOut,

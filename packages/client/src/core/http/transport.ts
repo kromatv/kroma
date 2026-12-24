@@ -13,6 +13,9 @@ export interface TransportConfig {
   fetchFn: typeof globalThis.fetch;
   artworkScale?: () => number;
   token(): string | undefined;
+  /** The sign-in under way, which a request that needs a bearer and has none
+   * waits for instead of going out to a certain 401. */
+  opening?: () => Promise<unknown> | undefined;
   locale(): string | undefined;
   /** The `X-Kroma-Client` value, `<shell>/<version>`, or nothing to send. */
   app?: string;
@@ -84,13 +87,10 @@ function decodedOver(checked: Transport['checked'], held: HeldLists): Transport[
   };
 }
 
-/** The shared transport: auth and locale headers, the 64 MiB body bound, one
- *  silent refresh per 401, and a zod parse of every JSON answer. */
-export function createTransport(config: TransportConfig): Transport {
+function sender(config: TransportConfig): Transport['send'] {
   const { route, fetchFn } = config;
   const answers = answersOver(fetchFn);
-
-  const send: Transport['send'] = (path, init, { auth, canonical } = {}) => {
+  return (path, init, { auth, canonical } = {}) => {
     const headers = headersFor(config, init, auth);
     const signal = init.signal ?? config.signal;
     const sendTo = (base: string, until: AbortSignal | undefined) =>
@@ -98,6 +98,17 @@ export function createTransport(config: TransportConfig): Transport {
     return canonical
       ? sendTo(route.canonical, signal)
       : sendOnRoute(route, { method: init.method ?? 'GET', signal, answers }, sendTo);
+  };
+}
+
+/** The shared transport: auth and locale headers, the 64 MiB body bound, one
+ *  silent refresh per 401, and a zod parse of every JSON answer. */
+export function createTransport(config: TransportConfig): Transport {
+  const sendNow = sender(config);
+
+  const send: Transport['send'] = (path, init, policy) => {
+    const opening = policy?.auth === 'public' || config.token() ? undefined : config.opening?.();
+    return opening ? opening.then(() => sendNow(path, init, policy)) : sendNow(path, init, policy);
   };
 
   const checked: Transport['checked'] = async (path, init, policy) => {

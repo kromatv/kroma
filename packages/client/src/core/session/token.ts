@@ -68,6 +68,12 @@ export function createSessionScope() {
     return p;
   }
 
+  /** Settles with the exchange that is under way, whatever it answers, and is
+   * undefined when none is. */
+  function exchangeUnderway(): Promise<unknown> | undefined {
+    return inflight?.answer.catch(() => undefined);
+  }
+
   /** The last shared exchange's answer, while the bearer it minted is still the
    * one in use: a second boot step reuses it instead of asking the server again.
    * A refresh after a 401 calls `sharedTokenExchange`, which always asks. */
@@ -84,6 +90,7 @@ export function createSessionScope() {
     sessionMediaTicket,
     setSessionMediaTicket,
     sharedTokenExchange,
+    exchangeUnderway,
     currentExchange,
   };
 }

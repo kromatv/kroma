@@ -13,7 +13,7 @@ vi.mock('#web/shared/lib/providers/create-web-runtime', () => ({
 }));
 vi.mock('#web/shared/lib/device/app-worker', () => ({ keepAppHere: H.keepAppHere }));
 vi.mock('#web/modules/remotes', () => ({ prefetchModules: H.prefetchModules }));
-vi.mock('virtual:build-info', () => ({ version: '0.1.39' }));
+vi.mock('virtual:build-info', () => ({ version: '0.1.39', commit: 'abc1234' }));
 vi.mock('#web/routeTree.gen', async () => {
   const { createRootRoute } = await import('@tanstack/react-router');
   return { routeTree: createRootRoute() };

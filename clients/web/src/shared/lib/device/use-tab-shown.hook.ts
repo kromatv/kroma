@@ -1,9 +1,7 @@
 import { useSyncExternalStore } from 'react';
+import { listen } from './listen';
 
-function onVisibility(onChange: () => void): () => void {
-  document.addEventListener('visibilitychange', onChange);
-  return () => document.removeEventListener('visibilitychange', onChange);
-}
+const onVisibility = (onChange: () => void) => listen(document, 'visibilitychange', onChange);
 
 const tabShown = () => document.visibilityState !== 'hidden';
 

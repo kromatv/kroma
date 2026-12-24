@@ -4,6 +4,7 @@ import { FullscreenFrame } from '#web/features/playback/fullscreen-frame.compone
 import { SCRIM_Z } from '#web/shared/ui/page/page';
 
 export const Route = createFileRoute('/_app/_player')({
+  beforeLoad: ({ context: { runtime } }) => runtime.ensureSession(),
   component: PlayerLayout,
 });
 
