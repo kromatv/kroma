@@ -1,0 +1,162 @@
+{
+  "overrides": [
+    {
+      "files": [
+        "packages/client/src/api/events/refresh.test.ts",
+        "packages/client/src/api/events/socket.test.ts",
+        "packages/client/src/kroma-client.fixture.ts"
+      ],
+      "rules": {
+        "eslint/complexity": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/client/src/api/accounts/client.ts",
+        "packages/client/src/api/admin/client.ts",
+        "packages/client/src/api/media/client.ts",
+        "packages/client/src/api/notifications/client.ts",
+        "packages/client/src/api/pipeline/client.ts",
+        "packages/client/src/api/requests/client.ts",
+        "packages/client/src/api/sso/client.ts",
+        "packages/client/src/core/http/body.ts",
+        "packages/client/src/core/session/token.ts",
+        "packages/client/src/kroma-client.fixture.ts",
+        "packages/client/src/kroma-client.ts"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/client/src/api/accounts/client.ts",
+        "packages/client/src/api/media/client.ts",
+        "packages/client/src/api/modules/module-api.ts",
+        "packages/client/src/core/http/request-context.ts"
+      ],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": ["packages/client/src/core/http/body.ts"],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/client/src/api/admin/backup.ts",
+        "packages/client/src/api/media/client.ts",
+        "packages/client/src/api/pipeline/client.ts"
+      ],
+      "rules": {
+        "kroma/no-boolean-flag-param": "off"
+      }
+    },
+    {
+      "files": ["packages/client/src/api/media/client.ts"],
+      "rules": {
+        "oxc/no-map-spread": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/client/src/api/accounts/schemas.test.ts",
+        "packages/client/src/api/discover.test.ts",
+        "packages/client/src/api/discover.web.ts",
+        "packages/client/src/api/events/refresh.test.ts",
+        "packages/client/src/api/events/socket.fixture.ts",
+        "packages/client/src/api/events/socket.test.ts",
+        "packages/client/src/api/events/socket.ts",
+        "packages/client/src/api/media/artwork-scale.ts",
+        "packages/client/src/api/media/artwork.test.ts",
+        "packages/client/src/api/modules/module-api.ts",
+        "packages/client/src/api/notifications/data.test.ts",
+        "packages/client/src/api/notifications/data.ts",
+        "packages/client/src/core/client.ts",
+        "packages/client/src/core/http/adopt-media-ticket.test.ts",
+        "packages/client/src/core/http/api-error.test.ts",
+        "packages/client/src/core/http/body.test.ts",
+        "packages/client/src/core/http/concurrency.ts",
+        "packages/client/src/core/http/request-context.test.ts",
+        "packages/client/src/core/http/route.test.ts",
+        "packages/client/src/core/session/storage.fixture.ts",
+        "packages/client/src/core/session/storage.test.ts",
+        "packages/client/src/core/session/token.test.ts",
+        "packages/client/src/core/session/token.ts",
+        "packages/client/src/kroma-client.fixture.ts",
+        "packages/client/src/kroma-client.ts",
+        "packages/client/src/query/index.test.ts",
+        "packages/client/src/query/query.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": ["packages/client/src/api/events/socket.test.ts"],
+      "rules": {
+        "typescript/no-extraneous-class": "off"
+      }
+    },
+    {
+      "files": ["packages/client/src/api/events/socket.test.ts"],
+      "rules": {
+        "typescript/no-unnecessary-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["packages/client/src/core/session/storage.fixture.ts"],
+      "rules": {
+        "typescript/no-unnecessary-type-conversion": "off"
+      }
+    },
+    {
+      "files": ["packages/client/src/api/events/socket.ts"],
+      "rules": {
+        "typescript/no-unnecessary-type-parameters": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/client/src/api/accounts/schemas.test.ts",
+        "packages/client/src/api/discover.test.ts",
+        "packages/client/src/api/discover.web.ts",
+        "packages/client/src/api/events/refresh.test.ts",
+        "packages/client/src/api/events/socket.fixture.ts",
+        "packages/client/src/api/events/socket.test.ts",
+        "packages/client/src/api/events/socket.ts",
+        "packages/client/src/api/media/artwork.test.ts",
+        "packages/client/src/api/modules/module-api.ts",
+        "packages/client/src/api/notifications/data.test.ts",
+        "packages/client/src/api/notifications/data.ts",
+        "packages/client/src/core/client.ts",
+        "packages/client/src/core/http/adopt-media-ticket.test.ts",
+        "packages/client/src/core/http/api-error.test.ts",
+        "packages/client/src/core/http/body.test.ts",
+        "packages/client/src/core/http/concurrency.ts",
+        "packages/client/src/core/http/request-context.test.ts",
+        "packages/client/src/core/http/route.test.ts",
+        "packages/client/src/core/session/storage.fixture.ts",
+        "packages/client/src/core/session/storage.test.ts",
+        "packages/client/src/core/session/token.test.ts",
+        "packages/client/src/core/session/token.ts",
+        "packages/client/src/kroma-client.fixture.ts",
+        "packages/client/src/kroma-client.ts",
+        "packages/client/src/query/index.test.ts",
+        "packages/client/src/query/query.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["packages/client/src/api/events/socket.ts"],
+      "rules": {
+        "unicorn/prefer-add-event-listener": "off"
+      }
+    }
+  ]
+}

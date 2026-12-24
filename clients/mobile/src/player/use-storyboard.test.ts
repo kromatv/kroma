@@ -51,19 +51,19 @@ afterEach(() => {
 
 describe('fetching the manifest', () => {
   it('asks for the title being played', async () => {
-    renderHook(() => useStoryboard(client, item, true));
+    renderHook(() => useStoryboard({ client, item, enabled: true }));
     await waitFor(() => expect(storyboard).toHaveBeenCalledWith('itm_1'));
   });
 
   it('asks for nothing while previews are disabled', () => {
-    renderHook(() => useStoryboard(client, item, false));
+    renderHook(() => useStoryboard({ client, item, enabled: false }));
     expect(storyboard).not.toHaveBeenCalled();
   });
 
   it('POLLS while the server is still generating', async () => {
     vi.useFakeTimers();
     storyboard.mockResolvedValue('pending');
-    renderHook(() => useStoryboard(client, item, true));
+    renderHook(() => useStoryboard({ client, item, enabled: true }));
     await vi.waitFor(() => expect(storyboard).toHaveBeenCalledOnce());
 
     // A title opened seconds after being added has no storyboard yet; giving up
@@ -75,7 +75,7 @@ describe('fetching the manifest', () => {
   it('stops polling once the sheet exists', async () => {
     vi.useFakeTimers();
     storyboard.mockResolvedValueOnce('pending').mockResolvedValue(MANIFEST);
-    renderHook(() => useStoryboard(client, item, true));
+    renderHook(() => useStoryboard({ client, item, enabled: true }));
     await vi.advanceTimersByTimeAsync(POLL_MS + 100);
     const settled = storyboard.mock.calls.length;
 
@@ -86,7 +86,7 @@ describe('fetching the manifest', () => {
   it('stops polling when the player closes', async () => {
     vi.useFakeTimers();
     storyboard.mockResolvedValue('pending');
-    const { unmount } = renderHook(() => useStoryboard(client, item, true));
+    const { unmount } = renderHook(() => useStoryboard({ client, item, enabled: true }));
     await vi.waitFor(() => expect(storyboard).toHaveBeenCalledOnce());
 
     unmount();
@@ -104,7 +104,7 @@ describe('fetching the manifest', () => {
         answer.fire = resolve;
       }),
     );
-    const { unmount } = renderHook(() => useStoryboard(client, item, true));
+    const { unmount } = renderHook(() => useStoryboard({ client, item, enabled: true }));
     await vi.waitFor(() => expect(storyboard).toHaveBeenCalledOnce());
 
     unmount();
@@ -116,16 +116,19 @@ describe('fetching the manifest', () => {
 
   it('gives up quietly when the request fails', async () => {
     storyboard.mockRejectedValue(new Error('offline'));
-    const { result } = renderHook(() => useStoryboard(client, item, true));
+    const { result } = renderHook(() => useStoryboard({ client, item, enabled: true }));
     await waitFor(() => expect(storyboard).toHaveBeenCalled());
     // No previews is a scrubber without thumbnails, not a broken player.
     expect(result.current(30)).toBeNull();
   });
 
   it('re-fetches for a different title', async () => {
-    const { rerender } = renderHook(({ media }) => useStoryboard(client, media, true), {
-      initialProps: { media: item },
-    });
+    const { rerender } = renderHook(
+      ({ media }) => useStoryboard({ client, item: media, enabled: true }),
+      {
+        initialProps: { media: item },
+      },
+    );
     await waitFor(() => expect(storyboard).toHaveBeenCalledOnce());
 
     rerender({ media: { id: 'itm_2' } as MediaItem });
@@ -136,7 +139,7 @@ describe('fetching the manifest', () => {
 describe('offline', () => {
   it('uses the sprite on disk WITHOUT asking the server', async () => {
     const { result } = renderHook(() =>
-      useStoryboard(client, item, true, offlineWith('file:///sb.img')),
+      useStoryboard({ client, item, enabled: true, offline: offlineWith('file:///sb.img') }),
     );
     await Promise.resolve();
     // The phone is on a train; a fetch here is not a fallback, it is a request
@@ -147,14 +150,14 @@ describe('offline', () => {
 
   it('starts from the manifest it downloaded', () => {
     const { result } = renderHook(() =>
-      useStoryboard(client, item, true, offlineWith('file:///sb.img')),
+      useStoryboard({ client, item, enabled: true, offline: offlineWith('file:///sb.img') }),
     );
     expect(result.current(0)).not.toBeNull();
   });
 });
 
 const tileAt = async (seconds: number) => {
-  const { result } = renderHook(() => useStoryboard(client, item, true));
+  const { result } = renderHook(() => useStoryboard({ client, item, enabled: true }));
   await waitFor(() => expect(result.current(0)).not.toBeNull());
   return result.current(seconds);
 };
@@ -194,20 +197,20 @@ describe('resolving a tile', () => {
 
   it('has no tile before the manifest arrives', () => {
     storyboard.mockReturnValue(new Promise(() => undefined));
-    const { result } = renderHook(() => useStoryboard(client, item, true));
+    const { result } = renderHook(() => useStoryboard({ client, item, enabled: true }));
     expect(result.current(30)).toBeNull();
   });
 
   it('has no tile when the server has no storyboard for the title', async () => {
     storyboard.mockResolvedValue(null);
-    const { result } = renderHook(() => useStoryboard(client, item, true));
+    const { result } = renderHook(() => useStoryboard({ client, item, enabled: true }));
     await waitFor(() => expect(storyboard).toHaveBeenCalled());
     expect(result.current(30)).toBeNull();
   });
 
   it('has no tile for an EMPTY storyboard', async () => {
     storyboard.mockResolvedValue({ ...MANIFEST, count: 0 });
-    const { result } = renderHook(() => useStoryboard(client, item, true));
+    const { result } = renderHook(() => useStoryboard({ client, item, enabled: true }));
     await waitFor(() => expect(storyboard).toHaveBeenCalled());
     expect(result.current(0)).toBeNull();
   });
@@ -216,14 +219,14 @@ describe('resolving a tile', () => {
     // What a manifest for a file with no duration carries; dividing gives
     // Infinity and reads off the end of the sheet.
     storyboard.mockResolvedValue({ ...MANIFEST, interval: 0 });
-    const { result } = renderHook(() => useStoryboard(client, item, true));
+    const { result } = renderHook(() => useStoryboard({ client, item, enabled: true }));
     await waitFor(() => expect(storyboard).toHaveBeenCalled());
     expect(result.current(30)).toBeNull();
   });
 
   it('falls back to the raw url when nothing resolves it', async () => {
     const bare = fakeClient({ media: { storyboard, artwork: { resolve: () => null } } });
-    const { result } = renderHook(() => useStoryboard(bare, item, true));
+    const { result } = renderHook(() => useStoryboard({ client: bare, item, enabled: true }));
     await waitFor(() => expect(result.current(0)).not.toBeNull());
     expect(result.current(0)?.sheet).toBe('/sb/itm_1.jpg');
   });

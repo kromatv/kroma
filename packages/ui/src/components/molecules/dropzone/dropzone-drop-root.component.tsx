@@ -1,11 +1,13 @@
-import { type DragEvent, type KeyboardEvent, useRef, useState } from 'react';
+import type { ComponentProps, Ref } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Spinner } from '#ui/components/atoms/spinner';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { classes } from '#ui/lib/style/classed';
 import { type DropzoneRootProps, SURFACE_SHAPE } from './dropzone-parts.component';
-import { sift } from './dropzone-sift';
+import { handOver } from './dropzone-sift';
+import { useDropTarget } from './use-drop-target.hook';
+import { useFilePicker } from './use-file-picker.hook';
 
 const sDefinition = styles({
   surface: {
@@ -30,93 +32,78 @@ const sDefinition = styles({
   hidden: { display: 'none' },
 });
 
-function DropRoot({
-  label,
-  accept,
-  multiple = false,
-  maxSize,
-  disabled = false,
-  loading = false,
-  onDrop,
-  onReject,
-  children,
-}: Readonly<DropzoneRootProps>) {
+interface DropSurfaceProps extends ComponentProps<'button'> {
+  over: boolean;
+  dim: boolean;
+}
+
+function DropSurface({ over, dim, ...button }: Readonly<DropSurfaceProps>) {
   const s = useStyles(sDefinition);
+  return (
+    <button
+      {...button}
+      type="button"
+      data-drag-active={over || undefined}
+      className={classes(
+        s.surface,
+        over ? s.over : s.rest,
+        button.disabled ? s.inert : s.hand,
+        dim ? s.dim : null,
+      )}
+    />
+  );
+}
 
-  const input = useRef<HTMLInputElement>(null);
-  const [over, setOver] = useState(false);
+interface PickerProps extends Pick<DropzoneRootProps, 'label' | 'accept' | 'multiple'> {
+  ref: Ref<HTMLInputElement>;
+  disabled: boolean;
+  onPick: (files: FileList | null) => void;
+}
+
+function Picker({ label, onPick, ...input }: Readonly<PickerProps>) {
+  const s = useStyles(sDefinition);
+  return (
+    <input
+      {...input}
+      type="file"
+      aria-label={label}
+      tabIndex={-1}
+      className={classes(s.hidden)}
+      onChange={({ target }) => {
+        onPick(target.files);
+        target.value = '';
+      }}
+    />
+  );
+}
+
+function DropRoot(props: Readonly<DropzoneRootProps>) {
+  const { label, accept, multiple, disabled = false, loading = false, children } = props;
   const inert = disabled || loading;
-
-  const take = (files: FileList | null) => {
-    if (!files || files.length === 0) {
-      return;
-    }
-    const { taken, turned } = sift([...files], { accept, maxSize, multiple });
-    if (turned.length > 0) {
-      onReject?.(turned);
-    }
-    if (taken.length > 0) {
-      onDrop?.(taken);
-    }
-  };
-
-  const onDropped = (e: DragEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    setOver(false);
-    if (!inert) {
-      take(e.dataTransfer?.files ?? null);
-    }
-  };
-
-  const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (inert || (e.key !== 'Enter' && e.key !== ' ')) {
-      return;
-    }
-    e.preventDefault();
-    input.current?.click();
-  };
-
+  const take = (files: FileList | null) => handOver(files, props);
+  const { over, ...target } = useDropTarget({ inert, onFiles: take });
+  const { input, ...picker } = useFilePicker({ inert });
   return (
     <>
-      <button
-        type="button"
+      <DropSurface
+        {...picker}
+        {...target}
         aria-label={label}
+        over={over}
+        dim={disabled}
         disabled={inert}
-        data-drag-active={over || undefined}
-        onClick={() => input.current?.click()}
-        onKeyDown={onKey}
-        onDragOver={(e) => {
-          e.preventDefault();
-          if (!inert) {
-            setOver(true);
-          }
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={onDropped}
-        className={classes(
-          s.surface,
-          over ? s.over : s.rest,
-          inert ? s.inert : s.hand,
-          disabled ? s.dim : null,
-        )}
       >
         <Box center gap={SURFACE_SHAPE.gap}>
           {loading ? <Spinner /> : children}
         </Box>
-      </button>
-      <input
+      </DropSurface>
+      <Picker
         ref={input}
-        type="file"
+        label={label}
         accept={accept}
         multiple={multiple}
         disabled={inert}
-        aria-label={label}
-        tabIndex={-1}
-        className={classes(s.hidden)}
-        onChange={(e) => {
-          take(e.target.files);
-          e.target.value = '';
-        }}
+        onPick={take}
       />
     </>
   );

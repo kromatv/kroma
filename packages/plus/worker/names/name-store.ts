@@ -72,7 +72,9 @@ function shownQueries(db: D1Database) {
     },
     async isShown(host: string, account: string) {
       const { results } = await db
-        .prepare("SELECT 1 FROM names WHERE host = ?1 AND shown LIKE '% ' || ?2")
+        .prepare(
+          "SELECT 1 FROM names WHERE host = ?1 AND substr(shown, -length(?2) - 1) = ' ' || ?2",
+        )
         .bind(host, account)
         .all();
       return results.length > 0;

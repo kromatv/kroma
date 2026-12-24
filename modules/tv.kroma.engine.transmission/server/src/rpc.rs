@@ -1,4 +1,5 @@
 use anyhow::{anyhow, bail, Result};
+use kroma::http::Response;
 use serde_json::{json, Value};
 
 use crate::Transmission;
@@ -21,16 +22,7 @@ impl Transmission {
     }
 
     pub(crate) fn rpc(&self, method: &str, arguments: Value) -> Result<Value> {
-        let body = json!({ "method": method, "arguments": arguments });
-        let mut resp = self.fetch().post_json(&self.url, &body)?;
-        if resp.status == 409 {
-            let sid = resp
-                .header(SESSION_HEADER)
-                .ok_or_else(|| anyhow!("409 without a {SESSION_HEADER} header"))?
-                .to_string();
-            *self.session_id.lock().unwrap() = sid;
-            resp = self.fetch().post_json(&self.url, &body)?;
-        }
+        let resp = self.ask(&json!({ "method": method, "arguments": arguments }))?;
         if resp.status == 401 {
             bail!("authentication failed (check username/password)");
         }
@@ -40,6 +32,19 @@ impl Transmission {
             Some(other) => bail!("transmission error: {other}"),
             None => bail!("malformed transmission response"),
         }
+    }
+
+    // A 409 hands over the session id every later call must carry.
+    fn ask(&self, body: &Value) -> Result<Response> {
+        let first = self.fetch().post_json(&self.url, body)?;
+        if first.status != 409 {
+            return Ok(first);
+        }
+        let session = first
+            .header(SESSION_HEADER)
+            .ok_or_else(|| anyhow!("409 without a {SESSION_HEADER} header"))?;
+        *self.session_id.lock().unwrap() = session.to_string();
+        self.fetch().post_json(&self.url, body)
     }
 }
 

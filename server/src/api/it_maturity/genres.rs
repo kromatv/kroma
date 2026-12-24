@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use serde_json::{Value, json};
 
 use crate::api::test_support::{
-    HeldHousehold, get, hold_at, household_where_the_viewer_is_held_at_ten, of_genres,
+    HeldHousehold, hold_at, household_where_the_viewer_is_held_at_ten, of_genres,
 };
 use crate::model::MaturityLevel;
 
@@ -11,11 +11,11 @@ const CRIME: u32 = 80;
 const KIDS: u32 = 10762;
 
 async fn status_of(h: &HeldHousehold, uri: &str) -> StatusCode {
-    get(&h.app.app, uri, Some(&h.viewer)).await.0
+    h.app.signed_in(&h.viewer).get(uri).await.0
 }
 
 async fn body_of(h: &HeldHousehold, uri: &str) -> Value {
-    get(&h.app.app, uri, Some(&h.viewer)).await.1
+    h.app.signed_in(&h.viewer).get(uri).await.1
 }
 
 #[tokio::test]

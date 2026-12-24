@@ -28,7 +28,7 @@ impl AppVersion {
     /// server treats as unknown, never as too old.
     pub fn parse(header: &str) -> Option<Self> {
         let (shell, version) = header.trim().split_once('/')?;
-        let shell_ok = (1..=MAX_SHELL).contains(&shell.len())
+        let shell_ok = shell.len() <= MAX_SHELL
             && shell.starts_with(|c: char| c.is_ascii_lowercase())
             && shell
                 .chars()
@@ -92,6 +92,22 @@ mod tests {
         assert_eq!(app.shell, "webos");
         assert_eq!(app.version, "0.1.39");
         assert_eq!(app.header(), "webos/0.1.39");
+    }
+
+    #[test]
+    fn a_shell_may_hold_a_digit_and_a_hyphen_after_its_first_letter() {
+        let app = AppVersion::parse("tv-web2/0.1.39").unwrap();
+
+        assert_eq!(app.shell, "tv-web2");
+    }
+
+    #[test]
+    fn a_name_or_a_version_past_its_longest_is_refused() {
+        let (shell, version) = ("a".repeat(MAX_SHELL), "1".repeat(MAX_VERSION));
+
+        assert!(AppVersion::parse(&format!("{shell}/{version}")).is_some());
+        assert_eq!(AppVersion::parse(&format!("{shell}a/{version}")), None);
+        assert_eq!(AppVersion::parse(&format!("{shell}/{version}1")), None);
     }
 
     #[test]

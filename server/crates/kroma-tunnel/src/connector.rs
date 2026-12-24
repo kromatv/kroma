@@ -15,9 +15,9 @@ use tokio::task::JoinSet;
 use tokio::time::timeout;
 
 use self::pace::Pace;
-use crate::hello::{meet, Unmet};
+use crate::hello::{meet, Met, Unmet};
 use crate::visit::{Introduction, Visit};
-use crate::{tune, Nonce, Refusal};
+use crate::{tune, Refusal};
 
 const AHEAD: usize = 8;
 const ANSWER_WITHIN: Duration = Duration::from_secs(10);
@@ -30,6 +30,9 @@ pub struct Relay {
     /// Where it listens, `host:port`.
     pub address: String,
     pub key: PublicKey,
+    /// Whether it knows how to seal what the two say to each other.
+    #[serde(default)]
+    pub sealed: bool,
 }
 
 /// Where a server stands with a relay.
@@ -109,22 +112,22 @@ impl<D: Dial> Connector<D> {
     }
 
     async fn turn(&self, pass: &str) -> Result<Option<Visit>, Unmet> {
-        let (stream, nonce) = timeout(ANSWER_WITHIN, self.connect(pass))
+        let (stream, met) = timeout(ANSWER_WITHIN, self.connect(pass))
             .await
             .map_err(|_| io::Error::from(io::ErrorKind::TimedOut))??;
         self.now(Standing::Open);
-        self.visitor(stream, nonce).await
+        self.visitor(stream, met).await
     }
 
-    async fn connect(&self, pass: &str) -> Result<(TcpStream, Nonce), Unmet> {
+    async fn connect(&self, pass: &str) -> Result<(TcpStream, Met), Unmet> {
         let mut stream = self.dial.dial(&self.relay.address).await?;
         tune(&stream)?;
-        let nonce = meet(&mut stream, &self.relay.name, (&self.identity, pass)).await?;
-        Ok((stream, nonce))
+        let met = meet(&mut stream, &self.relay, (&self.identity, pass)).await?;
+        Ok((stream, met))
     }
 
-    async fn visitor(&self, mut stream: TcpStream, nonce: Nonce) -> Result<Option<Visit>, Unmet> {
-        match Introduction::read(&mut stream, &self.relay.key, &nonce).await {
+    async fn visitor(&self, mut stream: TcpStream, met: Met) -> Result<Option<Visit>, Unmet> {
+        match met.visitor(&mut stream, &self.relay.key).await {
             Ok(Introduction { from, first }) => Ok(Some(Visit {
                 from,
                 first,

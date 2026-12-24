@@ -28,7 +28,7 @@ function Globe({ color, light }: Readonly<Omit<FloorLampProps, 'tall'>>) {
   return (
     <>
       <mesh>
-        <sphereGeometry args={[0.135, 40, 28]} />
+        <sphereGeometry args={[0.135, 28, 18]} />
         <meshStandardMaterial ref={globe} color="#6d655d" emissive={lit} roughness={0.22} />
       </mesh>
       <mesh material={air} position-z={-0.14} renderOrder={-2}>
@@ -44,11 +44,11 @@ export function FloorLamp({ tall, ...globe }: Readonly<FloorLampProps>) {
   return (
     <>
       <mesh position-y={0.011}>
-        <cylinderGeometry args={[0.15, 0.155, 0.022, 48]} />
+        <cylinderGeometry args={[0.15, 0.155, 0.022, 32]} />
         <meshStandardMaterial color="#2a2a2e" roughness={0.35} metalness={0.9} />
       </mesh>
       <mesh position-y={tall / 2}>
-        <cylinderGeometry args={[0.009, 0.009, tall, 12]} />
+        <cylinderGeometry args={[0.009, 0.009, tall, 8]} />
         <meshStandardMaterial color="#5a5653" roughness={0.3} metalness={1} />
       </mesh>
       <group position-y={tall}>

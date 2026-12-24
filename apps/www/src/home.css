@@ -96,13 +96,20 @@
 
 .panel-light {
   position: absolute;
-  inset-inline: 10%;
-  bottom: -34%;
+  inset-inline: calc(10% - 9rem);
+  bottom: calc(-34% - 9rem);
   z-index: -1;
-  height: 70%;
-  border-radius: 50%;
-  opacity: 0.3;
-  filter: blur(90px);
+  height: calc(70% + 18rem);
+  background: radial-gradient(
+    closest-side,
+    currentcolor,
+    color-mix(in srgb, currentcolor 95%, transparent) 22%,
+    color-mix(in srgb, currentcolor 70%, transparent) 44%,
+    color-mix(in srgb, currentcolor 33%, transparent) 66%,
+    color-mix(in srgb, currentcolor 9%, transparent) 85%,
+    transparent
+  );
+  opacity: 0.26;
 }
 
 .panel-offline {
@@ -147,20 +154,34 @@
   opacity: 1;
 }
 
-.import-way,
-.import-flow {
-  fill: none;
-  stroke-linecap: round;
-}
-
 .import-way {
+  fill: none;
   stroke-width: 2;
   opacity: 0.35;
 }
 
-.import-flow {
-  stroke-width: 4;
-  stroke-dasharray: 12 88;
+.import-comet {
+  position: absolute;
+  top: 0;
+  width: 4.667%;
+  aspect-ratio: 1;
+  margin: -2.333% 0 0 -2.333%;
+}
+
+.import-comet > span {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.import-comet > span::after {
+  content: '';
+  position: absolute;
+  inset: -100% 0 0;
+  transform-origin: 50% 75%;
+  background:
+    radial-gradient(50% 25% at 50% 75%, currentcolor 26%, transparent),
+    linear-gradient(transparent, currentcolor) 50% 50% / 18% 50% no-repeat;
 }
 
 .yours-machines {
@@ -192,8 +213,27 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .import-flow {
-    animation: stream-in 2.6s linear infinite;
+  .import-comet,
+  .import-comet > span,
+  .import-comet > span::after {
+    animation-duration: 2.6s;
+    animation-delay: calc(2.6s * (var(--after) - 1));
+    animation-iteration-count: infinite;
+  }
+
+  .import-comet {
+    animation-name: import-across;
+    animation-timing-function: cubic-bezier(0.3333, 0, 0.6667, 1);
+  }
+
+  .import-comet > span {
+    animation-name: import-down, import-pass;
+    animation-timing-function: cubic-bezier(0.3333, 0.5833, 0.6667, 0.3333), linear;
+  }
+
+  .import-comet > span::after {
+    animation-name: import-lean;
+    animation-timing-function: cubic-bezier(0.33, 0.55, 0.6, 1);
   }
 }
 
@@ -210,12 +250,29 @@
   }
 }
 
-@keyframes stream-in {
-  from {
-    stroke-dashoffset: 12;
-  }
+@keyframes import-across {
   to {
-    stroke-dashoffset: -100;
+    transform: translateX(var(--across));
+  }
+}
+
+@keyframes import-down {
+  to {
+    transform: translateY(857.2%);
+  }
+}
+
+@keyframes import-lean {
+  50% {
+    transform: rotate(var(--lean));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.67, 0.45);
+  }
+}
+
+@keyframes import-pass {
+  12%,
+  88% {
+    opacity: 1;
   }
 }
 

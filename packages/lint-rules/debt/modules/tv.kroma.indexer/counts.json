@@ -1,0 +1,14 @@
+{
+  "eslint/complexity": {
+    "modules/tv.kroma.indexer/ui/src/definition-picker-modal.component.tsx": 1
+  },
+  "eslint/max-lines-per-function": {
+    "modules/tv.kroma.indexer/ui/src/definition-picker-modal.component.tsx": 2
+  },
+  "eslint/max-params": {
+    "modules/tv.kroma.indexer/ui/src/definition-filter.test.ts": 1
+  },
+  "kroma/no-boolean-flag-param": {
+    "modules/tv.kroma.indexer/ui/src/definition-picker-modal.component.tsx": 1
+  }
+}

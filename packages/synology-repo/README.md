@@ -10,7 +10,7 @@ Everything that makes KROMA installable from Synology's Package Center:
   whole deploy; nothing is rebuilt. Browsers hitting the same URL get a landing
   page listing EVERY version. Deploy:
   `bun run --filter '@kromatv/package-source' deploy`
-  (CI: `.github/workflows/repo-worker.yml`, on app changes only).
+  (CI: `.github/workflows/repo-worker.yml`, on app changes and after a release).
 - **`src/gen-catalog.ts`** is the STATIC catalog generator (`catalog.json` +
   landing page + icon) for GitHub Pages, kept as a zero-infra fallback.
 - **`src/gen-spk-info.ts`** emits the `<spk>.info.json` sidecar CI attaches

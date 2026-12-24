@@ -1,7 +1,10 @@
 import type { Catalog } from './types';
 
+/** Fetches one locale's catalog. */
+export type CatalogLoader = () => Promise<Catalog>;
+
 /** One locale's catalog, or a loader that fetches it when the locale is wanted. */
-export type CatalogOrLoader = Catalog | (() => Promise<Catalog>);
+export type CatalogOrLoader = Catalog | CatalogLoader;
 
 /** One catalog file's catalogs by locale, as the module that carries them
  *  hands them over. */

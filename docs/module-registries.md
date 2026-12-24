@@ -37,6 +37,9 @@ offers it for review, the install plan says the installed copy came from
 elsewhere, and accepting it records the new source. A module installed before the record held the catalog waits once.
 **Reinstall** refuses a catalog the module did not come from.
 
+Modules that start programs (`permissions.run`) are updated before the others.
+An update restarts them, and at boot that costs least in the first seconds.
+
 ## What adding a registry does and does not grant
 
 Adding a registry only makes its modules **appear in the list**. It is not a
@@ -249,6 +252,11 @@ version, once in, keeps the record it was first written with. Before that,
 `bun run ci modules-history` adds every release the history does not describe
 yet, reading the `module.json` its tag packed. The first run builds the history
 from every release; a later run finds nothing missing, or restores what was lost.
+
+Its `releasedAt` says when each version was released, by `<id>@<version>`:
+`kroma release` dates a version by the run that publishes it. The page of a
+module lists its versions from this document alone, so it does not depend on how
+many releases GitHub lists at once.
 
 A version neither source describes carries its artifacts and their integrity, but
 not what it needs, and a server never offers it.

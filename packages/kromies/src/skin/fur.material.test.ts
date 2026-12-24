@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEIGHT } from './fur.material';
+import { HEIGHT } from './pixel';
 import { plushOf } from './plush';
 import { shaderOf } from './shaders.fixture';
 
@@ -28,8 +28,31 @@ describe('plushOf', () => {
     const painted = shaderOf(skin, PIECES);
     const { uniforms } = shaderOf(fur, PIECES);
 
-    expect(painted.fragmentShader).toContain('diffuseColor.rgb = vDye;');
+    expect(painted.fragmentShader).toContain('mix(undercoat(dyed), dyed, vBare)');
+    expect(painted.fragmentShader).toContain('vec3 dye(');
     expect(uniforms).toHaveProperty('uLimb', Reflect.get(painted.uniforms, 'uLimb'));
+  });
+
+  it('lets the lamps behind it reach the skin between the hairs', () => {
+    const { skin } = plushOf('kiwi', 1);
+
+    const { fragmentShader, uniforms } = shaderOf(skin, PIECES);
+
+    expect(fragmentShader).toContain('(1.0 - vBare) * behind(');
+    expect(uniforms).toHaveProperty('uFromLeft');
+  });
+
+  it('brings the skin closer to the ends of hairs as short as a pixel', () => {
+    const { fur, skin } = plushOf('kiwi', 1);
+
+    const { vertexShader, uniforms } = shaderOf(skin, PIECES);
+
+    expect(vertexShader).toContain('transformed += normal * uFur');
+    expect(uniforms).toMatchObject({
+      uFur: { value: fur.long },
+      uWide: { value: fur.wide },
+      uHeight: HEIGHT,
+    });
   });
 
   it('shares one program between the Kromies, and one between their skins', () => {

@@ -2,9 +2,9 @@ use axum::http::StatusCode;
 use serde_json::json;
 
 use crate::api::it_performance::SERIAL;
-use crate::api::test_support::{TestApp, demo_item_id, demo_show_id, raw, seed_session, test_app};
+use crate::api::test_support::{TestApp, demo_item_id, demo_show_id, raw, test_app};
 use crate::db;
-use crate::model::{Kind, MediaItem, Permission};
+use crate::model::{Kind, MediaItem};
 
 const MORE: usize = 40;
 
@@ -174,7 +174,7 @@ async fn a_reset_request_runs_the_same_statements_for_a_known_and_an_unknown_nam
     kroma_perf::install();
     kroma_perf::profiler().set_enabled(true);
     let t = test_app();
-    seed_session(&t.state, "iris@test.dev", "iris", &[Permission::Playback]);
+    t.member("iris");
 
     let known = reset_request_statements(&t, "iris", "10.1.9.1").await;
     let unknown = reset_request_statements(&t, "nobody-here", "10.1.9.2").await;

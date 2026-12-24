@@ -11,17 +11,12 @@ import { Box, Row } from '#ui/components/atoms/box';
 import { directChildren } from '#ui/lib/parts/parts';
 import { ChartContext } from './chart-context';
 import { Area, Bar, Line } from './chart-marks.component';
-import {
-  ChartAxis,
-  ChartFooter,
-  ChartGrid,
-  ChartLegend,
-  ChartTooltip,
-} from './chart-parts.component';
+import { ChartAxis, ChartFooter, ChartGrid, ChartLegend } from './chart-parts.component';
 import { ChartPlot } from './chart-plot.component';
 import type { ChartRootProps } from './chart-props';
 import { useChartRoom } from './chart-room.hook';
 import { useChartState } from './chart-state.hook';
+import { ChartTooltip } from './chart-tooltip.component';
 
 const LEGEND_GAP = 14;
 

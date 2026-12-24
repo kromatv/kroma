@@ -32,16 +32,17 @@ function usePicker(config: AuthConfig, onStep: (step: GateMode) => void) {
   const { kids, pick, addKids } = useProfilePick(onStep);
   const { error, clear, run } = useAttempt();
   const door = kidsDoor(accounts);
+  const attempt = (action: () => Promise<void>) =>
+    run(action, (reason) => {
+      dropKidsProfileAsk();
+      return apiErrorText(reason, t('error.serverBody'));
+    });
   return {
     tiles: pickerTiles({ accounts, profiles, kids: kids.profiles }),
     error,
     clear,
-    pick: (tile: ProfileChoice) =>
-      run(
-        () => pick(tile),
-        (reason) => apiErrorText(reason, t('error.serverBody')),
-      ),
-    addKids: door ? () => void addKids(door) : undefined,
+    pick: (tile: ProfileChoice) => attempt(() => pick(tile)),
+    addKids: door ? () => void attempt(() => addKids(door)) : undefined,
   };
 }
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { describedVersions, withDescriptions } from './version-history';
+import { publishedVersions, withDescriptions } from './version-history';
 import { requestUrl } from './request-url.fixture';
 
 const SRI = `sha256-${btoa(String.fromCharCode(...Array(32).fill(0xab)))}`;
@@ -31,21 +31,33 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('describedVersions', () => {
+describe('publishedVersions', () => {
   it('reads what each version of a module needs', async () => {
     vi.stubGlobal('caches', undefined);
     serving(HISTORY);
 
-    const versions = await describedVersions({}, bg(), 'tv.kroma.demo');
+    const published = await publishedVersions({}, bg(), 'tv.kroma.demo');
 
-    expect(versions?.['0.9.0']?.engines).toEqual({ server: '>=0.1.38' });
+    expect(published?.versions['0.9.0']?.engines).toEqual({ server: '>=0.1.38' });
+  });
+
+  it('reads when each version came out, and does without when the history says nothing', async () => {
+    const releasedAt = { 'tv.kroma.demo@0.9.0': '2026-10-15T18:26:07Z' };
+    vi.stubGlobal('caches', undefined);
+    serving({ ...HISTORY, releasedAt });
+    const dated = await publishedVersions({}, bg(), 'tv.kroma.demo');
+    serving(HISTORY);
+    const undated = await publishedVersions({}, bg(), 'tv.kroma.demo');
+
+    expect(dated?.releasedAt).toEqual(releasedAt);
+    expect(undated?.releasedAt).toEqual({});
   });
 
   it('reads the history off the repository the registry serves', async () => {
     vi.stubGlobal('caches', undefined);
     const calls = serving(HISTORY);
 
-    await describedVersions({ GITHUB_REPO: 'someone/fork' }, bg(), 'tv.kroma.demo');
+    await publishedVersions({ GITHUB_REPO: 'someone/fork' }, bg(), 'tv.kroma.demo');
 
     expect(calls).toEqual([
       'https://github.com/someone/fork/releases/download/modules/history.json',
@@ -56,7 +68,7 @@ describe('describedVersions', () => {
     vi.stubGlobal('caches', undefined);
     serving(HISTORY);
 
-    expect(await describedVersions({}, bg(), 'tv.kroma.other')).toBeUndefined();
+    expect(await publishedVersions({}, bg(), 'tv.kroma.other')).toBeUndefined();
   });
 
   it('answers nothing when the history cannot be fetched', async () => {
@@ -64,14 +76,21 @@ describe('describedVersions', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     serving('down', 503);
 
-    expect(await describedVersions({}, bg(), 'tv.kroma.demo')).toBeUndefined();
+    expect(await publishedVersions({}, bg(), 'tv.kroma.demo')).toBeUndefined();
+  });
+
+  it('answers nothing when what it fetched is not JSON', async () => {
+    vi.stubGlobal('caches', undefined);
+    serving('<html>');
+
+    expect(await publishedVersions({}, bg(), 'tv.kroma.demo')).toBeUndefined();
   });
 
   it('answers nothing for a document in a shape it does not read', async () => {
     vi.stubGlobal('caches', undefined);
     serving({ schema: 2, modules: HISTORY.modules });
 
-    expect(await describedVersions({}, bg(), 'tv.kroma.demo')).toBeUndefined();
+    expect(await publishedVersions({}, bg(), 'tv.kroma.demo')).toBeUndefined();
   });
 });
 

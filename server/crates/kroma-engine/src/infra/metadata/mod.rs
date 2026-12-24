@@ -22,7 +22,5 @@ pub use cache::Cache;
 pub(crate) use client::country_of;
 pub use client::{facts_by_id, lookup, lookup_all, lookup_all_by_id, Resolved, Target, TitleFacts};
 pub(crate) use find::{find_id, Catalogue};
-pub use kroma_requests::tmdb::{
-    discover, season_episodes, season_episodes_multi, EpisodeArt, SeasonData,
-};
+pub use kroma_requests::tmdb::{discover, season_episodes_multi, EpisodeArt, Reader, SeasonData};
 pub use videos::{kept_title_videos, TitleVideos, VideosAsk};

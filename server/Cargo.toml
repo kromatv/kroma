@@ -116,8 +116,8 @@ mimalloc = { version = "0.1", default-features = false }
 libmimalloc-sys = { version = "0.1.49", default-features = false, features = ["extended"] }
 # In-workspace crates, referenced by path so a member bumping its own version
 # doesn't force a churn here.
-# Low manifest layer (below engine): manifest/registry/embedded types that
-# engine, kernel and wasm build on. Modules never depend on this directly.
+# What a `module.json` declares, below the engine and what runs the modules.
+# Modules never depend on this directly.
 kroma-module-manifest = { path = "crates/kroma-module-manifest" }
 kroma-module-macros = { path = "crates/kroma-module-macros" }
 # The out-of-process module runtime (each module binary's serve() entrypoint).
@@ -153,9 +153,6 @@ kroma-db = { path = "crates/kroma-db" }
 kroma-http = { path = "crates/kroma-http" }
 kroma-egress = { path = "crates/kroma-egress" }
 kroma-module-host = { path = "crates/kroma-module-host" }
-# The server-side module kernel: the compile-time composition root (registers
-# every module's manifest + collects their ServerModule behaviors).
-kroma-module-kernel = { path = "crates/kroma-module-kernel" }
 kroma-module-store = { path = "crates/kroma-module-store" }
 kroma-engine = { path = "crates/kroma-engine" }
 # Request, job, statement and span timing. No module links it.
@@ -233,10 +230,6 @@ sysinfo = { workspace = true }
 # clients in main.rs (`AcquisitionSearchClient`, `TorrentFetchClient`, resolved to
 # their modules), so `src/` names neither crate. They stayed listed here after the
 # cutover and dragged librqbit into the binary's dependency graph for nothing.
-# The module kernel (composition root): registers every compile-time module's
-# `MODULE` const, collects their ServerModules, and drives the enable/disable +
-# admin-mount lifecycle. Formerly server/src/modules; now its own crate.
-kroma-module-kernel = { workspace = true }
 kroma-http = { workspace = true }
 # The module list and Store endpoints name `ModuleManifest`. NOT `kroma-module-sdk`: that is the
 # facade a MODULE depends on, and the binary has no business holding it.

@@ -27,7 +27,6 @@ impl Moved {
             host_token: "t".into(),
             db_path: data.join("kroma.db"),
             data_dir: data.clone(),
-            reserved_ids: Vec::new(),
             server_version: "0.1.4".into(),
             core_schema: Default::default(),
             log_line: None,

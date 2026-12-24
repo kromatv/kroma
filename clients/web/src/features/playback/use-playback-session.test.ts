@@ -2,7 +2,7 @@
 import { fakeVideo } from '@kromatv/core/test';
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { movie } from '#web/features/playback/use-video-playback.fixture';
+import { movie } from '#web/features/playback/controller/use-video-playback.fixture';
 
 type Heartbeat = Parameters<typeof import('@kromatv/ui').usePlaybackHeartbeat>[0];
 

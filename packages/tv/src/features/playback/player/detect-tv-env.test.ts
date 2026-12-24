@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { detectTvEnv } from './detect-tv-env';
+import { detectTvEnv, joinsHlsNearItsEnd } from './detect-tv-env';
 
 const TAURI = { core: { invoke: vi.fn() }, event: { listen: vi.fn() } };
 
@@ -55,5 +55,16 @@ describe('where the player runs', () => {
 
   it('is an LG television where only its own global says so', () => {
     expect(on('Mozilla/5.0 Chrome/120.0', { webOS: {} }).platform).toBe('webos');
+  });
+});
+
+describe('an HLS stack of its own that joins a stream near its end', () => {
+  it.each([
+    ['Mozilla/5.0 (Windows NT 10.0) Chrome/142.0.0.0 Safari/537.36', true],
+    ['Mozilla/5.0 (Windows NT 10.0) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0', true],
+    ['Mozilla/5.0 (Windows NT 10.0) Chrome/141.0.0.0 Safari/537.36', false],
+    ['Mozilla/5.0 (Macintosh) Version/26.0 Safari/605.1.15', false],
+  ])('%s: %s', (userAgent, joinsLate) => {
+    expect(joinsHlsNearItsEnd(userAgent)).toBe(joinsLate);
   });
 });

@@ -1,0 +1,44 @@
+{
+  "overrides": [
+    {
+      "files": ["packages/tv-probe/src/reading.ts", "packages/tv-probe/src/serve.ts"],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/tv-probe/src/drive.ts",
+        "packages/tv-probe/src/serve.ts",
+        "packages/tv-probe/src/walk.ts"
+      ],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["packages/tv-probe/src/reading.test.ts"],
+      "rules": {
+        "kroma/no-boolean-flag-param": "off"
+      }
+    },
+    {
+      "files": ["packages/tv-probe/src/read.ts"],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": ["packages/tv-probe/src/read.ts"],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["packages/tv-probe/src/reading.ts"],
+      "rules": {
+        "unicorn/consistent-function-scoping": "off"
+      }
+    }
+  ]
+}

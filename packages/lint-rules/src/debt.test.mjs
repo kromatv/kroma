@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { compare, overridesOf, report, ruleOf, shrink, sorted, tally } from './debt.mjs';
+import { readDebt } from './debt-store.mjs';
 
 const script = fileURLToPath(new URL('../scripts/debt.mjs', import.meta.url));
 
@@ -75,13 +76,13 @@ it('says nothing when the code and the list agree', () => {
 
 function project(source) {
   const root = mkdtempSync(join(tmpdir(), 'kroma-lint-debt-'));
-  mkdirSync(join(root, 'packages/lint-rules/debt'), { recursive: true });
+  mkdirSync(join(root, 'packages/lint-rules/debt/root'), { recursive: true });
   writeFileSync(join(root, '.gitignore'), '');
-  writeFileSync(join(root, 'packages/lint-rules/debt/oxlintrc.json'), '{ "overrides": [] }');
+  writeFileSync(join(root, 'packages/lint-rules/debt/root/oxlintrc.json'), '{ "overrides": [] }');
   writeFileSync(
     join(root, '.oxlintrc.json'),
     JSON.stringify({
-      extends: ['./packages/lint-rules/debt/oxlintrc.json'],
+      extends: ['./packages/lint-rules/debt/root/oxlintrc.json'],
       categories: { correctness: 'off' },
       rules: { 'no-var': 'error' },
     }),
@@ -98,10 +99,6 @@ function debt(root, mode) {
   });
 }
 
-function recorded(root) {
-  return JSON.parse(readFileSync(join(root, 'packages/lint-rules/debt/counts.json'), 'utf8'));
-}
-
 it('records a baseline, then fails on new debt and on debt left unrecorded', () => {
   const root = project('var a = 1;\nvar b = 2;\n');
   try {
@@ -110,7 +107,7 @@ it('records a baseline, then fails on new debt and on debt left unrecorded', () 
     assert.match(fresh.stderr, /New findings/);
 
     assert.equal(debt(root, '--baseline').status, 0);
-    assert.deepEqual(recorded(root), { 'eslint/no-var': { 'legacy.js': 2 } });
+    assert.deepEqual(readDebt(root), { 'eslint/no-var': { 'legacy.js': 2 } });
     assert.equal(debt(root).status, 0);
 
     writeFileSync(join(root, 'legacy.js'), 'var a = 1;\nvar b = 2;\nvar c = 3;\n');
@@ -124,11 +121,11 @@ it('records a baseline, then fails on new debt and on debt left unrecorded', () 
     assert.match(better.stderr, /lint:debt --update/);
 
     assert.equal(debt(root, '--update').status, 0);
-    assert.deepEqual(recorded(root), { 'eslint/no-var': { 'legacy.js': 1 } });
+    assert.deepEqual(readDebt(root), { 'eslint/no-var': { 'legacy.js': 1 } });
 
     writeFileSync(join(root, 'legacy.js'), 'const a = 1;\n');
     assert.equal(debt(root, '--update').status, 0);
-    assert.deepEqual(recorded(root), {});
+    assert.deepEqual(readDebt(root), {});
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

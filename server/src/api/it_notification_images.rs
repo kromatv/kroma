@@ -9,8 +9,7 @@ use std::time::{Duration, SystemTime};
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{get, seed_session, test_app};
-use crate::model::Permission;
+use crate::api::test_support::test_app;
 
 fn seed_image(dir: &std::path::Path, name: &str, age: Duration) {
     fs::create_dir_all(dir).expect("images dir");
@@ -62,7 +61,7 @@ async fn only_notification_uploads_are_listed_newest_first() {
     );
     seed_image(&dir, "notif-ffffffffffffffff-w1280", Duration::from_secs(5));
 
-    let (status, body) = get(&t.app, "/api/admin/notifications/images", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/admin/notifications/images").await;
     assert_eq!(status, StatusCode::OK);
     let images = body["images"].as_array().unwrap();
     let names: Vec<&str> = images.iter().map(|i| i["name"].as_str().unwrap()).collect();
@@ -143,7 +142,7 @@ async fn raw_bytes(
 #[tokio::test]
 async fn an_empty_store_lists_nothing() {
     let t = test_app();
-    let (status, body) = get(&t.app, "/api/admin/notifications/images", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/admin/notifications/images").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["images"].as_array().unwrap().len(), 0);
 }
@@ -151,17 +150,15 @@ async fn an_empty_store_lists_nothing() {
 #[tokio::test]
 async fn the_listing_is_closed_without_settings_manage() {
     let t = test_app();
-    let (_id, plain) = seed_session(
-        &t.state,
-        "plain-img@test.dev",
-        "plain-img",
-        &[Permission::Playback],
-    );
+    let (_id, plain) = t.member("plain-img");
 
-    let (status, _) = get(&t.app, "/api/admin/notifications/images", Some(&plain)).await;
+    let (status, _) = t
+        .signed_in(&plain)
+        .get("/api/admin/notifications/images")
+        .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 
-    let (status, _) = get(&t.app, "/api/admin/notifications/images", None).await;
+    let (status, _) = t.signed_out().get("/api/admin/notifications/images").await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
 
@@ -187,6 +184,6 @@ async fn an_upload_the_store_already_holds_is_adopted_without_an_encoder() {
     let body: serde_json::Value = serde_json::from_slice(&body).expect("json body");
     assert_eq!(body["imageUrl"], json!(format!("/api/images/{name}")));
 
-    let (_, listed) = get(&t.app, "/api/admin/notifications/images", Some(&t.token)).await;
+    let (_, listed) = t.owner().get("/api/admin/notifications/images").await;
     assert_eq!(listed["images"][0]["name"], json!(name));
 }

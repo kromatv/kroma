@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { assertMetro } from './metro';
 import { run } from './sh';
-import type { Screen } from './shot';
+import type { Capture } from './shot';
 import type { Target } from './targets';
 
 // `adb shell input keyevent` names, so the same `--keys` vocabulary as the
@@ -23,12 +23,7 @@ const BOOT_POLL_MS = 2000;
 const LAUNCH_SETTLE_MS = 6000;
 const KEY_SETTLE_MS = 700;
 
-export async function captureAndroid(
-  target: Target,
-  screen: Screen,
-  file: string,
-  metroPort: number,
-): Promise<void> {
+export async function captureAndroid({ target, screen, file, metroPort }: Capture): Promise<void> {
   await assertMetro(metroPort, target.id, "bun run --filter '@kromatv/tv-native' start");
   const sdk = androidSdk();
   const adb = join(sdk, 'platform-tools', 'adb');
@@ -97,7 +92,7 @@ async function bootedEmulator(sdk: string, adb: string, target: Target): Promise
   // Detached: the emulator holds the terminal for as long as it runs, and the
   // point is to leave it up between captures.
   spawn(emulator, ['-avd', avd, '-no-snapshot-save'], { detached: true, stdio: 'ignore' }).unref();
-  return waitForBoot(adb);
+  return await waitForBoot(adb);
 }
 
 async function waitForBoot(adb: string): Promise<string> {

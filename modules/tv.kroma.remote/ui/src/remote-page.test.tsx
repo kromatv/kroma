@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { type ModuleHost, moduleHost } from '@kromatv/module-sdk/testing';
+import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Suspense } from 'react';
@@ -35,15 +36,24 @@ async function renderPage(host: ModuleHost = answering(VIEW)) {
   await act(async () => {
     inputHost.render(
       <Host>
-        <Suspense fallback="waiting">
-          <RemotePage />
-        </Suspense>
+        <KitProvider config={{ entry: { physicalKeyboard: true } }}>
+          <Suspense fallback="waiting">
+            <RemotePage />
+          </Suspense>
+        </KitProvider>
       </Host>,
     );
   });
-  await screen.findByText('admin.remoteManaged');
+  await screen.findByText('admin.customUrl');
   return host;
 }
+
+const address = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'admin.customUrl' });
+
+const save = (section: 'address' | 'tunnel') => {
+  const buttons = screen.getAllByRole('button', { name: 'common.save' });
+  fireEvent.click(buttons.at(section === 'address' ? 0 : 1) ?? document.body);
+};
 
 beforeEach(() => {
   inputHost.clearPressGuard();
@@ -75,10 +85,31 @@ describe('RemotePage', () => {
     expect(isBefore('KROMA+', 'admin.remoteManaged')).toBe(true);
   });
 
+  it('offers no tunnel to a server that has none', async () => {
+    await renderPage(answering({ ...VIEW, hasToken: false }));
+
+    expect(screen.queryByText('admin.remoteManaged')).toBeNull();
+    expect(screen.queryByText('admin.remoteLogs')).toBeNull();
+    expect(screen.queryByText('admin.remoteConnected')).toBeNull();
+    expect(screen.getByText('admin.remoteDirect')).toBeTruthy();
+  });
+
+  it('says that the tunnel of a server that has one will go', async () => {
+    await renderPage();
+
+    expect(screen.getByText('admin.remoteManagedHint')).toBeTruthy();
+  });
+
+  it('keeps showing a tunnel that is on though its token is gone', async () => {
+    await renderPage(answering({ ...VIEW, enabled: true, hasToken: false }));
+
+    expect(screen.getByText('admin.remoteManaged')).toBeTruthy();
+  });
+
   it('shows the stored address and the live connector', async () => {
     await renderPage();
 
-    expect(screen.getByText('https://tv.example.org')).toBeTruthy();
+    expect(address().value).toBe('https://tv.example.org');
     expect(screen.getAllByText('admin.remoteConnected')).toHaveLength(2);
     expect(screen.getByText('connected to edge')).toBeTruthy();
     expect(screen.getByText('cloudflared version 2026.10.7')).toBeTruthy();
@@ -132,10 +163,23 @@ describe('RemotePage', () => {
     ).toBeTruthy();
   });
 
-  it('saves the address with a blank token, which keeps the stored one', async () => {
+  it('saves the address and leaves the tunnel as it is', async () => {
+    const host = await renderPage(answering({ ...VIEW, enabled: true }));
+
+    fireEvent.change(address(), { target: { value: 'https://films.example.org' } });
+    save('address');
+
+    expect(await screen.findByText('admin.remoteSaved')).toBeTruthy();
+    expect(host.requests).toContainEqual({
+      route: 'PUT /remote',
+      body: { enabled: true, url: 'https://films.example.org' },
+    });
+  });
+
+  it('saves the tunnel with a blank token, which keeps the stored one', async () => {
     const host = await renderPage();
 
-    fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
+    save('tunnel');
 
     expect(await screen.findByText('admin.remoteSaved')).toBeTruthy();
     expect(host.requests).toContainEqual({
@@ -152,7 +196,7 @@ describe('RemotePage', () => {
     });
     await renderPage(host);
 
-    fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
+    save('tunnel');
 
     await waitFor(() => expect(host.requests.at(-1)?.route).toBe('PUT /remote'));
     await act(async () => {

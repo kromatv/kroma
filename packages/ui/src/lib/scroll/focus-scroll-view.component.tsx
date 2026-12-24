@@ -18,6 +18,7 @@ import {
   RowContext,
 } from '#ui/lib/scroll/reveal-contexts';
 import {
+  along,
   type ScrollAxis,
   type ScrollExtent,
   scrollPoint,
@@ -53,11 +54,6 @@ function follow(
     extent.offset = next;
     scroll(next);
   }
-}
-
-function along(axis: ScrollAxis, layout: readonly [number, number, number, number]) {
-  const [left, top, width, height] = layout;
-  return axis === 'x' ? { top: left, size: width } : { top, size: height };
 }
 
 interface RevealRefs {

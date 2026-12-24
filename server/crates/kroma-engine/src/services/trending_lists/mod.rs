@@ -9,7 +9,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 
-use crate::infra::metadata::discover::{self, DiscoverHit, DiscoverPage, DiscoverScope};
+use crate::infra::metadata::discover::{DiscoverHit, DiscoverPage, DiscoverScope};
+use crate::infra::metadata::Reader;
 use crate::services::jobs::now_ms;
 
 /// How many titles one page of a trending list holds.
@@ -24,8 +25,12 @@ pub struct Source {
 }
 
 impl Source {
+    pub fn reader(&self) -> Reader<'_> {
+        Reader::new(&self.key, &self.language)
+    }
+
     fn read(&self, now_ms: i64) -> anyhow::Result<Held> {
-        let page = |number| discover::trending(&self.key, &self.language, self.scope, number);
+        let page = |number| self.reader().trending(self.scope, number);
         read::list(&page, now_ms)
     }
 }

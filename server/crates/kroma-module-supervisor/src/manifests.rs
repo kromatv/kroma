@@ -91,7 +91,6 @@ impl Supervisor {
         *self.manifests_cache.write().unwrap() = None;
         *self.notifications_cache.write().unwrap() = None;
         *self.actions_cache.write().unwrap() = None;
-        self.frontends.write().unwrap().forget();
     }
 
     /// The ids of every runtime-installed (`.kmod`) module — not the ones

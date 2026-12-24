@@ -109,36 +109,54 @@ function enterOffline(deps: BootDeps, account: MobileAccount, err: unknown): boo
   return true;
 }
 
+function staySignedOut(deps: BootDeps, serverUrl: string | null): void {
+  deps.setServerUrl(serverUrl);
+  deps.setSignedOut();
+}
+
 async function resumeAccount(
   deps: BootDeps,
   account: MobileAccount,
-  fallbackUrl: string | null,
   cancelled: Cancelled,
 ): Promise<void> {
+  const { serverUrl: url, accessToken } = account;
   try {
-    const probe = deps.makeClient(account.serverUrl);
-    const {
-      token,
-      user: fresh,
-      mediaTicket,
-    } = await withinDeadline(probe.accounts.exchangeToken(account.accessToken));
-    if (cancelled()) {
+    const { token, user, mediaTicket } = await withinDeadline(
+      deps.makeClient(url).accounts.exchangeToken(accessToken),
+    );
+    if (!cancelled()) {
+      deps.enterSession({ url, accessToken, token, user, mediaTicket });
+    }
+  } catch (error) {
+    if (cancelled() || enterOffline(deps, account, error)) {
       return;
     }
-    const { serverUrl: url, accessToken } = account;
-    deps.enterSession({ url, accessToken, token, user: fresh, mediaTicket });
-  } catch (err) {
-    if (cancelled() || enterOffline(deps, account, err)) {
-      return;
-    }
-    deps.setServerUrl(fallbackUrl);
-    deps.setSignedOut();
-    onResumeFailed(deps, account, err);
+    staySignedOut(deps, url);
+    onResumeFailed(deps, account, error);
+  }
+}
+
+// Standalone Face ID / Touch ID lock (no server PIN): a cold start may not
+// silently resume into the locked profile; failing the biometric check lands
+// on the profile gate instead.
+async function reopenAccount(
+  deps: BootDeps,
+  account: MobileAccount,
+  cancelled: Cancelled,
+): Promise<void> {
+  const unlocked = await passBootBiometricGate(account);
+  if (cancelled()) {
+    return;
+  }
+  if (unlocked) {
+    await resumeAccount(deps, account, cancelled);
+  } else {
+    staySignedOut(deps, account.serverUrl);
   }
 }
 
 async function restore(deps: BootDeps, cancelled: Cancelled): Promise<void> {
-  const [storedServers, storedAccounts, active] = await Promise.all([
+  const [servers, accounts, active] = await Promise.all([
     loadServers(),
     loadAccounts(),
     loadActive(),
@@ -146,38 +164,19 @@ async function restore(deps: BootDeps, cancelled: Cancelled): Promise<void> {
   if (cancelled()) {
     return;
   }
-  deps.servers.hydrate(storedServers);
-  deps.accounts.hydrate(storedAccounts);
-  void sweepAccountFolders(storedAccounts);
-  const activeAccount = active
-    ? storedAccounts.find((a) => sameAccount(a, active.serverUrl, active.userId))
-    : null;
-  const fallbackUrl = activeAccount?.serverUrl ?? storedServers[0]?.url ?? null;
-
-  if (!activeAccount) {
-    if (storedAccounts.length === 0 && (await devAutoLogin(deps, cancelled))) {
-      return;
-    }
-    const dev = devServer();
-    deps.setServerUrl(dev ? normalizeServerUrl(dev) : fallbackUrl);
-    deps.setSignedOut();
+  deps.servers.hydrate(servers);
+  deps.accounts.hydrate(accounts);
+  void sweepAccountFolders(accounts);
+  const last = active && accounts.find((a) => sameAccount(a, active.serverUrl, active.userId));
+  if (last) {
+    await reopenAccount(deps, last, cancelled);
     return;
   }
-
-  // Standalone Face ID / Touch ID lock (no server PIN): a cold start may not
-  // silently resume into the locked profile; failing the biometric check lands
-  // on the profile gate instead.
-  const gatePassed = await passBootBiometricGate(activeAccount);
-  if (cancelled()) {
+  if (accounts.length === 0 && (await devAutoLogin(deps, cancelled))) {
     return;
   }
-  if (!gatePassed) {
-    deps.setServerUrl(fallbackUrl);
-    deps.setSignedOut();
-    return;
-  }
-
-  await resumeAccount(deps, activeAccount, fallbackUrl, cancelled);
+  const dev = devServer();
+  staySignedOut(deps, dev ? normalizeServerUrl(dev) : (servers[0]?.url ?? null));
 }
 
 export function useBootRestore(deps: BootDeps): void {

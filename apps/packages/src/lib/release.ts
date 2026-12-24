@@ -1,5 +1,6 @@
 import type { SpkArch } from '#site/lib/arch';
-import { dsmVersion, type Entry, entryVersion } from '#site/lib/catalog';
+import { type Entry, entryVersion } from '#site/lib/catalog-entry';
+import { dsmVersion } from '#site/lib/dsm-version';
 
 export type Release = {
   channel: 'stable' | 'canary';

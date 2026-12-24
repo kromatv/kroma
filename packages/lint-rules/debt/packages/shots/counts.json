@@ -1,0 +1,18 @@
+{
+  "eslint/complexity": {
+    "packages/shots/src/sh.ts": 1
+  },
+  "eslint/max-lines-per-function": {
+    "packages/shots/src/dom.ts": 1
+  },
+  "eslint/max-params": {
+    "packages/shots/src/android.ts": 1,
+    "packages/shots/src/sh.ts": 3
+  },
+  "eslint/no-await-in-loop": {
+    "packages/shots/src/android.ts": 2,
+    "packages/shots/src/apple.ts": 1,
+    "packages/shots/src/cli.ts": 1,
+    "packages/shots/src/dom.ts": 2
+  }
+}

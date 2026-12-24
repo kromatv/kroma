@@ -1,4 +1,12 @@
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, ShaderMaterial, Texture } from 'three';
+import {
+  BoxGeometry,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  PointLight,
+  ShaderMaterial,
+  Texture,
+} from 'three';
 import { describe, expect, it } from 'vitest';
 import { HouseModel } from './house-model';
 import { BENCH } from './plan';
@@ -47,6 +55,18 @@ describe('HouseModel', () => {
 
     expect(uFilm?.value).toBe(1);
     expect(materialOf(model, 'house').uniforms.uFilm?.value.getHexString()).toBe('ffc765');
+  });
+
+  it('lights those on the sofa with the film that is on', () => {
+    const model = modelOf();
+    const [lamp] = model.getObjectsByProperty('isPointLight', true);
+    const { color } = lamp instanceof PointLight ? lamp : expect.unreachable('it is dark');
+
+    model.step(1, 800);
+    expect(color.b).toBeGreaterThan(color.r);
+    model.step(5.5, 800);
+
+    expect(color.r).toBeGreaterThan(color.b);
   });
 
   it('leaves the model that it was made from as it was', () => {

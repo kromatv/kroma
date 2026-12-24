@@ -4,30 +4,21 @@ import { z } from 'zod';
 const MAX_TILES = 40;
 const MAX_CONTINUE_TILES = 20;
 
+const titleSchema = z.object({
+  id: z.string().nonempty(),
+  title: z.string(),
+  subtitle: z.string().optional(),
+  imageUrl: z.string().optional(),
+});
+
 const continueSchema = z.array(
-  z.object({
-    id: z.string().nonempty(),
-    title: z.string(),
-    subtitle: z.string().optional(),
-    imageUrl: z.string().optional(),
-    kind: z.string(),
-    showId: z.string().optional(),
-  }),
+  titleSchema.extend({ kind: z.string(), showId: z.string().optional() }),
 );
 
-const channelsSchema = z.array(
-  z.object({
-    title: z.string(),
-    items: z.array(
-      z.object({
-        id: z.string().nonempty(),
-        title: z.string(),
-        subtitle: z.string().optional(),
-        imageUrl: z.string().optional(),
-      }),
-    ),
-  }),
-);
+const channelsSchema = z.array(z.object({ title: z.string(), items: z.array(titleSchema) }));
+
+type Title = z.infer<typeof titleSchema>;
+type Resumed = z.infer<typeof continueSchema>[number];
 
 function parsed<T>(schema: z.ZodType<T>, json: string): T | null {
   try {
@@ -43,21 +34,35 @@ function link(type: 'item' | 'show', id: string): string {
 }
 
 function tile(
-  item: { title: string; subtitle?: string; imageUrl?: string },
-  url: string,
-  playable: boolean,
-): PreviewTile | null {
-  if (!item.imageUrl || !/^https?:\/\//.test(item.imageUrl)) {
-    return null;
+  { title, subtitle, imageUrl }: Title,
+  { url, playable }: Pick<PreviewTile, 'url' | 'playable'>,
+): PreviewTile[] {
+  if (!imageUrl || !/^https?:\/\//.test(imageUrl)) {
+    return [];
   }
-  return {
-    ...(item.title ? { title: item.title } : {}),
-    ...(item.subtitle ? { subtitle: item.subtitle } : {}),
-    image: item.imageUrl,
-    ratio: '16:9',
-    url,
-    playable,
-  };
+  return [
+    {
+      ...(title ? { title } : {}),
+      ...(subtitle ? { subtitle } : {}),
+      image: imageUrl,
+      ratio: '16:9',
+      url,
+      playable,
+    },
+  ];
+}
+
+function resumeTile(item: Resumed): PreviewTile[] {
+  const url =
+    item.kind === 'episode' && item.showId ? link('show', item.showId) : link('item', item.id);
+  return tile(item, { url, playable: true });
+}
+
+const newTile = (item: Title): PreviewTile[] =>
+  tile(item, { url: link('item', item.id), playable: false });
+
+function firstOfEach(tiles: readonly PreviewTile[]): PreviewTile[] {
+  return tiles.filter(({ url }, at) => tiles.findIndex((other) => other.url === url) === at);
 }
 
 /** KROMA's launcher rows as Smart Hub sections: "continue watching" first, then
@@ -68,29 +73,16 @@ export function smartHubSections(
   channelsJson: string,
   continueTitle: string,
 ): PreviewSection[] {
-  const seen = new Set<string>();
-  const unique = (candidate: PreviewTile | null, limit: number): candidate is PreviewTile => {
-    if (candidate === null || seen.has(candidate.url) || seen.size >= limit) {
-      return false;
-    }
-    seen.add(candidate.url);
-    return true;
-  };
-  const resume = (parsed(continueSchema, continueJson) ?? [])
-    .map((item) =>
-      tile(
-        item,
-        item.kind === 'episode' && item.showId ? link('show', item.showId) : link('item', item.id),
-        true,
-      ),
-    )
-    .filter((candidate) => unique(candidate, MAX_CONTINUE_TILES));
+  const resume = firstOfEach(
+    (parsed(continueSchema, continueJson) ?? []).flatMap(resumeTile),
+  ).slice(0, MAX_CONTINUE_TILES);
+  const resumed = new Set(resume.map(({ url }) => url));
   const [newest] = parsed(channelsSchema, channelsJson) ?? [];
-  const added = (newest?.items ?? [])
-    .map((item) => tile(item, link('item', item.id), false))
-    .filter((candidate) => unique(candidate, MAX_TILES));
+  const added = firstOfEach((newest?.items ?? []).flatMap(newTile))
+    .filter(({ url }) => !resumed.has(url))
+    .slice(0, MAX_TILES - resume.length);
   return [
-    ...(resume.length > 0 ? [{ title: continueTitle, tiles: resume }] : []),
-    ...(newest && added.length > 0 ? [{ title: newest.title, tiles: added }] : []),
-  ];
+    { title: continueTitle, tiles: resume },
+    { title: newest?.title ?? '', tiles: added },
+  ].filter(({ tiles }) => tiles.length > 0);
 }

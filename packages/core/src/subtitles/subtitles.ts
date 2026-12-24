@@ -42,31 +42,29 @@ function parseTs(ts: string): number {
   return parts.reduce((acc, p) => acc * 60 + (Number.isFinite(p) ? p : 0), 0);
 }
 
+const TIMING = '-->';
+
+const timeIn = (side: string): number => parseTs(side.trim().split(/\s+/)[0] ?? '');
+
+function parseCue(block: string): Cue | null {
+  const lines = block.split('\n');
+  const at = lines.findIndex((line) => line.includes(TIMING));
+  const [start = 0, end = 0] = (lines[at] ?? '').split(TIMING).map(timeIn);
+  if (end <= start) {
+    return null;
+  }
+  const text = clean(lines.slice(at + 1).join('\n'));
+  return text ? { start, end, text } : null;
+}
+
 /** Parses WebVTT into cues sorted by start time. */
 export function parseVtt(raw: string): Cue[] {
-  const cues: Cue[] = [];
-  for (const block of raw.replaceAll('\r', '').split('\n\n')) {
-    const lines = block.split('\n');
-    const ti = lines.findIndex((l) => l.includes('-->'));
-    if (ti === -1) {
-      continue;
-    }
-    const timing = lines[ti];
-    if (timing === undefined) {
-      continue;
-    }
-    const [a, b] = timing.split('-->').map((s) => s.trim().split(/\s+/)[0] ?? '');
-    const start = parseTs(a ?? '');
-    const end = parseTs(b ?? '');
-    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
-      continue;
-    }
-    const text = clean(lines.slice(ti + 1).join('\n'));
-    if (text) {
-      cues.push({ start, end, text });
-    }
-  }
-  return cues.sort((x, y) => x.start - y.start);
+  return raw
+    .replaceAll('\r', '')
+    .split('\n\n')
+    .map(parseCue)
+    .filter((cue) => cue !== null)
+    .sort((x, y) => x.start - y.start);
 }
 
 type CueHit = { text: string; index: number };

@@ -195,7 +195,7 @@ function FoundBridges({ found, pair }: Readonly<{ found: readonly Found[]; pair:
   const t = useT();
   if (found.length === 0) {
     return (
-      <Text variant="meta" color="warning">
+      <Text variant="meta" color="accentText">
         {t('lights.noneFound')}
       </Text>
     );

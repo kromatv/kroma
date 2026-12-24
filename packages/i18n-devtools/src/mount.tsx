@@ -2,7 +2,7 @@ import { PortalHost } from '@kromatv/ui/kit';
 import { createRoot, type Root } from 'react-dom/client';
 import { bindEngine } from './engine/bind';
 import { type Engine, setEngine } from './engine/engine';
-import { DEVTOOL, ignoreTools } from './overlay/highlight';
+import { DEVTOOL, ignoreTools } from './overlay/graded-text';
 import { Devtools } from './panel/devtools.component';
 import { draggable, EDGE_PX, keepInView, placeAsLeft } from './panel/drag';
 import { type Channel, openChannel } from './server/host';

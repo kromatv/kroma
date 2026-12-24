@@ -24,7 +24,7 @@ export function LiveDashboard() {
       <Air color="#6366f1" at={[0.24, 0.4, -0.5]} wide={3.6} strength={0.5} />
       <MirrorFloor wide={6} deep={5} />
       <group position-x={0.24} rotation-y={-0.16}>
-        <Laptop shows="dashboard" />
+        <Laptop shows="dashboard" light="#6f76a8" />
       </group>
       <Kromie.Set lamps={0.8}>
         <group position={[-0.62, 0, 0.1]} rotation-y={0.42} scale={0.72}>

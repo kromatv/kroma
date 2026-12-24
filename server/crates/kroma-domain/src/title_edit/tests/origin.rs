@@ -52,6 +52,18 @@ fn a_runtime_written_for_a_title_never_matched_gives_it_a_record() {
     assert_eq!(metadata.and_then(|meta| meta.runtime), Some(94));
 }
 
+#[test]
+fn a_runtime_of_no_minutes_is_left_blank() {
+    let lasting = |minutes: u32| TitleEdit {
+        runtime: Some(minutes),
+        ..Default::default()
+    };
+
+    let kept = [0, 1].map(|minutes| lasting(minutes).tidied().runtime);
+
+    assert_eq!(kept, [None, Some(1)]);
+}
+
 fn speaks(text: &str) -> bool {
     let edit = TitleEdit {
         original_language: Some(text.to_string()),
@@ -70,4 +82,13 @@ fn a_language_is_a_tag_of_two_or_three_letters_and_its_subtags() {
 
     assert!(spoken);
     assert!(!unspoken);
+}
+
+#[test]
+fn a_language_tag_runs_to_thirty_five_characters() {
+    let longest = "de-Latn-DE-1996-x-goethe-phonetic-1";
+
+    assert_eq!(longest.len(), 35);
+    assert!(speaks(longest));
+    assert!(!speaks(&format!("{longest}2")));
 }

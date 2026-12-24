@@ -3,8 +3,7 @@ use kroma_engine::services::importers::POINT;
 use serde_json::{Value, json};
 
 use crate::api::test_support::{
-    IMPORTER, get, importer_answering, installed_module, point_store_at, registry_serving,
-    seed_session, send, test_app,
+    IMPORTER, importer_answering, installed_module, point_store_at, registry_serving, test_app,
 };
 
 const NOWHERE: &str = "http://127.0.0.1:1/registry.json";
@@ -39,7 +38,7 @@ async fn an_installed_importer_is_listed_with_the_form_of_its_sign_in() {
     installed_module(&t, IMPORTER, FORM);
     point_store_at(&t, &registry_serving(json!([]), &[]).await);
 
-    let (status, body) = get(&t.app, "/api/admin/importers", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/admin/importers").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
@@ -70,7 +69,7 @@ async fn an_installed_importer_that_is_not_answering_is_listed_as_not_running() 
     installed_module(&t, IMPORTER, FORM);
     point_store_at(&t, &registry_serving(json!([]), &[]).await);
 
-    let (_, body) = get(&t.app, "/api/admin/importers", Some(&t.token)).await;
+    let (_, body) = t.owner().get("/api/admin/importers").await;
 
     assert_eq!(body["importers"][0]["installed"], json!(true));
     assert_eq!(body["importers"][0]["running"], json!(false));
@@ -87,7 +86,7 @@ async fn the_official_registry_adds_the_importers_this_server_does_not_have() {
     ]);
     point_store_at(&t, &registry_serving(index, &[]).await);
 
-    let (_, body) = get(&t.app, "/api/admin/importers", Some(&t.token)).await;
+    let (_, body) = t.owner().get("/api/admin/importers").await;
 
     let ids: Vec<&str> = body["importers"]
         .as_array()
@@ -120,7 +119,7 @@ async fn a_registry_that_cannot_be_read_leaves_the_installed_importers_and_says_
     installed_module(&t, IMPORTER, FORM);
     point_store_at(&t, NOWHERE);
 
-    let (status, body) = get(&t.app, "/api/admin/importers", Some(&t.token)).await;
+    let (status, body) = t.owner().get("/api/admin/importers").await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["importers"].as_array().unwrap().len(), 1);
@@ -130,12 +129,12 @@ async fn a_registry_that_cannot_be_read_leaves_the_installed_importers_and_says_
 #[tokio::test]
 async fn the_importers_are_for_whoever_manages_settings() {
     let (t, sent) = importer_answering(json!({ "Ok": { "status": "ready", "signIn": "s-1" } }));
-    let (_, member) = seed_session(&t.state, "ana@test.dev", "ana", &[]);
+    let (_, member) = t.account("ana", &[]);
     let connect = format!("/api/admin/importers/{IMPORTER}/connect");
 
-    let (listed, _) = get(&t.app, "/api/admin/importers", Some(&member)).await;
-    let (connected, _) = send(&t.app, "POST", &connect, Some(&member), Some(json!({}))).await;
-    let (anonymous, _) = send(&t.app, "POST", &connect, None, Some(json!({}))).await;
+    let (listed, _) = t.signed_in(&member).get("/api/admin/importers").await;
+    let (connected, _) = t.signed_in(&member).post(&connect, json!({})).await;
+    let (anonymous, _) = t.signed_out().post(&connect, json!({})).await;
 
     assert_eq!(listed, StatusCode::FORBIDDEN);
     assert_eq!(connected, StatusCode::FORBIDDEN);

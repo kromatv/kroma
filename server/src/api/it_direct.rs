@@ -3,7 +3,7 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{NEIGHBOUR, get, get_from, offer, proof_of, raw, test_app};
+use crate::api::test_support::{NEIGHBOUR, get_from, offer, proof_of, raw, test_app};
 
 mod public;
 mod reach;
@@ -22,7 +22,7 @@ const THROUGH_THE_TUNNEL: &[(&str, &str)] = &[
 async fn an_anonymous_caller_is_offered_nothing() {
     let t = test_app();
 
-    let (status, _) = get(&t.app, "/api/server/direct", None).await;
+    let (status, _) = t.signed_out().get("/api/server/direct").await;
 
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
@@ -85,7 +85,7 @@ async fn this_machine_is_not_a_neighbour() {
     let t = test_app();
     let offer = offer(&t).await;
 
-    let (status, _) = get(&t.app, &proof_of(&offer), None).await;
+    let (status, _) = t.signed_out().get(&proof_of(&offer)).await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
 }

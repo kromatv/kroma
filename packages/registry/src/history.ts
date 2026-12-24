@@ -19,6 +19,10 @@ export const VersionHistory = z.object({
   schema: z.literal(HISTORY_SCHEMA),
   generatedAt: z.string().nullish(),
   modules: z.record(z.string(), Versions).default({}),
+  releasedAt: z
+    .record(z.string(), z.string())
+    .optional()
+    .describe('When each version was released, by `<module id>@<version>`.'),
 });
 export type VersionHistory = z.infer<typeof VersionHistory>;
 
@@ -35,7 +39,7 @@ function newestFirst(versions: HistoryVersions): HistoryVersions {
 /**
  * `published` with every entry's own version folded in. Append-only: a version
  * already in the history keeps the record it was first written with, because a
- * published version's bytes never change.
+ * published version's bytes never change. One that was not is released `now`.
  */
 export function foldHistory(
   published: VersionHistory | null,
@@ -46,9 +50,13 @@ export function foldHistory(
   for (const [id, versions] of Object.entries(published?.modules ?? {})) {
     modules.set(id, { ...versions });
   }
+  const releasedAt = { ...published?.releasedAt };
   for (const entry of entries) {
     const versions = modules.get(entry.id) ?? {};
-    versions[entry.version] ??= buildVersion(entry);
+    if (!versions[entry.version]) {
+      versions[entry.version] = buildVersion(entry);
+      releasedAt[`${entry.id}@${entry.version}`] = now;
+    }
     modules.set(entry.id, versions);
   }
   const ids = [...modules.keys()].sort(byCodeUnit);
@@ -56,5 +64,6 @@ export function foldHistory(
     schema: HISTORY_SCHEMA,
     generatedAt: now,
     modules: Object.fromEntries(ids.map((id) => [id, newestFirst(modules.get(id) ?? {})])),
+    releasedAt,
   };
 }

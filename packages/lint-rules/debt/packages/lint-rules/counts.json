@@ -1,0 +1,17 @@
+{
+  "eslint/max-lines-per-function": {
+    "packages/lint-rules/src/rules/index-reexports-only.mjs": 2,
+    "packages/lint-rules/src/rules/no-platform-branch.mjs": 1,
+    "packages/lint-rules/src/rules/no-react-forward-ref.mjs": 1,
+    "packages/lint-rules/src/rules/no-relative-workspace-imports.mjs": 1
+  },
+  "eslint/max-params": {
+    "packages/lint-rules/src/rules/house-rules.test.mjs": 1
+  },
+  "typescript/consistent-return": {
+    "packages/lint-rules/src/rules/no-relative-workspace-imports.mjs": 1
+  },
+  "unicorn/consistent-function-scoping": {
+    "packages/lint-rules/src/debt.mjs": 1
+  }
+}

@@ -17,6 +17,7 @@ const HISTORY_COPIES = {
 const Envelope = z.object({
   schema: z.literal(HISTORY_SCHEMA),
   modules: z.record(z.string(), z.unknown()),
+  releasedAt: z.record(z.string(), z.string()).catch({}),
 });
 const Versions = z.record(z.string(), RegistryVersion);
 
@@ -41,32 +42,26 @@ async function load(env: Env | undefined, waitUntil: (p: Promise<unknown>) => vo
   }
 }
 
+interface PublishedVersions {
+  versions: HistoryVersions;
+  /** When each version was released, by `<module id>@<version>`. */
+  releasedAt: Record<string, string>;
+}
+
 /**
- * Every version of `id` the release train's history describes, or `undefined`
- * when there is no history to read. Only the one module is validated, so a
- * request for one record does not pay for every other module's.
+ * Every version of `id` the release train's history describes, newest first, or
+ * `undefined` when there is no history to read. Only the one module is
+ * validated, so a request for one record does not pay for every other module's.
  */
-export async function describedVersions(
+export async function publishedVersions(
   env: Env | undefined,
   waitUntil: (p: Promise<unknown>) => void,
   id: string,
-): Promise<HistoryVersions | undefined> {
-  const body = await load(env, waitUntil);
-  if (!body) {
-    return undefined;
-  }
-  let raw: unknown;
-  try {
-    raw = JSON.parse(body);
-  } catch {
-    return undefined;
-  }
-  const envelope = Envelope.safeParse(raw);
-  if (!envelope.success) {
-    return undefined;
-  }
-  const versions = Versions.safeParse(envelope.data.modules[id]);
-  return versions.success ? versions.data : undefined;
+): Promise<PublishedVersions | undefined> {
+  const body = new Response(await load(env, waitUntil));
+  const envelope = Envelope.safeParse(await body.json().catch(() => undefined)).data;
+  const versions = Versions.safeParse(envelope?.modules[id]).data;
+  return envelope && versions ? { versions, releasedAt: envelope.releasedAt } : undefined;
 }
 
 /** The release listing's versions, each one the history describes replaced by its

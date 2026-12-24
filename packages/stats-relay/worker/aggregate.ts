@@ -158,45 +158,53 @@ function sum(rows: InstanceRow[], of: (row: InstanceRow) => number | undefined):
   return rows.reduce((total, row) => total + (of(row) ?? 0), 0);
 }
 
+const isSized = (row: InstanceRow) => row.users !== undefined && row.titles !== undefined;
+
 function sizes(rows: InstanceRow[]): Sizes | null {
-  const sized = rows.filter((row) => row.users !== undefined && row.titles !== undefined);
+  const sized = rows.filter(isSized);
   if (sized.length < SIZE_REPORTERS) {
     return null;
   }
   return { users: sum(sized, (row) => row.users), titles: sum(sized, (row) => row.titles) };
 }
 
+function devices(rows: InstanceRow[]): Aggregate['clients'] {
+  const tv = sum(rows, (row) => row.clients?.tv);
+  const mobile = sum(rows, (row) => row.clients?.mobile);
+  const desktop = sum(rows, (row) => row.clients?.desktop);
+  return { tv, mobile, desktop, total: tv + mobile + desktop };
+}
+
+function reports(rows: InstanceRow[]): Reports {
+  return {
+    usage: rows.filter((row) => row.modules !== undefined || row.locales !== undefined).length,
+    statistics: rows.filter((row) => row.clients !== undefined).length,
+    sizes: rows.filter(isSized).length,
+    builds: rows.filter((row) => row.build !== undefined).length,
+  };
+}
+
+const rankedBy = (rows: InstanceRow[], of: (row: InstanceRow) => string[]) =>
+  ranked(tally(rows.flatMap(of)));
+
 export function aggregate(rows: InstanceRow[], history: DailyRow[], now: number): Aggregate {
   const live = counted(rows, now);
   const placed = live.flatMap((row) => (row.country ? [row.country] : []));
   const builds = live.flatMap((row) => (row.build === undefined ? [] : [row.build]));
-  const clients = live.reduce(
-    (total, row) => ({
-      tv: total.tv + (row.clients?.tv ?? 0),
-      mobile: total.mobile + (row.clients?.mobile ?? 0),
-      desktop: total.desktop + (row.clients?.desktop ?? 0),
-    }),
-    { tv: 0, mobile: 0, desktop: 0 },
-  );
   return {
     instances: live.length,
     settling: rows.filter((row) => settling(row, now)).length,
-    reports: {
-      usage: live.filter((row) => row.modules !== undefined || row.locales !== undefined).length,
-      statistics: live.filter((row) => row.clients !== undefined).length,
-      sizes: live.filter((row) => row.users !== undefined && row.titles !== undefined).length,
-      builds: builds.length,
-    },
-    clients: { ...clients, total: clients.tv + clients.mobile + clients.desktop },
+    reports: reports(live),
+    clients: devices(live),
     sizes: sizes(live),
     located: { servers: placed.length, countries: new Set(placed).size },
-    versions: ranked(tally(live.map((row) => row.version))),
-    platforms: ranked(tally(live.map((row) => platform(row.target)))),
-    installs: ranked(tally(live.map((row) => row.install))),
+    versions: rankedBy(live, (row) => [row.version]),
+    platforms: rankedBy(live, (row) => [platform(row.target)]),
+    installs: rankedBy(live, (row) => [row.install]),
     builds: buildAges(builds, now),
     countries: ranked(tally(placed)),
-    locales: ranked(tally(live.flatMap((row) => unique(row.locales ?? [])))),
-    modules: ranked(tally(live.flatMap((row) => unique(row.modules ?? [])))),
+    locales: rankedBy(live, (row) => unique(row.locales ?? [])),
+    modules: rankedBy(live, (row) => unique(row.modules ?? [])),
     history,
     updatedAt: now,
   };

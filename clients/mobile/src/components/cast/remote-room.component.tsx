@@ -14,6 +14,7 @@ import type { ReactNode } from 'react';
 import { ScrollView } from 'react-native';
 import { useSession } from '#mobile/lib/session';
 import { radius, spacing } from '#mobile/lib/theme';
+import { HEADER_BUTTON } from '#mobile/player/header-button';
 import { useCameraInSight } from '#mobile/player/room/use-camera-in-sight.hook';
 
 const FACE = 88;
@@ -62,7 +63,7 @@ export function RemoteRoom({ children }: Readonly<{ children: ReactNode }>) {
  *  of a remote. Nothing while the television plays alone. */
 export function RemoteRoomActions() {
   const { session, kids } = useRemoteViewer();
-  return <RoomBar session={session} kids={kids} />;
+  return <RoomBar session={session} kids={kids} look={HEADER_BUTTON} />;
 }
 
 interface RemoteBodyProps {

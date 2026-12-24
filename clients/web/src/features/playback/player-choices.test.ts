@@ -1,7 +1,7 @@
 import type { Translate } from '@kromatv/i18n';
 import { describe, expect, it } from 'vitest';
 import { engineChoices, failureCopy, qualityChoices } from '#web/features/playback/player-choices';
-import { movie } from '#web/features/playback/use-video-playback.fixture';
+import { movie } from '#web/features/playback/controller/use-video-playback.fixture';
 
 const t: Translate = (key: string, _vars?: Record<string, unknown>) => key;
 

@@ -74,19 +74,15 @@ function sizeOf(node: ResolvedNode, axis: Axis, tokens: Tokens): ViewStyle | nul
   return null;
 }
 
-function rigid(node: ResolvedNode): boolean {
-  switch (node.type) {
-    case 'link':
-      return rigid(node.child);
-    case 'stack':
-      return node.axis === 'layer' && node.children[0] !== undefined && rigid(node.children[0]);
-    case 'image':
-      return node.width !== undefined || node.aspect !== undefined;
-    case 'spacer':
-      return node.size !== undefined;
-    default:
-      return node.type === 'mark';
+function rigid(node: ResolvedNode, tokens: Tokens): boolean {
+  if (node.type === 'link') {
+    return rigid(node.child, tokens);
   }
+  if (node.type === 'stack') {
+    const [first] = node.children;
+    return node.axis === 'layer' && first !== undefined && rigid(first, tokens);
+  }
+  return sizeOf(node, 'column', tokens) !== null;
 }
 
 function grows(node: ResolvedNode): boolean {
@@ -102,7 +98,7 @@ export function placement(node: ResolvedNode, axis: Axis, tokens: Tokens): Style
   const flex = flexOf(node, axis);
   const [main, cross] = axis === 'row' ? [flex.width, flex.height] : [flex.height, flex.width];
   return [
-    rigid(node) ? RIGID : SHRINK,
+    rigid(node, tokens) ? RIGID : SHRINK,
     sizeOf(node, axis, tokens),
     cross ? STRETCH : null,
     main || grows(node) ? GROW : null,

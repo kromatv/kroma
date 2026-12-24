@@ -5,6 +5,12 @@ import type { Registry } from './publish';
 
 const Tarball = z.url();
 
+// A duplicate Rekor entry does not mean npm stored the package. Start a
+// fresh publish (and attestation), keeping provenance enabled.
+const isLogConflict = (output: string): boolean =>
+  output.includes('TLOG_CREATE_ENTRY_ERROR') &&
+  output.includes('equivalent entry already exists in the transparency log');
+
 export const npmRegistry: Registry = {
   async publishedTarball(name, tag) {
     const spec = `${name}@${tag}`;
@@ -29,13 +35,16 @@ export const npmRegistry: Registry = {
   },
 
   async publish(tarball, { tag, provenance, dryRun }) {
-    const args = ['publish', tarball, '--access', 'public', '--tag', tag];
-    if (provenance) {
-      args.push('--provenance');
-    }
-    if (dryRun) {
-      args.push('--dry-run');
-    }
+    const args = [
+      'publish',
+      tarball,
+      '--access',
+      'public',
+      '--tag',
+      tag,
+      ...(provenance ? ['--provenance'] : []),
+      ...(dryRun ? ['--dry-run'] : []),
+    ];
     console.log(`npm ${args.join(' ')}`);
     for (let attempt = 1; attempt <= 3; attempt++) {
       const result = await $`npm ${args}`.nothrow();
@@ -43,12 +52,7 @@ export const npmRegistry: Registry = {
         return;
       }
       const output = result.stdout.toString() + result.stderr.toString();
-      // A duplicate Rekor entry does not mean npm stored the package. Start a
-      // fresh publish (and attestation), keeping provenance enabled.
-      const conflict =
-        output.includes('TLOG_CREATE_ENTRY_ERROR') &&
-        output.includes('equivalent entry already exists in the transparency log');
-      if (!provenance || dryRun || !conflict || attempt === 3) {
+      if (!provenance || dryRun || !isLogConflict(output) || attempt === 3) {
         throw new Error(`npm publish failed (exit ${result.exitCode}): ${output}`);
       }
       console.warn(`npm provenance log conflict; retrying publish (${attempt}/3).`);

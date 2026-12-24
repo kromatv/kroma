@@ -131,6 +131,16 @@ describe('the messages the app renders', () => {
     expect(engine.messages.hello({ name: 'Ada' })).toBe('Hello Ada');
   });
 
+  it('names the locale an override put on the page', () => {
+    const engine = adapter();
+    const seen = inspected(engine);
+
+    engine.overrideLocale('fr');
+    engine.messages.hello({ name: 'Ada' });
+
+    expect(seen[0]).toMatchObject({ locale: 'fr', from: { locale: 'fr' }, text: 'Bonjour Ada' });
+  });
+
   it('names a message by the export the app called', () => {
     const engine = adapter();
     const seen = inspected(engine);

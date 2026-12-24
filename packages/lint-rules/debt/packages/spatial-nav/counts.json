@@ -1,0 +1,27 @@
+{
+  "eslint/complexity": {
+    "packages/spatial-nav/src/spatial-navigator.ts": 1
+  },
+  "eslint/max-lines-per-function": {
+    "packages/spatial-nav/src/react/navigator-item.component.tsx": 1,
+    "packages/spatial-nav/src/react/navigator-root.component.tsx": 1,
+    "packages/spatial-nav/src/react/pointer-hold.hook.ts": 1
+  },
+  "eslint/max-params": {
+    "packages/spatial-nav/src/react/spatial-rows.test.tsx": 1
+  },
+  "kroma/no-boolean-flag-param": {
+    "packages/spatial-nav/src/tree.fixture.ts": 1
+  },
+  "react-hooks/exhaustive-deps": {
+    "packages/spatial-nav/src/react/navigator-root.component.tsx": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "packages/spatial-nav/src/react/navigator-item.test.tsx": 2,
+    "packages/spatial-nav/src/react/spatial-rows.test.tsx": 2
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "packages/spatial-nav/src/react/navigator-item.test.tsx": 1,
+    "packages/spatial-nav/src/react/spatial-rows.test.tsx": 1
+  }
+}

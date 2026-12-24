@@ -7,8 +7,10 @@
 // first is not, because the grant travels through the server either way.
 
 import { type DeviceId, KromaApiError, type KromaClient } from '@kromatv/client';
-import type { AuthResult } from '@kromatv/client/accounts';
-import { beaconTxt, type LanDiscoveryBridge } from './sources';
+import type { AuthResult, PairingStatus } from '@kromatv/client/accounts';
+import type { HandoffBeacon } from '@kromatv/client/handoff';
+import { type LinkRecord, linkRecord } from './link-record';
+import type { LanDiscoveryBridge } from './sources';
 
 /** What the gate screens show while the TV waits: the name a phone sees, and
  * the check string that says which row in that list is this TV. */
@@ -45,8 +47,8 @@ const RETRY_MS = 15_000;
 // all worth waiting out instead.
 const FINAL_REFUSALS = new Set([401, 403, 404]);
 
-const refusedForGood = (cause: unknown) =>
-  cause instanceof KromaApiError && FINAL_REFUSALS.has(cause.status);
+const refusedForGood = (error: unknown) =>
+  error instanceof KromaApiError && FINAL_REFUSALS.has(error.status);
 
 /** The running beacon. */
 export interface HandoffBeaconHandle {
@@ -60,169 +62,165 @@ export interface HandoffBeaconHandle {
   rename: (next: string) => void;
 }
 
-/** Start announcing this TV and watching for a grant. */
-export function startHandoff(opts: HandoffLoopOptions): HandoffBeaconHandle {
-  const { client, deviceId, platform, publish, onBeacon, onAuthenticated } = opts;
-  let name = opts.name;
-  let stopped = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let secret = '';
-  let unpublish: (() => void) | undefined;
+class HandoffLoop {
+  private readonly opts: HandoffLoopOptions;
+  private readonly record: LinkRecord;
+  private name: string;
+  private stopped = false;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private secret = '';
   // Which announce is the current one. A reply to a superseded round (a rename
   // landed while it was in flight) is taken down rather than left running a
   // second loop against a beacon nothing shows.
-  let round = 0;
+  private round = 0;
 
-  const stale = (mine: number) => stopped || mine !== round;
+  constructor(opts: HandoffLoopOptions) {
+    this.opts = opts;
+    this.name = opts.name;
+    this.record = linkRecord(opts.publish);
+  }
 
-  // Every beacon gets its own record, so a rotated one never leaves a stale
-  // handle audible on the link. A device has only one record: this is the
-  // signed-OUT one, and the cast receiver publishes the signed-in one. The two
-  // never overlap (see CastReceiverProvider).
-  const republish = (record: Parameters<typeof beaconTxt>[0] | null) => {
-    unpublish?.();
-    unpublish = undefined;
-    if (!record || !publish) {
+  async begin(): Promise<void> {
+    this.round += 1;
+    const mine = this.round;
+    try {
+      const beacon = await this.announce();
+      if (this.stale(mine)) {
+        this.leave(beacon.secret);
+        return;
+      }
+      this.raise(beacon, mine);
+    } catch (error) {
+      if (!this.stale(mine)) {
+        this.announceFailed(error);
+      }
+    }
+  }
+
+  stop(): void {
+    const { secret } = this;
+    this.giveUp();
+    if (secret) {
+      this.leave(secret);
+    }
+  }
+
+  rename(next: string): void {
+    if (this.stopped || next === this.name) {
       return;
     }
-    try {
-      unpublish = publish({ name: record.name || 'KROMA', txt: beaconTxt(record) });
-    } catch {
-      // A platform that refuses to publish (no permission, no multicast) still
-      // pairs through the server.
-    }
-  };
+    this.name = next;
+    clearTimeout(this.timer);
+    void this.begin();
+  }
 
-  // The one place a next step is scheduled, and so the one place that has to
-  // notice the loop was stopped while a request was in flight.
-  const wait = (ms: number, run: () => void) => {
-    if (stopped) {
+  private stale(mine: number): boolean {
+    return this.stopped || mine !== this.round;
+  }
+
+  // Passing the outgoing secret retires that beacon up front, so a phone
+  // looking at the list never sees this TV twice.
+  private announce(): Promise<HandoffBeacon> {
+    const { client, deviceId, platform } = this.opts;
+    return client.handoff.announce({
+      deviceId,
+      name: this.name,
+      platform,
+      ...(this.secret ? { prevSecret: this.secret } : {}),
+    });
+  }
+
+  private raise(beacon: HandoffBeacon, mine: number): void {
+    const { handle, check, proof } = beacon;
+    this.secret = beacon.secret;
+    this.record.replace({
+      state: 'waiting',
+      handle,
+      name: this.name,
+      platform: this.opts.platform,
+      server: beacon.instanceId,
+      check,
+      proof,
+    });
+    this.opts.onBeacon({ name: this.name, check });
+    this.pollIn(beacon.pollSecs * 1000, mine);
+  }
+
+  private announceFailed(error: unknown): void {
+    if (refusedForGood(error)) {
+      this.giveUp();
       return;
     }
-    timer = setTimeout(run, ms);
-  };
+    this.lower();
+    this.wait(RETRY_MS, () => void this.begin());
+  }
 
-  const disarm = () => {
-    if (timer) {
-      clearTimeout(timer);
-    }
-    timer = undefined;
-  };
+  private pollIn(every: number, mine: number): void {
+    this.wait(every, () => void this.poll(every, mine));
+  }
 
-  const shutDown = () => {
-    stopped = true;
-    disarm();
-    republish(null);
-    onBeacon(null);
-  };
-
-  const poll = async (mine: number, every: number) => {
+  private async poll(every: number, mine: number): Promise<void> {
     try {
-      const status = await client.handoff.poll(secret);
-      if (stale(mine)) {
+      const status = await this.opts.client.handoff.poll(this.secret);
+      if (this.stale(mine) || this.concluded(status)) {
         return;
       }
-      if (status.status === 'authorized') {
-        // Collected: the beacon is already consumed server-side, so there is
-        // nothing left to take down.
-        secret = '';
-        republish(null);
-        onBeacon(null);
-        onAuthenticated({
-          token: status.token,
-          accessToken: status.accessToken,
-          mediaTicket: status.mediaTicket,
-          user: status.user,
-        });
+    } catch (error) {
+      if (this.stale(mine)) {
         return;
       }
-      if (status.status === 'expired') {
-        void begin();
+      if (refusedForGood(error)) {
+        this.giveUp();
         return;
       }
-    } catch (cause) {
-      if (stale(mine)) {
-        return;
-      }
-      if (refusedForGood(cause)) {
-        // Nothing can poll this beacon and nothing can take it down either. It
-        // lapses on its own once this stops asking after it.
-        secret = '';
-        shutDown();
-        return;
-      }
-      // A dropped poll is not a lapsed beacon: keep the current one and retry.
     }
-    wait(every, () => void poll(mine, every));
-  };
+    this.pollIn(every, mine);
+  }
 
-  const begin = async () => {
-    const mine = ++round;
-    try {
-      // Passing the outgoing secret retires that beacon up front, so a phone
-      // looking at the list never sees this TV twice.
-      const beacon = await client.handoff.announce({
-        deviceId,
-        name,
-        platform,
-        ...(secret ? { prevSecret: secret } : {}),
-      });
-      if (stale(mine)) {
-        // Nothing holds this reply any more, and a beacon left standing keeps a
-        // row in every nearby picker for its full TTL. Take it down.
-        client.handoff.leave(beacon.secret).catch(() => undefined);
-        return;
-      }
-      secret = beacon.secret;
-      republish({
-        state: 'waiting',
-        handle: beacon.handle,
-        name,
-        platform,
-        // Which install minted the handle: a phone whose server is a different
-        // one cannot grant it, and should not be shown a row it can only fail
-        // to use.
-        server: beacon.instanceId,
-        check: beacon.check,
-        proof: beacon.proof,
-      });
-      onBeacon({ name, check: beacon.check });
-      wait(beacon.pollSecs * 1000, () => void poll(mine, beacon.pollSecs * 1000));
-    } catch (cause) {
-      if (stale(mine)) {
-        return;
-      }
-      secret = '';
-      if (refusedForGood(cause)) {
-        // Asking again would only be refused again; the code + QR on screen
-        // still pair this TV.
-        shutDown();
-        return;
-      }
-      republish(null);
-      onBeacon(null);
-      wait(RETRY_MS, () => void begin());
+  private concluded(status: PairingStatus): boolean {
+    if (status.status === 'expired') {
+      void this.begin();
+      return true;
     }
-  };
+    if (status.status === 'authorized') {
+      this.signIn(status);
+      return true;
+    }
+    return false;
+  }
 
-  void begin();
+  private signIn(grant: AuthResult): void {
+    const { token, accessToken, mediaTicket, user } = grant;
+    this.lower();
+    this.opts.onAuthenticated({ token, accessToken, mediaTicket, user });
+  }
 
-  return {
-    stop() {
-      shutDown();
-      if (secret) {
-        const going = secret;
-        secret = '';
-        client.handoff.leave(going).catch(() => undefined);
-      }
-    },
-    rename(next: string) {
-      if (stopped || next === name) {
-        return;
-      }
-      name = next;
-      disarm();
-      void begin();
-    },
-  };
+  private wait(ms: number, run: () => void): void {
+    if (!this.stopped) {
+      this.timer = setTimeout(run, ms);
+    }
+  }
+
+  private giveUp(): void {
+    this.stopped = true;
+    clearTimeout(this.timer);
+    this.lower();
+  }
+
+  private lower(): void {
+    this.secret = '';
+    this.record.clear();
+    this.opts.onBeacon(null);
+  }
+
+  private leave(secret: string): void {
+    this.opts.client.handoff.leave(secret).catch(() => undefined);
+  }
+}
+
+/** Start announcing this TV and watching for a grant. */
+export function startHandoff(opts: HandoffLoopOptions): HandoffBeaconHandle {
+  const loop = new HandoffLoop(opts);
+  void loop.begin();
+  return { stop: () => loop.stop(), rename: (next) => loop.rename(next) };
 }

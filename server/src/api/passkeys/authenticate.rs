@@ -124,13 +124,12 @@ async fn record_use(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::api::test_support::{put_to_wait, seed_session, test_app};
-    use crate::model::Permission;
+    use crate::api::test_support::{put_to_wait, test_app};
 
     #[tokio::test]
     async fn a_passkey_finds_its_account_until_that_account_waits() {
         let t = test_app();
-        let (ana, _) = seed_session(&t.state, "ana@test.dev", "ana", &[Permission::Playback]);
+        let (ana, _) = t.member("ana");
         db::insert_passkey(&t.state.db, "key", &ana, "Phone", "{}").unwrap();
         let handle = user_uuid(&ana);
 

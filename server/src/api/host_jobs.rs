@@ -155,7 +155,7 @@ fn leak_key(key: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::api::test_support::{TestApp, installed_module, send, test_app};
+    use crate::api::test_support::{TestApp, installed_module, test_app};
 
     fn pool() -> KeyPool {
         Mutex::new(HashMap::new())
@@ -205,14 +205,10 @@ mod tests {
             "category": "maintenance",
         });
 
-        let (status, _) = send(
-            &t.seam,
-            "POST",
-            "/api/_host/register-job",
-            Some("test-host-token"),
-            Some(body),
-        )
-        .await;
+        let (status, _) = t
+            .module("test-host-token")
+            .post("/api/_host/register-job", body)
+            .await;
 
         assert_eq!(status, StatusCode::BAD_REQUEST);
         assert_eq!(t.state.jobs.resolve("not a job key"), None);
@@ -225,7 +221,7 @@ mod tests {
             "category": "maintenance",
         });
         let uri = "/api/_host/register-job";
-        send(&t.seam, "POST", uri, Some(token), Some(body)).await.0
+        t.module(token).post(uri, body).await.0
     }
 
     #[tokio::test]
@@ -251,7 +247,7 @@ mod tests {
         registers_one_sweep(&t, &one, "tv.kroma.one").await;
         let uri = "/api/admin/store/tv.kroma.one";
 
-        let (removed, _) = send(&t.app, "DELETE", uri, Some(&t.token), None).await;
+        let (removed, _) = t.owner().delete(uri).await;
 
         let taken = registers_one_sweep(&t, &two, "tv.kroma.two").await;
         assert_eq!(removed, StatusCode::OK);
@@ -268,14 +264,10 @@ mod tests {
             "schedule": "whenever you like",
         });
 
-        let (status, _) = send(
-            &t.seam,
-            "POST",
-            "/api/_host/register-job",
-            Some("test-host-token"),
-            Some(body),
-        )
-        .await;
+        let (status, _) = t
+            .module("test-host-token")
+            .post("/api/_host/register-job", body)
+            .await;
 
         assert_eq!(status, StatusCode::NO_CONTENT);
         let listed = t.state.jobs.list(&t.state);
@@ -298,14 +290,10 @@ mod tests {
             "schedule": "0 4 * * *",
         });
 
-        let (status, _) = send(
-            &t.seam,
-            "POST",
-            "/api/_host/register-job",
-            Some("test-host-token"),
-            Some(body),
-        )
-        .await;
+        let (status, _) = t
+            .module("test-host-token")
+            .post("/api/_host/register-job", body)
+            .await;
 
         assert_eq!(status, StatusCode::NO_CONTENT);
         let listed = t.state.jobs.list(&t.state);

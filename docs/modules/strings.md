@@ -95,7 +95,7 @@ and the registry copies these fields out of the manifest:
 ```json
 {
   "name": "Remote access",
-  "description": "Public HTTPS access through a Cloudflare Tunnel.",
+  "description": "Reach your server from outside your home over HTTPS.",
   "tagline": "Watch your films and series away from home.",
   "translations": {
     "fr": {

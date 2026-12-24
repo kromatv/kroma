@@ -64,15 +64,13 @@ export function readLock(path: string): Lock {
 }
 
 export function renderLock(lock: Lock): string {
-  const messages: Record<string, string> = {};
-  for (const key of [...lock.keys()].sort((a, b) => (a < b ? -1 : 1))) {
-    const entry = lock.get(key);
-    if (!entry) {
-      continue;
-    }
-    const flag = entry.machine ? ` ${MACHINE}` : '';
-    messages[key] = `${entry.source} ${entry.translation}${flag}`;
-  }
+  const entries = [...lock]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([key, { source, translation, machine }]) => [
+      key,
+      [source, translation, ...(machine ? [MACHINE] : [])].join(' '),
+    ]);
+  const messages = Object.fromEntries(entries);
   return `${JSON.stringify({ version: VERSION, messages }, null, 2)}\n`;
 }
 
@@ -94,18 +92,11 @@ export function writeLock(path: string, lock: Lock): boolean {
   return true;
 }
 
+const sameEntry = (a: LockEntry, b: LockEntry | undefined) =>
+  a.source === b?.source &&
+  a.translation === b.translation &&
+  Boolean(a.machine) === Boolean(b.machine);
+
 export function sameLock(a: Lock, b: Lock): boolean {
-  if (a.size !== b.size) {
-    return false;
-  }
-  for (const [key, entry] of a) {
-    const other = b.get(key);
-    if (other?.source !== entry.source || other.translation !== entry.translation) {
-      return false;
-    }
-    if (Boolean(other.machine) !== Boolean(entry.machine)) {
-      return false;
-    }
-  }
-  return true;
+  return a.size === b.size && [...a].every(([key, entry]) => sameEntry(entry, b.get(key)));
 }

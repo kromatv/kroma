@@ -1,66 +1,27 @@
 import type { StoredSession } from '@kromatv/client/accounts';
 import { type ActivateResult, useT } from '@kromatv/ui';
 import { Box, Spinner as BusyRing, Button, OtpField, Row, Text, useShake } from '@kromatv/ui/kit';
-import { type ReactNode, useEffect, useState } from 'react';
 import { Animated } from 'react-native';
+import { usePinCheck } from '#web/features/accounts/use-pin-check.hook';
 import { UserAvatar } from '#web/shared/ui/accounts/user-avatar.component';
 
-export function PinEntry({
-  account,
-  onBack,
-  onSubmit,
-  onExpired,
-}: Readonly<{
+type PinCheckState = ReturnType<typeof usePinCheck>;
+
+interface PinEntryProps {
   account: StoredSession;
   onBack: () => void;
   onSubmit: (pin: string) => Promise<ActivateResult>;
   onExpired: () => void;
-}>) {
+}
+
+function PinStatus({
+  busy,
+  error,
+  cooldown,
+}: Readonly<Pick<PinCheckState, 'busy' | 'error' | 'cooldown'>>) {
   const t = useT();
-  const [pin, setPin] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [rejections, setRejections] = useState(0);
-  const [cooldown, setCooldown] = useState(0);
-  const shake = useShake(rejections);
-
-  useEffect(() => {
-    if (cooldown <= 0) {
-      return undefined;
-    }
-    const id = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
-    return () => clearInterval(id);
-  }, [cooldown]);
-
-  const locked = busy || cooldown > 0;
-
-  const submit = async (value: string) => {
-    if (locked) {
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    const r = await onSubmit(value);
-    setBusy(false);
-    if (r.ok) {
-      return;
-    } // the gate unmounts on success
-    // Dead token, not a wrong PIN: a PIN can't fix it, so route to a full re-login.
-    if (!r.needsPin) {
-      onExpired();
-      return;
-    }
-    setPin('');
-    if (r.retryAfter) {
-      setCooldown(r.retryAfter);
-    }
-    setError(r.error || t('auth.pinIncorrect'));
-    setRejections((n) => n + 1);
-  };
-
-  let status: ReactNode = null;
   if (busy) {
-    status = (
+    return (
       <>
         <BusyRing size={16} thickness={2} />
         <Text variant="meta" color="textMuted">
@@ -68,48 +29,60 @@ export function PinEntry({
         </Text>
       </>
     );
-  } else if (error) {
-    status = (
-      <Text variant="meta" color="danger">
-        {cooldown > 0 ? t('pin.lockedRetry', { seconds: cooldown }) : error}
-      </Text>
-    );
   }
-
+  if (!error) {
+    return null;
+  }
   return (
-    <Box w="100%" maxW={360} align="center" gap={24}>
-      <UserAvatar
-        name={account.user.username}
-        avatarUrl={account.user.avatarUrl}
-        seed={account.user.id}
-        size={96}
-      />
-      <Text variant="h2">{account.user.username}</Text>
+    <Text variant="meta" color="danger">
+      {cooldown > 0 ? t('pin.lockedRetry', { seconds: cooldown }) : error}
+    </Text>
+  );
+}
+
+function LockedProfile({ user }: Readonly<Pick<StoredSession, 'user'>>) {
+  const t = useT();
+  return (
+    <>
+      <UserAvatar name={user.username} avatarUrl={user.avatarUrl} seed={user.id} size={96} />
+      <Text variant="h2">{user.username}</Text>
       <Text variant="meta" color="textMuted">
         {t('pin.verifySubtitle')}
       </Text>
+    </>
+  );
+}
 
-      <Animated.View style={shake}>
-        <OtpField.Root
-          maxLength={4}
-          value={pin}
-          onValueChange={(v) => {
-            setError(null);
-            setPin(v);
-          }}
-          onComplete={(value) => void submit(value)}
-          mask
-          physicalKeyboard
-          autoFocus
-          disabled={locked}
-          label={t('account.currentPin')}
-        />
-      </Animated.View>
+function PinField({ entry }: Readonly<{ entry: PinCheckState }>) {
+  const t = useT();
+  const shake = useShake(entry.refusals);
+  return (
+    <Animated.View style={shake}>
+      <OtpField.Root
+        maxLength={4}
+        value={entry.pin}
+        onValueChange={entry.type}
+        onComplete={(value) => void entry.submit(value)}
+        mask
+        physicalKeyboard
+        autoFocus
+        disabled={entry.locked}
+        label={t('account.currentPin')}
+      />
+    </Animated.View>
+  );
+}
 
+export function PinEntry({ account, onBack, onSubmit, onExpired }: Readonly<PinEntryProps>) {
+  const t = useT();
+  const entry = usePinCheck({ check: onSubmit, onExpired });
+  return (
+    <Box w="100%" maxW={360} align="center" gap={24}>
+      <LockedProfile user={account.user} />
+      <PinField entry={entry} />
       <Row h={20} gap={8}>
-        {status}
+        <PinStatus busy={entry.busy} error={entry.error} cooldown={entry.cooldown} />
       </Row>
-
       <Button
         variant="ghost"
         size="sm"

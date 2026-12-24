@@ -1,9 +1,11 @@
-import { DoubleSide, type IUniform, MeshStandardMaterial, ShaderChunk } from 'three';
+import { DoubleSide, type IUniform, MeshStandardMaterial, Vector3 } from 'three';
 import { BEHIND } from './behind';
 import { GROW, LEAN, PAINT, RIM, SHADED, VARYINGS } from './hair.glsl';
+import { HEIGHT } from './pixel';
+import { THROUGH } from './through';
 
 /** What tells one fur from another. */
-interface Fur {
+export interface Fur {
   name: string;
   /** Metres. */
   length: number;
@@ -14,18 +16,21 @@ interface Fur {
   dye: string;
 }
 
-/** Light goes through a hair, so what turns away from a lamp is not dark. */
-const THROUGH = ShaderChunk.lights_physical_pars_fragment.replace(
-  'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );',
-  'float dotNL = saturate((dot(geometryNormal, directLight.direction) + 0.4) / 1.4);',
-);
-
-/** Pixels from the top of the picture to its bottom. */
-export const HEIGHT = { value: 1000 };
-
 /** The hairs of a body that `groomed` planted. */
 export class FurMaterial extends MeshStandardMaterial {
+  /** Metres, that the ends of the hairs are away from where they would be at rest. */
+  readonly sway = new Vector3();
   readonly #fur: Fur;
+
+  /** Metres, from the root of a hair to its end. */
+  get long(): number {
+    return this.#fur.length;
+  }
+
+  /** Metres, from the middle of a hair to its side. */
+  get wide(): number {
+    return this.#fur.wide;
+  }
 
   constructor(fur: Fur) {
     super({ roughness: 0.82, side: DoubleSide });
@@ -38,6 +43,7 @@ export class FurMaterial extends MeshStandardMaterial {
       uFur: { value: length },
       uWide: { value: wide },
       uHeight: HEIGHT,
+      uSway: { value: this.sway },
     });
     shader.vertexShader = `${GROW.declare}${SHADED}${dye}${shader.vertexShader}`
       .replace('#include <begin_vertex>', GROW.main)

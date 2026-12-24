@@ -1,0 +1,11 @@
+{
+  "eslint/complexity": {
+    "packages/workspace-tools/src/core/verify.ts": 1
+  },
+  "eslint/max-lines-per-function": {
+    "packages/workspace-tools/src/core/verify.ts": 1
+  },
+  "oxc/no-map-spread": {
+    "packages/workspace-tools/src/io/load.ts": 1
+  }
+}

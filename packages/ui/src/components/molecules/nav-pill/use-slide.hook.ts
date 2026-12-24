@@ -56,11 +56,12 @@ interface Steps {
 
 function useSteps({ aim, finger, owner }: Readonly<Steps>): SlideSteps {
   const { targets, under, show, preview } = finger;
+  const ownerId = owner?.id ?? null;
   const cancel = useStableCallback(() => preview(null));
   const { hold, settle } = useSettle(cancel);
   const grab = useStableCallback(() => {
     hold();
-    show(owner?.id ?? null);
+    show(ownerId);
     aim.land();
   });
   const drag = useStableCallback((at: Drag) => {
@@ -71,7 +72,7 @@ function useSteps({ aim, finger, owner }: Readonly<Steps>): SlideSteps {
   });
   const drop = useStableCallback(() => {
     const rested = under.current;
-    if (rested === null || rested === owner?.id) {
+    if (rested === null || rested === ownerId) {
       cancel();
       return;
     }

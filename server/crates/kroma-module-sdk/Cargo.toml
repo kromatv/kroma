@@ -7,9 +7,9 @@ description = "The KROMA module SDK: the single crate every server module depend
 license.workspace = true
 
 [dependencies]
-# Manifest layer: EmbeddedModule / Registry / ModuleManifest.
+# Manifest layer: what a `module.json` declares.
 kroma-module-manifest = { workspace = true }
-# The embedded_module!() proc-macro, re-exported so modules write one line.
+# `embedded_locales!` and `migrations!`, re-exported.
 kroma-module-macros = { workspace = true }
 # Host contract: ServerModule, HostCtx, service/port resolution, async_trait.
 kroma-module-host = { workspace = true }

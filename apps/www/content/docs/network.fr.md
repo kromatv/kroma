@@ -12,7 +12,6 @@ choisissez l'une de ces solutions :
 
 | Solution | Prérequis | Idéale pour |
 | --- | --- | --- |
-| [Module Accès distant](#avec-le-module-accès-distant) | un compte Cloudflare gratuit et un domaine sur Cloudflare | la plupart des gens : aucun port à ouvrir sur votre routeur |
 | [Un port sur votre routeur](#par-un-port-sur-votre-routeur) | un routeur qui autorise l'UPnP, une adresse IPv4 publique, HTTPS activé dans KROMA | la solution la plus rapide : rien entre votre appareil et le serveur |
 | [KROMA+](#avec-kroma) | une licence KROMA+, payée chaque année | les routeurs qui ne peuvent pas ouvrir de port, sans rien à configurer |
 | [Votre propre reverse proxy](#derrière-votre-propre-reverse-proxy) | un nom de domaine, un reverse proxy comme Caddy ou nginx, le port 443 ouvert sur votre routeur | ceux qui en utilisent déjà un |
@@ -23,42 +22,19 @@ choisissez l'une de ces solutions :
 > chiffré, votre mot de passe et votre session traversent Internet en clair.
 > Utilisez l'une des solutions ci-dessus : toutes chiffrent la connexion.
 
-### Avec le module Accès distant
-
-Le module **Accès distant** publie KROMA à l'adresse HTTPS de votre choix grâce
-à un Cloudflare Tunnel, sans aucun port à ouvrir sur votre routeur.
-
-1. Créez un tunnel dans le tableau de bord Cloudflare et copiez son jeton de
-   connecteur. Le
-   [guide des tunnels](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/get-started/create-remote-tunnel/)
-   de Cloudflare explique comment faire. Faites pointer son nom d'hôte public,
-   par exemple `kroma.example.com`, vers `http://localhost:4040`.
-2. Dans KROMA, ouvrez **Serveur** > **Modules** et installez **Accès distant**.
-3. Ouvrez **Serveur** > **Accès distant**.
-4. Dans **URL personnalisée**, saisissez `https://kroma.example.com`.
-5. Sous **Connecteur géré (Cloudflare Tunnel)**, activez
-   **Activer l'accès distant**, collez le jeton dans **Jeton du tunnel**, puis
-   sélectionnez **Enregistrer**.
-
-KROMA démarre le connecteur et affiche **Connecté** dès que Cloudflare l'a
-accepté. S'il affiche **Refusé par Cloudflare**, le jeton ne correspond plus à
-un tunnel de votre compte, par exemple parce que le tunnel a été supprimé ou son
-jeton renouvelé : copiez à nouveau le jeton depuis la page du tunnel et
-collez-le. Si vous gérez déjà un tunnel vous-même, laissez **Activer l'accès
-distant** désactivé et renseignez seulement **URL personnalisée**.
-
 ### Par un port sur votre routeur
 
-Le module **Accès distant** peut aussi demander à votre routeur, en UPnP, de
+Le module **Accès distant** peut demander à votre routeur, en UPnP, de
 rediriger le port HTTPS de KROMA vers le serveur. Vos appareils joignent alors
 le serveur sans intermédiaire : c'est la solution la plus rapide pour regarder
 hors de chez vous.
 
-1. Ouvrez **Serveur** > **Réseau** > **Réglages**, activez
+1. Ouvrez **Serveur** > **Modules** et installez **Accès distant**.
+2. Ouvrez **Serveur** > **Réseau** > **Réglages**, activez
    **HTTPS (auto-signé)** et redémarrez KROMA.
-2. Autorisez l'UPnP dans les réglages de votre routeur. Beaucoup de routeurs
+3. Autorisez l'UPnP dans les réglages de votre routeur. Beaucoup de routeurs
    l'autorisent déjà.
-3. Ouvrez **Serveur** > **Accès distant** et, sous **Connexion directe (UPnP)**,
+4. Ouvrez **Serveur** > **Accès distant** et, sous **Connexion directe (UPnP)**,
    activez **Ouvrir un port sur mon routeur**.
 
 KROMA affiche d'abord **Recherche de votre routeur…**. Certains routeurs ne se
@@ -68,16 +44,15 @@ apps se connectent en direct** avec cette adresse, par exemple
 `https://203.0.113.7`. Il renouvelle la redirection et le certificat tant qu'il
 tourne, et referme le port quand vous désactivez l'option.
 
-Une app qui joint déjà votre serveur à une autre adresse publique, un tunnel ou
-votre propre domaine, passe d'elle-même à celle-ci, vidéos comprises. Elle
-revient à la première quand celle-ci ne répond plus. Dans une app sans adresse
-publique, saisissez celle-ci. Votre fournisseur d'accès peut la changer de temps
-en temps : gardez le tunnel si vous le pouvez, les apps y trouvent la nouvelle
-adresse.
+Une app qui joint déjà votre serveur à une autre adresse publique, une adresse
+KROMA+ ou votre propre domaine, passe d'elle-même à celle-ci, vidéos comprises.
+Elle revient à la première quand celle-ci ne répond plus. Dans une app sans
+adresse publique, saisissez celle-ci. Votre fournisseur d'accès peut la changer de
+temps en temps : une app qui connaît aussi l'autre adresse y trouve la nouvelle.
 
 | KROMA affiche | Que faire |
 | --- | --- |
-| **HTTPS est désactivé** | Suivez l'étape 1. KROMA n'ouvre jamais son port HTTP non chiffré. |
+| **HTTPS est désactivé** | Suivez l'étape 2. KROMA n'ouvre jamais son port HTTP non chiffré. |
 | **Aucun routeur trouvé** | Activez l'UPnP dans les réglages de votre routeur. |
 | **Port ouvert** | Votre routeur n'a pas donné à KROMA le port `443`, le seul sur lequel un certificat peut être vérifié, souvent parce qu'un autre appareil l'occupe. Les apps ne peuvent pas utiliser cette adresse. Supprimez cette règle sur le routeur, et KROMA prendra le port dans les 15 minutes. |
 | **Pas de certificat** | La raison s'affiche sous l'état, et KROMA réessaie tout seul. Vérifiez que votre fournisseur d'accès ne bloque pas le port `443`. |
@@ -88,7 +63,7 @@ adresse.
 Si KROMA signale aussi que l'adresse de votre routeur n'est pas publique, un
 autre routeur ou votre fournisseur d'accès se trouve devant le vôtre. Le port
 est ouvert sur votre routeur, mais rien ne l'atteint depuis Internet. Utilisez
-plutôt le tunnel.
+plutôt [KROMA+](#avec-kroma) ou un VPN.
 
 > [!NOTE]
 > Le certificat est gratuit et vient de [Let's Encrypt](https://letsencrypt.org).
@@ -147,6 +122,25 @@ heure et une seule fois, qui crée une nouvelle clé. L'ancienne ne fonctionne p
 > qui regarde ni quoi. La page
 > [Confidentialité](https://kroma.tv/fr/privacy) indique ce qu'il conserve et
 > pendant combien de temps.
+
+### Remplacer le Cloudflare Tunnel
+
+Le module **Accès distant** pouvait faire tourner un Cloudflare Tunnel. KROMA ne
+le propose plus aux serveurs qui n'en ont pas, car les offres Free, Pro et
+Business de Cloudflare
+[n'autorisent pas la vidéo](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/delivering-videos-with-cloudflare/)
+par ce moyen. Si votre serveur en a déjà un, il continue de fonctionner jusqu'à ce
+qu'une prochaine version de KROMA le supprime. Ses réglages se trouvent en bas de
+**Serveur** > **Accès distant**.
+
+1. Mettez en place [un port sur votre routeur](#par-un-port-sur-votre-routeur) ou
+   [KROMA+](#avec-kroma).
+2. Saisissez la nouvelle adresse dans les apps que vous utilisez hors de chez
+   vous, et vérifiez qu'une vidéo se lit.
+3. Si **URL personnalisée** contient l'adresse du tunnel, remplacez-la par la
+   nouvelle et sélectionnez **Enregistrer**.
+4. Sous **Connecteur géré (Cloudflare Tunnel)**, désactivez **Activer l'accès
+   distant**.
 
 ### Derrière votre propre reverse proxy
 

@@ -88,21 +88,14 @@ export function splitBoxLayers(
   }
   const box: Record<string, unknown> = {};
   const face: Record<string, unknown> = {};
-  let boxed = false;
-  let sized = false;
-  for (const key of Object.keys(flat)) {
-    if (BOX_PROPS.has(key)) {
-      box[key] = flat[key];
-      boxed = true;
-      sized ||= SIZING_PROPS.has(key);
-    } else {
-      face[key] = flat[key];
-    }
+  for (const [key, value] of Object.entries(flat)) {
+    (BOX_PROPS.has(key) ? box : face)[key] = value;
   }
-  if (!boxed) {
+  const placed = Object.keys(box);
+  if (placed.length === 0) {
     return { face: style };
   }
-  sized ||= pinnedOpen(flat);
+  const sized = placed.some((key) => SIZING_PROPS.has(key)) || pinnedOpen(flat);
   return {
     box: box,
     face: sized ? [face, resolveStyles(sDefinition, scope).faceFill] : face,

@@ -56,6 +56,18 @@ function defined(catalog: Catalog | undefined): catalog is Catalog {
   return catalog !== undefined;
 }
 
+function expandCatalog(catalog: Catalog, chain: readonly Catalog[]): Catalog {
+  const done = new Map<string, string>();
+  const visiting = new Set<string>();
+  const expanded: Record<string, string> = {};
+  for (const [key, template] of Object.entries(catalog)) {
+    expanded[key] = quotes(template)
+      ? (resolveOne(key, chain, done, visiting) ?? template)
+      : template;
+  }
+  return expanded;
+}
+
 /** Expand `$t(other.key)` references inside catalog values, once, so a term
  *  written in one place reads the same everywhere it is quoted.
  *
@@ -90,15 +102,7 @@ export function expandRefs<C extends Record<string, Record<string, string>>>(
       continue;
     }
     const chain = [catalog, fallback, against?.[locale], against?.[defaultLocale]].filter(defined);
-    const done = new Map<string, string>();
-    const visiting = new Set<string>();
-    const expanded: Record<string, string> = {};
-    for (const [key, template] of Object.entries(catalog)) {
-      expanded[key] = quotes(template)
-        ? (resolveOne(key, chain, done, visiting) ?? template)
-        : template;
-    }
-    out[locale] = expanded;
+    out[locale] = expandCatalog(catalog, chain);
   }
 
   return out as unknown as C;

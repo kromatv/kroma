@@ -4,12 +4,12 @@ use serde_json::{Value, json};
 use tokio::sync::broadcast::Receiver;
 
 use crate::api::test_support::{
-    IMPORTER, TestApp, get, import_job_ended, importer_answering, importer_held, seed_session,
-    send, test_app,
+    IMPORTER, TestApp, import_job_ended, importer_answering, importer_held, test_app,
 };
 use crate::db;
-use crate::model::Permission;
 
+mod folders;
+mod people;
 mod plays;
 
 const IMPORTS: &str = "/api/admin/imports";
@@ -36,12 +36,12 @@ fn the_review(sign_in: &str) -> Value {
 }
 
 async fn start(t: &TestApp, body: Value) -> (StatusCode, Value) {
-    send(&t.app, "POST", IMPORTS, Some(&t.token), Some(body)).await
+    t.owner().post(IMPORTS, body).await
 }
 
 async fn read(t: &TestApp, id: &Value) -> Value {
     let uri = format!("{IMPORTS}/{}", id.as_str().unwrap());
-    get(&t.app, &uri, Some(&t.token)).await.1
+    t.owner().get(&uri).await.1
 }
 
 async fn ran(t: &TestApp, events: &mut Receiver<Envelope>, sign_in: &str) -> Value {
@@ -120,9 +120,9 @@ async fn a_running_import_shows_in_jobs_and_is_cancelled_there() {
     let mut events = t.state.events.subscribe();
     let (_, started) = start(&t, the_review("s-1")).await;
 
-    let (_, job) = get(&t.app, JOB, Some(&t.token)).await;
+    let (_, job) = t.owner().get(JOB).await;
     let cancel = format!("{JOB}/cancel");
-    let (_, cancelled) = send(&t.app, "POST", &cancel, Some(&t.token), None).await;
+    let (_, cancelled) = t.owner().post(&cancel, None).await;
 
     release.send(()).unwrap();
     let ended = import_job_ended(&mut events).await;
@@ -190,7 +190,7 @@ async fn imports_are_listed_newest_first() {
     let first = ran(&t, &mut events, "s-1").await;
     let second = ran(&t, &mut events, "s-1").await;
 
-    let (status, body) = get(&t.app, IMPORTS, Some(&t.token)).await;
+    let (status, body) = t.owner().get(IMPORTS).await;
 
     let listed: Vec<&Value> = body["imports"]
         .as_array()
@@ -206,8 +206,8 @@ async fn imports_are_listed_newest_first() {
 async fn an_import_that_never_ran_is_a_404() {
     let t = test_app();
 
-    let (import, _) = get(&t.app, &format!("{IMPORTS}/nope"), Some(&t.token)).await;
-    let (unmatched, _) = get(&t.app, &format!("{IMPORTS}/nope/unmatched"), Some(&t.token)).await;
+    let (import, _) = t.owner().get(&format!("{IMPORTS}/nope")).await;
+    let (unmatched, _) = t.owner().get(&format!("{IMPORTS}/nope/unmatched")).await;
 
     assert_eq!(import, StatusCode::NOT_FOUND);
     assert_eq!(unmatched, StatusCode::NOT_FOUND);
@@ -231,7 +231,7 @@ async fn the_titles_an_import_matched_to_nothing_are_read_a_page_at_a_time() {
     db::imports::add_unmatched(&t.state.db, id, &["t1", "t2"]).unwrap();
 
     let uri = format!("{IMPORTS}/{id}/unmatched?offset=1&limit=1");
-    let (status, body) = get(&t.app, &uri, Some(&t.token)).await;
+    let (status, body) = t.owner().get(&uri).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["total"], 2);
@@ -255,14 +255,7 @@ async fn forgetting_a_sign_in_drops_its_reference_from_the_import_that_held_it()
     let id = ran(&t, &mut events, "s-1").await;
     let forget = format!("/api/admin/importers/{IMPORTER}/forget");
 
-    let (status, _) = send(
-        &t.app,
-        "POST",
-        &forget,
-        Some(&t.token),
-        Some(json!({ "signIn": "s-1" })),
-    )
-    .await;
+    let (status, _) = t.owner().post(&forget, json!({ "signIn": "s-1" })).await;
 
     let import = read(&t, &id).await;
     assert_eq!(status, StatusCode::OK);
@@ -273,24 +266,15 @@ async fn forgetting_a_sign_in_drops_its_reference_from_the_import_that_held_it()
 #[tokio::test]
 async fn someone_who_cannot_manage_settings_starts_and_reads_no_import() {
     let (t, asked) = importer_answering(a_household());
-    let (_, viewer) = seed_session(
-        &t.state,
-        "viewer@test.dev",
-        "viewer",
-        &[Permission::Playback],
-    );
+    let (_, viewer) = t.member("viewer");
 
-    let (started, _) = send(
-        &t.app,
-        "POST",
-        IMPORTS,
-        Some(&viewer),
-        Some(the_review("s-1")),
-    )
-    .await;
-    let (listed, _) = get(&t.app, IMPORTS, Some(&viewer)).await;
-    let (one, _) = get(&t.app, &format!("{IMPORTS}/nope"), Some(&viewer)).await;
-    let (unmatched, _) = get(&t.app, &format!("{IMPORTS}/nope/unmatched"), Some(&viewer)).await;
+    let (started, _) = t.signed_in(&viewer).post(IMPORTS, the_review("s-1")).await;
+    let (listed, _) = t.signed_in(&viewer).get(IMPORTS).await;
+    let (one, _) = t.signed_in(&viewer).get(&format!("{IMPORTS}/nope")).await;
+    let (unmatched, _) = t
+        .signed_in(&viewer)
+        .get(&format!("{IMPORTS}/nope/unmatched"))
+        .await;
 
     assert_eq!(
         [started, listed, one, unmatched],

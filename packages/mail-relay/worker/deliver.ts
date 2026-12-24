@@ -27,6 +27,30 @@ const REASON_MAX = 200;
 export const printable = (reason: string): string =>
   reason.replace(/[^ -~]/g, '').slice(0, REASON_MAX);
 
+/** One message, the server it is from, and the relay's own link to stop it. */
+export interface Letter {
+  to: string;
+  origin: string;
+  subject: string;
+  text: string;
+  html: string;
+  attachments: Attachment[];
+  optOut?: string;
+}
+
+const listHeaders = (optOut: string) => ({
+  'List-Unsubscribe': `<${optOut}>`,
+  'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+});
+
+const inline = ({ content, filename, type, contentId }: Attachment) => ({
+  content: fromB64url(content).buffer,
+  filename,
+  type,
+  disposition: 'inline' as const,
+  contentId,
+});
+
 /**
  * One send. The sender is the relay's address with the real host of the
  * server that wrote the message as its display name, so every mail client
@@ -37,32 +61,16 @@ export const printable = (reason: string): string =>
 export async function deliver(
   email: EmailSender,
   env: { FROM_ADDRESS: string; FROM_NAME: string },
-  to: string,
-  origin: string,
-  message: { subject: string; text: string; html: string; attachments: Attachment[] },
-  optOut?: string,
+  { to, origin, subject, text, html, attachments, optOut }: Letter,
 ): Promise<void> {
   await email.send({
     to,
     from: { email: env.FROM_ADDRESS, name: `${new URL(origin).host} via ${env.FROM_NAME}` },
-    subject: message.subject,
-    text: message.text,
-    html: message.html,
-    ...(optOut
-      ? {
-          headers: {
-            'List-Unsubscribe': `<${optOut}>`,
-            'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-          },
-        }
-      : {}),
-    attachments: message.attachments.map((a) => ({
-      content: fromB64url(a.content).buffer,
-      filename: a.filename,
-      type: a.type,
-      disposition: 'inline',
-      contentId: a.contentId,
-    })),
+    subject,
+    text,
+    html,
+    ...(optOut ? { headers: listHeaders(optOut) } : {}),
+    attachments: attachments.map(inline),
   });
 }
 

@@ -26,7 +26,7 @@ bun run ci snyk code [--publish]          Snyk Code, as SARIF; --publish adds th
 ## ci.yml: the gate
 
 ```
-lanes ─┬─ checks (typecheck + lint + kit audit)         code
+lanes ─┬─ checks (typecheck + lint)                     code
        ├─ test 1..4 ──── test-report (merge → lcov)     code
        ├─ build (web, site, tizen, webos, tv-native)    fleet, off on a push to main
        ├─ android (Kotlin compile)                      android
@@ -531,6 +531,14 @@ the page offers **stable only**. The data is there (`canary` from
 `virtual:kroma-releases`, which is what /download/archive renders); the page
 needs a channel switch the way the archive already has one, and a "last
 canary, built N hours ago" line under each platform.
+
+### The Synology package source
+
+`repo-worker.yml` deploys `apps/packages` (packages.kroma.tv) on a change to
+its sources, and from Deploy's `site` job as soon as a stable Release is
+published. The Worker reads GitHub live, but GitHub refuses many of its
+requests, so it also carries the stable package of its last deploy. Without
+that dispatch, a NAS could go on being offered the release before for days.
 
 ### The status page
 

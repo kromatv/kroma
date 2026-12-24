@@ -3,6 +3,14 @@ import type { Move } from './directions';
 import type { FocusTree, TreeNode } from './focus-tree';
 import { nearestAmong } from './nearest';
 
+interface Step {
+  readonly container: TreeNode;
+  /** The container's child the move leaves, `from` itself or the branch above it. */
+  readonly child: TreeNode;
+  readonly from: TreeNode;
+  readonly move: Move;
+}
+
 /** The node a move lands on from `from`: the nearest sibling holding something
  *  focusable, at the first container up the tree whose orientation answers that
  *  axis. Inside that sibling it is the child last left on, the child of the
@@ -12,7 +20,7 @@ export function resolveMove(tree: FocusTree, from: TreeNode, move: Move): TreeNo
   let child = from;
   for (const container of tree.ancestorsOf(from)) {
     if (container.orientation === move.orientation) {
-      const target = stepAcross(tree, container, child, from, move);
+      const target = stepAcross(tree, { container, child, from, move });
       if (target !== null) {
         return target;
       }
@@ -22,25 +30,17 @@ export function resolveMove(tree: FocusTree, from: TreeNode, move: Move): TreeNo
   return null;
 }
 
-function walksForward(container: TreeNode, move: Move): boolean {
+function childrenAhead(tree: FocusTree, { container, child, move }: Step): readonly TreeNode[] {
   const mirrored = move.orientation === 'horizontal' && container.config.rightToLeft === true;
-  return move.forward !== mirrored;
+  const { before, after } = tree.siblingsAround(child);
+  return move.forward === mirrored ? before : after;
 }
 
-function stepAcross(
+function alignedAmong(
   tree: FocusTree,
-  container: TreeNode,
-  child: TreeNode,
-  from: TreeNode,
-  move: Move,
+  ahead: readonly TreeNode[],
+  column: number,
 ): TreeNode | null {
-  const siblings = tree.siblingsAround(child);
-  const ahead = walksForward(container, move) ? siblings.after : siblings.before;
-  const column = container.alignInGrid ? (tree.activeChildOf(child)?.index ?? null) : null;
-  if (column === null) {
-    const nearest = container.config.spatial ? nearestAmong(tree, ahead, from, move) : null;
-    return nearest ?? firstAmong(tree, ahead);
-  }
   for (const sibling of ahead) {
     const target = alignedIn(tree, sibling, column);
     if (target !== null) {
@@ -48,4 +48,15 @@ function stepAcross(
     }
   }
   return null;
+}
+
+function stepAcross(tree: FocusTree, step: Step): TreeNode | null {
+  const { container, child } = step;
+  const ahead = childrenAhead(tree, step);
+  const column = container.alignInGrid ? tree.activeChildOf(child)?.index : undefined;
+  if (column !== undefined) {
+    return alignedAmong(tree, ahead, column);
+  }
+  const nearest = container.config.spatial ? nearestAmong(tree, ahead, step) : null;
+  return nearest ?? firstAmong(tree, ahead);
 }

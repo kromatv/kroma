@@ -20,6 +20,13 @@ const ZOOMS: Record<string, -1 | 1> = { '+': 1, '=': 1, '-': -1, _: -1 };
 
 const RELEASES = new Set(['Enter', 'Escape', ' ', 'Backspace']);
 
+function release(key: string, onRelease: () => void): void {
+  if (key === 'Escape') {
+    armEscapeGuard();
+  }
+  onRelease();
+}
+
 /** Hands a held crop frame the arrows and the plus and minus keys, and gives them back on Enter, Escape or Back. */
 export function useCropKeys({ held, onPan, onZoom, onRelease }: CropKeysOptions): void {
   const onKey = useEffectEvent((event: KeyboardEvent) => {
@@ -35,10 +42,7 @@ export function useCropKeys({ held, onPan, onZoom, onRelease }: CropKeysOptions)
     } else if (zoom) {
       onZoom(zoom);
     } else {
-      if (event.key === 'Escape') {
-        armEscapeGuard();
-      }
-      onRelease();
+      release(event.key, onRelease);
     }
   });
 

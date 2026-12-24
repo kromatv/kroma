@@ -108,7 +108,7 @@ pub async fn list(
 ) -> Result<Json<ImporterList>, Response> {
     super::require(&user, Permission::SettingsManage)?;
     let running = service(&state).map_or_else(Vec::new, |importers| importers.answering());
-    let mut importers: Vec<Importer> = kroma_module_kernel::manifests(&state)
+    let mut importers: Vec<Importer> = kroma_module_supervisor::installed::manifests(&state)
         .iter()
         .filter_map(|manifest| installed(manifest, &running))
         .collect();

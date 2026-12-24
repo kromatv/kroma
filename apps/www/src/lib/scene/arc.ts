@@ -48,7 +48,7 @@ float hazeAt(float place, float pace) {
 void main() {
   vec3 color = colorAt(vAlong);
   float light = lightAt(vAlong * 1.6, 0.28) + lightAt((1.0 - vAlong) * 1.6 + 0.4, 0.28);
-  float facing = max(0.0, vNormal.z);
+  float facing = max(0.0, normalize(vNormal).z);
   vec3 thread = color * (0.8 + 0.8 * light) + vec3(0.8 * pow(min(light, 1.0), 3.0));
   float haze = hazeAt(vAlong * 1.6, 0.28) + hazeAt((1.0 - vAlong) * 1.6 + 0.4, 0.28);
   vec3 glow = color * (0.3 + 0.7 * haze) * 0.42 * pow(facing, 5.0);
@@ -84,7 +84,7 @@ export class Arc extends Group {
         depthWrite: false,
         uniforms: { ...shared, uTime: TIME, uSoft: new Uniform(soft), uStrength: this.strength },
       });
-      return new Mesh(new TubeGeometry(curve, 160, soft ? GLOWING : THIN, 14), material);
+      return new Mesh(new TubeGeometry(curve, 64, soft ? GLOWING : THIN, 8), material);
     });
     this.add(...this.#parts);
   }

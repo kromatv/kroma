@@ -4,20 +4,13 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{send, test_app, TestApp};
+use crate::api::test_support::{test_app, TestApp};
 use crate::services::scan::{rescan_sync, uninterrupted, WalkTurn};
 
 const RESUME_MS: i64 = 60_000;
 
 async fn put_settings(t: &TestApp, patch: serde_json::Value) -> (StatusCode, serde_json::Value) {
-    send(
-        &t.app,
-        "PUT",
-        "/api/admin/settings",
-        Some(&t.token),
-        Some(patch),
-    )
-    .await
+    t.owner().put("/api/admin/settings", patch).await
 }
 
 fn owners_list(root: &std::path::Path) -> serde_json::Value {
@@ -133,8 +126,8 @@ async fn the_libraries_page_names_the_library_to_keep_when_the_list_cannot_be_re
     a_library_with_a_film_the_owner_stopped_in(&t, root.path());
     the_stored_row_stops_being_json(&t);
 
-    let (listed, answer) = send(&t.app, "GET", "/api/admin/libraries", Some(&t.token), None).await;
-    let (catalogue, body) = send(&t.app, "GET", "/api/libraries", Some(&t.token), None).await;
+    let (listed, answer) = t.owner().get("/api/admin/libraries").await;
+    let (catalogue, body) = t.owner().get("/api/libraries").await;
 
     assert_eq!(listed, StatusCode::CONFLICT);
     assert_eq!(answer["code"], "error.libraryListUnreadableKeep");

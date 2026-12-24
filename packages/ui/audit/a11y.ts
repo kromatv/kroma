@@ -72,33 +72,33 @@ const ENTRIES = new Set(['input', 'textarea', 'select']);
 // where for a role whose whole operation is a press, it is.
 const UNPRESSED = new Set(['slider']);
 
+const INPUT_ROLE: ReadonlyMap<string | null, string> = new Map([
+  ['checkbox', 'checkbox'],
+  ['radio', 'radio'],
+  ['search', 'searchbox'],
+]);
+
+const NATIVE_ROLE: ReadonlyMap<string, (el: Element) => string> = new Map([
+  ['button', () => 'button'],
+  ['a', (el) => (el.hasAttribute('href') ? 'link' : '')],
+  ['textarea', () => 'textbox'],
+  ['select', () => 'combobox'],
+  ['input', (el) => INPUT_ROLE.get(el.getAttribute('type')) ?? 'textbox'],
+]);
+
 function roleOf(el: Element): string {
-  const named = el.getAttribute('role');
-  if (named) {
-    return named;
-  }
-  const tag = tagOf(el);
-  if (tag === 'button') {
-    return 'button';
-  }
-  if (tag === 'a') {
-    return el.hasAttribute('href') ? 'link' : '';
-  }
-  if (tag === 'textarea') {
-    return 'textbox';
-  }
-  if (tag === 'select') {
-    return 'combobox';
-  }
-  if (tag !== 'input') {
-    return '';
-  }
-  const type = el.getAttribute('type') ?? 'text';
-  if (type === 'checkbox' || type === 'radio') {
-    return type;
-  }
-  return type === 'search' ? 'searchbox' : 'textbox';
+  return el.getAttribute('role') || (NATIVE_ROLE.get(tagOf(el))?.(el) ?? '');
 }
+
+function labelledBy(el: Element): string {
+  return (el.getAttribute('aria-labelledby') ?? '')
+    .split(/\s+/)
+    .map((id) => el.ownerDocument.getElementById(id)?.textContent?.trim())
+    .filter(Boolean)
+    .join(' ');
+}
+
+const NAMING_ATTRIBUTES = ['aria-label', 'alt', 'title'];
 
 /** The name a screen reader would read, by the parts of the accname algorithm a
  * kit component can actually reach: an explicit label, a referenced one, the
@@ -106,33 +106,14 @@ function roleOf(el: Element): string {
  * whose content is its VALUE and whose last-resort name is its placeholder
  * (HTML-AAM), which is what a browser announces for one. */
 function nameOf(el: Element): string {
-  const labelled = el.getAttribute('aria-labelledby');
-  if (labelled) {
-    const named = labelled
-      .split(/\s+/)
-      .map((id) => el.ownerDocument.getElementById(id)?.textContent?.trim() ?? '')
-      .filter(Boolean)
-      .join(' ');
-    if (named) {
-      return named;
-    }
+  const stated = NAMING_ATTRIBUTES.map((name) => el.getAttribute(name)?.trim());
+  const said = labelledBy(el) || stated.find(Boolean);
+  if (said) {
+    return said;
   }
-  const label = el.getAttribute('aria-label')?.trim();
-  if (label) {
-    return label;
-  }
-  const alt = el.getAttribute('alt')?.trim();
-  if (alt) {
-    return alt;
-  }
-  const title = el.getAttribute('title')?.trim();
-  if (title) {
-    return title;
-  }
-  if (ENTRIES.has(tagOf(el))) {
-    return el.getAttribute('placeholder')?.trim() ?? '';
-  }
-  return (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+  return ENTRIES.has(tagOf(el))
+    ? (el.getAttribute('placeholder')?.trim() ?? '')
+    : (el.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 
 function stateOf(el: Element): string {
@@ -334,14 +315,14 @@ function issuesOf(el: Element): readonly A11yIssue[] {
   });
 }
 
+const reachedAnotherWay = (el: Element, role: string) =>
+  focusable(el) || ownedByActiveDescendant(el) || inRovingSet(el, role);
+
 function unreachable(el: Element, role: string): boolean {
-  if (!CONTROLS.has(role) || UNPRESSED.has(role) || focusable(el)) {
+  if (!CONTROLS.has(role) || UNPRESSED.has(role) || reachedAnotherWay(el, role)) {
     return false;
   }
-  if (unavailable(el) || hiddenFromReaders(el) || ownedByActiveDescendant(el)) {
-    return false;
-  }
-  if (inRovingSet(el, role)) {
+  if (unavailable(el) || hiddenFromReaders(el)) {
     return false;
   }
   const style = styleOf(el);

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useStageRatio } from './stage-ratio.hook';
 
 const NODES: HTMLElement[] = [];
@@ -37,5 +37,30 @@ describe('useStageRatio (web)', () => {
     stage('stage-b', 0, 0);
     const { result } = renderHook(() => useStageRatio('stage-b', 4 / 3));
     expect(result.current).toBeCloseTo(4 / 3, 6);
+  });
+
+  it('follows the stage as it is resized, and stops once the screen is gone', () => {
+    const watched = { read: () => {}, observe: vi.fn(), disconnect: vi.fn() };
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = watched.observe;
+        disconnect = watched.disconnect;
+        constructor(read: () => void) {
+          watched.read = read;
+        }
+      },
+    );
+    const node = stage('stage-c', 1600, 900);
+    const { result, unmount } = renderHook(() => useStageRatio('stage-c', 1));
+
+    node.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 500);
+    act(() => watched.read());
+    const resized = result.current;
+    unmount();
+
+    expect(watched.observe).toHaveBeenCalledWith(node);
+    expect(resized).toBe(2);
+    expect(watched.disconnect).toHaveBeenCalledTimes(1);
   });
 });

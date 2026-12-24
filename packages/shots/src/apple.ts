@@ -1,6 +1,6 @@
 import { assertMetro } from './metro';
 import { run } from './sh';
-import type { Screen } from './shot';
+import type { Capture } from './shot';
 import type { Target } from './targets';
 
 // The tvOS simulator maps the Mac keyboard onto the Siri remote, but only
@@ -19,12 +19,7 @@ const BOOT_SETTLE_MS = 4000;
 const LAUNCH_SETTLE_MS = 6000;
 const KEY_SETTLE_MS = 700;
 
-export async function captureApple(
-  target: Target,
-  screen: Screen,
-  file: string,
-  metroPort: number,
-): Promise<void> {
+export async function captureApple({ target, screen, file, metroPort }: Capture): Promise<void> {
   const udid = deviceUdid(target);
   const appId = target.appId ?? '';
   await assertMetro(metroPort, target.id, "bun run --filter '@kromatv/tv-native' start");

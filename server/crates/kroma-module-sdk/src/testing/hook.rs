@@ -1,7 +1,6 @@
 use super::DeclaredPurposes;
 
-/// What every test binary of a module runs before `main`, linked by the
-/// `embedded_module!` that builds its `MODULE`.
+/// What every test binary of a module runs before `main`.
 pub fn hold_this_test_binary_to_its_module() {
     if let Some(declared) = DeclaredPurposes::beside_this_crate() {
         let _ = declared.hold_this_process();

@@ -82,6 +82,7 @@ export interface SortedTable<Row extends RowData> {
 }
 
 const NO_ROWS: never[] = [];
+const NO_PAGE: TablePage = { page: 1, perPage: 0, total: 0 };
 
 function orderIn<Key extends string>(
   query: TableQuery<Key>,
@@ -133,6 +134,62 @@ function definitionsOf<Row extends RowData, Key extends string>(
   });
 }
 
+type Served<Row, Key extends string, Query extends TableQuery<Key>> = Pick<
+  SortedTableOptions<Row, Key, Query>,
+  'columns' | 'query' | 'onQueryChange' | 'defaultOrder'
+>;
+
+function useServedOrder<Row extends RowData, Key extends string, Query extends TableQuery<Key>>({
+  columns,
+  query,
+  onQueryChange,
+  defaultOrder,
+}: Served<Row, Key, Query>) {
+  const order = useMemo(() => orderIn(query, defaultOrder), [query, defaultOrder]);
+  const sorting = useMemo(() => sortingOf(order), [order]);
+  const onSortingChange: OnChangeFn<SortingState> = useCallback(
+    (updater) => {
+      const asked = orderOf(functionalUpdate(updater, sortingOf(order)), columns, defaultOrder);
+      onQueryChange({ ...query, sort: asked.sort, dir: asked.dir, page: 1 });
+    },
+    [order, columns, defaultOrder, query, onQueryChange],
+  );
+  return { order, sorting, onSortingChange };
+}
+
+function useServedPage<Key extends string, Query extends TableQuery<Key>>(
+  { page, perPage }: TablePage,
+  query: Query,
+  onQueryChange: (next: Query) => void,
+) {
+  const pagination = useMemo(
+    () => ({ pageIndex: page - 1, pageSize: perPage > 0 ? perPage : 1 }),
+    [page, perPage],
+  );
+  const onPaginationChange: OnChangeFn<PaginationState> = useCallback(
+    (updater) => {
+      onQueryChange({ ...query, page: functionalUpdate(updater, pagination).pageIndex + 1 });
+    },
+    [pagination, query, onQueryChange],
+  );
+  return { pagination, onPaginationChange };
+}
+
+function headingOf<Row extends RowData, Key extends string>(
+  column: SortedColumn<Row, Key>,
+  order: TableOrder<Key>,
+  toggle: (id: string) => void,
+): TableHeading {
+  const id = idOf(column);
+  return {
+    id,
+    labelKey: column.labelKey,
+    wide: column.wide,
+    sorted: order.sort === id ? order.dir : false,
+    onSortPress: column.valueField ? () => toggle(id) : undefined,
+  };
+}
+
 /**
  * A table ordered and paged by the server. The query stays authoritative, and a
  * new order asks for page 1 because page 4 of a different order is a different
@@ -143,37 +200,15 @@ export function useSortedTable<
   Key extends string,
   Query extends TableQuery<Key>,
 >({
-  columns,
   rows = NO_ROWS,
-  page,
-  query,
-  onQueryChange,
-  defaultOrder,
+  page = NO_PAGE,
   rowId,
+  ...served
 }: Readonly<SortedTableOptions<Row, Key, Query>>): SortedTable<Row> {
-  const order = useMemo(() => orderIn(query, defaultOrder), [query, defaultOrder]);
-  const sorting = useMemo(() => sortingOf(order), [order]);
-  const pagination = useMemo(() => {
-    const size = page?.perPage ?? 0;
-    return { pageIndex: (page?.page ?? 1) - 1, pageSize: size > 0 ? size : 1 };
-  }, [page?.page, page?.perPage]);
+  const { columns, query, onQueryChange } = served;
+  const { order, ...sorted } = useServedOrder(served);
+  const { pagination, onPaginationChange } = useServedPage(page, query, onQueryChange);
   const definitions = useMemo(() => definitionsOf(columns), [columns]);
-
-  const onSortingChange: OnChangeFn<SortingState> = useCallback(
-    (updater) => {
-      const asked = orderOf(functionalUpdate(updater, sortingOf(order)), columns, defaultOrder);
-      onQueryChange({ ...query, sort: asked.sort, dir: asked.dir, page: 1 });
-    },
-    [order, columns, defaultOrder, query, onQueryChange],
-  );
-
-  const onPaginationChange: OnChangeFn<PaginationState> = useCallback(
-    (updater) => {
-      onQueryChange({ ...query, page: functionalUpdate(updater, pagination).pageIndex + 1 });
-    },
-    [pagination, query, onQueryChange],
-  );
-
   const table = useTable<SortedFeatures, Row>({
     features,
     data: rows,
@@ -182,26 +217,14 @@ export function useSortedTable<
     manualSorting: true,
     manualPagination: true,
     enableSortingRemoval: false,
-    rowCount: page?.total ?? 0,
-    state: { sorting, pagination },
-    onSortingChange,
+    rowCount: page.total,
+    state: { sorting: sorted.sorting, pagination },
+    onSortingChange: sorted.onSortingChange,
     onPaginationChange,
   });
-
   const headings = useMemo(
-    () =>
-      columns.map((column) => {
-        const id = idOf(column);
-        return {
-          id,
-          labelKey: column.labelKey,
-          wide: column.wide,
-          sorted: order.sort === id ? order.dir : (false as const),
-          onSortPress: column.valueField ? () => table.getColumn(id)?.toggleSorting() : undefined,
-        };
-      }),
+    () => columns.map((c) => headingOf(c, order, (id) => table.getColumn(id)?.toggleSorting())),
     [columns, order, table],
   );
-
   return { table, headings };
 }

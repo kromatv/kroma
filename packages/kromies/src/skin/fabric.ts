@@ -1,9 +1,11 @@
 import { Box3, type Color, Mesh, MeshStandardMaterial, type Object3D } from 'three';
 import { BEHIND, lampsOnThings } from './behind';
 import { FurMaterial } from './fur.material';
-import { FULL, groomed } from './groom';
+import { groomed } from './groom';
+import { lighten } from './levels';
 import type { Look } from './look.context';
 import { SkinMaterial } from './skin.material';
+import { thin } from './thin';
 
 /** Hairs on a part this wide or wider, in metres, and on a smaller one. */
 const WIDE = 0.15;
@@ -22,10 +24,8 @@ vec3 dye(vec3 rest, float onRing) {
 
 function fluffOf(color: Color, lamps: number) {
   const uniforms = { uDye: { value: color }, ...lampsOnThings(lamps) };
-  return {
-    fur: new FurMaterial({ name: 'fluff', length: 0.017, wide: 0.0006, dye: DYE, uniforms }),
-    skin: new SkinMaterial(uniforms, DYE),
-  };
+  const fur = { name: 'fluff', length: 0.017, wide: 0.0006, dye: DYE, uniforms };
+  return { fur: new FurMaterial(fur), skin: new SkinMaterial(fur) };
 }
 
 function hairsOn({ geometry }: Mesh): number {
@@ -62,13 +62,13 @@ function isTinted({ name, color }: MeshStandardMaterial): boolean {
   return name === 'lens' && Math.max(color.r, color.g, color.b) > 0.5;
 }
 
-function plush(part: Mesh, color: Color, { hairs, lamps }: Look): void {
+function plush(part: Mesh, color: Color, { lamps }: Look): void {
   const { fur, skin } = fluffOf(color, lamps);
-  const count = Math.round((hairs / FULL) * hairsOn(part));
-  const grown = new Mesh(groomed(part.geometry, count), fur);
+  const grown = new Mesh(groomed(part.geometry, hairsOn(part)), fur);
   grown.frustumCulled = false;
   part.material = skin;
   part.add(grown);
+  thin(grown);
 }
 
 function finish(part: Mesh, material: MeshStandardMaterial, look: Look): void {
@@ -92,6 +92,7 @@ export function finished(model: Object3D, look: Look): Object3D {
     }
   });
   for (const part of parts) {
+    lighten(part);
     if (part.material instanceof MeshStandardMaterial) {
       finish(part, part.material, look);
     }

@@ -33,6 +33,26 @@ async function writeCache(id: string, hash: string, json: string): Promise<void>
   await writeFile(path, json).catch(() => {});
 }
 
+function hashOf({ fingerprint, version }: CachedVirtualOptions): Promise<string | null> {
+  return fingerprint()
+    .then((source) => createHash('sha256').update(`${version}\n${source}`).digest('hex'))
+    .catch(() => null);
+}
+
+async function jsonOf(options: CachedVirtualOptions): Promise<string> {
+  const { id, read } = options;
+  const hash = await hashOf(options);
+  const cached = hash ? await readCache(id, hash) : null;
+  if (cached) {
+    return cached;
+  }
+  const json = JSON.stringify(await read());
+  if (hash) {
+    await writeCache(id, hash, json);
+  }
+  return json;
+}
+
 /**
  * The plugin serving `virtual`, as `export const <binding> = …`.
  *
@@ -46,33 +66,15 @@ async function writeCache(id: string, hash: string, json: string): Promise<void>
  * serves being trustworthy and being something you stop believing.
  */
 function cachedVirtualModule(options: CachedVirtualOptions): import('vite').Plugin {
-  const { id, virtual, binding, version, watch } = options;
+  const { id, virtual, binding, watch } = options;
   // Rollup's convention for "this id belongs to a plugin, do not touch it".
   const resolved = `\0${virtual}`;
-  const hashOf = async (): Promise<string | null> =>
-    options
-      .fingerprint()
-      .then((source) => createHash('sha256').update(`${version}\n${source}`).digest('hex'))
-      .catch(() => null);
 
   return {
     name: `kroma:${id}`,
     resolveId: (source) => (source === virtual ? resolved : null),
-    async load(loaded) {
-      if (loaded !== resolved) {
-        return null;
-      }
-      const hash = await hashOf();
-      const cached = hash ? await readCache(id, hash) : null;
-      if (cached) {
-        return `export const ${binding} = ${cached};`;
-      }
-      const json = JSON.stringify(await options.read());
-      if (hash) {
-        await writeCache(id, hash, json);
-      }
-      return `export const ${binding} = ${json};`;
-    },
+    load: async (loaded) =>
+      loaded === resolved ? `export const ${binding} = ${await jsonOf(options)};` : null,
     handleHotUpdate({ file, server }) {
       if (!watch?.(file)) {
         return;

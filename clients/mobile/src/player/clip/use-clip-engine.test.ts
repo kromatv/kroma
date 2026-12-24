@@ -8,6 +8,7 @@ import {
   resetEngineFixture,
   useClipEngine,
 } from '#mobile/player/engine/engine.fixture';
+import { nativeLog } from '#mobile/player/engine/native-log.fixture';
 import { PlaybackOwnerProvider } from '#mobile/player/playback-owner';
 
 const TRAILER = 'http://kroma.test/api/trailers/movie/1061474/Ox8ZLF6cGM0/stream?t=ticket';
@@ -88,7 +89,93 @@ describe('a clip that plays', () => {
   });
 });
 
+describe('the clock of a clip', () => {
+  it('waits while the player loads, until the clock moves on', async () => {
+    const { result } = openClip();
+    await emit('statusChange', { status: 'readyToPlay' });
+    await emit('timeUpdate', { currentTime: 30, bufferedPosition: 60 });
+    await emit('statusChange', { status: 'loading' });
+    const whileLoading = result.current.waiting;
+
+    await emit('timeUpdate', { currentTime: 30.5, bufferedPosition: 60 });
+
+    expect(whileLoading).toBe(true);
+    expect(result.current.waiting).toBe(false);
+    expect(result.current.cur).toBe(30.5);
+    expect(result.current.buffered).toBe(60);
+  });
+
+  it.each([
+    ['a seek', { currentTime: 90 }, true],
+    ['a clock that stands still', { currentTime: 30 }, true],
+    ['a clock that moves while paused', { currentTime: 30.5 }, false],
+  ])('does not take %s for playback', async (_what, { currentTime }, playing) => {
+    const { result } = openClip();
+    await emit('statusChange', { status: 'readyToPlay' });
+    await emit('timeUpdate', { currentTime: 30, bufferedPosition: 60 });
+    await emit('statusChange', { status: 'loading' });
+    player().playing = playing;
+
+    await emit('timeUpdate', { currentTime, bufferedPosition: 60 });
+
+    expect(result.current.waiting).toBe(true);
+  });
+
+  it('never shows less buffered than played', async () => {
+    const { result } = openClip();
+
+    await emit('timeUpdate', { currentTime: 30, bufferedPosition: -1 });
+
+    expect(result.current.buffered).toBe(30);
+  });
+
+  it('keeps an unknown length at zero and seeks as far as asked', async () => {
+    player().duration = 0;
+    const { result } = openClip();
+    await emit('statusChange', { status: 'readyToPlay' });
+
+    act(() => result.current.seekTo(9000));
+
+    expect(result.current.dur).toBe(0);
+    expect(result.current.cur).toBe(9000);
+  });
+});
+
+describe('play and pause on a clip', () => {
+  it('pauses what plays, then plays it again', async () => {
+    const { result } = openClip();
+    await emit('statusChange', { status: 'readyToPlay' });
+    const log = nativeLog(player());
+
+    act(() => result.current.togglePlay());
+    act(() => result.current.togglePlay());
+
+    expect(log).toEqual(['pause', 'play']);
+  });
+
+  it('follows the player when it stops by itself', async () => {
+    const { result } = openClip();
+    await emit('playingChange', { isPlaying: true });
+    const before = result.current.playing;
+
+    await emit('playingChange', { isPlaying: false });
+
+    expect(before).toBe(true);
+    expect(result.current.playing).toBe(false);
+  });
+});
+
 describe('the end of a clip', () => {
+  it('ignores an end the native player reports in the middle', async () => {
+    const { result } = openClip();
+    await emit('timeUpdate', { currentTime: 60, bufferedPosition: 70 });
+    player().currentTime = 60;
+
+    await emit('playToEnd');
+
+    expect(result.current.endedNonce).toBe(0);
+  });
+
   it('ignores the end the native player reports before anything played', async () => {
     const { result } = openClip();
 
@@ -119,6 +206,17 @@ describe('a clip that cannot play', () => {
     expect(player().muted).toBe(true);
   });
 
+  it('does not fail when the refusal comes after it was stopped', async () => {
+    const refusals: ((error: Error) => void)[] = [];
+    player().replaceAsync.mockReturnValueOnce(new Promise((_, reject) => refusals.push(reject)));
+    const { result } = openClip();
+    act(() => result.current.shutdown());
+
+    await act(() => Promise.resolve(refusals.forEach((refuse) => refuse(new Error('late')))));
+
+    expect(result.current.failed).toBe(false);
+  });
+
   it('fails when the native player refuses the file', async () => {
     player().replaceAsync.mockRejectedValueOnce(new Error('refused'));
 
@@ -129,6 +227,64 @@ describe('a clip that cannot play', () => {
 });
 
 describe('leaving a clip', () => {
+  it('silences the player before it lets the file go, once', async () => {
+    const { result } = openClip();
+    await emit('statusChange', { status: 'readyToPlay' });
+    const log = nativeLog(player());
+
+    await act(async () => result.current.shutdown());
+    await act(async () => result.current.shutdown());
+
+    expect(log).toEqual([
+      'muted=true',
+      'staysActiveInBackground=false',
+      'showNowPlayingNotification=false',
+      'pause',
+      'open null',
+    ]);
+  });
+
+  it('stops again a file that finished opening after it was left', async () => {
+    let opened: (() => void) | undefined;
+    player().replaceAsync.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          opened = resolve;
+        }),
+    );
+    const { result } = openClip();
+    await act(async () => result.current.shutdown());
+
+    await act(async () => opened?.());
+
+    expect(player().replaceAsync.mock.calls.map(([source]) => source)).toEqual([
+      { uri: TRAILER, metadata: { title: 'Superman' } },
+      null,
+      null,
+    ]);
+  });
+
+  it('does nothing more for the controls or the player', async () => {
+    const { result, rerender } = openClip(null);
+    await act(async () => result.current.shutdown());
+    const before = { ...result.current };
+    const log = nativeLog(player());
+
+    act(() => {
+      result.current.seekTo(30);
+      result.current.skip(10);
+      result.current.togglePlay();
+    });
+    await emit('statusChange', { status: 'error' });
+    await emit('timeUpdate', { currentTime: 30, bufferedPosition: 60 });
+    await emit('playingChange', { isPlaying: true });
+    await emit('playToEnd');
+    rerender({ source: TRAILER });
+
+    expect(log).toEqual([]);
+    expect({ ...result.current }).toEqual(before);
+  });
+
   it('stops the native player and ignores what it reports afterwards', async () => {
     const { result } = openClip();
 

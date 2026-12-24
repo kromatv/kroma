@@ -1,0 +1,76 @@
+{
+  "overrides": [
+    {
+      "files": ["packages/push-relay/worker/push-relay-worker.ts"],
+      "rules": {
+        "eslint/complexity": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/push-relay/worker/apns.ts",
+        "packages/push-relay/worker/fcm.ts",
+        "packages/push-relay/worker/push-relay-worker.ts"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["packages/push-relay/worker/apns.ts", "packages/push-relay/worker/fcm.ts"],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/push-relay/worker/fcm.test.ts",
+        "packages/push-relay/worker/index.test.ts"
+      ],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["packages/push-relay/worker/push-relay-worker.ts"],
+      "rules": {
+        "eslint/no-console": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/push-relay/worker/apns.ts",
+        "packages/push-relay/worker/fcm.test.ts",
+        "packages/push-relay/worker/fcm.ts",
+        "packages/push-relay/worker/index.test.ts",
+        "packages/push-relay/worker/jwt.test.ts",
+        "packages/push-relay/worker/notification.test.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/push-relay/worker/fcm.test.ts",
+        "packages/push-relay/worker/index.test.ts"
+      ],
+      "rules": {
+        "typescript/no-unnecessary-type-conversion": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/push-relay/worker/apns.ts",
+        "packages/push-relay/worker/fcm.test.ts",
+        "packages/push-relay/worker/fcm.ts",
+        "packages/push-relay/worker/index.test.ts",
+        "packages/push-relay/worker/jwt.test.ts",
+        "packages/push-relay/worker/notification.test.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

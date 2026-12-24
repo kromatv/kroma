@@ -34,4 +34,26 @@ describe('tileOf', () => {
     expect(Math.min(...(front ?? []))).toBeGreaterThan(0.7);
     expect(Math.max(...(back ?? []))).toBeLessThan(0.3);
   });
+
+  it('has a round edge that turns from the face to the side with no corner in it', () => {
+    const tile = tileOf(0.2);
+    const [position, normal] = [tile.getAttribute('position'), tile.getAttribute('normal')];
+
+    const turns = Array.from({ length: position.count }, (_, index) => ({
+      deep: Math.abs(position.getZ(index)),
+      facing: Math.abs(normal.getZ(index)),
+      outward:
+        position.getX(index) * normal.getX(index) + position.getY(index) * normal.getY(index),
+      long: Math.hypot(normal.getX(index), normal.getY(index), normal.getZ(index)),
+    }));
+
+    const [face, side] = [
+      turns.filter(({ deep }) => deep > 0.0224),
+      turns.filter(({ deep }) => deep < 0.0096),
+    ];
+    expect(Math.min(...face.map(({ facing }) => facing))).toBeCloseTo(1, 3);
+    expect(Math.max(...side.map(({ facing }) => facing))).toBeCloseTo(0, 3);
+    expect(Math.min(...side.map(({ outward }) => outward))).toBeGreaterThan(0.09);
+    expect(turns.every(({ long }) => Math.abs(long - 1) < 1e-5)).toBe(true);
+  });
 });

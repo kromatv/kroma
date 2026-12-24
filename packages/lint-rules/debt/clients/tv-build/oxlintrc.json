@@ -1,0 +1,56 @@
+{
+  "overrides": [
+    {
+      "files": [
+        "clients/tv-build/perf-profile.ts",
+        "clients/tv-build/play-store-art.ts",
+        "clients/tv-build/store-art.ts"
+      ],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/tv-build/perf-bench.ts",
+        "clients/tv-build/perf-profile.ts",
+        "clients/tv-build/perf-tv.ts",
+        "clients/tv-build/play-store-art.ts",
+        "clients/tv-build/store-shots.ts"
+      ],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["clients/tv-build/perf-profile.ts"],
+      "rules": {
+        "eslint/no-underscore-dangle": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/tv-build/perf-bench.ts",
+        "clients/tv-build/perf-profile.ts",
+        "clients/tv-build/perf-session.ts",
+        "clients/tv-build/perf-trace.ts",
+        "clients/tv-build/perf-tv.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/tv-build/perf-bench.ts",
+        "clients/tv-build/perf-profile.ts",
+        "clients/tv-build/perf-session.ts",
+        "clients/tv-build/perf-trace.ts",
+        "clients/tv-build/perf-tv.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

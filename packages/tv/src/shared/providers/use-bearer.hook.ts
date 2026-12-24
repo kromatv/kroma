@@ -77,7 +77,7 @@ export function useBearer({ client, session, device, drop }: BearerOptions): Bea
   if (!session && resumed !== null) {
     setResumed(null);
   }
-  const live = resumed === session?.accessToken;
+  const ready = !client || !session || resumed === session.accessToken;
 
   useEffect(() => {
     if (!client || !session) {
@@ -91,11 +91,11 @@ export function useBearer({ client, session, device, drop }: BearerOptions): Bea
       drop,
       heldFor: setResumed,
     });
-    if (!live) {
+    if (!ready) {
       void renew();
     }
     return stop;
-  }, [client, session, live, device, drop]);
+  }, [client, session, ready, device, drop]);
 
-  return { ready: !client || !session || live, heldFor: setResumed };
+  return { ready, heldFor: setResumed };
 }

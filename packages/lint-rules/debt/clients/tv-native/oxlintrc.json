@@ -1,0 +1,71 @@
+{
+  "overrides": [
+    {
+      "files": [
+        "clients/tv-native/plugins/with-top-shelf.ts",
+        "clients/tv-native/src/app.component.tsx",
+        "clients/tv-native/src/lib/native-launcher.tizen.ts",
+        "clients/tv-native/src/lib/native-search.tsx",
+        "clients/tv-native/src/lib/voice-search.hook.tizen.tsx",
+        "clients/tv-native/src/lib/voice-search.hook.tsx"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["clients/tv-native/scripts/focus-probe.ts"],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/tv-native/src/lib/native-launcher.tizen.ts",
+        "clients/tv-native/src/lib/storage.test.ts",
+        "clients/tv-native/src/lib/storage.ts"
+      ],
+      "rules": {
+        "eslint/no-console": "off"
+      }
+    },
+    {
+      "files": ["clients/tv-native/src/lib/native-launcher.test.ts"],
+      "rules": {
+        "kroma/no-boolean-flag-param": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/tv-native/scripts/focus-probe.ts",
+        "clients/tv-native/scripts/perf-androidtv.ts",
+        "clients/tv-native/src/lib/launcher-links.test.ts",
+        "clients/tv-native/src/lib/siri-search.test.ts",
+        "clients/tv-native/src/lib/storage.test.ts",
+        "clients/tv-native/src/lib/storage.ts",
+        "clients/tv-native/src/lib/vlc-plane.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": [
+        "clients/tv-native/scripts/focus-probe.ts",
+        "clients/tv-native/scripts/perf-androidtv.ts",
+        "clients/tv-native/src/lib/storage.test.ts",
+        "clients/tv-native/src/lib/storage.ts",
+        "clients/tv-native/src/lib/vlc-plane.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["clients/tv-native/src/lib/native-launcher.tizen.test.ts"],
+      "rules": {
+        "unicorn/consistent-function-scoping": "off"
+      }
+    }
+  ]
+}

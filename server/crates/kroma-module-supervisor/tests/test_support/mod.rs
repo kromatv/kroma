@@ -68,7 +68,6 @@ impl Modules {
             host_token: FABRIC.into(),
             db_path: dir.path().join("kroma.db"),
             data_dir: dir.path().to_path_buf(),
-            reserved_ids: Vec::new(),
             server_version: "0.0.0-test".into(),
             core_schema: Default::default(),
             log_line: Some(Arc::new(move |id: &str, line: &str| {

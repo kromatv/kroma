@@ -1,0 +1,23 @@
+{
+  "eslint/no-await-in-loop": {
+    "packages/mail-relay/worker/asking.test.ts": 6,
+    "packages/mail-relay/worker/challenge.ts": 2,
+    "packages/mail-relay/worker/send.test.ts": 3
+  },
+  "eslint/no-console": {
+    "packages/mail-relay/worker/deliver.ts": 1,
+    "packages/mail-relay/worker/mail-relay-worker.ts": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "packages/mail-relay/worker/asking.test.ts": 1,
+    "packages/mail-relay/worker/register.test.ts": 1
+  },
+  "typescript/no-unnecessary-type-conversion": {
+    "packages/mail-relay/worker/challenge.test.ts": 2,
+    "packages/mail-relay/worker/register.test.ts": 1
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "packages/mail-relay/worker/asking.test.ts": 1,
+    "packages/mail-relay/worker/register.test.ts": 1
+  }
+}

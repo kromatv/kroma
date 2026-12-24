@@ -1,0 +1,48 @@
+{
+  "overrides": [
+    {
+      "files": [
+        "modules/tv.kroma.torrents/ui/src/api.hook.ts",
+        "modules/tv.kroma.torrents/ui/src/download-cells.component.tsx",
+        "modules/tv.kroma.torrents/ui/src/downloads-filters.component.tsx",
+        "modules/tv.kroma.torrents/ui/src/remove-download-dialog.component.tsx",
+        "modules/tv.kroma.torrents/ui/src/use-downloads-table.hook.ts",
+        "modules/tv.kroma.torrents/ui/src/use-live-stats.hook.ts"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["modules/tv.kroma.torrents/ui/src/download-columns.ts"],
+      "rules": {
+        "oxc/no-map-spread": "off"
+      }
+    },
+    {
+      "files": [
+        "modules/tv.kroma.torrents/ui/src/api.test.tsx",
+        "modules/tv.kroma.torrents/ui/src/contents-files.test.ts",
+        "modules/tv.kroma.torrents/ui/src/download-cells.component.tsx",
+        "modules/tv.kroma.torrents/ui/src/downloads-filters.test.tsx",
+        "modules/tv.kroma.torrents/ui/src/use-episode-names.hook.ts",
+        "modules/tv.kroma.torrents/ui/src/use-live-stats.test.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": [
+        "modules/tv.kroma.torrents/ui/src/api.test.tsx",
+        "modules/tv.kroma.torrents/ui/src/download-cells.component.tsx",
+        "modules/tv.kroma.torrents/ui/src/downloads-filters.test.tsx",
+        "modules/tv.kroma.torrents/ui/src/use-episode-names.hook.ts",
+        "modules/tv.kroma.torrents/ui/src/use-live-stats.test.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

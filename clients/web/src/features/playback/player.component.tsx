@@ -11,11 +11,11 @@ import {
 } from '@kromatv/ui';
 import { classes, styles, useStyles } from '@kromatv/ui/kit';
 import { useCallback } from 'react';
-import { airPlayElsewhere } from '#web/features/playback/airplay-elsewhere';
+import { airPlayElsewhere } from '#web/features/playback/cast/airplay-elsewhere';
 import { introAt, nextTitle, soundWarning, wideArt } from '#web/features/playback/player-details';
 import { StoppedNotice } from '#web/features/playback/stopped-notice.component';
 import { useAdminStop } from '#web/features/playback/use-admin-stop.hook';
-import { usePlayerCast } from '#web/features/playback/use-player-cast.hook';
+import { usePlayerCast } from '#web/features/playback/cast/use-player-cast.hook';
 import { useResumeProgress } from '#web/features/playback/use-resume-progress.hook';
 import { useViewing } from '#web/features/playback/use-viewing.hook';
 import type { MovieView } from '#web/shared/lib/connection/api';

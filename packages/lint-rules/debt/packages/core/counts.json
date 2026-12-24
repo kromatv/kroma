@@ -1,0 +1,148 @@
+{
+  "eslint/complexity": {
+    "packages/core/src/auth/layout.ts": 1,
+    "packages/core/src/connection/server-origin.ts": 1,
+    "packages/core/src/direct/connect-direct.ts": 1,
+    "packages/core/src/direct/lan-base.ts": 2,
+    "packages/core/src/handoff/nearby.test.ts": 1,
+    "packages/core/src/hevc/audio-support.ts": 1,
+    "packages/core/src/hevc/capabilities.ts": 1,
+    "packages/core/src/hevc/directplay.fixture.ts": 1,
+    "packages/core/src/hevc/directplay.ts": 2,
+    "packages/core/src/playback/playback-wait.ts": 1
+  },
+  "eslint/max-lines": {
+    "packages/core/src/i18n/lang-table.ts": 1
+  },
+  "eslint/max-lines-per-function": {
+    "packages/core/src/auth/auth.ts": 1,
+    "packages/core/src/handoff/beacon.fixture.ts": 1,
+    "packages/core/src/handoff/sources.ts": 2,
+    "packages/core/src/hevc/capabilities.ts": 1,
+    "packages/core/src/hevc/directplay.ts": 2,
+    "packages/core/src/playback/fake-video.fixture.ts": 1,
+    "packages/core/src/playback/playback-stall.ts": 1,
+    "packages/core/src/progress-queue/queue.ts": 1,
+    "packages/core/src/react/handoff-picker.ts": 1,
+    "packages/core/src/react/lang-prefs.ts": 1,
+    "packages/core/src/react/trailer-preparation.hook.ts": 1
+  },
+  "eslint/max-params": {
+    "packages/core/src/auth/auth.ts": 1,
+    "packages/core/src/notifications/notification-labels.test.ts": 1,
+    "packages/core/src/playback/playback-stall.ts": 1,
+    "packages/core/src/playback/player.ts": 1,
+    "packages/core/src/progress-queue/queue.ts": 1,
+    "packages/core/src/react/handoff-picker.ts": 1
+  },
+  "eslint/no-await-in-loop": {
+    "packages/core/src/connection/health-probe.ts": 1,
+    "packages/core/src/handoff/beacon-refusal.test.ts": 1,
+    "packages/core/src/handoff/beacon.test.ts": 1,
+    "packages/core/src/react/nearby-tvs.test.ts": 1
+  },
+  "eslint/no-shadow": {
+    "packages/core/src/catalog/genre.test.ts": 6
+  },
+  "kroma/no-boolean-flag-param": {
+    "packages/core/src/device/local-ip.test.ts": 1,
+    "packages/core/src/format/format.ts": 1,
+    "packages/core/src/notifications/notification-prefs.ts": 1,
+    "packages/core/src/playback/playback-stall.test.ts": 1,
+    "packages/core/src/react/handoff-picker.ts": 1,
+    "packages/core/vite/index.test.ts": 1
+  },
+  "oxc/no-map-spread": {
+    "packages/core/src/handoff/sources.ts": 1
+  },
+  "react/memo-dependencies": {
+    "packages/core/src/react/handoff-picker.ts": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "packages/core/src/auth/layout.ts": 1,
+    "packages/core/src/auth/message.ts": 1,
+    "packages/core/src/catalog/browse.test.ts": 2,
+    "packages/core/src/catalog/browse.ts": 1,
+    "packages/core/src/catalog/genre-art.test.ts": 2,
+    "packages/core/src/connection/discover.test.ts": 1,
+    "packages/core/src/connection/health-probe.fixture.ts": 3,
+    "packages/core/src/device/local-ip.ts": 3,
+    "packages/core/src/direct/direct.fixture.ts": 3,
+    "packages/core/src/format/format.test.ts": 7,
+    "packages/core/src/format/match.ts": 2,
+    "packages/core/src/handoff/beacon.fixture.ts": 2,
+    "packages/core/src/hevc/audio-support.test.ts": 4,
+    "packages/core/src/hevc/capabilities.test.ts": 3,
+    "packages/core/src/hevc/capabilities.ts": 2,
+    "packages/core/src/hevc/directplay.fixture.ts": 6,
+    "packages/core/src/hevc/directplay.test.ts": 6,
+    "packages/core/src/i18n/i18n.test.ts": 8,
+    "packages/core/src/i18n/lang-labels.test.ts": 4,
+    "packages/core/src/i18n/locale-label.test.ts": 1,
+    "packages/core/src/locales/catalogs.test.ts": 5,
+    "packages/core/src/locales/catalogs.web.ts": 2,
+    "packages/core/src/notifications/notification-labels.test.ts": 2,
+    "packages/core/src/notifications/push-labels.ts": 1,
+    "packages/core/src/people/people.test.ts": 6,
+    "packages/core/src/people/person-facts.test.ts": 1,
+    "packages/core/src/playback/fake-video.fixture.ts": 2,
+    "packages/core/src/playback/playback-buffer.test.ts": 3,
+    "packages/core/src/playback/player.test.ts": 6,
+    "packages/core/src/progress-queue/queue.test.ts": 10,
+    "packages/core/src/progress-queue/replay.test.ts": 2,
+    "packages/core/src/react/ask-for-title.test.ts": 2,
+    "packages/core/src/react/handoff-picker.test.ts": 1,
+    "packages/core/vite/index.test.ts": 2
+  },
+  "typescript/no-extraneous-class": {
+    "packages/core/src/device/local-ip.test.ts": 1
+  },
+  "typescript/no-unnecessary-boolean-literal-compare": {
+    "packages/core/src/format/format.ts": 1
+  },
+  "typescript/no-unnecessary-type-assertion": {
+    "packages/core/src/i18n/i18n.test.ts": 4
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "packages/core/src/catalog/browse.test.ts": 1,
+    "packages/core/src/catalog/genre-art.test.ts": 1,
+    "packages/core/src/connection/health-probe.fixture.ts": 2,
+    "packages/core/src/device/local-ip.ts": 2,
+    "packages/core/src/direct/direct.fixture.ts": 2,
+    "packages/core/src/format/format.test.ts": 4,
+    "packages/core/src/format/match.ts": 2,
+    "packages/core/src/handoff/beacon.fixture.ts": 1,
+    "packages/core/src/hevc/audio-support.test.ts": 2,
+    "packages/core/src/hevc/capabilities.test.ts": 1,
+    "packages/core/src/hevc/directplay.fixture.ts": 3,
+    "packages/core/src/hevc/directplay.test.ts": 3,
+    "packages/core/src/i18n/i18n.test.ts": 4,
+    "packages/core/src/i18n/lang-labels.test.ts": 4,
+    "packages/core/src/i18n/locale-label.test.ts": 1,
+    "packages/core/src/locales/catalogs.test.ts": 3,
+    "packages/core/src/locales/catalogs.web.ts": 1,
+    "packages/core/src/notifications/notification-labels.test.ts": 1,
+    "packages/core/src/notifications/push-labels.ts": 1,
+    "packages/core/src/people/people.test.ts": 5,
+    "packages/core/src/playback/fake-video.fixture.ts": 1,
+    "packages/core/src/playback/playback-buffer.test.ts": 2,
+    "packages/core/src/playback/player.test.ts": 3,
+    "packages/core/src/progress-queue/queue.test.ts": 10,
+    "packages/core/src/progress-queue/replay.test.ts": 2,
+    "packages/core/src/react/ask-for-title.test.ts": 1,
+    "packages/core/src/react/handoff-picker.test.ts": 1,
+    "packages/core/vite/index.test.ts": 1
+  },
+  "typescript/triple-slash-reference": {
+    "packages/core/src/i18n/i18n.ts": 1
+  },
+  "unicorn/consistent-function-scoping": {
+    "packages/core/src/format/format.test.ts": 1,
+    "packages/core/src/format/format.ts": 1,
+    "packages/core/src/i18n/lang-labels.test.ts": 1,
+    "packages/core/src/playback/player.test.ts": 1
+  },
+  "unicorn/no-useless-spread": {
+    "packages/core/src/playback/player.test.ts": 1
+  }
+}

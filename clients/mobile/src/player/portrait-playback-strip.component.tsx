@@ -6,7 +6,7 @@ import { spacing, type } from '#mobile/lib/theme';
 import { TransportControls } from './chrome/transport-controls.component';
 import type { Transport } from './engine';
 import { ScrubBar } from './scrub-bar.component';
-import type { StoryboardTile } from './use-storyboard.hook';
+import type { StoryboardTile } from './storyboard-tile';
 
 export function PortraitPlaybackStrip({
   engine,

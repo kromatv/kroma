@@ -1,84 +1,80 @@
-use super::Permissions;
+use serde_json::Value;
+
+use super::{Connect, Listen, Permissions, MAX_LISTEN_COUNT};
 
 impl Permissions {
     /// The first problem in the block, worded for a module author, or `None`.
     pub fn problem(&self) -> Option<String> {
-        let net = &self.net;
-        for entry in &net.connect {
-            if !is_purpose(&entry.purpose) {
-                return Some(format!(
-                    "net.connect: \"{}\" is not a purpose name (a-z, 0-9, -)",
-                    entry.purpose
-                ));
-            }
-            if entry.to.is_empty() {
-                return Some(format!(
-                    "net.connect \"{}\": `to` names no destination",
-                    entry.purpose
-                ));
-            }
-            if let Some(bad) = entry.to.iter().find(|to| !is_destination(to)) {
-                return Some(format!(
-                    "net.connect \"{}\": \"{bad}\" is not a destination",
-                    entry.purpose
-                ));
-            }
-            if entry.ports.contains(&0) {
-                return Some(format!(
-                    "net.connect \"{}\": port 0 is not a port",
-                    entry.purpose
-                ));
-            }
-        }
-        for entry in &net.listen {
-            if !is_purpose(&entry.purpose) {
-                return Some(format!(
-                    "net.listen: \"{}\" is not a purpose name",
-                    entry.purpose
-                ));
-            }
-            let port_ok = match &entry.port {
-                serde_json::Value::Number(n) => {
-                    n.as_u64().is_some_and(|p| (1..=65535).contains(&p))
-                }
-                serde_json::Value::String(s) => {
-                    s.strip_prefix("setting:").is_some_and(is_setting_key)
-                }
-                _ => false,
-            };
-            if !port_ok {
-                return Some(format!(
-                    "net.listen \"{}\": port must be 1-65535 or setting:<key>",
-                    entry.purpose
-                ));
-            }
-            if entry
-                .count
-                .is_some_and(|count| !(1..=super::MAX_LISTEN_COUNT).contains(&count))
-            {
-                return Some(format!(
-                    "net.listen \"{}\": count must be 1-{}",
-                    entry.purpose,
-                    super::MAX_LISTEN_COUNT
-                ));
-            }
-        }
+        let connect = self.net.connect.iter().find_map(Connect::problem);
+        let listen = || self.net.listen.iter().find_map(Listen::problem);
+        connect.or_else(listen).or_else(|| self.name_problem())
+    }
+
+    fn name_problem(&self) -> Option<String> {
         if let Some(bad) = self.run.iter().find(|bin| !is_binary_name(bin)) {
             return Some(format!(
                 "run: \"{bad}\" must be a bare binary name, not a path"
             ));
         }
-        if let Some(bad) = self.env.iter().find(|name| !is_env_name(name)) {
-            return Some(format!(
-                "env: \"{bad}\" is not an environment variable name"
-            ));
+        let bad = self.env.iter().find(|name| !is_env_name(name))?;
+        Some(format!(
+            "env: \"{bad}\" is not an environment variable name"
+        ))
+    }
+}
+
+impl Connect {
+    fn problem(&self) -> Option<String> {
+        problem_of("net.connect", &self.purpose, self.fault())
+    }
+
+    fn fault(&self) -> Option<String> {
+        if self.to.is_empty() {
+            return Some("`to` names no destination".into());
         }
-        None
+        if let Some(bad) = self.to.iter().find(|to| !is_destination(to)) {
+            return Some(format!("\"{bad}\" is not a destination"));
+        }
+        self.ports
+            .contains(&0)
+            .then(|| "port 0 is not a port".into())
+    }
+}
+
+impl Listen {
+    fn problem(&self) -> Option<String> {
+        problem_of("net.listen", &self.purpose, self.fault())
+    }
+
+    fn fault(&self) -> Option<String> {
+        if !is_port(&self.port) {
+            return Some("port must be 1-65535 or setting:<key>".into());
+        }
+        let count = self.count.unwrap_or(1);
+        (!(1..=MAX_LISTEN_COUNT).contains(&count))
+            .then(|| format!("count must be 1-{MAX_LISTEN_COUNT}"))
+    }
+}
+
+fn problem_of(entry: &str, purpose: &str, fault: Option<String>) -> Option<String> {
+    if is_purpose(purpose) {
+        return fault.map(|fault| format!("{entry} \"{purpose}\": {fault}"));
+    }
+    Some(format!(
+        "{entry}: \"{purpose}\" is not a purpose name (a-z, 0-9, -)"
+    ))
+}
+
+fn is_port(port: &Value) -> bool {
+    match port {
+        Value::Number(n) => n.as_u64().is_some_and(|p| (1..=65535).contains(&p)),
+        Value::String(s) => s.strip_prefix("setting:").is_some_and(is_setting_key),
+        _ => false,
     }
 }
 
 fn is_purpose(name: &str) -> bool {
-    (1..=32).contains(&name.len())
+    name.len() <= 32
         && name.starts_with(|c: char| c.is_ascii_lowercase())
         && name.chars().all(is_slug_char)
 }
@@ -115,9 +111,11 @@ fn is_binary_name(bin: &str) -> bool {
 }
 
 fn is_env_name(name: &str) -> bool {
-    !name.is_empty()
-        && name.starts_with(|c: char| c.is_ascii_uppercase() || c == '_')
+    name.starts_with(|c: char| c.is_ascii_uppercase() || c == '_')
         && name
             .chars()
             .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
 }
+
+#[cfg(test)]
+mod tests;

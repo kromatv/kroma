@@ -28,6 +28,19 @@ describe('ConfigSettings', () => {
     expect(refusal(settings)).toBeUndefined();
   });
 
+  it('takes any number where there are no bounds, and any answer of a switch', () => {
+    const settings = [
+      { key: 'free', label: 'f', type: 'number', default: '-1.5' },
+      { key: 'low', label: 'l', type: 'number', max: 5, default: '-9' },
+      { key: 'high', label: 'h', type: 'number', min: 5, default: '900' },
+      { key: 'on', label: 'o', type: 'bool', default: 'true' },
+      { key: 'off', label: 'o', type: 'bool', default: 'false' },
+      { key: 'name', label: 'n', type: 'string', default: 'a name' },
+    ];
+
+    expect(refusal(settings)).toBeUndefined();
+  });
+
   it.each([
     [{ key: 'Limit', label: 'l', type: 'string' }, 'a lowercase letter'],
     [{ key: 'mode', label: 'm', type: 'select' }, 'mode: a select lists its options'],

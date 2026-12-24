@@ -1,0 +1,354 @@
+{
+  "overrides": [
+    {
+      "files": [
+        "packages/tv/src/app/auth-boot.test.tsx",
+        "packages/tv/src/shared/cast/cast-bridge.test.ts"
+      ],
+      "rules": {
+        "eslint/complexity": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/tv/src/app/compat-banner.component.tsx",
+        "packages/tv/src/app/tv-app.component.tsx",
+        "packages/tv/src/app/use-catalogue-sync.hook.ts",
+        "packages/tv/src/features/accounts/choice-picker.component.tsx",
+        "packages/tv/src/features/accounts/server-row.component.tsx",
+        "packages/tv/src/features/accounts/settings-rows.component.tsx",
+        "packages/tv/src/features/accounts/settings/about-panel.component.tsx",
+        "packages/tv/src/features/accounts/settings/pane-detail.component.tsx",
+        "packages/tv/src/features/catalog/discover/tv-discover-detail.component.tsx",
+        "packages/tv/src/features/catalog/home/top-nav.component.tsx",
+        "packages/tv/src/features/catalog/person/person-header.component.tsx",
+        "packages/tv/src/features/catalog/title-menu.hook.tsx",
+        "packages/tv/src/features/catalog/tv-home.component.tsx",
+        "packages/tv/src/features/catalog/tv-search-results.component.tsx",
+        "packages/tv/src/features/catalog/tv-voice-search.component.tsx",
+        "packages/tv/src/features/catalog/use-search-answers.hook.ts",
+        "packages/tv/src/features/playback/browser/backend.ts",
+        "packages/tv/src/features/playback/browser/surface-pip.ts",
+        "packages/tv/src/features/playback/native/player-surface.component.tsx",
+        "packages/tv/src/features/playback/player/html-events.ts",
+        "packages/tv/src/features/playback/player/use-clip-playback.hook.ts",
+        "packages/tv/src/features/playback/player/use-direct-playback.hook.ts",
+        "packages/tv/src/features/playback/player/use-engine-lifecycle.hook.ts",
+        "packages/tv/src/features/playback/player/use-now-playing.hook.ts",
+        "packages/tv/src/features/playback/player/use-seek-gesture.hook.ts",
+        "packages/tv/src/features/playback/player/use-subtitle-selection.hook.ts",
+        "packages/tv/src/features/playback/tv-player.component.tsx",
+        "packages/tv/src/features/playback/tv-trailer-player.component.tsx",
+        "packages/tv/src/features/playback/use-tv-controller.hook.ts",
+        "packages/tv/src/shared/cast/cast-bridge.ts",
+        "packages/tv/src/shared/cast/cast-remotes.component.tsx",
+        "packages/tv/src/shared/health/health-monitor.ts",
+        "packages/tv/src/shared/health/use-server-health.hook.ts",
+        "packages/tv/src/shared/health/use-servers-health.hook.ts",
+        "packages/tv/src/shared/navigation/router.tsx",
+        "packages/tv/src/shared/preview/deeplink.ts",
+        "packages/tv/src/shared/preview/service.ts",
+        "packages/tv/src/shared/search/search-request.ts"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/tv/src/app/crash-report.ts",
+        "packages/tv/src/app/use-catalogue-sync.hook.ts",
+        "packages/tv/src/app/use-catalogue.hook.ts",
+        "packages/tv/src/features/playback/browser/backend.ts",
+        "packages/tv/src/features/playback/native/backend.ts",
+        "packages/tv/src/features/playback/player/avplay-engine.test.ts",
+        "packages/tv/src/features/playback/player/base-engine.test.ts",
+        "packages/tv/src/features/playback/player/expo-video-engine.test.ts",
+        "packages/tv/src/features/playback/player/html-engine.test.ts",
+        "packages/tv/src/features/playback/player/html-events.ts",
+        "packages/tv/src/features/playback/player/mpv-engine.test.ts",
+        "packages/tv/src/shared/preview/cards.ts",
+        "packages/tv/src/shared/settings/device-pref.ts",
+        "packages/tv/src/shared/settings/store.ts"
+      ],
+      "rules": {
+        "eslint/max-params": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/tv/src/app/auth-boot.test.tsx",
+        "packages/tv/src/features/cast/apply-command.test.ts",
+        "packages/tv/src/features/playback/player/html-engine.test.ts"
+      ],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/tv/src/features/playback/player/use-engine-lifecycle.hook.ts",
+        "packages/tv/src/shared/launcher/cards.ts"
+      ],
+      "rules": {
+        "eslint/no-console": "off"
+      }
+    },
+    {
+      "files": ["packages/tv/src/features/playback/player/html-clip-engine.test.ts"],
+      "rules": {
+        "eslint/no-new": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/tv/src/features/catalog/search-history.test.ts",
+        "packages/tv/src/features/playback/player/html-mse.ts",
+        "packages/tv/src/shared/device/client-build.ts",
+        "packages/tv/src/shared/playback/engine.ts",
+        "packages/tv/src/shared/settings/engine-pref.test.ts",
+        "packages/tv/src/shared/settings/keyboard-layout-pref.test.ts"
+      ],
+      "rules": {
+        "eslint/no-underscore-dangle": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/tv/src/features/accounts/choice-picker.component.tsx",
+        "packages/tv/src/features/accounts/settings-rows.component.tsx",
+        "packages/tv/src/features/releases/release-row-list.component.tsx",
+        "packages/tv/src/features/reports/parts.component.tsx"
+      ],
+      "rules": {
+        "jsx-a11y/role-has-required-aria-props": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/tv/src/app/use-catalogue-sync.hook.ts",
+        "packages/tv/src/features/accounts/server-row.test.tsx",
+        "packages/tv/src/features/accounts/settings-rows.test.tsx",
+        "packages/tv/src/features/accounts/settings/settings-popups.ts",
+        "packages/tv/src/features/catalog/detail/trailer-button.test.tsx",
+        "packages/tv/src/features/catalog/title-menu.test.tsx",
+        "packages/tv/src/features/playback/browser/surface-pip.test.ts",
+        "packages/tv/src/features/playback/player/avplay-engine.test.ts",
+        "packages/tv/src/features/playback/player/base-engine.test.ts",
+        "packages/tv/src/features/playback/player/engine-choice.ts",
+        "packages/tv/src/features/playback/player/expo-video-engine.test.ts",
+        "packages/tv/src/features/playback/player/html-engine.test.ts",
+        "packages/tv/src/features/playback/player/mpv-engine.test.ts",
+        "packages/tv/src/features/playback/player/use-stall-guard.hook.ts",
+        "packages/tv/src/shared/health/use-server-health.hook.ts",
+        "packages/tv/src/shared/playback/engine.test.ts",
+        "packages/tv/src/shared/settings/registry.ts",
+        "packages/tv/src/shared/ui/keyboard.test.tsx"
+      ],
+      "rules": {
+        "kroma/no-boolean-flag-param": "off"
+      }
+    },
+    {
+      "files": ["packages/tv/src/features/playback/player/use-now-playing.hook.ts"],
+      "rules": {
+        "react-hooks/exhaustive-deps": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/tv/src/features/accounts/settings-rows.component.tsx",
+        "packages/tv/src/features/accounts/settings/group-summary.component.tsx"
+      ],
+      "rules": {
+        "react/hooks": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/tv/src/features/playback/player/use-engine-lifecycle.test.ts",
+        "packages/tv/src/features/playback/use-tv-clip-controller.test.ts",
+        "packages/tv/src/shared/settings/registry.test.ts"
+      ],
+      "rules": {
+        "react/no-children-prop": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/tv/src/app/auth-boot.test.tsx",
+        "packages/tv/src/app/client-outdated-screen.test.tsx",
+        "packages/tv/src/app/use-catalogue.test.ts",
+        "packages/tv/src/features/accounts/settings/about-panel.test.tsx",
+        "packages/tv/src/features/accounts/settings/settings-panes.test.tsx",
+        "packages/tv/src/features/cast/apply-command.test.ts",
+        "packages/tv/src/features/cast/cast-receiver-provider.test.tsx",
+        "packages/tv/src/features/catalog/discover/use-discover-detail.test.ts",
+        "packages/tv/src/features/catalog/full-item.test.ts",
+        "packages/tv/src/features/catalog/home/ambient-backdrop.test.tsx",
+        "packages/tv/src/features/catalog/home/hero.test.tsx",
+        "packages/tv/src/features/catalog/home/poster-grid.test.tsx",
+        "packages/tv/src/features/catalog/home/top-nav.test.tsx",
+        "packages/tv/src/features/catalog/person/use-person-credits.test.ts",
+        "packages/tv/src/features/catalog/screen-style.test.ts",
+        "packages/tv/src/features/catalog/title-menu.test.tsx",
+        "packages/tv/src/features/catalog/use-search-answers.test.tsx",
+        "packages/tv/src/features/playback/browser/backend.test.ts",
+        "packages/tv/src/features/playback/browser/surface-pip.test.ts",
+        "packages/tv/src/features/playback/native/backend.native.test.ts",
+        "packages/tv/src/features/playback/native/player-surface.component.tsx",
+        "packages/tv/src/features/playback/player/avplay-engine.test.ts",
+        "packages/tv/src/features/playback/player/base-engine.test.ts",
+        "packages/tv/src/features/playback/player/expo-clip-engine.test.ts",
+        "packages/tv/src/features/playback/player/expo-video-engine.test.ts",
+        "packages/tv/src/features/playback/player/html-clip-engine.ts",
+        "packages/tv/src/features/playback/player/html-engine.test.ts",
+        "packages/tv/src/features/playback/player/html-engine.ts",
+        "packages/tv/src/features/playback/player/html-mse.ts",
+        "packages/tv/src/features/playback/player/mpv-engine.test.ts",
+        "packages/tv/src/features/playback/player/use-engine-lifecycle.test.ts",
+        "packages/tv/src/features/playback/player/use-seek-gesture.test.ts",
+        "packages/tv/src/features/playback/player/use-stall-guard.test.ts",
+        "packages/tv/src/features/playback/player/use-subtitle-selection.test.ts",
+        "packages/tv/src/features/playback/player/vlc-engine.test.ts",
+        "packages/tv/src/features/playback/use-docked-player.test.ts",
+        "packages/tv/src/features/playback/use-tv-clip-controller.test.ts",
+        "packages/tv/src/features/releases/tv-releases.test.tsx",
+        "packages/tv/src/shared/cast/cast-bridge.test.ts",
+        "packages/tv/src/shared/cast/cast-remotes.test.tsx",
+        "packages/tv/src/shared/device/api-client.test.ts",
+        "packages/tv/src/shared/device/app-quit.ts",
+        "packages/tv/src/shared/device/device-identity.test.ts",
+        "packages/tv/src/shared/device/hardware-readings.ts",
+        "packages/tv/src/shared/health/use-servers-health.test.ts",
+        "packages/tv/src/shared/launcher/cards.test.ts",
+        "packages/tv/src/shared/navigation/dev-stack.ts",
+        "packages/tv/src/shared/navigation/nav-policy.ts",
+        "packages/tv/src/shared/navigation/router.test.tsx",
+        "packages/tv/src/shared/navigation/router.tsx",
+        "packages/tv/src/shared/playback/engine.test.ts",
+        "packages/tv/src/shared/playback/engine.ts",
+        "packages/tv/src/shared/playback/player-dock.test.tsx",
+        "packages/tv/src/shared/preview/cards.test.ts",
+        "packages/tv/src/shared/preview/service.test.ts",
+        "packages/tv/src/shared/preview/tizen.ts",
+        "packages/tv/src/shared/server.test.ts",
+        "packages/tv/src/shared/server.ts",
+        "packages/tv/src/shared/settings/device-pref.ts",
+        "packages/tv/src/shared/settings/items.ts",
+        "packages/tv/src/shared/settings/lang-pref.test.ts",
+        "packages/tv/src/shared/settings/registry.test.ts",
+        "packages/tv/src/shared/settings/registry.ts",
+        "packages/tv/src/shared/settings/store.test.ts",
+        "packages/tv/src/shared/settings/store.ts",
+        "packages/tv/src/shared/stage.dom.test.ts",
+        "packages/tv/src/shared/stage.test.ts",
+        "packages/tv/src/shared/ui/auth-screen.test.tsx",
+        "packages/tv/src/workbench.component.tsx"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/tv/src/features/playback/browser/backend.test.ts",
+        "packages/tv/src/features/playback/native/backend.native.test.ts"
+      ],
+      "rules": {
+        "typescript/no-extraneous-class": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/tv/src/features/cast/apply-command.test.ts",
+        "packages/tv/src/shared/preview/service.test.ts"
+      ],
+      "rules": {
+        "typescript/no-unnecessary-type-assertion": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/tv/src/features/playback/player/avplay-engine.test.ts",
+        "packages/tv/src/shared/health/use-servers-health.test.ts",
+        "packages/tv/src/shared/settings/store.test.ts"
+      ],
+      "rules": {
+        "typescript/no-unnecessary-type-conversion": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/tv/src/app/auth-boot.test.tsx",
+        "packages/tv/src/app/client-outdated-screen.test.tsx",
+        "packages/tv/src/app/use-catalogue.test.ts",
+        "packages/tv/src/features/accounts/settings/about-panel.test.tsx",
+        "packages/tv/src/features/accounts/settings/settings-panes.test.tsx",
+        "packages/tv/src/features/cast/apply-command.test.ts",
+        "packages/tv/src/features/catalog/discover/use-discover-detail.test.ts",
+        "packages/tv/src/features/catalog/full-item.test.ts",
+        "packages/tv/src/features/catalog/home/ambient-backdrop.test.tsx",
+        "packages/tv/src/features/catalog/home/hero.test.tsx",
+        "packages/tv/src/features/catalog/home/poster-grid.test.tsx",
+        "packages/tv/src/features/catalog/home/top-nav.test.tsx",
+        "packages/tv/src/features/catalog/screen-style.test.ts",
+        "packages/tv/src/features/catalog/title-menu.test.tsx",
+        "packages/tv/src/features/catalog/use-search-answers.test.tsx",
+        "packages/tv/src/features/playback/browser/backend.test.ts",
+        "packages/tv/src/features/playback/browser/surface-pip.test.ts",
+        "packages/tv/src/features/playback/native/backend.native.test.ts",
+        "packages/tv/src/features/playback/native/player-surface.component.tsx",
+        "packages/tv/src/features/playback/player/avplay-engine.test.ts",
+        "packages/tv/src/features/playback/player/base-engine.test.ts",
+        "packages/tv/src/features/playback/player/expo-clip-engine.test.ts",
+        "packages/tv/src/features/playback/player/expo-video-engine.test.ts",
+        "packages/tv/src/features/playback/player/html-engine.test.ts",
+        "packages/tv/src/features/playback/player/html-mse.ts",
+        "packages/tv/src/features/playback/player/mpv-engine.test.ts",
+        "packages/tv/src/features/playback/player/use-engine-lifecycle.test.ts",
+        "packages/tv/src/features/playback/player/use-seek-gesture.test.ts",
+        "packages/tv/src/features/playback/player/use-stall-guard.test.ts",
+        "packages/tv/src/features/playback/player/use-subtitle-selection.test.ts",
+        "packages/tv/src/features/playback/player/vlc-engine.test.ts",
+        "packages/tv/src/features/playback/use-docked-player.test.ts",
+        "packages/tv/src/features/playback/use-tv-clip-controller.test.ts",
+        "packages/tv/src/features/releases/tv-releases.test.tsx",
+        "packages/tv/src/shared/cast/cast-bridge.test.ts",
+        "packages/tv/src/shared/cast/cast-remotes.test.tsx",
+        "packages/tv/src/shared/device/api-client.test.ts",
+        "packages/tv/src/shared/device/app-quit.ts",
+        "packages/tv/src/shared/health/use-servers-health.test.ts",
+        "packages/tv/src/shared/launcher/cards.test.ts",
+        "packages/tv/src/shared/navigation/dev-stack.ts",
+        "packages/tv/src/shared/navigation/nav-policy.ts",
+        "packages/tv/src/shared/navigation/router.test.tsx",
+        "packages/tv/src/shared/navigation/router.tsx",
+        "packages/tv/src/shared/playback/engine.test.ts",
+        "packages/tv/src/shared/playback/engine.ts",
+        "packages/tv/src/shared/playback/player-dock.test.tsx",
+        "packages/tv/src/shared/preview/cards.test.ts",
+        "packages/tv/src/shared/preview/service.test.ts",
+        "packages/tv/src/shared/preview/tizen.ts",
+        "packages/tv/src/shared/server.ts",
+        "packages/tv/src/shared/settings/device-pref.ts",
+        "packages/tv/src/shared/settings/items.ts",
+        "packages/tv/src/shared/settings/registry.test.ts",
+        "packages/tv/src/shared/settings/registry.ts",
+        "packages/tv/src/shared/settings/store.test.ts",
+        "packages/tv/src/shared/settings/store.ts",
+        "packages/tv/src/shared/ui/auth-screen.test.tsx",
+        "packages/tv/src/workbench.component.tsx"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["packages/tv/src/app/mute-transition-events.ts"],
+      "rules": {
+        "unicorn/consistent-function-scoping": "off"
+      }
+    }
+  ]
+}

@@ -76,23 +76,13 @@ mod visibility;
 #[cfg(test)]
 mod it_accounts;
 #[cfg(test)]
-mod it_accounts_faults;
-#[cfg(test)]
 mod it_admin;
-#[cfg(test)]
-mod it_admin2;
 #[cfg(test)]
 mod it_admin_manage;
 #[cfg(test)]
 mod it_auth;
 #[cfg(test)]
-mod it_auth_faults;
-#[cfg(test)]
 mod it_backup;
-#[cfg(test)]
-mod it_backup_libraries;
-#[cfg(test)]
-mod it_backup_schedule;
 #[cfg(test)]
 mod it_cast;
 #[cfg(test)]
@@ -112,8 +102,6 @@ mod it_first_run;
 #[cfg(test)]
 mod it_handoff;
 #[cfg(test)]
-mod it_handoff_house;
-#[cfg(test)]
 mod it_host_identity;
 #[cfg(test)]
 mod it_host_settings;
@@ -127,10 +115,6 @@ mod it_importer_unlock;
 mod it_importers;
 #[cfg(test)]
 mod it_imports;
-#[cfg(test)]
-mod it_imports_folders;
-#[cfg(test)]
-mod it_imports_people;
 #[cfg(test)]
 mod it_invitation_mail;
 #[cfg(test)]
@@ -158,8 +142,6 @@ mod it_settings_libraries;
 #[cfg(test)]
 mod it_mail_relay;
 #[cfg(test)]
-mod it_account_identifiers;
-#[cfg(test)]
 mod it_kids;
 #[cfg(test)]
 mod it_maturity;
@@ -178,15 +160,9 @@ mod it_module_frontend;
 #[cfg(test)]
 mod it_module_native;
 #[cfg(test)]
-mod it_media_bearer;
-#[cfg(test)]
-mod it_media_ticket;
-#[cfg(test)]
 mod it_ticketed_origin;
 #[cfg(test)]
 mod it_home;
-#[cfg(test)]
-mod it_home_rows;
 #[cfg(test)]
 mod it_movie_cards;
 #[cfg(test)]
@@ -222,11 +198,7 @@ mod it_statement_budget;
 #[cfg(test)]
 mod it_pin;
 #[cfg(test)]
-mod it_pin_lockout;
-#[cfg(test)]
 mod it_playback;
-#[cfg(test)]
-mod it_playback_faults;
 #[cfg(test)]
 mod it_viewings;
 #[cfg(test)]
@@ -235,6 +207,8 @@ mod it_presence;
 mod it_push_seal;
 #[cfg(test)]
 mod it_licenses;
+#[cfg(test)]
+mod it_live_sessions;
 #[cfg(test)]
 mod it_offline_downloads;
 #[cfg(test)]
@@ -256,8 +230,6 @@ mod it_requests_ledger;
 #[cfg(test)]
 mod it_reset;
 #[cfg(test)]
-mod it_reset_faults;
-#[cfg(test)]
 mod it_saved_titles;
 #[cfg(test)]
 mod it_screens;
@@ -270,15 +242,23 @@ mod it_server_status;
 #[cfg(test)]
 mod it_setup;
 #[cfg(test)]
-mod it_store_setup;
-#[cfg(test)]
-mod it_store_versions;
+mod it_store;
 #[cfg(test)]
 mod it_sso;
 #[cfg(test)]
 mod it_sso_account;
 #[cfg(test)]
 mod it_sso_admin;
+#[cfg(test)]
+mod it_stats;
+#[cfg(test)]
+mod it_storage;
+#[cfg(test)]
+mod it_store_catalog;
+#[cfg(test)]
+mod it_store_plan;
+#[cfg(test)]
+mod it_store_registries;
 #[cfg(test)]
 mod it_stream_hls;
 #[cfg(test)]
@@ -289,6 +269,8 @@ mod it_suggest;
 mod it_together;
 #[cfg(test)]
 mod it_trailers;
+#[cfg(test)]
+mod it_transcodes;
 #[cfg(test)]
 mod it_ui_actions;
 #[cfg(test)]

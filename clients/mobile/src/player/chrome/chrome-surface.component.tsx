@@ -4,37 +4,55 @@ import {
   styles,
   Text,
   fontSizes as textSizes,
-  useStableCallback,
   useStyles,
 } from '@kromatv/ui/kit';
 import * as Haptics from 'expo-haptics';
-import { type ReactNode, useEffect, useState } from 'react';
-import { StyleSheet, useWindowDimensions } from 'react-native';
-import {
-  GestureDetector,
-  useCompetingGestures,
-  useExclusiveGestures,
-  usePinchGesture,
-  useTapGesture,
-} from 'react-native-gesture-handler';
+import { type ReactNode, useState } from 'react';
+import { StyleSheet } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
 import { type EdgeInsets, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useT } from '#mobile/lib/i18n';
-import { controlsLift } from '#mobile/player/controls-lift';
+import { controlsLift, controlsTop } from '#mobile/player/controls-lift';
 import type { Transport } from '#mobile/player/engine';
-import { useChromeReveal } from '#mobile/player/use-chrome-reveal.hook';
+import { type ChromeReveal, useChromeReveal } from '#mobile/player/use-chrome-reveal.hook';
+import { skipAt } from './picture-touch';
+import { usePictureGestures } from './use-picture-gestures.hook';
+import { usePictureSize } from './use-picture-size.hook';
+import { usePictureZoom } from './use-picture-zoom.hook';
 
 const NO_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 
-export interface ChromeFrame {
+export interface ChromeFrame extends Pick<ChromeReveal, 'poke' | 'hold'> {
   visible: boolean;
   insets: EdgeInsets;
   lift: number;
   top: number;
   width: number;
   height: number;
-  poke: () => void;
-  hold: () => () => void;
   onBarLayout: (height: number) => void;
+}
+
+function PictureNote({ note, top }: Readonly<{ note: string; top: number }>) {
+  const s = useStyles(definition);
+  return (
+    <Box style={[s.note, { top }]} pointerEvents="none">
+      <Text style={s.noteText}>{note}</Text>
+    </Box>
+  );
+}
+
+/** Where the controls of a player stand on a phone. The picture of an upright
+ * phone, `compact`, reaches no edge of the screen. */
+function useControlsPlace({ visible, compact }: { visible: boolean; compact: boolean }) {
+  const [barHeight, setBarHeight] = useState(0);
+  const safeInsets = useSafeAreaInsets();
+  const insets = compact ? NO_INSETS : safeInsets;
+  return {
+    visible,
+    insets,
+    onBarLayout: setBarHeight,
+    lift: controlsLift({ visible, compact, barHeight, bottomInset: insets.bottom }),
+    top: controlsTop({ visible, compact, topInset: insets.top }),
+  };
 }
 
 /** The touch surface under a phone player's chrome: a tap shows or hides the
@@ -56,118 +74,37 @@ export function ChromeSurface({
   compact: boolean;
   children(frame: ChromeFrame): ReactNode;
 }>) {
-  const s = useStyles(sDefinition);
-
-  const t = useT();
-  const safeInsets = useSafeAreaInsets();
-  const insets = compact ? NO_INSETS : safeInsets;
   const { shown, poke, toggle, hold } = useChromeReveal();
-  const visible = shown || engine.waiting;
-
-  const window = useWindowDimensions();
-  const [bounds, setBounds] = useState({ width: 0, height: 0 });
-  const width = bounds.width || window.width;
-  const height = bounds.height || window.height;
-  const [zoomNote, setZoomNote] = useState<string | null>(null);
-  const [barHeight, setBarHeight] = useState(0);
-  useEffect(() => {
-    if (!zoomNote) {
-      return undefined;
-    }
-    const id = setTimeout(() => setZoomNote(null), 1100);
-    return () => clearTimeout(id);
-  }, [zoomNote]);
-
-  const onTap = useStableCallback(() => toggle());
-  const onDoubleTap = useStableCallback((x: number) => {
-    if (x < width / 3) {
-      engine.skip(-10);
-    } else if (x > (width * 2) / 3) {
-      engine.skip(10);
-    } else {
+  const place = useControlsPlace({ visible: shown || engine.waiting, compact });
+  const { width, height, onLayout } = usePictureSize();
+  const zoom = usePictureZoom({ fill, onZoom });
+  const onDoubleTap = (x: number) => {
+    const seconds = skipAt(x, width);
+    if (seconds === 0) {
       return;
     }
+    engine.skip(seconds);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     poke();
-  });
-  const onPinch = useStableCallback((scale: number) => {
-    if (Math.abs(scale - 1) < 0.15) {
-      return;
-    }
-    const wantFill = scale > 1;
-    if (wantFill === fill) {
-      return;
-    }
-    onZoom(wantFill);
-    setZoomNote(wantFill ? t('player.zoomFill') : t('player.zoomFit'));
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  });
-  const tap = useTapGesture({
-    runOnJS: true,
-    onDeactivate: () => onTap(),
-  });
-  const doubleTap = useTapGesture({
-    runOnJS: true,
-    numberOfTaps: 2,
-    onDeactivate: (e) => {
-      if (!e.canceled) {
-        onDoubleTap(e.x);
-      }
-    },
-  });
-  const pinch = usePinchGesture({
-    runOnJS: true,
-    onDeactivate: (e) => onPinch(e.scale),
-  });
-  const taps = useExclusiveGestures(doubleTap, tap);
-  const gestures = useCompetingGestures(pinch, taps);
-
-  const lift = controlsLift({ visible, compact, barHeight, bottomInset: insets.bottom });
-  const topGap = compact ? 42 : 64;
-  const top = (visible ? topGap : 12) + insets.top;
-
+  };
+  const gesture = usePictureGestures({ onTap: toggle, onDoubleTap, onPinch: zoom.pinch });
+  const note = zoom.note ?? notice;
   return (
-    <Box
-      fill
-      dir="ltr"
-      onLayout={(event) => {
-        const { width: laidOutWidth, height: laidOutHeight } = event.nativeEvent.layout;
-        setBounds((current) =>
-          current.width === laidOutWidth && current.height === laidOutHeight
-            ? current
-            : { width: laidOutWidth, height: laidOutHeight },
-        );
-      }}
-    >
-      {/* Tap layer sits BEHIND the controls: toggling visibility must not fire
-          when a control is pressed. */}
-      <GestureDetector gesture={gestures}>
+    <Box fill dir="ltr" onLayout={onLayout}>
+      {/* Behind the controls: a press on one of them must not hide them all. */}
+      <GestureDetector gesture={gesture}>
         <Box fill />
       </GestureDetector>
       <Box style={StyleSheet.absoluteFill} pointerEvents="box-none">
-        {(zoomNote ?? notice) ? (
-          <Box style={[s.zoomNote, { top: insets.top + 18 }]} pointerEvents="none">
-            <Text style={s.zoomNoteText}>{zoomNote ?? notice}</Text>
-          </Box>
-        ) : null}
-        {children({
-          visible,
-          insets,
-          lift,
-          top,
-          width,
-          height,
-          poke,
-          hold,
-          onBarLayout: setBarHeight,
-        })}
+        {note ? <PictureNote note={note} top={place.insets.top + 18} /> : null}
+        {children({ ...place, width, height, poke, hold })}
       </Box>
     </Box>
   );
 }
 
-const sDefinition = styles({
-  zoomNote: {
+const definition = styles({
+  note: {
     absolute: true,
     self: 'center',
     px: 14,
@@ -175,5 +112,5 @@ const sDefinition = styles({
     bg: 'bg/80',
     radius: cornerRadius.pill,
   },
-  zoomNoteText: { color: 'text', fontSize: textSizes.caption, fontWeight: '600' },
+  noteText: { color: 'text', fontSize: textSizes.caption, fontWeight: '600' },
 });

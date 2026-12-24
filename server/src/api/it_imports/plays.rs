@@ -4,7 +4,7 @@
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 
-use crate::api::test_support::{IMPORTER, TestApp, get, test_app};
+use crate::api::test_support::{IMPORTER, TestApp, test_app};
 use crate::db;
 use crate::db::imports::{Merged, NewImport, NewPlay, Place};
 use crate::model::PlayRecord;
@@ -61,7 +61,7 @@ fn an_import_brought_a_play_of(t: &TestApp, film: &str) {
 }
 
 async fn watch_history(t: &TestApp) -> Value {
-    let (status, page) = get(&t.app, "/api/admin/stats/plays", Some(&t.token)).await;
+    let (status, page) = t.owner().get("/api/admin/stats/plays").await;
     assert_eq!(status, StatusCode::OK);
     page
 }
@@ -118,8 +118,8 @@ async fn the_dashboard_counts_an_imported_play_at_the_runtime_of_its_title() {
     let film = a_film_that_runs_two_hours(&t);
     an_import_brought_a_play_of(&t, &film);
 
-    let (_, viewers) = get(&t.app, "/api/admin/stats/top-users", Some(&t.token)).await;
-    let (_, chart) = get(&t.app, "/api/admin/stats/history", Some(&t.token)).await;
+    let (_, viewers) = t.owner().get("/api/admin/stats/top-users").await;
+    let (_, chart) = t.owner().get("/api/admin/stats/history").await;
 
     let owner = viewers["users"]
         .as_array()

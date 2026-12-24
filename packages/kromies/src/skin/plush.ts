@@ -41,8 +41,6 @@ export function plushOf(who: KromieName, lamps: number): { fur: FurMaterial; ski
     uSole: { value: ring[sole] },
     ...lampsBehind(who, lamps),
   };
-  return {
-    fur: new FurMaterial({ name: 'plush', length: 0.0135, wide: 0.0008, dye: DYE, uniforms }),
-    skin: new SkinMaterial(uniforms, DYE),
-  };
+  const fur = { name: 'plush', length: 0.0135, wide: 0.00095, dye: DYE, uniforms };
+  return { fur: new FurMaterial(fur), skin: new SkinMaterial(fur) };
 }

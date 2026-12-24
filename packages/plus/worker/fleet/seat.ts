@@ -61,6 +61,13 @@ export interface Asking {
   now: number;
 }
 
+const asTold = ({ name, address, key, isSealed }: Placed): Relay => ({
+  name,
+  address,
+  key,
+  ...(isSealed && { sealed: true }),
+});
+
 /** The place the owner of `licence` chose while a relay is there, or the one its server reaches
  *  fastest, or the nearest to where it asks from until it measured. */
 export function seatFor(relays: readonly Placed[], licence: Licence, { from, now }: Asking): Seat {
@@ -72,9 +79,7 @@ export function seatFor(relays: readonly Placed[], licence: Licence, { from, now
   const kept = new Set([place, licence.ledTo, isLeaving ? licence.cameFrom : null]);
   return {
     place,
-    relays: relays
-      .filter((relay) => kept.has(relay.place))
-      .map(({ name, address, key }) => ({ name, address, key })),
+    relays: relays.filter((relay) => kept.has(relay.place)).map(asTold),
     open: placesOf(ids),
     posts: standing.map(({ id, address }) => ({ id, address })),
   };

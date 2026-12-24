@@ -23,6 +23,42 @@ function centreAcross(rect: Rect, move: Move): number {
   return move.orientation === 'vertical' ? rect.x + rect.width / 2 : rect.y + rect.height / 2;
 }
 
+interface Distance {
+  readonly gap: number;
+  readonly offCentre: number;
+}
+
+const UNKNOWN: Distance = { gap: Infinity, offCentre: Infinity };
+
+const rectOf = (node: TreeNode): Rect | null => node.config.rect?.() ?? null;
+
+function distanceTo(node: TreeNode, origin: Rect, move: Move): Distance {
+  const rect = rectOf(node);
+  if (rect === null) {
+    return UNKNOWN;
+  }
+  return {
+    gap: gapAcross(origin, rect, move),
+    offCentre: Math.abs(centreAcross(origin, move) - centreAcross(rect, move)),
+  };
+}
+
+const isCloser = (one: Distance, other: Distance): boolean =>
+  one.gap < other.gap || (one.gap === other.gap && one.offCentre < other.offCentre);
+
+function closestTo(origin: Rect, candidates: readonly TreeNode[], move: Move): TreeNode | null {
+  let closest: TreeNode | null = null;
+  let best = UNKNOWN;
+  for (const candidate of candidates) {
+    const distance = distanceTo(candidate, origin, move);
+    if (isCloser(distance, best)) {
+      closest = candidate;
+      best = distance;
+    }
+  }
+  return closest;
+}
+
 /**
  * The focusable under the first of `ahead` that holds any, nearest on screen to
  * `from` across the move: the one facing it, and among several the one whose
@@ -32,35 +68,17 @@ function centreAcross(rect: Rect, move: Move): number {
 export function nearestAmong(
   tree: FocusTree,
   ahead: readonly TreeNode[],
-  from: TreeNode,
-  move: Move,
+  { from, move }: { from: TreeNode; move: Move },
 ): TreeNode | null {
-  const origin = from.config.rect?.() ?? null;
+  const origin = rectOf(from);
   if (origin === null) {
     return null;
   }
   for (const sibling of ahead) {
     const candidates = focusablesIn(tree, sibling);
-    if (candidates.length === 0) {
-      continue;
+    if (candidates.length > 0) {
+      return closestTo(origin, candidates, move);
     }
-    let nearest: TreeNode | null = null;
-    let best: readonly [number, number] = [Infinity, Infinity];
-    for (const candidate of candidates) {
-      const rect = candidate.config.rect?.() ?? null;
-      if (rect === null) {
-        continue;
-      }
-      const score = [
-        gapAcross(origin, rect, move),
-        Math.abs(centreAcross(origin, move) - centreAcross(rect, move)),
-      ] as const;
-      if (score[0] < best[0] || (score[0] === best[0] && score[1] < best[1])) {
-        nearest = candidate;
-        best = score;
-      }
-    }
-    return nearest;
   }
   return null;
 }

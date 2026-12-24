@@ -1,0 +1,361 @@
+---
+title: "Comment sont faits les Kromies"
+date: "2026-12-24"
+excerpt: "Les six peluches de kroma.tv sont dessinées en direct par votre navigateur, poil par poil. Voici comment marchent le modèle, le pelage, le visage et la lumière, avec des morceaux à manipuler."
+author: "KROMA"
+tags: ["Coulisses", "3D", "Technique"]
+cover: "/blog/how-we-made-the-kromies/cover.jpg"
+---
+
+import { HouseScene } from '#site/components/house/house-scene.component';
+import { OfflineScene } from '#site/components/offline/offline-scene.component';
+import { DressingRoom } from '#site/components/workshop/dressing-room.component';
+import { Family } from '#site/components/workshop/family.component';
+import { FarAway } from '#site/components/workshop/far-away.component';
+import { FurBall } from '#site/components/workshop/fur-ball.component';
+import { Layers } from '#site/components/workshop/layers.component';
+import { Shown } from '#site/components/workshop/shown.component';
+
+Six petits personnages habitent ce site. Ils regardent des films sur le canapé,
+s'endorment dans un avion et jonglent avec nos modules. Ce sont les Kromies.
+
+Ce ne sont pas des vidéos. Votre navigateur les dessine pendant que vous les
+regardez, en 3D, poil par poil. Dans cet article, on en démonte un pour voir
+comment il est fait. Tout ce qui est dans un cadre sombre est en direct : bougez
+les réglages et voyez ce que ça donne.
+
+<Family
+  label="Les six Kromies, chacun debout sur un socle noir et rond"
+  caption="Les six Kromies, en direct. Avec une souris, vous les verrez la suivre des yeux."
+/>
+
+## À la recherche des personnages
+
+KROMA est un logiciel. Il tourne sur un ordinateur rangé dans un placard, et un
+ordinateur dans un placard, ça ne fait pas une belle image. Il nous fallait
+quelqu'un devant le film.
+
+On a commencé par des jouets lisses, un ours et un lapin, en trois finitions. Ils
+étaient jolis, et on aurait pu les voir sur n'importe quelle boîte.
+
+<Shown caption="Premier essai. Propre, mais sans rien à nous.">
+  <img
+    src="/blog/how-we-made-the-kromies/smooth.webp"
+    alt="Trois paires d'ours et de lapins lisses, en version mate, satinée et brillante"
+    width={1500}
+    height={430}
+    loading="lazy"
+  />
+</Shown>
+
+On leur a donc donné des poils, de grands yeux et une bouche avec des dents. Là,
+ça a fait réagir. Personne n'en voulait dans son salon la nuit.
+
+<Shown caption="Deuxième essai. Les poils, bonne idée. Les dents, non.">
+  <img
+    src="/blog/how-we-made-the-kromies/with-fur.webp"
+    alt="Six animaux à poils aux couleurs de KROMA, avec de grands yeux ronds et de petites dents"
+    width={1600}
+    height={560}
+    loading="lazy"
+  />
+</Shown>
+
+La réponse était dans notre logo. Le O de KROMA est un anneau de six couleurs, et
+on a mis un visage au milieu. Avec un corps en dessous, on voyait quelqu'un dans
+un costume. Sans corps, on voyait un personnage.
+
+<Shown caption="Avec un corps à gauche, sans corps à droite. On a gardé la droite.">
+  <img
+    src="/blog/how-we-made-the-kromies/with-or-without-a-body.webp"
+    alt="Trois personnages avec un anneau pour tête et un corps, à côté de trois autres qui ne sont qu'un anneau avec des bras et des pieds"
+    width={1500}
+    height={360}
+    loading="lazy"
+  />
+</Shown>
+
+Ensuite, on a agrandi le visage et écarté les yeux : c'est surtout ça qui donne
+l'air jeune à un dessin. Les six ont le même anneau. On les reconnaît à la couleur
+de leurs bras et de leurs pieds.
+
+<Shown caption="Le même Kromie, avant et après.">
+  <img
+    src="/blog/how-we-made-the-kromies/a-larger-face.webp"
+    alt="Un Kromie au petit visage, à côté du même avec un visage plus grand et de plus grands yeux"
+    width={1500}
+    height={530}
+    loading="lazy"
+  />
+</Shown>
+
+## Le modèle
+
+C'est un script Python qui écrit le corps. Chaque partie est une fonction qui dit
+où passe la surface : l'anneau est un tube qui s'amincit à chaque couture, les
+pieds sont des boules écrasées contre le sol, le visage est un coussin rembourré.
+Le script coud le tout : 17 592 triangles et neuf os, un pour l'anneau, deux par
+bras, un par jambe et un par pied. Un seul modèle suffit pour les six, parce que les
+couleurs viennent après.
+
+Au départ, le fichier pesait 420 Ko. Un deuxième script retire ce que personne ne
+voit, comme l'arrière du visage, enfoui dans l'anneau, et compresse le reste avec
+[meshoptimizer](https://meshoptimizer.org/) : 88 Ko. De près, on dessine maintenant
+1 956 triangles au lieu de 17 592. Enlevez les poils et vous verrez les angles.
+Remettez-les, il n'y en a plus.
+
+Passez d'une couche à l'autre, en partant des os.
+
+<Layers
+  label="Un Kromie bleu qui salue, montré couche par couche"
+  caption="Les neuf os, le modèle, la peau peinte dessus, les poils, puis les deux lampes placées derrière."
+  choice="Ce qu'on montre du Kromie"
+  names={{ bones: 'Os', mesh: 'Modèle', skin: 'Peau', fur: 'Poils', light: 'Lumière' }}
+/>
+
+Il bouge aussi tout seul. Un mouvement est une petite fonction du temps, qui dit
+où va le poids, où pointent les bras et quel pied se lève. Voici le salut de la
+main, un peu raccourci :
+
+```ts
+export const wave: Move = {
+  seconds: 3,
+  pose: (time) => ({
+    aims: { ...hanging(), armR: raised(0.32 + 0.3 * sway(time, 0.75)) },
+    shift: 0.014, // le poids passe sur le pied gauche
+    tilt: -4 - 2.5 * sway(time, 1.5),
+    eyes: blink(time, 3),
+  }),
+};
+```
+
+Les jambes n'y sont pas. Le code calcule de combien plier chaque genou pour que le
+pied reste où il est. Nos premiers Kromies ne touchaient pas tout à fait le sol, et
+on ne voyait que ça. Aujourd'hui, un test échoue si les deux pieds décollent.
+
+## Le pelage
+
+Il y a deux façons courantes de dessiner des poils en direct. La plus ancienne
+empile des copies transparentes de la peau, chacune un peu plus grande, avec des
+points qui s'alignent pour former les poils. La technique s'appelle
+[shells](https://hhoppe.com/proj/fur/). C'est malin, mais la carte graphique
+repeint le même pixel à chaque copie, et c'est ce qu'un téléphone fait le moins
+bien.
+
+Nous, on dessine les poils. Chacun est un ruban de deux triangles qui vous
+présente toujours son côté plat. On décrit un seul ruban, on donne à la carte
+graphique une liste de 90 000 emplacements, et elle les dessine tous d'un coup.
+
+Voici une boule avec le même genre de poils. Enlevez-les presque tous, puis
+remettez-les.
+
+<FurBall
+  label="Une boule de poils aux six couleurs de KROMA"
+  caption="Jusqu'à 60 000 poils. Sans touffes, c'est une brosse. Avec des touffes, c'est une peluche."
+  names={{ hairs: 'Poils', long: 'Longueur', tufts: 'Touffes', comb: 'Peignés vers le bas' }}
+/>
+
+Les touffes comptent plus qu'on ne le pensait. Sur une vraie peluche, les poils se
+collent par petits groupes, avec une ombre entre eux. Quand chaque poil est tout
+seul, l'œil voit une brosse, ou de la neige sur un vieil écran. Chaque poil connaît
+donc le centre de la touffe la plus proche et se penche vers lui, et ceux du
+centre sont un peu plus clairs.
+
+Voici le shader qui fait pousser les poils de cette boule, sans les lignes qui
+déclarent ses réglages. Il s'exécute quatre fois par poil, une fois pour chaque
+coin du ruban :
+
+```glsl
+attribute vec3 root;   // où pousse le poil
+attribute vec4 wild;   // sa façon à lui de pencher, et sa longueur
+attribute vec4 tuft;   // le chemin vers le centre de sa touffe
+
+void main() {
+  float tip = position.y;  // 0 à la racine, 1 au bout
+
+  vec3 bend = 0.4 * wild.xyz + uTufts * tuft.xyz + wind;
+  bend.y -= uComb;
+  bend -= root * dot(bend, root);  // jamais vers l'intérieur de la peau
+
+  vec3 along = root + bend * tip;
+  float reach = uLong * mix(0.7, 1.0, wild.w) * tip;
+  vec3 at = root + reach * normalize(along);
+
+  // On lui donne une largeur, du côté qui fait face à l'œil.
+  vec4 seen = modelViewMatrix * vec4(at, 1.0);
+  vec3 side = cross((modelViewMatrix * vec4(along, 0.0)).xyz, seen.xyz);
+  seen.xyz += normalize(side) * position.x * uWide * (1.0 - 0.65 * tip);
+  gl_Position = projectionMatrix * seen;
+}
+```
+
+La couleur tient en trois lignes de plus. Un poil est sombre à la racine, parce que
+ses voisins lui font de l'ombre. La lumière le traverse, donc le côté opposé à la
+lampe n'est jamais noir. Et son bout attrape la lumière qui vient de derrière :
+
+```glsl
+float lamp = max(0.0, (dot(vNormal, LAMP) + 0.4) / 1.4);
+vec3 color = vColor * mix(0.3, 1.0, vTip) * (0.25 + lamp);
+color += (0.4 + vColor) * 0.6 * edge * vTip;
+```
+
+Un Kromie a le même pelage, en plus soigné. Les poils sont plus courts autour du
+visage, ils suivent les neuf os et se balancent avec un léger retard quand le corps
+bouge. Dessous, la peau est peinte de traits aussi fins que des poils : quand deux
+poils s'écartent, on ne voit pas de trou.
+
+## De loin, moins de poils
+
+Dans son monde, un Kromie mesure environ 60 cm, et un de ses poils fait deux
+millimètres de large. Vu de l'autre bout de la pièce, c'est moins qu'un pixel, et
+le poil se met à clignoter : un pixel l'attrape sur une image et le rate sur la
+suivante.
+
+On ne dessine donc jamais un poil plus fin qu'un pixel environ. Mais des poils
+aussi larges se cachent les uns les autres, et la plupart seraient dessinés pour
+rien. Alors on en dessine moins. Éloignez-vous de celui-ci et regardez le
+compteur.
+
+<FarAway
+  label="Un Kromie violet qui danse, vu de plus ou moins loin"
+  caption="Ce que votre carte graphique dessine de lui à cette distance."
+  names={{ away: 'Distance', hairs: 'poils', triangles: 'triangles' }}
+/>
+
+Normalement, vous ne voyez rien changer. Les poils sont plantés dans un ordre
+précis : les premiers de la liste, quel que soit leur nombre, couvrent tout le
+corps de façon régulière. Pour en retirer, il suffit de changer un nombre :
+
+```ts
+// un poil, c'est un triangle de loin et deux de près
+const long = (material.long * scale) / pixel;
+const { start, count } = long < 7 ? PLAIN : BENT;
+geometry.setDrawRange(start, count);
+
+const kept = Math.min(1, (material.wide / pixel / 0.8) ** 2);
+geometry.instanceCount = Math.ceil(planted * kept);
+```
+
+Le modèle, sous les poils, s'allège aussi. Son fichier contient plusieurs versions du
+même corps, faites avec les mêmes points, et on dessine la plus légère de celles qui
+s'écartent de moins d'un demi-pixel. C'est le bonnet de laine qui en avait le plus
+besoin. Il a 1 508 mailles, et chacune est un petit tube de laine : il est passé de
+44 367 triangles à 17 342 de près et 3 262 de loin.
+
+De près, un Kromie fait 181 956 triangles. À la taille d'un pouce, il en fait environ
+5 000. Les
+[jeux vidéo](https://dev.epicgames.com/documentation/unreal-engine/setting-up-level-of-detail-for-grooms-in-unreal-engine)
+font pareil avec les cheveux de leurs héros.
+
+## Le visage
+
+Il n'y a aucune image sur le visage. Le shader dessine les yeux, la bouche et les
+joues pixel par pixel, en calculant à quelle distance d'une forme se trouve chaque
+pixel. Le bord reste net, même de très près.
+
+```glsl
+float oval(vec2 at, vec2 radius) {
+  return (length(at / radius) - 1.0) * min(radius.x, radius.y);
+}
+
+float shape = 1.0 - smoothstep(-pixel, pixel, oval(at, radius));
+```
+
+Du coup, une émotion ne coûte presque rien. Une humeur, c'est 17 nombres : à quel
+point chaque œil est ouvert, de combien remontent les coins de la bouche, comment
+penchent les sourcils. Voici ce que change la tristesse :
+
+```ts
+sad: {
+  ...CALM,
+  size: 1.14, // de plus grands yeux
+  look: [0, -0.004],
+  brow: 1,
+  browLean: 0.42,
+  browLift: 0.004,
+  mouthWidth: 0.0164,
+  smile: -0.011,
+  mouthLift: -0.004,
+  tear: 1,
+}
+```
+
+Pour passer de triste à content, les nombres glissent d'une liste à l'autre en un
+tiers de seconde. Personne ne dessine les visages entre les deux.
+
+## Un composant comme les autres
+
+Le site est fait avec React, et eux aussi, grâce à
+[React Three Fiber](https://r3f.docs.pmnd.rs). Un Kromie est un composant. Ce qu'il
+porte et ce qu'il tient sont ses enfants, et quand on change son humeur, la
+nouvelle part de la précédente. Habillez-en un et copiez le code en dessous.
+
+<DressingRoom
+  label="Un Kromie habillé selon vos choix"
+  caption="Chaque chapeau et chaque objet a son propre fichier, téléchargé la première fois qu'on s'en sert."
+  names={{
+    who: 'Couleur',
+    mood: 'Humeur',
+    move: 'Mouvement',
+    head: 'Sur la tête',
+    face: 'Sur le visage',
+    hand: 'Dans la main',
+    nothing: 'rien',
+    surprise: 'Au hasard',
+  }}
+/>
+
+Plusieurs Kromies partagent la même zone de dessin, et n'importe quelle scène peut
+les accueillir :
+
+```tsx
+<Canvas flat>
+  <Kromie.Lights />
+  <Sofa />
+  <Kromie.Set lamps={0.7}>
+    <Kromie.Root who="vio" mood="laugh" move="sit">
+      <Kromie.Popcorn />
+    </Kromie.Root>
+  </Kromie.Set>
+</Canvas>
+```
+
+## La lumière de l'écran
+
+Dans une pièce sombre, c'est le téléviseur qui éclaire. Sur ce site aussi. Le film
+est redessiné sur le mur et sur le sol, en petit et flou : un coin rouge de l'image
+rougit son coin de mur. Les spectateurs, eux, sont éclairés par la couleur moyenne
+du film à cette seconde.
+
+<Shown caption="La maison de notre page d'accueil. Faites-la glisser pour la tourner.">
+  <HouseScene />
+</Shown>
+
+Certaines lumières sont trop lourdes à calculer sur un téléphone. Pour la cabine de
+notre avion, Blender s'en charge une fois pour toutes, en un quart d'heure, depuis
+l'endroit où vous vous trouvez. La page repose ensuite cette image sur les vraies
+formes, et l'illusion tient quand la caméra bouge un peu. Les nuages, dehors, sont
+en direct.
+
+<Shown caption="Un vol de KROMA Airlines. Chaque passager a son visage et son mouvement.">
+  <OfflineScene />
+</Shown>
+
+## Ce que ça coûte
+
+Three.js et le corps pèsent environ 0,9 Mo avant compression. La page ne les
+attend pas : le texte et une image fixe arrivent d'abord, et une scène n'est
+téléchargée que quand vous en approchez. Elle s'arrête dès qu'elle sort de
+l'écran, et sa mémoire est libérée une fois que vous l'avez passée.
+
+Si votre appareil n'a pas de carte graphique, ou si vous avez demandé moins
+d'animations, vous ne voyez que les images. S'il est trop lent pour une scène,
+elle devient un peu moins nette, puis elle laisse la place à son image.
+
+Il y a une chose qu'on ne peut pas vous dire : combien d'images par seconde
+affiche votre téléphone. On a compté les triangles, les pixels et les mégaoctets,
+mais on n'a pas chronométré assez de téléphones pour promettre un chiffre. Si une
+scène saccade sur le vôtre, [dites-nous laquelle](/fr/support).
+
+Tout est open source, dans
+[`packages/kromies`](https://github.com/kromatv/kroma/tree/main/packages/kromies).

@@ -23,16 +23,12 @@ export interface ProviderGateDeps {
   setError: (error: string | null) => void;
 }
 
-/** The provider half of the sign-in screen: which ways in the current server
- * offers, what pressing a provider's button does, and what a flow that ended
- * without a session leaves behind. */
-export function useProviderGate(deps: ProviderGateDeps) {
-  const { session, clientFor, t, serverName, enterApp, setBusy, setError } = deps;
-  const serverUrl = session.serverUrl;
-  const [methods, setMethods] = useState<SignInMethods>(DEFAULT_SIGN_IN_METHODS);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [waiting, setWaiting] = useState<FlowKeys | null>(null);
+// What the person has to do next is a notice; what went wrong is an error.
+const LEFT_TO_DO: ReadonlySet<string> = new Set(['requested', 'emailTaken', 'invitationOnly']);
 
+function useSignInMethods({ session, clientFor }: ProviderGateDeps): SignInMethods {
+  const { serverUrl } = session;
+  const [methods, setMethods] = useState<SignInMethods>(DEFAULT_SIGN_IN_METHODS);
   useEffect(() => {
     if (!serverUrl) {
       return undefined;
@@ -40,43 +36,41 @@ export function useProviderGate(deps: ProviderGateDeps) {
     let cancelled = false;
     clientFor(serverUrl)
       .accounts.config()
-      .then(
-        (config) => {
-          if (!cancelled) {
-            setMethods(config.signIn ?? DEFAULT_SIGN_IN_METHODS);
-          }
-        },
-        () => undefined,
-      );
+      .then((config) => {
+        if (!cancelled) {
+          setMethods(config.signIn ?? DEFAULT_SIGN_IN_METHODS);
+        }
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
   }, [serverUrl, clientFor]);
+  return methods;
+}
 
-  const settle = (end: FlowEnd | null, provider: string) => {
-    if (!end || !serverUrl) {
-      return;
-    }
-    if (end.result.status === 'signedIn') {
-      session.adopt(serverUrl, end.result);
+/** The provider half of the sign-in screen: which ways in the current server
+ * offers, what pressing a provider's button does, and what a flow that ended
+ * without a session leaves behind. */
+export function useProviderGate(deps: ProviderGateDeps) {
+  const { session, clientFor, t, serverName, enterApp, setBusy, setError } = deps;
+  const { serverUrl } = session;
+  const methods = useSignInMethods(deps);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState<FlowKeys | null>(null);
+
+  const settle = ({ result, keys }: FlowEnd, server: string, provider: string) => {
+    if (result.status === 'signedIn') {
+      session.adopt(server, result);
       enterApp();
       return;
     }
-    const message = flowMessage(end.result);
-    const said = t(`sso.${message}.body`, { provider, server: serverName });
-    const left =
-      end.result.status === 'requested' ||
-      end.result.status === 'emailTaken' ||
-      end.result.status === 'invitationOnly';
-    setWaiting(end.result.status === 'emailTaken' ? end.keys : null);
-    if (left) {
-      setNotice(said);
-    } else {
-      setError(said);
-    }
+    const said = t(`sso.${flowMessage(result)}.body`, { provider, server: serverName });
+    setWaiting(result.status === 'emailTaken' ? keys : null);
+    (LEFT_TO_DO.has(result.status) ? setNotice : setError)(said);
   };
 
-  const press = async (provider: SignInButton) => {
+  const press = async ({ id, label }: SignInButton) => {
     if (!serverUrl) {
       return;
     }
@@ -84,10 +78,12 @@ export function useProviderGate(deps: ProviderGateDeps) {
     setError(null);
     setNotice(null);
     try {
-      const end = await authFor(serverUrl, clientFor(serverUrl)).signIn.with(provider.id);
-      settle(end, provider.label);
-    } catch (e) {
-      setError(apiErrorText(e, t('auth.providerFailed', { provider: provider.label })));
+      const end = await authFor(serverUrl, clientFor(serverUrl)).signIn.with(id);
+      if (end) {
+        settle(end, serverUrl, label);
+      }
+    } catch (error) {
+      setError(apiErrorText(error, t('auth.providerFailed', { provider: label })));
     } finally {
       setBusy(null);
     }

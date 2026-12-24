@@ -3,50 +3,29 @@
 
 use anyhow::{anyhow, Context, Result};
 use aws_lc_rs::aead::{Aad, Nonce, RandomizedNonceKey, AES_256_GCM};
-use aws_lc_rs::agreement::{agree, PrivateKey, UnparsedPublicKey, X25519};
-use aws_lc_rs::kem::{Ciphertext, DecapsulationKey, ML_KEM_768};
 
-use crate::agree::combine;
+use crate::xwing::Offer;
 use crate::{decode, encode, Channel, SealKey};
 
 /// A client that offers a key and opens what is sealed for it.
-pub struct Client {
-    ml_kem: DecapsulationKey,
-    x25519: PrivateKey,
-}
+pub struct Client(Offer);
 
 impl Default for Client {
     fn default() -> Self {
-        Self {
-            ml_kem: DecapsulationKey::generate(&ML_KEM_768).unwrap(),
-            x25519: PrivateKey::generate(&X25519).unwrap(),
-        }
+        Self(Offer::make().unwrap())
     }
 }
 
 impl Client {
     /// The public key it sends the server.
     pub fn offer(&self) -> String {
-        let ml_kem = self.ml_kem.encapsulation_key().unwrap().key_bytes().unwrap();
-        encode([ml_kem.as_ref(), &self.x25519_public()].concat())
+        encode(self.0.public())
     }
 
     /// The key it reaches from the server's answer.
     pub fn accept(&self, ciphertext: &str) -> SealKey {
-        let ciphertext = decode(ciphertext).unwrap();
-        let (ml_kem, x25519) = ciphertext.split_last_chunk::<32>().unwrap();
-        let ml_kem = self.ml_kem.decapsulate(Ciphertext::from(ml_kem)).unwrap();
-        let peer = UnparsedPublicKey::new(&X25519, x25519);
-        let shared = agree(&self.x25519, peer, anyhow!("no shared secret"), |s| {
-            Ok(s.to_vec())
-        })
-        .unwrap();
-        let secret = combine(&[ml_kem.as_ref(), &shared, x25519, &self.x25519_public()]);
+        let secret = self.0.open(&decode(ciphertext).unwrap()).unwrap();
         SealKey::derive(&secret, Channel::Push).unwrap()
-    }
-
-    fn x25519_public(&self) -> Vec<u8> {
-        self.x25519.compute_public_key().unwrap().as_ref().to_vec()
     }
 }
 

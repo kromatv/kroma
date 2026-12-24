@@ -1,7 +1,6 @@
 import { type RefObject, useCallback, useState } from 'react';
+import { seekTarget, togglePaused } from '#tv/features/playback/player/transport-moves';
 import type { TvEngine } from '#tv/shared/playback/engine';
-
-const END_MARGIN_SEC = 0.5;
 
 /** The engine and what a transport needs beside it: the catalog's runtime, for a
  * stream whose own is unknown, and the bar's position, moved before the picture. */
@@ -16,19 +15,6 @@ function runtimeOf(engine: TvEngine | null): number | undefined {
   return sec > 0 ? sec : undefined;
 }
 
-function toggle(engine: TvEngine | null): void {
-  if (engine?.isPaused()) {
-    engine.play();
-  } else {
-    engine?.pause();
-  }
-}
-
-function within(totalSec: number, absSec: number): number {
-  const latest = totalSec > 0 ? totalSec - END_MARGIN_SEC : absSec;
-  return Math.max(0, Math.min(latest, absSec));
-}
-
 /** What a remote asks of the engine that plays now. Each answer keeps its identity
  * across renders, and does nothing where there is no engine. */
 export function useTransport({ engineRef, durationSec, setCur }: TransportParts) {
@@ -41,11 +27,11 @@ export function useTransport({ engineRef, durationSec, setCur }: TransportParts)
     [engineRef, durationSec],
   );
 
-  const togglePlay = useCallback(() => toggle(engineRef.current), [engineRef]);
+  const togglePlay = useCallback(() => togglePaused(engineRef.current), [engineRef]);
 
   const seekTo = useCallback(
     (absSec: number) => {
-      const target = within(runtime(), absSec);
+      const target = seekTarget(runtime(), absSec);
       // The gesture drops its preview on commit, so without this the bar snaps back to
       // the old `cur` for a whole HLS re-anchor. Safe: a replaced player's timeUpdates
       // are dropped.

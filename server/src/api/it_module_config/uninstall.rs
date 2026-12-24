@@ -1,14 +1,14 @@
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 
-use crate::api::test_support::{TestApp, installed_module, send, test_app, text};
+use crate::api::test_support::{TestApp, installed_module, test_app, text};
 
 const NOTES: &str = "com.example.notes";
 const NEEDS_NOTES: &str = r#", "dependencies": { "com.example.notes": "^1.0.0" }"#;
 
 async fn uninstall(t: &TestApp, target: &str) -> (StatusCode, Value) {
     let uri = format!("/api/admin/store/{target}");
-    send(&t.app, "DELETE", &uri, Some(&t.token), None).await
+    t.owner().delete(&uri).await
 }
 
 fn is_installed(t: &TestApp, id: &str) -> bool {

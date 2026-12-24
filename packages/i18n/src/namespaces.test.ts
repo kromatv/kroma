@@ -281,3 +281,25 @@ describe('a namespace split into files', () => {
     expect([users.mock.calls.length, backup.mock.calls.length]).toEqual([1, 0]);
   });
 });
+
+describe('a file a chunk brings whole', () => {
+  it('is not fetched again when a loader for it is announced later', async () => {
+    const { i18n, loads } = build();
+    i18n.register('admin', { fr: ADMIN.fr });
+
+    i18n.register('admin', loads);
+    i18n.warm('fr');
+
+    expect(i18n.pending('fr')).toBeNull();
+    expect(loads.fr).not.toHaveBeenCalled();
+  });
+
+  it('leaves a locale nobody can fetch it in without anything in flight', () => {
+    const { i18n } = build();
+    i18n.register('about', { en: () => Promise.resolve({}) });
+
+    i18n.warm('fr');
+
+    expect(i18n.pending('fr')).toBeNull();
+  });
+});

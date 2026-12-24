@@ -1,0 +1,22 @@
+{
+  "overrides": [
+    {
+      "files": ["packages/stats-relay/worker/index.test.ts"],
+      "rules": {
+        "eslint/no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["packages/stats-relay/worker/stats-relay-worker.ts"],
+      "rules": {
+        "eslint/no-console": "off"
+      }
+    },
+    {
+      "files": ["packages/stats-relay/worker/integrity.test.ts"],
+      "rules": {
+        "oxc/no-map-spread": "off"
+      }
+    }
+  ]
+}

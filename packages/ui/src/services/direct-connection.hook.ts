@@ -5,7 +5,7 @@ import {
   type DirectState,
   startDirectConnection,
 } from '@kromatv/core';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { lanPermission, onOnline, withLocalAddressSpace } from '../lib/device/lan-reach';
 import { useForeground } from '../lib/device/use-foreground.hook';
 
@@ -27,21 +27,11 @@ export interface DirectConnectionView extends DirectState {
 
 const NOT_YET: DirectState = { askable: false };
 
-/** Keeps `client` on a direct route to its server across this network while
- * one can be proved, for as long as someone is signed in. Asks again on
- * sign-in, on coming back to the foreground, when the device is back online or
- * changed networks, and every few minutes while on the configured base. */
-export function useDirectConnection(
-  client: KromaClient | null,
-  signedIn: boolean,
-  platform: DirectPlatform = {},
-): DirectConnectionView {
-  const inFront = useForeground();
+function useStarted(client: KromaClient | null) {
   const connection = useRef<DirectConnection | null>(null);
   const [reported, setReported] = useState<{ client: KromaClient; state: DirectState } | null>(
     null,
   );
-
   useEffect(() => {
     if (!client) {
       return undefined;
@@ -57,29 +47,49 @@ export function useDirectConnection(
       connection.current = null;
     };
   }, [client]);
+  return { connection, state: reported?.client === client ? reported.state : NOT_YET };
+}
 
-  useEffect(() => connection.current?.setSignedIn(signedIn), [client, signedIn]);
-  useEffect(() => connection.current?.setForeground(inFront), [client, inFront]);
+function useRecheckOnNetwork(
+  connectionRef: RefObject<DirectConnection | null>,
+  client: KromaClient | null,
+  { onNetworkChange }: DirectPlatform,
+) {
   useEffect(() => {
     if (!client) {
       return undefined;
     }
-    const recheck = () => connection.current?.recheck();
+    const recheck = () => connectionRef.current?.recheck();
     const stopOnline = onOnline(recheck);
-    const stopNetwork = platform.onNetworkChange?.(recheck);
+    const stopNetwork = onNetworkChange?.(recheck);
     return () => {
       stopOnline();
       stopNetwork?.();
     };
-  }, [client, platform.onNetworkChange]);
+  }, [connectionRef, client, onNetworkChange]);
+}
 
-  const state = reported?.client === client ? reported.state : NOT_YET;
+/** Keeps `client` on a direct route to its server across this network while
+ * one can be proved, for as long as someone is signed in. Asks again on
+ * sign-in, on coming back to the foreground, when the device is back online or
+ * changed networks, and every few minutes while on the configured base. */
+export function useDirectConnection(
+  client: KromaClient | null,
+  signedIn: boolean,
+  platform: DirectPlatform = {},
+): DirectConnectionView {
+  const inFront = useForeground();
+  const { connection: connectionRef, state } = useStarted(client);
+  useEffect(() => connectionRef.current?.setSignedIn(signedIn), [connectionRef, client, signedIn]);
+  useEffect(() => connectionRef.current?.setForeground(inFront), [connectionRef, client, inFront]);
+  useRecheckOnNetwork(connectionRef, client, platform);
+
   return useMemo(
     () => ({
       ...state,
-      connectNow: () => connection.current?.connectNow() ?? Promise.resolve({ kind: 'unknown' }),
-      recheck: () => connection.current?.recheck(),
+      connectNow: () => connectionRef.current?.connectNow() ?? Promise.resolve({ kind: 'unknown' }),
+      recheck: () => connectionRef.current?.recheck(),
     }),
-    [state],
+    [connectionRef, state],
   );
 }

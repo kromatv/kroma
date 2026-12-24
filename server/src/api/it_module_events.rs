@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{installed_module, send, test_app};
+use crate::api::test_support::{installed_module, test_app};
 
 #[tokio::test]
 async fn a_module_cannot_publish_a_cast_order() {
@@ -13,14 +13,7 @@ async fn a_module_cannot_publish_a_cast_order() {
         "payload": { "receiverId": "tv-1", "seq": 999_999, "command": { "type": "pause" } },
     });
 
-    let (status, _) = send(
-        &t.seam,
-        "POST",
-        "/api/_host/events",
-        Some(&module),
-        Some(order),
-    )
-    .await;
+    let (status, _) = t.module(&module).post("/api/_host/events", order).await;
 
     assert_eq!(status, StatusCode::FORBIDDEN);
     assert!(bus.try_recv().is_err());
@@ -37,14 +30,7 @@ async fn a_module_cannot_address_a_core_frame_to_one_person() {
         "payload": { "sessionId": "s-1" },
     });
 
-    let (status, _) = send(
-        &t.seam,
-        "POST",
-        "/api/_host/events_to",
-        Some(&module),
-        Some(stop),
-    )
-    .await;
+    let (status, _) = t.module(&module).post("/api/_host/events_to", stop).await;
 
     assert_eq!(status, StatusCode::FORBIDDEN);
     assert!(bus.try_recv().is_err());
@@ -58,14 +44,7 @@ async fn a_module_publishes_its_own_topic_and_the_request_updates() {
 
     for topic in ["download.completed", "request.updated"] {
         let event = json!({ "topic": topic, "payload": { "id": "d-1" } });
-        let (status, _) = send(
-            &t.seam,
-            "POST",
-            "/api/_host/events",
-            Some(&module),
-            Some(event),
-        )
-        .await;
+        let (status, _) = t.module(&module).post("/api/_host/events", event).await;
 
         assert_eq!(status, StatusCode::NO_CONTENT, "{topic}");
         let published = bus.try_recv().expect("published");

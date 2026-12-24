@@ -463,6 +463,7 @@ fn only_a_day_written_yyyy_mm_dd_fits_as_a_release_date() {
     assert!(!dated("1995-02-30").fits());
     assert!(!dated("1995-13-01").fits());
     assert!(!dated("1995-00-10").fits());
+    assert!(!dated("1995-01-00").fits());
     assert!(!dated("1995/12/15").fits());
     assert!(!dated("1995-1-15").fits());
     assert!(!dated("+995-12-15").fits());

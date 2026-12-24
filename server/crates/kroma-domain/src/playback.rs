@@ -160,6 +160,7 @@ mod tests {
     fn an_unknown_duration_leaves_only_the_marker_to_answer() {
         assert!(!finished(6_500_000, None, None, 90));
         assert!(!finished(6_500_000, Some(0), None, 90));
+        assert!(finished(1, Some(1), None, 90));
         assert!(finished(6_500_000, None, Some(6_000_000), 90));
     }
 }

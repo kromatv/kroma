@@ -48,17 +48,8 @@ function landed(t: HeldSeekTransport, held: Held): boolean {
   return !t.waiting && reAnchored(t, held);
 }
 
-/**
- * Draws a committed seek where it was aimed until playback gets there, shows the
- * wait there, and lets go once the film arrives, when a second seek replaces it,
- * or after twenty seconds.
- */
-export function useHeldSeek<T extends HeldSeekTransport>(transport: T): T {
+function useHeldPlace(transport: HeldSeekTransport) {
   const [held, setHeld] = useState<Held | null>(null);
-  const live = useRef(transport);
-  useEffect(() => {
-    live.current = transport;
-  });
 
   if (held !== null && landed(transport, held)) {
     setHeld(null);
@@ -72,12 +63,29 @@ export function useHeldSeek<T extends HeldSeekTransport>(transport: T): T {
     return () => clearTimeout(timer);
   }, [held]);
 
+  return [held, setHeld] as const;
+}
+
+/**
+ * Draws a committed seek where it was aimed until playback gets there, shows the
+ * wait there, and lets go once the film arrives, when a second seek replaces it,
+ * or after twenty seconds.
+ */
+export function useHeldSeek<T extends HeldSeekTransport>(transport: T): T {
+  const [held, setHeld] = useHeldPlace(transport);
+  const live = useRef(transport);
+  useEffect(() => {
+    live.current = transport;
+  });
+
   return useMemo(() => {
-    const aim = (abs: number) => {
-      const at = clamp(abs, live.current.dur);
-      setHeld({ at, from: live.current.cur, anchor: live.current.anchor });
-      live.current.seekTo(at);
+    const hold = (abs: number): number => {
+      const { cur, dur, anchor } = live.current;
+      const at = clamp(abs, dur);
+      setHeld({ at, from: cur, anchor });
+      return at;
     };
+    const aim = (abs: number) => live.current.seekTo(hold(abs));
     return {
       ...transport,
       cur: held?.at ?? transport.cur,
@@ -85,16 +93,12 @@ export function useHeldSeek<T extends HeldSeekTransport>(transport: T): T {
       seekTo: aim,
       skip: (delta: number) => aim((held?.at ?? live.current.cur) + delta),
       scrubCommit: () => {
-        const target = live.current.seekPreview;
-        if (target != null) {
-          setHeld({
-            at: clamp(target, live.current.dur),
-            from: live.current.cur,
-            anchor: live.current.anchor,
-          });
+        const { seekPreview } = live.current;
+        if (seekPreview != null) {
+          hold(seekPreview);
         }
         live.current.scrubCommit?.();
       },
     };
-  }, [transport, held]);
+  }, [transport, held, setHeld]);
 }

@@ -2,7 +2,7 @@ import { TmdbKind } from '@kromatv/client/discovery';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { z } from 'zod';
 import { BlackScreen } from '#web/features/playback/black-screen.component';
-import { TrailerPage } from '#web/features/playback/trailer-page.component';
+import { TrailerPage } from '#web/features/playback/clip/trailer-page.component';
 import { isAuthed } from '#web/shared/lib/connection/api';
 
 const Search = z.object({ title: z.string().optional().catch(undefined) });

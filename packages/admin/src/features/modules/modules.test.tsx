@@ -347,6 +347,37 @@ describe('the other tabs', () => {
     ).toBeTruthy();
     expect(api.updateModules).toHaveBeenCalledWith(undefined);
   });
+
+  it('says which update failed and why', async () => {
+    show();
+    api.updateModules.mockResolvedValue({
+      updated: [],
+      failed: [{ id: 'tv.kroma.vpn', error: 'bad checksum' }],
+      needsConsent: [],
+    });
+    await tab(/^Updates/);
+
+    press(await screen.findByRole('button', { name: 'Update all' }));
+
+    expect(await screen.findByText('tv.kroma.vpn: bad checksum')).toBeTruthy();
+  });
+
+  it('shows the plan of an update that asks for more access', async () => {
+    const wider = catalogRow('tv.kroma.vpn', {
+      installedVersion: '1.0.0',
+      version: '1.1.0',
+      updateAvailable: true,
+      widensPermissions: true,
+    });
+    show({ catalog: catalogOf([wider]) });
+    api.fetchInstallPlan.mockReturnValue(new Promise(() => {}));
+    await tab(/^Updates/);
+
+    press(await screen.findByRole('button', { name: /^(Update|Review)$/ }));
+
+    await waitFor(() => expect(api.fetchInstallPlan).toHaveBeenCalledWith('tv.kroma.vpn', []));
+    expect(api.updateModules).not.toHaveBeenCalled();
+  });
 });
 
 describe('the header', () => {
@@ -370,6 +401,26 @@ describe('the header', () => {
     await waitFor(() => expect(api.installBundle).toHaveBeenCalledWith(data));
     expect(api.inspectBundle).toHaveBeenCalledWith(data);
     await waitFor(() => expect(refreshed).toHaveBeenCalled());
+  });
+
+  it('installs nothing when what the file declares is turned down', async () => {
+    show({ file: { name: 'hello.kmod', data: new Blob(['kmod']) } });
+    api.inspectBundle.mockResolvedValue(BUNDLE);
+
+    press(await screen.findByRole('button', { name: 'Upload .kmod' }));
+    press(await screen.findByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull());
+    expect(api.installBundle).not.toHaveBeenCalled();
+  });
+
+  it('asks nothing of the server when no file is picked', async () => {
+    show();
+
+    press(await screen.findByRole('button', { name: 'Upload .kmod' }));
+
+    expect(await screen.findByRole('button', { name: 'Upload .kmod' })).toBeTruthy();
+    expect(api.inspectBundle).not.toHaveBeenCalled();
   });
 
   it('opens the registries', async () => {

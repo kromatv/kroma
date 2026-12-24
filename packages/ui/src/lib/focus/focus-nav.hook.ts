@@ -24,10 +24,8 @@ const useRemoteEvents: (handler: (event: HWEvent) => void) => void = HAS_TV_EVEN
   ? useTVEventHandler
   : () => {};
 
-function useFocusNav({ onBack, onPlayPause, resetKey }: FocusNavHandlers): void {
+function useBackKey(onBack: FocusNavHandlers['onBack'], inputHeld: () => boolean): void {
   const menuKeys = useMenuKeys();
-  const { inputHeld } = useInputGate();
-  useNewScreen(resetKey);
 
   useEffect(() => {
     if (!onBack) {
@@ -56,6 +54,12 @@ function useFocusNav({ onBack, onPlayPause, resetKey }: FocusNavHandlers): void 
       releaseMenuKey();
     };
   }, [onBack, menuKeys, inputHeld]);
+}
+
+function useFocusNav({ onBack, onPlayPause, resetKey }: FocusNavHandlers): void {
+  const { inputHeld } = useInputGate();
+  useNewScreen(resetKey);
+  useBackKey(onBack, inputHeld);
 
   useRemoteEvents((evt: HWEvent) => {
     if (isRemoteKeyUp(evt) || inputHeld()) {

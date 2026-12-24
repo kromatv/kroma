@@ -1,0 +1,34 @@
+{
+  "overrides": [
+    {
+      "files": ["packages/registry/src/build.ts", "packages/registry/src/client.ts"],
+      "rules": {
+        "eslint/max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/registry/src/build.test.ts",
+        "packages/registry/src/build.ts",
+        "packages/registry/src/client.ts",
+        "packages/registry/src/history.ts",
+        "packages/registry/src/spec.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/registry/src/build.test.ts",
+        "packages/registry/src/build.ts",
+        "packages/registry/src/client.ts",
+        "packages/registry/src/history.ts",
+        "packages/registry/src/spec.ts"
+      ],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

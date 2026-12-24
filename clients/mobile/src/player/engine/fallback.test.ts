@@ -92,6 +92,20 @@ describe('a title that will not play', () => {
     expect(opened()).toBe(3);
   });
 
+  it('ignores the refusal of a file it already moved on from', async () => {
+    const refusals: ((error: Error) => void)[] = [];
+    const engine = await open(coded('hevc'));
+    player().replaceAsync.mockReturnValueOnce(new Promise((_, reject) => refusals.push(reject)));
+    act(() => engine.current.setFilter('night'));
+    await waitFor(() => expect(refusals).toHaveLength(1));
+    act(() => engine.current.setFilter('off'));
+    await waitFor(() => expect(opened()).toBe(3));
+
+    await act(() => Promise.resolve(refusals.forEach((refuse) => refuse(new Error('late')))));
+
+    expect(engine.current.failed).toBe(false);
+  });
+
   it('asks for AAC next when nobody probed its picture', async () => {
     await open(ITEM);
 

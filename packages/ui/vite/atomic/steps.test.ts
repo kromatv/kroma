@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Unstatic } from './module-scope.ts';
+import { Unstatic } from './unstatic.ts';
 import { compileSteps } from './steps.ts';
 
 describe('compileSteps', () => {

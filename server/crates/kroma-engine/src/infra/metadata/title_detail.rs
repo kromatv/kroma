@@ -6,7 +6,8 @@ use crate::db::Pool;
 use crate::model::RequestKind;
 
 use super::answers::{keep, kept, Kept};
-use super::discover::{self, DiscoverRawDetail};
+use super::discover::DiscoverRawDetail;
+use super::Reader;
 
 const FRESH_FOR_MS: i64 = 6 * 60 * 60_000;
 
@@ -30,6 +31,12 @@ impl TitleAsk {
         }
     }
 
+    // The `()` Err is the provider's own: a caller only needs to know that it failed.
+    pub(crate) fn read(&self) -> Result<Option<DiscoverRawDetail>, ()> {
+        let reader = Reader::new(&self.api_key, &self.language);
+        reader.detail(self.kind, self.tmdb_id)
+    }
+
     fn kept_under(&self) -> String {
         let kind = match self.kind {
             RequestKind::Movie => "movie",
@@ -48,8 +55,7 @@ pub fn title_detail(pool: &Pool, ask: TitleAsk) -> anyhow::Result<Option<Discove
         fresh_ms: FRESH_FOR_MS,
     };
     kept(pool, &kept_under, move || {
-        discover::detail(&ask.api_key, &ask.language, ask.kind, ask.tmdb_id)
-            .map_err(|()| anyhow!("TMDB detail failed"))
+        ask.read().map_err(|()| anyhow!("TMDB detail failed"))
     })
 }
 

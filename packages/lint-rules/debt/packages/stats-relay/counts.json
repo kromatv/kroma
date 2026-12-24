@@ -1,0 +1,11 @@
+{
+  "eslint/no-await-in-loop": {
+    "packages/stats-relay/worker/index.test.ts": 1
+  },
+  "eslint/no-console": {
+    "packages/stats-relay/worker/stats-relay-worker.ts": 1
+  },
+  "oxc/no-map-spread": {
+    "packages/stats-relay/worker/integrity.test.ts": 1
+  }
+}

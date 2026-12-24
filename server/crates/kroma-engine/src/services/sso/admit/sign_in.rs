@@ -2,7 +2,7 @@ use anyhow::Result;
 
 use super::account::{create, Membership};
 use super::{invited, Identity, Outcome, Refusal, Waiting, MAX_WAITING_REQUESTS, REQUEST_TTL_SECS};
-use crate::db::{self, Applicant, Filed, Pool};
+use crate::db::{self, Applicant, Filed, Pool, WaitingList};
 use crate::services::settings::{NewPeople, Provider};
 
 pub(super) struct SignIn<'a> {
@@ -68,9 +68,11 @@ impl SignIn<'_> {
                 email,
                 name: identity.person.name.as_deref(),
             },
-            self.now,
-            self.now - REQUEST_TTL_SECS,
-            MAX_WAITING_REQUESTS,
+            &WaitingList {
+                now: self.now,
+                expired_before: self.now - REQUEST_TTL_SECS,
+                max_waiting: MAX_WAITING_REQUESTS,
+            },
         )?;
         let requested = |filed| Outcome::Waiting(Waiting::Requested { filed }, identity);
         Ok(match filed {

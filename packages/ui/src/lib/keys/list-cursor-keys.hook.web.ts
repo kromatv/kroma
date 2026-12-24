@@ -20,30 +20,30 @@ function handled(event: KeyboardEvent, onBack: (() => void) | undefined): boolea
   return event.key in STEP || (event.key === 'Backspace' && onBack !== undefined);
 }
 
+type Answers = Pick<ListCursorKeysOptions<unknown>, 'onStep' | 'onChoose' | 'onClose' | 'onBack'>;
+
+function answer(event: KeyboardEvent, { onStep, onChoose, onClose, onBack }: Answers): void {
+  if (event.key === 'Escape') {
+    return onClose();
+  }
+  if (event.key === 'Backspace') {
+    return onBack?.();
+  }
+  if (event.key === 'Enter') {
+    return onChoose(event.metaKey || event.ctrlKey);
+  }
+  onStep(STEP[event.key] ?? 0);
+}
+
 /** Binds a list's keyboard cursor on the capture phase; returns the cursor where the platform draws one. */
-function useListCursorKeys<T>({
-  onStep,
-  onChoose,
-  onClose,
-  onBack,
-  cursor,
-}: ListCursorKeysOptions<T>): T | undefined {
+function useListCursorKeys<T>({ cursor, ...answers }: ListCursorKeysOptions<T>): T | undefined {
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (!handled(event, onBack)) {
+    if (!handled(event, answers.onBack)) {
       return;
     }
     event.preventDefault();
     event.stopPropagation();
-    if (event.key === 'Escape') {
-      return onClose();
-    }
-    if (event.key === 'Backspace') {
-      return onBack?.();
-    }
-    if (event.key === 'Enter') {
-      return onChoose(event.metaKey || event.ctrlKey);
-    }
-    onStep(STEP[event.key] as number);
+    answer(event, answers);
   });
 
   useEffect(() => {

@@ -24,26 +24,24 @@ export function createPrefetchQueue({
   let pending: string[] = [];
   const inFlight = new Set<string>();
   let queued = false;
+  const missing = (uri: string) => !isImageReady(uri) && !inFlight.has(uri);
+
+  const fetchOne = (uri: string) => {
+    inFlight.add(uri);
+    const settle = (ok: boolean) => {
+      inFlight.delete(uri);
+      if (ok) {
+        markImageReady(uri);
+      }
+      request();
+    };
+    prefetch(uri).then(settle, () => settle(false));
+  };
 
   const pump = () => {
     queued = false;
     while (inFlight.size < concurrency && pending.length > 0) {
-      const uri = pending.shift();
-      if (uri === undefined) {
-        break;
-      }
-      if (isImageReady(uri) || inFlight.has(uri)) {
-        continue;
-      }
-      inFlight.add(uri);
-      const settle = (ok: boolean) => {
-        inFlight.delete(uri);
-        if (ok) {
-          markImageReady(uri);
-        }
-        request();
-      };
-      prefetch(uri).then(settle, () => settle(false));
+      pending.splice(0, 1).filter(missing).forEach(fetchOne);
     }
   };
 
@@ -57,7 +55,7 @@ export function createPrefetchQueue({
 
   return {
     want: (uris) => {
-      pending = uris.filter((uri) => !isImageReady(uri) && !inFlight.has(uri));
+      pending = uris.filter(missing);
       request();
     },
   };

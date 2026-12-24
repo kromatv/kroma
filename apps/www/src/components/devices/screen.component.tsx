@@ -1,4 +1,6 @@
-import { AdditiveBlending, type ShaderMaterial } from 'three';
+import { useEffect, useMemo } from 'react';
+import type { ShaderMaterial } from 'three';
+import { GlassMaterial } from '#site/lib/devices/glass.material';
 import type { Outline } from '#site/lib/devices/outline';
 
 export interface ScreenProps {
@@ -8,21 +10,15 @@ export interface ScreenProps {
 
 /** What a device shows, under a glass that reflects the lamps. */
 export function Screen({ outline: { wide, tall }, picture }: Readonly<ScreenProps>) {
+  const glass = useMemo(() => new GlassMaterial(), []);
+  useEffect(() => () => glass.dispose(), [glass]);
   return (
     <>
       <mesh material={picture} position-z={0.001}>
         <planeGeometry args={[wide, tall]} />
       </mesh>
-      <mesh position-z={0.0025} renderOrder={2}>
+      <mesh material={glass} position-z={0.0025} renderOrder={2}>
         <planeGeometry args={[wide, tall]} />
-        <meshStandardMaterial
-          color="#000000"
-          roughness={0.14}
-          blending={AdditiveBlending}
-          transparent
-          depthWrite={false}
-          envMapIntensity={0.7}
-        />
       </mesh>
     </>
   );

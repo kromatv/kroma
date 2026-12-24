@@ -1,27 +1,35 @@
-// Chrome lets a scroll container take the focus and react-native-web's modal
-// trap takes the first node it can focus, so the panel claims the focus itself
-// on open and again whenever the trap re-runs: a stop that draws no ring and
-// reads as nothing.
-
 import { type RefObject, useEffect } from 'react';
 import type { View } from 'react-native';
 import { webDocument } from '#ui/lib/dom/dom';
+import { canFocus, claimsFocus, firstControl } from './panel-controls';
 
-const NATIVE = 'a[href],button,input,select,textarea';
-const CONTROL = `${NATIVE},[tabindex]`;
-
-function claimsFocus(node: Element): boolean {
-  return node.hasAttribute('tabindex') || node.matches(NATIVE);
+function enter(panel: HTMLElement): void {
+  const entry = firstControl(panel);
+  if (!entry) {
+    panel.setAttribute('tabindex', '-1');
+  }
+  (entry ?? panel).focus();
 }
 
-function firstControl(panel: HTMLElement): HTMLElement | null {
-  for (const node of panel.querySelectorAll<HTMLElement>(CONTROL)) {
-    const off = node.hasAttribute('disabled') || node.getAttribute('aria-disabled') === 'true';
-    if (!off && node.tabIndex >= 0) {
-      return node;
+// Chrome lets a scroll container take the focus, and react-native-web's modal
+// trap focuses the first node it can each time it runs: both land on a stop that
+// draws no ring and reads as nothing.
+function keepOnControls(page: Document, panel: HTMLElement): () => void {
+  const onFocus = ({ target }: FocusEvent) => {
+    if (target instanceof HTMLElement && panel.contains(target) && !claimsFocus(target)) {
+      firstControl(panel)?.focus();
     }
+  };
+  page.addEventListener('focusin', onFocus);
+  return () => page.removeEventListener('focusin', onFocus);
+}
+
+function giveBack(page: Document, opener: HTMLElement | null): void {
+  const at = page.activeElement;
+  const lost = !at || at === page.body;
+  if (lost && opener?.isConnected) {
+    opener.focus();
   }
-  return null;
 }
 
 /**
@@ -33,39 +41,20 @@ function firstControl(panel: HTMLElement): HTMLElement | null {
  */
 export function useDialogEntryFocus(panel: RefObject<View | null>): void {
   useEffect(() => {
-    const document = webDocument();
-    const box = panel.current as HTMLElement | null;
-    if (!document || typeof box?.querySelectorAll !== 'function') {
+    const page = webDocument();
+    const box: unknown = panel.current;
+    if (!page || !(box instanceof HTMLElement)) {
       return undefined;
     }
-    const was = document.activeElement;
-    // react-native-web remembers the opener at its own mount, which is after
-    // this: whatever it remembers is inside the panel and gone by the time it
-    // tries, so the hand-back is the dialog's.
-    const opener = box.contains(was) ? null : (was as HTMLElement | null);
+    const was = page.activeElement;
+    const opener = canFocus(was) && !box.contains(was) ? was : null;
     if (opener) {
-      const entry = firstControl(box);
-      if (entry) {
-        entry.focus();
-      } else {
-        box.setAttribute('tabindex', '-1');
-        box.focus();
-      }
+      enter(box);
     }
-    const sendFocusToControl = (event: FocusEvent) => {
-      const at = event.target;
-      if (!(at instanceof HTMLElement) || !box.contains(at) || claimsFocus(at)) {
-        return;
-      }
-      firstControl(box)?.focus();
-    };
-    document.addEventListener('focusin', sendFocusToControl);
+    const release = keepOnControls(page, box);
     return () => {
-      document.removeEventListener('focusin', sendFocusToControl);
-      const at = document.activeElement;
-      if ((!at || at === document.body) && opener?.isConnected) {
-        opener.focus();
-      }
+      release();
+      giveBack(page, opener);
     };
   }, [panel]);
 }

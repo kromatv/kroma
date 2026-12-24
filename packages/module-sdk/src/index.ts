@@ -15,15 +15,15 @@ export { useFormat, useLocale } from '@kromatv/ui';
 export type { AdminHostValue } from './admin/context';
 export { AdminHostProvider, useAdminHost } from './admin/context';
 export { Denied } from './admin/denied.component';
-export type { AddEngineOptions, EngineChoice } from './admin/engines';
+export { AddEngineHost, useAddEngine } from './admin/add-engine';
+export type { AddEngineOptions } from './admin/add-engine-dialog.component';
+export type { EngineChoice } from './admin/engines.hook';
 export {
-  AddEngineHost,
-  useAddEngine,
   useEnabledEngines,
   useModuleEnabled,
   useModuleEnabledCheck,
   useModules,
-} from './admin/engines';
+} from './admin/engines.hook';
 export { FieldForm } from './admin/field-form.component';
 export { isAnyAdmin, useAsyncAction, useCap, useFetch, usePoll } from './admin/hooks';
 export type { ModuleMutation, MutationRoute, QueryRoute, RouteParams } from './admin/module-route';
@@ -36,6 +36,7 @@ export { createEventBus } from './bus';
 export type { KromaEvents, ModuleApiRegistry } from './contracts';
 export type { DefinedSlots, DefineModuleOptions, ModuleManifestInput, ModulePage } from './define';
 export { defineModule } from './define';
+export { depEntries } from './dependency-order';
 export type { ModuleFailure } from './module-frame.component';
 export { ModuleFrame } from './module-frame.component';
 export type { ModuleListing, ModuleRouteMatch } from './module-gating';
@@ -80,7 +81,7 @@ export type {
   ModuleSlotEntry,
   ModuleStatus,
 } from './registry';
-export { depEntries, ModuleRegistry } from './registry';
+export { ModuleRegistry } from './registry';
 export {
   type CheckedTranslate,
   type ModuleRegister,

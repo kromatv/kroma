@@ -61,6 +61,46 @@ function parsed(text: string): unknown {
   }
 }
 
+type Decide<T> = (reply: unknown) => T | undefined;
+
+function verdictOf<T>(call: LunaCall, decide: Decide<T>, reply: unknown): T | undefined {
+  const failure = call.failOnFalse === false ? null : LunaFailure.safeParse(reply);
+  if (failure?.success) {
+    const why = failure.data.errorText ?? failure.data.errorMessage ?? 'no reason given';
+    throw new Error(`${call.address.service} refused: ${why}`);
+  }
+  return decide(reply);
+}
+
+interface Listener<T> {
+  call: LunaCall;
+  decide: Decide<T>;
+  resolve: (verdict: T) => void;
+  reject: (error: unknown) => void;
+}
+
+function listen<T>(session: DevModeSession, on: Listener<T>): Promise<RunningCommand> {
+  const { call, decide, resolve, reject } = on;
+  const feed = jsonReplies((reply) => {
+    const verdict = verdictOf(call, decide, reply);
+    if (verdict !== undefined) {
+      resolve(verdict);
+    }
+  });
+  const onData = (chunk: Buffer) => {
+    try {
+      feed(chunk);
+    } catch (error) {
+      reject(error);
+    }
+  };
+  const running = session.stream(lunaCommand(call), onData);
+  const ended = (code: number) =>
+    reject(new Error(`${call.address.service} ended with no answer (exit ${code})`));
+  running.then(({ exited }) => exited).then(ended, reject);
+  return running;
+}
+
 /**
  * Runs one luna call and settles on the first reply `decide` answers for. A
  * reply whose `returnValue` is false refuses the call, unless `failOnFalse` is
@@ -69,59 +109,20 @@ function parsed(text: string): unknown {
 export function lunaCall<T>(
   session: DevModeSession,
   call: LunaCall,
-  decide: (reply: unknown) => T | undefined,
+  decide: Decide<T>,
 ): Promise<T> {
-  const service = call.address.service;
-  return new Promise<T>((resolve, reject) => {
-    let running: RunningCommand | null = null;
-    let settled = false;
-    const settle = (finish: () => void) => {
-      if (settled) {
-        return;
-      }
-      settled = true;
+  let stop: (() => void) | undefined;
+  const verdict = new Promise<T>((resolve, reject) => {
+    const running = listen(session, { call, decide, resolve, reject });
+    const late = () => reject(new Error(`${call.address.service} gave no answer in time`));
+    const timer = setTimeout(late, call.timeoutMs);
+    stop = () => {
       clearTimeout(timer);
-      running?.close();
-      finish();
+      running.then(
+        (command) => command.close(),
+        () => undefined,
+      );
     };
-    const timer = setTimeout(
-      () => settle(() => reject(new Error(`${service} gave no answer in time`))),
-      call.timeoutMs,
-    );
-
-    const onReply = (reply: unknown) => {
-      const failure = call.failOnFalse === false ? null : LunaFailure.safeParse(reply);
-      if (failure?.success) {
-        const why = failure.data.errorText ?? failure.data.errorMessage ?? 'no reason given';
-        settle(() => reject(new Error(`${service} refused: ${why}`)));
-        return;
-      }
-      const verdict = decide(reply);
-      if (verdict !== undefined) {
-        settle(() => resolve(verdict));
-      }
-    };
-    const feed = jsonReplies(onReply);
-    const onData = (chunk: Buffer) => {
-      try {
-        feed(chunk);
-      } catch (error) {
-        settle(() => reject(error));
-      }
-    };
-
-    const started = (command: RunningCommand) => {
-      running = command;
-      if (settled) {
-        command.close();
-      }
-      return command.exited;
-    };
-    const ended = (code: number) =>
-      settle(() => reject(new Error(`${service} ended with no answer (exit ${code})`)));
-    session
-      .stream(lunaCommand(call), onData)
-      .then(started)
-      .then(ended, (error: unknown) => settle(() => reject(error)));
   });
+  return verdict.finally(() => stop?.());
 }

@@ -13,14 +13,20 @@ export const Address = z
 
 const PRIVATE_SUFFIXES = ['.local', '.lan', '.home.arpa'];
 
+const IPV4 = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/;
+
+const PRIVATE_NETWORKS = [
+  { first: 10, from: 0, to: 999 },
+  { first: 127, from: 0, to: 999 },
+  { first: 172, from: 16, to: 31 },
+  { first: 192, from: 168, to: 168 },
+];
+
 function privateIpv4(host: string): boolean {
-  const parts = host.split('.');
-  if (parts.length !== 4 || !parts.every((p) => /^\d{1,3}$/.test(p))) {
-    return false;
-  }
-  const a = Number(parts[0]);
-  const b = Number(parts[1]);
-  return a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+  const [, first, second] = (IPV4.exec(host) ?? []).map(Number);
+  return PRIVATE_NETWORKS.some(
+    (net) => net.first === first && second !== undefined && second >= net.from && second <= net.to,
+  );
 }
 
 /** A host nobody on the public internet can be sent to: no proof of control

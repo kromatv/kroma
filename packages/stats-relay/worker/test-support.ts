@@ -40,65 +40,63 @@ export function row(overrides: Partial<InstanceRow> = {}): InstanceRow {
   };
 }
 
-/** A `Store` that keeps its rows in a Map, so the routes and the rules are
- * tested against real behaviour without a database. */
-export function memoryStore(seed: InstanceRow[] = []): Store & { rows: Map<string, InstanceRow> } {
-  const rows = new Map(seed.map((r) => [r.id, r]));
-  const days = new Map<string, DailyRow>();
+const rowOf = (said: Ping, country: string | null, now: number): InstanceRow => ({
+  id: said.id,
+  firstSeen: now,
+  lastSeen: now,
+  version: said.version,
+  target: said.target,
+  install: said.install,
+  country,
+  clients: said.clients,
+  locales: said.locales,
+  modules: said.modules,
+  ...size(said),
+  build: buildOf(said),
+  flagged: false,
+});
+
+const done = Promise.resolve();
+
+function memoryInstances(rows: Map<string, InstanceRow>): Omit<Store, 'daily' | 'record'> {
+  const those = (chosen: (each: InstanceRow) => boolean) => [...rows.values()].filter(chosen);
   return {
-    rows,
-    upsert(p, country, now) {
-      const existing = rows.get(p.id);
-      rows.set(p.id, {
-        id: p.id,
-        firstSeen: existing?.firstSeen ?? now,
-        lastSeen: now,
-        version: p.version,
-        target: p.target,
-        install: p.install,
-        country,
-        clients: p.clients,
-        locales: p.locales === undefined ? undefined : [...p.locales],
-        modules: p.modules === undefined ? undefined : [...p.modules],
-        ...size(p),
-        build: buildOf(p),
-        flagged: existing?.flagged ?? false,
-      });
-      return Promise.resolve();
+    upsert(said, country, now) {
+      const { firstSeen = now, flagged = false } = rows.get(said.id) ?? {};
+      rows.set(said.id, { ...rowOf(said, country, now), firstSeen, flagged });
+      return done;
     },
-    has(id) {
-      return Promise.resolve(rows.has(id));
-    },
-    all() {
-      return Promise.resolve([...rows.values()]);
-    },
-    daily() {
-      return Promise.resolve([...days.values()].sort((a, b) => a.day.localeCompare(b.day)));
-    },
+    has: (id) => Promise.resolve(rows.has(id)),
+    all: () => Promise.resolve([...rows.values()]),
     flag(ids) {
-      for (const id of ids) {
-        const found = rows.get(id);
-        if (found) {
-          rows.set(id, { ...found, flagged: true });
-        }
-      }
-      return Promise.resolve();
-    },
-    record(entry) {
-      days.set(entry.day, { ...entry });
-      return Promise.resolve();
+      those(({ id }) => ids.includes(id)).forEach((each) =>
+        rows.set(each.id, { ...each, flagged: true }),
+      );
+      return done;
     },
     prune(before) {
-      for (const [id, r] of rows) {
-        if (r.lastSeen < before) {
-          rows.delete(id);
-        }
-      }
-      return Promise.resolve();
+      those(({ lastSeen }) => lastSeen < before).forEach(({ id }) => rows.delete(id));
+      return done;
     },
     forget(id) {
       rows.delete(id);
-      return Promise.resolve();
+      return done;
+    },
+  };
+}
+
+/** A `Store` that keeps its rows in a Map, so the routes and the rules are
+ * tested against real behaviour without a database. */
+export function memoryStore(seed: InstanceRow[] = []): Store & { rows: Map<string, InstanceRow> } {
+  const rows = new Map(seed.map((each) => [each.id, each]));
+  const days = new Map<string, DailyRow>();
+  return {
+    rows,
+    ...memoryInstances(rows),
+    daily: () => Promise.resolve([...days.values()].sort((a, b) => a.day.localeCompare(b.day))),
+    record(entry) {
+      days.set(entry.day, entry);
+      return done;
     },
   };
 }

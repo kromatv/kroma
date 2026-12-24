@@ -4,7 +4,7 @@ use anyhow::{bail, Result};
 
 use kroma_domain::matching::{self, Candidate, Query};
 
-use crate::infra::metadata::discover;
+use crate::infra::metadata::{discover, Reader};
 use crate::model::MatchCandidate;
 use crate::services::settings;
 use crate::state::AppState;
@@ -42,7 +42,9 @@ pub fn ranked(
     // even mismatches "Amélie" to an unrelated title), so strip the combining
     // marks first. This keeps a precomposed `é` and only fixes the decomposed case.
     let primary = matching::strip_combining(search_text);
-    let mut hits = discover::search(&api_key, &lang, scope, &primary, 1)
+    let reader = Reader::new(&api_key, &lang);
+    let mut hits = reader
+        .search(scope, &primary, 1)
         .map_err(|()| anyhow::anyhow!("TMDB search failed"))?
         .hits;
     // Still nothing? TMDB is also picky about apostrophes and leading articles:
@@ -52,7 +54,8 @@ pub fn ranked(
     if hits.is_empty() {
         let folded = matching::normalize(search_text);
         if !folded.is_empty() && folded != primary {
-            hits = discover::search(&api_key, &lang, scope, &folded, 1)
+            hits = reader
+                .search(scope, &folded, 1)
                 .map_err(|()| anyhow::anyhow!("TMDB search failed"))?
                 .hits;
         }

@@ -14,7 +14,7 @@ type Cable = Mesh<TubeGeometry, ShaderMaterial>;
 function onTheWall(stream: Stream): Cable {
   const way = wayTo(stream.screen);
   const long = way.getLength();
-  const tube = new TubeGeometry(way, Math.ceil(28 * long), THICK, 8);
+  const tube = new TubeGeometry(way, Math.ceil(20 * long), THICK, 5);
   return new Mesh(tube, cableMaterial(stream, { start: 0, long, as: 'cable' }));
 }
 
@@ -27,11 +27,11 @@ function inTheAir(stream: Stream): Cable[] {
   const stretch = { start: stream.long - long, long };
   return [
     new Mesh(
-      new TubeGeometry(way, 160, GLOWING, 16),
+      new TubeGeometry(way, 48, GLOWING, 8),
       cableMaterial(stream, { ...stretch, as: 'glow' }),
     ),
     new Mesh(
-      new TubeGeometry(way, 160, THIN, 10),
+      new TubeGeometry(way, 48, THIN, 6),
       cableMaterial(stream, { ...stretch, as: 'thread' }),
     ),
   ];

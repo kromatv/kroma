@@ -1,0 +1,11 @@
+{
+  "eslint/complexity": {
+    "clients/build-info/build-info.ts": 1
+  },
+  "typescript/consistent-type-assertions": {
+    "clients/build-info/build-info.ts": 1
+  },
+  "typescript/no-unsafe-type-assertion": {
+    "clients/build-info/build-info.ts": 1
+  }
+}

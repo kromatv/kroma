@@ -56,15 +56,15 @@ export function bufferPlan(bitrateBps?: number | null): BufferPlan {
 
 // The file the master is remuxed from is the item's own default, which is what
 // the server picks when the URL names none.
+function remuxedFile({ files, defaultFileId }: MediaItem) {
+  return files?.find((file) => file.id === defaultFileId) ?? files?.[0];
+}
+
 function averageBitrateBps(item: MediaItem): number | undefined {
-  const files = item.files ?? [];
-  const file = files.find((f) => f.id === item.defaultFileId) ?? files[0];
+  const file = remuxedFile(item);
   const size = file?.size ?? 0;
   const durationMs = file?.durationMs ?? item.durationMs ?? 0;
-  if (size <= 0 || durationMs <= 0) {
-    return undefined;
-  }
-  return (size * 8) / (durationMs / 1000);
+  return size > 0 && durationMs > 0 ? (size * 8) / (durationMs / 1000) : undefined;
 }
 
 /** The plan for the file of `item` that will play. */

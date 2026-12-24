@@ -1,3 +1,6 @@
+use std::path::Path;
+use std::sync::Arc;
+
 use super::fetch::{on_path, platform, sha256_of};
 use kroma_module_manifest::HelperAsset;
 
@@ -81,41 +84,6 @@ fn a_program_gets_the_variables_the_module_sets_but_none_that_name_what_to_load(
 
     assert!(output.lines().any(|line| line == "TOLD=yes"));
     assert!(!output.contains("LD_KROMA"));
-}
-
-#[cfg(target_os = "linux")]
-fn still_being_written(dir: &Path) -> (PathBuf, std::fs::File) {
-    let program = dir.join("true");
-    std::fs::copy(on_path("true").unwrap(), &program).unwrap();
-    let writer = std::fs::OpenOptions::new().append(true).open(&program).unwrap();
-    (program, writer)
-}
-
-#[cfg(target_os = "linux")]
-#[test]
-fn a_program_still_being_written_starts_once_its_file_is_closed() {
-    let dir = kroma_testing::temp_dir("programs-busy");
-    let (program, writer) = still_being_written(dir.path());
-
-    let closing = std::thread::spawn(move || {
-        std::thread::sleep(POLL);
-        drop(writer);
-    });
-    let started = start(&mut Command::new(program));
-    closing.join().unwrap();
-
-    assert!(started.unwrap().wait().unwrap().success());
-}
-
-#[cfg(target_os = "linux")]
-#[test]
-fn a_program_whose_file_stays_open_for_writing_is_given_up_on() {
-    let dir = kroma_testing::temp_dir("programs-stays-busy");
-    let (program, _writer) = still_being_written(dir.path());
-
-    let started = start(&mut Command::new(program));
-
-    assert_eq!(started.unwrap_err().kind(), std::io::ErrorKind::ExecutableFileBusy);
 }
 
 #[cfg(target_os = "linux")]

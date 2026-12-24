@@ -1,9 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::{json, Value};
 
-use crate::api::test_support::{
-    demo_item_id, demo_show_id, get, seed_session, send, test_app, TestApp,
-};
+use crate::api::test_support::{demo_item_id, demo_show_id, test_app, TestApp};
 use crate::db::pipeline::{self, TaskResult};
 use crate::model::Permission;
 
@@ -29,16 +27,11 @@ fn failed(t: &TestApp, stage: &str, subject: (&str, &str)) {
 
 async fn post(t: &TestApp, path: &str, body: Value) -> (StatusCode, Value) {
     let uri = format!("/api/admin/pipeline/{path}");
-    send(&t.app, "POST", &uri, Some(&t.token), Some(body)).await
+    t.owner().post(&uri, body).await
 }
 
 async fn read(t: &TestApp, path: &str) -> (StatusCode, Value) {
-    get(
-        &t.app,
-        &format!("/api/admin/pipeline/{path}"),
-        Some(&t.token),
-    )
-    .await
+    t.owner().get(&format!("/api/admin/pipeline/{path}")).await
 }
 
 fn statuses(processing: &Value) -> Vec<(String, String)> {
@@ -326,7 +319,7 @@ async fn a_stage_that_does_not_exist_is_not_found() {
 #[tokio::test]
 async fn only_whoever_manages_the_settings_moves_the_pipeline() {
     let t = idle_stages();
-    let (_, member) = seed_session(&t.state, "m@test.dev", "m", &[Permission::LibraryManage]);
+    let (_, member) = t.account("m", &[Permission::LibraryManage]);
     let subject = json!({
         "subjectId": "one", "paused": true, "kind": "item", "id": "one", "stage": "embed",
     });
@@ -342,9 +335,12 @@ async fn only_whoever_manages_the_settings_moves_the_pipeline() {
         "element/retry",
     ] {
         let uri = format!("/api/admin/pipeline/{path}");
-        let (status, _) = send(&t.app, "POST", &uri, Some(&member), Some(subject.clone())).await;
+        let (status, _) = t.signed_in(&member).post(&uri, subject.clone()).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{path}");
     }
-    let (read, _) = get(&t.app, "/api/admin/pipeline/elements", Some(&member)).await;
+    let (read, _) = t
+        .signed_in(&member)
+        .get("/api/admin/pipeline/elements")
+        .await;
     assert_eq!(read, StatusCode::OK);
 }

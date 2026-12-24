@@ -75,3 +75,11 @@ describe('todo', () => {
     expect(todo(set, 'de')['player.pause']?.note).toContain('Buttons of the video player.');
   });
 });
+
+describe('a note for every message', () => {
+  it('is never about nothing', () => {
+    const set = setOf(FILES);
+
+    expect(strayNotes(new Map([['*', 'Be kind.']]), readSource(set))).toEqual([]);
+  });
+});

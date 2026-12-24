@@ -64,7 +64,8 @@ vi.mock('./relay', () => ({ refreshGrant }));
 const handleTap = vi.hoisted(() => vi.fn(async (): Promise<AdminDestination | null> => null));
 vi.mock('./taps', () => ({ handleTap }));
 
-const { usePushUpkeep, usePushLabels, usePushTaps } = await import('./use-push.hook');
+const { usePushUpkeep, usePushLabels } = await import('./use-push.hook');
+const { usePushTaps } = await import('./use-push-taps.hook');
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
@@ -72,7 +73,7 @@ const settle = () => new Promise((r) => setTimeout(r, 0));
 // consumed by the notification API, independently of the hook lifetime.
 async function freshLaunch(): Promise<typeof usePushTaps> {
   vi.resetModules();
-  return (await import('./use-push.hook')).usePushTaps;
+  return (await import('./use-push-taps.hook')).usePushTaps;
 }
 
 beforeEach(() => {

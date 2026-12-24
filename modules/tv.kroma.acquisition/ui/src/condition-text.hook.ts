@@ -24,12 +24,12 @@ function range(t: Translate, from: string | null, to: string | null): string {
   return t('acq.anyValue');
 }
 
-function amount(value: number | null | undefined, unit: string): string | null {
-  return value == null ? null : `${value} ${unit}`;
+function gigabytes(t: Translate, size: number | null): string | null {
+  return size === null ? null : t('format.size.gigabytes', { size });
 }
 
-function year(value: number | null | undefined): string | null {
-  return value == null ? null : String(value);
+function year(value: number | null): string | null {
+  return value === null ? null : String(value);
 }
 
 function audioValue(t: Translate, condition: Extract<Condition, { type: 'audio' }>): string {
@@ -42,32 +42,39 @@ function audioValue(t: Translate, condition: Extract<Condition, { type: 'audio' 
   return parts.length === 0 ? t('acq.anyValue') : parts.join(' · ');
 }
 
-function testedValue(t: Translate, condition: Condition): string {
+type Valued = Extract<Condition, { value: unknown }>;
+type Measured = Extract<Condition, { type: 'audio' | 'size' | 'year' }>;
+
+function namedValue(t: Translate, condition: Valued): string {
   switch (condition.type) {
-    case 'releaseTitle':
-    case 'releaseGroup':
-    case 'edition':
-      return condition.pattern || t('acq.anyValue');
     case 'language':
     case 'subtitle':
       return languageName(t, condition.value);
-    case 'source':
-    case 'resolution':
-    case 'videoCodec':
-      return factLabel(condition.value);
-    case 'hdr':
-      return condition.value ? factLabel(condition.value) : t('acq.anyHdr');
     case 'indexerFlag':
       return t(`acq.flag.${condition.value}`);
     case 'releaseType':
       return t(`acq.releaseType.${condition.value}`);
+    default:
+      return condition.value ? factLabel(condition.value) : t('acq.anyHdr');
+  }
+}
+
+function measuredValue(t: Translate, condition: Measured): string {
+  switch (condition.type) {
     case 'audio':
       return audioValue(t, condition);
     case 'size':
-      return range(t, amount(condition.minGb, 'Go'), amount(condition.maxGb, 'Go'));
+      return range(t, gigabytes(t, condition.minGb), gigabytes(t, condition.maxGb));
     case 'year':
       return range(t, year(condition.min), year(condition.max));
   }
+}
+
+function testedValue(t: Translate, condition: Condition): string {
+  if ('pattern' in condition) {
+    return condition.pattern || t('acq.anyValue');
+  }
+  return 'value' in condition ? namedValue(t, condition) : measuredValue(t, condition);
 }
 
 /** What one condition tests, as a reader reads it: « Langue audio = VFF

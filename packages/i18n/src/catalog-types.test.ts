@@ -24,6 +24,13 @@ describe('renderCatalogTypes', () => {
     expect(out).toContain("      'status.other': {};");
   });
 
+  it('quotes a variable that is no identifier, and offers no locale when there is none', () => {
+    const out = renderCatalogTypes({ locales: [], source: { 'nav.hi': 'Hi {1st}' } });
+
+    expect(out).toContain('    locale: never;');
+    expect(out).toContain("      'nav.hi': { '1st': V };");
+  });
+
   it('folds plural variants into their base key and types the selector as a number', () => {
     const out = renderCatalogTypes({ locales: ['en'], source: SOURCE });
 
