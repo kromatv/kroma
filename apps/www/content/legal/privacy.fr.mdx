@@ -165,6 +165,18 @@ d’Internet l’affichent, avec le nom que vous avez éventuellement choisi. Vo
 propre domaine, si vous y en rattachez un, l’est aussi. L’adresse ne dit rien de vous, sauf si
 le nom ou le domaine le fait.
 
+**Avec une connexion directe, l’adresse IP de votre domicile est publique aussi.** Quand vous
+activez une licence sur un serveur, KROMA demande à votre routeur d’ouvrir un port, pour que
+les films aillent droit de chez vous à vos applications. Si cela fonctionne, votre serveur
+obtient de [Let’s Encrypt](https://letsencrypt.org) un certificat pour l’adresse IP publique
+de votre domicile. Les mêmes registres affichent cette adresse, puis chaque nouvelle adresse
+donnée par votre fournisseur d’accès, et les gardent pour toujours. Toute personne qui a un
+compte sur votre serveur peut la voir aussi. Le certificat ne passe pas par nous. Vous pouvez
+désactiver la connexion directe sur la page Accès distant de votre serveur, avant d’activer
+la licence ou à tout moment ensuite. Votre serveur ferme alors le port et ne demande plus de
+certificat, mais les registres gardent ce qu’ils affichent déjà. Sans licence, c’est vrai
+aussi si vous activez vous-même la connexion directe.
+
 **Une vérification de l’extérieur.** Pour s’assurer que le relais ne transporte que KROMA, le
 service des licences peut ouvrir une fois par jour l’adresse de votre serveur, et le domaine
 que vous y avez rattaché, comme n’importe quel visiteur et sans se connecter à un compte. Il
