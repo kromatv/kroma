@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { isFarAway } from './far-away';
+import { isFarAway, isKnownFarAway } from './far-away';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
@@ -29,6 +29,16 @@ it.each([
   answeringAfter(ms);
 
   await expect(verdict(`https://${where}.test`)).resolves.toBe(far);
+});
+
+it('knows of a far server once it was measured', async () => {
+  answeringAfter(300);
+  expect(isKnownFarAway('https://known.test')).toBe(false);
+
+  await verdict('https://known.test');
+
+  expect(isKnownFarAway('https://known.test')).toBe(true);
+  expect(isKnownFarAway('https://unknown.test')).toBe(false);
 });
 
 it('measures an address once', async () => {

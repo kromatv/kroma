@@ -95,6 +95,7 @@ it('asks once for a film whose page is drawn again', async () => {
   const { asked } = serving();
   const leave = askAhead(urls);
   leave();
+  leave();
   askAhead(urls);
   await vi.advanceTimersByTimeAsync(10_000);
 

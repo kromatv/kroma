@@ -24,6 +24,11 @@ vi.mock('@kromatv/ui', async (importOriginal) => {
 vi.mock('#web/features/playback/engine/shaka-engine', () => ({ prepareShaka: seen.prepareShaka }));
 
 const FILM = ItemId.parse('it1');
+const PLAIN_MP4: Partial<MediaItem> = {
+  container: 'mp4',
+  video: { codec: 'h264', bitDepth: 8, width: 1280, height: 720, hdr: false },
+  audio: { index: 0, codec: 'aac', channels: 2, language: null, default: true },
+};
 const FAR_MS = 300;
 const SETTLED_MS = 400;
 
@@ -33,6 +38,7 @@ beforeEach(() => {
   server += 1;
   seen.cast = null;
   setWebEnginePref('shaka');
+  vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue('probably');
   vi.useFakeTimers();
 });
 
@@ -123,6 +129,15 @@ it.each([
   await show();
 
   expect(beginnings()).toHaveLength(asked);
+});
+
+it('asks for a film the browser could open as a file, too', async () => {
+  setWebEnginePref('auto');
+  const beginnings = serving({ item: PLAIN_MP4 });
+
+  await show();
+
+  expect(beginnings()).toHaveLength(1);
 });
 
 it('leaves alone a film the browser plays as it is', async () => {

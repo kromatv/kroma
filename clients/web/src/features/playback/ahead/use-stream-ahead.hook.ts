@@ -1,6 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import type { UserId } from '@kromatv/client/accounts';
-import { averageBitrateBps, isFarAway, resumeSeconds } from '@kromatv/core';
+import { averageBitrateBps, resumeSeconds } from '@kromatv/core';
 import { useEffect } from 'react';
 import { useEngineDecision } from '#web/features/playback/engine/use-engine-decision.hook';
 import { askOpeningProgress } from '#web/features/playback/stream/opening-progress';
@@ -18,8 +18,7 @@ async function anchorOf(client: KromaClient, viewer: UserId, item: MovieView): P
   return resumeSeconds(progress, item.durationMs);
 }
 
-/** Asks for the beginning of `item` while its page is read, where the server is
- * so far that waiting for it after Play would be felt. */
+/** Asks for the beginning of `item` while its page is read. */
 export function useStreamAhead(item: MovieView): void {
   const { client, user } = useAuth();
   const { decision, throughShaka } = useEngineDecision(item);
@@ -37,8 +36,8 @@ export function useStreamAhead(item: MovieView): void {
       const letGo = askAhead(streamUrls(client.media, choice));
       leaving.signal.addEventListener('abort', letGo);
     };
-    void Promise.all([isFarAway(client.route.media()), anchorOf(client, viewer, item)]).then(
-      ([away, anchor]) => away && !leaving.signal.aborted && ask(anchor),
+    void anchorOf(client, viewer, item).then(
+      (anchor) => !leaving.signal.aborted && ask(anchor),
       () => undefined,
     );
     return () => leaving.abort();

@@ -1,6 +1,7 @@
 import {
   capabilities,
   type EngineDecision,
+  isKnownFarAway,
   MSE_CAPS,
   masterNeedsAac,
   type PlayEnv,
@@ -14,13 +15,19 @@ import {
   type WebEnginePref,
 } from '#web/features/playback/engine/engine-pref';
 import type { MovieView } from '#web/shared/lib/connection/api';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
-function detectWebEnv(): PlayEnv {
+function detectWebEnv(server: string): PlayEnv {
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
   const safari =
     /^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(ua) ||
     /iP(ad|hone|od)/i.test(ua);
-  return { platform: 'web', safari, runtimeCaps: capabilities() };
+  return {
+    platform: 'web',
+    safari,
+    runtimeCaps: capabilities(),
+    far: isKnownFarAway(server),
+  };
 }
 
 export interface EngineChoice {
@@ -52,7 +59,8 @@ function decide(item: MovieView, env: PlayEnv, pref: WebEnginePref): EngineDecis
 /** Picks direct-play against the HLS remux for this browser, honouring the
  * stored per-device override and the direct-play safety net (`fallBackToHls`). */
 export function useEngineDecision(item: MovieView): EngineChoice {
-  const env = useMemo(() => detectWebEnv(), []);
+  const { client } = useWebRuntime();
+  const [env] = useState(() => detectWebEnv(client.route.media()));
   const [refusedFile, setRefusedFile] = useState<MovieView['id'] | null>(null);
   const [enginePref, setEnginePref] = useState<WebEnginePref>(getWebEnginePref);
   const forceHls = refusedFile === item.id;
