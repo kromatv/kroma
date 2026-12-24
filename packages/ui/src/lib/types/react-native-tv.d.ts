@@ -6,6 +6,7 @@
 
 import type { ComponentType } from 'react';
 import 'react-native';
+import './react-native-animated';
 
 declare module 'react-native' {
   export type HWEvent = {

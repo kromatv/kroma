@@ -193,6 +193,11 @@ const nativeProject = (files: ReturnType<typeof shared | typeof isolated>) => ({
         find: /^(?:#ui|\.)\/lib\/host\/svg\.component$/,
         replacement: dir('./packages/ui/src/lib/host/svg.component.web.tsx'),
       },
+      // React Native ships it as Flow source, past the `react-native` alias.
+      {
+        find: /^react-native\/Libraries\/Animated\/createAnimatedComponent$/,
+        replacement: dir('./packages/ui/test/create-animated-component.ts'),
+      },
       ...alias,
     ],
     extensions: [

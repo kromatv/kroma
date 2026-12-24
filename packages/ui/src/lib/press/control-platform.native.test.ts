@@ -2,11 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 async function pointerOn(os: string, isTV: boolean): Promise<{ has: boolean; less: boolean }> {
   vi.resetModules();
-  vi.doMock('react-native', () => ({
-    Animated: { View: 'View' },
-    Platform: { OS: os, isTV },
-    View: 'View',
-  }));
+  vi.doMock('react-native', () => ({ Platform: { OS: os, isTV }, View: 'View' }));
+  vi.doMock('#ui/lib/motion/animated-host', () => ({ MovingView: 'View' }));
   vi.doMock('./focus-transition.hook', () => ({ usePressScale: vi.fn() }));
   vi.doMock('../platform', () => ({ WEB: false }));
   vi.doMock('./press-dip', () => ({ useFlatPress: vi.fn() }));
@@ -16,6 +13,7 @@ async function pointerOn(os: string, isTV: boolean): Promise<{ has: boolean; les
 
 afterEach(() => {
   vi.doUnmock('react-native');
+  vi.doUnmock('#ui/lib/motion/animated-host');
   vi.doUnmock('./focus-transition.hook');
   vi.doUnmock('../platform');
   vi.doUnmock('./press-dip');
