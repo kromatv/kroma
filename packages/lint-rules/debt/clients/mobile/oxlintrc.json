@@ -24,7 +24,6 @@
         "clients/mobile/src/components/cast/cast-mini-bar.component.tsx",
         "clients/mobile/src/components/cast/track-picker-sheet.component.tsx",
         "clients/mobile/src/components/detail-actions.component.tsx",
-        "clients/mobile/src/components/notification-row.component.tsx",
         "clients/mobile/src/components/onboarding-screen.component.tsx",
         "clients/mobile/src/components/onboarding.component.tsx",
         "clients/mobile/src/components/popover-menu.component.tsx",
