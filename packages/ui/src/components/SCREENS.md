@@ -24,6 +24,19 @@ every other screen gets the fix too.
 - A list's own bar (search, filters, sort) stays on one line on a phone: a short
   placeholder, and the filters behind one button.
 
+## The bar at the top
+
+- On a phone it is the system's own bar, never one the page draws. The page gives it a
+  title and, when it has one, an action.
+- It stays while the page scrolls. The first page of a tab has no bar: the tab's name,
+  or the mark on Home, stays in place instead.
+- The way back is the system's button. On an iPhone it opens the pages behind it on a
+  long press, each under its title, so every page has one, even a page that draws
+  nothing in the bar.
+- A page whose title is in its picture shows it in the bar once the picture's has
+  scrolled away.
+- The title is short, 15 letters or so, and is the words that opened the page.
+
 ## One edge
 
 The title, the sentence under it, section titles, notes, fields and cards all start on
@@ -42,6 +55,16 @@ the page's one edge. What is inside a card starts on the card's.
   list inside one is a `<ListRow.Group>`, and what is in that list is a row.
 - Cards of one row are the same height.
 - A card is not a way to add space. A section title and 28 px do that.
+
+## Lists on a phone
+
+- A table becomes a `<ListRow.Group>`: the name and two or three facts on the row, the
+  rest in the sheet it opens.
+- An entry that has a form (a provider, a folder) is a row, and its form is a dialog.
+- A block with filters shows one button, whose words are the filter that matters most
+  ("Last 7 days"). The rest is in the sheet it opens.
+- An empty block is one line in the block's own list. An empty page is an
+  `<EmptyState>`.
 
 ## Section titles
 
@@ -116,6 +139,8 @@ own line, and it asks first in a dialog that names what goes.
   one line, and the whole of it is one press away.
 - 16 px for what is read, 13 px for what comes with it, 11 px for an overline and
   nothing smaller.
+- A type role leaves 1.23 of its size to a line, so an accent on a capital is whole: an
+  iPhone cuts what is over the line's box.
 - A screen still works with the text at twice its size and at 320 px wide.
 
 ## Reach

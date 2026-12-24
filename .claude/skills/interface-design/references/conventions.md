@@ -16,6 +16,8 @@ same text is at
 | Contrast of text | 4.5:1, 3:1 from 18 pt or bold ([accessibility][a-a11y]) | 4.5:1, 3:1 from 18 sp, or 14 sp bold ([contrast][g-a11y]) | 4.5:1, 3:1 for large text ([1.4.3][w]) |
 | Save and Cancel of a sheet | in its bar, Cancel first, Done last ([sheets][a-sheets]) | at the end of the dialog, the confirm last ([dialogs][g-dialogs]) | |
 | The main action of a screen | in the bar, at its end ([toolbars][a-bars]) | a floating button or a filled one ([buttons][g-buttons]) | |
+| The way back | the bar's standard button, with no words ([toolbars][a-bars]); a long press lists the pages behind it ([iOS 14 back buttons][a-back]) | an arrow at the start of the bar ([app bars][g-bars]) and the system's gesture; nothing written on a long press | |
+| The bar while the page scrolls | always there, clear at rest ([toolbars][a-bars]) | there, or tucked away until the page scrolls back ([app bars][g-bars]) | what it covers is never the focused control ([2.4.11][w]) |
 
 A product that ships on both picks one and writes it in its own docs. The larger of
 the two is the safe one for a size.
@@ -99,6 +101,7 @@ the two is the safe one for a size.
 [a-a11y]: https://developer.apple.com/design/human-interface-guidelines/accessibility
 [a-sheets]: https://developer.apple.com/design/human-interface-guidelines/sheets
 [a-bars]: https://developer.apple.com/design/human-interface-guidelines/toolbars
+[a-back]: https://developer.apple.com/videos/play/wwdc2020/10052/
 [a-boxes]: https://developer.apple.com/design/human-interface-guidelines/boxes
 [a-lists]: https://developer.apple.com/design/human-interface-guidelines/lists-and-tables
 [a-toggles]: https://developer.apple.com/design/human-interface-guidelines/toggles
@@ -109,6 +112,7 @@ the two is the safe one for a size.
 [a-motion]: https://developer.apple.com/design/human-interface-guidelines/motion
 [a-tv]: https://developer.apple.com/design/human-interface-guidelines/designing-for-tvos
 [g-a11y]: https://developer.android.com/guide/topics/ui/accessibility/apps
+[g-bars]: https://developer.android.com/develop/ui/compose/components/app-bars
 [g-buttons]: https://m3.material.io/components/buttons/guidelines
 [g-cards]: https://m3.material.io/components/cards/guidelines
 [g-dialogs]: https://m3.material.io/components/dialogs/guidelines
