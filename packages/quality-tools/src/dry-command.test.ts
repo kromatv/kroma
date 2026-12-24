@@ -21,6 +21,8 @@ const found = (left: string, right: string) =>
     :left {:file "${left}" :start-line 1 :end-line 9}
     :right {:file "${right}" :start-line 1 :end-line 9}}`;
 
+const example = (path: string) => `packages/cli/examples/${path}.ts`;
+
 function answer(edn: string) {
   scanner.mockImplementation((at) => {
     writeFileSync(join(at.metrics, 'dry.edn'), edn);
@@ -51,6 +53,17 @@ describe('measureDuplicates', () => {
     ]);
     expect(split.production.map(({ right }) => right.file)).toEqual(['b.ts']);
     expect(split.test.map(({ right }) => right.file)).toEqual(['c.stories.tsx']);
+  });
+
+  it('compares a module kroma create copies out with itself only', async () => {
+    const [diary, page, week] = [example('diary/a'), example('diary/b'), example('week/a')];
+    answer(
+      `{:candidates [${found(diary, page)} ${found(diary, week)} ${found('lights.ts', diary)}]}`,
+    );
+
+    const split = await measureDuplicates([diary, page, week, 'lights.ts']);
+
+    expect(split.production.map(({ right }) => right.file)).toEqual([page]);
   });
 
   it('finds nothing among no files, without a scanner that would read the whole tree', async () => {
