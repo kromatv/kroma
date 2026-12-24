@@ -24,10 +24,8 @@ vec3 dye(vec3 rest, float onRing) {
 
 function fluffOf(color: Color, lamps: number) {
   const uniforms = { uDye: { value: color }, ...lampsOnThings(lamps) };
-  return {
-    fur: new FurMaterial({ name: 'fluff', length: 0.017, wide: 0.0006, dye: DYE, uniforms }),
-    skin: new SkinMaterial(uniforms, DYE),
-  };
+  const fur = { name: 'fluff', length: 0.017, wide: 0.0006, dye: DYE, uniforms };
+  return { fur: new FurMaterial(fur), skin: new SkinMaterial(fur) };
 }
 
 function hairsOn({ geometry }: Mesh): number {

@@ -1,8 +1,8 @@
 import { BufferGeometry, Float32BufferAttribute, Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { aboutToDraw, rendererOf, type Seen } from './drawing.fixture';
-import { HEIGHT } from './fur.material';
 import { BENT, groomed, PLAIN } from './groom';
+import { HEIGHT } from './pixel';
 import { plushOf } from './plush';
 import { thin } from './thin';
 
@@ -28,9 +28,15 @@ describe('thin', () => {
   it('draws a part of them, and plain ones, on one far away', () => {
     const { count, shape } = drawn({ away: 8 });
 
-    expect(count).toBeLessThan(PLANTED / 2);
-    expect(count).toBeGreaterThan(PLANTED / 8);
+    expect(count).toBeLessThan(PLANTED / 8);
+    expect(count).toBeGreaterThan(PLANTED / 20);
     expect(shape).toEqual(PLAIN);
+  });
+
+  it('draws a quarter of them on a picture half as tall', () => {
+    const [near, far] = [4, 8].map((away) => drawn({ away }).count);
+
+    expect(far).toBe(Math.ceil((near ?? 0) / 4));
   });
 
   it('draws bent hairs again on a Kromie that is as much larger as it is far', () => {

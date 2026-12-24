@@ -43,7 +43,7 @@ const LAYERS = (
   <Layers
     {...WORDS}
     choice="How much"
-    names={{ mesh: 'Model', skin: 'Skin', fur: 'Fur', light: 'Light' }}
+    names={{ bones: 'Bones', mesh: 'Model', skin: 'Skin', fur: 'Fur', light: 'Light' }}
   />
 );
 

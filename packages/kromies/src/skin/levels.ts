@@ -1,5 +1,5 @@
 import type { BufferGeometry, Mesh } from 'three';
-import { pixelAt, tallOf } from './pixel';
+import { pixelAt } from './pixel';
 
 /** Some of the triangles of a mesh, which draw all of it. */
 export interface Level {
@@ -31,7 +31,7 @@ export function lighten(mesh: Mesh): void {
   const near = finest(geometry);
   geometry.setDrawRange(near.start, near.count);
   mesh.onBeforeRender = (renderer, _, camera) => {
-    const pixel = pixelAt(mesh, camera, tallOf(renderer));
+    const pixel = pixelAt(mesh, camera, renderer);
     const unseen = (UNSEEN * pixel) / mesh.matrixWorld.getMaxScaleOnAxis();
     const { start, count } = lightestFirst.find(({ error }) => error <= unseen) ?? near;
     geometry.setDrawRange(start, count);

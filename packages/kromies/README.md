@@ -84,8 +84,8 @@ until all of them fit.
 `Kromie.Set` lets Kromies stand in a React Three Fiber canvas that you own, each in
 the group that puts it in its place. It brings no camera and no light: `Kromie.Lights`
 are the ones of the stage. `lamps` says how strong the light behind them is, from 0. A
-Kromie has 90,000 hairs and draws only those its size on the screen has pixels for. The
-rest is painted on the skin under them. On a dark stage a `<Kromie.Halo />` inside a Kromie
+Kromie has 90,000 hairs and draws only those its size on the screen has pixels for: half
+as tall, a quarter of the hairs. The rest is painted on the skin under them. On a dark stage a `<Kromie.Halo />` inside a Kromie
 shows its lamps as a glow around its ring.
 
 ```tsx

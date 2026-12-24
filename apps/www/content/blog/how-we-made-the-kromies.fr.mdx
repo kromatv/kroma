@@ -100,17 +100,17 @@ couleurs viennent après.
 
 Au départ, le fichier pesait 420 Ko. Un deuxième script retire ce que personne ne
 voit, comme l'arrière du visage, enfoui dans l'anneau, et compresse le reste avec
-[meshoptimizer](https://meshoptimizer.org/) : 115 Ko. De près, on dessine maintenant
-7 420 triangles au lieu de 17 592, et on n'a pas réussi à voir la différence.
+[meshoptimizer](https://meshoptimizer.org/) : 88 Ko. De près, on dessine maintenant
+1 956 triangles au lieu de 17 592. Enlevez les poils et vous verrez les angles.
+Remettez-les, il n'y en a plus.
 
-Passez d'une couche à l'autre. La première montre tout ce qu'il y a dans le
-fichier.
+Passez d'une couche à l'autre, en partant des os.
 
 <Layers
   label="Un Kromie bleu qui salue, montré couche par couche"
-  caption="Le modèle, la peau peinte dessus, les poils, puis les deux lampes placées derrière."
+  caption="Les neuf os, le modèle, la peau peinte dessus, les poils, puis les deux lampes placées derrière."
   choice="Ce qu'on montre du Kromie"
-  names={{ mesh: 'Modèle', skin: 'Peau', fur: 'Poils', light: 'Lumière' }}
+  names={{ bones: 'Os', mesh: 'Modèle', skin: 'Peau', fur: 'Poils', light: 'Lumière' }}
 />
 
 Il bouge aussi tout seul. Un mouvement est une petite fonction du temps, qui dit
@@ -232,7 +232,7 @@ const long = (material.long * scale) / pixel;
 const { start, count } = long < 7 ? PLAIN : BENT;
 geometry.setDrawRange(start, count);
 
-const kept = Math.min(1, material.wide / pixel / 0.5);
+const kept = Math.min(1, (material.wide / pixel / 0.8) ** 2);
 geometry.instanceCount = Math.ceil(planted * kept);
 ```
 
@@ -240,10 +240,10 @@ Le modèle, sous les poils, s'allège aussi. Son fichier contient plusieurs vers
 même corps, faites avec les mêmes points, et on dessine la plus légère de celles qui
 s'écartent de moins d'un demi-pixel. C'est le bonnet de laine qui en avait le plus
 besoin. Il a 1 508 mailles, et chacune est un petit tube de laine : il est passé de
-44 367 triangles à 26202F503 de près et 3202F403 de loin.
+44 367 triangles à 17 342 de près et 3 262 de loin.
 
-De près, un Kromie fait 187 420 triangles. À la taille d'un pouce, il en fait environ
-30 000. Les
+De près, un Kromie fait 181 956 triangles. À la taille d'un pouce, il en fait environ
+5 000. Les
 [jeux vidéo](https://dev.epicgames.com/documentation/unreal-engine/setting-up-level-of-detail-for-grooms-in-unreal-engine)
 font pareil avec les cheveux de leurs héros.
 

@@ -38,7 +38,9 @@ vi.mock('@kromatv/kromies', () => {
       ),
       Root: ({ who, children }: { who: string; children: ReactNode }) => (
         <group name={who}>
-          <mesh name="hairs" geometry={new InstancedBufferGeometry()} />
+          <mesh name="hairs" geometry={new InstancedBufferGeometry()}>
+            <group name="bone" userData={{ tip: [0, 0.1, 0] }} />
+          </mesh>
           {children}
         </group>
       ),
@@ -103,6 +105,18 @@ describe('LiveLayers', () => {
 
     await show(<LiveLayers upTo="light" />);
     expect(seen()).toEqual([true, true, true]);
+  });
+});
+
+describe('LiveLayers, down to the bones', () => {
+  it('draws the bones, and takes them away with the next layer', async () => {
+    const { state, show } = await perform(<LiveLayers upTo="bones" />);
+    const shown = () => find(state.scene, 'bone').children.length;
+    expect(shown()).toBe(1);
+
+    await show(<LiveLayers upTo="mesh" />);
+
+    expect(shown()).toBe(0);
   });
 });
 
