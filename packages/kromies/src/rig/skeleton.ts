@@ -6,6 +6,8 @@ export interface Limb {
   bone: Object3D;
   joint: Vector3;
   rest: Vector3;
+  /** Where it ends, from its joint. */
+  tip: Vector3;
 }
 
 export interface Leg {
@@ -32,8 +34,8 @@ export function partOf(model: Object3D, name: string): Object3D {
 
 function limbOf(model: Object3D, name: string): Limb {
   const bone = partOf(model, name);
-  const rest = new Vector3().fromArray(bone.userData.tip).normalize();
-  return { bone, joint: bone.position.clone(), rest };
+  const tip = new Vector3().fromArray(bone.userData.tip);
+  return { bone, joint: bone.position.clone(), rest: tip.clone().normalize(), tip };
 }
 
 function legOf(model: Object3D, head: Object3D, name: FootName): Leg {

@@ -2,14 +2,26 @@ import { describe, expect, it } from 'vitest';
 import { MOVES, type MoveName } from './moves';
 import type { Move, Pose } from './pose';
 
-const STANDING: MoveName[] = ['breathe', 'cheer', 'dance', 'juggle', 'sit', 'think', 'wave'];
-const SEATED: MoveName[] = ['groove', 'hail', 'lounge', 'marvel', 'nap'];
-const NAMES: MoveName[] = [...STANDING, ...SEATED];
+const OVER_THE_EDGE = new Set<MoveName>(['groove', 'hail', 'lounge', 'marvel', 'nap']);
+
+function isMove(name: string): name is MoveName {
+  return name in MOVES;
+}
+
+const NAMES = Object.keys(MOVES).filter(isMove);
+const ON_THE_GROUND = NAMES.filter((name) => !OVER_THE_EDGE.has(name));
 
 function numbersOf(pose: Pose): number[] {
-  const { aims, feet = {}, look = [], ...body } = pose;
+  const { aims, feet = {}, look = [], long = [], round = [], ...body } = pose;
   const steps = Object.values(feet).flatMap(({ lift, toes }) => [lift, toes]);
-  return [...Object.values(body), ...look, ...steps, ...Object.values(aims).flat()];
+  return [
+    ...Object.values(body),
+    ...look,
+    ...long,
+    ...round,
+    ...steps,
+    ...Object.values(aims).flat(),
+  ];
 }
 
 function instantsOf({ seconds, pose }: Move): Pose[] {
@@ -33,7 +45,7 @@ describe('every move', () => {
     }
   });
 
-  it.each(STANDING)('%s keeps a foot on the ground at every instant', (name) => {
+  it.each(ON_THE_GROUND)('%s keeps a foot on the ground at every instant', (name) => {
     const instants = instantsOf(MOVES[name]);
 
     const highest = Math.max(...instants.map(footOffTheGround));

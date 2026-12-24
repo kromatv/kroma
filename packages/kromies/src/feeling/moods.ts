@@ -1,3 +1,5 @@
+import { ANTICS } from './antics';
+import { EMOTIONS } from './emotions';
 import { CALM, type Feeling } from './feeling';
 
 export const MOODS = {
@@ -83,6 +85,8 @@ export const MOODS = {
     gape: 0.012,
     mouthLift: -0.006,
   },
+  ...EMOTIONS,
+  ...ANTICS,
 } as const satisfies Record<string, Feeling>;
 
 export type Mood = keyof typeof MOODS;

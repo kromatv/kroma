@@ -1,6 +1,12 @@
 import { breathe } from './breathe';
 import { cheer } from './cheer';
 import { dance } from './dance';
+import { BORROWED } from './emotes/borrowed';
+import { CAPERS } from './emotes/capers';
+import { DANCES } from './emotes/dances';
+import { JOYS } from './emotes/joys';
+import { PASTIMES } from './emotes/pastimes';
+import { SORROWS } from './emotes/sorrows';
 import { groove } from './groove';
 import { hail } from './hail';
 import { juggle } from './juggle';
@@ -25,6 +31,12 @@ export const MOVES = {
   sit,
   think,
   wave,
+  ...JOYS,
+  ...DANCES,
+  ...BORROWED,
+  ...PASTIMES,
+  ...SORROWS,
+  ...CAPERS,
 } as const satisfies Record<string, Move>;
 
 export type MoveName = keyof typeof MOVES;

@@ -1,5 +1,6 @@
 import { MathUtils, type Object3D, Quaternion, Vector3 } from 'three';
 import { ARMS, PIVOT_TO_BOTTOM, PIVOT_TO_GROUND } from '../anatomy/anatomy';
+import { ROUND } from '../move/hands';
 import type { Stance } from '../move/pose';
 import type { Limb, Skeleton } from './skeleton';
 import { stand } from './stand';
@@ -41,11 +42,28 @@ function point({ bone, rest }: Limb, head: Object3D, aim: Vector3): void {
   bone.quaternion.setFromUnitVectors(rest, aim);
 }
 
+const SIDES = [
+  { arm: 'armL', fore: 'foreL', mirror: new Vector3(1, 1, 1) },
+  { arm: 'armR', fore: 'foreR', mirror: new Vector3(-1, 1, 1) },
+] as const;
+
+const shoulder = new Vector3();
+
+/** A shoulder comes round to the front of the ring, and an upper arm grows, to reach with. */
+function reachOut(arms: Skeleton['arms'], { long, round }: Stance): void {
+  SIDES.forEach(({ arm, fore, mirror }, side) => {
+    shoulder.copy(ROUND).multiply(mirror);
+    arms[arm].bone.position.copy(arms[arm].joint).addScaledVector(shoulder, round[side] ?? 0);
+    arms[fore].bone.position.copy(arms[fore].joint).multiplyScalar(long[side] ?? 1);
+  });
+}
+
 /** Puts every bone where the pose wants it. */
 export function poseBones(skeleton: Skeleton, pose: Stance): void {
   const { head, arms } = skeleton;
   lean(head, pose);
   carry(head, pose);
+  reachOut(arms, pose);
   for (const name of ARMS) {
     point(arms[name], head, direction.set(...pose.aims[name]));
   }

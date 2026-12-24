@@ -19,6 +19,11 @@ export function blend(from: Feeling, to: Feeling, share: number): Feeling {
     size: toward(from.size, to.size, share),
     heart: toward(from.heart, to.heart, share),
     star: toward(from.star, to.star, share),
+    squeeze: toward(from.squeeze, to.squeeze, share),
+    spiral: toward(from.spiral, to.spiral, share),
+    sparkle: toward(from.sparkle, to.sparkle, share),
+    hood: toward(from.hood, to.hood, share),
+    hoodLean: toward(from.hoodLean, to.hoodLean, share),
     brow: toward(from.brow, to.brow, share),
     browLean: toward(from.browLean, to.browLean, share),
     browLift: toward(from.browLift, to.browLift, share),
@@ -26,8 +31,14 @@ export function blend(from: Feeling, to: Feeling, share: number): Feeling {
     smile: toward(from.smile, to.smile, share),
     gape: toward(from.gape, to.gape, share),
     mouthLift: toward(from.mouthLift, to.mouthLift, share),
+    smirk: toward(from.smirk, to.smirk, share),
+    wobble: toward(from.wobble, to.wobble, share),
+    cat: toward(from.cat, to.cat, share),
     tongue: toward(from.tongue, to.tongue, share),
     tear: toward(from.tear, to.tear, share),
+    cry: toward(from.cry, to.cry, share),
+    sweat: toward(from.sweat, to.sweat, share),
+    blush: toward(from.blush, to.blush, share),
   };
 }
 

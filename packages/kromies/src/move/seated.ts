@@ -5,7 +5,7 @@ import { reach } from './reach';
 const DOWN = 0.055;
 
 const AHEAD = 0.2;
-const BELOW = -0.055;
+const BELOW = -0.04;
 const LEANS_BACK = -6;
 
 /** On the arm of the seat, which is 0.15 above the cushion. */

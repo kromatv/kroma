@@ -4,6 +4,8 @@ import { arms, hanging, mirrored, stanceOf } from './pose';
 
 const FAR = {
   aims: arms([1, 1, 1], [1, 1, 0]),
+  long: [3, 2],
+  round: [1, 0],
   nod: 1,
   turn: 2,
   tilt: 3,
@@ -24,6 +26,8 @@ describe('stanceOf', () => {
 
     expect(stance).toEqual({
       aims,
+      long: [1, 1],
+      round: [0, 0],
       nod: 0,
       turn: 0,
       tilt: 4,
@@ -74,6 +78,8 @@ describe('blendStances', () => {
 
     expect(between).toEqual({
       aims: arms([0.75, 0.5, 0.5], [0.75, 0.5, 0]),
+      long: [2, 1.5],
+      round: [0.5, 0],
       nod: 0.5,
       turn: 1,
       tilt: 1.5,

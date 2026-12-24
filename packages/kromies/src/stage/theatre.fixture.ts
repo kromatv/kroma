@@ -2,7 +2,15 @@ import { createRoot, extend, type RootState } from '@react-three/fiber';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, type ReactNode } from 'react';
-import { BoxGeometry, Group, Mesh, PlaneGeometry } from 'three';
+import {
+  BoxGeometry,
+  Group,
+  InstancedMesh,
+  Mesh,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  SphereGeometry,
+} from 'three';
 import { type GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { expect, vi } from 'vitest';
 import { unpacked } from './unpacked';
@@ -35,7 +43,7 @@ export function modelsFromDisk(): void {
 
 /** Puts parts on a stage that draws nothing, and lets a test move its clock. */
 export async function perform(parts: ReactNode) {
-  extend({ Group, Mesh, PlaneGeometry });
+  extend({ Group, InstancedMesh, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry });
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const domElement = document.createElement('canvas');
   const gl = { domElement, render: NOTHING, setSize: NOTHING, setPixelRatio: NOTHING };

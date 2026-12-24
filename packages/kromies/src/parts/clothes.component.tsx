@@ -7,6 +7,7 @@ import crown from '../assets/crown.glb?url';
 import glasses from '../assets/glasses.glb?url';
 import headphones from '../assets/headphones.glb?url';
 import leaf from '../assets/leaf.glb?url';
+import partyHat from '../assets/party-hat.glb?url';
 import shades from '../assets/shades.glb?url';
 import { Model } from './model.component';
 
@@ -24,5 +25,6 @@ export const Glasses = () => <Model src={glasses} />;
 export const Headphones = () => <Model src={headphones} />;
 /** Two leaves that grow from the top of the ring. */
 export const Leaf = () => <Model src={leaf} />;
+export const PartyHat = () => <Model src={partyHat} />;
 /** Sunglasses. */
 export const Shades = () => <Model src={shades} />;

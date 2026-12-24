@@ -1,12 +1,15 @@
 import { IconChevronDown } from '@tabler/icons-react';
 import { useId } from 'react';
+import type { Kind, Shelf } from '#site/lib/workshop/racks';
+
+type Names = Record<Kind | 'nothing', string>;
 
 export interface PickProps<T extends string> {
   name: string;
-  options: readonly T[];
+  shelves: readonly Shelf<T>[];
   value: T;
-  /** What the choice of nothing is called. */
-  nothing: string;
+  /** What each kind of choice is called, and the choice of nothing. */
+  names: Names;
   onPick: (value: T) => void;
 }
 
@@ -16,20 +19,31 @@ function Arrow() {
       size={18}
       stroke={1.75}
       aria-hidden
-      className="pointer-events-none absolute bottom-3 end-3 text-muted"
+      className="pointer-events-none absolute bottom-3 end-3 opacity-60"
     />
+  );
+}
+
+function wordsOf<T extends string>({ kind, options }: Shelf<T>, names: Names) {
+  const words = options.map((option) => (
+    <option key={option} value={option}>
+      {option || names.nothing}
+    </option>
+  ));
+  return kind ? (
+    <optgroup key={kind} label={names[kind]}>
+      {words}
+    </optgroup>
+  ) : (
+    words
   );
 }
 
 /** One of several words. */
 export function Pick<T extends string>(props: Readonly<PickProps<T>>) {
-  const { name, options, value, nothing, onPick } = props;
+  const { name, shelves, value, names, onPick } = props;
   const id = useId();
-  const words = options.map((option) => (
-    <option key={option} value={option}>
-      {option || nothing}
-    </option>
-  ));
+  const all = shelves.flatMap(({ options }) => options);
   return (
     <div className="relative">
       <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">
@@ -38,10 +52,10 @@ export function Pick<T extends string>(props: Readonly<PickProps<T>>) {
       <select
         id={id}
         value={value}
-        onChange={({ target }) => onPick(options[target.selectedIndex] ?? value)}
+        onChange={({ target }) => onPick(all[target.selectedIndex] ?? value)}
         className="h-11 w-full cursor-pointer appearance-none rounded-xl bg-white/[0.07] ps-3.5 pe-9 text-base"
       >
-        {words}
+        {shelves.map((shelf) => wordsOf(shelf, names))}
       </select>
       <Arrow />
     </div>

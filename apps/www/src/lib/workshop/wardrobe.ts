@@ -1,6 +1,5 @@
-import type { Kromie, KromieName, Mood, MoveName } from '@kromatv/kromies';
-
-type Part = keyof typeof Kromie;
+import type { KromieName } from '@kromatv/kromies';
+import { IN_A_SEAT, MOODS, MOVES, PARTS, type Shelf } from './racks';
 
 export const WHO = [
   'coco',
@@ -11,46 +10,28 @@ export const WHO = [
   'vio',
 ] as const satisfies readonly KromieName[];
 
+type Worn = keyof typeof PARTS;
+
+type Thing = (typeof PARTS)[Worn][number];
+
 /** What a reader can choose for a Kromie, by the names that its component gives them. */
-export const RACKS = {
-  mood: [
-    'joy',
-    'calm',
-    'happy',
-    'laugh',
-    'love',
-    'star',
-    'wow',
-    'wink',
-    'cheeky',
-    'think',
-    'sad',
-    'sleepy',
-  ],
-  move: ['breathe', 'wave', 'cheer', 'dance', 'think', 'sit'],
-  head: ['Cap', 'Beanie', 'Crown', 'Bow', 'Leaf', 'Headphones'],
-  face: ['Glasses', 'CinemaGlasses', 'Shades', 'BowTie'],
-  hand: ['Popcorn', 'Clapper', 'Remote', 'Phone', 'Tablet', 'Laptop'],
-} as const satisfies {
-  mood: readonly Mood[];
-  move: readonly MoveName[];
-  head: readonly Part[];
-  face: readonly Part[];
-  hand: readonly Part[];
-};
+export type Outfit = {
+  who: (typeof WHO)[number];
+  mood: (typeof MOODS)[number]['options'][number];
+  move: (typeof MOVES)[number]['options'][number];
+} & { [Each in Worn]: (typeof PARTS)[Each][number] | '' };
 
-export type Rack = keyof typeof RACKS;
-
-export type Outfit = { who: (typeof WHO)[number] } & {
-  [Each in Rack]: (typeof RACKS)[Each][number] | (Each extends 'mood' | 'move' ? never : '');
-};
+export type Rack = Exclude<keyof Outfit, 'who'>;
 
 /** What is on each rack, the choice of nothing included. */
-export const CHOICES: { [Each in Rack]: readonly Outfit[Each][] } = {
-  ...RACKS,
-  head: ['', ...RACKS.head],
-  face: ['', ...RACKS.face],
-  hand: ['', ...RACKS.hand],
+export const CHOICES: { [Each in Rack]: readonly Shelf<Outfit[Each]>[] } = {
+  mood: MOODS,
+  move: MOVES,
+  head: [{ options: ['', ...PARTS.head] }],
+  face: [{ options: ['', ...PARTS.face] }],
+  neck: [{ options: ['', ...PARTS.neck] }],
+  hand: [{ options: ['', ...PARTS.hand] }],
+  around: [{ options: ['', ...PARTS.around] }],
 };
 
 export const FIRST: Outfit = {
@@ -59,32 +40,65 @@ export const FIRST: Outfit = {
   move: 'wave',
   head: 'Cap',
   face: '',
+  neck: '',
   hand: 'Popcorn',
+  around: '',
 };
 
-/** The parts it wears, in the order they are written. */
-export function wornIn({ head, face, hand }: Outfit) {
-  return [head, face, hand].filter((part) => part !== '');
+const SEATED: ReadonlySet<string> = new Set(IN_A_SEAT);
+
+/** Whether it does this in a seat with arms. */
+export function isInASeat({ move }: Outfit): boolean {
+  return SEATED.has(move);
+}
+
+/** How many things it throws from hand to hand. */
+export function thrownIn({ move }: Outfit): number {
+  return move === 'juggle' ? 3 : 0;
+}
+
+function heldIn(outfit: Outfit): Outfit['hand'] {
+  const isInTheWay = outfit.hand === 'Laptop' && isInASeat(outfit);
+  return thrownIn(outfit) > 0 || isInTheWay ? '' : outfit.hand;
+}
+
+/** The parts it wears, in the order they are written. Someone who juggles has no hand left, and an
+ *  armchair leaves no room for a laptop on the ground. */
+export function wornIn(outfit: Outfit): Thing[] {
+  const { head, face, neck, around } = outfit;
+  return [head, face, neck, heldIn(outfit), around].filter((part) => part !== '');
+}
+
+function juggledIn(outfit: Outfit): string[] {
+  const balls = Array.from({ length: thrownIn(outfit) }, () => '    <Ball />');
+  return balls.length > 0 ? ['  <Kromie.Juggled>', ...balls, '  </Kromie.Juggled>'] : [];
 }
 
 /** The code that draws it. */
 export function written(outfit: Outfit): string {
   const { who, mood, move } = outfit;
   const root = `<Kromie.Root who="${who}" mood="${mood}" move="${move}"`;
-  const worn = wornIn(outfit).map((part) => `  <Kromie.${part} />`);
-  return worn.length > 0 ? [`${root}>`, ...worn, '</Kromie.Root>'].join('\n') : `${root} />`;
+  const inside = [...wornIn(outfit).map((part) => `  <Kromie.${part} />`), ...juggledIn(outfit)];
+  return inside.length > 0 ? [`${root}>`, ...inside, '</Kromie.Root>'].join('\n') : `${root} />`;
 }
 
 /** Another one, left to chance. */
 export function another(chance: () => number = Math.random): Outfit {
   const anyOf = <T>(options: readonly T[], otherwise: T): T =>
     options[Math.floor(chance() * options.length)] ?? otherwise;
+  const anyOn = <Each extends Rack>(rack: Each): Outfit[Each] =>
+    anyOf(
+      CHOICES[rack].flatMap(({ options }) => options),
+      FIRST[rack],
+    );
   return {
     who: anyOf(WHO, FIRST.who),
-    mood: anyOf(CHOICES.mood, FIRST.mood),
-    move: anyOf(CHOICES.move, FIRST.move),
-    head: anyOf(CHOICES.head, FIRST.head),
-    face: anyOf(CHOICES.face, FIRST.face),
-    hand: anyOf(CHOICES.hand, FIRST.hand),
+    mood: anyOn('mood'),
+    move: anyOn('move'),
+    head: anyOn('head'),
+    face: anyOn('face'),
+    neck: anyOn('neck'),
+    hand: anyOn('hand'),
+    around: anyOn('around'),
   };
 }

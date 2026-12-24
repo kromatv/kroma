@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import type { ReactNode } from 'react';
-import { InstancedBufferGeometry, type Object3D, Vector3 } from 'three';
+import { Box3, InstancedBufferGeometry, type Object3D, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { perform } from '#site/components/scene/theatre.fixture';
 import { groomedBy, START } from '#site/lib/workshop/dials';
 import { FurBall } from '#site/lib/workshop/fur-ball';
 import { drawHairs } from '#site/lib/workshop/hairs.fixture';
 import { FIRST } from '#site/lib/workshop/wardrobe';
+import { CUSHION } from './armchair.component';
 import { LiveDressingRoom } from './live-dressing-room.component';
 import { LiveFamily } from './live-family.component';
 import { LiveFarAway } from './live-far-away.component';
@@ -29,10 +30,21 @@ vi.mock('#site/components/scene/scene-canvas.component', () => ({
 }));
 
 vi.mock('@kromatv/kromies', () => {
-  const parts = ['Halo', 'Cap', 'Beanie', 'Crown', 'Headphones', 'Glasses', 'Popcorn', 'Lights'];
+  const parts = [
+    'Halo',
+    'Cap',
+    'Beanie',
+    'Crown',
+    'Headphones',
+    'Glasses',
+    'Popcorn',
+    'Laptop',
+    'Lights',
+  ];
   return {
     Kromie: {
       ...Object.fromEntries(parts.map((name) => [name, () => <group name={name} />])),
+      Juggled: ({ children }: { children: ReactNode }) => <group name="juggled">{children}</group>,
       Set: ({ lamps = 1, children }: { lamps?: number; children: ReactNode }) => (
         <group name={`lamps at ${lamps}`}>{children}</group>
       ),
@@ -173,5 +185,32 @@ describe('LiveDressingRoom', () => {
 
     expect(worn(state.scene, 'vio')).toEqual(['hairs', 'Halo', 'Crown']);
     expect(state.scene.getObjectByName('coco')).toBeUndefined();
+  });
+
+  it('throws three balls when it juggles, and holds nothing else', async () => {
+    const { state } = await perform(<LiveDressingRoom outfit={{ ...FIRST, move: 'juggle' }} />);
+
+    expect(worn(state.scene, 'coco')).toEqual(['hairs', 'Halo', 'Cap', 'juggled']);
+    expect(find(state.scene, 'juggled').children).toHaveLength(3);
+  });
+
+  it('stands on a larger step when a laptop is beside it', async () => {
+    const { state, show } = await perform(<LiveDressingRoom outfit={FIRST} />);
+    const wide = () => new Box3().setFromObject(state.scene.children[0] ?? state.scene).max.x;
+    const alone = wide();
+
+    await show(<LiveDressingRoom outfit={{ ...FIRST, hand: 'Laptop' }} />);
+
+    expect(wide()).toBeGreaterThan(alone);
+  });
+
+  it('sits on the cushion of an armchair for the moves of a seat', async () => {
+    const { state, show } = await perform(<LiveDressingRoom outfit={FIRST} />);
+    const highOf = (who: string) => find(state.scene, who).getWorldPosition(new Vector3()).y;
+    expect(highOf('coco')).toBe(0);
+
+    await show(<LiveDressingRoom outfit={{ ...FIRST, move: 'lounge' }} />);
+
+    expect(highOf('coco')).toBe(CUSHION);
   });
 });

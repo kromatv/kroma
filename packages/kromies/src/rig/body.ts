@@ -2,6 +2,7 @@ import { type Color, type Material, Mesh, type Object3D, SkinnedMesh } from 'thr
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { KromieName } from '../anatomy/who';
 import type { Shown } from '../move/actor';
+import type { Hand } from '../move/pose';
 import { ownColor } from '../skin/behind';
 import { FaceMaterial } from '../skin/face.material';
 import type { FurMaterial } from '../skin/fur.material';
@@ -12,6 +13,7 @@ import { plushOf } from '../skin/plush';
 import type { SkinMaterial } from '../skin/skin.material';
 import { thin } from '../skin/thin';
 import { FootShadows } from './foot-shadows';
+import { Grip } from './grip';
 import { poseBones } from './pose-bones';
 import { partOf, type Skeleton, skeletonOf } from './skeleton';
 import { Sway } from './sway';
@@ -48,6 +50,7 @@ export class Body {
   readonly #face: FaceMaterial;
   readonly #shadows = new FootShadows();
   readonly #sway: Sway;
+  readonly #grip = new Grip();
 
   constructor(model: Object3D, who: KromieName, look = LOOK) {
     this.figure = clone(model);
@@ -63,12 +66,18 @@ export class Body {
     this.#sway = new Sway(this.#plush.fur.sway);
   }
 
+  /** Puts something in a hand, which it then follows. The answer lets go of it. */
+  hold(thing: Object3D, by: Hand): () => void {
+    return this.#grip.take(thing, by);
+  }
+
   /** Takes a pose, `seconds` after the one before. */
-  show({ pose, feeling }: Shown, seconds = 0): void {
-    poseBones(this.#skeleton, pose);
+  show({ pose, feeling, holds }: Shown, seconds = 0): void {
+    poseBones(this.#skeleton, this.#grip.reach(pose, holds, seconds));
+    this.#grip.follow(this.#skeleton);
     this.#sway.follow(this.head.position, seconds);
     this.#shadows.follow(pose);
-    this.#face.feel(feeling);
+    this.#face.feel(feeling, seconds);
   }
 
   dispose(): void {
