@@ -59,7 +59,7 @@ async function sendPlatform(
   });
 }
 
-async function check(): Promise<void> {
+function check(): void {
   const rows = readListing().pages.flatMap(({ platform, pages }) =>
     pages.map((p) => `| ${platform} | ${p.locale} | ${pictures(p)} |`),
   );
@@ -85,7 +85,7 @@ async function send(): Promise<void> {
   summary(['### App Store listing', '', ...lines, '', ...table, ''].join('\n'));
 }
 
-const VERBS = new Map([
+const VERBS = new Map<string, () => Promise<void> | void>([
   ['check', check],
   ['send', send],
 ]);
@@ -96,5 +96,5 @@ export async function main(argv: string[]): Promise<void> {
   if (!run) {
     throw new Error(USAGE);
   }
-  return run();
+  await run();
 }
