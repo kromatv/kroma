@@ -133,7 +133,7 @@
   "admin.importStageSource": "Serveur",
   "admin.importStages": "Étapes de l'import",
   "admin.importSub": "Récupérez vos bibliothèques, vos comptes et l'historique de chacun depuis votre autre serveur.",
-  "admin.importTitle": "Migrer depuis un autre serveur",
+  "admin.importTitle": "Migrer un autre serveur",
   "admin.indexersSub": "Points d'accès Torznab (Jackett, Prowlarr) interrogés pour les titres suivis et les demandes.",
   "admin.indexersTitle": "Indexeurs",
   "admin.introDetection": "Détection des génériques",

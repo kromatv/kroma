@@ -1,11 +1,10 @@
-import { PageHeader, Text, useBreakpoint } from '@kromatv/ui/kit';
+import { PageHeader, useBreakpoint } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { RealtimeBadge } from '#admin/shared/page/realtime-badge.component';
 import { ToolbarRoomContext } from '#admin/shared/console/toolbar-room';
 
 interface ConsoleHeaderProps {
   title: string;
-  overline?: string;
   suffix?: string;
   subtitle?: string;
   aside?: ReactNode;
@@ -27,12 +26,11 @@ function headingLines({ phone, suffix, subtitle }: Readonly<HeadingText>) {
 
 /** A console page's heading and what goes beside it, `aside`, at the end of
  *  the title's line: for a `live` page the badge that says it follows the
- *  server by itself, which a phone has no room for. `overline` names what the page belongs to, small, over the
- *  title. On a phone `suffix` leaves the heading's line for the one under it,
- *  so a count never wraps a short title onto two lines. */
+ *  server by itself, which a phone has no room for. On a phone `suffix` leaves
+ *  the heading's line for the one under it, so a count never wraps a short
+ *  title onto two lines. */
 export function ConsoleHeader({
   title,
-  overline,
   suffix,
   subtitle,
   aside,
@@ -43,11 +41,6 @@ export function ConsoleHeader({
   const lines = headingLines({ phone, suffix, subtitle });
   return (
     <PageHeader.Root>
-      {overline ? (
-        <Text variant="overline" color="accentText" lines={1} mb={8}>
-          {overline}
-        </Text>
-      ) : null}
       <PageHeader.Title suffix={lines.suffix}>{title}</PageHeader.Title>
       {lines.under ? <PageHeader.Subtitle>{lines.under}</PageHeader.Subtitle> : null}
       {beside ? (
