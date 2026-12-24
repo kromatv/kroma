@@ -16,7 +16,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-function mount(props: ImgProps) {
+function mount(props: ImgProps, own: Partial<ImageBackend> = {}) {
   const leaves: ImageBackendProps[] = [];
   const backend: ImageBackend = {
     fades: true,
@@ -24,6 +24,7 @@ function mount(props: ImgProps) {
       leaves.push(at);
       return <View />;
     },
+    ...own,
   };
   const view = render(
     <KitProvider config={{ image: backend, ground: 'dark' }}>
@@ -34,6 +35,7 @@ function mount(props: ImgProps) {
     fadeMs: () => leaves.at(-1)?.fadeMs,
     draws: () => leaves.length,
     fit: () => leaves.at(-1)?.fit,
+    focal: () => leaves.at(-1)?.focal,
     placed: () => StyleSheet.flatten(leaves.at(-1)?.style),
     measure: (width: number, height: number) =>
       act(() => {
@@ -177,6 +179,18 @@ describe('Img on React Native', () => {
 
     expect(img.fit()).toBe('stretch');
     expect(img.placed()).toMatchObject({ left: 0, top: -12.5, width: 100, height: 150 });
+  });
+
+  it('leaves the focal point to a decoder that places the art, and draws once', () => {
+    const img = mount({ src: 'a.jpg', position: '50% 28%', noCrossFade: true }, { places: true });
+    const drawn = img.draws();
+
+    img.load();
+
+    expect(img.draws()).toBe(drawn);
+    expect(img.fit()).toBe('cover');
+    expect(img.focal()).toEqual({ x: 0.5, y: 0.28 });
+    expect(img.placed()).toMatchObject({ top: 0, bottom: 0 });
   });
 
   it('follows its box to a new size', () => {
