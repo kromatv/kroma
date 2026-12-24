@@ -87,7 +87,16 @@ describe('itemBufferPlan', () => {
     expect(itemBufferPlan(unprobed).forwardSec).toBe(30);
   });
 
-  it('takes the assumed bitrate for an item with no sized file', () => {
+  it('takes the first file when none is the default', () => {
+    const files = [{ id: FIRST_FILE, size: 14_400_000_000 }, { id: SECOND_FILE }];
+
+    expect(itemBufferPlan(item(files, { defaultFileId: null })).forwardSec).toBe(30);
+  });
+
+  it('takes the assumed bitrate for an item with no sized file or no runtime', () => {
+    const endless = item([{ id: FIRST_FILE, size: 1_000 }], { durationMs: null });
+
+    expect(itemBufferPlan(endless)).toEqual(bufferPlan(undefined));
     expect(itemBufferPlan(item([])).forwardSec).toBe(bufferPlan(undefined).forwardSec);
     expect(itemBufferPlan(item([{ id: FIRST_FILE, size: null }])).forwardSec).toBe(
       bufferPlan(undefined).forwardSec,
@@ -113,10 +122,10 @@ describe('reachableBufferEnd', () => {
       reachableBufferEnd(
         ranges([
           [0, 30],
-          [30.2, 60],
+          [30.5, 60],
           [60.4, 90],
         ]),
-        0,
+        30,
       ),
     ).toBe(90);
   });
@@ -213,14 +222,14 @@ describe('isPlayableAt', () => {
   });
 
   it('forgives a target a hair before a range, where a keyframe cut rounds', () => {
-    expect(isPlayableAt(ranges([[30, 90]]), 29.95)).toBe(true);
+    expect(isPlayableAt(ranges([[30, 90]]), 29.9)).toBe(true);
     expect(isPlayableAt(ranges([[30, 90]]), 29)).toBe(false);
   });
 
   it('refuses the far edge, which is a stall at the production edge', () => {
     expect(isPlayableAt(ranges([[10, 60]]), 59.9)).toBe(false);
     expect(isPlayableAt(ranges([[10, 60]]), 60.4)).toBe(false);
-    expect(isPlayableAt(ranges([[10, 60]]), 59.5)).toBe(true);
+    expect(isPlayableAt(ranges([[10, 60]]), 59.7)).toBe(true);
   });
 
   it('reads every range, not only the first', () => {

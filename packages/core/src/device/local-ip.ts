@@ -88,7 +88,7 @@ function offeredAddress(connection: RTCPeerConnection): Promise<string | null> {
 
 // An mDNS-obfuscated candidate (`*.local`) carries no address at all.
 function privateAddressIn(candidate: string): string | null {
-  const ip = /\b(\d{1,3}(?:\.\d{1,3}){3})\b/.exec(candidate)?.[1];
+  const ip = /\b\d{1,3}(?:\.\d{1,3}){3}\b/.exec(candidate)?.[0];
   return ip && isPrivateIPv4(ip) ? ip : null;
 }
 

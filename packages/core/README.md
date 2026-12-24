@@ -48,7 +48,7 @@ Adding or changing a payload means editing the zod schema in
 | `format` | `metaLine`, `qualityBadge`, `codecLabel`, `channelLabel`, `posterColors` | Brand-consistent text formatting (e.g. `2024 · 2h08 · Thriller`, `4K HDR`, `H.265`). |
 | `intl` | `formatTimecode`, `formatBytes`, `formatDuration`, `formatUptime` | Locale-aware number, size and duration formatting. |
 | `lang` | `langCode`, the language table | Track languages, named the way the product names them. |
-| `subtitles` | `parseVtt`, `activeCueText`, `isTextSubtitle`, `Cue` | Minimal WebVTT parsing + cue lookup for the custom subtitle layer. |
+| `subtitles` | `parseVtt`, `cueTextAt`, `isTextSubtitle`, `Cue` | Minimal WebVTT parsing + cue lookup for the custom subtitle layer. |
 | `permissions` | `PERMISSIONS`, `PermissionMeta` | What each permission means, for the admin screens that render them. |
 | `i18n` | the core catalogs, one folder per language and one file per namespace | `src/locales/{en,fr}/<namespace>.json`, found and typed by the Vite plugin. |
 

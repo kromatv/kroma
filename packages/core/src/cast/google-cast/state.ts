@@ -63,10 +63,10 @@ export class GoogleCastState {
   }
 
   /** Whether the title plays or is meant to: buffering counts, and so does a
-   *  title still on its way. */
+   *  title on its way that is not to wait there. */
   playing(): boolean {
     if (this.pending) {
-      return true;
+      return !this.pending.paused;
     }
     const buffering = this.snapshot.media?.state === 'buffering' && this.casting?.pausedAt === null;
     return Boolean(this.playhead?.playing) || buffering;
