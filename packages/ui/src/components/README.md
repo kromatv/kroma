@@ -48,7 +48,8 @@ for every arrangement anyone might want.
 </ChoiceList.Root>
 ```
 
-That is the whole of it here. [`DESIGN.md`](./DESIGN.md) owns the rest: the part
+That is the whole of it here. [`SCREENS.md`](./SCREENS.md) says how the pieces go
+together on a screen. [`DESIGN.md`](./DESIGN.md) owns the rest: the part
 vocabulary and what each name means, the six tests that decide when a `data` prop
 beats children, the controlled/uncontrolled signature, why a face a part exists
 for is never also a prop, the escape-hatch ladder, what `asChild` means here and
