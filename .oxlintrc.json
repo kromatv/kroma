@@ -97,6 +97,7 @@
     "no-var": "error",
     "kroma/no-react-forward-ref": "error",
     "kroma/no-react-native-modal": "error",
+    "kroma/worklet-reads-above": "error",
     "kroma/no-comment-banners": "error",
     "kroma/no-constructed-context-value": "error",
     "kroma/index-reexports-only": "error",
