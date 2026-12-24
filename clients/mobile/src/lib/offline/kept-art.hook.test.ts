@@ -3,15 +3,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-const kept = vi.hoisted(() => ({
-  entries: [{ url: 'https://kroma.test/a', file: 'a', bytes: 5000, at: 1 }],
-}));
-
 vi.mock('./phone-art', async () => {
   const { ArtVault } = await import('./art-vault');
   const { fakeDisk } = await import('./art-disk.fixture');
-  const { disk, files } = fakeDisk(kept);
-  files.set(`${disk.folder}a`, 5000);
+  const { disk } = fakeDisk([{ url: 'https://kroma.test/a', file: 'a', bytes: 5000, at: 1 }]);
   return { artVault: new ArtVault(disk) };
 });
 
