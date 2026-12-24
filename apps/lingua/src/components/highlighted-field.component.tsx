@@ -1,4 +1,4 @@
-import { styles, useStyles } from '@kromatv/ui/kit';
+import { styles } from '@kromatv/ui/kit';
 import { Box } from '@kromatv/ui/kit/atoms/box';
 import { Text } from '@kromatv/ui/kit/atoms/text';
 import { TextArea } from '@kromatv/ui/kit/atoms/text-area';
@@ -11,7 +11,7 @@ import type { RowView } from '#site/lib/views';
 const CHIP = { borderWidth: 1, radius: 5, px: 2, py: 1, mx: -3 } as const;
 const WORD_SPACING = 2;
 
-const sDefinition = styles({
+const s = styles({
   host: { position: 'relative' },
   entry: { font: 'ui', wordSpacing: WORD_SPACING },
   traced: { font: 'ui', wordSpacing: WORD_SPACING, color: 'transparent', caretColor: 'text' },
@@ -39,7 +39,6 @@ export interface FieldWiring {
 }
 
 function Mirror({ box, marks }: Readonly<{ box: FieldBox; marks: readonly Mark[] }>) {
-  const s = useStyles(sDefinition);
   const geometry = mirrorGeometry(box);
   return (
     <Box style={[s.layer, geometry.layer]} aria-hidden>
@@ -70,7 +69,6 @@ function Mirror({ box, marks }: Readonly<{ box: FieldBox; marks: readonly Mark[]
  * layer is measured the field shows its own text.
  */
 export function HighlightedField({ wiring }: Readonly<{ wiring: FieldWiring }>) {
-  const s = useStyles(sDefinition);
   const { row } = wiring;
   const box = useFieldMirror(row.key, wiring.describedBy);
   const marks = fieldMarks(wiring.value, row.source, { plural: row.plural !== null });

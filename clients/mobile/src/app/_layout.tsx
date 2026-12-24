@@ -11,7 +11,6 @@ import {
   onPaper,
   readMode,
   styles,
-  useStyles,
   useSystemGround,
   useTheme,
   WindowZoom,
@@ -187,7 +186,6 @@ export default function RootLayout() {
 }
 
 function RootShell() {
-  const s = useStyles(sDefinition);
   useSystemGround();
   useSystemLook();
   useKeyboardEscape(closeNewestModal);
@@ -213,4 +211,4 @@ function MobileAppPlatform({ children }: Readonly<{ children: ReactNode }>) {
   return <AppPlatformContext value={platform}>{children}</AppPlatformContext>;
 }
 
-const sDefinition = styles({ root: { flex: true, bg: 'bg' } });
+const s = styles({ root: { flex: true, bg: 'bg' } });

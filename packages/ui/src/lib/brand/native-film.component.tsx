@@ -1,4 +1,4 @@
-import { styles, useStyles } from '#ui/core/styles';
+import { styles } from '#ui/core/styles';
 import { useInputGate } from '#ui/lib/input/input-gate';
 import {
   type SourceLoadEventPayload,
@@ -122,7 +122,6 @@ function useFilmEvents(player: VideoPlayer, films: readonly Film[], end: FilmExi
  */
 export function NativeFilm({ portraitSrc, onDone }: Readonly<NativeFilmProps>) {
   const [films] = useState(() => pickFilms(portraitSrc));
-  const s = useStyles(sDefinition);
   const { holdInput } = useInputGate();
   const player = useVideoPlayer(films[0] ?? null, (p) => {
     p.loop = false;
@@ -153,7 +152,7 @@ export function NativeFilm({ portraitSrc, onDone }: Readonly<NativeFilmProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   stage: { fill: true, z: 9999, bg: 'bg' },
   veil: { fill: true, bg: 'bg', pointerEvents: 'none' },
 });

@@ -17,7 +17,6 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 
-import { useStyles } from '#ui/core/styles';
 import { HAND } from '#ui/lib/pointer/cursor';
 import { bySize, CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
 import {
@@ -110,8 +109,6 @@ interface ButtonGroupAddonProps {
 /** A chip nothing can press, shaped like the members around it: a protocol, a
  *  domain suffix, the unit a neighbouring value is counted in. */
 function Addon({ children, style }: Readonly<ButtonGroupAddonProps>) {
-  const chip = useStyles(chipDefinition);
-
   const entryDefaults = useEntryDefaults();
   const shape = useGroupShape();
   const size = useGroupSlot()?.size ?? entryDefaults.size;
@@ -138,22 +135,18 @@ function Addon({ children, style }: Readonly<ButtonGroupAddonProps>) {
  *  their own. It occupies a child slot, so the member after it is still shaped
  *  as the member after it. */
 function Separator() {
-  const s = useStyles(sDefinition);
-
   const vertical = useGroupSlot()?.orientation === 'vertical';
   return <Box bg="borderStrong" style={vertical ? s.horizontalLine : s.verticalLine} />;
 }
 
 // One px, not a hairline: the separator has to read as the same line that two
 // bordered members collapse into.
-const sDefinition = styles({
+const s = styles({
   verticalLine: { w: 1, self: 'stretch' },
   horizontalLine: { h: 1, self: 'stretch' },
 });
 
-const chipDefinition = styles(
-  bySize((m) => ({ fontSize: m.fontSize, fontWeight: '600' as const })),
-);
+const chip = styles(bySize((m) => ({ fontSize: m.fontSize, fontWeight: '600' as const })));
 
 function positionAt(index: number, count: number): GroupPosition {
   if (count === 1) {

@@ -1,9 +1,9 @@
 import type { FacePictureProps } from '@kromatv/core';
-import { classes, styles, useStyles } from '@kromatv/ui/kit';
+import { classes, styles } from '@kromatv/ui/kit';
 import { useEffect, useRef } from 'react';
 import { BrowserPicture } from './browser-camera';
 
-const sDefinition = styles({
+const s = styles({
   face: { w: '100%', h: '100%', objectFit: 'cover' },
   mirrored: { transform: [{ scaleX: -1 }] },
 });
@@ -11,7 +11,6 @@ const sDefinition = styles({
 /** The moving picture of a face in a room's call, filling the box it is in. It
  *  is silent: the connection that brings it plays the voice. */
 export function FacePicture({ picture, mirrored }: Readonly<FacePictureProps>) {
-  const s = useStyles(sDefinition);
   const video = useRef<HTMLVideoElement>(null);
   const stream = picture instanceof BrowserPicture ? picture.stream : null;
   useEffect(() => {

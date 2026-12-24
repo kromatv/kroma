@@ -2,7 +2,6 @@ import { Box } from '#ui/components/atoms/box';
 import { scaler } from '#ui/components/organisms/player/lib/metrics';
 import { seekBar, seekBarPaint } from '#ui/components/organisms/player/lib/style';
 import { type StyleScope, sharedStyle, style, styles, themed, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { gradient } from '#ui/lib/style/css';
 
 const TRACK_GROWN = 10;
@@ -15,7 +14,7 @@ const playedFill = themed((theme) =>
   ),
 );
 
-const sDefinition = styles({ inert: { pointerEvents: 'none' } });
+const s = styles({ inert: { pointerEvents: 'none' } });
 
 function grownStyle(scale: number, scope: StyleScope) {
   const height = scaler(scale)(TRACK_GROWN);
@@ -36,7 +35,6 @@ interface SeekSegmentProps {
 export function SeekSegment(props: Readonly<SeekSegmentProps>) {
   const { span, played, buffed, marked, grown, scale } = props;
   const scope = useStyleScope();
-  const s = useStyles(sDefinition);
   const paint = seekBar(scope.theme);
   const lift = grown ? grownStyle(scale, scope) : s.inert;
 

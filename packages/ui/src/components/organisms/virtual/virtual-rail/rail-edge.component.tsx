@@ -10,7 +10,6 @@ import { Icon } from '#ui/components/atoms/icon';
 import { FOCUS_BLEED } from '#ui/components/organisms/virtual/clip';
 import { FADE, SETTLE_MS } from '#ui/components/organisms/virtual/strip-motion';
 
-import { useStyles } from '#ui/core/styles';
 import { SHADE, shade } from '#ui/core/tokens';
 import { gradient } from '#ui/lib/style/css';
 import { useDirection } from '#ui/lib/language/direction';
@@ -68,7 +67,6 @@ function EdgeArrow({
   shown,
   onPress,
 }: Readonly<{ start: boolean; shown: boolean; onPress: () => void }>) {
-  const s = useStyles(sDefinition);
   const t = useTDefault();
   return (
     <Pressable
@@ -108,7 +106,6 @@ export function RailEdge({
   width: number;
 }>) {
   const scope = useStyleScope();
-  const s = useStyles(sDefinition);
   const start = side === 'start';
   const fromLeft = start === (useDirection() === 'ltr');
   return (
@@ -129,7 +126,7 @@ export function RailEdge({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   shown: { opacity: 1 },
   hidden: { opacity: 0 },
   // Sized to the row's own height, not the clip's, so the scrim doesn't bleed

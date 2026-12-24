@@ -4,7 +4,6 @@ import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
 import { useChromeText } from '#ui/components/organisms/player/hooks/use-chrome-text.hook';
 import { style, styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { gradient } from '#ui/lib/style/css';
 import type { UpNextItem } from './up-next-card.component';
 
@@ -22,7 +21,7 @@ const VIGNETTE = style(
   ),
 );
 
-const sDefinition = styles({
+const s = styles({
   face: {
     absolute: true,
     top: 0,
@@ -54,7 +53,6 @@ const sDefinition = styles({
  * so the ring boxed the picture and left the words out of it, and the focus
  * scale slid them into the row beneath. */
 export function UpNextFace({ item }: Readonly<{ item: UpNextItem }>) {
-  const s = useStyles(sDefinition);
   const sized = useChromeText();
   return (
     <Box style={s.face}>

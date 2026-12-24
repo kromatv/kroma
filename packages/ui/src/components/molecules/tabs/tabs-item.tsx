@@ -4,7 +4,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName, type IconProps } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
-import { sharedStyle, type StyleDecl, svFor, useStyleScope, useSv } from '#ui/core';
+import { sharedStyle, type StyleDecl, svFor, useStyleScope } from '#ui/core';
 import { nestedRadius } from '#ui/core/tokens';
 import { warnInDevelopment } from '#ui/lib/dev-warning';
 import { bySize, CONTROL, type ControlSize, controlRadius } from '#ui/lib/field/field-shell';
@@ -71,7 +71,6 @@ interface TabsItemProps {
 }
 
 function useTab(value: string) {
-  const recipe = useSv(tabsVariants);
   const scope = useStyleScope();
   const tabs = useTabsPart('Item');
   const variant = useTabsList('Item');
@@ -89,7 +88,7 @@ function useTab(value: string) {
       );
     }
   }, [listed, value]);
-  return { tabs, variant, selected, vars, slots: recipe(vars), keep, corner };
+  return { tabs, variant, selected, vars, slots: tabsVariants(vars), keep, corner };
 }
 
 /** One tab: the whole entry is the control, and moving the focus onto it is

@@ -1,22 +1,21 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { posterColors } from '@kromatv/core';
-import {
-  Box,
-  Icon,
-  useStyleScope,
-  useStyles,
-  useThemeVersion,
-  WatchedBadge,
-} from '@kromatv/ui/kit';
+import { Box, Icon, useStyleScope, useThemeVersion, WatchedBadge } from '@kromatv/ui/kit';
 import { episodeRowStyles, STILL_W } from '#web/features/catalog/detail/episode-row-styles';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { wash } from '#web/shared/lib/style/art-styles';
 import { Image } from '#web/shared/ui';
 
 function PlayFace({ hovered }: Readonly<{ hovered: boolean }>) {
-  const s = useStyles(episodeRowStyles);
   return (
-    <Box w={44} h={44} center radius="circle" bg="bg/50" style={hovered ? s.lift : s.frost}>
+    <Box
+      w={44}
+      h={44}
+      center
+      radius="circle"
+      bg="bg/50"
+      style={hovered ? episodeRowStyles.lift : episodeRowStyles.frost}
+    >
       <Icon name="player-play-filled" size={18} color="white" />
     </Box>
   );
@@ -51,7 +50,6 @@ export function EpisodeStill({
   const { client } = useWebRuntime();
   const scope = useStyleScope();
   useThemeVersion();
-  const s = useStyles(episodeRowStyles);
   const [from, to] = posterColors(episode.id);
   return (
     <Box
@@ -67,9 +65,9 @@ export function EpisodeStill({
         src={client.media.artwork.backdropFor(episode)}
         fit="cover"
         fill
-        style={watching.watched ? s.dimmed : undefined}
+        style={watching.watched ? episodeRowStyles.dimmed : undefined}
       />
-      <Box fill style={s.scrim} />
+      <Box fill style={episodeRowStyles.scrim} />
       <StillFaces {...watching} />
     </Box>
   );

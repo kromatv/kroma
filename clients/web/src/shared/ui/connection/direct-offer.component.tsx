@@ -1,10 +1,10 @@
 import { useT } from '@kromatv/ui';
-import { Box, Button, Callout, classes, IconButton, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, Callout, classes, IconButton, styles } from '@kromatv/ui/kit';
 import { useDirectOffer } from '#web/shared/ui/connection/direct-offer.hook';
 
 // Fixed over the page, so it reads the same beside the rail and under the
 // phone top bar; `env()` has no React Native spelling.
-const sDefinition = styles({
+const s = styles({
   dock: {
     position: 'fixed',
     start: 16,
@@ -29,7 +29,6 @@ const DETAILS = {
  * browser's prompt, so the prompt follows a press. */
 export function DirectOffer() {
   const t = useT();
-  const s = useStyles(sDefinition);
   const offer = useDirectOffer();
   if (!offer.offered) {
     return null;

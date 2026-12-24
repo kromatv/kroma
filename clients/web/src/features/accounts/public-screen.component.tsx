@@ -1,8 +1,8 @@
-import { Box, classes, Logo, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, classes, Logo, styles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { PAGE_RADIAL } from '#web/shared/ui';
 
-const sDefinition = styles({
+const s = styles({
   screen: {
     position: 'fixed',
     inset: 0,
@@ -20,7 +20,6 @@ const sDefinition = styles({
  * logo, then the page's own content, centred and scrollable on a short
  * viewport. */
 export function PublicScreen({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   return (
     <main className={classes(s.screen)}>
       <Box w="100%" align="center" m="auto">

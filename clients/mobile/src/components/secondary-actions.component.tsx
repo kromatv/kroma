@@ -1,14 +1,6 @@
 import type { ShowId, SubjectId } from '@kromatv/client/media';
 import { Reaction } from '@kromatv/client/playback';
-import {
-  Box,
-  IconButton,
-  type IconName,
-  ReactionPicker,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, IconButton, type IconName, ReactionPicker, styles, Text } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useT } from '#mobile/lib/i18n';
@@ -21,11 +13,10 @@ const ROUND = 48;
 
 /** The row of labelled rounds under a title's wide actions, each the same width. */
 export function RoundRow({ children }: Readonly<{ children: ReactNode }>) {
-  return <Box style={useStyles(sDefinition).row}>{children}</Box>;
+  return <Box style={s.row}>{children}</Box>;
 }
 
 function RoundLabel({ label, on }: Readonly<{ label: string; on: boolean }>) {
-  const s = useStyles(sDefinition);
   return (
     <Text
       variant="meta"
@@ -47,7 +38,6 @@ export function RoundAction({
   on = false,
   onIcon = icon,
 }: Readonly<{ icon: IconName; label: string; onPress(): void; on?: boolean; onIcon?: IconName }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box style={s.round}>
       <IconButton
@@ -102,7 +92,6 @@ function reactionOf(value: string | null): Reaction | null {
 
 /** Says the title is not for the viewer, liked or loved, or takes that back. */
 export function RateRound({ id }: Readonly<{ id: SubjectId }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { reaction, choose } = useReaction(id);
   return (
@@ -128,7 +117,7 @@ export function RateRound({ id }: Readonly<{ id: SubjectId }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, align: 'flex-start', mt: spacing.xs },
   round: { flex: true, minW: 0, align: 'center', gap: spacing.sm },
   label: { textAlign: 'center' },

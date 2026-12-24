@@ -11,7 +11,6 @@ import {
   styles,
   useLineGradient,
   useStyleScope,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { type RefObject, useEffect, useRef } from 'react';
 
@@ -21,7 +20,7 @@ const STRIP_MIN = 440;
 
 // `scrollbar-width` only; the legacy `::-webkit-scrollbar` rule it used to pair
 // with needs a stylesheet, which an inline style has no way to reach.
-const stripStyleDefinition = styles({
+const stripStyle = styles({
   root: {
     display: 'flex',
     minW: { base: 0, lg: STRIP_MIN },
@@ -41,7 +40,7 @@ const stripStyleDefinition = styles({
 
 // Roomier than the kit's sm chip: these are the page's primary filter, not a
 // tag row.
-const chipStyleDefinition = styles({ chip: { py: 8, px: 18 } });
+const s = styles({ chip: { py: 8, px: 18 } });
 
 const fadeOf = (mask: string | undefined, scope: StyleScope) =>
   mask ? sharedStyle(`strip:${mask}`, { maskImage: mask, WebkitMaskImage: mask }, scope) : null;
@@ -60,7 +59,6 @@ export interface GenreStripProps {
  * and the picked genre wherever it sits in it. Scrolls sideways, fades the
  * edges that hide more, and keeps the picked chip in sight. */
 export function GenreStrip({ genres, genre, onGenre }: Readonly<GenreStripProps>) {
-  const s = useStyles(chipStyleDefinition);
   const t = useT();
   const { strip, update, className } = useFadingStrip();
   const active = genre ? genreOfSegment(genre) : undefined;
@@ -92,7 +90,6 @@ export function GenreStrip({ genres, genre, onGenre }: Readonly<GenreStripProps>
 
 function useFadingStrip() {
   const scope = useStyleScope();
-  const stripStyle = useStyles(stripStyleDefinition);
   const strip = useRef<HTMLDivElement>(null);
   const { fades, update } = useEdgeFades(strip);
   const mask = useLineGradient(fadeMask(fades));

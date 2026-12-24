@@ -8,7 +8,6 @@ import {
   styles,
   Text,
   fontSizes as textSizes,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { use } from 'react';
@@ -25,8 +24,6 @@ import { useServerReachable } from '#mobile/lib/offline/offline';
 import { useSession } from '#mobile/lib/session';
 
 function DownloadsGlyph() {
-  const s = useStyles(sDefinition);
-
   const downloads = useDownloads();
   const pending = downloads.downloading.length + downloads.queuedItems.length;
   if (pending === 0) {
@@ -63,8 +60,6 @@ function CastOrOffline() {
 /** The top of the home, which stays while the home scrolls: the brand, then
  *  where to play, the downloads and the notifications. */
 export function HomeHeader({ fade }: Readonly<{ fade: BarFade }>) {
-  const s = useStyles(sDefinition);
-
   const router = useRouter();
   const kids = useSession().user?.kids === true;
   const brandInSidebar = use(NavBesideContext) > 0;
@@ -92,7 +87,7 @@ export function HomeHeader({ fade }: Readonly<{ fade: BarFade }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   header: { row: true, between: true, align: 'center' },
   brandRow: { row: true, align: 'center' },
   // The buttons carry their own 40pt targets, so this gap spaces glyphs, not

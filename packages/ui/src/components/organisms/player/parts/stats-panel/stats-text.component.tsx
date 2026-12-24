@@ -3,11 +3,10 @@ import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { useChromeText } from '#ui/components/organisms/player/hooks/use-chrome-text.hook';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { COLUMN_GAP } from './stats-layout';
 import type { StatGroup } from './stats-rows';
 
-const sDefinition = styles({
+const s = styles({
   headline: { font: 'ui', fontWeight: '700', color: 'text' },
   pair: { font: 'ui', fontWeight: '500' },
   topRule: { borderTopWidth: 1, borderTopColor: 'tint/8', pt: 16 },
@@ -41,7 +40,6 @@ interface StatsSummaryProps {
 /** What the stream is, in one title and a line of short facts. */
 export const StatsSummary = memo(function StatsSummary(props: Readonly<StatsSummaryProps>) {
   const { headline, pairs } = props;
-  const s = useStyles(sDefinition);
   const sized = useChromeText();
   const fact = [s.pair, sized('fact')];
   if (!headline && pairs.length === 0) {
@@ -67,7 +65,6 @@ export const StatsSummary = memo(function StatsSummary(props: Readonly<StatsSumm
 export const StatsGroups = memo(function StatsGroups({
   groups,
 }: Readonly<{ groups: StatGroup[] }>) {
-  const s = useStyles(sDefinition);
   if (groups.length === 0) {
     return null;
   }
@@ -81,7 +78,6 @@ export const StatsGroups = memo(function StatsGroups({
 }, sameContent);
 
 function StatBlock({ title, rows }: Readonly<StatGroup>) {
-  const s = useStyles(sDefinition);
   const sized = useChromeText();
   const figure = sized('figure');
   const labelStyle = [s.label, figure];

@@ -2,7 +2,6 @@ import { Children, type ReactNode } from 'react';
 import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
-import { useSv } from '#ui/core';
 import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { nameOf } from '#ui/lib/a11y/name-of';
 import { partContext } from '#ui/lib/parts/part-context';
@@ -42,7 +41,7 @@ function phrases(children: ReactNode, set: (text: string | number) => ReactNode)
 }
 
 function Still({ variant, children }: Readonly<{ variant: BubbleVariant; children: ReactNode }>) {
-  const slots = useSv(bubbleVariants)({ variant });
+  const slots = bubbleVariants({ variant });
   return (
     <Box style={slots.root}>
       {phrases(children, (text) => (

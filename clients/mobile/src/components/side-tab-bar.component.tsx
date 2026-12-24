@@ -1,4 +1,4 @@
-import { Box, styles, useDirection, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, useDirection } from '@kromatv/ui/kit';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type TabBarTabs, TabPill } from '#mobile/components/tab-pill.component';
 import { logicalSide, useBarColumn } from '#mobile/lib/bar-column';
@@ -7,7 +7,6 @@ import { logicalSide, useBarColumn } from '#mobile/lib/bar-column';
  *  the screen, at its foot, where the bars from the bottom of the screen go.
  *  Nothing where the screen has no such column. */
 export function SideTabBar(tabs: Readonly<TabBarTabs>) {
-  const s = useStyles(sDefinition);
   const insets = useSafeAreaInsets();
   const direction = useDirection();
   const column = useBarColumn();
@@ -27,7 +26,7 @@ export function SideTabBar(tabs: Readonly<TabBarTabs>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   dock: { absolute: true, align: 'center' },
   start: { start: 0 },
   end: { end: 0 },

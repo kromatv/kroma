@@ -1,8 +1,8 @@
 import { useT } from '@kromatv/ui';
-import { Box, Button, Callout, classes, Field, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, Callout, classes, Field, styles, Text } from '@kromatv/ui/kit';
 import { type SyntheticEvent, useState } from 'react';
 
-const sDefinition = styles({ form: { width: '100%' } });
+const s = styles({ form: { width: '100%' } });
 
 const COLUMN = 380;
 
@@ -81,7 +81,6 @@ function useResetForm({ initialIdentifier, onSubmit }: ForgotFormProps) {
  * one by hand, code read aloud), so this only notifies the owner. The answer is
  * the same whether or not the identifier names an account. */
 export function ForgotForm(props: Readonly<ForgotFormProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { fields, submit } = useResetForm(props);
   return (

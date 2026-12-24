@@ -8,7 +8,6 @@ import {
   styles,
   Text,
   useFocusNav,
-  useStyles,
 } from '@kromatv/ui/kit';
 
 interface CrashScreenProps {
@@ -34,7 +33,6 @@ export function CrashScreen(props: Readonly<CrashScreenProps>) {
 
 function CrashPanel({ onRetry, onBack }: Readonly<CrashScreenProps>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   useFocusNav({ onBack });
   return (
     <Box fill center gap={16} px={64} bg="surface1">
@@ -57,6 +55,6 @@ function CrashPanel({ onRetry, onBack }: Readonly<CrashScreenProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   actions: { row: true, gap: 16 },
 });

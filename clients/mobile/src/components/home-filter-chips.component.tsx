@@ -1,6 +1,6 @@
 import { genreSegment } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
-import { Chip, Icon, IconButton, styles, useStyles } from '@kromatv/ui/kit';
+import { Chip, Icon, IconButton, styles } from '@kromatv/ui/kit';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useRef } from 'react';
@@ -70,7 +70,6 @@ function useGenrePicker() {
 
 /** What the home page can be narrowed to: films, series, or a genre's own page. */
 export function HomeFilterChips({ filter, onFilter }: Readonly<HomeFilterChipsProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const gutters = useGutters();
   const { sheet, open, pick } = useGenrePicker();
@@ -96,7 +95,7 @@ export function HomeFilterChips({ filter, onFilter }: Readonly<HomeFilterChipsPr
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   strip: { mb: -STRIP_REACH },
   row: { row: true, align: 'center', gap: 8, pt: spacing.md, pb: STRIP_REACH },
 });

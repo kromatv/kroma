@@ -1,15 +1,7 @@
 import { ContinueRail, HeroCarousel } from '@kromatv/app';
 import type { ContinueItem } from '@kromatv/client/media';
 import type { HomeEntry } from '@kromatv/core';
-import {
-  activeTheme,
-  Box,
-  color,
-  styles,
-  useStyleScope,
-  useStyles,
-  useThemeVersion,
-} from '@kromatv/ui/kit';
+import { activeTheme, Box, color, styles, useStyleScope, useThemeVersion } from '@kromatv/ui/kit';
 import { type ReactNode, useState } from 'react';
 import { RefreshControl } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -63,7 +55,6 @@ interface HomePageProps {
 function HomePage({ children, ...pull }: Readonly<HomePageProps>) {
   const scope = useStyleScope();
   useThemeVersion();
-  const s = useStyles(sDefinition);
   const { fade, onScroll } = useBarFade(VEIL_IN);
   const top = usePinnedRoom();
   const tint = color('textMuted', activeTheme(scope.theme));
@@ -109,7 +100,7 @@ function ContinueWatching({ entries }: Readonly<{ entries: ContinueItem[] }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   screen: { flex: true, bg: 'bg' },
   body: { pb: TAB_BAR_CLEARANCE },
 });

@@ -9,17 +9,7 @@ import {
 } from '@kromatv/core';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useLocale, useT } from '@kromatv/ui';
-import {
-  Box,
-  Focusable,
-  Icon,
-  Row,
-  Skeleton,
-  Surface,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, Focusable, Icon, Row, Skeleton, Surface, styles, Text } from '@kromatv/ui/kit';
 import { AdminLink } from '#admin/shared/platform/admin-platform';
 import { PosterArt } from '#admin/shared/titles/poster-art.component';
 import {
@@ -36,7 +26,7 @@ const PLACEHOLDERS = [0, 1, 2, 3, 4];
 const SOON = { day: 'accent', when: 'accent/80' } as const;
 const LATER = { day: 'text', when: 'textDim' } as const;
 
-const sDefinition = styles({
+const s = styles({
   head: { row: true, align: 'center', gap: 16, flex: true, minW: 0 },
 });
 
@@ -79,7 +69,6 @@ function UpcomingAirDate({ airDate }: Readonly<{ airDate: string }>) {
 }
 
 function CalendarRow({ entry }: Readonly<{ entry: DatedEntry }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const tag = episodeTag(entry) || t('requests.movieLabel');
   return (

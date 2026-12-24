@@ -1,5 +1,5 @@
 import { AdminPlatformContext, ConsoleMenu, useAdminPlatform } from '@kromatv/admin';
-import { BackButton, Box, ScrollArea, styles, useStyles } from '@kromatv/ui/kit';
+import { BackButton, Box, ScrollArea, styles } from '@kromatv/ui/kit';
 import { useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConsoleTitle } from '#mobile/components/console-title.component';
@@ -20,7 +20,6 @@ function useLeaveConsole(): () => void {
 }
 
 function SidebarHeader() {
-  const s = useStyles(sDefinition);
   const t = useT();
   const leave = useLeaveConsole();
   return (
@@ -39,7 +38,6 @@ function SidebarHeader() {
  *  the app, the console's name and its server's, and every page, the one
  *  shown marked. A page opened from it takes the place of the one shown. */
 export function ConsoleSidebar({ serverUrl }: Readonly<{ serverUrl: string }>) {
-  const s = useStyles(sDefinition);
   const insets = useSafeAreaInsets();
   const platform = useSidebarAdminPlatform(useAdminPlatform(), serverUrl);
   return (
@@ -56,7 +54,7 @@ export function ConsoleSidebar({ serverUrl }: Readonly<{ serverUrl: string }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   sidebar: { w: { base: 304, lg: 320 }, h: '100%' },
   header: { pb: spacing.md },
   bar: { row: true, align: 'center', minH: 44, px: spacing.xs },

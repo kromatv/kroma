@@ -2,7 +2,7 @@ import { type ReactNode, useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 import { Box, Row } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
-import { styles, useStyles, useStyleScope } from '#ui/core';
+import { styles, useStyleScope } from '#ui/core';
 import { useFocusNav } from '#ui/lib/focus/focus-nav.hook';
 import { DismissBackdrop } from '#ui/lib/overlay/dismiss-backdrop.component';
 import { type FocusHold, HeldFocus } from '#ui/lib/overlay/held-focus.component';
@@ -16,7 +16,6 @@ import { FADE, SlidePanel } from './drawer-slide';
 const FOCUS_SCOPE = { focusScope: '' } as const;
 
 function Scrim({ shown, onClose }: Readonly<{ shown: boolean; onClose?: () => void }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box
       style={[StyleSheet.absoluteFill, s.scrim, FADE, shown ? s.scrimActive : s.scrimInert]}
@@ -89,7 +88,6 @@ function Sheet({ title, panelStyle, shown, children, ...asked }: Readonly<SheetP
  *  WITH it, arming the press guard and moving the focus in as a screen
  *  transition would. */
 export function DrawerSurface({ trapped, bridge, ...sheet }: Readonly<SheetProps & FocusHold>) {
-  const s = useStyles(sDefinition);
   const { shown, onClose } = sheet;
   useFocusNav({ onBack: onClose });
   return (
@@ -102,7 +100,7 @@ export function DrawerSurface({ trapped, bridge, ...sheet }: Readonly<SheetProps
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   fill: { flex: true },
   scrim: { bg: 'overlay' },
   scrimActive: { pointerEvents: 'auto' },

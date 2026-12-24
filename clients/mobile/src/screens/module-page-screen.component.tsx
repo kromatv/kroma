@@ -4,7 +4,7 @@ import {
   ModuleRouteOutlet,
   ModuleUnavailable,
 } from '@kromatv/module-sdk';
-import { ConfirmHost, styles, Toaster, useBreakpoint, useStyles } from '@kromatv/ui/kit';
+import { ConfirmHost, styles, Toaster, useBreakpoint } from '@kromatv/ui/kit';
 import { useLocalSearchParams } from 'expo-router';
 import { Fragment, type ReactNode, useMemo } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,7 +27,6 @@ function AccountModuleHost({ children }: Readonly<{ children: ReactNode }>) {
  *  names, under a bar that holds the page's title on a phone, reaching the
  *  module's routes at the mount any account may use. */
 export default function ModulePage() {
-  const s = useStyles(sDefinition);
   const insets = useSafeAreaInsets();
   const title = useBreakpoint() === 'base' ? 'bar' : 'page';
   const path = modulePagePath(useLocalSearchParams<{ path?: string | string[] }>().path);
@@ -48,7 +47,7 @@ export default function ModulePage() {
 
 const PAGE_WIDTH = 960;
 
-const sDefinition = styles({
+const s = styles({
   body: {
     w: '100%',
     maxW: PAGE_WIDTH,

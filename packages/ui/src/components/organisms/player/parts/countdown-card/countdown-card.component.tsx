@@ -3,7 +3,6 @@ import { Button } from '#ui/components/atoms/button';
 import type { IconName } from '#ui/components/atoms/icon';
 import { scaler } from '#ui/components/organisms/player/lib/metrics';
 import { activeTheme, scaledRadius, styles, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { useEntryDefaults } from '#ui/lib/field/field-shell';
 import { FocusRegion, FocusScope, useLockFocusBehind } from '#ui/lib/focus/focus-scope.component';
 import { CompactHead, PictureHead } from './countdown-head.component';
@@ -43,7 +42,7 @@ const useCard = () => (useEntryDefaults().size === 'tv' ? TV_CARD : CARD);
 const SECONDARY_FOCUS = { focus: { bg: 'tint/16' } } as const;
 const PRIMARY_FOCUS = { focus: { bg: 'accentHover' } } as const;
 
-const sDefinition = styles({
+const s = styles({
   card: { maxW: '100%', borderWidth: 1, border: 'white/12', bg: 'playerSurface/90' },
   actions: { row: true },
   primary: { flex: 1 },
@@ -65,7 +64,6 @@ export function CountdownCard({
   ...head
 }: Readonly<CountdownCardProps>) {
   useLockFocusBehind(active);
-  const s = useStyles(sDefinition);
   const scope = useStyleScope();
   const px = scaler(scale);
   const { width } = useCard();
@@ -91,7 +89,6 @@ function Actions({
   active,
   gap,
 }: Readonly<Pick<CountdownCardProps, 'secondary' | 'primary'> & { active: boolean; gap: number }>) {
-  const s = useStyles(sDefinition);
   const { button: size } = useCard();
   return (
     <FocusScope bridge={false} active={active} entryKey={active ? 'up' : 'down'}>

@@ -10,7 +10,6 @@ import {
   styles,
   Text,
   useStyleScope,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { AccountPhoto, AVATAR } from '#web/features/accounts/account/account-photo.component';
 import { imageUrl } from '#web/shared/lib/connection/api';
@@ -19,7 +18,7 @@ import { avatarGradient } from '#web/shared/ui/accounts/user-avatar.component';
 
 const COVER = 132;
 
-const sDefinition = styles({
+const s = styles({
   cover: { height: COVER, opacity: 0.55 },
   photo: {
     backgroundSize: 'cover',
@@ -41,7 +40,6 @@ const coverOf = (seed: string, photo: string | null, scope: StyleScope) => {
 
 function Cover({ user }: Readonly<AccountProps>) {
   const scope = useStyleScope();
-  const s = useStyles(sDefinition);
   const photoUrl = sizedImageUrl(imageUrl(user.avatarUrl), 160);
   return (
     <Box radius="xl" overflow="hidden">

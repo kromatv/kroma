@@ -1,6 +1,6 @@
 import type { MediaItem, ProgressEntry } from '@kromatv/client/media';
 import { sizedImageUrl } from '@kromatv/core';
-import { Box, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Icon, styles, Text } from '@kromatv/ui/kit';
 import { Pressable } from 'react-native';
 import { FadeImage } from '#mobile/components/fade-image.component';
 import { useT } from '#mobile/lib/i18n';
@@ -13,7 +13,6 @@ import { WatchedBar } from './watched-bar.component';
 type UpNextCardProps = Readonly<{ next: MediaItem; progress: ProgressEntry | undefined }>;
 
 function UpNextArt({ next, progress }: UpNextCardProps) {
-  const s = useStyles(sDefinition);
   const { artwork } = useClient().media;
   return (
     <Box>
@@ -30,7 +29,6 @@ function UpNextArt({ next, progress }: UpNextCardProps) {
 
 /** The episode a series goes on with, played on a press. */
 export function UpNextCard({ next, progress }: UpNextCardProps) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { play } = usePlay();
   return (
@@ -50,7 +48,7 @@ export function UpNextCard({ next, progress }: UpNextCardProps) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   card: {
     row: true,
     align: 'center',

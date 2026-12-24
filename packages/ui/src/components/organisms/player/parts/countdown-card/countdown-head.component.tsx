@@ -4,7 +4,6 @@ import { Text } from '#ui/components/atoms/text';
 import { useChromeText } from '#ui/components/organisms/player/hooks/use-chrome-text.hook';
 import type { Px } from '#ui/components/organisms/player/lib/metrics';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import type { Radius } from '#ui/core/tokens';
 import { gradient } from '#ui/lib/style/css';
 import type { CountdownCardProps } from './countdown-card.component';
@@ -16,7 +15,7 @@ const COMPACT_RING: RingSize = { ring: 36, thickness: 4, disc: 28, digits: 14 };
 const ART_FILL = 'linear-gradient(135deg, rgba(244,182,66,0.16), rgba(20,18,22,0.96))';
 const VIGNETTE = 'radial-gradient(120% 120% at 50% 25%, transparent, rgba(0,0,0,0.5))';
 
-const sDefinition = styles({
+const s = styles({
   vignette: { pointerEvents: 'none' },
   eyebrow: {
     font: 'ui',
@@ -41,7 +40,6 @@ type HeadProps = Readonly<
 
 /** The artwork with the ring on it, over the words. */
 export function PictureHead({ art, secondsLeft, total, px, radius, ...words }: HeadProps) {
-  const s = useStyles(sDefinition);
   return (
     <>
       <Box h={px(150)} mb={px(16)} radius={radius} overflow="hidden">
@@ -77,7 +75,6 @@ function Words({
   title,
   subtitle,
 }: Readonly<Pick<CountdownCardProps, 'eyebrow' | 'title' | 'subtitle'>>) {
-  const s = useStyles(sDefinition);
   const sized = useChromeText();
   return (
     <>

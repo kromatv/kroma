@@ -3,7 +3,6 @@ import { ScrollView } from 'react-native';
 import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { FocusScrollView } from '#ui/lib/scroll/focus-scroll-view.component';
 import type { ScrollAxis } from '#ui/lib/scroll/use-scroll-extent.hook';
 import { useKeyScroll } from './use-key-scroll.hook';
@@ -42,7 +41,6 @@ function ScrollArea({
   children,
   ...frame
 }: Readonly<ScrollAreaProps>) {
-  const s = useStyles(sDefinition);
   const axis = AXIS[orientation];
   if (focusable) {
     return (
@@ -68,7 +66,6 @@ interface KeyedAreaProps {
 }
 
 function KeyedArea({ axis, label, frame, children }: Readonly<KeyedAreaProps>) {
-  const s = useStyles(sDefinition);
   const { scroller, onKey, handlers } = useKeyScroll(axis);
   return (
     <Box asChild {...frame} overflow="hidden">
@@ -93,7 +90,7 @@ function KeyedArea({ axis, label, frame, children }: Readonly<KeyedAreaProps>) {
   );
 }
 
-const sDefinition = styles({ view: { grow: 0, shrink: 1 } });
+const s = styles({ view: { grow: 0, shrink: 1 } });
 
 export type { ScrollAreaProps, ScrollOrientation };
 export { ScrollArea };

@@ -2,7 +2,6 @@ import { type ReactNode, useMemo, useState } from 'react';
 import type { LayoutChangeEvent, StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { styles, useBreakpoint } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { breakpoint } from '#ui/core/tokens';
 import { useControl } from '#ui/lib/control';
 import { type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
@@ -23,7 +22,7 @@ import { Item } from './sidebar-item.component';
 import { Submenu } from './sidebar-submenu.component';
 import { Handle, Trigger } from './sidebar-trigger.component';
 
-const sDefinition = styles({
+const s = styles({
   room: { flex: 1, minH: 0, minW: 0 },
   frame: { row: true, flex: 1, minH: 0, minW: 0 },
   page: { flex: 1, minH: 0, minW: 0 },
@@ -106,7 +105,6 @@ function Root({
   style,
   ...pairs
 }: Readonly<SidebarRootProps>) {
-  const s = useStyles(sDefinition);
   const { state, measure } = useSidebarState({ collapsible, side, size, pairs });
   const [asides, page] = sortParts(children, Aside);
   return (

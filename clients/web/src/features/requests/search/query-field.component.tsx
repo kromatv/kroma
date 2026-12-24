@@ -1,7 +1,7 @@
 import { useT } from '@kromatv/ui';
-import { Icon, InputGroup, styles, useStyles } from '@kromatv/ui/kit';
+import { Icon, InputGroup, styles } from '@kromatv/ui/kit';
 
-const sDefinition = styles({ field: { width: '100%', maxWidth: 672 } });
+const s = styles({ field: { width: '100%', maxWidth: 672 } });
 
 interface QueryFieldProps {
   query: string;
@@ -9,7 +9,6 @@ interface QueryFieldProps {
 }
 
 export function QueryField({ query, onQueryChange }: Readonly<QueryFieldProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <InputGroup.Root size="md" label={t('discover.title')} style={s.field}>

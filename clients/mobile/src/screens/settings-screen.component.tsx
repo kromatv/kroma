@@ -2,7 +2,7 @@ import { SettingsSection } from '@kromatv/app';
 import { formatBuildDate, LOCALES, localeLabel } from '@kromatv/core';
 import { SettingLine } from '@kromatv/module-sdk';
 import { useFormat } from '@kromatv/ui';
-import { type IconName, ListRow, styles, Switch, ThemeSwitch, useStyles } from '@kromatv/ui/kit';
+import { type IconName, ListRow, styles, Switch, ThemeSwitch } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Alert, Linking, ScrollView } from 'react-native';
@@ -23,7 +23,6 @@ import { useUnderBar } from '#mobile/lib/bar-room.hook';
 /** The app's settings: how it looks and speaks, what downloads keep, the
  *  server it is signed in to, and which build of the app this is. */
 export default function Settings() {
-  const s = useStyles(sDefinition);
   const t = useT();
 
   return (
@@ -203,6 +202,6 @@ function About() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   body: { gap: spacing.lg, p: spacing.md, ...boxed(contentWidth.grouped) },
 });

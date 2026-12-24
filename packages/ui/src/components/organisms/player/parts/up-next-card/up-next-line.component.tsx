@@ -3,14 +3,13 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { NO_OUTLINE } from '#ui/lib/field/field-shell';
 import type { UpNextCardProps, UpNextItem } from './up-next-card.component';
 import { placeholderGradient } from './up-next-face.component';
 
 const STILL_W = 128;
 
-const sDefinition = styles({
+const s = styles({
   line: { row: true, align: 'center', gap: 14, radius: 'lg' },
   still: { w: STILL_W, aspect: 16 / 9, radius: 'lg', overflow: 'hidden', shrink: 0 },
 });
@@ -19,7 +18,6 @@ const factsOf = ({ subtitle, categoryLabel }: UpNextItem): string =>
   [subtitle, categoryLabel].filter(Boolean).join(' · ');
 
 function LineFace({ item }: Readonly<{ item: UpNextItem }>) {
-  const s = useStyles(sDefinition);
   const { posterUrl = null } = item;
   const facts = factsOf(item);
   return (
@@ -49,7 +47,6 @@ export function UpNextLine({
   autoFocus,
   interactive = true,
 }: Readonly<Omit<UpNextCardProps, 'width'>>) {
-  const s = useStyles(sDefinition);
   const face = <LineFace item={item} />;
   if (!interactive) {
     return <Box style={s.line}>{face}</Box>;

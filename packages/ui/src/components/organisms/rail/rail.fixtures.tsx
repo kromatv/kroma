@@ -10,8 +10,6 @@ import { MediaCard } from '#ui/components/molecules/media-card';
 
 import { styles } from '#ui/core';
 
-import { useStyles } from '#ui/core/styles';
-
 import { stillArt } from '#ui/lib/image/sample-art';
 
 import { Rail } from './rail.component';
@@ -73,12 +71,11 @@ export function SelectableRail({
 
 const SLIDES = [1, 2, 3, 4, 5];
 
-const sDefinition = styles({
+const s = styles({
   slide: { h: '100%', radius: 'xl', bg: 'surface2', border: 'border', center: true },
 });
 
 export function Slide({ n, onPress }: Readonly<{ n: number; onPress?: () => void }>) {
-  const s = useStyles(sDefinition);
   return (
     <Focusable label={`Slide ${n}`} onPress={onPress} style={s.slide}>
       <Text variant="hero">{n}</Text>

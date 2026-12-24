@@ -1,14 +1,6 @@
 import type { Notification } from '@kromatv/client/notifications';
 import { notificationUpdatedAt } from '@kromatv/core';
-import {
-  Box,
-  radius as cornerRadius,
-  Icon,
-  IconButton,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, radius as cornerRadius, Icon, IconButton, styles, Text } from '@kromatv/ui/kit';
 import { Pressable } from 'react-native';
 import { FadeImage } from '#mobile/components/fade-image.component';
 import { NotificationRowButtons } from '#mobile/components/notification-row-buttons.component';
@@ -22,7 +14,6 @@ import { timeSince } from './time-since';
 type RowPart = Readonly<{ row: Notification }>;
 
 function RowPicture({ row }: RowPart) {
-  const s = useStyles(sDefinition);
   const poster = useClient().media.artwork.resolve(row.imageUrl, 128);
   const glyph = eventGlyph(row.event);
   return poster ? (
@@ -35,7 +26,6 @@ function RowPicture({ row }: RowPart) {
 }
 
 function Resolution({ row: { resolvedBy } }: RowPart) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Text style={s.repeat}>
@@ -47,7 +37,6 @@ function Resolution({ row: { resolvedBy } }: RowPart) {
 }
 
 function RowText({ row }: RowPart) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Box style={s.body}>
@@ -80,7 +69,6 @@ export function NotificationRow(
   }>,
 ) {
   const { row, archived, onError } = props;
-  const s = useStyles(sDefinition);
   const t = useT();
   const { busy, open, showMenu } = useNotificationActions(props);
   return (
@@ -110,7 +98,7 @@ export function NotificationRow(
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   card: {
     bg: 'surface1',
     radius: radius.lg,

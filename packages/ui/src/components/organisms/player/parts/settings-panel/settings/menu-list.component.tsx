@@ -1,7 +1,7 @@
 import { Text } from '#ui/components/atoms/text';
 import { useChromeText } from '#ui/components/organisms/player/hooks/use-chrome-text.hook';
 import { playerStyle } from '#ui/components/organisms/player/lib/style';
-import { type StyleScope, sharedStyle, useStyleScope, useStyles } from '#ui/core';
+import { type StyleScope, sharedStyle, useStyleScope } from '#ui/core';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { useT } from '#ui/services/i18n';
 import type { Entry } from './entries';
@@ -22,8 +22,6 @@ interface MenuListProps {
 }
 
 export function MenuList({ moved, settings, px }: Readonly<MenuListProps>) {
-  const s = useStyles(playerStyle);
-  const rows = useStyles(panel);
   const scope = useStyleScope();
   const sized = useChromeText();
   const t = useT();
@@ -32,7 +30,9 @@ export function MenuList({ moved, settings, px }: Readonly<MenuListProps>) {
   return (
     <FocusColumn style={{ gap: px(12) }}>
       {parted ? (
-        <Text style={[s.eyebrow, sized('eyebrow'), rows.loose]}>{t('player.movedControls')}</Text>
+        <Text style={[playerStyle.eyebrow, sized('eyebrow'), panel.loose]}>
+          {t('player.movedControls')}
+        </Text>
       ) : null}
       {[...moved, ...settings].map((entry, i) => (
         <MenuRow

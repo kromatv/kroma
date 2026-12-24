@@ -1,14 +1,14 @@
 import type { PersonHit } from '@kromatv/client/media';
 import { personSegment, sizedImageUrl } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Avatar, Box, Focusable, Row, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Avatar, Box, Focusable, Row, styles, Text } from '@kromatv/ui/kit';
 import { ResultsBand } from '#web/features/requests/search/results-band.component';
 import { imageUrl } from '#web/shared/lib/connection/api';
 import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
 const FACE_WIDTH = 56;
 
-const sDefinition = styles({
+const s = styles({
   person: {
     row: true,
     align: 'center',
@@ -25,7 +25,6 @@ const sDefinition = styles({
 });
 
 function PersonChip({ person }: Readonly<{ person: PersonHit }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Focusable label={person.name} style={s.person} asChild>

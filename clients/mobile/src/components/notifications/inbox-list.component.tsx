@@ -1,5 +1,5 @@
 import { groupNotificationsByDay, NOTIFICATION_DAY_LABEL } from '@kromatv/core';
-import { color, styles, Text, useStyles, useTheme } from '@kromatv/ui/kit';
+import { color, styles, Text, useTheme } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
 import { RefreshControl, SectionList } from 'react-native';
 import { EmptyPage } from '#mobile/components/empty-page.component';
@@ -66,7 +66,6 @@ function DayList({
   sections,
   onError,
 }: Readonly<InboxListProps & { sections: Sections }>) {
-  const s = useStyles(sDefinition);
   const theme = useTheme();
 
   return (
@@ -90,7 +89,7 @@ function DayList({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   list: { px: spacing.md, pb: spacing.xl, ...boxed(contentWidth.reading) },
   day: {
     ...type.small,

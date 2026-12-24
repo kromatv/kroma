@@ -18,7 +18,6 @@ import {
   Row,
   styles,
   Text,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { type ErrorComponentProps, useRouter, useRouterState } from '@tanstack/react-router';
 import { useCallback, useState } from 'react';
@@ -62,8 +61,6 @@ function ErrorScreen({
   onRetry?: () => void;
   signIn?: HostElement;
 }>) {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   const { code, title, body } = COPY[kind];
 
@@ -125,7 +122,7 @@ function ErrorScreen({
 // collapse the glyph box to a 1px band and clip the gradient to nothing.
 const NUMERAL = 104;
 
-const sDefinition = styles({
+const s = styles({
   screen: {
     display: 'flex',
     flexDirection: 'column',
@@ -156,7 +153,7 @@ const sDefinition = styles({
  * variant from the error's status and offers a retry that re-runs the route. */
 export function RouteError({ error, reset }: Readonly<ErrorComponentProps>) {
   const router = useRouter();
-  const href = useRouterState({ select: (s) => s.location.href });
+  const href = useRouterState({ select: (state) => state.location.href });
   const kind = kindOf(error);
 
   // Server errors are often transient → offer a retry that re-runs the route.

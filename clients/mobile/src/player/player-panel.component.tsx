@@ -1,4 +1,4 @@
-import { Box, Modal, styles, useStyles, WindowZoom } from '@kromatv/ui/kit';
+import { Box, Modal, styles, WindowZoom } from '@kromatv/ui/kit';
 import { BlurView } from 'expo-blur';
 import type { ReactNode } from 'react';
 import {
@@ -20,7 +20,6 @@ type Dock = 'side' | 'bottom';
 // iOS blur needs a uniform native corner mask. Extending the docked edges
 // beyond a rectangular clip leaves only the exposed corners rounded.
 function PanelGlass({ dock }: Readonly<{ dock: Dock }>) {
-  const s = useStyles(definition);
   const ios = onIos();
   return (
     <Box pointerEvents="none" style={[StyleSheet.absoluteFill, s.glassBounds]}>
@@ -36,7 +35,6 @@ function PanelGlass({ dock }: Readonly<{ dock: Dock }>) {
 }
 
 function usePanelStyle(dock: Dock) {
-  const s = useStyles(definition);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const minHeight = useSheetMinHeight();
@@ -58,7 +56,6 @@ function PanelWindow({
   onClose,
   children,
 }: Readonly<{ dock: Dock; onClose: () => void; children: ReactNode }>) {
-  const s = useStyles(definition);
   return (
     // Android resizes the window for the keyboard itself.
     <KeyboardAvoidingView
@@ -112,7 +109,7 @@ export function PlayerPanel({
   );
 }
 
-const definition = styles({
+const s = styles({
   overlayRow: { flex: true, row: true, justify: 'flex-end' },
   overlayColumn: { flex: true, justify: 'flex-end', flexDirection: 'column' },
   backdrop: { fill: true, bg: 'black/45' },

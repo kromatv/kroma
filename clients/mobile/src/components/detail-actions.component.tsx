@@ -1,6 +1,6 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { useCast } from '@kromatv/ui';
-import { Box, Button, type IconName, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, type IconName, styles } from '@kromatv/ui/kit';
 import { useRef } from 'react';
 import { CastSheet } from '#mobile/components/cast/cast-sheet.component';
 import { MoreActions, type MoreEntry } from '#mobile/components/more-actions.component';
@@ -31,7 +31,6 @@ function DetailActionButton({
   onPress(): void;
   progress?: number;
 }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box style={[s.actionFrame, !primary && s.downloadFrame]}>
       {progress > 0 ? (
@@ -123,8 +122,6 @@ export function DetailActions({
   item: MediaItem;
   listed?: MediaItem;
 }>) {
-  const s = useStyles(sDefinition);
-
   const title = item.metadata?.title ?? item.title;
   // Always offered: a cast button that appears only when a receiver happens to be
   // awake is one nobody learns exists. With no TV the picker says so.
@@ -171,7 +168,7 @@ export function DetailActions({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   actions: { gap: spacing.sm + spacing.xs },
   actionFrame: { radius: radius.lg, overflow: 'hidden' },
   actionButton: { radius: radius.lg },

@@ -10,7 +10,6 @@ import {
   KidsLevelChoice,
   styles,
   Text,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { type ReactNode, useState } from 'react';
@@ -129,7 +128,6 @@ function KidsScreen({
   lead,
   children,
 }: Readonly<{ title: string; lead: string; children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   return (
     <Screen padded={false} scrolls>
       <PageHeader title={title} />
@@ -141,7 +139,7 @@ function KidsScreen({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   body: { gap: spacing.lg, p: spacing.md, ...boxed(contentWidth.form) },
   intro: { ...type.body, color: 'textMuted' },
 });

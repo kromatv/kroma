@@ -1,9 +1,8 @@
-import { sharedStyle, styles, sv, useStyleScope, useSv } from '#ui/core';
+import { sharedStyle, styles, sv, useStyleScope } from '#ui/core';
 
 import { Animated, type StyleProp, View, type ViewStyle } from 'react-native';
 import { Focusable, type FocusableProps } from '#ui/components/atoms/focusable';
 
-import { useStyles } from '#ui/core/styles';
 import { motion } from '#ui/core/tokens';
 import { type ChangeDetails, defineControl, useControl } from '#ui/lib/control';
 import { useFlipMotion } from '#ui/lib/motion/flip-motion.hook';
@@ -114,10 +113,8 @@ interface SwitchFaceProps {
  * to fight past).
  */
 function SwitchFace({ checked, size = 'sm', invalid = false, style }: Readonly<SwitchFaceProps>) {
-  const switchVariantsScoped = useSv(switchVariants);
-
   return (
-    <View style={[switchVariantsScoped({ size, invalid }).root, style]}>
+    <View style={[switchVariants({ size, invalid }).root, style]}>
       <Flip on={checked} travel={travelOf(size)} thumb={track[size].thumb} />
     </View>
   );
@@ -134,7 +131,6 @@ function SwitchFace({ checked, size = 'sm', invalid = false, style }: Readonly<S
 function Flip({ on, travel, thumb }: Readonly<{ on: boolean; travel: number; thumb: number }>) {
   const scope = useStyleScope();
 
-  const s = useStyles(sDefinition);
   const flip = useFlipMotion(on, travel, FLIP_MS);
 
   const face = sharedStyle(`switch:thumb:${thumb}`, { w: thumb, h: thumb, radius: 'pill' }, scope);
@@ -146,7 +142,7 @@ function Flip({ on, travel, thumb }: Readonly<{ on: boolean; travel: number; thu
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   fill: { fill: true, bg: 'accent', radius: 'pill' },
   thumb: { bg: 'text' },
 });

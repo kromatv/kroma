@@ -1,6 +1,5 @@
 import { type ReactNode, useState } from 'react';
 import { type StyleScope, color, sharedStyle, styles, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable, FocusRing } from '#ui/components/atoms/focusable';
@@ -68,7 +67,6 @@ function PosterCard({
 }: Readonly<PosterCardProps>) {
   const scope = useStyleScope();
 
-  const s = useStyles(sDefinition);
   const { placement, onArtError } = useCaptionPlacement(caption, art);
   const placed = placeCaption(placement, { title, overline });
 
@@ -136,8 +134,6 @@ function placeCaption(placement: Placement, words: Words): Placed {
 }
 
 function OverArt({ title, overline }: Readonly<Words>) {
-  const s = useStyles(sDefinition);
-  const ramp = useStyles(rampDefinition);
   const tv = useEntryDefaults().size === 'tv';
   return (
     <Box absolute start={0} end={0} bottom={0} px={14} pt={48} pb={12} gap={3} style={ramp.band}>
@@ -154,7 +150,6 @@ function OverArt({ title, overline }: Readonly<Words>) {
 }
 
 function UnderArt({ title, overline }: Readonly<Words>) {
-  const s = useStyles(sDefinition);
   const tv = useEntryDefaults().size === 'tv';
   return (
     <Box style={s.under}>
@@ -172,9 +167,9 @@ function UnderArt({ title, overline }: Readonly<Words>) {
 
 const BAND = `linear-gradient(to bottom, ${color('black/0')}, ${color('black/70')} 40px, ${color('black/70')})`;
 
-const rampDefinition = styles({ band: gradient(BAND) });
+const ramp = styles({ band: gradient(BAND) });
 
-const sDefinition = styles({
+const s = styles({
   ring: { borderWidth: 3, border: 'accent', radius: 'xl' },
   under: { pt: 10, px: 2, gap: 2 },
   overline: {

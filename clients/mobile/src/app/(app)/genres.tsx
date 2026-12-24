@@ -1,4 +1,4 @@
-import { EmptyState, styles, useStyles } from '@kromatv/ui/kit';
+import { EmptyState, styles } from '@kromatv/ui/kit';
 import { ScrollView } from 'react-native';
 import { GenreTiles } from '#mobile/components/genre-tiles.component';
 import { PageHeader } from '#mobile/components/page-header.component';
@@ -11,8 +11,6 @@ import { spacing } from '#mobile/lib/theme';
 import { useUnderBar } from '#mobile/lib/bar-room.hook';
 
 export default function Genres() {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   const gutters = useGutters();
   const underBar = useUnderBar();
@@ -38,6 +36,6 @@ export default function Genres() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   content: { pt: spacing.sm, pb: spacing.xl },
 });

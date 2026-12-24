@@ -1,6 +1,5 @@
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
-import { useSv } from '#ui/core';
 import { type ChangeDetails, type ControlOf, useControl } from '#ui/lib/control';
 import { useDirection } from '#ui/lib/language/direction';
 import { type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
@@ -138,7 +137,7 @@ function Slider({
   ...props
 }: Readonly<SliderProps>) {
   const { drag, ...thumbs } = useSlider(props, { orientation, size, disabled, onValueCommit });
-  const slots = useSv(sliderVariants)({ size: thumbs.size, orientation, disabled });
+  const slots = sliderVariants({ size: thumbs.size, orientation, disabled });
   const shared: ThumbsOf = { ...thumbs, label, disabled, place: slots.place };
   return (
     <Box style={[slots.root, style]}>

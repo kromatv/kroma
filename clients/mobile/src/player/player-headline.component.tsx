@@ -1,12 +1,11 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { qualityBadge, titleRuntime } from '@kromatv/core';
-import { Box, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Icon, styles, Text } from '@kromatv/ui/kit';
 import { useT } from '#mobile/lib/i18n';
 import { spacing, type } from '#mobile/lib/theme';
 import { episodeLine, headline } from './title-lines';
 
 function Rating({ rating }: Readonly<{ rating: number }>) {
-  const s = useStyles(definition);
   return (
     <Box style={s.rating}>
       <Icon name="star-filled" size={12} color="accentText" />
@@ -18,7 +17,6 @@ function Rating({ rating }: Readonly<{ rating: number }>) {
 /** What plays, under the picture of an upright phone: its name, its place in a
  * series, then its year, length, quality and note. */
 export function PlayerHeadline({ item }: Readonly<{ item: MediaItem }>) {
-  const s = useStyles(definition);
   const t = useT();
   const facts = [item.year, titleRuntime(t, item), qualityBadge(item)].filter(Boolean).join(' · ');
   const rating = item.metadata?.rating;
@@ -34,7 +32,7 @@ export function PlayerHeadline({ item }: Readonly<{ item: MediaItem }>) {
   );
 }
 
-const definition = styles({
+const s = styles({
   heading: { gap: spacing.sm },
   title: { ...type.title },
   episode: { ...type.caption, color: 'text' },

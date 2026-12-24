@@ -5,7 +5,7 @@
 // story: the same centred cap, the same outline rail on a desk - plus the story
 // scope, so the `<Scene>` specimens in the prose draw with the live args.
 
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import { space } from '@kromatv/ui/tokens';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView } from 'react-native';
@@ -31,8 +31,6 @@ interface StoryDocsProps {
 /** The reading view of a story written as a document. Scrolls itself, so it is
  * given a region to fill rather than a height. */
 function StoryDocs({ story, args, content, layout }: Readonly<StoryDocsProps>) {
-  const s = useStyles(sDefinition);
-
   const outline = useOutline(story.id);
   const [active, setActive] = useState<string | undefined>(undefined);
   const [scroller, setScroller] = useState<ScrollView | null>(null);
@@ -112,7 +110,7 @@ const Document = memo(function Document({
   );
 });
 
-const sDefinition = styles({
+const s = styles({
   scroll: { flex: true },
   // Centred by the scroller rather than by a margin: a margin would leave the
   // scroll bar hugging the text instead of the region.

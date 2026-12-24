@@ -1,5 +1,5 @@
 import { SettingsSection } from '@kromatv/app';
-import { ActionRow, Box, Button, Field, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { ActionRow, Box, Button, Field, Icon, styles, Text } from '@kromatv/ui/kit';
 import { FormScroll } from '#mobile/components/form-scroll.component';
 import { ErrorBanner } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
@@ -40,7 +40,6 @@ function ProblemMessage({ report }: Readonly<Pick<ProblemFormProps, 'report'>>) 
 /** What the viewer fills in to report a problem on `title`: its kind, a few
  *  words, and the button that sends them, saying so when that failed. */
 export function ProblemForm({ title, report }: ProblemFormProps) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <FormScroll style={s.body}>
@@ -62,6 +61,6 @@ export function ProblemForm({ title, report }: ProblemFormProps) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   body: { gap: 28, p: spacing.md, pb: spacing.xl * 2, ...boxed(contentWidth.grouped) },
 });

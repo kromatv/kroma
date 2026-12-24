@@ -11,7 +11,6 @@ import { useRef } from 'react';
 import { View } from 'react-native';
 import { clipStyles } from '#ui/components/organisms/virtual/clip';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { GridStrip } from './grid-strip.component';
 import { useGridFocus } from './use-grid-focus.hook';
 import { useGridLayout } from './use-grid-layout.hook';
@@ -19,7 +18,7 @@ import { useGridTravel } from './use-grid-travel.hook';
 import { usePrefetchRows } from './use-prefetch-rows.hook';
 import type { VirtualGridProps } from './virtual-grid-props';
 
-const boxesDefinition = styles({
+const boxes = styles({
   noPointer: { pointerEvents: 'none' },
   viewport: { flex: true, minHeight: 0 },
 });
@@ -39,8 +38,6 @@ function VirtualGrid<T>({
   ...props
 }: Readonly<VirtualGridProps<T>>) {
   const { data, art, style } = props;
-  const clip = useStyles(clipStyles);
-  const boxes = useStyles(boxesDefinition);
   const viewport = useRef<View>(null);
   const { geometry, metrics, onLayout } = useGridLayout({ ...props, ratio, gap, px });
   const { count: columns, cell, pitch } = geometry;
@@ -54,7 +51,7 @@ function VirtualGrid<T>({
       {/* Inert on the inner clip, not the viewport: the wheel listener lives on
           the viewport's node, and pointer-events none there would drop the pan
           events too. */}
-      <View style={[clip.column, wheeling ? boxes.noPointer : null]}>
+      <View style={[clipStyles.column, wheeling ? boxes.noPointer : null]}>
         {cell > 0 ? (
           <GridStrip {...props} {...{ geometry, metrics, focus, travel, gap, px, pt }} />
         ) : null}

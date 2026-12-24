@@ -10,7 +10,6 @@ import {
   mobileTypeSpec,
   styles,
   Text,
-  useStyles,
 } from '@kromatv/ui/kit';
 import type { ComponentType, ReactElement } from 'react';
 import { type ListMark, useAppPlatform } from '#app/shared/platform/app-platform';
@@ -18,7 +17,7 @@ import { titleTarget } from './row-entry';
 
 const PLAY_ICON = 'player-play-filled';
 
-const sDefinition = styles({
+const s = styles({
   buttons: { row: true, align: 'center', gap: 14, w: '100%', maxW: 480, mt: 6 },
   play: { flex: true },
   listAction: { align: 'center', gap: 3, minW: 64, py: 4 },
@@ -82,7 +81,6 @@ export interface ListFaceProps {
 }
 
 function ListFace({ mark: { inList, toggle } }: Readonly<ListFaceProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const label = inList ? t('content.inList') : t('nav.myList');
   const tone = inList ? 'accentText' : 'white';
@@ -111,7 +109,6 @@ export function BillboardActions({
   entry,
   progress,
 }: Readonly<{ entry: HomeEntry; progress?: number | null }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
 
   return (

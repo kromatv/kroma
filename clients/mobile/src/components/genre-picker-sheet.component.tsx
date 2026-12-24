@@ -1,13 +1,5 @@
 import { collectGenres, type GenreCount, genreLabel } from '@kromatv/core';
-import {
-  Box,
-  radius as cornerRadius,
-  genreIcon,
-  Icon,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, radius as cornerRadius, genreIcon, Icon, styles, Text } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { type Ref, useState } from 'react';
 import { Pressable } from 'react-native';
@@ -32,7 +24,6 @@ interface GenrePickerSheetProps {
 
 /** Every genre of the library with its count, asked for once the sheet opens. */
 export function GenrePickerSheet({ onPick, ref }: Readonly<GenrePickerSheetProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const [asked, setAsked] = useState(false);
   const catalogue = useQuery({ ...genreCatalogueQuery(useClient()), enabled: asked });
@@ -63,7 +54,6 @@ interface GenreListProps {
 }
 
 function GenreList({ genres, onPick }: Readonly<GenreListProps>) {
-  const s = useStyles(sDefinition);
   const insets = useSafeAreaInsets();
   return (
     <SheetFlatList
@@ -78,7 +68,6 @@ function GenreList({ genres, onPick }: Readonly<GenreListProps>) {
 }
 
 function GenreChoice({ genre, onPress }: Readonly<{ genre: GenreCount; onPress: () => void }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const icon = genreIcon(genre.slug) ?? 'category';
   return (
@@ -100,7 +89,7 @@ function GenreChoice({ genre, onPress }: Readonly<{ genre: GenreCount; onPress: 
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   header: { px: spacing.md, pt: spacing.sm },
   list: { px: spacing.md, gap: 10 },
   row: { gap: 10 },

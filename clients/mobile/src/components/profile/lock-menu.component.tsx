@@ -1,6 +1,6 @@
 import { SettingsSection } from '@kromatv/app';
 import { SettingLine } from '@kromatv/module-sdk';
-import { Box, ListRow, styles, Switch, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, ListRow, styles, Switch, Text } from '@kromatv/ui/kit';
 import { Platform } from 'react-native';
 import { ErrorBanner } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
@@ -52,7 +52,6 @@ function LockRows({ lock, hasPin }: LockProps) {
 
 /** How a profile is locked: its PIN, and biometrics on a phone that has them. */
 export function LockMenu({ lock, hasPin }: LockProps) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Box style={s.body}>
@@ -68,7 +67,7 @@ export function LockMenu({ lock, hasPin }: LockProps) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   body: { gap: spacing.lg, p: spacing.md, ...boxed(contentWidth.form) },
   saved: { ...type.caption, color: 'accentText', textAlign: 'center' },
 });

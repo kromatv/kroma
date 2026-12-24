@@ -5,14 +5,13 @@ import { Divider } from '#ui/components/atoms/divider';
 import { Progress } from '#ui/components/atoms/progress';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { nameOf } from '#ui/lib/a11y/name-of';
 import { sortParts } from '#ui/lib/parts/parts';
 import { useTDefault } from '#ui/services/i18n';
 import { useGuidedFlowPart } from './guided-flow-context';
 
-const sDefinition = styles({
+const s = styles({
   panel: { flex: 1 },
   row: { row: true, align: 'center', justify: 'space-between', gap: 12 },
 });
@@ -35,7 +34,6 @@ function Header({ children }: Readonly<GuidedFlowBandProps>) {
 /** The scrolling middle, and the only part of the screen that scrolls. */
 function Panel({ children }: Readonly<GuidedFlowBandProps>) {
   const { pad } = useGuidedFlowPart('Panel');
-  const s = useStyles(sDefinition);
   return (
     <ScrollView style={s.panel}>
       <Box gap={20} px={pad} py={14}>
@@ -63,7 +61,6 @@ function Hint({ children }: Readonly<{ children: ReactNode }>) {
  *  `<GuidedFlow.Hint>` is drawn over that row. */
 function Footer({ children }: Readonly<GuidedFlowBandProps>) {
   const { pad } = useGuidedFlowPart('Footer');
-  const s = useStyles(sDefinition);
   const [hints, row] = sortParts(children, Hint);
   return (
     <>

@@ -1,6 +1,6 @@
 import { heldPage, type RowEntry } from '@kromatv/app';
 import { entryBackdrop, entryId, entryTitle, sizedImageUrl, synopsisLead } from '@kromatv/core';
-import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, Text } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { Pressable } from 'react-native';
 import { FadeImage } from '#mobile/components/fade-image.component';
@@ -27,7 +27,6 @@ function useSpotlightFrame() {
 type Layout = 'beside' | 'stacked';
 
 function useLook(layout: Layout, width: number) {
-  const s = useStyles(sDefinition);
   return layout === 'beside'
     ? {
         ...BESIDE,
@@ -50,7 +49,6 @@ function useLook(layout: Layout, width: number) {
 type Look = ReturnType<typeof useLook>;
 
 function SpotlightText({ entry, note, look }: Readonly<RowEntry & { look: Look }>) {
-  const s = useStyles(sDefinition);
   const synopsis = synopsisLead(
     (entry.type === 'movie' ? entry.item : entry.show).metadata?.overview,
     look.budget,
@@ -80,7 +78,6 @@ function SpotlightArt({
   width,
   beside,
 }: Readonly<{ entry: RowEntry['entry']; width: number; beside: boolean }>) {
-  const s = useStyles(sDefinition);
   const client = useClient();
   const image = (
     <FadeImage
@@ -103,8 +100,6 @@ function SpotlightArt({
 /** One title across the page: its backdrop, why it was picked and the start of
  *  its synopsis, stacked on a phone and side by side once the page is wide. */
 export function SpotlightCard({ row }: Readonly<{ row: RowEntry }>) {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   const router = useRouter();
   const frame = useSpotlightFrame();
@@ -135,7 +130,7 @@ export function SpotlightCard({ row }: Readonly<{ row: RowEntry }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   card: { self: 'flex-start', bg: 'surface1', radius: radius.lg, overflow: 'hidden' },
   cardBeside: {
     self: 'flex-start',

@@ -3,7 +3,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Progress } from '#ui/components/atoms/progress';
 import { Text } from '#ui/components/atoms/text';
 import type { PlayerSubtitleGeneration } from '#ui/components/organisms/player/media-types';
-import { styles, useStyles } from '#ui/core';
+import { styles } from '#ui/core';
 import { useT } from '#ui/services/i18n';
 import { AiBadge } from './ai-badge.component';
 import { usePanelText } from './panel-text.hook';
@@ -20,7 +20,6 @@ export function GenerationRow({
   generation,
   onCancel,
 }: Readonly<GenerationProps & { onCancel: (id: string) => void }>) {
-  const s = useStyles(definition);
   const text = usePanelText();
 
   return (
@@ -55,7 +54,6 @@ function Failure({ generation: { error, stage } }: Readonly<GenerationProps>) {
 }
 
 function Advance({ generation: { mode, stage, progress, etaSec } }: Readonly<GenerationProps>) {
-  const s = useStyles(definition);
   const text = usePanelText();
   const t = useT();
   const engine = mode === 'translate' ? t('player.subAiBadge') : 'Whisper';
@@ -85,7 +83,7 @@ function Advance({ generation: { mode, stage, progress, etaSec } }: Readonly<Gen
   );
 }
 
-const definition = styles({
+const s = styles({
   lang: { flex: 1 },
   percent: { fontVariant: ['tabular-nums'] },
   eta: { mt: 6 },

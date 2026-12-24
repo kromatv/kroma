@@ -4,8 +4,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Spinner } from '#ui/components/atoms/spinner';
 import { Text } from '#ui/components/atoms/text';
-import { styles, sv, useStyleScope, useSv } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
+import { styles, sv, useStyleScope } from '#ui/core';
 import { CONTROL } from '#ui/lib/field/field-shell';
 import { sortParts } from '#ui/lib/parts/parts';
 import { matchText } from '#ui/lib/search/text-match';
@@ -52,9 +51,8 @@ type SuggestionRowProps = Readonly<{
 }>;
 
 function PanelRow({ label, lead, disabled = false, onPress, children }: SuggestionRowProps) {
-  const s = useStyles(sDefinition);
   const row = useSuggestionRow();
-  const slots = useSv(rowVariants)({ active: row.active, led: lead !== null });
+  const slots = rowVariants({ active: row.active, led: lead !== null });
   const picked = () => {
     onPress();
     row.onPicked();
@@ -110,7 +108,7 @@ function SuggestionRow({ field, ...props }: SuggestionRowProps & { field: Sugges
 }
 
 function Marked({ text, query }: Readonly<{ text: string; query: string }>) {
-  const slots = useSv(rowVariants)({ active: false });
+  const slots = rowVariants({ active: false });
   return (
     <Text variant="body" lines={1} style={slots.label}>
       {textRuns(text, matchText(text, query)).map((run) =>
@@ -176,7 +174,7 @@ function LoadingRow() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   keyed: { ring: 'focusInside' },
   disabled: { opacity: 0.4 },
 });

@@ -1,7 +1,6 @@
 import type { LayoutChangeEvent } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { style, styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { gradient } from '#ui/lib/style/css';
 import { formatTimecode } from '#ui/lib/language/intl';
 import { useLocale, useT } from '#ui/services/i18n';
@@ -36,7 +35,6 @@ interface TransportProps {
 /** The seek bar over the control row, on the dark foot of the picture. */
 function Transport(props: Readonly<TransportProps>) {
   const { metrics, chromeShown, bottomInset, onLayout } = props;
-  const s = useStyles(sDefinition);
   const px = scaler(metrics.scale);
   return (
     /* The gradient stays anchored to the screen bottom and the controls are
@@ -117,7 +115,7 @@ function TransportControls(props: Readonly<TransportProps>) {
 
 const BOTTOM_SCRIM = style(gradient('linear-gradient(0deg, rgba(0,0,0,0.82), transparent)'));
 
-const sDefinition = styles({
+const s = styles({
   inert: { pointerEvents: 'none' },
   chromeLive: { pointerEvents: 'box-none' },
 });

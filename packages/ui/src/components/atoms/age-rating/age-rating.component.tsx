@@ -1,4 +1,4 @@
-import { sv, useSv, type Variant } from '#ui/core';
+import { sv, type Variant } from '#ui/core';
 import { typeSpec as textRoles } from '#ui/core/tokens';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
@@ -64,12 +64,11 @@ interface AgeRatingProps {
  * country's label followed by that country when the reader's never rated it.
  */
 function AgeRating({ rating, tone = 'page', size = 'sm' }: Readonly<AgeRatingProps>) {
-  const scoped = useSv(ageRatingVariants);
   const t = useTDefault();
   if (!rating) {
     return null;
   }
-  const s = scoped({ tone, size });
+  const s = ageRatingVariants({ tone, size });
   const name = rating.borrowed
     ? t('content.ageRatingBorrowed', { label: rating.label, country: rating.country })
     : t('content.ageRating', { label: rating.label });

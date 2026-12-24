@@ -1,5 +1,5 @@
 import { type Chapter, currentChapter } from '@kromatv/ui';
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { previewStart, shareOf } from './scrub-geometry';
@@ -14,7 +14,6 @@ const HELD_KNOB = 18;
 const NO_CHAPTERS: readonly Chapter[] = [];
 
 function Knob({ size, at }: Readonly<{ size: number; at: number }>) {
-  const s = useStyles(definition);
   const { playheadHalo } = useSeekPaint();
   const place = { width: size, height: size, borderRadius: size / 2, start: at - size / 2 };
   return <Box style={[s.knob, { borderColor: playheadHalo }, place]} />;
@@ -40,7 +39,6 @@ export function ScrubBar({
     compact?: boolean;
   }
 >) {
-  const s = useStyles(definition);
   const [width, setWidth] = useState(1);
   const { preview, gesture } = useScrubGesture({ width, dur }, scrubbing);
   const played = shareOf(preview ?? cur, dur);
@@ -73,7 +71,7 @@ export function ScrubBar({
   );
 }
 
-const definition = styles({
+const s = styles({
   touch: { justify: 'center', h: 40 },
   slimTouch: { h: 28 },
   // The border stands in for a box-shadow ring, which native cannot spread.

@@ -1,4 +1,4 @@
-import { sv, useSv } from '#ui/core';
+import { sv } from '#ui/core';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable, type FocusableProps } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
@@ -104,10 +104,8 @@ function CheckboxFace({
   size = 'sm',
   invalid = false,
 }: Readonly<CheckboxFaceProps>) {
-  const checkboxVariantsScoped = useSv(checkboxVariants);
-
   return (
-    <Box style={checkboxVariantsScoped({ size, checked: checked || indeterminate, invalid }).root}>
+    <Box style={checkboxVariants({ size, checked: checked || indeterminate, invalid }).root}>
       <CheckboxMark checked={checked} indeterminate={indeterminate} size={size} />
     </Box>
   );

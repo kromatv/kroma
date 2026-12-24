@@ -1,17 +1,16 @@
 import type { CrewMember } from '@kromatv/client/media';
 import { personSegment } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { styles, Text, useStyles } from '@kromatv/ui/kit';
+import { styles, Text } from '@kromatv/ui/kit';
 import { Link } from '@tanstack/react-router';
 import { useFocusRing } from '#web/shared/lib/style/use-focus-ring.hook';
 
-const sDefinition = styles({
+const s = styles({
   link: { color: 'inherit', textDecorationLine: 'underline', textUnderlineOffset: 2, radius: 'xs' },
   bold: { fontWeight: '600' },
 });
 
 function DirectorLink({ person }: Readonly<{ person: CrewMember }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const focus = useFocusRing(s.link);
   return (
@@ -29,7 +28,6 @@ function DirectorLink({ person }: Readonly<{ person: CrewMember }>) {
 
 /** Who directed the title, each name leading to their other works. */
 export function DirectorsLine({ directors }: Readonly<{ directors: readonly CrewMember[] }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   if (directors.length === 0) {
     return null;

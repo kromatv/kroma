@@ -1,6 +1,6 @@
 // The interactions panel: a story's play function as it runs, one row per step.
 
-import { Box, Chip, Icon, type IconName, Spinner, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Chip, Icon, type IconName, Spinner, styles, Text } from '@kromatv/ui/kit';
 import type { ColorToken } from '@kromatv/ui/tokens';
 import { RULE } from '../chrome';
 import type { PlayStatus, PlayStep } from '../play/play-types';
@@ -33,8 +33,6 @@ const INDENT = 16;
 const GUTTER = 25;
 
 function StepRow({ step, last }: Readonly<{ step: PlayStep; last: boolean }>) {
-  const s = useStyles(sDefinition);
-
   const look = LOOK[step.status];
   return (
     <Box gap={5} py={9} ps={step.depth * INDENT} style={last ? undefined : RULE}>
@@ -61,8 +59,6 @@ function StepRow({ step, last }: Readonly<{ step: PlayStep; last: boolean }>) {
 }
 
 function Failure({ message, indent }: Readonly<{ message: string; indent: number }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box ms={indent} px={10} py={8} radius="md" bg="surface2">
       <Text variant="meta" color="danger" style={s.message}>
@@ -82,8 +78,6 @@ interface InteractionsProps {
 
 /** The transcript of the run on the stage, live. */
 function Interactions({ steps, status, error, onReplay }: Readonly<InteractionsProps>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box gap={14}>
       <Box row align="center" between gap={12}>
@@ -118,7 +112,7 @@ function Interactions({ steps, status, error, onReplay }: Readonly<InteractionsP
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   label: { fontSize: 12.5, fontWeight: '600', shrink: 1 },
   message: { font: 'mono', fontSize: 11.5 },
   status: { fontSize: 10.5, letterSpacing: 0.4, textTransform: 'uppercase', fontWeight: '700' },

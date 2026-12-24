@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ViewStyle } from 'react-native';
 import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { ArtScrim } from '#ui/components/atoms/art-scrim';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
@@ -68,8 +67,6 @@ function MediaCard({
 }: Readonly<MediaCardProps>) {
   const scope = useStyleScope();
 
-  const s = useStyles(sDefinition);
-
   return (
     <Focusable
       onPress={onPress}
@@ -105,7 +102,7 @@ function MediaCard({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   overline: {
     text: 'footnoteTv',
     color: 'white/80',

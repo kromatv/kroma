@@ -1,10 +1,10 @@
 import type { MediaFile } from '@kromatv/client/media';
 import { useFormat, useT } from '@kromatv/ui';
-import { Box, classes, DataField, Grid, Icon, Row, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, classes, DataField, Grid, Icon, Row, styles, Text } from '@kromatv/ui/kit';
 import { Chip } from '#web/shared/ui/media/chip.component';
 import { FileTracks } from '#web/shared/ui/media/file-tracks.component';
 
-const sDefinition = styles({
+const s = styles({
   topRule: { borderTopWidth: 1, borderTopColor: 'white/6' },
   bottomRule: { borderBottomWidth: 1, borderBottomColor: 'white/6' },
   glyph: { mt: 2, flexShrink: 0 },
@@ -30,7 +30,6 @@ export function FileCard({ file, number }: Readonly<FileCardProps>) {
 }
 
 function FileGlyph() {
-  const s = useStyles(sDefinition);
   return (
     <Box style={s.glyph}>
       <Icon name="file-info" size={18} thickness={1.9} color="white/40" />
@@ -39,7 +38,6 @@ function FileGlyph() {
 }
 
 function FileHeader({ file, number }: Readonly<FileCardProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const name = file.relPath?.split('/').pop() ?? t('mediaInfo.unknownFile');
   return (
@@ -98,7 +96,6 @@ function FileStreams({ file }: Readonly<{ file: MediaFile }>) {
 }
 
 function Unprobed() {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Box px={16} py={12} style={s.topRule}>
@@ -110,7 +107,6 @@ function Unprobed() {
 }
 
 function Unreadable({ reason }: Readonly<{ reason: string }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Box px={16} py={12} gap={4} style={s.topRule}>

@@ -1,4 +1,3 @@
-import { useStyles } from '#ui/core/styles';
 import { fontSizes as textSizes } from '#ui/core/tokens';
 // One row of the palette, and the empty face the list falls back to.
 
@@ -11,7 +10,7 @@ import { Icon } from '#ui/components/atoms/icon';
 import { IconWell, type IconWellTone, iconWellVariants } from '#ui/components/atoms/icon-well';
 import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
-import { styles, sv, useSv } from '#ui/core';
+import { styles, sv } from '#ui/core';
 import { matchText } from '#ui/lib/search/text-match';
 import { textRuns } from '#ui/lib/search/text-runs';
 import { type CommandItem, isTall, METRICS } from './command-list';
@@ -42,7 +41,6 @@ interface CommandRowProps {
 }
 
 function CommandRow({ item, query, open, cursor, onHover, onPress }: Readonly<CommandRowProps>) {
-  const s = useStyles(sDefinition);
   const tall = isTall(item);
   const trailing = item.meta ?? (query.trim() && !item.subtitle ? item.group : undefined);
 
@@ -123,7 +121,7 @@ function Marked({
 }
 
 function FlagWell({ region, tone }: Readonly<{ region: string; tone: IconWellTone }>) {
-  const well = useSv(iconWellVariants)({ size: 'xs', tone });
+  const well = iconWellVariants({ size: 'xs', tone });
   return (
     <Box style={well.root}>
       <Flag region={region} size={FLAG} />
@@ -162,7 +160,7 @@ function RowMedia({ item, open }: Readonly<{ item: CommandItem; open: boolean }>
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   meta: { fontSize: textSizes.overlineRaised },
   hit: { fontSize: textSizes.metaRaised, fontWeight: '600' },
   metaHit: { fontSize: textSizes.overlineRaised },

@@ -2,7 +2,7 @@ import { posterWidth, type TileHold } from '@kromatv/app';
 import type { KromaClient } from '@kromatv/client';
 import type { MediaCard, Show } from '@kromatv/client/media';
 import { type HomeEntry, sizedImageUrl } from '@kromatv/core';
-import { Box, styles, Text, useStyles, VirtualRail, WatchedBadge } from '@kromatv/ui/kit';
+import { Box, styles, Text, VirtualRail, WatchedBadge } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
@@ -76,8 +76,6 @@ interface PosterTileProps {
 }
 
 function PosterTile({ card, width, labelled, hold }: Readonly<PosterTileProps>) {
-  const s = useStyles(sDefinition);
-
   const router = useRouter();
   const size =
     typeof width === 'number'
@@ -121,7 +119,6 @@ export const PosterCard = memo(function PosterCard({
 });
 
 function PosterLabel({ card }: Readonly<{ card: CardModel }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box style={s.label} h={usePosterLabelHeight()}>
       <Text lines={2} maxFontSizeMultiplier={POSTER_LABEL_GROWTH} style={s.labelTitle}>
@@ -153,7 +150,7 @@ export function MediaRail({ cards }: Readonly<{ cards: CardModel[] }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   art: { radius: radius.sm, overflow: 'hidden' },
   label: { pt: POSTER_LABEL_TOP },
   labelTitle: { ...type.caption, color: 'text', fontWeight: '600' },

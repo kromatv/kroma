@@ -1,7 +1,6 @@
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import type { PlayerReportCategory } from '#ui/components/organisms/player/media-types';
-import { useStyles } from '#ui/core';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { REPORT_CATEGORIES } from '#ui/lib/player/report-categories';
 import { useT } from '#ui/services/i18n';
@@ -17,7 +16,6 @@ interface ReportPanelProps {
 }
 
 export function ReportPanel({ onReport }: Readonly<ReportPanelProps>) {
-  const s = useStyles(panel);
   const text = usePanelText();
   const t = useT();
   const { state, send } = useReport(onReport);
@@ -26,19 +24,19 @@ export function ReportPanel({ onReport }: Readonly<ReportPanelProps>) {
   // playback chrome from under the viewer loses their place in the film.
   if (state === 'done') {
     return (
-      <Box style={s.panelList}>
-        <Text style={[text.heading, s.loose]}>{t('report.sent')}</Text>
+      <Box style={panel.panelList}>
+        <Text style={[text.heading, panel.loose]}>{t('report.sent')}</Text>
       </Box>
     );
   }
 
   return (
-    <FocusColumn style={s.panelList}>
+    <FocusColumn style={panel.panelList}>
       {REPORT_CATEGORIES.map((category, i) => (
         <Category key={category.key} category={category} autoFocus={i === 0} onPick={send} />
       ))}
       {state === 'failed' ? (
-        <Text style={[text.label, s.loose]} color="danger">
+        <Text style={[text.label, panel.loose]} color="danger">
           {t('report.failed')}
         </Text>
       ) : null}

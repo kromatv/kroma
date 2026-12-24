@@ -5,7 +5,7 @@
 // both `variant` and `color` rather than leaving them unset, so a nested mark has
 // to be TOLD what it sits in. That is what `Prose` publishes and `Mark` reads.
 
-import { Box, CheckboxFace, Img, styles, Text, type TextProps, useStyles } from '@kromatv/ui/kit';
+import { Box, CheckboxFace, Img, styles, Text, type TextProps } from '@kromatv/ui/kit';
 import { space } from '@kromatv/ui/tokens';
 import {
   Children,
@@ -57,7 +57,6 @@ interface MarkProps {
 /** One inline mark, in the ink of the block it sits in. */
 function Mark({ face, color, onPress, children }: Readonly<MarkProps>) {
   const ink = useContext(InkContext);
-  const s = useStyles(sDefinition);
   return (
     <Text
       variant={ink.variant}
@@ -110,8 +109,6 @@ function LineBreak() {
 // control. A rendering of a document is not a form, so the box has to look like
 // a checkbox and have nothing about it anyone can tick.
 function TaskBox({ checked }: Readonly<{ checked?: boolean }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box style={s.task}>
       <CheckboxFace checked={Boolean(checked)} />
@@ -120,8 +117,6 @@ function TaskBox({ checked }: Readonly<{ checked?: boolean }>) {
 }
 
 function Picture({ src, alt }: Readonly<{ src?: string; alt?: string }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box style={s.image}>
       <Img src={src ?? null} alt={alt} fit="contain" radius="sm" />
@@ -178,7 +173,7 @@ const CODE_SIZE = 14;
 
 const TASK_DROP = 5;
 
-const sDefinition = styles({
+const s = styles({
   bold: { fontWeight: '700' },
   em: { fontStyle: 'italic' },
   del: { textDecorationLine: 'line-through' },

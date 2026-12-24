@@ -1,4 +1,4 @@
-import { Box, FocusColumn, FocusRegion, keyRowWidth, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, FocusColumn, FocusRegion, keyRowWidth, styles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { resultsWidth } from '#tv/features/catalog/search/results-width';
 import { SearchField } from '#tv/features/catalog/search/search-field.component';
@@ -23,7 +23,6 @@ interface KeyboardSearchProps {
  * results are two columns to the remote too, so Right at the end of a line of
  * keys reaches the posters. */
 export function KeyboardSearch({ search, tiles, recent, children }: Readonly<KeyboardSearchProps>) {
-  const s = useStyles(sDefinition);
   const { back } = useNav();
   const voice = useVoiceSearchBackend();
   const { query, setQuery, listening, listen, stopListening } = search;
@@ -50,7 +49,7 @@ const KEYBOARD_W = keyRowWidth('tv');
 const COLUMN_GAP = 52;
 const RESULTS_W = resultsWidth(STAGE_W - SCREEN_PAD * 2 - KEYBOARD_W - COLUMN_GAP);
 
-const sDefinition = styles({
+const s = styles({
   columns: { row: true, flex: true, gap: COLUMN_GAP, minH: 0 },
   keyboard: { w: KEYBOARD_W, shrink: 0 },
 });

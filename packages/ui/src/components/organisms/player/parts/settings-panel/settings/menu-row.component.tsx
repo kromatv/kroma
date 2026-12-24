@@ -4,7 +4,7 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
 import { SwitchFace } from '#ui/components/atoms/switch';
 import { Text } from '#ui/components/atoms/text';
-import { style, useStyles } from '#ui/core';
+import { style } from '#ui/core';
 import { useEntryDefaults } from '#ui/lib/field/field-shell';
 import type { Entry } from './entries';
 import { panel, ROW_FOCUS } from './panel-style';
@@ -28,7 +28,6 @@ interface MenuRowProps {
  * activates it (§15).
  */
 export function MenuRow({ entry, autoFocus, style: placement }: Readonly<MenuRowProps>) {
-  const s = useStyles(panel);
   const text = usePanelText();
   const tv = useEntryDefaults().size === 'tv';
   const { icon, label, value, on, activate } = entry;
@@ -41,7 +40,7 @@ export function MenuRow({ entry, autoFocus, style: placement }: Readonly<MenuRow
       autoFocus={autoFocus}
       onPress={activate}
       states={ROW_FOCUS}
-      style={[s.menuRow, placement]}
+      style={[panel.menuRow, placement]}
     >
       {icon}
       <Box flex style={MIN_W}>

@@ -1,15 +1,6 @@
 import type { StoredSession, UserId } from '@kromatv/client/accounts';
 import { useT } from '@kromatv/ui';
-import {
-  AddTile,
-  Box,
-  Focusable,
-  type StyleDecl,
-  styles,
-  svFor,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { AddTile, Box, Focusable, type StyleDecl, styles, svFor, Text } from '@kromatv/ui/kit';
 import { ProfileTile } from '#web/features/accounts/profile-tile.component';
 
 const TILE = 150;
@@ -21,7 +12,7 @@ const forgetLink = svFor<{ root: StyleDecl; label: StyleDecl }>()({
   },
 });
 
-const sDefinition = styles({
+const s = styles({
   tiles: { columnGap: 28, rowGap: 36, alignContent: 'flex-start' },
 });
 
@@ -87,7 +78,6 @@ interface ProfilePickerProps extends TileActions {
 
 function Tiles(props: Readonly<ProfilePickerProps>) {
   const { tiles, onPick, onForget, onAdd, onAddKids } = props;
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Box

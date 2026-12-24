@@ -21,7 +21,6 @@ import {
   styles,
   Text,
   tintGradient,
-  useStyles,
   Veil,
 } from '@kromatv/ui/kit';
 import { useWindowDimensions } from 'react-native';
@@ -36,7 +35,7 @@ const ART_W = { backdrop: 1600, poster: 780 } as const;
 const LEAD_RAMP = `linear-gradient(to bottom, ${shade(0)}, ${shade(0.38)}, ${shade(0.74)})`;
 const BODY_RAMP = `linear-gradient(to bottom, ${shade(0.74)}, ${shade(0.9)})`;
 
-const sDefinition = styles({
+const s = styles({
   wrap: { w: '100%', self: 'center', mt: 8 },
   art: { fill: true, radius: 'mobileHero' },
   panel: {
@@ -76,7 +75,6 @@ function useBillboardArt(entry: HomeEntry) {
 }
 
 function BillboardArt({ entry, src }: Readonly<{ entry: HomeEntry; src: string | null }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { TitleLink, openTitle } = useAppPlatform();
   const target = titleTarget(entry);
@@ -101,7 +99,6 @@ function BillboardArt({ entry, src }: Readonly<{ entry: HomeEntry; src: string |
 }
 
 function BillboardFacts({ entry }: Readonly<{ entry: HomeEntry }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const meta = entryMetaLine(t, entry);
 
@@ -118,8 +115,6 @@ function BillboardFacts({ entry }: Readonly<{ entry: HomeEntry }>) {
 }
 
 function Kicker({ note }: Readonly<{ note: string }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box style={s.kicker}>
       <Text variant="overline" color="accentInk" lines={1}>
@@ -136,7 +131,6 @@ interface HeroBillboardProps {
 }
 
 function BillboardCopy({ entry, note, progress }: Readonly<HeroBillboardProps>) {
-  const s = useStyles(sDefinition);
   const title = entryTitle(entry);
 
   return (
@@ -166,7 +160,6 @@ function BillboardCopy({ entry, note, progress }: Readonly<HeroBillboardProps>) 
 
 /** A title the home opens on, its copy on a dark fade at the foot of art that opens its page. */
 export function HeroBillboard({ entry, note, progress }: Readonly<HeroBillboardProps>) {
-  const s = useStyles(sDefinition);
   const { frame, src } = useBillboardArt(entry);
 
   return (
@@ -184,7 +177,6 @@ export function HeroBillboard({ entry, note, progress }: Readonly<HeroBillboardP
 
 /** The billboard's frame, held while the home is on its way. */
 export function BillboardSkeleton() {
-  const s = useStyles(sDefinition);
   const { PageGutters } = useAppPlatform();
   const frame = useBillboardFrame({ hasBackdrop: true });
 

@@ -7,13 +7,11 @@ import {
   Text,
   typeSpec as textRoles,
   fontSizes as textSizes,
-  useStyles,
 } from '@kromatv/ui/kit';
 
 /** What a player shows in place of the picture while an AirPlay screen has it:
  *  the title's art, dimmed, and where the picture went. */
 export function AirPlayStage({ art }: Readonly<{ art: string | null }>) {
-  const s = useStyles(definition);
   const t = useT();
   return (
     <Box style={s.stage} pointerEvents="none">
@@ -28,7 +26,7 @@ export function AirPlayStage({ art }: Readonly<{ art: string | null }>) {
   );
 }
 
-const definition = styles({
+const s = styles({
   stage: { fill: true, center: true, bg: 'bg' },
   art: { opacity: 0.35 },
   scrim: { fill: true, bg: 'bg/55' },

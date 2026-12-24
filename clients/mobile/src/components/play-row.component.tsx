@@ -1,6 +1,6 @@
 import { WatchTogether } from '@kromatv/app';
 import type { MediaItem } from '@kromatv/client/media';
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { OnlineOnly } from '#mobile/components/online-only.component';
 import { spacing } from '#mobile/lib/theme';
@@ -13,7 +13,6 @@ export function PlayRow({
   title,
   children,
 }: Readonly<{ item: MediaItem | undefined; title: string; children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box style={s.row}>
       <Box style={s.play}>{children}</Box>
@@ -26,7 +25,7 @@ export function PlayRow({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, align: 'center', gap: spacing.sm },
   play: { flex: true, minW: 0 },
 });

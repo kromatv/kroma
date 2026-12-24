@@ -1,4 +1,4 @@
-import { sv, useSv, type Variant } from '#ui/core';
+import { sv, type Variant } from '#ui/core';
 import { Box } from '#ui/components/atoms/box';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Img } from '#ui/components/atoms/img';
@@ -41,9 +41,7 @@ interface IconWellProps {
 /** A glyph sunk into a rounded, tinted square, or art filling that same square:
  *  the leading mark of a settings row, a server in a list, a menu entry. */
 function IconWell({ name, size = 'tv', tone = 'neutral', src }: Readonly<IconWellProps>) {
-  const iconWellVariantsScoped = useSv(iconWellVariants);
-
-  const s = iconWellVariantsScoped({ size, tone });
+  const s = iconWellVariants({ size, tone });
   const glyph = <Icon name={name} size={GLYPH[size]} color={INK[tone]} />;
   const behindArt = (
     <Box fill center>

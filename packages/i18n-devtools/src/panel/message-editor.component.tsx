@@ -8,7 +8,6 @@ import {
   Surface,
   Text,
   styles,
-  useStyles,
 } from '@kromatv/ui/kit';
 import type { MessageTarget } from '../overlay/message-target';
 import type { Lingua } from '../server/host';
@@ -33,7 +32,6 @@ export function MessageEditor({
   onClose,
   onSaved,
 }: Readonly<MessageEditorProps>) {
-  const s = useStyles(editorStyles);
   const loaded = useMessage(target);
   const link = linguaLink(lingua, target);
   return (
@@ -84,7 +82,7 @@ export function MessageEditor({
   );
 }
 
-const editorStyles = styles({
+const s = styles({
   editor: {
     w: 360,
     maxWidth: 'calc(100vw - 32px)',

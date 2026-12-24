@@ -2,7 +2,7 @@
 // other clients so the choice follows the user everywhere.
 
 import { LOCALES } from '@kromatv/core';
-import { Box, LanguagePicker, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, LanguagePicker, styles, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { PageHeader } from '#mobile/components/page-header.component';
@@ -13,8 +13,6 @@ import { boxed, contentWidth } from '#mobile/lib/layout';
 import { spacing, type } from '#mobile/lib/theme';
 
 export default function LanguageSettings() {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   const { locale, choose } = useI18n();
   const [device] = useState(osLanguageTags);
@@ -45,7 +43,7 @@ export default function LanguageSettings() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   head: { gap: spacing.sm, px: spacing.md, pt: spacing.md, ...boxed(contentWidth.grouped) },
   body: { gap: spacing.sm, p: spacing.md, ...boxed(contentWidth.grouped) },
   hint: { ...type.caption, px: 4 },

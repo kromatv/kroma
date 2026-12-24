@@ -2,7 +2,7 @@
 // active so the catalogue underneath stays unusable until an account is chosen.
 
 import type { AuthConfig } from '@kromatv/client/accounts';
-import { Box, classes, Logo, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, classes, Logo, styles } from '@kromatv/ui/kit';
 import { Navigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { GateBody } from '#web/features/accounts/gate-body.component';
@@ -14,7 +14,7 @@ import { ServerBackdrop } from '#web/shared/ui/accounts/server-backdrop.componen
 // The gate is one viewport tall, and the kit carries no viewport unit: every
 // screen it draws sits on a fixed 1920x1080 stage instead. So the two frames
 // that measure themselves against the window stay plain CSS.
-const sDefinition = styles({
+const s = styles({
   gate: {
     position: 'relative',
     display: 'flex',
@@ -40,8 +40,6 @@ const sDefinition = styles({
 const UNREACHABLE_CONFIG: AuthConfig = { publicUserList: true, hasAccounts: true };
 
 export function LoginGate() {
-  const s = useStyles(sDefinition);
-
   const { ready, client } = useAuth();
   const [config, setConfig] = useState<AuthConfig | null>(null);
 

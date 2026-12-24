@@ -8,7 +8,6 @@ import {
   styles,
   useStyleScope,
 } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import type { ColorToken } from '#ui/core/tokens';
 import { Defs, G, Mask, Path, Rect, Svg } from '#ui/lib/host/svg.component';
 import { NUMERAL_BOX, NUMERAL_GLYPHS } from './numeral-glyphs.gen';
@@ -147,7 +146,7 @@ function Digits({ id, placed, ink }: Readonly<Layers>) {
   ));
 }
 
-const sDefinition = styles({ frame: { overflow: 'visible', align: 'flex-start' } });
+const s = styles({ frame: { overflow: 'visible', align: 'flex-start' } });
 
 const frameOf = (width: number, height: number, scope: StyleScope) =>
   sharedStyle(`numeral:${width}:${height}`, { w: width, h: height }, scope);
@@ -163,7 +162,6 @@ interface FigureProps {
 
 function Figure({ drawn, ink, column, label }: Readonly<FigureProps>) {
   const scope = useStyleScope();
-  const s = useStyles(sDefinition);
   const id = useId();
   const width = Math.ceil(drawn.width);
   return (

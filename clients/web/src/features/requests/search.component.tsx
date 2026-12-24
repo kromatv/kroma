@@ -1,6 +1,6 @@
 import type { DiscoverType } from '@kromatv/client/discovery';
 import { useT } from '@kromatv/ui';
-import { Box, classes, PageHeader, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, classes, PageHeader, styles } from '@kromatv/ui/kit';
 import type { SearchScope } from '#web/features/requests/discover-search';
 import { NoTitles } from '#web/features/requests/no-titles.component';
 import { QueryField } from '#web/features/requests/search/query-field.component';
@@ -16,7 +16,7 @@ import {
 } from '#web/features/requests/use-discover-search.hook';
 import { usePermission } from '#web/features/requests/use-permission.hook';
 
-const sDefinition = styles({
+const s = styles({
   page: { minWidth: 0, pb: 80 },
   gutter: { paddingStart: 'var(--gutter-web)', paddingEnd: 'var(--gutter-web)' },
 });
@@ -79,7 +79,6 @@ function SearchBody({
 /** The search page: what is trending until something is typed, then what the library
  * holds of it and, for someone who may request, what the provider does. */
 export function SearchPage(props: Readonly<SearchPageProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const canDiscover = usePermission('requests.create');
   const state = useDiscoverSearch(props.query, props.type);

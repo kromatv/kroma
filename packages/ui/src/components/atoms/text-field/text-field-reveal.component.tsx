@@ -2,7 +2,6 @@ import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
 import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { useTDefault } from '#ui/services/i18n';
 
 const revealAt = (end: number, scope: StyleScope) =>
@@ -15,7 +14,6 @@ function RevealButton({
 }: Readonly<{ revealed: boolean; onToggle: () => void; end: number }>) {
   const scope = useStyleScope();
 
-  const s = useStyles(sDefinition);
   const t = useTDefault();
 
   return (
@@ -41,7 +39,7 @@ function RevealButton({
 const REVEAL_SIZE = 20;
 const REVEAL_STATES = { hover: { bg: 'tint/10' } } as const;
 
-const sDefinition = styles({
+const s = styles({
   revealSlot: { top: 0, bottom: 0, justify: 'center' },
   reveal: { p: 4, m: -4, radius: 'md' },
 });

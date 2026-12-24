@@ -15,7 +15,6 @@ import { View, type ViewStyle } from 'react-native';
 import { clipStyles } from '#ui/components/organisms/virtual/clip';
 import { MovingStrip } from '#ui/components/organisms/virtual/moving-strip.component';
 import { type StyleScope, sharedStyle, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
 import { horizontalInset, maxOffset } from './edge-scroll';
 import { RailScroller, railEdge, railPull } from './rail-scroller.component';
@@ -80,7 +79,7 @@ function VirtualRail<T>(props: Readonly<VirtualRailProps<T>>) {
   const furthest = maxOffset(count, pitch, width);
   const at = { scoped, offset, furthest, width, arrows, onPage: page };
   const { ends, hoverProps } = useRailEnds(at);
-  const { clip } = useStyles(clipStyles);
+  const { clip } = clipStyles;
 
   return (
     <View style={style} onLayout={measure} {...hoverProps}>

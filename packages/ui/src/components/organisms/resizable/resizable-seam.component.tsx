@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { useResizableKeys } from '#ui/lib/keys/seam-keys.hook';
 import type { GroupOrientation } from '#ui/lib/parts/group-shape';
 import { useSeamDrag } from './resizable-drag.hook';
@@ -16,7 +15,7 @@ const DOUBLE_PRESS_MS = 350;
 // react-native-web paints a real cursor; React Native's own `CursorValue` knows
 // `auto` and `pointer` and nothing else, so the two resize cursors are stated
 // as plain style rather than through the shorthand vocabulary.
-const CURSORDefinition = styles({
+const CURSOR = styles({
   horizontal: { cursor: 'col-resize' },
   vertical: { cursor: 'row-resize' },
 });
@@ -61,7 +60,6 @@ function useSeamHold(justDragged: () => boolean, onReset: () => void) {
  *  two sides back where they started. */
 function Seam(props: Readonly<SeamProps>) {
   const { variant, orientation, label, disabled, share } = props;
-  const CURSOR = useStyles(CURSORDefinition);
   const { handlers, justDragged } = useSeamDrag(props);
   const { held, press, restore, letGo } = useSeamHold(justDragged, props.onReset);
   useResizableKeys({

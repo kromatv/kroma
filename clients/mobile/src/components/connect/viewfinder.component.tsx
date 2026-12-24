@@ -1,4 +1,4 @@
-import { Box, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Icon, styles, Text } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { camera } from '#mobile/components/connect/camera';
@@ -33,7 +33,6 @@ function useCameraAllowed() {
 
 /** The camera on the QR a television shows, or the press that turns it on. */
 export function Viewfinder({ onCode }: Readonly<{ onCode: (code: string) => void }>) {
-  const s = useStyles(sDefinition);
   const { allowed, ask } = useCameraAllowed();
 
   const read = (payload: string) => {
@@ -63,7 +62,6 @@ export function Viewfinder({ onCode }: Readonly<{ onCode: (code: string) => void
 }
 
 function CameraOff({ onPress }: Readonly<{ onPress: () => void }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
 
   return (
@@ -78,7 +76,7 @@ function CameraOff({ onPress }: Readonly<{ onPress: () => void }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   box: {
     flex: true,
     w: 190,

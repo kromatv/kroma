@@ -1,5 +1,5 @@
 import { sizedImageUrl } from '@kromatv/core';
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import { type NativeStackNavigationOptions, Stack } from 'expo-router';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
 import { type ReactNode, use } from 'react';
@@ -30,7 +30,6 @@ function useBarOverArt() {
  *  bar stays over it, clear on the artwork, and takes the title over once the
  *  hero has scrolled away. */
 export function TitlePage({ art, children, ...hero }: TitlePageProps) {
-  const s = useStyles(sDefinition);
   const frame = useWindowDimensions();
   const bar = useBarOverArt();
   const { fade, onScroll } = useBarFade(heroHeight(frame) - bar.height);
@@ -62,6 +61,6 @@ const CLEAR_BAR: NativeStackNavigationOptions = {
   headerStyle: { backgroundColor: 'transparent' },
 };
 
-const sDefinition = styles({
+const s = styles({
   screen: { flex: true, bg: 'bg' },
 });

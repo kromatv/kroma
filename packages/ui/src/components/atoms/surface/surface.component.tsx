@@ -1,4 +1,3 @@
-import { useSv } from '#ui/core/recipe';
 import type { ReactNode } from 'react';
 import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { Frost } from '#ui/components/atoms/frost';
@@ -62,8 +61,7 @@ function Surface({
   children,
   ...box
 }: Readonly<SurfaceProps>) {
-  const recipe = useSv(surfaceVariants);
-  const { root } = recipe({ tone, pad: members ? 'none' : pad, elevated });
+  const { root } = surfaceVariants({ tone, pad: members ? 'none' : pad, elevated });
   // Asked for here, so the layers land in the order a reader expects: recipe,
   // then the caller's shorthands, then the one-off `style`.
   const { rest, asked } = useAskedStyle(box);

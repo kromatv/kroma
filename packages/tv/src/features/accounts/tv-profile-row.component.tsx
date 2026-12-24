@@ -1,7 +1,7 @@
 import { normalizeServerUrl, type StoredSession } from '@kromatv/client/accounts';
 import { type KidsChoice, kidsDoor } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { AddTile, Box, FocusRegion, styles, useStyles } from '@kromatv/ui/kit';
+import { AddTile, Box, FocusRegion, styles } from '@kromatv/ui/kit';
 import { useAuth } from '#tv/shared/providers/auth';
 import { useNav } from '#tv/shared/navigation/router';
 import { artUrl } from '#tv/shared/ui';
@@ -13,7 +13,6 @@ import { useProfileEntry } from './use-profile-entry.hook';
 /** The picker's row: the profiles remembered here, the Kids profiles a member
  *  here can open (ACCT-126), and the tiles that add a profile. */
 export function TvProfileRow({ onMenu }: Readonly<{ onMenu: (account: StoredSession) => void }>) {
-  const s = useStyles(sDefinition);
   const { accounts } = useAuth();
   const serverOf = usePickerServers(accounts);
   const kids = useDeviceKids(accounts);
@@ -124,7 +123,7 @@ function AddTiles({ accounts }: Readonly<{ accounts: readonly StoredSession[] }>
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   profileRow: {
     row: true,
     wrap: true,

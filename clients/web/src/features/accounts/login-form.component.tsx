@@ -1,6 +1,6 @@
 import type { PublicUser } from '@kromatv/client/accounts';
 import { useT } from '@kromatv/ui';
-import { Box, classes, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, classes, styles, Text } from '@kromatv/ui/kit';
 import { LoginLinks } from '#web/features/accounts/login/login-links.component';
 import { LoginNotices } from '#web/features/accounts/login/login-notices.component';
 import { PasswordFields } from '#web/features/accounts/login/password-fields.component';
@@ -11,7 +11,7 @@ import {
 } from '#web/features/accounts/login/use-login-form.hook';
 import { UserAvatar } from '#web/shared/ui/accounts/user-avatar.component';
 
-const sDefinition = styles({ form: { width: '100%' } });
+const s = styles({ form: { width: '100%' } });
 
 const COLUMN = 380;
 
@@ -62,7 +62,6 @@ interface LoginFormProps extends LoginFormOptions {
  * no form, and a link opens it for an admin. */
 export function LoginForm(props: Readonly<LoginFormProps>) {
   const { profile, server = null, notice = null, busy, error, canGoBack, onBack, onForgot } = props;
-  const s = useStyles(sDefinition);
   const form = useLoginForm(props);
   const fields = form.typing ? (
     <PasswordFields form={form} named={profile !== null} busy={busy} onForgot={onForgot} />

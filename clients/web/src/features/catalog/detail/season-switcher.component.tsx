@@ -1,12 +1,12 @@
 import { posterColors, seasonCaption } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { classes, PosterCard, ringRoomBlock, styles, useStyles } from '@kromatv/ui/kit';
+import { classes, PosterCard, ringRoomBlock, styles } from '@kromatv/ui/kit';
 
 import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
 
 const SEASON_WIDTH = 132;
 
-const sDefinition = styles({
+const s = styles({
   seasonScroller: {
     paddingStart: 'var(--gutter-web)',
     paddingEnd: 'var(--gutter-web)',
@@ -27,7 +27,6 @@ export function SeasonSwitcher({
   current,
   onPick,
 }: Readonly<{ seasons: TitleSeason[]; current: number; onPick: OnPick }>) {
-  const s = useStyles(sDefinition);
   return (
     <div className={classes(s.seasonScroller)}>
       {seasons.map((one) => (

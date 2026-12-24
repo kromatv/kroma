@@ -1,4 +1,4 @@
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import type { Transport } from '#mobile/player/engine';
 import { TransportControls } from './transport-controls.component';
 
@@ -11,7 +11,6 @@ export function PortraitControls({
   poke(): void;
   folded?: boolean;
 }>) {
-  const s = useStyles(definition);
   if (folded) {
     return null;
   }
@@ -23,4 +22,4 @@ export function PortraitControls({
   );
 }
 
-const definition = styles({ wash: { fill: true, bg: 'black/20' } });
+const s = styles({ wash: { fill: true, bg: 'black/20' } });

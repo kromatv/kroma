@@ -3,7 +3,6 @@ import { Box } from '#ui/components/atoms/box';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { fontSizes as textSizes, typeSpec } from '#ui/core/tokens';
 import { withoutWidow } from '#ui/lib/language/widow';
 import { partContext } from '#ui/lib/parts/part-context';
@@ -86,8 +85,6 @@ function Media({ variant = 'icon', name, children }: Readonly<MediaProps>) {
 
 /** What is missing. */
 function Title({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
   const shape = useShape('Title');
   return (
     <Text variant={shape.titleVariant} style={[s.centred, shape.titleStyle && s[shape.titleStyle]]}>
@@ -98,8 +95,6 @@ function Title({ children }: Readonly<{ children: ReactNode }>) {
 
 /** Why it is missing, and what would fix it. */
 function Hint({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
   const shape = useShape('Hint');
   return (
     <Text variant={shape.hintVariant} color="textMuted" style={[s.centred, s[shape.hintStyle]]}>
@@ -111,8 +106,6 @@ function Hint({ children }: Readonly<{ children: ReactNode }>) {
 /** The raw cause, when there is one worth showing: an error message, a path.
  *  Set apart in a chip under the hint, the way the error pages do. */
 function Detail({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
   useShape('Detail');
   return (
     <Box bg="surface1" border="border" radius="xl" px={14} py={10} maxW={420}>
@@ -133,7 +126,7 @@ function centred(children: ReactNode): ReactNode {
   return typeof children === 'string' ? withoutWidow(children) : children;
 }
 
-const sDefinition = styles({
+const s = styles({
   centred: { textAlign: 'center' },
   titleSm: { mt: 2, fontWeight: '700' },
   titleMd: { mt: 6, fontSize: typeSpec.title.size },

@@ -8,7 +8,6 @@ import {
   type UpNextItem,
 } from '#ui/components/organisms/player/parts/up-next-card';
 import { styles, useBreakpoint } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { NO_OUTLINE } from '#ui/lib/field/field-shell';
 import { FocusColumn, FocusScope, useLockFocusBehind } from '#ui/lib/focus/focus-scope.component';
 import { VIRTUAL_FOCUS } from '#ui/lib/player/virtual-focus';
@@ -43,7 +42,7 @@ const SCRIM = 'linear-gradient(180deg, rgba(0,0,0,0.1), rgba(0,0,0,0.55) 45%)';
 const SHEET_FILL =
   'linear-gradient(180deg, transparent, rgba(10,10,12,0.55) 12%, rgba(10,10,12,0.97) 30%)';
 
-const sDefinition = styles({
+const s = styles({
   scrimBox: { fill: true, z: 43 },
   scrimOn: { opacity: 1, pointerEvents: 'auto' },
   scrimOff: { opacity: 0, pointerEvents: 'none' },
@@ -69,7 +68,6 @@ function useSections(data: UpNextData) {
  * risen over a scrim into a scrollable grid the D-pad walks as one flat list. */
 function UpNextSheetBase({ ref, ...props }: Readonly<UpNextSheetProps>) {
   const { open, gutter = GUTTER, peek = PEEK_HEIGHT, onOpen, onClose } = props;
-  const s = useStyles(sDefinition);
   const { live, slide, onLayout, onHover } = useSheetPosition({ open, peek });
   const [rowWidth, setRowWidth] = useState(0);
   // Called out here so it locks the scope the sheet sits IN, not the one it opens.
@@ -105,7 +103,6 @@ function UpNextSheetBase({ ref, ...props }: Readonly<UpNextSheetProps>) {
 export const UpNextSheet = memo(UpNextSheetBase);
 
 function Scrim({ open, onClose }: Readonly<{ open: boolean; onClose: () => void }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Pressable
@@ -126,7 +123,6 @@ interface PeekTargetProps {
 }
 
 function PeekTarget({ onOpen, onHover }: Readonly<PeekTargetProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Pressable
@@ -156,7 +152,6 @@ interface SheetScopeProps extends SheetKeysProps {
  * twice. */
 function SheetScope({ gutter, onOpen, children, ...keys }: Readonly<SheetScopeProps>) {
   const { open, onClose } = keys;
-  const s = useStyles(sDefinition);
   return (
     <FocusScope bridge={false} active={open} entryKey={open ? 'open' : 'parked'}>
       <FocusColumn style={s.fill}>

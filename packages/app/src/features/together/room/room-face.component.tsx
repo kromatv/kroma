@@ -1,6 +1,6 @@
 import type { MemberState, RoomMember } from '@kromatv/client/together';
 import type { MessageKey } from '@kromatv/i18n';
-import { Box, type ColorToken, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, type ColorToken, styles } from '@kromatv/ui/kit';
 import { useSpeaking } from '@kromatv/core/react';
 import { WatcherAvatar } from '#app/features/together/watcher-avatar.component';
 import { type RoomFaceProps, RoomFaces } from '#app/features/together/room-faces.component';
@@ -8,7 +8,7 @@ import { type RoomFaceProps, RoomFaces } from '#app/features/together/room-faces
 const RING = 2;
 const AWAY_OPACITY = 0.45;
 
-const sDefinition = styles({ ring: { borderWidth: RING }, away: { opacity: AWAY_OPACITY } });
+const s = styles({ ring: { borderWidth: RING }, away: { opacity: AWAY_OPACITY } });
 
 interface MemberLook {
   ring: ColorToken;
@@ -33,7 +33,6 @@ export const MEMBER_LOOK: Readonly<Record<MemberState, MemberLook>> = {
  *  player is doing: green watching, amber loading or waited for, dimmed away,
  *  and bright while they are heard in the room's call (PLAY-145). */
 export function RoomFace({ member, size }: Readonly<{ member: RoomMember; size: number }>) {
-  const s = useStyles(sDefinition);
   const look = MEMBER_LOOK[member.state];
   const ring = useSpeaking(member.userId) ? 'text' : look.ring;
   return (

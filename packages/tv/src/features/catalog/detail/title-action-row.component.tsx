@@ -1,6 +1,6 @@
 import type { SubjectId } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
-import { FocusRegion, IconButton, styles, useStyles } from '@kromatv/ui/kit';
+import { FocusRegion, IconButton, styles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { NamedRound, ROUND } from '#tv/features/catalog/detail/named-round.component';
 import { RateRound } from '#tv/features/catalog/detail/rate-round.component';
@@ -59,7 +59,6 @@ export function TitleActionRow({
   onPopupChange = NOTHING,
   ...title
 }: Readonly<TitleActionRowProps>) {
-  const s = useStyles(sDefinition);
   const { holder, watch } = useFocusHolder<'list' | 'rate' | 'more'>();
   return (
     <FocusRegion style={s.row}>
@@ -81,6 +80,6 @@ export function TitleActionRow({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, align: 'center', gap: 16, mb: 30 },
 });

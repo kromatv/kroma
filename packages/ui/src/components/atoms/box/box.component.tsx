@@ -5,7 +5,6 @@ import type { StyleScope } from '#ui/core/style-scope';
 import type { ReactNode, Ref } from 'react';
 import { type StyleProp, View, type ViewProps, type ViewStyle } from 'react-native';
 import { type BoxStyleProps, splitShorthand, styles, useBreakpointStep } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { sharedBoxStyle } from '#ui/lib/style/box-style';
 import { directionStyle, inDirection } from '#ui/lib/language/direction';
 import { Slot } from '#ui/lib/parts/slot.component';
@@ -124,12 +123,10 @@ function Column(props: Readonly<BoxProps>) {
 
 /** Pushes whatever follows it to the far end of a <Row>. */
 function Spacer() {
-  const s = useStyles(sDefinition);
-
   return <View style={s.spacer} />;
 }
 
-const sDefinition = styles({ spacer: { flex: true } });
+const s = styles({ spacer: { flex: true } });
 
 // Anything the vocabulary does not name is a real View prop and is forwarded
 // untouched (onLayout, pointerEvents, testID, accessibility...). The resolved

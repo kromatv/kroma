@@ -3,7 +3,6 @@ import { Box } from '#ui/components/atoms/box';
 import type { PanelHandle } from '#ui/components/organisms/player/lib/nav';
 import { IconAi } from '#ui/components/organisms/player/parts/icons.component';
 import type { PlayerSub } from '#ui/components/organisms/player/types';
-import { useStyles } from '#ui/core';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { useT } from '#ui/services/i18n';
 import type { SubtitleGenBundle } from './gen';
@@ -27,13 +26,12 @@ interface SubtitlesPanelProps extends Picking<number | null> {
  * inline. Selecting a track returns to the menu; Back puts the wizard away first.
  */
 export function SubtitlesPanel({ subs, gen, ref, ...picking }: Readonly<SubtitlesPanelProps>) {
-  const s = useStyles(panel);
   const t = useT();
   const wizard = useWizard(ref);
 
   return (
     <Box>
-      <FocusColumn style={s.panelList}>
+      <FocusColumn style={panel.panelList}>
         <TrackRows subs={subs} gen={gen} {...picking} />
         <GenerationRows gen={gen} />
         {gen.canCreate && !wizard.open ? (

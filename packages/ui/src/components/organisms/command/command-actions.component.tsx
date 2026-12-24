@@ -6,7 +6,6 @@ import { Kbd } from '#ui/components/atoms/kbd';
 import { Text } from '#ui/components/atoms/text';
 import { Field } from '#ui/components/molecules/field';
 import { styles, sv } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { onAppleHardware } from '#ui/lib/keys/command-key';
 import { useDeliberateHover } from '#ui/lib/pointer/deliberate-hover.hook';
 import { useCommand } from './command-context.hook';
@@ -81,7 +80,6 @@ interface CommandActionsProps {
 /** What the row under the cursor can do, over the list: the first runs on Enter, the
  *  second on Command or Ctrl with Enter, and a dangerous one sits apart at the end. */
 function Actions({ label, closeLabel = 'Close actions' }: Readonly<CommandActionsProps>) {
-  const s = useStyles(sDefinition);
   const { actions, current } = useCommand('Actions');
   if (!actions.open) {
     return null;
@@ -122,7 +120,6 @@ function Actions({ label, closeLabel = 'Close actions' }: Readonly<CommandAction
 }
 
 function PanelList() {
-  const s = useStyles(sDefinition);
   const { actions, current, chooseAction } = useCommand('Actions');
   const point = useDeliberateHover(actions.point);
   const { shown, cursor } = actions;
@@ -207,7 +204,6 @@ function ActionKeys({ place }: Readonly<{ place: number }>) {
 }
 
 function PanelField({ label }: Readonly<{ label: string }>) {
-  const s = useStyles(sDefinition);
   const { actions } = useCommand('Actions');
 
   return (
@@ -262,7 +258,7 @@ const actionRow = sv({
   defaults: { cursor: false, danger: false },
 });
 
-const sDefinition = styles({
+const s = styles({
   catcher: { position: 'absolute', top: 0, end: 0, bottom: 0, start: 0, zIndex: 1 },
   title: { fontWeight: '600' },
   panelBody: { p: ACTION_METRICS.pad },

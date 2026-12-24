@@ -2,7 +2,6 @@ import { ScrollView } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { fontSizes } from '#ui/core/tokens';
 import type { CodeBlockSize, CodeBlockTone } from './code-block-context';
 import { type CodeLineVariant, DIFF_MARK, type ListedLine } from './code-listing';
@@ -28,7 +27,6 @@ interface LayoutProps {
 }
 
 function Columns({ drawn, numbers, look }: Readonly<LayoutProps>) {
-  const s = useStyles(sDefinition);
   return (
     <Box row>
       {numbers ? (
@@ -50,7 +48,6 @@ function Columns({ drawn, numbers, look }: Readonly<LayoutProps>) {
 }
 
 function Wrapped({ drawn, numbers, look }: Readonly<LayoutProps>) {
-  const s = useStyles(sDefinition);
   return (
     <Box>
       {drawn.map((row, at) => (
@@ -73,8 +70,7 @@ interface LineNumberProps {
 }
 
 function LineNumber({ label, variant = 'default', size }: Readonly<LineNumberProps>) {
-  const m = useStyles(size === 'sm' ? smDefinition : mdDefinition);
-  const tint = useStyles(tintDefinition);
+  const m = size === 'sm' ? sm : md;
   return (
     <Box style={[m.gutter, variant === 'default' ? null : tint[variant]]}>
       <Text style={m.number} color="textDim">
@@ -85,9 +81,7 @@ function LineNumber({ label, variant = 'default', size }: Readonly<LineNumberPro
 }
 
 function CodeLine({ row, look }: Readonly<{ row: Drawn; look: Look }>) {
-  const m = useStyles(look.size === 'sm' ? smDefinition : mdDefinition);
-  const s = useStyles(sDefinition);
-  const tint = useStyles(tintDefinition);
+  const m = look.size === 'sm' ? sm : md;
   const { variant } = row.line;
   return (
     <Box
@@ -107,9 +101,8 @@ function CodeLine({ row, look }: Readonly<{ row: Drawn; look: Look }>) {
 }
 
 function Tokens({ tokens, look }: Readonly<{ tokens: readonly Token[]; look: Look }>) {
-  const m = useStyles(look.size === 'sm' ? smDefinition : mdDefinition);
-  const s = useStyles(sDefinition);
-  const ink = useStyles(look.size === 'sm' ? inkSmDefinition : inkMdDefinition);
+  const m = look.size === 'sm' ? sm : md;
+  const ink = look.size === 'sm' ? inkSm : inkMd;
   const inkOf = (kind: TokenKind) =>
     kind === 'plain' && look.tone === 'danger' ? ink.danger : ink[kind];
   return (
@@ -130,7 +123,7 @@ const MD_TEXT = { font: 'mono', fontSize: fontSizes.captionRaised, lineHeight: 1
 
 const SM_TEXT = { font: 'mono', fontSize: fontSizes.overlineRaised, lineHeight: 17 } as const;
 
-const inkMdDefinition = styles({
+const inkMd = styles({
   plain: { ...MD_TEXT, color: 'text' },
   danger: { ...MD_TEXT, color: 'dangerHover' },
   tag: { ...MD_TEXT, color: 'accent' },
@@ -142,7 +135,7 @@ const inkMdDefinition = styles({
   comment: { ...MD_TEXT, color: 'textDim' },
 });
 
-const inkSmDefinition = styles({
+const inkSm = styles({
   plain: { ...SM_TEXT, color: 'text' },
   danger: { ...SM_TEXT, color: 'dangerHover' },
   tag: { ...SM_TEXT, color: 'accent' },
@@ -154,7 +147,7 @@ const inkSmDefinition = styles({
   comment: { ...SM_TEXT, color: 'textDim' },
 });
 
-const tintDefinition = styles({
+const tint = styles({
   highlighted: { bg: 'accent/12' },
   added: { bg: 'success/12' },
   removed: { bg: 'danger/12' },
@@ -164,7 +157,7 @@ const tintDefinition = styles({
   removedMark: { color: 'danger' },
 });
 
-const sDefinition = styles({
+const s = styles({
   scrollX: { flex: true, minW: 0 },
   codeCol: { grow: 1, shrink: 0, flexDirection: 'column' },
   wrappedRow: { row: true },
@@ -173,7 +166,7 @@ const sDefinition = styles({
   code: { shrink: 1 },
 });
 
-const mdDefinition = styles({
+const md = styles({
   text: MD_TEXT,
   number: { font: 'mono', fontSize: fontSizes.overlineRaised, lineHeight: 19, opacity: 0.6 },
   gutter: { ps: 14, pe: 12, borderEndWidth: 1, borderEndColor: 'border' },
@@ -181,7 +174,7 @@ const mdDefinition = styles({
   clear: { pe: 44 },
 });
 
-const smDefinition = styles({
+const sm = styles({
   text: SM_TEXT,
   number: { font: 'mono', fontSize: fontSizes.micro, lineHeight: 17, opacity: 0.6 },
   gutter: { ps: 10, pe: 8, borderEndWidth: 1, borderEndColor: 'border' },

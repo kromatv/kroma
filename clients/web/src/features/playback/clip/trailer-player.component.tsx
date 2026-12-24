@@ -3,21 +3,11 @@ import type { Trailer } from '@kromatv/client/trailers';
 import { TRAILER_LABEL, youtubeWatchUrl } from '@kromatv/core';
 import { useTrailerPreparation } from '@kromatv/core/react';
 import { Player, useT, WEB_FLAGS } from '@kromatv/ui';
-import {
-  Box,
-  Button,
-  backdropBlur,
-  classes,
-  Icon,
-  Spinner,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, Button, backdropBlur, classes, Icon, Spinner, styles, Text } from '@kromatv/ui/kit';
 import { useClipController } from '#web/features/playback/clip/use-clip-controller.hook';
 import { useKromaClient } from '#web/shared/lib/providers/web-runtime';
 
-const sDefinition = styles({ frost: backdropBlur(4), inheritCorner: { borderRadius: 'inherit' } });
+const s = styles({ frost: backdropBlur(4), inheritCorner: { borderRadius: 'inherit' } });
 
 const noStoryboard = () => null;
 
@@ -39,7 +29,6 @@ export function TrailerPlayer({
   onClose: () => void;
 }>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   const client = useKromaClient();
   const state = useTrailerPreparation(
     () => client.trailers.prepare(kind, tmdbId, trailer.video),

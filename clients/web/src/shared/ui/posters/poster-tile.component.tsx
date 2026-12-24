@@ -11,7 +11,6 @@ import {
   useFocusVisible,
   useHover,
   useStyleScope,
-  useStyles,
   useThemeVersion,
   WatchedBadge,
 } from '@kromatv/ui/kit';
@@ -30,7 +29,7 @@ const transition = (property: string) => ({
   transitionTimingFunction: EASE,
 });
 
-const moveDefinition = styles({
+const move = styles({
   lift: transition('transform'),
   art: transition('box-shadow'),
 });
@@ -40,7 +39,7 @@ export const ART_FADE = style(transition('opacity'));
 const washOf = (image: string, scope: StyleScope) =>
   sharedStyle(`poster:wash:${image}`, { backgroundImage: image }, scope);
 
-const sDefinition = styles({
+const s = styles({
   hit: { w: '100%', radius: 'xl' },
   lift: { transform: [{ translateY: motion.focusLift }] },
   art: { aspect: 2 / 3, radius: 'xl', overflow: 'hidden' },
@@ -72,9 +71,6 @@ export function PosterTile({
 }: Readonly<PosterTileProps>) {
   const scope = useStyleScope();
   useThemeVersion();
-
-  const move = useStyles(moveDefinition);
-  const s = useStyles(sDefinition);
 
   const delegate = delegateOf(asChild, children);
   const { hovered, hoverProps } = useHover();

@@ -8,7 +8,6 @@ import {
   styles,
   Text,
   fontSizes as textSizes,
-  useStyles,
 } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -66,7 +65,6 @@ function GenreFilters({
   genre,
   onGenre,
 }: Readonly<Pick<CatalogueHeaderProps, 'genres' | 'genre' | 'onGenre'>>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   if (genres.length < 2) {
     return null;
@@ -95,7 +93,6 @@ function HeaderHeading({
   countText,
   insetRight = 0,
 }: Readonly<Pick<CatalogueHeaderProps, 'eyebrow' | 'title' | 'countText' | 'insetRight'>>) {
-  const s = useStyles(sDefinition);
   const gutters = useGutters();
   const strip = { paddingLeft: gutters.left, paddingRight: gutters.right + insetRight };
 
@@ -134,7 +131,7 @@ export function CatalogueHeader(props: Readonly<CatalogueHeaderProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   heading: { gap: 4, pb: spacing.md },
   eyebrow: { ...type.small, color: 'accentText', textTransform: 'uppercase', letterSpacing: 1.2 },
   title: { ...type.display, fontSize: textSizes.pageTitle },
