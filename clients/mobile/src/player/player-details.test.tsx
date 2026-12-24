@@ -7,6 +7,8 @@ import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { episodeOf, movie } from '#mobile/lib/downloads/media-item.fixture';
 
+const together = vi.hoisted(() => ({ now: false }));
+
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/components/ui', () => ({
   ExpandableText: ({ children }: { children: ReactNode }) => <p>{children}</p>,
@@ -20,14 +22,17 @@ vi.mock('#mobile/lib/session', () => ({
   }),
 }));
 vi.mock('./player-title-actions.component', () => ({ PlayerTitleActions: () => null }));
+vi.mock('./room/player-room', () => ({ useInRoom: () => together.now }));
 vi.mock('./room/room-chrome.component', () => ({
-  OutsideRoom: ({ children }: { children: ReactNode }) => children,
   RoomInstead: ({ children }: { children: ReactNode }) => children,
 }));
 
 const { PlayerDetails } = await import('./player-details.component');
 
-afterEach(cleanup);
+afterEach(() => {
+  together.now = false;
+  cleanup();
+});
 
 const BARE = movie([]);
 const FILM = MediaItem.parse({ ...BARE, id: 'heat', year: 1995, durationMs: 10_200_000 });
@@ -45,7 +50,6 @@ function showDetails(props: Partial<Details> = {}) {
     rate: 1.5,
     similar: [],
     onOpenSheet: vi.fn(),
-    onPip: vi.fn(),
     onPlay: vi.fn(),
     online: true,
     onLeave: vi.fn(),
@@ -85,7 +89,7 @@ describe('the settings in the details', () => {
   it.each([
     ['player.audioTrack: French', 'audio'],
     ['player.subtitles: Off', 'subtitles'],
-    ['player.speed · 1.5×', 'speed'],
+    ['player.speed: 1.5×', 'speed'],
   ])('%s opens the sheet on %s', (row, view) => {
     const { onOpenSheet } = showDetails();
 
@@ -94,12 +98,13 @@ describe('the settings in the details', () => {
     expect(onOpenSheet).toHaveBeenCalledExactlyOnceWith(view);
   });
 
-  it('puts the picture in a window of its own', () => {
-    const { onPip } = showDetails();
+  it('leaves the speed to the room while it plays in one', () => {
+    together.now = true;
 
-    press('player.pip');
+    showDetails();
 
-    expect(onPip).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: /player.speed/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'player.subtitles: Off' })).toBeTruthy();
   });
 });
 

@@ -7,3 +7,10 @@ export const HEADER_BUTTON = {
   diameter: 44,
   glyph: 21,
 } as const satisfies IconButtonProps;
+
+/** The buttons that stand over the picture: a glass disc, legible on any film. */
+export const PICTURE_BUTTON = {
+  variant: 'glass',
+  diameter: 44,
+  glyph: 21,
+} as const satisfies IconButtonProps;

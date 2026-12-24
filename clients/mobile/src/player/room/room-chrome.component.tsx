@@ -10,12 +10,11 @@ import {
   RoomTiles,
   useRoomPanel,
 } from '@kromatv/app';
-import { useLiveSession } from '@kromatv/core/react';
 import { PlayerClearance } from '@kromatv/ui';
 import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import { type ReactNode, useEffect } from 'react';
 import type { EdgeInsets } from 'react-native-safe-area-context';
-import { usePlayerRoom, useRoomViewer } from '#mobile/player/room/player-room';
+import { useInRoom, usePlayerRoom, useRoomViewer } from '#mobile/player/room/player-room';
 
 /** The room's controls in a player's bar, the microphone, the camera, the
  *  reactions and the pill that opens the room's panel, or outside a room the
@@ -106,8 +105,7 @@ export function RoomSight({ elsewhere }: Readonly<{ elsewhere: boolean }>) {
  *  takes over, such as the speed everyone watches at, or the room's buttons
  *  need the space of. */
 export function OutsideRoom({ children }: Readonly<{ children: ReactNode }>) {
-  const live = useLiveSession(usePlayerRoom()?.session ?? null);
-  return live ? null : children;
+  return useInRoom() ? null : children;
 }
 
 const sDefinition = styles({ unseen: { opacity: 0 } });

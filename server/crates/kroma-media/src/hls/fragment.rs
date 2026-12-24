@@ -5,6 +5,18 @@ use super::boxes::{Child, children, first, read_u32};
 const BASE_DATA_OFFSET: u32 = 0x00_0001;
 const BASE_IS_MOOF: u32 = 0x02_0000;
 const DATA_OFFSET: u32 = 0x00_0001;
+const FIRST_SAMPLE_FLAGS: u32 = 0x00_0004;
+const DURATION: u32 = 0x00_0100;
+const SIZE: u32 = 0x00_0200;
+const SAMPLE_FLAGS: u32 = 0x00_0400;
+const COMPOSITION: u32 = 0x00_0800;
+const BEFORE_COMPOSITION: [u32; 5] = [
+    DATA_OFFSET,
+    FIRST_SAMPLE_FLAGS,
+    DURATION,
+    SIZE,
+    SAMPLE_FLAGS,
+];
 const FLAGS: u32 = 0x00ff_ffff;
 
 pub(super) struct Track {
@@ -16,6 +28,26 @@ pub(super) struct Track {
 impl Track {
     pub(super) fn id(&self, segment: &[u8]) -> Option<u32> {
         read_u32(segment, first(segment, &self.traf, b"tfhd")?.body + 4)
+    }
+}
+
+pub(super) fn first_offset(segment: &[u8], trun: &Child) -> Option<i64> {
+    let flags = flags(segment, trun)?;
+    if flags & COMPOSITION == 0 {
+        return Some(0);
+    }
+    let before = BEFORE_COMPOSITION
+        .iter()
+        .filter(|field| flags & **field != 0)
+        .count();
+    let raw = read_u32(segment, trun.body + 8 + before * 4)?;
+    Some(composition(raw, trun.version(segment)))
+}
+
+pub(super) fn composition(raw: u32, version: u8) -> i64 {
+    match version {
+        1 => i64::from(raw.cast_signed()),
+        _ => i64::from(raw),
     }
 }
 

@@ -32,6 +32,7 @@ use super::{StreamMode, VideoMode};
 use crate::ffmpeg_gate;
 
 const FILE_WAIT: Duration = Duration::from_secs(20);
+const LOOK_AGAIN: Duration = Duration::from_millis(20);
 
 pub(super) struct Session {
     pub(super) dir: PathBuf,
@@ -145,7 +146,7 @@ impl Sessions {
                     .map(|b| (b, session.start.secs()))
                     .map_err(|_| Refusal::Unavailable);
             }
-            sleep(Duration::from_millis(80)).await;
+            sleep(LOOK_AGAIN).await;
         }
     }
 
@@ -181,7 +182,7 @@ impl Sessions {
             if Instant::now() >= deadline {
                 return None;
             }
-            sleep(Duration::from_millis(80)).await;
+            sleep(LOOK_AGAIN).await;
         }
     }
 

@@ -46,6 +46,17 @@ export function langName(t: Translate, code: string | null | undefined): string 
   return key ? t(key) : code.toUpperCase();
 }
 
+/** What a listener tells an audio track by, its codec left out: "Français ·
+ * 5.1" (a stream `title` tag wins over the language name). Undefined when
+ * nothing names it. */
+export function audioTrackBrief(
+  t: Translate,
+  track: AudioTrack | null | undefined,
+): string | undefined {
+  const name = track?.title?.trim() || langName(t, track?.language);
+  return [name, channelLabel(track?.channels)].filter(Boolean).join(' · ') || undefined;
+}
+
 /** Concise label for a selected audio track, language first: "Français · 5.1 ·
  * EAC3" (a stream `title` tag wins over the language name). Undefined when
  * there is no track. */
@@ -56,8 +67,6 @@ export function audioTrackLabel(
   if (!track) {
     return undefined;
   }
-  const name = track.title?.trim() || langName(t, track.language) || undefined;
-  const codec = track.codec ? track.codec.toUpperCase() : undefined;
-  const label = [name, channelLabel(track.channels), codec].filter(Boolean).join(' · ');
-  return label || undefined;
+  const label = [audioTrackBrief(t, track), track.codec?.toUpperCase()].filter(Boolean);
+  return label.join(' · ') || undefined;
 }

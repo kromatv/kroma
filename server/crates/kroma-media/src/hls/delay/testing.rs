@@ -42,7 +42,10 @@ pub(in crate::hls) fn trak((track, timescale): (u32, u32), edit_list: Vec<u8>) -
         0,
         &[[0; 8].as_slice(), &timescale.to_be_bytes(), &[0; 8]].concat(),
     );
-    mp4(b"trak", &[tkhd, edit_list, mp4(b"mdia", &mdhd)].concat())
+    let shows = if track == VIDEO.0 { b"vide" } else { b"soun" };
+    let hdlr = full(b"hdlr", 0, &[[0; 4].as_slice(), shows, &[0; 13]].concat());
+    let mdia = mp4(b"mdia", &[mdhd, hdlr].concat());
+    mp4(b"trak", &[tkhd, edit_list, mdia].concat())
 }
 
 pub(in crate::hls) fn movie(traks: &[Vec<u8>]) -> Vec<u8> {

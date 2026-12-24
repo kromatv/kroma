@@ -1,17 +1,19 @@
 //! Where a session's stream begins on the film's clock: the probe that guesses
 //! it before ffmpeg runs, and the read of what ffmpeg wrote.
 
+mod written;
+
 use std::path::Path;
 use std::process::Output;
 use std::sync::OnceLock;
-use std::time::Duration;
 
 use tokio::process::Command;
 use tracing::info;
 
 use crate::input;
 
-const FIRST_FRAME_WAIT: Duration = Duration::from_secs(3);
+use written::first_shown;
+
 const STEPS_BACK: [f64; 6] = [1.0, 2.0, 4.0, 8.0, 16.0, 32.0];
 const PAST_THE_KEYFRAME: f64 = 0.005;
 const FFMPEG_STEP_BACK: f64 = 3.0 / 23.0;
@@ -56,7 +58,7 @@ impl Start {
         if let Some(secs) = self.written.get() {
             return *secs;
         }
-        let Some(written) = first_frame(&dir.join("index.m3u8")).await else {
+        let Some(written) = first_shown(dir).await else {
             return self.probed;
         };
         if (written - self.probed).abs() > 0.01 {
@@ -91,7 +93,7 @@ struct Keyframe {
 
 /// The keyframe the remux should start on for `anchor`, on the film's clock (the
 /// file's timestamps less the one they begin at). The client takes it as
-/// `baseSec` until [`first_frame`] can say where the remux really began. Falls
+/// `baseSec` until [`first_shown`] can say where the remux really began. Falls
 /// back to `anchor` itself where the container answers nothing.
 ///
 /// Read as one frame FROM the anchor, not a scan of the window before it: the
@@ -207,28 +209,6 @@ fn read(out: &Output) -> Option<Keyframe> {
         secs: frame.or(field("packet"))? - field("format").unwrap_or(0.0),
         whole: frame.is_some() && out.stderr.trim_ascii().is_empty(),
     })
-}
-
-/// The first video frame the session playlist at `playlist` holds, on the clock
-/// ffmpeg wrote it on. `None` while no segment of it can be read.
-pub async fn first_frame(playlist: &Path) -> Option<f64> {
-    let out = tokio::time::timeout(
-        FIRST_FRAME_WAIT,
-        Command::new("ffprobe")
-            .args(["-v", "error", "-live_start_index", "0"])
-            .args(["-select_streams", "v:0", "-show_entries", "packet=pts_time"])
-            .args(["-read_intervals", "%+#1"])
-            .args(["-of", "csv=p=0"])
-            .args(input::file(playlist))
-            .kill_on_drop(true)
-            .output(),
-    )
-    .await
-    .ok()?
-    .ok()?;
-    String::from_utf8_lossy(&out.stdout)
-        .lines()
-        .find_map(|line| line.trim().trim_end_matches(',').parse::<f64>().ok())
 }
 
 #[cfg(test)]

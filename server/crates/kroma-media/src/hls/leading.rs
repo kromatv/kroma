@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use super::boxes::{Child, read_u32, reduce, top, write_u32};
 use super::covered::Answer;
-use super::fragment::{Track, flags, only, tracks};
+use super::fragment::{Track, composition, flags, only, tracks};
 
 const FIRST_SAMPLE_FLAGS: u32 = 0x00_0004;
 const EVERY_SAMPLE_FIELD: u32 = 0x00_0f00;
@@ -24,11 +24,7 @@ impl Sample {
     }
 
     fn presented(&self, decoded: i64, version: u8) -> i64 {
-        let offset = match version {
-            1 => i64::from(i32::from_be_bytes(self.offset.to_be_bytes())),
-            _ => i64::from(self.offset),
-        };
-        decoded + offset
+        decoded + composition(self.offset, version)
     }
 }
 

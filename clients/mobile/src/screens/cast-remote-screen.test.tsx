@@ -167,6 +167,25 @@ describe('the remote of a television that plays', () => {
     expect(screen.queryByText('player.nextEpisode')).toBeNull();
   });
 
+  it('draws the transport at the size of the full player', () => {
+    playing(movie([]));
+
+    openScreen(<CastRemote />);
+
+    expect(getComputedStyle(screen.getByRole('button', { name: 'player.pause' })).width).toBe(
+      '72px',
+    );
+  });
+
+  it('keeps the pause in reach while the television waits for the network', () => {
+    playing(movie([]), { state: 'buffering' });
+    openScreen(<CastRemote />);
+
+    press('player.pause');
+
+    expect(cast.send).toHaveBeenCalledWith({ type: 'togglePlay' });
+  });
+
   it('stops the television, lets go of it and goes back', () => {
     playing(movie([]));
     openScreen(<CastRemote />);
@@ -242,6 +261,17 @@ describe('the sheets of the remote', () => {
     expect(ticked).toEqual([true, false]);
     expect(cast.send).toHaveBeenCalledWith({ type: 'setAudio', index: 2 });
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('names the tracks the television plays', () => {
+    playing(movie([]), { audioTracks: AUDIO, audioIndex: 2, subtitles: AUDIO.slice(0, 1) });
+
+    openScreen(<CastRemote />);
+
+    expect(screen.getByRole('button', { name: 'player.audioTrack: English' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'player.subtitles: player.subtitlesOff' }),
+    ).toBeTruthy();
   });
 
   it('offers no choice of one audio track, nor of no subtitles', () => {
