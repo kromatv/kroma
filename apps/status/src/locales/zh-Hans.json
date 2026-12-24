@@ -26,7 +26,7 @@
   "service_mail_about": "服务器通过 KROMA 发送的重设密码和验证地址邮件。",
   "service_packages_name": "Synology 套件",
   "service_packages_about": "Synology 在这里获取 KROMA 及其更新。",
-  "service_tv_name": "tv.kroma.tv",
+  "service_tv_name": "demo.kroma.tv",
   "service_tv_about": "在浏览器中打开的电视应用。",
   "service_licences_name": "许可证",
   "service_licences_about": "购买许可证并在服务器上激活。已激活的服务器在此服务中断后仍可运行 12 小时。",

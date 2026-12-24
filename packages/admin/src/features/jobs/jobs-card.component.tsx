@@ -14,6 +14,7 @@ import {
   Surface,
   Switch,
   Text,
+  useBreakpoint,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { cronInWords } from '#admin/features/jobs/jobs-cron';
@@ -97,17 +98,23 @@ function useJobName(job: JobInfo) {
   return { name: t(`jobs.${key}.name`), description: t(`jobs.${key}.desc`) };
 }
 
-function JobMeta({ job, onEdit }: Readonly<{ job: JobInfo; onEdit?: () => void }>) {
-  const { name, description } = useJobName(job);
+function JobTitle({ job }: Readonly<{ job: JobInfo }>) {
+  const { name } = useJobName(job);
   return (
-    <Box grow={1} shrink={1} basis={280} minW={0}>
-      <Row gap={10}>
-        <Text variant="label" shrink={1} accessibilityRole="header">
-          {name}
-        </Text>
-        <StatusPill job={job} />
-      </Row>
-      <Text variant="meta" color="textDim" mt={3}>
+    <Row gap={10} shrink={1} minW={0}>
+      <Text variant="label" shrink={1} accessibilityRole="header">
+        {name}
+      </Text>
+      <StatusPill job={job} />
+    </Row>
+  );
+}
+
+function JobMeta({ job, onEdit }: Readonly<{ job: JobInfo; onEdit?: () => void }>) {
+  const { description } = useJobName(job);
+  return (
+    <>
+      <Text variant="meta" color="textDim">
         {description}
       </Text>
       <Row wrap gap={8} mt={8}>
@@ -115,7 +122,7 @@ function JobMeta({ job, onEdit }: Readonly<{ job: JobInfo; onEdit?: () => void }
         <NextRun job={job} />
         <LastRun job={job} />
       </Row>
-    </Box>
+    </>
   );
 }
 
@@ -127,6 +134,7 @@ interface ActionsProps {
   onCancel: () => void;
   onToggle?: () => void;
   onToggleOpen: () => void;
+  onEdit?: () => void;
 }
 
 function RunOrCancel({ job, held, onRun, onCancel }: Readonly<ActionsProps>) {
@@ -152,23 +160,57 @@ function RunOrCancel({ job, held, onRun, onCancel }: Readonly<ActionsProps>) {
   );
 }
 
-function JobActions(actions: Readonly<ActionsProps>) {
-  const t = useT();
-  const { job, open } = actions;
+function JobSwitch({ job, onToggle }: Readonly<Pick<ActionsProps, 'job' | 'onToggle'>>) {
   const { name } = useJobName(job);
+  return job.schedule ? (
+    <Switch checked={job.enabled} onCheckedChange={onToggle} label={name} />
+  ) : null;
+}
+
+function HistoryToggle({
+  open,
+  onToggleOpen,
+}: Readonly<Pick<ActionsProps, 'open' | 'onToggleOpen'>>) {
+  const t = useT();
   return (
-    <Row shrink={0} gap={12}>
-      {job.schedule ? (
-        <Switch checked={job.enabled} onCheckedChange={actions.onToggle} label={name} />
-      ) : null}
-      <RunOrCancel {...actions} />
-      <IconButton
-        variant="ghost"
-        icon={open ? 'chevron-up' : 'chevron-down'}
-        label={t('jobs.history')}
-        onPress={actions.onToggleOpen}
-      />
+    <IconButton
+      variant="ghost"
+      icon={open ? 'chevron-up' : 'chevron-down'}
+      label={t('jobs.history')}
+      onPress={onToggleOpen}
+    />
+  );
+}
+
+function WideHead(actions: Readonly<ActionsProps>) {
+  return (
+    <Row between gap={16} px={22} py={18}>
+      <Box grow={1} shrink={1} minW={0} gap={3}>
+        <JobTitle job={actions.job} />
+        <JobMeta job={actions.job} onEdit={actions.onEdit} />
+      </Box>
+      <Row shrink={0} gap={12}>
+        <JobSwitch {...actions} />
+        <RunOrCancel {...actions} />
+        <HistoryToggle {...actions} />
+      </Row>
     </Row>
+  );
+}
+
+function PhoneHead(actions: Readonly<ActionsProps>) {
+  return (
+    <Box px={18} pt={16} pb={12} gap={4}>
+      <Row between gap={12}>
+        <JobTitle job={actions.job} />
+        <JobSwitch {...actions} />
+      </Row>
+      <JobMeta job={actions.job} onEdit={actions.onEdit} />
+      <Row between gap={12} mt={8}>
+        <RunOrCancel {...actions} />
+        <HistoryToggle {...actions} />
+      </Row>
+    </Box>
   );
 }
 
@@ -250,20 +292,19 @@ export function JobCard({
   const actions = useJobActions(job, reload);
   const [open, setOpen] = useState(false);
   const count = progressOf(job, live);
+  const Head = useBreakpoint() === 'base' ? PhoneHead : WideHead;
   return (
     <Surface elevated pad="none" radius="xl" border="border" overflow="hidden">
-      <Row wrap between gap={16} px={22} py={18}>
-        <JobMeta job={job} onEdit={canManage ? actions.editSchedule : undefined} />
-        <JobActions
-          job={job}
-          held={!canManage || actions.busy}
-          open={open}
-          onRun={actions.run}
-          onCancel={actions.cancel}
-          onToggle={canManage ? actions.toggle : undefined}
-          onToggleOpen={() => setOpen((was) => !was)}
-        />
-      </Row>
+      <Head
+        job={job}
+        held={!canManage || actions.busy}
+        open={open}
+        onRun={actions.run}
+        onCancel={actions.cancel}
+        onToggle={canManage ? actions.toggle : undefined}
+        onToggleOpen={() => setOpen((was) => !was)}
+        onEdit={canManage ? actions.editSchedule : undefined}
+      />
       <JobState count={count} error={actions.error} />
       {open ? <JobDetailPanel jobKey={job.key} /> : null}
     </Surface>

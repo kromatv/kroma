@@ -12,14 +12,14 @@ import { PlusSteps } from '#site/components/plus/plus-steps.component';
 import { PlusWays } from '#site/components/plus/plus-ways.component';
 import { getLocale } from '#site/lib/i18n';
 import { fetchPlusPlans } from '#site/lib/plus-plans';
-import { unlistedSeo } from '#site/lib/seo';
+import { seo } from '#site/lib/seo';
 import { useFetched } from '#site/lib/use-fetched.hook';
 import { m } from '#site/paraglide/messages';
 
 export const Route = createFileRoute('/plus/')({
   staticData: { stage: true },
   head: () =>
-    unlistedSeo({
+    seo({
       lang: getLocale(),
       title: 'KROMA+',
       description: m.plus_head_description(),

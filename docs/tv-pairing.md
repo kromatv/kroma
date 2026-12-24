@@ -117,7 +117,7 @@ nothing from a tap: the person granting types what the real television shows.
 | tv-native (Apple TV, Android TV) | yes | no | `@kromatv/lan-beacon` (the platform's own DNS-SD) |
 | webos | yes | no | `@kromatv/mdns-beacon`, hosted by the JS Service beside the app |
 | mobile (iOS, Android) | no | yes | `@kromatv/lan-beacon` |
-| web, tv-web, desktop | no | no | server source only |
+| web, desktop | no | no | server source only |
 | tizen | cannot | no | server source only |
 | roku (`tv.kroma.roku`) | no | no | Quick Connect only: the module that sideloads the channel hands it the server's address at launch |
 

@@ -1,4 +1,5 @@
 import { L } from '#site/components/localized-link';
+import { textLink } from '#site/components/text-link';
 import { parseRich, type RichToken } from '#site/lib/rich';
 
 const CLASS: Record<Exclude<RichToken['kind'], 'text' | 'link'>, string> = {
@@ -8,15 +9,33 @@ const CLASS: Record<Exclude<RichToken['kind'], 'text' | 'link'>, string> = {
 
 export interface RichProps {
   children: string;
-  /** Where the words in brackets lead. */
+  /** Where the words in brackets lead: a page of the site, or a full address. */
   to?: string;
 }
 
 function Run({ token, to }: Readonly<{ token: RichToken; to?: string }>) {
-  if (token.kind === 'link' && to) {
-    return <L to={to}>{token.value}</L>;
+  if (token.kind === 'link' && to?.startsWith('https://')) {
+    return (
+      <a href={to} target="_blank" rel="noreferrer noopener" className={textLink}>
+        {token.value}
+      </a>
+    );
   }
-  if (token.kind === 'code' || token.kind === 'bright') {
+  if (token.kind === 'link' && to) {
+    return (
+      <L to={to} className={textLink}>
+        {token.value}
+      </L>
+    );
+  }
+  if (token.kind === 'code') {
+    return (
+      <bdi dir="ltr" className={CLASS.code}>
+        {token.value}
+      </bdi>
+    );
+  }
+  if (token.kind === 'bright') {
     return <span className={CLASS[token.kind]}>{token.value}</span>;
   }
   return token.value;

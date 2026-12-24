@@ -13,32 +13,12 @@ export default defineConfig({
       start: { spa: { enabled: true } },
       precompress: true,
       bootMessages: 500,
+      bootScript: 1600,
     }),
     kromaModule(),
     standaloneScript(swScript),
     thirdPartyNotices({ title: 'KROMA web: third-party notices' }),
   ],
-  environments: {
-    client: {
-      build: {
-        rolldownOptions: {
-          output: {
-            codeSplitting: {
-              groups: [
-                {
-                  name: 'vendor',
-                  test: (id: string) =>
-                    id.includes('/node_modules/') &&
-                    !/hls\.js|shaka-player|table-core|react-table|@lezer|@noble|@tabler/.test(id),
-                  priority: 10,
-                },
-              ],
-            },
-          },
-        },
-      },
-    },
-  },
   server: {
     proxy: {
       '/api': {

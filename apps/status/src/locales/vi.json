@@ -26,7 +26,7 @@
   "service_mail_about": "Mật khẩu mới và xác minh địa chỉ, dành cho máy chủ gửi email qua KROMA.",
   "service_packages_name": "Gói Synology",
   "service_packages_about": "Nơi thiết bị Synology tìm KROMA và các bản cập nhật.",
-  "service_tv_name": "tv.kroma.tv",
+  "service_tv_name": "demo.kroma.tv",
   "service_tv_about": "Ứng dụng TV, mở trong trình duyệt.",
   "service_licences_name": "Giấy phép",
   "service_licences_about": "Mua giấy phép và kích hoạt trên máy chủ. Máy chủ đã kích hoạt vẫn chạy được mười hai giờ khi thiếu dịch vụ này.",

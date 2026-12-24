@@ -3,7 +3,7 @@ import { site } from './index';
 
 const properties = [
   site.url,
-  site.tvUrl,
+  site.demoUrl,
   site.uiUrl,
   site.modulesUrl,
   site.packagesUrl,

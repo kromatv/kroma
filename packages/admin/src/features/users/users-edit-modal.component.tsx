@@ -1,6 +1,6 @@
 import type { AdminUser } from '@kromatv/client/admin';
 import type { MessageKey } from '@kromatv/i18n';
-import { useAdminHost, useAsyncAction } from '@kromatv/module-sdk';
+import { DeleteLine, useAdminHost, useAsyncAction } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Box, ConfirmHost, Dialog, Field, Text, useConfirm } from '@kromatv/ui/kit';
 import { useState } from 'react';
@@ -10,7 +10,6 @@ import { LibraryVisibility } from '#admin/shared/access/library-visibility.compo
 import { ProfileRestrictions } from '#admin/features/users/profile-restrictions.component';
 import { AccountLinks } from '#admin/features/users/users-account-links.component';
 import { WaitingInvitation } from '#admin/features/users/users-invitation.component';
-import { SaveActions } from '#admin/shared/dialogs/save-actions.component';
 import { PermPicker } from '#admin/shared/access/users-permissions';
 
 function useUserChanges(user: AdminUser, draft: AccountDraft, end: (changed: boolean) => void) {
@@ -75,24 +74,15 @@ function UserFields({ draft, error }: Readonly<{ draft: AccountDraft; error: str
   );
 }
 
-interface ActionsProps {
-  user: AdminUser;
-  changes: Changes;
-  onCancel: () => void;
-}
-
-function EditActions({ user, changes, onCancel }: Readonly<ActionsProps>) {
+function DeleteAccount({ user, changes }: Readonly<{ user: AdminUser; changes: Changes }>) {
   const t = useT();
   const { user: me } = useAdminHost();
   const remove = useRemoval(user, changes.drop);
   return (
-    <SaveActions
-      busy={changes.busy}
-      onCancel={onCancel}
-      onSave={() => void changes.save()}
-      deleteLabel={t('admin.deleteAccount')}
-      onDelete={() => void remove()}
-      deleteBlocked={me?.id === user.id}
+    <DeleteLine
+      label={t('admin.deleteAccount')}
+      onPress={() => void remove()}
+      disabled={changes.busy || me?.id === user.id}
     />
   );
 }
@@ -130,12 +120,15 @@ function EditUser({ user, end }: Readonly<EditProps>) {
       <ConfirmHost>
         <UserFields draft={draft} error={changes.error} />
         <AccountAccess user={user} onMinted={() => setInvited(true)} />
+        <DeleteAccount user={user} changes={changes} />
       </ConfirmHost>
-      <Dialog.Footer>
-        <ConfirmHost>
-          <EditActions user={user} changes={changes} onCancel={() => end(invited)} />
-        </ConfirmHost>
-      </Dialog.Footer>
+      <Dialog.Actions
+        onCancel={() => end(invited)}
+        cancelLabel={t('common.cancel')}
+        onConfirm={() => void changes.save()}
+        confirmLabel={changes.busy ? t('common.saving') : t('common.save')}
+        busy={changes.busy}
+      />
     </Dialog.Root>
   );
 }

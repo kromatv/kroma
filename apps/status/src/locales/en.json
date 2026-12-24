@@ -26,7 +26,7 @@
   "service_mail_about": "New passwords and address checks, for a server that sends them through us.",
   "service_packages_name": "Synology packages",
   "service_packages_about": "Where a Synology finds KROMA and its updates.",
-  "service_tv_name": "tv.kroma.tv",
+  "service_tv_name": "demo.kroma.tv",
   "service_tv_about": "The TV app, opened in a browser.",
   "service_licences_name": "Licences",
   "service_licences_about": "Buying a licence and putting it on a server. A server that has one works for twelve more hours without this.",

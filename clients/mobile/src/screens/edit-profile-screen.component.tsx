@@ -5,7 +5,7 @@ import { IdentityForm } from '#mobile/components/profile/identity-form.component
 import { PasswordForm } from '#mobile/components/profile/password-form.component';
 import { PlaybackLanguages } from '#mobile/components/profile/playback-languages.component';
 import { ProfilePhoto } from '#mobile/components/profile/profile-photo.component';
-import { ProfileSection } from '#mobile/components/profile/profile-section.component';
+import { SettingsSection } from '#mobile/components/settings/settings-section.component';
 import { Screen } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
@@ -24,15 +24,15 @@ export default function EditProfileScreen() {
       >
         <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
           <ProfilePhoto />
-          <ProfileSection title={t('account.sectionInfo')}>
+          <SettingsSection title={t('account.sectionInfo')}>
             <IdentityForm />
-          </ProfileSection>
-          <ProfileSection title={t('account.sectionPrefs')}>
+          </SettingsSection>
+          <SettingsSection title={t('account.sectionPrefs')}>
             <PlaybackLanguages />
-          </ProfileSection>
-          <ProfileSection title={t('account.sectionSecurity')}>
+          </SettingsSection>
+          <SettingsSection title={t('account.sectionSecurity')}>
             <PasswordForm />
-          </ProfileSection>
+          </SettingsSection>
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

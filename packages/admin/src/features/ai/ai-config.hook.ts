@@ -82,16 +82,17 @@ function useSave(client: KromaClient, adopt: (config: AiConfig) => void) {
 export function useAiDraft({ load }: Readonly<{ load: boolean }>) {
   const { client } = useAdminHost();
   const { config, setConfig } = useLoadedConfig({ client, load });
-  const [saved, setSaved] = useState(false);
+  const [stands, setStands] = useState<'loaded' | 'changed' | 'saved'>('loaded');
   const edits = useProviderEdits((next) => {
     setConfig((was) => (was ? next(was) : was));
-    setSaved(false);
+    setStands('changed');
   });
   const { busy, error, save } = useSave(client, (fresh) => {
     setConfig(fresh);
-    setSaved(true);
+    setStands('saved');
   });
-  return { config, saved, busy, error, save, ...edits };
+  const [changed, saved] = [stands === 'changed', stands === 'saved'];
+  return { config, changed, saved, busy, error, save, ...edits };
 }
 
 /** The AI settings page's state, as `useAiDraft` keeps it. */

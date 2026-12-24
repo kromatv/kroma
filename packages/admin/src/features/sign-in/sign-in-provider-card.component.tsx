@@ -26,7 +26,7 @@ import { ConnectionFields } from '#admin/features/sign-in/sign-in-provider-conne
 import { TestFields } from '#admin/features/sign-in/sign-in-provider-test.component';
 
 const sDefinition = styles({
-  header: { row: true, align: 'center', gap: 12, px: 20, py: 16 },
+  header: { row: true, align: 'center', gap: 12, px: { base: 16, md: 20 }, py: 16 },
 });
 
 interface CardProps {
@@ -100,7 +100,7 @@ function CardHeader({ provider: p, state, draft, place }: Readonly<CardProps & {
   const name = p.label || t('admin.signInUntitled');
   const mark = resolveImageUrl(apiBase, markOf(state.catalog, p.preset));
   return (
-    <Row gap={12} pe={20}>
+    <Row gap={{ base: 4, md: 12 }} pe={{ base: 16, md: 20 }}>
       <Box grow={1} shrink={1} minW={0}>
         <CardToggle provider={p} name={name} mark={mark} draft={draft} />
       </Box>

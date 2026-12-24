@@ -1,13 +1,14 @@
 import { genreLabel, genreOfSegment } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { EmptyState } from '@kromatv/ui/kit';
+import { EmptyState, type IconName, useBreakpoint } from '@kromatv/ui/kit';
 import { BrowseHero } from '#web/features/catalog/browse/browse-hero.component';
 import {
   type Browsable,
   BrowseResults,
   type BrowseResultsProps,
 } from '#web/features/catalog/browse/browse-results.component';
+import { railReserve } from '#web/features/catalog/browse/rail-room';
 import { useBrowseView } from '#web/features/catalog/browse/use-browse-view.hook';
 import { useFeaturedTitle } from '#web/features/catalog/browse/use-featured-title.hook';
 import { PageFrame } from '#web/shared/ui';
@@ -33,6 +34,7 @@ export function BrowseScreen<T extends Browsable>({
   const { items, search, emptyIcon } = results;
   const view = useBrowseView(items, search);
   const featured = useFeaturedTitle(view.kept);
+  const reserve = railReserve(useBreakpoint(), view);
 
   return (
     <PageFrame>
@@ -42,14 +44,21 @@ export function BrowseScreen<T extends Browsable>({
         countText={items.length > 0 ? t(countKey, { count: view.titles.length }) : undefined}
         backdrop={featured?.backdrop}
         creditTitle={featured?.title}
+        reserve={reserve}
       />
       {items.length === 0 ? (
-        <EmptyState.Root icon={emptyIcon}>
-          <EmptyState.Title>{emptyTitle}</EmptyState.Title>
-        </EmptyState.Root>
+        <EmptyCatalog icon={emptyIcon} title={emptyTitle} />
       ) : (
-        <BrowseResults view={view} {...results} />
+        <BrowseResults view={view} reserve={reserve} {...results} />
       )}
     </PageFrame>
+  );
+}
+
+function EmptyCatalog({ icon, title }: Readonly<{ icon: IconName; title: string }>) {
+  return (
+    <EmptyState.Root icon={icon}>
+      <EmptyState.Title>{title}</EmptyState.Title>
+    </EmptyState.Root>
   );
 }

@@ -3,7 +3,7 @@
 import { type Permission, User } from '@kromatv/client/accounts';
 import type { ElementRow, PipelineElements } from '@kromatv/client/pipeline';
 import { KitProvider, Toaster } from '@kromatv/ui/kit';
-import { createInputTestHost, rowHolding, windowWidth } from '@kromatv/ui/testing';
+import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
@@ -299,15 +299,15 @@ describe('the pipeline on a phone', () => {
     windowWidth(0);
   });
 
-  it('gives the search its own line, the filter button and the pause on the next', async () => {
+  it('keeps the search, the filter button and the pause on one line', async () => {
     board({ width: 390 });
     await screen.findByText('Dune');
 
-    const search = screen.getByPlaceholderText('Search a movie, episode or show…');
-    const filters = screen.getByRole('button', { name: 'Filters' });
+    const search = screen.getByLabelText('Search a movie, episode or show…');
+    const line = search.closest('div:has([aria-label="Filters"])');
 
-    expect(rowHolding(search, 'Filters')).toBeNull();
-    expect(rowHolding(filters, 'Pause')).not.toBeNull();
+    expect(line?.querySelector('[aria-label="Pause"]')).toBeTruthy();
+    expect(getComputedStyle(line ?? document.body).flexDirection).toBe('row');
     expect(screen.queryByRole('button', { name: /Failed/ })).toBeNull();
   });
 });

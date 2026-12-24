@@ -1,16 +1,3 @@
 {
-  "overrides": [
-    {
-      "files": ["clients/tv-web/src/mixed-content.ts"],
-      "rules": {
-        "eslint/max-lines-per-function": "off"
-      }
-    },
-    {
-      "files": ["clients/tv-web/src/mixed-content.ts"],
-      "rules": {
-        "unicorn/prefer-add-event-listener": "off"
-      }
-    }
-  ]
+  "overrides": []
 }

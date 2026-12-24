@@ -1,75 +1,50 @@
-import { createContext, type ReactNode, useContext, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Box, type BoxProps } from '#ui/components/atoms/box';
-import { Divider } from '#ui/components/atoms/divider';
 import { Text, type TextProps } from '#ui/components/atoms/text';
-import { ListEdge, ListGroup } from '#ui/components/molecules/list-row/list-group.component';
-import { partsOf, sortParts } from '#ui/lib/parts/parts';
+import { sortParts } from '#ui/lib/parts/parts';
 
 interface SectionRootProps extends Omit<BoxProps, 'children'> {
   /** Space between the band's content rows, not between them and the header.
    *  Defaults to 16. */
   gap?: number;
-  /** A `<Section.Header>` must be a DIRECT child to sit above the rule, and a
-   *  `<Section.Footer>` one to sit under the content; every other child is
-   *  content. */
+  /** A `<Section.Header>` must be a DIRECT child to sit over the content, and a
+   *  `<Section.Footer>` one to sit under it; every other child is content. */
   children?: ReactNode;
-}
-
-const ListInset = createContext<number | null>(null);
-
-function useListEdge(body: readonly ReactNode[]) {
-  const [edge, setEdge] = useState<number | null>(null);
-  const listed = body.length === 1 && partsOf(body, ListGroup).length === 1;
-  return listed ? { inset: edge ?? 0, report: setEdge } : { inset: null, report: null };
 }
 
 function Root({ gap = 16, children, ...box }: Readonly<SectionRootProps>) {
   const [header, footer, body] = sortParts(children, Header, Footer);
-  const { inset, report } = useListEdge(body);
-  const content = (
-    <Box gap={gap} pt={4}>
-      {body}
-    </Box>
-  );
   return (
-    <ListEdge value={report}>
-      <ListInset value={inset}>
-        <Box gap={12} {...box}>
-          {header}
-          {footer.length > 0 ? (
-            <Box gap={8}>
-              {content}
-              <Text variant="meta" color="textDim" px={inset ?? undefined}>
-                {footer}
-              </Text>
-            </Box>
-          ) : (
-            content
-          )}
+    <Box gap={12} {...box}>
+      {header}
+      <Box gap={8}>
+        <Box gap={gap} pt={4}>
+          {body}
         </Box>
-      </ListInset>
-    </ListEdge>
+        {footer.length > 0 ? (
+          <Text variant="meta" color="textDim">
+            {footer}
+          </Text>
+        ) : null}
+      </Box>
+    </Box>
   );
 }
 
-/** The band's opening row, and the rule under it. The rule is the header's
- *  own, so a band written without a header carries none. Over a band of rows,
- *  whose card already draws its edge, the row lines up with the rows' text
- *  and draws no rule. */
+const TITLE_ROOM = 120;
+
+/** The band's opening row. A `<Section.Title>` must be a DIRECT child to take
+ *  what the line leaves, so that actions that fit beside it sit at the far end. */
 function Header({ children }: Readonly<{ children: ReactNode }>) {
-  const inset = useContext(ListInset);
-  const line = (
-    <Box row wrap align="center" gap={12} px={inset ?? undefined}>
-      {children}
-    </Box>
-  );
-  if (inset !== null) {
-    return line;
-  }
+  const [title, rest] = sortParts(children, Title);
   return (
-    <Box gap={12}>
-      {line}
-      <Divider />
+    <Box row wrap align="center" gap={12}>
+      {title.length > 0 ? (
+        <Box grow={1} shrink={1} basis={0} minW={TITLE_ROOM}>
+          {title}
+        </Box>
+      ) : null}
+      {rest}
     </Box>
   );
 }
@@ -80,18 +55,17 @@ function Header({ children }: Readonly<{ children: ReactNode }>) {
 // <h1>, which is the screen's.
 const BAND_HEADING = { accessibilityRole: 'header', 'aria-level': 2 } as TextProps;
 
-/** The overline naming the band, and the band's heading to assistive tech. It
- *  takes what its line leaves, so actions that fit beside it sit at the far end. */
+/** The overline naming the band, and the band's heading to assistive tech. */
 function Title({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <Text {...BAND_HEADING} variant="overline" color="textDim" grow={1}>
+    <Text {...BAND_HEADING} variant="overline" color="textDim">
       {children}
     </Text>
   );
 }
 
-/** The band's controls: at the far end of the title's line when they fit
- *  there, else at the start of their own line, as on a phone. */
+/** The band's controls, at the far end of the title's line. One small button,
+ *  two at most: what does not fit there starts a line of its own. */
 function Actions({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <Box row wrap align="center" gap={12} maxW="100%">
@@ -107,10 +81,9 @@ function Footer({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 /**
- * A titled band: an overline, a rule, the content under both, and a note
- * under the content. A band whose content is one `<ListRow.Group>`, a direct
- * child, is a list of settings: no rule, and its title and note line up with
- * what the rows lead with, their text or their icon.
+ * A titled band: an overline, the content under it, and a note under the
+ * content. All three stand on the page's one edge, whether the content is a
+ * list, a card or a few fields.
  *
  * ```tsx
  * <Section.Root>

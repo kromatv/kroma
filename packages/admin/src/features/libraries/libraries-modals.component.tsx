@@ -1,7 +1,7 @@
 import { apiErrorText } from '@kromatv/client';
 import type { AdminLibrary } from '@kromatv/client/library';
 import type { MessageKey } from '@kromatv/i18n';
-import { useAdminHost, useAsyncAction } from '@kromatv/module-sdk';
+import { DeleteLine, useAdminHost, useAsyncAction } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import {
   Box,
@@ -19,12 +19,13 @@ import { createCallable } from 'react-call';
 import { FolderField, FolderListEditor } from '#admin/shared/folders/folder-field.component';
 import { type LibKind, normalizeLibKind } from '#admin/features/libraries/library-kind';
 import { DialogError } from '#admin/shared/dialogs/dialog-error.component';
-import { SaveActions } from '#admin/shared/dialogs/save-actions.component';
 
 type Action = ReturnType<typeof useAsyncAction>;
 
-const KINDS: readonly { value: LibKind; labelKey: MessageKey }[] = [
-  { value: '', labelKey: 'admin.typeAuto' },
+const AUTO = 'auto';
+
+const KINDS: readonly { value: LibKind | typeof AUTO; labelKey: MessageKey }[] = [
+  { value: AUTO, labelKey: 'admin.typeAuto' },
   { value: 'movies', labelKey: 'admin.typeMovies' },
   { value: 'shows', labelKey: 'admin.typeShows' },
   { value: 'mixed', labelKey: 'admin.typeMixed' },
@@ -38,8 +39,8 @@ function LibraryTypeSelect({
   return (
     <Select.Root
       label={t('admin.libraryType')}
-      value={value}
-      onValueChange={(next) => onChange(normalizeLibKind(next))}
+      value={value || AUTO}
+      onValueChange={(next) => onChange(next === AUTO ? '' : normalizeLibKind(next))}
     >
       <Select.Trigger />
       {KINDS.map((kind) => (
@@ -116,19 +117,30 @@ export const AddLibraryModal = createCallable<void, boolean>(({ call }) => {
         />
       </Field.Root>
       <DialogError error={action.error} />
-      <Dialog.Footer>
-        <Dialog.Actions
-          onCancel={() => call.end(false)}
-          cancelLabel={t('common.cancel')}
-          onConfirm={create}
-          confirmLabel={action.busy ? t('common.creating') : t('common.create')}
-          busy={action.busy}
-          disabled={!draft.name.trim()}
-        />
-      </Dialog.Footer>
+      <Dialog.Actions
+        onCancel={() => call.end(false)}
+        cancelLabel={t('common.cancel')}
+        onConfirm={create}
+        confirmLabel={action.busy ? t('common.creating') : t('common.create')}
+        busy={action.busy}
+        disabled={!draft.name.trim()}
+      />
     </Dialog.Root>
   );
 });
+
+function ManageFields({ edit }: Readonly<{ edit: LibraryEdit }>) {
+  const t = useT();
+  return (
+    <>
+      <NameAndKindFields draft={edit.draft} />
+      <Field.Root label={t('admin.scannedFolders')}>
+        <FolderListEditor folders={edit.folders} onChange={edit.setFolders} />
+      </Field.Root>
+      <AutoScanRow edit={edit} />
+    </>
+  );
+}
 
 function useLibraryEdit(lib: AdminLibrary) {
   const draft = useNameAndKind(lib.name, normalizeLibKind(lib.kind));
@@ -183,34 +195,32 @@ function useLibraryRemoval({ lib, action, end }: Omit<ManageProps, 'edit'>) {
   };
 }
 
-function ManageActions({ lib, edit, action, end }: Readonly<ManageProps>) {
+function DeleteLibrary(props: Readonly<Omit<ManageProps, 'edit'>>) {
   const t = useT();
-  const { client } = useAdminHost();
-  const remove = useLibraryRemoval({ lib, action, end });
-  const { draft, folders, autoScan } = edit;
-  const save = () =>
-    void action.run(
-      async () => {
-        await client.library.update(lib.id, {
-          name: draft.name.trim(),
-          kind: draft.kind,
-          folders,
-          autoScan,
-        });
-        end(true);
-      },
-      (cause) => apiErrorText(cause, t('admin.librarySaveFailed')),
-    );
+  const remove = useLibraryRemoval(props);
   return (
-    <SaveActions
-      busy={action.busy}
-      onCancel={() => end(false)}
-      onSave={save}
-      saveBlocked={!draft.name.trim()}
-      deleteLabel={t('common.delete')}
-      onDelete={() => void remove()}
+    <DeleteLine
+      label={t('admin.deleteLibrary')}
+      onPress={() => void remove()}
+      disabled={props.action.busy}
     />
   );
+}
+
+function useLibrarySave({ lib, edit, action, end }: ManageProps) {
+  const t = useT();
+  const { client } = useAdminHost();
+  const { draft, folders, autoScan } = edit;
+  const save = async () => {
+    await client.library.update(lib.id, {
+      name: draft.name.trim(),
+      kind: draft.kind,
+      folders,
+      autoScan,
+    });
+    end(true);
+  };
+  return () => void action.run(save, (cause) => apiErrorText(cause, t('admin.librarySaveFailed')));
 }
 
 /** Edits a library's name, kind, folders and automatic scan, or deletes it.
@@ -220,6 +230,7 @@ export const ManageLibraryModal = createCallable<{ lib: AdminLibrary }, boolean>
     const t = useT();
     const edit = useLibraryEdit(lib);
     const action = useAsyncAction();
+    const save = useLibrarySave({ lib, edit, action, end: call.end });
     return (
       <Dialog.Root
         open
@@ -227,17 +238,19 @@ export const ManageLibraryModal = createCallable<{ lib: AdminLibrary }, boolean>
         width="lg"
         onClose={() => call.end(false)}
       >
-        <NameAndKindFields draft={edit.draft} />
-        <Field.Root label={t('admin.scannedFolders')}>
-          <FolderListEditor folders={edit.folders} onChange={edit.setFolders} />
-        </Field.Root>
-        <AutoScanRow edit={edit} />
+        <ManageFields edit={edit} />
         <DialogError error={action.error} />
-        <Dialog.Footer>
-          <ConfirmHost>
-            <ManageActions lib={lib} edit={edit} action={action} end={call.end} />
-          </ConfirmHost>
-        </Dialog.Footer>
+        <ConfirmHost>
+          <DeleteLibrary lib={lib} action={action} end={call.end} />
+        </ConfirmHost>
+        <Dialog.Actions
+          onCancel={() => call.end(false)}
+          cancelLabel={t('common.cancel')}
+          onConfirm={save}
+          confirmLabel={action.busy ? t('common.saving') : t('common.save')}
+          busy={action.busy}
+          disabled={!edit.draft.name.trim()}
+        />
       </Dialog.Root>
     );
   },

@@ -1,4 +1,4 @@
-import settings from '../../project.inlang/settings.json';
+import settings from '../../project.inlang/settings.json' with { type: 'json' };
 
 // The locale list, read from the inlang settings Paraglide compiles, rather than
 // from the generated runtime: that keeps the content loaders testable without a

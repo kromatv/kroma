@@ -11,6 +11,7 @@ import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { RING_ROOM } from '#ui/core/tokens';
 import { scrollerBleeds } from '#ui/lib/input/input-kind';
+import { useDirection } from '#ui/lib/language/direction';
 import { startInset } from './edge-scroll';
 
 interface RailScrollerProps {
@@ -75,7 +76,7 @@ export function RailScroller({
   const scope = useStyleScope();
   const s = useStyles(sDefinition);
   const clip = useStyles(clipStyles);
-  const frame = frameOf(edge + startInset(contentStyle), pull, scope);
+  const frame = frameOf(edge + startInset(contentStyle, useDirection()), pull, scope);
 
   return (
     <ScrollView

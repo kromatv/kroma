@@ -1,7 +1,8 @@
 import type { SettingRow } from '@kromatv/client/admin';
 import { useT } from '@kromatv/ui';
-import { Box, Button, Field } from '@kromatv/ui/kit';
+import { Box, Field } from '@kromatv/ui/kit';
 import { useState } from 'react';
+import { DeleteLine } from './delete-line.component';
 import { SecretField } from './secret-field.component';
 import { SettingLink } from './setting-line.component';
 import { SettingSheet } from './setting-sheet.component';
@@ -37,7 +38,7 @@ function ClearSecret({ onClose, onCommit }: Readonly<Pick<EditorProps, 'onClose'
     onCommit('');
     onClose();
   };
-  return <Button variant="dangerGhost" size="sm" label={t('admin.secretClear')} onPress={clear} />;
+  return <DeleteLine label={t('admin.secretClear')} onPress={clear} />;
 }
 
 function SecretEditor({ row, open, onClose, onCommit }: Readonly<EditorProps>) {
@@ -49,22 +50,19 @@ function SecretEditor({ row, open, onClose, onCommit }: Readonly<EditorProps>) {
     }
     onClose();
   };
-  const actions = configured ? <ClearSecret onClose={onClose} onCommit={onCommit} /> : null;
   return (
-    <SettingSheet
-      open={open}
-      label={row.label}
-      hint={row.desc}
-      onClose={onClose}
-      onSave={save}
-      actions={actions}
-    >
+    <SettingSheet open={open} label={row.label} hint={row.desc} onClose={onClose} onSave={save}>
       <SecretField
         configured={configured}
         masked={row.kind === 'password'}
         value={draft}
         onValueChange={setDraft}
       />
+      {configured ? (
+        <Box mt={16}>
+          <ClearSecret onClose={onClose} onCommit={onCommit} />
+        </Box>
+      ) : null}
     </SettingSheet>
   );
 }

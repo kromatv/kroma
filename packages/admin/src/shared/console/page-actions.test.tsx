@@ -108,7 +108,7 @@ describe('a console toolbar on a phone', () => {
       </ConsoleStage>,
     );
 
-    const search = screen.getByPlaceholderText('Search titles');
+    const search = screen.getByLabelText('Search titles');
     const add = screen.getByRole('button', { name: 'Invite' });
     let line = search.parentElement;
     while (line && !line.contains(add)) {

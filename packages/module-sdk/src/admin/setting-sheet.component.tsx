@@ -8,7 +8,6 @@ interface SettingSheetProps {
   hint?: string | null;
   onClose: () => void;
   onSave: () => void;
-  actions?: ReactNode;
   children: ReactNode;
 }
 
@@ -39,7 +38,6 @@ export function SettingSheet({
   hint,
   onClose,
   onSave,
-  actions,
   children,
 }: Readonly<SettingSheetProps>) {
   const t = useT();
@@ -55,9 +53,7 @@ export function SettingSheet({
           onCancel={onClose}
           confirmLabel={t('common.save')}
           onConfirm={onSave}
-        >
-          {actions}
-        </Dialog.Actions>
+        />
       </Drawer.Footer>
     </Drawer.Root>
   );

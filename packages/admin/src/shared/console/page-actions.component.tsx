@@ -5,6 +5,7 @@ import {
   IconButton,
   type IconName,
   Menu,
+  PageHeader,
   Row,
   useBreakpoint,
   useEntryDefaults,
@@ -29,6 +30,7 @@ interface PageActionsProps {
 type Tone = 'primary' | 'glass';
 
 const NONE: readonly PageAction[] = [];
+const HEADER_DISC = 44;
 
 function pressOf(action: PageAction) {
   return {
@@ -63,7 +65,8 @@ function WideActions({ primary, more = NONE }: Readonly<PageActionsProps>) {
 
 function CompactAction({ action, tone }: Readonly<{ action: PageAction; tone: Tone }>) {
   const { size } = useEntryDefaults();
-  if (useToolbarRoom() === 'tight' && action.icon) {
+  const room = useToolbarRoom();
+  if (room === 'tight' && action.icon) {
     return (
       <IconButton
         variant={tone}
@@ -75,16 +78,21 @@ function CompactAction({ action, tone }: Readonly<{ action: PageAction; tone: To
       />
     );
   }
-  return <Button size="sm" variant={tone} loading={action.loading} {...pressOf(action)} />;
+  const { icon, ...press } = pressOf(action);
+  if (room === 'header' && icon) {
+    return <PageHeader.Action variant={tone} icon={icon} loading={action.loading} {...press} />;
+  }
+  return <Button size="sm" variant={tone} loading={action.loading} {...press} />;
 }
 
 function MoreMenu({ actions }: Readonly<{ actions: readonly PageAction[] }>) {
   const t = useT();
   const { size } = useEntryDefaults();
-  const control = useToolbarRoom() === 'tight' ? size : 'sm';
+  const diameters = { tight: CONTROL[size].height, header: HEADER_DISC, roomy: CONTROL.sm.height };
+  const diameter = diameters[useToolbarRoom()];
   return (
     <Menu.Root label={t('admin.toolbar.more')} align="end">
-      <Menu.Trigger icon="dots" variant="glass" diameter={CONTROL[control].height} />
+      <Menu.Trigger icon="dots" variant="glass" diameter={diameter} />
       {actions.map((action) => (
         <Menu.Item
           key={action.label}
@@ -126,9 +134,9 @@ function CompactActions(props: Readonly<PageActionsProps>) {
 }
 
 /** A console page's actions. Where there is room each is a button, `primary`
- *  last and filled; on a phone they keep to one line: `primary` as a small
- *  button, down to its glyph beside a search field, and `more` behind one
- *  menu, or as a button of its own when it is the only one. */
+ *  last and filled; on a phone they keep to one line, down to their glyphs in
+ *  the header or beside a search field, `more` behind one menu, or as a button
+ *  of its own when it is the only one. */
 export function PageActions(props: Readonly<PageActionsProps>) {
   if (useBreakpoint() === 'base') {
     return <CompactActions {...props} />;

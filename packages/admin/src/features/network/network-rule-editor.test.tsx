@@ -226,7 +226,7 @@ describe('the rule editor', () => {
     press('Move rule 1 down');
     await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
 
-    press('Discard');
+    press('Cancel');
 
     await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(false));
     expect(screen.queryByText('Unsaved changes')).toBeNull();

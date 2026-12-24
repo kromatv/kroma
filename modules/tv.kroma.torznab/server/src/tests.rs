@@ -1,3 +1,7 @@
+use std::net::TcpListener;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
+
 use kroma::testing::{FakeUpstream, Received};
 
 use super::*;
@@ -182,6 +186,39 @@ fn an_indexer_that_fails_every_attempt_surfaces_the_failure() {
         .unwrap_err()
         .to_string();
     assert!(err.contains("credentials"), "{err}");
+}
+
+fn hangs_up_on_every_call() -> (Endpoint, Arc<AtomicUsize>) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let endpoint = Endpoint {
+        url: format!("http://{}/api", listener.local_addr().unwrap()),
+        ..Endpoint::default()
+    };
+    let calls = Arc::new(AtomicUsize::new(0));
+    let counted = calls.clone();
+    std::thread::spawn(move || {
+        for call in listener.incoming() {
+            counted.fetch_add(1, Ordering::SeqCst);
+            drop(call);
+        }
+    });
+    (endpoint, calls)
+}
+
+#[test]
+#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+fn an_endpoint_that_never_answers_is_asked_once() {
+    let caps = Caps {
+        search_tmdb: true,
+        search_imdb: true,
+        ..Caps::default()
+    };
+    let (endpoint, calls) = hangs_up_on_every_call();
+
+    let found = search(&endpoint, &movie_query(), &caps);
+
+    assert!(found.is_err());
+    assert_eq!(calls.load(Ordering::SeqCst), 1);
 }
 
 #[test]

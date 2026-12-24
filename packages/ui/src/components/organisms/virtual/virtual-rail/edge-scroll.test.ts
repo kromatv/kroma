@@ -153,6 +153,7 @@ describe('horizontalInset', () => {
   it('lets a longhand win over the shorthand, as React Native does', () => {
     expect(horizontalInset({ paddingHorizontal: 4, paddingStart: 16 })).toBe(20);
     expect(horizontalInset({ paddingStart: 10, paddingEnd: 6 })).toBe(16);
+    expect(horizontalInset({ paddingLeft: 10, paddingRight: 6 })).toBe(16);
   });
 
   it('ignores a length it cannot turn into a number rather than guessing', () => {
@@ -183,5 +184,12 @@ describe('startInset', () => {
   it('counts one side of the shorthand, and lets the longhand win over it', () => {
     expect(startInset({ paddingHorizontal: 4 })).toBe(4);
     expect(startInset({ paddingHorizontal: 4, paddingStart: 16 })).toBe(16);
+  });
+
+  it.each([
+    ['ltr', 47],
+    ['rtl', 16],
+  ] as const)('reads the side a %s row starts on where the padding is physical', (dir, room) => {
+    expect(startInset({ paddingLeft: 47, paddingRight: 16 }, dir)).toBe(room);
   });
 });

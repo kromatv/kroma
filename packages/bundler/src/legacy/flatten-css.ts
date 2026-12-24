@@ -5,31 +5,27 @@
 // one flattened stylesheet replaces the cascade that carried them.
 
 import { readFileSync, writeFileSync } from 'node:fs';
-import postcss, { type Result, type Root, parse as parseCss } from 'postcss';
+import postcss, { list, type Result, type Root, parse as parseCss } from 'postcss';
 import customProperties from 'postcss-custom-properties';
 
 const THEME_ATTR = /\[data-theme\s*=\s*["']?([\w-]+)["']?\]/g;
+const STEP_ATTR = /\[data-kroma-bp~=["']?[\w-]+["']?\]/g;
+const READ = /var\((--[\w-]+)(?:,([^()]*))?\)/g;
 const COLOR_SCHEME = /prefers-color-scheme\s*:\s*([\w-]+)/;
 
 // Rewrites one selector for the pinned theme: parts naming another theme drop
-// out, parts naming this one lose the attribute. Returns null when nothing is
-// left, i.e. the whole rule belonged to a theme this build does not ship.
+// out, parts naming this one lose the attribute, and so does a breakpoint step,
+// since a television reaches them all. Returns null when nothing is left, i.e.
+// the whole rule belonged to a theme this build does not ship.
 function pinSelector(selector: string, theme: string): string | null {
-  const kept = selector
-    .split(',')
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .flatMap((part) => {
-      const named = [...part.matchAll(THEME_ATTR)].map((m) => m[1]);
-      if (named.length === 0) {
-        return [part];
-      }
-      if (named.some((name) => name !== theme)) {
-        return [];
-      }
-      const bare = part.replace(THEME_ATTR, '').trim();
-      return [bare === '' ? ':root' : bare];
-    });
+  const kept = list.comma(selector).flatMap((part) => {
+    const named = [...part.matchAll(THEME_ATTR)].map((m) => m[1]);
+    if (named.some((name) => name !== theme)) {
+      return [];
+    }
+    const bare = part.replace(THEME_ATTR, '').replace(STEP_ATTR, '').trim();
+    return [bare === '' ? ':root' : bare];
+  });
   return kept.length > 0 ? [...new Set(kept)].join(',') : null;
 }
 
@@ -52,6 +48,19 @@ function pinRules(root: Root, theme: string): void {
     } else {
       rule.selector = pinned;
     }
+  });
+}
+
+function resolveGapMarkers(root: Root): void {
+  const values = new Map<string, string>();
+  root.walkDecls(/^--/, (decl) => {
+    values.set(decl.prop, decl.value);
+  });
+  root.walkRules(/var\(--/, (rule) => {
+    rule.selector = rule.selector.replace(
+      READ,
+      (read, name: string, fallback = read) => values.get(name) ?? fallback,
+    );
   });
 }
 
@@ -89,6 +98,7 @@ export async function flattenCustomProperties(path: string, theme: string): Prom
   const root = parseCss(readFileSync(path, 'utf8'), { from: path });
   keepScheme(root, theme);
   pinRules(root, theme);
+  resolveGapMarkers(root);
   const flat = await postcss([customProperties({ preserve: false })]).process(root, {
     from: path,
     map: false,

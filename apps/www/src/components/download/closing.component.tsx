@@ -14,7 +14,7 @@ export function Closing() {
             description: m.support_channel_install_description(),
           },
           {
-            href: site.tvUrl,
+            href: site.demoUrl,
             title: m.download_closing_tv_demo(),
             description: m.download_closing_tv_demo_body(),
           },

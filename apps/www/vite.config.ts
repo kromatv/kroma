@@ -3,6 +3,7 @@ import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { kroma } from '@kromatv/bundler';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
+import { examplePlugin } from './vite/example.ts';
 import { landPlugin } from './vite/land.ts';
 import { llmsPlugin } from './vite/llms.ts';
 import { mdxPlugin } from './vite/mdx.ts';
@@ -19,7 +20,7 @@ function notFound(prefix: string) {
   };
 }
 
-const UNLINKED = ['/plus', '/plus/recover', '/plus/terms', '/plus/thanks'];
+const UNLINKED = ['/plus/recover', '/plus/terms', '/plus/thanks'];
 
 function unlinked(path: string) {
   return { path, prerender: { enabled: true }, sitemap: { exclude: true } };
@@ -72,6 +73,7 @@ export default defineConfig({
     }),
     tailwindcss(),
     mdxPlugin(),
+    examplePlugin(),
     landPlugin(),
     modulesPlugin(),
     releasesPlugin(),

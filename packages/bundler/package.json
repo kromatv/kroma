@@ -13,6 +13,7 @@
   },
   "exports": {
     ".": "./src/kroma.ts",
+    "./boot-script": "./src/boot-script/boot-script.ts",
     "./build-info": "./src/build-info.ts",
     "./deep-tier": "./src/legacy/deep-tier.ts",
     "./deps-without-maps": "./src/deps-without-maps.ts",

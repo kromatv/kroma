@@ -1,7 +1,7 @@
 name: TV demo
 
-# Builds the browser TV app and deploys it to tv.kroma.tv (the `kroma-tv`
-# assets-only Worker, clients/tv-web/wrangler.jsonc). Until now the demo only
+# Builds the browser TV app and deploys it to the `kroma-tv` assets-only Worker
+# demo.kroma.tv takes its page from (clients/tv-web/wrangler.jsonc). Until now the demo only
 # updated when someone ran `bun run deploy:tv-web` by hand, so it silently
 # drifted behind main.
 #
@@ -45,7 +45,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Build + deploy (tv.kroma.tv)
+    name: Build + deploy (demo.kroma.tv)
     environment:
       name: ${{ github.ref == 'refs/heads/main' && 'sites' || '' }}
       deployment: false
@@ -72,7 +72,7 @@ jobs:
           git fetch --no-tags --depth=1 origin "$last" 2>/dev/null || true
           # An unfetchable sha (force-push, expired) errors the diff -> deploy.
           if git diff --quiet "$last" HEAD -- clients/tv-web packages/tv packages/ui packages/core packages/bundler .github/workflows/tv-web.yml 2>/dev/null; then
-            echo "::notice::tv.kroma.tv is already serving this tree (last deployed $last); skipping."
+            echo "::notice::demo.kroma.tv is already serving this tree (last deployed $last); skipping."
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -103,7 +103,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::notice::CLOUDFLARE_API_TOKEN not set; skipping the tv.kroma.tv deploy (deploy by hand with 'bun run deploy:tv-web')."
+            echo "::notice::CLOUDFLARE_API_TOKEN not set; skipping the demo.kroma.tv deploy (deploy by hand with 'bun run deploy:tv-web')."
             echo "has_token=false" >> "$GITHUB_OUTPUT"
           else
             echo "has_token=true" >> "$GITHUB_OUTPUT"
@@ -111,7 +111,7 @@ jobs:
 
       # dist/ is already built above, so deploy directly rather than via the
       # workspace `deploy` script (which would rebuild it).
-      - name: Deploy the TV demo (tv.kroma.tv)
+      - name: Deploy the TV demo (demo.kroma.tv)
         if: steps.guard.outputs.has_token == 'true'
         working-directory: clients/tv-web
         env:

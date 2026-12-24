@@ -72,7 +72,11 @@ function LibrariesBody() {
         <PageHeader.Title>{t('admin.librariesTitle')}</PageHeader.Title>
         <PageHeader.Subtitle>{t('admin.librariesSub')}</PageHeader.Subtitle>
         <PageHeader.Actions>
-          <AddButton onAdd={shelf.add} />
+          <PageHeader.Action
+            icon="plus"
+            label={t('admin.addLibrary')}
+            onPress={() => void shelf.add()}
+          />
         </PageHeader.Actions>
       </PageHeader.Root>
       <Box mt={24}>
