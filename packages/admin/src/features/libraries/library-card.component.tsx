@@ -13,6 +13,7 @@ import {
   Text,
 } from '@kromatv/ui/kit';
 import { normalizeLibKind } from '#admin/features/libraries/library-kind';
+import { useShownLongEnough } from '#admin/features/libraries/use-shown-long-enough.hook';
 import { Pill } from '#admin/shared/pills/pill.component';
 
 const SCAN_SHOWN_MS = 1200;
@@ -106,12 +107,10 @@ function LibraryButtons({ lib, onManage }: Readonly<{ lib: AdminLibrary; onManag
   const t = useT();
   const { client } = useAdminHost();
   const { busy, run } = useAsyncAction();
+  const shownLongEnough = useShownLongEnough(SCAN_SHOWN_MS);
   const scan = () =>
     void run(async () => {
-      const shown = new Promise((done) => {
-        setTimeout(done, SCAN_SHOWN_MS);
-      });
-      await Promise.all([client.library.scan(lib.id), shown]);
+      await Promise.all([client.library.scan(lib.id), shownLongEnough()]);
     });
   return (
     <Row gap={10} px={20} py={14}>
