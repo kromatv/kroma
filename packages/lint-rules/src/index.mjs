@@ -20,6 +20,7 @@ import ownedTaskComments from './rules/owned-task-comments.mjs';
 import reExportFrom from './rules/re-export-from.mjs';
 import rowChildShrinks from './rules/row-child-shrinks.mjs';
 import useStatePair from './rules/use-state-pair.mjs';
+import workletReadsAbove from './rules/worklet-reads-above.mjs';
 import zodNonempty from './rules/zod-nonempty.mjs';
 
 export default {
@@ -45,6 +46,7 @@ export default {
     'row-child-shrinks': rowChildShrinks,
     'use-state-pair': useStatePair,
     'no-boolean-flag-param': noBooleanFlagParam,
+    'worklet-reads-above': workletReadsAbove,
     'zod-nonempty': zodNonempty,
     'import-boundaries': importBoundaries,
     'file-role': fileRole,

@@ -77,6 +77,15 @@ build that opens one over a screen on its side. Import the kit's `Modal`, which
 turns to every side; its own file is the one exception.
 Run `bun run --cwd packages/lint-rules rules no-react-native-modal` for repair steps.
 
+### worklet-reads-above
+
+A module-level function that starts with `'worklet'` may only read what is
+declared above it. The worklets plugin turns it into a constant that captures
+what it reads as the module loads, so a worklet, a constant or a class declared
+below makes the built app throw before its first screen. Unit tests run without
+that plugin and pass. A plain function declared below is hoisted and allowed.
+Run `bun run --cwd packages/lint-rules rules worklet-reads-above` for repair steps.
+
 ### no-platform-branch
 
 Reject any platform branch in `packages/ui/src/components` and `packages/tv/src`:
