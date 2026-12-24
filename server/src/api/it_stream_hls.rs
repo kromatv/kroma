@@ -178,6 +178,19 @@ async fn the_beginning_names_where_its_playlist_is_asked_for_in_the_mode_it_play
 }
 
 #[tokio::test]
+async fn a_beginning_asked_for_ahead_of_play_never_costs_a_re_encode() {
+    let t = test_app();
+    let id = seed_playable_item(&t.state, "Clip", &clip_bytes());
+    let first = child(&id, "copy", "parts/first");
+
+    let (copied, ..) = asked(&t, &format!("{first}?ahead=1")).await;
+    let (re_encoded, ..) = asked(&t, &format!("{first}?ahead=1&video=none")).await;
+
+    assert_eq!(copied, StatusCode::OK);
+    assert_eq!(re_encoded, StatusCode::SERVICE_UNAVAILABLE);
+}
+
+#[tokio::test]
 async fn the_playlist_in_parts_is_redirected_to_itself_in_the_mode_it_plays() {
     let t = test_app();
     let id = demo_item_id("Blade Runner 2049");

@@ -12,7 +12,6 @@ type Filter<T> = (type: number, message: T) => void | Promise<void>;
 export interface ShakaNetworking {
   registerRequestFilter(filter: Filter<{ uris: string[] }>): void;
   registerResponseFilter(filter: Filter<{ uri: string }>): void;
-  unregisterRequestFilter(filter: Filter<{ uris: string[] }>): void;
 }
 
 interface ShakaNetworked {
@@ -28,16 +27,10 @@ export function answerFrom(player: ShakaNetworked, master: ReadMaster): void {
     return;
   }
   const kept = keptHere();
-  const divert: Filter<{ uris: string[] }> = (type, request) => {
-    if (type === MANIFEST && request.uris[0] === master.from) {
-      network.unregisterRequestFilter(divert);
-      request.uris = [kept.addressOf(new Blob([master.text]), master.from)];
-    }
-  };
-  network.registerRequestFilter(divert);
-  network.registerRequestFilter(async (_type, request) => {
+  const answers = playlistOnce(master);
+  network.registerRequestFilter(async (type, request) => {
     const [uri = ''] = request.uris;
-    const file = await master.take?.(uri);
+    const file = answers(type, uri) ?? (await master.take?.(uri));
     if (file) {
       request.uris = [kept.addressOf(file, uri)];
     }
@@ -45,6 +38,17 @@ export function answerFrom(player: ShakaNetworked, master: ReadMaster): void {
   network.registerResponseFilter((_type, response) => {
     response.uri = kept.release(response.uri);
   });
+}
+
+function playlistOnce({ from, text }: ReadMaster) {
+  let given = false;
+  return (type: number, uri: string): Blob | null => {
+    if (given || type !== MANIFEST || uri !== from) {
+      return null;
+    }
+    given = true;
+    return new Blob([text]);
+  };
 }
 
 function keptHere() {

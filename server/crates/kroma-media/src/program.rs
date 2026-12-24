@@ -50,6 +50,8 @@ pub struct Wanted<'a> {
     pub opener: Option<&'a str>,
     /// Carried by every address in the answer.
     pub credential: &'a Credential,
+    /// Whether it is asked for before anyone pressed Play.
+    pub ahead: bool,
 }
 
 /// What the engine needs to know about one program to pick its mode and start
@@ -109,6 +111,7 @@ impl Program<'_> {
             session,
             opener,
             credential,
+            ahead: false,
         };
         let (playlist, start) = engine.master(self.asked(&wanted)).await?;
         let playlist = playlist::with_credential(&playlist, credential);
@@ -146,7 +149,10 @@ impl Program<'_> {
             playlist,
             start,
             files,
-        } = engine.beginning(self.asked(wanted)).await?;
+        } = match wanted.ahead {
+            true => engine.ahead(self.asked(wanted)).await?,
+            false => engine.beginning(self.asked(wanted)).await?,
+        };
         let playlist = playlist::with_credential(&playlist, wanted.credential);
         let mut all = vec![File {
             name: address.to_string(),

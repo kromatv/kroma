@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { askStream } from '#web/features/playback/stream/ask-stream';
+import { askAhead } from '#web/features/playback/stream/stream-ahead';
+import { beginningOf, streamServer } from '#web/features/playback/stream/stream-beginning.fixture';
 
 const BEGINNING = 'https://home.test/hls/copy/0/0/parts/first';
 const MASTER = 'https://home.test/hls/copy/0/0/index.m3u8';
@@ -7,31 +9,17 @@ const MASTER = 'https://home.test/hls/copy/0/0/index.m3u8';
 afterEach(() => vi.unstubAllGlobals());
 
 function serving(answers: Record<string, () => Response>) {
-  const asked: string[] = [];
-  vi.stubGlobal('fetch', async (url: string) => {
-    asked.push(url);
-    const response = answers[url]?.() ?? new Response(null, { status: 404 });
-    Object.defineProperty(response, 'url', { value: url });
-    return response;
-  });
+  const { asked, fetch } = streamServer(answers);
+  vi.stubGlobal('fetch', fetch);
   return asked;
-}
-
-function packed(name: string, text: string): Response {
-  const bytes = new TextEncoder();
-  const file = bytes.encode(text);
-  const contents = bytes.encode(
-    JSON.stringify({ files: [{ name, seconds: 0, size: file.length }] }),
-  );
-  const length = new DataView(new ArrayBuffer(4));
-  length.setUint32(0, contents.length);
-  return new Response(new Blob([length, contents, file]));
 }
 
 const { signal } = new AbortController();
 
 it('asks for the beginning of the film and no more', async () => {
-  const asked = serving({ [BEGINNING]: () => packed('/hls/aac/0/0/parts.m3u8', '#EXTM3U') });
+  const asked = serving({
+    [BEGINNING]: () => new Response(beginningOf('/hls/aac/0/0/parts.m3u8', '#EXTM3U')),
+  });
 
   const { response, read } = await askStream({ beginning: BEGINNING, master: MASTER }, signal);
 
@@ -41,6 +29,21 @@ it('asks for the beginning of the film and no more', async () => {
     text: '#EXTM3U',
   });
   expect(asked).toEqual([BEGINNING]);
+});
+
+it('takes the beginning that was asked for before Play', async () => {
+  const beginning = `${BEGINNING}?early`;
+  const ahead = `${beginning}&ahead=1`;
+  const asked = serving({
+    [ahead]: () => new Response(beginningOf('/hls/copy/0/0/parts.m3u8', '#EXTM3U')),
+  });
+  askAhead({ beginning, ahead, master: MASTER });
+
+  const { response, read } = await askStream({ beginning, master: MASTER }, signal);
+
+  expect(response.status).toBe(200);
+  expect(await read()).toMatchObject({ text: '#EXTM3U' });
+  expect(asked).not.toContain(beginning);
 });
 
 it('asks for the master of a server that knows of no beginning', async () => {

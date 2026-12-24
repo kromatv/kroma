@@ -1,5 +1,6 @@
 import { CUSHION_SEC } from '@kromatv/core';
 import { expect, it, vi } from 'vitest';
+import { pendingAnswer } from '#web/shared/lib/providers/page-stage.fixture';
 import { startSooner } from '#web/features/playback/engine/start-sooner';
 
 function fakePlayer() {
@@ -14,11 +15,7 @@ function fakePlayer() {
     },
     configure: (config: Record<string, unknown>) => goals.push(config.streaming) > 0,
     isBuffering: () => buffering,
-    addEventListener: (type: string, listener: () => void) => {
-      if (type === 'buffering') {
-        heard.add(listener);
-      }
-    },
+    addEventListener: (_type: 'buffering', listener: () => void) => heard.add(listener),
   };
 }
 
@@ -26,12 +23,12 @@ const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 it('lets the film start on what is in once that is enough', async () => {
   const player = fakePlayer();
-  const enough = Promise.withResolvers<void>();
-  startSooner(player, enough.promise, () => false);
+  const { promise: startable, answer: enough } = pendingAnswer<void>();
+  startSooner(player, startable, () => false);
   await settled();
   expect(player.goals).toEqual([]);
 
-  enough.resolve();
+  enough();
   await settled();
 
   expect(player.goals).toEqual([{ rebufferingGoal: 0.25 }]);

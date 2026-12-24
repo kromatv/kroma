@@ -355,6 +355,12 @@ describe('the HLS master URL', () => {
     expect(beginning).toBe('http://kroma.test/api/items/i1/hls/aac/600/2/parts/first?video=h264');
   });
 
+  it('says so when the beginning is asked for before anyone pressed Play', () => {
+    expect(client.media.hlsBeginningUrl(item, false, 0, 0, { ahead: true })).toBe(
+      'http://kroma.test/api/items/i1/hls/copy/0/0/parts/first?ahead=1',
+    );
+  });
+
   it('makes a loudness filter the mode segment, which forces the transcode path', () => {
     expect(url(item, false, 0, 0, { filter: 'night' })).toBe(
       '/items/i1/hls/aac-night/0/0/index.m3u8',

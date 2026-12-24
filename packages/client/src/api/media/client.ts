@@ -42,6 +42,8 @@ export interface HlsMasterDeclaration {
   copyCodecs?: string[];
   videoCodecs?: string[];
   maxFrame?: { width: number; height: number };
+  /** Asks before anyone pressed Play, which the server may refuse. */
+  ahead?: boolean;
 }
 
 const frame = (maxFrame?: { width: number; height: number }) =>
@@ -102,6 +104,7 @@ const sessionUrl =
         ...streamQuery(forMode(mode, declaration)),
         ...ticket(ctx),
         subtitle: declaration.subtitle,
+        ahead: declaration.ahead ? 1 : undefined,
       },
     });
   };

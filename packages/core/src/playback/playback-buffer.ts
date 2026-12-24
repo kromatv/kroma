@@ -63,7 +63,8 @@ function remuxedFile({ files, defaultFileId }: MediaItem) {
   return files?.find((file) => file.id === defaultFileId) ?? files?.[0];
 }
 
-function averageBitrateBps(item: MediaItem): number | undefined {
+/** What the file of `item` that will play averages, where the catalogue knows. */
+export function averageBitrateBps(item: MediaItem): number | undefined {
   const file = remuxedFile(item);
   const size = file?.size ?? 0;
   const durationMs = file?.durationMs ?? item.durationMs ?? 0;

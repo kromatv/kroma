@@ -61,8 +61,10 @@ impl HlsWanted {
         Wanted {
             input: file,
             session: self.session(),
-            opener: self.opener.as_deref(),
+            // Before Play nothing the same player still plays may be taken back.
+            opener: self.opener.as_deref().filter(|_| !self.query.ahead),
             credential: &self.credential,
+            ahead: self.query.ahead,
         }
     }
 

@@ -1,19 +1,18 @@
-import type { ItemId } from '@kromatv/client/media';
-import { decodableVideoCodecs, type EngineDecision, streamRefusal } from '@kromatv/core';
+import { type EngineDecision, streamRefusal } from '@kromatv/core';
 import { useCallback, useEffect, useState } from 'react';
 import { type StreamClock, streamClock } from '#web/features/playback/stream/stream-clock';
 import { askStream } from '#web/features/playback/stream/ask-stream';
+import {
+  type StreamChoice,
+  type StreamUrls,
+  streamUrls,
+} from '#web/features/playback/stream/stream-urls';
 import type { ReadMaster } from '#web/features/playback/engine/read-master';
 import type { StreamFailure } from '#web/features/playback/engine/stream-failure';
 import { useStreamRefusal } from '#web/features/playback/engine/use-stream-refusal.hook';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
-interface ProbeInput {
-  itemId: ItemId;
-  decision: EngineDecision;
-  throughShaka: boolean;
-  anchor: number;
-  audioIndex: number;
+interface ProbeInput extends StreamChoice {
   booted: boolean;
   /** Moves each time the stream is wanted again as it is. */
   openings: number;
@@ -87,7 +86,7 @@ interface Listener extends Pick<AnsweredStream, 'start'> {
 }
 
 async function openStream(
-  urls: Parameters<typeof askStream>[0],
+  urls: StreamUrls,
   signal: AbortSignal,
   listener: Listener,
 ): Promise<void> {
@@ -129,15 +128,9 @@ export function useStreamProbe({ restartAt, ...input }: ProbeInput): StreamProbe
     }
     const asking = new AbortController();
     const { signal } = asking;
-    const { aacMaster } = decision;
-    const declared = { videoCodecs: decodableVideoCodecs() };
-    const urls = {
-      master: media.hlsMasterUrl(itemId, aacMaster, anchor, audioIndex, declared),
-      beginning: throughShaka
-        ? media.hlsBeginningUrl(itemId, aacMaster, anchor, audioIndex, declared)
-        : null,
-    };
-    openStream(urls, signal, { anchor, refused, accepted, start }).catch(
+    const choice = { itemId, decision, throughShaka, anchor, audioIndex };
+    const listener = { anchor, refused, accepted, start };
+    openStream(streamUrls(media, choice), signal, listener).catch(
       () => !signal.aborted && start({ baseSec: anchor, durationSec: null }, null),
     );
     return () => asking.abort();

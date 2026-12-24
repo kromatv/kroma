@@ -263,6 +263,7 @@ async fn the_beginning_answers_the_playlist_and_the_film_it_lists_in_one_go() {
         },
         opener: None,
         credential: &credential,
+        ahead: false,
     };
     let program = program(None, &tracks);
 

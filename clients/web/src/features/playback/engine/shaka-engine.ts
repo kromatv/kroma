@@ -34,6 +34,10 @@ export interface ShakaPlayerLike extends ShakaPlayable, ShakaCushioned {
   destroy(): Promise<void>;
   getStats(): ShakaStatsLike;
   retryStreaming(retryDelaySeconds?: number): boolean;
+  addEventListener(
+    type: 'error' | 'buffering',
+    listener: (event: { detail?: unknown }) => void,
+  ): void;
 }
 
 interface ShakaStatic {

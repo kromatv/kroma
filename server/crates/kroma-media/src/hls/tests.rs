@@ -262,6 +262,62 @@ fn decoded(dir: &Path, name: &str, film: &[u8]) -> String {
     String::from_utf8(output.stdout).expect("a text list")
 }
 
+async fn outlives_a_minute_unread(engine: &HlsEngine) -> bool {
+    let sessions = engine.sessions.inner.lock().await;
+    let session = sessions.values().next().expect("a session");
+    let in_a_minute = std::time::Instant::now() + Duration::from_secs(60);
+    !session.idle_past_its_limit(in_a_minute).await
+}
+
+#[tokio::test]
+async fn a_film_read_ahead_of_play_is_given_up_first_until_it_is_played() {
+    let dir = kroma_testing::temp_dir("hls-ahead");
+    let input = kroma_testing::clip(dir.path());
+    let engine = engine(dir.path());
+
+    let ahead = engine.ahead(asked(&input, 0)).await.expect("a beginning");
+
+    assert!(!outlives_a_minute_unread(&engine).await);
+    let played = engine.beginning(asked(&input, 0)).await.expect("a beginning");
+    assert_eq!(ahead.files[1].bytes, played.files[1].bytes);
+    assert!(outlives_a_minute_unread(&engine).await);
+}
+
+#[tokio::test]
+async fn a_film_being_played_is_not_given_up_for_being_read_ahead_as_well() {
+    let dir = kroma_testing::temp_dir("hls-ahead-played");
+    let input = kroma_testing::clip(dir.path());
+    let engine = engine(dir.path());
+    remux(&engine, &input).await;
+
+    engine.ahead(asked(&input, 0)).await.expect("a beginning");
+
+    assert!(outlives_a_minute_unread(&engine).await);
+}
+
+#[tokio::test]
+async fn a_film_is_not_read_ahead_where_that_takes_an_encoder_or_the_last_sessions() {
+    let dir = kroma_testing::temp_dir("hls-ahead-refused");
+    let input = kroma_testing::clip(dir.path());
+    let engine = engine(dir.path());
+    let re_encoded = Asked {
+        mode: StreamMode::new(VideoMode::H264, AudioMode::Copy),
+        ..asked(&input, 0)
+    };
+
+    let costly = engine.ahead(re_encoded).await;
+
+    assert!(matches!(costly, Err(Refusal::Busy)));
+    assert_eq!(session_dirs(dir.path()), 0);
+    remux(&engine, &input).await;
+    let another = Asked {
+        item_id: "it2",
+        ..asked(&input, 0)
+    };
+    assert!(matches!(engine.ahead(another).await, Err(Refusal::Busy)));
+    assert_eq!(session_dirs(dir.path()), 1);
+}
+
 fn session_dirs(root: &Path) -> usize {
     std::fs::read_dir(root.join("hls"))
         .map(|entries| entries.flatten().filter(|e| e.path().is_dir()).count())

@@ -6,7 +6,6 @@ const STARTED_SEC = 0.25;
 export interface ShakaCushioned {
   configure(config: Record<string, unknown>): boolean;
   isBuffering(): boolean;
-  addEventListener(type: 'error', listener: (event: { detail?: unknown }) => void): void;
   addEventListener(type: 'buffering', listener: () => void): void;
 }
 

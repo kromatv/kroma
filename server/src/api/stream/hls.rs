@@ -40,6 +40,7 @@ pub async fn hls_master(
         session,
         opener,
         credential,
+        ..
     } = wanted.over(&file);
     let program = wanted.program();
     let playlist = program
@@ -72,7 +73,9 @@ pub async fn hls_parts(
 
 /// `GET /api/items/:id/hls/:mode/:anchor/:audio/parts/first` → [`hls_parts`]'s
 /// playlist and the first seconds of film it lists, in one answer. Never a
-/// redirect: the address of the playlist in it says which mode is played.
+/// redirect: the address of the playlist in it says which mode is played. With
+/// `?ahead=1` it is asked for before anyone pressed Play, and refused where that
+/// would cost the server more than reading the file.
 pub async fn hls_beginning(
     State(state): State<SharedState>,
     wanted: HlsWanted,

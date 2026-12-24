@@ -1,12 +1,7 @@
 import { readBeginning } from '@kromatv/core';
 import type { ReadMaster } from '#web/features/playback/engine/read-master';
-
-/** Where a stream is asked for: the beginning of the film with its playlist, for
- * a player that can take it, and the master alone. */
-export interface StreamUrls {
-  beginning: string | null;
-  master: string;
-}
+import { takeAhead } from '#web/features/playback/stream/stream-ahead';
+import type { StreamUrls } from '#web/features/playback/stream/stream-urls';
 
 export interface StreamAnswer {
   response: Response;
@@ -16,13 +11,17 @@ export interface StreamAnswer {
 
 const NOT_FOUND = 404;
 
-/** Asks for the beginning of the film, and for the master where the server is too
- * old to know of one. */
+/** Asks for the beginning of the film, unless it was already asked for ahead,
+ * and for the master where the server is too old to know of one. */
 export async function askStream(
-  { beginning, master }: StreamUrls,
+  { beginning, master }: Pick<StreamUrls, 'beginning' | 'master'>,
   signal: AbortSignal,
 ): Promise<StreamAnswer> {
   if (beginning) {
+    const ahead = await takeAhead(beginning, signal);
+    if (ahead) {
+      return { response: ahead.response, read: async () => ahead.film };
+    }
     const response = await fetch(beginning, { signal });
     if (response.status !== NOT_FOUND) {
       return { response, read: async () => (response.ok ? readBeginning(response) : null) };

@@ -18,7 +18,6 @@ function networking() {
   const network: ShakaNetworking = {
     registerRequestFilter: (filter) => requests.add(filter),
     registerResponseFilter: (filter) => responses.add(filter),
-    unregisterRequestFilter: (filter) => requests.delete(filter),
   };
   const ask = async (type: number, uri: string) => {
     const request = { uris: [uri] };

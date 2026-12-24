@@ -157,6 +157,23 @@ impl HlsEngine {
         })
     }
 
+    /// [`Self::beginning`] for a player nobody has pressed Play in yet. Refused
+    /// where it costs more than reading the file or half the sessions are taken,
+    /// and what it starts is given up first when nothing more is asked of it.
+    pub async fn ahead(&self, asked: Asked<'_>) -> Result<Beginning, Refusal> {
+        let key = key_of(&asked);
+        let is_open = self.sessions.serving_session(&key).await.is_some();
+        let is_cheap = asked.mode.video == VideoMode::Copy;
+        if !is_open && !(is_cheap && self.sessions.has_spare_room().await) {
+            return Err(Refusal::Busy);
+        }
+        let beginning = self.beginning(asked).await?;
+        if !is_open {
+            self.sessions.give_up_first(&key).await;
+        }
+        Ok(beginning)
+    }
+
     async fn playlist(&self, asked: &Asked<'_>, detail: Detail) -> Result<(String, f64), Refusal> {
         let (bytes, start) = self
             .sessions

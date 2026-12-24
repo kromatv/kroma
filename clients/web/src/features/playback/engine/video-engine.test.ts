@@ -68,7 +68,6 @@ const H = vi.hoisted(() => {
       registerRequestFilter: (filter: (typeof this.requestFilters)[number]) => {
         this.requestFilters.push(filter);
       },
-      unregisterRequestFilter: vi.fn(),
       registerResponseFilter: vi.fn(),
     });
     retryStreaming = vi.fn(() => true);
