@@ -1,0 +1,67 @@
+.exhibit {
+  --wide: min(68rem, 100vw - 2.5rem);
+
+  width: var(--wide);
+  margin-inline: calc(50% - var(--wide) / 2);
+}
+
+.exhibit-room {
+  overflow: hidden;
+  border-radius: 1.75rem;
+  background: #0c0c10;
+  color: var(--kroma-text);
+}
+
+.exhibit-scene {
+  height: clamp(21rem, 50vw, 34rem);
+}
+
+.exhibit-room > .house-box {
+  margin-top: 0;
+}
+
+.exhibit-room > .offline-scene {
+  aspect-ratio: 1.07;
+
+  @media (width <= 40rem) {
+    aspect-ratio: 0.72;
+  }
+}
+
+.exhibit:has(.offline-scene) {
+  --wide: min(46rem, 100vw - 2.5rem);
+}
+
+.exhibit-controls {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 43.5rem;
+  margin-inline: auto;
+  padding: 0.5rem 1.25rem 1.5rem;
+}
+
+.exhibit-controls > fieldset {
+  justify-self: center;
+}
+
+.exhibit > figcaption {
+  max-width: 41rem;
+  margin: 0.9rem auto 0;
+  color: var(--kroma-text-muted);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.prose-kroma .exhibit img {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+.exhibit-room > img {
+  height: auto;
+}
+
+.prose-kroma .exhibit pre {
+  background: rgb(255 255 255 / 5%);
+}
