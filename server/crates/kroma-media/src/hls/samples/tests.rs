@@ -92,3 +92,12 @@ fn a_run_cut_short_is_not_read() {
 
     assert_eq!(read((usual, &[10, 30]), (SIZE, &[2, 0, 20])), None);
 }
+
+#[test]
+fn a_sample_is_shown_its_offset_after_it_is_decoded() {
+    let ahead = sample([10, 20, 30, 40]);
+    let behind = sample([10, 20, 30, u32::MAX]);
+
+    assert_eq!(ahead.presented(100, 0), 140);
+    assert_eq!(behind.presented(100, 1), 99);
+}

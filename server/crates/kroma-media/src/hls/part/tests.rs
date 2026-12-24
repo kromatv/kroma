@@ -127,6 +127,16 @@ fn a_track_with_nothing_in_a_part_is_left_out_of_it() {
 }
 
 #[test]
+fn pictures_that_last_no_time_are_all_in_the_first_part() {
+    let still = fragment(1, &[key(0, 0), picture(0, 0)]);
+
+    let first = shown(&parts(2)[0].out_of(&still));
+
+    let pictures: Vec<_> = first.into_iter().map(|shown| shown.payload).collect();
+    assert_eq!(pictures, [picture_bytes(0), picture_bytes(1)]);
+}
+
+#[test]
 fn what_cannot_be_taken_apart_is_whole_in_its_first_part() {
     let strange = segment_at(3);
 
