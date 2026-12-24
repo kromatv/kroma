@@ -204,5 +204,6 @@ const PageHeader = {
 
 export type { PageHeaderActionProps } from './page-header-action.component';
 export type { PageHeaderBackProps, PageHeaderRootProps, PageHeaderTitleProps };
-export { type PageBar, PageBarContext } from './page-bar';
+export { type PageBar, PageBarContext, type PageBarEntry, type PageBarItem } from './page-bar';
+export { useInPageBar, useTitleInBar } from './page-bar.hook';
 export { PageHeader };

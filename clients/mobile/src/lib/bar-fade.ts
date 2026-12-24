@@ -9,9 +9,16 @@ export interface BarFade {
   after: number;
 }
 
-/** How much of what the bar takes over from the page shows, 0 to 1: nothing
- *  while the page's own title is in sight, all of it once that one is gone. */
+/** How much of what the bar takes over from the page shows, 0 to 1, once the
+ *  page has scrolled `offset` points: nothing while the page's own title is in
+ *  sight, all of it once that one is gone. */
+export function fadedAt(offset: number, after: number): number {
+  'worklet';
+  return Math.min(Math.max((offset - after + FADE_ROOM) / FADE_ROOM, 0), 1);
+}
+
+/** {@link fadedAt} where the page stands now. */
 export function faded({ scrollY, after }: BarFade): number {
   'worklet';
-  return Math.min(Math.max((scrollY.value - after + FADE_ROOM) / FADE_ROOM, 0), 1);
+  return fadedAt(scrollY.value, after);
 }

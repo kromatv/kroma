@@ -5,7 +5,9 @@ import { goBack } from '#mobile/lib/nav';
 import { type } from '#mobile/lib/theme';
 
 const { fontFamily, fontSize, fontWeight } = type.section;
-const TITLE = { fontFamily, fontSize, fontWeight };
+
+/** The type of a title the system draws in the bar. */
+export const BAR_TITLE = { fontFamily, fontSize, fontWeight };
 const EDGES: NativeStackNavigationOptions['scrollEdgeEffects'] = {
   top: 'hard',
   bottom: 'automatic',
@@ -60,7 +62,7 @@ export function useTopBar(): (page: Page) => NativeStackNavigationOptions {
     title: '',
     headerBackButtonDisplayMode: 'minimal',
     headerTitleAlign: 'center',
-    headerTitleStyle: TITLE,
+    headerTitleStyle: { ...BAR_TITLE, color: color('text', theme) },
     scrollEdgeEffects: EDGES,
     ...ground,
     ...(opensItsStack(page) ? back : null),

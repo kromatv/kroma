@@ -1,13 +1,14 @@
+import type { PageBarItem } from '@kromatv/ui/kit';
 import { Stack } from 'expo-router';
-import type { ReactNode } from 'react';
+import { barItemOptions } from '#mobile/lib/bar-item-options';
 
 export interface PageHeaderProps {
   title?: string;
-  right?: ReactNode;
+  action?: PageBarItem | null;
 }
 
-/** What a page says to the bar it stands under: its name, and `right`, the
- *  page's own action, where it has one. The bar brings the way back. */
-export function PageHeader({ title = '', right }: Readonly<PageHeaderProps>) {
-  return <Stack.Screen options={{ title, headerRight: right ? () => right : undefined }} />;
+/** What a page says to the bar it stands under: its name, and `action`, the
+ *  page's own, where it has one. The bar brings the way back. */
+export function PageHeader({ title = '', action }: Readonly<PageHeaderProps>) {
+  return <Stack.Screen options={{ title, ...barItemOptions(action ? [action] : []) }} />;
 }
