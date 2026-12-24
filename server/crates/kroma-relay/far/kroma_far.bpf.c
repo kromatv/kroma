@@ -16,12 +16,21 @@
 
 #define FIRST_WINDOW 32
 #define PATIENT_ROUNDS 8
+#define SILENCE_US 40000
+#define SPELL_US 2000000
+#define PER_MILLE 1000
+#define LEAST_REPAIR 250000
+#define MOST_AWAY 333
 
 enum tcp_ca_event { CA_EVENT_TX_START };
 enum { CA_RECOVERY = 3, CA_LOSS = 4 };
 enum { BBR_PROBE_RTT = 3 };
+enum { CHRONO_RWND_LIMITED = 2 };
 
-struct sock {};
+struct sock {
+	unsigned long sk_pacing_rate;
+} __attribute__((preserve_access_index));
+
 struct rate_sample {};
 
 struct inet_connection_sock {
@@ -33,7 +42,24 @@ struct tcp_sock {
 	struct inet_connection_sock inet_conn;
 	__u32 srtt_us;
 	__u32 snd_cwnd;
+	__u32 mss_cache;
+	__u32 lost_out;
+	__u8 chrono_type : 2;
 } __attribute__((preserve_access_index));
+
+struct absence {
+	__u64 heard;
+	__u64 spell_began;
+	__u32 spell_away_us;
+	__u32 away;
+};
+
+struct {
+	__uint(type, BPF_MAP_TYPE_SK_STORAGE);
+	__uint(map_flags, BPF_F_NO_PREALLOC);
+	__type(key, int);
+	__type(value, struct absence);
+} absences SEC(".maps");
 
 struct bbr {
 	__u32 min_rtt_us;
@@ -125,6 +151,44 @@ static __always_inline __u32 window_to_keep(struct tcp_sock *tp, struct bbr *bbr
 	return tp->snd_cwnd;
 }
 
+static __always_inline void close_the_spell(struct absence *absence, __u64 now)
+{
+	__u64 length = (now - absence->spell_began) / 1000;
+	__u32 away = length ? (__u64)absence->spell_away_us * PER_MILLE / length : 0;
+
+	if (length < SPELL_US)
+		return;
+	absence->away = (absence->away + (away < MOST_AWAY ? away : MOST_AWAY)) / 2;
+	absence->spell_began = now;
+	absence->spell_away_us = 0;
+}
+
+static __always_inline void listen_for_silence(struct absence *absence, __u8 state)
+{
+	__u64 now = bpf_ktime_get_ns();
+	__u64 silence = (now - absence->heard) / 1000;
+
+	if (!absence->spell_began)
+		absence->spell_began = now;
+	else if (silence > SILENCE_US && state >= CA_RECOVERY && silence < SPELL_US)
+		absence->spell_away_us += silence;
+	absence->heard = now;
+	close_the_spell(absence, now);
+}
+
+static __always_inline void spread_the_repair(struct sock *sk, struct tcp_sock *tp)
+{
+	__u64 repair = (__u64)tp->lost_out * tp->mss_cache * 2 * 1000000 / ((tp->srtt_us >> 3) + 1);
+
+	if (BPF_CORE_READ_BITFIELD(tp, chrono_type) >= CHRONO_RWND_LIMITED && repair && repair < sk->sk_pacing_rate)
+		sk->sk_pacing_rate = repair > LEAST_REPAIR ? repair : LEAST_REPAIR;
+}
+
+static __always_inline void make_up_for_absence(struct sock *sk, struct absence *absence)
+{
+	sk->sk_pacing_rate = (__u64)sk->sk_pacing_rate * PER_MILLE / (PER_MILLE - (absence->away & 511));
+}
+
 SEC("struct_ops")
 int far_main(__u64 *ctx)
 {
@@ -141,10 +205,21 @@ int far_main(__u64 *ctx)
 	if (state >= CA_RECOVERY) {
 		judge_the_start(tp, bbr);
 		keep = window_to_keep(tp, bbr, state);
+		bbr->min_rtt_stamp = bpf_jiffies64();
 	}
 	kernel_main(ctx);
 	if (tp->snd_cwnd < keep && bbr->mode != BBR_PROBE_RTT)
 		tp->snd_cwnd = keep;
+	if (bbr->full_bw_reached) {
+		struct absence *absence = bpf_sk_storage_get(&absences, tp, 0, BPF_SK_STORAGE_GET_F_CREATE);
+
+		if (absence) {
+			listen_for_silence(absence, state);
+			make_up_for_absence((void *)tp, absence);
+			if (state >= CA_RECOVERY)
+				spread_the_repair((void *)tp, tp);
+		}
+	}
 	return 0;
 }
 
