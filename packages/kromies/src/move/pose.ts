@@ -3,6 +3,12 @@ import type { ArmName, FootName } from '../anatomy/anatomy';
 /** Right, up, and towards the reader. Its length does not matter. */
 export type Direction = readonly [number, number, number];
 
+/** One number for its left side, then one for its right. */
+export type Both = readonly [number, number];
+
+/** The hand something is in. */
+export type Hand = 'left' | 'right' | 'both';
+
 /** Where a foot is, from where it stands. A foot left out is flat on the ground. */
 export interface Step {
   /** Metres off the ground. */
@@ -17,6 +23,11 @@ export interface Step {
 export interface Pose {
   /** Where each part of an arm points in the room, however the body leans. */
   aims: Record<ArmName, Direction>;
+  /** How much longer each upper arm is, 1 at rest: its left, then its right. */
+  long?: Both;
+  /** How far each arm has come round to the front of the ring, from 0 to 1: its left, then its
+   *  right. */
+  round?: Both;
   /** Degrees: above 0 looks down. */
   nod?: number;
   /** Degrees: above 0 turns to its left. */
@@ -44,6 +55,8 @@ export interface Stance extends Required<Omit<Pose, 'feet'>> {
 export interface Move {
   /** How long it takes before it starts again. */
   seconds: number;
+  /** The hand that it keeps where something it holds belongs. */
+  holds?: Hand;
   pose: (time: number) => Pose;
 }
 
@@ -52,6 +65,8 @@ const RELAXED = { arm: [0.7, -0.7, 0.12], fore: [0.4, -0.88, 0.24] } as const;
 const FLAT: Step = { lift: 0, toes: 0 };
 
 const REST = {
+  long: [1, 1],
+  round: [0, 0],
   nod: 0,
   turn: 0,
   tilt: 0,

@@ -11,6 +11,16 @@ export interface Feeling {
   look: readonly [number, number];
   heart: number;
   star: number;
+  /** Eyes pressed together, like two arrows that point at each other. */
+  squeeze: number;
+  /** Eyes that turn round and round. */
+  spiral: number;
+  /** Larger lights in the eyes. */
+  sparkle: number;
+  /** How far the upper lids come down over the eyes. */
+  hood: number;
+  /** How far those lids lean: above 0 is sad, below is angry. */
+  hoodLean: number;
   brow: number;
   /** How far the brows lean: above 0 is worried, below is puzzled. */
   browLean: number;
@@ -20,8 +30,20 @@ export interface Feeling {
   smile: number;
   gape: number;
   mouthLift: number;
+  /** How far one corner of the mouth is over the other: above 0 its left one is higher. */
+  smirk: number;
+  /** A mouth that trembles. */
+  wobble: number;
+  /** The mouth of a cat. */
+  cat: number;
   tongue: number;
+  /** One tear under its left eye. */
   tear: number;
+  /** Tears that run down both cheeks. */
+  cry: number;
+  /** A drop on the forehead. */
+  sweat: number;
+  blush: number;
 }
 
 export const CALM: Feeling = {
@@ -31,6 +53,11 @@ export const CALM: Feeling = {
   look: [0, 0],
   heart: 0,
   star: 0,
+  squeeze: 0,
+  spiral: 0,
+  sparkle: 0,
+  hood: 0,
+  hoodLean: 0,
   brow: 0,
   browLean: 0,
   browLift: 0,
@@ -38,6 +65,12 @@ export const CALM: Feeling = {
   smile: 0.012,
   gape: 0,
   mouthLift: 0,
+  smirk: 0,
+  wobble: 0,
+  cat: 0,
   tongue: 0,
   tear: 0,
+  cry: 0,
+  sweat: 0,
+  blush: 0,
 };

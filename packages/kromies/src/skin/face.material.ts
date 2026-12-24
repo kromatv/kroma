@@ -20,6 +20,15 @@ function uniformsFor(who: KromieName, lamps: number) {
     uMouth: { value: new Vector4(0.02, 0.012, 0, 0) },
     uTongue: { value: 0 },
     uTear: { value: 0 },
+    uSqueeze: { value: 0 },
+    uSpiral: { value: 0 },
+    uSparkle: { value: 0 },
+    uHood: { value: new Vector2() },
+    uBend: { value: new Vector3() },
+    uCry: { value: 0 },
+    uSweat: { value: 0 },
+    uWarm: { value: 0 },
+    uSeconds: { value: 0 },
   };
 }
 
@@ -89,17 +98,41 @@ export class FaceMaterial extends MeshStandardMaterial {
     return 'kromie-face';
   }
 
-  feel(feeling: Feeling): void {
+  /** Shows a feeling, `seconds` after the one before: what runs or turns goes on. */
+  feel(feeling: Feeling, seconds = 0): void {
+    this.#uniforms.uSeconds.value += seconds;
+    this.#eyes(feeling);
+    this.#mouth(feeling);
+    this.#wet(feeling);
+  }
+
+  #eyes(feeling: Feeling): void {
     const to = this.#uniforms;
     to.uOpen.value.set(...feeling.open);
     to.uLook.value.set(...feeling.look);
+    to.uHood.value.set(feeling.hood, feeling.hoodLean);
     to.uBrow.value.set(feeling.brow, feeling.browLean, feeling.browLift);
-    to.uMouth.value.set(feeling.mouthWidth, feeling.smile, feeling.gape, feeling.mouthLift);
     to.uLid.value = feeling.lid;
     to.uSize.value = feeling.size;
     to.uHeart.value = feeling.heart;
     to.uStar.value = feeling.star;
+    to.uSqueeze.value = feeling.squeeze;
+    to.uSpiral.value = feeling.spiral;
+    to.uSparkle.value = feeling.sparkle;
+  }
+
+  #mouth(feeling: Feeling): void {
+    const to = this.#uniforms;
+    to.uMouth.value.set(feeling.mouthWidth, feeling.smile, feeling.gape, feeling.mouthLift);
+    to.uBend.value.set(feeling.smirk, feeling.wobble, feeling.cat);
     to.uTongue.value = feeling.tongue;
+  }
+
+  #wet(feeling: Feeling): void {
+    const to = this.#uniforms;
     to.uTear.value = feeling.tear;
+    to.uCry.value = feeling.cry;
+    to.uSweat.value = feeling.sweat;
+    to.uWarm.value = feeling.blush;
   }
 }

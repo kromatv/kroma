@@ -31,4 +31,14 @@ describe('measure', () => {
 
     expect(max.x).toBeCloseTo(0.8, 5);
   });
+
+  it('does not step back for what floats by', () => {
+    const air = new Group();
+    air.userData.floats = true;
+    air.add(new Mesh(new BoxGeometry(9, 9, 9)));
+
+    const { max } = measure(new Group().add(kromieAt(0), air));
+
+    expect(max.x).toBeCloseTo(0.39, 5);
+  });
 });

@@ -18,17 +18,38 @@ and its head follow the pointer, wherever it is on the page.
 | Prop | Values |
 |---|---|
 | `who` | `coco` `pop` `kiwi` `azu` `indi` `vio`: the ring colour of its arms and feet |
-| `mood` | `calm` `happy` `joy` `laugh` `love` `star` `wow` `wink` `cheeky` `think` `sad` `sleepy` |
-| `move` | `breathe` `wave` `cheer` `dance` `think` `juggle` `sit` `lounge` `groove` `hail` `marvel` `nap` |
+| `mood` | one of 40 faces, below |
+| `move` | one of 74 moves, below. Defaults to `breathe` |
 | `label` | what a screen reader is told. Without it the picture is decoration |
 | `fallback` | drawn until it is there, and where there is no WebGL 2: a picture of the same thing |
 
 A new mood or a new move grows out of the one before it. Change the prop, and
 nothing else.
 
-`sit` is for the ground. The last five are for a seat with arms: its back against it, its
-hands on the arms, and its legs over the edge. The cushion is where the ground would be,
-21 cm from the backrest to the edge, and the arms are 15 cm above it, 74 cm from one to
+### Moods
+
+- glad: `calm` `happy` `joy` `laugh` `delighted` `proud` `tickled` `singing` `star` `wink`
+- fond: `love` `kiss` `shy` `puppy` `purr` `kitty`
+- playful: `cheeky` `silly` `smug` `yum` `determined`
+- quiet: `think` `zen` `sleepy` `tired` `bored` `yawn`
+- uneasy: `wow` `shock` `scared` `nervous` `confused` `suspicious` `dizzy` `ouch`
+- unhappy: `sad` `cry` `tears` `angry` `grumpy`
+
+### Moves
+
+- everyday: `breathe` `stand` `wave` `cheer` `dance` `juggle` `think` `sit`
+- joys: `clap` `hop` `hurray` `victory` `flex` `salute` `hug` `heart` `kiss` `blush` `peekaboo`
+- dances: `disco` `twist` `hula` `robot` `slide` `charleston` `jacks` `pump` `rally` `roll` `strut`
+- music: `sing` `riff` `drum` `conduct`
+- pastimes: `munch` `sip` `play` `present` `hush` `yawn` `bask` `doze` `meditate`
+- sorrows: `droop` `sulk` `sob` `slump` `stomp` `facepalm` `fidget` `quiver` `tremble` `hide`
+  `gasp` `reel` `shrug` `ache`
+- fun: `aim` `chicken` `dab` `glide` `swim` `lurch` `sneak` `reign` `paws` `rub` `wiggle` `sneeze`
+- in a seat: `lounge` `groove` `hail` `marvel` `nap`
+
+`sit`, `bask`, `doze` and `meditate` are for the ground. The last five are for a seat with arms: its
+back against it, its hands on the arms, and its legs over the edge. The cushion is where the ground
+would be, 21 cm from the backrest to the edge, and the arms are 15 cm above it, 74 cm from one to
 the other. There it swings its feet (`lounge`), beats time to music (`groove`), waves
 (`hail`), looks out of a window on its left (`marvel`) or sleeps (`nap`).
 
@@ -36,14 +57,20 @@ the other. There it swings its feet (`lounge`), beats time to music (`groove`), 
 
 Each thing is a part, written as a child:
 
-- on its head: `Cap` `Beanie` `Crown` `Bow` `Leaf` `Headphones`
+- on its head: `Cap` `Beanie` `Crown` `PartyHat` `Bow` `Leaf` `Headphones`
 - on its face: `Glasses` `CinemaGlasses` `Shades`
 - under its face: `BowTie`
-- in its hand: `Popcorn` `Clapper` `Remote` `Phone` `Tablet`
+- on its back: `Cape`
+- in its left hand: `Balloon` `Clapper` `Coconut` `Cupcake` `IceCream` `MagnifyingGlass` `Phone`
+  `Pizza` `Popcorn` `Remote` `Tablet` `Trophy` `Wand`
+- in its right hand: `Microphone`
+- in both: `Camera` `Gamepad` `Heart` `Mug`
 - on the ground beside it: `Laptop`
+- in the air around it: `Confetti` `Hearts` `Notes` `Question` `Snooze` `Sparkles` `Stars` `Steam`
 
-A Kromie that holds something keeps that arm around it in every move. Give it
-one thing to hold.
+What it holds goes where its hand goes. Some moves have a place for it: `present`, `munch`,
+`bask`, `rub` and `sneak` in the left hand, `sing` in the right one, `play`, `sip` and `heart` in
+both. In any other move that arm holds it out. Give it one thing to hold.
 
 ## What it juggles
 
@@ -123,19 +150,25 @@ A page that shows one Kromie doing one thing does not need any of this:
 | `anatomy/` | sizes and colours |
 | `feeling/` | a mood as numbers, and the way from one to the next |
 | `move/` | a move as directions of the limbs, weight and steps over time |
-| `rig/` | those as turns of the skeleton's bones, with the feet kept on the ground |
+| `rig/` | those as turns of the skeleton's bones, with the feet kept on the ground and each thing in its hand |
 | `skin/` | the plush: every hair of it, in one draw call, and the face, drawn by the shader |
 | `stage/` | the canvas, its lights, and where the camera stands |
+| `air/` | what floats around it: where each piece is at one moment |
 | `parts/` | the components |
 
 To add a mood, add a line to `feeling/moods.ts`. To add a move, write one file
 beside `move/wave.ts` and name it in `move/moves.ts`: it says where the weight
 is and which foot is lifted, and the rig bends the legs. At least one foot stays
-on the ground, and the tests check it.
+on the ground, and the tests check it. `hands()` in `move/hands.ts` takes two places of the body
+instead of directions: the arms grow and come round to the front to get there. A move with
+`holds` keeps that hand for what it holds.
+
+Charleston, jacks, pump, rally, roll and strut follow clips of people from
+[Mesh2Motion](https://mesh2motion.org), which are in the public domain.
 
 To add an accessory, model it on the resting body, export it as a `.glb` in
 `assets/`, and give it a part in `parts/clothes.component.tsx` or
-`parts/held.component.tsx`. A material called `fluff` becomes fur, for a pompom
+`parts/held.component.tsx`, where it is placed from the hand. A material called `fluff` becomes fur, for a pompom
 or a cuff.
 
 A `.glb` here is packed with `EXT_meshopt_compression`, and each of its meshes holds

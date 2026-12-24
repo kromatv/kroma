@@ -11,10 +11,17 @@ const back = new Quaternion();
 const flat = new Quaternion();
 const inside = new Matrix4();
 
-/** How high the ankle goes when the foot turns on its heel, or on its toes. */
-function heightOf({ lift, toes }: Step): number {
-  const slope = Math.sin(MathUtils.degToRad(Math.abs(toes)));
-  return lift + slope * (toes > 0 ? HEEL : TOE);
+/** Past this many degrees a heel rolls no further: it is round. */
+const ROUND_HEEL = 60;
+
+/** How high the ankle goes when the foot turns on its heel, or on its toes, and still touches
+ *  the ground. */
+export function heightOf({ lift, toes }: Step): number {
+  if (toes > 0) {
+    const rolled = Math.min(1, toes / ROUND_HEEL);
+    return lift + HEEL * Math.sin(0.5 * Math.PI * rolled);
+  }
+  return lift + TOE * Math.sin(MathUtils.degToRad(-toes));
 }
 
 function plant({ leg, foot, ankle: rest }: Leg, head: Object3D, step: Step): void {

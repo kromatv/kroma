@@ -1,5 +1,6 @@
 import { createPortal, useFrame, useLoader } from '@react-three/fiber';
-import { type ReactNode, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, use, useEffect, useMemo, useRef, useState } from 'react';
+import type { Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KROMIES, type KromieName } from '../anatomy/who';
 import model from '../assets/body.glb?url';
@@ -7,7 +8,7 @@ import type { Mood } from '../feeling/moods';
 import { Actor } from '../move/actor';
 import { drift, lookAt, type Point } from '../move/gaze';
 import type { MoveName } from '../move/moves';
-import { CARRYING } from '../move/pose';
+import type { Hand } from '../move/pose';
 import { Body } from '../rig/body';
 import { LookContext } from '../skin/look.context';
 import { PlaceContext } from '../stage/place.context';
@@ -33,24 +34,16 @@ function useBody(who: KromieName): Body {
   return body;
 }
 
-function useHeld() {
-  const held = useRef(0);
-  const hold = useCallback(() => {
-    held.current += 1;
-    return () => {
-      held.current -= 1;
-    };
-  }, []);
-  return { held, hold };
-}
-
 function useCarrier(body: Body, actor: Actor) {
-  const { held, hold } = useHeld();
-  const carrier = useMemo(
-    () => ({ hold, ground: body.figure, color: body.color, seconds: () => actor.seconds }),
-    [hold, body, actor],
+  return useMemo(
+    () => ({
+      hold: (thing: Object3D, by: Hand) => body.hold(thing, by),
+      ground: body.figure,
+      color: body.color,
+      seconds: () => actor.seconds,
+    }),
+    [body, actor],
   );
-  return { held, carrier };
 }
 
 export function Figure({
@@ -64,16 +57,14 @@ export function Figure({
   const [actor] = useState(() => new Actor(mood, move, KROMIES[who].since));
   const pointer = usePointer();
   const gaze = useRef<Point>([0, 0]);
-  const { held, carrier } = useCarrier(body, actor);
+  const carrier = useCarrier(body, actor);
   useRefit();
 
   useEffect(() => actor.play(mood, move), [actor, mood, move]);
   useFrame((_, elapsed) => {
     const seconds = Math.min(elapsed, LONGEST_FRAME);
     gaze.current = drift(gaze.current, pointer.current, seconds);
-    const { pose, feeling } = lookAt(actor.step(seconds), gaze.current);
-    const aims = held.current > 0 ? { ...pose.aims, ...CARRYING } : pose.aims;
-    body.show({ pose: { ...pose, aims }, feeling }, seconds);
+    body.show(lookAt(actor.step(seconds), gaze.current), seconds);
   });
 
   return (

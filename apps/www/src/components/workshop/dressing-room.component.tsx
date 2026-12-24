@@ -2,6 +2,7 @@ import { WHEEL_COLORS } from '@kromatv/ui/tokens';
 import { lazy, useId, useState } from 'react';
 import { Exhibit } from '#site/components/workshop/exhibit.component';
 import { Pick } from '#site/components/workshop/pick.component';
+import type { Kind } from '#site/lib/workshop/racks';
 import {
   another,
   CHOICES,
@@ -18,13 +19,22 @@ const LiveDressingRoom = lazy(() =>
   })),
 );
 
-const SHELVES = ['mood', 'move', 'head', 'face', 'hand'] as const satisfies readonly Rack[];
+const RACKS = [
+  'mood',
+  'move',
+  'head',
+  'face',
+  'neck',
+  'hand',
+  'around',
+] as const satisfies readonly Rack[];
 
 export interface DressingRoomProps {
   label: string;
   caption: string;
-  /** What each choice is called, the one of nothing, and the button that leaves it to chance. */
-  names: Record<keyof Outfit | 'nothing' | 'surprise', string>;
+  /** What each choice and each kind of it is called, the one of nothing, and the button that
+   *  leaves it to chance. */
+  names: Record<keyof Outfit | Kind | 'nothing' | 'surprise', string>;
 }
 
 interface ChoicesProps {
@@ -58,17 +68,17 @@ function Colors({ names, outfit, onChange }: Readonly<ChoicesProps>) {
   );
 }
 
-interface ShelfProps<Which extends Rack> extends ChoicesProps {
+interface RackProps<Which extends Rack> extends ChoicesProps {
   rack: Which;
 }
 
-function Shelf<Which extends Rack>(props: Readonly<ShelfProps<Which>>) {
+function OnRack<Which extends Rack>(props: Readonly<RackProps<Which>>) {
   const { rack, names, outfit, onChange } = props;
   return (
     <Pick
       name={names[rack]}
-      nothing={names.nothing}
-      options={CHOICES[rack]}
+      names={names}
+      shelves={CHOICES[rack]}
       value={outfit[rack]}
       onPick={(picked) => onChange({ ...outfit, [rack]: picked })}
     />
@@ -89,9 +99,9 @@ function Choices(props: Readonly<ChoicesProps>) {
           {names.surprise}
         </button>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {SHELVES.map((rack) => (
-          <Shelf key={rack} rack={rack} {...props} />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {RACKS.map((rack) => (
+          <OnRack key={rack} rack={rack} {...props} />
         ))}
       </div>
       <pre dir="ltr">
