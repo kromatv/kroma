@@ -63,8 +63,10 @@ export function splitShorthand(
       parts.push(`${name}:${isPrimitive(value) ? value : JSON.stringify(value)}`);
     }
   }
-  const key = parts.length > 1 ? parts.sort(byName).join(';') : (parts[0] ?? '');
-  return { shorthand, rest, any: parts.length > 0, key, breakpoints };
+  if (parts.length > 1) {
+    parts.sort(byName);
+  }
+  return { shorthand, rest, any: parts.length > 0, key: parts.join(';'), breakpoints };
 }
 
 const byName = (a: string, b: string) => (a < b ? -1 : 1);
