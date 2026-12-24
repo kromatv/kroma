@@ -1,6 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import type { PersonDetail, TmdbCredit } from '@kromatv/client/media';
-import { useAnswer } from '#tv/features/catalog/use-answer.hook';
+import { useAnswer } from '#tv/shared/use-answer.hook';
 
 /** What the provider says about a name. `detail` is the profile (biography,
  *  birth, birthplace), null while it loads and whenever the server has

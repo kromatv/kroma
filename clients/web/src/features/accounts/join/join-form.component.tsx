@@ -33,7 +33,7 @@ export function JoinForm({ invite, methods }: Readonly<JoinFormProps>) {
       }
     >
       {offersSignIn(methods, 'password') ? (
-        <RegisterFields account={join.account} onChange={join.change} />
+        <RegisterFields account={join.account} suggested={join.suggested} onChange={join.change} />
       ) : (
         <Text variant="body" color="textMuted" textAlign="center">
           {t('auth.joinProviderOnly')}

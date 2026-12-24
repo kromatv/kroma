@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { AVATARS, layAvatarsOut } from '@kromatv/app/test';
 import { KromaApiError } from '@kromatv/client';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +11,7 @@ import { Route } from './join';
 
 const checkInvite = vi.fn();
 const config = vi.fn();
+const avatars = vi.fn();
 const start = vi.fn();
 const register = vi.fn<AuthValue['register']>();
 
@@ -49,7 +51,10 @@ beforeEach(() => {
   checkInvite.mockResolvedValue({ valid: true });
   config.mockResolvedValue({});
   register.mockResolvedValue(undefined);
-  vi.stubGlobal('fetch', async () => Response.json({ ...CONFIG, ...(await config()) }));
+  avatars.mockResolvedValue({ rows: [] });
+  vi.stubGlobal('fetch', async (url: string) =>
+    Response.json(url.endsWith('/avatars') ? await avatars() : { ...CONFIG, ...(await config()) }),
+  );
 });
 
 afterEach(() => {
@@ -233,7 +238,7 @@ describe('joining a server with other ways in', () => {
   });
 });
 
-describe('the photo of a new account', () => {
+describe('the picture of a new account', () => {
   const letGo = vi.fn();
 
   beforeEach(() => {
@@ -247,13 +252,43 @@ describe('the photo of a new account', () => {
     );
   });
 
-  it('opens the file chooser from the tile', async () => {
+  it('opens the file chooser from the avatars of the tile', async () => {
     const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => undefined);
     await join();
-
     await press('Choose an avatar');
 
+    await press('Use my own photo');
+
     expect(click).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts with an avatar of the first row, which goes along with the account', async () => {
+    avatars.mockResolvedValue(AVATARS);
+    vi.spyOn(Math, 'random').mockReturnValue(0.9);
+    await join();
+    type('Username', 'ana');
+    const initials = screen.queryByText('AN');
+    fill();
+
+    await press('Create my account');
+
+    expect(initials).toBeNull();
+    expect(register.mock.lastCall?.[3]).toMatchObject({ id: 'wink' });
+  });
+
+  it('is the avatar picked in place of it', async () => {
+    avatars.mockResolvedValue(AVATARS);
+    await join();
+    fill();
+    await press('Choose an avatar');
+    await layAvatarsOut();
+
+    await press('Party, 1', 'radio');
+    await press('Save');
+    await press('Create my account');
+
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(register.mock.lastCall?.[3]).toMatchObject({ id: 'disco' });
   });
 
   it('shows the initials of the name typed until a photo is picked', async () => {
@@ -279,17 +314,15 @@ describe('the photo of a new account', () => {
     expect(register.mock.lastCall?.[3]).toBe(PHOTO);
   });
 
-  it('is dropped when the chooser comes back empty', async () => {
+  it('stays when the chooser comes back empty', async () => {
     await join();
     fill();
     await pickPhoto(PHOTO);
     await pickPhoto();
-    const initials = screen.queryByText('AN');
 
     await press('Create my account');
 
-    expect(initials).toBeTruthy();
-    expect(register.mock.lastCall?.[3]).toBeNull();
+    expect(register.mock.lastCall?.[3]).toBe(PHOTO);
   });
 
   it('lets go of the photo it replaces, and of the last one on the way out', async () => {

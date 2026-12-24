@@ -47,7 +47,7 @@
     "status": "SHIPPED",
     "text": "A person proves who they are with a **username and password**, a",
     "file": "docs/spec/accounts/README.md",
-    "line": 90
+    "line": 111
   },
   {
     "id": "ACCT-6",
@@ -57,7 +57,7 @@
     "status": "SHIPPED",
     "text": "A successful authentication mints a **session**: a long-lived,",
     "file": "docs/spec/accounts/README.md",
-    "line": 96
+    "line": 117
   },
   {
     "id": "ACCT-7",
@@ -67,7 +67,7 @@
     "status": "SHIPPED",
     "text": "**Sessions do not expire on a clock.** A session lives until it is",
     "file": "docs/spec/accounts/README.md",
-    "line": 100
+    "line": 121
   },
   {
     "id": "ACCT-8",
@@ -77,7 +77,7 @@
     "status": "SHIPPED",
     "text": "A session is per device, not per account, so one can be revoked without",
     "file": "docs/spec/accounts/README.md",
-    "line": 104
+    "line": 125
   },
   {
     "id": "ACCT-9",
@@ -87,7 +87,7 @@
     "status": "SHIPPED",
     "text": "A **device** is where a session lives. Signing in on a phone, a browser",
     "file": "docs/spec/accounts/README.md",
-    "line": 173
+    "line": 194
   },
   {
     "id": "ACCT-10",
@@ -97,7 +97,7 @@
     "status": "AGREED",
     "text": "Every session appears in the account's **device list** with enough to",
     "file": "docs/spec/accounts/README.md",
-    "line": 176
+    "line": 197
   },
   {
     "id": "ACCT-11",
@@ -107,7 +107,7 @@
     "status": "SHIPPED",
     "text": "A television binds to an account through the pairing handshake rather",
     "file": "docs/spec/accounts/README.md",
-    "line": 179
+    "line": 200
   },
   {
     "id": "ACCT-12",
@@ -117,7 +117,7 @@
     "status": "AGREED",
     "text": "A paired television is not a special class of trust. It lands in the",
     "file": "docs/spec/accounts/README.md",
-    "line": 183
+    "line": 204
   },
   {
     "id": "ACCT-13",
@@ -127,7 +127,7 @@
     "status": "SHIPPED",
     "text": "**Unbinding is revocation.** Revoking a device's session ends its",
     "file": "docs/spec/accounts/README.md",
-    "line": 205
+    "line": 226
   },
   {
     "id": "ACCT-14",
@@ -137,7 +137,7 @@
     "status": "SHIPPED",
     "text": "A revoked device that returns must pair or sign in afresh.",
     "file": "docs/spec/accounts/README.md",
-    "line": 209
+    "line": 230
   },
   {
     "id": "ACCT-15",
@@ -147,7 +147,7 @@
     "status": "SHIPPED",
     "text": "A television session is long-lived and revocable, and is **never",
     "file": "docs/spec/accounts/README.md",
-    "line": 223
+    "line": 244
   },
   {
     "id": "ACCT-16",
@@ -157,7 +157,7 @@
     "status": "AGREED",
     "text": "The device list is the control that replaces expiry: security comes",
     "file": "docs/spec/accounts/README.md",
-    "line": 226
+    "line": 247
   },
   {
     "id": "ACCT-17",
@@ -167,7 +167,7 @@
     "status": "SHIPPED",
     "text": "An **owner or admin** runs the server: users, settings, jobs and",
     "file": "docs/spec/accounts/README.md",
-    "line": 239
+    "line": 260
   },
   {
     "id": "ACCT-18",
@@ -177,7 +177,7 @@
     "status": "AGREED",
     "text": "The owner is the founding admin, the owner may grant admin to another",
     "file": "docs/spec/accounts/README.md",
-    "line": 242
+    "line": 263
   },
   {
     "id": "ACCT-19",
@@ -187,7 +187,7 @@
     "status": "SHIPPED",
     "text": "A **user** uses the server: browses and plays what they are permitted",
     "file": "docs/spec/accounts/README.md",
-    "line": 245
+    "line": 266
   },
   {
     "id": "ACCT-20",
@@ -197,7 +197,7 @@
     "status": "SHIPPED",
     "text": "**Library visibility is per user.** An admin decides which libraries a",
     "file": "docs/spec/accounts/README.md",
-    "line": 248
+    "line": 269
   },
   {
     "id": "ACCT-21",
@@ -207,7 +207,7 @@
     "status": "SHIPPED",
     "text": "Visibility gates browsing, search and playback alike. A title a user",
     "file": "docs/spec/accounts/README.md",
-    "line": 256
+    "line": 277
   },
   {
     "id": "ACCT-22",
@@ -217,7 +217,7 @@
     "status": "SHIPPED",
     "text": "Installing a module is an **admin** right, because it runs new",
     "file": "docs/spec/accounts/README.md",
-    "line": 297
+    "line": 318
   },
   {
     "id": "ACCT-23",
@@ -227,7 +227,7 @@
     "status": "AGREED",
     "text": "The matrix below is the whole of what each role may do. A user's power",
     "file": "docs/spec/accounts/README.md",
-    "line": 306
+    "line": 327
   },
   {
     "id": "ACCT-24",
@@ -237,7 +237,7 @@
     "status": "SHIPPED",
     "text": "**Per-user**: watch state, meaning resume points, watched flags and",
     "file": "docs/spec/accounts/README.md",
-    "line": 338
+    "line": 359
   },
   {
     "id": "ACCT-25",
@@ -247,7 +247,7 @@
     "status": "SHIPPED",
     "text": "**Per-server**: the libraries and their contents, metadata and",
     "file": "docs/spec/accounts/README.md",
-    "line": 343
+    "line": 364
   },
   {
     "id": "ACCT-26",
@@ -257,7 +257,7 @@
     "status": "SHIPPED",
     "text": "Watch state is per user and never per device: resume a film on the",
     "file": "docs/spec/accounts/README.md",
-    "line": 347
+    "line": 368
   },
   {
     "id": "ACCT-27",
@@ -267,7 +267,7 @@
     "status": "SHIPPED",
     "text": "Deletion destroys the account's credentials, all of its sessions and",
     "file": "docs/spec/accounts/README.md",
-    "line": 357
+    "line": 378
   },
   {
     "id": "ACCT-28",
@@ -277,7 +277,7 @@
     "status": "SHIPPED",
     "text": "Everything per-server survives. Libraries, media, metadata and",
     "file": "docs/spec/accounts/README.md",
-    "line": 361
+    "line": 382
   },
   {
     "id": "ACCT-29",
@@ -287,7 +287,7 @@
     "status": "AGREED",
     "text": "The owner account cannot be deleted while it is the only admin.",
     "file": "docs/spec/accounts/README.md",
-    "line": 365
+    "line": 386
   },
   {
     "id": "ACCT-30",
@@ -297,7 +297,7 @@
     "status": "AGREED",
     "text": "A user may request deletion of their own account, which revokes their",
     "file": "docs/spec/accounts/README.md",
-    "line": 369
+    "line": 390
   },
   {
     "id": "ACCT-31",
@@ -307,7 +307,7 @@
     "status": "SHIPPED",
     "text": "Revocation stops a session doing anything new. It cannot fetch, refresh",
     "file": "docs/spec/accounts/README.md",
-    "line": 378
+    "line": 399
   },
   {
     "id": "ACCT-32",
@@ -317,7 +317,7 @@
     "status": "AGREED",
     "text": "Bytes already downloaded for offline viewing sit in local storage the",
     "file": "docs/spec/accounts/README.md",
-    "line": 381
+    "line": 402
   },
   {
     "id": "ACCT-33",
@@ -327,7 +327,7 @@
     "status": "AGREED",
     "text": "The guarantee is that a revoked device gains nothing new and loses its",
     "file": "docs/spec/accounts/README.md",
-    "line": 385
+    "line": 406
   },
   {
     "id": "ACCT-34",
@@ -337,7 +337,7 @@
     "status": "SHIPPED",
     "text": "A title outside a person's grant is absent from browse, search, every",
     "file": "docs/spec/accounts/README.md",
-    "line": 262
+    "line": 283
   },
   {
     "id": "ACCT-35",
@@ -347,7 +347,7 @@
     "status": "SHIPPED",
     "text": "Every request for media bytes carries a credential the grant can be",
     "file": "docs/spec/accounts/README.md",
-    "line": 267
+    "line": 288
   },
   {
     "id": "ACCT-36",
@@ -717,7 +717,7 @@
     "status": "SHIPPED",
     "text": "The device list shows the app version each device last used",
     "file": "docs/spec/accounts/README.md",
-    "line": 187
+    "line": 208
   },
   {
     "id": "ACCT-73",
@@ -727,7 +727,7 @@
     "status": "SHIPPED",
     "text": "A device whose app is older than the oldest version its server serves",
     "file": "docs/spec/accounts/README.md",
-    "line": 190
+    "line": 211
   },
   {
     "id": "ACCT-74",
@@ -737,7 +737,7 @@
     "status": "SHIPPED",
     "text": "A device that never sent its app version shows \"version unknown\", never",
     "file": "docs/spec/accounts/README.md",
-    "line": 193
+    "line": 214
   },
   {
     "id": "ACCT-75",
@@ -747,7 +747,7 @@
     "status": "SHIPPED",
     "text": "An admin may add sign-in providers that speak OpenID Connect. Each one",
     "file": "docs/spec/accounts/README.md",
-    "line": 117
+    "line": 138
   },
   {
     "id": "ACCT-76",
@@ -757,7 +757,7 @@
     "status": "SHIPPED",
     "text": "A provider's button appears only after an admin's test sign-in passed",
     "file": "docs/spec/accounts/README.md",
-    "line": 120
+    "line": 141
   },
   {
     "id": "ACCT-77",
@@ -767,7 +767,7 @@
     "status": "SHIPPED",
     "text": "A provider sign-in ends in an ordinary session (ACCT-6), like a",
     "file": "docs/spec/accounts/README.md",
-    "line": 124
+    "line": 145
   },
   {
     "id": "ACCT-78",
@@ -777,7 +777,7 @@
     "status": "SHIPPED",
     "text": "An account is tied to a person at a provider by that provider's own",
     "file": "docs/spec/accounts/README.md",
-    "line": 127
+    "line": 148
   },
   {
     "id": "ACCT-79",
@@ -787,7 +787,7 @@
     "status": "SHIPPED",
     "text": "A person the provider vouches for and the server has never seen gets",
     "file": "docs/spec/accounts/README.md",
-    "line": 131
+    "line": 152
   },
   {
     "id": "ACCT-80",
@@ -797,7 +797,7 @@
     "status": "SHIPPED",
     "text": "A provider may require a group. A person outside it is refused at every",
     "file": "docs/spec/accounts/README.md",
-    "line": 135
+    "line": 156
   },
   {
     "id": "ACCT-81",
@@ -807,7 +807,7 @@
     "status": "SHIPPED",
     "text": "An admin who declines a join request stops that person asking again,",
     "file": "docs/spec/accounts/README.md",
-    "line": 138
+    "line": 159
   },
   {
     "id": "ACCT-82",
@@ -817,7 +817,7 @@
     "status": "SHIPPED",
     "text": "An admin may turn password sign-in and passkey sign-in off. Passwords",
     "file": "docs/spec/accounts/README.md",
-    "line": 141
+    "line": 162
   },
   {
     "id": "ACCT-83",
@@ -827,7 +827,7 @@
     "status": "SHIPPED",
     "text": "An account that can change server settings keeps its password",
     "file": "docs/spec/accounts/README.md",
-    "line": 152
+    "line": 173
   },
   {
     "id": "ACCT-84",
@@ -837,7 +837,7 @@
     "status": "SHIPPED",
     "text": "An account cannot remove its last way to sign in.",
     "file": "docs/spec/accounts/README.md",
-    "line": 155
+    "line": 176
   },
   {
     "id": "ACCT-85",
@@ -847,7 +847,7 @@
     "status": "SHIPPED",
     "text": "No claim from a provider grants a permission or a library.",
     "file": "docs/spec/accounts/README.md",
-    "line": 157
+    "line": 178
   },
   {
     "id": "ACCT-86",
@@ -857,7 +857,7 @@
     "status": "SHIPPED",
     "text": "The phone app offers the provider buttons. It opens the provider in",
     "file": "docs/spec/accounts/README.md",
-    "line": 160
+    "line": 181
   },
   {
     "id": "ACCT-87",
@@ -867,7 +867,7 @@
     "status": "SHIPPED",
     "text": "Passwords, passkeys and each provider are one list of sign-in methods.",
     "file": "docs/spec/accounts/README.md",
-    "line": 144
+    "line": 165
   },
   {
     "id": "ACCT-88",
@@ -877,7 +877,7 @@
     "status": "SHIPPED",
     "text": "A provider's button shows the logo of the provider it was set up as,",
     "file": "docs/spec/accounts/README.md",
-    "line": 149
+    "line": 170
   },
   {
     "id": "ACCT-89",
@@ -887,7 +887,7 @@
     "status": "AGREED",
     "text": "The desktop app offers the provider buttons the same way.",
     "file": "docs/spec/accounts/README.md",
-    "line": 163
+    "line": 184
   },
   {
     "id": "ACCT-90",
@@ -897,7 +897,7 @@
     "status": "SHIPPED",
     "text": "A device opens onto what the server knows of it: the address it last",
     "file": "docs/spec/accounts/README.md",
-    "line": 196
+    "line": 217
   },
   {
     "id": "ACCT-91",
@@ -907,7 +907,7 @@
     "status": "SHIPPED",
     "text": "The device list puts the device in hand first, then the others by most",
     "file": "docs/spec/accounts/README.md",
-    "line": 200
+    "line": 221
   },
   {
     "id": "ACCT-92",
@@ -917,7 +917,7 @@
     "status": "SHIPPED",
     "text": "One action signs out every device except the one in hand.",
     "file": "docs/spec/accounts/README.md",
-    "line": 203
+    "line": 224
   },
   {
     "id": "ACCT-93",
@@ -927,7 +927,7 @@
     "status": "SHIPPED",
     "text": "An account holder who no longer knows their profile PIN turns the lock",
     "file": "docs/spec/accounts/README.md",
-    "line": 215
+    "line": 236
   },
   {
     "id": "ACCT-94",
@@ -1738,6 +1738,46 @@
     "text": "What a banner says is readable by the server that sends it and the",
     "file": "docs/spec/accounts/notifications.md",
     "line": 251
+  },
+  {
+    "id": "ACCT-205",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 205,
+    "status": "SHIPPED",
+    "text": "A new account wears an avatar, one nobody else on the server wears",
+    "file": "docs/spec/accounts/README.md",
+    "line": 93
+  },
+  {
+    "id": "ACCT-206",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 206,
+    "status": "SHIPPED",
+    "text": "A person picks another avatar in their account's settings, from rows",
+    "file": "docs/spec/accounts/README.md",
+    "line": 96
+  },
+  {
+    "id": "ACCT-207",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 207,
+    "status": "SHIPPED",
+    "text": "A person an invitation brings picks their avatar or their photo as",
+    "file": "docs/spec/accounts/README.md",
+    "line": 100
+  },
+  {
+    "id": "ACCT-208",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 208,
+    "status": "SHIPPED",
+    "text": "An avatar moves while it is pointed at or holds the focus, and the",
+    "file": "docs/spec/accounts/README.md",
+    "line": 103
   },
   {
     "id": "ADMIN-1",

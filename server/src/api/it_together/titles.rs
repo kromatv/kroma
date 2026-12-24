@@ -42,7 +42,10 @@ async fn every_member_hears_the_room_move_on_to_the_next_title_from_its_start() 
         [json!({
             "type": "together.room",
             "room": after,
-            "change": { "by": { "userId": ana.id, "name": "ana" }, "kind": "watch" }
+            "change": {
+                "by": { "userId": ana.id, "name": "ana", "avatarUrl": h.picture_of(&ana) },
+                "kind": "watch"
+            }
         })]
     );
 }

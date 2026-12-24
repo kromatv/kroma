@@ -1,6 +1,8 @@
 //! The user row: creating an account, finding one, and naming it.
 
-use super::{now_or_blank, params, row_to_user, Permission, Pool, Result, Row, User};
+use super::{
+    now_or_blank, params, row_to_user, Connection, Permission, Pool, Result, Row, User,
+};
 
 use kroma_domain::PublicUser;
 
@@ -9,6 +11,7 @@ mod credentials;
 mod identities;
 mod invites;
 mod join_requests;
+mod passwordless;
 mod pin_attempts;
 mod preferences;
 mod resets;
@@ -45,15 +48,16 @@ pub fn create_user(
     permissions: &[Permission],
 ) -> Result<User> {
     let conn = pool.get()?;
-    let user = minted_user(email, username, permissions);
+    let user = with_avatar(&conn, minted_user(email, username, permissions))?;
     conn.execute(
         "INSERT INTO users (id,email,username,password_hash,avatar_url,permissions,created_at) \
-         VALUES (?1,?2,?3,?4,NULL,?5,?6)",
+         VALUES (?1,?2,?3,?4,?5,?6,?7)",
         params![
             user.id,
             user.email,
             user.username,
             password_hash,
+            user.avatar_url,
             permissions_json(&user.permissions),
             user.created_at
         ],
@@ -73,15 +77,17 @@ pub fn create_owner_if_first(
     username: &str,
     password_hash: &str,
 ) -> Result<Option<User>> {
-    let user = minted_user(email, username, &Permission::all());
-    let granted = pool.execute(
+    let conn = pool.get()?;
+    let user = with_avatar(&conn, minted_user(email, username, &Permission::all()))?;
+    let granted = conn.execute(
         "INSERT INTO users (id,email,username,password_hash,avatar_url,permissions,created_at) \
-         SELECT ?1,?2,?3,?4,NULL,?5,?6 WHERE NOT EXISTS (SELECT 1 FROM users)",
+         SELECT ?1,?2,?3,?4,?5,?6,?7 WHERE NOT EXISTS (SELECT 1 FROM users)",
         params![
             user.id,
             user.email,
             user.username,
             password_hash,
+            user.avatar_url,
             permissions_json(&user.permissions),
             user.created_at
         ],
@@ -106,6 +112,12 @@ fn minted_user(email: &str, username: &str, permissions: &[Permission]) -> User 
         audio_language: None,
         subtitle_language: None,
     }
+}
+
+/// The account as it is stored, wearing a picture of its own.
+fn with_avatar(conn: &Connection, user: User) -> rusqlite::Result<User> {
+    let avatar_url = Some(unworn_avatar(conn, &user.id)?);
+    Ok(User { avatar_url, ..user })
 }
 
 fn permissions_json(permissions: &[Permission]) -> String {

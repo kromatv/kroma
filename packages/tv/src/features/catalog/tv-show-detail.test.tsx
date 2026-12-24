@@ -12,7 +12,7 @@ import {
   remote,
   walk,
 } from '#tv/features/catalog/catalog-stage.fixture';
-import { pendingAnswer } from '#tv/features/catalog/pending-answer.fixture';
+import { pendingAnswer } from '#tv/shared/pending-answer.fixture';
 import { TvShowDetail } from '#tv/features/catalog/tv-show-detail.component';
 
 const marks = vi.hoisted(() => ({ watched: new Set<string>(), toggle: vi.fn() }));

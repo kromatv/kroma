@@ -14,6 +14,7 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from './auth';
+import type { AuthValue } from './auth-context';
 import { WebRuntimeProvider } from './web-runtime';
 import { createWebTestRuntime } from './web-runtime.fixture';
 
@@ -157,8 +158,8 @@ describe('entering with a sign in made elsewhere', () => {
 describe('creating an account', () => {
   const INVITE = InviteToken.parse('invite');
   const PICTURE = new File(['x'], 'ada.png');
-  const register = (page: Browser, avatar?: File) =>
-    act(() => page.auth.current.register('ada@kroma.tv', 'ada', 'secret', avatar, INVITE));
+  const register = (page: Browser, picture?: Parameters<AuthValue['register']>[3]) =>
+    act(() => page.auth.current.register('ada@kroma.tv', 'ada', 'secret', picture, INVITE));
 
   it('opens its session with the invitation', async () => {
     const page = await openBrowser({ '/auth/register': { json: SIGNED_IN } });
@@ -182,6 +183,20 @@ describe('creating an account', () => {
 
     expect(page.auth.current.user?.avatarUrl).toBe('/avatars/u1');
     expect(loadSession()?.user.avatarUrl).toBe('/avatars/u1');
+  });
+
+  it('wears the avatar the person chose', async () => {
+    const worn = { ...SIGNED_IN.user, avatarUrl: '/api/avatars/wave.webp' };
+    const page = await openBrowser({
+      '/auth/register': { json: SIGNED_IN },
+      '/auth/me': { json: { user: worn } },
+    });
+
+    await register(page, { id: 'wave', url: '/api/avatars/wave.webp' });
+
+    expect(page.sent('/auth/me')).toContainEqual({ avatar: 'wave' });
+    expect(page.sent('/users/avatar')).toEqual([]);
+    expect(page.auth.current.user?.avatarUrl).toBe('/api/avatars/wave.webp');
   });
 
   it('keeps the account when the picture is refused', async () => {

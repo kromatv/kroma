@@ -20,7 +20,7 @@ async fn a_reaction_from_a_kids_session_reaches_the_others_as_it_was_sent() {
         [json!({
             "type": "together.reaction",
             "roomId": room["id"],
-            "by": { "userId": kid.id, "name": "Léo", "kids": true },
+            "by": { "userId": kid.id, "name": "Léo", "avatarUrl": h.picture_of(&kid), "kids": true },
             "reaction": "laugh"
         })]
     );
@@ -107,7 +107,10 @@ async fn every_member_hears_the_room_change_and_who_changed_it() {
         [json!({
             "type": "together.room",
             "room": after,
-            "change": { "by": { "userId": ana.id, "name": "ana" }, "kind": "pause" }
+            "change": {
+                "by": { "userId": ana.id, "name": "ana", "avatarUrl": h.picture_of(&ana) },
+                "kind": "pause"
+            }
         })]
     );
 }

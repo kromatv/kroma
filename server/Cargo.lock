@@ -2322,6 +2322,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "kroma-avatars"
+version = "0.1.0"
+dependencies = [
+ "kroma-domain",
+]
+
+[[package]]
 name = "kroma-config"
 version = "0.1.0"
 dependencies = [
@@ -2787,6 +2794,7 @@ dependencies = [
  "hex",
  "http-body-util",
  "jpeg-encoder",
+ "kroma-avatars",
  "kroma-config",
  "kroma-db",
  "kroma-engine",

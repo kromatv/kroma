@@ -181,6 +181,10 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ACCT-202** (SHIPPED) - A television that is on shows an urgent notification as a prompt with <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-203** (SHIPPED) - A banner on a phone shows the artwork its row carries, the poster of <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-204** (SHIPPED) - What a banner says is readable by the server that sends it and the <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-205** (SHIPPED) - A new account wears an avatar, one nobody else on the server wears <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-206** (SHIPPED) - A person picks another avatar in their account's settings, from rows <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-207** (SHIPPED) - A person an invitation brings picks their avatar or their photo as <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-208** (SHIPPED) - An avatar moves while it is pointed at or holds the focus, and the <sub>[README.md](accounts/README.md)</sub>
 
 ## ADMIN - [admin](admin/)
 

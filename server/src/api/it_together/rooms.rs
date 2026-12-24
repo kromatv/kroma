@@ -151,7 +151,12 @@ async fn someone_invited_joins_where_the_others_are_as_the_core_names_them() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         joined["members"][1],
-        json!({ "userId": ana.id, "name": "ana", "state": "loading" })
+        json!({
+            "userId": ana.id,
+            "name": "ana",
+            "avatarUrl": h.picture_of(&ana),
+            "state": "loading"
+        })
     );
 }
 
@@ -168,7 +173,12 @@ async fn a_kids_session_joins_and_is_shown_like_anyone_else() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         joined["members"][1],
-        json!({ "userId": kid.id, "name": "Mia", "state": "loading" })
+        json!({
+            "userId": kid.id,
+            "name": "Mia",
+            "avatarUrl": h.picture_of(&kid),
+            "state": "loading"
+        })
     );
 }
 

@@ -281,13 +281,16 @@ export const InviteCheck = z.object({
 export type InviteCheck = z.infer<typeof InviteCheck>;
 
 /** A patch of the signed-in account's own profile. Omitted keys are left
- * unchanged; a `null` clears the field (only the language prefs are clearable
- * server-side, username and email must be non-empty). */
+ * unchanged; a `null` clears the field (only the language prefs and the avatar
+ * are clearable server-side, username and email must be non-empty). `avatar` is
+ * the id of one of the server's own, in place of whatever picture there was. */
 export const AccountPatch = User.pick({
   username: true,
   email: true,
   language: true,
   audioLanguage: true,
   subtitleLanguage: true,
-}).exactPartial();
+})
+  .extend({ avatar: z.string().nullable() })
+  .exactPartial();
 export type AccountPatch = z.infer<typeof AccountPatch>;

@@ -6,7 +6,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useShowSeasons } from '#tv/features/catalog/detail/use-show-seasons.hook';
-import { pendingAnswer } from '#tv/features/catalog/pending-answer.fixture';
+import { pendingAnswer } from '#tv/shared/pending-answer.fixture';
 import { TvClientProvider } from '#tv/shared/navigation/router';
 import { show } from '#tv/shared/media.fixtures';
 

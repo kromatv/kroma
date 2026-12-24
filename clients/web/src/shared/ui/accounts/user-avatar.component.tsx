@@ -1,3 +1,5 @@
+import { movingAvatar } from '@kromatv/client/accounts';
+import { sizedImageUrl } from '@kromatv/core';
 import {
   Avatar,
   classes,
@@ -18,6 +20,9 @@ export { gradientFor as avatarGradient, initialsOf as initials } from '@kromatv/
  * initials, with the uploaded WebP photo layered over it once loaded (the kit
  * Avatar handles the swap, so SSR shows initials and the photo fades in).
  */
+
+/** Under this many pixels nobody sees an avatar move. */
+const WATCHABLE = 64;
 
 const s = styles({ block: { display: 'block' } });
 
@@ -40,6 +45,7 @@ export function UserAvatar({
   size = 138,
   radius,
   className = '',
+  playing,
 }: Readonly<{
   name: string;
   avatarUrl?: string | null;
@@ -47,11 +53,15 @@ export function UserAvatar({
   size?: number;
   radius?: number;
   className?: string;
+  /** Keeps an avatar of the server moving. Left out, it moves while the control
+   *  it is in is pointed at or focused. */
+  playing?: boolean;
 }>) {
   const scope = useStyleScope();
   useThemeVersion();
 
   const corner = radius ?? avatarCorner(size);
+  const src = avatarUrl ? imageUrl(sizedImageUrl(avatarUrl, size)) : null;
   return (
     // Block, sized and rounded to exactly the avatar's box: callers put their
     // shadow/ring classes HERE, and a box-shadow only traces a rounded corner
@@ -66,7 +76,9 @@ export function UserAvatar({
       <Avatar
         name={name}
         seed={seed}
-        src={avatarUrl ? imageUrl(avatarUrl) : null}
+        src={src}
+        motion={size >= WATCHABLE ? movingAvatar(src) : null}
+        playing={playing}
         size={size}
         roundness={corner / size}
       />
