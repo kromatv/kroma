@@ -37,6 +37,9 @@ offers it for review, the install plan says the installed copy came from
 elsewhere, and accepting it records the new source. A module installed before the record held the catalog waits once.
 **Reinstall** refuses a catalog the module did not come from.
 
+Modules that start programs (`permissions.run`) are updated before the others.
+An update restarts them, and at boot that costs least in the first seconds.
+
 ## What adding a registry does and does not grant
 
 Adding a registry only makes its modules **appear in the list**. It is not a
