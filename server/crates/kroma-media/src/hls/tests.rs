@@ -162,6 +162,50 @@ async fn a_segment_served_out_of_a_session_knows_what_it_is() {
     assert_eq!(segment.map(|(_, ct)| ct), Some("video/iso.segment"));
 }
 
+#[tokio::test]
+async fn a_film_opens_on_short_segments_and_goes_on_in_longer_ones() {
+    let dir = kroma_testing::temp_dir("hls-opening");
+    let input = keyed_every_two_seconds(dir.path(), "clip.mkv", 0.0);
+    let engine = engine(dir.path());
+    remux(&engine, &input).await;
+
+    let playlist = finished_playlist(&engine).await;
+
+    let names: Vec<_> = playlist
+        .lines()
+        .filter(|line| line.ends_with(".m4s"))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "seg_00000.m4s",
+            "seg_00001.m4s",
+            "seg_00002.m4s",
+            "seg_00003-00005.m4s",
+            "seg_00006-00008.m4s",
+            "seg_00009.m4s",
+        ]
+    );
+}
+
+#[tokio::test]
+async fn a_joined_name_is_answered_with_every_segment_it_joins() {
+    let dir = kroma_testing::temp_dir("hls-joined");
+    let input = keyed_every_two_seconds(dir.path(), "clip.mkv", 0.0);
+    let engine = engine(dir.path());
+    remux(&engine, &input).await;
+    finished_playlist(&engine).await;
+    let mut alone = Vec::new();
+    for name in ["seg_00003.m4s", "seg_00004.m4s", "seg_00005.m4s"] {
+        let (bytes, _) = engine.file("it1", COPY, 0, 0, name).await.expect(name);
+        alone.extend(bytes);
+    }
+
+    let joined = engine.file("it1", COPY, 0, 0, "seg_00003-00005.m4s").await;
+
+    assert_eq!(joined, Some((alone, "video/iso.segment")));
+}
+
 fn session_dirs(root: &Path) -> usize {
     std::fs::read_dir(root.join("hls"))
         .map(|entries| entries.flatten().filter(|e| e.path().is_dir()).count())
@@ -182,8 +226,11 @@ async fn a_re_anchor_into_a_session_already_running_is_answered_out_of_it() {
         .expect("the anchor sits inside what the running session has produced");
 
     assert_eq!(session_dirs(dir.path()), 1, "no second ffmpeg was started");
-    assert_eq!(start, 0.0, "the client is told where the stream it gets begins");
-    assert!(playlist.contains("seg_00000.m4s"));
+    assert!(
+        (1.8..=2.0).contains(&start),
+        "the client is told where the stream it gets begins: {start}"
+    );
+    assert!(!playlist.contains("seg_00000.m4s"), "{playlist}");
     assert!(
         playlist.starts_with("#EXTM3U\n#EXT-X-START:TIME-OFFSET=0\n"),
         "{playlist}"
@@ -217,7 +264,7 @@ async fn a_segment_served_out_of_a_running_session_starts_on_a_clock_of_its_own(
         .await
         .expect("the first segment of the cut");
 
-    assert_eq!(first, "seg_00002.m4s");
+    assert_eq!(first, "seg_00006.m4s");
     assert_eq!(
         decode_times(&served)
             .into_iter()

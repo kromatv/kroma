@@ -149,6 +149,15 @@ the child the container was last left on, and before the nearest one under a
 spatial container. Inside the container it is walked past like any other. It is
 how a tablist is entered on its selected tab, so arriving never turns the page.
 
+**One flag makes a container remember.** A hidden `<Activity>` cleans up the
+effects under it, so every node of a hidden page leaves the tree, and the memory
+of where each container was left goes with them. `resumes` on a
+`<NavigatorNode>` keeps the path from the node to the control that last held the
+focus (`onFocusInside` reports it), and asks for that control again when the
+node registers a second time. A control that is gone by then gives way to its
+row, then to the container above it. It is how Back on a television lands on the
+title that was opened.
+
 **Registration order does not have to match the tree.** A node registered under a
 parent that does not exist yet is held and attached when the parent arrives,
 because React runs a child's mount effect before its parent's. A held node that
@@ -176,6 +185,7 @@ adds goes with it.
 | `navigator.lifecycle.test.ts` | where the focus goes when its node is unregistered |
 | `navigator.lock.test.ts` | the counted lock |
 | `navigator.hold.test.ts` | OK held: a select on release, a long select after half a second or on `hold` |
+| `resume-focus.test.tsx` | a hidden page shown again, and the focus back where it was left |
 | `react.test.tsx` | the binding: tree order, one lit tile, a growing row, the lock hook |
 
 Count, not identity, is the assertion that matters in the focus tests. The bug

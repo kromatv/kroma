@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { act } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { renderPlayback } from '#web/features/playback/controller/mocked-video-playback.fixture';
+import {
+  attachMediaSource,
+  renderPlayback,
+} from '#web/features/playback/controller/mocked-video-playback.fixture';
 import {
   fakeVideo,
   H,
@@ -172,6 +175,35 @@ describe('useVideoPlayback resume', () => {
       await new Promise<void>((r) => setTimeout(r, 0));
     });
     expect(view.result.current.anchor).toBe(0);
+  });
+});
+
+const answering = (answer: () => Response) =>
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => answer()),
+  );
+const handedOver = () => vi.mocked(attachMediaSource).mock.lastCall?.[0].master;
+
+describe('useVideoPlayback HLS master, once read', () => {
+  it('is handed to the engine', async () => {
+    H.decision = { kind: 'web-mse', aacMaster: false };
+    answering(() => new Response('#EXTM3U'));
+
+    renderPlayback();
+    await settle();
+
+    expect(handedOver()).toMatchObject({ url: 'hls://0', text: '#EXTM3U' });
+  });
+
+  it('is left for the engine to ask for where the server could not write it', async () => {
+    H.decision = { kind: 'web-mse', aacMaster: false };
+    answering(() => Response.json({ error: 'busy' }, { status: 503 }));
+
+    renderPlayback();
+    await settle();
+
+    expect(handedOver()).toBeNull();
   });
 });
 

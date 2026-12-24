@@ -60,7 +60,7 @@ function scopeReader(scope: Required<StyleScope>): () => StyleScope {
   return () => {
     const version = scope.theme.themeVersion();
     if (seen !== version) {
-      snapshot = Object.freeze({ ...scope });
+      snapshot = Object.freeze({ ...scope, theme: { ...scope.theme } });
       seen = version;
     }
     return snapshot;

@@ -57,10 +57,9 @@ export function PosterGrid({ ref, ...props }: Readonly<PosterGridProps>) {
   const head = { style: bleed, onLayout: layout.onHeaderLayout };
   return (
     <FlashList
-      {...useUnderBar()}
+      {...useUnderBar(layout.onScroll)}
       ref={list}
       onLayout={layout.onLayout}
-      onScroll={layout.onScroll}
       scrollEventThrottle={32}
       data={measured ? cards : []}
       extraData={cardW}

@@ -19,7 +19,7 @@ function UpdatesRoute() {
     <UpdatesScreen
       restartAsked={restart}
       onRestartClosed={() => void navigate({ search: {}, replace: true })}
-      onRestarted={reloadConsole}
+      onRestarted={() => void reloadConsole()}
     />
   );
 }

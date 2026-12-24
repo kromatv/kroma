@@ -14,6 +14,10 @@ import {
   movie,
   settle,
 } from '#web/features/playback/controller/use-video-playback.fixture';
+import { setWebEnginePref } from '#web/features/playback/engine/engine-pref';
+
+const prepareShaka = vi.hoisted(() => vi.fn());
+vi.mock('#web/features/playback/engine/shaka-engine', () => ({ prepareShaka }));
 
 const lastAttach = () => {
   const calls = vi.mocked(attachMediaSource).mock.calls;
@@ -143,6 +147,28 @@ describe('useVideoPlayback engine override', () => {
     await settle();
     expect(lastAttach().useNativeHls).toBe(false);
     expect(lastAttach().useShaka).toBe(true);
+  });
+});
+
+describe('useVideoPlayback before the server has answered', () => {
+  it('fetches Shaka for a title it will remux', () => {
+    prepareShaka.mockClear();
+    H.decision = { kind: 'web-mse', aacMaster: false };
+
+    renderPlayback();
+
+    expect(prepareShaka).toHaveBeenCalledTimes(1);
+  });
+
+  it('fetches no Shaka for a title it plays as it is, nor for hls.js', () => {
+    prepareShaka.mockClear();
+    H.decision = { kind: 'direct' };
+    renderPlayback();
+    H.decision = { kind: 'web-mse', aacMaster: false };
+    setWebEnginePref('remux');
+    renderPlayback();
+
+    expect(prepareShaka).not.toHaveBeenCalled();
   });
 });
 

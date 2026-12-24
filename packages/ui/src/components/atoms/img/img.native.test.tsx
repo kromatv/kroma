@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
 import { act, render } from '@testing-library/react';
-import { StyleSheet, View } from 'react-native';
+import { Activity } from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KitProvider } from '#ui/configure';
 import type { ImageBackend, ImageBackendProps } from '#ui/lib/image/image-backend.hook';
@@ -53,6 +54,37 @@ function mount(props: ImgProps) {
           <Img {...next} />
         </KitProvider>,
       ),
+  };
+}
+
+function mountKept(props: ImgProps) {
+  const leaves: ImageBackendProps[] = [];
+  const backend: ImageBackend = {
+    fades: false,
+    render: (at) => {
+      leaves.push(at);
+      return <Animated.View testID="art" style={at.style} />;
+    },
+  };
+  const screen = (mode: 'visible' | 'hidden', at = props) => (
+    <KitProvider config={{ image: backend, ground: 'dark' }}>
+      <Activity mode={mode}>
+        <Img {...at} />
+      </Activity>
+    </KitProvider>
+  );
+  const view = render(screen('visible'));
+  return {
+    load: () => {
+      act(() => leaves.at(-1)?.onLoad?.({ width: 600, height: 900 }));
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+    },
+    hide: () => view.rerender(screen('hidden')),
+    show: () => view.rerender(screen('visible')),
+    change: (next: ImgProps) => view.rerender(screen('visible', next)),
+    opacity: () => view.getByTestId('art').style.opacity,
   };
 }
 
@@ -178,5 +210,26 @@ describe('Img on React Native', () => {
     img.settle();
 
     expect(img.classes()).toBe(filled);
+  });
+
+  it('keeps art that has faded in when its screen is shown again', () => {
+    const img = mountKept({ src: 'a.jpg', duration: 400 });
+    const before = img.opacity();
+    img.load();
+
+    img.hide();
+    img.show();
+
+    expect(before).toBe('0');
+    expect(img.opacity()).toBe('1');
+  });
+
+  it('fades the next art in from nothing', () => {
+    const img = mountKept({ src: 'a.jpg', duration: 400, noCrossFade: true });
+    img.load();
+
+    img.change({ src: 'b.jpg', duration: 400, noCrossFade: true });
+
+    expect(img.opacity()).toBe('0');
   });
 });

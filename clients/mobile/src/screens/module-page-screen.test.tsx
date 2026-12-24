@@ -36,6 +36,13 @@ vi.mock('#mobile/lib/session', () => ({
 }));
 
 const { default: ModulePage } = await import('./module-page-screen.component');
+const { UnderBar } = await import('#mobile/components/under-bar.component');
+
+const page = (
+  <UnderBar>
+    <ModulePage />
+  </UnderBar>
+);
 
 afterEach(() => {
   cleanup();
@@ -48,18 +55,17 @@ describe("a module's page outside the console", () => {
   it('has its title in the bar on a phone', () => {
     windowWidth(390);
 
-    render(<ModulePage />);
+    render(page);
 
-    expect(barName()).toBeTruthy();
-    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.getByRole('heading')).toBe(barName());
   });
 
   it('lends the bar the title it draws where there is room', () => {
     windowWidth(1024);
 
-    render(<ModulePage />);
+    render(page);
 
-    expect(barName()).toBeTruthy();
+    expect(barName().parentElement?.style.opacity).toBe('0');
     expect(screen.getByRole('heading').textContent).toBe('Page lights');
   });
 });

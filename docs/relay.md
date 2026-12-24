@@ -221,6 +221,58 @@ And over the loopback of a 4-core machine, where the network costs nothing:
 
 The bill is the bandwidth: every byte comes in once and goes out once.
 
+## Visitors far away
+
+A visitor on the other side of the world is 300 ms from a relay, and often on Wi-Fi. A
+Wi-Fi card that leaves its channel for 50 to 120 ms loses most of what arrives meanwhile. The
+kernel's BBR takes that for a full line, or for one with a speed limit, and needs several
+round trips of 300 ms to go faster again. When the next absence comes before that, the film
+stays slow for good.
+
+`kroma_far` is that same BBR with five things changed, for the connections of the relay
+alone:
+
+- it starts with 32 packets instead of 10, which saves a round trip or two;
+- a loss with no queue before it ends neither the start nor the speed that was reached;
+- the window stays as it was while a loss is repaired, and comes back after a timeout;
+- what is sent again is spread over half a round trip, so that one absence of the radio
+  does not take the whole repair;
+- the share of time the radio is away is measured, and the speed made up for it, by half
+  at most.
+
+It is a small BPF program, `far/kroma_far.bpf.c`, that calls the kernel's own BBR. The kernel
+checks it before it runs, and it can touch nothing but the connections that use it. The
+unit `kroma-relay-far` loads it before the relay starts, and the relay asks for it on the
+port it listens on. On a kernel that refuses it, visitors get the kernel's BBR and the
+relay runs as before.
+
+Measured from a laptop on Wi-Fi, 300 ms from the machine that sends, one connection at a
+time, in turns, minutes apart:
+
+| Version | Streams | BBR | `kroma_far` |
+| --- | --- | --- | --- |
+| The first one, without the last two changes | 3 of 14 s each | 5.2 Mb/s | 15.0 Mb/s |
+| This one | 7 of 10 s each | 3.3 Mb/s | 16.0 Mb/s |
+
+The line changes a lot from one minute to the next: single streams of `kroma_far` went from
+1.0 to 28.2 Mb/s, and BBR won one of the seven pairs. In an emulator, at the same distance, it
+is no slower than BBR on other lines either:
+
+| Line | BBR | `kroma_far` |
+| --- | --- | --- |
+| Nothing lost, 40 Mb/s | 29.1 Mb/s | 33.8 Mb/s |
+| 2 % lost at random | 20.8 Mb/s | 24.0 Mb/s |
+| A short queue | 18.1 Mb/s | 18.3 Mb/s |
+| Limited to 8 Mb/s, the rest dropped | 7.2 Mb/s | 7.9 Mb/s |
+
+To do without it, disable it and install the relay again, which leaves it disabled from
+then on:
+
+```bash
+sudo systemctl disable --now kroma-relay-far
+sudo kroma-relay/install.sh
+```
+
 ## Run one
 
 It needs a Linux machine with a public address and port 443 free. When a web
@@ -245,7 +297,7 @@ server on that machine wants the port too, the two
    sudo kroma-relay/install.sh
    ```
 
-   The script makes the relay's user, copies the program, its unit and the kernel's
+   The script makes the relay's user, copies the program, its units and the kernel's
    settings, and starts it. On another system, build the program first and put it beside
    the script:
 
@@ -253,6 +305,7 @@ server on that machine wants the port too, the two
    cd server
    cargo build --release --package kroma-relay
    cp target/release/kroma-relay crates/kroma-relay/deploy/
+   crates/kroma-relay/far/build.sh crates/kroma-relay/deploy # optional: needs clang and libbpf-dev
    sudo crates/kroma-relay/deploy/install.sh
    ```
 

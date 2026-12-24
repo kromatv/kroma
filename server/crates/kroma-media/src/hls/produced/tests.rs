@@ -1,0 +1,113 @@
+use std::sync::Arc;
+use std::time::Duration;
+
+use tokio::time::{Instant, sleep};
+
+use super::super::session::testing::fake_session;
+use super::*;
+
+const SEGMENT: &str = "seg_00003.m4s";
+const SHORT: &str = "#EXTM3U\n#EXTINF:2.000000,\nseg_00000.m4s\n";
+
+fn session(name: &str) -> (Arc<Session>, kroma_testing::TempDir) {
+    let dir = kroma_testing::temp_dir(name);
+    let at = dir.path().to_path_buf();
+    let session = fake_session("it:copy:0:a0", at, Duration::ZERO, None);
+    (session, dir)
+}
+
+async fn halfway(then: impl FnOnce()) {
+    sleep(FILE_WAIT / 2).await;
+    then();
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_segment_not_written_yet_is_waited_for() {
+    let (session, dir) = session("hls-produced-late");
+    let at = dir.path().join(SEGMENT);
+
+    let (bytes, ()) = tokio::join!(
+        session.produced(SEGMENT, Some(3)),
+        halfway(|| std::fs::write(at, b"film").expect("write the segment")),
+    );
+
+    assert_eq!(bytes, Some(b"film".to_vec()));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_segment_that_never_comes_is_given_up_once_the_wait_is_over() {
+    let (session, _dir) = session("hls-produced-never");
+    let asked = Instant::now();
+
+    let bytes = session.produced(SEGMENT, None).await;
+
+    assert_eq!(bytes, None);
+    assert!(asked.elapsed() >= FILE_WAIT);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_segment_pruned_while_it_is_waited_for_is_given_up_at_once() {
+    let (session, _dir) = session("hls-produced-pruned");
+    let asked = Instant::now();
+
+    let (bytes, ()) = tokio::join!(
+        session.produced(SEGMENT, Some(3)),
+        halfway(|| session.window.prune(4)),
+    );
+
+    assert_eq!(bytes, None);
+    assert!(asked.elapsed() < FILE_WAIT);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_playlist_is_held_until_its_opening_is_there() {
+    let (session, dir) = session("hls-opening-late");
+    let at = dir.path().join("index.m3u8");
+    std::fs::write(&at, SHORT).expect("write the playlist");
+    let whole = format!("{SHORT}#EXTINF:4.000000,\nseg_00001.m4s\n");
+    let asked = Instant::now();
+
+    let (written, ()) = tokio::join!(
+        session.opening(),
+        halfway(|| std::fs::write(at, &whole).expect("write the playlist")),
+    );
+
+    assert_eq!(written, Some(whole));
+    assert!(asked.elapsed() < FILE_WAIT);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_playlist_still_short_of_its_opening_is_given_as_it_is_once_the_wait_is_over() {
+    let (session, dir) = session("hls-opening-short");
+    std::fs::write(dir.path().join("index.m3u8"), SHORT).expect("write the playlist");
+    let asked = Instant::now();
+
+    let written = session.opening().await;
+
+    assert_eq!(written.as_deref(), Some(SHORT));
+    assert!(asked.elapsed() >= FILE_WAIT);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_playlist_that_never_comes_is_refused() {
+    let (session, _dir) = session("hls-opening-never");
+
+    let written = session.opening().await;
+
+    assert_eq!(written, None);
+}
+
+#[tokio::test]
+async fn a_film_shorter_than_an_opening_is_given_as_soon_as_ffmpeg_is_done() {
+    let (session, dir) = session("hls-opening-done");
+    std::fs::write(dir.path().join("index.m3u8"), SHORT).expect("write the playlist");
+    let mut stand_in = session.child.lock().await;
+    stand_in.kill().await.expect("stop the stand-in");
+    drop(stand_in);
+    let asked = Instant::now();
+
+    let written = session.opening().await;
+
+    assert_eq!(written.as_deref(), Some(SHORT));
+    assert!(asked.elapsed() < FILE_WAIT);
+}

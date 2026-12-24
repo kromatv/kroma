@@ -4,32 +4,35 @@ import type { DiscoverEntry, TmdbKind } from '@kromatv/client/discovery';
 import type { MediaCard, Show } from '@kromatv/client/media';
 import type { ReportSubjectKind } from '@kromatv/client/reports';
 import type { Trailer } from '@kromatv/client/trailers';
-import {
-  Box,
-  ConfirmHost,
-  FocusScope,
-  PageMain,
-  PerfHud,
-  useRequiredContext,
-} from '@kromatv/ui/kit';
+import { Box, PageMain, PerfHud, useRequiredContext } from '@kromatv/ui/kit';
 import {
   type ComponentType,
   createContext,
   type ReactNode,
   Suspense,
   startTransition,
-  useCallback,
+  use,
   useContext,
   useMemo,
   useState,
 } from 'react';
-import { HomeConsentPrompt } from '#tv/shared/home-reach/home-consent-prompt.component';
-import { UrgentNoticePrompt } from '#tv/shared/notifications/urgent-notice-prompt.component';
 import { ARTWORK_SCALE, useArtworkPref, useStoredPref } from '#tv/shared/settings/store';
 import { loadDevStack, useDevStackMirror } from './dev-stack';
 import { useDevicePreferences } from '#tv/shared/settings/device-preferences';
 import { PlayerDockProvider, PlayerSlot } from '#tv/shared/playback/player-dock';
-import { type Playing, playingKey } from '#tv/shared/playback/playing';
+import type { Playing } from '#tv/shared/playback/playing';
+import { EntryNavCtx, type NavMoves, NavMovesCtx, navAt } from './entry-nav.component';
+import {
+  mounted,
+  type NavStack,
+  popped,
+  pushed,
+  replaced,
+  reseated,
+  stackOf,
+  swapped,
+} from './nav-stack';
+import { groupsOf, ScreenScope } from './screen-scope.component';
 
 // The screen registry of the in-memory router: a TV has no address bar, so
 // history is a stack. Adding a key here type-checks `go` / `reset` / `<TvOutlet>`.
@@ -91,6 +94,7 @@ export interface TvNav {
 const PROFILES = { name: 'profiles', params: undefined } as TvRoute;
 const HOME = { name: 'home', params: undefined } as TvRoute;
 const NavCtx = createContext<TvNav | null>(null);
+const StackCtx = createContext<NavStack | null>(null);
 
 /** The route → component registry. Screens take no props; they read their own
  * params and data from hooks. */
@@ -115,15 +119,32 @@ export interface TvChrome {
   render: ComponentType;
   under?: boolean;
 }
-const ChromeCtx = createContext<readonly TvChrome[] | null>(null);
+const NO_CHROME: readonly TvChrome[] = [];
+const ChromeCtx = createContext(NO_CHROME);
 
 function make<K extends RouteName>(name: K, params?: TvRoutes[K]): TvRoute {
   return { name, params } as TvRoute;
 }
 
+type Step = (stack: NavStack) => NavStack;
+
+function navMoves(take: (step: Step) => void, onExit: (() => void) | undefined): NavMoves {
+  const to = (step: Step) => startTransition(() => take(step));
+  return {
+    go: (name, params?) => to((stack) => pushed(stack, make(name, params))),
+    reset: (name, params?) => to((stack) => reseated(stack, make(name, params))),
+    replace: (name, params?) => to((stack) => replaced(stack, make(name, params))),
+    swap: (name, params?) => to((stack) => swapped(stack, make(name, params))),
+    home: () => to((stack) => replaced(stack, HOME)),
+    pop: () => to(popped),
+    leave: () => onExit?.(),
+    canExit: onExit != null,
+  };
+}
+
 export function TvNavProvider({
   screens,
-  chrome,
+  chrome = NO_CHROME,
   onExit,
   children,
 }: Readonly<{
@@ -132,62 +153,34 @@ export function TvNavProvider({
   onExit?: () => void;
   children: ReactNode;
 }>) {
-  const [stack, setStack] = useState<TvRoute[]>(() => loadDevStack(screens) ?? [PROFILES]);
+  const [stack, setStack] = useState(() => stackOf(loadDevStack(screens) ?? [PROFILES]));
+  const { top } = stack;
+  const moves = useMemo(() => navMoves(setStack, onExit), [onExit]);
+  const nav = useMemo(() => navAt(top, moves), [top, moves]);
 
   useDevStackMirror(stack);
 
-  const go = useCallback(<K extends RouteName>(...[name, params]: GoArgs<K>) => {
-    startTransition(() => setStack((s) => [...s, make(name, params)]));
-  }, []);
-  // The bottom of the stack is always a root (home / profiles), so there is
-  // nowhere to go back to: Back there leaves the app where the shell can.
-  const root = stack.length <= 1;
-  const back = useCallback(() => {
-    if (root) {
-      onExit?.();
-    } else {
-      startTransition(() => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)));
-    }
-  }, [root, onExit]);
-  const reset = useCallback(<K extends RouteName>(...[name, params]: GoArgs<K>) => {
-    startTransition(() => setStack(name === 'home' ? [HOME] : [HOME, make(name, params)]));
-  }, []);
-  const replace = useCallback(<K extends RouteName>(...[name, params]: GoArgs<K>) => {
-    startTransition(() => setStack([make(name, params)]));
-  }, []);
-  const swap = useCallback(<K extends RouteName>(...[name, params]: GoArgs<K>) => {
-    startTransition(() => setStack((s) => [...s.slice(0, -1), make(name, params)]));
-  }, []);
-  const home = useCallback(() => startTransition(() => setStack([HOME])), []);
-
-  const value = useMemo<TvNav>(
-    () => ({
-      route: stack.at(-1) ?? HOME,
-      depth: stack.length,
-      canGoBack: stack.length > 1,
-      canExit: onExit != null,
-      go,
-      back,
-      reset,
-      replace,
-      swap,
-      home,
-    }),
-    [stack, onExit, go, back, reset, replace, swap, home],
-  );
   return (
-    <NavCtx.Provider value={value}>
-      <ScreensCtx.Provider value={screens}>
-        <ChromeCtx.Provider value={chrome ?? null}>
-          <PlayerDockProvider>{children}</PlayerDockProvider>
-        </ChromeCtx.Provider>
-      </ScreensCtx.Provider>
-    </NavCtx.Provider>
+    <NavMovesCtx.Provider value={moves}>
+      <NavCtx.Provider value={nav}>
+        <StackCtx.Provider value={stack}>
+          <ScreensCtx.Provider value={screens}>
+            <ChromeCtx.Provider value={chrome}>
+              <PlayerDockProvider>{children}</PlayerDockProvider>
+            </ChromeCtx.Provider>
+          </ScreensCtx.Provider>
+        </StackCtx.Provider>
+      </NavCtx.Provider>
+    </NavMovesCtx.Provider>
   );
 }
 
 export function useNav(): TvNav {
-  return useRequiredContext(NavCtx, 'useNav() must be used inside <TvNavProvider>');
+  const nav = use(EntryNavCtx) ?? use(NavCtx);
+  if (!nav) {
+    throw new Error('useNav() must be used inside <TvNavProvider>');
+  }
+  return nav;
 }
 
 /** Typed access to the current route's params; throws on any other route. */
@@ -216,40 +209,22 @@ export function useClient(): KromaClient {
   return useRequiredContext(ClientCtx, 'useClient() called before the server was reached');
 }
 
-// Two routes can replace their own subject without changing name: an "up next"
-// swap, a suggestion opened from a film's page. Keyed by name alone they would
-// reconcile in place, keeping the previous engine and leaving the ring on a card
-// that has just unmounted; keyed by the subject they remount.
-function subjectKey(route: TvRoute): string {
-  if (route.name === 'player') {
-    return playingKey(route.params);
-  }
-  if (route.name === 'movie') {
-    return `movie:${route.params.item.id}`;
-  }
-  if (route.name === 'discover') {
-    return `discover:${route.params.entry.tmdbId}`;
-  }
-  return route.name;
-}
+const OUTSIDE = '<TvOutlet> must be inside <TvNavProvider screens={…}>';
 
 export function TvOutlet() {
-  const { route } = useNav();
-  const screens = useRequiredContext(
-    ScreensCtx,
-    '<TvOutlet> must be inside <TvNavProvider screens={…}>',
-  );
+  const stack = useRequiredContext(StackCtx, OUTSIDE);
+  const screens = useRequiredContext(ScreensCtx, OUTSIDE);
   const chrome = useContext(ChromeCtx);
-  const Screen = screens[route.name];
-  const here = (chrome ?? []).filter((layer) => layer.routes.includes(route.name));
-  const under = here.filter((layer) => layer.under);
-  const inScope = here.filter((layer) => !layer.under);
-  const key = subjectKey(route);
-  // The focus engine on Apple TV / Android TV invents no entry point on its own;
-  // without <FocusScope> a screen with no `autoFocus` control mounts with focus
-  // nowhere and the remote does nothing.
-  const scopeKey = inScope.length > 0 ? 'chrome' : key;
-  const playing = route.name === 'player' ? route.params : null;
+  const { top } = stack;
+  const under = chrome.filter((layer) => layer.under && layer.routes.includes(top.route.name));
+  const groups = useMemo(
+    () =>
+      groupsOf(
+        mounted(stack).filter((entry) => entry.route.name !== 'player'),
+        chrome.filter((layer) => !layer.under),
+      ),
+    [stack, chrome],
+  );
   return (
     <PageMain>
       {/* First, so they paint behind, and outside the scope, so the remote can
@@ -257,24 +232,20 @@ export function TvOutlet() {
       {under.map((layer) => (
         <layer.render key={layer.routes[0]} />
       ))}
-      <PlayerSlot top={playing} Screen={screens.player} />
-      {playing ? null : (
-        <Suspense fallback={<Box fill bg="bg" />}>
-          <FocusScope key={scopeKey} entryKey={key}>
-            <ConfirmHost>
-              {inScope.map((layer) => (
-                <layer.render key={layer.routes[0]} />
-              ))}
-              <Screen key={key} />
-              {/* Inside the scope, because that is what a dialog needs to take the
-                remote: outside one, `useLockFocusBehind` is a documented no-op and
-                the panel's own buttons never register with a navigator. */}
-              <HomeConsentPrompt />
-              <UrgentNoticePrompt />
-            </ConfirmHost>
-          </FocusScope>
-        </Suspense>
-      )}
+      <PlayerSlot
+        top={top.route.name === 'player' ? top.route.params : null}
+        Screen={screens.player}
+      />
+      <Suspense fallback={<Box fill bg="bg" />}>
+        {groups.map((group) => (
+          <ScreenScope
+            key={group.key}
+            group={group}
+            shown={group.front === top}
+            screens={screens}
+          />
+        ))}
+      </Suspense>
       {/* Outside the scope on purpose: the remote must not be able to land on it. */}
       <PerfHud
         enabled={usePerfHud()}

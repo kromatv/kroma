@@ -9,11 +9,11 @@ use tokio::process::{Child, Command};
 use crate::input;
 
 use super::hwaccel::Pipeline;
+use super::listing::{GROUP_SECONDS, PIECE_SECONDS};
 use super::naming::contains;
 use super::start::seeks;
 use super::{StreamMode, VideoMode};
 
-const SEGMENT_SECONDS: u32 = 6;
 /// The write pattern handed to `-hls_segment_filename`; `naming::seg_index`
 /// parses what it produces.
 pub const SEGMENT_PATTERN: &str = "seg_%05d.m4s";
@@ -23,17 +23,19 @@ const READRATE: &str = "2.0";
 // Seconds read at full speed before READRATE throttling starts (ffmpeg >= 6.1).
 const READRATE_BURST: &str = "60";
 
-/// A keyframe every segment, counted from the first frame OUT rather than from
-/// the source clock: a seek runs under `-copyts`, so an expression in absolute
-/// time would force a keyframe on every frame until `n_forced * SEGMENT_SECONDS`
-/// caught up with the anchor.
+/// A keyframe every piece of the opening, then every group, counted from the
+/// first frame OUT rather than from the source clock: a seek runs under
+/// `-copyts`, so an expression in absolute time would force a keyframe on every
+/// frame until it caught up with the anchor.
 ///
 /// Left alone, the encoder keys on its own schedule (~10 s at libx264's default
 /// keyint) and the HLS muxer can only cut where it finds one, so segments run
 /// half again as long as the playlist asks for and the first one costs that much
 /// media before anything can be played.
 fn keyframe_cadence() -> String {
-    format!("expr:if(isnan(prev_forced_t),1,gte(t,prev_forced_t+{SEGMENT_SECONDS}))")
+    let opening = GROUP_SECONDS / PIECE_SECONDS;
+    let gap = format!("if(lte(n_forced,{opening}),{PIECE_SECONDS},{GROUP_SECONDS})");
+    format!("expr:if(isnan(prev_forced_t),1,gte(t,prev_forced_t+{gap}))")
 }
 
 /// What `ffmpeg <args>` printed, both streams together because which one carries
@@ -179,7 +181,7 @@ impl Remux<'_> {
 }
 
 fn hls_output(cmd: &mut Command, dir: &Path) {
-    let hls_time = SEGMENT_SECONDS.to_string();
+    let hls_time = PIECE_SECONDS.to_string();
     cmd.args(["-f", "hls", "-hls_time", hls_time.as_str()])
         .args(["-hls_playlist_type", "event"])
         .args(["-hls_segment_type", "fmp4"])

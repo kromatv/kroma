@@ -5,14 +5,39 @@ use super::*;
 
 #[test]
 fn the_keyframe_cadence_is_measured_from_the_first_frame_out() {
-    let expr = keyframe_cadence();
+    let dir = kroma_testing::temp_dir("hls-cadence");
+    let keyed = dir.path().join("keyed.mp4");
+    let written = std::process::Command::new("ffmpeg")
+        .args(["-v", "error", "-nostdin", "-y"])
+        .args(input::generated("testsrc=size=64x48:rate=10:duration=26"))
+        .args(["-output_ts_offset", "3600", "-copyts"])
+        .args(["-c:v", "libx264", "-preset", "ultrafast", "-g", "600"])
+        .args(["-force_key_frames", &keyframe_cadence()])
+        .arg(&keyed)
+        .status()
+        .expect("run ffmpeg");
+    assert!(written.success());
 
-    assert!(expr.contains("prev_forced_t"), "{expr}");
-    assert!(expr.contains("isnan"), "{expr}");
-    // Never `n_forced * 6`: under `-copyts` a seek starts the output at the
-    // anchor, and an expression in absolute time forces a keyframe on every
-    // frame until the count has caught up with it.
-    assert!(!expr.contains("n_forced"), "{expr}");
+    assert_eq!(keyframes_from_the_first(&keyed), [0, 2, 4, 6, 12, 18, 24]);
+}
+
+fn keyframes_from_the_first(film: &Path) -> Vec<i64> {
+    let out = std::process::Command::new("ffprobe")
+        .args(["-v", "error", "-select_streams", "v:0"])
+        .args(["-skip_frame", "nokey", "-show_entries", "frame=pts_time"])
+        .args(["-of", "csv=p=0"])
+        .args(input::file(film))
+        .output()
+        .expect("run ffprobe");
+    let seconds: Vec<f64> = String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .filter_map(|line| line.trim_end_matches(',').parse().ok())
+        .collect();
+    let first = seconds.first().copied().unwrap_or_default();
+    seconds
+        .iter()
+        .map(|second| (second - first).round() as i64)
+        .collect()
 }
 
 #[test]
@@ -30,11 +55,6 @@ fn segments_carry_no_index_so_each_one_opens_on_its_keyframe_s_own_time() {
         args.windows(2)
             .any(|pair| pair == ["-hls_segment_options", "movflags=+skip_sidx"])
     );
-}
-
-#[test]
-fn a_keyframe_lands_on_every_segment_boundary() {
-    assert!(keyframe_cadence().contains(&format!("+{SEGMENT_SECONDS})")));
 }
 
 const ON_THE_CPU: Pipeline = Pipeline {

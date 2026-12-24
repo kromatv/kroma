@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type PlayerDock, usePlayerDock, usePlayerSlot } from '#tv/shared/playback/player-dock';
 import { type TvNav, TvNavProvider, TvOutlet, useNav } from '#tv/shared/navigation/router';
-import { stubScreens } from '#tv/shared/navigation/router.fixtures';
+import { inFront, stubScreens } from '#tv/shared/navigation/router.fixtures';
 
 afterEach(() => {
   cleanup();
@@ -75,7 +75,7 @@ describe('the player dock', () => {
     act(() => nav.go('player', { item: film('a') }));
 
     expect(screen.getByText('player:a:shown')).toBeTruthy();
-    expect(screen.queryByText('screen:movie')).toBeNull();
+    expect(inFront('screen:movie')).toBeNull();
     expect(life.mounts).toEqual(['a']);
     expect(dock.docked).toBeNull();
   });

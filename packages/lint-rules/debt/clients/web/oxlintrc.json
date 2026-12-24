@@ -27,7 +27,6 @@
         "clients/web/src/features/playback/controller/use-web-controller.hook.ts",
         "clients/web/src/features/playback/player.component.tsx",
         "clients/web/src/features/playback/stream/use-resume-anchor.hook.ts",
-        "clients/web/src/features/playback/stream/use-stream-probe.hook.ts",
         "clients/web/src/features/playback/subtitles/use-web-subtitles.hook.ts",
         "clients/web/src/modules/module-host-provider.component.tsx",
         "clients/web/src/modules/remotes.ts",

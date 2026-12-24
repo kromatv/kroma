@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { type NavStack, routesOf } from './nav-stack';
 import type { TvRoute, TvScreens } from './router';
 
 // Dev-only: the stack is in-memory, so it is mirrored to sessionStorage to survive
@@ -45,14 +46,14 @@ export function loadDevStack(screens: TvScreens): TvRoute[] | null {
 }
 
 /** Mirrors the stack for {@link loadDevStack}; does nothing in production. */
-export function useDevStackMirror(stack: readonly TvRoute[]): void {
+export function useDevStackMirror(stack: NavStack): void {
   useEffect(() => {
     if (!IS_DEV) {
       return;
     }
     try {
       // oxlint-disable-next-line no-restricted-globals -- audited - dev-only (IS_DEV) and inside try/catch.
-      sessionStorage.setItem(DEV_NAV_KEY, JSON.stringify(stack));
+      sessionStorage.setItem(DEV_NAV_KEY, JSON.stringify(routesOf(stack)));
     } catch {
       /* ignore quota/availability */
     }

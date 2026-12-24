@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react';
 
 interface NavigatorHost {
   navigator: SpatialNavigator;
-  requestFocus: (id: string) => void;
+  requestFocus: (...ids: string[]) => void;
   claimFocus: (id: string) => void;
 }
 

@@ -3,7 +3,12 @@
 //! and [`seg_index`] are two halves of one convention, so they are pinned
 //! together by `round_trips_the_ffmpeg_pattern` below.
 
+use std::ops::RangeInclusive;
+
 use kroma_primitives::short_hash;
+
+/// How many of ffmpeg's segments one name may ask for at once.
+pub const MOST_JOINED: usize = 32;
 
 /// The index of a media segment, or `None` for the init file, the playlist, or
 /// anything else.
@@ -17,6 +22,27 @@ pub fn seg_index(name: &str) -> Option<u64> {
 /// The name ffmpeg gives the media segment at `idx`, which [`seg_index`] reads back.
 pub fn seg_name(idx: u64) -> String {
     format!("seg_{idx:05}.m4s")
+}
+
+/// The name the segments from `first` to `last` are asked for under in one go.
+pub fn joined_name(first: &str, last: &str) -> String {
+    match (seg_index(first), seg_index(last)) {
+        (Some(from), Some(to)) if from < to => format!("seg_{from:05}-{to:05}.m4s"),
+        _ => first.to_string(),
+    }
+}
+
+/// The segments a name asks for, which [`joined_name`] or ffmpeg gave it.
+pub fn seg_span(name: &str) -> Option<RangeInclusive<u64>> {
+    if let Some(alone) = seg_index(name) {
+        return Some(alone..=alone);
+    }
+    let (from, to) = name
+        .strip_prefix("seg_")?
+        .strip_suffix(".m4s")?
+        .split_once('-')?;
+    let (from, to) = (from.parse().ok()?, to.parse().ok()?);
+    (from < to && to - from < MOST_JOINED as u64).then_some(from..=to)
 }
 
 /// Rejects anything that is not a bare filename: the request path is
@@ -71,6 +97,38 @@ mod tests {
         assert_eq!(seg_index("init.mp4"), None);
         assert_eq!(seg_index("index.m3u8"), None);
         assert_eq!(seg_index("seg_.m4s"), None);
+    }
+
+    #[test]
+    fn a_joined_name_reads_back_as_the_segments_it_joins() {
+        let name = joined_name("seg_00003.m4s", "seg_00005.m4s");
+
+        assert_eq!(name, "seg_00003-00005.m4s");
+        assert_eq!(seg_span(&name), Some(3..=5));
+        assert!(is_safe_name(&name));
+    }
+
+    #[test]
+    fn a_segment_joined_to_nothing_keeps_its_own_name() {
+        let name = joined_name("seg_00003.m4s", "seg_00003.m4s");
+
+        assert_eq!(name, "seg_00003.m4s");
+        assert_eq!(seg_span(&name), Some(3..=3));
+    }
+
+    #[test]
+    fn a_span_is_read_only_where_it_runs_forward_and_stays_short() {
+        let past = 100 + MOST_JOINED as u64;
+
+        assert_eq!(
+            seg_span(&format!("seg_100-{}.m4s", past - 1)),
+            Some(100..=past - 1)
+        );
+        assert_eq!(seg_span(&format!("seg_100-{past}.m4s")), None);
+        assert_eq!(seg_span("seg_5-5.m4s"), None);
+        assert_eq!(seg_span("seg_5-3.m4s"), None);
+        assert_eq!(seg_span("seg_a-3.m4s"), None);
+        assert_eq!(seg_span("init.mp4"), None);
     }
 
     // The parser and the ffmpeg write pattern drifted apart once already: the

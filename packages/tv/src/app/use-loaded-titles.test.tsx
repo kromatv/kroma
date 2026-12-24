@@ -109,6 +109,19 @@ describe('the titles of the server a television is on', () => {
     expect(view.result.current.loaded).toBe(refreshed);
   });
 
+  it('are the very same news when the server gives the same lists again', async () => {
+    const lists = { movies: [DUNE], shows: [ANDOR] };
+    const client = fakeClient({
+      media: { movieCards: async () => lists.movies, showCards: async () => lists.shows },
+    });
+    const view = await on(client);
+    const before = view.result.current.loaded;
+
+    await act(() => view.result.current.refresh(client));
+
+    expect(view.result.current.loaded).toBe(before);
+  });
+
   it('are not those of a server left before it refused', async () => {
     const left = server();
     left.movieCards.mockReturnValue(Promise.reject(new Error('unreachable')));
