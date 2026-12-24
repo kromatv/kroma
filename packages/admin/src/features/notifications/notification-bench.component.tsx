@@ -111,7 +111,7 @@ function Preview({ bench }: Part) {
       <Section.Header>
         <Section.Title>{t('admin.notifPreview')}</Section.Title>
       </Section.Header>
-      <Box radius="xl" bg="surface2" p={10} ps={8}>
+      <Box radius="xl" bg="surface2" p={16}>
         <NotificationCard
           event="custom"
           src={imageUrl ? client.media.artwork.resolve(imageUrl) : null}

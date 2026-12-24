@@ -2,9 +2,10 @@ import type { ReactNode } from 'react';
 import { ScrollView } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { sharedStyle, styles, useStyleScope } from '#ui/core';
-import { MEMBER_INSET } from '#ui/lib/focus-ring/ring-scope';
+import { useFrameCorner } from './frame-corner.hook';
 import { useTableGrid } from './table-columns';
 import type { TableVariant } from './table-context';
+import { framedWidth } from './table-room';
 
 interface FrameProps {
   variant: TableVariant;
@@ -15,6 +16,7 @@ interface FrameProps {
 function Frame({ variant, label, children }: Readonly<FrameProps>) {
   const scope = useStyleScope();
   const minWidth = useTableGrid()?.minWidth ?? 0;
+  const corner = useFrameCorner(variant);
   const frame = variant === 'framed' ? s.framed : undefined;
   if (minWidth === 0) {
     return (
@@ -23,7 +25,7 @@ function Frame({ variant, label, children }: Readonly<FrameProps>) {
       </Box>
     );
   }
-  const width = minWidth + (variant === 'framed' ? MEMBER_INSET * 2 : 0);
+  const width = variant === 'framed' ? framedWidth(minWidth, corner) : minWidth;
   const floor = sharedStyle(`table:floor:${width}`, { width, minWidth: width }, scope);
   return (
     <Box style={frame}>

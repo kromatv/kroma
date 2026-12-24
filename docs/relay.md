@@ -41,6 +41,11 @@ the server opens another.
 The visitor waits for no round trip between the relay and the server, because
 the connection is already there.
 
+A small answer shares its connection with the film that plays. The server and the relay
+each write at most 128 KB more than the line has taken, instead of the 4 MB the system
+would hold, so that answer goes out after the next piece of the film and not after
+seconds of it. On a line of 20 Mb/s it takes 0.55 s instead of 2.8 s.
+
 ### What the two say to each other
 
 Before a visitor's bytes come, everything on a server's connection is sealed. It takes

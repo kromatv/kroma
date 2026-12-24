@@ -3,6 +3,7 @@ import { ItemId } from '@kromatv/client/media';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { WatchPage } from '#web/app/watch-page.component';
 import { BlackScreen } from '#web/features/playback/black-screen.component';
+import { askOpeningProgress } from '#web/features/playback/stream/opening-progress';
 import { roomToWatch, validateRoomSearch } from '#web/features/together/room-url';
 import { isAuthed } from '#web/shared/lib/connection/api';
 
@@ -15,6 +16,9 @@ export const Route = createFileRoute('/_app/_player/watch/$id')({
     }
     const id = ItemId.parse(params.id);
     const viewer = loadSession()?.user.id ?? null;
+    if (viewer && !deps.room) {
+      askOpeningProgress(runtime.client, { itemId: id, viewer });
+    }
     const [room] = await Promise.all([
       roomToWatch(runtime.client.together, deps.room, { itemId: id, viewer }),
       queryClient.ensureQueryData(runtime.queries.catalogQueries.watch(id)),
@@ -22,6 +26,7 @@ export const Route = createFileRoute('/_app/_player/watch/$id')({
     return { id, room };
   },
   pendingComponent: BlackScreen,
+  pendingMinMs: 0,
   component: WatchRoute,
 });
 

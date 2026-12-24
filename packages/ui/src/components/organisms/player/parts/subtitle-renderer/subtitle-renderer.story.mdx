@@ -62,7 +62,6 @@ One position-driven subtitle renderer for the browser AND the television. It fet
 <SubtitleRenderer
   positionSec={controller.cur}
   playing={controller.playing}
-  seekNonce={seekNonce}
   subtitles={controller.subtitles}
   activeIndex={controller.subtitleIndex}
   appearance={appearance}
@@ -87,7 +86,6 @@ One position-driven subtitle renderer for the browser AND the television. It fet
 </Scene>
 
 <Do>
-- Bump `seekNonce` on every seek so the cue search re-syncs instead of scanning forward.
 - Pass the controls' measured height as `clearance` while the chrome is up, or the caption sits over them.
 </Do>
 

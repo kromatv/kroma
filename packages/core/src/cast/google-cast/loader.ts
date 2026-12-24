@@ -14,12 +14,14 @@ export interface GoogleCastLoader {
   current: () => boolean;
 }
 
-/** A title to put on the TV: where in it, and from which rung down. */
+/** A title to put on the TV: where in it, from which rung down, and whether it
+ *  waits there. */
 export interface LoadIntent {
   item: MediaItem;
   choice: GoogleCastChoice;
   atSec: number;
   rung: number;
+  paused: boolean;
 }
 
 function castingOf(intent: LoadIntent, planned: PlannedLoad, loadedAt: number): Casting {

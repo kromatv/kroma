@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeCueText, type Cue, isTextSubtitle, parseVtt } from './subtitles';
+import { cueTextAt, isTextSubtitle, parseVtt } from './subtitles';
 
 describe('isTextSubtitle', () => {
   it('accepts known text codecs', () => {
@@ -92,43 +92,58 @@ describe('parseVtt', () => {
   });
 });
 
-describe('activeCueText', () => {
-  const cues: Cue[] = [
-    { start: 0, end: 2, text: 'A' },
-    { start: 2, end: 4, text: 'B' },
-    { start: 4, end: 6, text: 'C' },
-    { start: 10, end: 12, text: 'D' },
-  ];
+const at = (cues: [start: number, end: number, text: string][], t: number) =>
+  cueTextAt(
+    cues.map(([start, end, text]) => ({ start, end, text })),
+    t,
+  );
 
-  it('returns empty for an empty cue list', () => {
-    expect(activeCueText([], 5, 0)).toEqual({ text: '', index: 0 });
+describe('cueTextAt', () => {
+  it('draws a cue from its first moment up to its last, and nothing between two', () => {
+    const lines = [0, 1, 1.9, 2, 3, 4].map((t) =>
+      at(
+        [
+          [1, 2, 'A'],
+          [3, 4, 'B'],
+        ],
+        t,
+      ),
+    );
+
+    expect(lines).toEqual(['', 'A', 'A', '', 'B', '']);
   });
 
-  it('fast-paths when still inside the hinted cue', () => {
-    expect(activeCueText(cues, 1, 0)).toEqual({ text: 'A', index: 0 });
+  it('draws two cues that are on screen together, the later one on top', () => {
+    const cues: [number, number, string][] = [
+      [0, 10, 'EXIT'],
+      [4, 6, 'Run!'],
+    ];
+
+    expect([3, 5, 7].map((t) => at(cues, t))).toEqual(['EXIT', 'Run!\nEXIT', 'EXIT']);
   });
 
-  it('walks forward one cue during normal playback', () => {
-    expect(activeCueText(cues, 3, 0)).toEqual({ text: 'B', index: 1 });
+  it('draws once a cue written several times, as a styled subtitle layers its outline', () => {
+    expect(
+      at(
+        [
+          [0, 2, 'Hello'],
+          [0, 2, 'Hello'],
+        ],
+        1,
+      ),
+    ).toBe('Hello');
   });
 
-  it('reports a gap (no active cue) while keeping the hint', () => {
-    // t=8 sits between cue C (ends 6) and cue D (starts 10).
-    expect(activeCueText(cues, 8, 2)).toEqual({ text: '', index: 2 });
-  });
-
-  it('binary-searches after a large forward jump beyond the walk window', () => {
-    // From hint 0, cue D is more than the 3-cue walk window away.
-    expect(activeCueText(cues, 11, 0)).toEqual({ text: 'D', index: 3 });
-  });
-
-  it('binary-searches after a backward seek', () => {
-    expect(activeCueText(cues, 1, 3)).toEqual({ text: 'A', index: 0 });
-  });
-
-  it('binary-search returns the nearest lower index past the last cue', () => {
-    const hit = activeCueText(cues, 13, 0);
-    expect(hit.text).toBe('');
-    expect(hit.index).toBe(3);
+  it('keeps the two that began first when a styled subtitle fills the screen', () => {
+    expect(
+      at(
+        [
+          [0, 9, 'Come here'],
+          [1, 9, 'k'],
+          [2, 9, 'r'],
+        ],
+        3,
+      ),
+    ).toBe('k\nCome here');
   });
 });

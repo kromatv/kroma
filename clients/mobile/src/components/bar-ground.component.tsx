@@ -1,27 +1,17 @@
-import { useStyleScope, useThemeVersion } from '@kromatv/ui/kit';
-import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet } from 'react-native';
+import { FrostFade } from '@kromatv/ui/kit';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import { StyleSheet } from 'react-native';
 import { type BarFade, faded } from '#mobile/lib/bar-fade';
-import { groundAt } from '#mobile/lib/theme';
 
-const TAIL = 24;
-const STOPS = [0, 0.7, 1] as const;
-
-/** The page's ground behind the top that stays, `height` tall and thinning out
- *  under it, drawn in as the page scrolls. */
+/** What stands behind the top that stays, `height` tall: the page passes under
+ *  it blurred, and comes back little by little below it. It is drawn in as the
+ *  page scrolls. */
 export function BarGround({ height, fade }: Readonly<{ height: number; fade: BarFade }>) {
-  const scope = useStyleScope();
-  useThemeVersion();
   const shown = useAnimatedStyle(() => ({ opacity: faded(fade) }));
 
   return (
-    <Animated.View pointerEvents="none" style={[ground.bar, { height: height + TAIL }, shown]}>
-      <LinearGradient
-        colors={[groundAt(scope, 1), groundAt(scope, 0.96), groundAt(scope, 0)]}
-        locations={STOPS}
-        style={StyleSheet.absoluteFill}
-      />
+    <Animated.View pointerEvents="none" style={[ground.bar, shown]}>
+      <FrostFade inset={height} />
     </Animated.View>
   );
 }

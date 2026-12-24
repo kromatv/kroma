@@ -11,9 +11,10 @@ import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 import type { Radius } from '#ui/core/tokens/layout';
-import { useRingScope } from '#ui/lib/focus-ring/ring-scope';
+import { useFrameCorner } from './frame-corner.hook';
 import { useTable } from './table-context';
 import { Placed, parts } from './table-place';
+import { rowRoom } from './table-room';
 
 interface TableRowProps {
   /** Render onto the one element the children name, so a row that goes
@@ -41,12 +42,12 @@ function hostOf(children: ReactNode): RowHost {
 
 function Row({ asChild = false, selected, onPress, children }: Readonly<TableRowProps>) {
   const scope = useStyleScope();
-  const corner = useRingScope()?.corner ?? 0;
   const { variant, head, foot, ruled } = useTable('Row');
+  const corner = useFrameCorner(variant);
   const host = asChild ? hostOf(children) : null;
   const cells = useMemo(() => parts(host ? host.props.children : children), [host, children]);
   const places = cells.map((_, at) => ({ variant, head, foot, ruled, at, of: cells.length }));
-  const paint = [s.row, selected ? s.selected : null];
+  const paint = [s.row, roomStyle(corner, scope), selected ? s.selected : null];
   const face = (
     <>
       {ruled ? <Box pointerEvents="none" style={[s.rule, ruleReach(corner, scope)]} /> : null}
@@ -77,6 +78,11 @@ const s = styles({
 
 const ruleReach = (corner: Radius, scope: StyleScope) =>
   sharedStyle(`table:rule:${corner}`, { start: corner, end: corner }, scope);
+
+function roomStyle(corner: Radius, scope: StyleScope) {
+  const room = rowRoom(corner);
+  return sharedStyle(`table:room:${corner}`, { paddingStart: room, paddingEnd: room }, scope);
+}
 
 export type { TableRowProps };
 export { Row };

@@ -18,8 +18,6 @@ interface SubtitleRendererProps {
   positionSec: number;
   /** Whether the picture is moving: false while paused and while the player waits for data. */
   playing: boolean;
-  /** Bumped on every seek so the renderer can re-sync its cue search. */
-  seekNonce?: number;
   subtitles: PlayerSub[];
   activeIndex: number | null;
   appearance: SubtitleAppearance;
@@ -42,7 +40,6 @@ interface SubtitleRendererProps {
 export function SubtitleRenderer({
   positionSec,
   playing,
-  seekNonce,
   subtitles,
   activeIndex,
   appearance,
@@ -55,7 +52,7 @@ export function SubtitleRenderer({
       onTrackFailed?.(activeIndex);
     }
   });
-  const text = useCueLine({ cues, positionSec, playing, seekNonce });
+  const text = useCueLine({ cues, positionSec, playing });
 
   return text ? <CueBand text={text} appearance={appearance} clearance={clearance} /> : null;
 }

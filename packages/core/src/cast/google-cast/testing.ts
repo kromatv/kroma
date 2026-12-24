@@ -70,7 +70,8 @@ function orders(set: (change: Partial<GoogleCastSnapshot>) => void) {
       return Promise.resolve();
     }),
     load: vi.fn((request: GoogleCastLoad) => {
-      set({ media: mediaStatus({ itemId: request.itemId, state: 'buffering' }) });
+      const { itemId, startSec } = request;
+      set({ media: mediaStatus({ itemId, state: 'buffering', positionSec: startSec }) });
       return Promise.resolve();
     }),
     play: vi.fn(() => Promise.resolve()),
@@ -110,8 +111,9 @@ type MasterArgs = Parameters<KromaClient['media']['hlsMasterUrl']>;
 function masterUrl(...[id, aac, startSec = 0, audio = 0, declaration = {}]: MasterArgs): string {
   const subtitle = declaration.subtitle === undefined ? '' : `&subtitle=${declaration.subtitle}`;
   const video = (declaration.videoCodecs ?? []).join(',');
+  const frame = declaration.maxFrame ? `&maxw=${declaration.maxFrame.width}` : '';
   const mode = aac ? 'aac' : 'copy';
-  return `/api/items/${id}/hls/${mode}/${startSec}/${audio}/index.m3u8?video=${video}&t=T${subtitle}`;
+  return `/api/items/${id}/hls/${mode}/${startSec}/${audio}/index.m3u8?video=${video}${frame}&t=T${subtitle}`;
 }
 
 /** A client whose media URLs are relative, as a browser's are, and whose

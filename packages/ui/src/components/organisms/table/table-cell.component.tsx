@@ -6,6 +6,7 @@ import { CellText } from './table-cell-text.component';
 import { drawn, FILL, lastDrawn, type TableGrid, useTableGrid } from './table-columns';
 import { type TableVariant, useTable } from './table-context';
 import { HeadCell } from './table-head-cell.component';
+import { CELL_ROOM } from './table-room';
 
 interface TableCellProps {
   /** A string is set in the table's own type, in the head's ink or the body's,
@@ -53,8 +54,8 @@ function useSeat(variant: TableVariant, at: number, of: number) {
 }
 
 const s = styles({
-  cell: { px: space[3], py: space[2], justify: 'center', overflow: 'hidden' },
-  bleed: { mx: -space[3], my: -space[2] },
+  cell: { px: CELL_ROOM, py: space[2], justify: 'center', overflow: 'hidden' },
+  bleed: { mx: -CELL_ROOM, my: -space[2] },
   cellPlain: { py: space[3], justify: 'center', overflow: 'hidden' },
   bleedPlain: { my: -space[3] },
   cellGutter: { py: space[3], pe: space[3], justify: 'center', overflow: 'hidden' },
