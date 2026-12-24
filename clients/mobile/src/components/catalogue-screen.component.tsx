@@ -1,7 +1,8 @@
 import { AlphabetRail, RAIL_RESERVE } from '@kromatv/app';
-import { Box, EmptyState, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useWindowDimensions } from 'react-native';
+import { EmptyPage } from '#mobile/components/empty-page.component';
 import { PinnedTop } from '#mobile/components/pinned-top.component';
 import { useBarFade } from '#mobile/lib/bar-fade.hook';
 import { useT } from '#mobile/lib/i18n';
@@ -77,17 +78,9 @@ interface CatalogueProps extends Page {
   onRefresh: () => void;
 }
 
-function NoMatch() {
-  const t = useT();
-  return (
-    <EmptyState.Root layout="fill" icon="movie">
-      <EmptyState.Title>{t('search.noResults')}</EmptyState.Title>
-    </EmptyState.Root>
-  );
-}
-
 function Catalogue(props: Readonly<CatalogueProps>) {
   const { entries, watched, refreshing, onRefresh, ...heading } = props;
+  const t = useT();
   const s = useStyles(sDefinition);
   const view = useCatalogueView(entries);
   const { fade } = useBarFade(TITLE_GONE);
@@ -103,7 +96,7 @@ function Catalogue(props: Readonly<CatalogueProps>) {
         gutters={gutters}
         header={<CatalogueMasthead {...heading} view={view} insetRight={reserve} />}
         onVisibleItems={setVisible}
-        empty={<NoMatch />}
+        empty={<EmptyPage icon="movie" title={t('search.noResults')} />}
         refreshing={refreshing}
         onRefresh={onRefresh}
       />

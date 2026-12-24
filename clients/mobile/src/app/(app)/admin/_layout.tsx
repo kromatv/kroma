@@ -13,22 +13,16 @@ import {
   useStyleScope,
   useStyles,
 } from '@kromatv/ui/kit';
-import { type NativeStackNavigationOptions, Redirect, Stack } from 'expo-router';
+import { Redirect, Stack } from 'expo-router';
 import { useMemo } from 'react';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConsoleSidebar } from '#mobile/components/console-sidebar.component';
 import { useMobileAdminPlatform } from '#mobile/lib/admin-platform.hook';
-import { ConsoleLayoutContext, hasWayBack, useConsoleLayout } from '#mobile/lib/console-layout';
+import { ConsoleLayoutContext, useConsoleLayout, backHidden } from '#mobile/lib/console-layout';
 import { useClient, useSession } from '#mobile/lib/session';
 import { useTopBar } from '#mobile/lib/top-bar.hook';
 
 export const unstable_settings = { initialRouteName: 'index' };
-
-const NO_WAY_BACK: NativeStackNavigationOptions = {
-  headerBackVisible: false,
-  headerLeft: undefined,
-  unstable_headerLeftItems: undefined,
-};
 
 function ConsoleStack() {
   const scope = useStyleScope();
@@ -38,7 +32,7 @@ function ConsoleStack() {
     <Stack
       screenOptions={(bar) => ({
         ...topBar(bar),
-        ...(hasWayBack(layout, bar.route.name) ? null : NO_WAY_BACK),
+        ...backHidden(layout, bar.route.name),
         animation: layout === 'split' ? 'none' : 'default',
         contentStyle: { backgroundColor: color('bg', activeTheme(scope.theme)) },
       })}

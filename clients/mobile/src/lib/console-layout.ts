@@ -1,3 +1,4 @@
+import type { NativeStackNavigationOptions } from 'expo-router';
 import { createContext, useContext } from 'react';
 
 /** How the console is laid out: its menu beside the page shown, where the
@@ -12,10 +13,16 @@ const UNDER_A_PAGE: ReadonlySet<string> = new Set([
   'requests/[id]',
 ]);
 
-/** Whether the console page `route` has a way back: every one on a phone, and
- *  beside the menu only those under a page the menu lists. */
-export const hasWayBack = (layout: ConsoleLayout, route: string): boolean =>
-  layout === 'stack' || UNDER_A_PAGE.has(route);
+const NO_WAY_BACK: NativeStackNavigationOptions = {
+  headerBackVisible: false,
+  headerLeft: undefined,
+  unstable_headerLeftItems: undefined,
+};
+
+/** What takes the way back off the bar of the console page `route`: nothing on
+ *  a phone, and beside the menu every page the menu lists. */
+export const backHidden = (layout: ConsoleLayout, route: string) =>
+  layout === 'stack' || UNDER_A_PAGE.has(route) ? undefined : NO_WAY_BACK;
 
 /** The console's layout, `stack` outside its frame. */
 export function useConsoleLayout(): ConsoleLayout {
