@@ -114,9 +114,9 @@ const sDefinition = styles({
   well: { bg: 'tint/8' },
   text: { minW: 0, shrink: 1 },
   message: { font: 'ui', fontSize: textRoles.cardTitle.size, fontWeight: '600' },
-  tvMessage: { fontSize: textSizes.tileTitle },
+  tvMessage: { fontSize: textRoles.labelTv.size },
   detail: { font: 'ui', fontSize: textSizes.compactLabel, mt: 2 },
-  tvDetail: { fontSize: textSizes.controlTitle, mt: 4 },
+  tvDetail: { fontSize: textRoles.metaTv.size, mt: 4 },
 });
 
 export { ToastCard };

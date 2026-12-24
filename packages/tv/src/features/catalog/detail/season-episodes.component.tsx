@@ -65,5 +65,5 @@ function EpisodesHeader({ episodes }: Readonly<{ episodes: readonly MediaItem[] 
 }
 
 const sDefinition = styles({
-  watched: { fontSize: textRoles.label.size, fontWeight: '500' },
+  watched: { fontSize: textRoles.metaTv.size, fontWeight: '500' },
 });

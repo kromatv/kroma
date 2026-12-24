@@ -200,11 +200,11 @@ function UpdateActions(install: Readonly<InstallProps>) {
 function VersionComparison({ data }: Readonly<{ data: UpdateStatus }>) {
   const t = useT();
   const narrow = useBreakpoint() === 'base';
-  const { latest } = data;
+  const next = data.available ? data.latest : null;
   return (
     <Box row={!narrow} gap={narrow ? 16 : 36}>
       <VersionStamp label={t('admin.updatesInstalled')} version={data.version} build={data.build} />
-      {latest ? (
+      {next ? (
         <>
           {narrow ? null : (
             <Box self="center">
@@ -212,10 +212,10 @@ function VersionComparison({ data }: Readonly<{ data: UpdateStatus }>) {
             </Box>
           )}
           <VersionStamp
-            label={t(data.available ? 'admin.updatesAvailable' : 'admin.updatesLatest')}
-            version={latest.version}
-            build={latest.build}
-            accent={data.available}
+            label={t('admin.updatesAvailable')}
+            version={next.version}
+            build={next.build}
+            accent
           />
         </>
       ) : null}

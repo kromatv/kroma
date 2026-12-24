@@ -21,7 +21,7 @@ export function EpisodeText({ episode, seen, lit }: Readonly<EpisodeTextProps>) 
   return (
     <>
       <Row gap={12} wrap>
-        <Text variant="h2" lines={1} style={s.title}>
+        <Text variant="subheadingTv" lines={1} style={s.title}>
           {episode.episodeTitle ?? episode.title}
         </Text>
         <SeenBadge seen={seen} />
@@ -61,7 +61,7 @@ function EndsAt({ remaining }: Readonly<{ remaining: number }>) {
   }
   return (
     <Row gap={9}>
-      <Icon name="clock" size={14} thickness={1.8} color="accentText" />
+      <Icon name="clock" size={24} thickness={1.8} color="accentText" />
       <Text style={s.endsAt} color="textDim">
         {t('content.endsAtShort', { time })}
       </Text>
@@ -71,6 +71,6 @@ function EndsAt({ remaining }: Readonly<{ remaining: number }>) {
 
 const sDefinition = styles({
   title: { shrink: 1 },
-  endsAt: { fontSize: textRoles.label.size, fontWeight: '500' },
-  recap: { fontSize: textRoles.body.size, lineHeight: 23, fontWeight: '400', maxW: 660 },
+  endsAt: { fontSize: textRoles.metaTv.size, fontWeight: '500' },
+  recap: { fontSize: textRoles.metaTv.size, lineHeight: 34, fontWeight: '400', maxW: 900 },
 });

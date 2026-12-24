@@ -36,7 +36,6 @@
   "admin.updatesInstalled": "Versión instalada",
   "admin.updatesInstalling": "Instalando",
   "admin.updatesLastChecked": "Última comprobación · {date}",
-  "admin.updatesLatest": "Última versión del canal",
   "admin.updatesLoadFailed": "No se puede conectar con tu servidor.",
   "admin.updatesLoadFailedHint": "KROMA lo sigue intentando. Comprueba que tu servidor está en funcionamiento.",
   "admin.updatesLoading": "Comprobando el estado de las actualizaciones del servidor…",

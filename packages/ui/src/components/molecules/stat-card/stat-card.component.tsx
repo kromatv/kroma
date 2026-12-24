@@ -37,10 +37,11 @@ interface StatCardValueProps {
   children: ReactNode;
 }
 
-/** The number itself, at display size. */
+/** The number itself, at display size, and its unit beside it, or under it when
+ *  the card is too narrow for both. */
 function Value({ unit, color = 'text', children }: Readonly<StatCardValueProps>) {
   return (
-    <Box row align="baseline" gap={8}>
+    <Box row wrap align="baseline" gapX={8} gapY={2}>
       <Text variant="heading" color={color}>
         {children}
       </Text>

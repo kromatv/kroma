@@ -38,6 +38,7 @@ export function LanguageChip(props: Readonly<LanguageChipProps>) {
       onValueChange={(code) => onValueChange(code === ANY_LANGUAGE ? undefined : code)}
     >
       <Chip
+        size="tv"
         variant="subtle"
         focusScale={1.06}
         active={value !== undefined}

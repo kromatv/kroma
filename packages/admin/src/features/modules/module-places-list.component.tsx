@@ -11,7 +11,7 @@ import { MoveButtons } from '#admin/shared/sign-in/sign-in-methods.component';
 import type { ModulePlaces, PlaceArrangement } from '@kromatv/client/modules';
 import { readsKey } from '@kromatv/client/query';
 import { useLocale, useT } from '@kromatv/ui';
-import { Box, Row, Surface, Switch, Text } from '@kromatv/ui/kit';
+import { Box, ListRow, Row, Section, Switch, Text, useControlMetrics } from '@kromatv/ui/kit';
 import { useAdminHost, useAsyncAction } from '@kromatv/module-sdk';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -144,10 +144,10 @@ function ArrangedList({
     return <EmptyNote icon="apps" title="admin.modulePlaces.empty" />;
   }
   return (
-    <Box gap={12}>
+    <Box gap={28}>
       <PlacesHint error={error} />
       {places.map((place) => (
-        <PlaceCard
+        <PlaceSection
           key={place.key}
           place={place}
           busy={busy}
@@ -169,21 +169,21 @@ export function PlacesList({ modules }: Readonly<{ modules: AdminModule[] | null
   return <ArrangedList modules={modules ?? []} arrangements={arrangements} {...saving} />;
 }
 
-type PlaceCardProps = Readonly<{
+type PlaceSectionProps = Readonly<{
   place: ArrangedPlace;
   busy: boolean;
   onMove: (move: Move) => void;
   onShow: (change: Change) => void;
 }>;
 
-function PlaceCard({ place, busy, onMove, onShow }: PlaceCardProps) {
+function PlaceSection({ place, busy, onMove, onShow }: PlaceSectionProps) {
   const last = place.modules.length - 1;
   return (
-    <Surface elevated pad="none" radius="xl" border="border">
-      <Box px={20} py={16} gap={8}>
-        <Text variant="label" accessibilityRole="header">
-          {place.label}
-        </Text>
+    <Section.Root>
+      <Section.Header>
+        <Section.Title>{place.label}</Section.Title>
+      </Section.Header>
+      <ListRow.Group>
         {place.modules.map((module, index) => (
           <PlacedRow
             key={module.id}
@@ -195,8 +195,8 @@ function PlaceCard({ place, busy, onMove, onShow }: PlaceCardProps) {
             onShow={(shown) => onShow({ place: place.key, module: module.id, shown })}
           />
         ))}
-      </Box>
-    </Surface>
+      </ListRow.Group>
+    </Section.Root>
   );
 }
 
@@ -211,8 +211,9 @@ type PlacedRowProps = Readonly<{
 
 function PlacedRow({ module, first, last, busy, onMove, onShow }: PlacedRowProps) {
   const t = useT();
+  const metrics = useControlMetrics();
   return (
-    <Row between gap={12}>
+    <Row between gap={12} px={metrics.px} py={metrics.py} minH={metrics.height}>
       <Box flex minW={0}>
         <Text lines={1} color={module.shown ? 'text' : 'textDim'}>
           {module.name}

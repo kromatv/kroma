@@ -2,17 +2,22 @@ import { type ReactNode, useId, useMemo } from 'react';
 import { Text } from '#ui/components/atoms/text';
 import type { Naming } from '#ui/lib/a11y/naming-props';
 import { sortParts } from '#ui/lib/parts/parts';
+import { useEntryDefaults } from '#ui/lib/field/field-shell';
 import { surfaceBands } from '#ui/lib/surface/surface-bands';
 import { Actions } from './dialog-actions.component';
 import { Footer, Header, Media, Panel, type Shell } from './dialog-parts.component';
 import type { DialogRootProps } from './dialog-props';
 
+const WORDS = { title: 'h2', description: 'body' } as const;
+const TEN_FOOT_WORDS = { title: 'subheadingTv', description: 'leadTv' } as const;
+
 interface Said extends Naming {
   description?: string;
   media: ReactNode[];
+  words: typeof WORDS | typeof TEN_FOOT_WORDS;
 }
 
-function headerOf({ title, titleId, description, descriptionId, media }: Readonly<Said>) {
+function headerOf({ title, titleId, description, descriptionId, media, words }: Readonly<Said>) {
   if (!title && !description && media.length === 0) {
     return null;
   }
@@ -20,12 +25,12 @@ function headerOf({ title, titleId, description, descriptionId, media }: Readonl
     <Header>
       {media}
       {title ? (
-        <Text nativeID={titleId} variant="h2">
+        <Text nativeID={titleId} variant={words.title}>
           {title}
         </Text>
       ) : null}
       {description ? (
-        <Text nativeID={descriptionId} color="textMuted" variant="body">
+        <Text nativeID={descriptionId} color="textMuted" variant={words.description}>
           {description}
         </Text>
       ) : null}
@@ -71,12 +76,13 @@ export function useDialogBands({
 }: Readonly<Asked>) {
   const titleId = useId();
   const descriptionId = useId();
+  const words = useEntryDefaults().size === 'tv' ? TEN_FOOT_WORDS : WORDS;
   const [media, actions, rest] = sortParts(children, Media, Actions);
   const parts = { header: Header, panel: Panel, footer: Footer };
   const { panel, loose, unplaced, ...own } = surfaceBands(rest, parts);
   const { footer, dropped } = footed(own.footer, actions);
   const drawn = own.header ? {} : { title: titleHidden ? undefined : title, description };
-  const header = own.header ?? headerOf({ ...drawn, titleId, descriptionId, media });
+  const header = own.header ?? headerOf({ ...drawn, titleId, descriptionId, media, words });
   const shell = useShell({ pad, header, footer });
   const naming = {
     title,

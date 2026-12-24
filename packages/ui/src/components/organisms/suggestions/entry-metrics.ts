@@ -1,5 +1,5 @@
 import type { StyleScope } from '#ui/core';
-import { fontSizes, nestedRadius, type Radius } from '#ui/core/tokens';
+import { fontSizes, nestedRadius, type Radius, typeSpec } from '#ui/core/tokens';
 import {
   CONTROL,
   type ControlMetrics,
@@ -20,7 +20,7 @@ interface EntryMetrics {
 const MARK: Record<ControlSize, Omit<EntryMetrics, 'control' | 'inset'>> = {
   sm: { mark: 26, markMedia: 20, fontSize: fontSizes.captionRaised, gap: 6, rowMedia: 32 },
   md: { mark: 30, markMedia: 22, fontSize: fontSizes.compactLabel, gap: 8, rowMedia: 36 },
-  tv: { mark: 40, markMedia: 30, fontSize: fontSizes.largeLabel, gap: 10, rowMedia: 44 },
+  tv: { mark: 40, markMedia: 30, fontSize: typeSpec.metaTv.size, gap: 10, rowMedia: 44 },
 };
 
 /** The space between a suggestion row's edge and the mark at its head. */

@@ -35,7 +35,7 @@ const listRowVariants = svFor<{
         bg: m.bg,
       },
       label: { fontSize: m.fontSize, lineHeight: m.line },
-      hint: { fontSize: Math.round(m.fontSize * 0.86) },
+      hint: { fontSize: Math.round(m.fontSize * 0.9) },
       chevron: { size: Math.round(m.fontSize * 1.2) },
     })),
     /** What is behind the row. Over `artwork` the translucent well is blurred

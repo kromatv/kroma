@@ -134,12 +134,12 @@ describe('the libraries page', () => {
     expect(screen.getAllByText('Last scan')).toHaveLength(2);
   });
 
-  it('offers to add the first library when there is none', async () => {
+  it('says so when there is no library, with one button to add the first', async () => {
     shelf({ libraries: [] });
 
     expect(await screen.findByText('No libraries yet')).toBeTruthy();
     expect(screen.getByText('Add one to start a scan.')).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'Add a library' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Add a library' })).toHaveLength(1);
   });
 
   it('turns away an account that cannot manage libraries', () => {

@@ -13,7 +13,7 @@ import { useTDefault } from '#ui/services/i18n';
 import { type MenuChoices, useMenuChoices } from './menu-choice';
 import type { MenuDismissReason, MenuRowState } from './menu-context';
 import { choiceState, MenuEntries, type MenuSurfaceProps } from './menu-entries.component';
-import { menuItemVariants } from './menu-row.component';
+import { menuItemVariants, ROW_GLYPH, useDialogRowSize } from './menu-row.component';
 import { firstEnabled, type MenuLevel, type MenuRowSpec, pickRow } from './menu-tree';
 
 // The dialog's two ways out, and it is handed neither: the backdrop belongs to
@@ -34,11 +34,12 @@ function LevelEntry({ children }: Readonly<{ children: ReactNode }>) {
 
 function BackRow({ onPress }: Readonly<{ onPress: () => void }>) {
   const t = useTDefault();
+  const size = useDialogRowSize();
   return (
-    <Focusable label={t('common.back')} onPress={onPress} sv={menuItemVariants}>
+    <Focusable label={t('common.back')} onPress={onPress} sv={menuItemVariants} vars={{ size }}>
       {(focus) => (
         <>
-          <Icon name="arrow-left" size={16} color="text/80" />
+          <Icon name="arrow-left" size={ROW_GLYPH[size]} color="text/80" />
           <Text variant="body" style={focus.slots.ink}>
             {t('common.back')}
           </Text>
@@ -113,6 +114,7 @@ export function MenuSurfaceDialog({ open, onDismiss, level: root }: Readonly<Men
   const pointerDriving = usePointerDriving();
   const choices = useMenuChoices();
   const { trail, push, pop } = useTrail({ open });
+  const tv = useDialogRowSize() === 'tv';
   const level = levelAt(root, trail.rows);
   const deep = trail.rows.length > 0;
   const close = () => {
@@ -125,7 +127,7 @@ export function MenuSurfaceDialog({ open, onDismiss, level: root }: Readonly<Men
   const entry = trail.from ?? firstEnabled(level.rows);
   const at: DialogLevel = { level, choices, entry, push, dismiss: onDismiss };
   return (
-    <Dialog.Root open={open} onClose={close} title={level.label} width="sm">
+    <Dialog.Root open={open} onClose={close} title={level.label} width={tv ? 'md' : 'sm'}>
       <LevelEntry key={trail.visit}>
         <FocusColumn>
           {deep ? <BackRow onPress={pop} /> : null}

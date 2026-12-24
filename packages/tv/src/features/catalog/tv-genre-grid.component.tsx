@@ -6,7 +6,7 @@ import { libraryEntries, sortEntries } from '#tv/features/catalog/browse/browse-
 import { BrowseEmpty } from '#tv/features/catalog/browse/browse-empty.component';
 import { EntryGridScreen } from '#tv/features/catalog/browse/entry-grid-screen.component';
 import { useEntryGrid } from '#tv/features/catalog/browse/use-entry-grid.hook';
-import { TITLE, UNDER_TOP_NAV } from '#tv/features/catalog/screen-style';
+import { UNDER_TOP_NAV } from '#tv/features/catalog/screen-style';
 import { useParams } from '#tv/shared/navigation/router';
 import { useConnection } from '#tv/shared/providers/connection';
 
@@ -17,9 +17,7 @@ function GenreHeader({ slug, count }: Readonly<{ slug: string; count: number }>)
       <Text variant="overlineTv" color="accentText">
         {t('nav.genres')}
       </Text>
-      <Text variant="hero" style={TITLE}>
-        {genreLabel(t, slug)}
-      </Text>
+      <Text variant="bannerTv">{genreLabel(t, slug)}</Text>
       <Text variant="labelTv" color="textMuted">
         {t('person.titleCount', { count })}
       </Text>

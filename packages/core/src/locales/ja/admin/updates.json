@@ -36,7 +36,6 @@
   "admin.updatesInstalled": "インストール済みのバージョン",
   "admin.updatesInstalling": "インストール中",
   "admin.updatesLastChecked": "最終確認 · {date}",
-  "admin.updatesLatest": "このチャンネルの最新版",
   "admin.updatesLoadFailed": "サーバーに接続できませんでした。",
   "admin.updatesLoadFailedHint": "引き続き接続を試みます。サーバーが起動しているか確認してください。",
   "admin.updatesLoading": "サーバーのアップデート状況を確認中…",

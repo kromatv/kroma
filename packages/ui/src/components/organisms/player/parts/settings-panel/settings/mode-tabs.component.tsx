@@ -8,6 +8,7 @@ import { a11yState } from '#ui/lib/a11y/a11y';
 import { VIRTUAL_FOCUS } from '#ui/lib/player/virtual-focus';
 import { useT } from '#ui/services/i18n';
 import type { GenerationMode } from './generation-form.hook';
+import { usePanelText } from './panel-text.hook';
 import { stepKeys } from './step-keys';
 
 const MODES: readonly { mode: GenerationMode; label: MessageKey; hint: MessageKey }[] = [
@@ -64,6 +65,7 @@ interface ModeTabProps {
 
 function ModeTab({ mode, on, offered, label, hint, onPick }: Readonly<ModeTabProps>) {
   const s = useStyles(definition);
+  const text = usePanelText();
   const picked: Look = on ? 'on' : 'off';
   const look = offered ? picked : 'disabled';
 
@@ -77,10 +79,10 @@ function ModeTab({ mode, on, offered, label, hint, onPick }: Readonly<ModeTabPro
       {...a11yState({ selected: on, disabled: !offered })}
       style={[s.tab, s[look]]}
     >
-      <Text variant="strongTv" color={INK[look]}>
+      <Text style={text.strong} color={INK[look]}>
         {label}
       </Text>
-      <Text variant="footnoteTv" style={s.hint} color={INK[look]}>
+      <Text style={[text.note, s.hint]} color={INK[look]}>
         {hint}
       </Text>
     </Pressable>

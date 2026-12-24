@@ -21,6 +21,7 @@ import { ScreenClock } from '#tv/shared/ui/clock.component';
 import { useSplashCovers } from '#tv/shared/ui/use-splash-covers.hook';
 
 const BACK_BOTTOM = 96;
+const HEADING_ROOM = 360;
 
 export const RADIAL_GROUND = gradient(
   `radial-gradient(120% 90% at 50% 0%, #15131C, ${colors.bg} 68%)`,
@@ -81,7 +82,7 @@ export function AuthScreen({ children }: Readonly<{ children: ReactNode }>) {
         </Box>
       ) : null}
       <TopFade inset={BACK_BOTTOM}>
-        <FocusScroll style={s.scroll} contentStyle={s.content}>
+        <FocusScroll offsetFromStart={HEADING_ROOM} style={s.scroll} contentStyle={s.content}>
           {children}
         </FocusScroll>
       </TopFade>
@@ -103,7 +104,7 @@ export function BeaconMark() {
   }
   return (
     <Box style={s.beacon} pointerEvents="none">
-      <Text variant="label" color="textDim">
+      <Text variant="labelTv" color="textDim">
         {t('handoff.tvBeacon', { name: beacon.name })}
       </Text>
       <Badge tone="neutral" size="tv">
@@ -120,11 +121,10 @@ const sDefinition = styles({
   content: { grow: 1, center: true, px: 40, py: 48 },
   beacon: {
     absolute: true,
-    start: 0,
-    end: 0,
-    bottom: space[8],
+    start: space[16],
+    bottom: space[10],
     row: true,
-    center: true,
+    align: 'center',
     gap: space[3],
   },
 });

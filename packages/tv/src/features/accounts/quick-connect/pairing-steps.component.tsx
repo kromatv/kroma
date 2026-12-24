@@ -53,7 +53,7 @@ function WaitingPill() {
       bg="success/10"
     >
       <Box w={9} h={9} radius="pill" bg="success" />
-      <Text variant="label" color="success">
+      <Text variant="labelTv" color="success">
         {t('connect.waitingApproval')}
       </Text>
     </Box>

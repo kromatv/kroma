@@ -9,7 +9,7 @@ describe('sizeFix', () => {
   it('has nothing to fix for a text at the size of its role', () => {
     expect(fixed('body')).toBeNull();
     expect(fixed('body', { opacity: 0.5 })).toBeNull();
-    expect(fixed('overlineTv', { fontSize: 13 })).toBeNull();
+    expect(fixed('overlineTv', { fontSize: 23 })).toBeNull();
   });
 
   it('gives the line height its share of the new size', () => {

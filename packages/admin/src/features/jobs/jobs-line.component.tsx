@@ -1,6 +1,6 @@
 import type { JobInfo } from '@kromatv/client/jobs';
 import { useLocale, useT } from '@kromatv/ui';
-import { Box, Chip, Icon, IconButton, Row, Surface, Switch, Text } from '@kromatv/ui/kit';
+import { Box, Chip, Icon, IconButton, Row, Switch, Text, useControlMetrics } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { type JobActions, useJobsActions } from '#admin/features/jobs/jobs-actions.hook';
 import { JobDetailPanel } from '#admin/features/jobs/jobs-detail.component';
@@ -14,6 +14,8 @@ import {
   useScheduleWords,
 } from '#admin/features/jobs/jobs-state';
 import { JobStatus } from '#admin/features/jobs/jobs-status.component';
+
+const LINE_PY = 16;
 
 function ScheduleChip({ job, onEdit }: Readonly<{ job: JobInfo; onEdit?: () => void }>) {
   return (
@@ -112,15 +114,16 @@ function JobState({
   count,
   error,
 }: Readonly<{ count: JobProgressCount | null; error: string | null }>) {
+  const { px } = useControlMetrics();
   return (
     <>
       {count ? (
-        <Box px={22} pb={16}>
+        <Box px={px} pb={LINE_PY}>
           <JobProgress count={count} />
         </Box>
       ) : null}
       {error ? (
-        <Text variant="meta" color="danger" px={22} pb={12}>
+        <Text variant="meta" color="danger" px={px} pb={LINE_PY}>
           {error}
         </Text>
       ) : null}
@@ -134,15 +137,16 @@ export interface JobProps {
   reload: () => void;
 }
 
-/** One background job where there is room: its schedule, last and next run,
+/** One background job of a list, where there is room: its schedule, last and next run,
  *  live progress, and the controls an account that manages settings has over
  *  it. */
-export function JobCard({ job, live, reload }: Readonly<JobProps>) {
+export function JobLine({ job, live, reload }: Readonly<JobProps>) {
+  const metrics = useControlMetrics();
   const actions = useJobsActions(job, reload);
   const [open, setOpen] = useState(false);
   return (
-    <Surface elevated pad="none" radius="xl" border="border" overflow="hidden">
-      <Row between gap={16} px={22} py={18}>
+    <Box>
+      <Row between gap={16} px={metrics.px} py={LINE_PY}>
         <JobSummary job={job} actions={actions} />
         <Row shrink={0} gap={12}>
           <JobSwitch job={job} actions={actions} />
@@ -152,6 +156,6 @@ export function JobCard({ job, live, reload }: Readonly<JobProps>) {
       </Row>
       <JobState count={progressOf(job, live)} error={actions.error} />
       {open ? <JobDetailPanel jobKey={job.key} /> : null}
-    </Surface>
+    </Box>
   );
 }

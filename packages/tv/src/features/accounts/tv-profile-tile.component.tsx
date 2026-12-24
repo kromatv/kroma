@@ -68,7 +68,7 @@ function TileCaption(tile: Readonly<TvProfileTileProps>) {
       </Text>
       <Box row align="center" gap={6}>
         <StatusDot online={tile.online} />
-        <Text variant="meta" color={offline ? 'danger' : 'text/42'}>
+        <Text variant="metaTv" color={offline ? 'danger' : 'text/42'}>
           {offline ? t('connection.offline') : tile.serverName}
         </Text>
       </Box>

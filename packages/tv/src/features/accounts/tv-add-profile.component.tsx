@@ -5,9 +5,9 @@ import {
   Spinner,
   styles,
   Text,
-  fontSizes as textSizes,
   useFocusNav,
   useStyles,
+  typeSpec as textRoles,
 } from '@kromatv/ui/kit';
 import { useEffect } from 'react';
 import { useConnection } from '#tv/shared/providers/connection';
@@ -65,7 +65,7 @@ function ServersHeading({ discovering }: Readonly<{ discovering: boolean }>) {
       <Text variant="overlineTv" style={s.section} color="text/42">
         {t('addProfile.availableServers')}
       </Text>
-      {discovering ? <Spinner size={13} thickness={2} /> : null}
+      {discovering ? <Spinner size={22} thickness={2.5} /> : null}
     </Box>
   );
 }
@@ -108,5 +108,5 @@ function ServerList({
 
 const sDefinition = styles({
   list: { gap: 12 },
-  section: { fontSize: textSizes.caption },
+  section: { fontSize: textRoles.footnoteTv.size },
 });

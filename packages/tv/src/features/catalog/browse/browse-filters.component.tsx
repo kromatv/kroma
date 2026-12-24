@@ -21,6 +21,7 @@ function FilterChip({ choice }: Readonly<{ choice: FilterChoice }>) {
   const { icon, label, count, active, onPress } = choice;
   return (
     <Chip
+      size="tv"
       variant="subtle"
       focusScale={1.06}
       active={active}

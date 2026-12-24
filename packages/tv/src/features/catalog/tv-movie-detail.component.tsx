@@ -33,7 +33,7 @@ function FilmActions({ item, full, onPopupChange }: Readonly<FilmActionsProps>) 
       onReport={() => nav.go('report', { kind: 'movie', id, title })}
     >
       <Button
-        size="lg"
+        size="tv"
         autoFocus
         icon="player-play-filled"
         label={t('player.play')}

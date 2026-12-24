@@ -3,6 +3,7 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Veil } from './veil.component';
 import { KitProvider } from '#ui/configure';
+import { declared } from '#ui/testing';
 
 afterEach(() => {
   cleanup();
@@ -27,6 +28,12 @@ describe('Veil on the browser targets', () => {
     const img = container.querySelector('img');
     expect(img?.getAttribute('src')).toBe('data:image/png;base64,AA');
     expect(img?.getAttribute('aria-hidden')).toBe('true');
+    expect(img && ['top', 'width', 'height'].map((side) => declared(img, side))).toEqual([
+      '-2%',
+      '104%',
+      '104%',
+    ]);
+    expect(img?.parentElement && declared(img.parentElement, 'overflow-x')).toBe('hidden');
     expect(stops).toEqual([
       [0, 'rgb(1, 2, 3)'],
       [1, 'transparent'],

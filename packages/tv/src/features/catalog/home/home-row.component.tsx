@@ -1,13 +1,7 @@
-import { Box, Rail, styles, typeSpec as textRoles, useStyles } from '@kromatv/ui/kit';
+import { Box, Rail, styles, useStyles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 
 const sDefinition = styles({
-  title: {
-    fontSize: textRoles.subheadingTv.size,
-    lineHeight: 30,
-    fontWeight: '700',
-    letterSpacing: -0.56,
-  },
   overline: { color: 'accentText', mb: -10 },
   reason: { color: 'textDim', mt: -10 },
 });
@@ -33,12 +27,7 @@ export function HomeRow({ title, reason, overline, children }: Readonly<HomeRowP
             {overline}
           </Rail.Title>
         ) : null}
-        <Rail.Title
-          variant={overline ? 'titleTv' : undefined}
-          style={overline ? undefined : s.title}
-        >
-          {title}
-        </Rail.Title>
+        <Rail.Title variant={overline ? 'titleTv' : 'subheadingTv'}>{title}</Rail.Title>
         {reason ? (
           <Rail.Title variant="captionTv" style={s.reason}>
             {reason}

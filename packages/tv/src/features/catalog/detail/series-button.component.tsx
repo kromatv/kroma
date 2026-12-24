@@ -31,7 +31,7 @@ export function SeriesButton({ item }: Readonly<{ item: Pick<MediaCard, 'showId'
   }
   return (
     <Button
-      size="lg"
+      size="tv"
       variant="glass"
       icon="device-tv"
       label={t('content.openShow')}

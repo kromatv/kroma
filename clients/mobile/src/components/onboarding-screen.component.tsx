@@ -148,6 +148,6 @@ const sDefinition = styles({
   box: { flex: true, gap: spacing.md },
   boxWide: { gap: spacing.md, minH: 320 },
   titleBlock: { mb: spacing.sm },
-  headline: { ...type.display, fontSize: textRoles.subheadingTv.size, textAlign: 'center' },
+  headline: { ...type.display, fontSize: textRoles.subheading.size, textAlign: 'center' },
   subtitle: { ...type.caption, mt: 6, textAlign: 'center' },
 });

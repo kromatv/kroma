@@ -8,10 +8,10 @@ import {
   IconWell,
   Menu,
   Row,
-  Surface,
   Switch,
   Text,
   useBreakpoint,
+  useControlMetrics,
 } from '@kromatv/ui/kit';
 import type { BuiltInForm } from '#admin/shared/sign-in/sign-in-form';
 
@@ -125,20 +125,19 @@ export function BuiltInRow({
   onEnabled,
 }: Readonly<BuiltInRowProps>) {
   const t = useT();
+  const { px } = useControlMetrics();
   const words = BUILT_IN[method.kind];
   const held = locked && method.enabled;
   return (
-    <Surface elevated pad="none" radius="xl" border="border">
-      <Row between gap={12} px={20} py={16}>
-        <BuiltInText words={words} held={held} />
-        <MoveButtons name={t(words.label)} first={first} last={last} onMove={onMove} />
-        <Switch
-          checked={method.enabled}
-          onCheckedChange={onEnabled}
-          label={t(words.label)}
-          disabled={held}
-        />
-      </Row>
-    </Surface>
+    <Row between gap={12} px={px} py={16}>
+      <BuiltInText words={words} held={held} />
+      <MoveButtons name={t(words.label)} first={first} last={last} onMove={onMove} />
+      <Switch
+        checked={method.enabled}
+        onCheckedChange={onEnabled}
+        label={t(words.label)}
+        disabled={held}
+      />
+    </Row>
   );
 }

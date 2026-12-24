@@ -98,8 +98,8 @@ describe('chip design', () => {
     it('scales the label and the glyph together', () => {
       expect(chipVariants({ size: 'sm' }).label.fontSize).toBe(13);
       expect(chipVariants({ size: 'sm' }).icon.size).toBe(15);
-      expect(chipVariants({ size: 'tv' }).label.fontSize).toBe(18);
-      expect(chipVariants({ size: 'tv' }).icon.size).toBe(17);
+      expect(chipVariants({ size: 'tv' }).label.fontSize).toBe(24);
+      expect(chipVariants({ size: 'tv' }).icon.size).toBe(24);
     });
 
     it('pads the 10-foot chip out, keeping the pill radius', () => {

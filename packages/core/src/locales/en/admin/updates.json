@@ -36,7 +36,6 @@
   "admin.updatesInstalled": "Installed version",
   "admin.updatesInstalling": "Installing",
   "admin.updatesLastChecked": "Last checked · {date}",
-  "admin.updatesLatest": "Latest on this channel",
   "admin.updatesLoadFailed": "Your server couldn’t be reached.",
   "admin.updatesLoadFailedHint": "We’ll keep trying. Check that your server is running.",
   "admin.updatesLoading": "Checking your server’s update status…",

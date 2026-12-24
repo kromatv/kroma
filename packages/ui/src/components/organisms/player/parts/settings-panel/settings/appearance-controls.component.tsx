@@ -11,6 +11,7 @@ import { type StyleScope, sharedStyle, styles, useStyleScope, useStyles, useThem
 import { a11yState } from '#ui/lib/a11y/a11y';
 import { VIRTUAL_FOCUS } from '#ui/lib/player/virtual-focus';
 import { panel } from './panel-style';
+import { usePanelText } from './panel-text.hook';
 
 interface PickProps<V> {
   value: V;
@@ -21,10 +22,11 @@ const SIZE_LABEL: Record<SubSize, string> = { sm: 'S', md: 'M', lg: 'L', xl: 'XL
 
 export function Choice({ label }: Readonly<{ label: string }>) {
   const s = useStyles(panel);
+  const text = usePanelText();
 
   return (
     <Box row align="center" center px={14} style={s.pill} accessibilityRole="text">
-      <Text style={s.pillLabel} color="text/92">
+      <Text style={text.note} color="text/92">
         {label}
       </Text>
     </Box>
@@ -44,6 +46,7 @@ export function Sizes({ value, onPick }: Readonly<PickProps<SubSize>>) {
 function SizeCell({ value, on, onPick }: Readonly<PickProps<SubSize> & { on: boolean }>) {
   const pill = useStyles(panel);
   const s = useStyles(definition);
+  const text = usePanelText();
   const label = SIZE_LABEL[value];
 
   return (
@@ -55,7 +58,7 @@ function SizeCell({ value, on, onPick }: Readonly<PickProps<SubSize> & { on: boo
       {...a11yState({ selected: on })}
       style={[pill.pill, s.size, on ? s.sizeOn : null]}
     >
-      <Text style={pill.pillLabel} color={on ? 'accentInk' : 'text/70'}>
+      <Text style={text.note} color={on ? 'accentInk' : 'text/70'}>
         {label}
       </Text>
     </Pressable>
@@ -101,24 +104,20 @@ function Swatch({ value, on, onPick }: Readonly<SwatchProps>) {
 
 export function Meter({ value }: Readonly<{ value: number }>) {
   const s = useStyles(definition);
+  const text = usePanelText();
 
   return (
     <Box row align="center" gap={14}>
       <Box flex>
         <Progress value={value / 100} trackColor="white/14" rounded />
       </Box>
-      <Text style={s.percent}>{`${value}%`}</Text>
+      <Text style={[text.section, s.percent]}>{`${value}%`}</Text>
     </Box>
   );
 }
 
 const definition = styles({
-  percent: {
-    minW: 52,
-    textAlign: 'end',
-    text: 'sectionTv',
-    fontVariant: ['tabular-nums'],
-  },
+  percent: { minW: 52, textAlign: 'end', fontVariant: ['tabular-nums'] },
   size: { flex: 1, align: 'center' },
   sizeOn: { bg: 'accent' },
 });

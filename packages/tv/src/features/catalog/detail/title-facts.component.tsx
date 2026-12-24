@@ -34,7 +34,11 @@ export function TitleFacts({ rating, ageRating, meta, badge, ...box }: Readonly<
       <Text variant="labelTv" color="textMuted">
         {meta}
       </Text>
-      {badge ? <Badge tone={qualityTone(badge)}>{badge}</Badge> : null}
+      {badge ? (
+        <Badge tone={qualityTone(badge)} size="tv">
+          {badge}
+        </Badge>
+      ) : null}
     </Box>
   );
 }

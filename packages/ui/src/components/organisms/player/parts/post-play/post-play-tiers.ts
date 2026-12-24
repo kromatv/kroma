@@ -1,6 +1,17 @@
-// A stage this wide is a television. Below it the same layout is typed for a
-// desk, which is the only difference between the two.
-const TV_STAGE = 1600;
+const WIDE_STAGE = 1600;
+
+const DESK = {
+  eyebrow: 'overline',
+  title: 'h1',
+  meta: 'label',
+  mark: 'label',
+  overview: 'body',
+  button: 'lg',
+  gutter: 56,
+  foot: 56,
+  head: 36,
+  copy: 680,
+} as const;
 
 const TIERS = {
   tv: {
@@ -15,24 +26,23 @@ const TIERS = {
     head: 56,
     copy: 900,
   },
-  desk: {
-    eyebrow: 'overline',
-    title: 'h1',
-    meta: 'label',
-    mark: 'label',
-    overview: 'body',
-    button: 'lg',
-    gutter: 56,
-    foot: 56,
-    head: 36,
-    copy: 680,
-  },
+  wide: { ...DESK, title: 'bannerTv', gutter: 80, foot: 76, head: 56, copy: 760 },
+  desk: DESK,
 } as const;
 
 export type PostPlayTier = (typeof TIERS)[keyof typeof TIERS];
 
-/** How the end screen is typed: for three metres on a stage as wide as a
- * television, for a desk below it. */
-export function tierOf(stageWidth: number): PostPlayTier {
-  return stageWidth >= TV_STAGE ? TIERS.tv : TIERS.desk;
+interface Seat {
+  stageWidth: number;
+  /** The stage is a television's, read from a sofa. */
+  tv: boolean;
+}
+
+/** How the end screen is typed: for three metres on a television, for a desk
+ * everywhere else, with a larger title on a wide stage. */
+export function tierOf({ stageWidth, tv }: Seat): PostPlayTier {
+  if (tv) {
+    return TIERS.tv;
+  }
+  return stageWidth >= WIDE_STAGE ? TIERS.wide : TIERS.desk;
 }

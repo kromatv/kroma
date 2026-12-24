@@ -23,6 +23,7 @@ function SubjectChip({ id, label, selectedId, onSelect }: Readonly<SubjectChipPr
   return (
     <Chip
       variant="surface"
+      size="tv"
       focusScale={1.05}
       active={selected}
       pressed={selected}

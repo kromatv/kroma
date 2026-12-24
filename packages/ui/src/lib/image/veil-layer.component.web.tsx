@@ -9,17 +9,22 @@ import { veilBitmap } from './veil-bitmap';
 
 const sDefinition = styles({
   layer: { fill: true, pointerEvents: 'none' },
+  clip: { overflow: 'hidden' },
   bitmap: {
-    fill: true,
-    width: '100%',
-    height: '100%',
+    absolute: true,
+    top: '-2%',
+    start: '-2%',
+    width: '104%',
+    height: '104%',
     pointerEvents: 'none',
     willChange: 'transform',
   },
 });
 
 /** The ramp drawn once into a small bitmap stretched over the box when the kit's
- * `veilBitmap` asks for one, or as CSS otherwise and where it cannot be drawn. */
+ * `veilBitmap` asks for one, or as CSS otherwise and where it cannot be drawn.
+ * The bitmap reaches past every side of the box: a compositor that stretches it
+ * fades its outermost pixels, which let a line of the picture through. */
 export function VeilLayer({ ramp: written }: Readonly<{ ramp: string }>) {
   const ramp = useLineGradient(written);
   const scope = useStyleScope();
@@ -29,5 +34,9 @@ export function VeilLayer({ ramp: written }: Readonly<{ ramp: string }>) {
   if (!bitmap) {
     return <StaticView style={[s.layer, sharedStyle(`veil:${ramp}`, gradient(ramp), scope)]} />;
   }
-  return <img src={bitmap} alt="" aria-hidden draggable={false} className={classes(s.bitmap)} />;
+  return (
+    <StaticView style={[s.layer, s.clip]}>
+      <img src={bitmap} alt="" aria-hidden draggable={false} className={classes(s.bitmap)} />
+    </StaticView>
+  );
 }

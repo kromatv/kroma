@@ -2,11 +2,11 @@ import { KromaEvents } from '@kromatv/client/events';
 import type { Category, JobInfo, JobKey } from '@kromatv/client/jobs';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, EmptyState, ListRow, Section, useBreakpoint } from '@kromatv/ui/kit';
+import { EmptyState, ListRow, Section, useBreakpoint } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import { CapGate } from '#admin/shared/page/cap-gate.component';
 import { ConsoleHeader } from '#admin/shared/console/console-header.component';
-import { JobCard } from '#admin/features/jobs/jobs-card.component';
+import { JobLine } from '#admin/features/jobs/jobs-line.component';
 import { JobRow } from '#admin/features/jobs/jobs-row.component';
 import { JobSheet } from '#admin/features/jobs/jobs-sheet.component';
 import type { JobProgressCount } from '#admin/features/jobs/jobs-state';
@@ -43,13 +43,13 @@ interface GroupsProps {
   reload: () => void;
 }
 
-function JobCards({ jobs, live, reload }: Readonly<GroupsProps>) {
+function JobLines({ jobs, live, reload }: Readonly<GroupsProps>) {
   return (
-    <Box gap={14}>
+    <ListRow.Group>
       {jobs.map((job) => (
-        <JobCard key={job.key} job={job} live={live[job.key]} reload={reload} />
+        <JobLine key={job.key} job={job} live={live[job.key]} reload={reload} />
       ))}
-    </Box>
+    </ListRow.Group>
   );
 }
 
@@ -83,7 +83,7 @@ function JobRows({ jobs, live, reload }: Readonly<GroupsProps>) {
 
 function JobGroup({ category, ...group }: Readonly<GroupsProps & { category: Category }>) {
   const t = useT();
-  const Jobs = useBreakpoint() === 'base' ? JobRows : JobCards;
+  const Jobs = useBreakpoint() === 'base' ? JobRows : JobLines;
   return (
     <Section.Root mt={28}>
       <Section.Header>

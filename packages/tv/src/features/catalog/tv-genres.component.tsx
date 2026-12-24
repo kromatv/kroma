@@ -23,7 +23,7 @@ import {
 } from '@kromatv/ui/kit';
 import { type ComponentProps, useMemo } from 'react';
 import { BrowseEmpty } from '#tv/features/catalog/browse/browse-empty.component';
-import { TITLE, UNDER_TOP_NAV } from '#tv/features/catalog/screen-style';
+import { FOCUS_REST, UNDER_TOP_NAV } from '#tv/features/catalog/screen-style';
 import { useClient, useNav } from '#tv/shared/navigation/router';
 import { useConnection } from '#tv/shared/providers/connection';
 
@@ -63,7 +63,7 @@ function GenreTiles({ genres, showcases }: Readonly<ReturnType<typeof useLibrary
   const { go } = useNav();
   return (
     <TopFade>
-      <FocusScroll style={s.scroll} contentStyle={s.content} offsetFromStart={120}>
+      <FocusScroll style={s.scroll} contentStyle={s.content} offsetFromStart={FOCUS_REST}>
         <Grid min={CARD_MIN} gap={GAP}>
           {genres.map((genre, index) => {
             const showcase = showcases.get(genre.slug);
@@ -93,9 +93,7 @@ export function TvGenres() {
   return (
     <Box fill bg="bg" overflow="hidden">
       <Box px={64} pt={UNDER_TOP_NAV} pb={16}>
-        <Text variant="hero" style={TITLE}>
-          {t('nav.genres')}
-        </Text>
+        <Text variant="bannerTv">{t('nav.genres')}</Text>
       </Box>
       {genres.length > 0 ? (
         <GenreTiles genres={genres} showcases={showcases} />
