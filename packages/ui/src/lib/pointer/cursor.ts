@@ -7,29 +7,18 @@
 // `auto` and `pointer` and nothing else, so both are stated as plain style.
 
 import type { ViewStyle } from 'react-native';
-import { type StyleDecl, styles } from '#ui/core';
+import { style } from '#ui/core';
 import { motion } from '#ui/core/tokens';
 
 // Declared, not written as plain objects: a plain object is a style nothing
 // registered, which the browser paints inline on every control wearing it.
-const sDefinition = styles({
-  hand: { cursor: 'pointer' },
-  arrow: { cursor: 'default' } as unknown as StyleDecl,
-  motion: {
-    transitionProperty: 'background-color, border-color, color',
-    transitionDuration: `${motion.duration.fast}ms`,
-    transitionTimingFunction: `cubic-bezier(${motion.bezier.out.join(', ')})`,
-  } as unknown as StyleDecl,
-});
 
 /** A control the pointer can press. */
-const HAND: ViewStyle = sDefinition.hand;
+export const HAND: ViewStyle = style({ cursor: 'pointer' });
 
 /** Stated rather than inherited: a face inside a group of controls, or a
  *  control that is disabled, would otherwise wear the group's hand. */
-const ARROW: ViewStyle = sDefinition.arrow;
-
-export { ARROW, HAND };
+export const ARROW: ViewStyle = style({ cursor: 'default' });
 
 /** How a control's colours travel between rest, hover and focus.
  *
@@ -39,6 +28,8 @@ export { ARROW, HAND };
  * reads as the control answering the pointer. Web only, since that is where a
  * pointer is, and stated here because React Native has no transition of its own.
  */
-const COLOUR_MOTION: ViewStyle = sDefinition.motion;
-
-export { COLOUR_MOTION };
+export const COLOUR_MOTION: ViewStyle = style({
+  transitionProperty: 'background-color, border-color, color',
+  transitionDuration: `${motion.duration.fast}ms`,
+  transitionTimingFunction: `cubic-bezier(${motion.bezier.out.join(', ')})`,
+});

@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { iconSubset } from './scripts/icon-subset.ts';
 import { PUBLISHED_TWINS } from './scripts/published-twins.ts';
+import { kromaBoundStyles } from './vite/bind/index.ts';
 
 const src = (p: string) => fileURLToPath(new URL(`./src/${p}`, import.meta.url));
 
@@ -103,6 +104,7 @@ export default defineConfig({
         return iconSubset(fileURLToPath(new URL('.', import.meta.url)));
       },
     },
+    kromaBoundStyles({ repoRoot: fileURLToPath(new URL('../..', import.meta.url)) }),
     reactCompiler(),
     react(),
   ],

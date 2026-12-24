@@ -12,7 +12,6 @@
         "packages/ui/src/lib/gl-frost/engine.web.ts",
         "packages/ui/src/lib/gl-frost/rect.ts",
         "packages/ui/src/lib/gl-frost/renderer.ts",
-        "packages/ui/vite/atomic/module-scope.ts",
         "packages/ui/vite/atomic/transform.test.ts"
       ],
       "rules": {
@@ -653,7 +652,6 @@
         "packages/ui/src/lib/player/use-player-keys-inactive.test.ts",
         "packages/ui/src/lib/player/use-player-keys.native.test.ts",
         "packages/ui/src/lib/player/use-player-keys.test.ts",
-        "packages/ui/src/lib/pointer/cursor.ts",
         "packages/ui/src/lib/pointer/drag-select.test.ts",
         "packages/ui/src/lib/pointer/drag-select.web.ts",
         "packages/ui/src/lib/pointer/hover-passthrough.hook.ts",
@@ -733,7 +731,6 @@
         "packages/ui/src/lib/focus/navigator-item-host.component.tsx",
         "packages/ui/src/lib/focus/navigator-item-host.component.web.tsx",
         "packages/ui/src/lib/form/use-form.hook.ts",
-        "packages/ui/src/lib/pointer/cursor.ts",
         "packages/ui/src/lib/style/box-layers.test.ts",
         "packages/ui/src/services/up-next.test.ts"
       ],
@@ -934,7 +931,6 @@
         "packages/ui/src/lib/player/use-player-keys-inactive.test.ts",
         "packages/ui/src/lib/player/use-player-keys.native.test.ts",
         "packages/ui/src/lib/player/use-player-keys.test.ts",
-        "packages/ui/src/lib/pointer/cursor.ts",
         "packages/ui/src/lib/pointer/drag-select.test.ts",
         "packages/ui/src/lib/pointer/hover-passthrough.hook.ts",
         "packages/ui/src/lib/pointer/scrub-gesture.hook.web.ts",

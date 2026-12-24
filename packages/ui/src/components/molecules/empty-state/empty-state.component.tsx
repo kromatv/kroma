@@ -90,7 +90,7 @@ function Title({ children }: Readonly<{ children: ReactNode }>) {
 
   const shape = useShape('Title');
   return (
-    <Text variant={shape.titleVariant} style={[s.centred, shape.titleStyle]}>
+    <Text variant={shape.titleVariant} style={[s.centred, shape.titleStyle && s[shape.titleStyle]]}>
       {centred(children)}
     </Text>
   );
@@ -102,7 +102,7 @@ function Hint({ children }: Readonly<{ children: ReactNode }>) {
 
   const shape = useShape('Hint');
   return (
-    <Text variant={shape.hintVariant} color="textMuted" style={[s.centred, shape.hintStyle]}>
+    <Text variant={shape.hintVariant} color="textMuted" style={[s.centred, s[shape.hintStyle]]}>
       {centred(children)}
     </Text>
   );
@@ -147,9 +147,9 @@ const SHAPE = {
     badge: 56,
     glyph: 24,
     titleVariant: 'body' as const,
-    titleStyle: sDefinition.titleSm,
+    titleStyle: 'titleSm' as const,
     hintVariant: 'body' as const,
-    hintStyle: sDefinition.hint,
+    hintStyle: 'hint' as const,
     actionMt: 6,
     inlinePad: 24,
   },
@@ -158,9 +158,9 @@ const SHAPE = {
     badge: 64,
     glyph: 26,
     titleVariant: 'title' as const,
-    titleStyle: sDefinition.titleMd,
+    titleStyle: 'titleMd' as const,
     hintVariant: 'body' as const,
-    hintStyle: sDefinition.hint,
+    hintStyle: 'hint' as const,
     actionMt: 6,
     inlinePad: 64,
   },
@@ -171,7 +171,7 @@ const SHAPE = {
     titleVariant: 'headingTv' as const,
     titleStyle: null,
     hintVariant: 'bodyTv' as const,
-    hintStyle: sDefinition.hintTv,
+    hintStyle: 'hintTv' as const,
     actionMt: 8,
     inlinePad: 96,
   },

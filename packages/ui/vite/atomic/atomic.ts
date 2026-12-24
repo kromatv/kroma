@@ -41,7 +41,10 @@ export interface AtomicPlugin {
   outputOptions<Options extends OutputOptions>(
     options: Options,
   ): Options & { assetFileNames: (asset: NamedAsset) => string };
-  transform(this: PluginContext, code: string, id: string): { code: string; map: unknown } | null;
+  transform: {
+    order: 'pre';
+    handler(this: PluginContext, code: string, id: string): { code: string; map: unknown } | null;
+  };
   generateBundle: {
     order: 'post';
     handler(this: PluginContext, options: unknown, bundle: Record<string, BundleAsset>): void;
@@ -114,18 +117,23 @@ export function kromaAtomic({ repoRoot }: AtomicOptions): AtomicPlugin {
       ...options,
       assetFileNames: assetNames(sheet, options.assetFileNames),
     }),
-    transform(code, id) {
-      const file = fileOf(id);
-      const out = isSource(file) ? compileModule(code, id) : null;
-      if (!out) {
-        return null;
-      }
-      sheet.add(out.rules);
-      tally.add(out);
-      if (isReporting) {
-        reportSkipped(this, file, out.skipped);
-      }
-      return out.code === null ? null : { code: out.code, map: out.map };
+    // Ahead of the React Compiler, which has to see the hooks a component is
+    // given, and takes a compiled style for the constant it is.
+    transform: {
+      order: 'pre',
+      handler(code, id) {
+        const file = fileOf(id);
+        const out = isSource(file) ? compileModule(code, id) : null;
+        if (!out) {
+          return null;
+        }
+        sheet.add(out.rules);
+        tally.add(out);
+        if (isReporting) {
+          reportSkipped(this, file, out.skipped);
+        }
+        return out.code === null ? null : { code: out.code, map: out.map };
+      },
     },
     // After Vite's own CSS plugin: a bundle that keeps its CSS in one file
     // only emits it from that plugin's post-ordered hook, so an earlier look

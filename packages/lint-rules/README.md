@@ -111,6 +111,17 @@ it off a phone screen. Add `shrink={1}`, or `flex` where the child takes the
 room the row leaves. A child given its props by a spread is skipped.
 Run `bun run --cwd packages/lint-rules rules row-child-shrinks` for repair steps.
 
+### styles-read-in-component
+
+Reject a set of `styles()` read, or an `sv()` / `svFor()` recipe called, where the
+build writes no hook to bind it: in a plain function, at the top of a module, or
+in the default of a parameter. Such a style keeps the default theme and the base
+breakpoint whatever styling root it is shown in. Read it in the component and
+pass the style in; a shared constant that names no token is a `style()`. A set
+bound by hand (`useStyles`, `useSv`, `resolveStyles`) and one imported from
+another file are left alone.
+Run `bun run --cwd packages/lint-rules rules styles-read-in-component` for repair steps.
+
 ### no-constructed-context-value
 
 Reject a context value built during render on the React 19 form, `<Ctx value={...}>`,

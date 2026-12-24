@@ -222,7 +222,7 @@ describe('the target', () => {
     const web = kromaRemote(options).map((plugin) => plugin.name);
     const native = kromaRemote({ ...options, target: 'native' }).map((plugin) => plugin.name);
 
-    expect(web).toEqual(['kroma-remote:manifest', 'kroma-remote:shared']);
+    expect(web).toEqual(['kroma-remote:manifest', 'kroma-remote:shared', 'kroma-bound-styles']);
     expect(native).toEqual([...web, 'kroma-remote:native']);
   });
 });

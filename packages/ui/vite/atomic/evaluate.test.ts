@@ -73,6 +73,17 @@ describe('evaluate', () => {
     expect(value).toEqual([8, 8]);
   });
 
+  it('follows a name a file imports and exports again', () => {
+    writeFileSync(
+      join(REPO, 'packages/ui/src/lib/again.ts'),
+      "import { CONTROL } from './metrics';\nexport { CONTROL as AGAIN };",
+    );
+
+    const value = probe("import { AGAIN } from './lib/again';\nconst PROBE = AGAIN.sm.py;");
+
+    expect(value).toBe(8);
+  });
+
   it('names what it cannot read', () => {
     expect(() => probe('const PROBE = { p: paddingOf(4) };')).toThrow(Unstatic);
     expect(() => probe('const PROBE = { p: paddingOf(4) };')).toThrow(/a call to paddingOf/);

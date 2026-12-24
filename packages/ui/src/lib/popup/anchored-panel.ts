@@ -4,7 +4,7 @@
 
 import { type RefObject, useEffect, useLayoutEffect, useState } from 'react';
 import { Dimensions } from 'react-native';
-import { styles } from '#ui/core';
+import { style } from '#ui/core';
 import {
   type AnchorPlacement,
   type AnchorRect,
@@ -22,14 +22,16 @@ import { WEB } from '#ui/lib/platform';
 // stop at `absolute`.
 const OVERLAY = (WEB ? 'fixed' : 'absolute') as 'absolute';
 
-const sDefinition = styles({
-  backdrop: { position: OVERLAY, top: 0, end: 0, bottom: 0, start: 0, zIndex: OVERLAY_Z.backdrop },
-  shell: { position: OVERLAY, zIndex: OVERLAY_Z.panel },
+export const PANEL_BACKDROP = style({
+  position: OVERLAY,
+  top: 0,
+  end: 0,
+  bottom: 0,
+  start: 0,
+  zIndex: OVERLAY_Z.backdrop,
 });
 
-export const PANEL_BACKDROP = sDefinition.backdrop;
-
-export const PANEL_SHELL = sDefinition.shell;
+export const PANEL_SHELL = style({ position: OVERLAY, zIndex: OVERLAY_Z.panel });
 
 interface AnchorHandle {
   focus?: () => void;

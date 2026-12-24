@@ -1,4 +1,4 @@
-import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
+import { type StyleScope, sharedStyle, style, styles, useStyleScope } from '#ui/core';
 
 // The sheet's entrance and exit: a CSS transition on the browser, an animated
 // transform on native, and the mounted/shown pair that keeps the panel in the
@@ -98,15 +98,11 @@ const HOLDER = {
   bottom: 'holderBottom',
 } as const satisfies Record<DrawerSide, string>;
 
-const moveDefinition = styles({
-  fade: {
-    transitionProperty: 'opacity',
-    transitionDuration: `${SLIDE_MS}ms`,
-    transitionTimingFunction: ease.out.css,
-  },
+const FADE = style({
+  transitionProperty: 'opacity',
+  transitionDuration: `${SLIDE_MS}ms`,
+  transitionTimingFunction: ease.out.css,
 });
-
-const FADE = moveDefinition.fade;
 
 const frame = (inset: number, scope: StyleScope) =>
   sharedStyle(`drawer:frame:${inset}`, { padding: inset, pointerEvents: 'box-none' }, scope);

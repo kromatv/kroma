@@ -31,6 +31,8 @@ export class Rewrite {
   readonly edits: Edit[] = [];
   readonly boxes: BoxLeaf[] = [];
   readonly skipped: Skip[] = [];
+  /** The arguments of the calls whose every layer compiled. */
+  readonly whole = new Set<Node>();
   private readonly code: string;
   private readonly scope: ModuleScope;
   private readonly loader: ModuleLoader;
@@ -58,17 +60,19 @@ export class Rewrite {
     }
   }
 
-  single(node: Node): void {
+  single(node: Node): boolean {
     const leaf = this.leaf(node);
     if (leaf) {
       this.edits.push({ node, leaf });
     }
+    return leaf !== null;
   }
 
   /** Each entry of a `styles({...})` set on its own: one that fails stays. */
   set(object: Node): void {
-    for (const value of properties(object).values()) {
-      this.single(value);
+    const compiled = [...properties(object).values()].map((value) => this.single(value));
+    if (compiled.every(Boolean)) {
+      this.whole.add(object);
     }
   }
 
@@ -94,6 +98,9 @@ export class Rewrite {
       edits.push({ node, leaf });
     }
     this.edits.push(...edits);
+    if (shape.slots.every((slot) => !styled || styled.has(slot))) {
+      this.whole.add(config);
+    }
   }
 
   private leaf(node: Node): CompiledLeaf | null {
