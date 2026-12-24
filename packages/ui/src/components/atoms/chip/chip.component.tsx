@@ -1,4 +1,4 @@
-import { typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
+import { typeSpec as textRoles } from '#ui/core/tokens';
 import type { ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
@@ -90,10 +90,10 @@ const chipVariants = svFor<{
       },
       tv: {
         root: { py: 10, px: 22 },
-        label: { fontSize: textSizes.largeLabel },
-        count: { fontSize: textSizes.largeLabel },
-        dot: { w: 9, h: 9 },
-        icon: { size: 17 },
+        label: { fontSize: textRoles.metaTv.size },
+        count: { fontSize: textRoles.metaTv.size },
+        dot: { w: 11, h: 11 },
+        icon: { size: 24 },
       },
     },
   },

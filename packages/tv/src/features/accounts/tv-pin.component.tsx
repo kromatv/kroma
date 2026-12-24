@@ -21,13 +21,13 @@ export function TvPin() {
         {account.user.username}
       </Text>
       <Box row align="center" gap={8}>
-        <Icon name="lock" size={14} color="accentText" />
-        <Text variant="label" color="textDim">
+        <Icon name="lock" size={24} color="accentText" />
+        <Text variant="labelTv" color="textDim">
           {t('pin.verifySubtitle')}
         </Text>
       </Box>
       <PinEntry label={t('pin.verifySubtitle')} onSubmit={unlock} wrongKey="auth.pinIncorrect" />
-      <Text variant="meta" mt={28} color="text/38">
+      <Text variant="metaTv" mt={28} color="text/38">
         {t('pin.backHint')}
       </Text>
     </AuthScreen>

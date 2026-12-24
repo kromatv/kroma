@@ -37,8 +37,8 @@ const ageRatingVariants = sv({
       },
       tv: {
         root: { py: 3, px: 9 },
-        label: { fontSize: textRoles.meta.size, letterSpacing: 0.26 },
-        country: { fontSize: textRoles.meta.size, letterSpacing: 0.26 },
+        label: { fontSize: textRoles.footnoteTv.size, letterSpacing: 0.26 },
+        country: { fontSize: textRoles.footnoteTv.size, letterSpacing: 0.26 },
       },
     },
   },

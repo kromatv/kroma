@@ -41,7 +41,7 @@ export function SettingsRows({
 function OnOff({ on }: Readonly<{ on: boolean }>) {
   const t = useT();
   return (
-    <Text variant="label" color={on ? 'success' : 'textDim'}>
+    <Text variant="labelTv" color={on ? 'success' : 'textDim'}>
       {t(on ? 'profileMenu.on' : 'profileMenu.off')}
     </Text>
   );

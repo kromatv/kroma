@@ -16,6 +16,7 @@ import { KitProvider } from './configure';
 
 import { act, type ReactElement } from 'react';
 import type { LayoutChangeEvent, LayoutRectangle } from 'react-native';
+import { typeSpec } from './core/tokens';
 import { webDocument, webWindow } from './lib/dom/dom';
 import { FocusScope } from './lib/focus/focus-scope.component';
 import { type Anchor, PageScrollContext } from './lib/scroll/reveal-contexts';
@@ -58,6 +59,16 @@ export function declared(el: Element, property: string): string | null {
   const name = kebab(property);
   const inline = (el as HTMLElement).style?.getPropertyValue(name);
   return inline || declaredByClass(el, name);
+}
+
+/** The size of an element's letters, in px, a size taken from a type role read
+ * off that role. NaN when nothing declares one. */
+export function writtenSize(el: Element): number {
+  const size = declared(el, 'font-size') ?? '';
+  const role = Object.entries(typeSpec).find(
+    ([name]) => size === `var(--type-${kebab(name)}-size)`,
+  );
+  return role ? role[1].size : Number.parseFloat(size);
 }
 
 /** Whether an element wears the focus ring: the outline the kit draws around

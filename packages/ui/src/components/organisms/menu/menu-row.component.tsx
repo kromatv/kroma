@@ -16,7 +16,7 @@ import { RadioFace } from '#ui/components/atoms/radio';
 import { Text } from '#ui/components/atoms/text';
 import { a11yState } from '#ui/lib/a11y/a11y';
 import { platformRole } from '#ui/lib/a11y/control-role';
-import { CONTROL } from '#ui/lib/field/field-shell';
+import { CONTROL, useEntryDefaults } from '#ui/lib/field/field-shell';
 import { cloneHost } from '#ui/lib/parts/slot.component';
 import { type MenuRowState, useOptionalMenuRow } from './menu-context';
 
@@ -37,9 +37,22 @@ const menuItemVariants = sv({
     danger: {
       true: { root: { _hover: { bg: 'danger/14' } }, ink: { color: 'danger' } },
     },
+    size: {
+      sm: {},
+      tv: { root: { gap: 18, px: 22, py: 17, radius: 'xl' }, ink: { text: 'labelTv' } },
+    },
   },
-  defaults: { danger: false },
+  defaults: { danger: false, size: 'sm' },
 });
+
+type RowSize = 'sm' | 'tv';
+
+const ROW_GLYPH: Record<RowSize, number> = { sm: 16, tv: 28 };
+
+/** The size a row of the D-pad's dialog is drawn at, from the app's own. */
+function useDialogRowSize(): RowSize {
+  return useEntryDefaults().size === 'tv' ? 'tv' : 'sm';
+}
 
 const INDICATOR = 20;
 
@@ -172,6 +185,7 @@ function HostPressable({
 }
 
 function DialogRow({ row, face }: Readonly<RowProps>) {
+  const size = useDialogRowSize();
   return (
     <Focusable
       role={roleOf(row)}
@@ -181,10 +195,15 @@ function DialogRow({ row, face }: Readonly<RowProps>) {
       autoFocus={row.entry}
       onPress={row.fire}
       sv={menuItemVariants}
-      vars={{ danger: face.danger }}
+      vars={{ danger: face.danger, size }}
     >
       {(focus) => (
-        <RowFace row={row} face={{ ...face, trailing: null }} iconSize={16} ink={focus.slots.ink} />
+        <RowFace
+          row={row}
+          face={{ ...face, trailing: null }}
+          iconSize={ROW_GLYPH[size]}
+          ink={focus.slots.ink}
+        />
       )}
     </Focusable>
   );
@@ -208,4 +227,4 @@ const sDefinition = styles({
 });
 
 export type { RowFaceSpec };
-export { Indicator, MenuRow, menuItemVariants };
+export { Indicator, MenuRow, menuItemVariants, ROW_GLYPH, useDialogRowSize };

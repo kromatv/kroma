@@ -191,7 +191,7 @@ function CreateKids({ form, onCreated }: Readonly<{ form: KidsForm; onCreated: (
         </Text>
       ) : null}
       <Button
-        size="lg"
+        size="tv"
         block
         icon="plus"
         disabled={kidsDraft(form) === null || busy}

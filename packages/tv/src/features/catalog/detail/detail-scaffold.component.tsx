@@ -16,11 +16,12 @@ import {
   DetailHeader,
   type DetailHeaderProps,
 } from '#tv/features/catalog/detail/detail-header.component';
+import { FOCUS_REST } from '#tv/features/catalog/screen-style';
 
 const VEIL_HORIZONTAL = `linear-gradient(90deg, ${colors.bg} 12%, transparent 68%)`;
 const VEIL_VERTICAL = `linear-gradient(0deg, ${colors.bg} 4%, transparent 60%)`;
 const VEIL = `${VEIL_VERTICAL}, ${VEIL_HORIZONTAL}`;
-const FADE_FROM = 104;
+const FADE_FROM = 116;
 const BACKDROP_POSITION = '50% 18%';
 
 interface BackdropLayersProps {
@@ -79,7 +80,7 @@ export function TvDetailScaffold({
       backdrop={<BackdropLayers {...image} layered />}
     >
       <TopFade style={s.scroll} inset={FADE_FROM} backdrop={<BackdropLayers {...image} />}>
-        <FocusScroll style={s.scroll} contentStyle={s.content} offsetFromStart={120}>
+        <FocusScroll style={s.scroll} contentStyle={s.content} offsetFromStart={FOCUS_REST}>
           <FocusSlot>
             <DetailHeader {...header} />
             {actions}
@@ -94,5 +95,5 @@ export function TvDetailScaffold({
 const sDefinition = styles({
   frame: { fill: true, overflow: 'hidden' },
   scroll: { fill: true },
-  content: { px: 64, pt: 367, pb: 64 },
+  content: { px: 64, pt: 244, pb: 64 },
 });

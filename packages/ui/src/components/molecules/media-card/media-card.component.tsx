@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import type { ViewStyle } from 'react-native';
 import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { fontSizes as textSizes } from '#ui/core/tokens';
 import { ArtScrim } from '#ui/components/atoms/art-scrim';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
@@ -90,9 +89,9 @@ function MediaCard({
             {children}
           </Box>
         ) : null}
-        <Box absolute start={18} end={18} bottom={16} gap={5}>
+        <Box absolute start={18} end={18} bottom={16} gap={2}>
           {overline ? (
-            <Text style={s.overline} onArt>
+            <Text style={s.overline} lines={1} onArt>
               {overline}
             </Text>
           ) : null}
@@ -108,12 +107,7 @@ function MediaCard({
 
 const sDefinition = styles({
   overline: {
-    font: 'ui',
-    fontWeight: '700',
-    fontSize: textSizes.caption,
-    lineHeight: 15,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
+    text: 'footnoteTv',
     color: 'white/80',
   },
   title: {

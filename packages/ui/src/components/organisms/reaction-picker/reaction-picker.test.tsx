@@ -149,11 +149,11 @@ function press(key: string) {
   });
 }
 
-function Remote() {
+function Remote({ held = 'like' }: Readonly<{ held?: string | null }>) {
   return (
     <FocusScope>
       <Focusable label="Behind" />
-      <ReactionPicker.Root label="Rate" defaultValue="like" presentation="dialog">
+      <ReactionPicker.Root label="Rate" defaultValue={held} presentation="dialog">
         <ReactionPicker.Trigger icon="thumb-up" autoFocus />
         <ReactionPicker.Item value="not-for-me" icon="thumb-down" label="Not for me" />
         <ReactionPicker.Item value="like" icon="thumb-up" label="Like" />
@@ -176,6 +176,14 @@ describe('<ReactionPicker> under a D-pad', () => {
 
     expect(screen.getByRole('dialog', { name: 'Rate' })).toBeTruthy();
     expect(wearsRing(screen.queryByLabelText('Like'))).toBe(true);
+  });
+
+  it('opens on the first reaction while none is held', () => {
+    render(<Remote held={null} />);
+
+    openByRemote();
+
+    expect(wearsRing(screen.queryByLabelText('Not for me'))).toBe(true);
   });
 
   it('walks the reactions sideways and holds the one OK is pressed on', () => {

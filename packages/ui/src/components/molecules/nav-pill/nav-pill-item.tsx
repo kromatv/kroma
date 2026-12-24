@@ -4,7 +4,7 @@ import { Focusable, type FocusableProps } from '#ui/components/atoms/focusable';
 import { Icon, type IconName, type IconProps } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { type StyleDecl, svFor } from '#ui/core';
-import { fontSizes as textSizes } from '#ui/core/tokens';
+import { fontSizes as textSizes, typeSpec as textRoles } from '#ui/core/tokens';
 import { useNavPill } from './nav-pill-context';
 import { useItemPlace } from './use-item-place.hook';
 
@@ -27,8 +27,8 @@ const navPillItemVariants = svFor<{
     size: {
       tv: {
         root: { row: true, gap: 9, px: 18, py: 11 },
-        label: { fontSize: textSizes.largeLabel },
-        icon: { size: 26 },
+        label: { fontSize: textRoles.metaTv.size },
+        icon: { size: 28 },
       },
       sm: {
         root: { center: true, flex: true, gap: 3, px: 10, py: 10, minW: 44, minH: 44 },

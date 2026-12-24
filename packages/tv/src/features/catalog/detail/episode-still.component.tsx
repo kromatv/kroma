@@ -4,7 +4,6 @@ import { useT } from '@kromatv/ui';
 import {
   Box,
   CARD_SCRIM,
-  fontSizes as textSizes,
   gradient,
   Icon,
   Img,
@@ -15,6 +14,7 @@ import {
   tintGradient,
   useStyles,
   WatchedBadge,
+  typeSpec as textRoles,
 } from '@kromatv/ui/kit';
 import { type EpisodeSeen, percentUnderWay } from '#tv/features/catalog/detail/episode-facts';
 
@@ -88,15 +88,15 @@ function StillChips({ episode }: Readonly<{ episode: MediaItem }>) {
 const sDefinition = styles({
   dimmed: { opacity: 0.55 },
   number: {
-    fontSize: textSizes.caption,
-    lineHeight: 15,
+    fontSize: textRoles.footnoteTv.size,
+    lineHeight: 29,
     fontWeight: '700',
     letterSpacing: 0.72,
     textTransform: 'uppercase',
   },
   runtime: {
-    fontSize: textSizes.caption,
-    lineHeight: 15,
+    fontSize: textRoles.footnoteTv.size,
+    lineHeight: 29,
     fontWeight: '700',
     color: 'text/90',
     fontVariant: ['tabular-nums'],

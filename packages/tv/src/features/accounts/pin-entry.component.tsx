@@ -28,7 +28,7 @@ export function PinEntry({ label, ...host }: Readonly<PinEntryProps>) {
           physicalKeyboard={physicalKeyboard}
         />
       </Box>
-      <Box row align="center" gap={8} h={24}>
+      <Box row align="center" gap={10} h={36}>
         {attempt.busy ? <Verifying /> : <Refusal {...attempt} />}
       </Box>
       <PinPad onEdit={attempt.edit} />
@@ -56,8 +56,8 @@ function Verifying() {
   const t = useT();
   return (
     <>
-      <Spinner size={16} thickness={2} />
-      <Text variant="label" color="textDim">
+      <Spinner size={24} thickness={2.5} />
+      <Text variant="labelTv" color="textDim">
         {t('pin.verifying')}
       </Text>
     </>
@@ -70,7 +70,7 @@ function Refusal({ error, waitSeconds }: Readonly<Pick<PinAttempt, 'error' | 'wa
     return null;
   }
   return (
-    <Text variant="label" color="danger">
+    <Text variant="labelTv" color="danger">
       {waitSeconds > 0 ? t('pin.lockedRetry', { seconds: waitSeconds }) : t(error)}
     </Text>
   );

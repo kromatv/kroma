@@ -22,6 +22,7 @@ export function RecentSearches({ terms, onPick }: Readonly<RecentSearchesProps>)
         {terms.map((term) => (
           <Chip
             key={term}
+            size="tv"
             variant="subtle"
             focusScale={1.06}
             label={term}
@@ -36,5 +37,5 @@ export function RecentSearches({ terms, onPick }: Readonly<RecentSearchesProps>)
 
 const sDefinition = styles({
   row: { row: true, wrap: true, gap: 10 },
-  term: { maxW: 240, px: 18, py: 8 },
+  term: { maxW: 400 },
 });

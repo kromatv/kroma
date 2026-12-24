@@ -21,7 +21,7 @@ function LoadStatus({ detail, error }: Readonly<Pick<ShowDetailState, 'detail' |
     return null;
   }
   return (
-    <Text variant="title" color="textMuted" style={s.status}>
+    <Text variant="headingTv" color="textMuted" style={s.status}>
       {error ? t('content.loadEpisodesFailed', { error }) : t('content.loadingEpisodes')}
     </Text>
   );

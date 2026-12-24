@@ -39,7 +39,7 @@ export function ShowActions({ show, season, next, onPopupChange }: Readonly<Show
       onReport={report}
     >
       <Button
-        size="lg"
+        size="tv"
         autoFocus
         icon="player-play-filled"
         label={showPlayLabel(t, next)}

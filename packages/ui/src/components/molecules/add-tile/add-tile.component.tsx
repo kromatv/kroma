@@ -1,4 +1,4 @@
-import { typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
+import { typeSpec as textRoles } from '#ui/core/tokens';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { AVATAR_ROUNDNESS } from '#ui/components/atoms/avatar';
 import { Focusable, type FocusableProps, FocusRing } from '#ui/components/atoms/focusable';
@@ -63,7 +63,7 @@ const addTileVariants = svFor<{
         root: { gap: 12 },
         well: { w: WELL.tv, h: WELL.tv, radius: corner('tv') },
         glyph: { size: 46 },
-        label: { fontSize: textSizes.largeLabel },
+        label: { fontSize: textRoles.labelTv.size },
       },
     },
   },

@@ -8,6 +8,7 @@ import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
 import { WatchedBadge } from '#ui/components/atoms/watched-badge';
 import { FADE_UNIT, tintFill } from '#ui/components/molecules/media-card';
+import { useEntryDefaults } from '#ui/lib/field/field-shell';
 import { CardProgress } from '#ui/lib/progress/card-progress.component';
 import { gradient } from '#ui/lib/style/css';
 
@@ -137,14 +138,15 @@ function placeCaption(placement: Placement, words: Words): Placed {
 function OverArt({ title, overline }: Readonly<Words>) {
   const s = useStyles(sDefinition);
   const ramp = useStyles(rampDefinition);
+  const tv = useEntryDefaults().size === 'tv';
   return (
     <Box absolute start={0} end={0} bottom={0} px={14} pt={48} pb={12} gap={3} style={ramp.band}>
       {overline ? (
-        <Text style={s.overline} lines={1}>
+        <Text style={tv ? s.overlineTv : s.overline} lines={1}>
           {overline}
         </Text>
       ) : null}
-      <Text style={s.title} lines={2}>
+      <Text style={tv ? s.titleTv : s.title} lines={2}>
         {title}
       </Text>
     </Box>
@@ -153,13 +155,14 @@ function OverArt({ title, overline }: Readonly<Words>) {
 
 function UnderArt({ title, overline }: Readonly<Words>) {
   const s = useStyles(sDefinition);
+  const tv = useEntryDefaults().size === 'tv';
   return (
     <Box style={s.under}>
-      <Text variant="label" lines={1}>
+      <Text variant={tv ? 'labelTv' : 'label'} lines={1}>
         {title}
       </Text>
       {overline ? (
-        <Text variant="meta" color="textDim" lines={1}>
+        <Text variant={tv ? 'metaTv' : 'meta'} color="textDim" lines={1}>
           {overline}
         </Text>
       ) : null}
@@ -190,6 +193,8 @@ const sDefinition = styles({
     lineHeight: 22,
     color: 'white',
   },
+  overlineTv: { text: 'footnoteTv', color: 'white/65' },
+  titleTv: { text: 'subheadingTv', fontSize: textRoles.labelTv.size, color: 'white' },
 });
 
 export type { PosterCaption, PosterCardProps };

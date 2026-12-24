@@ -13,7 +13,7 @@ export function EndsAtHint({ title }: Readonly<{ title?: TitleLength | null }>) 
   }
   return (
     <Box row align="center" gap={9} mt={12}>
-      <Icon name="clock" size={16} thickness={1.8} color="accentText" />
+      <Icon name="clock" size={24} thickness={1.8} color="accentText" />
       <Text style={s.label} color="text/55">
         {t('content.endsAt', { time: at })}
       </Text>
@@ -22,5 +22,5 @@ export function EndsAtHint({ title }: Readonly<{ title?: TitleLength | null }>) 
 }
 
 const sDefinition = styles({
-  label: { fontSize: textRoles.label.size, fontWeight: '600' },
+  label: { fontSize: textRoles.metaTv.size, fontWeight: '600' },
 });

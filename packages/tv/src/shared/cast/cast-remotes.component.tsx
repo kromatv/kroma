@@ -45,7 +45,7 @@ export function CastRemotes() {
         focusScale={1.08}
         sv={chip}
       >
-        <Icon name="cast" size={19} thickness={2} color="accentText" />
+        <Icon name="cast" size={26} thickness={2} color="accentText" />
         <Text variant="strongTv" style={s.count}>
           {count}
         </Text>
@@ -101,9 +101,9 @@ const chip = sv({
   base: {
     row: true,
     align: 'center',
-    gap: 8,
-    h: 36,
-    px: 12,
+    gap: 10,
+    h: 48,
+    px: 16,
     radius: 'pill',
     bg: 'black/45',
     border: 'accent',
