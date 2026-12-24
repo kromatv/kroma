@@ -2,7 +2,7 @@
 
 import { color } from '@kromatv/ui/kit';
 import { declared, windowWidth } from '@kromatv/ui/testing';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrowseScreen } from '#web/features/catalog/browse/browse-screen.component';
@@ -110,6 +110,17 @@ const inLens = () =>
 
 const credited = () =>
   screen.getAllByText(/^(Alien|Dune|Heat)$/).find((name) => !name.closest('li'))?.textContent;
+
+function pinned(from: Element): Element {
+  const { parentElement } = from;
+  return parentElement && declared(from, 'position') !== 'sticky' ? pinned(parentElement) : from;
+}
+
+const clearOfTheEnd = () => {
+  const bar = pinned(screen.getByRole('combobox', { name: /Sort by/ }));
+  const credit = screen.getAllByText('Dune').find((name) => !name.closest('li'))?.parentElement;
+  return [bar && declared(bar, 'padding-right'), credit && declared(credit, 'right')];
+};
 
 const landed = () => vi.mocked(window.scrollTo).mock.lastCall?.[0];
 
@@ -233,6 +244,17 @@ describe('the letters beside a browse page', () => {
 
     expect(short).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Jump to a letter' })).toBeNull();
+  });
+
+  it('run over neither the bar nor the name of the artwork', async () => {
+    await browse([rated('Dune', 9)]);
+    const alone = clearOfTheEnd();
+    cleanup();
+
+    await browse([rated('Dune', 9), ...ALPHABET]);
+
+    expect(alone).toEqual(['40px', '40px']);
+    expect(clearOfTheEnd()).toEqual(['72px', '72px']);
   });
 
   it('scroll to the row a letter starts on, under the docked bar', async () => {

@@ -5,6 +5,7 @@
 // formula on the index), which is why this takes the offset as an input as
 // well as returning one.
 
+import type { TextDirection } from '@kromatv/i18n';
 import type { ViewStyle } from 'react-native';
 
 interface EdgeScrollInput {
@@ -74,20 +75,24 @@ function horizontalInset(style: ViewStyle | undefined): number {
   return sideInset(style, 'paddingStart') + sideInset(style, 'paddingEnd');
 }
 
-/** The padding a content style spends before its first tile, under the same rules. */
-function startInset(style: ViewStyle | undefined): number {
-  return sideInset(style, 'paddingStart');
+/** The padding a content style spends before its first tile, under the same
+ *  rules, in a row that reads `dir`. */
+function startInset(style: ViewStyle | undefined, dir: TextDirection = 'ltr'): number {
+  return sideInset(style, 'paddingStart', dir);
 }
 
-function sideInset(style: ViewStyle | undefined, side: 'paddingStart' | 'paddingEnd'): number {
-  if (!style) {
-    return 0;
-  }
-  const own = style[side];
-  if (typeof own === 'number') {
-    return own;
-  }
-  return typeof style.paddingHorizontal === 'number' ? style.paddingHorizontal : 0;
+const PHYSICAL = {
+  ltr: { paddingStart: 'paddingLeft', paddingEnd: 'paddingRight' },
+  rtl: { paddingStart: 'paddingRight', paddingEnd: 'paddingLeft' },
+} as const;
+
+function sideInset(
+  style: ViewStyle | undefined,
+  side: 'paddingStart' | 'paddingEnd',
+  dir: TextDirection = 'ltr',
+): number {
+  const written = [style?.[side], style?.[PHYSICAL[dir][side]], style?.paddingHorizontal];
+  return written.find((length) => typeof length === 'number') ?? 0;
 }
 
 /**
