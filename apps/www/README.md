@@ -283,8 +283,8 @@ the CDN would contradict the address that served it.
    its prefix to `urlPatterns` in [`vite.config.ts`](./vite.config.ts), and a name
    to `localeNames` / `localeShort` in [`src/lib/i18n.ts`](./src/lib/i18n.ts).
 2. Copy `messages/en.json` to `messages/<locale>.json` and translate the values.
-3. Add its card to `OG_CARDS` in [`vite/og-cards.ts`](./vite/og-cards.ts); the
-   next `bun run build` draws it.
+3. Write its words for each card in [`src/lib/share-cards.ts`](./src/lib/share-cards.ts);
+   the next `bun run build` draws them.
 
 The routes, the `/xx/*` URLs, the switcher, the `hreflang` set and the per-locale
 prerender all follow. No component changes.
@@ -318,15 +318,20 @@ a reader gets the page rather than a 404. See the
 
 ## Social cards
 
-`ogPlugin()` renders `public/og.png` and `public/og.fr.png` during the build, from
-a TSX component ([`vite/og-card.component.tsx`](./vite/og-card.component.tsx)) with
+`ogPlugin()` draws one picture per page and language during the build, from a TSX
+component ([`vite/og-card.component.tsx`](./vite/og-card.component.tsx)) with
 [Takumi](https://github.com/kane50613/takumi) (`takumi-js`), a Rust renderer that
-goes JSX → PNG in one step. No
-browser and no network: the brand faces are read from `@kromatv/ui`'s own font files,
-and the lockup from its drawing, so a card cannot drift from the design. The light
-behind the title is `vite/og-beams.jpg`, a picture of the site's own beams.
+goes from JSX to JPEG in one step. They are served at `/cards/<page>.jpg` and
+`/cards/<page>.fr.jpg`. No browser and no network: the brand faces are read from
+`@kromatv/ui`'s own font files, and the lockup from its drawing, so a card cannot
+drift from the design.
 
-A card is an image, so it cannot be translated at request time. One per locale is
+The scene behind the words is `vite/cards/<page>.jpg`, a picture without any text.
+The words are in [`src/lib/share-cards.ts`](./src/lib/share-cards.ts), and the list
+of pages is `shareCards` in `@kromatv/site-meta`, which the other KROMA sites read
+to name their own card. Keep a card under 600 KB: some chat apps drop a heavier one.
+
+A card is an image, so it cannot be translated at request time. One per language is
 the only way a link shared in French previews in French.
 
 ## Deploy

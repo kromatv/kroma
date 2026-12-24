@@ -229,8 +229,8 @@ ship it:
   listings stay left to right. Two parts are still to come: the native apps
   stay left to right until they set `I18nManager`, and a virtual rail still
   scrolls from the left.
-- **The social card.** kroma.tv renders a card per language in
-  `apps/www/vite/og-cards.ts`. A language whose script the renderer has no font
+- **The social card.** kroma.tv renders its cards in each language, with the
+  words in `apps/www/src/lib/share-cards.ts`. A language whose script the renderer has no font
   for shares the English one.
 
 ## A regional variant
