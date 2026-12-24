@@ -22,8 +22,22 @@ pub(crate) struct Visitor {
     pub(crate) stream: TcpStream,
     pub(crate) from: SocketAddr,
     pub(crate) first: Bytes,
-    pub(crate) _place: Place,
+    pub(crate) place: Place,
     pub(crate) room: Option<Place>,
+}
+
+impl Visitor {
+    /// Done once a place of theirs has gone to somebody else.
+    pub(crate) async fn given_away(&self) {
+        let room = async {
+            self.room.as_ref()?.given_away().await;
+            Some(())
+        };
+        tokio::select! {
+            () = self.place.given_away() => {}
+            Some(()) = room => {}
+        }
+    }
 }
 
 /// One server, for as long as it has a connection here.

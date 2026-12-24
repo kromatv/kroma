@@ -16,7 +16,7 @@ async fn visitor() -> Box<Visitor> {
         stream,
         from: at,
         first: Bytes::from_static(b"hello"),
-        _place: Crowd::new(1, 1).admit(at.ip()).unwrap(),
+        place: Crowd::new(1, 1).admit(at.ip()).unwrap(),
         room: None,
     })
 }

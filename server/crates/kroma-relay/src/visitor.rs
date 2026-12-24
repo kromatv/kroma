@@ -30,7 +30,7 @@ impl Relay {
             stream,
             from,
             first,
-            _place: place,
+            place,
             room: None,
         });
         if let Some(beside) = self.beside.iter().find(|beside| beside.is_called(host)) {

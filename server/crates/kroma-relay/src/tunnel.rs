@@ -125,6 +125,7 @@ impl Relay {
         tokio::select! {
             carried = carry((&visitor.stream, FIRST_EXCHANGE), &stream, &line.licence) => carried,
             () = line.licence.blocked() => Ok(()),
+            () = visitor.given_away() => Ok(()),
         }
     }
 }
