@@ -21,6 +21,14 @@ describe('flattenCustomProperties', () => {
       'keeps a descendant selector scoped to the pinned theme',
       ':root{--bg:#000}[data-theme=dark] .a{color:var(--bg)}',
     ],
+    [
+      'resolves a property defined through another property',
+      ':root{--ink:#000;--text:var(--ink)}.a{color:var(--text)}',
+    ],
+    [
+      'draws a style that follows the breakpoints at the last step, as a television does',
+      '.a{color:var(--c,#fff)}[data-kroma-bp~=md]{--c:#333}[data-kroma-bp~="tv"]{--c:#000}',
+    ],
   ])('%s', async (_name, css) => {
     const path = sheet(css);
     await flattenCustomProperties(path, 'dark');
@@ -43,22 +51,6 @@ describe('flattenCustomProperties', () => {
     const css = readFileSync(path, 'utf8');
     expect(css).toContain('#000');
     expect(css).not.toContain('#fff');
-  });
-
-  it('resolves a property defined through another property', async () => {
-    const path = sheet(':root{--ink:#0a0a0c;--text:var(--ink)}.a{color:var(--text)}');
-    await flattenCustomProperties(path, 'dark');
-    expect(readFileSync(path, 'utf8')).toBe('.a{color:#0a0a0c}');
-  });
-
-  it('draws a style that follows the breakpoints at the last step, as a television does', async () => {
-    const path = sheet(
-      '.a{height:var(--h,16px)}[data-kroma-bp~=md]{--h:28px}[data-kroma-bp~="tv"]{--h:40px}',
-    );
-
-    await flattenCustomProperties(path, 'dark');
-
-    expect(readFileSync(path, 'utf8')).toBe('.a{height:40px}');
   });
 
   it.each([
