@@ -1,0 +1,58 @@
+name: TV back lab
+on:
+  push:
+    branches: [ci/tv-back-lab]
+concurrency:
+  group: tv-back-lab
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ANDROID_AVD_HOME: /home/runner/.android/avd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 3
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - run: sudo chmod 666 /dev/kvm && ls -la /dev/kvm
+      - name: Start the television
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          mkdir -p "$ANDROID_AVD_HOME"
+          (yes || true) | sdkmanager --licenses > /dev/null
+          sdkmanager emulator platform-tools "system-images;android-36;android-tv;x86_64" > /tmp/sdk.log 2>&1 || tail -20 /tmp/sdk.log
+          echo no | avdmanager create avd -f -n tv -k "system-images;android-36;android-tv;x86_64" -d tv_1080p
+          printf 'hw.ramSize=4096\nhw.cpu.ncore=4\ndisk.dataPartition.size=6G\nhw.lcd.width=1920\nhw.lcd.height=1080\nhw.lcd.density=320\n' >> ~/.android/avd/tv.avd/config.ini
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+      - run: bun install --frozen-lockfile
+      - run: bash .github/tv-back/app.sh apk after "$PWD"
+      - name: The same app without the change
+        run: |
+          set -euo pipefail
+          git checkout -q HEAD~2 -- packages
+          bash .github/tv-back/app.sh apk before "$PWD"
+      - run: pip install --break-system-packages pillow > /dev/null && python3 .github/tv-back/art.py && ls /tmp/tv-art | wc -l
+      - name: Walk
+        run: |
+          mkdir -p /tmp/tv-out
+          nohup bun .github/tv-back/stub.ts > /tmp/tv-out/stub.log 2>&1 &
+          bash .github/tv-back/tv.sh
+          cat /tmp/tv-out/stub.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: walk
+          path: /tmp/tv-out
+          retention-days: 5
