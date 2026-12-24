@@ -3,6 +3,7 @@
 import { standaloneOptions } from '@kromatv/bundler/standalone-script';
 import { build } from 'esbuild';
 import { swScript } from '../sw.build';
+import { memoryCaches } from './shared/lib/device/cache-storage.fixture';
 
 type Listener = (event: unknown) => void;
 
@@ -18,6 +19,9 @@ export interface Harness {
   clients: Array<Record<string, unknown>>;
   setFetch: (impl: (url: string, init?: RequestInit) => Promise<unknown>) => void;
   keepPushKeys: (text: string) => void;
+  /** What the worker answers a request of the page with, or undefined when it
+   *  leaves it to the browser. `early` is the navigation preload's answer. */
+  ask: (request: { mode: string; url: string }, early?: Response) => Promise<Response | undefined>;
 }
 
 // Bundled from source with the same options the build ships, rather than read
@@ -40,7 +44,7 @@ export function load(clientList: Array<Record<string, unknown>> = []): Harness {
   const state = { focused: 0 };
   let fetchImpl: (url: string, init?: RequestInit) => Promise<unknown> = respondOk;
 
-  let pending: Promise<unknown> = Promise.resolve();
+  let pending: Promise<unknown>[] = [];
 
   const clients = clientList.map((c) => ({
     ...c,
@@ -81,15 +85,31 @@ export function load(clientList: Array<Record<string, unknown>> = []): Harness {
     return fetchImpl(url, init);
   };
 
+  const shell = memoryCaches();
   let pushKeys: string | undefined;
-  const cache = {
+  const pushCache = {
     match: () => Promise.resolve(pushKeys === undefined ? undefined : new Response(pushKeys)),
+  };
+  const caches = {
+    ...shell,
+    open: (name: string) =>
+      name === 'kroma-shell' ? shell.open(name) : Promise.resolve(pushCache),
+  };
+
+  const send = async (type: string, event: object) => {
+    const fn = listeners.get(type);
+    if (!fn) {
+      throw new Error(`the worker never registered a "${type}" listener`);
+    }
+    fn({ ...event, waitUntil: (work: Promise<unknown>) => pending.push(work) });
+    await Promise.all(pending);
+    pending = [];
   };
 
   // eslint-disable-next-line no-new-func
   new Function('self', 'caches', 'fetch', 'btoa', 'URL', 'Uint8Array', SOURCE)(
     self,
-    { open: () => Promise.resolve(cache) },
+    caches,
     fetchSpy,
     (s: string) => Buffer.from(s, 'binary').toString('base64'),
     URL,
@@ -111,20 +131,14 @@ export function load(clientList: Array<Record<string, unknown>> = []): Harness {
     keepPushKeys: (text) => {
       pushKeys = text;
     },
-    fire: async (type, event) => {
-      const fn = listeners.get(type);
-      if (!fn) {
-        throw new Error(`the worker never registered a "${type}" listener`);
-      }
-      const withWaitUntil = {
-        ...event,
-        waitUntil: (p: Promise<unknown>) => {
-          pending = p;
-        },
+    fire: send,
+    ask: async (request, early) => {
+      let answer: Promise<Response> | undefined;
+      const respondWith = (given: Promise<Response>) => {
+        answer = given;
       };
-      fn(withWaitUntil);
-      await pending;
-      pending = Promise.resolve();
+      await send('fetch', { request, preloadResponse: Promise.resolve(early), respondWith });
+      return answer;
     },
   };
 }

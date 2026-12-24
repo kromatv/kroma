@@ -23,6 +23,17 @@ The client auto-targets `http://<host>:4040`. Point it elsewhere with
 bun run build:web       # vite build + precompress → clients/web/dist/client
 ```
 
+## The next visit
+
+On `https` (and on `localhost`) a built client registers `sw.js`, which keeps the
+app's document and the files it names in the browser. The next visit asks the
+server for the document and gives it 150 ms: a server that is far away, slow or
+restarting gets the kept one instead, and its own answer, when it comes, is what
+the visit after that starts from. A button that means "the build the server has
+now", such as the one of the update screen, goes through `startNewest`, which
+forgets the kept one first. Over plain `http` there is no service worker, and
+every visit starts from the server.
+
 ## Playback
 
 Playback is direct-play: the `<video>` element streams the original file from

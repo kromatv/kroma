@@ -1,5 +1,14 @@
-// KROMA service worker: the half of Web Push that runs when the app is closed.
+// KROMA service worker: the app's document, kept for a server that is far away,
+// and the half of Web Push that runs when the app is closed.
 import { b64url } from '@kromatv/seal';
+import {
+  answerAsset,
+  answerPage,
+  fetchShell,
+  isAppAsset,
+  isAppPage,
+  learnShell,
+} from './shared/lib/device/app-shell';
 import { pushKeys } from './shared/lib/device/push-keys';
 import { noticeOf, PushRow } from './shared/lib/device/push-notice';
 import { PRESS_MESSAGE, type PressTab, pressButton } from './shared/lib/device/push-press';
@@ -11,8 +20,31 @@ declare const self: ServiceWorkerGlobalScope;
 // Take over as soon as an updated worker is installed rather than waiting for
 // every tab to close: a stale worker showing the old notification format is
 // worse than a momentary swap.
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener('install', (event) => {
+  void self.skipWaiting();
+  event.waitUntil(fetchShell().catch(() => undefined));
+});
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    Promise.all([self.clients.claim(), self.registration.navigationPreload?.enable()]),
+  );
+});
+
+async function askedFor(event: FetchEvent): Promise<Response> {
+  const early: unknown = await event.preloadResponse;
+  return early instanceof Response ? early : fetch(event.request);
+}
+
+self.addEventListener('fetch', (event) => {
+  const { origin } = self.location;
+  if (isAppPage(event.request, origin)) {
+    const asked = askedFor(event);
+    event.waitUntil(learnShell(asked.then((answer) => answer.clone())).catch(() => undefined));
+    event.respondWith(answerPage(asked));
+  } else if (isAppAsset(event.request, origin)) {
+    event.respondWith(answerAsset(event.request));
+  }
+});
 
 const TAKEN_MS = 1500;
 

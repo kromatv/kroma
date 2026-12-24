@@ -2,7 +2,7 @@
 
 import { I18nProvider } from '@kromatv/ui';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AppIdentity } from '@kromatv/client';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
@@ -45,6 +45,19 @@ describe('CompatGate', () => {
     expect(await screen.findByText('This app needs an update')).toBeTruthy();
     expect(screen.queryByText('the routes')).toBeNull();
     expect(screen.getByText(/server 0\.1\.40/)).toBeTruthy();
+  });
+
+  it("starts the server's own build again on demand, not the one the browser keeps", async () => {
+    const reload = vi.fn();
+    const forget = vi.fn(async () => true);
+    vi.stubGlobal('location', { reload });
+    vi.stubGlobal('caches', { delete: forget });
+    mount({ shell: 'web', version: '0.1.38' }, { version: '0.1.40', minClient: '0.1.39' });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Reload' }));
+
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(forget).toHaveBeenCalledWith('kroma-shell');
   });
 
   it('shows the routes to a build the server still serves', async () => {
