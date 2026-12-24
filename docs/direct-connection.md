@@ -41,9 +41,9 @@ with, never on a direct route:
   machine's global IPv6 addresses. The public IPv4 comes from an echo
   (`KROMA_PUBLIC_IP_URL`, `https://api.ipify.org` by default, empty to never
   ask), asked through the core's `Fetch` under the `address` purpose, and
-  unknown until it first answers. Only that first offer waits for the echo: the
-  next ones read the last answer at once and ask again in the background once
-  it is ten minutes old.
+  unknown until it first answers. The server asks once when it starts, so an
+  offer reads the last answer at once and asks again in the background once it
+  is ten minutes old. Only an offer made before the first answer waits for it.
 
 Admin → Réseau → Réglages → *Connexion directe à la maison* (`directConnections`, on by
 default) turns off the routes at home: `routes` then holds the public address at
