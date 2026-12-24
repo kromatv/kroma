@@ -70,21 +70,27 @@ export function splitShorthand(
 const byName = (a: string, b: string) => (a < b ? -1 : 1);
 
 /**
- * Which breakpoints a whole declaration names, for a consumer that compiles one
- * ahead of time (a recipe layer, a `styles()` value) and has to know whether it
- * belongs on the breakpoint axis at all.
+ * Which breakpoints a whole declaration names, its state layers included, for a
+ * consumer that compiles one ahead of time (a recipe layer, a `styles()` value)
+ * and has to know whether it belongs on the breakpoint axis at all.
  */
-export function declaredBreakpoints(
-  decl: object,
-  names: ReadonlySet<string> = BOX_STYLE_PROPS,
-): number {
+export function declaredBreakpoints(decl: object): number {
   let breakpoints = 0;
   for (const [name, value] of Object.entries(decl)) {
-    if (names.has(name)) {
-      breakpoints |= breakpointBits(value);
-    }
+    breakpoints |=
+      name.startsWith('_') && value ? declaredBreakpoints(value) : breakpointBits(value);
   }
   return breakpoints;
+}
+
+/** A declaration as it reads at one breakpoint, whichever of its keys state a
+ *  value per breakpoint. */
+export function atBreakpoint(decl: object, index: number): object {
+  const flat: Record<string, unknown> = {};
+  for (const [name, stated] of Object.entries(decl)) {
+    flat[name] = valueAt(stated, index);
+  }
+  return flat;
 }
 
 function applyRule(out: Record<string, unknown>, rule: Rule, value: unknown, theme: Theme): void {
@@ -101,14 +107,6 @@ function applyRule(out: Record<string, unknown>, rule: Rule, value: unknown, the
   }
 }
 
-function isPerBreakpoint(raw: unknown): raw is object {
-  return typeof raw === 'object' && raw !== null;
-}
-
-function flatAt(raw: unknown, index: number): unknown {
-  return isPerBreakpoint(raw) ? valueAt(raw, index) : raw;
-}
-
 function applyShorthands(
   out: Record<string, unknown>,
   p: Readonly<BoxStyleProps & TextLayoutProps>,
@@ -120,7 +118,7 @@ function applyShorthands(
     if (raw === undefined) {
       continue;
     }
-    const value = flatAt(raw, index);
+    const value = valueAt(raw, index);
     if (value !== undefined) {
       applyRule(out, RULES[key], value, theme);
     }
@@ -132,12 +130,12 @@ function applyCircleRadius(
   p: Readonly<BoxStyleProps>,
   index: number,
 ): void {
-  if (flatAt(p.radius, index) !== 'circle') {
+  if (valueAt(p.radius, index) !== 'circle') {
     return;
   }
   // A disc is half of ITSELF, so a stated side beats the clamped fallback.
-  const height = flatAt(p.h, index);
-  const stated = typeof height === 'number' ? height : flatAt(p.w, index);
+  const height = valueAt(p.h, index);
+  const stated = typeof height === 'number' ? height : valueAt(p.w, index);
   out.borderRadius = radiusValue('circle', typeof stated === 'number' ? stated : undefined);
 }
 

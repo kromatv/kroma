@@ -577,7 +577,6 @@
         "packages/ui/src/core/normalize.test.ts",
         "packages/ui/src/core/normalize.ts",
         "packages/ui/src/core/radius-value.test.ts",
-        "packages/ui/src/core/recipe-compiled.test.ts",
         "packages/ui/src/core/recipe.test.ts",
         "packages/ui/src/core/recipe.ts",
         "packages/ui/src/core/shorthand-resolve.ts",
@@ -585,7 +584,6 @@
         "packages/ui/src/core/shorthands.ts",
         "packages/ui/src/core/states.ts",
         "packages/ui/src/core/style-roots.test.tsx",
-        "packages/ui/src/core/styles.test.ts",
         "packages/ui/src/core/styles.ts",
         "packages/ui/src/core/theme-create.ts",
         "packages/ui/src/core/theme-restated.test.ts",
@@ -756,10 +754,7 @@
       }
     },
     {
-      "files": [
-        "packages/ui/src/core/styles.ts",
-        "packages/ui/src/lib/pointer/hover-passthrough.hook.ts"
-      ],
+      "files": ["packages/ui/src/lib/pointer/hover-passthrough.hook.ts"],
       "rules": {
         "typescript/no-unnecessary-type-parameters": "off"
       }
@@ -881,7 +876,6 @@
         "packages/ui/src/core/normalize.test.ts",
         "packages/ui/src/core/normalize.ts",
         "packages/ui/src/core/radius-value.test.ts",
-        "packages/ui/src/core/recipe-compiled.test.ts",
         "packages/ui/src/core/recipe.test.ts",
         "packages/ui/src/core/recipe.ts",
         "packages/ui/src/core/shorthand-resolve.ts",
@@ -889,7 +883,6 @@
         "packages/ui/src/core/shorthands.ts",
         "packages/ui/src/core/states.ts",
         "packages/ui/src/core/style-roots.test.tsx",
-        "packages/ui/src/core/styles.test.ts",
         "packages/ui/src/core/styles.ts",
         "packages/ui/src/core/theme-create.ts",
         "packages/ui/src/core/theme-restated.test.ts",
