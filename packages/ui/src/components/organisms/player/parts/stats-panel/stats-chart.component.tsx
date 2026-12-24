@@ -1,9 +1,9 @@
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
+import { useChromeText } from '#ui/components/organisms/player/hooks/use-chrome-text.hook';
 import type { PlayerMeter } from '#ui/components/organisms/player/types';
 import { styles } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
-import { typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
 import { type ChartSeries, chartSeries } from './chart-drawing';
 import { ChartPlot } from './chart-plot.component';
 import type { SampleHistory } from './stats-series';
@@ -23,18 +23,16 @@ export interface StatsChartProps {
 const sDefinition = styles({
   title: {
     font: 'ui',
-    fontSize: textSizes.micro,
     fontWeight: '700',
     letterSpacing: 1.4,
     textTransform: 'uppercase',
   },
   value: {
     font: 'ui',
-    fontSize: textRoles.meta.size,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
-  foot: { font: 'ui', fontSize: textSizes.micro, fontWeight: '500' },
+  foot: { font: 'ui', fontWeight: '500' },
 });
 
 const titleOf = (meters: readonly PlayerMeter[]) =>
@@ -44,13 +42,14 @@ const titleOf = (meters: readonly PlayerMeter[]) =>
 /** One live chart of the stats panel, with every series sharing its axis. */
 export function StatsChart({ meters, history, width, slot }: Readonly<StatsChartProps>) {
   const s = useStyles(sDefinition);
+  const sized = useChromeText();
   const series = chartSeries(meters, history, slot);
   const reference = meters.find((meter) => meter.reference)?.reference;
 
   return (
     <Box gap={6}>
       <Box row align="center" between gap={16}>
-        <Text style={s.title} color="text/50" lines={1}>
+        <Text style={[s.title, sized('figureTitle')]} color="text/50" lines={1}>
           {titleOf(meters)}
         </Text>
         <Legend series={series} />
@@ -62,7 +61,7 @@ export function StatsChart({ meters, history, width, slot }: Readonly<StatsChart
         width={width}
       />
       {reference ? (
-        <Text style={s.foot} color="text/38">
+        <Text style={[s.foot, sized('figureTitle')]} color="text/38">
           {reference.label}
         </Text>
       ) : null}
@@ -74,12 +73,13 @@ export function StatsChart({ meters, history, width, slot }: Readonly<StatsChart
 // chart still reads in greyscale.
 function Legend({ series }: Readonly<{ series: readonly ChartSeries[] }>) {
   const s = useStyles(sDefinition);
+  const sized = useChromeText();
   return (
     <Box row align="center" gap={14} shrink={0}>
       {series.map(({ key, display, color }) => (
         <Box key={key} row align="center" gap={6}>
           {series.length > 1 ? <Box w={7} h={7} radius="circle" bg={color} /> : null}
-          <Text style={s.value} color="text/82">
+          <Text style={[s.value, sized('figure')]} color="text/82">
             {display}
           </Text>
         </Box>

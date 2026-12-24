@@ -1,6 +1,7 @@
 import { Box } from '#ui/components/atoms/box';
 import { cellWidth } from '#ui/components/atoms/grid';
 import { Text } from '#ui/components/atoms/text';
+import { useChromeText } from '#ui/components/organisms/player/hooks/use-chrome-text.hook';
 import { FOCUS_SCALE, playerStyle } from '#ui/components/organisms/player/lib/style';
 import {
   UP_NEXT_COLUMNS,
@@ -21,10 +22,12 @@ import { peekOf, type UpNextSection } from './up-next-sections';
 // it goes: a hard cut reads as a row sliced in half.
 const TOP_FADE = maskImage('linear-gradient(180deg, transparent 0, #000 40px)');
 
+const GROUP_GAP = 26;
+
 const sDefinition = styles({
   list: { flex: true, minH: 0 },
   grid: { gap: { base: 24, md: 32 } },
-  group: { gap: 14 },
+  group: { gap: { base: 14, md: GROUP_GAP } },
   row: { row: true, align: 'flex-start', gap: UP_NEXT_GAP },
 });
 
@@ -92,10 +95,11 @@ interface SheetGroupProps extends Omit<SheetRowProps, 'row'>, Pick<SheetGridProp
 function SheetGroup({ section, titled, onRowWidth, first, ...cards }: Readonly<SheetGroupProps>) {
   const s = useStyles(sDefinition);
   const { eyebrow } = useStyles(playerStyle);
+  const sized = useChromeText();
   const t = useT();
   return (
     <Box style={s.group} onLayout={(event) => onRowWidth(event.nativeEvent.layout.width)}>
-      {titled ? <Text style={eyebrow}>{t(section.title)}</Text> : null}
+      {titled ? <Text style={[eyebrow, sized('eyebrow')]}>{t(section.title)}</Text> : null}
       {section.rows.map((row, line) => (
         <SheetRow
           // The line's position IS its identity: the items in it move as the

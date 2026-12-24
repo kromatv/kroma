@@ -1,16 +1,22 @@
 import type { ReactNode } from 'react';
 import { Animated, Pressable } from 'react-native';
+import { Box } from '#ui/components/atoms/box';
 import { PANEL_MAX } from '#ui/components/organisms/player/lib/metrics';
 import { playerStyle } from '#ui/components/organisms/player/lib/style';
 import { type StyleScope, sharedStyle, style, styles, useStyleScope, useStyles } from '#ui/core';
-import { FocusScope, useLockFocusBehind } from '#ui/lib/focus/focus-scope.component';
+import { FocusColumn, FocusScope, useLockFocusBehind } from '#ui/lib/focus/focus-scope.component';
 import { usePanelTravel } from '#ui/lib/player/panel-travel.hook';
 import { VIRTUAL_FOCUS } from '#ui/lib/player/virtual-focus';
 import { FocusScroll } from '#ui/lib/scroll/focus-scroll.component';
 import { useT } from '#ui/services/i18n';
+import { ROW_INSET } from './panel-style';
+import { TitleBar } from './title-bar.component';
 
-const SCROLL = style({ flex: true });
+const FILL = style({ flex: true, minH: 0 });
+const ROW_ROOM = 12;
 const UNMEASURED = '44%';
+const PAD_X = 58;
+const PAD_Y = 56;
 
 const veilTo = (end: number | string, scope: StyleScope) =>
   sharedStyle(`settings:veil:${end}`, { end }, scope);
@@ -18,27 +24,62 @@ const veilTo = (end: number | string, scope: StyleScope) =>
 const panelWidth = (width: number | string, scope: StyleScope) =>
   sharedStyle(`settings:panel:${width}`, { width, maxWidth: PANEL_MAX }, scope);
 
-const panelPad = (x: number, y: number, scope: StyleScope) =>
-  sharedStyle(`settings:pad:${x}:${y}`, { paddingHorizontal: x, paddingVertical: y }, scope);
+const listPad = (px: (n: number) => number, scope: StyleScope) =>
+  sharedStyle(
+    `settings:pad:${px(PAD_X)}`,
+    {
+      paddingHorizontal: px(PAD_X) - ROW_INSET,
+      paddingTop: px(ROW_ROOM),
+      paddingBottom: px(PAD_Y),
+    },
+    scope,
+  );
 
-interface PanelSurfaceProps {
+interface PanelRowsProps {
+  title: string;
+  /** Absent in the menu, which has nothing above it. */
+  back?: () => void;
+  /** Absent unless the panel covers the stage, which leaves no scrim to tap. */
+  close?: () => void;
+  px: (n: number) => number;
+  children: ReactNode;
+}
+
+function PanelRows({ title, back, close, px, children }: Readonly<PanelRowsProps>) {
+  const scope = useStyleScope();
+  return (
+    <FocusColumn style={FILL}>
+      <Box px={px(PAD_X)} pt={px(PAD_Y)}>
+        <TitleBar title={title} back={back} onClose={close} px={px} />
+      </Box>
+      <FocusScroll
+        style={FILL}
+        contentStyle={listPad(px, scope)}
+        reveal="nearest"
+        offsetFromStart={px(ROW_ROOM)}
+      >
+        {children}
+      </FocusScroll>
+    </FocusColumn>
+  );
+}
+
+interface PanelSurfaceProps extends PanelRowsProps {
   width?: number;
   shown: boolean;
   /** Names what the panel holds: the focus opens afresh on each new one. */
   entryKey: string;
-  px: (n: number) => number;
   onClose: () => void;
-  children: ReactNode;
 }
 
-/** The panel's own box, sliding over the player, and the scrim beside it. */
+/** The panel's own box, sliding over the player, and the scrim beside it. Its title stays
+ * while its rows scroll. */
 export function PanelSurface({
   width,
   shown,
   entryKey,
-  px,
   onClose,
-  children,
+  ...rows
 }: Readonly<PanelSurfaceProps>) {
   const s = useStyles(playerStyle);
   const scope = useStyleScope();
@@ -50,14 +91,7 @@ export function PanelSurface({
       <Scrim end={width ?? UNMEASURED} live={shown} onPress={onClose} />
       <Animated.View style={[s.panel, panelWidth(width ?? UNMEASURED, scope), travel]}>
         <FocusScope bridge={false} active={shown} entryKey={entryKey}>
-          <FocusScroll
-            style={SCROLL}
-            contentStyle={panelPad(px(58), px(56), scope)}
-            reveal="nearest"
-            offsetFromStart={px(12)}
-          >
-            {children}
-          </FocusScroll>
+          <PanelRows {...rows} />
         </FocusScope>
       </Animated.View>
     </>

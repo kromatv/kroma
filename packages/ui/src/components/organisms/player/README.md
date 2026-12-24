@@ -91,8 +91,7 @@ in a story shows the pressed state rather than starting a film that is not there
 
 ## One chrome, two very different stages
 
-The design is drawn for a 1920 television. A browser window is whatever the user
-made it, and at 1280 the right-hand cluster used to reach back into the centred
+The design is drawn for a stage of 1920. A browser window is whatever the user made it, and at 1280 the right-hand cluster used to reach back into the centred
 transport and draw straight through it. The circles do not shrink, so nothing gave
 way.
 
@@ -110,7 +109,13 @@ in three stages:
 
 Under 600 px, a phone held upright, the settings stand in the top bar and the
 transport is dead centre again. The narrowest phones give up the centring before
-they give up the skips. Every button of the top bar is 44 px at any scale.
+they give up the skips. A button of the top bar is never under 44 px.
+
+On a television the design is drawn at `TV_SCALE`, 64 px from the sides like every
+other screen there. Its words do not follow the scale: `useChromeText` sets each line at
+a size read across a room, 23 px and up. A stage too small for that, beside a docked
+panel, goes by the rules of a window. While a card over the picture has the remote, the
+controls dim behind it, so only one thing looks focused.
 
 The up-next sheet lists one title to a line there, its still beside its name. On a
 stage too short for that line, a phone on its side, the parked sheet shows its

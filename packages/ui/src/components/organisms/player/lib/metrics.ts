@@ -1,7 +1,7 @@
 // How the player chrome fits itself to the stage it is drawn on. Every number
 // below is at design scale; `chromeMetrics` returns the multiplier to draw at.
 
-import { breakpoint } from '#ui/core/tokens';
+import { breakpoint, gutter } from '#ui/core/tokens';
 import type { ControlId } from './nav';
 
 export const CONTROL_SIZE: Record<ControlId, number> = {
@@ -29,8 +29,11 @@ export const ROW_GAP = 24;
 export const TOP_BAR_HEIGHT = 96;
 export const TOP_BAR_PADDING = 26;
 export const CONTROLS_FOOT = 28;
-/** The disc every button of the top bar is, at any scale: the smallest comfortable touch target. */
+/** The disc every button of the top bar is, never smaller: the smallest comfortable touch target. */
 export const BAR_BUTTON = 44;
+
+/** What the chrome is drawn at on a television, which is read from a sofa. */
+export const TV_SCALE = 1.3;
 
 const TRANSPORT: ReadonlySet<ControlId> = new Set<ControlId>(['rewind', 'play', 'forward']);
 
@@ -66,6 +69,14 @@ const SHED: readonly (readonly ControlId[])[] = [
   ['cast'],
   ['rewind', 'forward'],
 ];
+
+/** What the chrome is drawn over. A side of 0 is not measured yet. */
+export interface Stage {
+  width: number;
+  height?: number;
+  /** A television draws the design at {@link TV_SCALE} where it fits whole. */
+  tv?: boolean;
+}
 
 type Clusters = 1 | 2;
 
@@ -140,14 +151,23 @@ function scaleFor(fit: RowFit, stageWidth: number): number {
 }
 
 // The most the chrome may be drawn at before the transport climbs into the top
-// bar, as on a phone's picture above a docked panel. An unmeasured stage (0) is
-// roomy here too.
+// bar, as on a phone's picture above a docked panel.
+const heightRatio = (stageHeight: number): number =>
+  (stageHeight - BAR_BUTTON) / (TOP_BAR_PADDING + TRANSPORT_HEIGHT + CONTROLS_FOOT);
+
+// An unmeasured stage (0) is roomy here too.
 function heightScale(stageHeight: number): number {
   if (stageHeight <= 0) {
     return 1;
   }
-  const ratio = (stageHeight - BAR_BUTTON) / (TOP_BAR_PADDING + TRANSPORT_HEIGHT + CONTROLS_FOOT);
-  return Math.max(MIN_SCALE, Math.min(1, quantize(ratio)));
+  return Math.max(MIN_SCALE, Math.min(1, quantize(heightRatio(stageHeight))));
+}
+
+function drawnLarge(fit: RowFit, { width, height = 0, tv = false }: Stage): boolean {
+  const row = designWidth(fit) - GUTTER * 2;
+  const wide = width <= 0 || width >= row * TV_SCALE + gutter.tv * 2;
+  const tall = height <= 0 || heightRatio(height) >= TV_SCALE;
+  return tv && wide && tall;
 }
 
 function measure(
@@ -170,28 +190,27 @@ function quantize(scale: number): number {
 }
 
 /**
- * How the control row fits `stageWidth`: draw it as large as the stage allows,
+ * How the control row fits a stage: draw it as large as the stage allows,
  * and where that would take a circle below the touch-target floor, shed a
  * control and ask again. The row never wraps onto a second line. The returned
  * `controls` is both what is drawn and what the nav machine steps through, so
- * nothing focusable is ever off screen. A short `stageHeight` shrinks the row
+ * nothing focusable is ever off screen. A short stage shrinks the row
  * too, down to the same floor. On a phone's width the settings go to the top bar,
  * so the transport stands in the middle of the stage.
  */
-export function chromeMetrics(
-  row: readonly ControlId[],
-  stageWidth: number,
-  stageHeight = 0,
-): ChromeMetrics {
-  const settingsInBar = isPhone(stageWidth);
+export function chromeMetrics(row: readonly ControlId[], stage: Stage): ChromeMetrics {
+  const settingsInBar = isPhone(stage.width);
   const drawn = settingsInBar ? row.filter((id) => id !== 'settings') : row;
   const fits = rowFits(drawn, settingsInBar ? 2 : 1);
+  if (drawnLarge(fits[0], stage)) {
+    return { ...measure(fits[0], TV_SCALE, drawn), settingsInBar };
+  }
   let last = fits[0];
   for (const fit of fits) {
     last = fit;
-    const scale = scaleFor(fit, stageWidth);
+    const scale = scaleFor(fit, stage.width);
     if (scale >= MIN_SCALE) {
-      const shown = Math.min(scale, heightScale(stageHeight));
+      const shown = Math.min(scale, heightScale(stage.height ?? 0));
       return { ...measure(fit, shown, drawn), settingsInBar };
     }
   }
@@ -203,9 +222,20 @@ export function px(scale: number, size: number): number {
   return Math.round(size * scale);
 }
 
+/** The disc of a button of the top bar at this scale. */
+export function barButton(scale: number): number {
+  return Math.max(BAR_BUTTON, px(scale, BAR_BUTTON));
+}
+
+/** What the chrome keeps from the sides of the stage: at a television's size, the safe
+ * margin of every other screen there. */
+export function sideGutter(scale: number): number {
+  return scale > 1 ? gutter.tv : px(scale, GUTTER);
+}
+
 /** Where the buttons of the top bar end, which is where the picture has the stage to itself. */
 export function topRowFoot(scale: number): number {
-  return px(scale, TOP_BAR_PADDING) + BAR_BUTTON;
+  return px(scale, TOP_BAR_PADDING) + barButton(scale);
 }
 
 export type Px = (size: number) => number;

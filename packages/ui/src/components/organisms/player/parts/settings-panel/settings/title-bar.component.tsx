@@ -3,7 +3,11 @@ import { IconButton } from '#ui/components/atoms/icon-button';
 import { Text } from '#ui/components/atoms/text';
 import { BackButton } from '#ui/components/molecules/back-button';
 import { type StyleScope, sharedStyle, style, useStyleScope } from '#ui/core';
+import { useEntryDefaults } from '#ui/lib/field/field-shell';
 import { useT } from '#ui/services/i18n';
+
+const TITLE = 38;
+const SUB_VIEW_TITLE = 28;
 
 const AT_THE_END = style({ marginStart: 'auto' });
 
@@ -25,13 +29,15 @@ interface TitleBarProps {
 export function TitleBar({ title, back, onClose, px }: Readonly<TitleBarProps>) {
   const scope = useStyleScope();
   const t = useT();
+  const near = useEntryDefaults().size !== 'tv';
+  const size = back && near ? SUB_VIEW_TITLE : TITLE;
 
   return (
-    <Box row align="center" gap={px(18)} mb={px(30)}>
+    <Box row align="center" gap={px(18)} mb={px(18)}>
       {back ? (
         <BackButton variant="glass" diameter={px(46)} onPress={back} label={t('player.back')} />
       ) : null}
-      <Text lines={1} variant="h1" style={titleOf(px(38), scope)}>
+      <Text lines={2} variant="h1" style={titleOf(px(size), scope)}>
         {title}
       </Text>
       {onClose ? (

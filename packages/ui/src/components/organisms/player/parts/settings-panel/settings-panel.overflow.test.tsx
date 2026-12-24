@@ -37,7 +37,7 @@ const MOVED_LABELS = new Map<string, string>([
   ['volume', 'Mute'],
 ]);
 
-const PHONE = chromeMetrics(controlOrder({ ...WEB_FLAGS, cast: true }, true), 390);
+const PHONE = chromeMetrics(controlOrder({ ...WEB_FLAGS, cast: true }, true), { width: 390 });
 
 describe('the player settings panel, holding what the row shed', () => {
   it('offers nothing extra on a stage that fits the whole row', () => {
