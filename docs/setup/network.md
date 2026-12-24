@@ -43,7 +43,8 @@ certificate while it runs, and closes the port when you turn the option off.
 
 An app that already reaches your server at another public address, a KROMA+
 address or your own domain, moves to this one by itself, videos included. It goes
-back to the first when this one stops answering. In an app that has no public
+back to the first when this one stops answering. Very far from home, an app keeps
+the first address when that is the better way. In an app that has no public
 address, enter this one. Your internet provider may change it from time to time.
 An app that also has the other address finds the new one through it.
 

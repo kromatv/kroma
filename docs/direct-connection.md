@@ -146,7 +146,12 @@ and in query keys.
 `connectDirect` in `@kromatv/core` is one attempt: ask the offer, race
 `/api/health` on every route for the same `instanceId` (1.5 s each at home, 5 s
 for the public address), require the answer from the first that replies, then
-switch. `startDirectConnection` decides
+switch. A public address is also compared with the configured base: it is taken
+when its round trip is at most 100 ms, and past that only when the configured
+base is half as far again or silent. On a simulated line of 280 ms that loses
+1.5% of its packets, a film came at 1 Mb/s straight from the server and at
+22 Mb/s through the relay, which makes up for each loss from nearer by and
+paces its sending with BBR. `startDirectConnection` decides
 when to try: on sign-in, when told the network is back, on coming back to the
 foreground after a minute away, and every five minutes while on the configured
 base. Signing out drops the route. `useDirectConnection` in `@kromatv/ui` binds
