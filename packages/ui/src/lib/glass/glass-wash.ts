@@ -19,19 +19,31 @@ function over(ground: Rgb, fill: Rgb, alpha: number): Rgb {
   return [at(0), at(1), at(2)];
 }
 
+const inkOn = (paint: Rgb) => (isLight(paint) ? 'light' : 'dark');
+
+function painted(fill: unknown, scope: StyleScope) {
+  const { color, opacity } = splitAlpha(typeof fill === 'string' ? fill : 'transparent');
+  const ground = channelsOf(activeTheme(scope.theme).colors.surface1) ?? BLACK;
+  return { ground, paint: channelsOf(color), opacity };
+}
+
 /** The wash of a glass that stands in for `fill`. A heavy fill is thinned to let
  *  the picture through and a light one is topped up with the theme's ground, so
  *  every glass covers as much. */
 export function glassWash(fill: unknown, scope: StyleScope): GlassWash {
-  const ground = channelsOf(activeTheme(scope.theme).colors.surface1) ?? BLACK;
-  const { color, opacity } = splitAlpha(typeof fill === 'string' ? fill : 'transparent');
-  const paint = channelsOf(color);
+  const { ground, paint, opacity } = painted(fill, scope);
   const mixed = paint ? over(ground, paint, Math.min(1, opacity / COVER)) : ground;
   const cover = paint && opacity >= HIDES ? opacity : COVER;
-  return {
-    wash: `rgba(${mixed.join(', ')}, ${cover})`,
-    tint: isLight(mixed) ? 'light' : 'dark',
-  };
+  return { wash: `rgba(${mixed.join(', ')}, ${cover})`, tint: inkOn(mixed) };
+}
+
+/** The wash of a glass that stands on another one: `fill` as it is, since the
+ *  glass under it already covers what is behind. */
+export function lensWash(fill: unknown, scope: StyleScope): GlassWash {
+  const { ground, paint, opacity } = painted(fill, scope);
+  const shown = paint ?? ground;
+  const cover = paint ? opacity : 0;
+  return { wash: `rgba(${shown.join(', ')}, ${cover})`, tint: inkOn(over(ground, shown, cover)) };
 }
 
 /** Whether an edge only sets its surface off, which the rim of a glass already
