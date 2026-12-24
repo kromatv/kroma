@@ -753,7 +753,7 @@
     {
       "files": [
         "packages/admin/src/features/backup/backup.test.tsx",
-        "packages/admin/src/features/jobs/jobs-card.test.tsx",
+        "packages/admin/src/features/jobs/jobs-line.test.tsx",
         "packages/admin/src/features/jobs/jobs.test.tsx",
         "packages/admin/src/features/libraries/libraries.test.tsx",
         "packages/admin/src/features/pipeline/pipeline.test.tsx",

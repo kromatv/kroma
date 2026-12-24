@@ -36,7 +36,6 @@
   "admin.updatesInstalled": "Installierte Version",
   "admin.updatesInstalling": "Wird installiert",
   "admin.updatesLastChecked": "Zuletzt geprüft · {date}",
-  "admin.updatesLatest": "Neueste in diesem Kanal",
   "admin.updatesLoadFailed": "Dein Server war nicht erreichbar.",
   "admin.updatesLoadFailedHint": "KROMA versucht es weiter. Prüfe, ob dein Server läuft.",
   "admin.updatesLoading": "Update-Status deines Servers wird geprüft…",

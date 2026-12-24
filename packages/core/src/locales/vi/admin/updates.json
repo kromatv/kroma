@@ -36,7 +36,6 @@
   "admin.updatesInstalled": "Phiên bản đã cài đặt",
   "admin.updatesInstalling": "Đang cài đặt",
   "admin.updatesLastChecked": "Lần kiểm tra gần nhất · {date}",
-  "admin.updatesLatest": "Bản mới nhất trên kênh này",
   "admin.updatesLoadFailed": "Không kết nối được máy chủ.",
   "admin.updatesLoadFailedHint": "KROMA sẽ tiếp tục thử. Kiểm tra xem máy chủ có đang chạy không.",
   "admin.updatesLoading": "Đang kiểm tra trạng thái cập nhật của máy chủ…",
