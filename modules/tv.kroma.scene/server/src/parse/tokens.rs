@@ -53,7 +53,7 @@ fn read_encode(out: &mut ParsedRelease, token: &Token) -> bool {
     let next = token.after.first().map(String::as_str);
     if let Some(resolution) = parse_resolution(&token.word) {
         out.resolution = out.resolution.max(Some(resolution));
-    } else if let Some(codec) = parse_codec(&token.word) {
+    } else if let Some(codec) = parse_codec(token.after_the_channels()) {
         out.codec = Some(codec);
     } else if let Some(source) = parse_source(&token.word, next) {
         out.source = Some(stronger_source(out.source, source));
@@ -138,6 +138,14 @@ fn read_date(out: &mut ParsedRelease, token: &Token) -> bool {
 }
 
 impl Token<'_> {
+    // "DD5.1x264" is cut into "DD5" and "1x264".
+    fn after_the_channels(&self) -> &str {
+        let front = self.before.unwrap_or_default().bytes().rev();
+        let ends_on_one_digit = front.take_while(u8::is_ascii_digit).count() == 1;
+        let codec = self.word.strip_prefix(|c: char| c.is_ascii_digit());
+        codec.filter(|_| ends_on_one_digit).unwrap_or(&self.word)
+    }
+
     fn follows(&self, word: &str) -> bool {
         self.before
             .is_some_and(|before| before.eq_ignore_ascii_case(word))

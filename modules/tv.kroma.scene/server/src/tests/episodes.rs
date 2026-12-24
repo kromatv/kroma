@@ -52,6 +52,24 @@ fn dimension_tokens_are_resolutions_not_episodes() {
 }
 
 #[test]
+fn a_codec_that_touches_the_sound_channels_is_not_an_episode() {
+    let r = p("Some.Movie.2019.1080p.BluRay.DD5.1x264-GROUP");
+    assert_eq!(
+        (r.season, r.episode, r.codec),
+        (None, None, Some(Codec::H264))
+    );
+
+    let r = p("Show.S01E02.1080p.DDP7.1x265-GROUP");
+    assert_eq!(
+        (r.season, r.episode, r.codec),
+        (Some(1), Some(2), Some(Codec::Hevc))
+    );
+
+    let r = p("Show.2019.1x264.1080p");
+    assert_eq!((r.season, r.episode, r.codec), (Some(1), Some(264), None));
+}
+
+#[test]
 fn detects_season_packs() {
     let r = p("Show.Name.S03.COMPLETE.1080p.BluRay.x265-PACK");
     assert_eq!(r.season, Some(3));

@@ -36,6 +36,16 @@ fn resolution_is_not_a_marker() {
 }
 
 #[test]
+fn a_codec_after_the_sound_channels_is_not_a_marker() {
+    for stem in ["Film.2019.DD5.1x264", "Film DDP 7.1x265", "Film.AAC2.0x264"] {
+        assert_eq!(find_marker(stem), None, "{stem}");
+    }
+    for stem in ["Show.1x264", "Show.2019.1x264", "Show.S.5.1x05"] {
+        assert!(find_marker(stem).is_some(), "{stem}");
+    }
+}
+
+#[test]
 fn implausible_season_rejected() {
     // s200e01: season 200 > 100 fails the plausibility guard.
     assert!(find_marker("Thing.S200E01").is_none());
