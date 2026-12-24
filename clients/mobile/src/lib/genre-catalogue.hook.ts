@@ -1,0 +1,35 @@
+import type { MediaCard, ShowCard } from '@kromatv/client/media';
+import { useQueries, type UseQueryResult } from '@tanstack/react-query';
+import type { Lookup } from '#mobile/lib/offline/answer';
+import { useClient } from '#mobile/lib/session';
+
+/** Every movie and show of the library in one list, and where its read stands. */
+export interface GenreCatalogue extends Lookup {
+  data: (MediaCard | ShowCard)[] | undefined;
+}
+
+type Lists = [UseQueryResult<MediaCard[]>, UseQueryResult<ShowCard[]>];
+
+function inOneList([movies, shows]: Lists): GenreCatalogue {
+  const missing = movies.data === undefined ? movies : shows;
+  return {
+    data: movies.data && shows.data && [...movies.data, ...shows.data],
+    isError: movies.isError || shows.isError,
+    fetchStatus: missing.fetchStatus,
+    refetch: () => Promise.all([movies.refetch(), shows.refetch()]),
+  };
+}
+
+/** The set genres are counted over, made of the two lists the Films and Series
+ *  tabs draw: a list the app holds already is not read again. Asks for them
+ *  while `enabled`. */
+export function useGenreCatalogue({ enabled = true } = {}): GenreCatalogue {
+  const { media } = useClient().query;
+  return useQueries({
+    queries: [
+      { ...media.movieCards(), enabled },
+      { ...media.showCards(), enabled },
+    ],
+    combine: inOneList,
+  });
+}

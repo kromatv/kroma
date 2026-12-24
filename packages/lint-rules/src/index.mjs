@@ -21,6 +21,7 @@ import reExportFrom from './rules/re-export-from.mjs';
 import rowChildShrinks from './rules/row-child-shrinks.mjs';
 import stylesReadInComponent from './rules/styles-read-in-component.mjs';
 import useStatePair from './rules/use-state-pair.mjs';
+import workletReadsAbove from './rules/worklet-reads-above.mjs';
 import zodNonempty from './rules/zod-nonempty.mjs';
 
 export default {
@@ -47,6 +48,7 @@ export default {
     'styles-read-in-component': stylesReadInComponent,
     'use-state-pair': useStatePair,
     'no-boolean-flag-param': noBooleanFlagParam,
+    'worklet-reads-above': workletReadsAbove,
     'zod-nonempty': zodNonempty,
     'import-boundaries': importBoundaries,
     'file-role': fileRole,

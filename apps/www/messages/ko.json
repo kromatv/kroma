@@ -578,7 +578,7 @@
   "plus_moment_share_title": "라이선스 하나로 모두 함께",
   "plus_moment_share_body": "가족과 친구는 이미 쓰던 계정으로 각자의 집에서 시청합니다. 따로 내는 요금은 없습니다.",
   "plus_moment_direct_title": "가능하면 서버로 바로",
-  "plus_moment_direct_body": "KROMA가 공유기에 직접 연결을 요청하고, 그쪽이 더 나을 때 사용합니다. 무료이고 제한이 없으며 요금제 트래픽에도 포함되지 않습니다. 언제든지 끌 수 있습니다.",
+  "plus_moment_direct_body": "KROMA가 공유기에 직접 연결을 요청하고, 그쪽이 더 나을 때 사용합니다. 무료이고 제한이 없으며 요금제 트래픽에도 포함되지 않습니다. 언제든지 끌 수 있습니다. KROMA 0.1.40에서는 먼저 서버 > 네트워크에서 HTTPS를 켜세요.",
   "plus_moment_screens_title": "모든 화면에서",
   "plus_moment_screens_body": "휴대폰, 태블릿, 브라우저, 컴퓨터, TV. 보던 곳부터 이어서 볼 수 있습니다.",
   "plus_know_yours": "내가 보는 것",

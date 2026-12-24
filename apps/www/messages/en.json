@@ -581,7 +581,7 @@
   "plus_moment_share_title": "One licence for everyone",
   "plus_moment_share_body": "Family and friends watch from their own home, with the account they already have. They pay nothing.",
   "plus_moment_direct_title": "Straight to your server when it can",
-  "plus_moment_direct_body": "KROMA asks your router for a direct way, and takes it when it is the better one. It is free, it has no limit and it never counts against your plan. You can turn it off.",
+  "plus_moment_direct_body": "KROMA asks your router for a direct way, and takes it when it is the better one. It is free, it has no limit and it never counts against your plan. You can turn it off. On KROMA 0.1.40, first turn on HTTPS in Server > Network.",
   "plus_moment_screens_title": "On every screen",
   "plus_moment_screens_body": "Phone, tablet, browser, computer and television. The film resumes where you stopped.",
   "plus_know_yours": "What you see",

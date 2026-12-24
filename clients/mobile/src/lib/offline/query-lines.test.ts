@@ -46,6 +46,12 @@ describe('kept answers as lines of text', () => {
     expect(newestLines(writeLines([old, last]), NOW)).toEqual([last]);
   });
 
+  it('leaves out the one list of films and shows earlier versions read', () => {
+    const retired = queryLine({ key: ['genreCatalogue'], data: [], at: NOW });
+
+    expect(newestLines(writeLines([FILMS, retired]), NOW)).toEqual([FILMS]);
+  });
+
   it('holds two thousand answers at most, the oldest going first', () => {
     const many = Array.from({ length: 2001 }, (_unused, at) =>
       queryLine({ key: [at], data: at, at: NOW - at }),

@@ -1,6 +1,5 @@
 import { collectGenres, type GenreCount, genreLabel } from '@kromatv/core';
 import { Box, radius as cornerRadius, genreIcon, Icon, styles, Text } from '@kromatv/ui/kit';
-import { useQuery } from '@tanstack/react-query';
 import { type Ref, useState } from 'react';
 import { Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,9 +11,8 @@ import {
   SheetModal,
   SheetTitle,
 } from '#mobile/components/ui';
-import { genreCatalogueQuery } from '#mobile/lib/genre-catalogue';
+import { useGenreCatalogue } from '#mobile/lib/genre-catalogue.hook';
 import { useT } from '#mobile/lib/i18n';
-import { useClient } from '#mobile/lib/session';
 import { radius, spacing, type } from '#mobile/lib/theme';
 
 interface GenrePickerSheetProps {
@@ -26,7 +24,7 @@ interface GenrePickerSheetProps {
 export function GenrePickerSheet({ onPick, ref }: Readonly<GenrePickerSheetProps>) {
   const t = useT();
   const [asked, setAsked] = useState(false);
-  const catalogue = useQuery({ ...genreCatalogueQuery(useClient()), enabled: asked });
+  const catalogue = useGenreCatalogue({ enabled: asked });
 
   return (
     <SheetModal
