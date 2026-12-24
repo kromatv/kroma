@@ -48,10 +48,33 @@ index 190e589731f14777c0cd3403a2669f6f693242d7..7749f6a44a259f97506bc67b1df73715
  module.exports = exports.default;
 \ No newline at end of file
 diff --git a/dist/cjs/exports/StyleSheet/compiler/index.js b/dist/cjs/exports/StyleSheet/compiler/index.js
-index 4d1081c17f4e7f69f9b3735a83fb4c5576dc3e39..8fcbb29f8523419ba4a7812e0123f9c83534b84a 100644
+index 4d1081c17f4e7f69f9b3735a83fb4c5576dc3e39..1d2e829aaca02309fb0eb2556a9b7179020d92a2 100644
 --- a/dist/cjs/exports/StyleSheet/compiler/index.js
 +++ b/dist/cjs/exports/StyleSheet/compiler/index.js
-@@ -137,7 +137,10 @@ function atomic(style) {
+@@ -3,6 +3,7 @@
+ var _interopRequireDefault = require("@babel/runtime/helpers/interopRequireDefault").default;
+ exports.__esModule = true;
+ exports.atomic = atomic;
++exports.atomicClasses = atomicClasses;
+ exports.classic = classic;
+ exports.inline = inline;
+ exports.stringifyValueWithProperty = stringifyValueWithProperty;
+@@ -131,26 +132,39 @@ var PROPERTIES_I18N = {
+ };
+ var PROPERTIES_VALUE = ['clear', 'float', 'textAlign'];
+ function atomic(style) {
++  return compileAtomic(style, true);
++}
++
++// KROMA: the class names of a style whose rules are in the static stylesheet
++// already, without writing those rules again.
++function atomicClasses(style) {
++  return compileAtomic(style, false)[0];
++}
++function compileAtomic(style, withRules) {
+   var compiledStyle = {
+     $$css: true
+   };
    var compiledRules = [];
    function atomicCompile(srcProp, prop, value) {
      var valueString = stringifyValueWithProperty(value, prop);
@@ -62,8 +85,32 @@ index 4d1081c17f4e7f69f9b3735a83fb4c5576dc3e39..8fcbb29f8523419ba4a7812e0123f9c8
 +    var cacheKey = srcProp + prop + valueString;
      var cachedResult = cache.get(cacheKey);
      var identifier;
-     if (cachedResult != null) {
-@@ -436,7 +439,10 @@ function createDeclarationBlock(style) {
+-    if (cachedResult != null) {
+-      identifier = cachedResult[0];
+-      compiledRules.push(cachedResult[1]);
+-    } else {
++    if (cachedResult == null) {
+       var v = srcProp !== prop ? cacheKey : valueString;
+-      identifier = createIdentifier('r', srcProp, v);
+-      var order = customGroup[srcProp] || atomicGroup;
+-      var rules = createAtomicRules(identifier, prop, value);
+-      var orderedRules = [rules, order];
+-      compiledRules.push(orderedRules);
+-      cache.set(cacheKey, [identifier, orderedRules]);
++      cachedResult = [createIdentifier('r', srcProp, v), null];
++      cache.set(cacheKey, cachedResult);
++    }
++    identifier = cachedResult[0];
++    if (withRules) {
++      if (cachedResult[1] == null) {
++        var order = customGroup[srcProp] || atomicGroup;
++        cachedResult[1] = [createAtomicRules(identifier, prop, value), order];
++      }
++      compiledRules.push(cachedResult[1]);
+     }
+     return identifier;
+   }
+@@ -436,7 +450,10 @@ function createDeclarationBlock(style) {
   */
  function createIdentifier(prefix, name, key) {
    var hashedString = (0, _hash.default)(name + key);
@@ -138,13 +185,32 @@ index 10618d4abd09be5f046e23a74d6b3c6c4ef7de4c..6201af2f09704ce6a05225c359acd2ad
    var selector = cssText.split('{')[0].trim();
    return selector !== '' ? selector.replace(selectorPattern, '$1') : null;
 diff --git a/dist/cjs/exports/StyleSheet/index.js b/dist/cjs/exports/StyleSheet/index.js
-index eedf49039dce440eb60bb4eefbc5c4c8be952f30..3e7fadca34db1c2c3a1e0b471c18b6e34b9a683b 100644
+index eedf49039dce440eb60bb4eefbc5c4c8be952f30..88417bf6d2717ea3abc13c4d16510068275d71e9 100644
 --- a/dist/cjs/exports/StyleSheet/index.js
 +++ b/dist/cjs/exports/StyleSheet/index.js
-@@ -27,6 +27,27 @@ var defaultPreprocessOptions = {
+@@ -4,7 +4,6 @@ var _interopRequireDefault = require("@babel/runtime/helpers/interopRequireDefau
+ exports.__esModule = true;
+ exports.default = void 0;
+ var _objectSpread2 = _interopRequireDefault(require("@babel/runtime/helpers/objectSpread2"));
+-var _objectWithoutPropertiesLoose2 = _interopRequireDefault(require("@babel/runtime/helpers/objectWithoutPropertiesLoose"));
+ var _compiler = require("./compiler");
+ var _dom = require("./dom");
+ var _transformLocalizeStyle = require("styleq/transform-localize-style");
+@@ -12,7 +11,6 @@ var _preprocess = require("./preprocess");
+ var _styleq = require("styleq");
+ var _validate = require("./validate");
+ var _canUseDom = _interopRequireDefault(require("../../modules/canUseDom"));
+-var _excluded = ["writingDirection"];
+ /**
+  * Copyright (c) Nicolas Gallagher.
+  *
+@@ -27,23 +25,105 @@ var defaultPreprocessOptions = {
    shadow: true,
    textShadow: true
  };
+-function customStyleq(styles, options) {
+-  if (options === void 0) {
+-    options = {};
 +
 +// KROMA: a style nobody registered paints inline, one declaration per element.
 +// A value only a render knows is allowed through; anything else is a
@@ -166,33 +232,113 @@ index eedf49039dce440eb60bb4eefbc5c4c8be952f30..3e7fadca34db1c2c3a1e0b471c18b6e3
 +  console.warn('[kroma] a style painted inline instead of as classes: {' + values + '}. Declare it with styles() so it is registered, or keep only the values a render computes.');
 +}
 +
- function customStyleq(styles, options) {
-   if (options === void 0) {
-     options = {};
-@@ -41,6 +62,9 @@ function customStyleq(styles, options) {
++function plainDirection(options) {
++  for (var key in options) {
++    if (key !== 'writingDirection') return false;
+   }
+-  var _options = options,
+-    writingDirection = _options.writingDirection,
+-    preprocessOptions = (0, _objectWithoutPropertiesLoose2.default)(_options, _excluded);
+-  var isRTL = writingDirection === 'rtl';
++  return true;
++}
++
++// KROMA: a style whose rules a build wrote into the static stylesheet needs its
++// class names alone, and only once an element wears it.
++function compiledOf(style) {
++  var compiledStyle = staticStyleMap.get(style);
++  if (compiledStyle == null && style.$$static === true) {
++    compiledStyle = (0, _compiler.atomicClasses)((0, _preprocess.preprocess)(style, defaultPreprocessOptions));
++    staticStyleMap.set(style, compiledStyle);
++  }
++  return compiledStyle;
++}
++function resolverOf(isRTL, preprocessOptions) {
+   return _styleq.styleq.factory({
+     transform(style) {
+-      var compiledStyle = staticStyleMap.get(style);
++      var compiledStyle = compiledOf(style);
        if (compiledStyle != null) {
          return (0, _transformLocalizeStyle.localizeStyle)(compiledStyle, isRTL);
        }
+-      return (0, _preprocess.preprocess)(style, (0, _objectSpread2.default)((0, _objectSpread2.default)({}, defaultPreprocessOptions), preprocessOptions));
 +      if (process.env.NODE_ENV === 'development') {
 +        reportInlineStyle(style);
 +      }
-       return (0, _preprocess.preprocess)(style, (0, _objectSpread2.default)((0, _objectSpread2.default)({}, defaultPreprocessOptions), preprocessOptions));
++      return (0, _preprocess.preprocess)(style, preprocessOptions);
      }
-   })(styles);
-@@ -60,7 +84,11 @@ function compileAndInsertAtomic(style) {
-   var _atomic = (0, _compiler.atomic)((0, _preprocess.preprocess)(style, defaultPreprocessOptions)),
-     compiledStyle = _atomic[0],
-     compiledOrderedRules = _atomic[1];
--  insertRules(compiledOrderedRules);
-+  // KROMA: a style whose rules a build wrote into the static stylesheet is
-+  // compiled to the same classes and inserted nowhere.
-+  if (style.$$static !== true) {
-+    insertRules(compiledOrderedRules);
+-  })(styles);
++  });
++}
++
++// KROMA: one resolver per writing direction, rather than one per element.
++var resolveLTR = resolverOf(false, defaultPreprocessOptions);
++var resolveRTL = resolverOf(true, defaultPreprocessOptions);
++function customStyleq(styles, options) {
++  if (options === void 0) {
++    options = {};
 +  }
-   return compiledStyle;
++  var isRTL = options.writingDirection === 'rtl';
++  if (plainDirection(options)) {
++    return isRTL ? resolveRTL(styles) : resolveLTR(styles);
++  }
++  return resolverOf(isRTL, Object.assign({}, defaultPreprocessOptions, options))(styles);
++}
++
++// KROMA: what a list of registered styles paints never changes, so it is kept
++// under the styles themselves, in the order they are worn. A list holding an
++// inline style has no place here and is null.
++var wornLTR = {
++  next: new WeakMap(),
++  props: undefined
++};
++var wornRTL = {
++  next: new WeakMap(),
++  props: undefined
++};
++function wear(node, style) {
++  if (style == null || style === false) return node;
++  if (Array.isArray(style)) {
++    for (var i = 0; i < style.length && node != null; i++) node = wear(node, style[i]);
++    return node;
++  }
++  var next = node.next.get(style);
++  if (next === undefined && typeof style === 'object' && (style.$$static === true || staticStyleMap.has(style))) {
++    next = {
++      next: new WeakMap(),
++      props: undefined
++    };
++    node.next.set(style, next);
++  }
++  return next;
++}
++function wornStyles(styles, isRTL) {
++  var node = wear(isRTL ? wornRTL : wornLTR, styles);
++  if (node == null) return null;
++  if (node.props === undefined) node.props = isRTL ? resolveRTL(styles) : resolveLTR(styles);
++  return node.props;
  }
- function compileAndInsertReset(style, key) {
-@@ -182,6 +210,12 @@ StyleSheet.getSheet = getSheet;
+ function insertRules(compiledOrderedRules) {
+   compiledOrderedRules.forEach(_ref => {
+@@ -91,7 +171,7 @@ function create(styles) {
+   Object.keys(styles).forEach(key => {
+     var styleObj = styles[key];
+     // Only compile at runtime if the style is not already compiled
+-    if (styleObj != null && styleObj.$$css !== true) {
++    if (styleObj != null && styleObj.$$css !== true && styleObj.$$static !== true) {
+       var compiledStyles;
+       if (key.indexOf('$raw') > -1) {
+         compiledStyles = compileAndInsertReset(styleObj, key.split('$raw')[0]);
+@@ -167,6 +247,8 @@ function StyleSheet(styles, options) {
+     options = {};
+   }
+   var isRTL = options.writingDirection === 'rtl';
++  var known = plainDirection(options) ? wornStyles(styles, isRTL) : null;
++  if (known != null) return known;
+   var styleProps = customStyleq(styles, options);
+   if (Array.isArray(styleProps) && styleProps[1] != null) {
+     styleProps[1] = (0, _compiler.inline)(styleProps[1], isRTL);
+@@ -182,6 +264,12 @@ StyleSheet.getSheet = getSheet;
  // `hairlineWidth` is not implemented using screen density as browsers may
  // round sub-pixel values down to `0`, causing the line not to be rendered.
  StyleSheet.hairlineWidth = 1;
@@ -342,10 +488,25 @@ index 372f56444f1d4e497eba5da7e727c4d95f519e7f..6d4a3945d9e4ef91840f7cdc6c864dd8
  export default hash;
 \ No newline at end of file
 diff --git a/dist/exports/StyleSheet/compiler/index.js b/dist/exports/StyleSheet/compiler/index.js
-index 5b9acd493051094810d91bd0f16fec98741a212f..569fd2773bd21b6c17dd8c37397fc56a149c6f64 100644
+index 5b9acd493051094810d91bd0f16fec98741a212f..1696e6760b7ca5dc2fd945eff169014935ac5cbf 100644
 --- a/dist/exports/StyleSheet/compiler/index.js
 +++ b/dist/exports/StyleSheet/compiler/index.js
-@@ -130,7 +130,10 @@ export function atomic(style) {
+@@ -124,26 +124,39 @@ var PROPERTIES_I18N = {
+ };
+ var PROPERTIES_VALUE = ['clear', 'float', 'textAlign'];
+ export function atomic(style) {
++  return compileAtomic(style, true);
++}
++
++// KROMA: the class names of a style whose rules are in the static stylesheet
++// already, without writing those rules again.
++export function atomicClasses(style) {
++  return compileAtomic(style, false)[0];
++}
++function compileAtomic(style, withRules) {
+   var compiledStyle = {
+     $$css: true
+   };
    var compiledRules = [];
    function atomicCompile(srcProp, prop, value) {
      var valueString = stringifyValueWithProperty(value, prop);
@@ -356,8 +517,32 @@ index 5b9acd493051094810d91bd0f16fec98741a212f..569fd2773bd21b6c17dd8c37397fc56a
 +    var cacheKey = srcProp + prop + valueString;
      var cachedResult = cache.get(cacheKey);
      var identifier;
-     if (cachedResult != null) {
-@@ -429,7 +432,10 @@ function createDeclarationBlock(style) {
+-    if (cachedResult != null) {
+-      identifier = cachedResult[0];
+-      compiledRules.push(cachedResult[1]);
+-    } else {
++    if (cachedResult == null) {
+       var v = srcProp !== prop ? cacheKey : valueString;
+-      identifier = createIdentifier('r', srcProp, v);
+-      var order = customGroup[srcProp] || atomicGroup;
+-      var rules = createAtomicRules(identifier, prop, value);
+-      var orderedRules = [rules, order];
+-      compiledRules.push(orderedRules);
+-      cache.set(cacheKey, [identifier, orderedRules]);
++      cachedResult = [createIdentifier('r', srcProp, v), null];
++      cache.set(cacheKey, cachedResult);
++    }
++    identifier = cachedResult[0];
++    if (withRules) {
++      if (cachedResult[1] == null) {
++        var order = customGroup[srcProp] || atomicGroup;
++        cachedResult[1] = [createAtomicRules(identifier, prop, value), order];
++      }
++      compiledRules.push(cachedResult[1]);
+     }
+     return identifier;
+   }
+@@ -429,7 +442,10 @@ function createDeclarationBlock(style) {
   */
  function createIdentifier(prefix, name, key) {
    var hashedString = hash(name + key);
@@ -432,13 +617,32 @@ index 86fad4b02c974213f39c53af8333a095ff50b53f..bf7ba40904c870be404b90f54efced01
    var selector = cssText.split('{')[0].trim();
    return selector !== '' ? selector.replace(selectorPattern, '$1') : null;
 diff --git a/dist/exports/StyleSheet/index.js b/dist/exports/StyleSheet/index.js
-index 891994c511839216d523e68786daea85261539fb..88442a1f1789129b50a61604198df71d0c7ef5e8 100644
+index 891994c511839216d523e68786daea85261539fb..ab96ed5817ebb70ff661e974b66907568d4c5fe8 100644
 --- a/dist/exports/StyleSheet/index.js
 +++ b/dist/exports/StyleSheet/index.js
-@@ -23,6 +23,27 @@ var defaultPreprocessOptions = {
+@@ -1,6 +1,4 @@
+ import _objectSpread from "@babel/runtime/helpers/objectSpread2";
+-import _objectWithoutPropertiesLoose from "@babel/runtime/helpers/objectWithoutPropertiesLoose";
+-var _excluded = ["writingDirection"];
+ /**
+  * Copyright (c) Nicolas Gallagher.
+  *
+@@ -10,7 +8,7 @@ var _excluded = ["writingDirection"];
+  * 
+  */
+ 
+-import { atomic, classic, inline } from './compiler';
++import { atomic, atomicClasses, classic, inline } from './compiler';
+ import { createSheet } from './dom';
+ import { localizeStyle } from 'styleq/transform-localize-style';
+ import { preprocess } from './preprocess';
+@@ -23,23 +21,105 @@ var defaultPreprocessOptions = {
    shadow: true,
    textShadow: true
  };
+-function customStyleq(styles, options) {
+-  if (options === void 0) {
+-    options = {};
 +
 +// KROMA: a style nobody registered paints inline, one declaration per element.
 +// A value only a render knows is allowed through; anything else is a
@@ -460,33 +664,113 @@ index 891994c511839216d523e68786daea85261539fb..88442a1f1789129b50a61604198df71d
 +  console.warn('[kroma] a style painted inline instead of as classes: {' + values + '}. Declare it with styles() so it is registered, or keep only the values a render computes.');
 +}
 +
- function customStyleq(styles, options) {
-   if (options === void 0) {
-     options = {};
-@@ -37,6 +58,9 @@ function customStyleq(styles, options) {
++function plainDirection(options) {
++  for (var key in options) {
++    if (key !== 'writingDirection') return false;
+   }
+-  var _options = options,
+-    writingDirection = _options.writingDirection,
+-    preprocessOptions = _objectWithoutPropertiesLoose(_options, _excluded);
+-  var isRTL = writingDirection === 'rtl';
++  return true;
++}
++
++// KROMA: a style whose rules a build wrote into the static stylesheet needs its
++// class names alone, and only once an element wears it.
++function compiledOf(style) {
++  var compiledStyle = staticStyleMap.get(style);
++  if (compiledStyle == null && style.$$static === true) {
++    compiledStyle = atomicClasses(preprocess(style, defaultPreprocessOptions));
++    staticStyleMap.set(style, compiledStyle);
++  }
++  return compiledStyle;
++}
++function resolverOf(isRTL, preprocessOptions) {
+   return styleq.factory({
+     transform(style) {
+-      var compiledStyle = staticStyleMap.get(style);
++      var compiledStyle = compiledOf(style);
        if (compiledStyle != null) {
          return localizeStyle(compiledStyle, isRTL);
        }
+-      return preprocess(style, _objectSpread(_objectSpread({}, defaultPreprocessOptions), preprocessOptions));
 +      if (process.env.NODE_ENV === 'development') {
 +        reportInlineStyle(style);
 +      }
-       return preprocess(style, _objectSpread(_objectSpread({}, defaultPreprocessOptions), preprocessOptions));
++      return preprocess(style, preprocessOptions);
      }
-   })(styles);
-@@ -56,7 +80,11 @@ function compileAndInsertAtomic(style) {
-   var _atomic = atomic(preprocess(style, defaultPreprocessOptions)),
-     compiledStyle = _atomic[0],
-     compiledOrderedRules = _atomic[1];
--  insertRules(compiledOrderedRules);
-+  // KROMA: a style whose rules a build wrote into the static stylesheet is
-+  // compiled to the same classes and inserted nowhere.
-+  if (style.$$static !== true) {
-+    insertRules(compiledOrderedRules);
+-  })(styles);
++  });
++}
++
++// KROMA: one resolver per writing direction, rather than one per element.
++var resolveLTR = resolverOf(false, defaultPreprocessOptions);
++var resolveRTL = resolverOf(true, defaultPreprocessOptions);
++function customStyleq(styles, options) {
++  if (options === void 0) {
++    options = {};
 +  }
-   return compiledStyle;
++  var isRTL = options.writingDirection === 'rtl';
++  if (plainDirection(options)) {
++    return isRTL ? resolveRTL(styles) : resolveLTR(styles);
++  }
++  return resolverOf(isRTL, Object.assign({}, defaultPreprocessOptions, options))(styles);
++}
++
++// KROMA: what a list of registered styles paints never changes, so it is kept
++// under the styles themselves, in the order they are worn. A list holding an
++// inline style has no place here and is null.
++var wornLTR = {
++  next: new WeakMap(),
++  props: undefined
++};
++var wornRTL = {
++  next: new WeakMap(),
++  props: undefined
++};
++function wear(node, style) {
++  if (style == null || style === false) return node;
++  if (Array.isArray(style)) {
++    for (var i = 0; i < style.length && node != null; i++) node = wear(node, style[i]);
++    return node;
++  }
++  var next = node.next.get(style);
++  if (next === undefined && typeof style === 'object' && (style.$$static === true || staticStyleMap.has(style))) {
++    next = {
++      next: new WeakMap(),
++      props: undefined
++    };
++    node.next.set(style, next);
++  }
++  return next;
++}
++function wornStyles(styles, isRTL) {
++  var node = wear(isRTL ? wornRTL : wornLTR, styles);
++  if (node == null) return null;
++  if (node.props === undefined) node.props = isRTL ? resolveRTL(styles) : resolveLTR(styles);
++  return node.props;
  }
- function compileAndInsertReset(style, key) {
-@@ -178,6 +206,12 @@ StyleSheet.getSheet = getSheet;
+ function insertRules(compiledOrderedRules) {
+   compiledOrderedRules.forEach(_ref => {
+@@ -87,7 +167,7 @@ function create(styles) {
+   Object.keys(styles).forEach(key => {
+     var styleObj = styles[key];
+     // Only compile at runtime if the style is not already compiled
+-    if (styleObj != null && styleObj.$$css !== true) {
++    if (styleObj != null && styleObj.$$css !== true && styleObj.$$static !== true) {
+       var compiledStyles;
+       if (key.indexOf('$raw') > -1) {
+         compiledStyles = compileAndInsertReset(styleObj, key.split('$raw')[0]);
+@@ -163,6 +243,8 @@ function StyleSheet(styles, options) {
+     options = {};
+   }
+   var isRTL = options.writingDirection === 'rtl';
++  var known = plainDirection(options) ? wornStyles(styles, isRTL) : null;
++  if (known != null) return known;
+   var styleProps = customStyleq(styles, options);
+   if (Array.isArray(styleProps) && styleProps[1] != null) {
+     styleProps[1] = inline(styleProps[1], isRTL);
+@@ -178,6 +260,12 @@ StyleSheet.getSheet = getSheet;
  // `hairlineWidth` is not implemented using screen density as browsers may
  // round sub-pixel values down to `0`, causing the line not to be rendered.
  StyleSheet.hairlineWidth = 1;

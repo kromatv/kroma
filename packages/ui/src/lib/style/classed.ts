@@ -14,11 +14,6 @@ type Resolver = (
 
 type Layer = object | null | undefined | false;
 
-const SINGLE: Readonly<Record<TextDirection, WeakMap<object, string | undefined>>> = {
-  ltr: new WeakMap(),
-  rtl: new WeakMap(),
-};
-
 const pageDirection = (): TextDirection =>
   webDocument()?.documentElement.dir === 'rtl' ? 'rtl' : 'ltr';
 
@@ -29,21 +24,6 @@ export function classes(...layers: Layer[]): string | undefined {
   if (!WEB) {
     return undefined;
   }
-  const live = layers.filter((layer): layer is object => Boolean(layer));
-  if (live.length === 0) {
-    return undefined;
-  }
   const resolve = StyleSheet as unknown as Resolver;
-  const options = { writingDirection: pageDirection() };
-  if (live.length > 1) {
-    return resolve(live, options)[0] || undefined;
-  }
-  const one = live[0] as object;
-  const cache = SINGLE[options.writingDirection];
-  if (cache.has(one)) {
-    return cache.get(one);
-  }
-  const name = resolve([one], options)[0] || undefined;
-  cache.set(one, name);
-  return name;
+  return resolve(layers, { writingDirection: pageDirection() })[0] || undefined;
 }

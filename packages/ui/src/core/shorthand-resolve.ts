@@ -53,28 +53,21 @@ export function splitShorthand(
   const shorthand: Record<string, unknown> = {};
   const rest: Record<string, unknown> = {};
   const parts: string[] = [];
-  let any = false;
   let breakpoints = 0;
   for (const [name, value] of Object.entries(props)) {
     if (!names.has(name)) {
       rest[name] = value;
-      continue;
-    }
-    shorthand[name] = value;
-    any = true;
-    if (value === undefined) {
-      continue;
-    }
-    if (isPrimitive(value)) {
-      parts.push(`${name}:${String(value)}`);
-    } else {
+    } else if (value !== undefined) {
+      shorthand[name] = value;
       breakpoints |= breakpointBits(value);
-      parts.push(`${name}:${JSON.stringify(value)}`);
+      parts.push(`${name}:${isPrimitive(value) ? value : JSON.stringify(value)}`);
     }
   }
-  parts.sort((a, b) => (a < b ? -1 : 1));
-  return { shorthand, rest, any, key: parts.join(';'), breakpoints };
+  const key = parts.length > 1 ? parts.sort(byName).join(';') : (parts[0] ?? '');
+  return { shorthand, rest, any: parts.length > 0, key, breakpoints };
 }
+
+const byName = (a: string, b: string) => (a < b ? -1 : 1);
 
 /**
  * Which breakpoints a whole declaration names, for a consumer that compiles one

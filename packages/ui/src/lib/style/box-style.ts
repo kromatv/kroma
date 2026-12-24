@@ -9,10 +9,10 @@ import { StyleSheet, type ViewStyle } from 'react-native';
 import { breakpointIndex } from '#ui/core/breakpoint';
 import { boxStyle } from '#ui/core/shorthand-resolve';
 import type { BoxStyleProps } from '#ui/core/shorthands';
-import { DEFAULT_STYLE_SCOPE, type StyleScope } from '#ui/core/style-scope';
-import { activeTheme, themedCache } from '#ui/core/theme';
+import { DEFAULT_STYLE_SCOPE, type StyleScope, scopedCache } from '#ui/core/style-scope';
+import { activeTheme } from '#ui/core/theme';
 
-const shared = new WeakMap<StyleScope, ReturnType<typeof themedCache<ViewStyle>>>();
+const shared = scopedCache<ViewStyle>();
 
 /**
  * The same style, by identity, for the same shorthand props.
@@ -32,12 +32,8 @@ export function sharedBoxStyle(
   p: Readonly<BoxStyleProps>,
   scope: StyleScope = DEFAULT_STYLE_SCOPE,
 ): ViewStyle {
-  let cache = shared.get(scope);
-  if (!cache) {
-    cache = themedCache<ViewStyle>(4096, scope.theme);
-    shared.set(scope, cache);
-  }
-  return cache(
+  return shared(
+    scope,
     key,
     () =>
       StyleSheet.create({

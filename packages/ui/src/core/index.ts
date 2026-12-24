@@ -41,7 +41,6 @@ export {
   KROMA,
   KROMA_LIGHT,
   themed,
-  themedCache,
   themeVersion,
 } from './theme';
 export { KROMA_KIDS, KROMA_KIDS_LIGHT, kidsTheme } from './theme-kids';

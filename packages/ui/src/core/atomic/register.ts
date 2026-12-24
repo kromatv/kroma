@@ -1,9 +1,8 @@
-import { StyleSheet } from 'react-native';
 import { isStaticStyle, markStatic, type StaticStates } from './static-style';
 
 /**
- * A style the build compiled, made live: marked, frozen and registered with
- * the renderer, which compiles it to the classes the build emitted and inserts
+ * A style the build compiled, made live: marked and frozen. The renderer reads
+ * the mark and names its classes the first time an element wears it, inserting
  * nothing. What the build writes in place of a static declaration.
  */
 export function staticStyle(
@@ -12,7 +11,6 @@ export function staticStyle(
 ): Record<string, unknown> {
   markStatic(values, states);
   Object.freeze(values);
-  StyleSheet.create({ compiled: values as never });
   return values;
 }
 

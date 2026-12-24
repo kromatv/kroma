@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { mergeStatic, staticStyle } from './register';
 import { isStaticStyle } from './static-style';
 
-type Renderer = ((styles: unknown) => [string, Record<string, unknown> | null]) & {
+type Renderer = ((
+  styles: unknown,
+  options?: { writingDirection: 'ltr' | 'rtl' },
+) => [string, Record<string, unknown> | null]) & {
   getSheet(): { textContent: string };
 };
 
@@ -49,6 +52,51 @@ describe('staticStyle', () => {
       resizeMode: 'cover',
       width: 10,
     });
+  });
+});
+
+describe('the classes of a list of styles', () => {
+  it('are worked out once for the same styles in the same order', () => {
+    const base = staticStyle({ paddingTop: 8, opacity: 0.5 });
+    const over = StyleSheet.create({ over: { opacity: 1 } }).over;
+
+    const first = renderer([base, [null, over]]);
+
+    expect(renderer([base, false, over])).toBe(first);
+    expect(first[0].split(' ').sort()).toEqual(
+      renderer([staticStyle({ paddingTop: 8, opacity: 1 })])[0]
+        .split(' ')
+        .sort(),
+    );
+  });
+
+  it('follow the order the styles are worn in', () => {
+    const faint = staticStyle({ opacity: 0.5 });
+    const solid = staticStyle({ opacity: 1 });
+
+    expect(renderer([faint, solid])[0]).toBe(renderer([solid])[0]);
+    expect(renderer([solid, faint])[0]).toBe(renderer([faint])[0]);
+  });
+
+  it('are kept apart for each writing direction', () => {
+    const lead = staticStyle({ paddingStart: 6 });
+
+    const [leftToRight] = renderer([lead], { writingDirection: 'ltr' });
+    const [rightToLeft] = renderer([lead], { writingDirection: 'rtl' });
+
+    expect(leftToRight).not.toBe(rightToLeft);
+    expect(renderer([lead], { writingDirection: 'ltr' })[0]).toBe(leftToRight);
+  });
+
+  it('leave a value the render computed to the element, read again each time', () => {
+    const base = staticStyle({ paddingTop: 8 });
+    const size = { width: 10 };
+
+    const first = renderer([base, size]);
+    size.width = 12;
+
+    expect(first[1]).toEqual({ width: '10px' });
+    expect(renderer([base, size])[1]).toEqual({ width: '12px' });
   });
 });
 

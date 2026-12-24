@@ -80,14 +80,20 @@ how to tell a compiler fault from a runtime one.
 `staticStyle(longhands, states?)` is the resolved declaration itself, frozen,
 carrying a non-enumerable `$$static` mark and, for a recipe layer, its
 `_hover` / `_focus` / `_press` / `_disabled` coats under `$$states`, each a
-static leaf of its own. The renderer registers it exactly as it registers a
-style compiled at runtime: the same hashing, the same classes, the same cache
-hit on every render. Only the rule insertion is skipped, because the sheet
-already holds them.
+static leaf of its own. The renderer names its classes exactly as it names
+those of a style compiled at runtime, the first time an element wears it: a
+module that loads pays for none of its styles. No rule is written, because the
+sheet already holds them.
 
-The patch on react-native-web carries nine hunks, each a few lines:
+The patch on react-native-web carries eleven changes, each a few lines:
 
-- `StyleSheet.create` compiles a `$$static` style and inserts nothing.
+- A `$$static` style is compiled when an element first wears it, to its class
+  names alone. `StyleSheet.create` passes it by.
+- What a list of registered styles paints is kept under the styles themselves,
+  in the order they are worn, so an element that renders again walks the list
+  and joins nothing. A list holding an inline style is resolved every time.
+- One resolver per writing direction serves every element, where upstream made
+  one per element per render.
 - The class name is the hash alone, six characters, on a dev server as in a
   build.
 - The ordered sheet, when it is created, reads every atomic-shaped selector
