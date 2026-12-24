@@ -1,6 +1,6 @@
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Surface, Text } from '@kromatv/ui/kit';
+import { Section } from '@kromatv/ui/kit';
 import { DeliveryLog } from '#admin/features/notifications/delivery-log.component';
 import { Polled } from '#admin/shared/page/poll-status.component';
 
@@ -17,16 +17,14 @@ export function NotificationDeliveries() {
     POLL_MS,
   );
   return (
-    <Surface elevated pad="none" p={22} radius="xl" border="border" gap={16}>
-      <Box gap={4}>
-        <Text variant="label">{t('admin.deliveriesTitle')}</Text>
-        <Text variant="meta" color="textDim">
-          {t('admin.deliveriesSub')}
-        </Text>
-      </Box>
+    <Section.Root>
+      <Section.Header>
+        <Section.Title>{t('admin.deliveriesTitle')}</Section.Title>
+      </Section.Header>
       <Polled poll={poll} rows={3}>
         {(data) => <DeliveryLog deliveries={data.deliveries} />}
       </Polled>
-    </Surface>
+      <Section.Footer>{t('admin.deliveriesSub')}</Section.Footer>
+    </Section.Root>
   );
 }

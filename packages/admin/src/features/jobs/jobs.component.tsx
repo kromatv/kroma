@@ -10,7 +10,6 @@ import { JobCard } from '#admin/features/jobs/jobs-card.component';
 import { JobRow } from '#admin/features/jobs/jobs-row.component';
 import { JobSheet } from '#admin/features/jobs/jobs-sheet.component';
 import type { JobProgressCount } from '#admin/features/jobs/jobs-state';
-import { RealtimeBadge } from '#admin/shared/page/realtime-badge.component';
 import { Polled } from '#admin/shared/page/poll-status.component';
 
 const POLL_MS = 6000;
@@ -138,11 +137,7 @@ export function JobsScreen() {
   const t = useT();
   return (
     <>
-      <ConsoleHeader
-        title={t('admin.jobsTitle')}
-        subtitle={t('admin.jobsSub')}
-        aside={<RealtimeBadge />}
-      />
+      <ConsoleHeader title={t('admin.jobsTitle')} subtitle={t('admin.jobsSub')} live />
       <CapGate cap="settings.manage">
         <JobList />
       </CapGate>

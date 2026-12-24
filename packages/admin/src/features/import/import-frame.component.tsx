@@ -2,6 +2,7 @@ import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import {
   Box,
+  type BoxProps,
   Button,
   type ButtonProps,
   Divider,
@@ -10,6 +11,7 @@ import {
   Row,
   Surface,
   Text,
+  useBreakpoint,
 } from '@kromatv/ui/kit';
 import { type ComponentType, createContext, type ReactNode, useContext } from 'react';
 
@@ -17,7 +19,7 @@ type Band = Readonly<{ children?: ReactNode }>;
 type Line = Readonly<{ children: ReactNode }>;
 type Move = Readonly<GuidedFlowMoveProps>;
 
-const PAD = { base: 20, md: 28 } as const;
+const PAD = { base: 0, md: 28 } as const;
 
 const MOVE = {
   previous: { face: { variant: 'ghost', icon: 'chevron-left' }, word: 'common.back' },
@@ -101,18 +103,23 @@ export const ImportFrame = {
   Next: framed(consoleMove('next'), GuidedFlow.Next),
 };
 
+function Card(region: Readonly<BoxProps>) {
+  return <Surface pad="none" {...region} />;
+}
+
 /** One import screen in the admin console: a card as wide as the room it is
  * given and as tall as what it holds, so the page scrolls rather than the
- * screen. */
+ * screen. On a phone it stands on the page itself, with no card around it. */
 export function ConsoleFrame({
   label,
   children,
 }: Readonly<{ label: string; children: ReactNode }>) {
+  const Ground = useBreakpoint() === 'base' ? Box : Card;
   return (
     <InConsole.Provider value>
-      <Surface pad="none" role="region" accessibilityLabel={label}>
+      <Ground role="region" accessibilityLabel={label}>
         {children}
-      </Surface>
+      </Ground>
     </InConsole.Provider>
   );
 }

@@ -36,7 +36,7 @@ function DangerRow({ action }: Readonly<{ action: DangerAction }>) {
   return (
     <SettingLine label={action.title} hint={action.desc}>
       <Button
-        variant="danger"
+        variant="dangerGhost"
         size="sm"
         label={busy ? action.busyLabel : action.label}
         loading={busy}

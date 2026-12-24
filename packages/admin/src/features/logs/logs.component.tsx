@@ -10,7 +10,6 @@ import { ConsoleToolbar } from '#admin/shared/console/console-toolbar.component'
 import { FilterTrigger } from '#admin/shared/console/filter-trigger.component';
 import { LogLines } from '#admin/shared/logs/log-lines.component';
 import { useModuleName } from '#admin/shared/module-api/module-name.hook';
-import { RealtimeBadge } from '#admin/shared/page/realtime-badge.component';
 import { ConsoleSearch } from '#admin/shared/console/table-console';
 import { useSearchText } from '#admin/shared/console/use-search-text.hook';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
@@ -110,13 +109,7 @@ function LogsBody({ entries, follow }: Readonly<Pick<LogsView, 'entries'> & { fo
 
 function LogsHeader() {
   const t = useT();
-  return (
-    <ConsoleHeader
-      title={t('admin.logsTitle')}
-      subtitle={t('admin.logsSub')}
-      aside={<RealtimeBadge />}
-    />
-  );
+  return <ConsoleHeader title={t('admin.logsTitle')} subtitle={t('admin.logsSub')} live />;
 }
 
 function useShownSource(source: string | undefined, onChange?: (source: string) => void) {

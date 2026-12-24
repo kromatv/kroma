@@ -17,7 +17,7 @@
   "admin.updatesBackupHint": "インストール前に、アカウント、設定、視聴履歴のローカルバックアップが保存されます。エクスポートしたコピーも、安全な場所に保管してください。",
   "admin.updatesBinaryHint": "ホストで管理されるコマンドが、プラットフォームに合わせて置き換えと再起動を行います。アップデーターはその後、実行中のビルドを検証します。",
   "admin.updatesBuild": "ビルド{build}",
-  "admin.updatesCanaryHint": "最新のビルドをいち早く使えます。不具合があったり、アップデートの頻度が高くなったりします。Stableに戻す場合は、Stableが追いつくまで待つことになります。",
+  "admin.updatesCanaryHint": "最新のビルドをいち早く使えますが、不具合もあります。Stableに戻すには、Stableが追いつくまで待ちます。",
   "admin.updatesCheck": "アップデートを確認",
   "admin.updatesCheckFailed": "最新のリリースを確認できませんでした。",
   "admin.updatesComplete": "アップデート完了",

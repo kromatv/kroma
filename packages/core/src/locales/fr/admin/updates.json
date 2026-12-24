@@ -17,7 +17,7 @@
   "admin.updatesBackupHint": "Avant l'installation, KROMA enregistre une sauvegarde locale des comptes, des réglages et de l'historique de lecture. Gardez aussi une copie exportée en lieu sûr.",
   "admin.updatesBinaryHint": "Une commande gérée par l'hôte remplace votre installation et la redémarre. L'outil vérifie ensuite la version lancée.",
   "admin.updatesBuild": "Build {build}",
-  "admin.updatesCanaryHint": "Les nouveautés en avant-première, avec des mises à jour plus fréquentes et quelques défauts possibles. En revenant à Stable, vous attendez que Stable rattrape votre version.",
+  "admin.updatesCanaryHint": "Les nouveautés en avant-première, avec quelques défauts possibles. Pour revenir, il faut attendre que Stable la rattrape.",
   "admin.updatesCheck": "Rechercher une mise à jour",
   "admin.updatesCheckFailed": "Impossible de vérifier la dernière version.",
   "admin.updatesComplete": "Mise à jour terminée",

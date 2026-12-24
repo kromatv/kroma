@@ -16,7 +16,7 @@ import { Linking } from 'react-native';
 import { AdminLink } from '#admin/shared/platform/admin-platform';
 
 const ROOMY = { pad: 32, mark: 52, icon: 26, title: 'heading' } as const;
-const COMPACT = { pad: 22, mark: 40, icon: 22, title: 'h2' } as const;
+const COMPACT = { pad: 26, mark: 40, icon: 22, title: 'h2' } as const;
 
 function heroTitle(data: UpdateStatus): MessageKey {
   if (data.error) {

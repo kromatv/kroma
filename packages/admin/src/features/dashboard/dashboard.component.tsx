@@ -21,7 +21,6 @@ import { TopViewersSection } from '#admin/features/dashboard/dashboard-top-viewe
 import { TranscodingSection } from '#admin/features/dashboard/dashboard-transcoding.component';
 import { UpdateCallout } from '#admin/features/dashboard/dashboard-update.component';
 import { firstRead, Polled } from '#admin/shared/page/poll-status.component';
-import { RealtimeBadge } from '#admin/shared/page/realtime-badge.component';
 import { useAdmin } from '#admin/shared/platform/shell-context';
 
 const SESSIONS_POLL_MS = 3000;
@@ -66,13 +65,9 @@ function DashboardHeader() {
   const { serverInfo } = useAdmin();
   const server = serverInfo?.name ?? 'KROMA';
   if (useBreakpoint() === 'base') {
-    return (
-      <ConsoleHeader overline={server} title={t('admin.dashboard')} aside={<RealtimeBadge />} />
-    );
+    return <ConsoleHeader overline={server} title={t('admin.dashboard')} live />;
   }
-  return (
-    <ConsoleHeader title={server} suffix={t('admin.dashboardSuffix')} aside={<RealtimeBadge />} />
-  );
+  return <ConsoleHeader title={server} suffix={t('admin.dashboardSuffix')} live />;
 }
 
 function avatarsOf(roster: readonly AdminUser[]): Map<string, string | null> {

@@ -22,7 +22,7 @@
   "admin.transcodeCacheFolder": "Ordner für den Transkodierungs-Cache",
   "admin.transcodeCacheFolderDesc": "Temporäre Dateien, die beim Transkodieren entstehen",
   "admin.transcodeCacheLimit": "Limit für den Transkodierungs-Cache",
-  "admin.transcodeCacheLimitDesc": "Speicherplatz für die HLS-Segmente laufender Streams. Bei inaktiven Streams werden die ältesten Segmente zuerst entfernt; ein Stream, der gerade läuft, wird nie unterbrochen",
+  "admin.transcodeCacheLimitDesc": "Platz für live umgewandelte Streams. Die ältesten werden zuerst geleert, nie einer, der gerade läuft.",
   "admin.transcodeCacheSize": "Transkodierungs-Cache",
   "admin.transcodeDir": "Ordner für die Transkodierung",
   "admin.transcoderSpeed": "Geschwindigkeit der Transkodierung"
