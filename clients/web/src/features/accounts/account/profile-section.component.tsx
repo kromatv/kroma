@@ -1,46 +1,15 @@
+import { SettingsSection } from '@kromatv/app';
 import type { User } from '@kromatv/client/accounts';
+import { SaveBar } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Button, Field, Text } from '@kromatv/ui/kit';
-import { StatusText } from '#web/features/accounts/account/ui';
+import { Box, Field } from '@kromatv/ui/kit';
 import { useProfileForm } from '#web/features/accounts/account/use-profile-form.hook';
 import { useAuth } from '#web/shared/lib/providers/auth';
-import { SettingCard } from '#web/shared/ui/page/setting-card.component';
 
 type ProfileFormState = ReturnType<typeof useProfileForm>;
 
 interface FormProps {
   form: ProfileFormState;
-}
-
-function SaveNote({ status, error }: Readonly<Pick<ProfileFormState, 'status' | 'error'>>) {
-  const t = useT();
-  if (status === 'saved' || status === 'error') {
-    return <StatusText status={status} error={error} />;
-  }
-  return (
-    <Text variant="meta" color="textDim">
-      {t('account.profileInfoHint')}
-    </Text>
-  );
-}
-
-function SaveBar({ form }: Readonly<FormProps>) {
-  const t = useT();
-  const saving = form.status === 'saving';
-  return (
-    <>
-      <Box flex minW={160}>
-        <SaveNote status={form.status} error={form.error} />
-      </Box>
-      <Button
-        size="sm"
-        label={saving ? t('common.saving') : t('common.save')}
-        onPress={form.submit}
-        loading={saving}
-        disabled={!form.canSave}
-      />
-    </>
-  );
 }
 
 function ProfileFields({ form: { typed, type } }: Readonly<FormProps>) {
@@ -76,14 +45,16 @@ function ProfileForm({ user }: Readonly<{ user: User }>) {
   const form = useProfileForm(user);
   return (
     <form onSubmit={form.submit}>
-      <SettingCard
-        icon="user"
-        title={t('account.sectionInfo')}
-        description={t('account.profileInfoDesc')}
-        footer={<SaveBar form={form} />}
-      >
+      <SettingsSection title={t('account.sectionInfo')} hint={t('account.profileInfoHint')}>
         <ProfileFields form={form} />
-      </SettingCard>
+      </SettingsSection>
+      <SaveBar
+        changed={form.canSave}
+        busy={form.status === 'saving'}
+        saved={form.status === 'saved'}
+        error={form.error}
+        onSave={form.submit}
+      />
     </form>
   );
 }

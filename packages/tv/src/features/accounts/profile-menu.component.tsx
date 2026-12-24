@@ -64,7 +64,7 @@ function HeldProfile({ account }: Readonly<{ account: StoredSession }>) {
         <Text variant="headingTv" lines={1}>
           {account.user.username}
         </Text>
-        <Text variant="label" color="textDim">
+        <Text variant="labelTv" color="textDim">
           {t('settings.signOutDesc')}
         </Text>
       </Box>

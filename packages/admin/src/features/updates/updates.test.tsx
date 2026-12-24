@@ -260,6 +260,15 @@ it('closes the restart once the server is back when the shell has nothing else t
   expect(screen.queryByText('Restart dialog')).toBeNull();
 });
 
+it('shows one version while there is nothing newer', () => {
+  patchData({ available: false });
+
+  show();
+
+  expect(screen.getByText('v0.1.41')).toBeTruthy();
+  expect(screen.queryByText('v0.1.42')).toBeNull();
+});
+
 it('lays both builds out on a phone', () => {
   windowWidth(390);
   show();

@@ -11,6 +11,7 @@ import type { SubtitleGenRequest } from './gen';
 import { TranscribeFields, TranslateFields } from './generation-fields.component';
 import { type GenerationForm, useGenerationForm } from './generation-form.hook';
 import { ModeTabs } from './mode-tabs.component';
+import { usePanelText } from './panel-text.hook';
 
 interface GenerateWizardProps {
   caps: PlayerSubCapabilities | null;
@@ -58,12 +59,13 @@ interface WizardHeadProps {
 }
 
 function WizardHead({ form, caps, onClose }: Readonly<WizardHeadProps>) {
+  const text = usePanelText();
   const t = useT();
 
   return (
     <>
       <Box row align="center" between gap={16} mb={24}>
-        <Text variant="subheadingTv">{t('player.subGenerate')}</Text>
+        <Text style={text.heading}>{t('player.subGenerate')}</Text>
         {/* Pointer-only close: controlled at `false` so it never becomes a
             platform focus target (see ../../lib/virtual-focus.ts); not in the
             field list. */}
@@ -99,17 +101,15 @@ interface WizardFootProps {
 
 function WizardFoot({ disabled, onStart }: Readonly<WizardFootProps>) {
   const s = useStyles(definition);
+  const text = usePanelText();
   const t = useT();
 
   return (
     <>
-      <Text style={s.backgroundHint} color="text/40">
-        {t('player.subGenBackground')}
-      </Text>
+      <Text style={[text.hint, s.backgroundHint]}>{t('player.subGenBackground')}</Text>
       <Button
         block
         variant="primary"
-        size="tv"
         icon="sparkles"
         label={t('player.subGenStart')}
         disabled={disabled}
@@ -122,5 +122,5 @@ function WizardFoot({ disabled, onStart }: Readonly<WizardFootProps>) {
 
 const definition = styles({
   startButton: { mt: 4 },
-  backgroundHint: { mx: 2, mt: 12, mb: 4, text: 'captionTv' },
+  backgroundHint: { mb: 4 },
 });

@@ -8,7 +8,7 @@
   "admin.remoteGetToken": "Get a token on Cloudflare",
   "admin.remoteLogs": "Connector logs",
   "admin.remoteManaged": "Managed connector (Cloudflare Tunnel)",
-  "admin.remoteManagedHint": "Optional. If your server has no tunnel yet, KROMA can run and supervise cloudflared to expose a public HTTPS URL without port-forwarding. If you already run a tunnel (a shared container, a system service), leave this off and just set the public URL.",
+  "admin.remoteManagedHint": "KROMA runs and watches cloudflared, with no port to forward. Leave it off if you already have a tunnel.",
   "admin.remoteNoLogs": "No logs yet.",
   "admin.remoteSaved": "Saved",
   "admin.remoteSince": "Since",

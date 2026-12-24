@@ -8,7 +8,6 @@ import { useT } from '@kromatv/ui';
 import { type ColorValue, type IconName, IconWell, ListRow, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { SaveStatus } from '#web/shared/ui/page/save-dock.component';
 
 /** A preference row inside a {@link ListRow.Group}: an amber-tinted glyph, a
  * label with a muted description, and a right-aligned control. */
@@ -19,7 +18,7 @@ export function PrefRow({
   control,
 }: Readonly<{ icon: IconName; label: string; desc: string; control: ReactNode }>) {
   return (
-    <ListRow.Root size="md">
+    <ListRow.Root>
       <ListRow.Label>{label}</ListRow.Label>
       <ListRow.Hint>{desc}</ListRow.Hint>
       <ListRow.Leading>
@@ -29,6 +28,9 @@ export function PrefRow({
     </ListRow.Root>
   );
 }
+
+/** Where a save stands: nothing to say, in flight, done, or refused. */
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
 export type Strength = {
   score: 0 | 1 | 2 | 3 | 4;

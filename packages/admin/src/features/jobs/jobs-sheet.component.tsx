@@ -4,7 +4,7 @@ import { SettingLine, SettingLink } from '@kromatv/module-sdk';
 import { useLocale, useT } from '@kromatv/ui';
 import { ActionRow, Box, Callout, Drawer, ListRow, Section, Switch, Text } from '@kromatv/ui/kit';
 import { type JobActions, useJobsActions } from '#admin/features/jobs/jobs-actions.hook';
-import type { JobProps } from '#admin/features/jobs/jobs-card.component';
+import type { JobProps } from '#admin/features/jobs/jobs-line.component';
 import { JobHistory } from '#admin/features/jobs/jobs-detail.component';
 import { dur, rel } from '#admin/features/jobs/jobs-format';
 import { JobProgress } from '#admin/features/jobs/jobs-progress.component';

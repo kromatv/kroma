@@ -5,8 +5,8 @@ import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PinCard } from './pin-card.component';
-import { SecurityCard } from './security-card.component';
+import { PinRow } from './pin-row.component';
+import { PasswordRow } from './password-row.component';
 
 const auth = vi.hoisted(() => ({
   user: { id: 'u1', hasPin: false },
@@ -48,7 +48,7 @@ afterEach(() => {
 
 describe('the password card', () => {
   it('opens its dialog only when the change is asked for', () => {
-    render(<SecurityCard />, { wrapper: Providers });
+    render(<PasswordRow />, { wrapper: Providers });
 
     expect(screen.queryByText('Current password')).toBeNull();
 
@@ -59,7 +59,7 @@ describe('the password card', () => {
   });
 
   it('closes again on cancel', () => {
-    render(<SecurityCard />, { wrapper: Providers });
+    render(<PasswordRow />, { wrapper: Providers });
     press('Update password');
 
     press('Cancel');
@@ -69,7 +69,7 @@ describe('the password card', () => {
 
   it('sends the current and the new password, then closes', async () => {
     auth.changePassword.mockResolvedValue(undefined);
-    render(<SecurityCard />, { wrapper: Providers });
+    render(<PasswordRow />, { wrapper: Providers });
     press('Update password');
 
     type('Current password', 'old secret');
@@ -84,7 +84,7 @@ describe('the password card', () => {
   });
 
   it('sends nothing while the two new passwords differ, and says so', () => {
-    render(<SecurityCard />, { wrapper: Providers });
+    render(<PasswordRow />, { wrapper: Providers });
     press('Update password');
 
     type('Current password', 'old secret');
@@ -99,7 +99,7 @@ describe('the password card', () => {
 
 describe('a new password shorter than the server takes', () => {
   it('is not sent', () => {
-    render(<SecurityCard />, { wrapper: Providers });
+    render(<PasswordRow />, { wrapper: Providers });
     press('Update password');
 
     type('Current password', 'old secret');
@@ -113,7 +113,7 @@ describe('a new password shorter than the server takes', () => {
 
 describe('the profile lock card', () => {
   it('is a switch that is off, and turning it on asks for a new PIN', () => {
-    render(<PinCard />, { wrapper: Providers });
+    render(<PinRow />, { wrapper: Providers });
     const lock = screen.getByRole('switch', { name: 'Profile lock' });
 
     expect(lock.getAttribute('aria-checked')).toBe('false');
@@ -127,7 +127,7 @@ describe('the profile lock card', () => {
 
   it('is on once a PIN is set, and turning it off asks for the current PIN', () => {
     auth.user = { id: 'u1', hasPin: true };
-    render(<PinCard />, { wrapper: Providers });
+    render(<PinRow />, { wrapper: Providers });
     const lock = screen.getByRole('switch', { name: 'Profile lock' });
 
     expect(lock.getAttribute('aria-checked')).toBe('true');
@@ -140,7 +140,7 @@ describe('the profile lock card', () => {
   });
 
   it('opens the new PIN dialog at once when the page is asked to', () => {
-    render(<PinCard asked />, { wrapper: Providers });
+    render(<PinRow asked />, { wrapper: Providers });
 
     expect(screen.getByText('Choose a 4-digit PIN')).toBeTruthy();
   });
@@ -148,7 +148,7 @@ describe('the profile lock card', () => {
   it('opens nothing when asked on a profile that already has a PIN', () => {
     auth.user = { id: 'u1', hasPin: true };
 
-    render(<PinCard asked />, { wrapper: Providers });
+    render(<PinRow asked />, { wrapper: Providers });
 
     expect(screen.queryByText('Choose a 4-digit PIN')).toBeNull();
   });

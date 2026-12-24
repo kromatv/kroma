@@ -1,9 +1,9 @@
+import { SettingsSection } from '@kromatv/app';
 import type { SignInButton } from '@kromatv/client/accounts';
 import type { IdentityInfo } from '@kromatv/client/sso';
 import { useFormat, useT } from '@kromatv/ui';
 import { Box, Button, IconWell, ListRow, ProviderMark, Text } from '@kromatv/ui/kit';
 import { NoteRow } from '#web/features/accounts/account/note-row.component';
-import { PrefRow } from '#web/features/accounts/account/ui';
 import { useIdentities, useUnlink } from '#web/features/accounts/account/use-identities.hook';
 import { imageUrl } from '#web/shared/lib/connection/api';
 
@@ -54,6 +54,7 @@ function ProviderRow({ provider, busy, onLink }: Readonly<ProviderRowProps>) {
       </ListRow.Leading>
       <ListRow.Trailing>
         <Button
+          variant="glass"
           size="sm"
           icon="link"
           label={t('account.identityLink')}
@@ -75,25 +76,21 @@ export function IdentitiesCard() {
     return null;
   }
   return (
-    <ListRow.Group size="md">
-      <PrefRow
-        icon="id"
-        label={t('account.identities')}
-        desc={t('account.identitiesDesc')}
-        control={null}
-      />
-      {error ? <NoteRow text={error} color="danger" /> : null}
-      {linked.map((identity) => (
-        <IdentityRow key={identity.id} identity={identity} onOutcome={setError} />
-      ))}
-      {free.map((provider) => (
-        <ProviderRow
-          key={provider.id}
-          provider={provider}
-          busy={linking === provider.id}
-          onLink={() => void link(provider)}
-        />
-      ))}
-    </ListRow.Group>
+    <SettingsSection title={t('account.identities')} hint={t('account.identitiesDesc')}>
+      <ListRow.Group>
+        {error ? <NoteRow text={error} color="danger" /> : null}
+        {linked.map((identity) => (
+          <IdentityRow key={identity.id} identity={identity} onOutcome={setError} />
+        ))}
+        {free.map((provider) => (
+          <ProviderRow
+            key={provider.id}
+            provider={provider}
+            busy={linking === provider.id}
+            onLink={() => void link(provider)}
+          />
+        ))}
+      </ListRow.Group>
+    </SettingsSection>
   );
 }

@@ -121,7 +121,7 @@ describe('<Toaster>', () => {
 
   it('reads larger on a television, its glyph with it', () => {
     expect(noticeAt()).toEqual(['17px', '14px', '22']);
-    expect(noticeAt('tv')).toEqual(['23px', '19px', '28']);
+    expect(noticeAt('tv')).toEqual(['26px', '24px', '28']);
   });
 
   it('is silent, not fatal, with nothing mounted', () => {

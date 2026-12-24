@@ -10,7 +10,7 @@
   "admin.backupFile": "Fichier",
   "admin.backupFolderMissing": "Ce dossier n'existe pas. Choisissez-le à nouveau dans la liste.",
   "admin.backupFolderOutside": "Ce dossier est en dehors des dossiers que ce serveur peut utiliser.",
-  "admin.backupImportDesc": "Restaure les comptes, les réglages et l'historique depuis un fichier de sauvegarde, puis relance l'analyse des bibliothèques. Quand ce serveur a déjà un réglage, c'est la valeur de la sauvegarde qui l'emporte. Les bibliothèques de la sauvegarde rejoignent celles de ce serveur, et aucune n'est retirée.",
+  "admin.backupImportDesc": "Restaure les comptes, les réglages et l'historique d'un fichier, et ajoute ses bibliothèques aux vôtres. Pour un même réglage, la sauvegarde l'emporte.",
   "admin.backupImportFailed": "Impossible d'importer ce fichier. Vérifiez qu'il s'agit bien d'une sauvegarde KROMA.",
   "admin.backupImportTitle": "Importer une sauvegarde",
   "admin.backupImported": "Sauvegarde importée ({users} comptes) : une analyse a démarré. Si les chemins de vos films et séries ont changé, modifiez les dossiers des bibliothèques, puis relancez l'analyse.",

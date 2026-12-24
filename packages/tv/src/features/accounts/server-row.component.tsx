@@ -11,11 +11,12 @@ import {
   Skeleton,
   styles,
   Text,
-  fontSizes as textSizes,
   useStyles,
 } from '@kromatv/ui/kit';
 import type { ServerProbe } from '#tv/shared/health/use-servers-health.hook';
 import { ServerStatusPill } from '#tv/features/accounts/server-status.component';
+
+const META_LINE = 32;
 
 /**
  * One server in the add-profile list. Everything but the address comes from
@@ -53,14 +54,18 @@ export function ServerRow({
       </ListRow.Leading>
       <Box row align="center" gap={9}>
         <ListRow.Label>{name}</ListRow.Label>
-        {isNew ? <Badge tone="info">{t('addProfile.new')}</Badge> : null}
+        {isNew ? (
+          <Badge tone="info" size="tv">
+            {t('addProfile.new')}
+          </Badge>
+        ) : null}
       </Box>
-      <Text variant="leadTv" lines={1} color="textDim">
+      <Text variant="metaTv" lines={1} color="textDim">
         {address}
       </Text>
       {/* Fixed height: the meta line arrives one probe late, and the list must
           not reflow under the focused row when it does. */}
-      <Box h={16} justify="center">
+      <Box h={META_LINE} justify="center">
         <MetaLine meta={meta} pending={probe === undefined} />
       </Box>
       <ListRow.Trailing>
@@ -101,11 +106,11 @@ export function ServerRowSkeleton() {
   return (
     <Box style={[listRowVariants({ size: 'tv' }).root, s.ghost]}>
       <Skeleton w={42} h={42} radius="xl" />
-      <Box flex minW={0} gap={8}>
-        <Skeleton w={172} h={13} radius="pill" />
-        <Skeleton w={108} h={10} radius="pill" />
+      <Box flex minW={0} gap={14}>
+        <Skeleton w={260} h={20} radius="pill" />
+        <Skeleton w={180} h={18} radius="pill" />
       </Box>
-      <Skeleton w={58} h={10} radius="pill" />
+      <Skeleton w={84} h={18} radius="pill" />
     </Box>
   );
 }
@@ -115,12 +120,12 @@ function MetaLine({ meta, pending }: Readonly<{ meta: string | null; pending: bo
 
   if (meta) {
     return (
-      <Text lines={1} style={s.meta} color="text/42">
+      <Text variant="footnoteTv" lines={1} style={s.meta} color="text/42">
         {meta}
       </Text>
     );
   }
-  return pending ? <Skeleton w={130} h={8} radius="pill" /> : null;
+  return pending ? <Skeleton w={220} h={16} radius="pill" /> : null;
 }
 
 function metaOf(probe: ServerProbe | undefined, t: Translate): string | null {
@@ -141,6 +146,6 @@ function metaOf(probe: ServerProbe | undefined, t: Translate): string | null {
 }
 
 const sDefinition = styles({
-  meta: { fontSize: textSizes.captionRaised, fontWeight: '600', letterSpacing: 0.2 },
+  meta: { fontWeight: '600', letterSpacing: 0.2 },
   ghost: { opacity: 0.55 },
 });

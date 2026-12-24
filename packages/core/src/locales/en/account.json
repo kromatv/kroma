@@ -73,7 +73,6 @@
   "account.pinSubSet": "A PIN is asked before this profile opens on a shared device.",
   "account.preferences": "Preferences",
   "account.profile": "Profile",
-  "account.profileInfoDesc": "The name other people see, and the address you sign in with.",
   "account.profileInfoHint": "Your name appears on your requests and your reports.",
   "account.profileLock": "Profile lock",
   "account.profileSaved": "Profile saved",

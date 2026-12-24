@@ -1,9 +1,8 @@
 import type { PerfScopeRow } from '@kromatv/client/performance';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { type SortColumn, Table, Text } from '@kromatv/ui/kit';
+import { type SortColumn, Table } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { PerfFlags } from '#admin/features/performance/performance-flags.component';
 import {
   figuresLine,
   figuresOf,
@@ -18,18 +17,18 @@ import {
   PerfTable,
 } from '#admin/features/performance/performance-table.component';
 import { PerfRow } from '#admin/features/performance/performance-list.component';
+import { PerfName } from '#admin/features/performance/performance-name.component';
 import { scopeId } from '#admin/features/performance/performance-tabs';
 
 const COLUMNS: readonly PerfColumn[] = [
-  { column: 'name', labelKey: 'perf.colName', flex: 2.4, min: 220 },
+  { column: 'name', labelKey: 'perf.colName', flex: 1, min: 220 },
   { column: 'count', labelKey: 'perf.colCalls', width: 84, align: 'end' },
   { column: 'total', labelKey: 'perf.colTotal', width: 96, align: 'end' },
   { column: 'p50', labelKey: 'perf.colP50', width: 92, align: 'end' },
   { column: 'p95', labelKey: 'perf.colP95', width: 92, align: 'end' },
   { column: 'max', labelKey: 'perf.colMax', width: 92, align: 'end' },
   { column: 'sql', labelKey: 'perf.colSqlPerCall', width: 104, align: 'end' },
-  { labelKey: 'perf.colRepeat', flex: 1, min: 96, align: 'end' },
-  { labelKey: 'perf.colFlags', flex: 1.6, min: 180 },
+  { labelKey: 'perf.colRepeat', width: 124, align: 'end' },
 ];
 
 function ScopeRow({ row }: Readonly<{ row: PerfScopeRow }>) {
@@ -42,18 +41,13 @@ function ScopeRow({ row }: Readonly<{ row: PerfScopeRow }>) {
       flags={row.flags}
     >
       <Table.Cell>
-        <Text variant="label" font="mono" lines={1}>
-          {row.name}
-        </Text>
+        <PerfName name={row.name} flags={row.flags} />
       </Table.Cell>
       {figuresOf(row, SCOPE_FIGURES).map(([column, value]) => (
         <Table.Cell key={column}>
           <PerfNumber>{value}</PerfNumber>
         </Table.Cell>
       ))}
-      <Table.Cell>
-        <PerfFlags flags={row.flags} />
-      </Table.Cell>
     </PerfRow>
   );
 }

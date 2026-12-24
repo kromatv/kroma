@@ -36,7 +36,6 @@
   "admin.updatesInstalled": "Version installée",
   "admin.updatesInstalling": "Installation",
   "admin.updatesLastChecked": "Dernière vérification · {date}",
-  "admin.updatesLatest": "Dernière version du canal",
   "admin.updatesLoadFailed": "Votre serveur est injoignable.",
   "admin.updatesLoadFailedHint": "Nouvelle tentative en cours. Vérifiez que votre serveur fonctionne.",
   "admin.updatesLoading": "Vérification des mises à jour du serveur…",

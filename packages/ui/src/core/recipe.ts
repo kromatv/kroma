@@ -4,40 +4,44 @@
 //
 // See packages/ui/README.md for the authoring guide.
 
+import { use } from 'react';
 import { breakpointIndex, breakpointStep } from '#ui/core/breakpoint';
 import { compileRecipe, type Recipe } from '#ui/core/recipe-compile';
-import type { RecipeConfig } from '#ui/core/recipe-layers';
+import { type RecipeConfig, variantsOf } from '#ui/core/recipe-layers';
 import { declaredBreakpoints } from '#ui/core/shorthand-resolve';
-import { useStyleScope } from '#ui/core/style-context';
+import { BreakpointIndexContext, useStyleScope } from '#ui/core/style-context';
 import { DEFAULT_STYLE_SCOPE, type StyleScope } from '#ui/core/style-scope';
 import { themeVersion } from '#ui/core/theme';
 import type {
   AnySv,
-  FlatVariantGroups,
+  RecipeInput,
   SlotShapes,
-  StyleDecl,
-  StyleSlots,
   SvConfig,
-  SvFlatConfig,
   SvFn,
+  SvOf,
   VariantGroups,
 } from '#ui/core/types';
-import { useBreakpointStep } from '#ui/core/use-breakpoint.hook';
 
-/** Single slot: `base` plus flat variant options, which is most components. */
-export function sv<const V extends FlatVariantGroups = Record<string, never>>(
-  config: SvFlatConfig<V>,
-): SvFn<{ root: StyleDecl }, V>;
-
-/** Named slots, all painted. Only the names are inferred, never the shapes: a
- *  variant option paints keys the base never mentioned. */
+/**
+ * A component's design: what it starts from, what each variant changes, and what
+ * each interaction state changes on top.
+ *
+ *   const button = sv({
+ *     base: { px: 16, radius: 'md', bg: { base: 'accent', hover: 'accentHover' } },
+ *     variants: { size: { sm: { h: 32 }, lg: { h: 48 } } },
+ *     defaults: { size: 'sm' },
+ *   });
+ *
+ * `base` is for one slot, read back as `.root`; a component painting several
+ * names them under `slots`, and every layer then says which slot it paints.
+ */
 export function sv<
-  S extends Record<string, StyleDecl>,
-  const V extends VariantGroups<StyleSlots<S>> = Record<string, never>,
->(config: SvConfig<StyleSlots<S>, V> & { slots: S }): SvFn<StyleSlots<S>, V>;
+  const N extends string = never,
+  const V extends VariantGroups = Record<string, never>,
+>(config: RecipeInput<N, V>): SvOf<N, V>;
 
-export function sv(config: RecipeConfig): unknown {
-  return defineRecipe(config);
+export function sv(config: object): unknown {
+  return defineRecipe(config as RecipeConfig);
 }
 
 /**
@@ -50,37 +54,46 @@ export function sv(config: RecipeConfig): unknown {
  * shapes inline would forfeit inference of the variant groups, and every option
  * name would widen to `string`.
  */
-export function svFor<P extends SlotShapes>() {
-  return <const V extends VariantGroups<P> = Record<string, never>>(
-    config: SvConfig<P, V>,
-  ): SvFn<P, V> => sv(config as never) as SvFn<P, V>;
+export function svFor<P extends SlotShapes>(): <
+  const V extends VariantGroups = Record<string, never>,
+>(
+  config: SvConfig<P, V>,
+) => SvFn<P, V>;
+
+export function svFor(): unknown {
+  return defineRecipe;
 }
 
 const BIND_RECIPE = Symbol('scoped-recipe');
 const RECIPE_MASK = Symbol('recipe-breakpoints');
 
-function recipeMask(value: unknown): number {
-  if (!value || typeof value !== 'object') {
-    return 0;
-  }
-  return Object.values(value).reduce<number>(
-    (mask, child) => mask | recipeMask(child),
-    declaredBreakpoints(value),
-  );
+function recipeMask(config: RecipeConfig): number {
+  const flat = 'base' in config;
+  const layers: object[] = [
+    flat ? config.base : config.slots,
+    ...Object.values(variantsOf(config)).flatMap((options) => Object.values(options)),
+    ...(config.compound ?? []).map((rule) => rule.style),
+  ];
+  const declarations = flat ? layers : layers.flatMap((slots) => Object.values(slots));
+  return declarations.reduce<number>((mask, decl) => mask | declaredBreakpoints(decl ?? {}), 0);
 }
 
 type ScopedRecipe = AnySv & {
-  [RECIPE_MASK]?: number;
+  readonly [RECIPE_MASK]?: number;
   [BIND_RECIPE]?: (scope: StyleScope) => unknown;
 };
 
 function defineRecipe(config: RecipeConfig): Recipe {
   const definition = compileRecipe(config, DEFAULT_STYLE_SCOPE);
-  const mask = recipeMask(config);
+  let mask: number | undefined;
+  const steps = () => {
+    mask ??= recipeMask(config);
+    return mask;
+  };
   const roots = new WeakMap<StyleScope, { version: number; index: number; recipe: Recipe }>();
   const bind = (scope: StyleScope): Recipe => {
     const version = themeVersion(scope.theme);
-    const index = breakpointStep(mask, breakpointIndex(scope.breakpoints));
+    const index = breakpointStep(steps(), breakpointIndex(scope.breakpoints));
     const hit = roots.get(scope);
     if (hit?.version === version && hit.index === index) {
       return hit.recipe;
@@ -89,17 +102,23 @@ function defineRecipe(config: RecipeConfig): Recipe {
     roots.set(scope, { version, index, recipe });
     return recipe;
   };
-  Object.defineProperty(definition, RECIPE_MASK, { value: mask });
+  Object.defineProperty(definition, RECIPE_MASK, { get: steps });
   Object.defineProperty(definition, BIND_RECIPE, { value: bind });
   return definition;
 }
 
+const scoped = (recipe: unknown) => recipe as ScopedRecipe | undefined;
+
 export function bindRecipe<R>(recipe: R, scope: StyleScope): R {
-  return ((recipe as unknown as ScopedRecipe | undefined)?.[BIND_RECIPE]?.(scope) ?? recipe) as R;
+  return (scoped(recipe)?.[BIND_RECIPE]?.(scope) ?? recipe) as R;
 }
 
+/** A recipe bound to the styling root around the component: it follows the
+ *  root's theme and the breakpoints the recipe names. */
 export function useSv<R>(recipe: R): R {
   const scope = useStyleScope();
-  useBreakpointStep((recipe as ScopedRecipe | undefined)?.[RECIPE_MASK] ?? 0);
+  if (scoped(recipe)?.[RECIPE_MASK]) {
+    use(BreakpointIndexContext);
+  }
   return bindRecipe(recipe, scope);
 }

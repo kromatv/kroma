@@ -36,7 +36,6 @@
   "admin.updatesInstalled": "الإصدار المثبّت",
   "admin.updatesInstalling": "جارٍ التثبيت",
   "admin.updatesLastChecked": "آخر تحقق · {date}",
-  "admin.updatesLatest": "الأحدث في هذه القناة",
   "admin.updatesLoadFailed": "تعذّر الوصول إلى خادمك.",
   "admin.updatesLoadFailedHint": "تستمر المحاولة. تحقّق من أن خادمك يعمل.",
   "admin.updatesLoading": "جارٍ التحقق من حالة تحديث الخادم…",

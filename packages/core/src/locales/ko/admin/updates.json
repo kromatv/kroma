@@ -36,7 +36,6 @@
   "admin.updatesInstalled": "설치된 버전",
   "admin.updatesInstalling": "설치 중",
   "admin.updatesLastChecked": "마지막 확인 · {date}",
-  "admin.updatesLatest": "이 채널의 최신 버전",
   "admin.updatesLoadFailed": "서버에 연결할 수 없습니다.",
   "admin.updatesLoadFailedHint": "계속 시도하겠습니다. 서버가 실행 중인지 확인하세요.",
   "admin.updatesLoading": "서버의 업데이트 상태를 확인하는 중…",

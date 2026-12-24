@@ -107,7 +107,7 @@ describe('the personal information card', () => {
 
     await press('Save');
 
-    expect(screen.getByRole('button', { name: 'Saving…' })).toBeTruthy();
+    expect(save().getAttribute('aria-busy')).toBe('true');
     await act(async () => answer.answer({ user: { username: 'Ada', email: 'ada@kroma.test' } }));
     expect(screen.getByText('Saved')).toBeTruthy();
   });

@@ -23,7 +23,7 @@ interface Compiled extends CompiledLayers {
   cache: Map<string, Painted>;
 }
 
-export type Recipe = SvFn<SlotShapes, VariantGroups<SlotShapes>>;
+export type Recipe = SvFn<SlotShapes, VariantGroups>;
 
 function stepOf({ breakpoints }: CompiledLayers, scope: StyleScope): number {
   return breakpoints === 0 ? 0 : breakpointStep(breakpoints, breakpointIndex(scope.breakpoints));

@@ -1,6 +1,6 @@
 import type { Report } from '@kromatv/client/reports';
 import { useT } from '@kromatv/ui';
-import { ListRow, Surface } from '@kromatv/ui/kit';
+import { ListRow } from '@kromatv/ui/kit';
 import { categoryMeta } from '#admin/features/reports/report-meta';
 import { ReportStatusPill } from '#admin/features/reports/report-status-pill.component';
 import type { ReportsQueueProps } from '#admin/features/reports/reports-table.component';
@@ -27,11 +27,7 @@ function ReportItem({ report, onOpen }: Readonly<{ report: Report; onOpen: () =>
  *  it. */
 export function ReportsList({ rows, empty, onOpen }: Readonly<ReportsQueueProps>) {
   if (rows.length === 0) {
-    return (
-      <Surface elevated pad="none" border="border" py={28}>
-        {empty}
-      </Surface>
-    );
+    return empty;
   }
   return (
     <ListRow.Group>

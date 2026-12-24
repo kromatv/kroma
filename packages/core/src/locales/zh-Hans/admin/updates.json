@@ -36,7 +36,6 @@
   "admin.updatesInstalled": "已安装的版本",
   "admin.updatesInstalling": "正在安装",
   "admin.updatesLastChecked": "上次检查 · {date}",
-  "admin.updatesLatest": "此渠道的最新版本",
   "admin.updatesLoadFailed": "无法访问服务器。",
   "admin.updatesLoadFailedHint": "会继续尝试连接。请检查服务器是否正在运行。",
   "admin.updatesLoading": "正在检查服务器的更新状态…",

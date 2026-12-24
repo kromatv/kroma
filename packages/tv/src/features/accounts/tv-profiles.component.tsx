@@ -54,6 +54,7 @@ function DeviceSettings() {
     <Box mt={40}>
       <Chip
         variant="subtle"
+        size="tv"
         icon="settings"
         focusScale={1.04}
         label={t('profiles.deviceSettings')}

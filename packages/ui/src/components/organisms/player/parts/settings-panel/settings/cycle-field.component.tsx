@@ -4,6 +4,7 @@ import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { styles, useStyles } from '#ui/core';
 import { VALUE_ROW_FOCUS } from './panel-style';
+import { usePanelText } from './panel-text.hook';
 import { StepArrow } from './step-arrow.component';
 import { type Step, stepKeys } from './step-keys';
 
@@ -19,6 +20,7 @@ interface CycleFieldProps {
  * change this one. */
 export function CycleField({ label, value, onStep }: Readonly<CycleFieldProps>) {
   const s = useStyles(definition);
+  const text = usePanelText();
 
   return (
     <Focusable
@@ -29,24 +31,31 @@ export function CycleField({ label, value, onStep }: Readonly<CycleFieldProps>) 
       states={VALUE_ROW_FOCUS}
       style={s.row}
     >
-      {({ focused }) => {
-        const face = (icon: IconName) => <ArrowFace icon={icon} lit={focused} />;
-        return (
-          <>
-            <Text style={s.label}>{label}</Text>
-            <Box row align="center" gap={16}>
-              <StepArrow to="back" label={label} onStep={onStep}>
-                {face}
-              </StepArrow>
-              <Text style={s.value}>{value}</Text>
-              <StepArrow to="on" label={label} onStep={onStep}>
-                {face}
-              </StepArrow>
-            </Box>
-          </>
-        );
-      }}
+      {({ focused }) => (
+        <>
+          <Text style={[text.label, s.label]}>{label}</Text>
+          <Stepper label={label} value={value} lit={focused} onStep={onStep} />
+        </>
+      )}
     </Focusable>
+  );
+}
+
+function Stepper({ label, value, lit, onStep }: Readonly<CycleFieldProps & { lit: boolean }>) {
+  const s = useStyles(definition);
+  const text = usePanelText();
+  const face = (icon: IconName) => <ArrowFace icon={icon} lit={lit} />;
+
+  return (
+    <Box row align="center" gap={16}>
+      <StepArrow to="back" label={label} onStep={onStep}>
+        {face}
+      </StepArrow>
+      <Text style={[text.strong, s.value]}>{value}</Text>
+      <StepArrow to="on" label={label} onStep={onStep}>
+        {face}
+      </StepArrow>
+    </Box>
   );
 }
 
@@ -76,7 +85,7 @@ const definition = styles({
     py: 18,
     bg: 'tint/4',
   },
-  label: { text: 'labelTv', color: 'textMuted' },
-  value: { minW: 180, textAlign: 'center', text: 'strongTv' },
+  label: { color: 'textMuted' },
+  value: { minW: 180, textAlign: 'center' },
   arrow: { px: 4 },
 });

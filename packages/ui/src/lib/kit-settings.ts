@@ -8,6 +8,8 @@ import type { createMenuKeys } from './keys/menu-keys';
 import type { createScrollLock } from './overlay/scroll-lock';
 import type { SurfacePresentation } from './surface/surface-presentation.hook';
 
+export type CopyText = (text: string) => Promise<boolean>;
+
 export interface KitSettings {
   deviceStore: DeviceStore | null | undefined;
   menuKeys: ReturnType<typeof createMenuKeys> | null;
@@ -21,6 +23,7 @@ export interface KitSettings {
   frost: ComponentType<FrostBackdropProps> | null;
   glass: ComponentType<GlassBackdropProps> | null;
   frostHost: FrostHost | null;
+  copyText?: CopyText;
 }
 const DEFAULTS: KitSettings = Object.freeze({
   deviceStore: undefined,

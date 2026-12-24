@@ -23,8 +23,8 @@ export function ReachBadge({ reach }: Readonly<{ reach: AddressReach }>) {
   const t = useT();
   const { icon, color, text } = FACES[reach];
   return (
-    <Box row align="center" justify="center" gap={6} mb={16}>
-      <Icon name={icon} size={16} color={color} />
+    <Box row align="center" justify="center" gap={10} mb={16}>
+      <Icon name={icon} size={24} color={color} />
       <Text variant="labelTv" color={color}>
         {t(text)}
       </Text>

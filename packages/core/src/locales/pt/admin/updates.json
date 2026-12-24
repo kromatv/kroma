@@ -36,7 +36,6 @@
   "admin.updatesInstalled": "Versão instalada",
   "admin.updatesInstalling": "Instalando",
   "admin.updatesLastChecked": "Última verificação · {date}",
-  "admin.updatesLatest": "Mais recente neste canal",
   "admin.updatesLoadFailed": "Não foi possível acessar o servidor.",
   "admin.updatesLoadFailedHint": "As tentativas continuam. Verifique se o servidor está em execução.",
   "admin.updatesLoading": "Verificando o status de atualização do servidor…",

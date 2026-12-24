@@ -3,7 +3,7 @@ import type { Invite } from '@kromatv/client/accounts';
 import { takeKidsProfileAsk } from '@kromatv/core';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Button, Section, useBreakpoint } from '@kromatv/ui/kit';
+import { Box, ListRow, Section, useBreakpoint } from '@kromatv/ui/kit';
 import { useEffect } from 'react';
 import { CapGate } from '#admin/shared/page/cap-gate.component';
 import { ConsoleHeader } from '#admin/shared/console/console-header.component';
@@ -68,12 +68,10 @@ function UsersStats({ users, invites }: Readonly<UsersStatsProps>) {
           {
             labelKey: 'admin.statUsers',
             value: countOf(users),
-            unit: t('admin.statAccounts'),
           },
           {
             labelKey: 'admin.statOnline',
             value: countOf(users?.filter((u) => u.online)),
-            unit: t('admin.statNow'),
             color: 'success',
           },
           {
@@ -106,9 +104,13 @@ function PendingInvites({ poll, onChange }: Readonly<PendingInvitesProps>) {
       </Section.Header>
       <Box gap={12}>
         {poll.failed ? <ReadFailed error={poll.error} /> : null}
-        {invites.map((inv) => (
-          <PendingInvite key={inv.token} inv={inv} onChange={onChange} />
-        ))}
+        {invites.length > 0 ? (
+          <ListRow.Group>
+            {invites.map((inv) => (
+              <PendingInvite key={inv.token} inv={inv} onChange={onChange} />
+            ))}
+          </ListRow.Group>
+        ) : null}
       </Box>
     </Section.Root>
   );
@@ -127,9 +129,7 @@ function Members({ members }: Readonly<{ members: ReturnType<typeof useMembers> 
           users.length > 0 ? (
             <MembersView users={users} onEdit={members.edit} />
           ) : (
-            <EmptyNote icon="users" title="admin.usersEmpty" hint="admin.usersEmptyHint">
-              <Button icon="plus" label={t('nav.inviteUser')} onPress={members.invite} />
-            </EmptyNote>
+            <EmptyNote icon="users" title="admin.usersEmpty" hint="admin.usersEmptyHint" />
           )
         }
       </Polled>

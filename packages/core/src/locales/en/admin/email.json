@@ -1,7 +1,7 @@
 {
   "admin.email": "Email",
   "admin.emailDelivery": "Delivery",
-  "admin.emailDeliveryHint": "Manual: you copy each link yourself. SMTP server: your own mail server, set up below. kroma.tv relay: sends what this server writes once you have allowed this server there.",
+  "admin.emailDeliveryHint": "Manual: you copy the link. SMTP: your own mail server. kroma.tv relay: once you have allowed this server.",
   "admin.emailDeliveryManual": "Manual",
   "admin.emailDeliveryRelay": "kroma.tv relay",
   "admin.emailDeliverySmtp": "SMTP server",
@@ -12,7 +12,7 @@
   "admin.relayTestAsked": "The relay is reachable and this server is registered. Nobody has allowed it to send yet, so the relay’s question went to {email}: open it, check the server’s host and IP, click Allow, then test again to see a delivery.",
   "admin.relayTestDisabled": "Choose the kroma.tv relay above first.",
   "admin.relayTestFailed": "The test failed",
-  "admin.relayTestHint": "Registers this server with the relay and sends a test email to your own address. The first time, your address receives the relay’s question instead: allow this server in it, then test again.",
+  "admin.relayTestHint": "Sends a test email to your own address. The first time, the relay asks you to allow this server instead.",
   "admin.relayTestNoAddress": "Set a public address first (Remote access): the relay binds this server to it.",
   "admin.relayTestOk": "Test email sent to {email}.",
   "admin.relayTestRun": "Send a test email",

@@ -6,6 +6,7 @@ import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { REPORT_CATEGORIES } from '#ui/lib/player/report-categories';
 import { useT } from '#ui/services/i18n';
 import { panel } from './panel-style';
+import { usePanelText } from './panel-text.hook';
 import { useReport } from './report.hook';
 import { SelectRow } from './select-row.component';
 
@@ -17,6 +18,7 @@ interface ReportPanelProps {
 
 export function ReportPanel({ onReport }: Readonly<ReportPanelProps>) {
   const s = useStyles(panel);
+  const text = usePanelText();
   const t = useT();
   const { state, send } = useReport(onReport);
 
@@ -25,7 +27,7 @@ export function ReportPanel({ onReport }: Readonly<ReportPanelProps>) {
   if (state === 'done') {
     return (
       <Box style={s.panelList}>
-        <Text variant="subheadingTv">{t('report.sent')}</Text>
+        <Text style={text.heading}>{t('report.sent')}</Text>
       </Box>
     );
   }
@@ -36,7 +38,7 @@ export function ReportPanel({ onReport }: Readonly<ReportPanelProps>) {
         <Category key={category.key} category={category} autoFocus={i === 0} onPick={send} />
       ))}
       {state === 'failed' ? (
-        <Text variant="labelTv" color="danger">
+        <Text style={text.label} color="danger">
           {t('report.failed')}
         </Text>
       ) : null}

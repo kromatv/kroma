@@ -22,7 +22,7 @@ function AskButton({ entry }: Readonly<{ entry: DiscoverEntry }>) {
   return (
     <Button
       variant="outline"
-      size="lg"
+      size="tv"
       autoFocus
       icon="download"
       loading={asking}

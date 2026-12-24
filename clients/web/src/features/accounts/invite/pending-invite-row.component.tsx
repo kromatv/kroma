@@ -2,7 +2,16 @@ import { invitationLink } from '@kromatv/admin';
 import type { Invite } from '@kromatv/client/accounts';
 import { PERMISSIONS } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Badge, Box, Button, IconWell, Row, Surface, Text, useConfirm } from '@kromatv/ui/kit';
+import {
+  Badge,
+  Box,
+  Button,
+  IconWell,
+  Row,
+  Text,
+  useConfirm,
+  useControlMetrics,
+} from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useCopied } from '#web/features/accounts/invite/use-copied.hook';
 import { useExpiry } from '#web/features/accounts/invite/use-expiry.hook';
@@ -87,20 +96,19 @@ function Summary({ invite, expiresOn }: Readonly<{ invite: Invite; expiresOn: st
  * the ways to hand it over again or take it back. */
 export function PendingInviteRow({ invite, onChange }: Readonly<RowProps>) {
   const t = useT();
+  const { px } = useControlMetrics();
   const expiry = useExpiry(invite.expiresAt);
   return (
-    <Surface elevated pad="none" px={18} py={14}>
-      <Row gap={14} align="center" wrap>
-        <IconWell name="mail" size="sm" />
-        <Summary invite={invite} expiresOn={expiry.on} />
-        <Badge tone={expiry.left <= 1 ? 'warning' : 'neutral'}>
-          {t('admin.inviteDaysLeft', { count: expiry.left })}
-        </Badge>
-        <Row gap={8} align="center">
-          <CopyLink token={invite.token} />
-          <Revoke invite={invite} onChange={onChange} />
-        </Row>
+    <Row gap={14} align="center" wrap px={px} py={14}>
+      <IconWell name="mail" size="sm" />
+      <Summary invite={invite} expiresOn={expiry.on} />
+      <Badge tone={expiry.left <= 1 ? 'warning' : 'neutral'}>
+        {t('admin.inviteDaysLeft', { count: expiry.left })}
+      </Badge>
+      <Row gap={8} align="center">
+        <CopyLink token={invite.token} />
+        <Revoke invite={invite} onChange={onChange} />
       </Row>
-    </Surface>
+    </Row>
   );
 }

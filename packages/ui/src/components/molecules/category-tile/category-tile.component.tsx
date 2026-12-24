@@ -8,7 +8,7 @@ import {
   useStyleScope,
   useSv,
 } from '#ui/core';
-import { growth, fontSizes as textSizes } from '#ui/core/tokens';
+import { growth, fontSizes as textSizes, typeSpec as textRoles } from '#ui/core/tokens';
 // A labelled artwork tile for anything that groups titles. `background` is the
 // instant fill under the art, `wash` the veil over it that keeps the label
 // readable; both are CSS gradient strings.
@@ -28,7 +28,7 @@ const WIDESCREEN = 16 / 9;
 
 // Matched to the label it sits beside rather than to a token: the two read as
 // one line, so the glyph grows with the type and not with the theme.
-const GLYPH: Record<CategoryTileSize, number> = { md: 18, tv: 23 };
+const GLYPH: Record<CategoryTileSize, number> = { md: 18, tv: 29 };
 const INSET: Record<CategoryTileSize, number> = { md: 16, tv: 20 };
 
 const categoryTileVariants = sv({
@@ -49,8 +49,8 @@ const categoryTileVariants = sv({
         meta: { fontSize: textSizes.caption },
       },
       tv: {
-        label: { fontSize: textSizes.tileTitle, lineHeight: 28 },
-        meta: { fontSize: textSizes.compactLabel },
+        label: { fontSize: textRoles.bodyTv.size, lineHeight: 36 },
+        meta: { fontSize: textRoles.metaTv.size },
       },
     },
   },

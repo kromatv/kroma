@@ -499,7 +499,6 @@
         "packages/ui/src/components/molecules/button-group/button-group.test.tsx",
         "packages/ui/src/components/molecules/callout/callout.test.tsx",
         "packages/ui/src/components/molecules/choice-list/choice-list.component.tsx",
-        "packages/ui/src/components/molecules/data-field/data-field.test.tsx",
         "packages/ui/src/components/molecules/dropzone/dropzone.test.tsx",
         "packages/ui/src/components/molecules/empty-state/empty-state.test.tsx",
         "packages/ui/src/components/molecules/field/field.test.tsx",
@@ -575,7 +574,6 @@
         "packages/ui/src/core/normalize.test.ts",
         "packages/ui/src/core/normalize.ts",
         "packages/ui/src/core/radius-value.test.ts",
-        "packages/ui/src/core/recipe-compiled.test.ts",
         "packages/ui/src/core/recipe.test.ts",
         "packages/ui/src/core/recipe.ts",
         "packages/ui/src/core/shorthand-resolve.ts",
@@ -583,7 +581,6 @@
         "packages/ui/src/core/shorthands.ts",
         "packages/ui/src/core/states.ts",
         "packages/ui/src/core/style-roots.test.tsx",
-        "packages/ui/src/core/styles.test.ts",
         "packages/ui/src/core/styles.ts",
         "packages/ui/src/core/theme-create.ts",
         "packages/ui/src/core/theme-restated.test.ts",
@@ -754,10 +751,7 @@
       }
     },
     {
-      "files": [
-        "packages/ui/src/core/styles.ts",
-        "packages/ui/src/lib/pointer/hover-passthrough.hook.ts"
-      ],
+      "files": ["packages/ui/src/lib/pointer/hover-passthrough.hook.ts"],
       "rules": {
         "typescript/no-unnecessary-type-parameters": "off"
       }
@@ -807,7 +801,6 @@
         "packages/ui/src/components/molecules/button-group/button-group.test.tsx",
         "packages/ui/src/components/molecules/callout/callout.test.tsx",
         "packages/ui/src/components/molecules/choice-list/choice-list.component.tsx",
-        "packages/ui/src/components/molecules/data-field/data-field.test.tsx",
         "packages/ui/src/components/molecules/dropzone/dropzone.test.tsx",
         "packages/ui/src/components/molecules/empty-state/empty-state.test.tsx",
         "packages/ui/src/components/molecules/field/field.test.tsx",
@@ -878,7 +871,6 @@
         "packages/ui/src/core/normalize.test.ts",
         "packages/ui/src/core/normalize.ts",
         "packages/ui/src/core/radius-value.test.ts",
-        "packages/ui/src/core/recipe-compiled.test.ts",
         "packages/ui/src/core/recipe.test.ts",
         "packages/ui/src/core/recipe.ts",
         "packages/ui/src/core/shorthand-resolve.ts",
@@ -886,7 +878,6 @@
         "packages/ui/src/core/shorthands.ts",
         "packages/ui/src/core/states.ts",
         "packages/ui/src/core/style-roots.test.tsx",
-        "packages/ui/src/core/styles.test.ts",
         "packages/ui/src/core/styles.ts",
         "packages/ui/src/core/theme-create.ts",
         "packages/ui/src/core/theme-restated.test.ts",

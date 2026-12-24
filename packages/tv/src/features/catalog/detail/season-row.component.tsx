@@ -58,5 +58,5 @@ function SeasonPoster({ season, row }: Readonly<{ season: Season; row: SeasonRow
 }
 
 const sDefinition = styles({
-  label: { fontSize: textRoles.label.size, fontWeight: '700', letterSpacing: 0.6 },
+  label: { fontSize: textRoles.sectionTv.size, fontWeight: '700', letterSpacing: 0.6 },
 });

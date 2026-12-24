@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
-import { act, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { KitProvider } from '#ui/configure';
 import { I18nProvider } from '#ui/services/i18n';
+import { writtenSize } from '#ui/testing';
 import { StageOverlay, type StageOverlayProps } from './stage-overlay.component';
 
 const drawn = (props: StageOverlayProps) => (
@@ -81,5 +83,20 @@ describe('the stage while it waits', () => {
 
     expect(screen.getByText('The server refused this stream')).toBeTruthy();
     expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('writes the failure for a sofa on a television and for the hand everywhere else', () => {
+    const failure = 'The server refused this stream';
+
+    overlay({ error: failure });
+    const near = writtenSize(screen.getByText(failure));
+    cleanup();
+    render(
+      <KitProvider config={{ formFactor: 'tv', remote: true }}>
+        {drawn({ error: failure })}
+      </KitProvider>,
+    );
+
+    expect([near, writtenSize(screen.getByText(failure))]).toEqual([20, 38]);
   });
 });

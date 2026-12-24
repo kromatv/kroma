@@ -29,5 +29,5 @@ export function ServerStatusPill({ probe }: Readonly<{ probe?: ServerProbe }>) {
 }
 
 const sDefinition = styles({
-  label: { fontSize: textRoles.meta.size, fontWeight: '600', letterSpacing: 0.26 },
+  label: { fontSize: textRoles.footnoteTv.size, fontWeight: '600', letterSpacing: 0.26 },
 });

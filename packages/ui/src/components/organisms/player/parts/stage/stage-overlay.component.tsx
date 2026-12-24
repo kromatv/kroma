@@ -3,6 +3,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Frost } from '#ui/components/atoms/frost';
 import { ProgressRing } from '#ui/components/atoms/progress-ring';
 import { EmptyState } from '#ui/components/molecules/empty-state';
+import { useEntryDefaults } from '#ui/lib/field/field-shell';
 import { useT } from '#ui/services/i18n';
 
 interface StageOverlayProps {
@@ -38,10 +39,11 @@ function useLongWait({ waiting }: { waiting: boolean }): boolean {
  *  or the spinner. Nothing when the film is playing. */
 function StageOverlay({ error, hint, waiting = false, reason }: Readonly<StageOverlayProps>) {
   const long = useLongWait({ waiting: waiting && !error });
+  const tv = useEntryDefaults().size === 'tv';
   if (error) {
     return (
-      <Box fill z={4} center px={64}>
-        <EmptyState.Root size="tv" icon="device-tv">
+      <Box fill z={4} center px={tv ? 64 : 24}>
+        <EmptyState.Root size={tv ? 'tv' : 'md'} icon="device-tv">
           <EmptyState.Title>{error}</EmptyState.Title>
           {hint ? <EmptyState.Hint>{hint}</EmptyState.Hint> : null}
         </EmptyState.Root>

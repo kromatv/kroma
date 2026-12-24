@@ -11,8 +11,7 @@
         "clients/web/src/features/accounts/account/avatar-dialog.component.tsx",
         "clients/web/src/features/accounts/account/channel-toggles.component.tsx",
         "clients/web/src/features/accounts/account/forgotten-pin-dialog.component.tsx",
-        "clients/web/src/features/accounts/account/pin-card.component.tsx",
-        "clients/web/src/features/accounts/account/push-card.component.tsx",
+        "clients/web/src/features/accounts/account/pin-row.component.tsx",
         "clients/web/src/features/accounts/account/session-row.component.tsx",
         "clients/web/src/features/accounts/auth-gate.component.tsx",
         "clients/web/src/features/accounts/profile-tile.component.tsx",
@@ -161,7 +160,7 @@
       "files": [
         "clients/web/src/command-menu.test.tsx",
         "clients/web/src/features/accounts/account/avatar-dialog.test.tsx",
-        "clients/web/src/features/accounts/account/security-card.test.tsx",
+        "clients/web/src/features/accounts/account/security-rows.test.tsx",
         "clients/web/src/features/accounts/account/sessions-card.test.tsx",
         "clients/web/src/features/accounts/account/ui.tsx",
         "clients/web/src/features/admin/use-admin-commands.test.ts",
@@ -279,7 +278,7 @@
     {
       "files": [
         "clients/web/src/features/accounts/account/avatar-dialog.test.tsx",
-        "clients/web/src/features/accounts/account/security-card.test.tsx",
+        "clients/web/src/features/accounts/account/security-rows.test.tsx",
         "clients/web/src/features/accounts/account/sessions-card.test.tsx",
         "clients/web/src/features/accounts/account/ui.tsx",
         "clients/web/src/features/admin/use-module-actions.test.ts",

@@ -1,7 +1,7 @@
 import type { AdminLibrary } from '@kromatv/client/library';
 import { Denied, useAdminHost, useCap, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Button, Grid, ListRow, PageHeader, useBreakpoint } from '@kromatv/ui/kit';
+import { Box, Grid, ListRow, PageHeader, useBreakpoint } from '@kromatv/ui/kit';
 import {
   AddLibraryModal,
   ManageLibraryModal,
@@ -31,29 +31,15 @@ function useLibraries() {
 
 type Libraries = ReturnType<typeof useLibraries>;
 
-function AddButton({ onAdd }: Readonly<{ onAdd: Libraries['add'] }>) {
-  const t = useT();
-  return (
-    <Button
-      variant="primary"
-      icon="plus"
-      label={t('admin.addLibrary')}
-      onPress={() => void onAdd()}
-    />
-  );
-}
-
-interface ShelfProps extends Pick<Libraries, 'add' | 'manage'> {
+interface ShelfProps extends Pick<Libraries, 'manage'> {
   libraries: readonly AdminLibrary[];
 }
 
-function LibraryShelf({ libraries, add, manage }: Readonly<ShelfProps>) {
+function LibraryShelf({ libraries, manage }: Readonly<ShelfProps>) {
   const phone = useBreakpoint() === 'base';
   if (libraries.length === 0) {
     return (
-      <EmptyNote icon="library" title="admin.librariesEmpty" hint="admin.librariesEmptyHint">
-        <AddButton onAdd={add} />
-      </EmptyNote>
+      <EmptyNote icon="library" title="admin.librariesEmpty" hint="admin.librariesEmptyHint" />
     );
   }
   if (phone) {
@@ -76,23 +62,19 @@ function LibraryShelf({ libraries, add, manage }: Readonly<ShelfProps>) {
 
 function LibrariesBody() {
   const t = useT();
-  const { poll, ...shelf } = useLibraries();
+  const { poll, add, manage } = useLibraries();
   return (
     <>
       <PageHeader.Root>
         <PageHeader.Title>{t('admin.librariesTitle')}</PageHeader.Title>
         <PageHeader.Subtitle>{t('admin.librariesSub')}</PageHeader.Subtitle>
         <PageHeader.Actions>
-          <PageHeader.Action
-            icon="plus"
-            label={t('admin.addLibrary')}
-            onPress={() => void shelf.add()}
-          />
+          <PageHeader.Action icon="plus" label={t('admin.addLibrary')} onPress={() => void add()} />
         </PageHeader.Actions>
       </PageHeader.Root>
       <Box mt={24}>
         <Polled poll={poll} rows={4}>
-          {(data) => <LibraryShelf libraries={data.libraries} {...shelf} />}
+          {(data) => <LibraryShelf libraries={data.libraries} manage={manage} />}
         </Polled>
       </Box>
     </>

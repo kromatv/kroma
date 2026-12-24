@@ -112,10 +112,15 @@ async function inviting() {
   press('Create link');
 }
 
+const FIGURES = 3;
+
 function figures() {
   measureEveryBox(document);
-  const units = screen.getAllByText(/^(accounts|now|pending)$/);
-  return units.map((unit) => unit.previousSibling?.textContent);
+  let row: Element | null = screen.getByText('pending');
+  while (row && row.children.length !== FIGURES) {
+    row = row.parentElement;
+  }
+  return Array.from(row?.children ?? [], (figure) => figure.textContent);
 }
 
 const MINTED = { 'POST /invites': { ...INVITE, token: 'tok-2', url: null } };
@@ -160,14 +165,14 @@ describe('the members of a server', () => {
     people();
     await screen.findByText('lea');
 
-    expect(figures()).toEqual(['2', '1', '1']);
+    expect(figures()).toEqual(['Users2', 'Online1', 'Invitations1pending']);
   });
 
-  it('says so when the server has nobody yet, and offers an invitation', async () => {
+  it('says so when the server has nobody yet, with one button to invite somebody', async () => {
     people({ users: [] });
 
     expect(await screen.findByText('No users yet.')).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'Invite a user' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Invite a user' })).toHaveLength(1);
   });
 
   it('shows nothing of the page to an account that may not manage users', () => {
@@ -242,7 +247,7 @@ describe('a list of the page that cannot be read', () => {
 
     expect(await screen.findByText('Pending invitations')).toBeTruthy();
     expect(screen.getByText('The disk is full')).toBeTruthy();
-    expect(figures()).toEqual(['2', '1', '–']);
+    expect(figures()).toEqual(['Users2', 'Online1', 'Invitations–pending']);
   });
 
   it('says why the people asking to join are missing', async () => {
@@ -256,7 +261,7 @@ describe('a list of the page that cannot be read', () => {
     people({ answers: { '/admin/users': REFUSED, '/admin/join-requests': NOBODY_ASKING } });
 
     expect(await screen.findByText('The disk is full')).toBeTruthy();
-    expect(figures()).toEqual(['–', '–', '1']);
+    expect(figures()).toEqual(['Users–', 'Online–', 'Invitations1pending']);
   });
 
   it('is not drawn while nobody is on it', async () => {

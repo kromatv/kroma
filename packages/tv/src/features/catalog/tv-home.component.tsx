@@ -24,11 +24,12 @@ import { Hero } from '#tv/features/catalog/home/hero.component';
 import { heroSlides } from '#tv/features/catalog/home/hero-slides';
 import { HomeSection } from '#tv/features/catalog/home/home-section.component';
 import { RoomsRail } from '#tv/features/catalog/home/rooms-rail.component';
+import { FOCUS_REST } from '#tv/features/catalog/screen-style';
 import { useTitleMenu } from '#tv/features/catalog/title-menu.hook';
 
 const ROW_CHUNK = 3;
 
-const NAV_BOTTOM = 104;
+const NAV_BOTTOM = 116;
 
 const sDefinition = styles({
   pageScroll: { flex: true, minH: 0 },
@@ -95,7 +96,7 @@ export function TvHome() {
   return (
     <Box fill overflow="hidden">
       <TopFade inset={NAV_BOTTOM} masked style={s.pageScroll}>
-        <FocusScroll style={s.pageScroll} contentStyle={s.pageContent} offsetFromStart={120}>
+        <FocusScroll style={s.pageScroll} contentStyle={s.pageContent} offsetFromStart={FOCUS_REST}>
           {/* A permanent slot for the hero row: it arrives from the server after
             the first rails have already mounted, and the navigator orders rows
             by the order they mount. */}

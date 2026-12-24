@@ -26,21 +26,21 @@ const personCardVariants = svFor<{
       _focus: { color: 'accentText' },
     },
     role: { fontWeight: '500', textAlign: 'center' },
-    photo: { size: 120 },
+    photo: { size: 156 },
     caption: { lines: 2 },
   },
   variants: {
     size: {
       sm: {
         root: { w: 92, gap: 5 },
-        name: { fontSize: textRoles.overline.size, lineHeight: 14 },
-        role: { fontSize: textSizes.micro },
+        name: { fontSize: textSizes.caption, lineHeight: 15 },
+        role: { fontSize: textRoles.overline.size },
         photo: { size: 84 },
       },
       tv: {
-        root: { w: 120, gap: 6 },
-        name: { fontSize: textRoles.body.size },
-        role: { fontSize: textSizes.compactLabel },
+        root: { w: 156, gap: 6 },
+        name: { fontSize: textRoles.metaTv.size },
+        role: { fontSize: textRoles.footnoteTv.size },
       },
     },
   },

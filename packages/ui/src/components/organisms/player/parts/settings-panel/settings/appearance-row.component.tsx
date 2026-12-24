@@ -5,6 +5,7 @@ import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { useStyles } from '#ui/core';
 import { panel, VALUE_ROW_FOCUS } from './panel-style';
+import { usePanelText } from './panel-text.hook';
 import { StepArrow } from './step-arrow.component';
 import { type Step, stepKeys } from './step-keys';
 
@@ -24,6 +25,7 @@ export function AppearanceRow({
   children,
 }: Readonly<AppearanceRowProps>) {
   const s = useStyles(panel);
+  const text = usePanelText();
 
   return (
     <Focusable
@@ -38,7 +40,7 @@ export function AppearanceRow({
       {({ focused }) => (
         <>
           <Box row align="center" between mb={11}>
-            <Text style={s.valueLabel}>{label}</Text>
+            <Text style={text.section}>{label}</Text>
             <Arrows label={label} lit={focused} onStep={onStep} />
           </Box>
           {children}

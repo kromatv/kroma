@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import type { FrostBackdropProps, GlassBackdropProps } from '#ui/components/atoms/frost';
 import type { StyleRuntimeOptions } from '#ui/core/style-runtime';
 import type { ImageBackend } from './image/image-backend.hook';
-import type { KitSettings } from './kit-settings';
+import type { CopyText, KitSettings } from './kit-settings';
 import type { SurfacePresentation } from './surface/surface-presentation.hook';
 
 /**
@@ -63,6 +63,9 @@ export interface KitConfig<
   /** The platform's glass material, which every frosted surface wears in place
    *  of its fill. Absent, they wear `frost`. */
   glass?: ComponentType<GlassBackdropProps>;
+  /** Copies a text and says whether it did. Absent, the page's Clipboard API,
+   *  which a page served over plain http does not have. */
+  copyText?: CopyText;
 }
 
 type Stated = Readonly<Omit<KitConfig, 'frost'>>;
@@ -75,6 +78,14 @@ function paintOf(config: Stated, preset: Partial<Preset>, parent: KitSettings) {
     frostLayerOnly: config.frostLayerOnly ?? preset.frostLayerOnly ?? parent.frostLayerOnly,
     veilBitmap: config.veilBitmap ?? preset.veilBitmap ?? parent.veilBitmap,
     frostEnabled: config.frostEnabled ?? parent.frostEnabled,
+  };
+}
+
+function backendsOf(config: Stated, parent: KitSettings) {
+  return {
+    image: config.image ?? parent.image,
+    glass: config.glass ?? parent.glass,
+    copyText: config.copyText ?? parent.copyText,
   };
 }
 
@@ -94,7 +105,6 @@ export function settingsOf(
     scrollLock: parent.scrollLock ?? owned.scrollLock,
     frostHost: parent.frostHost ?? owned.frostHost,
     entry: { ...parent.entry, ...preset.entry, ...config.entry },
-    image: config.image ?? parent.image,
-    glass: config.glass ?? parent.glass,
+    ...backendsOf(config, parent),
   };
 }

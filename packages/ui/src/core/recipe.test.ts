@@ -54,7 +54,14 @@ describe('sv', () => {
 
   it('works with no variants at all', () => {
     expect(sv({ slots: { root: { flex: 1 } } })().root).toEqual({ flex: 1 });
+    // @ts-expect-error a recipe that names no slot paints nothing
     expect(sv({ slots: {} })()).toEqual({});
+  });
+
+  it('reads an option named like a breakpoint as an option', () => {
+    const r = sv({ base: { flex: 1 }, variants: { size: { base: { h: 20 }, md: { h: 40 } } } });
+    expect(r({ size: 'base' }).root).toEqual({ flex: 1, height: 20 });
+    expect(r({ size: 'md' }).root).toEqual({ flex: 1, height: 40 });
   });
 
   it('leaves out a group nobody picked and nothing defaulted', () => {

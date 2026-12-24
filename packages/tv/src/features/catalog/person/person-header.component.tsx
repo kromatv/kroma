@@ -12,7 +12,7 @@ import {
   useStyles,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { TITLE, UNDER_TOP_NAV } from '#tv/features/catalog/screen-style';
+import { UNDER_TOP_NAV } from '#tv/features/catalog/screen-style';
 
 // Clamped so the biography can't push the filmography's poster grid off screen.
 const CLAMP_LINES = 4;
@@ -55,9 +55,7 @@ export function PersonHeader({
             {roles.join(' · ')}
           </Text>
         ) : null}
-        <Text variant="hero" style={TITLE}>
-          {name}
-        </Text>
+        <Text variant="bannerTv">{name}</Text>
         {titleCount ? (
           <Text variant="labelTv" color="textMuted">
             {t('person.titleCount', { count: titleCount })}
