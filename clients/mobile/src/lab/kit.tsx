@@ -1,6 +1,7 @@
 import { AlphabetRail, Box, NavPill } from '@kromatv/ui/kit';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { useLab } from '#mobile/lib/lab';
 import { Lens } from '../../../../packages/ui/src/components/molecules/nav-pill/nav-pill-lens.component';
 import { Bubble } from '../../../../packages/ui/src/components/molecules/alphabet-rail/alphabet-rail-lens';
 
@@ -9,6 +10,10 @@ const LETTERS = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 
 function Bar({ upright = false }: { upright?: boolean }) {
   const [on, setOn] = useState<string>('search');
+  const asked = useLab().split(':')[2];
+  useEffect(() => {
+    if (asked) setOn(asked);
+  }, [asked]);
   return (
     <NavPill.Root size="sm" tone="neutral" labels="none" orientation={upright ? 'vertical' : 'horizontal'}>
       <NavPill.Backdrop amount={15} />
@@ -21,6 +26,10 @@ function Bar({ upright = false }: { upright?: boolean }) {
 
 function Rail({ first, last, size }: { first: string; last: string; size?: 'sm' }) {
   const [range, setRange] = useState({ first, last });
+  const asked = useLab().split(':')[3];
+  useEffect(() => {
+    if (asked) setRange({ first: asked, last: asked });
+  }, [asked]);
   return (
     <AlphabetRail.Root size={size} label="A-Z" range={range} onJump={(l) => setRange({ first: l, last: l })}>
       {LETTERS.map((letter) => (
