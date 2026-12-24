@@ -8,10 +8,8 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{test_app, TestApp};
-use crate::model::{
-    Audience, NotificationEvent, NotificationSpec, NotificationSubject, Permission,
-};
+use crate::api::test_support::TestApp;
+use crate::model::{Audience, NotificationEvent, NotificationSpec};
 
 mod bench;
 mod deliveries;

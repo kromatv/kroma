@@ -7,7 +7,7 @@
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 
-use crate::api::test_support::{PASSWORD, TestApp, raw, seed_access_token, test_app, upload};
+use crate::api::test_support::{TestApp, raw};
 
 mod faults;
 mod frozen_database;

@@ -8,11 +8,11 @@
 //! behind a loopback peer, which is exactly the local-reverse-proxy case), and
 //! `origin` is how it says "this call came from a page rather than a device".
 
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::StatusCode;
 use serde_json::{Value, json};
 
-use crate::api::test_support::{TestApp, raw, test_app, test_app_allowing};
-use crate::services::pairing::handoff::{Announce, Announcement, MAX_ANNOUNCES_PER_MINUTE};
+use crate::api::test_support::{TestApp, raw, test_app};
+use crate::services::pairing::handoff::MAX_ANNOUNCES_PER_MINUTE;
 
 mod beacons;
 mod checks;

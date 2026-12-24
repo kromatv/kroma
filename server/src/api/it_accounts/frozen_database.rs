@@ -1,4 +1,9 @@
-use super::*;
+use axum::http::StatusCode;
+use serde_json::json;
+
+use crate::api::test_support::{PASSWORD, TestApp, test_app};
+
+use super::{change_password, login, patch_me};
 
 // Every self-service update reads, validates, then writes, with an error arm
 // that returns the failure instead of the happy response — the difference
