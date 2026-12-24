@@ -1,5 +1,5 @@
 import { styles, useStyles } from '@kromatv/ui/kit';
-import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { FormScroll } from '#mobile/components/form-scroll.component';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { IdentityForm } from '#mobile/components/profile/identity-form.component';
 import { PasswordForm } from '#mobile/components/profile/password-form.component';
@@ -10,7 +10,6 @@ import { Screen } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
 import { spacing } from '#mobile/lib/theme';
-import { useUnderBar } from '#mobile/lib/bar-room.hook';
 
 export default function EditProfileScreen() {
   const s = useStyles(sDefinition);
@@ -19,27 +18,18 @@ export default function EditProfileScreen() {
   return (
     <Screen padded={false} scrolls>
       <PageHeader title={t('account.title')} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1 }}
-      >
-        <ScrollView
-          {...useUnderBar()}
-          contentContainerStyle={s.body}
-          keyboardShouldPersistTaps="handled"
-        >
-          <ProfilePhoto />
-          <SettingsSection title={t('account.sectionInfo')}>
-            <IdentityForm />
-          </SettingsSection>
-          <SettingsSection title={t('account.sectionPrefs')}>
-            <PlaybackLanguages />
-          </SettingsSection>
-          <SettingsSection title={t('account.sectionSecurity')}>
-            <PasswordForm />
-          </SettingsSection>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <FormScroll style={s.body}>
+        <ProfilePhoto />
+        <SettingsSection title={t('account.sectionInfo')}>
+          <IdentityForm />
+        </SettingsSection>
+        <SettingsSection title={t('account.sectionPrefs')}>
+          <PlaybackLanguages />
+        </SettingsSection>
+        <SettingsSection title={t('account.sectionSecurity')}>
+          <PasswordForm />
+        </SettingsSection>
+      </FormScroll>
     </Screen>
   );
 }

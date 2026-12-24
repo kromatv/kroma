@@ -20,7 +20,7 @@ import { ConsoleSidebar } from '#mobile/components/console-sidebar.component';
 import { useMobileAdminPlatform } from '#mobile/lib/admin-platform.hook';
 import { ConsoleLayoutContext, hasWayBack, useConsoleLayout } from '#mobile/lib/console-layout';
 import { useClient, useSession } from '#mobile/lib/session';
-import { useTopBar } from '#mobile/lib/top-bar';
+import { useTopBar } from '#mobile/lib/top-bar.hook';
 
 export const unstable_settings = { initialRouteName: 'index' };
 

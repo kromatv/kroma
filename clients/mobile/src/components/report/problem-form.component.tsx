@@ -1,12 +1,11 @@
 import { ActionRow, Box, Button, Field, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
-import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { FormScroll } from '#mobile/components/form-scroll.component';
 import { SettingsSection } from '#mobile/components/settings/settings-section.component';
 import { ErrorBanner } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
 import type { useProblemReport } from '#mobile/lib/problem-report.hook';
 import { spacing } from '#mobile/lib/theme';
-import { useUnderBar } from '#mobile/lib/bar-room.hook';
 import { ProblemKinds } from './problem-kinds.component';
 
 type ProblemFormProps = Readonly<{
@@ -44,31 +43,22 @@ export function ProblemForm({ title, report }: ProblemFormProps) {
   const s = useStyles(sDefinition);
   const t = useT();
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={{ flex: 1 }}
-    >
-      <ScrollView
-        {...useUnderBar()}
-        contentContainerStyle={s.body}
-        keyboardShouldPersistTaps="handled"
-      >
-        {title ? <ReportedTitle title={title} /> : null}
-        <SettingsSection title={t('report.category')}>
-          <ProblemKinds value={report.category} onValueChange={report.setCategory} />
-        </SettingsSection>
-        <ProblemMessage report={report} />
-        <ErrorBanner message={report.stage === 'failed' ? t('report.failed') : null} />
-        <ActionRow>
-          <Button
-            label={t('report.submit')}
-            onPress={() => void report.send()}
-            loading={report.stage === 'sending'}
-            disabled={!report.category}
-          />
-        </ActionRow>
-      </ScrollView>
-    </KeyboardAvoidingView>
+    <FormScroll style={s.body}>
+      {title ? <ReportedTitle title={title} /> : null}
+      <SettingsSection title={t('report.category')}>
+        <ProblemKinds value={report.category} onValueChange={report.setCategory} />
+      </SettingsSection>
+      <ProblemMessage report={report} />
+      <ErrorBanner message={report.stage === 'failed' ? t('report.failed') : null} />
+      <ActionRow>
+        <Button
+          label={t('report.submit')}
+          onPress={() => void report.send()}
+          loading={report.stage === 'sending'}
+          disabled={!report.category}
+        />
+      </ActionRow>
+    </FormScroll>
   );
 }
 

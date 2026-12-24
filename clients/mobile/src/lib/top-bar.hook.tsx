@@ -4,6 +4,9 @@ import { useT } from '#mobile/lib/i18n';
 import { goBack } from '#mobile/lib/nav';
 import { type } from '#mobile/lib/theme';
 
+const { fontFamily, fontSize, fontWeight } = type.section;
+const TITLE = { fontFamily, fontSize, fontWeight };
+
 interface Page {
   route: { key?: string };
   navigation: { getState: () => { routes: readonly { key: string }[] } };
@@ -50,7 +53,8 @@ export function useTopBar(): (page: Page) => NativeStackNavigationOptions {
   return (page) => ({
     title: '',
     headerBackButtonDisplayMode: 'minimal',
-    headerTitleStyle: { fontFamily: type.heading.fontFamily, fontWeight: '700' },
+    headerTitleAlign: 'center',
+    headerTitleStyle: TITLE,
     ...ground,
     ...(opensItsStack(page) ? back : null),
   });

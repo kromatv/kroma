@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FadeImage } from './fade-image.component';
 import { GroundRamp } from './ground-ramp.component';
 
-const TOP_SHADE = 56;
-const TOP_ALPHA = 0.5;
+const TOP_SHADE = 88;
+const TOP_ALPHA = 0.6;
 
 export interface ArtBackdropProps {
   art: string | null;

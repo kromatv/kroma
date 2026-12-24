@@ -39,7 +39,7 @@ vi.mock('react-native-safe-area-context', () => ({
 }));
 vi.mock(
   'react-native-reanimated',
-  async () => (await import('#mobile/screens/title-screen.fixture')).reanimatedStub,
+  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
 );
 vi.mock(
   'expo-router',

@@ -1,7 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { type ReactNode, type Ref, useImperativeHandle, useState } from 'react';
-import { ScrollView, View } from 'react-native';
 import { vi } from 'vitest';
 import { stackStub } from '#mobile/components/stack.fixture';
 import { catalogueClient } from '#mobile/lib/offline/catalogue.fixture';
@@ -54,14 +53,6 @@ export const routerStub = {
   Redirect: ({ href }: Readonly<{ href: string }>) => <p>{`sent to ${href}`}</p>,
   useLocalSearchParams: () => phone.params,
   useRouter: () => phone.router,
-};
-
-/** `react-native-reanimated` with plain views and values that hold still. */
-export const reanimatedStub = {
-  default: { ScrollView, View },
-  useAnimatedStyle: () => ({}),
-  useSharedValue: (value: number) => ({ value, set: vi.fn() }),
-  useAnimatedScrollHandler: () => undefined,
 };
 
 /** The translator: a key, then the values it was given. */

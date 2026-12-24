@@ -7,6 +7,10 @@ import { NavBesideContext } from '#mobile/lib/layout';
 const app = vi.hoisted(() => ({ push: vi.fn(), kids: false, reachable: true }));
 
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: app.push }) }));
+vi.mock(
+  'react-native-reanimated',
+  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
+);
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
@@ -25,7 +29,10 @@ vi.mock('#mobile/lib/session', () => ({
   useSession: () => ({ user: { id: 'u1', kids: app.kids } }),
 }));
 
+const { scrolled } = await import('#mobile/lib/reanimated.fixture');
 const { HomeHeader } = await import('./home-header.component');
+
+const header = () => <HomeHeader fade={scrolled(0)} />;
 
 afterEach(() => {
   cleanup();
@@ -36,7 +43,7 @@ afterEach(() => {
 
 describe('<HomeHeader>', () => {
   it('leads the page with the brand on a phone', () => {
-    render(<HomeHeader />);
+    render(header());
 
     expect(screen.getByRole('img', { name: 'KROMA' })).toBeTruthy();
   });
@@ -44,23 +51,19 @@ describe('<HomeHeader>', () => {
   it('leads a Kids profile with the Kids brand', () => {
     app.kids = true;
 
-    render(<HomeHeader />);
+    render(header());
 
     expect(screen.getByRole('img', { name: 'KROMA Kids' })).toBeTruthy();
   });
 
   it('leaves the brand to the sidebar beside the page', () => {
-    render(
-      <NavBesideContext value={81}>
-        <HomeHeader />
-      </NavBesideContext>,
-    );
+    render(<NavBesideContext value={81}>{header()}</NavBesideContext>);
 
     expect(screen.queryByRole('img', { name: /KROMA/ })).toBeNull();
   });
 
   it('opens the downloads', () => {
-    render(<HomeHeader />);
+    render(header());
 
     fireEvent.click(screen.getByRole('button'));
 
@@ -70,13 +73,13 @@ describe('<HomeHeader>', () => {
   it('says the server is out of reach beside the downloads', () => {
     app.reachable = false;
 
-    render(<HomeHeader />);
+    render(header());
 
     expect(screen.getByText('connection.offline')).toBeTruthy();
   });
 
   it('says nothing about the server while it answers', () => {
-    render(<HomeHeader />);
+    render(header());
 
     expect(screen.queryByText('connection.offline')).toBeNull();
   });

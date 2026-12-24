@@ -2,6 +2,8 @@ import { AlphabetRail, RAIL_RESERVE } from '@kromatv/app';
 import { Box, EmptyState, styles, useStyles } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useWindowDimensions } from 'react-native';
+import { PinnedTop } from '#mobile/components/pinned-top.component';
+import { useBarFade } from '#mobile/lib/bar-fade.hook';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters, usePageWidth } from '#mobile/lib/layout';
 import type { Lookup } from '#mobile/lib/offline/answer';
@@ -14,6 +16,8 @@ import { type CatalogueTitle, type CatalogueView, useCatalogueView } from './cat
 import { useLetterRail } from './letter-rail.hook';
 import { NoAnswer } from './no-answer.component';
 import { PosterGrid } from './poster-grid.component';
+
+const TITLE_GONE = 160;
 
 // Under this the grid is a couple of flicks tall and the rail is noise.
 const RAIL_MIN_ITEMS = 24;
@@ -73,11 +77,20 @@ interface CatalogueProps extends Page {
   onRefresh: () => void;
 }
 
+function NoMatch() {
+  const t = useT();
+  return (
+    <EmptyState.Root layout="fill" icon="movie">
+      <EmptyState.Title>{t('search.noResults')}</EmptyState.Title>
+    </EmptyState.Root>
+  );
+}
+
 function Catalogue(props: Readonly<CatalogueProps>) {
   const { entries, watched, refreshing, onRefresh, ...heading } = props;
   const s = useStyles(sDefinition);
-  const t = useT();
   const view = useCatalogueView(entries);
+  const { fade } = useBarFade(TITLE_GONE);
   const { railed, reserve, gutters, cardW } = useRailRoom(view);
   const cards = useCards(view, { watched, width: cardW });
   const { grid, range, jump, setVisible } = useLetterRail(view, cards.length);
@@ -85,18 +98,16 @@ function Catalogue(props: Readonly<CatalogueProps>) {
     <Box style={s.screen}>
       <PosterGrid
         ref={grid}
+        scrollY={fade.scrollY}
         cards={cards}
         gutters={gutters}
         header={<CatalogueMasthead {...heading} view={view} insetRight={reserve} />}
         onVisibleItems={setVisible}
-        empty={
-          <EmptyState.Root layout="fill" icon="movie">
-            <EmptyState.Title>{t('search.noResults')}</EmptyState.Title>
-          </EmptyState.Root>
-        }
+        empty={<NoMatch />}
         refreshing={refreshing}
         onRefresh={onRefresh}
       />
+      <PinnedTop title={heading.title} fade={fade} />
       {railed ? <AlphabetRail available={view.letters} range={range} onJump={jump} /> : null}
     </Box>
   );

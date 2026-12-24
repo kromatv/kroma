@@ -12,17 +12,17 @@ import {
 } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { use } from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CastIconButton } from '#mobile/components/cast/cast-icon-button.component';
 import { KromaLockup } from '#mobile/components/kroma-lockup.component';
 import { NotificationBell } from '#mobile/components/notification-bell.component';
+import { PinnedTop } from '#mobile/components/pinned-top.component';
 import { ProgressRing } from '#mobile/components/progress-ring.component';
+import type { BarFade } from '#mobile/lib/bar-fade';
 import { useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
-import { NavBesideContext, useGutters } from '#mobile/lib/layout';
+import { NavBesideContext } from '#mobile/lib/layout';
 import { useServerReachable } from '#mobile/lib/offline/offline';
 import { useSession } from '#mobile/lib/session';
-import { spacing } from '#mobile/lib/theme';
 
 function DownloadsGlyph() {
   const s = useStyles(sDefinition);
@@ -60,38 +60,40 @@ function CastOrOffline() {
   return <Chip variant="subtle" icon="cloud-off" label={t('connection.offline')} />;
 }
 
-export function HomeHeader() {
+/** The top of the home, which stays while the home scrolls: the brand, then
+ *  where to play, the downloads and the notifications. */
+export function HomeHeader({ fade }: Readonly<{ fade: BarFade }>) {
   const s = useStyles(sDefinition);
 
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const gutters = useGutters();
   const kids = useSession().user?.kids === true;
   const brandInSidebar = use(NavBesideContext) > 0;
   return (
-    <Box style={[s.header, { paddingTop: insets.top + spacing.sm }, gutters.style]}>
-      <Box style={s.brandRow}>
-        {brandInSidebar ? null : <KromaLockup height={20} kids={kids} />}
+    <PinnedTop fade={fade}>
+      <Box style={s.header}>
+        <Box style={s.brandRow}>
+          {brandInSidebar ? null : <KromaLockup height={20} kids={kids} />}
+        </Box>
+        <Box style={s.headerActions}>
+          <CastOrOffline />
+          <IconButton
+            variant="ghost"
+            diameter={40}
+            glyph={22}
+            hitSlop={10}
+            onPress={() => router.push('/downloads')}
+          >
+            <DownloadsGlyph />
+          </IconButton>
+          <NotificationBell />
+        </Box>
       </Box>
-      <Box style={s.headerActions}>
-        <CastOrOffline />
-        <IconButton
-          variant="ghost"
-          diameter={40}
-          glyph={22}
-          hitSlop={10}
-          onPress={() => router.push('/downloads')}
-        >
-          <DownloadsGlyph />
-        </IconButton>
-        <NotificationBell />
-      </Box>
-    </Box>
+    </PinnedTop>
   );
 }
 
 const sDefinition = styles({
-  header: { row: true, between: true, align: 'center', pt: spacing.sm },
+  header: { row: true, between: true, align: 'center' },
   brandRow: { row: true, align: 'center' },
   // The buttons carry their own 40pt targets, so this gap spaces glyphs, not
   // touch areas.

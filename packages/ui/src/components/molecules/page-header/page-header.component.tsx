@@ -7,7 +7,7 @@ import { styles, useBreakpoint } from '#ui/core';
 import { useStyles } from '#ui/core/styles';
 import { Action } from './page-header-action.component';
 import { type HeaderParts, headerParts, tag } from './page-header-parts';
-import { useTellTitle } from './page-title.hook';
+import { useTellTitle } from './tell-title.hook';
 
 interface PageHeaderRootProps extends Omit<BoxProps, 'children'> {
   /** The parts, in any order. Only a DIRECT child is sorted into its place;
@@ -182,5 +182,5 @@ const PageHeader = {
 
 export type { PageHeaderActionProps } from './page-header-action.component';
 export type { PageHeaderBackProps, PageHeaderRootProps, PageHeaderTitleProps };
-export { PageTitleContext } from './page-title.hook';
+export { PageTitleContext } from './page-title';
 export { PageHeader };

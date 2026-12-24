@@ -11,18 +11,10 @@ vi.mock('expo-router', async () => ({
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 47, right: 0, bottom: 0, left: 0 }),
 }));
-vi.mock('react-native-reanimated', async () => {
-  const { ScrollView, View } = await import('react-native');
-  return {
-    default: { ScrollView, View },
-    useAnimatedStyle: (style: () => object) => style(),
-    useSharedValue: (value: number) => ({ value, set: pulled }),
-    useAnimatedScrollHandler:
-      (moved: (event: unknown) => void) =>
-      ({ nativeEvent }: { nativeEvent: unknown }) =>
-        moved(nativeEvent),
-  };
-});
+vi.mock('react-native-reanimated', async () => ({
+  ...(await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
+  useSharedValue: (value: number) => ({ value, set: pulled }),
+}));
 vi.mock('#mobile/lib/hero-height', () => ({ heroHeight: () => 480, heroArtWidth: () => 780 }));
 vi.mock('#mobile/components/detail-hero.component', () => ({
   DetailHero: ({ title, art }: { title: string; art: string }) => <h1>{`${title} ${art}`}</h1>,

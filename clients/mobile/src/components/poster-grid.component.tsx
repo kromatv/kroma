@@ -1,6 +1,7 @@
 import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { type ReactElement, type Ref, useImperativeHandle, useRef } from 'react';
+import type { SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type ItemRange, rowOffset } from '#mobile/lib/grid-scroll';
 import { POSTER_GAP } from '#mobile/lib/poster-columns';
@@ -25,6 +26,8 @@ interface PosterGridProps {
   onRefresh?: () => void;
   gutters?: Gutters;
   ref?: Ref<PosterGridHandle>;
+  /** Told how far the grid has scrolled, for what stands over it. */
+  scrollY?: SharedValue<number>;
   /** The items whose rows are on screen, each time that changes. */
   onVisibleItems?: (items: ItemRange | null) => void;
 }

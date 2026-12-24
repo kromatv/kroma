@@ -10,25 +10,27 @@ import {
   useStyles,
   useThemeVersion,
 } from '@kromatv/ui/kit';
-import { useState } from 'react';
-import { RefreshControl, ScrollView } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { RefreshControl } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { HomeFilterChips } from '#mobile/components/home-filter-chips.component';
 import { HomeHeader } from '#mobile/components/home/home-header.component';
 import { HomeSection } from '#mobile/components/home/home-section.component';
 import { MyListRail } from '#mobile/components/home/my-list-rail.component';
 import { RoomsNowRail } from '#mobile/components/home/rooms-now-rail.component';
 import { NoAnswer } from '#mobile/components/no-answer.component';
+import { usePinnedRoom } from '#mobile/components/pinned-top.component';
 import { SectionTitle } from '#mobile/components/ui';
+import { useBarFade } from '#mobile/lib/bar-fade.hook';
 import { filterResume, type TitleFilter } from '#mobile/lib/home-filter';
 import { useHomeQueries } from '#mobile/lib/home-queries.hook';
 import { drawsClientMyList, featuredFallback, planHome } from '#mobile/lib/home-sections';
 import { useT } from '#mobile/lib/i18n';
 import { TAB_BAR_CLEARANCE } from '#mobile/lib/theme';
 
+const VEIL_IN = 24;
+
 export default function Home() {
-  const scope = useStyleScope();
-  useThemeVersion();
-  const s = useStyles(sDefinition);
   const [filter, setFilter] = useState<TitleFilter>(null);
   const { home, featured, resumable, refresh } = useHomeQueries();
 
@@ -37,15 +39,8 @@ export default function Home() {
   }
 
   const { hero, rows } = planHome(home.data, filter);
-  const tint = color('textMuted', activeTheme(scope.theme));
   return (
-    <ScrollView
-      style={s.screen}
-      refreshControl={
-        <RefreshControl refreshing={home.isRefetching} onRefresh={refresh} tintColor={tint} />
-      }
-    >
-      <HomeHeader />
+    <HomePage refreshing={home.isRefetching} onRefresh={refresh}>
       <HomeFilterChips filter={filter} onFilter={setFilter} />
       {hero ? <HomeSection row={hero} resumable={resumable} /> : null}
       <Featured pick={featuredFallback(featured, filter)} resumable={resumable} />
@@ -55,8 +50,36 @@ export default function Home() {
       {rows.map((row) => (
         <HomeSection key={row.id} row={row} resumable={resumable} />
       ))}
-      <Box style={s.end} />
-    </ScrollView>
+    </HomePage>
+  );
+}
+
+interface HomePageProps {
+  refreshing: boolean;
+  onRefresh: () => void;
+  children: ReactNode;
+}
+
+function HomePage({ children, ...pull }: Readonly<HomePageProps>) {
+  const scope = useStyleScope();
+  useThemeVersion();
+  const s = useStyles(sDefinition);
+  const { fade, onScroll } = useBarFade(VEIL_IN);
+  const top = usePinnedRoom();
+  const tint = color('textMuted', activeTheme(scope.theme));
+
+  return (
+    <Box style={s.screen}>
+      <Animated.ScrollView
+        contentContainerStyle={[s.body, { paddingTop: top }]}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        refreshControl={<RefreshControl {...pull} progressViewOffset={top} tintColor={tint} />}
+      >
+        {children}
+      </Animated.ScrollView>
+      <HomeHeader fade={fade} />
+    </Box>
   );
 }
 
@@ -88,5 +111,5 @@ function ContinueWatching({ entries }: Readonly<{ entries: ContinueItem[] }>) {
 
 const sDefinition = styles({
   screen: { flex: true, bg: 'bg' },
-  end: { h: TAB_BAR_CLEARANCE },
+  body: { pb: TAB_BAR_CLEARANCE },
 });

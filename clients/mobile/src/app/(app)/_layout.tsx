@@ -5,15 +5,15 @@ import type { ComponentProps } from 'react';
 import { SteeredRoom } from '#mobile/components/cast/remote-room.component';
 import { CompatGate } from '#mobile/components/compat-gate.component';
 import { APP_ZOOM } from '#mobile/lib/app-zoom';
+import { useT } from '#mobile/lib/i18n';
 import { SystemIntents } from '#mobile/lib/intents/system-intents.component';
 import { AppModuleHost } from '#mobile/lib/modules/app-module-host.component';
 import { appEntry } from '#mobile/lib/offline/app-entry';
 import { useKeptReadsReady } from '#mobile/lib/offline/offline';
-import { useT } from '#mobile/lib/i18n';
 import { lockUpright, useUprightOrientation } from '#mobile/lib/orientation';
 import { useSession } from '#mobile/lib/session';
 import { tabTitle } from '#mobile/lib/tab-destinations';
-import { useTopBar } from '#mobile/lib/top-bar';
+import { useTopBar } from '#mobile/lib/top-bar.hook';
 import { useKidsRoutes } from '#mobile/lib/use-kids-routes.hook';
 import { WidgetsPublisher } from '#mobile/lib/widgets';
 

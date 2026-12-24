@@ -14,14 +14,13 @@ import {
 } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { FormScroll } from '#mobile/components/form-scroll.component';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { ErrorBanner, Screen } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
 import { useClient, useSession } from '#mobile/lib/session';
 import { spacing, type } from '#mobile/lib/theme';
-import { useUnderBar } from '#mobile/lib/bar-room.hook';
 
 /** A Kids profile made from the phone's gate by the admin it signed in
  *  (ACCT-135): a name, one of the kids levels, the admin's ratings country
@@ -134,14 +133,10 @@ function KidsScreen({
   return (
     <Screen padded={false} scrolls>
       <PageHeader title={title} />
-      <ScrollView
-        {...useUnderBar()}
-        contentContainerStyle={s.body}
-        keyboardShouldPersistTaps="handled"
-      >
+      <FormScroll style={s.body}>
         <Text style={s.intro}>{lead}</Text>
         {children}
-      </ScrollView>
+      </FormScroll>
     </Screen>
   );
 }

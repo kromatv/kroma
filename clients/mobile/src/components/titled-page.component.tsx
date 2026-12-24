@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import type { ScrollViewProps } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { titleOnScroll } from '#mobile/components/fading-bar.component';
+import { titleOnScroll } from '#mobile/components/title-on-scroll';
 import { Screen } from '#mobile/components/ui';
 import { useBarFade } from '#mobile/lib/bar-fade.hook';
 import { useBarRoom, useUnderBar } from '#mobile/lib/bar-room.hook';

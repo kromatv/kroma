@@ -5,15 +5,10 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('expo-router', async () => ({ Stack: (await import('./stack.fixture')).stackStub }));
-vi.mock('react-native-reanimated', async () => {
-  const { ScrollView, View } = await import('react-native');
-  return {
-    default: { ScrollView, View },
-    useAnimatedStyle: (style: () => object) => style(),
-    useAnimatedScrollHandler: () => undefined,
-    useSharedValue: (value: number) => ({ value, set: vi.fn() }),
-  };
-});
+vi.mock(
+  'react-native-reanimated',
+  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
+);
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 47, right: 0, bottom: 0, left: 0 }),
 }));

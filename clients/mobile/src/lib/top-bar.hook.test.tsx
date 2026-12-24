@@ -11,7 +11,7 @@ const router = vi.hoisted(() => ({ back: vi.fn(), canGoBack: () => true, replace
 vi.mock('expo-router', () => ({ useRouter: () => router }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 
-const { useTopBar } = await import('./top-bar');
+const { useTopBar } = await import('./top-bar.hook');
 
 const stack = { getState: () => ({ routes: [{ key: 'item' }, { key: 'person' }] }) };
 

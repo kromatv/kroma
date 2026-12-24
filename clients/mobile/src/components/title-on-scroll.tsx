@@ -1,8 +1,8 @@
-import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { styles, Text, useStyles } from '@kromatv/ui/kit';
 import type { NativeStackNavigationOptions } from 'expo-router';
-import { StyleSheet, useWindowDimensions } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
-import { type BarFade, faded } from '#mobile/lib/bar-fade.hook';
+import { type BarFade, faded } from '#mobile/lib/bar-fade';
 import { type } from '#mobile/lib/theme';
 
 const BUTTONS_ROOM = 144;
@@ -28,21 +28,4 @@ export function titleOnScroll(title: string, fade: BarFade): NativeStackNavigati
   return { title, headerTitle: () => <BarTitle title={title} fade={fade} /> };
 }
 
-/** The page's ground behind a clear bar, drawn in as the page scrolls. */
-export function BarGround({ height, fade }: Readonly<{ height: number; fade: BarFade }>) {
-  const s = useStyles(sDefinition);
-  const shown = useAnimatedStyle(() => ({ opacity: faded(fade) }));
-
-  return (
-    <Animated.View pointerEvents="none" style={[ground.bar, { height }, shown]}>
-      <Box style={s.ground} />
-    </Animated.View>
-  );
-}
-
-const ground = StyleSheet.create({ bar: { position: 'absolute', top: 0, left: 0, right: 0 } });
-
-const sDefinition = styles({
-  title: { ...type.heading, fontSize: 17, lineHeight: 22 },
-  ground: { flex: true, bg: 'bg' },
-});
+const sDefinition = styles({ title: { ...type.section } });

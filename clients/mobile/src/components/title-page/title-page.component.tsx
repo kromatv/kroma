@@ -5,12 +5,15 @@ import { HeaderHeightContext } from 'expo-router/react-navigation';
 import { type ReactNode, use } from 'react';
 import { useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { BarGround } from '#mobile/components/bar-ground.component';
 import { DetailHero, type DetailHeroProps } from '#mobile/components/detail-hero.component';
-import { BarGround, titleOnScroll } from '#mobile/components/fading-bar.component';
+import { titleOnScroll } from '#mobile/components/title-on-scroll';
 import { useBarFade } from '#mobile/lib/bar-fade.hook';
+import { useBarRoom } from '#mobile/lib/bar-room.hook';
 import { heroArtWidth, heroHeight } from '#mobile/lib/hero-height';
 import { spacing } from '#mobile/lib/theme';
-import { useBarRoom } from '#mobile/lib/bar-room.hook';
+
+const HERO_COPY = 120;
 
 export type TitlePageProps = Readonly<Omit<DetailHeroProps, 'scrollY'> & { children: ReactNode }>;
 
@@ -49,7 +52,9 @@ export function TitlePage({ art, children, ...hero }: TitlePageProps) {
         />
         {children}
       </Animated.ScrollView>
-      {bar.glass ? null : <BarGround height={bar.height} fade={fade} />}
+      {bar.glass ? null : (
+        <BarGround height={bar.height} fade={{ ...fade, after: fade.after - HERO_COPY }} />
+      )}
     </Box>
   );
 }

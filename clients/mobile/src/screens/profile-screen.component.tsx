@@ -1,30 +1,41 @@
-import { Button, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
-import { ScrollView } from 'react-native';
+import { Box, Button, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PinnedTop } from '#mobile/components/pinned-top.component';
 import { ProfileHead } from '#mobile/components/profile/profile-head.component';
 import { ModulePages, ProfilePages } from '#mobile/components/profile/profile-pages.component';
+import { useBarFade } from '#mobile/lib/bar-fade.hook';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
 import { profileIdentity } from '#mobile/lib/profile-identity';
 import { useSession } from '#mobile/lib/session';
 import { spacing, TAB_BAR_CLEARANCE } from '#mobile/lib/theme';
 
+const NAME_GONE = 130;
+
 export default function ProfileScreen() {
   const s = useStyles(sDefinition);
   const { user } = useSession();
   const { top, left, right } = useSafeAreaInsets();
   const identity = profileIdentity(user);
+  const t = useT();
+  const { fade, onScroll } = useBarFade(NAME_GONE);
 
   return (
-    <ScrollView
-      style={[s.screen, { paddingLeft: left, paddingRight: right }]}
-      contentContainerStyle={[s.body, { paddingTop: top + spacing.xl }]}
-    >
-      <ProfileHead identity={identity} />
-      <ProfilePages kids={!identity.editable} />
-      <ModulePages />
-      {identity.editable ? <SignOut /> : null}
-    </ScrollView>
+    <Box style={s.screen}>
+      <Animated.ScrollView
+        style={{ paddingLeft: left, paddingRight: right }}
+        contentContainerStyle={[s.body, { paddingTop: top + spacing.xl }]}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+      >
+        <ProfileHead identity={identity} />
+        <ProfilePages kids={!identity.editable} />
+        <ModulePages />
+        {identity.editable ? <SignOut /> : null}
+      </Animated.ScrollView>
+      <PinnedTop title={t('nav.account')} fade={fade} />
+    </Box>
   );
 }
 
