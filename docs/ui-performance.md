@@ -56,11 +56,37 @@ bun run perf:ui --on android --against before.json
 An installed app has no other build beside it, so it is compared with a file
 that `--save` wrote. Compare a device only with itself.
 
+## The build and the dev server
+
+`bun run perf:build` times what a developer waits for, on the web client: its
+production build and what it weighs, the first page of the dev server from a
+clean start, a reload, and three saves with the page open: a style of the kit, a
+style of a screen and a colour.
+
+```bash
+bun run perf:build                             # this branch, about three minutes
+bun run perf:build --against main              # what this branch changed
+```
+
+The three saves need the sign-in form, so a server: `bun run server`, or the
+address of another one in `KROMA_SERVER_URL`.
+
+The time of a save runs from the file written to the page showing the new value,
+and the report says which saves reload the page. The three files are put back as
+they were, also when the command is stopped.
+
+Every import of a dev page is a request, so a page loads what it names and no
+more: an import from `@kromatv/ui/kit`, or from any file that only passes on what
+others export, is sent to the file that declares the name
+(`packages/bundler/src/direct-imports/`). A file that does anything else beside
+passing names on is loaded as it is written.
+
 ## Which tool answers what
 
 | Question | Command |
 | --- | --- |
 | Which component is slow, and did this branch help? | `bun run perf:ui` |
+| How long do the build, the first page and a save take? | `bun run perf:build` |
 | What does one press rebuild for nothing? | `bun run kit:perf` |
 | Which elements paint nothing? | `bun run kit:dom` |
 | What is allocated in every row of a list? | `bun run kit:fanout` |
