@@ -24,20 +24,14 @@ pub(super) fn program_of(key: &str) -> Option<(&str, &str)> {
 }
 
 pub(super) fn same_but_the_anchor(a: &str, b: &str) -> bool {
-    match (without_anchor(a), without_anchor(b)) {
-        (Some(x), Some(y)) => x == y,
-        _ => false,
-    }
+    without_anchor(a).is_some_and(|program| without_anchor(b) == Some(program))
 }
 
 // Whether two session keys play the same program and differ only in mode /
 // anchor - used by the session registry to pick a victim under the
 // concurrency cap (see `Sessions::make_room`).
 pub(super) fn same_program(a: &str, b: &str) -> bool {
-    match (program_of(a), program_of(b)) {
-        (Some(x), Some(y)) => x == y,
-        _ => false,
-    }
+    program_of(a).is_some_and(|program| program_of(b) == Some(program))
 }
 
 #[cfg(test)]
@@ -101,6 +95,18 @@ mod tests {
         ));
         assert!(!same_program(&key, "nonsense"));
         assert!(!same_program("nonsense", "nonsense"));
+    }
+
+    #[test]
+    fn what_is_no_key_is_the_same_as_nothing() {
+        let key = session_key("it1", audio(AudioMode::Aac), 30, 1);
+
+        assert!(same_but_the_anchor(
+            &key,
+            &session_key("it1", audio(AudioMode::Aac), 900, 1)
+        ));
+        assert!(!same_but_the_anchor(&key, "nonsense"));
+        assert!(!same_but_the_anchor("nonsense", "nonsense"));
     }
 
     #[test]
