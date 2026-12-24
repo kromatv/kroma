@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, renderHook } from '@testing-library/react';
+import { createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { KitProvider } from '#ui/configure';
 import { useCopy } from './use-copy.hook';
 
 function withClipboard(writeText: (text: string) => Promise<void>) {
@@ -18,6 +20,12 @@ function withoutClipboard() {
     value: undefined,
     configurable: true,
   });
+}
+
+function copyingWith(copyText: (text: string) => Promise<boolean>) {
+  const config = { copyText };
+  return ({ children }: { children: ReactNode }) =>
+    createElement(KitProvider, { config }, children);
 }
 
 beforeEach(() => {
@@ -62,6 +70,32 @@ describe('useCopy', () => {
     await act(async () => {
       result.current.copy('text');
     });
+    expect(result.current.state).toBe('failed');
+  });
+
+  it("copies with the app's own way where the page has no clipboard", async () => {
+    withoutClipboard();
+    const copyText = vi.fn(() => Promise.resolve(true));
+    const { result } = renderHook(useCopy, { wrapper: copyingWith(copyText) });
+
+    await act(async () => {
+      result.current.copy('http://kroma.local:4040');
+    });
+
+    expect(result.current.available).toBe(true);
+    expect(copyText).toHaveBeenCalledWith('http://kroma.local:4040');
+    expect(result.current.state).toBe('copied');
+  });
+
+  it("says so when the app's own way did not copy", async () => {
+    const { result } = renderHook(useCopy, {
+      wrapper: copyingWith(() => Promise.resolve(false)),
+    });
+
+    await act(async () => {
+      result.current.copy('text');
+    });
+
     expect(result.current.state).toBe('failed');
   });
 
