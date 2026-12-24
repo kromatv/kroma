@@ -101,15 +101,18 @@ function sender(config: TransportConfig): Transport['send'] {
   };
 }
 
-/** The shared transport: auth and locale headers, the 64 MiB body bound, one
- *  silent refresh per 401, and a zod parse of every JSON answer. */
-export function createTransport(config: TransportConfig): Transport {
+function senderOnceSignedIn(config: TransportConfig): Transport['send'] {
   const sendNow = sender(config);
-
-  const send: Transport['send'] = (path, init, policy) => {
+  return (path, init, policy) => {
     const opening = policy?.auth === 'public' || config.token() ? undefined : config.opening?.();
     return opening ? opening.then(() => sendNow(path, init, policy)) : sendNow(path, init, policy);
   };
+}
+
+/** The shared transport: auth and locale headers, the 64 MiB body bound, one
+ *  silent refresh per 401, and a zod parse of every JSON answer. */
+export function createTransport(config: TransportConfig): Transport {
+  const send = senderOnceSignedIn(config);
 
   const checked: Transport['checked'] = async (path, init, policy) => {
     const first = await send(path, init, policy);

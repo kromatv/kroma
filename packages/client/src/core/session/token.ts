@@ -5,6 +5,27 @@ export interface TokenExchange<U = unknown> {
   user: U;
 }
 
+interface Exchanging {
+  accessToken: string;
+  answer: Promise<TokenExchange>;
+}
+
+function createInflightExchange() {
+  let current: Exchanging | null = null;
+
+  function start(exchanging: Exchanging): void {
+    current = exchanging;
+  }
+
+  function end(answer: Promise<TokenExchange>): void {
+    if (current?.answer === answer) {
+      current = null;
+    }
+  }
+
+  return { start, end, current: () => current };
+}
+
 /** One client/server owner keeps credentials and coalesces only its own exchanges. */
 export function createSessionScope() {
   // The short-lived bearer obtained by exchanging the access token. Kept in
@@ -41,7 +62,7 @@ export function createSessionScope() {
     memoryMediaTicket = ticket;
   }
 
-  let inflight: { accessToken: string; answer: Promise<TokenExchange> } | null = null;
+  const inflight = createInflightExchange();
 
   /** Run `exchange` unless one for the same `accessToken` is already in flight, in
    * which case share it: another account's answer is never handed over. Only
@@ -51,27 +72,24 @@ export function createSessionScope() {
     accessToken: string,
     exchange: () => Promise<TokenExchange<U>>,
   ): Promise<TokenExchange<U>> {
-    if (inflight?.accessToken === accessToken) {
-      return inflight.answer as Promise<TokenExchange<U>>;
+    const underway = inflight.current();
+    if (underway?.accessToken === accessToken) {
+      return underway.answer as Promise<TokenExchange<U>>;
     }
     const p = exchange()
       .then((result) => {
         settledExchange = result;
         return result;
       })
-      .finally(() => {
-        if (inflight?.answer === p) {
-          inflight = null;
-        }
-      });
-    inflight = { accessToken, answer: p };
+      .finally(() => inflight.end(p));
+    inflight.start({ accessToken, answer: p });
     return p;
   }
 
   /** Settles with the exchange that is under way, whatever it answers, and is
    * undefined when none is. */
   function exchangeUnderway(): Promise<unknown> | undefined {
-    return inflight?.answer.catch(() => undefined);
+    return inflight.current()?.answer.catch(() => undefined);
   }
 
   /** The last shared exchange's answer, while the bearer it minted is still the
