@@ -8,6 +8,8 @@ const LONG_RUN_SEASONS: u32 = 999;
 // `1x02` is shaped like a resolution (`1920x1080`), so its season stays low.
 const CROSSED_SEASONS: u32 = 50;
 const EPISODES: u32 = 9999;
+// `x264`, `x265`.
+const CODECS: [u32; 2] = [264, 265];
 // The most episodes one file holds: a number further on is a year or a size.
 const TOGETHER: u32 = 99;
 
@@ -66,11 +68,19 @@ fn lettered(name: &[u8], at: usize, seasons: u32) -> Option<Marker> {
 fn crossed(name: &[u8], at: usize) -> Option<Marker> {
     let (season, end) = number(name, opening(name, at)?)?;
     let (episode, end) = number(name, past(name, end, b'x')?)?;
-    if season > CROSSED_SEASONS {
+    if season > CROSSED_SEASONS || (CODECS.contains(&episode) && ends_the_channels(name, at)) {
         return None;
     }
     let first = Marker::read(season, episode, at..end)?;
     Some(first.with_the_next(name, b'x'))
+}
+
+// The `1` of `DD5.1x264`.
+fn ends_the_channels(name: &[u8], at: usize) -> bool {
+    match name[..at] {
+        [.., before, channels, b'.'] => channels.is_ascii_digit() && !before.is_ascii_digit(),
+        _ => false,
+    }
 }
 
 // `Episode 259`, `Ep. 259`, `E12`.

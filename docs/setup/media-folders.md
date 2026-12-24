@@ -49,9 +49,9 @@ Series/
 - The episode number is the part KROMA must find: `S01E02`, `S01 E02`, `s1e2`,
   `1x02`, or `S01E02-E03` for a file that holds two episodes. The text after it
   becomes the episode title.
-- A folder named `Season 01`, `Saison 1`, `Staffel 1`, `Temporada 1` or
-  `Specials` tells KROMA that the folder above it is the series. KROMA then uses
-  that folder's name for the series, whatever the files inside are called.
+- A folder named `Season 01`, `Saison 1`, `Staffel 1`, `Temporada 1`, `第1季`
+  or `Specials` tells KROMA that the folder above it is the series. KROMA then
+  uses that folder's name for the series, whatever the files inside are called.
 - Without season folders, KROMA takes the series name from each file name, so
   `Breaking.Bad.S01E01.mkv` and `The.Office.S01E01.mkv` in the same folder are
   two series.
