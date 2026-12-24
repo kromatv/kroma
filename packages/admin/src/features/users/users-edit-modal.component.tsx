@@ -6,6 +6,7 @@ import { Box, ConfirmHost, Dialog, Field, Text, useConfirm } from '@kromatv/ui/k
 import { useState } from 'react';
 import { createCallable } from 'react-call';
 import { type AccountDraft, useAccountDraft } from '#admin/features/users/account-draft.hook';
+import { KidsAvatar } from '#admin/features/users/kids-avatar.component';
 import { LibraryVisibility } from '#admin/shared/access/library-visibility.component';
 import { ProfileRestrictions } from '#admin/features/users/profile-restrictions.component';
 import { AccountLinks } from '#admin/features/users/users-account-links.component';
@@ -27,7 +28,7 @@ function useUserChanges(user: AdminUser, draft: AccountDraft, end: (changed: boo
   return {
     busy,
     error,
-    save: () => settle(() => client.admin.updateUser(user.id, draft.body()), 'admin.updateFailed'),
+    save: () => settle(() => client.admin.updateUser(user.id, draft.patch()), 'admin.updateFailed'),
     drop: () => settle(() => client.admin.deleteUser(user.id), 'admin.deleteFailed'),
   };
 }
@@ -118,6 +119,9 @@ function EditUser({ user, end }: Readonly<EditProps>) {
       width="lg"
     >
       <ConfirmHost>
+        {user.kids ? (
+          <KidsAvatar user={user} picked={draft.avatar} onPick={draft.setAvatar} />
+        ) : null}
         <UserFields draft={draft} error={changes.error} />
         <AccountAccess user={user} onMinted={() => setInvited(true)} />
         <DeleteAccount user={user} changes={changes} />
@@ -133,11 +137,11 @@ function EditUser({ user, end }: Readonly<EditProps>) {
   );
 }
 
-/** Edit a user (name, permissions, library visibility, email verification,
- * access recovery, with a guarded delete). An account that waits gets its
- * invitation instead of a reset. Resolves `true` when the user was saved,
- * deleted or given a new invitation (the caller refreshes), `false` on
- * dismiss. */
+/** Edit a user (a Kids profile's avatar, name, permissions, library visibility,
+ * email verification, access recovery, with a guarded delete). An account that
+ * waits gets its invitation instead of a reset. Resolves `true` when the user
+ * was saved, deleted or given a new invitation (the caller refreshes), `false`
+ * on dismiss. */
 export const EditUserModal = createCallable<{ user: AdminUser }, boolean>(({ call, user }) => (
   <EditUser user={user} end={(changed) => call.end(changed)} />
 ));

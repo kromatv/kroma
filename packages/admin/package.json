@@ -23,6 +23,7 @@
     "build": "tsc --noEmit"
   },
   "dependencies": {
+    "@kromatv/app": "workspace:*",
     "@kromatv/client": "workspace:*",
     "@kromatv/core": "workspace:*",
     "@kromatv/i18n": "workspace:*",

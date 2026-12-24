@@ -135,11 +135,17 @@ clears the other.
 ## A Kids profile
 
 Status: **SHIPPED** in part, on the server and on every picker: web, desktop, television
-and phone. Each requirement carries its own. The avatar is the one the server gives any new
-account (ACCT-205): no other is offered yet.
+and phone. Each requirement carries its own. The form that creates one asks for no avatar
+yet: the server picks it, as for any new account (ACCT-205), and an admin changes it
+afterwards (ACCT-209).
 
 **ACCT-122** (AGREED) - An admin creates a Kids profile under Users, with a name and an
 avatar. It has no email, no password, no passkey, no sign-in provider and no invitation.
+
+**ACCT-209** (SHIPPED) - An admin picks another avatar for a Kids profile among its settings
+under Users, on the web and in the phone app, from the avatars anyone chooses from
+(ACCT-206) and with no photo. The profile's own session cannot (ACCT-137), and an admin
+never changes the picture of an account a person signs in to.
 
 **ACCT-123** (SHIPPED) - Creating it picks its ceiling among the kids levels, with none
 preselected. YouTube Kids' bands map onto them: 4 and under is All, 5 to 8 is 7+, 9 to 12
