@@ -1,5 +1,6 @@
 import { color, useTheme } from '@kromatv/ui/kit';
 import { Redirect, Stack } from 'expo-router';
+import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
 import type { ComponentProps } from 'react';
 import { SteeredRoom } from '#mobile/components/cast/remote-room.component';
 import { CompatGate } from '#mobile/components/compat-gate.component';
@@ -8,8 +9,11 @@ import { SystemIntents } from '#mobile/lib/intents/system-intents.component';
 import { AppModuleHost } from '#mobile/lib/modules/app-module-host.component';
 import { appEntry } from '#mobile/lib/offline/app-entry';
 import { useKeptReadsReady } from '#mobile/lib/offline/offline';
+import { useT } from '#mobile/lib/i18n';
 import { lockUpright, useUprightOrientation } from '#mobile/lib/orientation';
 import { useSession } from '#mobile/lib/session';
+import { tabTitle } from '#mobile/lib/tab-destinations';
+import { useTopBar } from '#mobile/lib/top-bar';
 import { useKidsRoutes } from '#mobile/lib/use-kids-routes.hook';
 import { WidgetsPublisher } from '#mobile/lib/widgets';
 
@@ -23,6 +27,7 @@ const PLAYER_SCREEN = {
     },
   },
   options: {
+    headerShown: false,
     autoHideHomeIndicator: true,
     animation: 'fade',
     gestureEnabled: false,
@@ -30,18 +35,32 @@ const PLAYER_SCREEN = {
   },
 } satisfies Omit<ComponentProps<typeof Stack.Screen>, 'name'>;
 
+const NO_BAR = { headerShown: false };
+
 function AppStack() {
+  const t = useT();
   const theme = useTheme();
+  const topBar = useTopBar();
   const upright = useUprightOrientation();
 
   return (
     <Stack
-      screenOptions={{
-        headerShown: false,
+      screenOptions={(bar) => ({
+        ...topBar(bar),
         contentStyle: { backgroundColor: color('bg', theme) },
         orientation: upright,
-      }}
+      })}
     >
+      <Stack.Screen
+        name="(tabs)"
+        options={({ route }) => ({
+          ...NO_BAR,
+          title: t(tabTitle(getFocusedRouteNameFromRoute(route))),
+        })}
+      />
+      <Stack.Screen name="admin" options={NO_BAR} />
+      <Stack.Screen name="cast" options={NO_BAR} />
+      <Stack.Screen name="together/[roomId]" options={NO_BAR} />
       <Stack.Screen name="player/[id]" {...PLAYER_SCREEN} />
       <Stack.Screen name="trailer/[kind]/[tmdbId]" {...PLAYER_SCREEN} />
     </Stack>

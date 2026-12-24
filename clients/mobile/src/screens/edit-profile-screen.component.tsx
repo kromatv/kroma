@@ -10,19 +10,24 @@ import { Screen } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
 import { spacing } from '#mobile/lib/theme';
+import { useUnderBar } from '#mobile/lib/bar-room.hook';
 
 export default function EditProfileScreen() {
   const s = useStyles(sDefinition);
   const t = useT();
 
   return (
-    <Screen padded={false}>
+    <Screen padded={false} scrolls>
       <PageHeader title={t('account.title')} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
       >
-        <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          {...useUnderBar()}
+          contentContainerStyle={s.body}
+          keyboardShouldPersistTaps="handled"
+        >
           <ProfilePhoto />
           <SettingsSection title={t('account.sectionInfo')}>
             <IdentityForm />

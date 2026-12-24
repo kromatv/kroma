@@ -21,6 +21,7 @@ import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
 import { useClient, useSession } from '#mobile/lib/session';
 import { spacing, type } from '#mobile/lib/theme';
+import { useUnderBar } from '#mobile/lib/bar-room.hook';
 
 /** A Kids profile made from the phone's gate by the admin it signed in
  *  (ACCT-135): a name, one of the kids levels, the admin's ratings country
@@ -131,9 +132,13 @@ function KidsScreen({
 }: Readonly<{ title: string; lead: string; children: ReactNode }>) {
   const s = useStyles(sDefinition);
   return (
-    <Screen padded={false}>
+    <Screen padded={false} scrolls>
       <PageHeader title={title} />
-      <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        {...useUnderBar()}
+        contentContainerStyle={s.body}
+        keyboardShouldPersistTaps="handled"
+      >
         <Text style={s.intro}>{lead}</Text>
         {children}
       </ScrollView>

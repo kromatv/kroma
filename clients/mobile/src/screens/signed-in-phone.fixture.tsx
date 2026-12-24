@@ -4,6 +4,7 @@ import { render } from '@testing-library/react';
 import { type ReactNode, type Ref, useImperativeHandle, useState } from 'react';
 import { Alert, type AlertButton } from 'react-native';
 import { vi } from 'vitest';
+import { stackStub } from '#mobile/components/stack.fixture';
 import { catalogueClient } from '#mobile/lib/offline/catalogue.fixture';
 
 const answers: Record<string, unknown> = {};
@@ -42,6 +43,9 @@ const keyAndValues = (key: string, vars?: Record<string, string | number>) =>
 
 /** The translator: a key, then the values it was given. */
 export const i18nStub = { useT: () => keyAndValues };
+
+/** `expo-router`, whose bar is drawn over the screen. */
+export const routerStub = { Stack: stackStub, useRouter: () => signedInPhone.router };
 
 /** `react-native-safe-area-context` on a phone with no notch. */
 export const safeAreaStub = {

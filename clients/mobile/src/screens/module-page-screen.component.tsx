@@ -7,10 +7,8 @@ import {
 import { ConfirmHost, styles, Toaster, useStyles } from '@kromatv/ui/kit';
 import { useLocalSearchParams } from 'expo-router';
 import { Fragment, type ReactNode, useMemo } from 'react';
-import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PageHeader } from '#mobile/components/page-header.component';
-import { Screen } from '#mobile/components/ui';
+import { TitledPage } from '#mobile/components/titled-page.component';
 import { modulePagePath } from '#mobile/lib/modules/module-page-path';
 import { useClient, useSession } from '#mobile/lib/session';
 import { spacing } from '#mobile/lib/theme';
@@ -26,8 +24,8 @@ function AccountModuleHost({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 /** The page a module registered outside the console at the path the address
- *  names, under a bar holding only the way back since the page draws its own
- *  title, reaching the module's routes at the mount any account may use. */
+ *  names, under a bar that takes the page's own title over, reaching the
+ *  module's routes at the mount any account may use. */
 export default function ModulePage() {
   const s = useStyles(sDefinition);
   const insets = useSafeAreaInsets();
@@ -35,14 +33,9 @@ export default function ModulePage() {
   return (
     <AccountModuleHost>
       <ConfirmHost>
-        <Screen padded={false}>
-          <PageHeader />
-          <ScrollView
-            contentContainerStyle={[s.body, { paddingBottom: insets.bottom + spacing.xl }]}
-          >
-            <ModuleRouteOutlet path={path} notFound={<ModuleUnavailable />} frame={Fragment} />
-          </ScrollView>
-        </Screen>
+        <TitledPage contentContainerStyle={s.body}>
+          <ModuleRouteOutlet path={path} notFound={<ModuleUnavailable />} frame={Fragment} />
+        </TitledPage>
         <Toaster
           position="bottom-center"
           inset={{ x: 16, top: insets.top + 16, bottom: insets.bottom + 16 }}
@@ -55,5 +48,12 @@ export default function ModulePage() {
 const PAGE_WIDTH = 960;
 
 const sDefinition = styles({
-  body: { w: '100%', maxW: PAGE_WIDTH, self: 'center', px: spacing.md, pt: spacing.xs },
+  body: {
+    w: '100%',
+    maxW: PAGE_WIDTH,
+    self: 'center',
+    px: spacing.md,
+    pt: spacing.xs,
+    pb: spacing.xl,
+  },
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ACCOUNT_TAB, pressTab, TABS, tabIcon } from './tab-destinations';
+import { ACCOUNT_TAB, pressTab, TABS, tabIcon, tabTitle } from './tab-destinations';
 
 function tabBar(answer = { defaultPrevented: false }) {
   return {
@@ -52,5 +52,12 @@ describe('the destinations', () => {
 
   it('counts the account among them', () => {
     expect(TABS.map(({ name }) => name)).toContain(ACCOUNT_TAB);
+  });
+});
+
+describe('tabTitle', () => {
+  it('names a tab, and the first one until one is shown', () => {
+    expect(tabTitle('films')).toBe('nav.films');
+    expect(tabTitle()).toBe('nav.home');
   });
 });

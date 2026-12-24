@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import { type ReactNode, type Ref, useImperativeHandle, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { vi } from 'vitest';
+import { stackStub } from '#mobile/components/stack.fixture';
 import { catalogueClient } from '#mobile/lib/offline/catalogue.fixture';
 
 const answers: Record<string, unknown> = {};
@@ -49,6 +50,7 @@ export function openPage(page: ReactNode) {
 
 /** `expo-router`, standing at `phone.params`. */
 export const routerStub = {
+  Stack: stackStub,
   Redirect: ({ href }: Readonly<{ href: string }>) => <p>{`sent to ${href}`}</p>,
   useLocalSearchParams: () => phone.params,
   useRouter: () => phone.router,

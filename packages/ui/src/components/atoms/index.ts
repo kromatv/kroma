@@ -45,7 +45,7 @@ export type {
   FrostProps,
   GlassBackdropProps,
 } from './frost';
-export { Frost, useFrostCoat } from './frost';
+export { Frost, useFrostCoat, useWearsGlass } from './frost';
 export type { GridProps } from './grid';
 export { cellWidth, columnsFor, Grid } from './grid';
 export type { GroundProps } from './ground';

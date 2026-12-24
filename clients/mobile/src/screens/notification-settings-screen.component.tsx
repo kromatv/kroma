@@ -7,15 +7,16 @@ import { Screen } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
 import { spacing } from '#mobile/lib/theme';
+import { useUnderBar } from '#mobile/lib/bar-room.hook';
 
 export default function NotificationSettingsScreen() {
   const s = useStyles(sDefinition);
   const t = useT();
 
   return (
-    <Screen padded={false}>
+    <Screen padded={false} scrolls>
       <PageHeader title={t('notifications.settings')} />
-      <ScrollView contentContainerStyle={s.body}>
+      <ScrollView {...useUnderBar()} contentContainerStyle={s.body}>
         <PhonePushCard />
         <DeliveryMatrix />
       </ScrollView>

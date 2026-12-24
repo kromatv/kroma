@@ -15,7 +15,7 @@ export function ReportScreen({
   const t = useT();
   const report = useProblemReport(subject);
   return (
-    <Screen padded={false}>
+    <Screen padded={false} scrolls={report.stage !== 'sent'}>
       <PageHeader title={t('report.title')} />
       {report.stage === 'sent' ? (
         <Box style={s.sent}>

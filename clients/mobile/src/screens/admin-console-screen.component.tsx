@@ -25,7 +25,7 @@ function ConsoleIndex() {
  *  the menu stands beside it. */
 export default function AdminConsoleScreen() {
   return (
-    <ConsoleScreen key={useConsoleLayout()} level="index">
+    <ConsoleScreen key={useConsoleLayout()}>
       <ConsoleIndex />
     </ConsoleScreen>
   );

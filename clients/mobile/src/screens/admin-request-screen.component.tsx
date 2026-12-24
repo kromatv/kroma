@@ -12,7 +12,7 @@ export default function AdminRequest() {
     return <Redirect href="/admin/monitoring" />;
   }
   return (
-    <ConsoleScreen level="detail" parent="admin.requestsTitle">
+    <ConsoleScreen>
       <RequestDetailScreen id={id.data} />
     </ConsoleScreen>
   );

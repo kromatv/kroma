@@ -129,7 +129,7 @@ export type {
   PageHeaderRootProps,
   PageHeaderTitleProps,
 } from './page-header';
-export { PageHeader } from './page-header';
+export { PageHeader, PageTitleContext } from './page-header';
 export type {
   PageSlot,
   PaginationItemProps,

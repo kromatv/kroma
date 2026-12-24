@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 interface ScreenProps {
   name: string;
-  listeners: { transitionEnd(event: { data: { closing: boolean } }): void };
+  options?: unknown;
+  listeners?: { transitionEnd(event: { data: { closing: boolean } }): void };
 }
 
 const phone = vi.hoisted(() => {
@@ -14,15 +15,15 @@ const phone = vi.hoisted(() => {
     status: 'signedIn',
     serverUrl: 'https://kroma.test',
   };
-  const players: ScreenProps[] = [];
-  return { session, players, keptReadsReady: true, lockUpright: vi.fn() };
+  const screens: ScreenProps[] = [];
+  return { session, screens, keptReadsReady: true, lockUpright: vi.fn() };
 });
 
 vi.mock('expo-router', () => ({
   Redirect: ({ href }: { href: string }) => <p>{`sent to ${href}`}</p>,
   Stack: Object.assign(({ children }: { children: ReactNode }) => children, {
     Screen: (props: ScreenProps) => {
-      phone.players.push(props);
+      phone.screens.push(props);
       return <p>{props.name}</p>;
     },
   }),
@@ -37,6 +38,8 @@ vi.mock('#mobile/lib/modules/app-module-host.component', () => ({
   AppModuleHost: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock('#mobile/lib/intents/system-intents.component', () => ({ SystemIntents: () => null }));
+vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
+vi.mock('#mobile/lib/top-bar', () => ({ useTopBar: () => () => ({}) }));
 vi.mock('#mobile/lib/widgets', () => ({ WidgetsPublisher: () => null }));
 vi.mock('#mobile/lib/offline/offline', () => ({ useKeptReadsReady: () => phone.keptReadsReady }));
 vi.mock('#mobile/lib/orientation', () => ({
@@ -50,7 +53,7 @@ const { default: AppLayout } = await import('../app/(app)/_layout');
 
 beforeEach(() => {
   phone.session = { status: 'signedIn', serverUrl: 'https://kroma.test' };
-  phone.players.length = 0;
+  phone.screens.length = 0;
   phone.lockUpright.mockClear();
 });
 
@@ -81,13 +84,36 @@ describe('the app behind its sign-in', () => {
     expect(screen.getByText(`sent to ${page}`)).toBeTruthy();
   });
 
+  it.each(['(tabs)', 'admin', 'cast', 'together/[roomId]', 'player/[id]'])(
+    'draws no bar over %s, which has its own',
+    (name) => {
+      render(<AppLayout />);
+
+      const options = phone.screens.find((screen) => screen.name === name)?.options;
+
+      expect(typeof options === 'function' ? options({ route: {} }) : options).toMatchObject({
+        headerShown: false,
+      });
+    },
+  );
+
+  it('names the tabs after the one shown, for whoever goes back to them', () => {
+    render(<AppLayout />);
+    const tabs = phone.screens.find(({ name }) => name === '(tabs)');
+    const state = { index: 1, routes: [{ name: 'index' }, { name: 'films' }] };
+
+    const options = typeof tabs?.options === 'function' ? tabs.options({ route: { state } }) : null;
+
+    expect(options).toMatchObject({ title: 'nav.films' });
+  });
+
   it('turns the phone upright again once a player has closed, not as it opens', () => {
     render(<AppLayout />);
-    const [player] = phone.players;
+    const player = phone.screens.find(({ name }) => name === 'player/[id]');
 
-    act(() => player?.listeners.transitionEnd({ data: { closing: false } }));
+    act(() => player?.listeners?.transitionEnd({ data: { closing: false } }));
     const asOpened = phone.lockUpright.mock.calls.length;
-    act(() => player?.listeners.transitionEnd({ data: { closing: true } }));
+    act(() => player?.listeners?.transitionEnd({ data: { closing: true } }));
 
     expect(asOpened).toBe(0);
     expect(phone.lockUpright).toHaveBeenCalledTimes(1);

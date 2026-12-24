@@ -58,6 +58,12 @@ const alias = [
     find: /^cloudflare:workers$/,
     replacement: dir('./packages/site-kit/test/cloudflare-workers.ts'),
   },
+  // expo-router ships it as CommonJS that requires React Native by name, past
+  // the alias above. The stand-in holds the few parts the phone app reads.
+  {
+    find: /^expo-router\/react-navigation$/,
+    replacement: dir('./clients/mobile/test/react-navigation.ts'),
+  },
 ];
 
 // bun installs per workspace, so a renderer test can otherwise end up with

@@ -10,7 +10,7 @@ const push = vi.hoisted(() => {
   return { blocker, subscribe: vi.fn(), unsubscribe: vi.fn(async () => undefined) };
 });
 
-vi.mock('expo-router', () => ({ useRouter: () => signedInPhone.router }));
+vi.mock('expo-router', async () => (await import('./signed-in-phone.fixture')).routerStub);
 vi.mock(
   'react-native-safe-area-context',
   async () => (await import('./signed-in-phone.fixture')).safeAreaStub,

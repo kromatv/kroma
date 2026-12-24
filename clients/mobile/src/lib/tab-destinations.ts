@@ -28,6 +28,11 @@ export function tabIcon(name: string): IconName | undefined {
   return ICONS.get(name);
 }
 
+/** What the tab `name` is called, the first one where none is named yet. */
+export function tabTitle(name?: string): MessageKey {
+  return (TABS.find((tab) => tab.name === name) ?? TABS[0]).title;
+}
+
 /** What pressing a tab needs from the navigator: the emitter its listeners
  *  hear the press on, and the way it switches tabs. */
 export interface TabPress {
