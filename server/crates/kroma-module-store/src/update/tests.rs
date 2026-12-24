@@ -163,6 +163,23 @@ fn a_module_that_is_the_only_one_asked_for_is_updated() {
 }
 
 #[test]
+fn a_module_that_starts_programs_is_updated_before_the_ones_that_do_not() {
+    let mut torrents = at("tv.kroma.torrents", "0.6.6");
+    torrents.permissions = Some(Permissions {
+        run: vec!["rqbit".to_string()],
+        ..Default::default()
+    });
+    let installed = [at("tv.kroma.mdns", "0.1.0"), at("tv.kroma.scene", "0.2.0"), torrents];
+    let of = |id: &str| CatalogModule { id: id.to_string(), ..offered("0.7.0") };
+    let modules = [of("tv.kroma.mdns"), of("tv.kroma.scene"), of("tv.kroma.torrents")];
+
+    let (updates, _) = reviewed(&installed, &modules, None);
+
+    let from: Vec<&str> = updates.iter().map(|(from, _)| from.as_str()).collect();
+    assert_eq!(from, ["0.6.6", "0.1.0", "0.2.0"]);
+}
+
+#[test]
 fn an_update_that_would_strand_a_dependent_fails_and_names_it() {
     let needs = module(
         "tv.kroma.acquisition",
