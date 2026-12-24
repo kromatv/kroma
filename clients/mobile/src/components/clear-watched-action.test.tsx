@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { movie } from '#mobile/lib/downloads/media-item.fixture';
 import type { DownloadEntry } from '#mobile/lib/downloads/store';
@@ -10,11 +10,6 @@ const state = vi.hoisted(() => {
   return { found, clear: vi.fn(), arrival: vi.fn() };
 });
 
-vi.mock('@kromatv/ui/kit', () => ({
-  IconButton: ({ label, onPress }: { label: string; onPress: () => void }) => (
-    <button type="button" aria-label={label} onClick={onPress} />
-  ),
-}));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/downloads/use-clear-watched.hook', () => ({
   useWatchedDownloads: () => state.found,
@@ -23,8 +18,6 @@ vi.mock('#mobile/lib/downloads/use-clear-watched.hook', () => ({
 }));
 
 const { useClearWatchedAction } = await import('./clear-watched-action.hook');
-
-const Action = () => useClearWatchedAction();
 
 const entry = (itemId: string): DownloadEntry => ({
   itemId,
@@ -43,20 +36,21 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe('the delete watched downloads button', () => {
+describe('the delete watched downloads action', () => {
   it('stays away while nothing watched is on the phone', () => {
-    render(<Action />);
+    const { result } = renderHook(useClearWatchedAction);
 
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(result.current).toBeNull();
   });
 
   it('asks to delete the watched downloads when pressed', () => {
     const found = [entry('m1')];
     state.found = found;
 
-    render(<Action />);
-    fireEvent.click(screen.getByRole('button', { name: 'offline.clearWatched' }));
+    const { result } = renderHook(useClearWatchedAction);
+    result.current?.onPress?.();
 
+    expect(result.current).toMatchObject({ icon: 'trash', label: 'offline.clearWatched' });
     expect(state.clear).toHaveBeenCalledWith(found);
     expect(state.arrival).toHaveBeenCalledWith(found, state.clear);
   });
