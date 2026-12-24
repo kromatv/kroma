@@ -1,0 +1,29 @@
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import unquote
+import subprocess
+import time
+
+now = ['0 idle']
+
+
+class Lab(BaseHTTPRequestHandler):
+    def do_GET(self):
+        path, _, query = self.path.partition('?')
+        if path == '/set':
+            count = int(now[0].split(' ', 1)[0]) + 1
+            now[0] = f'{count} {unquote(query)}'
+            time.sleep(2.5)
+        if path == '/shoot':
+            subprocess.Popen(['bash', '-c', f'for n in 01 02 03 04 05 06 07 08 09 10 11 12; do xcrun simctl io booted screenshot /tmp/lab-out/flow/{query}-hold$n.png; done'])
+        body = now[0].encode()
+        self.send_response(200)
+        self.send_header('content-type', 'text/plain')
+        self.send_header('content-length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+ThreadingHTTPServer(('127.0.0.1', 9191), Lab).serve_forever()

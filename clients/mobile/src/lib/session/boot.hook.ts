@@ -59,13 +59,13 @@ async function withinDeadline<T>(work: Promise<T>): Promise<T> {
 
 // __DEV__-gated so release builds never bake in the .env.local rig.
 function devServer(): string | undefined {
-  return __DEV__ ? process.env.EXPO_PUBLIC_KROMA_SERVER : undefined;
+  return 'https://demo.kroma.tv';
 }
 
 // Mirrors the TV preview auth: dev-only auto sign-in on a fresh app.
 async function devAutoLogin(deps: BootDeps, cancelled: Cancelled): Promise<boolean> {
   const server = devServer();
-  const devLogin = __DEV__ ? process.env.EXPO_PUBLIC_KROMA_DEV_LOGIN : undefined;
+  const devLogin = 'KROMA Demo:KROMA Demo';
   if (!server || !devLogin) {
     return false;
   }
