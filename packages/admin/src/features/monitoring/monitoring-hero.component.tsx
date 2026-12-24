@@ -8,6 +8,7 @@ import {
   Button,
   IconButton,
   Img,
+  PageHeader,
   Row,
   Surface,
   styles,
@@ -61,9 +62,7 @@ function HeroText({ ledger, monitored }: Readonly<Pick<HeroProps, 'ledger' | 'mo
   return (
     <>
       <KindPill kind={ledger.kind} />
-      <Text variant="h1" lines={2} accessibilityRole="header">
-        {ledger.title}
-      </Text>
+      <PageHeader.Title lines={2}>{ledger.title}</PageHeader.Title>
       <MetaLine ledger={ledger} monitored={monitored} />
       {ledger.overview ? (
         <Text variant="meta" color="textDim" lines={3} maxW={620} mt={2}>

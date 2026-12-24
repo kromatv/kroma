@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { type ComponentType, type ReactNode, useState } from 'react';
 import { RefreshControl } from 'react-native';
 import { ConsoleFailure } from '#mobile/components/console-failure.component';
-import { TitledPage } from '#mobile/components/titled-page.component';
+import { TitledPage, type TitledPageProps } from '#mobile/components/titled-page.component';
 import { useConsoleLayout } from '#mobile/lib/console-layout';
 import { spacing } from '#mobile/lib/theme';
 
@@ -19,16 +19,22 @@ function useConsolePull() {
   return { busy, reload };
 }
 
+interface ConsoleScreenProps extends Partial<Pick<TitledPageProps, 'title'>> {
+  children: ReactNode;
+}
+
 /** A screen of the server console: a body that scrolls and reloads every panel
- *  on it when pulled down, under a bar that takes the page's title over
- *  once it has scrolled away. */
-export function ConsoleScreen({ children }: Readonly<{ children: ReactNode }>) {
+ *  on it when pulled down. On a phone its `title` stands in the bar, unless the
+ *  screen keeps it in the `page`, as one about a single thing does, whose name
+ *  can be long. Beside the menu it always stands in the page. */
+export function ConsoleScreen({ children, title = 'bar' }: Readonly<ConsoleScreenProps>) {
   const s = useStyles(sDefinition);
   const scope = useStyleScope();
   const pull = useConsolePull();
   const split = useConsoleLayout() === 'split';
   return (
     <TitledPage
+      title={split ? 'page' : title}
       contentContainerStyle={[s.body, split ? s.beside : null]}
       refreshControl={
         <RefreshControl

@@ -24,6 +24,8 @@ Composed: `Root` owns the row, and `Title`, `Subtitle` and `Actions` are named p
 
 On a phone the actions stay beside the title and the subtitle runs under both. A `PageHeader.Action` is a button with its words from 600 px up and its glyph alone on a phone, where it keeps its label for a screen reader. Actions too wide to leave the title its room start a line of their own.
 
+A shell that draws a bar of its own over the page says so with `PageBarContext`. The header then names that bar, and where the bar holds the title from the start it draws only its subtitle, with the actions at the end of that line.
+
 ```tsx
 <PageHeader.Root>
   <PageHeader.Title icon="flame">Trending</PageHeader.Title>
