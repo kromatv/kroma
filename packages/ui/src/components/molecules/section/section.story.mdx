@@ -27,7 +27,7 @@ export const story = defineStory({
 
 A titled band: an overline, and the content under it. Space sets one band apart from the next, never a line.
 
-Composed: `Root` owns the column, and `Header`, `Title`, `Actions` and `Footer` are named parts. Over a `<ListRow.Group>` the title and the note line up with what its rows lead with. `Root` sorts its direct children once: a `Header` sits at the top, a `Footer` at the bottom, and everything else is content spaced by `gap`.
+Composed: `Root` owns the column, and `Header`, `Title`, `Actions` and `Footer` are named parts. The title, the content and the note stand on one edge, whether the content is a list, a card or a few fields. `Root` sorts its direct children once: a `Header` sits at the top, a `Footer` at the bottom, and everything else is content spaced by `gap`.
 
 ```tsx
 <Section.Root>

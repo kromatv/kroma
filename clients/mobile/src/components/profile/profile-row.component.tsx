@@ -1,6 +1,8 @@
-import { Icon, type IconName, IconWell, ListRow, Text } from '@kromatv/ui/kit';
+import { type IconName, IconWell, ListRow, Text } from '@kromatv/ui/kit';
 
-type RowEnd = 'page' | 'sheet';
+const ENDS = { page: true, sheet: 'selector' } as const;
+
+type RowEnd = keyof typeof ENDS;
 
 interface ProfileRowProps {
   icon: IconName;
@@ -21,19 +23,18 @@ export function ProfileRow({
   onPress,
 }: Readonly<ProfileRowProps>) {
   return (
-    <ListRow.Root onPress={onPress} chevron={ends === 'page'}>
+    <ListRow.Root onPress={onPress} chevron={ENDS[ends]}>
       <ListRow.Leading>
         <IconWell name={icon} size="sm" tone="accent" />
       </ListRow.Leading>
       <ListRow.Label>{label}</ListRow.Label>
-      <ListRow.Trailing shrink>
-        {value ? (
+      {value ? (
+        <ListRow.Trailing shrink>
           <Text variant="meta" color="textDim" lines={1}>
             {value}
           </Text>
-        ) : null}
-        {ends === 'sheet' ? <Icon name="selector" size={16} color="textDim" /> : null}
-      </ListRow.Trailing>
+        </ListRow.Trailing>
+      ) : null}
     </ListRow.Root>
   );
 }

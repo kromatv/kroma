@@ -7,8 +7,6 @@ import { Box } from '#ui/components/atoms/box';
 import { Chip } from '#ui/components/atoms/chip';
 import { Text } from '#ui/components/atoms/text';
 import { ListRow } from '#ui/components/molecules/list-row';
-import { CONTROL } from '#ui/lib/field/field-shell';
-import { MEMBER_INSET } from '#ui/lib/focus-ring/ring-scope';
 import { declared, onScreen } from '#ui/testing';
 import { Section } from './section.component';
 
@@ -45,34 +43,17 @@ describe('the header', () => {
   });
 });
 
-const band = (icon?: 'server') => (
+const band = () => (
   <Section.Root>
     <Section.Header>
       <Section.Title>Server</Section.Title>
     </Section.Header>
     <ListRow.Group size="md">
-      <ListRow.Root icon={icon}>
+      <ListRow.Root>
         <ListRow.Label>Name</ListRow.Label>
       </ListRow.Root>
     </ListRow.Group>
     <Section.Footer>How the server shows on your devices</Section.Footer>
-  </Section.Root>
-);
-
-const Rows = () => (
-  <ListRow.Group size="md">
-    <ListRow.Root>
-      <ListRow.Label>Name</ListRow.Label>
-    </ListRow.Root>
-  </ListRow.Group>
-);
-
-const titled = (content: ReactElement) => (
-  <Section.Root>
-    <Section.Header>
-      <Section.Title>Server</Section.Title>
-    </Section.Header>
-    {content}
   </Section.Root>
 );
 
@@ -85,41 +66,13 @@ function titleLine(): HTMLElement {
 }
 
 describe('a band of rows', () => {
-  it('lines its title and its note up with the text of the rows', () => {
+  it('keeps its title and its note on the edge the card stands on', () => {
     render(band());
-    const inset = `${1 + MEMBER_INSET + CONTROL.md.px}px`;
 
     const note = screen.getByText('How the server shows on your devices');
 
-    expect(declared(titleLine(), 'paddingLeft')).toBe(inset);
-    expect(declared(note, 'paddingLeft')).toBe(inset);
-  });
-
-  it('lines its title up with a list that shares the band with something else', () => {
-    render(
-      titled(
-        <>
-          <Rows />
-          <Text>More</Text>
-        </>,
-      ),
-    );
-
-    expect(declared(titleLine(), 'paddingLeft')).toBe(`${1 + MEMBER_INSET + CONTROL.md.px}px`);
-  });
-
-  it('puts its title back at the edge once the list is gone', () => {
-    const { rerender } = render(titled(<Rows />));
-
-    rerender(onScreen(titled(<Text>Nothing yet</Text>)));
-
-    expect(Number.parseFloat(declared(titleLine(), 'paddingLeft') ?? '0')).toBe(0);
-  });
-
-  it('lines its title up with the icons of rows that lead with one', () => {
-    render(band('server'));
-
-    expect(declared(titleLine(), 'paddingLeft')).toBe(`${1 + MEMBER_INSET + CONTROL.md.py}px`);
+    expect(declared(titleLine(), 'paddingLeft')).toBe('0px');
+    expect(declared(note, 'paddingLeft')).toBe('0px');
   });
 });
 

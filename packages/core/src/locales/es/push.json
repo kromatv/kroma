@@ -8,8 +8,6 @@
   "push.channel.mediaAvailable": "Ya disponible",
   "push.channel.requestReview": "Solicitudes por revisar",
   "push.description": "Recibe avisos aunque KROMA esté cerrado. Este ajuste es propio de cada dispositivo; las categorías de abajo se aplican a toda tu cuenta.",
-  "push.disable": "Desactivar",
-  "push.enable": "Activar",
   "push.failed": "No se han podido activar las notificaciones push.",
   "push.sendTest": "Enviar una prueba",
   "push.testFailed": "No ha llegado nada.",

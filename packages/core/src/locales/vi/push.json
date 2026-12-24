@@ -8,8 +8,6 @@
   "push.channel.mediaAvailable": "Đã có thể xem",
   "push.channel.requestReview": "Yêu cầu cần xem xét",
   "push.description": "Nhận thông báo ngay cả khi KROMA đang đóng. Cài đặt này áp dụng riêng cho từng thiết bị; các loại bên dưới áp dụng cho cả tài khoản của bạn.",
-  "push.disable": "Tắt",
-  "push.enable": "Bật",
   "push.failed": "Không bật được thông báo đẩy.",
   "push.sendTest": "Gửi thử",
   "push.testFailed": "Không gửi được thông báo nào.",

@@ -3340,8 +3340,6 @@
     "push.channel.mediaAvailable": "35eba14f 7321596f mt",
     "push.channel.requestReview": "acd8f155 05d7a7f0 mt",
     "push.description": "30b955bb c25b38cd mt",
-    "push.disable": "87aae924 5f44824b mt",
-    "push.enable": "9cf99a16 430329bf mt",
     "push.failed": "2bb9fd50 e827368d mt",
     "push.sendTest": "7ea5637d bb56bbf7 mt",
     "push.testFailed": "40186eee 8d7abe73 mt",

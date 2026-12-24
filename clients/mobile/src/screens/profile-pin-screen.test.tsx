@@ -320,7 +320,7 @@ it.each([
 
   render(onScreen(<ProfilePin />));
 
-  expect(screen.getAllByText(label)).toHaveLength(2);
+  expect(screen.getByRole('switch', { name: label })).toBeTruthy();
 });
 
 it('offers no Face ID on a phone that has none', () => {
