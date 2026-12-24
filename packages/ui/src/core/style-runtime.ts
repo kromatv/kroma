@@ -27,12 +27,9 @@ type Ground = Omit<StyleRuntime, 'breakpoints' | 'styleScope'>;
 
 const houseTheme = (mode: ThemeMode) => (resolveMode(mode) === 'light' ? KROMA_LIGHT : KROMA);
 
-const openingMode = ({ ground, deviceStore }: StyleRuntimeOptions, parent?: StyleRuntime) =>
-  ground ?? parent?.mode() ?? readMode(undefined, deviceStore);
-
-function createGround(options: StyleRuntimeOptions, parent?: StyleRuntime): Ground {
-  let mode = openingMode(options, parent);
-  const rendered = options.ground ?? parent?.serverMode() ?? 'system';
+function createGround(options: StyleRuntimeOptions): Ground {
+  let { ground: mode = readMode(undefined, options.deviceStore) } = options;
+  const { ground: rendered = 'system' } = options;
   const theme = createThemeRuntime(options.theme ?? (CSS_COLORS ? KROMA : houseTheme(mode)));
   const listeners = new Set<() => void>();
   return {
@@ -70,13 +67,21 @@ function scopeReader(scope: Required<StyleScope>): () => StyleScope {
   };
 }
 
-/** One app or an explicit nested theme/width scope owns these stores. */
+function groundOf(options: StyleRuntimeOptions, parent?: StyleRuntime): Ground {
+  if (!parent || options.ground !== undefined) {
+    return createGround(options);
+  }
+  return options.theme ? { ...parent, theme: createThemeRuntime(options.theme) } : parent;
+}
+
+/** One app or an explicit nested theme/width scope owns these stores. A nested
+ *  scope that states no ground leaves the mode to the root around it, so a
+ *  ground picked inside it reaches the whole app. */
 export function createStyleRuntime(
   options: StyleRuntimeOptions = {},
   parent?: StyleRuntime,
 ): StyleRuntime {
-  const plain = options.theme === undefined && options.ground === undefined;
-  const ground = parent && plain ? parent : createGround(options, parent);
+  const ground = groundOf(options, parent);
   const breakpoints =
     parent && options.designWidth === undefined
       ? parent.breakpoints
