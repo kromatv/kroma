@@ -34,7 +34,11 @@ const PHONE = { os: 'ios', isTV: false } as const;
 // needs its own copy of it.
 async function control(
   platform: typeof TELEVISION | typeof PHONE,
-  props: { onPress?: () => void; onLayout?: (event: LayoutChangeEvent) => void } = {},
+  props: Partial<
+    Record<'onPress' | 'onPressIn' | 'onPressOut', () => void> & {
+      onLayout: (event: LayoutChangeEvent) => void;
+    }
+  > = {},
 ) {
   rn.os = platform.os;
   rn.isTV = platform.isTV;
@@ -80,5 +84,19 @@ describe('what a television keeps', () => {
     const onPress = vi.fn();
     fireEvent.click(await control(TELEVISION, { onPress }));
     expect(onPress).toHaveBeenCalledOnce();
+  });
+
+  it('says when it is held and let go, which is what sinks it', async () => {
+    const heard: string[] = [];
+    const el = await control(TELEVISION, {
+      onPressIn: () => heard.push('in'),
+      onPressOut: () => heard.push('out'),
+    });
+
+    fireEvent.mouseDown(el, { button: 0, buttons: 1 });
+    await vi.waitFor(() => expect(heard).toEqual(['in']));
+    fireEvent.mouseUp(el, { button: 0 });
+
+    await vi.waitFor(() => expect(heard).toEqual(['in', 'out']));
   });
 });

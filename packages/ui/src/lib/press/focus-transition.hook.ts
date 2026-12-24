@@ -9,6 +9,7 @@ import { Animated } from 'react-native';
 import { motion } from '#ui/core/tokens';
 import { type PressScale, pressScaleFor, useLongestSide } from '#ui/lib/press/press-dip';
 import { ease } from '../motion/ease';
+import { useScaledOnce } from './scaled-once.hook';
 
 const EASE = ease.out.native;
 
@@ -18,11 +19,12 @@ const RING_ONLY: Record<string, unknown> = {};
 /** An animated `transform: scale()` that eases to `to` while focused. */
 export function useFocusScale(focused: boolean, to: number): Record<string, unknown> {
   const [value] = useState(() => new Animated.Value(1));
+  const moves = useScaledOnce(to);
 
   useEffect(() => {
-    // A focusable with no scale (to === 1) never animates; skip the work
-    // entirely rather than running a no-op timing on every rail tile.
-    if (to === 1) {
+    // A focusable that never scales never animates; skip the work entirely
+    // rather than running a no-op timing on every rail tile.
+    if (!moves) {
       return undefined;
     }
     const anim = Animated.timing(value, {
@@ -33,9 +35,9 @@ export function useFocusScale(focused: boolean, to: number): Record<string, unkn
     });
     anim.start();
     return () => anim.stop();
-  }, [focused, to, value]);
+  }, [focused, moves, to, value]);
 
-  return to === 1 ? RING_ONLY : { transform: [{ scale: value }] };
+  return moves ? { transform: [{ scale: value }] } : RING_ONLY;
 }
 
 /**

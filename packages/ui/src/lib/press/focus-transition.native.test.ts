@@ -67,6 +67,19 @@ describe('useFocusScale on the web', () => {
     // layer. That is hundreds of layers on a browse grid.
     expect(result.current).toEqual({});
   });
+
+  it('eases a ring-only focusable back to its size once a press has sunk it', () => {
+    const { result, rerender } = renderHook(({ to }) => useFocusScaleWeb(true, to), {
+      initialProps: { to: 0.97 },
+    });
+
+    rerender({ to: 1 });
+
+    expect(result.current).toMatchObject({
+      transform: [{ scale: 1 }],
+      transitionProperty: 'transform',
+    });
+  });
 });
 
 describe('useFocusScale on native', () => {
@@ -101,6 +114,18 @@ describe('useFocusScale on native', () => {
     // Skipped entirely rather than run as a no-op timing on every rail tile.
     expect(timing).not.toHaveBeenCalled();
     expect(result.current).toEqual({});
+  });
+
+  it('eases a ring-only focusable back to its size once a press has sunk it', () => {
+    const timing = vi.spyOn(Animated, 'timing');
+    const { rerender } = renderHook(({ to }) => useFocusScale(true, to), {
+      initialProps: { to: 0.97 },
+    });
+
+    rerender({ to: 1 });
+
+    const [, config] = timing.mock.calls.at(-1) ?? [];
+    expect(config).toMatchObject({ toValue: 1 });
   });
 
   it('stops the animation on unmount', () => {

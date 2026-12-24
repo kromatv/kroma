@@ -12,6 +12,7 @@ import { useCallback, useState } from 'react';
 import { motion } from '#ui/core/tokens';
 import { type PressScale, pressScaleFor, useLongestSide } from '#ui/lib/press/press-dip';
 import { ease } from '../motion/ease';
+import { useScaledOnce } from './scaled-once.hook';
 
 const DURATION = `${motion.duration.base}ms`;
 const TIMING = ease.out.css;
@@ -44,8 +45,9 @@ const scaled = (
 
 export function useFocusScale(focused: boolean, to: number): Record<string, unknown> {
   const scope = useStyleScope();
+  const moves = useScaledOnce(to);
 
-  if (to === 1) {
+  if (!moves) {
     return RING_ONLY;
   }
   return scaled('focus', focused ? to : 1, DURATION, TIMING, scope, true);
