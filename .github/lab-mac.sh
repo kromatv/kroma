@@ -40,7 +40,7 @@ for RUNTIME in $(for M in 26 27; do xcrun simctl list runtimes available | grep 
   xcrun simctl launch "$DEVICE" tv.kroma.app -AppleLanguages "(fr)" -AppleLocale fr_FR
   sleep ${LAB_BOOT:-25}
   shot start
-  . .github/lab-scenes.sh
+  . "${LAB_SCENES:-.github/lab-scenes.sh}"
   xcrun simctl shutdown "$DEVICE"
   xcrun simctl delete "$DEVICE"
   DEVICE=
