@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { Group, Mesh, type Object3D, Vector3 } from 'three';
+import { Group, Mesh, type Object3D, SkinnedMesh, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { HEEL, PIVOT_TO_BOTTOM, PIVOT_TO_GROUND, TOE } from '../anatomy/anatomy';
@@ -46,6 +46,24 @@ function placeOf(body: Body, foot: string): { at: Vector3; up: Vector3 } {
   };
 }
 
+/** The height of the lowest corner of its skin that goes with a bone. */
+function lowestOf(body: Body, name: string): number {
+  const skin = body.figure.getObjectByName('fur');
+  if (!(skin instanceof SkinnedMesh)) {
+    return Number.NaN;
+  }
+  const bone = skin.skeleton.bones.findIndex((one) => one.name === name);
+  const { skinIndex, skinWeight, position } = skin.geometry.attributes;
+  const corners = Array.from({ length: position?.count ?? 0 }, (_, corner) => corner);
+  const own = corners.filter(
+    (corner) => skinIndex?.getX(corner) === bone && (skinWeight?.getX(corner) ?? 0) > 0.6,
+  );
+  const heights = own.map(
+    (corner) => skin.getVertexPosition(corner, new Vector3()).applyMatrix4(skin.matrixWorld).y,
+  );
+  return Math.min(...heights);
+}
+
 function darknessOf(body: Body): number[] {
   const shadows = body.figure.getObjectByName('shadows')?.children ?? [];
   return shadows.map((shadow) => (shadow instanceof Shadow ? shadow.material.opacity : Number.NaN));
@@ -83,6 +101,17 @@ describe('Body', () => {
     expect(up.y).toBeGreaterThan(0.995);
   });
 
+  it.each([-40, -20, 0, 20, 45, 62, 75])(
+    'keeps a foot that turns by %i degrees on the ground, neither in it nor over it',
+    (toes) => {
+      const body = new Body(model, 'coco');
+
+      show(body, { rise: -0.058, feet: { footL: { lift: 0, toes, ahead: 0.085 } } });
+
+      expect(Math.abs(lowestOf(body, 'footL'))).toBeLessThan(0.009);
+    },
+  );
+
   it('turns a foot on its toes, with the ankle going up', () => {
     const body = new Body(model, 'coco');
     show(body, {});
@@ -103,7 +132,7 @@ describe('Body', () => {
     show(body, { feet: { footR: { lift: 0, toes: 30 } } });
 
     const { at, up } = placeOf(body, 'footR');
-    expect(at.y - standing.at.y).toBeCloseTo(HEEL / 2, 5);
+    expect(at.y - standing.at.y).toBeCloseTo(HEEL * Math.SQRT1_2, 5);
     expect(up.z).toBeLessThan(-0.4);
   });
 

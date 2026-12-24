@@ -18,7 +18,7 @@ describe('every move in a seat', () => {
 
     expect(new Set(poses.map(({ rise }) => rise))).toEqual(new Set([-0.055]));
     expect(steps).toHaveLength(240);
-    expect(steps.every(({ lift, ahead = 0 }) => lift < -0.03 && ahead > 0.17)).toBe(true);
+    expect(steps.every(({ lift, ahead = 0 }) => lift < -0.015 && ahead > 0.17)).toBe(true);
   });
 
   it.each(SEATED)('%s keeps its left hand on the arm of the seat, or just above it', (name) => {

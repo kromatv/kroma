@@ -131,6 +131,10 @@ The legs are not in there. The code works out how far each knee has to bend for
 the foot to stay where it is. Our first Kromies did not quite touch the floor, and
 it was the only thing you saw. Today a test fails when both feet leave the ground.
 
+There are 74 moves. Six of the dances follow animations of people that
+[Mesh2Motion](https://mesh2motion.org) gives away. A Kromie has no hips and no neck,
+so we kept the path of the hands, the sway of the body and the beat of the feet.
+
 ## The fur
 
 There are two common ways to draw fur live. The older one stacks see-through
@@ -254,9 +258,9 @@ float oval(vec2 at, vec2 radius) {
 float shape = 1.0 - smoothstep(-pixel, pixel, oval(at, radius));
 ```
 
-It also makes feelings cheap. A mood is 17 numbers: how open each eye is, how far
-the mouth goes up at the corners, how much the brows lean. Here is what sad
-changes:
+It also makes feelings cheap. A mood is 28 numbers: how open each eye is, how far
+the mouth goes up at the corners, how much the brows lean. There are 40 moods, and
+each one changes only a few of them. Here is what sad changes:
 
 ```ts
 sad: {
@@ -281,7 +285,8 @@ of a second. Nobody draws the faces in between.
 The site is made with React, and so are they, with
 [React Three Fiber](https://r3f.docs.pmnd.rs). A Kromie is a component. What it
 wears and what it holds are children, and a new mood grows out of the last one
-when the prop changes. Dress one, and copy the code under it.
+when the prop changes. All the moods, all the moves and the 39 things to wear, to
+hold or to have in the air are in this box. Dress one, and copy the code under it.
 
 <DressingRoom
   label="A Kromie in what you chose for it"
@@ -292,9 +297,25 @@ when the prop changes. Dress one, and copy the code under it.
     move: 'Move',
     head: 'On its head',
     face: 'On its face',
+    neck: 'Round its neck',
     hand: 'In its hand',
+    around: 'In the air',
     nothing: 'nothing',
     surprise: 'Surprise me',
+    glad: 'Glad',
+    fond: 'Fond',
+    playful: 'Playful',
+    quiet: 'Quiet',
+    uneasy: 'Uneasy',
+    unhappy: 'Unhappy',
+    everyday: 'Every day',
+    joys: 'Joy',
+    dances: 'Dances',
+    music: 'Music',
+    pastimes: 'An evening at home',
+    sorrows: 'A bad day',
+    fun: 'For fun',
+    seated: 'In an armchair',
   }}
 />
 

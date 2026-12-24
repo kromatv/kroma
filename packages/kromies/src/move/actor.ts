@@ -3,7 +3,7 @@ import type { Feeling } from '../feeling/feeling';
 import { MOODS, type Mood } from '../feeling/moods';
 import { blendStances } from './blend';
 import { MOVES, type MoveName } from './moves';
-import { type Stance, stanceOf } from './pose';
+import { type Hand, type Move, type Stance, stanceOf } from './pose';
 import { smooth } from './time';
 
 const CHANGE_SECONDS = 0.35;
@@ -12,6 +12,8 @@ const CHANGE_SECONDS = 0.35;
 export interface Shown {
   pose: Stance;
   feeling: Feeling;
+  /** The hand that the move keeps for what it holds. */
+  holds?: Hand;
 }
 
 /** Plays one move after another, and never jumps from one to the next. */
@@ -50,7 +52,7 @@ export class Actor {
   }
 
   step(seconds: number): Shown {
-    const move = MOVES[this.#move];
+    const move: Move = MOVES[this.#move];
     this.#time += seconds;
     this.#changed = Math.min(CHANGE_SECONDS, this.#changed + seconds);
     const share = smooth(this.#changed / CHANGE_SECONDS);
@@ -61,6 +63,6 @@ export class Actor {
     );
     const feeling = blend(this.#from.feeling, MOODS[this.#mood], share);
     this.#shown = { pose, feeling };
-    return { pose, feeling: blinking(feeling, pose.eyes) };
+    return { pose, feeling: blinking(feeling, pose.eyes), holds: move.holds };
   }
 }

@@ -1,7 +1,11 @@
-import type { Direction, Stance, Step } from './pose';
+import type { Both, Direction, Stance, Step } from './pose';
 
 function toward(from: number, to: number, share: number): number {
   return from + (to - from) * share;
+}
+
+function bothToward(from: Both, to: Both, share: number): Both {
+  return [toward(from[0], to[0], share), toward(from[1], to[1], share)];
 }
 
 function turnToward(from: Direction, to: Direction, share: number): Direction {
@@ -33,6 +37,8 @@ function stepToward(from: Step, to: Step, share: number): Step {
 export function blendStances(from: Stance, to: Stance, share: number): Stance {
   return {
     aims: aimsToward(from.aims, to.aims, share),
+    long: bothToward(from.long, to.long, share),
+    round: bothToward(from.round, to.round, share),
     nod: toward(from.nod, to.nod, share),
     turn: toward(from.turn, to.turn, share),
     tilt: toward(from.tilt, to.tilt, share),
@@ -40,7 +46,7 @@ export function blendStances(from: Stance, to: Stance, share: number): Stance {
     rise: toward(from.rise, to.rise, share),
     stretch: toward(from.stretch, to.stretch, share),
     eyes: toward(from.eyes, to.eyes, share),
-    look: [toward(from.look[0], to.look[0], share), toward(from.look[1], to.look[1], share)],
+    look: bothToward(from.look, to.look, share),
     feet: {
       footL: stepToward(from.feet.footL, to.feet.footL, share),
       footR: stepToward(from.feet.footR, to.feet.footR, share),

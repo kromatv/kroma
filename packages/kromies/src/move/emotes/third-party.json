@@ -1,0 +1,10 @@
+[
+  {
+    "name": "Mesh2Motion animations (six dances of the Kromies follow them)",
+    "version": "2025",
+    "license": "CC0-1.0",
+    "source": "https://github.com/Mesh2Motion/mesh2motion-app",
+    "files": ["borrowed.json"],
+    "notice": "CC0-mesh2motion.txt"
+  }
+]

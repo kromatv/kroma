@@ -133,6 +133,11 @@ Les jambes n'y sont pas. Le code calcule de combien plier chaque genou pour que 
 pied reste où il est. Nos premiers Kromies ne touchaient pas tout à fait le sol, et
 on ne voyait que ça. Aujourd'hui, un test échoue si les deux pieds décollent.
 
+Il y a 74 mouvements. Six des danses suivent des animations de personnes que
+[Mesh2Motion](https://mesh2motion.org) offre à tout le monde. Un Kromie n'a ni
+hanches ni cou : on a gardé le trajet des mains, le balancement du corps et le
+rythme des pieds.
+
 ## Le pelage
 
 Il y a deux façons courantes de dessiner des poils en direct. La plus ancienne
@@ -261,9 +266,10 @@ float oval(vec2 at, vec2 radius) {
 float shape = 1.0 - smoothstep(-pixel, pixel, oval(at, radius));
 ```
 
-Du coup, une émotion ne coûte presque rien. Une humeur, c'est 17 nombres : à quel
+Du coup, une émotion ne coûte presque rien. Une humeur, c'est 28 nombres : à quel
 point chaque œil est ouvert, de combien remontent les coins de la bouche, comment
-penchent les sourcils. Voici ce que change la tristesse :
+penchent les sourcils. Il y a 40 humeurs, et chacune n'en change que quelques-uns.
+Voici ce que change la tristesse :
 
 ```ts
 sad: {
@@ -288,7 +294,9 @@ tiers de seconde. Personne ne dessine les visages entre les deux.
 Le site est fait avec React, et eux aussi, grâce à
 [React Three Fiber](https://r3f.docs.pmnd.rs). Un Kromie est un composant. Ce qu'il
 porte et ce qu'il tient sont ses enfants, et quand on change son humeur, la
-nouvelle part de la précédente. Habillez-en un et copiez le code en dessous.
+nouvelle part de la précédente. Toutes les humeurs, tous les mouvements et les
+39 choses à porter, à tenir ou à faire flotter autour de lui sont dans ce cadre.
+Habillez-en un et copiez le code en dessous.
 
 <DressingRoom
   label="Un Kromie habillé selon vos choix"
@@ -299,9 +307,25 @@ nouvelle part de la précédente. Habillez-en un et copiez le code en dessous.
     move: 'Mouvement',
     head: 'Sur la tête',
     face: 'Sur le visage',
+    neck: 'Autour du cou',
     hand: 'Dans la main',
+    around: "Dans l'air",
     nothing: 'rien',
     surprise: 'Au hasard',
+    glad: 'Content',
+    fond: 'Tendre',
+    playful: 'Joueur',
+    quiet: 'Tranquille',
+    uneasy: 'Inquiet',
+    unhappy: 'Malheureux',
+    everyday: 'Tous les jours',
+    joys: 'La joie',
+    dances: 'Les danses',
+    music: 'La musique',
+    pastimes: 'Une soirée chez soi',
+    sorrows: 'Une mauvaise journée',
+    fun: "Pour s'amuser",
+    seated: 'Dans un fauteuil',
   }}
 />
 

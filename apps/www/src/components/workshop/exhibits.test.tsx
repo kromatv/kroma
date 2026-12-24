@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deviceByHand } from '#site/lib/device.fixture';
@@ -55,6 +55,23 @@ const FAR = (
   <FarAway {...WORDS} names={{ away: 'Distance', hairs: 'hairs', triangles: 'triangles' }} />
 );
 
+const KINDS = {
+  glad: 'Glad',
+  fond: 'Fond',
+  playful: 'Playful',
+  quiet: 'Quiet',
+  uneasy: 'Uneasy',
+  unhappy: 'Unhappy',
+  everyday: 'Every day',
+  joys: 'Joy',
+  dances: 'Dances',
+  music: 'Music',
+  pastimes: 'Evenings',
+  sorrows: 'Bad days',
+  fun: 'For fun',
+  seated: 'In an armchair',
+};
+
 const ROOM = (
   <DressingRoom
     {...WORDS}
@@ -64,9 +81,12 @@ const ROOM = (
       move: 'Move',
       head: 'Head',
       face: 'Face',
+      neck: 'Neck',
       hand: 'Hand',
+      around: 'Around',
       nothing: 'nothing',
       surprise: 'Surprise me',
+      ...KINDS,
     }}
   />
 );
@@ -178,14 +198,18 @@ describe('DressingRoom', () => {
     pick('Move', 'sit');
     pick('Head', 'Crown');
     pick('Face', 'Shades');
+    pick('Neck', 'Cape');
     pick('Hand', '');
+    pick('Around', 'Stars');
 
-    expect(screen.getByText('vio sad sit Crown Shades')).toBeDefined();
+    expect(screen.getByText('vio sad sit Crown Shades Cape Stars')).toBeDefined();
     expect(container.querySelector('pre')?.textContent).toBe(
       [
         '<Kromie.Root who="vio" mood="sad" move="sit">',
         '  <Kromie.Crown />',
         '  <Kromie.Shades />',
+        '  <Kromie.Cape />',
+        '  <Kromie.Stars />',
         '</Kromie.Root>',
       ].join('\n'),
     );
@@ -198,12 +222,23 @@ describe('DressingRoom', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Surprise me' }));
 
-    expect(screen.getByText('vio sleepy sit Headphones BowTie Laptop')).toBeDefined();
+    expect(screen.getByText('vio grumpy nap Headphones Shades Cape Wand Steam')).toBeDefined();
   });
 
   it('calls the choice of nothing by its name', () => {
     open(ROOM);
 
-    expect(screen.getAllByRole('option', { name: 'nothing' })).toHaveLength(3);
+    expect(screen.getAllByRole('option', { name: 'nothing' })).toHaveLength(5);
+  });
+
+  it('keeps the moods and the moves of one kind together, under their name', () => {
+    open(ROOM);
+
+    const kinds = screen.getAllByRole('group').map((kind) => kind.getAttribute('label'));
+
+    expect(kinds.filter((kind) => kind !== null)).toEqual(Object.values(KINDS));
+    expect(
+      within(screen.getByRole('group', { name: 'Fond' })).getByRole('option', { name: 'purr' }),
+    ).toBeDefined();
   });
 });

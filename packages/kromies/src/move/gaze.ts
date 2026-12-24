@@ -30,9 +30,10 @@ export function drift(from: Point, to: Point, seconds: number): Point {
 }
 
 /** The same instant with the eyes and the head turned towards a point. */
-export function lookAt({ pose, feeling }: Shown, [right, up]: Point): Shown {
+export function lookAt({ pose, feeling, ...rest }: Shown, [right, up]: Point): Shown {
   const [x, y] = feeling.look;
   return {
+    ...rest,
     pose: {
       ...pose,
       turn: pose.turn + TURN * right,

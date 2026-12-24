@@ -1,10 +1,11 @@
-import { createContext, use, useEffect } from 'react';
+import { createContext } from 'react';
 import { Color, Object3D } from 'three';
+import type { Hand } from '../move/pose';
 
 /** What a part needs to know of the body it is written in. */
 interface Carrier {
-  /** Tells the body that its left arm carries something. The answer lets go of it. */
-  hold: () => () => void;
+  /** Puts something in a hand, which it then follows. The answer lets go of it. */
+  hold: (thing: Object3D, by: Hand) => () => void;
   /** Where what it puts down stands. */
   ground: Object3D;
   /** The colour of its arms and its feet. */
@@ -19,9 +20,3 @@ export const BodyContext = createContext<Carrier>({
   color: new Color(),
   seconds: () => 0,
 });
-
-/** Keeps the left arm up for as long as the caller is drawn. */
-export function useHold(): void {
-  const { hold } = use(BodyContext);
-  useEffect(() => hold(), [hold]);
-}

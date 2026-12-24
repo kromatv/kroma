@@ -35,16 +35,12 @@ describe('Kromie.Root', () => {
     ['bow-tie', Kromie.BowTie],
     ['cap', Kromie.Cap],
     ['cinema-glasses', Kromie.CinemaGlasses],
-    ['clapper', Kromie.Clapper],
     ['crown', Kromie.Crown],
     ['glasses', Kromie.Glasses],
     ['headphones', Kromie.Headphones],
     ['leaf', Kromie.Leaf],
-    ['phone', Kromie.Phone],
-    ['popcorn', Kromie.Popcorn],
-    ['remote', Kromie.Remote],
+    ['party-hat', Kromie.PartyHat],
     ['shades', Kromie.Shades],
-    ['tablet', Kromie.Tablet],
   ])('carries its %s with its head', async (name, Part) => {
     const { state } = await perform(
       <PlaceContext value={0}>
