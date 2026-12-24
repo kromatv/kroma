@@ -68,11 +68,9 @@ fn seed_request(
             tmdb_id: tmdb,
             title: "Show".into(),
             year: Some(2020),
-            poster_url: None,
             seasons,
-            episodes: None,
             status: RequestStatus::Approved,
-            requested_by: None,
+            ..db::NewRequest::default()
         },
         0,
     )

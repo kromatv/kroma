@@ -31,12 +31,9 @@ fn merge_show_request_widens_pending_seasons_without_materializing() {
             kind: RequestKind::Show,
             tmdb_id: 100,
             title: "T".into(),
-            year: None,
-            poster_url: None,
             seasons: Some(vec![1]),
-            episodes: None,
             status: RequestStatus::Pending,
-            requested_by: None,
+            ..db::NewRequest::default()
         },
         now_ms(),
     )
@@ -66,12 +63,9 @@ fn merge_show_request_no_change_does_not_publish() {
             kind: RequestKind::Show,
             tmdb_id: 100,
             title: "T".into(),
-            year: None,
-            poster_url: None,
             seasons: Some(vec![1, 2]),
-            episodes: None,
             status: RequestStatus::Pending,
-            requested_by: None,
+            ..db::NewRequest::default()
         },
         now_ms(),
     )

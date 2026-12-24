@@ -19,9 +19,8 @@ pub(super) fn meta(title: &str) -> Metadata {
         tmdb_genre_ids: vec![878],
         cast: vec![CastMember {
             name: "Actor".into(),
-            tmdb_id: None,
             character: Some("Orig Char".into()),
-            profile_url: None,
+            ..CastMember::default()
         }],
         tmdb_url: "x".into(),
         ..Metadata::blank()

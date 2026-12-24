@@ -15,11 +15,8 @@ fn video(width: u32, height: u32) -> VideoStream {
         codec: "h264".to_owned(),
         width: Some(width),
         height: Some(height),
-        hdr: false,
         bit_depth: Some(8),
-        hdr_format: None,
-        dolby_vision_profile: None,
-        color: None,
+        ..VideoStream::default()
     }
 }
 

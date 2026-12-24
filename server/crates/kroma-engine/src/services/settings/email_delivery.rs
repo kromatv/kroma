@@ -1,4 +1,4 @@
-use super::option_labels::Choice;
+use super::schema::Choice;
 use super::store::Settings;
 
 /// How account email leaves the server: copied by the owner, through their own

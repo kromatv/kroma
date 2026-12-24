@@ -158,13 +158,7 @@ fn fallback_from_extension(path: &Path) -> ProbeResult {
     ProbeResult {
         video: Some(VideoStream {
             codec: codec.to_string(),
-            width: None,
-            height: None,
-            hdr: false,
-            bit_depth: None,
-            hdr_format: None,
-            dolby_vision_profile: None,
-            color: None,
+            ..VideoStream::default()
         }),
         ..ProbeResult::default()
     }

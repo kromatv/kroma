@@ -28,14 +28,15 @@ pub use forms::Form;
 pub use parse::{fetch, Listing};
 pub use source::{listed_where_installed, update_waits};
 
-static SERVER_VERSION: std::sync::LazyLock<String> =
-    std::sync::LazyLock::new(|| kroma_engine::services::settings::build_info().version);
+fn server_version() -> &'static str {
+    kroma_engine::services::settings::build_info().version
+}
 
 /// What this server offers a catalog row's `engines`: the version it reports
 /// and the core schema it carries.
 pub(super) fn this_server() -> Provides<'static> {
     Provides {
-        server: &SERVER_VERSION,
+        server: server_version(),
         core: crate::core_schema(),
     }
 }
@@ -179,7 +180,7 @@ pub fn enriched(
     let official = fetched.iter().find(|f| f.registry.official);
     json!({
         "schema": 2,
-        "serverVersion": *SERVER_VERSION,
+        "serverVersion": server_version(),
         "registryUrl": official.map(|f| f.registry.url.as_str()).unwrap_or_default(),
         "error": official.and_then(|f| f.error.clone()),
         "registries": super::registries::status(fetched),

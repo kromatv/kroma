@@ -13,11 +13,8 @@ pub(super) fn video() -> VideoStream {
         codec: "hevc".into(),
         width: Some(3840),
         height: Some(2160),
-        hdr: false,
         bit_depth: Some(10),
-        hdr_format: None,
-        dolby_vision_profile: None,
-        color: None,
+        ..VideoStream::default()
     }
 }
 
@@ -81,9 +78,8 @@ pub(super) fn meta(tmdb: u64, title: &str) -> Metadata {
         poster_url: Some("/api/images/p.webp".into()),
         cast: vec![CastMember {
             name: "Timothee".into(),
-            tmdb_id: None,
             character: Some("Paul".into()),
-            profile_url: None,
+            ..CastMember::default()
         }],
         tmdb_url: "https://tmdb/1".into(),
         ..Metadata::blank()

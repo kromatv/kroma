@@ -7,16 +7,16 @@
 
 use axum::extract::State;
 use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
+use axum::response::Response;
 use axum::Json;
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{json, Value};
 
 use crate::api::accounts::credentials_body_limit;
 use crate::api::accounts::AuthMember;
 use crate::api::error::{cooldown, lerr};
 use crate::api::extract::AuthUser;
-use crate::api::util::query;
+use crate::api::util::{query, Answer};
 use crate::db;
 use crate::i18n::ReqLocale;
 use crate::services::auth;
@@ -164,27 +164,20 @@ pub async fn verify_pin(
     ReqLocale(loc): ReqLocale,
     AuthUser(user): AuthUser,
     Json(body): Json<VerifyPinBody>,
-) -> Response {
-    match lock_remaining(&state, &user.id).await {
-        Ok(Some(secs)) => return locked_response(loc, secs),
-        Ok(None) => {}
-        Err(resp) => return resp,
+) -> Answer<StatusCode> {
+    if let Some(secs) = lock_remaining(&state, &user.id).await? {
+        return Err(locked_response(loc, secs));
     }
-    let stored = match fetch_hash(&state, &user.id).await {
-        Ok(h) => h,
-        Err(resp) => return resp,
-    };
     // No PIN set → nothing to gate; succeed so a PIN cleared elsewhere never
     // strands a profile the TV still thinks is locked.
-    let Some(hash) = stored else {
+    let Some(hash) = fetch_hash(&state, &user.id).await? else {
         reset(&state, &user.id).await;
-        return StatusCode::NO_CONTENT.into_response();
+        return Ok(StatusCode::NO_CONTENT);
     };
-    let checked = guess(&state, &user.id, || auth::verify_password(&body.pin, &hash)).await;
-    match checked.and_then(|verdict| verdict.refusing(loc, "auth.pinIncorrect")) {
-        Ok(()) => StatusCode::NO_CONTENT.into_response(),
-        Err(resp) => resp,
-    }
+    guess(&state, &user.id, || auth::verify_password(&body.pin, &hash))
+        .await?
+        .refusing(loc, "auth.pinIncorrect")?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[derive(Debug, Deserialize)]
@@ -201,23 +194,19 @@ pub async fn set_pin(
     ReqLocale(loc): ReqLocale,
     AuthMember(mut user): AuthMember,
     Json(body): Json<SetPinBody>,
-) -> Response {
+) -> Answer<Json<Value>> {
     if !is_valid_pin(&body.pin) {
-        return lerr(loc, StatusCode::BAD_REQUEST, "auth.pinInvalid");
+        return Err(lerr(loc, StatusCode::BAD_REQUEST, "auth.pinInvalid"));
     }
-    let proven = check_current_pin(&state, &user.id, body.current.as_deref()).await;
-    if let Err(resp) = proven.and_then(|verdict| verdict.refusing(loc, "auth.pinCurrentWrong")) {
-        return resp;
-    }
+    check_current_pin(&state, &user.id, body.current.as_deref())
+        .await?
+        .refusing(loc, "auth.pinCurrentWrong")?;
     let hash = auth::hash_password(&body.pin);
     let uid = user.id.clone();
-    if let Err(resp) = query(&state.db, move |pool| {
+    query(&state.db, move |pool| {
         db::set_user_pin(&pool, &uid, Some(&hash))
     })
-    .await
-    {
-        return resp;
-    }
+    .await?;
     // Re-lock every remembered device: the new PIN must be re-confirmed on the
     // next switch-in (their access tokens lose their pin-verified flag).
     let uid = user.id.clone();
@@ -227,7 +216,7 @@ pub async fn set_pin(
     .await;
     reset(&state, &user.id).await;
     user.has_pin = true;
-    Json(json!({ "user": user })).into_response()
+    Ok(Json(json!({ "user": user })))
 }
 
 #[derive(Debug, Deserialize)]
@@ -265,28 +254,18 @@ pub async fn delete_pin(
     ReqLocale(loc): ReqLocale,
     AuthMember(mut user): AuthMember,
     Json(body): Json<DeletePinBody>,
-) -> Response {
-    let existing = match fetch_hash(&state, &user.id).await {
-        Ok(h) => h,
-        Err(resp) => return resp,
-    };
-    let proven = match body.password.as_deref() {
-        Some(password) if existing.is_some() => {
-            check_password(&state, &user.id, password, loc).await
-        }
-        _ => check_current_pin(&state, &user.id, body.current.as_deref())
-            .await
-            .and_then(|verdict| verdict.refusing(loc, "auth.pinCurrentWrong")),
-    };
-    if let Err(resp) = proven {
-        return resp;
+) -> Answer<Json<Value>> {
+    let has_pin = fetch_hash(&state, &user.id).await?.is_some();
+    match body.password.as_deref().filter(|_| has_pin) {
+        Some(password) => check_password(&state, &user.id, password, loc).await?,
+        None => check_current_pin(&state, &user.id, body.current.as_deref())
+            .await?
+            .refusing(loc, "auth.pinCurrentWrong")?,
     }
-    if existing.is_some() {
+    if has_pin {
         let uid = user.id.clone();
-        if let Err(resp) = query(&state.db, move |pool| db::set_user_pin(&pool, &uid, None)).await {
-            return resp;
-        }
+        query(&state.db, move |pool| db::set_user_pin(&pool, &uid, None)).await?;
     }
     user.has_pin = false;
-    Json(json!({ "user": user })).into_response()
+    Ok(Json(json!({ "user": user })))
 }

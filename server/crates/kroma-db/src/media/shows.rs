@@ -41,9 +41,8 @@ pub(super) fn row_to_show_counted(r: &Row) -> rusqlite::Result<Show> {
         added_at: r.get(4)?,
         season_count: r.get::<_, i64>(5)? as u32,
         episode_count: r.get::<_, i64>(6)? as u32,
-        video: None,
         metadata: parse_metadata(r.get(7)?),
-        progress: None,
+        ..Show::default()
     })
 }
 
@@ -55,11 +54,8 @@ pub(super) fn row_to_show_bare(r: &Row) -> rusqlite::Result<Show> {
         year: r.get(2)?,
         library: r.get(3)?,
         added_at: r.get(4)?,
-        season_count: 0,
-        episode_count: 0,
-        video: None,
         metadata: parse_metadata(r.get(5)?),
-        progress: None,
+        ..Show::default()
     })
 }
 

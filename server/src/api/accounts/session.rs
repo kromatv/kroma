@@ -9,14 +9,15 @@ use serde::Deserialize;
 use serde_json::json;
 
 use super::AuthMember;
+use crate::api::dto::{AuthResult, SessionInfo, SessionResult};
 use crate::api::error::lerr;
 use crate::api::extract::{bearer_from_headers, AuthToken, AuthUser};
 use crate::api::pin;
-use crate::api::util::query;
+use crate::api::util::{query, Answer};
 use crate::db;
 use crate::i18n::{self, ReqLocale};
 use crate::model::User;
-use crate::services::auth;
+use crate::services::{auth, media_ticket};
 use crate::state::SharedState;
 
 use super::ThisDevice;
@@ -95,24 +96,17 @@ pub async fn exchange_token(
     ReqLocale(loc): ReqLocale,
     ThisDevice(device): ThisDevice,
     Json(body): Json<ExchangeBody>,
-) -> Response {
+) -> Answer<Json<SessionResult>> {
     let access = body.access_token.trim().to_string();
     if access.is_empty() {
-        return token_invalid(loc);
+        return Err(token_invalid(loc));
     }
     let lookup = access.clone();
-    let (user, pin_verified) =
-        match query(&state.db, move |pool| db::access_token_user(&pool, &lookup)).await {
-            Ok(Some(v)) => v,
-            Ok(None) => return token_invalid(loc),
-            Err(resp) => return resp,
-        };
-
+    let (user, pin_verified) = query(&state.db, move |pool| db::access_token_user(&pool, &lookup))
+        .await?
+        .ok_or_else(|| token_invalid(loc))?;
     if user.has_pin && !pin_verified {
-        if let Err(resp) = enforce_pin_gate(&state, loc, &user, &access, body.pin.as_deref()).await
-        {
-            return resp;
-        }
+        enforce_pin_gate(&state, loc, &user, &access, body.pin.as_deref()).await?;
     }
 
     // Also refreshes the device's labels: the UA captured at sign-in may be
@@ -123,33 +117,16 @@ pub async fn exchange_token(
     let token_db = token.clone();
     let uid = user.id.clone();
     let sess_access = access.clone();
-    if let Err(resp) = query(&state.db, move |pool| {
+    query(&state.db, move |pool| {
         db::renew_session(&pool, &token_db, &uid, expires_at, &sess_access, &hints)
     })
-    .await
-    {
-        return resp;
-    }
-    session_result(&state, (token, access), user).await
-}
-
-async fn session_result(
-    state: &SharedState,
-    (token, access): (String, String),
-    user: User,
-) -> Response {
-    match super::kids::session_user(state, user).await {
-        Ok(user) => Json(crate::api::dto::SessionResult {
-            media_ticket: crate::services::media_ticket::for_access_token(
-                &state.media_ticket_key,
-                &access,
-            ),
-            token,
-            user,
-        })
-        .into_response(),
-        Err(refused) => refused,
-    }
+    .await?;
+    let user = super::kids::session_user(&state, user).await?;
+    Ok(Json(SessionResult {
+        media_ticket: media_ticket::for_access_token(&state.media_ticket_key, &access),
+        token,
+        user,
+    }))
 }
 
 async fn enforce_pin_gate(
@@ -199,20 +176,13 @@ pub async fn list_sessions(
     State(state): State<SharedState>,
     AuthToken(bearer): AuthToken,
     AuthUser(user): AuthUser,
-) -> Response {
+) -> Answer<Json<Vec<SessionInfo>>> {
     let uid = user.id.clone();
-    let rows = match query(&state.db, move |pool| db::list_access_tokens(&pool, &uid)).await {
-        Ok(r) => r,
-        Err(resp) => return resp,
-    };
-    let current_id = match query(&state.db, move |pool| db::session_device_id(&pool, &bearer)).await
-    {
-        Ok(id) => id,
-        Err(resp) => return resp,
-    };
-    let mut out: Vec<crate::api::dto::SessionInfo> = rows
+    let rows = query(&state.db, move |pool| db::list_access_tokens(&pool, &uid)).await?;
+    let current_id = query(&state.db, move |pool| db::session_device_id(&pool, &bearer)).await?;
+    let mut out: Vec<SessionInfo> = rows
         .into_iter()
-        .map(|r| crate::api::dto::SessionInfo {
+        .map(|r| SessionInfo {
             current: current_id.as_deref() == Some(r.id.as_str()),
             outdated: r.app.as_ref().is_some_and(|app| app.outdated()),
             id: r.id,
@@ -225,7 +195,7 @@ pub async fn list_sessions(
         })
         .collect();
     out.sort_by_key(|device| !device.current);
-    Json(out).into_response()
+    Ok(Json(out))
 }
 
 /// `DELETE /api/auth/me/sessions` (Bearer) → 204. Signs every other device out
@@ -235,16 +205,12 @@ pub async fn revoke_other_sessions(
     State(state): State<SharedState>,
     AuthToken(bearer): AuthToken,
     AuthMember(user): AuthMember,
-) -> Response {
-    let uid = user.id.clone();
-    match query(&state.db, move |pool| {
-        db::revoke_other_sessions(&pool, &uid, &bearer)
+) -> Answer<StatusCode> {
+    query(&state.db, move |pool| {
+        db::revoke_other_sessions(&pool, &user.id, &bearer)
     })
-    .await
-    {
-        Ok(()) => StatusCode::NO_CONTENT.into_response(),
-        Err(resp) => resp,
-    }
+    .await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// `DELETE /api/auth/me/sessions/:id` (Bearer) → 204. Revokes one of the account's
@@ -254,17 +220,15 @@ pub async fn revoke_session(
     ReqLocale(loc): ReqLocale,
     AuthMember(user): AuthMember,
     Path(id): Path<String>,
-) -> Response {
-    let uid = user.id.clone();
-    match query(&state.db, move |pool| {
-        db::delete_access_token_by_id(&pool, &uid, &id)
+) -> Answer<StatusCode> {
+    let revoked = query(&state.db, move |pool| {
+        db::delete_access_token_by_id(&pool, &user.id, &id)
     })
-    .await
-    {
-        Ok(true) => StatusCode::NO_CONTENT.into_response(),
-        Ok(false) => lerr(loc, StatusCode::NOT_FOUND, "auth.sessionNotFound"),
-        Err(resp) => resp,
+    .await?;
+    if !revoked {
+        return Err(lerr(loc, StatusCode::NOT_FOUND, "auth.sessionNotFound"));
     }
+    Ok(StatusCode::NO_CONTENT)
 }
 
 pub(in crate::api) async fn mint_device_tokens(
@@ -303,7 +267,7 @@ pub(crate) async fn auth_result(
     state: &SharedState,
     user: User,
     hints: db::DeviceHints,
-) -> Result<crate::api::dto::AuthResult, Response> {
+) -> Answer<AuthResult> {
     let (token, access) = mint_device_tokens(state, &user.id, hints).await?;
 
     let uid = user.id.clone();
@@ -313,24 +277,10 @@ pub(crate) async fn auth_result(
     })
     .await;
     let user = super::kids::session_user(state, user).await?;
-    Ok(crate::api::dto::AuthResult {
-        media_ticket: crate::services::media_ticket::for_access_token(
-            &state.media_ticket_key,
-            &access,
-        ),
+    Ok(AuthResult {
+        media_ticket: media_ticket::for_access_token(&state.media_ticket_key, &access),
         token,
         access_token: access,
         user,
     })
-}
-
-pub(crate) async fn issue_tokens(
-    state: SharedState,
-    user: User,
-    hints: db::DeviceHints,
-) -> Response {
-    match auth_result(&state, user, hints).await {
-        Ok(result) => Json(result).into_response(),
-        Err(resp) => resp,
-    }
 }

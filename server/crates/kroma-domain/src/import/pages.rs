@@ -79,7 +79,7 @@ pub struct StatePage {
 }
 
 /// What one user did with one title, by the title's id.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WatchState {
     pub title: String,

@@ -119,7 +119,7 @@ pub struct Metadata {
     pub taste: TasteFacts,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct CastMember {
     pub name: String,
     // None on every credit stored before the id was kept: those fold by name.
@@ -305,9 +305,7 @@ mod tests {
     fn cast(name: &str) -> CastMember {
         CastMember {
             name: name.into(),
-            tmdb_id: None,
-            character: None,
-            profile_url: None,
+            ..CastMember::default()
         }
     }
 

@@ -10,6 +10,7 @@ use tokio::sync::Semaphore;
 
 use crate::api::error::json_error;
 use crate::api::media_ticket::MediaViewer;
+use crate::api::util::Answer;
 use crate::api::visibility;
 use crate::infra::subtitles;
 use crate::model::MediaItem;
@@ -45,29 +46,28 @@ pub(super) async fn subtitles(
     State(state): State<SharedState>,
     MediaViewer(viewer): MediaViewer,
     Path((id, track)): Path<(String, String)>,
-) -> Response {
-    let Ok(index) = track.trim_end_matches(".vtt").parse::<usize>() else {
-        return json_error(StatusCode::BAD_REQUEST, "invalid subtitle index");
-    };
-    let Some(item) = load_item(&state, &viewer, id).await else {
-        return visibility::out_of_scope();
-    };
-    let Some(abs) = item.abs_path.as_deref() else {
-        return json_error(StatusCode::NOT_FOUND, "no media file for item");
-    };
+) -> Answer {
+    let index = track
+        .trim_end_matches(".vtt")
+        .parse()
+        .map_err(|_| json_error(StatusCode::BAD_REQUEST, "invalid subtitle index"))?;
+    let item = load_item(&state, &viewer, id)
+        .await
+        .ok_or_else(visibility::out_of_scope)?;
+    let missing = |message| json_error(StatusCode::NOT_FOUND, message);
+    let abs = item
+        .abs_path
+        .as_deref()
+        .ok_or_else(|| missing("no media file for item"))?;
     let asked = Asked {
         item: &item,
         abs,
         index,
     };
-    match found(&state, &asked).await {
-        Ok(Some(bytes)) => vtt_response(bytes),
-        Ok(None) => json_error(
-            StatusCode::NOT_FOUND,
-            "subtitle unavailable (image-based or missing)",
-        ),
-        Err(response) => response,
-    }
+    let bytes = found(&state, &asked)
+        .await?
+        .ok_or_else(|| missing("subtitle unavailable (image-based or missing)"))?;
+    Ok(vtt_response(bytes))
 }
 
 struct Asked<'a> {

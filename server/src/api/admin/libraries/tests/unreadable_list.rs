@@ -12,9 +12,7 @@ fn a_saved_list_that_does_not_read(state: &SharedState) -> Value {
 fn renamed() -> UpdateLibraryBody {
     UpdateLibraryBody {
         name: Some("Cinema".into()),
-        kind: None,
-        folders: None,
-        auto_scan: None,
+        ..UpdateLibraryBody::default()
     }
 }
 

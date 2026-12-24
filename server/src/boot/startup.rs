@@ -5,6 +5,7 @@ use anyhow::Context;
 use kroma_config::Config;
 use kroma_db as db;
 use kroma_engine::infra;
+use kroma_engine::services::settings::{set_build_info, Build};
 use tracing::{info, warn};
 
 /// Settle the TLS provider, refuse every outbound call the egress gate has not
@@ -38,13 +39,13 @@ pub fn announce(config: &Config) -> bool {
 // Only the binary knows the released version; the engine crate's own
 // CARGO_PKG_VERSION is a stale 0.1.0.
 fn name_this_build() {
-    kroma_engine::services::settings::set_build_info(
-        crate::VERSION,
-        env!("KROMA_GIT_HASH"),
-        env!("KROMA_BUILD_DATE"),
-        env!("KROMA_BUILD_TARGET"),
-        crate::BUILD,
-    );
+    set_build_info(Build {
+        version: crate::VERSION,
+        commit: env!("KROMA_GIT_HASH"),
+        built: env!("KROMA_BUILD_DATE"),
+        target: env!("KROMA_BUILD_TARGET"),
+        number: crate::BUILD.trim().parse().unwrap_or(0),
+    });
 }
 
 fn found_ffprobe() -> bool {

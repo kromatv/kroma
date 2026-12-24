@@ -145,7 +145,7 @@ fn new_library(name: String, kind: String, folders: Vec<String>) -> LibraryDef {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
 pub struct UpdateLibraryBody {
     #[serde(default)]
     pub name: Option<String>,

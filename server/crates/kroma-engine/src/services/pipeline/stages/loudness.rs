@@ -75,9 +75,8 @@ mod tests {
             codec: "eac3".into(),
             channels: Some(6),
             language: Some("eng".into()),
-            title: None,
             default,
-            region: None,
+            ..AudioStream::default()
         }
     }
 

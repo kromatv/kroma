@@ -140,11 +140,9 @@ fn a_season_subset_only_materialises_the_seasons_that_were_asked_for() {
             tmdb_id: 1396,
             title: "Breaking Bad".into(),
             year: Some(2008),
-            poster_url: None,
             seasons: Some(vec![2]),
-            episodes: None,
             status: RequestStatus::Pending,
-            requested_by: None,
+            ..db::NewRequest::default()
         },
         now_ms(),
     )

@@ -2,13 +2,13 @@
 //! inside its show.
 
 use axum::extract::{Path, State};
-use axum::response::{IntoResponse, Response};
 use axum::Json;
 
-use crate::api::util::query;
+use crate::api::util::{query, Answer};
 use crate::api::visibility::{self, AuthViewer, Title};
 use crate::db;
 use crate::i18n::ContentLocale;
+use crate::model::{MediaItem, UpNext};
 use crate::services::settings;
 use crate::state::SharedState;
 
@@ -21,22 +21,16 @@ pub async fn up_next(
     AuthViewer(viewer): AuthViewer,
     Path(show_id): Path<String>,
     ContentLocale(locale): ContentLocale,
-) -> Response {
-    if let Err(resp) = visibility::gate(&state, &viewer, Title::Show(&show_id)).await {
-        return resp;
-    }
+) -> Answer<Json<Option<UpNext>>> {
+    visibility::gate(&state, &viewer, Title::Show(&show_id)).await?;
     let thresholds = settings::watch_thresholds(&state.settings);
-    match query(&state.db, move |pool| {
+    let found = query(&state.db, move |pool| {
         let mut found = db::up_next_episode(&pool, (&viewer.user.id, &show_id), thresholds)?;
         db::localize::overlay_each(&pool, found.as_mut().map(|(i, _)| i), locale)?;
         Ok(found)
     })
-    .await
-    {
-        Ok(Some((item, resume))) => Json(crate::model::UpNext { item, resume }).into_response(),
-        Ok(None) => Json(Option::<crate::model::UpNext>::None).into_response(),
-        Err(resp) => resp,
-    }
+    .await?;
+    Ok(Json(found.map(|(item, resume)| UpNext { item, resume })))
 }
 
 /// `GET /api/items/:id/next` (Bearer) → `MediaItem | null`. The next episode in
@@ -46,20 +40,14 @@ pub async fn next_episode(
     AuthViewer(viewer): AuthViewer,
     Path(item_id): Path<String>,
     ContentLocale(locale): ContentLocale,
-) -> Response {
-    if let Err(resp) = visibility::gate(&state, &viewer, Title::Item(&item_id)).await {
-        return resp;
-    }
-    match query(&state.db, move |pool| {
+) -> Answer<Json<Option<MediaItem>>> {
+    visibility::gate(&state, &viewer, Title::Item(&item_id)).await?;
+    let item = query(&state.db, move |pool| {
         let mut item = db::next_episode(&pool, &item_id)?;
         db::localize::overlay_each(&pool, item.as_mut(), locale)?;
         Ok(item)
-    })
-    .await
-    {
-        Ok(item) => Json(item).into_response(),
-        Err(resp) => resp,
-    }
+    });
+    item.await.map(Json)
 }
 
 /// `GET /api/items/:id/following` (Bearer) → `[MediaItem]`. Up to
@@ -70,18 +58,12 @@ pub async fn following_episodes(
     AuthViewer(viewer): AuthViewer,
     Path(item_id): Path<String>,
     ContentLocale(locale): ContentLocale,
-) -> Response {
-    if let Err(resp) = visibility::gate(&state, &viewer, Title::Item(&item_id)).await {
-        return resp;
-    }
-    match query(&state.db, move |pool| {
+) -> Answer<Json<Vec<MediaItem>>> {
+    visibility::gate(&state, &viewer, Title::Item(&item_id)).await?;
+    let items = query(&state.db, move |pool| {
         let mut items = db::following_episodes(&pool, &item_id, UP_NEXT_EPISODES)?;
         db::localize::overlay_items(&pool, &mut items, locale)?;
         Ok(items)
-    })
-    .await
-    {
-        Ok(items) => Json(items).into_response(),
-        Err(resp) => resp,
-    }
+    });
+    items.await.map(Json)
 }

@@ -115,13 +115,8 @@ mod tests {
             year: Some(2020),
             duration_ms: Some(6_000_000),
             show_id: show.map(str::to_string),
-            show_title: None,
-            season: None,
-            episode: None,
-            episode_title: None,
-            has_meta: false,
             poster: Some("own.jpg".into()),
-            genre: None,
+            ..RawItem::default()
         }
     }
 

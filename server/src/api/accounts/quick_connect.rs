@@ -9,7 +9,7 @@ use serde::Deserialize;
 
 use crate::api::error::lerr;
 use crate::api::accounts::AuthMember;
-use crate::api::util::{drop_orphans, SecretQuery};
+use crate::api::util::{Answer, SecretQuery, drop_orphans};
 use crate::db;
 use crate::i18n::ReqLocale;
 use crate::services::pairing::Orphaned;
@@ -75,41 +75,36 @@ pub async fn quick_authorize(
     ReqLocale(loc): ReqLocale,
     AuthMember(user): AuthMember,
     Json(body): Json<QuickAuthorizeBody>,
-) -> Response {
-    let code = body.code.trim().to_string();
-
+) -> Answer<StatusCode> {
     let uid = user.id.clone();
     if !state.quickconnect.may_try(&uid) {
-        return lerr(loc, StatusCode::TOO_MANY_REQUESTS, "connect.tooManyAttempts");
+        let status = StatusCode::TOO_MANY_REQUESTS;
+        return Err(lerr(loc, status, "connect.tooManyAttempts"));
     }
 
     // PIN-verified: the approver is already signed in and vouches for the device.
     // That device isn't the caller, so its UA is unknown here (NULL) until use.
-    let (token, access) =
-        match mint_device_tokens(&state, &user.id, db::DeviceHints::default()).await {
-            Ok(pair) => pair,
-            Err(resp) => return resp,
-        };
+    let (token, access_token) =
+        mint_device_tokens(&state, &uid, db::DeviceHints::default()).await?;
 
-    let approved = state
-        .quickconnect
-        .authorize(&code, user, token.clone(), access.clone());
-    drop_orphans(&state, state.quickconnect.take_orphans()).await;
-    if approved {
-        StatusCode::NO_CONTENT.into_response()
-    } else {
-        // Unknown/expired code → don't leave the just-created tokens dangling.
-        drop_orphans(
-            &state,
-            Some(Orphaned {
-                token,
-                access_token: access,
-            }),
-        )
-        .await;
+    let approved = state.quickconnect.authorize(
+        body.code.trim(),
+        user,
+        token.clone(),
+        access_token.clone(),
+    );
+    // Unknown/expired code → don't leave the just-created tokens dangling.
+    let unused = (!approved).then_some(Orphaned {
+        token,
+        access_token,
+    });
+    let orphans = state.quickconnect.take_orphans();
+    drop_orphans(&state, orphans.into_iter().chain(unused)).await;
+    if !approved {
         state.quickconnect.record_wrong(&uid);
-        lerr(loc, StatusCode::NOT_FOUND, "connect.invalidCode")
+        return Err(lerr(loc, StatusCode::NOT_FOUND, "connect.invalidCode"));
     }
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// `GET /api/auth/quickconnect/poll` → `{ status }` where status is `pending` |

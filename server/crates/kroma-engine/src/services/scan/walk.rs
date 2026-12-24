@@ -13,7 +13,6 @@ use crate::model::MediaFile;
 use super::batches::Batches;
 use super::found::LibraryWalk;
 use super::ids::{detect_edition, short_hash};
-use super::index::index_parsed;
 use super::now_iso8601;
 
 use descent::Descent;
@@ -72,7 +71,7 @@ pub(super) fn scan_root<S>(
                 continue;
             }
         };
-        let Some((file, mtime)) = video_file(root, &abs_root, &entry) else {
+        let Some(seen) = video_file(root, &abs_root, &entry) else {
             continue;
         };
         let path = entry.path();
@@ -80,19 +79,7 @@ pub(super) fn scan_root<S>(
             unplaced.note(&path);
             continue;
         };
-        batches.note(index_parsed(
-            parsed,
-            &lib.def.id,
-            &added_at,
-            file,
-            mtime,
-            &mut lib.found.items,
-            &mut lib.found.shows,
-            &mut lib.found.mtimes,
-            &mut lib.item_ids,
-            &mut lib.movie_seen,
-            &mut lib.episode_seen,
-        ));
+        batches.note(lib.index(parsed, &added_at, seen));
 
         debug!("indexed file under {}", lib_name);
     }
@@ -146,17 +133,10 @@ fn video_file(root: &Path, abs_root: &Path, entry: &WalkEntry) -> Option<(MediaF
         id: short_hash(&abs),
         rel_path: Some(rel),
         container: container_of(&path),
-        duration_ms: None,
-        video: None,
-        audio: None,
-        audio_tracks: Vec::new(),
-        subtitles: Vec::new(),
         size,
         edition: detect_edition(path.file_name().and_then(OsStr::to_str).unwrap_or("")),
-        probed: false,
-        unreadable: None,
-        edition_id: None,
         abs_path: Some(abs),
+        ..MediaFile::default()
     };
     Some((file, mtime))
 }

@@ -44,11 +44,8 @@ mod apply_files_tests {
             codec: "hevc".into(),
             width: Some(3840),
             height: Some(2160),
-            hdr: false,
             bit_depth: Some(10),
-            hdr_format: None,
-            dolby_vision_profile: None,
-            color: None,
+            ..VideoStream::default()
         }
     }
 

@@ -6,12 +6,7 @@
 //! so the admin console can change server behaviour at runtime and have it
 //! survive a restart.
 //!
-//! Values are stored as JSON (`serde_json::Value`) keyed by a stable string. A
-//! small set of keys are **functional** the server reads them to change real
-//! behaviour (LAN classification, server name, transcode limits, …). The rest
-//! are persisted preferences the admin UI renders but the server does not (yet)
-//! enforce; those are marked `applied: false` in the schema so the UI can be
-//! honest about it.
+//! Values are stored as JSON (`serde_json::Value`) keyed by a stable string.
 //!
 //! Split into the declared [`keys`] (defaults + who may reach each one), the
 //! [`store`] (map + persistence), the typed functional [`accessors`] (+ library
@@ -22,13 +17,13 @@
 pub const TMDB_LANGUAGE_AUTO: &str = "Auto";
 
 mod accessors;
+mod build_info;
 mod email_delivery;
 mod encoder;
 mod kept_libraries;
 mod keys;
 mod library_list;
 mod llm;
-mod option_labels;
 mod option_names;
 mod ratings_country;
 mod schema;
@@ -39,6 +34,7 @@ mod thresholds;
 mod tmdb_language;
 
 pub use accessors::*;
+pub use build_info::*;
 pub use email_delivery::*;
 pub use encoder::{apply_encoder_choice, ENCODER_KEY};
 pub use kept_libraries::{
@@ -55,7 +51,7 @@ pub use ratings_country::{
     household_country, household_country_with, known as known_ratings_country, owner_region,
     RATINGS_COUNTRY_KEY,
 };
-pub use schema::*;
+pub use schema::{SettingGroup, SettingRow, groups};
 pub use shared_files::{holds, library_sharing_files};
 pub use sign_in::*;
 pub use store::*;

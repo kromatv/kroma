@@ -64,7 +64,7 @@ pub struct Checked {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Status {
-    pub version: String,
+    pub version: &'static str,
     pub build: u64,
     pub channel: Channel,
     pub auto: bool,
@@ -94,7 +94,7 @@ pub fn status(state: &SharedState) -> Status {
     Status {
         available: latest
             .as_ref()
-            .is_some_and(|l| is_newer(l, &build.version, build.number)),
+            .is_some_and(|l| is_newer(l, build.version, build.number)),
         version: build.version,
         build: build.number,
         channel,
@@ -115,7 +115,7 @@ pub fn status(state: &SharedState) -> Status {
 pub fn check(state: &SharedState) -> Result<Status> {
     let base = releases(state);
     let build = build_info();
-    channel::detect(state, base, &build.version, build.number);
+    channel::detect(state, base, build.version, build.number);
     let asked = channel(&state.settings);
     let fetched = fetch(base, asked);
     if channel(&state.settings) != asked {

@@ -154,12 +154,9 @@ pub(super) fn asked_for(host: &StubHost, season: u32, episode: u32) {
             kind: RequestKind::Show,
             tmdb_id: SHOW,
             title: "Show".into(),
-            year: None,
-            poster_url: None,
             seasons: Some(vec![season]),
-            episodes: None,
             status: RequestStatus::Approved,
-            requested_by: None,
+            ..db::NewRequest::default()
         },
         1,
     )

@@ -2,9 +2,8 @@
 
 use serde_json::json;
 
-use crate::i18n;
-
-use super::{SettingRow, Settings};
+use super::schema::{Page, SettingRow};
+use super::Settings;
 
 /// The setting that names the chosen encoder by its label.
 pub const ENCODER_KEY: &str = "hwDevice";
@@ -26,20 +25,15 @@ pub fn apply_encoder_choice(settings: &Settings) {
     kroma_media::hls::choose_encoder(&settings.get_str(ENCODER_KEY, AUTO));
 }
 
-pub(super) fn row(settings: &Settings, locale: &str) -> SettingRow {
-    let t = |key: &str| i18n::t(locale, key, &[]);
+pub(super) fn row(page: &Page) -> SettingRow {
     let options = options(&kroma_media::hls::usable_encoders());
+    let labels = options.iter().map(|option| label(option, |key| page.t(key)));
     SettingRow {
-        key: ENCODER_KEY.to_owned(),
-        label: t("admin.videoEncoder"),
-        desc: Some(t("admin.videoEncoderHint")),
-        kind: "select",
-        option_labels: Some(options.iter().map(|option| label(option, t)).collect()),
+        option_labels: Some(labels.collect()),
         options,
-        value: json!(settings.get_str(ENCODER_KEY, AUTO)),
+        value: json!(page.settings.get_str(ENCODER_KEY, AUTO)),
         applied: !kroma_media::hls::encoder_pinned_by_env(),
-        configured: None,
-        names: None,
+        ..page.row(ENCODER_KEY, "videoEncoder", "select")
     }
 }
 
@@ -66,6 +60,7 @@ fn label(option: &str, t: impl Fn(&str) -> String) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::i18n;
 
     #[test]
     fn the_select_offers_the_probes_choice_then_each_usable_encoder_then_the_cpu() {
@@ -112,7 +107,7 @@ mod tests {
         let pool = crate::db::testing::temp_pool("settings-encoder");
         let settings = Settings::load(&pool);
 
-        let row = row(&settings, "en");
+        let row = row(&Page { settings: &settings, locale: "en" });
 
         assert_eq!(
             row.option_labels.map(|labels| labels.len()),

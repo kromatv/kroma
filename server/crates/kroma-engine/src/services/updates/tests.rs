@@ -575,7 +575,7 @@ fn recovery_leaves_published_requests_to_the_host_but_fails_unpublished_ones() {
     assert_eq!(status(&state).operation.unwrap().phase, "failed");
 
     let build = crate::services::settings::build_info();
-    op.target.version = build.version;
+    op.target.version = build.version.to_string();
     op.target.build = build.number;
     state
         .settings

@@ -13,9 +13,10 @@ use webauthn_rs::Webauthn;
 use super::ceremony::{
     allowed_origins, parse_passkeys, relying_party, stash, take, user_uuid, Ceremony,
 };
-use crate::api::accounts::{issue_tokens, ThisDevice};
+use crate::api::accounts::{auth_result, ThisDevice};
+use crate::api::dto::AuthResult;
 use crate::api::error::lerr;
-use crate::api::util::query;
+use crate::api::util::{query, Answer};
 use crate::db;
 use crate::i18n::ReqLocale;
 use crate::model::User;
@@ -60,7 +61,7 @@ pub async fn authenticate_finish(
     ThisDevice(device): ThisDevice,
     headers: HeaderMap,
     Json(body): Json<AuthFinishBody>,
-) -> Result<Response, Response> {
+) -> Answer<Json<AuthResult>> {
     super::require_passkeys_on(&state, loc)?;
     let webauthn = relying_party(&headers, loc, &allowed_origins(&state))?;
     let Some(Ceremony::Discover { auth }) = take(&body.ceremony_id) else {
@@ -72,7 +73,7 @@ pub async fn authenticate_finish(
     };
     let holder = holder_of(&state, (webauthn, auth), &body.credential).await?;
     let user = holder.ok_or_else(|| lerr(loc, StatusCode::UNAUTHORIZED, "passkey.authFailed"))?;
-    Ok(issue_tokens(state, user, device).await)
+    auth_result(&state, user, device).await.map(Json)
 }
 
 async fn holder_of(
