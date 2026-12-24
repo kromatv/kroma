@@ -154,13 +154,25 @@ describe('compileDeclaration', () => {
     );
   });
 
-  it('refuses a step on a property the vocabulary does not cascade, rather than a bag', () => {
-    expect(() => compileDeclaration({ display: { base: 'flex', md: 'none' } })).toThrow(
-      /a display stated per breakpoint/,
+  it('steps a property React Native names as it steps one of the vocabulary', () => {
+    const leaf = compileDeclaration({
+      fontSize: { base: 20, md: 22 },
+      display: { base: 'flex', md: 'none' },
+      color: { base: 'text', md: 'accent' },
+    });
+
+    expect(leaf.values.fontSize).toMatch(/^var\(--k[\w-]{6},20px\)$/);
+    expect(leaf.values.display).toMatch(/^var\(--k[\w-]{6},flex\)$/);
+    expect(leaf.values.color).toMatch(/^var\(--k[\w-]{6},var\(--kroma-text\)\)$/);
+    expect(leaf.rules.map((rule) => rule.css)).toContainEqual(
+      expect.stringMatching(/^\[data-kroma-bp~="md"\]\{--k[\w-]{6}:22px;\}$/),
     );
+  });
+
+  it('leaves the runtime a step no custom property can carry', () => {
     expect(() =>
       compileDeclaration({ transform: { base: [{ scale: 1 }], md: [{ scale: 2 }] } }),
-    ).toThrow(/a transform stated per breakpoint/);
+    ).toThrow(/a transform stated per breakpoint as object/);
   });
 
   it('keeps what the browser cannot paint in the values, with no rule for it', () => {

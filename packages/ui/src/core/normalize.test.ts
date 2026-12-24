@@ -185,4 +185,25 @@ describe('split', () => {
     expect(out?.rest).toEqual({ paddingStart: 8, paddingEnd: 8 });
     expect(out?.declared).toEqual([]);
   });
+
+  it('reads any property per breakpoint, not only the short names', () => {
+    const decl = {
+      fontSize: { base: 20, md: 24 },
+      text: { base: 'body', lg: 'title' },
+      color: { base: 'text', md: 'accent' },
+    };
+
+    expect(normalize(decl, 0)).toMatchObject({ fontSize: 20, color: 'var(--kroma-text)' });
+    expect(normalize(decl, 1)).toMatchObject({ fontSize: 24, color: 'var(--kroma-accent)' });
+    expect(normalize(decl, 2).fontWeight).toBe(normalize({ text: 'title' }, 2).fontWeight);
+  });
+
+  it('reads one value stated per breakpoint and per state', () => {
+    const decl = { px: { base: 8, md: 12, hover: 10 } };
+
+    expect(split(decl, 0)?.rest).toEqual({ paddingStart: 8, paddingEnd: 8 });
+    expect(split(decl, 1)?.rest).toEqual({ paddingStart: 12, paddingEnd: 12 });
+    expect(split(decl, 1)?.states.hover).toEqual({ paddingStart: 10, paddingEnd: 10 });
+    expect(split(decl, 1)?.breakpoints).not.toBe(0);
+  });
 });

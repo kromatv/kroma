@@ -4,7 +4,6 @@ import { maskOf } from '#ui/core/states';
 import type { StyleScope } from '#ui/core/style-scope';
 import { activeTheme } from '#ui/core/theme';
 import type {
-  FlatVariantGroups,
   SlotShapes,
   SvConfig,
   SvFlatConfig,
@@ -12,11 +11,9 @@ import type {
   VariantPicks,
 } from '#ui/core/types';
 
-export type RecipeConfig =
-  | SvConfig<SlotShapes, VariantGroups<SlotShapes>>
-  | SvFlatConfig<FlatVariantGroups>;
+export type RecipeConfig = SvConfig<SlotShapes, VariantGroups> | SvFlatConfig<VariantGroups>;
 
-export type Picks = VariantPicks<VariantGroups<SlotShapes>>;
+export type Picks = VariantPicks<VariantGroups>;
 
 /** One layer of the cascade: what it paints on each slot, in slot order. */
 export type SlotLayer = readonly (Split | undefined)[];

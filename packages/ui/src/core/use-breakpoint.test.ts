@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { breakpointBits } from '#ui/core/breakpoint';
 import { BREAKPOINTS, breakpoint } from '#ui/core/tokens';
 import { createStyleTestHost } from '#ui/testing-style';
-import { useBreakpoint, useBreakpointStep } from './use-breakpoint.hook';
+import { useBreakpoint, useBreakpointStep, useResponsive } from './use-breakpoint.hook';
 
 const styleHost = createStyleTestHost();
 const { renderHook, pinDesignWidth } = styleHost;
@@ -91,5 +91,23 @@ describe('useBreakpointStep', () => {
 
     at(breakpoint.lg);
     expect(renders()).toBeGreaterThan(settled);
+  });
+});
+
+describe('useResponsive', () => {
+  it('reads the value of the width it is on, and follows it', () => {
+    pinDesignWidth(0);
+    const { result } = renderHook(() => useResponsive({ base: 1, md: 3 }));
+    expect(result.current).toBe(1);
+
+    at(breakpoint.lg);
+
+    expect(result.current).toBe(3);
+  });
+
+  it('gives back a value stated once for every width', () => {
+    pinDesignWidth(breakpoint.tv);
+
+    expect(renderHook(() => useResponsive('grid')).result.current).toBe('grid');
   });
 });

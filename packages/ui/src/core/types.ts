@@ -1,9 +1,11 @@
 // The recipe's type surface.
 
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native';
+import type { Responsive } from '#ui/core/breakpoint-cascade';
 import type { TextStyleProps } from '#ui/core/shorthand-resolve';
 import type { BoxStyleProps, TextLayoutProps } from '#ui/core/shorthands';
 import type { SvState, SvStateName } from '#ui/core/states';
+import type { BreakpointName } from '#ui/core/tokens/layout';
 import type { WebStyle } from '#ui/core/web-style';
 
 // All three, not TextStyle alone: the tvos fork types some properties
@@ -14,9 +16,6 @@ import type { WebStyle } from '#ui/core/web-style';
 // that on a style, and a scrolling container is a <ScrollView> here.
 export type AnyStyle = ViewStyle & TextStyle & ImageStyle;
 
-/** What a painted slot accepts. A key both vocabularies name takes either
- *  spelling: the shorthand adds to what React Native accepts, never subtracts,
- *  so a slot handed a plain `TextStyle` is still a legal declaration. */
 declare const PAINTED: unique symbol;
 
 type Vocabulary = BoxStyleProps & Pick<TextLayoutProps, 'textAlign'>;
@@ -29,15 +28,31 @@ type Plain = Omit<AnyStyle, keyof Vocabulary | keyof WebStyle> & {
 } & TextStyleProps &
   Omit<WebStyle, keyof Vocabulary>;
 
-/** A value stated per interaction state, `base` for the rest:
- *  `bg: { base: 'accent', hover: 'accentHover' }`. */
-export type Conditional<V> = { base?: V } & { [S in SvStateName]?: V };
+type Values = { [K in keyof Plain]-?: Exclude<Plain[K], undefined | { base: unknown }> };
 
-export type StyleDecl = { [K in keyof Plain]?: Plain[K] | Conditional<Plain[K]> } & {
+/** A style in the kit's vocabulary. Every key takes one value, or one per
+ *  breakpoint: `fontSize: { base: 20, md: 24 }`. A key both vocabularies name
+ *  takes either spelling: the shorthand adds to what React Native accepts, never
+ *  subtracts, so a slot handed a plain `TextStyle` is still a legal declaration. */
+export type StyleDecl = { [K in keyof Values]?: Responsive<Values[K]> } & {
   readonly [PAINTED]?: true;
 };
 
-export type Decl<T> = T & { [K in SvStateName as `_${K}`]?: T };
+/** One value per condition, a breakpoint or an interaction state:
+ *  `bg: { base: 'accent', hover: 'accentHover' }`. */
+export type Conditions<V> = { [C in BreakpointName | SvStateName]?: V };
+
+/** One layer of a recipe: a style that also says what each interaction state
+ *  changes, per key (`bg: { base, hover }`) or together (`_hover: { … }`). */
+export type StatefulDecl = { [K in keyof Values]?: Values[K] | Conditions<Values[K]> } & {
+  [S in SvStateName as `_${S}`]?: StyleDecl;
+};
+
+/** What one slot is declared with: a painted slot takes a recipe's layer, a slot
+ *  that feeds a component takes its props, per state too. */
+export type Decl<T> = typeof PAINTED extends keyof T
+  ? StatefulDecl
+  : T & { [S in SvStateName as `_${S}`]?: T };
 
 /** The slots of a recipe and what each feeds, e.g.
  *  `{ root: StyleDecl; icon: IconProps }`. Naming the props type is what makes a
@@ -49,11 +64,12 @@ export interface HasRoot {
 }
 
 // Partial: a variant option paints keys the base never mentioned.
-export type Layer<P extends SlotShapes> = { [K in keyof P]?: Decl<Partial<P[K]>> };
+export type Layer<P extends SlotShapes> = { [K in keyof P]?: Partial<Decl<P[K]>> };
 
-export type StyleSlots<S> = { [K in keyof S]: StyleDecl };
-
-export type VariantGroups<P extends SlotShapes> = Record<string, Record<string, Layer<P>>>;
+/** The groups of a recipe and the names of their options. A recipe infers these
+ *  alone and checks each option against the layer it declares, which is what
+ *  makes a misspelt key an error where it is written. */
+export type VariantGroups = Record<string, Record<string, unknown>>;
 
 /**
  * A group spelled `true`/`false` also accepts a real boolean, so a caller writes
@@ -72,25 +88,37 @@ export interface CompoundVariant<V, L> {
   style: L;
 }
 
-export interface SvConfig<P extends SlotShapes, V extends VariantGroups<P>> {
-  slots: { [K in keyof P]: Decl<P[K]> };
-  variants?: V;
-  compound?: readonly CompoundVariant<V, Layer<P>>[];
-  defaults?: VariantPicks<V>;
+interface Variants<V, L> {
+  variants?: { readonly [G in keyof V]: { readonly [O in keyof V[G]]: L } };
+  compound?: readonly CompoundVariant<NoInfer<V>, L>[];
+  defaults?: NoInfer<VariantPicks<V>>;
 }
 
-export type FlatLayer = Decl<Partial<StyleDecl>>;
-
-export type FlatVariantGroups = Record<string, Record<string, FlatLayer>>;
+/** The slots a recipe names, each with the style it starts from. */
+export interface SvConfig<P extends SlotShapes, V> extends Variants<V, Layer<P>> {
+  slots: { [K in keyof P]: Decl<P[K]> };
+}
 
 /** The single-slot config. `base` is sugar for `slots: { root }` and lets every
  *  layer drop the slot name; the result still comes back under `.root`. */
-export interface SvFlatConfig<V extends FlatVariantGroups> {
-  base: Decl<StyleDecl>;
-  variants?: V;
-  compound?: readonly CompoundVariant<V, FlatLayer>[];
-  defaults?: VariantPicks<V>;
+export interface SvFlatConfig<V> extends Variants<V, StatefulDecl> {
+  base: StatefulDecl;
 }
+
+type SlotsOf<N extends string> = { [K in [N] extends [never] ? 'root' : N]: StyleDecl };
+
+type LayerOf<N extends string> = [N] extends [never]
+  ? StatefulDecl
+  : { readonly [K in N]?: StatefulDecl };
+
+/** What `sv` takes: `base` for one slot, or `slots` for several. One type over
+ *  the names rather than two overloads, so an error is reported on the key that
+ *  is wrong instead of on the whole call. */
+export type RecipeInput<N extends string, V> = Variants<V, LayerOf<NoInfer<N>>> & {
+  slots?: { readonly [K in N]: StatefulDecl };
+} & ([NoInfer<N>] extends [never] ? { base: StatefulDecl } : { base?: never });
+
+export type SvOf<N extends string, V> = SvFn<SlotsOf<N>, V>;
 
 // Keyed on the marker rather than on assignability: every props shape whose
 // keys are all optional (`Pick<AvatarProps, 'size'>`) is mutually assignable

@@ -173,12 +173,11 @@ is the first `styles()` or `<Box>` on it. One attribute write settles it, where
 the runtime needed a re-render for the same crossing, and a shell that ships as
 an SPA paints nothing before it.
 
-A longhand the compiler does not write as one plain declaration stays on the
-runtime: a value it expands into vendor prefixes (`display: flex`) reads
-differently through a `var()`, so the build checks that the variable stands in
-for the value exactly, at every step, and refuses the declaration when it does
-not. So does a longhand one step states and another does not, which is what
-`row: { base: false, md: true }` is: no `flexDirection` at all below `md`.
+A value a custom property cannot carry stays on the runtime: a `transform` is a
+list, and the build checks that the variable stands in for the value exactly, at
+every step, and refuses the declaration when it does not. So does a longhand one
+step states and another does not, which is what `row: { base: false, md: true }`
+is: no `flexDirection` at all below `md`.
 
 ## Themes
 
