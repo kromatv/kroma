@@ -13,5 +13,6 @@
   "browse.sort.release": "공개일순",
   "browse.sort.title": "제목순 (가나다)",
   "browse.sortBy": "정렬 기준",
-  "browse.subtitleLanguage": "자막"
+  "browse.subtitleLanguage": "자막",
+  "browse.widenFilters": "필터를 넓혀 더 많은 작품을 확인하세요."
 }

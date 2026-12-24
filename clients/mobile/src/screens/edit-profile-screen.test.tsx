@@ -5,7 +5,7 @@ import type { User } from '@kromatv/client/accounts';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { type Ref, useImperativeHandle, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { openScreen, resetSignedInPhone, signedInPhone } from './signed-in-phone.fixture';
+import { openScreen, resetSignedInPhone } from './signed-in-phone.fixture';
 
 type Account = Pick<User, 'username' | 'email' | 'audioLanguage' | 'subtitleLanguage'>;
 
@@ -28,7 +28,7 @@ const account = vi.hoisted(() => {
   };
 });
 
-vi.mock('expo-router', () => ({ useRouter: () => signedInPhone.router }));
+vi.mock('expo-router', async () => (await import('./signed-in-phone.fixture')).routerStub);
 vi.mock(
   'react-native-safe-area-context',
   async () => (await import('./signed-in-phone.fixture')).safeAreaStub,

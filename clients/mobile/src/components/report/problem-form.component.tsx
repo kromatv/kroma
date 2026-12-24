@@ -1,17 +1,11 @@
-import {
-  Box,
-  Button,
-  Field,
-  Icon,
-  styles,
-  Text,
-  typeSpec as textRoles,
-  useStyles,
-} from '@kromatv/ui/kit';
-import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { ActionRow, Box, Button, Field, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { FormScroll } from '#mobile/components/form-scroll.component';
+import { SettingsSection } from '#mobile/components/settings/settings-section.component';
+import { ErrorBanner } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
+import { boxed, contentWidth } from '#mobile/lib/layout';
 import type { useProblemReport } from '#mobile/lib/problem-report.hook';
-import { spacing, type } from '#mobile/lib/theme';
+import { spacing } from '#mobile/lib/theme';
 import { ProblemKinds } from './problem-kinds.component';
 
 type ProblemFormProps = Readonly<{
@@ -20,11 +14,10 @@ type ProblemFormProps = Readonly<{
 }>;
 
 function ReportedTitle({ title }: Readonly<{ title: string }>) {
-  const s = useStyles(sDefinition);
   return (
-    <Box style={s.titleRow}>
+    <Box row align="center" gap={8}>
       <Icon name="flag" size={16} thickness={1.8} color="accentText" />
-      <Text lines={1} style={s.title}>
+      <Text variant="label" lines={2}>
         {title}
       </Text>
     </Box>
@@ -32,15 +25,12 @@ function ReportedTitle({ title }: Readonly<{ title: string }>) {
 }
 
 function ProblemMessage({ report }: Readonly<Pick<ProblemFormProps, 'report'>>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Field.Root
-      label={t('report.messagePlaceholder')}
-      hideLabel
+      label={t('report.message')}
       value={report.message}
       onValueChange={report.setMessage}
-      style={s.message}
     >
       <Field.Textarea placeholder={t('report.messagePlaceholder')} rows={4} />
     </Field.Root>
@@ -53,33 +43,25 @@ export function ProblemForm({ title, report }: ProblemFormProps) {
   const s = useStyles(sDefinition);
   const t = useT();
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={{ flex: 1 }}
-    >
-      <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
-        {title ? <ReportedTitle title={title} /> : null}
-        <Text style={s.group}>{t('report.category')}</Text>
+    <FormScroll style={s.body}>
+      {title ? <ReportedTitle title={title} /> : null}
+      <SettingsSection title={t('report.category')}>
         <ProblemKinds value={report.category} onValueChange={report.setCategory} />
-        <Text style={s.group}>{t('report.message')}</Text>
-        <ProblemMessage report={report} />
-        {report.stage === 'failed' ? <Text style={s.error}>{t('report.failed')}</Text> : null}
+      </SettingsSection>
+      <ProblemMessage report={report} />
+      <ErrorBanner message={report.stage === 'failed' ? t('report.failed') : null} />
+      <ActionRow>
         <Button
           label={t('report.submit')}
           onPress={() => void report.send()}
           loading={report.stage === 'sending'}
           disabled={!report.category}
         />
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </ActionRow>
+    </FormScroll>
   );
 }
 
 const sDefinition = styles({
-  body: { gap: spacing.sm, p: spacing.md, pb: spacing.xl * 2 },
-  titleRow: { row: true, align: 'center', gap: 8, mb: spacing.xs },
-  title: { ...type.caption, shrink: 1, color: 'text', fontWeight: '600' },
-  group: { ...type.small, mt: spacing.sm, textTransform: 'uppercase', letterSpacing: 1 },
-  message: { minH: 96, pt: 12, textAlignVertical: 'top' },
-  error: { color: 'danger', fontSize: textRoles.meta.size },
+  body: { gap: 28, p: spacing.md, pb: spacing.xl * 2, ...boxed(contentWidth.grouped) },
 });

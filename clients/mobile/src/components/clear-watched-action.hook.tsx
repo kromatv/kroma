@@ -1,4 +1,5 @@
 import { IconButton } from '@kromatv/ui/kit';
+import type { ReactNode } from 'react';
 import {
   useClearOnArrival,
   useClearWatched,
@@ -7,8 +8,8 @@ import {
 import { useT } from '#mobile/lib/i18n';
 
 /** The downloads page's button that deletes every download already watched,
- *  shown while there is one. */
-export function ClearWatchedAction() {
+ *  null while there is none. */
+export function useClearWatchedAction(): ReactNode {
   const t = useT();
   const found = useWatchedDownloads();
   const clear = useClearWatched();

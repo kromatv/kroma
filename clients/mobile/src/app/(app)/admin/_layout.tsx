@@ -18,21 +18,24 @@ import { useMemo } from 'react';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConsoleSidebar } from '#mobile/components/console-sidebar.component';
 import { useMobileAdminPlatform } from '#mobile/lib/admin-platform.hook';
-import { ConsoleLayoutContext, useConsoleLayout } from '#mobile/lib/console-layout';
+import { ConsoleLayoutContext, useConsoleLayout, backHidden } from '#mobile/lib/console-layout';
 import { useClient, useSession } from '#mobile/lib/session';
+import { useTopBar } from '#mobile/lib/top-bar.hook';
 
 export const unstable_settings = { initialRouteName: 'index' };
 
 function ConsoleStack() {
   const scope = useStyleScope();
-  const split = useConsoleLayout() === 'split';
+  const layout = useConsoleLayout();
+  const topBar = useTopBar();
   return (
     <Stack
-      screenOptions={{
-        headerShown: false,
-        animation: split ? 'none' : 'default',
+      screenOptions={(bar) => ({
+        ...topBar(bar),
+        ...backHidden(layout, bar.route.name),
+        animation: layout === 'split' ? 'none' : 'default',
         contentStyle: { backgroundColor: color('bg', activeTheme(scope.theme)) },
-      }}
+      })}
     />
   );
 }
@@ -90,7 +93,7 @@ function Console() {
 /** The server console: its screens share one watch on the server's events, the
  *  console's dialogs, its questions and its notices. Where the window is
  *  regular its menu stands beside the page shown, which follows the width of
- *  its own pane. An account with no admin right is sent back. */
+ *  its own pane, and the pages it lists have no way back. An account with no admin right is sent back. */
 export default function AdminLayout() {
   const { user } = useSession();
   if (!isAnyAdmin(user)) {

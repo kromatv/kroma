@@ -1,26 +1,28 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const pulled = vi.hoisted(() => vi.fn());
 
-vi.mock('react-native-reanimated', async () => {
-  const { ScrollView } = await import('react-native');
-  return {
-    default: { ScrollView },
-    useSharedValue: () => ({ set: pulled }),
-    useAnimatedScrollHandler:
-      (moved: (event: unknown) => void) =>
-      ({ nativeEvent }: { nativeEvent: unknown }) =>
-        moved(nativeEvent),
-  };
-});
+vi.mock('expo-router', async () => ({
+  Stack: (await import('#mobile/components/stack.fixture')).stackStub,
+}));
+vi.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 47, right: 0, bottom: 0, left: 0 }),
+}));
+vi.mock('react-native-reanimated', async () => ({
+  ...(await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
+  useSharedValue: (value: number) => ({ value, set: pulled }),
+}));
+vi.mock('#mobile/lib/hero-height', () => ({ heroHeight: () => 480, heroArtWidth: () => 780 }));
 vi.mock('#mobile/components/detail-hero.component', () => ({
   DetailHero: ({ title, art }: { title: string; art: string }) => <h1>{`${title} ${art}`}</h1>,
 }));
 
 const { TitlePage } = await import('./title-page.component');
+
+afterEach(cleanup);
 
 const page = () => (
   <TitlePage art="/api/images/dune.jpg" seed="i1" title="Dune">
@@ -29,6 +31,14 @@ const page = () => (
 );
 
 describe('the page of a title', () => {
+  it('lends its title to the bar over it, out of sight until the hero has gone', () => {
+    render(page());
+
+    const name = within(screen.getByRole('banner')).getByText('Dune');
+
+    expect(name.parentElement?.style.opacity).toBe('0');
+  });
+
   it('asks for its artwork at the width of the window, over what it holds', () => {
     render(page());
 
@@ -38,9 +48,9 @@ describe('the page of a title', () => {
 
   it('tells its hero how far the page was pulled', () => {
     const { container } = render(page());
-    const [scroller] = container.children;
+    const [bar] = screen.getAllByRole('banner');
 
-    fireEvent.scroll(scroller ?? container);
+    fireEvent.scroll(bar?.nextElementSibling ?? container);
 
     expect(pulled).toHaveBeenCalledWith(0);
   });

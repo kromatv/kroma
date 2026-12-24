@@ -1,33 +1,24 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PageHeader } from './page-header.component';
 
-const router = vi.hoisted(() => ({ back: vi.fn(), canGoBack: () => true, replace: vi.fn() }));
+vi.mock('expo-router', async () => ({ Stack: (await import('./stack.fixture')).stackStub }));
 
-vi.mock('expo-router', () => ({ useRouter: () => router }));
-vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
+const { PageHeader } = await import('./page-header.component');
 
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
+afterEach(cleanup);
 
-describe('the app page header', () => {
-  it('names the page beside the way back', () => {
-    render(<PageHeader title="Genres" />);
+describe('what a page says to the bar over it', () => {
+  it('names the page, with its action beside the name', () => {
+    render(<PageHeader title="Genres" right={<button type="button">Sort</button>} />);
 
-    expect(screen.getByText('Genres')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'common.back' })).toBeTruthy();
+    expect(screen.getByRole('banner').textContent).toBe('GenresSort');
   });
 
-  it('holds only the way back for a page that draws its own title', () => {
+  it('leaves the bar empty for a page that has no name yet', () => {
     render(<PageHeader />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'common.back' }));
-
-    expect(router.back).toHaveBeenCalledOnce();
-    expect(document.body.textContent).toBe('');
+    expect(screen.getByRole('banner').textContent).toBe('');
   });
 });

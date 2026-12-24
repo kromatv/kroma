@@ -45,13 +45,8 @@ vi.mock('expo-web-browser', () => ({ openBrowserAsync: app.browse }));
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
-vi.mock('#mobile/components/ui', () => ({
-  Screen: ({ children }: Readonly<{ children: ReactNode }>) => children,
-}));
-vi.mock('#mobile/components/page-header.component', () => ({
-  PageHeader: ({ title = 'no title' }: Readonly<{ title?: string }>) => (
-    <Text>{`Header with ${title}`}</Text>
-  ),
+vi.mock('#mobile/components/titled-page.component', () => ({
+  TitledPage: ({ children }: Readonly<{ children: ReactNode }>) => children,
 }));
 vi.mock('#mobile/components/console-screen.component', () => ({
   ConsoleScreen: ({ children }: Readonly<{ children: ReactNode }>) => children,
@@ -139,14 +134,13 @@ it("renders a module's page at its route in the console", async () => {
   expect(await screen.findByText('The archived notes')).toBeTruthy();
 });
 
-it("renders a module's page outside the console under a header that leaves it its title", async () => {
+it("renders a module's page outside the console through the account's own mount", async () => {
   serve({ 'tv.acme.lamps': lampsNative() });
   app.path = ['lamps'];
 
   show(<ModulePage />);
 
   expect(await screen.findByText('Lamps through the account mount')).toBeTruthy();
-  expect(screen.getByText('Header with no title')).toBeTruthy();
 });
 
 it('says a page no module registered is unavailable', async () => {

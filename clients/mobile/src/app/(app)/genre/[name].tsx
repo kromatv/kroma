@@ -49,7 +49,7 @@ function GenrePage({ name }: Readonly<{ name: string }>) {
   );
 
   return (
-    <Screen padded={false}>
+    <Screen padded={false} scrolls>
       <PageHeader title={genreLabel(t, genre)} />
       <PosterGrid
         cards={cards}

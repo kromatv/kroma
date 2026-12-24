@@ -22,7 +22,9 @@ vi.mock('#mobile/lib/downloads/use-clear-watched.hook', () => ({
   useClearOnArrival: state.arrival,
 }));
 
-const { ClearWatchedAction } = await import('./clear-watched-action.component');
+const { useClearWatchedAction } = await import('./clear-watched-action.hook');
+
+const Action = () => useClearWatchedAction();
 
 const entry = (itemId: string): DownloadEntry => ({
   itemId,
@@ -43,7 +45,7 @@ afterEach(cleanup);
 
 describe('the delete watched downloads button', () => {
   it('stays away while nothing watched is on the phone', () => {
-    render(<ClearWatchedAction />);
+    render(<Action />);
 
     expect(screen.queryByRole('button')).toBeNull();
   });
@@ -52,7 +54,7 @@ describe('the delete watched downloads button', () => {
     const found = [entry('m1')];
     state.found = found;
 
-    render(<ClearWatchedAction />);
+    render(<Action />);
     fireEvent.click(screen.getByRole('button', { name: 'offline.clearWatched' }));
 
     expect(state.clear).toHaveBeenCalledWith(found);

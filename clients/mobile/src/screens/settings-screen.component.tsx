@@ -18,6 +18,7 @@ import { useKeptArtBytes } from '#mobile/lib/offline/kept-art.hook';
 import { clearPhoneArt } from '#mobile/lib/offline/phone-art';
 import { useClient, useSession } from '#mobile/lib/session';
 import { spacing } from '#mobile/lib/theme';
+import { useUnderBar } from '#mobile/lib/bar-room.hook';
 
 /** The app's settings: how it looks and speaks, what downloads keep, the
  *  server it is signed in to, and which build of the app this is. */
@@ -26,9 +27,9 @@ export default function Settings() {
   const t = useT();
 
   return (
-    <Screen padded={false}>
+    <Screen padded={false} scrolls>
       <PageHeader title={t('nav.settings')} />
-      <ScrollView contentContainerStyle={s.body}>
+      <ScrollView {...useUnderBar()} contentContainerStyle={s.body}>
         <Preferences />
         <SettingsSection title={t('offline.downloads')}>
           <ListRow.Group>

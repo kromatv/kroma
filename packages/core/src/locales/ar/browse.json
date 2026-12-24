@@ -23,5 +23,6 @@
   "browse.sort.release": "تاريخ الإصدار",
   "browse.sort.title": "أبجديًا",
   "browse.sortBy": "الترتيب حسب",
-  "browse.subtitleLanguage": "الترجمة"
+  "browse.subtitleLanguage": "الترجمة",
+  "browse.widenFilters": "وسّع عوامل التصفية لرؤية المزيد من العناوين."
 }

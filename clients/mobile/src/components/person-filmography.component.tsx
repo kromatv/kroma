@@ -137,7 +137,7 @@ export function PersonFilmography({ person, titles, detail, credits }: PersonFil
   const name = detail?.name ?? person;
 
   return (
-    <Screen padded={false}>
+    <Screen padded={false} scrolls>
       <PageHeader title={name} />
       <PersonGrid
         cards={cards}

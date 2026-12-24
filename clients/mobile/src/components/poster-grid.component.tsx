@@ -1,10 +1,12 @@
 import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { type ReactElement, type Ref, useImperativeHandle, useRef } from 'react';
+import type { SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type ItemRange, rowOffset } from '#mobile/lib/grid-scroll';
 import { POSTER_GAP } from '#mobile/lib/poster-columns';
 import { spacing, TAB_BAR_CLEARANCE } from '#mobile/lib/theme';
+import { useUnderBar } from '#mobile/lib/bar-room.hook';
 import { type CardModel, PosterCard } from './cards';
 import { GridFooter, type GridSection } from './grid-footer.component';
 import { type Gutters, usePosterGridLayout } from './poster-grid-layout.hook';
@@ -24,6 +26,8 @@ interface PosterGridProps {
   onRefresh?: () => void;
   gutters?: Gutters;
   ref?: Ref<PosterGridHandle>;
+  /** Told how far the grid has scrolled, for what stands over it. */
+  scrollY?: SharedValue<number>;
   /** The items whose rows are on screen, each time that changes. */
   onVisibleItems?: (items: ItemRange | null) => void;
 }
@@ -53,6 +57,7 @@ export function PosterGrid({ ref, ...props }: Readonly<PosterGridProps>) {
   const head = { style: bleed, onLayout: layout.onHeaderLayout };
   return (
     <FlashList
+      {...useUnderBar()}
       ref={list}
       onLayout={layout.onLayout}
       onScroll={layout.onScroll}

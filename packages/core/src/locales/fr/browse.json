@@ -15,5 +15,6 @@
   "browse.sort.release": "Date de sortie",
   "browse.sort.title": "Titre, de A à Z",
   "browse.sortBy": "Trier par",
-  "browse.subtitleLanguage": "Sous-titres"
+  "browse.subtitleLanguage": "Sous-titres",
+  "browse.widenFilters": "Élargissez les filtres pour voir plus de titres."
 }

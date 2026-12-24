@@ -1,7 +1,7 @@
 import { Box, styles, useStyles } from '@kromatv/ui/kit';
 import type { ReactElement } from 'react';
 import { FlatList } from 'react-native';
-import { ClearWatchedAction } from '#mobile/components/clear-watched-action.component';
+import { useClearWatchedAction } from '#mobile/components/clear-watched-action.hook';
 import { SavedRow } from '#mobile/components/downloads/saved-row.component';
 import { StorageMeter } from '#mobile/components/downloads/storage-meter.component';
 import { TransferRow } from '#mobile/components/downloads/transfer-row.component';
@@ -14,6 +14,7 @@ import { type DownloadEntry, useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
 import { spacing } from '#mobile/lib/theme';
+import { useUnderBar } from '#mobile/lib/bar-room.hook';
 
 export default function DownloadsScreen() {
   const t = useT();
@@ -25,11 +26,12 @@ export default function DownloadsScreen() {
     )),
     ...waiting.map(({ item }) => <WaitingRow key={item.id} item={item} />),
   ];
+  const any = entries.length + unfinished.length > 0;
 
   return (
-    <Screen padded={false}>
-      <PageHeader title={t('offline.downloads')} right={<ClearWatchedAction />} />
-      {entries.length + unfinished.length > 0 ? (
+    <Screen padded={false} scrolls={any}>
+      <PageHeader title={t('offline.downloads')} right={useClearWatchedAction()} />
+      {any ? (
         <DownloadList entries={entries} unfinished={unfinished} />
       ) : (
         <EmptyPage icon="download" title={t('offline.empty')} hint={t('offline.emptyHint')} />
@@ -46,6 +48,7 @@ function DownloadList({
 
   return (
     <FlatList
+      {...useUnderBar()}
       data={entries}
       keyExtractor={(entry) => entry.itemId}
       renderItem={({ item }) => <SavedRow entry={item} />}

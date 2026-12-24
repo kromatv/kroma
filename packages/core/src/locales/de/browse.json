@@ -15,5 +15,6 @@
   "browse.sort.release": "Erscheinungsdatum",
   "browse.sort.title": "Alphabetisch",
   "browse.sortBy": "Sortieren nach",
-  "browse.subtitleLanguage": "Untertitel"
+  "browse.subtitleLanguage": "Untertitel",
+  "browse.widenFilters": "Erweitere die Filter, um mehr Titel zu sehen."
 }

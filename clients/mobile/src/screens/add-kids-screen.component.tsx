@@ -14,7 +14,7 @@ import {
 } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { FormScroll } from '#mobile/components/form-scroll.component';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { ErrorBanner, Screen } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
@@ -131,12 +131,12 @@ function KidsScreen({
 }: Readonly<{ title: string; lead: string; children: ReactNode }>) {
   const s = useStyles(sDefinition);
   return (
-    <Screen padded={false}>
+    <Screen padded={false} scrolls>
       <PageHeader title={title} />
-      <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+      <FormScroll style={s.body}>
         <Text style={s.intro}>{lead}</Text>
         {children}
-      </ScrollView>
+      </FormScroll>
     </Screen>
   );
 }

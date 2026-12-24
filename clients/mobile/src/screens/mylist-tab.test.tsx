@@ -21,6 +21,10 @@ vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
   TitleMenu: ({ children }: Readonly<PhoneTitleMenuProps>) => children(undefined),
 }));
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock(
+  'react-native-reanimated',
+  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
+);
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));

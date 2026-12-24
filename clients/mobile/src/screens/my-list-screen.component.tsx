@@ -6,7 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sectionCard } from '#mobile/components/cards';
 import { EmptyPage } from '#mobile/components/empty-page.component';
 import { NoAnswer } from '#mobile/components/no-answer.component';
+import { PinnedTop } from '#mobile/components/pinned-top.component';
 import { PosterGrid } from '#mobile/components/poster-grid.component';
+import { useBarFade } from '#mobile/lib/bar-fade.hook';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters } from '#mobile/lib/layout';
 import { listedTitles } from '#mobile/lib/listed-titles';
@@ -39,6 +41,8 @@ export default function MyListScreen() {
   return <ListedTitles titles={titles} refreshing={ids.isRefetching} onRefresh={refresh} />;
 }
 
+const TITLE_GONE = 40;
+
 interface ListedTitlesProps {
   titles: readonly HomeEntry[];
   refreshing: boolean;
@@ -50,6 +54,7 @@ function ListedTitles({ titles, ...pull }: Readonly<ListedTitlesProps>) {
   const t = useT();
   const client = useClient();
   const { gutters, cardW } = usePosterPage();
+  const { fade } = useBarFade(TITLE_GONE);
   const cards = useMemo(
     () => titles.map((entry) => sectionCard(entry, client, cardW)),
     [titles, client, cardW],
@@ -59,6 +64,7 @@ function ListedTitles({ titles, ...pull }: Readonly<ListedTitlesProps>) {
     <Box style={s.screen}>
       <PosterGrid
         {...pull}
+        scrollY={fade.scrollY}
         cards={cards}
         gutters={gutters}
         header={<Heading count={cards.length} />}
@@ -70,6 +76,7 @@ function ListedTitles({ titles, ...pull }: Readonly<ListedTitlesProps>) {
           />
         }
       />
+      <PinnedTop title={t('nav.myList')} fade={fade} />
     </Box>
   );
 }

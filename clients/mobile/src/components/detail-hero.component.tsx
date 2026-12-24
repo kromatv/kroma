@@ -1,23 +1,10 @@
-import {
-  BackButton,
-  Box,
-  Img,
-  styles,
-  Text,
-  useDirection,
-  useStyles,
-  useTypeScale,
-} from '@kromatv/ui/kit';
-import { useRouter } from 'expo-router';
+import { Box, Img, styles, Text, useDirection, useStyles, useTypeScale } from '@kromatv/ui/kit';
 import { type ReactNode, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { heroHeight } from '#mobile/lib/hero-height';
 import { HERO_TITLE_SMALLEST, heroTitle } from '#mobile/lib/hero-title';
-import { useT } from '#mobile/lib/i18n';
 import { useGutters } from '#mobile/lib/layout';
-import { goBack } from '#mobile/lib/nav';
 import { spacing, type } from '#mobile/lib/theme';
 import { ArtBackdrop } from './art-backdrop.component';
 import { ArtFade } from './art-fade.component';
@@ -34,25 +21,6 @@ export interface DetailHeroProps {
   context?: string;
   meta?: ReactNode;
   scrollY?: SharedValue<number>;
-}
-
-function HeroBack() {
-  const s = useStyles(sDefinition);
-  const t = useT();
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const gutters = useGutters();
-
-  return (
-    <Box style={[s.back, { top: insets.top + 6, left: gutters.left }]}>
-      <BackButton
-        diameter={40}
-        hitSlop={12}
-        label={t('common.back')}
-        onPress={() => goBack(router)}
-      />
-    </Box>
-  );
 }
 
 function useCopyColumn(): number {
@@ -136,7 +104,6 @@ export function DetailHero({ art, seed, scrollY, ...copy }: Readonly<DetailHeroP
   return (
     <Box style={{ height }}>
       <ArtBackdrop art={art} seed={seed} stretch={scrollY ? { scrollY, height } : undefined} />
-      <HeroBack />
       <ArtFade lead={FADE_LEAD} style={s.fade}>
         <HeroCopy {...copy} />
       </ArtFade>
@@ -145,7 +112,6 @@ export function DetailHero({ art, seed, scrollY, ...copy }: Readonly<DetailHeroP
 }
 
 const sDefinition = styles({
-  back: { absolute: true, z: 2 },
   fade: { absolute: true, start: 0, end: 0, bottom: 0 },
   copy: { gap: 8, pb: spacing.sm },
   context: { ...type.caption, color: 'accentText', fontWeight: '700' },

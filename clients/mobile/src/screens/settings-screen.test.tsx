@@ -14,6 +14,7 @@ const storage = vi.hoisted(() => ({
 }));
 
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('#mobile/lib/bar-room.hook', () => ({ useUnderBar: () => ({}) }));
 vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: undefined }) }));
 vi.mock('#mobile/lib/i18n', () => ({
   useT: () => (key: string) => key,

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type GridGeometry, type ItemRange, visibleItems } from '#mobile/lib/grid-scroll';
 import { gridMetrics, POSTER_GAP } from '#mobile/lib/poster-columns';
@@ -16,6 +17,7 @@ interface PosterGridOptions {
   count: number;
   gutters?: Gutters;
   onVisibleItems?: (items: ItemRange | null) => void;
+  scrollY?: SharedValue<number>;
 }
 
 const PAGE_GUTTERS: Gutters = { left: spacing.md, right: spacing.md };
@@ -60,7 +62,7 @@ function paddingOf({ left, right }: Gutters) {
  *  inside a `<Screen>` the horizontal insets are already spent, and rows are a
  *  known height, so no cell is ever measured. `width` is null until then. */
 export function usePosterGridLayout(options: PosterGridOptions) {
-  const { count, gutters = PAGE_GUTTERS, onVisibleItems } = options;
+  const { count, gutters = PAGE_GUTTERS, onVisibleItems, scrollY } = options;
   const [width, setWidth] = useState<number | null>(null);
   const [header, setHeader] = useState(0);
   const { cols, cardW } = gridMetrics(width ?? 0, gutters.left + gutters.right);
@@ -80,7 +82,10 @@ export function usePosterGridLayout(options: PosterGridOptions) {
       see({ height: layout.height });
       setWidth(layout.width);
     },
-    onScroll: ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) =>
-      see({ y: nativeEvent.contentOffset.y, height: nativeEvent.layoutMeasurement.height }),
+    onScroll: ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const { y } = nativeEvent.contentOffset;
+      scrollY?.set(y);
+      see({ y, height: nativeEvent.layoutMeasurement.height });
+    },
   };
 }

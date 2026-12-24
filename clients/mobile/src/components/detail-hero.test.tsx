@@ -3,7 +3,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('expo-router', () => ({ useRouter: () => ({ back: vi.fn(), canGoBack: () => true }) }));
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 47, right: 0, bottom: 0, left: 0 }),
 }));
@@ -60,11 +59,5 @@ describe('the hero of a title page', () => {
     fireEvent.error(logoIn(container));
 
     expect(screen.getByText('Dune')).toBeTruthy();
-  });
-
-  it('keeps a way back', () => {
-    render(<DetailHero art={null} seed="itm_1" title="Dune" />);
-
-    expect(screen.getByRole('button', { name: 'common.back' })).toBeTruthy();
   });
 });

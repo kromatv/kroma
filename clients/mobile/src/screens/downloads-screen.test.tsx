@@ -59,7 +59,7 @@ const held = vi.hoisted(() => {
   };
 });
 
-vi.mock('expo-router', () => ({ useRouter: () => signedInPhone.router }));
+vi.mock('expo-router', async () => (await import('./signed-in-phone.fixture')).routerStub);
 vi.mock('expo-file-system/legacy', () => ({
   getFreeDiskStorageAsync: async () => held.disk.free,
   getTotalDiskCapacityAsync: held.capacity,
@@ -85,8 +85,8 @@ vi.mock('@gorhom/bottom-sheet', () => ({}));
 vi.mock('#mobile/lib/i18n', async () => (await import('./signed-in-phone.fixture')).i18nStub);
 vi.mock('#mobile/lib/session', () => ({ useClient: () => signedInPhone.client }));
 vi.mock('#mobile/lib/downloads', () => ({ useDownloads: () => held.downloads }));
-vi.mock('#mobile/components/clear-watched-action.component', () => ({
-  ClearWatchedAction: () => null,
+vi.mock('#mobile/components/clear-watched-action.hook', () => ({
+  useClearWatchedAction: () => null,
 }));
 
 const { default: Downloads } = await import('../app/(app)/downloads');
