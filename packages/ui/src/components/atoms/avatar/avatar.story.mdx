@@ -38,6 +38,8 @@ The corner is a RATIO of the size (`roundness`, 0.16 by default), not a pixel ra
 
 The corner holds one mark: `locked`'s padlock, a `badge` glyph drawn the same way, or a `dot` in a status colour, in that order. A row of people is an `<AvatarGroup>`, which overlaps them and counts the rest.
 
+`motion` is the same picture moving, laid over `src` while it plays. In a control it plays under the pointer and the focus, and `playing` says so by hand. It holds still for a reader who asked for less movement.
+
 <Scene name="Demo">
   <Box row gap={40} align="center">
     <Avatar name="shadcn" size={40} circle />

@@ -8,6 +8,7 @@
 pub mod accounts;
 pub mod admin;
 pub mod app_version;
+pub mod avatars;
 pub mod cast;
 pub mod cast_wake;
 pub mod crash;
@@ -39,6 +40,7 @@ pub mod watching;
 pub use accounts::*;
 pub use admin::*;
 pub use app_version::*;
+pub use avatars::*;
 pub use cast::*;
 pub use cast_wake::*;
 pub use crash::*;

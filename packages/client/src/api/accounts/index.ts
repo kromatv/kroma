@@ -1,3 +1,4 @@
+export * from './avatars';
 export * from './client';
 export * from './ids';
 export * from './kids';

@@ -1,7 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaCard, MediaItem } from '@kromatv/client/media';
 import { useCallback } from 'react';
-import { useAnswer } from '#tv/features/catalog/use-answer.hook';
+import { useAnswer } from '#tv/shared/use-answer.hook';
 import { useClient, useNav } from '#tv/shared/navigation/router';
 
 const isFullItem = (title: MediaCard): title is MediaItem => 'files' in title;

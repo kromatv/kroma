@@ -1,5 +1,6 @@
 export * from './access-token';
 export * from './auth';
+export * from './avatar-shelves';
 export * from './layout';
 export * from './message';
 export * from './kids';

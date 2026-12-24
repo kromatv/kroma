@@ -95,6 +95,38 @@ async fn a_free_name_and_address_are_taken_and_kept() {
 }
 
 #[tokio::test]
+async fn a_new_account_wears_an_avatar_nobody_else_has() {
+    let t = test_app();
+    let (_, ana) = t.member("ana");
+    let (_, ben) = t.member("ben");
+
+    let (_, one) = t.signed_in(&ana).get("/api/auth/me").await;
+    let (_, other) = t.signed_in(&ben).get("/api/auth/me").await;
+
+    let worn = [&one, &other].map(|me| me["user"]["avatarUrl"].as_str().expect("an avatar"));
+    assert!(worn.iter().all(|url| url.starts_with("/api/avatars/")));
+    assert_ne!(worn[0], worn[1]);
+}
+
+#[tokio::test]
+async fn an_account_wears_the_avatar_it_chose_until_it_takes_it_off() {
+    let t = test_app();
+    let (_, session) = t.member("ana");
+
+    let (status, chosen) = patch_me(&t, &session, json!({ "avatar": "popcorn" })).await;
+    let (unknown, _) = patch_me(&t, &session, json!({ "avatar": "nobody" })).await;
+    let (_, kept) = t.signed_in(&session).get("/api/auth/me").await;
+    let (_, bare) = patch_me(&t, &session, json!({ "avatar": null })).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(unknown, StatusCode::BAD_REQUEST);
+    for answer in [&chosen, &kept] {
+        assert_eq!(answer["user"]["avatarUrl"], json!("/api/avatars/popcorn.webp"));
+    }
+    assert!(bare["user"].get("avatarUrl").is_none());
+}
+
+#[tokio::test]
 async fn an_empty_avatar_upload_is_refused_before_any_decoding() {
     // The handler takes raw image bytes, so an empty body is the shape a client
     // sends when its file picker was cancelled. Naming it beats handing an empty

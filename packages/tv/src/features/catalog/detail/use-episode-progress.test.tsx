@@ -7,7 +7,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useEpisodeProgress } from '#tv/features/catalog/detail/use-episode-progress.hook';
-import { pendingAnswer } from '#tv/features/catalog/pending-answer.fixture';
+import { pendingAnswer } from '#tv/shared/pending-answer.fixture';
 import { TvClientProvider } from '#tv/shared/navigation/router';
 
 const marks = vi.hoisted(() => ({ watched: new Set<string>(), toggle: vi.fn() }));

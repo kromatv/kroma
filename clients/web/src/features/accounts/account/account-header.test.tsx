@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
+import { AvatarServer, layAvatarsOut } from '@kromatv/app/test';
+import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountHeader } from './account-header.component';
@@ -17,14 +19,20 @@ const ADA = vi.hoisted(() => ({
 
 const auth = vi.hoisted(() => {
   const user: { current: object | null } = { current: null };
-  return { uploadAvatar: vi.fn(), logout: vi.fn(), user };
+  return {
+    uploadAvatar: vi.fn(),
+    update: vi.fn(),
+    updateUser: vi.fn(),
+    logout: vi.fn(),
+    user,
+  };
 });
 
 vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({
     user: auth.user.current,
-    client: { accounts: { uploadAvatar: auth.uploadAvatar } },
-    updateUser: vi.fn(),
+    client: { accounts: { uploadAvatar: auth.uploadAvatar, update: auth.update } },
+    updateUser: auth.updateUser,
     logout: auth.logout,
   }),
 }));
@@ -32,7 +40,9 @@ vi.mock('#web/shared/lib/providers/auth', () => ({
 function Providers({ children }: Readonly<{ children?: ReactNode }>) {
   return (
     <KitProvider config={{ entry: { physicalKeyboard: true } }}>
-      {onScreen(<>{children}</>)}
+      <AvatarServer>
+        <I18nProvider locale="en">{onScreen(<>{children}</>)}</I18nProvider>
+      </AvatarServer>
     </KitProvider>
   );
 }
@@ -127,14 +137,44 @@ describe('who the account is', () => {
 
     expect(auth.logout).toHaveBeenCalledOnce();
   });
+});
 
-  it('asks the browser for a photo', () => {
-    inputHost.render(<AccountHeader />, { wrapper: Providers });
+async function press(name: string, role = 'button') {
+  inputHost.clearPressGuard();
+  await act(async () => fireEvent.click(screen.getByRole(role, { name })));
+}
+
+async function chooseAvatar() {
+  inputHost.render(<AccountHeader />, { wrapper: Providers });
+  await press('Change photo');
+  await layAvatarsOut();
+}
+
+describe('wearing an avatar of the server', () => {
+  it('keeps the one picked and shows it on the account', async () => {
+    auth.update.mockResolvedValue({ user: { ...ADA, avatarUrl: '/api/avatars/wave.webp' } });
+    await chooseAvatar();
+
+    await press('Say hello, 1', 'radio');
+    await press('Save');
+
+    expect(auth.update).toHaveBeenCalledExactlyOnceWith({ avatar: 'wave' });
+    expect(auth.updateUser).toHaveBeenCalledExactlyOnceWith({
+      avatarUrl: '/api/avatars/wave.webp',
+    });
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+  });
+
+  it('asks the browser for a photo instead, and puts the avatars away once there is one', async () => {
+    await chooseAvatar();
     const input = document.querySelector<HTMLInputElement>('input[type="file"]');
     const asked = vi.spyOn(input ?? document.body, 'click');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Change photo' }));
+    await press('Use my own photo');
+    pick(PICKED);
 
     expect(asked).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Move the photo' })).toBeTruthy();
   });
 });

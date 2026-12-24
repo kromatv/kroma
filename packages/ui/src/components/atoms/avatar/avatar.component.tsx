@@ -7,7 +7,7 @@ import {
 } from '#ui/core';
 import { Box } from '#ui/components/atoms/box';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
-import { Img } from '#ui/components/atoms/img';
+import { Img, MovingArt } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
 import { useAvatarStack } from '#ui/lib/parts/avatar-stack';
 import { gradientFor, initialsOf, inkOn } from './avatar-face';
@@ -17,6 +17,11 @@ interface AvatarProps {
   name?: string;
   /** Photo URL. Falls back to the initials on error or when absent. */
   src?: string | null;
+  /** The same picture moving, laid over `src` while it plays. */
+  motion?: string | null;
+  /** Plays `motion` for as long as it is true. Left out, it plays while the
+   *  control the avatar is in is pointed at or focused. */
+  playing?: boolean;
   /** Diameter in px. Defaults to the <AvatarGroup>'s, then to 64. */
   size?: number;
   /** Seed for the deterministic gradient. Defaults to `name`. */
@@ -72,7 +77,7 @@ function AvatarInitials({
 }
 
 type FaceProps = Readonly<
-  Pick<AvatarProps, 'src' | 'seed' | 'gradient'> & {
+  Pick<AvatarProps, 'src' | 'seed' | 'gradient' | 'motion' | 'playing'> & {
     name: string;
     size: number;
     corner: CornerValue;
@@ -88,18 +93,23 @@ function AvatarFace({
   corner,
   seed = name,
   gradient = gradientFor(seed),
+  motion,
+  playing,
 }: FaceProps) {
   const initials = <AvatarInitials name={name} size={size} fill={gradient} />;
   return (
-    <Img
-      src={src}
-      background={gradient}
-      radius={corner}
-      fill
-      alt={name}
-      placeholder={initials}
-      fallback={initials}
-    />
+    <>
+      <Img
+        src={src}
+        background={gradient}
+        radius={corner}
+        fill
+        alt={name}
+        placeholder={initials}
+        fallback={initials}
+      />
+      {motion ? <MovingArt src={motion} radius={corner} playing={playing} /> : null}
+    </>
   );
 }
 

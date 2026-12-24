@@ -169,14 +169,14 @@ async fn refuse_kids_session(
     }
 }
 
-/// Refuse a change of name or address on a Kids profile's own session: it has
+/// Refuse a change of name, address or picture on a Kids profile's own session: it has
 /// no account settings (ACCT-137). Its player languages stay its own.
 pub(crate) async fn refuse_kids_identity(
     state: &SharedState,
     user: &User,
     body: &UpdateMeBody,
 ) -> Result<(), Response> {
-    if body.username.is_none() && body.email.is_none() {
+    if body.username.is_none() && body.email.is_none() && body.avatar.is_none() {
         return Ok(());
     }
     let id = user.id.clone();

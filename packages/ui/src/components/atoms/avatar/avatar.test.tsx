@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { Focusable } from '#ui/components/atoms/focusable';
+import { onScreen } from '#ui/testing';
 import { Avatar } from './avatar.component';
 
 afterEach(cleanup);
 
 const corner = (container: HTMLElement) => container.firstElementChild?.lastElementChild ?? null;
+
+const shown = () =>
+  [...document.querySelectorAll('img')].map((picture) => picture.getAttribute('src'));
 
 describe('the corner of an Avatar', () => {
   it('draws the badge glyph it is given', () => {
@@ -35,5 +40,41 @@ describe('the corner of an Avatar', () => {
     expect(getComputedStyle(corner(container) ?? document.body).backgroundColor).not.toBe(
       'rgb(22, 163, 74)',
     );
+  });
+});
+
+describe('the picture of an Avatar', () => {
+  const FACE = <Avatar name="Pranathi P" src="/wave.webp" motion="/wave.avif" />;
+
+  it('holds still on its own, and moves when it is told to', () => {
+    const { rerender } = render(FACE);
+    expect(shown()).toEqual(['/wave.webp']);
+
+    rerender(<Avatar name="Pranathi P" src="/wave.webp" motion="/wave.avif" playing />);
+
+    expect(shown()).toEqual(['/wave.webp', '/wave.avif']);
+  });
+
+  it('moves under the focus of the control it is in', () => {
+    render(
+      onScreen(
+        <Focusable label="Pranathi P" autoFocus>
+          {FACE}
+        </Focusable>,
+      ),
+    );
+
+    expect(shown()).toEqual(['/wave.webp', '/wave.avif']);
+  });
+
+  it('moves under the pointer, and stops once it leaves', () => {
+    render(<Focusable label="Pranathi P">{FACE}</Focusable>);
+    const control = screen.getByRole('button', { name: 'Pranathi P' });
+
+    fireEvent.pointerEnter(control);
+    expect(shown()).toEqual(['/wave.webp', '/wave.avif']);
+
+    fireEvent.pointerLeave(control);
+    expect(shown()).toEqual(['/wave.webp']);
   });
 });

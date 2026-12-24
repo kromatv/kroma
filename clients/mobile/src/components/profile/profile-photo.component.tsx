@@ -1,4 +1,7 @@
-import { Box, radius as cornerRadius, Icon, Spinner, styles, Text } from '@kromatv/ui/kit';
+import { AvatarChooser } from '@kromatv/app';
+import type { AccountAvatar, User } from '@kromatv/client/accounts';
+import { Box, radius as cornerRadius, Icon, Spinner, styles } from '@kromatv/ui/kit';
+import { useState } from 'react';
 import { Pressable } from 'react-native';
 import { Avatar } from '#mobile/components/avatar.component';
 import { type Note, ProfileNote } from '#mobile/components/profile/profile-note.component';
@@ -6,50 +9,73 @@ import { useSaving } from '#mobile/components/profile/saving.hook';
 import { useT } from '#mobile/lib/i18n';
 import { pickImage } from '#mobile/lib/device-files';
 import { useClient, useSession } from '#mobile/lib/session';
-import { spacing, type } from '#mobile/lib/theme';
+import { spacing } from '#mobile/lib/theme';
 
 export function ProfilePhoto() {
-  const t = useT();
   const { user } = useSession();
-  const avatar = useClient().media.artwork.resolve(user?.avatarUrl);
-  const { busy, note, pickPhoto } = usePhotoUpload();
-
+  const { choosing, setChoosing, busy, note, wear, pickPhoto } = usePicture();
   return (
     <Box style={s.identity}>
-      <Pressable
-        onPress={() => void pickPhoto()}
-        disabled={busy}
-        accessibilityRole="button"
-        accessibilityLabel={t('account.changePhoto')}
-        style={({ pressed }) => [pressed && { opacity: 0.85 }]}
-      >
-        <Avatar uri={avatar} name={user?.username} size={104} />
-        <Box style={s.editBadge}>
-          {busy ? (
-            <Spinner size={14} thickness={2} color="accentInk" />
-          ) : (
-            <Icon name="camera" size={14} thickness={2} color="accentInk" />
-          )}
-        </Box>
-      </Pressable>
-      <Text style={s.photoHint}>{t('account.photoHint')}</Text>
+      <Picture user={user} busy={busy} onPress={() => setChoosing(true)} />
       <ProfileNote note={note} />
+      {user && choosing ? (
+        <AvatarChooser
+          wearer={{ name: user.username, seed: user.id, avatarUrl: user.avatarUrl }}
+          onChoose={wear}
+          onOwnPhoto={() => void pickPhoto()}
+          onClose={() => setChoosing(false)}
+        />
+      ) : null}
     </Box>
   );
 }
 
-function usePhotoUpload() {
+interface PictureProps {
+  user: User | null;
+  busy: boolean;
+  onPress: () => void;
+}
+
+function Picture({ user, busy, onPress }: Readonly<PictureProps>) {
   const t = useT();
-  const client = useClient();
+  const { artwork } = useClient().media;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={busy}
+      accessibilityRole="button"
+      accessibilityLabel={t('account.changePhoto')}
+      style={({ pressed }) => [pressed && { opacity: 0.85 }]}
+    >
+      <Avatar uri={artwork.resolve(user?.avatarUrl)} name={user?.username} size={104} playing />
+      <Box style={s.editBadge}>
+        {busy ? (
+          <Spinner size={14} thickness={2} color="accentInk" />
+        ) : (
+          <Icon name="pencil" size={14} thickness={2} color="accentInk" />
+        )}
+      </Box>
+    </Pressable>
+  );
+}
+
+function usePicture() {
+  const t = useT();
+  const { accounts } = useClient();
   const { user, setUser } = useSession();
   const { busy, note, run } = useSaving();
+  const [choosing, setChoosing] = useState(false);
+
+  const show = ({ avatarUrl }: Pick<User, 'avatarUrl'>) => {
+    if (user) {
+      setUser({ ...user, avatarUrl });
+    }
+  };
+  const wear = async ({ id }: AccountAvatar) => show((await accounts.update({ avatar: id })).user);
 
   const upload = async (photo: Blob): Promise<Note> => {
     try {
-      const { avatarUrl } = await client.accounts.uploadAvatar(photo);
-      if (user) {
-        setUser({ ...user, avatarUrl });
-      }
+      show(await accounts.uploadAvatar(photo));
       return null;
     } catch {
       return { text: t('account.avatarFailed'), ok: false };
@@ -59,11 +85,12 @@ function usePhotoUpload() {
   const pickPhoto = async () => {
     const photo = await pickImage({ allowsEditing: true, aspect: [1, 1] });
     if (photo) {
+      setChoosing(false);
       await run(() => upload(photo));
     }
   };
 
-  return { busy, note, pickPhoto };
+  return { choosing, setChoosing, busy, note, wear, pickPhoto };
 }
 
 const s = styles({
@@ -80,5 +107,4 @@ const s = styles({
     border: 'bg',
     borderWidth: 3,
   },
-  photoHint: { ...type.small, mt: 2, textAlign: 'center' },
 });

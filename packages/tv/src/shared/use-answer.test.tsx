@@ -5,8 +5,8 @@ import { fakeClient } from '@kromatv/client/test';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { pendingAnswer } from '#tv/features/catalog/pending-answer.fixture';
-import { type Ask, useAnswer } from '#tv/features/catalog/use-answer.hook';
+import { pendingAnswer } from '#tv/shared/pending-answer.fixture';
+import { type Ask, useAnswer } from '#tv/shared/use-answer.hook';
 import { TvClientProvider } from '#tv/shared/navigation/router';
 
 const HOME = fakeClient({});

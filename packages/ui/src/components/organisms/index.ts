@@ -2,6 +2,12 @@
 // behaviour of its own.
 
 export type {
+  AvatarPickerGroupProps,
+  AvatarPickerItemProps,
+  AvatarPickerRootProps,
+} from './avatar-picker';
+export { AvatarPicker } from './avatar-picker';
+export type {
   CalendarDetails,
   CalendarRange,
   CalendarReason,

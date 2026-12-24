@@ -39,6 +39,6 @@ export function PaneDetail({
 
 const s = styles({
   pane: { flex: true, ps: 72, pe: 120, pt: 136 },
-  rows: { gap: 12, maxW: 920 },
+  rows: { flex: true, minH: 0, gap: 12, maxW: 920 },
   description: { maxW: 720 },
 });

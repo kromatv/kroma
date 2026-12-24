@@ -1,7 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { Season, ShowDetail, ShowId } from '@kromatv/client/media';
 import { useCallback, useState } from 'react';
-import { useAnswer } from '#tv/features/catalog/use-answer.hook';
+import { useAnswer } from '#tv/shared/use-answer.hook';
 
 /** A series as far as the server has answered, and the season on screen. */
 export interface ShowSeasonsState {
