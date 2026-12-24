@@ -10,6 +10,7 @@ import type { HeartbeatSnapshot } from './heartbeat';
 import type { PlayerDetails } from './player-details.component';
 import type { PlayerVideo } from './player-video.component';
 import type { PortraitHeader } from './portrait-header.component';
+import type { PortraitPlaybackStrip } from './portrait-playback-strip.component';
 import type { TrackSheet } from './track-sheet.component';
 import type { Heartbeat } from './use-heartbeat.hook';
 
@@ -102,6 +103,7 @@ interface Drawn {
   video: ComponentProps<typeof PlayerVideo>;
   details: ComponentProps<typeof PlayerDetails>;
   header: ComponentProps<typeof PortraitHeader>;
+  transport: ComponentProps<typeof PortraitPlaybackStrip>;
   sheet: ComponentProps<typeof TrackSheet>;
   cast: { visible: boolean; onClose: () => void; onHanded: () => void; positionMs: () => number };
   beat: { snapshot: () => HeartbeatSnapshot; terminate: (message: string) => void };
@@ -188,7 +190,7 @@ vi.doMock('#mobile/player/player-details.component', () => ({ PlayerDetails: fac
 vi.doMock('#mobile/player/player-video.component', () => ({ PlayerVideo: face('video') }));
 vi.doMock('#mobile/player/portrait-header.component', () => ({ PortraitHeader: face('header') }));
 vi.doMock('#mobile/player/portrait-playback-strip.component', () => ({
-  PortraitPlaybackStrip: () => null,
+  PortraitPlaybackStrip: face('transport'),
 }));
 vi.doMock('#mobile/player/room/room-offer.component', () => ({
   OfferRoom: ({ children }: { children: ReactNode }) => children,

@@ -139,7 +139,6 @@
   "unicorn/consistent-function-scoping": {
     "packages/core/src/format/format.test.ts": 1,
     "packages/core/src/format/format.ts": 1,
-    "packages/core/src/i18n/lang-labels.test.ts": 1,
     "packages/core/src/playback/player.test.ts": 1
   },
   "unicorn/no-useless-spread": {

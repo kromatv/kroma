@@ -9,7 +9,7 @@ import {
 import { useT } from '#mobile/lib/i18n';
 import { useLangPrefs } from '#mobile/lib/lang-prefs.hook';
 import { useSession } from '#mobile/lib/session';
-import { ProfileRow } from './profile-row.component';
+import { SettingRow } from '#mobile/components/setting-row.component';
 
 type Track = 'audio' | 'subtitle';
 
@@ -29,7 +29,7 @@ function LanguageRow({ track, code, onPress }: Readonly<LanguageRowProps>) {
   const { icon, label } = FACE[track];
   const name = langName(t, code) ?? t('account.noPreference');
   const value = code === LANG_OFF ? t('player.subtitlesOff') : name;
-  return <ProfileRow icon={icon} label={t(label)} value={value} ends="sheet" onPress={onPress} />;
+  return <SettingRow icon={icon} label={t(label)} value={value} ends="sheet" onPress={onPress} />;
 }
 
 function useKeptLanguages() {

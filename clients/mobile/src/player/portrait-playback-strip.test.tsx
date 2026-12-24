@@ -41,6 +41,17 @@ describe('the playback strip under the picture', () => {
     expect(screen.queryByRole('button', { name: 'player.pause' })).toBeNull();
   });
 
+  it('offers a window of its own beside fullscreen, where the player has one', () => {
+    const onPip = vi.fn();
+    render(<PortraitPlaybackStrip engine={engine()} onPip={onPip} onFullscreen={vi.fn()} />);
+
+    const offered = screen.getAllByRole('button').map((one) => one.getAttribute('aria-label'));
+    fireEvent.click(screen.getByRole('button', { name: 'player.pip' }));
+
+    expect(offered).toEqual(['player.pip', 'player.fullscreen']);
+    expect(onPip).toHaveBeenCalledOnce();
+  });
+
   it('carries the transport on the half of a folded screen lying flat', () => {
     const transport = engine();
     render(<PortraitPlaybackStrip engine={transport} onFullscreen={vi.fn()} folded />);

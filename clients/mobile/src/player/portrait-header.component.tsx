@@ -2,7 +2,7 @@ import { Box, IconButton, styles, Text, useStyles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import { spacing, type } from '#mobile/lib/theme';
-import { HEADER_BUTTON } from './header-button';
+import { HEADER_BUTTON } from './player-buttons';
 import { OutsideRoom } from './room/room-chrome.component';
 
 export function PortraitHeader({

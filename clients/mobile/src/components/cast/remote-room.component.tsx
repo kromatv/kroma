@@ -14,7 +14,7 @@ import type { ReactNode } from 'react';
 import { ScrollView } from 'react-native';
 import { useSession } from '#mobile/lib/session';
 import { radius, spacing } from '#mobile/lib/theme';
-import { HEADER_BUTTON } from '#mobile/player/header-button';
+import { HEADER_BUTTON } from '#mobile/player/player-buttons';
 import { useCameraInSight } from '#mobile/player/room/use-camera-in-sight.hook';
 
 const FACE = 88;

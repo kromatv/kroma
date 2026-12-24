@@ -2,6 +2,7 @@ import type { MediaItem } from '@kromatv/client/media';
 import { audioTracksOf } from '@kromatv/core';
 import { useT } from '#mobile/lib/i18n';
 import type { Engine } from '#mobile/player/engine';
+import { PICTURE_BUTTON } from '#mobile/player/player-buttons';
 import { OutsideRoom, RoomActions } from '#mobile/player/room/room-chrome.component';
 import { episodeLine, headline } from '#mobile/player/title-lines';
 import type { SheetView } from '#mobile/player/track-sheet.component';
@@ -133,7 +134,7 @@ export function ControlsLayer({
       title={headline(item)}
       subtitle={episodeLine(item)}
       chapters={chapters}
-      actions={<RoomActions hold={hold} />}
+      actions={<RoomActions hold={hold} look={PICTURE_BUTTON} />}
       start={<TrackShortcuts engine={engine} item={item} open={open} />}
       end={
         <PlayerShortcuts {...shortcuts} casting={casting} poke={poke} onSettings={() => open()} />
