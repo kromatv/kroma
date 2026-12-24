@@ -2,7 +2,7 @@
 
 import { declared } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   episodeOf,
   heldSeason,
@@ -49,6 +49,7 @@ const gaps = () => screen.queryAllByRole('checkbox').map((row) => row.getAttribu
 const widths = () =>
   [...document.querySelectorAll('div')].map((element) => declared(element, 'width'));
 
+beforeAll(() => import('#web/features/catalog/detail/report/report-panel.component'));
 beforeEach(() => {
   onPlay.mockClear();
   titleServer();
@@ -168,7 +169,7 @@ describe('the row of an episode on disk', () => {
 
     await press('Report a problem');
 
-    expect(screen.getByRole('dialog', { name: 'S01E01 · Part 1.1' })).toBeTruthy();
+    expect(await screen.findByRole('dialog', { name: 'S01E01 · Part 1.1' })).toBeTruthy();
   });
 });
 

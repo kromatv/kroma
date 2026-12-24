@@ -3,7 +3,7 @@
 import type { VideoTrack } from '@kromatv/client/media';
 import { declared, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   heldFilm,
   heldShow,
@@ -41,6 +41,7 @@ const clamp = () => declared(screen.getByText('Paul travels.'), '-webkit-line-cl
 
 const poster = () => document.querySelector('img[src*="poster"]');
 
+beforeAll(() => import('#web/features/catalog/detail/report/report-panel.component'));
 beforeEach(() => {
   vi.clearAllMocks();
   titleServer();

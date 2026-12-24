@@ -72,7 +72,7 @@
   },
   "jsx-a11y/role-has-required-aria-props": {
     "clients/web/src/features/catalog/detail/episode-row.component.tsx": 1,
-    "clients/web/src/features/catalog/detail/report-dialog.component.tsx": 1
+    "clients/web/src/features/catalog/detail/report/report-panel.component.tsx": 1
   },
   "kroma/no-boolean-flag-param": {
     "clients/web/src/app/server-update-notice.test.tsx": 1,

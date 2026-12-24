@@ -53,4 +53,4 @@ export const { catalogs, deferred } = bundled();
 
 export const names: Readonly<Record<string, string>> | undefined = undefined;
 
-export const lazy = {};
+export const lazy: Readonly<Record<string, Record<string, () => Promise<Catalog>>>> = {};

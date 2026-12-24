@@ -97,23 +97,23 @@ describe('the docked bar', () => {
     expect(cast.select).toHaveBeenCalledWith(null);
   });
 
-  it('shows the device button with the seek line on a wide screen', () => {
+  it('shows the device button with the seek line on a wide screen', async () => {
     setCast(playingReceiver());
 
     show();
 
     expect(screen.getByRole('button', { name: 'Salon' })).toBeTruthy();
-    expect(screen.getByTestId('remote').getAttribute('data-scrub')).toBe('true');
+    expect((await screen.findByTestId('remote')).getAttribute('data-scrub')).toBe('true');
   });
 
-  it('leaves the device button and the seek line out on a narrow screen', () => {
+  it('leaves the device button and the seek line out on a narrow screen', async () => {
     setCast(playingReceiver());
     hold.width = 400;
 
     show();
 
     expect(screen.queryByRole('button', { name: 'Salon' })).toBeNull();
-    expect(screen.getByTestId('remote').getAttribute('data-scrub')).toBe('false');
+    expect((await screen.findByTestId('remote')).getAttribute('data-scrub')).toBe('false');
   });
 });
 
@@ -188,12 +188,12 @@ describe('what the middle of the bar says', () => {
     expect(screen.getByText(/plays on Salon/)).toBeTruthy();
   });
 
-  it('draws the remote while a title plays', () => {
+  it('draws the remote while a title plays', async () => {
     setCast(playingReceiver());
 
     show();
 
-    expect(screen.getByTestId('remote')).toBeTruthy();
+    expect(await screen.findByTestId('remote')).toBeTruthy();
   });
 });
 
@@ -201,13 +201,13 @@ const chromecast = (over: Parameters<typeof receiver>[0] = {}) =>
   receiver({ id: 'googlecast.browser', name: 'Salon TV', platform: 'googlecast', ...over });
 
 describe('a Google Cast device', () => {
-  it('is driven like a television, by the name the session gave it', () => {
+  it('is driven like a television, by the name the session gave it', async () => {
     setCast(chromecast({ nowPlaying: nowPlaying() }));
 
     show();
 
     expect(screen.getByRole('complementary', { name: /Salon TV/ })).toBeTruthy();
-    expect(screen.getByTestId('remote')).toBeTruthy();
+    expect(await screen.findByTestId('remote')).toBeTruthy();
   });
 
   it('is stopped and let go of like a television', () => {

@@ -7,6 +7,8 @@ const VIRTUAL = 'virtual:kroma-catalog/';
 const RESOLVED = '\0kroma-catalog:';
 const NAMES = 'virtual:kroma-locale-names';
 const RESOLVED_NAMES = '\0kroma-locale-names';
+const FILES = 'virtual:kroma-catalog-files';
+const RESOLVED_FILES = '\0kroma-catalog-files';
 
 /** The statement that puts a catalog file in the chunk of the module it is
  *  appended to. */
@@ -18,6 +20,9 @@ export function resolveVirtual(id: string): string | undefined {
   if (id === NAMES) {
     return RESOLVED_NAMES;
   }
+  if (id === FILES) {
+    return RESOLVED_FILES;
+  }
   return id.startsWith(VIRTUAL) ? RESOLVED + id.slice(VIRTUAL.length) : undefined;
 }
 
@@ -25,6 +30,11 @@ export function resolveVirtual(id: string): string | undefined {
 export function modulesReading(file: string): string[] {
   const own = RESOLVED + file;
   return file === LABEL_NAMESPACE ? [own, RESOLVED_NAMES] : [own];
+}
+
+/** The served modules that change when a catalog file appears or goes. */
+export function modulesNaming(file: string): string[] {
+  return [...modulesReading(file), RESOLVED_FILES];
 }
 
 function catalogFile(id: string, index: CatalogIndex): string | undefined {
@@ -41,6 +51,9 @@ export function loadVirtual(id: string, { index, eager }: ServedCatalogs): strin
   const { root, files, source } = index;
   if (id === RESOLVED_NAMES) {
     return `export default ${JSON.stringify(localeNames(root, files))};\n`;
+  }
+  if (id === RESOLVED_FILES) {
+    return `export default ${JSON.stringify([...new Set(files.map(({ file }) => file))])};\n`;
   }
   const file = catalogFile(id, index);
   if (file === undefined) {
