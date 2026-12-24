@@ -46,8 +46,14 @@ export function SourceFrame({ sources, at, onOpen, children, status }: Readonly<
         <Names sources={sources} at={at} onOpen={onOpen} controls={panel} />
         <CopyButton value={sources[at]?.code ?? ''} className="code-window-copy" />
       </div>
-      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a long file scrolls by keyboard */}
-      <pre id={panel} dir="ltr" tabIndex={0} className="code-window-text dev-source-text">
+      <pre
+        id={panel}
+        role={sources.length > 1 ? 'tabpanel' : 'region'}
+        aria-label={sources[at]?.path}
+        dir="ltr"
+        tabIndex={0}
+        className="code-window-text dev-source-text"
+      >
         <code>{children}</code>
       </pre>
       {status}
