@@ -578,7 +578,7 @@
   "plus_moment_share_title": "ライセンス1つで、みんなで",
   "plus_moment_share_body": "家族や友だちは、いつものアカウントのまま、それぞれの家で見られます。支払いは必要ありません。",
   "plus_moment_direct_title": "直接つながるときは直接",
-  "plus_moment_direct_body": "KROMAがルーターに直接接続を求め、そのほうがよいときに使います。無料で制限はなく、プランの通信量にも数えません。オフにもできます。",
+  "plus_moment_direct_body": "KROMAがルーターに直接接続を求め、そのほうがよいときに使います。無料で制限はなく、プランの通信量にも数えません。オフにもできます。KROMA 0.1.40では、先に［サーバー］>［ネットワーク］でHTTPSをオンにしてください。",
   "plus_moment_screens_title": "どの画面でも",
   "plus_moment_screens_body": "スマートフォン、タブレット、ブラウザ、パソコン、テレビ。前回の続きから見られます。",
   "plus_know_yours": "自分に見えるもの",
