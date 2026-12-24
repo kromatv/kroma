@@ -2,7 +2,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
-import { styles, useStyles } from '#ui/core';
+import { styles } from '#ui/core';
 import { VALUE_ROW_FOCUS } from './panel-style';
 import { StepArrow } from './step-arrow.component';
 import { type Step, stepKeys } from './step-keys';
@@ -18,8 +18,6 @@ interface CycleFieldProps {
 /** A left-value-right cycle field: up/down move between fields, left/right
  * change this one. */
 export function CycleField({ label, value, onStep }: Readonly<CycleFieldProps>) {
-  const s = useStyles(definition);
-
   return (
     <Focusable
       // oxlint-disable-next-line jsx-a11y/aria-role -- React Native's vocabulary, not ARIA's - react-native-web renders `adjustable` as the ARIA `slider`.
@@ -54,8 +52,6 @@ export function CycleField({ label, value, onStep }: Readonly<CycleFieldProps>) 
 // not carry, and on a television it landed at whatever weight and baseline that
 // font decided.
 function ArrowFace({ icon, lit }: Readonly<{ icon: IconName; lit: boolean }>) {
-  const s = useStyles(definition);
-
   return (
     <Box style={[s.arrow, lit ? s.lit : s.dim]}>
       <Icon name={icon} size={ARROW_SIZE} color="accentText" />
@@ -63,7 +59,7 @@ function ArrowFace({ icon, lit }: Readonly<{ icon: IconName; lit: boolean }>) {
   );
 }
 
-const definition = styles({
+const s = styles({
   dim: { opacity: 0.45 },
   lit: { opacity: 1 },
   row: {

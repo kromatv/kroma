@@ -1,5 +1,5 @@
 import type { ItemId } from '@kromatv/client/media';
-import { Box, classes, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, classes, styles } from '@kromatv/ui/kit';
 import { CastRail } from '#web/features/catalog/detail/rails/cast-rail.component';
 import { SeasonAbout } from '#web/features/catalog/detail/season-about.component';
 import { SeasonSwitcher } from '#web/features/catalog/detail/season-switcher.component';
@@ -13,7 +13,7 @@ import type { TitleRequestState } from '#web/features/catalog/detail/use-title-r
 import { EPISODES_ANCHOR } from '#web/shared/lib/catalog/show-search';
 import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
 
-const sDefinition = styles({ section: { mt: 40 } });
+const s = styles({ section: { mt: 40 } });
 
 type Props = Readonly<{ request: TitleRequestState; onPlay: (id: ItemId) => void }>;
 
@@ -41,7 +41,6 @@ export function SeasonSection({
   request,
   onPlay,
 }: Props & Readonly<{ openOn: number | undefined }>) {
-  const s = useStyles(sDefinition);
   const { seasons, cast } = request.view;
   const { season, pick } = useShownSeason(request.view, {
     openOn,

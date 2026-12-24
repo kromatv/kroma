@@ -3,7 +3,6 @@ import { type LayoutChangeEvent, ScrollView, type StyleProp, type ViewStyle } fr
 import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { Surface } from '#ui/components/atoms/surface';
 import { styles, useBreakpoint } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { useEntryDefaults } from '#ui/lib/field/field-shell';
 import { FocusColumn, FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { sortParts } from '#ui/lib/parts/parts';
@@ -16,7 +15,7 @@ const ASIDE = 248;
 const HEIGHT = 720;
 const ROOMY = 600;
 
-const sDefinition = styles({
+const s = styles({
   room: { flex: 1, minH: 0, w: '100%' },
   frame: { row: true, flex: 1, minH: 0, minW: 0 },
   aside: { w: ASIDE, grow: 0, shrink: 0, bg: 'bg' },
@@ -50,7 +49,6 @@ function shownParts({ children, roomy }: Readonly<{ children: ReactNode; roomy: 
 }
 
 function AsideColumn({ aside }: Readonly<{ aside: readonly ReactNode[] }>) {
-  const s = useStyles(sDefinition);
   if (aside.length === 0) {
     return null;
   }
@@ -87,7 +85,6 @@ function useRoomy() {
 }
 
 function Root({ label, children, style }: Readonly<GuidedFlowRootProps>) {
-  const s = useStyles(sDefinition);
   const { size } = useEntryDefaults();
   const { roomy, measure } = useRoomy();
   const { aside, main } = shownParts({ children, roomy });

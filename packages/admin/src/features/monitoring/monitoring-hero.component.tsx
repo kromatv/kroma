@@ -15,7 +15,6 @@ import {
   Tooltip,
   useBreakpoint,
   useConfirm,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { AdminLink } from '#admin/shared/platform/admin-platform';
 import { KindPill } from '#admin/shared/pills/kind-pill.component';
@@ -28,7 +27,7 @@ const PAD_Y = { base: 20, md: 26 } as const;
 
 const SURFACE = 'var(--kroma-surface-2)';
 
-const sDefinition = styles({
+const s = styles({
   art: { fill: true, opacity: 0.42 },
   sideFade: {
     backgroundImage: [
@@ -120,7 +119,6 @@ function MetaLine({ ledger, monitored }: Readonly<Pick<HeroProps, 'ledger' | 'mo
 }
 
 function Backdrop({ url }: Readonly<{ url: string | null }>) {
-  const s = useStyles(sDefinition);
   const { apiBase } = useAdminHost();
   if (!url) {
     return null;

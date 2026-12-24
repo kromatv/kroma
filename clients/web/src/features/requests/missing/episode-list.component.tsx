@@ -1,15 +1,6 @@
 import type { CalendarEntry } from '@kromatv/client/requests';
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  Button,
-  classes,
-  Divider,
-  MEMBER_INSET,
-  RingScope,
-  styles,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, Button, classes, Divider, MEMBER_INSET, RingScope, styles } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { EpisodeRow } from '#web/features/requests/missing/episode-row.component';
 import { epKey, type MissingGroup } from '#web/features/requests/missing/missing-model';
@@ -18,7 +9,7 @@ import type { MissingActions } from '#web/features/requests/missing/use-missing-
 const COLLAPSE_OVER = 12;
 const COLLAPSED_ROWS = 10;
 
-const sDefinition = styles({
+const s = styles({
   list: { m: 0, p: MEMBER_INSET, listStyleType: 'none' },
   listItem: { display: 'block' },
 });
@@ -29,7 +20,6 @@ interface FoldRowProps {
 }
 
 function FoldRow({ hidden, onToggle }: Readonly<FoldRowProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <li className={classes(s.listItem)}>
@@ -55,7 +45,6 @@ interface EpisodeListProps {
 
 /** The episodes a title lacks. Past twelve it shows ten, and a way to the rest. */
 export function EpisodeList({ episodes, group, actions }: Readonly<EpisodeListProps>) {
-  const s = useStyles(sDefinition);
   const [expanded, setExpanded] = useState(false);
   if (episodes.length === 0) {
     return null;

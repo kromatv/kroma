@@ -3,7 +3,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Progress } from '#ui/components/atoms/progress';
 import { Text } from '#ui/components/atoms/text';
 import type { PlayerSubtitleGeneration } from '#ui/components/organisms/player/media-types';
-import { styles, useStyles } from '#ui/core';
+import { styles } from '#ui/core';
 import { useT } from '#ui/services/i18n';
 import { AiBadge } from './ai-badge.component';
 import { TrashButton } from './trash-button.component';
@@ -19,8 +19,6 @@ export function GenerationRow({
   generation,
   onCancel,
 }: Readonly<GenerationProps & { onCancel: (id: string) => void }>) {
-  const s = useStyles(definition);
-
   return (
     <Box radius="xl" borderWidth={1} border="rgba(124, 92, 255, 0.4)" bg="ai/6" p={16}>
       <Box row align="center" gap={14}>
@@ -38,7 +36,6 @@ export function GenerationRow({
 }
 
 function Failure({ generation: { error, stage } }: Readonly<GenerationProps>) {
-  const s = useStyles(definition);
   const t = useT();
 
   return (
@@ -53,7 +50,6 @@ function Failure({ generation: { error, stage } }: Readonly<GenerationProps>) {
 }
 
 function Advance({ generation: { mode, stage, progress, etaSec } }: Readonly<GenerationProps>) {
-  const s = useStyles(definition);
   const t = useT();
   const engine = mode === 'translate' ? t('player.subAiBadge') : 'Whisper';
 
@@ -82,7 +78,7 @@ function Advance({ generation: { mode, stage, progress, etaSec } }: Readonly<Gen
   );
 }
 
-const definition = styles({
+const s = styles({
   lang: { flex: 1, text: 'labelTv' },
   footnote: { text: 'footnoteTv' },
   percent: { text: 'footnoteTv', fontVariant: ['tabular-nums'] },

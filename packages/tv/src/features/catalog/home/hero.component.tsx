@@ -8,7 +8,6 @@ import {
   ScrollMask,
   styles,
   tintGradient,
-  useStyles,
   Veil,
 } from '@kromatv/ui/kit';
 import { HeroActions } from '#tv/features/catalog/home/hero-actions.component';
@@ -35,7 +34,6 @@ export interface HeroProps {
  * while there is nothing to feature. Left on its first button and Right on its
  * last page through the entries. */
 export function Hero({ slides, maskInset, ...presses }: Readonly<HeroProps>) {
-  const s = useStyles(sDefinition);
   const keys = useHeroKeys(slides);
   const slide = slides[keys.index];
   if (!slide) {
@@ -62,7 +60,7 @@ export function Hero({ slides, maskInset, ...presses }: Readonly<HeroProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   copy: {
     position: 'absolute',
     start: 64 - RING_ROOM,

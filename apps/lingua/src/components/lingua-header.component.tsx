@@ -1,4 +1,4 @@
-import { styles, useBreakpoint, useStyles } from '@kromatv/ui/kit';
+import { styles, useBreakpoint } from '@kromatv/ui/kit';
 import { Box, Row } from '@kromatv/ui/kit/atoms/box';
 import { Divider } from '@kromatv/ui/kit/atoms/divider';
 import { Focusable } from '@kromatv/ui/kit/atoms/focusable';
@@ -12,7 +12,7 @@ import { SearchButton } from '#site/components/search-button.component';
 import { ThemeMenu } from '#site/components/theme-menu.component';
 import { useSite } from '#site/lib/use-site.hook';
 
-const sDefinition = styles({
+const s = styles({
   pinned: { position: 'sticky', top: 0, zIndex: 20 },
 });
 
@@ -63,7 +63,6 @@ function Lines() {
  * `onHeight` hears how tall it stands each time that changes.
  */
 export function LinguaHeader({ onHeight }: Readonly<{ onHeight: (height: number) => void }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box
       style={s.pinned}

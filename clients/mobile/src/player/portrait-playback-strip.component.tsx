@@ -1,6 +1,6 @@
 import type { Chapter } from '@kromatv/ui';
 import { formatTimecode } from '@kromatv/ui/intl';
-import { Box, IconButton, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, IconButton, styles, Text } from '@kromatv/ui/kit';
 import { useT } from '#mobile/lib/i18n';
 import { spacing, type } from '#mobile/lib/theme';
 import { TransportControls } from './chrome/transport-controls.component';
@@ -21,7 +21,6 @@ export function PortraitPlaybackStrip({
   onFullscreen(): void;
   folded?: boolean;
 }>) {
-  const s = useStyles(definition);
   const t = useT();
   return (
     <Box style={[s.strip, folded && s.dock]}>
@@ -63,7 +62,7 @@ function stayPut() {
   return undefined;
 }
 
-const definition = styles({
+const s = styles({
   strip: { px: spacing.md },
   dock: { pt: spacing.sm, pb: spacing.md },
   transport: { h: 96 },

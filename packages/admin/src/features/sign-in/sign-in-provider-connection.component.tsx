@@ -1,17 +1,7 @@
 import type { Discovered, PresetView } from '@kromatv/client/sso';
 import { useAdminHost } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  Button,
-  Disclosure,
-  Field,
-  Icon,
-  Row,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, Button, Disclosure, Field, Icon, Row, styles, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { Linking } from 'react-native';
 import type { ProviderForm } from '#admin/shared/sign-in/sign-in-form';
@@ -19,7 +9,7 @@ import { reasonText } from '#admin/features/sign-in/sign-in-reasons';
 import { RedirectUris } from '#admin/features/sign-in/sign-in-redirect-uris.component';
 import { TagsInput } from '#admin/features/sign-in/tags-input.component';
 
-const sDefinition = styles({ mono: { fontFamily: 'monospace' } });
+const s = styles({ mono: { fontFamily: 'monospace' } });
 
 interface EditProps {
   provider: ProviderForm;
@@ -90,7 +80,6 @@ function IssuerInput({
   preset,
   onType,
 }: Readonly<Omit<ConnectionProps, 'set'> & { onType: (issuer: string) => void }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box flex minW={0}>
       <Field.Input
@@ -134,7 +123,6 @@ function IssuerField({ provider: p, preset, set }: Readonly<ConnectionProps>) {
 }
 
 function ClientFields({ provider: p, set }: Readonly<EditProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Row wrap gap={16} mb={16} align="flex-start">
@@ -165,7 +153,6 @@ function ClientFields({ provider: p, set }: Readonly<EditProps>) {
 }
 
 function AdvancedFields({ provider: p, set }: Readonly<EditProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <>

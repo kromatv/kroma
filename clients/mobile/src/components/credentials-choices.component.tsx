@@ -2,7 +2,7 @@ import { ProviderButton } from '@kromatv/app';
 import type { SignInButton, SignInMethods } from '@kromatv/client/accounts';
 import { type SignInLayout, signInLayout } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
-import { Box, Button, Field, type IconName, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, Field, type IconName, styles, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import { spacing, type } from '#mobile/lib/theme';
@@ -111,7 +111,6 @@ function PasswordFields({
 }
 
 function OrRule() {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Box style={s.rule}>
@@ -149,7 +148,6 @@ function ProviderGroup({
   providerBusy,
   onProvider,
 }: Readonly<ProviderGroupProps>) {
-  const s = useStyles(sDefinition);
   return (
     <Box style={s.group}>
       {providers.map((provider, index) => (
@@ -199,7 +197,6 @@ export function CredentialsChoices({
   inert = false,
   ...press
 }: Readonly<CredentialsChoicesProps>) {
-  const s = useStyles(sDefinition);
   const layout = signInLayout(methods, { passkey: false });
   const providers = press.onProvider ? providersIn(layout) : [];
   const formLeads = layout.lead === 'password' || providers.length === 0;
@@ -220,7 +217,7 @@ export function CredentialsChoices({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   group: { gap: spacing.sm },
   rule: { row: true, align: 'center', gap: spacing.sm },
   line: { flex: 1, h: 1, bg: 'border' },

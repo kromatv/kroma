@@ -11,7 +11,6 @@ import {
 } from '#ui/components/organisms/player/parts/icons.component';
 import { VolumeGlyph } from '#ui/components/organisms/player/parts/volume-glyph.component';
 import { type ColorValue, type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { formatTimecode } from '#ui/lib/language/intl';
 import { FADE_MS, useFadeRise } from '#ui/lib/motion/use-fade-rise.hook';
 import { useT } from '#ui/services/i18n';
@@ -66,7 +65,6 @@ const sizeOf = (fontSize: number, scope: StyleScope) =>
  */
 export function StageFlashView({ flash, scale = 1, lift }: Readonly<StageFlashProps>) {
   const scope = useStyleScope();
-  const s = useStyles(sDefinition);
   const held = useLinger(flash);
   const fade = useFadeRise(flash != null);
   const px = scaler(scale);
@@ -136,4 +134,4 @@ function Words({ px, color = 'white', children }: Readonly<WordsProps>) {
   );
 }
 
-const sDefinition = styles({ inert: { pointerEvents: 'none' } });
+const s = styles({ inert: { pointerEvents: 'none' } });

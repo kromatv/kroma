@@ -5,10 +5,9 @@ import { Text } from '#ui/components/atoms/text';
 import { List } from '#ui/components/molecules/list';
 import { Table } from '#ui/components/organisms/table';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import type { TypeSpec } from '#ui/core/tokens';
 
-const sDefinition = styles({
+const s = styles({
   italic: { fontStyle: 'italic' },
   underline: { textDecorationLine: 'underline' },
 });
@@ -92,7 +91,6 @@ export function SectionHeading({ children }: Readonly<{ children: string }>) {
 }
 
 export function Blockquote({ children }: Readonly<{ children: string }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box row gap={22}>
       <Box w={2} bg="border" />
@@ -104,7 +102,6 @@ export function Blockquote({ children }: Readonly<{ children: string }>) {
 }
 
 export function InlineLink({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   return (
     <Text color="accentText" style={s.underline}>
       {children}

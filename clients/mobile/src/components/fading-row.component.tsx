@@ -1,4 +1,4 @@
-import { Box, styles, useDirection, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, useDirection } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { ScrollView } from 'react-native';
 import { STRIP_REACH } from '#mobile/lib/layout';
@@ -10,7 +10,6 @@ const FADE_W = 40;
 type Edge = 'start' | 'end';
 
 function EdgeFade({ edge, width }: Readonly<{ edge: Edge; width: number }>) {
-  const s = useStyles(sDefinition);
   const solidOnRight = (edge === 'end') === (useDirection() === 'ltr');
 
   return (
@@ -32,7 +31,6 @@ export function FadingRow({
   end,
   children,
 }: Readonly<{ start: number; end: number; children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   const margins = { paddingStart: start, paddingEnd: Math.max(end, FADE_W) };
 
   return (
@@ -51,7 +49,7 @@ export function FadingRow({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   strip: { mt: -STRIP_REACH },
   row: { row: true, align: 'center', gap: 8, pt: STRIP_REACH, pb: spacing.md },
   edge: { absolute: true, top: 0, bottom: 0 },

@@ -1,4 +1,4 @@
-import { Button, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Button, Icon, styles, Text } from '@kromatv/ui/kit';
 import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ProfileHead } from '#mobile/components/profile/profile-head.component';
@@ -10,7 +10,6 @@ import { useSession } from '#mobile/lib/session';
 import { spacing, TAB_BAR_CLEARANCE } from '#mobile/lib/theme';
 
 export default function ProfileScreen() {
-  const s = useStyles(sDefinition);
   const { user } = useSession();
   const { top, left, right } = useSafeAreaInsets();
   const identity = profileIdentity(user);
@@ -29,7 +28,6 @@ export default function ProfileScreen() {
 }
 
 function SignOut() {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { signOut } = useSession();
 
@@ -43,7 +41,7 @@ function SignOut() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   screen: { flex: true, bg: 'bg' },
   body: { gap: spacing.md, p: spacing.md, pb: TAB_BAR_CLEARANCE, ...boxed(contentWidth.grouped) },
   signOut: { mt: spacing.sm },

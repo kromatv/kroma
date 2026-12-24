@@ -5,12 +5,11 @@ import {
   Surface,
   styles,
   Text,
-  useStyles,
   typeSpec as textRoles,
 } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 
-const sDefinition = styles({
+const s = styles({
   footer: { bg: 'tint/3', borderTopWidth: 1, borderTopColor: 'border' },
   title: { fontSize: textRoles.body.size, fontWeight: '700' },
 });
@@ -32,7 +31,6 @@ function CardHead({
   description,
   aside,
 }: Readonly<Omit<SettingCardProps, 'footer' | 'children'>>) {
-  const s = useStyles(sDefinition);
   return (
     <Box row wrap between align="center" gap={16}>
       <Box row flex minW={220} align="center" gap={14}>
@@ -54,7 +52,6 @@ function CardHead({
 }
 
 function CardFooter({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box
       row

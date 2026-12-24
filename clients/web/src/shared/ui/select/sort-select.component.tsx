@@ -1,10 +1,10 @@
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { type IconName, Select, styles, useStyles } from '@kromatv/ui/kit';
+import { type IconName, Select, styles } from '@kromatv/ui/kit';
 
 import { CompactTrigger } from '#web/shared/ui/select/compact-trigger.component';
 
-const sDefinition = styles({ trigger: { shrink: 0, minW: 196 } });
+const s = styles({ trigger: { shrink: 0, minW: 196 } });
 
 export interface SortSelectProps<Mode extends string> {
   modes: readonly Mode[];
@@ -24,7 +24,6 @@ export function SortSelect<Mode extends string>({
   icons,
 }: Readonly<SortSelectProps<Mode>>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   const labelOf = (mode: Mode) => {
     const key: MessageKey = labels[mode];
     return t(key);

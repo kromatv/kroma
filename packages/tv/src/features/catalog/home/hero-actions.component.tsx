@@ -1,7 +1,7 @@
 import type { MediaCard } from '@kromatv/client/media';
 import type { HomeEntry } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Button, FocusRegion, styles, useStyles } from '@kromatv/ui/kit';
+import { Button, FocusRegion, styles } from '@kromatv/ui/kit';
 import type { HeroKeys } from '#tv/features/catalog/home/use-hero-keys.hook';
 
 interface HeroActionsProps {
@@ -15,7 +15,6 @@ interface HeroActionsProps {
  * The first button is where the home screen starts, and stays the same one from
  * an entry to the next, so the focus on it holds. */
 export function HeroActions({ entry, keys, onPlay, onSelectEntry }: Readonly<HeroActionsProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const film = entry.type === 'movie' ? entry.item : null;
   const moreInfo = { label: t('content.moreInfo'), onPress: () => onSelectEntry(entry) };
@@ -44,7 +43,7 @@ export function HeroActions({ entry, keys, onPlay, onSelectEntry }: Readonly<Her
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, gap: 18 },
   moreInfo: { px: 34 },
 });

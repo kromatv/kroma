@@ -3,7 +3,6 @@ import { Box } from '#ui/components/atoms/box';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { sortParts } from '#ui/lib/parts/parts';
 import { RingScope } from '#ui/lib/focus-ring/ring-scope.component';
 import {
@@ -25,7 +24,6 @@ interface CodeBlockRootProps {
 }
 
 function Root({ size = 'md', tone = 'neutral', children }: Readonly<CodeBlockRootProps>) {
-  const s = useStyles(sDefinition);
   const [floating, rest] = sortParts(children, Actions);
   const afloat = floating.length > 0;
   const value = useMemo(() => ({ size, tone, floating: afloat }), [size, tone, afloat]);
@@ -50,7 +48,6 @@ interface CodeBlockSectionProps {
 }
 
 function Band({ part, children }: Readonly<CodeBlockSectionProps & { part: 'Header' | 'Footer' }>) {
-  const s = useStyles(sDefinition);
   const { size, tone } = useCodeBlock(part);
   return (
     <Box
@@ -79,7 +76,6 @@ interface CodeBlockTitleProps {
 
 /** What the code is: a file's path, or the program that printed it. */
 function Title({ icon, children }: Readonly<CodeBlockTitleProps>) {
-  const s = useStyles(sDefinition);
   const { tone } = useCodeBlock('Title');
   const ink = tone === 'danger' ? 'dangerHover' : 'textMuted';
   return (
@@ -95,7 +91,6 @@ function Title({ icon, children }: Readonly<CodeBlockTitleProps>) {
 /** The controls the block offers: copy, wrap, download. At the end of a
  *  header, or over the panel's top end where there is none. */
 function Actions({ children }: Readonly<CodeBlockSectionProps>) {
-  const s = useStyles(sDefinition);
   useCodeBlock('Actions');
   return <Box style={s.actions}>{children}</Box>;
 }
@@ -105,7 +100,7 @@ function Footer({ children }: Readonly<CodeBlockSectionProps>) {
   return <Band part="Footer">{children}</Band>;
 }
 
-const sDefinition = styles({
+const s = styles({
   frame: { overflow: 'hidden', alignSelf: 'stretch' },
   frameNeutral: { bg: 'surface2', border: 'border' },
   frameDanger: { bg: 'danger/10', border: 'danger/25' },

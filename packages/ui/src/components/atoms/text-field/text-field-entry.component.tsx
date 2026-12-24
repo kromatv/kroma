@@ -11,7 +11,6 @@ import {
   useStyleScope,
   useTheme,
 } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { Caret } from '#ui/lib/field/caret.component';
 import {
   type ControlMetrics,
@@ -39,7 +38,6 @@ interface TypedEntryProps extends TextInputProps {
 /** The entry of a shell with a real keyboard. */
 export function TypedEntry({ input, metrics, textStyle, ...told }: Readonly<TypedEntryProps>) {
   const scope = useStyleScope();
-  const s = useStyles(sDefinition);
   const theme = useTheme();
   const fontSize = useEntryFontSize(metrics.fontSize);
   return (
@@ -74,7 +72,6 @@ export function SoftValue({
   textStyle,
 }: Readonly<SoftValueProps>) {
   const scope = useStyleScope();
-  const s = useStyles(sDefinition);
   const shown = masked ? '•'.repeat(value.length) : value;
   return (
     <Box row align="center" flex gap={2} h={metrics.line}>
@@ -91,7 +88,7 @@ export function SoftValue({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   input: { flex: true, minW: 0, borderWidth: 0, bg: 'transparent', p: 0 },
   tvValue: { shrink: 1 },
 });

@@ -1,13 +1,5 @@
 import type { StyleProp, ViewStyle } from 'react-native';
-import {
-  type ColorValue,
-  type StyleScope,
-  sharedStyle,
-  styles,
-  sv,
-  useStyleScope,
-  useSv,
-} from '#ui/core';
+import { type ColorValue, type StyleScope, sharedStyle, styles, sv, useStyleScope } from '#ui/core';
 import { growth, fontSizes as textSizes } from '#ui/core/tokens';
 // A labelled artwork tile for anything that groups titles. `background` is the
 // instant fill under the art, `wash` the veil over it that keeps the label
@@ -89,7 +81,7 @@ type Captioned = Pick<CategoryTileProps, 'label' | 'meta' | 'accent' | 'icon' | 
 };
 
 function Title({ label, icon, size }: Readonly<Pick<Captioned, 'label' | 'icon' | 'size'>>) {
-  const s = useSv(categoryTileVariants)({ size });
+  const s = categoryTileVariants({ size });
   return (
     <Box row align="center" gap={8}>
       {icon ? <Icon name={icon} size={GLYPH[size]} color="white" /> : null}
@@ -101,7 +93,7 @@ function Title({ label, icon, size }: Readonly<Pick<Captioned, 'label' | 'icon' 
 }
 
 function Caption({ meta, accent, size, children, ...title }: Readonly<Captioned>) {
-  const s = useSv(categoryTileVariants)({ size });
+  const s = categoryTileVariants({ size });
   return (
     <Box absolute start={INSET[size]} end={INSET[size]} bottom={16} gap={2}>
       {accent ? <Box h={4} w={28} radius="pill" bg={accent} mb={8} /> : null}
@@ -133,7 +125,7 @@ function CategoryTile({
   ...focusProps
 }: Readonly<CategoryTileProps>) {
   const scope = useStyleScope();
-  const s = useSv(categoryTileVariants)({ size });
+  const s = categoryTileVariants({ size });
   return (
     <Focusable
       {...focusProps}

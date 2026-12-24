@@ -1,4 +1,4 @@
-import { styles, useStyles } from '@kromatv/ui/kit';
+import { styles } from '@kromatv/ui/kit';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { IdentityForm } from '#mobile/components/profile/identity-form.component';
@@ -12,7 +12,6 @@ import { boxed, contentWidth } from '#mobile/lib/layout';
 import { spacing } from '#mobile/lib/theme';
 
 export default function EditProfileScreen() {
-  const s = useStyles(sDefinition);
   const t = useT();
 
   return (
@@ -39,6 +38,6 @@ export default function EditProfileScreen() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   body: { gap: spacing.lg, p: spacing.md, pb: spacing.xl * 2, ...boxed(contentWidth.form) },
 });

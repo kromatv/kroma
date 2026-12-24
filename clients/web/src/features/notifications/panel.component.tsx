@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { Box, Drawer, Icon, IconButton, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Drawer, Icon, IconButton, styles, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { PanelBody } from '#web/features/notifications/panel-body.component';
 import { PanelHeader } from '#web/features/notifications/panel-header.component';
@@ -80,7 +80,6 @@ function Panel({
   everOpened,
   onClose,
 }: Readonly<{ open: boolean; everOpened: boolean; onClose: () => void }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const [filter, setFilter] = useState<NotificationFilter>('all');
   return (
@@ -105,7 +104,7 @@ function Panel({
 
 // The sheet takes the whole screen on a phone, so its first band clears the
 // notch; `env()` has no React Native spelling.
-const sDefinition = styles({
+const s = styles({
   panelFill: { bg: 'bg' },
   headerBand: { px: 16, paddingTop: 'max(1.15rem, env(safe-area-inset-top))', pb: 12 },
 });

@@ -4,7 +4,7 @@ import {
   ModuleRouteOutlet,
   ModuleUnavailable,
 } from '@kromatv/module-sdk';
-import { ConfirmHost, styles, Toaster, useStyles } from '@kromatv/ui/kit';
+import { ConfirmHost, styles, Toaster } from '@kromatv/ui/kit';
 import { useLocalSearchParams } from 'expo-router';
 import { Fragment, type ReactNode, useMemo } from 'react';
 import { ScrollView } from 'react-native';
@@ -29,7 +29,6 @@ function AccountModuleHost({ children }: Readonly<{ children: ReactNode }>) {
  *  names, under a bar holding only the way back since the page draws its own
  *  title, reaching the module's routes at the mount any account may use. */
 export default function ModulePage() {
-  const s = useStyles(sDefinition);
   const insets = useSafeAreaInsets();
   const path = modulePagePath(useLocalSearchParams<{ path?: string | string[] }>().path);
   return (
@@ -54,6 +53,6 @@ export default function ModulePage() {
 
 const PAGE_WIDTH = 960;
 
-const sDefinition = styles({
+const s = styles({
   body: { w: '100%', maxW: PAGE_WIDTH, self: 'center', px: spacing.md, pt: spacing.xs },
 });

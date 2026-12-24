@@ -2,7 +2,6 @@ import { Children, isValidElement, type ReactNode, useMemo } from 'react';
 import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { type BoxStyleProps, sharedStyle, styles, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import {
   type AddonAlign,
   AddonContext,
@@ -65,7 +64,6 @@ function BlockAddon({
   style,
   children,
 }: Readonly<CoatProps & { align: keyof typeof RULES }>) {
-  const s = useStyles(sDefinition);
   const { metrics } = useInputGroup('Addon');
   const rule = divider ? s[RULES[align]] : null;
   return (
@@ -125,7 +123,7 @@ function slotKey(child: ReactNode, index: number): string {
   return isValidElement(child) && child.key !== null ? child.key : `slot-${index}`;
 }
 
-const sDefinition = styles({
+const s = styles({
   blockAddon: { w: '100%' },
   ruleBelow: { border: 'border', borderWidth: 0, borderBottomWidth: 1 },
   ruleAbove: { border: 'border', borderWidth: 0, borderTopWidth: 1 },

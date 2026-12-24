@@ -2,7 +2,6 @@ import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import type { PlayerMeter } from '#ui/components/organisms/player/types';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
 import { type ChartSeries, chartSeries } from './chart-drawing';
 import { ChartPlot } from './chart-plot.component';
@@ -20,7 +19,7 @@ export interface StatsChartProps {
   slot: number;
 }
 
-const sDefinition = styles({
+const s = styles({
   title: {
     font: 'ui',
     fontSize: textSizes.micro,
@@ -43,7 +42,6 @@ const titleOf = (meters: readonly PlayerMeter[]) =>
 
 /** One live chart of the stats panel, with every series sharing its axis. */
 export function StatsChart({ meters, history, width, slot }: Readonly<StatsChartProps>) {
-  const s = useStyles(sDefinition);
   const series = chartSeries(meters, history, slot);
   const reference = meters.find((meter) => meter.reference)?.reference;
 
@@ -73,7 +71,6 @@ export function StatsChart({ meters, history, width, slot }: Readonly<StatsChart
 // The value carries identity in text and the dot carries it in colour, so the
 // chart still reads in greyscale.
 function Legend({ series }: Readonly<{ series: readonly ChartSeries[] }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box row align="center" gap={14} shrink={0}>
       {series.map(({ key, display, color }) => (

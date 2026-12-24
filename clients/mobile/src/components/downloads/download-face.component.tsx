@@ -1,6 +1,6 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { continueLabel } from '@kromatv/core';
-import { Box, radius as cornerRadius, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, radius as cornerRadius, Icon, styles, Text } from '@kromatv/ui/kit';
 import { FadeImage } from '#mobile/components/fade-image.component';
 import { radius, type } from '#mobile/lib/theme';
 
@@ -13,8 +13,6 @@ interface DownloadFaceProps {
 /** What a row of the downloads page shows of its title: the picture under a
  *  play mark, the name, and `detail` below it. */
 export function DownloadFace({ item, art, detail }: Readonly<DownloadFaceProps>) {
-  const s = useStyles(sDefinition);
-
   return (
     <>
       <Box>
@@ -37,7 +35,7 @@ export function DownloadFace({ item, art, detail }: Readonly<DownloadFaceProps>)
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   thumb: { w: 130, h: 73 },
   playBadge: { absolute: true, top: 0, end: 0, bottom: 0, start: 0, center: true },
   playCircle: { center: true, w: 32, h: 32, bg: 'bg/55', radius: cornerRadius.xl },

@@ -14,7 +14,6 @@ import {
   Switch,
   styles,
   Text,
-  useStyles,
 } from '@kromatv/ui/kit';
 import type { SignInDraft, SignInState } from '#admin/features/sign-in/sign-in-draft.hook';
 import type { ProviderForm } from '#admin/shared/sign-in/sign-in-form';
@@ -25,7 +24,7 @@ import { ButtonFields } from '#admin/features/sign-in/sign-in-provider-button.co
 import { ConnectionFields } from '#admin/features/sign-in/sign-in-provider-connection.component';
 import { TestFields } from '#admin/features/sign-in/sign-in-provider-test.component';
 
-const sDefinition = styles({
+const s = styles({
   header: { row: true, align: 'center', gap: 12, px: 20, py: 16 },
 });
 
@@ -76,7 +75,6 @@ interface CardToggleProps {
 }
 
 function CardToggle({ provider: p, name, mark, draft }: Readonly<CardToggleProps>) {
-  const s = useStyles(sDefinition);
   const expanded = draft.expandedKey === p.key;
   return (
     <Focusable

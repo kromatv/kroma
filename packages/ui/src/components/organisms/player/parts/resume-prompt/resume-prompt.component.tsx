@@ -7,7 +7,6 @@ import {
   type CountdownCardAction,
 } from '#ui/components/organisms/player/parts/countdown-card';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { formatTimecode } from '#ui/lib/language/intl';
 import { useFadeRise } from '#ui/lib/motion/use-fade-rise.hook';
 import { useT } from '#ui/services/i18n';
@@ -45,7 +44,6 @@ export interface ResumePromptProps {
  * episode's: keep watching, or go back to the beginning. */
 export function ResumePrompt(props: Readonly<ResumePromptProps>) {
   const { shown, scale = 1, lift } = props;
-  const s = useStyles(sDefinition);
   const px = scaler(scale);
   const fade = useFadeRise(shown);
   if (!fade.mounted) {
@@ -98,4 +96,4 @@ function ResumeCard(props: Readonly<ResumePromptProps & { scale: number }>) {
   );
 }
 
-const sDefinition = styles({ fit: { maxW: '100%' } });
+const s = styles({ fit: { maxW: '100%' } });

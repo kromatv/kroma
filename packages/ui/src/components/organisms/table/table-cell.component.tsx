@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { resolveStyles, type StyleScope, styles, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { space } from '#ui/core/tokens';
 import { CellText } from './table-cell-text.component';
 import { drawn, FILL, lastDrawn, type TableGrid, useTableGrid } from './table-columns';
@@ -39,7 +38,6 @@ function Cell({ children }: Readonly<TableCellProps>) {
 
 function useSeat(variant: TableVariant, at: number, of: number) {
   const scope = useStyleScope();
-  const s = useStyles(sDefinition);
   const grid = useTableGrid() ?? NO_GRID;
   const column = grid.columns[at];
   if (!drawn(column, grid.step)) {
@@ -54,7 +52,7 @@ function useSeat(variant: TableVariant, at: number, of: number) {
   };
 }
 
-const sDefinition = styles({
+const s = styles({
   cell: { px: space[3], py: space[2], justify: 'center', overflow: 'hidden' },
   bleed: { mx: -space[3], my: -space[2] },
   cellPlain: { py: space[3], justify: 'center', overflow: 'hidden' },
@@ -67,18 +65,18 @@ const sDefinition = styles({
 function padsFor(variant: TableVariant, gutter: boolean, scope: StyleScope) {
   if (variant === 'framed') {
     return {
-      pad: resolveStyles(sDefinition, scope).cell,
-      bleed: resolveStyles(sDefinition, scope).bleed,
+      pad: resolveStyles(s, scope).cell,
+      bleed: resolveStyles(s, scope).bleed,
     };
   }
   return gutter
     ? {
-        pad: resolveStyles(sDefinition, scope).cellGutter,
-        bleed: resolveStyles(sDefinition, scope).bleedGutter,
+        pad: resolveStyles(s, scope).cellGutter,
+        bleed: resolveStyles(s, scope).bleedGutter,
       }
     : {
-        pad: resolveStyles(sDefinition, scope).cellPlain,
-        bleed: resolveStyles(sDefinition, scope).bleedPlain,
+        pad: resolveStyles(s, scope).cellPlain,
+        bleed: resolveStyles(s, scope).bleedPlain,
       };
 }
 

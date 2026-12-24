@@ -8,7 +8,6 @@ import {
   styles,
   Text,
   fontSizes as textSizes,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { use } from 'react';
@@ -25,8 +24,6 @@ import { useSession } from '#mobile/lib/session';
 import { spacing } from '#mobile/lib/theme';
 
 function DownloadsGlyph() {
-  const s = useStyles(sDefinition);
-
   const downloads = useDownloads();
   const pending = downloads.downloading.length + downloads.queuedItems.length;
   if (pending === 0) {
@@ -61,8 +58,6 @@ function CastOrOffline() {
 }
 
 export function HomeHeader() {
-  const s = useStyles(sDefinition);
-
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const gutters = useGutters();
@@ -90,7 +85,7 @@ export function HomeHeader() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   header: { row: true, between: true, align: 'center', pt: spacing.sm },
   brandRow: { row: true, align: 'center' },
   // The buttons carry their own 40pt targets, so this gap spaces glyphs, not

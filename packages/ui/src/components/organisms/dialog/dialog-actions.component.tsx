@@ -6,10 +6,9 @@ import { Children, type ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Button } from '#ui/components/atoms/button';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, align: 'center', justify: 'flex-end', gap: 12, mt: 8 },
   split: { row: true, wrap: true, align: 'center', justify: 'space-between', gap: 12, mt: 8 },
   end: { row: true, align: 'center', gap: 10 },
@@ -63,7 +62,6 @@ function confirmOf(asked: Readonly<DialogActionsProps>) {
  *  drawn only where it was asked for, and a row holding none of them draws
  *  nothing: a panel whose only way out is to close grows no confirm. */
 function Actions({ children, ...asked }: Readonly<DialogActionsProps>) {
-  const s = useStyles(sDefinition);
   const pair = Children.toArray([cancelOf(asked), confirmOf(asked)]);
   const extra = Children.toArray(children);
   if (pair.length > 0 && extra.length > 0) {

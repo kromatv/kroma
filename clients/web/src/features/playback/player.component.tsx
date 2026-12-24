@@ -9,7 +9,7 @@ import {
   useT,
   useUpNext,
 } from '@kromatv/ui';
-import { classes, styles, useStyles } from '@kromatv/ui/kit';
+import { classes, styles } from '@kromatv/ui/kit';
 import { useCallback } from 'react';
 import { airPlayElsewhere } from '#web/features/playback/cast/airplay-elsewhere';
 import { introAt, nextTitle, soundWarning, wideArt } from '#web/features/playback/player-details';
@@ -25,7 +25,7 @@ import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 const PREVIEW_W = 176;
 
-const sDefinition = styles({ inheritCorner: { borderRadius: 'inherit' } });
+const s = styles({ inheritCorner: { borderRadius: 'inherit' } });
 
 interface PlayerProps {
   item: MovieView;
@@ -45,7 +45,6 @@ export function Player(props: Readonly<PlayerProps>) {
   const { client } = useWebRuntime();
   const { artwork } = client.media;
   const t = useT();
-  const s = useStyles(sDefinition);
   const kids = useKidsSession();
   const viewing = useViewing(props);
   const { controller, videoRef, surfaceKey, pb, session, viewer, goOn } = viewing;

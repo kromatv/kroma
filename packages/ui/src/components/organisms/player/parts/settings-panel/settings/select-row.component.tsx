@@ -3,7 +3,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
 import { IconOk } from '#ui/components/organisms/player/parts/icons.component';
-import { style, useStyles } from '#ui/core';
+import { style } from '#ui/core';
 import { panel, ROW_FOCUS } from './panel-style';
 
 const MIN_W = style({ minWidth: 0 });
@@ -34,8 +34,6 @@ export function SelectRow({
   leading,
   trailing,
 }: Readonly<SelectRowProps>) {
-  const s = useStyles(panel);
-
   return (
     <Focusable
       label={label}
@@ -43,12 +41,12 @@ export function SelectRow({
       autoFocus={autoFocus}
       onPress={onActivate}
       states={ROW_FOCUS}
-      style={s.selectRow}
+      style={panel.selectRow}
     >
       {leading}
       <Box flex style={MIN_W}>
-        <Text style={s.selectLabel}>{label}</Text>
-        {sub === undefined ? null : <Text style={s.selectSub}>{sub}</Text>}
+        <Text style={panel.selectLabel}>{label}</Text>
+        {sub === undefined ? null : <Text style={panel.selectSub}>{sub}</Text>}
       </Box>
       {trailing}
       {selected ? <IconOk size={24} color="accentText" /> : null}

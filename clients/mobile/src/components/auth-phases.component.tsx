@@ -6,7 +6,7 @@ import {
   type SignInMethods,
 } from '@kromatv/client/accounts';
 import { signInLayout } from '@kromatv/core';
-import { Box, Button, OtpField, Spinner, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, OtpField, Spinner, styles, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import { spacing, type } from '#mobile/lib/theme';
@@ -19,8 +19,6 @@ function IdentityHeader({
   identity,
   subtitle,
 }: Readonly<{ identity: Identity; subtitle?: string }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box style={s.identity}>
       <Avatar uri={identity.avatarUri} name={identity.name} size={72} />
@@ -105,7 +103,6 @@ export function CredentialsPhase({
   onSubmit(): void;
   onProvider?(provider: SignInButton): void;
 }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const [opened, setOpened] = useState(false);
   const typing = signInLayout(methods, { passkey: false }).password || opened;
@@ -133,7 +130,7 @@ export function CredentialsPhase({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   identity: { align: 'center', gap: spacing.xs, mb: spacing.xs },
   name: { ...type.heading, mt: 6 },
   subtitle: { ...type.caption, mt: 4, textAlign: 'center' },

@@ -13,7 +13,6 @@ import {
   styles,
   Text,
   tintGradient,
-  useStyles,
   WatchedBadge,
 } from '@kromatv/ui/kit';
 import { type EpisodeSeen, percentUnderWay } from '#tv/features/catalog/detail/episode-facts';
@@ -32,7 +31,6 @@ interface EpisodeStillProps {
 /** An episode's picture with its number, its runtime and how far the viewer is
  * in it. Its play disc lights up while the row's play button has the focus. */
 export function EpisodeStill({ episode, still, seen, playLit }: Readonly<EpisodeStillProps>) {
-  const s = useStyles(sDefinition);
   const percent = percentUnderWay(seen);
   return (
     <Box w={STILL_W} aspect={16 / 9} center radius="lg" overflow="hidden" bg="surface2" shrink={0}>
@@ -66,7 +64,6 @@ function PlayDisc({ lit }: Readonly<{ lit: boolean }>) {
 }
 
 function StillChips({ episode }: Readonly<{ episode: MediaItem }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const runtime = titleRuntime(t, episode);
   return (
@@ -85,7 +82,7 @@ function StillChips({ episode }: Readonly<{ episode: MediaItem }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   dimmed: { opacity: 0.55 },
   number: {
     fontSize: textSizes.caption,

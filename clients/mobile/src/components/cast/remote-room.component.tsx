@@ -9,7 +9,7 @@ import {
   useRoomPanel,
 } from '@kromatv/app';
 import { useCallNow } from '@kromatv/core/react';
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { ScrollView } from 'react-native';
 import { useSession } from '#mobile/lib/session';
@@ -78,7 +78,6 @@ interface RemoteBodyProps {
  *  while their camera is on. While the room's panel is open it takes the place
  *  of all but the controls, which stay in reach. */
 export function RemoteBody({ title, picture, controls, children }: Readonly<RemoteBodyProps>) {
-  const s = useStyles(sDefinition);
   const { session, viewer, kids } = useRemoteViewer();
   const { open } = useRoomPanel();
   if (session && open) {
@@ -105,7 +104,7 @@ export function RemoteBody({ title, picture, controls, children }: Readonly<Remo
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   body: { gap: spacing.md, pb: spacing.xl },
   picture: { gap: spacing.md },
   face: { position: 'absolute', top: spacing.sm, end: spacing.sm },

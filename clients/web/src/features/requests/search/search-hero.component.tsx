@@ -1,7 +1,7 @@
-import { classes, styles, useStyles } from '@kromatv/ui/kit';
+import { classes, styles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 
-const sDefinition = styles({
+const s = styles({
   hero: {
     paddingStart: 'var(--gutter-web)',
     paddingEnd: 'var(--gutter-web)',
@@ -23,7 +23,6 @@ const sDefinition = styles({
 
 /** The head of the search page, under a wash of the accent. */
 export function SearchHero({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   return (
     <div className={classes(s.hero)}>
       <div className={classes(s.washClip)}>

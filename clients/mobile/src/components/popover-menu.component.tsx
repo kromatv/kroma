@@ -2,16 +2,7 @@
 // from the trigger's position, with a press-through backdrop. Pure RN Animated,
 // reusable for any small option list (seasons, sort, ...).
 
-import {
-  Box,
-  Icon,
-  Modal,
-  styles,
-  Text,
-  useStyles,
-  useWindowZoom,
-  WindowZoom,
-} from '@kromatv/ui/kit';
+import { Box, Icon, Modal, styles, Text, useWindowZoom, WindowZoom } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import { Animated, Pressable, ScrollView, useWindowDimensions, type View } from 'react-native';
 import { radius, spacing, type } from '#mobile/lib/theme';
@@ -52,8 +43,6 @@ export function PopoverMenu({
   items: PopoverItem[];
   onClose(): void;
 }>) {
-  const s = useStyles(sDefinition);
-
   const { width: screenW, height: screenH } = useWindowDimensions();
   const zoom = useWindowZoom();
   const [scale] = useState(() => new Animated.Value(0.85));
@@ -128,7 +117,7 @@ export function PopoverMenu({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   backdrop: { flex: true, bg: 'black/25' },
   menu: {
     absolute: true,

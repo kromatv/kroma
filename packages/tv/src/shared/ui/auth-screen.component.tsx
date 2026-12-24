@@ -11,7 +11,6 @@ import {
   space,
   styles,
   Text,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { memo, type ReactNode } from 'react';
 import { AUTH_SCREENS } from '#tv/shared/navigation/nav-policy';
@@ -62,8 +61,6 @@ export const AUTH_BACKDROP: TvChrome = {
  * and the beacon this TV is waiting under, on whichever gate screen it is
  * showing. */
 export function AuthScreen({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
-
   const nav = useNav();
   const t = useT();
   return (
@@ -94,8 +91,6 @@ export function AuthScreen({ children }: Readonly<{ children: ReactNode }>) {
 /** The name and check string a phone lists this television under, while it
  * waits under a beacon. */
 export function BeaconMark() {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   const beacon = useHandoffBeacon();
   if (!beacon) {
@@ -113,7 +108,7 @@ export function BeaconMark() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   scroll: { flex: true },
   // Growth and centring sit on the content, not the box, so it centres when it
   // fits and scrolls from the top when it does not.

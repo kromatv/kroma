@@ -1,6 +1,6 @@
 import type { DiscoverEntry, DiscoverType } from '@kromatv/client/discovery';
 import { useT } from '@kromatv/ui';
-import { Box, classes, Icon, Row, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, classes, Icon, Row, styles, Text } from '@kromatv/ui/kit';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { DiscoverCard } from '#web/features/requests/discover-card.component';
@@ -15,7 +15,7 @@ const RAILS = [
   { kind: 'show', type: 'tv', title: 'discover.trendingShows' },
 ] as const;
 
-const sDefinition = styles({
+const s = styles({
   heading: { m: 0 },
   inlineLink: {
     display: 'inline-flex',
@@ -33,7 +33,6 @@ const sDefinition = styles({
 });
 
 function RailHeading({ title, children }: Readonly<{ title: string; children?: ReactNode }>) {
-  const s = useStyles(sDefinition);
   return (
     <Row between gap={12} mt={36} mb={16}>
       {/* Still an <h2>: <Text accessibilityRole="header"> can only render an h1. */}
@@ -49,7 +48,6 @@ function RailHeading({ title, children }: Readonly<{ title: string; children?: R
 }
 
 function SeeAll({ type }: Readonly<{ type: 'movie' | 'tv' }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Link to="/trending/$type" params={{ type }} className={classes(s.inlineLink)}>
@@ -94,7 +92,6 @@ interface TrendingBrowseProps {
 /** What is trending this week, a rail for each kind of title `type` lets through, or why
  * it cannot be read. */
 export function TrendingBrowse({ state, type }: Readonly<TrendingBrowseProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   if (state.loading) {
     return (

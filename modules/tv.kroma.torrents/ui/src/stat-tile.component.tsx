@@ -8,7 +8,6 @@ import {
   Surface,
   styles,
   Text,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { type SpeedField, TRACE_HEIGHT, traceRange } from './queue-figures';
 import type { SpeedSample } from './schemas';
@@ -55,7 +54,6 @@ export function StatTile({
 }
 
 function StatHeading({ icon, label, value, foot, tone }: Readonly<StatHeadingProps>) {
-  const s = useStyles(sDefinition);
   return (
     <Box gap={2}>
       <Row gap={6}>
@@ -74,4 +72,4 @@ function StatHeading({ icon, label, value, foot, tone }: Readonly<StatHeadingPro
   );
 }
 
-const sDefinition = styles({ value: { fontVariant: ['tabular-nums'] } });
+const s = styles({ value: { fontVariant: ['tabular-nums'] } });

@@ -1,22 +1,12 @@
 import { useT } from '@kromatv/ui';
-import {
-  Badge,
-  Box,
-  Focusable,
-  Icon,
-  Row,
-  Surface,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Badge, Box, Focusable, Icon, Row, Surface, styles, Text } from '@kromatv/ui/kit';
 import type { AiDraft } from '#admin/features/ai/ai-config.hook';
 import type { ProviderRow } from '#admin/features/ai/ai-config';
 import { ProviderBody } from '#admin/features/ai/ai-provider-fields.component';
 import { hostOf, type Probe } from '#admin/features/ai/ai-provider-spec';
 import { useProviderTools } from '#admin/features/ai/ai-provider-tools.hook';
 
-const sDefinition = styles({
+const s = styles({
   header: { row: true, align: 'center', gap: 12, px: 20, py: 16 },
 });
 
@@ -50,7 +40,6 @@ function ProviderSummary({ row, isDefault }: Readonly<{ row: ProviderRow; isDefa
 }
 
 function ProviderHeader({ row, isDefault, expanded, probe, onToggle }: Readonly<HeaderProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Focusable

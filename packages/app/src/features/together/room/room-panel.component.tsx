@@ -1,7 +1,7 @@
 import type { UserId } from '@kromatv/client/accounts';
 import type { Room, Watcher } from '@kromatv/client/together';
 import type { RoomPresence } from '@kromatv/core';
-import { Box, backdropBlur, styles, useKeyboardInset, useStyles } from '@kromatv/ui/kit';
+import { Box, backdropBlur, styles, useKeyboardInset } from '@kromatv/ui/kit';
 import { useLiveRoom, useRoomChat } from '@kromatv/core/react';
 import { type ComponentType, type ReactNode, useEffect, useState } from 'react';
 import { RoomChatView } from '#app/features/together/room/room-chat-view.component';
@@ -61,7 +61,7 @@ const VIEWS: Readonly<Record<PanelView, ComponentType<ViewProps>>> = {
   invite: Invite,
 };
 
-const sDefinition = styles({
+const s = styles({
   frame: {
     flex: 1,
     minH: 0,
@@ -107,7 +107,6 @@ function useReadWhileShown(session: RoomPresence): void {
 }
 
 function PanelFrame({ children }: Readonly<{ children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box style={[s.frame, s.frost]} pb={useKeyboardInset()}>
       {children}

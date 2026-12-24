@@ -2,16 +2,7 @@
 // profile tile of the "Who's watching?" gate. Code and PIN entry is the kit's
 // <OtpField>, and the trailing "add" tile its <AddTile>.
 
-import {
-  Box,
-  Focusable,
-  KidsMark,
-  Spinner,
-  StatusDot,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, Focusable, KidsMark, Spinner, StatusDot, styles, Text } from '@kromatv/ui/kit';
 import { type } from '#mobile/lib/theme';
 import { Avatar } from './avatar.component';
 
@@ -40,8 +31,6 @@ export function ProfileTile({
   kids?: boolean;
   onPress(): void;
 }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Focusable
       onPress={onPress}
@@ -82,7 +71,7 @@ export function ProfileTile({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   tile: { align: 'center', gap: 6 },
   tileUnavailable: { opacity: 0.6 },
   tileBusy: {

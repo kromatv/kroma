@@ -1,13 +1,5 @@
 import { useT } from '@kromatv/ui';
-import {
-  Badge,
-  Box,
-  fontSizes as textSizes,
-  qualityTone,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Badge, Box, fontSizes as textSizes, qualityTone, styles, Text } from '@kromatv/ui/kit';
 import { entryBadge, entryLine } from '#tv/features/catalog/browse/entry-line';
 import type { CatalogEntry } from '#tv/features/catalog/home/ambient-backdrop.component';
 import { UNDER_TOP_NAV } from '#tv/features/catalog/screen-style';
@@ -36,7 +28,6 @@ export function BrowseHeader({ label, count, focused }: Readonly<BrowseHeaderPro
 }
 
 function FocusEcho({ entry }: Readonly<{ entry: CatalogEntry }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { title, metadata } = entry.item;
   const badge = entryBadge(entry);
@@ -60,7 +51,7 @@ function FocusEcho({ entry }: Readonly<{ entry: CatalogEntry }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   title: {
     maxW: 960,
     fontSize: textSizes.browseTitle,

@@ -1,4 +1,4 @@
-import { classes, styles, useStyles } from '@kromatv/ui/kit';
+import { classes, styles } from '@kromatv/ui/kit';
 import {
   memo,
   type ReactNode,
@@ -17,7 +17,7 @@ export interface GridInsert {
   node: ReactNode;
 }
 
-const sDefinition = styles({
+const s = styles({
   slot: { position: 'absolute', start: 0, end: 0, paddingBottom: TILE_ROW_GAP },
 });
 
@@ -34,7 +34,6 @@ const InsertSlot = memo(function InsertSlot({
   onHeight,
   children,
 }: Readonly<InsertSlotProps>) {
-  const s = useStyles(sDefinition);
   const box = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {

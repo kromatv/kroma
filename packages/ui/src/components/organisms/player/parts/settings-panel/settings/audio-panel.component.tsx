@@ -1,7 +1,6 @@
 import { channelLabel } from '@kromatv/core';
 import { Text } from '#ui/components/atoms/text';
 import type { PlayerAudioTrack } from '#ui/components/organisms/player/media-types';
-import { useStyles } from '#ui/core';
 import { useT } from '#ui/services/i18n';
 import { audioTrackName } from './audio-track-name';
 import { panel } from './panel-style';
@@ -19,11 +18,10 @@ function formatOf(track: PlayerAudioTrack): string {
 
 /** Audio-track picker (§5). */
 export function AudioPanel({ tracks, ...picking }: Readonly<AudioPanelProps>) {
-  const s = useStyles(panel);
   const t = useT();
 
   if (tracks.length === 0) {
-    return <Text style={s.panelEmpty}>{t('player.noAudioTracks')}</Text>;
+    return <Text style={panel.panelEmpty}>{t('player.noAudioTracks')}</Text>;
   }
 
   const options = tracks.map((track) => ({

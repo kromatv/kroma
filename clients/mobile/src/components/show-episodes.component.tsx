@@ -1,7 +1,7 @@
 import type { TileHold } from '@kromatv/app';
 import type { MediaItem, ProgressEntry } from '@kromatv/client/media';
 import { sizedImageUrl, titleRuntime } from '@kromatv/core';
-import { Box, radius as cornerRadius, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, radius as cornerRadius, Icon, styles, Text } from '@kromatv/ui/kit';
 import { Pressable } from 'react-native';
 import { useT } from '#mobile/lib/i18n';
 import { usePlay } from '#mobile/lib/play.hook';
@@ -30,7 +30,6 @@ export function EpisodeRow(props: Readonly<EpisodeRowProps>) {
 }
 
 function EpisodeThumb({ episode, progress }: Readonly<Omit<EpisodeRowProps, 'watched'>>) {
-  const s = useStyles(sDefinition);
   const client = useClient();
   return (
     <Box>
@@ -51,7 +50,6 @@ function EpisodeThumb({ episode, progress }: Readonly<Omit<EpisodeRowProps, 'wat
 }
 
 function EpisodeText({ episode, watched }: Readonly<{ episode: MediaItem; watched: boolean }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const runtime = titleRuntime(t, episode);
   const overview = episode.metadata?.overview;
@@ -79,7 +77,6 @@ function EpisodeTile({
   watched,
   hold,
 }: Readonly<EpisodeRowProps & { hold?: TileHold }>) {
-  const s = useStyles(sDefinition);
   const { play } = usePlay();
   return (
     <Pressable
@@ -94,7 +91,7 @@ function EpisodeTile({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   episode: { row: true, align: 'center', gap: 12, p: 8, w: '100%', radius: radius.md },
   episodePressed: { bg: 'surface1' },
   epThumb: { w: 140, h: 79 },

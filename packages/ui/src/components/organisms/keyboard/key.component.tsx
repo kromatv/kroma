@@ -1,4 +1,4 @@
-import { type StyleDecl, svFor, useSv } from '#ui/core';
+import { type StyleDecl, svFor } from '#ui/core';
 import { typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
 // One key of an <OnScreenKeyboard>. A <Focusable>, so the spatial focus nav
 // reaches it and OK activates it.
@@ -86,9 +86,7 @@ function Key({
   size,
   autoFocus,
 }: Readonly<KeyProps>) {
-  const faceScoped = useSv(face);
-
-  const frost = useFrostCoat(faceScoped({ size }).root, { on: size !== 'tv' });
+  const frost = useFrostCoat(face({ size }).root, { on: size !== 'tv' });
   return (
     <Focusable
       onPress={() => onPress(value ?? label ?? '')}

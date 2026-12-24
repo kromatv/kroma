@@ -13,7 +13,6 @@ import {
   Surface,
   sv,
   Text,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { AdminLink } from '#admin/shared/platform/admin-platform';
 import { KIND_SERIES } from '#admin/features/dashboard/chart-palette';
@@ -25,7 +24,7 @@ const FACE = 48;
 const HEAD_PAD = 18;
 const HEAD_HEIGHT = FACE + HEAD_PAD * 2;
 
-const sDefinition = styles({ rowRule: { borderBottomWidth: 1, borderBottomColor: 'tint/4' } });
+const s = styles({ rowRule: { borderBottomWidth: 1, borderBottomColor: 'tint/4' } });
 
 const viewerCard = sv({
   base: {
@@ -120,8 +119,6 @@ interface KindRowProps {
 }
 
 function KindRow({ kind, watchedMs, dominant }: Readonly<KindRowProps>) {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   const fmt = useFormat();
   return (

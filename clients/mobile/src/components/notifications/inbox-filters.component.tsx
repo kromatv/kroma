@@ -1,4 +1,4 @@
-import { Box, Chip, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, Chip, styles } from '@kromatv/ui/kit';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
 import { spacing } from '#mobile/lib/theme';
@@ -7,7 +7,6 @@ import type { Inbox, InboxFilter } from './inbox.hook';
 /** The chips that choose which rows are listed. The archive has one only where
  *  the server keeps it. */
 export function InboxFilters({ inbox }: Readonly<{ inbox: Inbox }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { filter, setFilter, unread, canArchive } = inbox;
   const chip = (value: InboxFilter, label: string) => (
@@ -28,7 +27,7 @@ export function InboxFilters({ inbox }: Readonly<{ inbox: Inbox }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   filters: {
     row: true,
     gap: spacing.sm,

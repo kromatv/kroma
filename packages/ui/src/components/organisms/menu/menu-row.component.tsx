@@ -1,5 +1,4 @@
-import { styles, sv, useSv } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
+import { styles, sv } from '#ui/core';
 import { typeSpec as textRoles } from '#ui/core/tokens';
 // One row, in both presentations: a row of the D-pad dialog, and a row of the
 // pointer's anchored panel. Which one it renders is the surface's decision,
@@ -118,9 +117,7 @@ function RowFace({
 }
 
 function usePanelRowLook(row: MenuRowState, face: RowFaceSpec) {
-  const menuItemVariantsScoped = useSv(menuItemVariants);
-  const s = useStyles(sDefinition);
-  const slots = menuItemVariantsScoped({ danger: face.danger });
+  const slots = menuItemVariants({ danger: face.danger });
   const wash = face.danger ? s.activeDanger : s.active;
   return {
     ink: [slots.ink, s.label],
@@ -198,7 +195,7 @@ function MenuRow(props: Readonly<RowProps>) {
   return <DialogRow {...props} />;
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { radius: CONTROL.sm.radius },
   active: { bg: 'tint/7' },
   keyed: { ring: 'focusInside' },

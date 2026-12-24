@@ -7,7 +7,6 @@ import {
   styles,
   useControlMetrics,
   useStyleScope,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { type ReactNode, useRef, useState } from 'react';
 import type { StyleProp, TextInput, TextStyle, ViewStyle } from 'react-native';
@@ -15,7 +14,7 @@ import { cutTags, withTags } from '#admin/features/sign-in/tags';
 
 const ENTRY_MIN = 96;
 
-const sDefinition = styles({
+const s = styles({
   shell: { flexWrap: 'wrap', rowGap: 0 },
   head: { ps: 0 },
   tag: { ps: 0, py: 6 },
@@ -83,17 +82,17 @@ interface Addons {
   icon: IconName | undefined;
   value: readonly string[];
   onRemove: (tag: string) => void;
-  s: { head: StyleProp<ViewStyle>; tag: StyleProp<ViewStyle> };
+  look: { head: StyleProp<ViewStyle>; tag: StyleProp<ViewStyle> };
 }
 
-function addonsOf({ icon, value, onRemove, s }: Addons): ReactNode[] {
+function addonsOf({ icon, value, onRemove, look }: Addons): ReactNode[] {
   const head = icon ? (
-    <InputGroup.Addon key="icon" style={s.head}>
+    <InputGroup.Addon key="icon" style={look.head}>
       <Icon name={icon} size={18} color="textDim" />
     </InputGroup.Addon>
   ) : null;
   const tags = value.map((tag) => (
-    <InputGroup.Addon key={tag} style={s.tag}>
+    <InputGroup.Addon key={tag} style={look.tag}>
       <Chip variant="surface" label={tag} onPress={() => onRemove(tag)}>
         <Icon name="x" size={12} color="textDim" />
       </Chip>
@@ -111,7 +110,6 @@ function addonsOf({ icon, value, onRemove, s }: Addons): ReactNode[] {
  * stays in the entry after Enter, which a browser would otherwise answer by
  * taking the focus away. */
 export function TagsInput({ label, icon, separators = ',\n', ...entry }: Readonly<TagsInputProps>) {
-  const s = useStyles(sDefinition);
   const scope = useStyleScope();
   const metrics = useControlMetrics();
   const tags = useTagDraft({ ...entry, separators });
@@ -120,7 +118,7 @@ export function TagsInput({ label, icon, separators = ',\n', ...entry }: Readonl
   const inset = sharedStyle(`tags-input:inset:${metrics.py}`, { ps: metrics.py }, scope);
   return (
     <InputGroup.Root label={label} style={led ? [s.shell, inset] : null}>
-      {addonsOf({ icon, value: entry.value, onRemove: focus.remove, s })}
+      {addonsOf({ icon, value: entry.value, onRemove: focus.remove, look: s })}
       <InputGroup.Input
         value={tags.draft}
         onValueChange={tags.type}

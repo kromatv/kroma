@@ -2,7 +2,7 @@
 // tiles. Presentation only; every tile's action arrives prebuilt from the
 // sign-in screen.
 
-import { AddTile, Box, Grid, styles, useStyles } from '@kromatv/ui/kit';
+import { AddTile, Box, Grid, styles } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { type LayoutChangeEvent, ScrollView, useWindowDimensions } from 'react-native';
 import { useT } from '#mobile/lib/i18n';
@@ -51,8 +51,6 @@ export function ProfileGate({
   onAdd(): void;
   onAddKids?: () => void;
 }>) {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   const grid = useGateGrid(tiles.length + (onAddKids ? 2 : 1));
   return (
@@ -88,7 +86,7 @@ export function ProfileGate({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   scroll: { grow: 0 },
   content: { pt: spacing.md, pb: spacing.sm },
   grid: { self: 'center' },

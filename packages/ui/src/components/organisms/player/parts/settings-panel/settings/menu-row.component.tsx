@@ -4,7 +4,7 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
 import { SwitchFace } from '#ui/components/atoms/switch';
 import { Text } from '#ui/components/atoms/text';
-import { style, useStyles } from '#ui/core';
+import { style } from '#ui/core';
 import type { Entry } from './entries';
 import { panel, ROW_FOCUS } from './panel-style';
 
@@ -26,7 +26,6 @@ interface MenuRowProps {
  * activates it (§15).
  */
 export function MenuRow({ entry, autoFocus, style: placement }: Readonly<MenuRowProps>) {
-  const s = useStyles(panel);
   const { icon, label, value, on, activate } = entry;
 
   return (
@@ -37,12 +36,12 @@ export function MenuRow({ entry, autoFocus, style: placement }: Readonly<MenuRow
       autoFocus={autoFocus}
       onPress={activate}
       states={ROW_FOCUS}
-      style={[s.menuRow, placement]}
+      style={[panel.menuRow, placement]}
     >
       {icon}
       <Box flex style={MIN_W}>
-        <Text style={s.menuLabel}>{label}</Text>
-        {value === undefined ? null : <Text style={s.menuValue}>{value}</Text>}
+        <Text style={panel.menuLabel}>{label}</Text>
+        {value === undefined ? null : <Text style={panel.menuValue}>{value}</Text>}
       </Box>
       {/* The KIT's switch face, not a lookalike: the row is the control, so it
           renders the atom's visuals without its `Focusable`. `size="tv"`: this

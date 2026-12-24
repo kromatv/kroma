@@ -1,4 +1,4 @@
-import { styles, useStyles } from '@kromatv/ui/kit';
+import { styles } from '@kromatv/ui/kit';
 import { StyleSheet } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,7 +18,6 @@ export interface ArtBackdropProps {
  *  clock and a back button read on any picture. Given `stretch`, it grows
  *  elastically as the page is pulled down past its top. */
 export function ArtBackdrop({ art, seed, stretch }: Readonly<ArtBackdropProps>) {
-  const s = useStyles(sDefinition);
   const insets = useSafeAreaInsets();
   const pull = useAnimatedStyle(() => {
     const y = Math.min(stretch?.scrollY.value ?? 0, 0);
@@ -33,4 +32,4 @@ export function ArtBackdrop({ art, seed, stretch }: Readonly<ArtBackdropProps>) 
   );
 }
 
-const sDefinition = styles({ top: { absolute: true, top: 0, start: 0, end: 0 } });
+const s = styles({ top: { absolute: true, top: 0, start: 0, end: 0 } });

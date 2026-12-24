@@ -2,7 +2,6 @@ import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { bySize, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
 import { useTDefault } from '#ui/services/i18n';
 import type { NumberBounds } from './number-entry';
@@ -51,7 +50,6 @@ interface StepProps {
 }
 
 function Step({ icon, size, label, disabled, onPress }: Readonly<StepProps>) {
-  const s = useStyles(sDefinition);
   const entryDefaults = useEntryDefaults();
   return (
     <Focusable
@@ -69,7 +67,7 @@ function Step({ icon, size, label, disabled, onPress }: Readonly<StepProps>) {
 
 const STEP_STATES = { hover: { bg: 'tint/10' } } as const;
 
-const sDefinition = styles({
+const s = styles({
   step: { w: 24, center: true, radius: 'xs' },
   ...bySize((m) => ({ h: Math.floor((m.line - 2) / 2) })),
 });

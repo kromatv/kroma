@@ -12,7 +12,7 @@ import {
 } from '@kromatv/app';
 import { useLiveSession } from '@kromatv/core/react';
 import { PlayerClearance } from '@kromatv/ui';
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import { type ReactNode, useEffect } from 'react';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { usePlayerRoom, useRoomViewer } from '#mobile/player/room/player-room';
@@ -61,7 +61,6 @@ export function RoomInstead({ title, children }: Readonly<{ title: string; child
  *  points down, out of sight and out of reach while the `controls` show so
  *  they never cover them. Nothing outside a room. */
 export function RoomOverlay({ top, controls }: Readonly<{ top: number; controls: boolean }>) {
-  const s = useStyles(sDefinition);
   const { session, viewer, kids } = useRoomViewer();
   if (!session) {
     return null;
@@ -110,4 +109,4 @@ export function OutsideRoom({ children }: Readonly<{ children: ReactNode }>) {
   return live ? null : children;
 }
 
-const sDefinition = styles({ unseen: { opacity: 0 } });
+const s = styles({ unseen: { opacity: 0 } });

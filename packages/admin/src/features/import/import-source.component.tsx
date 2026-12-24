@@ -1,6 +1,6 @@
 import type { Importer, ImporterList } from '@kromatv/client/importers';
 import { useT } from '@kromatv/ui';
-import { Box, Button, Callout, Grid, ListRow, Skeleton, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, Callout, Grid, ListRow, Skeleton, styles } from '@kromatv/ui/kit';
 import { ImportFrame } from '#admin/features/import/import-frame.component';
 import { useImportSession } from '#admin/features/import/import-session.component';
 import { ImporterIcon } from '#admin/features/import/importer-icon.component';
@@ -11,7 +11,7 @@ import { EmptyNote } from '#admin/shared/page/empty-note.component';
 const CHOICE_MIN = 240;
 const FIRST_ROOM = 480;
 
-const sDefinition = styles({ fill: { flex: 1 } });
+const s = styles({ fill: { flex: 1 } });
 
 interface SourceProps {
   onBack?: () => void;
@@ -20,7 +20,6 @@ interface SourceProps {
 
 function ImporterRow({ importer, onPick }: Readonly<{ importer: Importer; onPick: () => void }>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   return (
     <ListRow.Root size="md" ground="surface" onPress={onPick} style={s.fill}>
       <ListRow.Leading>

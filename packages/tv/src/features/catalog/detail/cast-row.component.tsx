@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { AVATAR_GRADIENTS, Box, PersonCard, Rail, Text, useStyles } from '@kromatv/ui/kit';
+import { AVATAR_GRADIENTS, Box, PersonCard, Rail, Text } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
 import { type Credits, billing } from '#tv/features/catalog/detail/billing';
 import { sectionLabel } from '#tv/features/catalog/detail/section-label';
@@ -10,7 +10,6 @@ const FACE_W = 96;
 /** The people of a title, each opening their titles: a headshot where there is
  * one, else a gradient by position with their initials. */
 export function CastRow({ cast, crew }: Readonly<Credits>) {
-  const s = useStyles(sectionLabel);
   const t = useT();
   const client = useClient();
   const nav = useNav();
@@ -20,7 +19,7 @@ export function CastRow({ cast, crew }: Readonly<Credits>) {
   }
   return (
     <Box mt={32} gap={16}>
-      <Text style={s.label} color="text/55">
+      <Text style={sectionLabel.label} color="text/55">
         {t('content.cast')}
       </Text>
       <Rail.Root inset={6} grow={false}>

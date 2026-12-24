@@ -1,12 +1,4 @@
-import {
-  Box,
-  Sidebar,
-  styles,
-  useBreakpoint,
-  useDirection,
-  useSidebar,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, Sidebar, styles, useBreakpoint, useDirection, useSidebar } from '@kromatv/ui/kit';
 import { type ReactNode, useMemo } from 'react';
 import { Platform } from 'react-native';
 import {
@@ -64,7 +56,6 @@ function PageRoom({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 function CastDock() {
-  const s = useStyles(sDefinition);
   const { narrow, width } = useSidebar();
   const column = useBarColumn();
   const insets = useSafeAreaInsets();
@@ -110,7 +101,7 @@ export function TabsRoom({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   dock: { absolute: true, align: 'center' },
   bar: { w: '100%', maxW: CAST_DOCK_W },
 });

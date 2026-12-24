@@ -1,5 +1,5 @@
 import type { BottomSheetFlatListMethods } from '@gorhom/bottom-sheet';
-import { styles, useStyles } from '@kromatv/ui/kit';
+import { styles } from '@kromatv/ui/kit';
 import { type Ref, useRef, useState } from 'react';
 import { type SheetHandle, SheetHeader, SheetModal, SheetTitle } from '#mobile/components/ui';
 import { useI18n, useT } from '#mobile/lib/i18n';
@@ -45,7 +45,6 @@ function useLangSearch({ value, offerOff }: Pick<LangPickerSheetProps, 'value' |
 /** The playback language of a profile, searched for among some two hundred. */
 export function LangPickerSheet({ ref, ...props }: Readonly<LangPickerSheetProps>) {
   const { title, value, onPick } = props;
-  const s = useStyles(sDefinition);
   const t = useT();
   const { query, list, shown, clear, search, showChosen } = useLangSearch(props);
   return (
@@ -67,6 +66,6 @@ export function LangPickerSheet({ ref, ...props }: Readonly<LangPickerSheetProps
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   header: { px: spacing.md, pt: spacing.sm, pb: spacing.sm },
 });

@@ -3,18 +3,7 @@ import { moduleWords } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
 import { Table, type TableColumn } from '@kromatv/module-sdk';
 import { useLocale, useT } from '@kromatv/ui';
-import {
-  Badge,
-  Box,
-  EmptyState,
-  Icon,
-  Row,
-  Switch,
-  styles,
-  Text,
-  Tooltip,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Badge, Box, EmptyState, Icon, Row, Switch, styles, Text, Tooltip } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import {
   type AdminModule,
@@ -39,7 +28,7 @@ const SOURCE_KEY = {
 
 const COLUMNS: TableColumn[] = [{}, { width: 260, from: 'md' }, { width: 132 }, { width: 44 }];
 
-const sDefinition = styles({ stateLabel: { flex: true, textAlign: 'end' } });
+const s = styles({ stateLabel: { flex: true, textAlign: 'end' } });
 
 function sourceKey(m: AdminModule): MessageKey | null {
   if (!m.origin) {
@@ -144,7 +133,6 @@ function Identity({ m, ...flags }: Readonly<FlagsProps>) {
 }
 
 function StateCell({ m, toggler }: Readonly<{ m: AdminModule; toggler: ModuleToggle }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { name } = moduleWords(m, useLocale());
   const stalled = m.enabled && m.hasSidecar && !m.running;

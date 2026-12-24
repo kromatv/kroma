@@ -1,4 +1,4 @@
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import type { ReactElement } from 'react';
 import type { ViewStyle } from 'react-native';
 import { POSTER_GAP } from '#mobile/lib/poster-columns';
@@ -44,7 +44,6 @@ function SectionCells({
   cols,
   cardW,
 }: Readonly<{ cards: CardModel[]; cols: number; cardW: number }>) {
-  const s = useStyles(sDefinition);
   const column: ViewStyle = { width: `${100 / cols}%` };
   return (
     <Box style={s.wrap}>
@@ -57,7 +56,7 @@ function SectionCells({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   cell: { px: POSTER_GAP / 2, pb: spacing.md },
   wrap: { row: true, wrap: true },
 });

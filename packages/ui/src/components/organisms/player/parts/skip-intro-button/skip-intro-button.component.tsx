@@ -3,14 +3,14 @@ import { Box } from '#ui/components/atoms/box';
 import { Button } from '#ui/components/atoms/button';
 import type { FocusHandle } from '#ui/components/atoms/focusable';
 import { GUTTER, scaler } from '#ui/components/organisms/player/lib/metrics';
-import { sv, useSv } from '#ui/core';
+import { sv } from '#ui/core';
 import { useFocusWithin } from '#ui/lib/focus/focus-within.hook';
 import { useT } from '#ui/services/i18n';
 
 // The scrim variant carries a 1px border and primary none; pinning the border on
 // the focused state too keeps the pill's box from shifting a pixel when focus
 // lands.
-const skipPill = sv({ base: { _focus: { border: 'accent' } } });
+const skipPillScoped = sv({ base: { _focus: { border: 'accent' } } });
 
 /**
  * Skip-intro pill (§13): a bottom-right "Passer l'intro" button shown only
@@ -37,7 +37,6 @@ export interface SkipIntroButtonProps {
 
 export function SkipIntroButton(props: Readonly<SkipIntroButtonProps>) {
   const { visible, scale = 1, lift, onSkip, onFocus, onBlur } = props;
-  const skipPillScoped = useSv(skipPill);
   const within = useFocusWithin(onFocus, onBlur);
   const handle = useRef<FocusHandle>(null);
   useEffect(() => {

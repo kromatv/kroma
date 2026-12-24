@@ -1,13 +1,4 @@
-import {
-  Box,
-  Button,
-  Field,
-  Icon,
-  styles,
-  Text,
-  typeSpec as textRoles,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, Button, Field, Icon, styles, Text, typeSpec as textRoles } from '@kromatv/ui/kit';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useT } from '#mobile/lib/i18n';
 import type { useProblemReport } from '#mobile/lib/problem-report.hook';
@@ -20,7 +11,6 @@ type ProblemFormProps = Readonly<{
 }>;
 
 function ReportedTitle({ title }: Readonly<{ title: string }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box style={s.titleRow}>
       <Icon name="flag" size={16} thickness={1.8} color="accentText" />
@@ -32,7 +22,6 @@ function ReportedTitle({ title }: Readonly<{ title: string }>) {
 }
 
 function ProblemMessage({ report }: Readonly<Pick<ProblemFormProps, 'report'>>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Field.Root
@@ -50,7 +39,6 @@ function ProblemMessage({ report }: Readonly<Pick<ProblemFormProps, 'report'>>) 
 /** What the viewer fills in to report a problem on `title`: its kind, a few
  *  words, and the button that sends them, saying so when that failed. */
 export function ProblemForm({ title, report }: ProblemFormProps) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <KeyboardAvoidingView
@@ -75,7 +63,7 @@ export function ProblemForm({ title, report }: ProblemFormProps) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   body: { gap: spacing.sm, p: spacing.md, pb: spacing.xl * 2 },
   titleRow: { row: true, align: 'center', gap: 8, mb: spacing.xs },
   title: { ...type.caption, shrink: 1, color: 'text', fontWeight: '600' },

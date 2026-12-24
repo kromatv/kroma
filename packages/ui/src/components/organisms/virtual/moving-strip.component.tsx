@@ -1,7 +1,6 @@
 import type { ReactElement } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { useTowardsEnd } from '#ui/lib/language/direction';
 import { ease } from '#ui/lib/motion/ease';
 import { GlideView } from '#ui/lib/motion/glide-view.component';
@@ -23,7 +22,6 @@ interface MovingStripProps {
 }
 
 function MovingStrip({ offset, axis, still = false, style, children }: Readonly<MovingStripProps>) {
-  const s = useStyles(sDefinition);
   const along = useTowardsEnd(-offset);
 
   return (
@@ -40,7 +38,7 @@ function MovingStrip({ offset, axis, still = false, style, children }: Readonly<
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, align: 'center' },
 });
 

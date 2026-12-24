@@ -8,7 +8,6 @@ import {
   TopFade,
   useFocusNav,
   useGrowingCount,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { type ReactNode, useCallback, useEffect, useMemo } from 'react';
 import { useConnection } from '#tv/shared/providers/connection';
@@ -30,7 +29,7 @@ const ROW_CHUNK = 3;
 
 const NAV_BOTTOM = 104;
 
-const sDefinition = styles({
+const s = styles({
   pageScroll: { flex: true, minH: 0 },
   // Padding belongs on the content, not the scroller box.
   pageContent: { pb: 40 },
@@ -40,8 +39,6 @@ const sDefinition = styles({
  * the way the server's section asks. Films, Séries and Search live on their own
  * screens via the shared top nav. */
 export function TvHome() {
-  const s = useStyles(sDefinition);
-
   const { movies } = useConnection();
   const { items: continueItems, refresh: refreshContinue } = useContinue();
   const { sections, featured, refresh: refreshRows } = useRecommend();

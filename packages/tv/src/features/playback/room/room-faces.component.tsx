@@ -1,7 +1,7 @@
 import { useCallNow, useLiveRoom } from '@kromatv/core/react';
 import { FaceTile } from '@kromatv/room-call';
 import { usePlayerClearance } from '@kromatv/ui';
-import { ease, GlideView, styles, useStyles } from '@kromatv/ui/kit';
+import { ease, GlideView, styles } from '@kromatv/ui/kit';
 import { usePlaybackBackend } from '#tv/features/playback/player/playback-backend';
 import { usePlayerRoom } from '#tv/features/playback/room/player-room';
 import { useAuth } from '#tv/shared/providers/auth';
@@ -12,7 +12,7 @@ const GAP = 14;
 const EDGE = 40;
 const SETTLE_MS = 320;
 
-const sDefinition = styles({
+const s = styles({
   row: {
     position: 'absolute',
     top: 0,
@@ -36,7 +36,6 @@ function useOthersOnCamera() {
  *  on the phone it comes from. Nothing without a face, and nothing on a set
  *  that draws none. */
 export function RoomFaces() {
-  const s = useStyles(sDefinition);
   const seen = useOthersOnCamera();
   const { faces } = useCallNow().state;
   const { top } = usePlayerClearance();

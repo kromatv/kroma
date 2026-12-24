@@ -3,16 +3,7 @@
 
 import { formatBuildDate, LOCALES, localeLabel } from '@kromatv/core';
 import { useFormat } from '@kromatv/ui';
-import {
-  Box,
-  Icon,
-  type IconName,
-  styles,
-  Switch,
-  Text,
-  ThemeSwitch,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, Icon, type IconName, styles, Switch, Text, ThemeSwitch } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -30,8 +21,6 @@ import { useClient, useSession } from '#mobile/lib/session';
 import { radius, spacing, type } from '#mobile/lib/theme';
 
 export default function Settings() {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   const { locale } = useI18n();
   const { repository } = buildInfo;
@@ -84,8 +73,6 @@ interface RowProps {
 }
 
 function Row({ label, value, mono, icon, onPress }: Readonly<RowProps>) {
-  const s = useStyles(sDefinition);
-
   // A row with no value renders nothing, which is how a git-less build hides
   // its own empty rows.
   if (!value) {
@@ -113,7 +100,6 @@ function Row({ label, value, mono, icon, onPress }: Readonly<RowProps>) {
 }
 
 function ServerCard() {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { serverUrl } = useSession();
   const client = useClient();
@@ -132,7 +118,6 @@ function ServerCard() {
 const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
 function AppearanceRow() {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Box style={s.row}>
@@ -150,7 +135,6 @@ function AppearanceRow() {
 }
 
 function OnlyMyAudioRow() {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { onlyMine, change } = useOnlyMyAudio();
   return (
@@ -165,7 +149,6 @@ function OnlyMyAudioRow() {
 }
 
 function StorageCard() {
-  const s = useStyles(sDefinition);
   const t = useT();
   const fmt = useFormat();
   const bytes = useKeptArtBytes();
@@ -211,7 +194,6 @@ function LeftBehindRow() {
 }
 
 function PreferencesCard() {
-  const s = useStyles(sDefinition);
   const t = useT();
   const router = useRouter();
   const { user } = useSession();
@@ -238,7 +220,7 @@ function PreferencesCard() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   body: { gap: spacing.sm, p: spacing.md, ...boxed(contentWidth.grouped) },
   group: {
     ...type.small,

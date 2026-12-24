@@ -1,7 +1,7 @@
 import { useT } from '@kromatv/ui';
-import { Box, Button, classes, color, Icon, Row, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, classes, color, Icon, Row, styles, Text } from '@kromatv/ui/kit';
 
-const sDefinition = styles({
+const s = styles({
   dock: {
     position: 'sticky',
     bottom: 0,
@@ -96,7 +96,6 @@ function SaveButtons({ dirty, status, canSave = dirty, onCancel, onSave }: Reado
  * say about the last save. Plain CSS underneath: neither `position: sticky`
  * nor a gradient has a React Native spelling. */
 export function SaveDock({ error, savedLabel, ...save }: Readonly<SaveNews & SaveChoices>) {
-  const s = useStyles(sDefinition);
   const { dirty, status } = save;
   const shown = dirty || status !== 'idle';
   return (

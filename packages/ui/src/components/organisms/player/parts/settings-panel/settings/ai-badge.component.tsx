@@ -1,13 +1,12 @@
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { IconAi } from '#ui/components/organisms/player/parts/icons.component';
-import { styles, useStyles } from '#ui/core';
+import { styles } from '#ui/core';
 import { useT } from '#ui/services/i18n';
 
-const definition = styles({ label: { text: 'overline', color: 'aiLabel' } });
+const s = styles({ label: { text: 'overline', color: 'aiLabel' } });
 
 export function AiBadge() {
-  const s = useStyles(definition);
   const t = useT();
 
   return (

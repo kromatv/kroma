@@ -1,4 +1,4 @@
-import { Box, Button, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, styles, Text } from '@kromatv/ui/kit';
 import { Platform } from 'react-native';
 import { BioSwitchRow, LockCard } from '#mobile/components/profile-lock.component';
 import { ErrorBanner } from '#mobile/components/ui';
@@ -11,7 +11,6 @@ import type { ProfileLock } from './use-profile-lock.hook';
 type LockProps = Readonly<{ lock: ProfileLock; hasPin: boolean }>;
 
 function PinButtons({ lock, hasPin }: LockProps) {
-  const s = useStyles(sDefinition);
   const t = useT();
   if (!hasPin) {
     return <Button label={t('account.setPin')} onPress={() => lock.begin({ kind: 'new' })} />;
@@ -51,7 +50,6 @@ function BiometricCard({ lock, hasPin }: LockProps) {
 
 /** How a profile is locked: its PIN, and biometrics on a phone that has them. */
 export function LockMenu({ lock, hasPin }: LockProps) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Box style={s.body}>
@@ -65,7 +63,7 @@ export function LockMenu({ lock, hasPin }: LockProps) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   body: { gap: spacing.lg, p: spacing.md, ...boxed(contentWidth.form) },
   buttons: { gap: 10 },
   saved: { ...type.caption, color: 'accentText', textAlign: 'center' },

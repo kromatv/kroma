@@ -2,7 +2,6 @@ import { activeTheme, color, styles, useStyleScope } from '#ui/core';
 import { Box } from '#ui/components/atoms/box';
 import { Icon } from '#ui/components/atoms/icon';
 
-import { useStyles } from '#ui/core/styles';
 import { useDirection } from '#ui/lib/language/direction';
 import { Polygon, Svg } from '#ui/lib/host/svg.component';
 import { useTDefault } from '#ui/services/i18n';
@@ -32,8 +31,6 @@ interface WatchedBadgeProps {
  */
 function WatchedBadge({ size = 40, corner = 'top-start' }: Readonly<WatchedBadgeProps>) {
   const scope = useStyleScope();
-
-  const s = useStyles(sDefinition);
 
   const t = useTDefault();
   const end = corner === 'top-end';
@@ -66,7 +63,7 @@ function WatchedBadge({ size = 40, corner = 'top-start' }: Readonly<WatchedBadge
   );
 }
 
-const sDefinition = styles({ mark: { pointerEvents: 'none' } });
+const s = styles({ mark: { pointerEvents: 'none' } });
 
 export type { WatchedBadgeProps, WatchedCorner };
 export { WatchedBadge };

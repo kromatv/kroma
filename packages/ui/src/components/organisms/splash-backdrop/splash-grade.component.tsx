@@ -1,7 +1,6 @@
 import { Box } from '#ui/components/atoms/box';
 import { Veil } from '#ui/components/atoms/veil';
 import { styles, WHEEL_COLORS } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { gradient, promote } from '#ui/lib/style/css';
 
 // The grade that keeps a centred form readable over ANY artwork, in two parts:
@@ -12,7 +11,7 @@ import { gradient, promote } from '#ui/lib/style/css';
 // neither full-screen gradient is rasterised more than once.
 const VEIL =
   'linear-gradient(180deg, rgba(8, 8, 10, 0.86) 0%, rgba(8, 8, 10, 0.5) 20%, rgba(8, 8, 10, 0.3) 38%, rgba(8, 8, 10, 0.72) 62%, rgba(8, 8, 10, 0.97) 88%)';
-const layersDefinition = styles({
+const layers = styles({
   vignette: {
     ...gradient(
       'radial-gradient(58% 46% at 50% 50%, rgba(8, 8, 10, 0.72) 0%, rgba(8, 8, 10, 0.34) 58%, rgba(8, 8, 10, 0) 100%)',
@@ -31,7 +30,6 @@ const RULE_H = 3;
 /** What makes a form readable over any artwork, and the KROMA wheel drawn as a
  *  rule along the bottom edge. */
 export function SplashGrade() {
-  const layers = useStyles(layersDefinition);
   return (
     <>
       <Veil ramp={VEIL} />

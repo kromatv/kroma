@@ -3,14 +3,13 @@ import { Text } from '#ui/components/atoms/text';
 import { scaler } from '#ui/components/organisms/player/lib/metrics';
 import { StoryboardThumb } from '#ui/components/organisms/player/parts/storyboard-thumb';
 import { sharedStyle, styles, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { formatTimecode } from '#ui/lib/language/intl';
 import type { StoryboardTile } from '#ui/services/storyboard.hook';
 
 const STAMP_SIZE = 14;
 const PREVIEW_MIN_W = 200;
 
-const sDefinition = styles({
+const s = styles({
   stamp: { font: 'ui', fontWeight: '700', color: 'white', fontVariant: ['tabular-nums'] },
   chapter: { font: 'ui', fontWeight: '600', color: 'white' },
   frame: { absolute: true, start: 0, z: 6, align: 'center', pointerEvents: 'none' },
@@ -40,7 +39,6 @@ interface SeekPreviewProps {
  *  the chapter's name and the time. */
 export function SeekPreview(props: Readonly<SeekPreviewProps>) {
   const { sec, name, centre, trackWidth, tileAt, scale } = props;
-  const s = useStyles(sDefinition);
   const px = scaler(scale);
   if (sec == null) {
     return null;
@@ -68,7 +66,6 @@ function Caption({
   scale,
 }: Readonly<{ sec: number; name?: string | null; scale: number }>) {
   const scope = useStyleScope();
-  const s = useStyles(sDefinition);
   const px = scaler(scale);
   const size = sharedStyle(`seek:stamp:${scale}`, { fontSize: px(STAMP_SIZE) }, scope);
   return (

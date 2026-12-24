@@ -8,7 +8,6 @@ import {
   styles,
   Text,
   toast,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { useCallback, useRef } from 'react';
 
@@ -86,7 +85,7 @@ export function ConsoleSummary({
   );
 }
 
-const sDefinition = styles({ blueActive: { bg: 'info' } });
+const s = styles({ blueActive: { bg: 'info' } });
 
 /** A filter chip on the kit pill. `tone` picks the active fill (defaults to the
  * amber accent; `blue` keeps the console's type-filter family). */
@@ -105,8 +104,6 @@ export function Chip({
   tone?: 'accent' | 'blue';
   onClick: () => void;
 }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <KitChip
       active={on}

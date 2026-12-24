@@ -11,7 +11,6 @@ import {
 import { seekBarPaint } from '#ui/components/organisms/player/lib/style';
 import type { Chapter } from '#ui/components/organisms/player/types';
 import { sharedStyle, style, styles, themed, useStyleScope } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { SeekSegment } from './seek-segment.component';
 
 const TRACK_HEIGHT = 6;
@@ -22,7 +21,7 @@ const playheadRing = themed((theme) =>
   style({ boxShadow: `0 0 0 4px ${seekBarPaint(theme).playheadHalo}` }),
 );
 
-const sDefinition = styles({
+const s = styles({
   hit: { flex: true, py: HIT_PAD, my: -HIT_PAD },
   track: { position: 'relative', row: true, align: 'center', gap: SEGMENT_GAP },
   inert: { pointerEvents: 'none' },
@@ -48,7 +47,6 @@ export function SeekTrack(props: Readonly<SeekTrackProps>) {
   const { segs, active, shown, bufEnd, scale } = props;
   const { ref, onLayout, width } = props.track;
   const scope = useStyleScope();
-  const s = useStyles(sDefinition);
   const px = scaler(scale);
   const thickness = sharedStyle(`seek:track:${scale}`, { height: px(TRACK_HEIGHT) }, scope);
   return (
@@ -75,7 +73,6 @@ export function SeekTrack(props: Readonly<SeekTrackProps>) {
 // composited layer, and mints no shared style per pixel.
 function Playhead({ x, size }: Readonly<{ x: number; size: number }>) {
   const scope = useStyleScope();
-  const s = useStyles(sDefinition);
   const centred = [{ translateX: x - size / 2 }, { translateY: -size / 2 }];
   return (
     <Box

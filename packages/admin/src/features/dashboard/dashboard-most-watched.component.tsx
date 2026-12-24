@@ -16,7 +16,6 @@ import {
   Surface,
   Text,
   tintGradient,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { ScrollView } from 'react-native';
 import { AdminLink } from '#admin/shared/platform/admin-platform';
@@ -88,8 +87,6 @@ export function MostWatchedSection() {
 }
 
 function KindColumn({ column }: Readonly<{ column: MostWatchedColumn }>) {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   const { client } = useAdminHost();
   const [top] = column.entries;
@@ -126,8 +123,6 @@ function KindColumn({ column }: Readonly<{ column: MostWatchedColumn }>) {
 }
 
 function EntryRow({ entry }: Readonly<{ entry: MostWatchedEntry }>) {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   const { client } = useAdminHost();
   return (
@@ -153,7 +148,7 @@ function EntryRow({ entry }: Readonly<{ entry: MostWatchedEntry }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   entry: { row: true, align: 'center', gap: 12, px: 14, py: 10 },
   list: { maxH: LIST_HEIGHT },
   listInset: { p: MEMBER_INSET },

@@ -23,7 +23,6 @@ import {
   svFor,
   Text,
   useStyleScope,
-  useStyles,
   useThemeVersion,
 } from '@kromatv/ui/kit';
 import { View, type ViewStyle } from 'react-native';
@@ -52,7 +51,7 @@ const ZOOM_TRANSITION = {
 const tint = (slug: string, scope: StyleScope) =>
   sharedStyle(`tint:${slug}`, { backgroundImage: genreTint(slug) }, scope);
 
-const artDefinition = styles({
+const art = styles({
   still: { ...ZOOM_TRANSITION, transform: [{ scale: 1 }] },
   zoomed: { ...ZOOM_TRANSITION, transform: [{ scale: ZOOM }] },
 });
@@ -110,8 +109,6 @@ function Art({
   hovered,
   style,
 }: Readonly<{ src: string | null; hovered: boolean; style: ViewStyle }>) {
-  const art = useStyles(artDefinition);
-
   return (
     <View style={[style, hovered ? art.zoomed : art.still]}>
       <Img src={src ? sizedImageUrl(src, 420) : null} fit="cover" position="50% 25%" fill />

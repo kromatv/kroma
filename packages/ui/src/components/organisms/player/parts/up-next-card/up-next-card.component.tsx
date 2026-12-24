@@ -3,7 +3,6 @@ import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { FOCUS_SCALE } from '#ui/components/organisms/player/lib/style';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { NO_OUTLINE } from '#ui/lib/field/field-shell';
 import { UpNextFace } from './up-next-face.component';
 
@@ -40,7 +39,7 @@ export const UP_NEXT_ART_W = Math.round(
   (1920 - 56 * 2 - UP_NEXT_GAP * (UP_NEXT_COLUMNS - 1)) / UP_NEXT_COLUMNS,
 );
 
-const sDefinition = styles({ card: { aspect: 16 / 9, radius: 'xl' } });
+const s = styles({ card: { aspect: 16 / 9, radius: 'xl' } });
 
 /**
  * One card of the up-next sheet: a still with its caption on it.
@@ -57,7 +56,6 @@ export function UpNextCard({
   interactive = true,
   width = '100%',
 }: Readonly<UpNextCardProps>) {
-  const s = useStyles(sDefinition);
   const face = <UpNextFace item={item} />;
   if (!interactive) {
     return <Box style={[s.card, { width }]}>{face}</Box>;

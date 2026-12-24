@@ -1,7 +1,7 @@
 import type { NotificationChannel } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Box, Button, type IconName, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, type IconName, styles } from '@kromatv/ui/kit';
 
 /** How many of the kinds a toggle speaks for a channel reaches. */
 export interface ChannelReach {
@@ -19,7 +19,7 @@ export const CHANNEL: Record<
   push: { label: 'notifications.channelPush', on: 'device-mobile', off: 'device-mobile-off' },
 };
 
-const sDefinition = styles({
+const s = styles({
   some: { backgroundColor: 'transparent', borderStyle: 'dashed' },
 });
 
@@ -38,7 +38,6 @@ export function ChannelToggles({
   disabled: boolean;
   onSwitch: (channel: NotificationChannel, on: boolean) => void;
 }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Box row gap={8} role="group" aria-label={name}>

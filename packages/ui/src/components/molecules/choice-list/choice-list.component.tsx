@@ -8,7 +8,6 @@ import { RadioFace } from '#ui/components/atoms/radio';
 import { Text } from '#ui/components/atoms/text';
 import { ListRow, type RowGround } from '#ui/components/molecules/list-row';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import type { ControlSize } from '#ui/lib/field/field-shell';
 import { partContext } from '#ui/lib/parts/part-context';
 import { sortParts } from '#ui/lib/parts/parts';
@@ -125,7 +124,6 @@ interface ItemProps {
 }
 
 function Item({ value, disabled, children, actions }: Readonly<ItemProps>) {
-  const s = useStyles(sDefinition);
   const { mode, size, ground, picked, toggle } = useChoice('Item');
   const on = picked(value);
   const item = useMemo(() => ({ value, on }), [value, on]);
@@ -206,7 +204,7 @@ function Media({ name, children }: Readonly<ChoiceMediaProps>) {
   return <>{children}</>;
 }
 
-const sDefinition = styles({
+const s = styles({
   chosen: { bg: 'accentSoft', border: 'accent' },
   disabled: { opacity: 0.5 },
 });

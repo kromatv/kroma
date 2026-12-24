@@ -1,6 +1,6 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { endsAtClock, useLocale, useT } from '@kromatv/ui';
-import { Badge, Icon, Row, styles, Text, typeSpec as textRoles, useStyles } from '@kromatv/ui/kit';
+import { Badge, Icon, Row, styles, Text, typeSpec as textRoles } from '@kromatv/ui/kit';
 import {
   type EpisodeSeen,
   percentUnderWay,
@@ -16,7 +16,6 @@ interface EpisodeTextProps {
 /** An episode's name, whether it was seen, when it would end if it started now
  * and its recap, which brightens with the row. */
 export function EpisodeText({ episode, seen, lit }: Readonly<EpisodeTextProps>) {
-  const s = useStyles(sDefinition);
   const recap = episode.metadata?.overview;
   return (
     <>
@@ -53,7 +52,6 @@ function SeenBadge({ seen }: Readonly<{ seen: EpisodeSeen }>) {
 }
 
 function EndsAt({ remaining }: Readonly<{ remaining: number }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const time = endsAtClock(remaining, useLocale());
   if (!time) {
@@ -69,7 +67,7 @@ function EndsAt({ remaining }: Readonly<{ remaining: number }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   title: { shrink: 1 },
   endsAt: { fontSize: textRoles.label.size, fontWeight: '500' },
   recap: { fontSize: textRoles.body.size, lineHeight: 23, fontWeight: '400', maxW: 660 },

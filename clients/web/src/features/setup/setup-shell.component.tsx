@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { Box, Button, classes, GuidedFlow, Logo, Row, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, classes, GuidedFlow, Logo, Row, styles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { SetupRail, useStepPosition } from '#web/features/setup/setup-rail.component';
@@ -13,7 +13,7 @@ const RAIL = 248;
 const GUTTER = 48;
 const STAGE_ROOM = 520;
 
-const sDefinition = styles({
+const s = styles({
   screen: {
     position: 'fixed',
     inset: 0,
@@ -85,7 +85,6 @@ function ShellHeader({
 
 function SetupCard({ children, ...rail }: Readonly<CardProps>) {
   const t = useT();
-  const s = useStyles(sDefinition);
   const where = useStepPosition(rail.step, rail.start);
   const listed = rail.step !== 'done';
   return (
@@ -110,7 +109,6 @@ function SetupCard({ children, ...rail }: Readonly<CardProps>) {
 }
 
 function ShellBackdrop({ step, posters }: Readonly<Pick<ShellProps, 'step' | 'posters'>>) {
-  const s = useStyles(sDefinition);
   const wall = useWallPosters(posters);
   const staged = useWindowDimensions().width >= GUTTER + RAIL + CARD + STAGE_ROOM;
   return (
@@ -126,7 +124,6 @@ function ShellBackdrop({ step, posters }: Readonly<Pick<ShellProps, 'step' | 'po
  * of artwork that moves behind it. The card is the kit's `GuidedFlow`, so a
  * step is its header, its panel and its footer, and only the panel scrolls. */
 export function SetupShell({ posters, onFinishLater, children, ...card }: Readonly<ShellProps>) {
-  const s = useStyles(sDefinition);
   return (
     <main className={classes(s.screen)}>
       <ShellBackdrop step={card.step} posters={posters} />

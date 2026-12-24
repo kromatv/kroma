@@ -19,7 +19,6 @@ import {
   tintGradient,
   TopFade,
   useFocusNav,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { type ComponentProps, useMemo } from 'react';
 import { BrowseEmpty } from '#tv/features/catalog/browse/browse-empty.component';
@@ -58,7 +57,6 @@ function useLibraryGenres() {
 }
 
 function GenreTiles({ genres, showcases }: Readonly<ReturnType<typeof useLibraryGenres>>) {
-  const s = useStyles(sDefinition);
   const { artwork } = useClient().media;
   const { go } = useNav();
   return (
@@ -106,7 +104,7 @@ export function TvGenres() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   scroll: { flex: true, minH: 0 },
   content: { px: 64, pt: 32, pb: 72, gap: GAP },
 });

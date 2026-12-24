@@ -1,15 +1,7 @@
 import type { Season } from '@kromatv/client/media';
 import { posterColors, seasonCaption } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  PosterCard,
-  Rail,
-  styles,
-  Text,
-  typeSpec as textRoles,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, PosterCard, Rail, styles, Text, typeSpec as textRoles } from '@kromatv/ui/kit';
 
 const POSTER_W = 180;
 
@@ -24,7 +16,6 @@ type SeasonRowProps = Readonly<{
  * number and episode count, the one on screen picked. `posterFor` resolves a
  * season's poster at the width it is drawn. */
 export function SeasonRow(row: SeasonRowProps) {
-  const s = useStyles(sDefinition);
   const t = useT();
 
   return (
@@ -57,6 +48,6 @@ function SeasonPoster({ season, row }: Readonly<{ season: Season; row: SeasonRow
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   label: { fontSize: textRoles.label.size, fontWeight: '700', letterSpacing: 0.6 },
 });

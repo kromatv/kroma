@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Animated, Pressable } from 'react-native';
 import { PANEL_MAX } from '#ui/components/organisms/player/lib/metrics';
 import { playerStyle } from '#ui/components/organisms/player/lib/style';
-import { type StyleScope, sharedStyle, style, styles, useStyleScope, useStyles } from '#ui/core';
+import { type StyleScope, sharedStyle, style, styles, useStyleScope } from '#ui/core';
 import { FocusScope, useLockFocusBehind } from '#ui/lib/focus/focus-scope.component';
 import { usePanelTravel } from '#ui/lib/player/panel-travel.hook';
 import { VIRTUAL_FOCUS } from '#ui/lib/player/virtual-focus';
@@ -40,7 +40,6 @@ export function PanelSurface({
   onClose,
   children,
 }: Readonly<PanelSurfaceProps>) {
-  const s = useStyles(playerStyle);
   const scope = useStyleScope();
   const travel = usePanelTravel(shown, width ?? PANEL_MAX);
   useLockFocusBehind(shown);
@@ -48,7 +47,7 @@ export function PanelSurface({
   return (
     <>
       <Scrim end={width ?? UNMEASURED} live={shown} onPress={onClose} />
-      <Animated.View style={[s.panel, panelWidth(width ?? UNMEASURED, scope), travel]}>
+      <Animated.View style={[playerStyle.panel, panelWidth(width ?? UNMEASURED, scope), travel]}>
         <FocusScope bridge={false} active={shown} entryKey={entryKey}>
           <FocusScroll
             style={SCROLL}
@@ -74,7 +73,6 @@ interface ScrimProps {
  *  what the panel leaves behind, not a 56% that only agreed with the panel at its
  *  design width. */
 function Scrim({ end, live, onPress }: Readonly<ScrimProps>) {
-  const s = useStyles(scrimDefinition);
   const scope = useStyleScope();
   const t = useT();
 
@@ -89,7 +87,7 @@ function Scrim({ end, live, onPress }: Readonly<ScrimProps>) {
   );
 }
 
-const scrimDefinition = styles({
+const s = styles({
   box: { position: 'absolute', top: 0, bottom: 0, start: 0, zIndex: 41 },
   live: { pointerEvents: 'auto' },
   inert: { pointerEvents: 'none' },

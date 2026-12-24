@@ -1,4 +1,4 @@
-import { Box, SHADE, shade, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, SHADE, shade, styles } from '@kromatv/ui/kit';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ComponentProps, ReactNode } from 'react';
 import { type GestureResponderEvent, StyleSheet, View } from 'react-native';
@@ -10,7 +10,6 @@ import { TransportControls } from './transport-controls.component';
 import { useControlsHold } from './use-controls-hold.hook';
 
 function Scrims() {
-  const s = useStyles(definition);
   return (
     <>
       <Box style={s.scrim} pointerEvents="none" />
@@ -38,7 +37,6 @@ type BottomBarProps = Readonly<
 >;
 
 function BottomBar({ insets, onBarLayout, start, end, ...scrub }: BottomBarProps) {
-  const s = useStyles(definition);
   const clear = {
     paddingBottom: Math.max(insets.bottom, 12),
     paddingLeft: Math.max(insets.left, spacing.md),
@@ -99,7 +97,7 @@ export function ControlsFrame({
   );
 }
 
-const definition = styles({
+const s = styles({
   scrim: { fill: true, bg: 'bg/22' },
   scrimTop: { absolute: true, top: 0, end: 0, start: 0, h: 120 },
   scrimBottom: { absolute: true, end: 0, bottom: 0, start: 0, h: 160 },

@@ -1,8 +1,8 @@
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import { useCrossfade } from '#web/shared/lib/style/use-crossfade.hook';
 import { Image } from '#web/shared/ui';
 
-const sDefinition = styles({
+const s = styles({
   glow: {
     fill: true,
     pointerEvents: 'none',
@@ -45,7 +45,6 @@ const FOCUS = 'center 22%';
 /** What stands behind a browse page's heading: the artwork `src`, crossfaded
  * from the one before it, or a wash of colour when there is none. */
 export function BrowseArt({ src }: Readonly<{ src: string | null }>) {
-  const s = useStyles(sDefinition);
   const previous = useCrossfade(src);
   if (!src) {
     return <Box style={s.glow} />;

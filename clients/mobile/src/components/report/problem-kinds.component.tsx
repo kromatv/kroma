@@ -1,5 +1,5 @@
 import { ReportCategory } from '@kromatv/client/reports';
-import { Box, Icon, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Icon, styles, Text } from '@kromatv/ui/kit';
 import { Pressable } from 'react-native';
 import { useT } from '#mobile/lib/i18n';
 import { radius, spacing, type } from '#mobile/lib/theme';
@@ -11,7 +11,6 @@ interface KindCardProps {
 }
 
 function KindCard({ kind, active, onPress }: Readonly<KindCardProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Pressable
@@ -32,7 +31,6 @@ export function ProblemKinds({
   value,
   onValueChange,
 }: Readonly<{ value: ReportCategory | null; onValueChange: (kind: ReportCategory) => void }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box style={s.cards}>
       {ReportCategory.options.map((kind) => (
@@ -47,7 +45,7 @@ export function ProblemKinds({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   cards: { gap: 8 },
   card: {
     row: true,

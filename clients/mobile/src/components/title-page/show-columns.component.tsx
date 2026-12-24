@@ -1,4 +1,4 @@
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { contentWidth, useGutters, useIsWide } from '#mobile/lib/layout';
 import { spacing } from '#mobile/lib/theme';
@@ -9,7 +9,6 @@ export function ShowColumns({
   info,
   episodes,
 }: Readonly<{ info: ReactNode; episodes: ReactNode }>) {
-  const s = useStyles(sDefinition);
   const gutters = useGutters();
   if (useIsWide()) {
     return (
@@ -27,7 +26,7 @@ export function ShowColumns({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   stacked: { gap: spacing.md, pt: spacing.md },
   split: { row: true, align: 'flex-start', gap: spacing.lg, pt: spacing.md },
   info: { flex: 2, gap: spacing.md, maxW: contentWidth.form },

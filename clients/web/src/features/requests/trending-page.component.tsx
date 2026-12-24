@@ -10,7 +10,6 @@ import {
   SegmentGroup,
   styles,
   Text,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { Link } from '@tanstack/react-router';
 import { DiscoverCard } from '#web/features/requests/discover-card.component';
@@ -29,7 +28,7 @@ const KINDS: { value: TmdbKind; labelKey: 'discover.movies' | 'discover.shows' }
   { value: 'tv', labelKey: 'discover.shows' },
 ];
 
-const sDefinition = styles({
+const s = styles({
   backLink: {
     display: 'inline-flex',
     alignItems: 'center',
@@ -79,7 +78,6 @@ export function TrendingPage({
 }
 
 function BackToSearch() {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Link to="/search" search={{ q: '', type: 'all' }} className={classes(s.backLink)}>

@@ -1,6 +1,6 @@
 import type { DiscoverEpisode, DiscoverSeason } from '@kromatv/client/discovery';
 import { sizedImageUrl } from '@kromatv/core';
-import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, Text } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { FadeImage } from '#mobile/components/fade-image.component';
 import {
@@ -17,7 +17,6 @@ import { radius, spacing, type } from '#mobile/lib/theme';
 const STILL_W = 480;
 
 function EpisodeRow({ episode }: Readonly<{ episode: DiscoverEpisode }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const client = useClient();
   return (
@@ -45,7 +44,6 @@ function EpisodeRow({ episode }: Readonly<{ episode: DiscoverEpisode }>) {
 type SeasonsProps = Readonly<{ seasons: ChosenSeason<DiscoverSeason>; season: DiscoverSeason }>;
 
 function SeasonHeader({ seasons, season }: SeasonsProps) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const gutters = useGutters();
   return (
@@ -65,7 +63,6 @@ function SeasonHeader({ seasons, season }: SeasonsProps) {
 }
 
 function EpisodeList({ tmdbId, season }: Readonly<{ tmdbId: number; season: DiscoverSeason }>) {
-  const s = useStyles(sDefinition);
   const client = useClient();
   const gutters = useGutters();
   const { data } = useQuery(client.query.discovery.season(tmdbId, season.season));
@@ -99,7 +96,7 @@ export function DiscoverEpisodes({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   seasonHeader: { row: true, align: 'center', mb: spacing.sm },
   list: { gap: 4 },
   episode: { row: true, align: 'center', gap: 12, p: 8, radius: radius.md },

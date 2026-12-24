@@ -18,7 +18,6 @@ import {
   Text,
   useBreakpoint,
   useConfirm,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { EpisodeTable } from '#admin/features/monitoring/monitoring-episodes.component';
@@ -34,7 +33,7 @@ const THUMB_COLUMN = 96;
 const FOLLOW_COLUMN = 60;
 const ROW_PX = 14;
 
-const sDefinition = styles({
+const s = styles({
   header: { row: true, align: 'center', gap: 12, flex: true, minW: 0, py: 12 },
 });
 
@@ -115,7 +114,6 @@ interface HeaderProps extends SeasonCardProps {
 }
 
 function SeasonHeader({ open, onOpen, ...card }: Readonly<HeaderProps>) {
-  const s = useStyles(sDefinition);
   const name = useSeasonName()(card.season.season);
   const narrow = useBreakpoint() === 'base';
   return (

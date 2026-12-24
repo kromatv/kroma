@@ -1,4 +1,4 @@
-import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 
 const DIAMETER = 60;
@@ -16,7 +16,6 @@ interface NamedRoundProps {
 /** A round button with its name under it while `shown`, wider than the button
  * and taking no room in the row. */
 export function NamedRound({ name, shown, children }: Readonly<NamedRoundProps>) {
-  const s = useStyles(sDefinition);
   return (
     <Box>
       {children}
@@ -31,6 +30,6 @@ export function NamedRound({ name, shown, children }: Readonly<NamedRoundProps>)
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   name: { absolute: true, top: DIAMETER + 14, start: (DIAMETER - NAME_W) / 2, w: NAME_W },
 });

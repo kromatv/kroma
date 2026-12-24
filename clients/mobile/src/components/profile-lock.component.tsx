@@ -1,14 +1,4 @@
-import {
-  Box,
-  Button,
-  Keypad,
-  OtpField,
-  Spinner,
-  Switch,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, Button, Keypad, OtpField, Spinner, Switch, styles, Text } from '@kromatv/ui/kit';
 import { useT } from '#mobile/lib/i18n';
 import { PIN_LENGTH } from '#mobile/lib/profile-lock';
 import { radius, spacing, type } from '#mobile/lib/theme';
@@ -23,8 +13,6 @@ export function LockCard({
   sub: string;
   children: React.ReactNode;
 }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box style={s.section}>
       <Text style={s.sectionTitle}>{title}</Text>
@@ -47,8 +35,6 @@ export function BioSwitchRow({
   disabled: boolean;
   onChange(next: boolean): void;
 }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box style={s.bioRow}>
       <Text style={s.bioLabel}>{label}</Text>
@@ -97,7 +83,6 @@ interface PinWizardProps extends PinPadProps {
 
 /** One masked PIN entry step; the parent advances on the last digit. */
 export function PinWizard({ subtitle, error, onCancel, ...pad }: Readonly<PinWizardProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Box style={s.wizard}>
@@ -114,7 +99,7 @@ export function PinWizard({ subtitle, error, onCancel, ...pad }: Readonly<PinWiz
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   section: { gap: spacing.xs },
   sectionTitle: { ...type.small, mb: 2, textTransform: 'uppercase', letterSpacing: 1 },
   card: { gap: spacing.md, p: spacing.md, bg: 'surface1', radius: radius.md, border: 'border' },

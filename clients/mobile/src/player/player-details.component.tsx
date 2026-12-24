@@ -1,5 +1,5 @@
 import type { MediaItem } from '@kromatv/client/media';
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import type { ComponentProps } from 'react';
 import { ScrollView } from 'react-native';
 import { ExpandableText } from '#mobile/components/ui';
@@ -27,7 +27,6 @@ export function PlayerDetails({
   onPlay,
   ...settings
 }: PlayerDetailsProps) {
-  const s = useStyles(definition);
   const overview = item.metadata?.overview;
   return (
     <RoomInstead title={item.title}>
@@ -48,7 +47,7 @@ export function PlayerDetails({
   );
 }
 
-const definition = styles({
+const s = styles({
   body: { flex: true },
   content: { pt: spacing.sm, pb: spacing.xl, gap: spacing.lg },
   information: { px: spacing.md, gap: spacing.lg },

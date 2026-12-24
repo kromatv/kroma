@@ -1,4 +1,4 @@
-import { styles, Text, typeSpec as textRoles, useStyles } from '@kromatv/ui/kit';
+import { styles, Text, typeSpec as textRoles } from '@kromatv/ui/kit';
 import {
   TitleFacts,
   type TitleFactsProps,
@@ -13,7 +13,6 @@ export interface DetailHeaderProps extends Omit<TitleFactsProps, 'gap' | 'mb'> {
 /** The words of a title page: what kind of title it is, its name, its facts on
  * one line and its synopsis. */
 export function DetailHeader({ kind, title, overview, ...facts }: Readonly<DetailHeaderProps>) {
-  const s = useStyles(sDefinition);
   return (
     <>
       <Text variant="overlineTv" color="accentText">
@@ -32,7 +31,7 @@ export function DetailHeader({ kind, title, overview, ...facts }: Readonly<Detai
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   title: {
     mt: 14,
     mb: 16,

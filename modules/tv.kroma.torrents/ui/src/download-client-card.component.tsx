@@ -12,7 +12,6 @@ import {
   Switch,
   styles,
   Text,
-  useStyles,
 } from '@kromatv/ui/kit';
 import type { ClientTestResult } from './api.gen';
 import { protocolLabel } from './protocol';
@@ -29,7 +28,7 @@ interface DownloadClientCardProps {
   onEdit?: () => void;
 }
 
-const sDefinition = styles({
+const s = styles({
   footRule: { borderTopWidth: 1, borderTopColor: 'tint/6' },
 });
 
@@ -147,7 +146,6 @@ interface CardFootProps {
 }
 
 function CardFoot({ client, test, onTest, onEdit }: Readonly<CardFootProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Row between gap={12} mt={14} pt={12} style={s.footRule}>

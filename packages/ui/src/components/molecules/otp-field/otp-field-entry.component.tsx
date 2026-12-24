@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Pressable, TextInput } from 'react-native';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { a11yState } from '#ui/lib/a11y/a11y';
 import { NO_ZOOM_FONT_SIZE } from '#ui/lib/field/field-shell';
 import { REGEXP_ONLY_DIGITS } from './otp-field-control';
@@ -64,7 +63,6 @@ function useFocusKept({ autoFocus, code: { disabled } }: Readonly<OtpEntryProps>
 /** The one entry that owns the code, laid over the slots: transparent rather
  *  than hidden, so it can still be pasted into, autofilled and typed in. */
 function OtpEntry(props: Readonly<OtpEntryProps>) {
-  const s = useStyles(sDefinition);
   const input = useFocusKept(props);
   return (
     <>
@@ -91,7 +89,7 @@ function OtpEntry(props: Readonly<OtpEntryProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   entry: {
     absolute: true,
     start: 0,

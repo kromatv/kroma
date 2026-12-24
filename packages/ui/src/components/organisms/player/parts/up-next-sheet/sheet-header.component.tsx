@@ -3,14 +3,13 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
 import { IconCollapse } from '#ui/components/organisms/player/parts/icons.component';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { typeSpec as textRoles } from '#ui/core/tokens';
 import { NO_OUTLINE } from '#ui/lib/field/field-shell';
 import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { usePointerDriving } from '#ui/lib/input/input-source';
 import { useT } from '#ui/services/i18n';
 
-const sDefinition = styles({
+const s = styles({
   sheetTitle: { font: 'display', fontSize: textRoles.h2.size, fontWeight: '700' },
   headerRow: { row: true },
   headerBox: { flex: true, px: 56, pt: 28, pb: 18 },
@@ -27,7 +26,6 @@ interface SheetHeaderProps {
  * Registered while parked so it keeps its place above the grid, since the
  * navigator fixes a node's order when it mounts. */
 export function SheetHeader({ open, onToggle }: Readonly<SheetHeaderProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const title = t('player.upNextTitle');
 

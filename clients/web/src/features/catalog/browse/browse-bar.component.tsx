@@ -10,7 +10,6 @@ import {
   styles,
   useBreakpoint,
   useStyleScope,
-  useStyles,
   useThemeVersion,
 } from '@kromatv/ui/kit';
 import { type ReactNode, type RefObject, useRef } from 'react';
@@ -34,7 +33,7 @@ const DOCK_TOP = 'calc(max(0.625rem, env(safe-area-inset-top)) + 2.75rem)';
 
 // `position: sticky` and `env()` have no React Native spelling, so the bar's own
 // box stays CSS; everything it contains is the kit's.
-const barStyleDefinition = styles({
+const barStyle = styles({
   root: {
     position: 'sticky',
     zIndex: 30,
@@ -124,7 +123,6 @@ export function BrowseBar({
 function useBarLook(bar: RefObject<HTMLDivElement | null>): string | undefined {
   const scope = useStyleScope();
   useThemeVersion();
-  const barStyle = useStyles(barStyleDefinition);
   const stuck = useStuck(bar);
   const step = useBreakpoint();
   const wide = step === 'lg' || step === 'tv';

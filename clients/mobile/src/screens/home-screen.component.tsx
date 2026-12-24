@@ -1,15 +1,7 @@
 import { ContinueRail, HeroCarousel } from '@kromatv/app';
 import type { ContinueItem } from '@kromatv/client/media';
 import type { HomeEntry } from '@kromatv/core';
-import {
-  activeTheme,
-  Box,
-  color,
-  styles,
-  useStyleScope,
-  useStyles,
-  useThemeVersion,
-} from '@kromatv/ui/kit';
+import { activeTheme, Box, color, styles, useStyleScope, useThemeVersion } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { RefreshControl, ScrollView } from 'react-native';
 import { HomeFilterChips } from '#mobile/components/home-filter-chips.component';
@@ -28,7 +20,6 @@ import { TAB_BAR_CLEARANCE } from '#mobile/lib/theme';
 export default function Home() {
   const scope = useStyleScope();
   useThemeVersion();
-  const s = useStyles(sDefinition);
   const [filter, setFilter] = useState<TitleFilter>(null);
   const { home, featured, resumable, refresh } = useHomeQueries();
 
@@ -86,7 +77,7 @@ function ContinueWatching({ entries }: Readonly<{ entries: ContinueItem[] }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   screen: { flex: true, bg: 'bg' },
   end: { h: TAB_BAR_CLEARANCE },
 });

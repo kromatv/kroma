@@ -1,6 +1,5 @@
 import { Box } from '#ui/components/atoms/box';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import type { PlayerView } from './hooks/use-player-root.hook';
 import { SkipIntroButton } from './parts/skip-intro-button';
@@ -12,7 +11,6 @@ interface PlayerControlsProps {
 }
 
 function TopEdge({ player }: Readonly<PlayerControlsProps>) {
-  const s = useStyles(sDefinition);
   const { slots, layout, nav, chrome, close } = player;
   return (
     <Box
@@ -78,7 +76,6 @@ function BottomEdge({ player }: Readonly<PlayerControlsProps>) {
 /** The column the remote walks: the top bar, the skip pill, the seek bar and the row
  *  of controls. */
 export function PlayerControls({ player }: Readonly<PlayerControlsProps>) {
-  const s = useStyles(sDefinition);
   return (
     <Box style={s.layer}>
       <FocusColumn style={s.column} onKey={player.nav.chromeKey}>
@@ -90,7 +87,7 @@ export function PlayerControls({ player }: Readonly<PlayerControlsProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   layer: { fill: true, z: 20, pointerEvents: 'box-none' },
   column: { fill: true, pointerEvents: 'box-none' },
   inert: { pointerEvents: 'none' },

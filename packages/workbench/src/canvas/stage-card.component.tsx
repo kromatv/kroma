@@ -1,4 +1,4 @@
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import type { ColorToken } from '@kromatv/ui/tokens';
 import type { ReactNode } from 'react';
 import { type LayoutChangeEvent, ScrollView } from 'react-native';
@@ -20,7 +20,6 @@ interface StageCardProps {
 /** The stage with no device around it: a card the component sits on. */
 function StageCard(props: Readonly<StageCardProps>) {
   const { surface, pad, inset, width, area, onLayout, children } = props;
-  const s = useStyles(sDefinition);
   const room = area.width ? area.width - (inset + pad) * 2 : 0;
   return (
     <ScrollView
@@ -50,7 +49,6 @@ interface StagedProps {
 }
 
 function Staged({ width, room, children }: Readonly<StagedProps>) {
-  const s = useStyles(sDefinition);
   const stage = stageWidth(width, room);
   if (stage.width === undefined) {
     return <Fit room={room}>{children}</Fit>;
@@ -71,7 +69,6 @@ function Staged({ width, room, children }: Readonly<StagedProps>) {
 // `scale(0.8)` it reads 0.8 of its real width while its children lay out
 // against the full one. Those stories declare `width`.
 function Fit({ room, children }: Readonly<Omit<StagedProps, 'width'>>) {
-  const s = useStyles(sDefinition);
   const [natural, measure] = useMeasuredSize();
   const shrunk = shrunkTo(natural, room);
   const transform = shrunk && { transform: [{ scale: shrunk.scale }], transformOrigin: '0 0' };
@@ -93,7 +90,7 @@ function captionOf({ width, height }: Size, scale: number): string[] {
   return ['Fit', `${Math.round(width)} × ${Math.round(height)}`, `${Math.round(scale * 100)}%`];
 }
 
-const sDefinition = styles({
+const s = styles({
   scroll: { flex: true },
   // `self: stretch` so the scroller takes the stage's width and scrolls within
   // it; hugging its content it would grow and overflow the card.

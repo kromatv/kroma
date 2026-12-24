@@ -1,4 +1,4 @@
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { type ReactElement, type Ref, useImperativeHandle, useRef } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -74,7 +74,6 @@ export function PosterGrid({ ref, ...props }: Readonly<PosterGridProps>) {
 }
 
 function Cell({ card, width }: Readonly<{ card: CardModel; width: number }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box style={s.cell}>
       <PosterCard card={card} width={width} labelled />
@@ -82,6 +81,6 @@ function Cell({ card, width }: Readonly<{ card: CardModel; width: number }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   cell: { px: POSTER_GAP / 2, pb: spacing.md },
 });

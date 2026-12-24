@@ -2,7 +2,6 @@ import { Children, type ReactNode, useContext } from 'react';
 import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { Frost } from '#ui/components/atoms/frost';
 import { Text } from '#ui/components/atoms/text';
-import { useSv } from '#ui/core';
 import { Caret } from '#ui/lib/field/caret.component';
 import {
   OtpGroupStartContext,
@@ -52,7 +51,7 @@ function slotState(slot: OtpSlotState): 'filled' | 'active' | 'empty' {
 function Slot() {
   const slot = useOtpSlot();
   const { size, invalid, disabled, mask } = slot;
-  const s = useSv(otpVariants)({ size, state: slotState(slot), invalid, disabled });
+  const s = otpVariants({ size, state: slotState(slot), invalid, disabled });
   return (
     <Frost>
       <Box style={s.slot}>

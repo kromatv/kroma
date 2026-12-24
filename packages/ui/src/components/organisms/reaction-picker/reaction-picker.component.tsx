@@ -5,7 +5,6 @@ import { IconButton, type IconButtonProps } from '#ui/components/atoms/icon-butt
 import { Text } from '#ui/components/atoms/text';
 import { Popover } from '#ui/components/organisms/popover';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import {
   type ChangeDetails,
   type ControlOf,
@@ -53,7 +52,7 @@ const FACE_BOX = 44;
 const FACE_GAP = 4;
 const FACE_GROWS = 1.35;
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, align: 'flex-start', gap: ITEM_GAP },
   faces: { row: true, center: true, gap: FACE_GAP },
   item: { flex: true, minW: 0, align: 'center', gap: 12 },
@@ -92,7 +91,6 @@ function Root({
   children,
   ...props
 }: Readonly<ReactionPickerRootProps>) {
-  const s = useStyles(sDefinition);
   const [{ value, open, choose, setOpen }] = useControl(reactionPickerControl, props);
   const [items, rest] = sortParts(children, Item);
   const { faces, width } = rowOf(partsOf(children, Item));
@@ -157,7 +155,6 @@ function useItemButton({ value, label }: Pick<ReactionPickerItemProps, 'value' |
 }
 
 function Item({ value, icon, activeIcon, label, children }: Readonly<ReactionPickerItemProps>) {
-  const s = useStyles(sDefinition);
   const button = useItemButton({ value, label });
   const chosen = button.active;
   if (children !== undefined) {

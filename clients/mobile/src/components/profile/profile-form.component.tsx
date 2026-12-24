@@ -1,4 +1,4 @@
-import { Box, Button, type ButtonProps, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, type ButtonProps, styles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { ProfileNote } from '#mobile/components/profile/profile-note.component';
 import type { Saving } from '#mobile/components/profile/saving.hook';
@@ -13,8 +13,6 @@ interface ProfileFormProps extends Pick<ButtonProps, 'variant' | 'label' | 'disa
 /** A card of fields, the button that saves them and how the last save ended. */
 export function ProfileForm(props: Readonly<ProfileFormProps>) {
   const { saving, onSave, children, ...button } = props;
-  const s = useStyles(sDefinition);
-
   return (
     <Box style={s.card}>
       {children}
@@ -24,7 +22,7 @@ export function ProfileForm(props: Readonly<ProfileFormProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   card: { gap: 10, p: spacing.md, bg: 'surface1', radius: radius.lg, border: 'border' },
   submit: { mt: 4 },
 });

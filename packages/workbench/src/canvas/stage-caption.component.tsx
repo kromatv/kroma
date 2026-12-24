@@ -1,8 +1,7 @@
-import { styles, Text, useStyles } from '@kromatv/ui/kit';
+import { styles, Text } from '@kromatv/ui/kit';
 
 /** The small print over a stage that is not drawn one to one. */
 function StageCaption({ parts }: Readonly<{ parts: readonly (string | null)[] }>) {
-  const s = useStyles(sDefinition);
   return (
     <Text variant="meta" color="textDim" style={s.caption}>
       {parts.filter(Boolean).join('  ·  ')}
@@ -10,6 +9,6 @@ function StageCaption({ parts }: Readonly<{ parts: readonly (string | null)[] }>
   );
 }
 
-const sDefinition = styles({ caption: { fontSize: 11, opacity: 0.75 } });
+const s = styles({ caption: { fontSize: 11, opacity: 0.75 } });
 
 export { StageCaption };

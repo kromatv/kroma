@@ -1,7 +1,7 @@
 import type { Notification } from '@kromatv/client/notifications';
 import { NotificationButtons, NotificationCard } from '@kromatv/admin';
 import { notificationLink, notificationUpdatedAt, sizedImageUrl } from '@kromatv/core';
-import { Badge, Box, classes, ListRow, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Badge, Box, classes, ListRow, styles, Text } from '@kromatv/ui/kit';
 import { ReadToggle, RestoreButton } from '#web/features/notifications/row-control.component';
 import { useReadState } from '#web/features/notifications/use-notifications.hook';
 import { usePress } from '#web/features/notifications/use-press.hook';
@@ -35,7 +35,6 @@ export function NotificationEntry({
 }
 
 function OpenRow({ one, onNavigate }: RowProps) {
-  const s = useStyles(sDefinition);
   const { markRead } = useReadState();
   const { label, ...text } = useRowText(one);
   const href = notificationLink(one);
@@ -64,7 +63,6 @@ function OpenRow({ one, onNavigate }: RowProps) {
 type RowCardProps = Readonly<{ one: Notification } & Omit<ReturnType<typeof useRowText>, 'label'>>;
 
 function RowCard({ one, repeat, meta, time }: RowCardProps) {
-  const s = useStyles(sDefinition);
   const arrivedAt = new Date(notificationUpdatedAt(one)).toISOString();
   return (
     <NotificationCard
@@ -116,7 +114,7 @@ function RowButtons({ one, onNavigate }: RowProps) {
 
 // Room at the right for the toggle laid over the row, so a long title ellipses
 // before it reaches the button rather than running under it.
-const sDefinition = styles({
+const s = styles({
   rowPad: { ps: 8, pe: 46 },
   tabular: { fontVariantNumeric: 'tabular-nums' },
 });

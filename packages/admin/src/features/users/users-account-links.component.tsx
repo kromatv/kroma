@@ -8,18 +8,15 @@ import {
   Icon,
   ListRow,
   Row,
-  resolveStyles,
   styles,
   Text,
   useConfirm,
-  useStyleScope,
-  useThemeVersion,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useAsyncAction, useAdminHost } from '@kromatv/module-sdk';
 import { LinkResult } from '#admin/features/users/users-link-result.component';
 
-const sDefinition = styles({
+const s = styles({
   code: { fontFamily: 'monospace', letterSpacing: 4 },
 });
 
@@ -107,12 +104,10 @@ function EmailVerification({ user }: Readonly<{ user: AdminUser }>) {
 
 function MintedReset({ reset }: Readonly<{ reset: ResetCreated }>) {
   const t = useT();
-  const scope = useStyleScope();
-  useThemeVersion();
   return (
     <Callout.Root tone="accent">
       <Callout.Title>{t('admin.resetCode')}</Callout.Title>
-      <Text variant="heading" textAlign="center" style={resolveStyles(sDefinition, scope).code}>
+      <Text variant="heading" textAlign="center" style={s.code}>
         {reset.code}
       </Text>
       <Text variant="meta" color="textMuted">

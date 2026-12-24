@@ -1,6 +1,5 @@
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
-import { useStyles } from '#ui/core';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { panel } from './panel-style';
 import { SelectRow } from './select-row.component';
@@ -23,15 +22,13 @@ export function PickList<V extends string | number>({
   hint,
   ...picking
 }: Readonly<PickListProps<V>>) {
-  const s = useStyles(panel);
-
   if (!hint) {
     return <Options {...picking} />;
   }
   return (
     <Box>
       <Options {...picking} />
-      <Text style={s.panelHint}>{hint}</Text>
+      <Text style={panel.panelHint}>{hint}</Text>
     </Box>
   );
 }
@@ -42,10 +39,8 @@ function Options<V extends string | number>({
   onSelect,
   onBack,
 }: Readonly<PickListProps<V>>) {
-  const s = useStyles(panel);
-
   return (
-    <FocusColumn style={s.panelList}>
+    <FocusColumn style={panel.panelList}>
       {options.map(({ value, label, sub }) => (
         <SelectRow
           key={value}

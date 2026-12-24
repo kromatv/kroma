@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { styles, useStyles } from '#ui/core';
+import { styles } from '#ui/core';
 import { FocusScope } from '../focus/focus-scope.component';
 
 export interface FocusHold {
@@ -17,7 +17,6 @@ export function HeldFocus({
   bridge,
   children,
 }: Readonly<FocusHold & { children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   if (!trapped) {
     return children;
   }
@@ -28,4 +27,4 @@ export function HeldFocus({
   );
 }
 
-const sDefinition = styles({ fill: { flex: true } });
+const s = styles({ fill: { flex: true } });

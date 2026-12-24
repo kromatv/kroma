@@ -1,5 +1,5 @@
 import { useDebouncedValue } from '@kromatv/core/react';
-import { Box, Field, styles, Text, typeSpec, useStyles } from '@kromatv/ui/kit';
+import { Box, Field, styles, Text, typeSpec } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeptSearchResults } from '#mobile/components/kept-search-results.component';
@@ -12,7 +12,6 @@ import { useServerReachable } from '#mobile/lib/offline/offline';
 import { spacing, type } from '#mobile/lib/theme';
 
 export default function SearchScreen() {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { top } = useSafeAreaInsets();
   const gutters = useGutters();
@@ -48,7 +47,7 @@ function Answer({ typed }: Readonly<{ typed: string }>) {
   return reachable ? <TitleMatches search={search} /> : <KeptSearchResults query={query} />;
 }
 
-const sDefinition = styles({
+const s = styles({
   screen: { flex: true, bg: 'bg' },
   head: { gap: spacing.sm, pb: spacing.md },
   title: { ...type.display, fontSize: typeSpec.heading.size },

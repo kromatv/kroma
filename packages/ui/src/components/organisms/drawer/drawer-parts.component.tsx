@@ -10,7 +10,6 @@ import { Divider } from '#ui/components/atoms/divider';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { IconButton, type IconButtonProps } from '#ui/components/atoms/icon-button';
 
-import { useStyles } from '#ui/core/styles';
 import { FocusScrollView } from '#ui/lib/scroll/focus-scroll-view.component';
 import { SurfaceBand } from '#ui/lib/surface/surface-band.component';
 import { useTDefault } from '#ui/services/i18n';
@@ -62,8 +61,6 @@ function Header({ children, style }: Readonly<DrawerBandProps>) {
 /** The scrolling middle, and the only part of the sheet that scrolls. */
 function Panel({ children, style }: Readonly<DrawerBandProps>) {
   const scope = useStyleScope();
-
-  const s = useStyles(sDefinition);
 
   const { pad } = useShell();
   return (
@@ -122,7 +119,6 @@ function Close({ variant = 'ghost', ...button }: Readonly<DrawerCloseProps>) {
  *  the first after the last. Renders nothing on a sheet with no snap points.
  *  Write it first in a `<Drawer.Header>`. */
 function Handle() {
-  const s = useStyles(sDefinition);
   const { step } = useShell();
   const t = useTDefault();
   if (!step) {
@@ -135,7 +131,7 @@ function Handle() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   panel: { shrink: 1 },
   handle: { center: true, h: 24, mt: -12, mb: 8, radius: 'md' },
   grip: { w: 48, h: 5, radius: 'circle', bg: 'tint/20' },

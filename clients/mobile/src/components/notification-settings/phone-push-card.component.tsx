@@ -1,4 +1,4 @@
-import { Box, color, styles, Text, useStyles, useTheme } from '@kromatv/ui/kit';
+import { Box, color, styles, Text, useTheme } from '@kromatv/ui/kit';
 import { ActivityIndicator, Pressable } from 'react-native';
 import { useT } from '#mobile/lib/i18n';
 import { radius, spacing, type } from '#mobile/lib/theme';
@@ -7,7 +7,6 @@ import { usePhonePush } from './phone-push.hook';
 /** Push on this phone: what it does and the button that turns it on or off, or
  *  why this phone cannot have it. */
 export function PhonePushCard() {
-  const s = useStyles(sDefinition);
   const t = useT();
   const push = usePhonePush();
 
@@ -27,7 +26,6 @@ export function PhonePushCard() {
 }
 
 function ToggleButton({ push }: Readonly<{ push: ReturnType<typeof usePhonePush> }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const theme = useTheme();
 
@@ -46,7 +44,7 @@ function ToggleButton({ push }: Readonly<{ push: ReturnType<typeof usePhonePush>
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   card: { px: 12, py: 8, bg: 'surface1', radius: radius.lg },
   head: { row: true, align: 'flex-start', gap: spacing.sm },
   text: { flex: true, gap: 2 },

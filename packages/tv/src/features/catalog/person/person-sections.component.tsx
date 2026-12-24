@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { Box, FocusScroll, styles, Text, TopFade, useStyles } from '@kromatv/ui/kit';
+import { Box, FocusScroll, styles, Text, TopFade } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { type GridCard, PagePosterGrid } from '#tv/features/catalog/home/poster-grid.component';
 import { SCREEN_PAD } from '#tv/shared/stage';
@@ -33,7 +33,6 @@ export function PersonSections({
   held,
   elsewhere,
 }: Readonly<{ held: GridCard[]; elsewhere: GridCard[] }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <TopFade style={s.scroll}>
@@ -55,7 +54,7 @@ export function PersonSections({
 
 const REST = 150;
 
-const sDefinition = styles({
+const s = styles({
   scroll: { flex: true, minH: 0 },
   content: { px: SCREEN_PAD, pt: 32 },
 });

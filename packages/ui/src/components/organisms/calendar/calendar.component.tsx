@@ -1,4 +1,4 @@
-import { styles, useStyles } from '#ui/core';
+import { styles } from '#ui/core';
 import { CONTROL, useEntryDefaults } from '#ui/lib/field/field-shell';
 import { FocusColumn, FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { RingScope } from '#ui/lib/focus-ring/ring-scope.component';
@@ -31,7 +31,6 @@ function Month({ month, at }: Readonly<{ month: string; at: number }>) {
  * ```
  */
 function Root(props: Readonly<CalendarRootProps>) {
-  const s = useStyles(sDefinition);
   const entry = useEntryDefaults();
   const { days, view } = useCalendarState({ ...props, size: props.size ?? entry.size });
   return (
@@ -49,7 +48,7 @@ function Root(props: Readonly<CalendarRootProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   months: { wrap: true, align: 'flex-start' },
 });
 

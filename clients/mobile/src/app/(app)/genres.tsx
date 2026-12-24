@@ -1,4 +1,4 @@
-import { EmptyState, styles, useStyles } from '@kromatv/ui/kit';
+import { EmptyState, styles } from '@kromatv/ui/kit';
 import { ScrollView } from 'react-native';
 import { GenreTiles } from '#mobile/components/genre-tiles.component';
 import { PageHeader } from '#mobile/components/page-header.component';
@@ -10,8 +10,6 @@ import { useLibraryGenres } from '#mobile/lib/library-genres.hook';
 import { spacing } from '#mobile/lib/theme';
 
 export default function Genres() {
-  const s = useStyles(sDefinition);
-
   const t = useT();
   const gutters = useGutters();
   const { lookup, genres, showcases } = useLibraryGenres();
@@ -36,6 +34,6 @@ export default function Genres() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   content: { pt: spacing.sm, pb: spacing.xl },
 });

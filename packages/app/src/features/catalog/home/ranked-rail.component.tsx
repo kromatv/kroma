@@ -11,7 +11,6 @@ import {
   styles,
   tintGradient,
   useHover,
-  useStyles,
   VirtualRail,
 } from '@kromatv/ui/kit';
 import { usePageWidth } from '#app/shared/layout/page-width.hook';
@@ -39,7 +38,7 @@ function useTileSize(): TileSize {
   return { width, height, numeral, column: numeralColumn(numeral) };
 }
 
-const sDefinition = styles({
+const s = styles({
   hit: { row: true, align: 'flex-end' },
   numeral: { me: -TUCK, align: 'flex-end' },
   poster: {
@@ -57,7 +56,6 @@ interface RankedTileProps {
 }
 
 function RankedFace({ row, size, hovered }: Readonly<RankedTileProps & { hovered: boolean }>) {
-  const s = useStyles(sDefinition);
   const { client, imageUrl } = useAppPlatform();
   const { width, height } = size;
 
@@ -83,7 +81,6 @@ function RankedFace({ row, size, hovered }: Readonly<RankedTileProps & { hovered
 }
 
 function RankedTile({ row, size }: Readonly<RankedTileProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { TitleLink, TitleMenu, openTitle } = useAppPlatform();
   const { hovered, hoverProps } = useHover();

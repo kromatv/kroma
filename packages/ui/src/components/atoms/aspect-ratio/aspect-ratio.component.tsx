@@ -1,7 +1,6 @@
 import type { ReactElement } from 'react';
 import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import type { CornerValue } from '#ui/core/tokens/layout';
 import { useRingScope } from '#ui/lib/focus-ring/ring-scope';
 import { Slot } from '#ui/lib/parts/slot.component';
@@ -28,7 +27,6 @@ interface AspectRatioProps extends Omit<BoxProps, 'aspect' | 'radius' | 'overflo
  * ```
  */
 function AspectRatio({ ratio, radius, children, ...box }: Readonly<AspectRatioProps>) {
-  const s = useStyles(sDefinition);
   const nested = useRingScope()?.corner;
   return (
     <Box {...box} aspect={ratio} radius={radius ?? nested} overflow="hidden">
@@ -37,7 +35,7 @@ function AspectRatio({ ratio, radius, children, ...box }: Readonly<AspectRatioPr
   );
 }
 
-const sDefinition = styles({ fill: { fill: true } });
+const s = styles({ fill: { fill: true } });
 
 export type { AspectRatioProps };
 export { AspectRatio };

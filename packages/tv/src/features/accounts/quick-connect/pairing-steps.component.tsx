@@ -6,14 +6,12 @@ import {
   styles,
   Text,
   typeSpec as textRoles,
-  useStyles,
 } from '@kromatv/ui/kit';
 import type { PairingCode } from './use-pairing.hook';
 
 /** The two ways to approve this television from another device, its QR or its
  * code, and that it is waiting for one. */
 export function PairingSteps({ code, qr }: Readonly<PairingCode>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <>
@@ -60,7 +58,7 @@ function WaitingPill() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   code: {
     fontSize: textRoles.codeTv.size,
     lineHeight: 96,

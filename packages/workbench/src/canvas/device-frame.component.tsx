@@ -1,4 +1,4 @@
-import { Box, styles, useStyles, useTheme } from '@kromatv/ui/kit';
+import { Box, styles, useTheme } from '@kromatv/ui/kit';
 import { type ColorToken, nestedRadius } from '@kromatv/ui/tokens';
 import type { ReactNode } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
@@ -47,7 +47,6 @@ type CasingProps = Omit<DeviceFrameProps, 'viewport'> & { scale: number };
 // The casing marks where the viewport starts even when the stage is set to the
 // same surface as the page behind it.
 function Casing({ device, scale, surface, pad, children }: Readonly<CasingProps>) {
-  const s = useStyles(sDefinition);
   const theme = useTheme();
   const borderWidth = hairline(scale);
   return (
@@ -88,7 +87,7 @@ function captionOf({ viewport, device, scale }: Framed): (string | null)[] {
   ];
 }
 
-const sDefinition = styles({
+const s = styles({
   case: { borderColor: 'borderStrong', shadow: 'pop' },
   screen: { borderColor: 'border' },
 });

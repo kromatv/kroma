@@ -1,12 +1,5 @@
 import { useFormat } from '@kromatv/ui';
-import {
-  Box,
-  type ColorValue,
-  radius as cornerRadius,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, type ColorValue, radius as cornerRadius, styles, Text } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useDownloads } from '#mobile/lib/downloads';
@@ -28,7 +21,6 @@ const useDisk = () =>
 /** How the phone's disk is shared between the downloads, everything else and
  *  what is free. Draws nothing until the phone has said how large it is. */
 export function StorageMeter() {
-  const s = useStyles(sDefinition);
   const t = useT();
   const { bytes } = useFormat();
   const { totalBytes: app } = useDownloads();
@@ -56,8 +48,6 @@ export function StorageMeter() {
 }
 
 function Entry({ tint, label }: Readonly<{ tint?: ColorValue; label: string }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box style={s.entry}>
       <Box bg={tint} style={[s.dot, !tint && s.dotOutlined]} />
@@ -66,7 +56,7 @@ function Entry({ tint, label }: Readonly<{ tint?: ColorValue; label: string }>) 
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   meter: { gap: 10, px: 8, mt: spacing.lg },
   track: {
     row: true,

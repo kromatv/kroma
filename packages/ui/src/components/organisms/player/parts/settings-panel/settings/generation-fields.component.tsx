@@ -3,7 +3,6 @@ import { langKey } from '@kromatv/core';
 import type { MessageKey, Translate } from '@kromatv/i18n';
 import { Text } from '#ui/components/atoms/text';
 import type { PlayerSub } from '#ui/components/organisms/player/types';
-import { useStyles } from '#ui/core';
 import { useT } from '#ui/services/i18n';
 import { CycleField } from './cycle-field.component';
 import type { Cycle } from './generation-form.hook';
@@ -51,11 +50,10 @@ export function TranscribeFields({
 }
 
 export function TranslateFields({ source }: Readonly<{ source: Cycle<PlayerSub> }>) {
-  const s = useStyles(panel);
   const t = useT();
 
   if (!source.value) {
-    return <Text style={s.panelEmpty}>{t('player.subNoSource')}</Text>;
+    return <Text style={panel.panelEmpty}>{t('player.subNoSource')}</Text>;
   }
   return (
     <CycleField

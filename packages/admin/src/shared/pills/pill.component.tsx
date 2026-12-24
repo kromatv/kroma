@@ -13,7 +13,6 @@ import {
   type StyleScope,
   Text,
   type TypeRole,
-  useStyles,
   useStyleScope,
   useThemeVersion,
 } from '@kromatv/ui/kit';
@@ -48,7 +47,7 @@ export function Pill({ ink, bg, variant = 'meta', leading, children }: Readonly<
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   dot: { radius: 'circle', flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   breathe: {
     animationKeyframes: 'kroma-breathe',
@@ -80,8 +79,6 @@ interface PillDotProps {
 export function PillDot({ tone, size = 6, pulse }: Readonly<PillDotProps>) {
   const scope = useStyleScope();
   useThemeVersion();
-
-  const s = useStyles(sDefinition);
 
   return <Box style={[s.dot, dotOf(size, tone, scope), pulse ? s.breathe : null]} />;
 }

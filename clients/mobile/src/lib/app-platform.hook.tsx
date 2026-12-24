@@ -12,7 +12,7 @@ import type {
 } from '@kromatv/app';
 import { lanBeacon } from '@kromatv/lan-beacon';
 import { callOnDemand, FacePicture } from '@kromatv/room-call/native';
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import * as Haptics from 'expo-haptics';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useMemo } from 'react';
@@ -39,7 +39,7 @@ function feedback(touch: Feedback): void {
   void TOUCH[touch]();
 }
 
-const sDefinition = styles({
+const s = styles({
   dock: { absolute: true, end: 6, justify: 'center', align: 'flex-end' },
 });
 
@@ -73,7 +73,6 @@ function PageInFront({ children }: Readonly<PageInFrontProps>) {
 }
 
 function EdgeDock({ children }: Readonly<EdgeDockProps>) {
-  const s = useStyles(sDefinition);
   const insets = useSafeAreaInsets();
 
   return (

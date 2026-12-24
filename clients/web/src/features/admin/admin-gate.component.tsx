@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { Box, classes, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, classes, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { isAnyAdmin } from '#web/features/admin/hooks';
 import { AdminLayout } from '#web/features/admin/shell';
@@ -8,10 +8,9 @@ import { useAuth } from '#web/shared/lib/providers/auth';
 import { page } from '#web/shared/ui';
 
 function NoAccess() {
-  const s = useStyles(page);
   const t = useT();
   return (
-    <main className={classes(s.screen)}>
+    <main className={classes(page.screen)}>
       <Box flex center px={24}>
         <Text variant="body" color="textMuted">
           {t('admin.noAdminAccess')}

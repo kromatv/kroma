@@ -1,15 +1,5 @@
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  Button,
-  Combobox,
-  Divider,
-  Field,
-  Row,
-  Select,
-  styles,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Box, Button, Combobox, Divider, Field, Row, Select, styles } from '@kromatv/ui/kit';
 import { CardActions } from '#admin/features/ai/ai-provider-actions.component';
 import { AdvancedSettings } from '#admin/features/ai/ai-provider-advanced.component';
 import {
@@ -23,7 +13,7 @@ import {
 } from '#admin/features/ai/ai-provider-spec';
 import type { ProviderFieldsProps } from '#admin/features/ai/ai-provider-tools.hook';
 
-const sDefinition = styles({
+const s = styles({
   mono: { fontFamily: 'monospace' },
 });
 
@@ -100,7 +90,6 @@ function KindField({ form, tools }: Readonly<ProviderFieldsProps>) {
 }
 
 function BaseUrlField({ form, tools }: Readonly<ProviderFieldsProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Field.Root label={t('admin.aiBaseUrl')} maxW={480} mb={16}>
@@ -117,7 +106,6 @@ function BaseUrlField({ form, tools }: Readonly<ProviderFieldsProps>) {
 }
 
 function KeyField({ form, tools, spec }: Readonly<ProviderFieldsProps & { spec: Spec }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const need = spec.apiKey === 'required' ? t('admin.aiRequired') : t('admin.aiOptional');
   return (

@@ -1,6 +1,6 @@
 import { posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, classes, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, classes, styles } from '@kromatv/ui/kit';
 import { heldTitle } from '#web/features/catalog/detail/held-title';
 import {
   HERO_TEXT_END,
@@ -17,7 +17,7 @@ import type { TitleView } from '#web/shared/lib/catalog/title-view';
 import { useBack } from '#web/shared/lib/navigation/use-back.hook';
 import { page } from '#web/shared/ui';
 
-const sDefinition = styles({ frame: { position: 'relative', minHeight: '62vh' } });
+const s = styles({ frame: { position: 'relative', minHeight: '62vh' } });
 
 const SECTION = { movie: '/movies', show: '/shows' } as const;
 const COLUMN_GAP = { base: 24, md: 40 } as const;
@@ -44,8 +44,6 @@ function TitleFields({ view }: Readonly<{ view: TitleView }>) {
  * poster, what the title is and what can be done with it. */
 export function TitleHero(props: HeroActionsProps) {
   const { view } = props;
-  const s = useStyles(sDefinition);
-  const pageScoped = useStyles(page);
   const artId = artIdOf(view);
   const back = useBack(heldTitle(view) ? SECTION[view.kind] : '/search');
   return (
@@ -56,7 +54,7 @@ export function TitleHero(props: HeroActionsProps) {
       />
       <HeroBack onBack={back} />
       <HeroTheme url={view.themeUrl} />
-      <div className={classes(pageScoped.gutter)}>
+      <div className={classes(page.gutter)}>
         <Box row wrap align="flex-start" gap={COLUMN_GAP} pb={26} pt={COPY_TOP}>
           <HeroPoster artId={artId} poster={view.poster} />
           <HeroCopy {...props} />

@@ -1,15 +1,14 @@
 import type { CalendarEntry } from '@kromatv/client/requests';
 import { datedDayLabel, episodeTag } from '@kromatv/core';
 import { useLocale, useT } from '@kromatv/ui';
-import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, Text } from '@kromatv/ui/kit';
 
-const sDefinition = styles({
+const s = styles({
   italic: { fontStyle: 'italic' },
   tag: { w: 62, shrink: 0, fontVariant: ['tabular-nums'] },
 });
 
 function AirDate({ airDate }: Readonly<{ airDate: string | null }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const locale = useLocale();
   if (!airDate) {
@@ -28,7 +27,6 @@ function AirDate({ airDate }: Readonly<{ airDate: string | null }>) {
 
 /** The number, the name and the air date of an episode, in the columns of its row. */
 export function EpisodeCells({ entry }: Readonly<{ entry: CalendarEntry }>) {
-  const s = useStyles(sDefinition);
   return (
     <>
       <Text variant="meta" font="mono" color="textDim" style={s.tag}>

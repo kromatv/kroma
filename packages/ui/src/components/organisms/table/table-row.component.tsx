@@ -11,7 +11,6 @@ import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 import type { Radius } from '#ui/core/tokens/layout';
-import { useStyles } from '#ui/core/styles';
 import { useRingScope } from '#ui/lib/focus-ring/ring-scope';
 import { useTable } from './table-context';
 import { Placed, parts } from './table-place';
@@ -41,8 +40,6 @@ function hostOf(children: ReactNode): RowHost {
 }
 
 function Row({ asChild = false, selected, onPress, children }: Readonly<TableRowProps>) {
-  const s = useStyles(sDefinition);
-
   const scope = useStyleScope();
   const corner = useRingScope()?.corner ?? 0;
   const { variant, head, foot, ruled } = useTable('Row');
@@ -72,7 +69,7 @@ function Row({ asChild = false, selected, onPress, children }: Readonly<TableRow
 
 const ROW_STATES = { hover: { bg: 'tint/7' }, press: { bg: 'tint/12' } } as const;
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, position: 'relative' },
   selected: { bg: 'accent/10' },
   rule: { position: 'absolute', top: 0, h: 1, bg: 'border' },

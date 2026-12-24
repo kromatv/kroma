@@ -7,7 +7,6 @@ import {
   Text,
   fontSizes as textSizes,
   useFocusNav,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { useEffect } from 'react';
 import { useConnection } from '#tv/shared/providers/connection';
@@ -58,7 +57,6 @@ export function TvAddProfile() {
 }
 
 function ServersHeading({ discovering }: Readonly<{ discovering: boolean }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   return (
     <Box row align="center" gap={10} mb={12}>
@@ -74,7 +72,6 @@ function ServerList({
   entries,
   discovering,
 }: Readonly<{ entries: readonly ServerEntry[]; discovering: boolean }>) {
-  const s = useStyles(sDefinition);
   const nav = useNav();
   const { addServer } = useConnection();
   const health = useServersHealth(entries.map((entry) => entry.url));
@@ -106,7 +103,7 @@ function ServerList({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   list: { gap: 12 },
   section: { fontSize: textSizes.caption },
 });

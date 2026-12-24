@@ -1,7 +1,6 @@
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { fontSizes as textSizes } from '#ui/core/tokens';
 
 interface SplashCaptionProps {
@@ -12,7 +11,6 @@ interface SplashCaptionProps {
 /** The corner caption. Bounded on both sides and cut to one line, or a long
  *  title on a portrait phone runs off the edge. */
 export function SplashCaption({ caption, eyebrow }: Readonly<SplashCaptionProps>) {
-  const s = useStyles(sDefinition);
   return (
     <Box absolute start={20} end={20} bottom={20} row align="center" justify="flex-end" gap={13}>
       {eyebrow ? (
@@ -30,7 +28,7 @@ export function SplashCaption({ caption, eyebrow }: Readonly<SplashCaptionProps>
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   eyebrow: { fontSize: textSizes.micro, letterSpacing: 2.6, shrink: 0 },
   caption: { fontSize: textSizes.compactLabel, fontWeight: '500', shrink: 1 },
 });

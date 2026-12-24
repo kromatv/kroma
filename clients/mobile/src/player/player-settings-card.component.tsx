@@ -1,4 +1,4 @@
-import { Box, Icon, type IconName, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Icon, type IconName, styles, Text } from '@kromatv/ui/kit';
 import { Pressable, StyleSheet } from 'react-native';
 import { useT } from '#mobile/lib/i18n';
 import { radius, spacing, type } from '#mobile/lib/theme';
@@ -12,7 +12,6 @@ interface Control {
 }
 
 function SelectionRow({ icon, label, value, onPress }: Readonly<Control & { value: string }>) {
-  const s = useStyles(definition);
   return (
     <Pressable
       accessibilityRole="button"
@@ -35,7 +34,6 @@ function SelectionRow({ icon, label, value, onPress }: Readonly<Control & { valu
 }
 
 function QuickControl({ icon, label, onPress }: Readonly<Control>) {
-  const s = useStyles(definition);
   return (
     <Pressable
       accessibilityRole="button"
@@ -64,7 +62,6 @@ function TrackRows({
   subtitle,
   onOpenSheet,
 }: Readonly<Pick<PlayerSettings, 'audio' | 'subtitle' | 'onOpenSheet'>>) {
-  const s = useStyles(definition);
   const t = useT();
   return (
     <Box style={s.tracks}>
@@ -88,7 +85,6 @@ function TrackRows({
 /** The tracks being played and the speed, each opening its settings, and
  * picture in picture. */
 export function PlayerSettingsCard({ rate, onPip, ...tracks }: Readonly<PlayerSettings>) {
-  const s = useStyles(definition);
   const t = useT();
   return (
     <Box>
@@ -107,7 +103,7 @@ export function PlayerSettingsCard({ rate, onPip, ...tracks }: Readonly<PlayerSe
   );
 }
 
-const definition = styles({
+const s = styles({
   tracks: { bg: 'surface1', radius: radius.lg, overflow: 'hidden' },
   selection: { row: true, align: 'center', gap: spacing.sm + spacing.xs, p: spacing.md },
   selectionIcon: { w: spacing.lg, align: 'center' },

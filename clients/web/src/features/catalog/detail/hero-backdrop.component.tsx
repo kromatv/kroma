@@ -1,5 +1,5 @@
 import { sizedImageUrl } from '@kromatv/core';
-import { Box, styles, useBreakpoint, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, useBreakpoint } from '@kromatv/ui/kit';
 import { Image } from '#web/shared/ui';
 
 // Reading frost light + wide so the backdrop still reads through. The mask
@@ -21,7 +21,7 @@ const PHONE_ART = 460;
  * above it and the ground under it is already dark. */
 export const PHONE_COPY_TOP = 196;
 
-const sDefinition = styles({
+const s = styles({
   vignette: {
     backgroundImage: 'radial-gradient(125% 125% at 80% 22%, transparent 38%, var(--kroma-bg) 94%)',
   },
@@ -67,7 +67,6 @@ export function HeroBackdrop({
   backdrop,
   gradient: art,
 }: Readonly<{ backdrop: string | null; gradient: string }>) {
-  const s = useStyles(sDefinition);
   const wide = useBreakpoint() !== 'base';
 
   const sized = sizedImageUrl(backdrop, typeof window !== 'undefined' ? window.innerWidth : 960);

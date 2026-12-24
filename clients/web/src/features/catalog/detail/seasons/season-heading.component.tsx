@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { Box, Button, classes, Row, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, classes, Row, Text } from '@kromatv/ui/kit';
 import { isOpen } from '#web/features/catalog/detail/seasons/season-rows';
 import type { TitleRequestState } from '#web/features/catalog/detail/use-title-request.hook';
 import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
@@ -37,10 +37,9 @@ function SeasonAsk({ season, request }: Props) {
 /** Heads the episodes, with the buttons that ask for the season on screen and
  * for all of them while either is still missing. */
 export function SeasonHeading({ season, request }: Props) {
-  const pageScoped = useStyles(page);
   const t = useT();
   return (
-    <div className={classes(pageScoped.gutter)}>
+    <div className={classes(page.gutter)}>
       <Box row wrap align="center" between gap={12} mb={16}>
         <h2>
           <Text variant="h2">{t('content.episodes')}</Text>

@@ -1,7 +1,7 @@
 import { sectionRows, WideRail } from '@kromatv/app';
 import { entryBackdrop, entryId, type HomeEntry, posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, styles, Text } from '@kromatv/ui/kit';
 import type { StyleProp, ViewStyle } from 'react-native';
 import type { HomeSection } from '#web/features/catalog/home/entries';
 import {
@@ -13,7 +13,7 @@ import { useAuth } from '#web/shared/lib/providers/auth';
 
 const BACKDROP_W = 1280;
 
-const sDefinition = styles({
+const s = styles({
   stacked: { gap: 12 },
   beside: { row: true, align: 'center', gap: 48 },
   copyBeside: { basis: '30%', shrink: 0, minW: 260, maxW: 420 },
@@ -55,7 +55,6 @@ export function SpotlightCollection({
   section,
   lead,
 }: Readonly<{ section: HomeSection; lead: HomeEntry }>) {
-  const s = useStyles(sDefinition);
   const { client } = useAuth();
   const inset = useSpotlightInset();
   const beside = useSpotlightBeside();

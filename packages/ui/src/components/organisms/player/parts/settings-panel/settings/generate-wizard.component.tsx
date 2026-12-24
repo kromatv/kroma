@@ -4,7 +4,7 @@ import { IconButton } from '#ui/components/atoms/icon-button';
 import { Text } from '#ui/components/atoms/text';
 import type { PlayerSubCapabilities } from '#ui/components/organisms/player/media-types';
 import type { PlayerSub } from '#ui/components/organisms/player/types';
-import { styles, useStyles } from '#ui/core';
+import { styles } from '#ui/core';
 import { gradient } from '#ui/lib/style/css';
 import { useT } from '#ui/services/i18n';
 import type { SubtitleGenRequest } from './gen';
@@ -98,7 +98,6 @@ interface WizardFootProps {
 }
 
 function WizardFoot({ disabled, onStart }: Readonly<WizardFootProps>) {
-  const s = useStyles(definition);
   const t = useT();
 
   return (
@@ -120,7 +119,7 @@ function WizardFoot({ disabled, onStart }: Readonly<WizardFootProps>) {
   );
 }
 
-const definition = styles({
+const s = styles({
   startButton: { mt: 4 },
   backgroundHint: { mx: 2, mt: 12, mb: 4, text: 'captionTv' },
 });

@@ -2,13 +2,13 @@ import type { BuildInfo } from 'virtual:build-info';
 import type { Health } from '@kromatv/client/media';
 import { commitLabel, formatBuildDate } from '@kromatv/core';
 import { useLocale, useT } from '@kromatv/ui';
-import { Divider, Row, StatusDot, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Divider, Row, StatusDot, styles, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { clientStamp, serverStamp, stampLabel } from '#web/shared/lib/device/version-stamp';
 
 const UNKNOWN = '…';
 
-const sDefinition = styles({
+const s = styles({
   value: { fontVariant: ['tabular-nums'], fontWeight: '600' },
 });
 
@@ -24,7 +24,6 @@ function SectionHead({ title, children }: Readonly<{ title: string; children?: R
 }
 
 function InfoRow({ label, value }: Readonly<{ label: string; value: ReactNode }>) {
-  const s = useStyles(sDefinition);
   return (
     <Row between gap={16} py={8}>
       <Text variant="meta" color="textMuted" shrink={0}>

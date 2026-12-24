@@ -4,7 +4,7 @@
 
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
-import { styles, useStyles } from '#ui/core';
+import { styles } from '#ui/core';
 import { GlideBox } from '#ui/lib/motion/glide-box.component';
 import type { GlideRect } from '#ui/lib/motion/glide-box-types';
 import { PAD, ROW_W } from './alphabet-rail-context';
@@ -27,14 +27,11 @@ function lensFor(lit: [number, number], rowH: number): LensBox {
 }
 
 function Lens({ box, chase }: Readonly<{ box: LensBox | null; chase: boolean }>) {
-  const s = useStyles(sDefinition);
   return <GlideBox rect={box} durationMs={chase ? CHASE_MS : TRAVEL_MS} style={s.lens} />;
 }
 
 /** The letter under a scrubbing finger, held clear of it. */
 function Bubble({ letter, y }: Readonly<{ letter: string; y: number }>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box
       absolute
@@ -51,7 +48,7 @@ function Bubble({ letter, y }: Readonly<{ letter: string; y: number }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   bubble: { end: ROW_W + PAD * 2 + 18, w: BUBBLE, h: BUBBLE },
   lens: { absolute: true, radius: 'pill', bg: 'accent' },
 });

@@ -9,7 +9,6 @@ import {
   type UpNextItem,
 } from '#ui/components/organisms/player/parts/up-next-card';
 import { RING_ROOM, styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { FocusColumn, FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { FocusScroll } from '#ui/lib/scroll/focus-scroll.component';
 import { maskImage } from '#ui/lib/style/css';
@@ -20,7 +19,7 @@ import { peekOf, type UpNextSection } from './up-next-sections';
 // it goes: a hard cut reads as a row sliced in half.
 const TOP_FADE = maskImage('linear-gradient(180deg, transparent 0, #000 40px)');
 
-const sDefinition = styles({
+const s = styles({
   list: { flex: true, minH: 0 },
   grid: { gap: 32 },
   row: { row: true, align: 'flex-start', gap: UP_NEXT_GAP },
@@ -48,7 +47,6 @@ interface SheetGridProps {
  * parked sheet shows. */
 export function SheetGrid({ sections, rowWidth, ...group }: Readonly<SheetGridProps>) {
   const drawn = group.live ? sections : peekOf(sections);
-  const s = useStyles(sDefinition);
   const width = rowWidth > 0 ? cellWidth(rowWidth, UP_NEXT_COLUMNS, UP_NEXT_GAP) : undefined;
   const headroom = headroomFor(width);
   return (
@@ -86,7 +84,7 @@ interface SheetGroupProps extends Omit<SheetRowProps, 'row'>, Pick<SheetGridProp
 }
 
 function SheetGroup({ section, titled, onRowWidth, first, ...cards }: Readonly<SheetGroupProps>) {
-  const { eyebrow } = useStyles(playerStyle);
+  const { eyebrow } = playerStyle;
   const t = useT();
   return (
     <Box gap={14} onLayout={(event) => onRowWidth(event.nativeEvent.layout.width)}>
@@ -107,7 +105,6 @@ function SheetGroup({ section, titled, onRowWidth, first, ...cards }: Readonly<S
 }
 
 function SheetRow({ row, width, first, live, onPlay }: Readonly<SheetRowProps>) {
-  const s = useStyles(sDefinition);
   return (
     <FocusRegion style={s.row}>
       {row.map((item, column) => (

@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { Box, classes, Progress, Row, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, classes, Progress, Row, styles, Text } from '@kromatv/ui/kit';
 import type { ScanFeed, ScanPhase } from '#web/features/setup/scan-feed';
 
 const EMPTY_SLOTS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
@@ -11,7 +11,7 @@ const PHASE_LINE = {
   ready: 'setup.scanReady',
 } as const satisfies Record<ScanPhase, string>;
 
-const sDefinition = styles({
+const s = styles({
   pulse: {
     width: 8,
     height: 8,
@@ -39,7 +39,6 @@ const sDefinition = styles({
 });
 
 function Posters({ posters }: Readonly<{ posters: readonly string[] }>) {
-  const s = useStyles(sDefinition);
   const shown = posters.slice(0, SHOWN);
   return (
     <div className={classes(s.strip)}>
@@ -56,7 +55,6 @@ function Posters({ posters }: Readonly<{ posters: readonly string[] }>) {
 /** The scan as it happens: how many titles the library holds, how many are
  * matched, and the newest posters as they arrive. */
 export function ScanLive({ feed }: Readonly<{ feed: ScanFeed }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const line = t(PHASE_LINE[feed.phase]);
   const share = feed.found > 0 ? feed.matched / feed.found : 0;

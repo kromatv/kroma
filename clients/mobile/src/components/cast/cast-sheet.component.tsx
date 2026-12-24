@@ -1,4 +1,4 @@
-import { styles, useStyles } from '@kromatv/ui/kit';
+import { styles } from '@kromatv/ui/kit';
 
 // The device picker, as the app's chrome shows it: a sheet, sized to its
 // content: a household has a handful of TVs, not a hundred languages.
@@ -15,7 +15,6 @@ export function CastSheet({
   ref,
   ...props
 }: Readonly<CastDeviceListProps & { ref?: Ref<SheetHandle> }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
 
   return (
@@ -38,6 +37,6 @@ export function CastSheet({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   body: { gap: 2 },
 });

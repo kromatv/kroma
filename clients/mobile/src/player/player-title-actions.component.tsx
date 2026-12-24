@@ -1,5 +1,5 @@
 import type { MediaItem, ShowId } from '@kromatv/client/media';
-import { Box, Button, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, Button, styles } from '@kromatv/ui/kit';
 import type { Href } from 'expo-router';
 import { useDownloadAction } from '#mobile/components/download-action.hook';
 import { useT } from '#mobile/lib/i18n';
@@ -13,7 +13,6 @@ export function PlayerTitleActions({
   online,
   onLeave,
 }: Readonly<{ item: MediaItem; online: boolean; onLeave(href: Href): void }>) {
-  const s = useStyles(sDefinition);
   const download = useDownloadAction(item);
   const { showId } = item;
   if (!online) {
@@ -46,6 +45,6 @@ function SeriesPill({ showId, onLeave }: Readonly<{ showId: ShowId; onLeave(href
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, wrap: true, gap: spacing.sm },
 });

@@ -10,7 +10,6 @@ import {
   Row,
   Spinner,
   styles,
-  useStyles,
 } from '@kromatv/ui/kit';
 import { EpisodeCells } from '#web/features/requests/missing/episode-cells.component';
 import { epKey, type MissingGroup } from '#web/features/requests/missing/missing-model';
@@ -25,7 +24,7 @@ const ROW_ACTION = {
   request: { icon: 'plus', key: 'requests.askUnit', started: 'requests.asked' },
 } as const;
 
-const sDefinition = styles({
+const s = styles({
   episode: { row: true, align: 'center', gap: 16, flex: true, minW: 0, py: 10, ps: 14 },
 });
 
@@ -68,7 +67,6 @@ interface EpisodePickProps {
 }
 
 function EpisodePick({ entry, name, actions }: Readonly<EpisodePickProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const key = epKey(entry);
   const picked = actions.selected.has(key);

@@ -2,7 +2,7 @@
 // page width (useIsWide), never the device class: iPadOS windows resize
 // freely, so a narrow floating window must collapse back to single-column.
 
-import { Box, styles, useStyles } from '@kromatv/ui/kit';
+import { Box, styles } from '@kromatv/ui/kit';
 import { createContext, type ReactNode, use, useMemo } from 'react';
 import { type StyleProp, useWindowDimensions, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -94,8 +94,6 @@ export function SplitColumns({
   rightFlex?: number;
   style?: StyleProp<ViewStyle>;
 }>) {
-  const s = useStyles(sDefinition);
-
   const wide = useIsWide();
   if (!wide) {
     return (
@@ -113,7 +111,7 @@ export function SplitColumns({
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   splitRow: { row: true, align: 'flex-start', gap: spacing.lg },
   splitStart: { gap: spacing.md, maxW: contentWidth.form },
   splitEnd: { gap: spacing.md, maxW: contentWidth.reading },

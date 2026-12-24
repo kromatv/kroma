@@ -8,14 +8,13 @@ import {
   Text,
   useBreakpoint,
   useStyleScope,
-  useStyles,
   useThemeVersion,
 } from '@kromatv/ui/kit';
 import { BrowseArt } from '#web/features/catalog/browse/browse-art.component';
 import { BrowseTitle } from '#web/features/catalog/browse/browse-title.component';
 import { PAGE_GUTTER } from '#web/shared/ui/page/page';
 
-const sDefinition = styles({
+const s = styles({
   band: {
     position: 'relative',
     display: 'flex',
@@ -72,7 +71,6 @@ export function BrowseHero({
 }: Readonly<BrowseHeroProps>) {
   const scope = useStyleScope();
   useThemeVersion();
-  const s = useStyles(sDefinition);
   const gutter = PAGE_GUTTER[useBreakpoint()];
   return (
     <section className={classes(s.band, bleed(gutter, scope))}>
@@ -92,7 +90,6 @@ export function BrowseHero({
 }
 
 function Count({ text }: Readonly<{ text: string }>) {
-  const s = useStyles(sDefinition);
   return (
     <Box radius="pill" border="white/10" bg="black/30" px={16} py={6} style={s.countFrost}>
       <Text variant="meta" color="textMuted" style={s.tabular}>
@@ -104,7 +101,6 @@ function Count({ text }: Readonly<{ text: string }>) {
 
 function Credit({ title }: Readonly<{ title: string }>) {
   const scope = useStyleScope();
-  const s = useStyles(sDefinition);
   const gutter = PAGE_GUTTER[useBreakpoint()];
   return (
     <Box style={[s.credit, creditAt(gutter, scope)]}>

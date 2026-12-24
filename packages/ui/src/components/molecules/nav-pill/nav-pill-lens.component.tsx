@@ -1,4 +1,4 @@
-import { styles, useStyles } from '#ui/core';
+import { styles } from '#ui/core';
 import { GlideBox } from '#ui/lib/motion/glide-box.component';
 import type { LensRect, NavPillTone } from './nav-pill-context';
 
@@ -15,8 +15,6 @@ interface LensProps {
 /** The amber lens that travels to the item under it. The Root owns it: it is one
  *  box crossing the whole capsule, so no item can draw it. */
 function Lens({ rect, chase, tone, slideX = true }: Readonly<LensProps>) {
-  const s = useStyles(sDefinition);
-  const fill = useStyles(fillDefinition);
   return (
     <GlideBox
       rect={rect}
@@ -27,10 +25,10 @@ function Lens({ rect, chase, tone, slideX = true }: Readonly<LensProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   lens: { absolute: true, radius: 'pill', willChange: 'transform' },
 });
 
-const fillDefinition = styles({ accent: { bg: 'accentSoft' }, neutral: { bg: 'tint/12' } });
+const fill = styles({ accent: { bg: 'accentSoft' }, neutral: { bg: 'tint/12' } });
 
 export { Lens };

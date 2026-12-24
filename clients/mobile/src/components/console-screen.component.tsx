@@ -1,13 +1,5 @@
 import type { MessageKey } from '@kromatv/i18n';
-import {
-  activeTheme,
-  BackButton,
-  Box,
-  color,
-  styles,
-  useStyleScope,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { activeTheme, BackButton, Box, color, styles, useStyleScope } from '@kromatv/ui/kit';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { type ComponentType, type ReactNode, useState } from 'react';
@@ -50,7 +42,6 @@ const besideMenu = (layout: ConsoleLayout, place: ConsolePlace) =>
   layout === 'split' && place.level !== 'detail';
 
 function ConsoleBar({ place }: Readonly<{ place: ConsolePlace }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const router = useRouter();
   const beside = besideMenu(useConsoleLayout(), place);
@@ -70,7 +61,6 @@ export function ConsoleScreen({
   children,
   ...place
 }: Readonly<ConsolePlace & { children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   const scope = useStyleScope();
   const pull = useConsolePull();
   const split = useConsoleLayout() === 'split';
@@ -95,7 +85,7 @@ export function ConsoleScreen({
 
 const PAGE_WIDTH = 960;
 
-const sDefinition = styles({
+const s = styles({
   bar: { row: true, align: 'center', minH: 44, px: { base: spacing.xs, md: spacing.sm } },
   body: {
     w: '100%',

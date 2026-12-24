@@ -7,7 +7,7 @@ import {
   prefsSections,
   typeSwitched,
 } from '@kromatv/core';
-import { Box, fontSizes, styles, Switch, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, fontSizes, styles, Switch, Text } from '@kromatv/ui/kit';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useT } from '#mobile/lib/i18n';
@@ -19,7 +19,6 @@ type Channels = Record<NotificationChannel, boolean>;
 /** How the account is told about each category and each kind under it: one
  *  switch for the app, one for push. A switch saves at once. */
 export function DeliveryMatrix() {
-  const s = useStyles(sDefinition);
   const t = useT();
   const client = useClient();
   const queries = useQueryClient();
@@ -48,7 +47,6 @@ function CategoryCard({
   section: { category, types },
   save,
 }: Readonly<{ section: PrefsSection; save(update: PrefsUpdate): void }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
 
   return (
@@ -73,8 +71,6 @@ interface RowProps {
 }
 
 function Row({ channels, onSwitch, children }: Readonly<RowProps>) {
-  const s = useStyles(sDefinition);
-
   return (
     <Box style={s.row}>
       <Box style={s.rowText}>{children}</Box>
@@ -88,7 +84,7 @@ function Row({ channels, onSwitch, children }: Readonly<RowProps>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   header: { row: true, align: 'center', px: 12 },
   headerSpacer: { flex: true },
   headerCell: {

@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { Box, Chip, FocusRegion, styles, Text, useStyles } from '@kromatv/ui/kit';
+import { Box, Chip, FocusRegion, styles, Text } from '@kromatv/ui/kit';
 
 interface RecentSearchesProps {
   terms: readonly string[];
@@ -8,7 +8,6 @@ interface RecentSearchesProps {
 
 /** The last searches that led somewhere, on one line of the remote. */
 export function RecentSearches({ terms, onPick }: Readonly<RecentSearchesProps>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   if (terms.length === 0) {
     return null;
@@ -34,7 +33,7 @@ export function RecentSearches({ terms, onPick }: Readonly<RecentSearchesProps>)
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, wrap: true, gap: 10 },
   term: { maxW: 240, px: 18, py: 8 },
 });

@@ -1,12 +1,11 @@
 import { Animated, type ViewStyle } from 'react-native';
 import { styles } from '#ui/core';
-import { useStyles } from '#ui/core/styles';
 import { SubtitleRenderer } from '../subtitle-renderer';
 import type { StageProps } from './stage.component';
 import { cueWhileHere } from './stage-elsewhere';
 import { StageOverlay } from './stage-overlay.component';
 
-const sDefinition = styles({ inert: { pointerEvents: 'none' } });
+const s = styles({ inert: { pointerEvents: 'none' } });
 
 type StageCaptionsProps = Readonly<
   Pick<StageProps, 'controller' | 'appearance' | 'clearance' | 'locked' | 'elsewhere'> & {
@@ -18,7 +17,6 @@ type StageCaptionsProps = Readonly<
  * the spinner or the failure. */
 export function StageCaptions(props: StageCaptionsProps) {
   const { controller: c, appearance, clearance, locked, elsewhere, box } = props;
-  const s = useStyles(sDefinition);
   return (
     <Animated.View style={[box, s.inert]}>
       <SubtitleRenderer

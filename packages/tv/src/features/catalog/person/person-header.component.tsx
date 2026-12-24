@@ -1,16 +1,7 @@
 import type { PersonDetail } from '@kromatv/client/media';
 import { personFacts } from '@kromatv/core';
 import { useLocale, useT } from '@kromatv/ui';
-import {
-  Avatar,
-  Box,
-  Chip,
-  DataField,
-  FocusColumn,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Avatar, Box, Chip, DataField, FocusColumn, styles, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { TITLE, UNDER_TOP_NAV } from '#tv/features/catalog/screen-style';
 
@@ -40,7 +31,6 @@ export function PersonHeader({
   titleCount: number | null;
   detail: PersonDetail | null;
 }>) {
-  const s = useStyles(sDefinition);
   const t = useT();
   const locale = useLocale();
   const facts = personFacts(t, detail, locale);
@@ -105,6 +95,6 @@ function Biography({ text }: Readonly<{ text: string }>) {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   copy: { minWidth: 0, flex: 1, gap: 8 },
 });

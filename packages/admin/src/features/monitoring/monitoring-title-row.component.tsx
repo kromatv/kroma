@@ -2,17 +2,7 @@ import type { LibraryTitle } from '@kromatv/client/monitoring';
 import { datedDayLabel } from '@kromatv/core';
 import { ModuleSlot } from '@kromatv/module-sdk';
 import { useFormat, useLocale, useT } from '@kromatv/ui';
-import {
-  Badge,
-  Box,
-  CheckboxFace,
-  Focusable,
-  Progress,
-  Row,
-  styles,
-  Text,
-  useStyles,
-} from '@kromatv/ui/kit';
+import { Badge, Box, CheckboxFace, Focusable, Progress, Row, styles, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { AdminLink } from '#admin/shared/platform/admin-platform';
 import { KindPill } from '#admin/shared/pills/kind-pill.component';
@@ -44,7 +34,7 @@ export interface RowColumns {
 
 const CHECKBOX = 'checkbox';
 
-const sDefinition = styles({
+const s = styles({
   row: { row: true, align: 'center', gap: 16, flex: true, minW: 0, px: 16, py: 12 },
 });
 
@@ -116,7 +106,6 @@ function SelectableBody({
   onSelect,
   children,
 }: Readonly<Pick<RowProps, 'row' | 'selected' | 'onSelect'> & { children: ReactNode }>) {
-  const s = useStyles(sDefinition);
   return (
     <Focusable
       role={CHECKBOX}
@@ -133,7 +122,6 @@ function SelectableBody({
 }
 
 function RowBody({ row, columns, selecting, selected, onSelect }: Readonly<RowProps>) {
-  const s = useStyles(sDefinition);
   const facts = <Facts row={row} columns={columns} />;
   if (selecting) {
     return (

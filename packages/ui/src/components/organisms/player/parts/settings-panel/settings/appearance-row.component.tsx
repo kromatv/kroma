@@ -3,7 +3,6 @@ import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
-import { useStyles } from '#ui/core';
 import { panel, VALUE_ROW_FOCUS } from './panel-style';
 import { StepArrow } from './step-arrow.component';
 import { type Step, stepKeys } from './step-keys';
@@ -23,8 +22,6 @@ export function AppearanceRow({
   onStep,
   children,
 }: Readonly<AppearanceRowProps>) {
-  const s = useStyles(panel);
-
   return (
     <Focusable
       // oxlint-disable-next-line jsx-a11y/aria-role -- React Native's vocabulary, not ARIA's - react-native-web renders `adjustable` as the ARIA `slider`.
@@ -33,12 +30,12 @@ export function AppearanceRow({
       autoFocus={autoFocus}
       onKey={stepKeys(onStep)}
       states={VALUE_ROW_FOCUS}
-      style={s.valueRow}
+      style={panel.valueRow}
     >
       {({ focused }) => (
         <>
           <Box row align="center" between mb={11}>
-            <Text style={s.valueLabel}>{label}</Text>
+            <Text style={panel.valueLabel}>{label}</Text>
             <Arrows label={label} lit={focused} onStep={onStep} />
           </Box>
           {children}

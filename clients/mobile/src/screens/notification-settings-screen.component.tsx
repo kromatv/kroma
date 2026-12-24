@@ -1,4 +1,4 @@
-import { styles, Text, useStyles } from '@kromatv/ui/kit';
+import { styles, Text } from '@kromatv/ui/kit';
 import { ScrollView } from 'react-native';
 import { DeliveryMatrix } from '#mobile/components/notification-settings/delivery-matrix.component';
 import { PhonePushCard } from '#mobile/components/notification-settings/phone-push-card.component';
@@ -9,7 +9,6 @@ import { boxed, contentWidth } from '#mobile/lib/layout';
 import { spacing, type } from '#mobile/lib/theme';
 
 export default function NotificationSettingsScreen() {
-  const s = useStyles(sDefinition);
   const t = useT();
 
   return (
@@ -24,7 +23,7 @@ export default function NotificationSettingsScreen() {
   );
 }
 
-const sDefinition = styles({
+const s = styles({
   body: { gap: spacing.sm, p: spacing.md, ...boxed(contentWidth.grouped) },
   group: {
     ...type.small,
