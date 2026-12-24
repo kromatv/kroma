@@ -4,7 +4,7 @@ import { TABULAR } from '@kromatv/module-sdk';
 import { useLocaleDefault } from '@kromatv/ui';
 import { Box, type ColorValue, Row, Text, useBreakpoint } from '@kromatv/ui/kit';
 import { useModuleName } from '#admin/shared/module-api/module-name.hook';
-import { lineParts } from '#admin/shared/logs/log-line-parts';
+import { lineParts, shortTarget } from '#admin/shared/logs/log-line-parts';
 
 interface Tone {
   bg: ColorValue;
@@ -24,6 +24,7 @@ const LEVEL_TONE: Readonly<Record<string, Tone>> = {
 };
 
 const LEVEL_W = 60;
+const LEVEL_H = 20;
 const MESSAGE_MIN = 160;
 
 function toneOf(level: string): Tone {
@@ -42,7 +43,7 @@ function Clock({ ts }: Readonly<{ ts: number }>) {
 function Level({ level }: Readonly<{ level: string }>) {
   const tone = toneOf(level);
   return (
-    <Box w={LEVEL_W} shrink={0} radius="xs" bg={tone.bg} px={6}>
+    <Box w={LEVEL_W} h={LEVEL_H} shrink={0} center radius="xs" bg={tone.bg} px={6}>
       <Text variant="overline" color={tone.ink} textAlign="center" lines={1}>
         {level}
       </Text>
@@ -83,7 +84,7 @@ function PhoneLine({ entry }: Readonly<{ entry: LogEntry }>) {
         <Clock ts={entry.ts} />
         <Level level={entry.level} />
         <Source source={entry.source} />
-        <Target target={parts.target} />
+        <Target target={shortTarget(parts.target)} />
       </Row>
       <Text variant="meta" font="mono" color={toneOf(entry.level).text}>
         {parts.message}

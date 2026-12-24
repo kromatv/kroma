@@ -1,7 +1,7 @@
 import type { AdminUser, PlaybackSession } from '@kromatv/client/admin';
 import { useAdminHost, useCap, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, EmptyState, Section, useBreakpoint } from '@kromatv/ui/kit';
+import { Box, Section, useBreakpoint } from '@kromatv/ui/kit';
 import { type ReactNode, useMemo } from 'react';
 import { ConsoleHeader } from '#admin/shared/console/console-header.component';
 import { useAccountRoster } from '#admin/features/dashboard/dashboard-accounts.hook';
@@ -20,6 +20,7 @@ import { PlaybackSection } from '#admin/features/dashboard/dashboard-playback.co
 import { TopViewersSection } from '#admin/features/dashboard/dashboard-top-viewers.component';
 import { TranscodingSection } from '#admin/features/dashboard/dashboard-transcoding.component';
 import { UpdateCallout } from '#admin/features/dashboard/dashboard-update.component';
+import { EmptyLine } from '#admin/shared/page/empty-line.component';
 import { firstRead, Polled } from '#admin/shared/page/poll-status.component';
 import { useAdmin } from '#admin/shared/platform/shell-context';
 
@@ -108,17 +109,12 @@ interface NowPlayingProps {
 }
 
 function NowPlaying({ sessions, reload }: Readonly<NowPlayingProps>) {
-  const t = useT();
   const canStopStreams = useCap('users.manage');
   const roster = useAccountRoster();
   const avatars = useMemo(() => avatarsOf(roster), [roster]);
   const askStop = useStopStream(reload);
   if (sessions.length === 0) {
-    return (
-      <EmptyState.Root size="sm" icon="player-play">
-        <EmptyState.Title>{t('admin.noPlayback')}</EmptyState.Title>
-      </EmptyState.Root>
-    );
+    return <EmptyLine icon="player-play" title="admin.noPlayback" />;
   }
   return (
     <Box gap={14}>

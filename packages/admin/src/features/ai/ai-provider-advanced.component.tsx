@@ -8,7 +8,7 @@ import type { ProviderFieldsProps } from '#admin/features/ai/ai-provider-tools.h
 function ReasoningRow({ form, tools, hint }: Readonly<ProviderFieldsProps & { hint: string }>) {
   const t = useT();
   return (
-    <Row between gap={16} mb={16}>
+    <Row between gap={16}>
       <Box shrink={1} minW={0}>
         <Text variant="label">{t('admin.aiReasoning')}</Text>
         <Text variant="meta" color="textDim" mt={2}>
@@ -65,7 +65,7 @@ function NumberRow({
   const t = useT();
   const { label, hint, step, min, max } = setting;
   return (
-    <Field.Root label={t(label)} mb={16}>
+    <Field.Root label={t(label)}>
       <NumberField
         label={t(label)}
         value={setting.read(form)}
@@ -92,13 +92,15 @@ export function AdvancedSettings({
   return (
     <Disclosure.Root>
       <Disclosure.Trigger>{t('admin.aiAdvanced')}</Disclosure.Trigger>
-      {baseUrl}
-      {NUMBERS.filter((setting) => setting.shown(spec)).map((setting) => (
-        <NumberRow key={setting.label} form={form} tools={tools} setting={setting} />
-      ))}
-      {spec.reasoningHint ? (
-        <ReasoningRow form={form} tools={tools} hint={t(spec.reasoningHint)} />
-      ) : null}
+      <Box gap={16}>
+        {baseUrl}
+        {NUMBERS.filter((setting) => setting.shown(spec)).map((setting) => (
+          <NumberRow key={setting.label} form={form} tools={tools} setting={setting} />
+        ))}
+        {spec.reasoningHint ? (
+          <ReasoningRow form={form} tools={tools} hint={t(spec.reasoningHint)} />
+        ) : null}
+      </Box>
     </Disclosure.Root>
   );
 }

@@ -1,7 +1,7 @@
 import type { FlowResult, ProviderId } from '@kromatv/client/sso';
 import { Denied, SaveBar, useCap } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, PageHeader, Section, Text, useConfirm } from '@kromatv/ui/kit';
+import { Box, PageHeader, Section, useConfirm } from '@kromatv/ui/kit';
 import { type ComponentType, useState } from 'react';
 import { useAdminPlatform } from '#admin/shared/platform/admin-platform';
 import {
@@ -17,7 +17,8 @@ import {
   SignInPreview,
   type SignInPreviewProps,
 } from '#admin/features/sign-in/sign-in-preview.component';
-import { ProviderCard } from '#admin/features/sign-in/sign-in-provider-card.component';
+import { ProviderDialog } from '#admin/features/sign-in/sign-in-provider-dialog.component';
+import { ProviderRow } from '#admin/features/sign-in/sign-in-provider-row.component';
 
 interface PageProps {
   state: SignInState;
@@ -36,7 +37,7 @@ function MethodItem({ method, index, state, draft }: Readonly<ItemProps>) {
     onMove: (by) => draft.move(index, by),
   };
   if (method.kind === 'oidc') {
-    return <ProviderCard provider={method} state={state} draft={draft} place={place} />;
+    return <ProviderRow provider={method} state={state} draft={draft} place={place} />;
   }
   return (
     <BuiltInRow
@@ -67,12 +68,17 @@ function MethodsSection({ state, draft }: Readonly<PageProps>) {
       <Section.Header>
         <Section.Title>{t('admin.signInMethods')}</Section.Title>
       </Section.Header>
-      <Text variant="meta" color="textDim" mt={-8} mb={16}>
-        {t('admin.signInMethodsHint')}
-      </Text>
       <MethodList state={state} draft={draft} />
+      <Section.Footer>{t('admin.signInMethodsHint')}</Section.Footer>
     </Section.Root>
   );
+}
+
+function OpenProvider({ state, draft }: Readonly<PageProps>) {
+  const open = state.form.methods.find((method) => method.key === draft.openKey);
+  return open?.kind === 'oidc' ? (
+    <ProviderDialog key={open.key} provider={open} state={state} draft={draft} />
+  ) : null;
 }
 
 interface HeaderActionsProps {
@@ -170,6 +176,7 @@ export function SignInScreen({ testSignIn, arrived = null, Preview }: Readonly<S
         onSave={() => void draft.save(state.form)}
         onCancel={draft.cancel}
       />
+      <OpenProvider state={state} draft={draft} />
       <LeaveHold unsaved={draft.unsaved} />
     </>
   ) : null;

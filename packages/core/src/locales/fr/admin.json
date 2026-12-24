@@ -389,7 +389,7 @@
   "admin.ratingsCountry": "Pays des classifications",
   "admin.ratingsCountryHint": "Les classifications d'âge des profils qui n'ont pas choisi leur pays.",
   "admin.tooManyLibraries": "Trop de bibliothèques à la fois",
-  "admin.topUsers": "Utilisateurs les plus actifs",
+  "admin.topUsers": "Les plus actifs",
   "admin.topUsersEmpty": "Aucun compte n'a rien regardé sur cette période.",
   "admin.totalCapacity": "Capacité totale",
   "admin.transcoding": "Transcodage",

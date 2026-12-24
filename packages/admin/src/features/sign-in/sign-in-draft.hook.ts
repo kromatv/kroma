@@ -84,14 +84,15 @@ type SaveNotes = ReturnType<typeof useSaveStatus>;
 
 function useMethodEdits(change: Change, opened: string | null) {
   const seq = useRef(0);
-  const [expandedKey, setExpandedKey] = useState(opened);
+  const [openKey, setOpenKey] = useState(opened);
   const edit = (next: (methods: MethodForm[]) => MethodForm[]) =>
     change((was) => ({ methods: next(was.form.methods) }));
   const editOne = (key: string, next: (method: MethodForm) => MethodForm) =>
     edit((methods) => methods.map((method) => (method.key === key ? next(method) : method)));
   return {
-    expandedKey,
-    toggle: (key: string) => setExpandedKey((open) => (open === key ? null : key)),
+    openKey,
+    open: (key: string) => setOpenKey(key),
+    close: () => setOpenKey(null),
     move: (index: number, by: -1 | 1) => edit((methods) => moved(methods, index, by)),
     remove: (key: string) => edit((methods) => methods.filter((other) => other.key !== key)),
     setEnabled: (key: string, enabled: boolean) => editOne(key, (one) => ({ ...one, enabled })),
@@ -100,11 +101,11 @@ function useMethodEdits(change: Change, opened: string | null) {
     addProvider: () => {
       const added = emptyProvider(`draft-${seq.current++}`);
       edit((methods) => withProvider(methods, added));
-      setExpandedKey(added.key);
+      setOpenKey(added.key);
     },
     follow: (before: SignInForm, after: SignInForm) => {
-      const at = before.methods.findIndex((method) => method.key === expandedKey);
-      setExpandedKey(after.methods[at]?.key ?? null);
+      const at = before.methods.findIndex((method) => method.key === openKey);
+      setOpenKey(after.methods[at]?.key ?? null);
     },
   };
 }

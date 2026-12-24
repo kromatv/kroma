@@ -2,5 +2,6 @@
   "admin.toolbar.filters": "フィルター",
   "admin.toolbar.filtersActive": "適用中のフィルター：{amount}",
   "admin.toolbar.more": "その他の操作",
-  "admin.toolbar.reset": "リセット"
+  "admin.toolbar.reset": "リセット",
+  "admin.toolbar.show": "結果を表示"
 }

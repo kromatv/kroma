@@ -26,10 +26,12 @@ import {
   EVERYONE,
   FilterSelect,
   kindLabelKey,
+  PanelFilters,
   useChoice,
   useRangeOptions,
   WATCH_RANGES,
 } from '#admin/features/dashboard/dashboard-filters';
+import { ConsoleFilters } from '#admin/shared/console/console-filters.component';
 import { firstRead, Polled } from '#admin/shared/page/poll-status.component';
 import { Pill } from '#admin/shared/pills/pill.component';
 
@@ -70,8 +72,11 @@ export function MostWatchedSection() {
       <Section.Header>
         <Section.Title>{t('admin.mostWatched')}</Section.Title>
         <Section.Actions>
-          <FilterSelect label={t('admin.colUser')} choice={account} />
-          <FilterSelect label={t('admin.mostWatched')} choice={range} />
+          <PanelFilters range={range} others={[account]}>
+            <ConsoleFilters.Item label={t('admin.colUser')}>
+              <FilterSelect label={t('admin.colUser')} choice={account} />
+            </ConsoleFilters.Item>
+          </PanelFilters>
         </Section.Actions>
       </Section.Header>
       <Polled poll={firstRead(poll)} rows={6}>

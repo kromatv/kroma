@@ -176,7 +176,7 @@ function LogsFilters({ filters, known }: Readonly<{ filters: Filters; known: rea
 function LogsToolbar({ filters, known }: Readonly<{ filters: Filters; known: readonly string[] }>) {
   const t = useT();
   return (
-    <Box mt={8} mb={16}>
+    <Box mt={20} mb={16}>
       <ConsoleToolbar
         search={
           <ConsoleSearch
