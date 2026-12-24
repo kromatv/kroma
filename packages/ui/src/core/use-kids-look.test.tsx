@@ -1,16 +1,14 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { useEffect } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { KitProvider } from '#ui/configure';
 import { useStyleRuntime } from './style-context';
 import type { StyleRuntime } from './style-runtime';
 import { KROMA } from './theme';
 import { KROMA_KIDS, KROMA_KIDS_LIGHT } from './theme-kids';
 import { useKidsLook } from './use-kids-look.hook';
-
-afterEach(cleanup);
 
 const held: { runtime?: StyleRuntime } = {};
 

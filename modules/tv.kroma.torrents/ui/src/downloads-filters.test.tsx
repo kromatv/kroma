@@ -4,8 +4,9 @@ import { AdminHostProvider, ModuleScope } from '@kromatv/module-sdk';
 import { createInputTestHost, onScreen, rowHolding, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { IDLE } from './download.fixture';
 import { DownloadFilters } from './downloads-filters.component';
-import type { DownloadQuery, DownloadStatsView } from './schemas';
+import type { DownloadQuery } from './schemas';
 
 const inputHost = createInputTestHost();
 
@@ -15,16 +16,7 @@ afterEach(() => {
   windowWidth(0);
 });
 
-const STATS: DownloadStatsView = {
-  downBps: 0,
-  upBps: 0,
-  peers: 0,
-  active: 0,
-  byStatus: { downloading: 2, completed: 7 },
-  totalDownloadedBytes: 0,
-  totalUploadedBytes: 0,
-  history: [],
-};
+const STATS = { ...IDLE, byStatus: { downloading: 2, completed: 7 } };
 
 function bar(query: DownloadQuery): DownloadQuery[] {
   const asked: DownloadQuery[] = [];

@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { useLayoutEffect } from 'react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { onScreen } from '#ui/testing';
 import { sizedBy } from '#ui/testing-sizes';
-import { Cropper, type CropperRootProps, type CropperState, useCropper } from './index';
+import { mouse } from '#ui/mouse.fixture';
+import { Cropper, type CropperRootProps } from './index';
+import { cropperProbe, settle } from './cropper.fixture';
 
 vi.mock('#ui/lib/image/image-size', () => ({
   imageSize: () => Promise.resolve({ width: 400, height: 200 }),
@@ -16,27 +17,7 @@ const PHOTO = 'https://kroma.test/photo.jpg';
 
 beforeAll(() => sizedBy(() => ({ width: FRAME, height: FRAME })));
 
-const held: { cropper: CropperState | null } = { cropper: null };
-
-function Probe() {
-  const state = useCropper();
-  useLayoutEffect(() => {
-    held.cropper = state;
-  });
-  return null;
-}
-
-const cropper = (): CropperState => {
-  if (!held.cropper) {
-    throw new Error('no cropper mounted');
-  }
-  return held.cropper;
-};
-
-const settle = () =>
-  act(async () => {
-    await new Promise((settled) => setTimeout(settled, 0));
-  });
+const { Probe, cropper } = cropperProbe();
 
 async function show(props: Partial<CropperRootProps> = {}) {
   render(
@@ -54,16 +35,15 @@ const frame = () => screen.getByLabelText('Crop');
 const picture = () => frame().querySelector('img')?.parentElement?.parentElement as HTMLElement;
 const surface = () => picture().parentElement as HTMLElement;
 
-function mouse(kind: string, node: Element | Document, init: MouseEventInit, stamp: number) {
-  const event = new MouseEvent(kind, { bubbles: true, cancelable: true, ...init });
-  Object.defineProperty(event, 'timeStamp', { value: stamp });
-  fireEvent(node, event);
-}
-
 function drag(dx: number, dy: number) {
-  mouse('mousedown', surface(), { clientX: 100, clientY: 100, button: 0 }, 1000);
-  mouse('mousemove', document.body, { clientX: 100 + dx, clientY: 100 + dy, buttons: 1 }, 1010);
-  mouse('mouseup', document.body, { clientX: 100 + dx, clientY: 100 + dy }, 1020);
+  mouse('mousedown', surface(), { clientX: 100, clientY: 100, button: 0, stamp: 1000 });
+  mouse('mousemove', document.body, {
+    clientX: 100 + dx,
+    clientY: 100 + dy,
+    buttons: 1,
+    stamp: 1010,
+  });
+  mouse('mouseup', document.body, { clientX: 100 + dx, clientY: 100 + dy, stamp: 1020 });
 }
 
 type Point = readonly [number, number];
@@ -93,12 +73,6 @@ function wheel(deltaY: number) {
     surface().dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
   });
 }
-
-afterEach(() => {
-  cleanup();
-  held.cropper = null;
-  vi.clearAllMocks();
-});
 
 describe('the Cropper frame under a pointer', () => {
   it('pans with a drag, by the share of the frame it crossed', async () => {

@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { press } from '#ui/input-host.fixture';
 import { onScreen, wearsRing } from '#ui/testing';
 import { Breadcrumb, type BreadcrumbRootProps } from './breadcrumb.component';
-
-afterEach(cleanup);
 
 function Trail({
   onHome,
@@ -26,12 +25,6 @@ function Trail({
       </Breadcrumb.Item>
     </Breadcrumb.Root>
   );
-}
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
 }
 
 describe('<Breadcrumb>', () => {

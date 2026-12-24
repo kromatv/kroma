@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { KitProvider } from '#ui/configure';
 import { color } from '#ui/core';
 import { declared } from '#ui/testing';
@@ -10,8 +10,6 @@ import { AlphabetRail } from './alphabet-rail.component';
 function PlatformGlass() {
   return null;
 }
-
-afterEach(cleanup);
 
 const LETTERS = ['#', 'A', 'B', 'C'];
 const AVAILABLE = new Set(['A', 'C']);
@@ -39,7 +37,7 @@ function rail(onJump = vi.fn(), range?: { first: string; last: string }) {
 describe('AlphabetRail parts', () => {
   it('is a namespace of parts, not a component', () => {
     expect(typeof AlphabetRail).toBe('object');
-    expect(Object.keys(AlphabetRail).sort()).toEqual(['Item', 'Root']);
+    expect(Object.keys(AlphabetRail).sort((a, b) => a.localeCompare(b))).toEqual(['Item', 'Root']);
   });
 
   it('refuses a letter written outside a rail', () => {

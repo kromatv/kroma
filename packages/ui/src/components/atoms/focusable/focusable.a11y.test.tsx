@@ -6,25 +6,20 @@
 // until <Focusable> emitted the shape the platform actually reads, and nothing
 // but a DOM assertion catches that - the props all look right in the tree.
 
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { act } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Checkbox } from '#ui/components/atoms/checkbox';
 import { Radio } from '#ui/components/atoms/radio';
 import { Switch } from '#ui/components/atoms/switch';
+import { inputHost } from '#ui/input-host.fixture';
 import { ControlledFocusMirror } from '#ui/lib/focus/controlled-focus-mirror.component';
 
 import { FocusRegion, FocusScope } from '#ui/lib/focus/focus-scope.component';
-import { createInputTestHost } from '#ui/testing-input';
 
 import { Focusable } from './focusable.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = inputHost();
 
 function press(key: string) {
   act(() => {

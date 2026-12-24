@@ -1,6 +1,7 @@
-import { createContext, type ReactNode, useContext } from 'react';
-import { type StyleProp, StyleSheet, Text, type TextStyle } from 'react-native';
+import { createContext, useContext } from 'react';
+import { StyleSheet, Text, type TextStyle } from 'react-native';
 import * as ReactNativeWeb from 'react-native-web';
+import type { StaticTextProps } from './static-text.component';
 
 const TextAncestorContext = ReactNativeWeb.unstable_TextAncestorContext ?? createContext(false);
 
@@ -75,14 +76,6 @@ export function isStaticText(rest: Readonly<Record<string, unknown>>): rest is S
     return false;
   }
   return children == null || plain(children) || (Array.isArray(children) && children.every(plain));
-}
-
-interface StaticTextProps {
-  style?: StyleProp<TextStyle>;
-  lines?: number;
-  grow?: number;
-  children?: ReactNode;
-  testID?: string;
 }
 
 /** The `<div>` a react-native-web Text renders, for a string that needs nothing

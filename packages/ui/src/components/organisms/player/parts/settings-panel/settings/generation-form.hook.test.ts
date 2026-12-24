@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { PlayerSub } from '#ui/components/organisms/player/types';
 import { useGenerationForm } from './generation-form.hook';
-
-afterEach(cleanup);
 
 const source = (index: number): PlayerSub => ({
   index,

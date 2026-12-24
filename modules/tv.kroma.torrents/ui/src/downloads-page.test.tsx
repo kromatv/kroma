@@ -3,23 +3,12 @@
 import type { Answers } from '@kromatv/module-sdk/testing';
 import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { aDownload } from './download.fixture';
+import { aDownload, IDLE } from './download.fixture';
 import DownloadsPage from './downloads-page.component';
 import { fill, mount, open, press, pressOn } from './module-stage.fixture';
-import type { DownloadStatsView, DownloadsView } from './schemas';
+import type { DownloadsView } from './schemas';
 
 const DUNE = aDownload({ tmdbId: 438631 });
-
-const IDLE: DownloadStatsView = {
-  downBps: 0,
-  upBps: 0,
-  peers: 0,
-  active: 0,
-  byStatus: {},
-  totalDownloadedBytes: 0,
-  totalUploadedBytes: 0,
-  history: [],
-};
 
 const QUEUE: DownloadsView = {
   downloads: [DUNE],

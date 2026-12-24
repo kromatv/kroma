@@ -15,16 +15,21 @@ afterEach(() => {
 
 let handOver: (token: string | undefined) => void = () => undefined;
 
+function connected(refresh: () => Promise<string | undefined>, token = 'expired') {
+  const events = new KromaEvents('http://h', {
+    WebSocketImpl: WSImpl,
+    token: () => token,
+    refresh,
+  });
+  events.connect();
+  return events;
+}
+
 describe('KromaEvents bearer refresh', () => {
   it('refreshes once and reconnects with the bearer the handler returned', async () => {
     const refresh = vi.fn(async () => 'fresh');
-    const events = new KromaEvents('http://host:4040', {
-      WebSocketImpl: WSImpl,
-      token: () => 'expired',
-      refresh,
-    });
+    const events = connected(refresh);
 
-    events.connect();
     FakeWS.instances[0]?.onclose?.();
     await flush();
     await vi.advanceTimersByTimeAsync(60_000);
@@ -37,13 +42,8 @@ describe('KromaEvents bearer refresh', () => {
 
   it('leaves a socket that had opened on the plain backoff', async () => {
     const refresh = vi.fn(async () => 'fresh');
-    const events = new KromaEvents('http://h', {
-      WebSocketImpl: WSImpl,
-      token: () => 'live',
-      refresh,
-    });
+    const events = connected(refresh, 'live');
 
-    events.connect();
     FakeWS.instances[0]?.onopen?.();
     FakeWS.instances[0]?.onclose?.();
     await vi.advanceTimersByTimeAsync(1000);
@@ -55,13 +55,8 @@ describe('KromaEvents bearer refresh', () => {
 
   it('exchanges no second bearer while the refreshed one keeps being refused', async () => {
     const refresh = vi.fn(async () => 'fresh');
-    const events = new KromaEvents('http://h', {
-      WebSocketImpl: WSImpl,
-      token: () => 'expired',
-      refresh,
-    });
+    const events = connected(refresh);
 
-    events.connect();
     FakeWS.instances[0]?.onclose?.();
     await flush();
     FakeWS.instances[1]?.onclose?.();
@@ -75,13 +70,8 @@ describe('KromaEvents bearer refresh', () => {
 
   it('falls back to the backoff when the refresh mints no bearer', async () => {
     const refresh = vi.fn(async () => undefined);
-    const events = new KromaEvents('http://h', {
-      WebSocketImpl: WSImpl,
-      token: () => 'expired',
-      refresh,
-    });
+    const events = connected(refresh);
 
-    events.connect();
     FakeWS.instances[0]?.onclose?.();
     await flush();
     const immediate = FakeWS.instances.length;
@@ -97,13 +87,8 @@ describe('KromaEvents bearer refresh', () => {
 
   it('treats a refresh that rejects as no bearer at all', async () => {
     const refresh = vi.fn(() => Promise.reject(new Error('unreachable')));
-    const events = new KromaEvents('http://h', {
-      WebSocketImpl: WSImpl,
-      token: () => 'expired',
-      refresh,
-    });
+    const events = connected(refresh);
 
-    events.connect();
     FakeWS.instances[0]?.onclose?.();
     await flush();
     const immediate = FakeWS.instances.length;
@@ -117,13 +102,8 @@ describe('KromaEvents bearer refresh', () => {
 
   it('allows another exchange once the socket has opened in between', async () => {
     const refresh = vi.fn(async () => 'fresh');
-    const events = new KromaEvents('http://h', {
-      WebSocketImpl: WSImpl,
-      token: () => 'expired',
-      refresh,
-    });
+    const events = connected(refresh);
 
-    events.connect();
     FakeWS.instances[0]?.onclose?.();
     await flush();
     FakeWS.instances[1]?.onopen?.();
@@ -173,13 +153,7 @@ describe('KromaEvents bearer refresh', () => {
 
   it('refreshes nothing for a socket the caller has already closed', async () => {
     const refresh = vi.fn(async () => 'fresh');
-    const events = new KromaEvents('http://h', {
-      WebSocketImpl: WSImpl,
-      token: () => 'expired',
-      refresh,
-    });
-
-    events.connect();
+    const events = connected(refresh);
     const ws = FakeWS.instances[0];
     events.close();
     ws?.onclose?.();
@@ -196,13 +170,8 @@ describe('KromaEvents bearer refresh', () => {
           handOver = resolve;
         }),
     );
-    const events = new KromaEvents('http://h', {
-      WebSocketImpl: WSImpl,
-      token: () => 'expired',
-      refresh,
-    });
+    const events = connected(refresh);
 
-    events.connect();
     FakeWS.instances[0]?.onclose?.();
     events.close();
     handOver('fresh');

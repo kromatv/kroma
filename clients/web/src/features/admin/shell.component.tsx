@@ -13,11 +13,7 @@ import { useAuth } from '#web/shared/lib/providers/auth';
 import { PageFrame } from '#web/shared/ui';
 import { MediaInfoModal } from '#web/shared/ui/media/media-info-modal.component';
 
-export { useAdmin } from '@kromatv/admin';
-export { PageHeader } from '@kromatv/ui/kit';
-export { Denied, isAnyAdmin, useAsyncAction, useCap, usePoll } from '#web/features/admin/hooks';
-
-export function AdminProvider({ children }: Readonly<{ children: ReactNode }>) {
+function AdminProvider({ children }: Readonly<{ children: ReactNode }>) {
   const moduleRegistry = useModuleRegistry();
   const platform = useWebAdminPlatform();
   const { client, user } = useAuth();

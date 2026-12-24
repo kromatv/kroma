@@ -1,4 +1,4 @@
-import { User } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import { MonitoredSummary } from '@kromatv/client/monitoring';
 import {
   LedgerEpisode,
@@ -24,14 +24,7 @@ export function press(element: Element) {
 }
 
 /** An admin who may manage the library. */
-export const MANAGER = User.parse({
-  id: 'u0',
-  email: 'owner@example.test',
-  username: 'maxime',
-  permissions: ['library.manage'],
-  createdAt: '2026-01-01T00:00:00Z',
-  hasPin: false,
-});
+export const MANAGER = signedInUser({ permissions: ['library.manage'] });
 
 /** Shogun's first season: ten episodes, none followed, none on disk, unless
  *  `fields` says otherwise. */

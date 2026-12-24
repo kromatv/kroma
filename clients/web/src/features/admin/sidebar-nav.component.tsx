@@ -1,9 +1,8 @@
 import { hasPermission } from '@kromatv/client/accounts';
-import { type ModuleNav, resolveModuleIcon } from '@kromatv/module-sdk';
+import { type ModuleNav, resolveModuleIcon, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Badge, Sidebar, useHasGlyph } from '@kromatv/ui/kit';
 import { ADMIN_HOME, type AdminNavSection, adminNavSections } from '@kromatv/admin';
-import { usePoll } from '#web/features/admin/hooks';
 import { useModuleNavAll } from '#web/modules/module-host-provider.component';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { NavItem } from '#web/shared/ui/navigation/nav-item.component';

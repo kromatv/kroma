@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChangeDetails } from '#ui/lib/control';
 import { act, snapshot } from '#ui/lib/inspect';
 import { onScreen } from '#ui/testing';
@@ -12,8 +12,6 @@ import { flatten, sectionsOf } from './command-list';
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
 });
-
-afterEach(cleanup);
 
 type Palette = {
   query?: string;

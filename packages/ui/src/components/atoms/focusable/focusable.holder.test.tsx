@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { act, type ReactNode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { type ReactNode } from 'react';
+import { describe, expect, it } from 'vitest';
+import { press } from '#ui/input-host.fixture';
 import { FocusRegion, FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { createFocusServices } from '#ui/lib/focus/focus-services';
 import { FocusServicesProvider } from '#ui/lib/focus/focus-services-context';
@@ -11,20 +12,12 @@ import { Focusable } from './focusable.component';
 
 const host = createInputTestHost();
 
-afterEach(cleanup);
-
 function services() {
   const owned = createFocusServices(true, host.inputGate);
   const wrapper = ({ children }: { children: ReactNode }) => (
     <FocusServicesProvider value={owned}>{children}</FocusServicesProvider>
   );
   return { holder: owned.holder, wrapper };
-}
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
 }
 
 describe('the focus holder of a focusable', () => {

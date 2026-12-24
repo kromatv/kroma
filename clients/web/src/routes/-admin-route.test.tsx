@@ -6,7 +6,7 @@ import { person } from '#web/shared/lib/providers/page-stage.fixture';
 import { visitRoute } from './-route-stage.fixture';
 import { Route } from './admin';
 
-vi.mock('#web/features/admin/shell', () => ({
+vi.mock('#web/features/admin/shell.component', () => ({
   AdminLayout: ({ children }: { children: ReactNode }) => (
     <section aria-label="console">{children}</section>
   ),

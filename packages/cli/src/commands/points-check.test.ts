@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { put } from '../module-files.fixture';
 import { openProject } from '../project';
 import { contractOf, moduleIn, repository } from './point.fixture';
 import { pointProblems, pointsFindings } from './points-check';
@@ -55,14 +56,10 @@ describe('pointsFindings', () => {
   });
 
   it('reads core points against the core contract in this repository', () => {
-    mkdirSync(join(root, 'server', 'crates', 'kroma', 'points'), { recursive: true });
-    writeFileSync(
-      join(root, 'server', 'crates', 'kroma', 'points', 'core.json'),
-      JSON.stringify({
-        ...contractOf('core'),
-        points: { importer: { ...contractOf('core').points.client, answers: 'every' } },
-      }),
-    );
+    put(join(root, 'server', 'crates', 'kroma', 'points', 'core.json'), {
+      ...contractOf('core'),
+      points: { importer: { ...contractOf('core').points.client, answers: 'every' } },
+    });
     const dir = moduleIn(root, {
       id: 'tv.acme.plex',
       contributes: [{ point: 'importer', id: 'plex' }],
@@ -97,7 +94,7 @@ describe('pointsFindings', () => {
     git('tag', `${ENGINES}@0.1.0`);
     git('tag', `${ENGINES}@0.0.9`);
     const grown = contractOf(ENGINES, 1, { stats: { answer: 'json', optional: true } });
-    writeFileSync(join(dir, 'points', `${ENGINES}.json`), JSON.stringify(grown));
+    put(join(dir, 'points', `${ENGINES}.json`), grown);
 
     expect(texts(pointsFindings(openProject(dir)))).toEqual([
       'error tv.acme.engines/client: changed since tv.acme.engines@0.1.0 (client/stats optional method added); bump revision',
@@ -112,10 +109,7 @@ describe('pointProblems', () => {
       definesPoints: [{ name: 'x' }],
       consumes: [{ point: `${ENGINES}/client` }],
     });
-    writeFileSync(
-      join(dir, 'points', 'tv.acme.deluge.json'),
-      JSON.stringify(contractOf('tv.acme.deluge')),
-    );
+    put(join(dir, 'points', 'tv.acme.deluge.json'), contractOf('tv.acme.deluge'));
 
     const problems = pointProblems(openProject(dir));
 

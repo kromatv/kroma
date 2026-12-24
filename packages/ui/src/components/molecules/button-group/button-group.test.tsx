@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, render as renderRaw, screen, waitFor } from '@testing-library/react';
+import { render as renderRaw, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { Button } from '#ui/components/atoms/button';
 import { CONTROL, controlRadius } from '#ui/lib/field/field-shell';
@@ -10,8 +10,6 @@ import { onScreen } from '#ui/testing';
 import { ButtonGroup } from './button-group.component';
 
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
-
-afterEach(cleanup);
 
 const R = String(controlRadius(CONTROL.md));
 const O = '0px';

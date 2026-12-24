@@ -1,14 +1,5 @@
 import { getTauri } from '#tv/shared/playback/engine';
 
-/** Linux desktop shell only: no other shell has the WebKitGTK DMABUF knob. */
-export function gpuToggleAvailable(): boolean {
-  if (getTauri() == null) {
-    return false;
-  }
-  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
-  return /Linux/i.test(ua) && !/Android/i.test(ua);
-}
-
 export async function getGpuRendering(): Promise<boolean> {
   try {
     return (await getTauri()?.core.invoke('webview_gpu_get')) === true;

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { scaler } from '#ui/components/organisms/player/lib/metrics';
+import { press } from '#ui/input-host.fixture';
 import { layout, measuring, onScreen } from '#ui/testing';
 import { handOn } from '../track-hand.fixture';
 import { VolumeControl } from './volume-control.component';
@@ -45,12 +46,6 @@ const fills = (rail: Element) =>
   [...rail.querySelectorAll<HTMLElement>('div')].map((part) => part.style);
 
 const selectable = () => document.documentElement.style.userSelect !== 'none';
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 describe('a drag along the volume rail', () => {
   it('sets the level under the finger as it lands and as it moves', () => {

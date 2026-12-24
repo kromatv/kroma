@@ -8,7 +8,8 @@ import { useT } from '@kromatv/ui';
 import { type ColorValue, type IconName, IconWell, ListRow, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { SaveStatus } from '#web/shared/ui/page/save-dock.component';
+
+type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
 /** A preference row inside a {@link ListRow.Group}: an amber-tinted glyph, a
  * label with a muted description, and a right-aligned control. */
@@ -93,8 +94,8 @@ export function useSave() {
       await fn();
       setStatus('saved');
       timer.current = setTimeout(() => setStatus('idle'), 2500);
-    } catch (e) {
-      setError(apiErrorText(e, fallback));
+    } catch (error_) {
+      setError(apiErrorText(error_, fallback));
       setStatus('error');
     }
   }, []);

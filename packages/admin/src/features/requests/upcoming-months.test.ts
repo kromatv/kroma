@@ -1,29 +1,15 @@
-import type { CalendarEntry } from '@kromatv/client/requests';
 import { describe, expect, it } from 'vitest';
 import { calendarMonths } from '#admin/features/requests/upcoming-months';
-
-const ENTRY: CalendarEntry = {
-  requestId: null,
-  tmdbId: 126308,
-  kind: 'show',
-  title: 'Shogun',
-  year: 2024,
-  posterUrl: null,
-  season: 2,
-  episode: 1,
-  episodeTitle: null,
-  airDate: '2027-01-14',
-  status: 'pending',
-};
-
-function airing(airDate: string | null, episode: number): CalendarEntry {
-  return { ...ENTRY, airDate, episode };
-}
+import { airing } from '#admin/shared/titles/requests.fixture';
 
 describe('calendarMonths', () => {
   it('groups the entries by the month they air in, keeping their order', () => {
     const months = calendarMonths(
-      [airing('2027-01-14', 1), airing('2027-01-21', 2), airing('2027-02-04', 4)],
+      [
+        airing({ airDate: '2027-01-14' }),
+        airing({ airDate: '2027-01-21', episode: 2 }),
+        airing({ airDate: '2027-02-04', episode: 4 }),
+      ],
       'en',
     );
 
@@ -32,6 +18,6 @@ describe('calendarMonths', () => {
   });
 
   it('leaves out an entry with no date', () => {
-    expect(calendarMonths([airing(null, 1)], 'en')).toEqual([]);
+    expect(calendarMonths([airing({})], 'en')).toEqual([]);
   });
 });

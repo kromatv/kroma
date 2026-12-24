@@ -1,16 +1,14 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { chromeMetrics } from '#ui/components/organisms/player/lib/metrics';
 import { type ControlId, controlOrder } from '#ui/components/organisms/player/lib/nav';
 import { WEB_FLAGS } from '#ui/components/organisms/player/types';
 import { I18nProvider } from '#ui/services/i18n';
 import { SettingsPanel } from './settings-panel.component';
 import { APPEARANCE, controller, GEN } from './settings-panel.fixture';
-
-afterEach(cleanup);
 
 function panel(overflow: readonly ControlId[], onControl = vi.fn()): ReactElement {
   return (

@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chromeMetrics } from '#ui/components/organisms/player/lib/metrics';
 import { controlOrder } from '#ui/components/organisms/player/lib/nav';
 import { TV_FLAGS } from '#ui/components/organisms/player/types';
+import { press } from '#ui/input-host.fixture';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { I18nProvider } from '#ui/services/i18n';
 import { wearsRing } from '#ui/testing';
@@ -19,12 +20,6 @@ afterEach(() => {
 });
 
 const lit = (label: string) => wearsRing(screen.getByLabelText(label));
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 function Row({ hasNext }: Readonly<{ hasNext: boolean }>) {
   return (

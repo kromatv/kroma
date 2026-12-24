@@ -2,7 +2,7 @@
 
 import { DeviceId } from '@kromatv/client';
 import type { CastFailure } from '@kromatv/ui';
-import { MediaItem } from '@kromatv/client/media';
+import { mediaItem } from '@kromatv/client/test';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -40,29 +40,7 @@ vi.mock('#mobile/components/cast/airplay-picker-row.component', () => ({
 
 const { CastPanel } = await import('./cast-panel.component');
 
-const ITEM = MediaItem.parse({
-  id: 'it1',
-  title: 'Dune',
-  kind: 'movie',
-  year: null,
-  library: 'lib',
-  video: null,
-  addedAt: '2026-01-01T00:00:00Z',
-  metadata: null,
-  showId: null,
-  showTitle: null,
-  season: null,
-  episode: null,
-  episodeEnd: null,
-  episodeTitle: null,
-  container: 'mkv',
-  durationMs: null,
-  relPath: null,
-  audio: null,
-  audioTracks: [],
-  subtitles: [],
-  files: [],
-});
+const ITEM = mediaItem('it1', { title: 'Dune' });
 const SALON = DeviceId.parse('tv-salon-01');
 
 function panel({ airPlay }: { airPlay: boolean }) {

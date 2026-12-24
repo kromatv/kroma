@@ -4,7 +4,8 @@ import { act, renderHook } from '@testing-library/react';
 import { createElement, StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { memoryStorage, stubAudio } from '../lib/audio.fixture';
+import { memoryStorage } from '#ui/map-store.fixture';
+import { stubAudio } from '../lib/audio.fixture';
 import { useAudioFilter } from './use-audio-filter.hook';
 
 const videoRef = () => ({ current: document.createElement('video') });

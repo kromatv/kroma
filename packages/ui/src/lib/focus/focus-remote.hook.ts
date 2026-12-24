@@ -6,15 +6,10 @@
 
 import type { Direction } from '@kromatv/spatial-nav';
 import { useCallback, useEffect, useEffectEvent, useRef } from 'react';
-import {
-  type HWEvent,
-  type NativeSyntheticEvent,
-  Platform,
-  type TVKeyEvent,
-  useTVEventHandler,
-} from 'react-native';
+import { type HWEvent, type NativeSyntheticEvent, Platform, type TVKeyEvent } from 'react-native';
 import type { RemoteKey } from '#ui/lib/keys/remote-keys';
 import { useInputGate } from '../input/input-gate';
+import { useRemoteEvents } from '../keys/remote-events.hook';
 import { useStableCallback } from '../parts/stable-callback.hook';
 import { usePerfSampler } from '../perf/perf-provider.component';
 import { useFocusServices } from './focus-services-context';
@@ -23,12 +18,6 @@ import { hostKeyDown, hostKeyUp } from './remote-host-keys';
 
 const REPEAT_MS = 150;
 const IS_ANDROID = Platform.OS === 'android';
-
-// Resolved at module scope so the hook count never changes between builds.
-const HAS_TV_EVENTS = typeof useTVEventHandler === 'function';
-const useRemoteEvents: (handler: (event: HWEvent) => void) => void = HAS_TV_EVENTS
-  ? useTVEventHandler
-  : () => {};
 
 function useRepeat() {
   const timer = useRef<ReturnType<typeof setInterval>>(undefined);

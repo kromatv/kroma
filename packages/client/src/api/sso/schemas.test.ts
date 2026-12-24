@@ -6,16 +6,9 @@ import {
   signInButtons,
 } from '../accounts/schemas';
 import { FlowResult, MethodView, ProviderInput, ProviderView } from './schemas';
+import { signedInUser } from '../../kroma-client.fixture';
 
-const user = {
-  id: 'u1',
-  email: 'lea@id.test',
-  username: 'lea',
-  permissions: ['playback'],
-  libraries: null,
-  createdAt: '2026-11-13T10:00:00Z',
-  hasPin: false,
-};
+const user = signedInUser({ username: 'lea', libraries: null });
 
 const provider = {
   kind: 'oidc',

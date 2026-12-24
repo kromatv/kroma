@@ -5,17 +5,8 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ControlEngineProvider } from './control-context';
 import { type ControlEngine, createControlEngine } from './control-engine';
-import { defineControl } from './define-control';
 import { useControl } from './use-control.hook';
-
-const counter = defineControl('counter', {
-  state: { value: 0 },
-  options: { step: 1 },
-  actions: {
-    increment: ({ value, step }) => ({ value: value + step }),
-    jump: (_now, to: number) => ({ value: to }),
-  },
-});
+import { counter } from './counter.fixture';
 
 type CounterProps = {
   value?: number;

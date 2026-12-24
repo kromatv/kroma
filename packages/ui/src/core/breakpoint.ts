@@ -11,6 +11,7 @@
 
 import { Dimensions, Platform } from 'react-native';
 import { breakpointAt, stepAt } from '#ui/core/breakpoint-cascade';
+import { createListeners } from '#ui/core/listeners';
 import { sharedLease } from '#ui/core/shared-lease';
 import { BREAKPOINTS, type BreakpointName, CANVAS } from '#ui/core/tokens';
 
@@ -22,7 +23,7 @@ function measure(): number {
   return Platform.isTV ? CANVAS.width : Dimensions.get('window').width;
 }
 export function createBreakpointRuntime(width?: number) {
-  const listeners = new Set<() => void>();
+  const { subscribe, notify } = createListeners();
   let pinned = width;
   const measured = () => breakpointAt(pinned ?? measure());
   let current = measured();
@@ -32,9 +33,7 @@ export function createBreakpointRuntime(width?: number) {
       return;
     }
     current = next;
-    for (const listener of listeners) {
-      listener();
-    }
+    notify();
   };
   return {
     index: () => current,
@@ -50,12 +49,7 @@ export function createBreakpointRuntime(width?: number) {
       const sub = Dimensions.addEventListener('change', settle);
       return () => sub.remove();
     }),
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe,
   };
 }
 export type BreakpointRuntime = ReturnType<typeof createBreakpointRuntime>;

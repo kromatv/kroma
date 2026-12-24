@@ -1,6 +1,7 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { vi } from 'vitest';
+import { put } from '../module-files.fixture';
 
 export interface CargoReply {
   stdout?: string;
@@ -22,8 +23,7 @@ exit "$(cat "$here/exit")"
  *  when it never ran. */
 export function fakeCargo(dir: string, reply: CargoReply): () => string[] {
   const bin = join(dir, 'fake-cargo');
-  mkdirSync(bin, { recursive: true });
-  writeFileSync(join(bin, 'stdout'), reply.stdout ?? '');
+  put(join(bin, 'stdout'), reply.stdout ?? '');
   writeFileSync(join(bin, 'stderr'), reply.stderr ?? '');
   writeFileSync(join(bin, 'exit'), String(reply.exitCode ?? 0));
   writeFileSync(join(bin, 'cargo'), SCRIPT, { mode: 0o755 });

@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 
-import { MediaItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import { type FakeVideo, fakeVideo } from '@kromatv/core/test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeListeners } from '#tv/shared/playback/engine.fixture';
+import { fakeListeners, movie } from '#tv/shared/playback/engine.fixture';
 import { HtmlEngine } from './html-engine';
 
 const H = vi.hoisted(() => {
@@ -59,29 +58,7 @@ vi.mock('hls.js', () => ({
   },
 }));
 
-const item = MediaItem.parse({
-  id: 'vid1',
-  kind: 'movie',
-  title: 'Short Pause',
-  year: null,
-  library: 'lib',
-  video: null,
-  addedAt: '2026-01-01T00:00:00Z',
-  metadata: null,
-  showId: null,
-  showTitle: null,
-  season: null,
-  episode: null,
-  episodeEnd: null,
-  episodeTitle: null,
-  container: 'mkv',
-  durationMs: null,
-  relPath: null,
-  audio: null,
-  audioTracks: [],
-  subtitles: [],
-  files: [],
-});
+const item = movie('vid1');
 const GONE = { code: 1001, severity: 2, data: ['seg_00023.m4s', 404] };
 const EXPIRED = { code: 1001, severity: 2, data: ['seg_00023.m4s', 401] };
 

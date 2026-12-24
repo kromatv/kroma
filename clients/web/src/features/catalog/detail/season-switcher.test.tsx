@@ -3,8 +3,8 @@
 import { I18nProvider } from '@kromatv/ui';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterAll, afterEach, expect, it, vi } from 'vitest';
-import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
 import { SeasonSwitcher } from './season-switcher.component';
+import { heldSeason } from './title-stage.fixture';
 
 vi.hoisted(() => {
   vi.stubEnv('NODE_ENV', 'development');
@@ -16,23 +16,8 @@ afterAll(() => {
 
 afterEach(cleanup);
 
-function season(number: number, ownName: string | null): TitleSeason {
-  return {
-    number,
-    name: null,
-    ownName,
-    overview: null,
-    poster: null,
-    episodeCount: 1,
-    episodesAvailable: 1,
-    available: true,
-    requested: false,
-    airDate: null,
-    episodes: [],
-    missing: [],
-    cast: [],
-  };
-}
+const season = (number: number, ownName: string | null) =>
+  heldSeason(number, { ownName, episodes: [] });
 
 function switcher(onPick: (n: number) => void) {
   return render(

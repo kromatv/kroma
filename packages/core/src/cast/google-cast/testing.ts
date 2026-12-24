@@ -1,6 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
-import { type ItemId, MediaItem } from '@kromatv/client/media';
-import { type PartialClient, fakeClient } from '@kromatv/client/test';
+import type { ItemId, MediaItem } from '@kromatv/client/media';
+import { type PartialClient, fakeClient, mediaItem } from '@kromatv/client/test';
 import type { Translate } from '@kromatv/i18n';
 import { vi } from 'vitest';
 import type { z } from 'zod';
@@ -17,28 +17,14 @@ export const keyOnly: Translate = (key: string, _vars?: unknown) => key;
 /** A title as the catalog sends it: a 100 s H.264 film in an MP4 with one AAC
  *  track and an English SRT, unless `over` says otherwise. */
 export function castItem(over: Partial<z.input<typeof MediaItem>> = {}): MediaItem {
-  return MediaItem.parse({
-    id: 'it1',
+  return mediaItem('it1', {
     title: 'Dune',
-    kind: 'movie',
     year: 2021,
-    library: 'lib',
     video: { codec: 'h264', width: 1920, height: 1080, hdr: false, bitDepth: 8 },
-    addedAt: '2026-01-01T00:00:00Z',
-    metadata: null,
-    showId: null,
-    showTitle: null,
-    season: null,
-    episode: null,
-    episodeEnd: null,
-    episodeTitle: null,
     container: 'mp4',
     durationMs: 100_000,
-    relPath: null,
-    audio: null,
     audioTracks: [{ index: 1, codec: 'aac', channels: 2, language: 'eng', default: true }],
     subtitles: [{ language: 'eng', codec: 'subrip' }],
-    files: [],
     ...over,
   });
 }

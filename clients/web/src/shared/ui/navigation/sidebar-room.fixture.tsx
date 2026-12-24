@@ -1,15 +1,9 @@
 import { I18nProvider } from '@kromatv/ui';
 import { OverlayHost, Sidebar } from '@kromatv/ui/kit';
 import { layout } from '@kromatv/ui/testing';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
-import { render, waitFor } from '@testing-library/react';
+import { waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { NOWHERE, showPages } from '#web/shared/lib/navigation/memory-router.fixture';
 
 function measuredRoom(): Element {
   const room = [...document.body.querySelectorAll('div')].find(
@@ -30,20 +24,14 @@ interface Room {
  *  self-measuring box, a `<Sidebar.Root>`, a room `width` wide. */
 export async function showRoute(ui: ReactNode, room: Room = {}) {
   const { path = '/', width = 1280 } = room;
-  const root = createRootRoute({
-    component: () => (
+  const router = await showPages(NOWHERE, {
+    at: path,
+    frame: () => (
       <I18nProvider locale="en">
         <OverlayHost>{ui}</OverlayHost>
       </I18nProvider>
     ),
   });
-  const page = createRoute({ getParentRoute: () => root, path: '$' });
-  const router = createRouter({
-    routeTree: root.addChildren([page]),
-    history: createMemoryHistory({ initialEntries: [path] }),
-  });
-  await router.load();
-  render(<RouterProvider router={router} />);
   layout(await waitFor(measuredRoom), { width, height: 720 });
   return router;
 }

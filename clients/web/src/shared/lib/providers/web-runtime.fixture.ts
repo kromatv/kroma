@@ -37,3 +37,10 @@ export function createWebTestRuntime(client: object, queryCache?: () => QueryCli
     ensureSession: async () => {},
   };
 }
+
+/** The `web-runtime` module as a test mocks it: its hooks hand out one runtime
+ * over the stubs of `client`. */
+export function runtimeModule(original: object, client: object) {
+  const runtime = createWebTestRuntime(client);
+  return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
+}

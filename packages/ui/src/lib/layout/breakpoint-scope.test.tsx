@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { KitProvider } from '#ui/configure';
@@ -11,8 +11,6 @@ import { createTheme } from '#ui/core/theme';
 import { useBreakpoint } from '#ui/core/use-breakpoint.hook';
 import { layout, measuring } from '#ui/testing';
 import { BreakpointScope } from './breakpoint-scope.component';
-
-afterEach(cleanup);
 
 const PANE = styles({ pane: { px: { base: 8, md: 24, lg: 32 } } });
 

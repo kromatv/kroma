@@ -3,7 +3,7 @@
     "packages/workbench/src/canvas/canvas-tabs.component.tsx": 1,
     "packages/workbench/src/canvas/story-docs.component.tsx": 1,
     "packages/workbench/src/command/command.tsx": 1,
-    "packages/workbench/src/define.tsx": 2,
+    "packages/workbench/src/define.tsx": 1,
     "packages/workbench/src/discovery/lazy.ts": 1,
     "packages/workbench/src/history/history-view.tsx": 1,
     "packages/workbench/src/history/recent-changes.component.tsx": 1,

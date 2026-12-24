@@ -7,10 +7,10 @@ import {
   styles,
   useStyles,
 } from '@kromatv/ui/kit';
-import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { TitleMenuHeader } from '#tv/features/catalog/title-menu-header.component';
 import { useTitleActions } from '#tv/features/catalog/use-title-actions.hook';
-import { useSheetBack } from '#tv/shared/sheet-back.hook';
+import { useHeldSheet } from '#tv/shared/sheet-back.hook';
 
 /** The title a held OK opened the menu on. `resume` is a Continue watching
  * tile: a film or an episode the viewer is part way through, `progress` of
@@ -74,18 +74,7 @@ export function useTitleMenu(onBack: FocusNavHandlers['onBack']): {
   onBack: FocusNavHandlers['onBack'];
   menu: ReactNode;
 } {
-  const [title, setTitle] = useState<HeldTitle | null>(null);
-  const [opened, setOpened] = useState(false);
-  const shown = useRef(false);
-  useLayoutEffect(() => {
-    shown.current = opened;
-  });
-  const open = useCallback((next: HeldTitle) => {
-    setTitle(next);
-    setOpened(true);
-  }, []);
-  const close = useCallback(() => setOpened(false), []);
-  const back = useSheetBack(shown, onBack);
-  const menu = title ? <TitleMenu title={title} open={opened} onClose={close} /> : null;
-  return { open, onBack: back, menu };
+  const { held, opened, close, ...sheet } = useHeldSheet<HeldTitle>(onBack);
+  const menu = held ? <TitleMenu title={held} open={opened} onClose={close} /> : null;
+  return { open: sheet.open, onBack: sheet.onBack, menu };
 }

@@ -4,6 +4,7 @@
 // <Box> all check that version and re-resolve lazily on their next use, so a
 // switch costs one rebuild per recipe actually rendered, not an eager sweep.
 
+import { createListeners } from '#ui/core/listeners';
 import { cascading, sameInStore } from '#ui/core/theme-cascade';
 import { KROMA, type Theme } from '#ui/core/theme-create';
 import { createThemeSheet } from '#ui/core/theme-sheet';
@@ -43,23 +44,18 @@ export interface ThemeRuntime {
 }
 
 function createThemeStore(initial: Theme) {
-  const listeners = new Set<() => void>();
+  const { subscribe, notify } = createListeners();
   let active = initial;
   let version = 1;
   return {
     hold: (theme: Theme): void => {
       active = theme;
       version += 1;
-      for (const listener of listeners) {
-        listener();
-      }
+      notify();
     },
     activeTheme: () => active,
     themeVersion: () => version,
-    onThemeChange: (listener: () => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    onThemeChange: subscribe,
   };
 }
 

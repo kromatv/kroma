@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { fakeTimers } from '#ui/timers.fixture';
 import type { PlayerMarker } from '../media-types';
 import { usePlayerCredits } from './use-player-credits.hook';
 
@@ -24,13 +25,7 @@ function base(over: Partial<Opts> = {}): Opts {
 const creditsAt = (startMs: number): PlayerMarker[] =>
   [{ kind: 'credits', startMs, endMs: startMs + 1000 }] as unknown as PlayerMarker[];
 
-beforeEach(() => {
-  vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-});
+fakeTimers();
 
 describe('usePlayerCredits', () => {
   it('shows the card once playback reaches the credits marker', () => {

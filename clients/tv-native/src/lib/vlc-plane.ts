@@ -9,12 +9,11 @@
 // Apple builds no module, so `VlcPlayerView` is null,
 // the correct answer there, and what keeps the engine out of that picker.
 
-import { type VlcPlaneProps, vlcBackendFor } from '@kromatv/tv/vlc-plane';
-import type { ComponentType } from 'react';
+import { vlcBackendFor } from '@kromatv/tv/vlc-plane';
 import { releaseVlcPlayers, VlcPlayerView } from '../../modules/vlc-player';
 
 export const { getVlcPlane, vlcAvailable, releaseVlcPlanes } = vlcBackendFor(
-  VlcPlayerView as ComponentType<VlcPlaneProps> | null,
+  VlcPlayerView,
   releaseVlcPlayers,
 );
 export type { VlcPlaneProps, VlcPlaneStats } from '@kromatv/tv/vlc-plane';

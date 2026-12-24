@@ -1,4 +1,4 @@
-import { User } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import { FlowId, FlowResult, ProviderId } from '@kromatv/client/sso';
 import type { FlowEnd } from '@kromatv/core';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,14 +7,7 @@ vi.mock('#mobile/lib/provider-sign-in', () => ({ isTestFlow: (flow: string) => f
 
 import { type Arrival, settleReturn } from './provider-return';
 
-const LEA = User.parse({
-  id: 'u-1',
-  email: 'lea@example.test',
-  username: 'lea',
-  permissions: ['playback'],
-  createdAt: '2026-01-01T00:00:00Z',
-  hasPin: false,
-});
+const LEA = signedInUser({ id: 'u-1', username: 'lea' });
 
 function ended(result: FlowResult): FlowEnd {
   return {

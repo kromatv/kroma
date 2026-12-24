@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { fakeTimers } from '#ui/timers.fixture';
 import { RESUME_WINDOW, useResumeNotice } from './use-resume-notice.hook';
 
 function notice(at: number | undefined, cur = at ?? 0, playing = true) {
@@ -12,8 +13,7 @@ function notice(at: number | undefined, cur = at ?? 0, playing = true) {
   );
 }
 
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+fakeTimers();
 
 describe('useResumeNotice', () => {
   it('says nothing about a film that opened at the start', () => {

@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { CHAPTERS, fakeController } from '#ui/components/organisms/player/player.fixture';
 import { declared, onScreen } from '#ui/testing';
 import { SettingsPanel } from './settings-panel.component';
 import { controller, panelProps } from './settings-panel.fixture';
-
-afterEach(cleanup);
 
 const ENGINES = [
   { id: 'html', label: 'Browser' },

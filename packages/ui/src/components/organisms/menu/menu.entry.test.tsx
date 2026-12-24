@@ -1,20 +1,15 @@
 // @vitest-environment jsdom
 
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { act } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { inputHost } from '#ui/input-host.fixture';
 
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { wearsRing } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
 import { Menu } from './menu.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { clearPressGuard, render } = inputHost();
 
 describe('<Menu> in a D-pad dialog', () => {
   it('opens on the first row that can be picked, so OK lands at once', () => {

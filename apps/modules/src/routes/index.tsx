@@ -1,3 +1,4 @@
+import { SiteSearch } from '@kromatv/site-kit/site-search';
 import { PageMain } from '@kromatv/ui/kit';
 import { Box, Column, Row } from '@kromatv/ui/kit/atoms/box';
 import { Text } from '@kromatv/ui/kit/atoms/text';
@@ -6,7 +7,6 @@ import { Pagination } from '@kromatv/ui/kit/molecules/pagination';
 import { createFileRoute } from '@tanstack/react-router';
 import { CommunityRegistries } from '#site/components/community-registries.component';
 import { ModuleCard } from '#site/components/module-card.component';
-import { ModuleSearch } from '#site/components/module-search.component';
 import { RegistryUrl } from '#site/components/registry-url.component';
 import { SiteFooter } from '#site/components/site-footer.component';
 import { SiteHeader } from '#site/components/site-header.component';
@@ -60,7 +60,12 @@ function Registry() {
                     </Text>
                   ) : null}
                 </Column>
-                <ModuleSearch value={browse.query} onChange={browse.search} />
+                <SiteSearch
+                  label="Search modules"
+                  placeholder="Name, id or description"
+                  value={browse.query}
+                  onChange={browse.search}
+                />
               </Row>
 
               {browse.items.length === 0 ? (

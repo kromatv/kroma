@@ -1,8 +1,8 @@
 import { useT } from '@kromatv/ui';
 import { Box, classes, Text, useStyles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
-import { isAnyAdmin } from '#web/features/admin/hooks';
-import { AdminLayout } from '#web/features/admin/shell';
+import { isAnyAdmin } from '@kromatv/module-sdk';
+import { AdminLayout } from '#web/features/admin/shell.component';
 import { useRequireAuth } from '#web/shared/lib/navigation/require-auth.hook';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { page } from '#web/shared/ui';

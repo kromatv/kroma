@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { memo } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { Text } from '#ui/components/atoms/text';
 import { ChoiceList } from '#ui/components/molecules/choice-list';
@@ -12,8 +12,6 @@ import { KitProvider } from '#ui/configure';
 import { onScreen } from '#ui/testing';
 import { describeScreen } from './describe-screen';
 import { find, focusedPaths, paths } from './inspect.fixtures';
-
-afterEach(cleanup);
 
 function AppCard({ title }: Readonly<{ title: string }>) {
   return <Text>{title}</Text>;

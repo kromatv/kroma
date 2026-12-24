@@ -1,14 +1,8 @@
 // @vitest-environment jsdom
 import type { CurrentLink } from '@kromatv/admin';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { NOWHERE, showPages } from '#web/shared/lib/navigation/memory-router.fixture';
 import { useWebAdminPlatform } from '#web/features/admin/use-web-admin-platform.hook';
 
 afterEach(cleanup);
@@ -23,14 +17,7 @@ function Probe({ link }: Readonly<{ link: CurrentLink }>) {
 }
 
 async function at(path: string, link: CurrentLink) {
-  const root = createRootRoute({ component: () => <Probe link={link} /> });
-  const page = createRoute({ getParentRoute: () => root, path: '$' });
-  const router = createRouter({
-    routeTree: root.addChildren([page]),
-    history: createMemoryHistory({ initialEntries: [path] }),
-  });
-  await router.load();
-  render(<RouterProvider router={router} />);
+  await showPages(NOWHERE, { at: path, frame: () => <Probe link={link} /> });
   return (await screen.findByRole('status')).textContent;
 }
 

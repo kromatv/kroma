@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { KROMA_LOCKUP } from '#ui/lib/brand/lockup-paths';
 import { onScreen } from '#ui/testing';
 import { createStyleTestHost } from '#ui/testing-style';
@@ -15,10 +15,6 @@ const WORDMARK_UNITS =
   KROMA_LOCKUP.maWidth;
 
 const { render } = createStyleTestHost();
-
-afterEach(() => {
-  cleanup();
-});
 
 describe('Logo', () => {
   it('names KROMA to a reader who cannot see it', () => {

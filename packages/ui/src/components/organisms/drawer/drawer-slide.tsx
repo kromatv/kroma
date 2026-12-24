@@ -11,6 +11,7 @@ import { motion } from '#ui/core/tokens';
 import { useDirection } from '#ui/lib/language/direction';
 import { ease } from '#ui/lib/motion/ease';
 import { GlideView } from '#ui/lib/motion/glide-view.component';
+import { useMountedThroughExit } from '#ui/lib/motion/mounted-through-exit.hook';
 
 const SLIDE_MS = motion.duration.slow;
 
@@ -22,21 +23,11 @@ const isVertical = (side: DrawerSide) => side === 'top' || side === 'bottom';
  *  the tree for the exit, `shown` drives the transform, one frame late on enter
  *  so the transition has an off-screen start to play from. */
 function useSlide(open: boolean): { mounted: boolean; shown: boolean } {
-  const [mounted, setMounted] = useState(open);
+  const mounted = useMountedThroughExit({ shown: open, ms: SLIDE_MS });
   const [shown, setShown] = useState(false);
-  if (open && !mounted) {
-    setMounted(true);
-  }
   if (!open && shown) {
     setShown(false);
   }
-  useEffect(() => {
-    if (open) {
-      return undefined;
-    }
-    const out = setTimeout(() => setMounted(false), SLIDE_MS);
-    return () => clearTimeout(out);
-  }, [open]);
   // Two frames after the panel mounts, not one: React may commit the mount in
   // the same frame the first callback runs in, and a panel that is first
   // painted where it ends has no off-screen start for the transition to play

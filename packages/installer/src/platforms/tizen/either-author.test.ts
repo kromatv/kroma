@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Television } from '../../shared/television';
+import { SALON } from '../../shared/television.fixture';
 import { eitherAuthor } from './either-author';
 import { OtherAuthor } from './install-failure';
 import type { SigningProfile } from './profiles';
@@ -14,17 +14,7 @@ vi.mock('./duid', () => ({ duidAt }));
 vi.mock('./profiles', () => ({ activeProfile }));
 vi.mock('./samsung/profile', () => ({ readSamsungProfile, coversSet }));
 
-const frame: Television = {
-  host: '192.168.1.107',
-  platform: 'tizen',
-  vendor: 'Samsung',
-  name: '75" The Frame',
-  model: 'GQ75LS03DAUXZG',
-  developerMode: 'on',
-  sideloadable: true,
-  note: 'developer mode on',
-  runtime: null,
-};
+const frame = { ...SALON, host: '192.168.1.107', name: '75" The Frame' };
 
 const issued: SigningProfile = {
   name: 'samsung',

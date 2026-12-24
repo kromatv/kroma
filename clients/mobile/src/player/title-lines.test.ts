@@ -1,4 +1,5 @@
-import { MediaItem } from '@kromatv/client/media';
+import type { MediaItem } from '@kromatv/client/media';
+import { metadata } from '@kromatv/client/test';
 import { describe, expect, it } from 'vitest';
 import { episodeOf, movie } from '#mobile/lib/downloads/media-item.fixture';
 import { episodeLine, headline, ownTitle } from './title-lines';
@@ -6,16 +7,10 @@ import { episodeLine, headline, ownTitle } from './title-lines';
 const FILM = movie([]);
 const EPISODE = episodeOf('office');
 
-const metadata = {
-  provider: 'tmdb',
-  tmdbId: 1,
-  title: 'The Named',
-  overview: null,
-  genres: [],
-  tmdbUrl: 'https://tmdb.test/1',
-};
-
-const known = (item: MediaItem) => MediaItem.parse({ ...item, metadata });
+const known = (item: MediaItem): MediaItem => ({
+  ...item,
+  metadata: metadata({ title: 'The Named' }),
+});
 
 describe('the lines that name what plays', () => {
   it('call a title as the catalogue does, else as its file does', () => {

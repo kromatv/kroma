@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { FocusRegion, FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { Focusable } from './focusable.component';
-
-afterEach(cleanup);
 
 const face = (label: string) => screen.getByLabelText(label).firstElementChild as HTMLElement;
 

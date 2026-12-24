@@ -6,11 +6,8 @@ import { LANG_NO_PREF, LANG_OFF, LOCALES, langKey, langOptions, localeLabel } fr
 import type { Locale, MessageKey, Translate } from '@kromatv/i18n';
 import { useLocale, useSetLocale } from '@kromatv/ui';
 import { useEffect, useState } from 'react';
-import {
-  getGpuRendering,
-  gpuToggleAvailable,
-  setGpuRendering,
-} from '#tv/shared/device/desktop-gpu';
+import { getGpuRendering, setGpuRendering } from '#tv/shared/device/desktop-gpu';
+import { isLinuxDesktopShell } from '#tv/shared/playback/engine';
 import { availableEngines, ENGINE_LABEL_KEY, useEnginePref } from '#tv/shared/settings/engine-pref';
 import {
   ALL_KEYBOARD_LAYOUTS,
@@ -18,7 +15,13 @@ import {
 } from '#tv/shared/settings/keyboard-layout-pref';
 import { prefValue, useLangPrefs } from '#tv/shared/settings/lang-pref.hook';
 import { choiceItem, type SettingsItem, toggleItem } from './items';
-import { ARTWORK_SCALE, type ArtworkQuality, useArtworkPref, useStoredPref } from './store';
+import {
+  ARTWORK_SCALE,
+  type ArtworkQuality,
+  type ReactivePref,
+  useArtworkPref,
+  useStoredPref,
+} from './store';
 
 export const localeSetting: SettingsItem = choiceItem({
   id: 'locale',
@@ -102,7 +105,7 @@ export const gpuRenderingSetting: SettingsItem = toggleItem({
   level: 'shell',
   label: 'profileMenu.gpuRendering',
   icon: 'cpu',
-  available: gpuToggleAvailable,
+  available: isLinuxDesktopShell,
   useValue: () => {
     const [on, setOn] = useState(false);
     useEffect(() => {
@@ -127,15 +130,17 @@ export const artworkSetting: SettingsItem = choiceItem({
   useValue: () => useStoredPref(useArtworkPref()),
 });
 
+function useStoredToggle(pref: ReactivePref<'on' | 'off'>) {
+  const [on, set] = useStoredPref(pref);
+  return [on === 'on', (next: boolean) => set(next ? 'on' : 'off')] as const;
+}
+
 export const perfHudSetting: SettingsItem = toggleItem({
   id: 'perfHud',
   level: 'device',
   label: 'profileMenu.perfHud',
   icon: 'gauge',
-  useValue: () => {
-    const [on, set] = useStoredPref(useDevicePreferences().perfHud);
-    return [on === 'on', (next: boolean) => set(next ? 'on' : 'off')] as const;
-  },
+  useValue: () => useStoredToggle(useDevicePreferences().perfHud),
 });
 
 export const castReceiverSetting: SettingsItem = toggleItem({
@@ -143,10 +148,7 @@ export const castReceiverSetting: SettingsItem = toggleItem({
   level: 'device',
   label: 'settings.castReceiver',
   icon: 'cast',
-  useValue: () => {
-    const [on, set] = useStoredPref(useDevicePreferences().castReceiver);
-    return [on === 'on', (next: boolean) => set(next ? 'on' : 'off')] as const;
-  },
+  useValue: () => useStoredToggle(useDevicePreferences().castReceiver),
 });
 
 export const crashReportingSetting: SettingsItem = toggleItem({
@@ -154,8 +156,5 @@ export const crashReportingSetting: SettingsItem = toggleItem({
   level: 'device',
   label: 'settings.crashReporting',
   icon: 'bug',
-  useValue: () => {
-    const [on, set] = useStoredPref(useDevicePreferences().crashReporting);
-    return [on === 'on', (next: boolean) => set(next ? 'on' : 'off')] as const;
-  },
+  useValue: () => useStoredToggle(useDevicePreferences().crashReporting),
 });

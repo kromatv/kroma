@@ -94,21 +94,12 @@ function defineWorkbench<T extends string = string>(
   const stories = storyEntries(definition.stories);
   const router = definition.router ?? pathRouter();
 
+  const shared = { stories, pages, brand, title, footer, router, source };
+
   // No provider: nothing to hold, so the config really is just props.
   if (!provider) {
     return function ConfiguredWorkbench() {
-      return (
-        <Mounted
-          stories={stories}
-          pages={pages}
-          brand={brand}
-          title={title}
-          footer={footer}
-          lenses={lenses}
-          router={router}
-          source={source}
-        />
-      );
+      return <Mounted {...shared} lenses={lenses} />;
     };
   }
 
@@ -136,20 +127,7 @@ function defineWorkbench<T extends string = string>(
       ],
       [value],
     );
-    return provider.render(
-      value,
-      setValue,
-      <Mounted
-        stories={stories}
-        pages={pages}
-        brand={brand}
-        title={title}
-        footer={footer}
-        lenses={all}
-        router={router}
-        source={source}
-      />,
-    );
+    return provider.render(value, setValue, <Mounted {...shared} lenses={all} />);
   };
 }
 

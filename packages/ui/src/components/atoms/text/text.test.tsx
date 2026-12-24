@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Text } from './text.component';
-
-afterEach(cleanup);
 
 describe('Text', () => {
   it('leaves the native line-break strategy off the page', () => {

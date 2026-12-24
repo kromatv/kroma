@@ -17,6 +17,7 @@
     "./site-header": "./src/site-header.component.tsx",
     "./site-footer": "./src/site-footer.component.tsx",
     "./site-footer-bar": "./src/site-footer-bar.component.tsx",
+    "./site-search": "./src/site-search.component.tsx",
     "./worker-env": "./src/worker-env.ts"
   },
   "scripts": {

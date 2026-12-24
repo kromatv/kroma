@@ -1,13 +1,7 @@
-import type { StyleProp, ViewStyle } from 'react-native';
 import { sharedStyle, useStyleScope } from '#ui/core';
 import { useTowardsEnd } from '../language/direction';
 import { ease } from './ease';
-
-/** The two moving faces of a two-state control: a fill that fades in, a thumb that slides. */
-export interface FlipMotion {
-  fill: StyleProp<ViewStyle>;
-  slide: StyleProp<ViewStyle>;
-}
+import type { FlipMotion } from './flip-motion.hook';
 
 /** Flips with CSS transitions on opacity and transform. */
 export function useFlipMotion(on: boolean, travel: number, durationMs: number): FlipMotion {

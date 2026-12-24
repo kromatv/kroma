@@ -1,40 +1,20 @@
 // @vitest-environment jsdom
 
 import { renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  client,
-  FakeEvents,
   installHarness,
   library,
   libraryBecomes,
   matched,
   renderFeed,
-  SERVER,
   server,
   session,
   streams,
   unmatched,
+  useScanFeed,
   wrapper,
 } from '#web/features/setup/use-scan-feed.fixture';
-
-vi.mock('@kromatv/client/events', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@kromatv/client/events')>()),
-  KromaEvents: FakeEvents,
-}));
-vi.mock('#web/shared/lib/connection/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('#web/shared/lib/connection/api')>()),
-  apiBase: () => SERVER,
-}));
-vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => ({ user: session.user }) }));
-vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
-  const runtime = createWebTestRuntime(client);
-  return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
-});
-
-import { useScanFeed } from './use-scan-feed.hook';
 
 installHarness();
 
@@ -43,7 +23,7 @@ describe('a visitor who is not signed in', () => {
     session.user = null;
     library({ movies: [matched('m1')] });
 
-    const { result } = await renderFeed(useScanFeed);
+    const { result } = await renderFeed();
 
     expect(result.current).toEqual({ found: 0, matched: 0, phase: 'reading', posters: [] });
     expect(server.movieCards).not.toHaveBeenCalled();
@@ -67,7 +47,7 @@ describe('what the library holds', () => {
       shows: [matched('s1'), unmatched('s2')],
     });
 
-    const { result } = await renderFeed(useScanFeed);
+    const { result } = await renderFeed();
 
     expect(result.current).toMatchObject({ found: 4, matched: 2, phase: 'matching' });
   });
@@ -75,7 +55,7 @@ describe('what the library holds', () => {
   it('shows the posters of the matched titles alone', async () => {
     library({ movies: [matched('m1'), unmatched('m2')], shows: [matched('s1')] });
 
-    const { result } = await renderFeed(useScanFeed);
+    const { result } = await renderFeed();
 
     expect(result.current.posters).toEqual(['/poster/m1', '/poster/s1']);
   });
@@ -83,7 +63,7 @@ describe('what the library holds', () => {
   it('is ready once every title is matched', async () => {
     library({ movies: [matched('m1')], shows: [matched('s1')] });
 
-    const { result } = await renderFeed(useScanFeed);
+    const { result } = await renderFeed();
 
     expect(result.current.phase).toBe('ready');
   });
@@ -92,7 +72,7 @@ describe('what the library holds', () => {
 describe('the posters as they arrive', () => {
   it('puts a new arrival before the ones already there', async () => {
     library({ movies: [matched('m1')] });
-    const { result } = await renderFeed(useScanFeed);
+    const { result } = await renderFeed();
 
     await libraryBecomes({ movies: [matched('m1'), matched('m2')] });
 
@@ -101,7 +81,7 @@ describe('the posters as they arrive', () => {
 
   it('drops the poster of a title that left, and takes the one that replaced it', async () => {
     library({ movies: [matched('m1')] });
-    const { result } = await renderFeed(useScanFeed);
+    const { result } = await renderFeed();
 
     await libraryBecomes({ movies: [matched('m2')] });
 
@@ -110,7 +90,7 @@ describe('the posters as they arrive', () => {
 
   it('remembers a replacement as an arrival, so that the next one comes before it', async () => {
     library({ movies: [matched('m1')] });
-    const { result } = await renderFeed(useScanFeed);
+    const { result } = await renderFeed();
     await libraryBecomes({ movies: [matched('m2')] });
 
     await libraryBecomes({ movies: [matched('m2'), matched('m3')] });

@@ -1,15 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { ButtonGroup } from '#ui/components/molecules/button-group';
 import { onScreen } from '#ui/testing';
 import { Button } from './button.component';
 
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
-
-afterEach(cleanup);
 
 const button = () => screen.getByLabelText('Save');
 const padding = () => getComputedStyle(button()).paddingTop;

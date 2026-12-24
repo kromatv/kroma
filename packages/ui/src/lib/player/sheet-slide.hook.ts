@@ -4,9 +4,8 @@
 // while the player chrome keeps re-rendering behind it. See slide.web.ts for the
 // browser half, which spells the same travel as a CSS transition.
 
-import { useEffect, useState } from 'react';
-import { Animated, type StyleProp, type ViewStyle } from 'react-native';
-import { ease } from '#ui/lib/motion/ease';
+import type { StyleProp, ViewStyle } from 'react-native';
+import { useEasedValue } from '#ui/lib/motion/eased-value.hook';
 
 const SLIDE_MS = 340;
 
@@ -14,18 +13,7 @@ const SLIDE_MS = 340;
  * when not. The result belongs on an `Animated.View`: it carries an
  * `Animated.Value`. */
 export function useSheetSlide(open: boolean, by: number): StyleProp<ViewStyle> {
-  const [slide] = useState(() => new Animated.Value(open ? 0 : 1));
-
-  useEffect(() => {
-    const anim = Animated.timing(slide, {
-      toValue: open ? 0 : 1,
-      duration: SLIDE_MS,
-      easing: ease.out.native,
-      useNativeDriver: true,
-    });
-    anim.start();
-    return () => anim.stop();
-  }, [open, slide]);
+  const slide = useEasedValue(open ? 0 : 1, SLIDE_MS);
 
   // Interpolated rather than animated to `by` outright, so a sheet that is
   // remeasured while parked corrects its rest position without a second timing.

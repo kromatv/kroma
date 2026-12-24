@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import type { IconName } from '#ui/components/atoms/icon';
 import { activeTheme } from '#ui/core';
@@ -10,8 +10,6 @@ import { CONTROL } from '#ui/lib/field/field-shell';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared } from '#ui/testing';
 import { ListRow } from './list-row.component';
-
-afterEach(cleanup);
 
 // On the browser targets a control is one element, so the labelled host is also
 // the element the ring paints on.

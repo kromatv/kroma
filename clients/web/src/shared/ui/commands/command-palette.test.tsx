@@ -1,15 +1,10 @@
 // @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { RouterProvider } from '@tanstack/react-router';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { memoryRouter } from '#web/shared/lib/navigation/memory-router.fixture';
 import {
   type CommandDef,
   CommandMenuProvider,
@@ -39,23 +34,13 @@ function Contributes({ commands }: Readonly<{ commands: readonly CommandDef[] }>
 }
 
 async function show(commands: readonly CommandDef[]) {
-  const root = createRootRoute();
-  const page = (path: string) =>
-    createRoute({
-      getParentRoute: () => root,
-      path,
-      component: () => (
-        <CommandMenuProvider load={noMenu}>
-          <Contributes commands={commands} />
-          <CommandPalette />
-        </CommandMenuProvider>
-      ),
-    });
-  const router = createRouter({
-    routeTree: root.addChildren([page('/'), page('/movies')]),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
-  });
-  await router.load();
+  const page = () => (
+    <CommandMenuProvider load={noMenu}>
+      <Contributes commands={commands} />
+      <CommandPalette />
+    </CommandMenuProvider>
+  );
+  const router = await memoryRouter({ '/': page, '/movies': page });
   inputHost.render(
     <I18nProvider locale="en">
       <RouterProvider router={router} />
@@ -222,12 +207,7 @@ describe('the command palette', () => {
 
   it('draws nothing for a viewer who is signed out', async () => {
     mocks.user = null;
-    const root = createRootRoute({ component: () => <CommandPalette /> });
-    const router = createRouter({
-      routeTree: root,
-      history: createMemoryHistory({ initialEntries: ['/'] }),
-    });
-    await router.load();
+    const router = await memoryRouter({ '/': () => <CommandPalette /> });
 
     inputHost.render(
       <I18nProvider locale="en">

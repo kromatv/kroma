@@ -1,30 +1,16 @@
 import { ItemId, type MediaItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import { describe, expect, it, vi } from 'vitest';
-import type { EngineListeners } from '#tv/shared/playback/engine';
+import { fakeListeners } from '#tv/shared/playback/engine.fixture';
 import { VlcEngine } from '#tv/features/playback/player/vlc-engine';
 import * as vlcPlane from '#tv/shared/playback/vlc-plane';
-
-const listeners = (): EngineListeners => ({
-  onTime: vi.fn(),
-  onDuration: vi.fn(),
-  onBuffered: vi.fn(),
-  onPlay: vi.fn(),
-  onPause: vi.fn(),
-  onWaiting: vi.fn(),
-  onPlaying: vi.fn(),
-  onEnded: vi.fn(),
-  onError: vi.fn(),
-  onReady: vi.fn(),
-  onSurfaceChange: vi.fn(),
-});
 
 const item = { id: ItemId.parse('ep1'), durationMs: 1_470_000 } as MediaItem;
 const client = fakeClient({
   media: { streamUrl: (id: string) => `http://server/api/items/${id}/stream` },
 });
 
-function engine(startSec = 0, L = listeners(), durationSec = 1470) {
+function engine(startSec = 0, L = fakeListeners(), durationSec = 1470) {
   return {
     L,
     e: new VlcEngine({
@@ -134,7 +120,7 @@ describe('VlcEngine state', () => {
   // The catalogue runtime is what the engine starts with, so a duration equal to
   // it is not re-announced; VLC's own answer only matters when it differs.
   it('reports position and duration from what VLC last said', () => {
-    const { e, L } = engine(0, listeners(), 0);
+    const { e, L } = engine(0, fakeListeners(), 0);
     e.reportTime(90_000, 1_470_000);
     expect(e.position()).toBe(90);
     expect(e.duration()).toBe(1470);
@@ -142,7 +128,7 @@ describe('VlcEngine state', () => {
   });
 
   it('announces a duration once, not on every tick', () => {
-    const { e, L } = engine(0, listeners(), 0);
+    const { e, L } = engine(0, fakeListeners(), 0);
     e.reportTime(1000, 1_470_000);
     e.reportTime(2000, 1_470_000);
     expect(L.onDuration).toHaveBeenCalledTimes(1);

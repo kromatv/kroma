@@ -1,14 +1,12 @@
 import { record } from '@kromatv/react-audit';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
 import { I18nProvider } from '#ui/services/i18n';
-
-afterEach(cleanup);
 
 const ROWS = Array.from({ length: 40 }, (_, at) => ({ id: `t${at}`, label: `Title ${at}` }));
 

@@ -1,21 +1,16 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { KitProvider } from '#ui/configure';
+import { inputHost } from '#ui/input-host.fixture';
 
 import { onScreen as baseOnScreen } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
 import { Select } from './select.component';
 
 const onScreen = (ui: Parameters<typeof baseOnScreen>[0]) => baseOnScreen(ui, { remote: true });
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { clearPressGuard, render } = inputHost();
 
 function Source({ presentation }: Readonly<{ presentation?: 'auto' | 'panel' | 'dialog' }>) {
   return (

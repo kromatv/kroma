@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { type FocusOwner, usePlatformFocus } from '#ui/lib/focus/focus-platform';
 import { onScreen, wearsRing } from '#ui/testing';
 import { Focusable } from './focusable.component';
-
-afterEach(cleanup);
 
 function Chrome({ owner }: Readonly<{ owner: FocusOwner | null }>) {
   usePlatformFocus(owner);

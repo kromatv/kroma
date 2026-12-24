@@ -8,11 +8,7 @@ import {
 } from '../lib/metrics';
 import { controlOrder } from '../lib/nav';
 import type { PlayerFlags } from '../types';
-
-interface Size {
-  width: number;
-  height: number;
-}
+import type { Size } from '#ui/lib/layout/size';
 
 interface Measured {
   nativeEvent: { layout: Size };

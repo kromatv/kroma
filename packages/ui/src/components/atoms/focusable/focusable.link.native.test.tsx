@@ -1,14 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { View } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { Anchor } from '#ui/anchor.fixture';
 import { Focusable } from './focusable.component';
-
-afterEach(cleanup);
-
-function Anchor({ to, ...host }: Readonly<Record<string, unknown>>) {
-  return <View {...host} {...({ href: to } as object)} />;
-}
 
 const host = (label: string) => screen.getByLabelText(label);
 

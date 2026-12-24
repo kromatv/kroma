@@ -5,6 +5,7 @@
 // so Apple TV registers none here and dictates through `app/searchShell` instead.
 
 import { type ComponentType, createContext, useContext } from 'react';
+import { whenAvailable } from '#tv/shared/search/when-available';
 
 export interface VoiceSessionProps {
   onText: (text: string) => void;
@@ -22,20 +23,5 @@ export const VoiceSearchProvider = Context.Provider;
 
 /** Read the capability injected by this app root. */
 export function useVoiceSearchBackend(): VoiceSearchBackend | null {
-  return voiceSearchBackend(useContext(Context));
-}
-
-/** Null when unregistered or its probe reports unavailable; a throwing probe
- * also counts as unavailable rather than taking the search screen down. */
-export function voiceSearchBackend(
-  current: VoiceSearchBackend | null = null,
-): VoiceSearchBackend | null {
-  if (!current) {
-    return null;
-  }
-  try {
-    return current.available() ? current : null;
-  } catch {
-    return null;
-  }
+  return whenAvailable(useContext(Context));
 }

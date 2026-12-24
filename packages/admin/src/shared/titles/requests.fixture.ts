@@ -1,5 +1,5 @@
 import { DiscoverEntry } from '@kromatv/client/discovery';
-import { MediaRequest } from '@kromatv/client/requests';
+import { type CalendarEntry, MediaRequest } from '@kromatv/client/requests';
 
 /** One request a member made for a film, still waiting, unless `fields` says
  * otherwise. */
@@ -56,4 +56,23 @@ export function discoverEntry(
 /** TMDB's answer to a search that found `results`. */
 export function discovered(results: readonly DiscoverEntry[]) {
   return { results, page: 1, totalPages: 1 };
+}
+
+/** An episode the calendar lists with no date yet, unless `fields` says
+ * otherwise. */
+export function airing(fields: Partial<CalendarEntry>): CalendarEntry {
+  return {
+    requestId: null,
+    tmdbId: 126308,
+    kind: 'show',
+    title: 'Shogun',
+    year: 2024,
+    posterUrl: null,
+    season: 2,
+    episode: 1,
+    episodeTitle: null,
+    airDate: null,
+    status: 'pending',
+    ...fields,
+  };
 }

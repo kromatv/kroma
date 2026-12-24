@@ -1,4 +1,4 @@
-import { User } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import { StoreCatalog, StoreModule, type StoreRegistry } from '@kromatv/client/modules';
 import { type Mocked, vi } from 'vitest';
 import type { AdminModule, createAdminApi } from '#admin/shared/module-api/module-api';
@@ -6,14 +6,7 @@ import type { AdminModule, createAdminApi } from '#admin/shared/module-api/modul
 type ModuleApi = ReturnType<typeof createAdminApi>;
 
 /** An account that may manage the server's settings, and so its modules. */
-export const OWNER = User.parse({
-  id: 'u-0',
-  email: 'owner@example.test',
-  username: 'owner',
-  permissions: ['settings.manage'],
-  createdAt: '2026-01-01T00:00:00Z',
-  hasPin: false,
-});
+export const OWNER = signedInUser({ permissions: ['settings.manage'] });
 
 /** A module the server holds: enabled, running and removable unless `manifest`
  *  says otherwise. */

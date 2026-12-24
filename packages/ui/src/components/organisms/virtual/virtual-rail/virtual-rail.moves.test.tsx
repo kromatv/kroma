@@ -1,14 +1,12 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { OVERSCAN } from '#ui/components/organisms/virtual/clip';
 import { DirectionContext } from '#ui/lib/language/direction';
 import { contentRoot, declared, layout, onScreen, wearsRing } from '#ui/testing';
 import { VirtualRail, type VirtualRailProps } from './virtual-rail.component';
-
-afterEach(cleanup);
 
 const DATA = Array.from({ length: 24 }, (_, at) => `Tile ${at}`);
 const PITCH = 200;

@@ -8,7 +8,7 @@
 
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_SUB_APPEARANCE,
   SUB_COLORS,
@@ -17,8 +17,6 @@ import {
 import { I18nProvider } from '#ui/services/i18n';
 import { onScreen } from '#ui/testing';
 import { SubtitleAppearancePanel } from './subtitle-appearance-panel.component';
-
-afterEach(cleanup);
 
 function panel(over: Partial<SubtitleAppearance> = {}) {
   const onAppearanceChange = vi.fn();

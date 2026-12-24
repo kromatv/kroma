@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Counter, mount } from './control.fixtures';
 import { MAX_STEPS } from './screen-act';
 import { snapshot } from './screen-snapshot';
@@ -11,8 +10,6 @@ import { type ScreenTool, screenTools } from './screen-tools';
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
 });
-
-afterEach(cleanup);
 
 function tool(name: string): ScreenTool {
   const found = screenTools.find((entry) => entry.name === name);

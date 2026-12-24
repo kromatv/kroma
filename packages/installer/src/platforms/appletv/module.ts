@@ -1,12 +1,8 @@
 import type { ArtifactRequest } from '../../install/artifact';
 import type { InstallContext, Platform } from '../platform';
-import {
-  type AppleTv,
-  appleTvSources,
-  installAppleTv,
-  listAppleTvs,
-  resolveAppleTvApp,
-} from './index';
+import { appleTvSources, resolveAppleTvApp } from './build';
+import { type AppleTv, listAppleTvs } from './devices';
+import { installAppleTv } from './install';
 import { pairedTelevisions } from './paired';
 
 export const appletv: Platform = {

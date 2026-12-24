@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { Pill } from '#admin/shared/pills/pill.component';
 import { categoryMeta, kindLabelKey, soft } from '#admin/features/reports/report-meta';
 import { ReportStatusPill } from '#admin/features/reports/report-status-pill.component';
+import { TextCell } from '#admin/shared/console/headed-table.component';
 
 const COLUMNS = [{ min: 200 }, { width: 128 }, { width: 150 }, { width: 96 }, { width: 116 }];
 
@@ -49,11 +50,9 @@ function ReportRow({ report, onOpen }: Readonly<{ report: Report; onOpen: () => 
         </Pill>
       </Table.Cell>
       <ReporterCell name={report.reportedByName} />
-      <Table.Cell>
-        <Text variant="meta" color="textDim" style={TABULAR}>
-          {new Date(report.createdAt).toLocaleDateString()}
-        </Text>
-      </Table.Cell>
+      <TextCell color="textDim" style={TABULAR}>
+        {new Date(report.createdAt).toLocaleDateString()}
+      </TextCell>
       <Table.Cell>
         <ReportStatusPill status={report.status} />
       </Table.Cell>

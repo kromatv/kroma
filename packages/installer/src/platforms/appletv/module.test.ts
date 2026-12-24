@@ -1,31 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Television } from '../../shared/television';
-import type { AppleTv } from './index';
+import type { AppleTv } from './devices';
 import { appletv } from './module';
+import { salon } from './salon.fixture';
 
 const { listAppleTvs, resolveAppleTvApp, installAppleTv } = vi.hoisted(() => ({
   listAppleTvs: vi.fn(async (): Promise<AppleTv[]> => []),
   resolveAppleTvApp: vi.fn(async (_request: unknown) => '/kroma/KROMA.app'),
   installAppleTv: vi.fn(async (_install: unknown) => {}),
 }));
-vi.mock('./index', () => ({
-  appleTvSources: () => ['local'],
-  installAppleTv,
-  listAppleTvs,
-  locateAppleTvTool: () => '/usr/bin/devicectl',
-  resolveAppleTvApp,
-}));
-
-const salon: AppleTv = {
-  identifier: '54519807-3629-5FCC-9B92-0FE3B890595A',
-  udid: 'bdbf82b2ced94649fea4fcdb41e52cafb560362b',
-  hostname: 'Salon.coredevice.local',
-  name: 'Salon',
-  model: 'Apple TV 4K (2nd generation)',
-  osVersion: '27.0',
-  reachable: true,
-  note: 'reachable over localNetwork',
-};
+vi.mock('./build', () => ({ appleTvSources: () => ['local'], resolveAppleTvApp }));
+vi.mock('./devices', () => ({ listAppleTvs }));
+vi.mock('./install', () => ({ installAppleTv }));
 
 const tv: Television = {
   host: 'Salon.coredevice.local',

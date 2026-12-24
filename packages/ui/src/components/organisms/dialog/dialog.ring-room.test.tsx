@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { RING_ROOM } from '#ui/core';
 import { Dialog } from './dialog.component';
-
-afterEach(cleanup);
 
 // The gap between a pinned band and the panel's content, which the two split.
 const GAP = 24;

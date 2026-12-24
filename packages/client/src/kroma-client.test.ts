@@ -1,17 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ItemId } from './api/media';
 import { createKromaClient } from './kroma-client';
-import { fakeClient, recordingClient } from './kroma-client.fixture';
+import { fakeClient, recordingClient, signedInUser } from './kroma-client.fixture';
 
 describe('the media ticket', () => {
-  const user = {
-    id: 'u1',
-    email: 'a@b.c',
-    username: 'alice',
-    permissions: ['playback'],
-    createdAt: '2026-01-01T00:00:00Z',
-    hasPin: false,
-  };
+  const user = signedInUser();
   const item = ItemId.parse('i1');
 
   async function signInElsewhere() {

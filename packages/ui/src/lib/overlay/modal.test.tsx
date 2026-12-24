@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { Text } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Modal } from './modal.component';
 import { closeNewestModal } from './modal-escape';
 
@@ -19,8 +19,6 @@ function HostModal({
 }: Readonly<{ supportedOrientations?: string[]; visible?: boolean; children?: ReactNode }>) {
   return visible ? <div data-sides={supportedOrientations?.join(' ')}>{children}</div> : null;
 }
-
-afterEach(cleanup);
 
 describe('Modal', () => {
   it('turns to every side the screen under it turns to', () => {

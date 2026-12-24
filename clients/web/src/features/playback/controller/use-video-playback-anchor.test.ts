@@ -1,66 +1,23 @@
 // @vitest-environment jsdom
-import { act, renderHook } from '@testing-library/react';
+import { act } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { renderPlayback } from '#web/features/playback/controller/mocked-video-playback.fixture';
 import {
   fakeVideo,
   H,
   installHarness,
-  kromaClientStub,
   movie,
   settle,
 } from '#web/features/playback/controller/use-video-playback.fixture';
-
-vi.mock('@kromatv/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@kromatv/core')>()),
-  audioTracksOf: () => H.tracks,
-  capabilities: () => ({}),
-  MSE_CAPS: H.mseCaps,
-  SAFARI_CAPS: H.safariCaps,
-  masterNeedsAac: H.masterNeedsAac,
-  selectEngine: () => H.decision,
-}));
-
-vi.mock('#web/features/playback/element/media-events', () => ({
-  bindMediaEvents: vi.fn(() => () => {}),
-}));
-
-vi.mock('#web/features/playback/engine/video-engine', () => ({
-  attachMediaSource: vi.fn(() => () => {}),
-}));
-
-vi.mock('#web/shared/lib/connection/api', () => ({ kromaClient: kromaClientStub }));
-vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
-  const { QueryClient } =
-    await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
-  const cache = new QueryClient();
-  const runtime = createWebTestRuntime(kromaClientStub(), () => cache);
-  return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
-});
-
-vi.mock('#web/shared/lib/providers/auth', () => ({
-  useAuth: () => ({ client: H.client, user: H.user }),
-}));
-
-const { useVideoPlayback } =
-  await import('#web/features/playback/controller/use-video-playback.hook');
 
 installHarness();
 
 const unsettled = (): void => undefined;
 
-function render(item = movie()) {
-  const view = renderHook(() => useVideoPlayback(item));
-  const v = fakeVideo();
-  view.result.current.videoRef.current = v as unknown as HTMLVideoElement;
-  return { ...view, v };
-}
-
 describe('useVideoPlayback seeking (HLS remux)', () => {
   it('native-seeks inside the buffered range, otherwise re-anchors', async () => {
     H.decision = { kind: 'web-mse', aacMaster: false };
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle(); // let the base-offset fetch resolve
     // Buffered [0,100]: a target inside it is an in-place native seek.
     result.current.videoRef.current = fakeVideo({
@@ -91,7 +48,7 @@ describe('useVideoPlayback seeking (HLS remux)', () => {
       vi.fn(async () => ({ headers: { get: (k: string) => (k === 'X-Hls-Start' ? '12' : null) } })),
     );
 
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle();
     result.current.videoRef.current = fakeVideo({
       buffered: { length: 1, start: () => 0, end: () => 100 },
@@ -108,7 +65,7 @@ describe('useVideoPlayback seeking (HLS remux)', () => {
 
   it('switching audio re-anchors at the current position', async () => {
     H.decision = { kind: 'web-mse', aacMaster: false };
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle();
     result.current.videoRef.current = fakeVideo({ currentTime: 42 }) as unknown as HTMLVideoElement;
     act(() => result.current.setAudio(1));
@@ -122,7 +79,7 @@ describe('useVideoPlayback resume', () => {
   it('anchors at the stored position once it is past the 15s floor', async () => {
     H.user = { id: 'u1' };
     H.itemProgress.mockResolvedValue({ positionMs: 40_000, durationMs: 100_000 });
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle();
     expect(result.current.anchor).toBe(40);
   });
@@ -130,13 +87,13 @@ describe('useVideoPlayback resume', () => {
   it('starts over below the floor and past the 95% credits mark', async () => {
     H.user = { id: 'u1' };
     H.itemProgress.mockResolvedValue({ positionMs: 10_000, durationMs: 100_000 });
-    const early = render();
+    const early = renderPlayback();
     await settle();
     expect(early.result.current.anchor).toBe(0);
     early.unmount();
 
     H.itemProgress.mockResolvedValue({ positionMs: 99_000, durationMs: 100_000 });
-    const late = render();
+    const late = renderPlayback();
     await settle();
     expect(late.result.current.anchor).toBe(0);
   });
@@ -144,7 +101,7 @@ describe('useVideoPlayback resume', () => {
   it('resumes a progress row whose duration nobody knows', async () => {
     H.user = { id: 'u1' };
     H.itemProgress.mockResolvedValue({ positionMs: 40_000, durationMs: null });
-    const { result } = render(movie({ durationMs: undefined }));
+    const { result } = renderPlayback(movie({ durationMs: undefined }));
     await settle();
     expect(result.current.dur).toBe(0);
     expect(result.current.anchor).toBe(40);
@@ -153,7 +110,7 @@ describe('useVideoPlayback resume', () => {
   it('starts at zero when the progress lookup fails', async () => {
     H.user = { id: 'u1' };
     H.itemProgress.mockRejectedValue(new Error('offline'));
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle();
     expect(result.current.anchor).toBe(0);
   });
@@ -166,7 +123,7 @@ describe('useVideoPlayback resume', () => {
         resolveProgress = resolve;
       }),
     );
-    const view = render();
+    const view = renderPlayback();
     view.unmount();
     await act(async () => {
       resolveProgress({ positionMs: 60_000, durationMs: 100_000 });
@@ -183,7 +140,7 @@ describe('useVideoPlayback resume', () => {
         rejectProgress = reject;
       }),
     );
-    const view = render();
+    const view = renderPlayback();
     view.unmount();
     await act(async () => {
       rejectProgress(new Error('offline'));
@@ -202,7 +159,7 @@ describe('useVideoPlayback HLS master headers', () => {
         headers: { get: (k: string) => (k === 'X-Hls-Start' ? '12' : '5400') },
       })),
     );
-    const { result } = render(movie({ durationMs: 0 }));
+    const { result } = renderPlayback(movie({ durationMs: 0 }));
     await settle();
     expect(result.current.baseSec).toBe(12);
     expect(result.current.dur).toBe(5400);
@@ -216,7 +173,7 @@ describe('useVideoPlayback HLS master headers', () => {
       'fetch',
       vi.fn(async () => ({ headers: { get: () => 'not-a-number' } })),
     );
-    const { result } = render(movie({ durationMs: 0 }));
+    const { result } = renderPlayback(movie({ durationMs: 0 }));
     await settle();
     expect(result.current.baseSec).toBe(40);
     expect(result.current.dur).toBe(0);
@@ -234,7 +191,7 @@ describe('useVideoPlayback HLS master headers', () => {
           }),
       ),
     );
-    const view = render();
+    const view = renderPlayback();
     view.unmount();
     await act(async () => {
       resolveMaster({ headers: { get: () => '12' } });
@@ -255,7 +212,7 @@ describe('useVideoPlayback HLS master headers', () => {
           }),
       ),
     );
-    const view = render();
+    const view = renderPlayback();
     view.unmount();
     await act(async () => {
       rejectMaster(new Error('master 500'));
@@ -274,7 +231,7 @@ describe('useVideoPlayback HLS master headers', () => {
         throw new Error('master 500');
       }),
     );
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle();
     expect(result.current.baseSec).toBe(40);
   });

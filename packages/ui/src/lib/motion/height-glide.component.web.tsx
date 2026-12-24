@@ -1,14 +1,7 @@
-import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { sharedStyle, useStyleScope } from '#ui/core';
 import { ease } from './ease';
-
-/** A clipping box that glides to `height`; `undefined` sizes it to its content. */
-export interface HeightGlideProps {
-  height?: number;
-  durationMs: number;
-  children: ReactNode;
-}
+import type { HeightGlideProps } from './height-glide.component';
 
 /** Glides with a compositor-side CSS transition on the box's height. */
 export function HeightGlide({ height, durationMs, children }: Readonly<HeightGlideProps>) {

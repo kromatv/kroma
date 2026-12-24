@@ -61,45 +61,29 @@ function Elsewhere({ children }: Readonly<PlayerElsewhereProps>) {
   );
 }
 
-interface PlayerTitleProps {
+interface TopBarWordsProps {
   children: ReactNode;
 }
 
 /** What is playing, at the top left. `<Player.Root title>` is the same words as
  *  a name for assistive tech and for the end card; this is what draws them. */
-function Title({ children }: Readonly<PlayerTitleProps>) {
+function Title({ children }: Readonly<TopBarWordsProps>) {
   useSlot('Title');
   return <>{children}</>;
 }
 
-interface PlayerSubtitleProps {
-  children: ReactNode;
-}
-
 /** The line under the title: an episode number, a year. */
-function Subtitle({ children }: Readonly<PlayerSubtitleProps>) {
+function Subtitle({ children }: Readonly<TopBarWordsProps>) {
   useSlot('Subtitle');
   return <>{children}</>;
 }
 
-interface PlayerWarningProps {
-  children: ReactNode;
-}
-
 /** A pill in the top bar for something the viewer should know about this
  *  playback: a transcode, a fallback engine. Write none and none is drawn. */
-function Warning({ children }: Readonly<PlayerWarningProps>) {
+function Warning({ children }: Readonly<TopBarWordsProps>) {
   useSlot('Warning');
   return <>{children}</>;
 }
 
-export type {
-  PlayerActionsProps,
-  PlayerElsewhereProps,
-  PlayerMediaProps,
-  PlayerPanelProps,
-  PlayerSubtitleProps,
-  PlayerTitleProps,
-  PlayerWarningProps,
-};
+export type { PlayerActionsProps, PlayerElsewhereProps, PlayerMediaProps, PlayerPanelProps };
 export { Actions, Elsewhere, Media, Panel, Subtitle, Title, Warning };

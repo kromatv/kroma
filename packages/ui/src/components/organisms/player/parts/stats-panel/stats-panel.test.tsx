@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { PlayerStats } from '#ui/components/organisms/player/types';
 import { onScreen } from '#ui/testing';
+import { fakeTimers, pass } from '#ui/timers.fixture';
 import { StatsPanel } from './stats-panel.component';
 
 const buffer = (seconds: number) => ({
@@ -47,19 +48,7 @@ function chartWidths(panelWidth: number) {
   return drawn;
 }
 
-function pass(ms: number) {
-  act(() => {
-    vi.advanceTimersByTime(ms);
-  });
-}
-
-beforeEach(() => {
-  vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-});
+fakeTimers();
 
 describe('the stats panel', () => {
   it('says how the film plays, then lists its rows under the title of their block', () => {

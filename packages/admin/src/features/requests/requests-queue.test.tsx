@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { type Permission, User } from '@kromatv/client/accounts';
+import type { Permission } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import type { MediaRequest } from '@kromatv/client/requests';
 import { KitProvider, Toaster } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
@@ -31,7 +32,7 @@ const COUNTS = { total: 6, pending: 2, active: 1, available: 1, denied: 1, faile
 interface Queue {
   requests?: readonly MediaRequest[];
   answers?: Readonly<Record<string, unknown>>;
-  permissions?: readonly Permission[];
+  permissions?: Permission[];
 }
 
 function queue({
@@ -45,16 +46,8 @@ function queue({
     { 'GET /requests': { requests, counts: COUNTS }, ...answers },
     heard,
   );
-  const user = User.parse({
-    id: 'u-0',
-    email: 'owner@example.test',
-    username: 'owner',
-    permissions,
-    createdAt: '2026-01-01T00:00:00Z',
-    hasPin: false,
-  });
   inputHost.render(
-    <ConsoleStage client={client} user={user} opened={opened}>
+    <ConsoleStage client={client} user={signedInUser({ permissions })} opened={opened}>
       <KitProvider config={KEYBOARD}>
         <RequestsQueue />
         <Toaster />

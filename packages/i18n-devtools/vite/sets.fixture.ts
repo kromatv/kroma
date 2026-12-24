@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { type CatalogSet, lockPath, readLock, renderLock, syncSet } from '@kromatv/i18n-tools';
+import { editMessage } from './edit.ts';
 
 type Files = Record<string, Record<string, string>>;
 
@@ -81,6 +82,11 @@ export function standing(): CatalogSet {
   }
   writeFileSync(lockPath(set, 'en'), renderLock(lock));
   return set;
+}
+
+/** Saves a message of the app in English, where the edit does not say otherwise. */
+export function save(sets: CatalogSet | CatalogSet[], edit: Record<string, unknown>) {
+  return editMessage(() => [sets].flat(), { scope: null, locale: 'en', ...edit });
 }
 
 export function removeSets(): void {

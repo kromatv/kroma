@@ -64,20 +64,6 @@ export function boxed(
   return { width: '100%', maxWidth: max, alignSelf: 'center' };
 }
 
-/** Caps children to a centered column. Wrap any screen body in it; on phones
- * it is a no-op because the cap never engages. */
-export function MaxWidth({
-  max,
-  style,
-  children,
-}: Readonly<{
-  max?: number;
-  style?: StyleProp<ViewStyle>;
-  children: ReactNode;
-}>) {
-  return <Box style={[boxed(max), style]}>{children}</Box>;
-}
-
 /** Side-by-side columns in wide windows; below the breakpoint, left and right
  * render as plain stacked siblings inside `style`, so the narrow layout stays
  * byte-identical when a page adopts this. Collapses live on window resize. */

@@ -1,15 +1,15 @@
 import type { NetworkView, Rule } from '@kromatv/client/network';
-import type { MessageKey } from '@kromatv/i18n';
 import { TABULAR } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { IconButton, Row, Table, type TableColumn, Text } from '@kromatv/ui/kit';
+import { IconButton, Row, Table } from '@kromatv/ui/kit';
 import { RuleActionBadge } from '#admin/features/network/network-rule-action';
+import {
+  type HeadedColumn,
+  HeadedTable,
+  TextCell,
+} from '#admin/shared/console/headed-table.component';
 
-interface RuleColumn extends TableColumn {
-  labelKey: MessageKey | null;
-}
-
-const COLUMNS: readonly RuleColumn[] = [
+const COLUMNS: readonly HeadedColumn[] = [
   { labelKey: 'network.colOrder', width: 48 },
   { labelKey: 'network.colCaller', flex: 1.3, min: 120 },
   { labelKey: 'network.colPurpose', flex: 0.8, min: 110 },
@@ -45,34 +45,24 @@ function RuleRow({
   const t = useT();
   return (
     <Table.Row>
-      <Table.Cell>
-        <Text variant="meta" color="textDim" style={TABULAR}>
-          {position}
-        </Text>
-      </Table.Cell>
-      <Table.Cell>
-        <Text variant="label" color={ink(rule.caller)} lines={2}>
-          {rule.caller === null ? t('network.anyCaller') : callerName(rule.caller)}
-        </Text>
-      </Table.Cell>
-      <Table.Cell>
-        <Text variant="meta" color={ink(rule.purpose)} lines={1}>
-          {rule.purpose ?? t('network.anyPurpose')}
-        </Text>
-      </Table.Cell>
-      <Table.Cell>
-        <Text variant="meta" color={ink(rule.host)} lines={1}>
-          {rule.host ?? t('network.anyHost')}
-        </Text>
-      </Table.Cell>
+      <TextCell color="textDim" style={TABULAR}>
+        {position}
+      </TextCell>
+      <TextCell variant="label" color={ink(rule.caller)} lines={2}>
+        {rule.caller === null ? t('network.anyCaller') : callerName(rule.caller)}
+      </TextCell>
+      <TextCell color={ink(rule.purpose)} lines={1}>
+        {rule.purpose ?? t('network.anyPurpose')}
+      </TextCell>
+      <TextCell color={ink(rule.host)} lines={1}>
+        {rule.host ?? t('network.anyHost')}
+      </TextCell>
       <Table.Cell>
         <RuleActionBadge action={rule.action} networks={networks} />
       </Table.Cell>
-      <Table.Cell>
-        <Text variant="meta" color="textMuted" lines={2}>
-          {rule.note ?? ''}
-        </Text>
-      </Table.Cell>
+      <TextCell color="textMuted" lines={2}>
+        {rule.note ?? ''}
+      </TextCell>
       <Table.Cell>
         <Row gap={2}>
           <IconButton
@@ -128,33 +118,21 @@ export function RuleTable({
   onEdit,
   onRemove,
 }: Readonly<RuleTableProps>) {
-  const t = useT();
   return (
-    <Table.Root label={t('network.tabRules')} columns={COLUMNS}>
-      <Table.Header>
-        <Table.Row>
-          {COLUMNS.map((column, index) => (
-            <Table.Cell key={column.labelKey ?? index}>
-              {column.labelKey ? t(column.labelKey) : null}
-            </Table.Cell>
-          ))}
-        </Table.Row>
-      </Table.Header>
-      <Table.Body>
-        {rules.map((rule, index) => (
-          <RuleRow
-            key={rule.id}
-            rule={rule}
-            position={index + 1}
-            last={index === rules.length - 1}
-            networks={networks}
-            callerName={callerName}
-            onMove={(offset) => onMove(index, offset)}
-            onEdit={() => onEdit(index)}
-            onRemove={() => onRemove(index)}
-          />
-        ))}
-      </Table.Body>
-    </Table.Root>
+    <HeadedTable labelKey="network.tabRules" columns={COLUMNS}>
+      {rules.map((rule, index) => (
+        <RuleRow
+          key={rule.id}
+          rule={rule}
+          position={index + 1}
+          last={index === rules.length - 1}
+          networks={networks}
+          callerName={callerName}
+          onMove={(offset) => onMove(index, offset)}
+          onEdit={() => onEdit(index)}
+          onRemove={() => onRemove(index)}
+        />
+      ))}
+    </HeadedTable>
   );
 }

@@ -3,6 +3,7 @@
 import { moduleHost } from '@kromatv/module-sdk/testing';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { IDLE } from './download.fixture';
 import type { DownloadsView } from './schemas';
 import { useDownloadsFeed } from './use-downloads-feed.hook';
 
@@ -10,16 +11,7 @@ const QUEUE: DownloadsView = {
   downloads: [],
   vpn: null,
   page: { page: 1, perPage: 10, total: 0, pageCount: 1 },
-  stats: {
-    downBps: 0,
-    upBps: 0,
-    peers: 0,
-    active: 0,
-    byStatus: {},
-    totalDownloadedBytes: 0,
-    totalUploadedBytes: 0,
-    history: [],
-  },
+  stats: IDLE,
 };
 
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));

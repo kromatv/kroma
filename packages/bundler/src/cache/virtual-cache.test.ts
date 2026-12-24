@@ -1,6 +1,7 @@
 import { readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { devServer } from '../dev-server.fixture';
 import { cachedVirtualModule } from './virtual-cache';
 
 const CACHE_DIR = join(process.cwd(), 'node_modules', '.cache', 'kroma');
@@ -100,93 +101,66 @@ const fingerprint = async () => {
   throw new Error('no such directory');
 };
 
+function counted() {
+  let reads = 0;
+  return vi.fn(async () => {
+    reads += 1;
+    return { reads };
+  });
+}
+
 describe('the cache', () => {
   it('spares a second build the reading', async () => {
     const id = freshId();
-    let reads = 0;
-    const read = async () => {
-      reads += 1;
-      return { reads };
-    };
+    const read = counted();
     expect(await plugin({ id, read }).load(RESOLVED)).toBe('export const FIXTURE = {"reads":1};');
     // A second plugin instance is a second build: same id, same fingerprint.
     expect(await plugin({ id, read }).load(RESOLVED)).toBe('export const FIXTURE = {"reads":1};');
-    expect(reads).toBe(1);
+    expect(read).toHaveBeenCalledTimes(1);
   });
 
   it('recomputes when the fingerprint moves', async () => {
     const id = freshId();
-    let reads = 0;
-    const read = async () => {
-      reads += 1;
-      return { reads };
-    };
+    const read = counted();
     await plugin({ id, read, fingerprint: async () => 'one' }).load(RESOLVED);
     await plugin({ id, read, fingerprint: async () => 'two' }).load(RESOLVED);
-    expect(reads).toBe(2);
+    expect(read).toHaveBeenCalledTimes(2);
   });
 
   it('recomputes when the version is bumped, so a stale cache cannot serve', async () => {
     const id = freshId();
-    let reads = 0;
-    const read = async () => {
-      reads += 1;
-      return { reads };
-    };
+    const read = counted();
     await plugin({ id, read, version: 1 }).load(RESOLVED);
     await plugin({ id, read, version: 2 }).load(RESOLVED);
-    expect(reads).toBe(2);
+    expect(read).toHaveBeenCalledTimes(2);
   });
 
   it('serves without one when the fingerprint cannot be taken', async () => {
     // A cache failure must never fail a build: no hash means recompute, exactly
     // as if the cache did not exist.
     const id = freshId();
-    let reads = 0;
-    const read = async () => {
-      reads += 1;
-      return { reads };
-    };
+    const read = counted();
     expect(await plugin({ id, read, fingerprint }).load(RESOLVED)).toBe(
       'export const FIXTURE = {"reads":1};',
     );
     await plugin({ id, read, fingerprint }).load(RESOLVED);
-    expect(reads).toBe(2);
+    expect(read).toHaveBeenCalledTimes(2);
   });
 });
 
-function server() {
-  const invalidated: unknown[] = [];
-  const mod = { id: RESOLVED };
-  return {
-    invalidated,
-    moduleGraph: {
-      getModuleById: (id: string) => (id === RESOLVED ? mod : undefined),
-      invalidateModule: (found: unknown) => invalidated.push(found),
-    },
-  };
-}
+const watching = () =>
+  plugin({ id: freshId(), read: async () => ({}), watch: (file) => file.endsWith('.tsx') });
 
 describe('refreshing during dev', () => {
   it('invalidates the module when a watched file changes', () => {
-    const hooks = plugin({
-      id: freshId(),
-      read: async () => ({}),
-      watch: (file) => file.endsWith('.tsx'),
-    });
-    const dev = server();
-    hooks.handleHotUpdate({ file: '/kit/button.tsx', server: dev });
+    const dev = devServer(RESOLVED);
+    watching().handleHotUpdate({ file: '/kit/button.tsx', server: dev });
     expect(dev.invalidated).toHaveLength(1);
   });
 
   it('leaves it alone for a file it does not watch', () => {
-    const hooks = plugin({
-      id: freshId(),
-      read: async () => ({}),
-      watch: (file) => file.endsWith('.tsx'),
-    });
-    const dev = server();
-    hooks.handleHotUpdate({ file: '/kit/README.md', server: dev });
+    const dev = devServer(RESOLVED);
+    watching().handleHotUpdate({ file: '/kit/README.md', server: dev });
     expect(dev.invalidated).toHaveLength(0);
   });
 
@@ -206,7 +180,7 @@ describe('refreshing during dev', () => {
 
   it('watches nothing at all where the caller named no files', () => {
     const hooks = plugin({ id: freshId(), read: async () => ({}) });
-    const dev = server();
+    const dev = devServer(RESOLVED);
     hooks.handleHotUpdate({ file: '/kit/button.tsx', server: dev });
     expect(dev.invalidated).toHaveLength(0);
   });

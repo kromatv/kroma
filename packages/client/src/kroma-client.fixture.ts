@@ -1,8 +1,12 @@
+import type { z } from 'zod';
+import { User } from './api/accounts';
 import { domains } from './api/discover';
 import type { Domains } from './core/client';
 import { createRoute } from './core/http';
 import { createSessionScope } from './core/session';
 import { type ClientControls, createKromaClient, type KromaClient } from './kroma-client';
+
+export * from './media.fixture';
 
 interface RecordedCall {
   method: string;
@@ -32,20 +36,23 @@ export function requestUrl(input: RequestInfo | URL): string {
   return input instanceof URL ? input.href : input.url;
 }
 
-const SIGNED_IN_USER = {
-  id: 'u1',
-  email: 'a@b.c',
-  username: 'alice',
-  permissions: ['playback'],
-  createdAt: '2026-01-01T00:00:00Z',
-  hasPin: false,
-};
+/** An account that may only play, unless `over` says otherwise. */
+export const signedInUser = (over: Partial<z.input<typeof User>> = {}): User =>
+  User.parse({
+    id: 'u1',
+    email: 'alice@kroma.test',
+    username: 'alice',
+    permissions: ['playback'],
+    createdAt: '2026-01-01T00:00:00Z',
+    hasPin: false,
+    ...over,
+  });
 
 /** A client that has signed in, and so holds the media ticket its byte URLs
  * carry. */
 export async function ticketedClient(ticket = 'dev.999.sig') {
   const { client } = recordingClient(() => ({
-    json: { token: 'tok', mediaTicket: ticket, user: SIGNED_IN_USER },
+    json: { token: 'tok', mediaTicket: ticket, user: signedInUser() },
   }));
   await client.accounts.exchangeToken('access-token');
   return client;

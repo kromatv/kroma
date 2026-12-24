@@ -1,9 +1,5 @@
 import { defineControl, typed } from '#ui/lib/control';
-
-const NONE: readonly string[] = [];
-
-const toggled = (values: readonly string[], value: string): readonly string[] =>
-  values.includes(value) ? values.filter((v) => v !== value) : [...values, value];
+import { NONE, toggled } from '#ui/lib/parts/one-or-many';
 
 const alone = (values: readonly string[], value: string): readonly string[] =>
   values.includes(value) ? NONE : [value];
@@ -20,4 +16,4 @@ const accordionControl = defineControl('accordion', {
   },
 });
 
-export { accordionControl, NONE };
+export { accordionControl };

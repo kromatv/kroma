@@ -194,13 +194,11 @@ export function shakaAvailable(): boolean {
   return !(globalThis as { __KROMA_LEGACY_TIER__?: boolean }).__KROMA_LEGACY_TIER__;
 }
 
-/** Only the Linux desktop shell spawns mpv (the Deck's VA-API path); on macOS
- * the WKWebView decodes HEVC via VideoToolbox, so we use the in-page
- * `<video>` engine there instead of a second window. */
-/** The Linux desktop shell, where mpv draws into a plane the shell itself cuts
- *  into the page: the shell measures the picture's box on screen and owns mpv's
- *  margins along with the plane's shape, so the engine must not write them. */
-export function shellOwnsPlaneGeometry(): boolean {
+/** The Linux desktop shell, the only one with the WebKitGTK DMABUF knob. There
+ *  mpv draws into a plane the shell itself cuts into the page: the shell measures
+ *  the picture's box on screen and owns mpv's margins along with the plane's
+ *  shape, so the engine must not write them. */
+export function isLinuxDesktopShell(): boolean {
   if (getTauri() == null) {
     return false;
   }
@@ -208,11 +206,14 @@ export function shellOwnsPlaneGeometry(): boolean {
   return /Linux/i.test(ua) && !/Android/i.test(ua);
 }
 
+/** Only the Linux desktop shell spawns mpv (the Deck's VA-API path); on macOS
+ * the WKWebView decodes HEVC via VideoToolbox, so we use the in-page
+ * `<video>` engine there instead of a second window. */
 export function mpvAvailable(): boolean {
   if (getTauri() == null) {
     return false;
   }
-  if (shellOwnsPlaneGeometry()) {
+  if (isLinuxDesktopShell()) {
     return true;
   } // Deck: mpv binary
   // macOS: the in-process libmpv engine flags itself in Rust `setup` once it's up.

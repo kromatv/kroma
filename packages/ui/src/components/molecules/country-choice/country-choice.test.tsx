@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { onScreen } from '#ui/testing';
 import { CountryChoice } from './country-choice.component';
-
-afterEach(cleanup);
 
 describe('CountryChoice', () => {
   it('offers one row per country, named and sorted by name', () => {

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { Text } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FocusPresenceProvider } from '#ui/lib/focus/focus-presence';
 import { PopupLayer } from './popup-layer.component';
 
@@ -27,8 +27,6 @@ function HostModal({
 }
 
 const inModal = () => screen.getByText('Popup').closest('section') !== null;
-
-afterEach(cleanup);
 
 describe('the layer of an anchored popup under Metro resolution', () => {
   it('is a native modal when a press outside closes the popup', () => {

@@ -8,15 +8,13 @@
 // paths draw opaque and the finished glyph is faded once, so what the tests
 // below check is not a colour but WHERE the alpha is.
 
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Icon } from '#ui/components/atoms/icon';
 import { colors } from '#ui/core/tokens';
 import { splitAlpha } from '#ui/core/tokens/colors';
 import { declared } from '#ui/testing';
 import { DEFAULT_ICON_SIZE, resolveIcon } from './glyph';
-
-afterEach(cleanup);
 
 /** The rendered glyph, or a failure that names what is missing rather than a
  *  `null` dereference three lines later. */

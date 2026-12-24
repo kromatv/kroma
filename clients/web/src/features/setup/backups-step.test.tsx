@@ -11,10 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const backup = vi.hoisted(() => ({ schedule: vi.fn(), changeSchedule: vi.fn() }));
 
 vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
-  const runtime = createWebTestRuntime({ admin: { backup } });
-  return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
+  const { runtimeModule } = await import('#web/shared/lib/providers/web-runtime.fixture');
+  return runtimeModule(await importOriginal(), { admin: { backup } });
 });
 
 import { BackupsStep } from './backups-step.component';

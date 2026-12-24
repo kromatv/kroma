@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { MediaItem } from '@kromatv/client/media';
+import { metadata } from '@kromatv/client/test';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -32,15 +33,7 @@ const BARE = movie([]);
 const FILM = MediaItem.parse({ ...BARE, id: 'heat', year: 1995, durationMs: 10_200_000 });
 const EPISODE = episodeOf('office');
 
-const KNOWN = {
-  provider: 'tmdb',
-  tmdbId: 949,
-  title: 'Heat (1995)',
-  rating: 7.94,
-  overview: 'A heist.',
-  genres: [],
-  tmdbUrl: 'https://tmdb.test/949',
-};
+const KNOWN = metadata({ title: 'Heat (1995)', rating: 7.94, overview: 'A heist.' });
 
 type Details = ComponentProps<typeof PlayerDetails>;
 

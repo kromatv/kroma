@@ -8,6 +8,25 @@ const spaced = ItemId.parse('i 1');
 const show = ShowId.parse('s1');
 const library = LibraryId.parse('lib1');
 
+const HEAT_EDIT = {
+  title: 'Heat',
+  originalTitle: null,
+  sortTitle: null,
+  tagline: null,
+  overview: null,
+  year: null,
+  released: '1995-12-15',
+  genres: ['Crime'],
+  directors: ['Michael Mann'],
+  contentRating: 'FR-12',
+  cast: [{ name: 'Al Pacino', role: 'Vincent Hanna' }],
+  studios: ['Forward Pass'],
+  countries: ['US'],
+  originalLanguage: 'en',
+  runtime: 170,
+  tags: ['Christmas'],
+};
+
 describe('the media endpoints', () => {
   it.each<Endpoint>([
     { name: 'health', call: (c) => c.media.health(), method: 'GET', path: '/health' },
@@ -184,45 +203,10 @@ describe('the media endpoints', () => {
     },
     {
       name: 'titleEdits.put',
-      call: (c) =>
-        c.media.titleEdits.put('item', spaced, {
-          title: 'Heat',
-          originalTitle: null,
-          sortTitle: null,
-          tagline: null,
-          overview: null,
-          year: null,
-          released: '1995-12-15',
-          genres: ['Crime'],
-          directors: ['Michael Mann'],
-          contentRating: 'FR-12',
-          cast: [{ name: 'Al Pacino', role: 'Vincent Hanna' }],
-          studios: ['Forward Pass'],
-          countries: ['US'],
-          originalLanguage: 'en',
-          runtime: 170,
-          tags: ['Christmas'],
-        }),
+      call: (c) => c.media.titleEdits.put('item', spaced, HEAT_EDIT),
       method: 'PUT',
       path: '/edits/item/i%201',
-      body: {
-        title: 'Heat',
-        originalTitle: null,
-        sortTitle: null,
-        tagline: null,
-        overview: null,
-        year: null,
-        released: '1995-12-15',
-        genres: ['Crime'],
-        directors: ['Michael Mann'],
-        contentRating: 'FR-12',
-        cast: [{ name: 'Al Pacino', role: 'Vincent Hanna' }],
-        studios: ['Forward Pass'],
-        countries: ['US'],
-        originalLanguage: 'en',
-        runtime: 170,
-        tags: ['Christmas'],
-      },
+      body: HEAT_EDIT,
     },
   ])('$name', checkEndpoint);
 });

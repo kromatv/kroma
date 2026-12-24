@@ -148,24 +148,13 @@ describe('attachMediaSource direct-play', () => {
   });
 });
 
-function hlsOpts(over: Partial<AttachSourceOptions> = {}): AttachSourceOptions {
-  return {
-    v: fakeVideo().el,
-    item,
+const hlsOpts = (over: Partial<AttachSourceOptions> = {}) =>
+  base({
     decision: { kind: 'web-mse', aacMaster: true } as EngineDecision,
-    useNativeHls: false,
-    useShaka: false,
     startSec: 600,
     audioRel: 2,
-    hlsRef: { current: null },
-    shakaRef: { current: null },
-    setUseHls: vi.fn(),
-    setReady: vi.fn(),
-    onGiveUp: vi.fn(),
-    onRefused: vi.fn(),
     ...over,
-  };
-}
+  });
 
 describe('attachMediaSource HLS master', () => {
   it('native HLS points the element at the muxed master URL', () => {
@@ -221,24 +210,7 @@ describe('attachMediaSource HLS master', () => {
   });
 });
 
-function shakaOpts(over: Partial<AttachSourceOptions> = {}): AttachSourceOptions {
-  return {
-    v: fakeVideo().el,
-    item,
-    decision: { kind: 'web-mse', aacMaster: true } as EngineDecision,
-    useNativeHls: false,
-    useShaka: true,
-    startSec: 600,
-    audioRel: 2,
-    hlsRef: { current: null },
-    shakaRef: { current: null },
-    setUseHls: vi.fn(),
-    setReady: vi.fn(),
-    onGiveUp: vi.fn(),
-    onRefused: vi.fn(),
-    ...over,
-  };
-}
+const shakaOpts = (over: Partial<AttachSourceOptions> = {}) => hlsOpts({ useShaka: true, ...over });
 
 describe('attachMediaSource HLS master via Shaka', () => {
   it('installs polyfills, attaches and loads the muxed master, then destroys on cleanup', async () => {

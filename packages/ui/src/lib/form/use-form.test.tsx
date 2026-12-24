@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 
 import type { Translate, TVars } from '@kromatv/i18n';
-import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, render, renderHook, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { msg } from './message';
 import { useForm } from './use-form.hook';
-
-afterEach(cleanup);
 
 const Credentials = z.object({
   email: z

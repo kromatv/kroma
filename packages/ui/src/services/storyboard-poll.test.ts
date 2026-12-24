@@ -1,5 +1,6 @@
 import type { StoryboardManifest } from '@kromatv/client/media';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { fakeTimers } from '#ui/timers.fixture';
 import { lazySheetWait, StoryboardPoll } from './storyboard-poll';
 
 type Answer = StoryboardManifest | 'pending' | null;
@@ -25,13 +26,7 @@ function pollOf(...answers: Answer[]) {
   return { poll: new StoryboardPoll({ load, onSheet, waitAfter }), load, onSheet, waitAfter };
 }
 
-beforeEach(() => {
-  vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-});
+fakeTimers();
 
 describe('lazySheetWait', () => {
   it.each([

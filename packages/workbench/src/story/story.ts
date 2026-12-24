@@ -169,6 +169,7 @@ interface Story {
   id: string;
   name: string;
   group: string;
+  /** Other names the story is searched by. */
   aka?: readonly string[];
   tier: string;
   /** Absent until the registry attaches the file the story was discovered at. */

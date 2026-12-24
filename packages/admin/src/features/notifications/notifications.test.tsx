@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { type Permission, User } from '@kromatv/client/accounts';
+import type { Permission } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
@@ -15,16 +16,6 @@ import { NotificationsScreen } from '#admin/features/notifications/notifications
 afterEach(cleanup);
 
 const inputHost = createInputTestHost();
-
-const signedIn = (permissions: readonly Permission[]) =>
-  User.parse({
-    id: 'u-0',
-    email: 'owner@example.test',
-    username: 'owner',
-    permissions,
-    createdAt: '2026-01-01T00:00:00Z',
-    hasPin: false,
-  });
 
 const KEYBOARD = { entry: { physicalKeyboard: true } };
 const NOW = Date.UTC(2026, 11, 10, 20, 0);
@@ -50,7 +41,7 @@ const POSTER = { name: 'poster.webp', url: '/images/poster.webp', uploadedAt: NO
 
 interface Stage {
   answers?: Readonly<Record<string, unknown>>;
-  permissions?: readonly Permission[];
+  permissions?: Permission[];
   picked?: Blob;
 }
 
@@ -67,7 +58,7 @@ function console({ answers = {}, permissions = ['settings.manage'], picked }: St
     heard,
   );
   inputHost.render(
-    <ConsoleStage client={client} user={signedIn(permissions)} picked={picked}>
+    <ConsoleStage client={client} user={signedInUser({ permissions })} picked={picked}>
       <KitProvider config={KEYBOARD}>
         <NotificationsScreen />
       </KitProvider>

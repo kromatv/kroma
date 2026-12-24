@@ -1,40 +1,25 @@
 import { useState } from 'react';
-import {
-  type StepperFlow,
-  type StepperValueDetails,
-  useSteps,
-} from '#ui/components/molecules/stepper';
-import { type ChangeDetails, type ControlOf, useControl } from '#ui/lib/control';
+import { type StepperFlow, useSteps } from '#ui/components/molecules/stepper';
+import { type ControlOf, useControl } from '#ui/lib/control';
 import { useEntryDefaults } from '#ui/lib/field/field-shell';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
+import type { QuestionnaireRootProps } from './questionnaire.component';
 import type {
   QuestionnaireMember,
   QuestionnaireMoves,
-  QuestionnaireShortcuts,
   QuestionnaireState,
-  QuestionnaireSubmitDetails,
 } from './questionnaire-context';
 import {
   answered,
   NO_ANSWERS,
   type QuestionnaireAnswer,
-  type QuestionnaireAnswers,
   type QuestionnaireItemStatus,
   questionnaireControl,
   sameAnswers,
 } from './questionnaire-control';
 import { useFlags, useMembers } from './questionnaire-members.hook';
 
-interface QuestionnaireFlowOptions {
-  item?: string;
-  defaultItem?: string;
-  onItemChange?: (next: string, details: StepperValueDetails) => void;
-  value?: QuestionnaireAnswers;
-  defaultValue?: QuestionnaireAnswers;
-  onValueChange?: (next: QuestionnaireAnswers, details: ChangeDetails) => void;
-  shortcuts?: QuestionnaireShortcuts;
-  onSubmit?: (answers: QuestionnaireAnswers, details: QuestionnaireSubmitDetails) => void;
-  onReset?: () => void;
+interface QuestionnaireFlowOptions extends Omit<QuestionnaireRootProps, 'children' | 'style'> {
   first?: string;
   engaged: () => boolean;
 }

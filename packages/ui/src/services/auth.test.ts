@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { KromaApiError, type KromaClient, type SessionStorage } from '@kromatv/client';
+import { KromaApiError, type KromaClient } from '@kromatv/client';
 import {
   createAccountStorage,
   type SessionResult,
@@ -11,6 +11,7 @@ import { createStyleTestHost } from '#ui/testing-style';
 import { fakeClient } from '@kromatv/client/test';
 import { act, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mapStore } from '#ui/map-store.fixture';
 import { useAuthSession } from './auth.hook';
 
 const user = (over: Partial<User> = {}): User => ({
@@ -45,16 +46,8 @@ function sessionClient(accounts: Partial<KromaClient['accounts']> = {}) {
 const apiError = (status: number, body?: unknown) => new KromaApiError(status, 'nope', body);
 
 /** In-memory device store: this runner has no localStorage. */
-const map = new Map<string, string>();
-const deviceStore: SessionStorage = {
-  getItem: (key) => map.get(key) ?? null,
-  setItem: (key, value) => {
-    map.set(key, value);
-  },
-  removeItem: (key) => {
-    map.delete(key);
-  },
-};
+const deviceStore = mapStore();
+const map = deviceStore.held;
 const testHost = createStyleTestHost({ deviceStore });
 const { renderHook } = testHost;
 const { clearSession, saveSession, loadSession, loadAccounts } = createAccountStorage(deviceStore);

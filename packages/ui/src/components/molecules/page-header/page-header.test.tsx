@@ -2,13 +2,13 @@
 
 import { cleanup, fireEvent, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { Text } from '#ui/components/atoms/text';
 import { breakpoint } from '#ui/core/tokens';
 import { declared, onScreen } from '#ui/testing';
 import { createStyleTestHost } from '#ui/testing-style';
+import { Anchor } from '#ui/anchor.fixture';
 import { PageHeader } from './page-header.component';
 
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
@@ -153,10 +153,6 @@ describe('PageHeader.Actions where they wrap', () => {
     expect(declared(actions, 'margin-left')).toBe(margin);
   });
 });
-
-function Anchor({ to, ...host }: Readonly<Record<string, unknown>>) {
-  return <View {...host} {...({ href: to } as object)} />;
-}
 
 describe('a PageHeader.Back that delegates its host to a link', () => {
   it('is the anchor itself, still sorted before the heading', () => {

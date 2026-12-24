@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { fakeTimers } from '#ui/timers.fixture';
 import { useCastPosition } from './cast-position.hook';
 import { useLivePosition } from './live-position.hook';
 
@@ -22,13 +23,7 @@ function frames(count: number) {
   });
 }
 
-beforeEach(() => {
-  vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-});
+fakeTimers();
 
 describe('the playhead a view draws', () => {
   it('follows frame by frame on a short clip', () => {

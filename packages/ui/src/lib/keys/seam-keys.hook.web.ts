@@ -4,8 +4,7 @@
 // means listening on the CAPTURE phase and stopping them there - the navigator
 // then never sees the press that moved a seam.
 
-import { useEffect, useEffectEvent } from 'react';
-import { webDocument } from '#ui/lib/dom/dom';
+import { useCapturedKeys } from '#ui/lib/keys/captured-keys.hook';
 import type { GroupOrientation } from '#ui/lib/parts/group-shape';
 import type { ResizableKeysOptions } from './seam-keys-types';
 
@@ -24,31 +23,25 @@ const MOVES: Record<string, { orientation: GroupOrientation; towards: -1 | 1 }> 
 const RELEASES = new Set(['Enter', 'Escape', ' ', 'Backspace']);
 
 function useResizableKeys({ held, orientation, onNudge, onRelease }: ResizableKeysOptions): void {
-  const onKey = useEffectEvent((event: KeyboardEvent) => {
-    const move = MOVES[event.key];
-    if (!move && !RELEASES.has(event.key)) {
-      return;
-    }
-    event.preventDefault();
-    // Every direction is swallowed while the seam is held, not only the two
-    // it acts on: focus moving out from under a held seam would leave it
-    // holding the keys of a group nobody is looking at.
-    event.stopPropagation();
-    if (!move) {
-      onRelease();
-    } else if (move.orientation === orientation) {
-      onNudge(move.towards);
-    }
-  });
-
-  useEffect(() => {
-    const document = webDocument();
-    if (!held || !document) {
-      return undefined;
-    }
-    document.addEventListener('keydown', onKey, true);
-    return () => document.removeEventListener('keydown', onKey, true);
-  }, [held]);
+  useCapturedKeys(
+    (event) => {
+      const move = MOVES[event.key];
+      if (!move && !RELEASES.has(event.key)) {
+        return;
+      }
+      event.preventDefault();
+      // Every direction is swallowed while the seam is held, not only the two
+      // it acts on: focus moving out from under a held seam would leave it
+      // holding the keys of a group nobody is looking at.
+      event.stopPropagation();
+      if (!move) {
+        onRelease();
+      } else if (move.orientation === orientation) {
+        onNudge(move.towards);
+      }
+    },
+    { listening: held },
+  );
 }
 
 export { useResizableKeys };

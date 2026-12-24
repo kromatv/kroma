@@ -1,20 +1,13 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
 import { Message } from '#ui/components/molecules/message';
+import { press } from '#ui/input-host.fixture';
 import { declared, onScreen, wearsRing } from '#ui/testing';
 import { Bubble } from './bubble.component';
-
-afterEach(cleanup);
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 function sideOf(text: string): string | null {
   const surface = screen.getByText(text).parentElement?.parentElement;

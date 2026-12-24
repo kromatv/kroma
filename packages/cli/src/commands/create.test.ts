@@ -10,6 +10,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { put } from '../module-files.fixture';
 import { type CreateOptions, createCommand } from './create';
 
 let dir = '';
@@ -230,8 +231,7 @@ describe('createCommand outside a checkout', () => {
 
   it('refuses to write over a directory that already holds something', async () => {
     const cwd = plain();
-    mkdirSync(join(cwd, 'tv.acme.notes'), { recursive: true });
-    writeFileSync(join(cwd, 'tv.acme.notes', 'README.md'), 'mine\n');
+    put(join(cwd, 'tv.acme.notes', 'README.md'), 'mine\n');
 
     await expect(create(cwd)).rejects.toThrow(/exists and is not empty/);
   });

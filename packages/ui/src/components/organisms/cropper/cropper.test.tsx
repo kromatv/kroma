@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { useLayoutEffect } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { cropImage } from '#ui/lib/crop/crop-image';
 import { onScreen } from '#ui/testing';
-import { Cropper, type CropperRootProps, type CropperState, useCropper } from './index';
+import { Cropper, type CropperRootProps } from './index';
+import { cropperProbe, settle } from './cropper.fixture';
 
 vi.mock('#ui/lib/crop/crop-image', () => ({ cropImage: vi.fn(() => Promise.resolve(null)) }));
 vi.mock('#ui/lib/image/image-size', () => ({
@@ -14,27 +14,7 @@ vi.mock('#ui/lib/image/image-size', () => ({
 
 const PHOTO = 'https://kroma.test/photo.jpg';
 
-const held: { cropper: CropperState | null } = { cropper: null };
-
-function Probe() {
-  const state = useCropper();
-  useLayoutEffect(() => {
-    held.cropper = state;
-  });
-  return null;
-}
-
-const cropper = (): CropperState => {
-  if (!held.cropper) {
-    throw new Error('no cropper mounted');
-  }
-  return held.cropper;
-};
-
-const settle = () =>
-  act(async () => {
-    await new Promise((settled) => setTimeout(settled, 0));
-  });
+const { Probe, cropper } = cropperProbe();
 
 async function show(props: Partial<CropperRootProps> = {}) {
   render(
@@ -60,12 +40,6 @@ const key = (name: string) => fireEvent.keyDown(document, { key: name });
 const press = (label: string) => fireEvent.click(screen.getByLabelText(label));
 const isOff = (label: string) =>
   screen.getByLabelText(label).getAttribute('aria-disabled') === 'true';
-
-afterEach(() => {
-  cleanup();
-  held.cropper = null;
-  vi.clearAllMocks();
-});
 
 describe('Cropper', () => {
   it('opens on the picture centred and just covering the frame', async () => {

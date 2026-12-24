@@ -1,42 +1,18 @@
-import type { MediaItem } from '@kromatv/client/media';
+import type { KromaClient } from '@kromatv/client';
 import { fakeClient } from '@kromatv/client/test';
 import { detectCapabilities } from '@kromatv/core';
 import type { AudioFilterMode } from '@kromatv/ui';
 import { describe, expect, it, vi } from 'vitest';
 import { BaseTvEngine, type EngineOptions } from './base-engine';
-import type { EngineListeners } from '#tv/shared/playback/engine';
+import { fakeListeners } from '#tv/shared/playback/engine.fixture';
+import { echoClient, optionsFor } from './engine-options.fixture';
+import { mediaItem } from '#tv/shared/media.fixtures';
 
 // BaseTvEngine is the platform-free transport shared by the three native
 // backends (AVPlay / mpv / ExoPlayer). This suite drives that shared logic
 // through a tiny concrete subclass that only records its `reanchor` hand-offs.
 
-function mkListeners(): EngineListeners {
-  return {
-    onTime: vi.fn(),
-    onDuration: vi.fn(),
-    onBuffered: vi.fn(),
-    onPlay: vi.fn(),
-    onPause: vi.fn(),
-    onWaiting: vi.fn(),
-    onPlaying: vi.fn(),
-    onEnded: vi.fn(),
-    onError: vi.fn(),
-    onReady: vi.fn(),
-    onAudioFilterUnavailable: vi.fn(),
-  };
-}
-
-// A fake client whose URL builders echo their arguments so a test can assert the
-// EXACT direct / master URL the engine composed for the current mode.
-const client = fakeClient({
-  media: {
-    streamUrl: (id: string) => `stream:${id}`,
-    hlsMasterUrl: (id: string, aac = false, startSec = 0, audio = 0) =>
-      `master:${id}:${aac}:${startSec}:${audio}`,
-  },
-});
-
-const item = { id: 'm1' } as unknown as MediaItem;
+const opts = optionsFor(echoClient(), mediaItem({ id: 'm1' }));
 
 class TestEngine extends BaseTvEngine {
   readonly kind = 'mpv' as const;
@@ -100,17 +76,7 @@ class TestEngine extends BaseTvEngine {
 }
 
 function make(over: Partial<EngineOptions> = {}): TestEngine {
-  const opts: EngineOptions = {
-    client,
-    item,
-    durationSec: 120,
-    initialRendition: 0,
-    startSec: 0,
-    direct: true,
-    listeners: mkListeners(),
-    ...over,
-  };
-  return new TestEngine(opts);
+  return new TestEngine(opts({ durationSec: 120, ...over }));
 }
 
 describe('BaseTvEngine mode init', () => {
@@ -157,7 +123,7 @@ describe('BaseTvEngine position / duration / paused', () => {
 
 describe('BaseTvEngine fail / direct->master fallback', () => {
   it('a direct failure falls back ONCE to the master at the same position', () => {
-    const listeners = mkListeners();
+    const listeners = fakeListeners();
     const e = make({ direct: true, startSec: 55, listeners });
     e.triggerFail();
     expect(e.fell).toBe(true);
@@ -169,7 +135,7 @@ describe('BaseTvEngine fail / direct->master fallback', () => {
   });
 
   it('a second failure (now in master mode) surfaces the error', () => {
-    const listeners = mkListeners();
+    const listeners = fakeListeners();
     const e = make({ direct: true, startSec: 10, listeners });
     e.triggerFail(); // direct -> master
     e.triggerFail(); // master failure
@@ -178,7 +144,7 @@ describe('BaseTvEngine fail / direct->master fallback', () => {
   });
 
   it('a failure that starts in master mode surfaces the error immediately', () => {
-    const listeners = mkListeners();
+    const listeners = fakeListeners();
     const e = make({ direct: false, startSec: 0, listeners });
     e.triggerFail();
     expect(listeners.onError).toHaveBeenCalledTimes(1);
@@ -187,7 +153,7 @@ describe('BaseTvEngine fail / direct->master fallback', () => {
   });
 
   it('a master the server cannot produce costs the filter, not the title', () => {
-    const listeners = mkListeners();
+    const listeners = fakeListeners();
     const e = make({ direct: false, startSec: 30, listeners });
     e.wantFilterOnMaster();
     e.triggerFail();
@@ -200,7 +166,7 @@ describe('BaseTvEngine fail / direct->master fallback', () => {
   });
 
   it('is inert once destroyed', () => {
-    const listeners = mkListeners();
+    const listeners = fakeListeners();
     const e = make({ direct: true, listeners });
     e.markDestroyed();
     e.triggerFail();
@@ -232,7 +198,7 @@ describe('BaseTvEngine restart', () => {
 });
 
 it('declares each engine owner decoder ceiling in its server master request', () => {
-  const hlsMasterUrl = vi.fn<typeof client.media.hlsMasterUrl>(() => 'master');
+  const hlsMasterUrl = vi.fn<KromaClient['media']['hlsMasterUrl']>(() => 'master');
   const ownedClient = fakeClient({ media: { hlsMasterUrl } });
   const a = make({
     client: ownedClient,

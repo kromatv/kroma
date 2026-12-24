@@ -23,3 +23,23 @@ export interface TitleShown {
   poster: string | null;
   backdrop: string | null;
 }
+
+/** A title whose page has nothing to show yet. */
+export const NOTHING_SHOWN: TitleShown = {
+  title: '',
+  originalTitle: null,
+  tagline: null,
+  year: null,
+  overview: null,
+  genres: [],
+  directors: [],
+  cast: [],
+  studios: [],
+  countries: [],
+  tags: [],
+  originalLanguage: null,
+  runtimeMin: null,
+  ageRating: null,
+  poster: null,
+  backdrop: null,
+};

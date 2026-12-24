@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { TextField } from './text-field.component';
-
-afterEach(cleanup);
 
 describe('a field on a television', () => {
   it('shows its value as text, with nothing to type in', () => {

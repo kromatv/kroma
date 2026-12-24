@@ -1,30 +1,17 @@
 // @vitest-environment jsdom
-import { type Answers, moduleHost } from '@kromatv/module-sdk/testing';
-import { I18nProvider } from '@kromatv/ui';
-import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { Suspense } from 'react';
+import type { Answers } from '@kromatv/module-sdk/testing';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Account, Bridge, Television } from './api.gen';
 import { HuePairing } from './hue-pairing.component';
-
-const inputHost = createInputTestHost();
+import { click, onStage } from './stage.fixture';
 
 const BRIDGE: Bridge = { id: '001788fffe123456', name: 'Hue Bridge', address: '192.168.1.20' };
 const SALON_TV: Television = { id: 'd1', name: 'Salon TV' };
 const OPERATOR: Account = { serverNetwork: true };
 const MEMBER: Account = { serverNetwork: false };
 
-afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
-});
-
-function click(element: HTMLElement) {
-  inputHost.clearPressGuard();
-  fireEvent.click(element);
-}
+afterEach(cleanup);
 
 function typeAddress() {
   const byAddress = screen.queryByRole('button', { name: 'lights.byAddress' });
@@ -36,25 +23,8 @@ function typeAddress() {
   });
 }
 
-async function render(answers: Answers, account: Account = OPERATOR) {
-  const host = moduleHost({ 'GET /hue/televisions': [], ...answers });
-  const Host = host.wrapper;
-  await act(async () => {
-    inputHost.render(
-      <KitProvider config={{ entry: { physicalKeyboard: true } }}>
-        <I18nProvider locale="en">
-          <Host>
-            <Suspense fallback="waiting">
-              <HuePairing {...account} />
-            </Suspense>
-          </Host>
-        </I18nProvider>
-      </KitProvider>,
-    );
-  });
-  await waitFor(() => expect(screen.queryByText('waiting')).toBeNull());
-  return host;
-}
+const render = (answers: Answers, account: Account = OPERATOR) =>
+  onStage(<HuePairing {...account} />, { 'GET /hue/televisions': [], ...answers });
 
 async function throughTheSalon(answers: Answers) {
   const host = await render({ 'GET /hue/televisions': [SALON_TV], ...answers });

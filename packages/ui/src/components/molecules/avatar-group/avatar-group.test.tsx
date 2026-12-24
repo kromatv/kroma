@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Avatar } from '#ui/components/atoms/avatar';
 import { Box } from '#ui/components/atoms/box';
 import { AvatarGroup } from './avatar-group.component';
-
-afterEach(cleanup);
 
 const team = (size?: number) =>
   render(

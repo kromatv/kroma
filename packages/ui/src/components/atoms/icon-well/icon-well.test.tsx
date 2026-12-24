@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { onScreen } from '#ui/testing';
 import { IconWell } from './icon-well.component';
 
@@ -14,8 +14,6 @@ function show(src?: string | null) {
     glyph: () => container.querySelector('svg'),
   };
 }
-
-afterEach(cleanup);
 
 describe('IconWell', () => {
   it('draws its glyph when it has no art', () => {

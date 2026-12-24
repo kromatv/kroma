@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { onScreen } from '#ui/testing';
 import { KidsCountryRow } from './kids-country-row.component';
-
-afterEach(cleanup);
 
 describe('KidsCountryRow', () => {
   it('names the country the form shows, and opens the list when pressed', () => {

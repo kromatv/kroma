@@ -1,3 +1,4 @@
+import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import {
   Avatar,
@@ -8,6 +9,7 @@ import {
   FocusRegion,
   FocusSlot,
   gradient,
+  type IconName,
   NavPill,
   style,
   styles,
@@ -22,6 +24,37 @@ import { KromaMark, WallClock } from '#tv/shared/ui';
 import { SCRIM_HEIGHT, topBarRamp } from '#tv/features/catalog/home/top-bar-ramp';
 
 export type NavKey = 'home' | 'films' | 'series' | 'genres' | 'mylist' | 'search';
+
+interface NavEntry {
+  key: NavKey;
+  icon: IconName;
+  label: MessageKey;
+  go: (nav: ReturnType<typeof useNav>) => void;
+}
+
+const ENTRIES: readonly NavEntry[] = [
+  { key: 'home', icon: 'home', label: 'nav.home', go: (nav) => nav.home() },
+  {
+    key: 'films',
+    icon: 'movie',
+    label: 'nav.films',
+    go: (nav) => nav.reset('grid', { kind: 'films' }),
+  },
+  {
+    key: 'series',
+    icon: 'device-tv',
+    label: 'nav.series',
+    go: (nav) => nav.reset('grid', { kind: 'series' }),
+  },
+  { key: 'genres', icon: 'category', label: 'nav.genres', go: (nav) => nav.reset('genres') },
+  {
+    key: 'mylist',
+    icon: 'bookmark',
+    label: 'nav.myList',
+    go: (nav) => nav.reset('grid', { kind: 'mylist' }),
+  },
+  { key: 'search', icon: 'search', label: 'nav.search', go: (nav) => nav.reset('search') },
+];
 
 const SCRIM = topBarRamp(SCRIM_HEIGHT);
 
@@ -68,42 +101,15 @@ export function TvTopNav({ active, scrim = true }: Readonly<{ active?: NavKey; s
         </FocusSlot>
         <NavPill.Root size="tv" label={t('nav.menu')}>
           <NavPill.Backdrop amount={16} />
-          <NavPill.Item
-            icon="home"
-            label={t('nav.home')}
-            active={active === 'home'}
-            onPress={() => nav.home()}
-          />
-          <NavPill.Item
-            icon="movie"
-            label={t('nav.films')}
-            active={active === 'films'}
-            onPress={() => nav.reset('grid', { kind: 'films' })}
-          />
-          <NavPill.Item
-            icon="device-tv"
-            label={t('nav.series')}
-            active={active === 'series'}
-            onPress={() => nav.reset('grid', { kind: 'series' })}
-          />
-          <NavPill.Item
-            icon="category"
-            label={t('nav.genres')}
-            active={active === 'genres'}
-            onPress={() => nav.reset('genres')}
-          />
-          <NavPill.Item
-            icon="bookmark"
-            label={t('nav.myList')}
-            active={active === 'mylist'}
-            onPress={() => nav.reset('grid', { kind: 'mylist' })}
-          />
-          <NavPill.Item
-            icon="search"
-            label={t('nav.search')}
-            active={active === 'search'}
-            onPress={() => nav.reset('search')}
-          />
+          {ENTRIES.map(({ key, icon, label, go }) => (
+            <NavPill.Item
+              key={key}
+              icon={icon}
+              label={t(label)}
+              active={active === key}
+              onPress={() => go(nav)}
+            />
+          ))}
         </NavPill.Root>
         <Box row align="center" gap={18}>
           {/* Renders only while a phone or browser is driving this set. */}

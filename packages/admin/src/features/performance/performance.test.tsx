@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { User } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import type { PickedFile } from '@kromatv/admin';
 import { KitProvider } from '@kromatv/ui/kit';
 import { windowWidth } from '@kromatv/ui/testing';
@@ -19,14 +19,7 @@ afterEach(cleanup);
 
 const inputHost = createInputTestHost();
 
-const OWNER = User.parse({
-  id: 'u-0',
-  email: 'owner@example.test',
-  username: 'owner',
-  permissions: ['settings.manage'],
-  createdAt: '2026-01-01T00:00:00Z',
-  hasPin: false,
-});
+const OWNER = signedInUser({ permissions: ['settings.manage'] });
 
 const SPREAD = { count: 40, totalMs: 900, meanMs: 22, p50Ms: 18, p95Ms: 60, p99Ms: 80, maxMs: 95 };
 const NAMED = { kind: 'sql', origin: 'core' };

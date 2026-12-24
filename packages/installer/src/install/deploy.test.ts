@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Platform, PlatformOptions } from '../platforms/platform';
-import type { Television } from '../shared/television';
+import { SHIELD } from '../shared/television.fixture';
 import { deployTo } from './deploy';
 
 const { platformFor, rememberSet, rememberedSets } = vi.hoisted(() => ({
@@ -10,18 +10,6 @@ const { platformFor, rememberSet, rememberedSets } = vi.hoisted(() => ({
 }));
 vi.mock('../platforms/registry', () => ({ platformFor }));
 vi.mock('./remembered', () => ({ rememberSet, rememberedSets }));
-
-const shield: Television = {
-  host: '192.168.1.36',
-  platform: 'androidtv',
-  vendor: 'Nvidia',
-  name: 'Shield',
-  model: 'SHIELD Android TV',
-  developerMode: 'on',
-  sideloadable: true,
-  note: 'network debugging open on 5555',
-  runtime: null,
-};
 
 const steps: string[] = [];
 const resolve = vi.fn(async () => '/out/KROMA.apk');
@@ -41,10 +29,10 @@ const androidtv: Platform = {
 const log = () => {};
 
 const remembered = (fields: Record<string, unknown>) => ({
-  host: shield.host,
-  platform: shield.platform,
-  name: shield.name,
-  model: shield.model,
+  host: SHIELD.host,
+  platform: SHIELD.platform,
+  name: SHIELD.name,
+  model: SHIELD.model,
   package: 'KROMA.apk',
   installedAt: '2026-11-10T12:00:00.000Z',
   ...fields,
@@ -67,16 +55,16 @@ beforeEach(() => {
 
 describe('deployTo', () => {
   it('resolves the package before it installs it', async () => {
-    await deployTo(shield, { log });
+    await deployTo(SHIELD, { log });
 
     expect(steps).toEqual(['resolve', 'install']);
   });
 
   it('hands the module the package it resolved, and starts the app', async () => {
-    await deployTo(shield, { log });
+    await deployTo(SHIELD, { log });
 
     expect(install).toHaveBeenCalledWith({
-      tv: shield,
+      tv: SHIELD,
       artifact: '/out/KROMA.apk',
       log,
       launch: true,
@@ -85,10 +73,10 @@ describe('deployTo', () => {
   });
 
   it('passes the package that was named and where it should come from', async () => {
-    await deployTo(shield, { log, artifact: '/out/other.apk', source: 'canary' });
+    await deployTo(SHIELD, { log, artifact: '/out/other.apk', source: 'canary' });
 
     expect(resolve).toHaveBeenCalledWith({
-      tv: shield,
+      tv: SHIELD,
       given: '/out/other.apk',
       source: 'canary',
       options: {},
@@ -99,13 +87,13 @@ describe('deployTo', () => {
   it('lets the package choice see the options remembered for that set', async () => {
     rememberedSets.mockResolvedValue([remembered({ options: { web: true } })]);
 
-    await deployTo(shield, { log });
+    await deployTo(SHIELD, { log });
 
     expect(resolve).toHaveBeenCalledWith(expect.objectContaining({ options: { web: true } }));
   });
 
   it('remembers the set and the package it put on it', async () => {
-    await deployTo(shield, { log, source: 'canary' });
+    await deployTo(SHIELD, { log, source: 'canary' });
 
     expect(rememberSet.mock.calls[0]?.[0]).toMatchObject({
       host: '192.168.1.36',
@@ -120,7 +108,7 @@ describe('deployTo', () => {
   it('remembers the options its platform repeats on an update, and no other', async () => {
     platformFor.mockReturnValue({ ...androidtv, remembers: ['profile', 'serial'] });
 
-    await deployTo(shield, { log, platformOptions: { profile: 'KROMA', passphrase: 'AB12CD' } });
+    await deployTo(SHIELD, { log, platformOptions: { profile: 'KROMA', passphrase: 'AB12CD' } });
 
     expect(rememberSet.mock.calls[0]?.[0]).toMatchObject({ options: { profile: 'KROMA' } });
   });
@@ -128,7 +116,7 @@ describe('deployTo', () => {
   it('installs with the options remembered for that set', async () => {
     rememberedSets.mockResolvedValue([remembered({ options: { profile: 'KROMA' } })]);
 
-    await deployTo(shield, { log, platformOptions: { native: true } });
+    await deployTo(SHIELD, { log, platformOptions: { native: true } });
 
     expect(install.mock.calls[0]?.[0]).toMatchObject({
       options: { profile: 'KROMA', native: true },
@@ -138,7 +126,7 @@ describe('deployTo', () => {
   it('takes an option that is named over the remembered one', async () => {
     rememberedSets.mockResolvedValue([remembered({ options: { profile: 'KROMA' } })]);
 
-    await deployTo(shield, { log, platformOptions: { profile: 'salon' } });
+    await deployTo(SHIELD, { log, platformOptions: { profile: 'salon' } });
 
     expect(install.mock.calls[0]?.[0]).toMatchObject({ options: { profile: 'salon' } });
   });
@@ -148,7 +136,7 @@ describe('deployTo', () => {
       remembered({ platform: 'tizen', options: { profile: 'KROMA' } }),
     ]);
 
-    await deployTo(shield, { log });
+    await deployTo(SHIELD, { log });
 
     expect(install.mock.calls[0]?.[0]).toMatchObject({ options: {} });
   });
@@ -157,7 +145,7 @@ describe('deployTo', () => {
     platformFor.mockReturnValue({ ...androidtv, remembers: ['profile'] });
     rememberedSets.mockResolvedValue([remembered({ options: { profile: 'KROMA' } })]);
 
-    await deployTo(shield, { log });
+    await deployTo(SHIELD, { log });
 
     expect(rememberSet.mock.calls[0]?.[0]).toMatchObject({ options: { profile: 'KROMA' } });
   });
@@ -166,7 +154,7 @@ describe('deployTo', () => {
     platformFor.mockReturnValue({ ...androidtv, remembers: ['profile'] });
     install.mockImplementation(async () => ({ profile: 'KROMA' }));
 
-    await deployTo(shield, { log });
+    await deployTo(SHIELD, { log });
 
     expect(rememberSet.mock.calls[0]?.[0]).toMatchObject({ options: { profile: 'KROMA' } });
   });
@@ -176,14 +164,14 @@ describe('deployTo', () => {
     rememberedSets.mockResolvedValue([remembered({ options: { profile: 'KROMA', web: true } })]);
     install.mockImplementation(async () => ({ profile: undefined }));
 
-    await deployTo(shield, { log });
+    await deployTo(SHIELD, { log });
 
     expect(rememberSet.mock.calls[0]?.[0]).toMatchObject({ options: { web: true } });
     expect(rememberSet.mock.calls[0]?.[0]).not.toHaveProperty('options.profile');
   });
 
   it('remembers no option for a platform that repeats none', async () => {
-    await deployTo(shield, { log, platformOptions: { passphrase: 'AB12CD' } });
+    await deployTo(SHIELD, { log, platformOptions: { passphrase: 'AB12CD' } });
 
     expect(rememberSet.mock.calls[0]?.[0]).toMatchObject({ options: undefined });
   });
@@ -191,12 +179,12 @@ describe('deployTo', () => {
   it('remembers nothing of a set the install failed on', async () => {
     install.mockRejectedValue(new Error('adb sees the TV as offline'));
 
-    await expect(deployTo(shield, { log })).rejects.toThrow('adb sees the TV as offline');
+    await expect(deployTo(SHIELD, { log })).rejects.toThrow('adb sees the TV as offline');
     expect(rememberSet).not.toHaveBeenCalled();
   });
 
   it('remembers nothing of a set no address finds again', async () => {
-    const appleTv = { ...shield, identifier: 'DAEFE079-2165-4B0D-ACD9-4F44B43BA9FF' };
+    const appleTv = { ...SHIELD, identifier: 'DAEFE079-2165-4B0D-ACD9-4F44B43BA9FF' };
 
     await deployTo(appleTv, { log });
 
@@ -206,11 +194,11 @@ describe('deployTo', () => {
   it('counts the install done even when it could not be remembered', async () => {
     rememberSet.mockRejectedValue(new Error('EACCES'));
 
-    await expect(deployTo(shield, { log })).resolves.toBeUndefined();
+    await expect(deployTo(SHIELD, { log })).resolves.toBeUndefined();
   });
 
   it('installs without starting the app when told not to launch', async () => {
-    await deployTo(shield, { log, launch: false, platformOptions: { native: true } });
+    await deployTo(SHIELD, { log, launch: false, platformOptions: { native: true } });
 
     expect(install.mock.calls[0]?.[0]).toMatchObject({ launch: false, options: { native: true } });
   });

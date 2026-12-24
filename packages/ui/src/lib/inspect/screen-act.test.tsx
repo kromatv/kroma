@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChangeDetails } from '../control';
 import { Counter, Languages, mount } from './control.fixtures';
 import { act, MAX_STEPS } from './screen-act';
@@ -11,8 +11,6 @@ import { snapshot } from './screen-snapshot';
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
 });
-
-afterEach(cleanup);
 
 const call = (...steps: { ref: string; action: string; args?: unknown[] }[]) => act({ steps });
 

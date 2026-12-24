@@ -5,6 +5,7 @@ import {
   type AnchorRect,
   type AnchorViewport,
 } from '#ui/lib/popup/anchor';
+import type { Size } from '#ui/lib/layout/size';
 
 /** The edge of its trigger a popup hangs off. `start` and `end` follow the
  *  text direction. */
@@ -13,11 +14,6 @@ export type AnchorSide = 'top' | 'bottom' | 'start' | 'end';
 /** Which end of the trigger the popup lines up with along that edge. */
 export type AnchorAlign = 'start' | 'center' | 'end';
 
-export interface AnchorSize {
-  width: number;
-  height: number;
-}
-
 /** A popup's top-left corner, in viewport coordinates. */
 export interface AnchorPoint {
   left: number;
@@ -25,7 +21,7 @@ export interface AnchorPoint {
 }
 
 interface BesideAt {
-  size: AnchorSize;
+  size: Size;
   side: AnchorSide;
   align: AnchorAlign;
   direction: TextDirection;
@@ -80,7 +76,7 @@ function roomAt(
 function fittedEdge(
   edge: Edge,
   trigger: AnchorRect,
-  { view, size, gap }: { view: AnchorViewport; size: AnchorSize; gap: number },
+  { view, size, gap }: { view: AnchorViewport; size: Size; gap: number },
 ): Edge {
   const needed = edge === 'top' || edge === 'bottom' ? size.height : size.width;
   const here = roomAt(edge, trigger, { view, gap });

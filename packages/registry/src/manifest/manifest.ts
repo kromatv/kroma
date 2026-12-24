@@ -48,4 +48,4 @@ export {
   UiEntry,
   uiProblems,
 } from './ui.ts';
-export { LanguageTag, ModuleTranslations, ModuleWords } from './words.ts';
+export { ModuleTranslations, ModuleWords } from './words.ts';

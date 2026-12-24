@@ -1,17 +1,11 @@
 // @vitest-environment jsdom
 
-import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { fakeTimers, pass } from '#ui/timers.fixture';
 import { useCountdown } from './use-countdown.hook';
 
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
-
-function pass(ms: number) {
-  act(() => {
-    vi.advanceTimersByTime(ms);
-  });
-}
+fakeTimers();
 
 const countdown = (start: { running: boolean }) =>
   renderHook(({ running }) => useCountdown({ from: 3, running }), { initialProps: start });

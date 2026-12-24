@@ -1,11 +1,10 @@
-import { Box, ConfirmHost, FocusScope, style } from '@kromatv/ui/kit';
+import { Box, ConfirmHost, FocusScope, style, useRequiredContext } from '@kromatv/ui/kit';
 import {
   type ComponentType,
   createContext,
   type ReactNode,
   Suspense,
   startTransition,
-  use,
   useEffect,
   useMemo,
   useState,
@@ -53,21 +52,13 @@ export function PlayerDockProvider({ children }: Readonly<{ children: ReactNode 
  * commit, so there is no frame where the route is gone and the dock still empty,
  * which would unmount the player and close its window. */
 export function usePlayerDock(): PlayerDock {
-  const dock = use(DockCtx);
-  if (!dock) {
-    throw new Error('usePlayerDock outside a PlayerDockProvider');
-  }
-  return dock;
+  return useRequiredContext(DockCtx, 'usePlayerDock outside a PlayerDockProvider');
 }
 
 /** The film the player screen is showing, the room it plays in if any, and
  * whether it is docked out of sight. */
 export function usePlayerSlot(): PlayerSlotState {
-  const slot = use(SlotCtx);
-  if (!slot) {
-    throw new Error('usePlayerSlot outside the player slot');
-  }
-  return slot;
+  return useRequiredContext(SlotCtx, 'usePlayerSlot outside the player slot');
 }
 
 function SlotPrompt({ docked }: Readonly<{ docked: boolean }>) {

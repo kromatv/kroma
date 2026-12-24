@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { I18nProvider } from '#ui/services/i18n';
 import { onScreen } from '#ui/testing';
 import { sizedBy } from '#ui/testing-sizes';
+import { mouse } from '#ui/mouse.fixture';
+import { mapStore } from '#ui/map-store.fixture';
 import { Resizable, type ResizableLayoutDetails } from './index';
-import type { ResizableStorage } from './resizable-store';
 
 // One handle takes 16, so the panels share exactly 1000.
 const GROUP = 1016;
@@ -54,11 +55,6 @@ const lastDetails = (changed: ReturnType<typeof vi.fn>): ResizableLayoutDetails 
 // PanResponder ignores a move it has already accounted for, and it tells them
 // apart by timestamp - which jsdom hands out in whole milliseconds, so events
 // fired back to back share one. Each gets its own here.
-function mouse(kind: string, node: Element, init: MouseEventInit, stamp: number) {
-  const event = new MouseEvent(kind, { bubbles: true, cancelable: true, ...init });
-  Object.defineProperty(event, 'timeStamp', { value: stamp });
-  fireEvent(node, event);
-}
 
 // The strip carrying the gesture, one level out from the control that carries
 // the focus. The responder is claimed on the first move, which is why that one
@@ -67,11 +63,11 @@ function mouse(kind: string, node: Element, init: MouseEventInit, stamp: number)
 function drag(by: number, upTo = true) {
   const strip = screen.getByLabelText('Resize').parentElement as HTMLElement;
   const claimed = Math.sign(by) * 6;
-  mouse('mousedown', strip, { clientX: 100, clientY: 100, button: 0 }, 1000);
-  mouse('mousemove', strip, { clientX: 100 + claimed, clientY: 100, buttons: 1 }, 1010);
-  mouse('mousemove', document.body, { clientX: 100 + by, clientY: 100, buttons: 1 }, 1020);
+  mouse('mousedown', strip, { clientX: 100, clientY: 100, button: 0, stamp: 1000 });
+  mouse('mousemove', strip, { clientX: 100 + claimed, clientY: 100, buttons: 1, stamp: 1010 });
+  mouse('mousemove', document.body, { clientX: 100 + by, clientY: 100, buttons: 1, stamp: 1020 });
   if (upTo) {
-    mouse('mouseup', document.body, { clientX: 100 + by, clientY: 100 }, 1030);
+    mouse('mouseup', document.body, { clientX: 100 + by, clientY: 100, stamp: 1030 });
   }
 }
 
@@ -82,19 +78,6 @@ const grab = () => fireEvent.click(screen.getByLabelText('Resize'));
 const key = (name: string) => fireEvent.keyDown(document, { key: name });
 
 const rule = () => document.querySelector('style[data-kroma-resize]')?.textContent ?? '';
-
-function memoryStore(): ResizableStorage & { held: Map<string, string> } {
-  const held = new Map<string, string>();
-  return {
-    held,
-    getItem: (name) => held.get(name) ?? null,
-    setItem: (name, value) => {
-      held.set(name, value);
-    },
-  };
-}
-
-afterEach(cleanup);
 
 describe('Resizable', () => {
   it('names the seam in the language of the screen it is on', async () => {
@@ -148,7 +131,7 @@ describe('Resizable', () => {
     const changed = await show();
     drag(100, false);
     expect(lastDetails(changed)).toEqual({ committed: false, user: true });
-    mouse('mouseup', document.body, { clientX: 200, clientY: 100 }, 1030);
+    mouse('mouseup', document.body, { clientX: 200, clientY: 100, stamp: 1030 });
     expect(lastDetails(changed)).toEqual({ committed: true, user: true });
   });
 
@@ -172,7 +155,7 @@ describe('Resizable', () => {
     drag(100, false);
     expect(rule()).toContain('col-resize !important');
     expect(rule()).toMatch(/^\*, \*::before, \*::after/);
-    mouse('mouseup', document.body, { clientX: 200, clientY: 100 }, 1030);
+    mouse('mouseup', document.body, { clientX: 200, clientY: 100, stamp: 1030 });
     expect(document.querySelector('style[data-kroma-resize]')).toBeNull();
   });
 
@@ -236,20 +219,20 @@ describe('Resizable', () => {
   });
 
   it('keeps a dragged layout under the arrangement it was dragged in', async () => {
-    const store = memoryStore();
+    const store = mapStore();
     const changed = await show({ autoSaveId: 'panes', storage: store });
     drag(100);
     expect(store.held.get('panes')).toBe(JSON.stringify({ 'horizontal:2': lastLayout(changed) }));
   });
 
   it('opens on what the last visit left', async () => {
-    const store = memoryStore();
+    const store = mapStore();
     store.held.set('panes', JSON.stringify({ 'horizontal:2': [70, 30] }));
     expect(lastLayout(await show({ autoSaveId: 'panes', storage: store }))).toEqual([70, 30]);
   });
 
   it('ignores a stored layout that is not a list of sizes', async () => {
-    const store = memoryStore();
+    const store = mapStore();
     store.held.set('panes', '{"horizontal:2":["wide","narrow"]}');
     expect(lastLayout(await show({ autoSaveId: 'panes', storage: store }))).toEqual([50, 50]);
   });

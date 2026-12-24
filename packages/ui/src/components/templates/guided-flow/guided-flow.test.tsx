@@ -1,21 +1,20 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { Text } from '#ui/components/atoms/text';
 import { ChoiceList } from '#ui/components/molecules/choice-list';
 import { KitProvider } from '#ui/configure';
 import { BreakpointIndexContext } from '#ui/core/style-context';
+import { press } from '#ui/input-host.fixture';
 import { I18nProvider } from '#ui/services/i18n';
 import { declared, layout, measuring, onScreen, wearsRing } from '#ui/testing';
 import { GuidedFlow } from './guided-flow.component';
 
 const PHONE = 0;
 const WIDE = 1;
-
-afterEach(cleanup);
 
 interface ScreenProps {
   width?: number;
@@ -60,12 +59,6 @@ function Question({ width = WIDE, onBack, onNext, onSkip, children }: Readonly<S
       </GuidedFlow.Root>
     </BreakpointIndexContext>
   );
-}
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
 }
 
 describe('GuidedFlow', () => {

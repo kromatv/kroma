@@ -2,12 +2,10 @@
 import { KromaApiError } from '@kromatv/client';
 import { Text } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { ModulePageFrame } from './module-page-frame.component';
-
-afterEach(cleanup);
 
 function pageAnswering(answer: { error: unknown }) {
   return function Page() {

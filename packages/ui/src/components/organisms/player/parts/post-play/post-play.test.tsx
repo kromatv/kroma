@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { press } from '#ui/input-host.fixture';
 import { onScreen, wearsRing } from '#ui/testing';
 import { PostPlay, type PostPlayItem } from './post-play.component';
 
@@ -24,12 +25,6 @@ function ending(item: Partial<PostPlayItem> = {}) {
 }
 
 const button = (name: string) => screen.getByRole('button', { name });
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 describe('the end of a film', () => {
   it('names the film that ended and the one that comes next', () => {

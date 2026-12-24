@@ -1,18 +1,18 @@
-import type { MessageKey } from '@kromatv/i18n';
 import { TABULAR } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
-import { Box, Menu, Row, Table, type TableColumn, Text } from '@kromatv/ui/kit';
+import { Box, Menu, Row, Table, Text } from '@kromatv/ui/kit';
 import { useCallerName } from '#admin/shared/network/network-callers.hook';
 import { flowVolume } from '#admin/shared/network/network-format';
 import type { DestinationGroup } from '#admin/shared/network/network-host-groups';
 import type { HostAction } from '#admin/shared/network/network-host-rule.hook';
 import { RouteBadge } from '#admin/shared/network/network-route-badge.component';
+import {
+  type HeadedColumn,
+  HeadedTable,
+  TextCell,
+} from '#admin/shared/console/headed-table.component';
 
-interface DestinationColumn extends TableColumn {
-  labelKey: MessageKey | null;
-}
-
-const COLUMNS: readonly DestinationColumn[] = [
+const COLUMNS: readonly HeadedColumn[] = [
   { labelKey: 'network.colHost', flex: 2, min: 180 },
   { labelKey: 'network.colCallers', flex: 1.2, min: 140 },
   { labelKey: 'network.colRoute', flex: 1, min: 96 },
@@ -43,11 +43,9 @@ function DestinationRow({ group, callerName, onHostAction }: Readonly<Destinatio
           </Text>
         </Box>
       </Table.Cell>
-      <Table.Cell>
-        <Text variant="meta" color="textMuted" lines={2}>
-          {group.callers.map(callerName).join(', ')}
-        </Text>
-      </Table.Cell>
+      <TextCell color="textMuted" lines={2}>
+        {group.callers.map(callerName).join(', ')}
+      </TextCell>
       <Table.Cell>
         <Row gap={6} wrap>
           {group.routes.map((route) => (
@@ -67,16 +65,12 @@ function DestinationRow({ group, callerName, onHostAction }: Readonly<Destinatio
           ) : null}
         </Box>
       </Table.Cell>
-      <Table.Cell>
-        <Text variant="meta" color="textMuted" style={TABULAR} lines={1}>
-          {flowVolume(group, fmt)}
-        </Text>
-      </Table.Cell>
-      <Table.Cell>
-        <Text variant="meta" color="textDim" lines={1}>
-          {fmt.elapsed(group.lastAt)}
-        </Text>
-      </Table.Cell>
+      <TextCell color="textMuted" style={TABULAR} lines={1}>
+        {flowVolume(group, fmt)}
+      </TextCell>
+      <TextCell color="textDim" lines={1}>
+        {fmt.elapsed(group.lastAt)}
+      </TextCell>
       <Table.Cell>
         <Menu.Root label={t('network.hostActions', { host: group.host })} align="end">
           <Menu.Trigger />
@@ -99,29 +93,17 @@ interface DestinationTableProps {
 }
 
 export function DestinationTable({ groups, onHostAction }: Readonly<DestinationTableProps>) {
-  const t = useT();
   const callerName = useCallerName();
   return (
-    <Table.Root label={t('network.tabDestinations')} columns={COLUMNS}>
-      <Table.Header>
-        <Table.Row>
-          {COLUMNS.map((column, index) => (
-            <Table.Cell key={column.labelKey ?? index}>
-              {column.labelKey ? t(column.labelKey) : null}
-            </Table.Cell>
-          ))}
-        </Table.Row>
-      </Table.Header>
-      <Table.Body>
-        {groups.map((group) => (
-          <DestinationRow
-            key={group.host}
-            group={group}
-            callerName={callerName}
-            onHostAction={onHostAction}
-          />
-        ))}
-      </Table.Body>
-    </Table.Root>
+    <HeadedTable labelKey="network.tabDestinations" columns={COLUMNS}>
+      {groups.map((group) => (
+        <DestinationRow
+          key={group.host}
+          group={group}
+          callerName={callerName}
+          onHostAction={onHostAction}
+        />
+      ))}
+    </HeadedTable>
   );
 }

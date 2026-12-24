@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Television } from '../../shared/television';
+import { SALON } from '../../shared/television.fixture';
 import type { Tool } from '../../toolchain/detect';
 import type { InstallContext } from '../platform';
 import { installTizen, parseSdbSerial } from './install';
@@ -75,17 +75,7 @@ const devices = [
   'emulator-26101\tdevice\tT-samsung-9.0-x86',
 ].join('\n');
 
-const salon: Television = {
-  host: '192.168.1.31',
-  platform: 'tizen',
-  vendor: 'Samsung',
-  name: '[TV] Salon',
-  model: 'UE50AU7172',
-  developerMode: 'on',
-  sideloadable: true,
-  note: 'developer mode on',
-  runtime: null,
-};
+const salon = { ...SALON, name: '[TV] Salon', note: 'developer mode on' };
 
 const context = (overrides: Partial<InstallContext> = {}): InstallContext => ({
   tv: salon,

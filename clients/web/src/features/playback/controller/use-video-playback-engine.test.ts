@@ -2,51 +2,18 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  attachMediaSource,
+  bindMediaEvents,
+  renderPlayback,
+  useVideoPlayback,
+} from '#web/features/playback/controller/mocked-video-playback.fixture';
+import {
   fakeVideo,
   H,
   installHarness,
-  kromaClientStub,
   movie,
   settle,
 } from '#web/features/playback/controller/use-video-playback.fixture';
-
-vi.mock('@kromatv/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@kromatv/core')>()),
-  audioTracksOf: () => H.tracks,
-  capabilities: () => ({}),
-  MSE_CAPS: H.mseCaps,
-  SAFARI_CAPS: H.safariCaps,
-  masterNeedsAac: H.masterNeedsAac,
-  selectEngine: () => H.decision,
-}));
-
-vi.mock('#web/features/playback/element/media-events', () => ({
-  bindMediaEvents: vi.fn(() => () => {}),
-}));
-
-vi.mock('#web/features/playback/engine/video-engine', () => ({
-  attachMediaSource: vi.fn(() => () => {}),
-}));
-
-vi.mock('#web/shared/lib/connection/api', () => ({ kromaClient: kromaClientStub }));
-vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
-  const { QueryClient } =
-    await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
-  const cache = new QueryClient();
-  const runtime = createWebTestRuntime(kromaClientStub(), () => cache);
-  return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
-});
-
-vi.mock('#web/shared/lib/providers/auth', () => ({
-  useAuth: () => ({ client: H.client, user: H.user }),
-}));
-
-const { useVideoPlayback } =
-  await import('#web/features/playback/controller/use-video-playback.hook');
-const { attachMediaSource } = await import('#web/features/playback/engine/video-engine');
-const { bindMediaEvents } = await import('#web/features/playback/element/media-events');
 
 const lastAttach = () => {
   const calls = vi.mocked(attachMediaSource).mock.calls;
@@ -59,19 +26,12 @@ const lastAttach = () => {
 
 installHarness();
 
-function render(item = movie()) {
-  const view = renderHook(() => useVideoPlayback(item));
-  const v = fakeVideo();
-  view.result.current.videoRef.current = v as unknown as HTMLVideoElement;
-  return { ...view, v };
-}
-
 const lastBind = () => vi.mocked(bindMediaEvents).mock.lastCall?.[1];
 const boundAutoplay = () => lastBind()?.autoplay;
 
 async function attached() {
   H.decision = { kind: 'direct', aacMaster: false };
-  const { result } = render();
+  const { result } = renderPlayback();
   await settle();
   const v = fakeVideo({ currentTime: 30 });
   result.current.videoRef.current = v as unknown as HTMLVideoElement;
@@ -83,21 +43,21 @@ async function attached() {
 describe('useVideoPlayback preferred audio', () => {
   it('applies the account audio language once the session hydrates', async () => {
     H.user = { id: 'u1', audioLanguage: 'fr' };
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle();
     expect(result.current.audioIndex).toBe(1); // the 'fra' track
   });
 
   it('leaves the default track alone when no track speaks the preferred language', async () => {
     H.user = { id: 'u1', audioLanguage: 'de' };
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle();
     expect(result.current.audioIndex).toBe(0);
   });
 
   it('falls back to index 0 for a file that declares no audio track at all', async () => {
     H.tracks = [];
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle();
     expect(result.current.audioIndex).toBe(0);
     expect(result.current.audioTracks).toEqual([]);
@@ -105,7 +65,7 @@ describe('useVideoPlayback preferred audio', () => {
 
   it('re-selecting the current track changes nothing', async () => {
     H.decision = { kind: 'web-mse', aacMaster: false };
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle();
     result.current.videoRef.current = fakeVideo({ currentTime: 42 }) as unknown as HTMLVideoElement;
     act(() => result.current.setAudio(0));
@@ -117,7 +77,7 @@ describe('useVideoPlayback preferred audio', () => {
 
 describe('useVideoPlayback engine override', () => {
   it('persists the pick and re-anchors at the position it was made from', async () => {
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle();
     result.current.videoRef.current = fakeVideo({
       currentTime: 30.9,
@@ -131,7 +91,7 @@ describe('useVideoPlayback engine override', () => {
   });
 
   it('sends the shaka override through Shaka and the direct override to a bare element', async () => {
-    const view = render();
+    const view = renderPlayback();
     await settle();
     act(() => view.result.current.setEnginePref('shaka'));
     await settle();
@@ -146,7 +106,7 @@ describe('useVideoPlayback engine override', () => {
   it('assumes a non-Safari environment when there is no navigator', async () => {
     vi.stubGlobal('navigator', undefined);
     H.decision = { kind: 'web-mse', aacMaster: false };
-    render();
+    renderPlayback();
     await settle();
     expect(lastAttach().useNativeHls).toBe(false);
     expect(lastAttach().useShaka).toBe(true);
@@ -155,14 +115,14 @@ describe('useVideoPlayback engine override', () => {
   it('counts a master fed through Media Source as no source the element fetches itself', async () => {
     H.decision = { kind: 'web-mse', aacMaster: false };
 
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle();
 
     expect(result.current.nativeSource).toBe(false);
   });
 
   it('counts direct play as a source the element fetches itself', async () => {
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle();
 
     expect(result.current.nativeSource).toBe(true);
@@ -174,7 +134,7 @@ describe('useVideoPlayback engine override', () => {
         'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15',
     });
     H.decision = { kind: 'web-mse', aacMaster: false };
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle();
     expect(lastAttach().useNativeHls).toBe(true);
     expect(lastAttach().useShaka).toBe(false);
@@ -188,7 +148,7 @@ describe('useVideoPlayback engine override', () => {
 
 describe('useVideoPlayback direct-play safety net', () => {
   it('re-anchors on the HLS master at the position a media error killed', async () => {
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle();
     let onError: (() => void) | undefined;
     result.current.videoRef.current = fakeVideo({
@@ -236,7 +196,7 @@ describe('useVideoPlayback without an element', () => {
         headers: { get: (k: string) => (k === 'X-Hls-Start' ? '12' : null) },
       })),
     );
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle();
     expect(result.current.baseSec).toBe(12);
 
@@ -261,7 +221,7 @@ describe('useVideoPlayback on Safari', () => {
 
   it('builds the master against the Safari codec set and keeps it on native HLS', async () => {
     const item = movie();
-    const { result } = render(item);
+    const { result } = renderPlayback(item);
     await settle();
     act(() => result.current.setEnginePref('remux'));
     await settle();
@@ -274,14 +234,14 @@ describe('useVideoPlayback on Safari', () => {
   it('counts its native HLS master as a source the element fetches itself', async () => {
     H.decision = { kind: 'web-mse', aacMaster: false };
 
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle();
 
     expect(result.current.nativeSource).toBe(true);
   });
 
   it('counts a Shaka master as no source the element fetches itself', async () => {
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle();
 
     act(() => result.current.setEnginePref('shaka'));
@@ -291,7 +251,7 @@ describe('useVideoPlayback on Safari', () => {
   });
 
   it('hands the master to Shaka when the user asks for it outright', async () => {
-    const { result } = render();
+    const { result } = renderPlayback();
     await settle();
     act(() => result.current.setEnginePref('shaka'));
     await settle();

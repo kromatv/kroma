@@ -1,5 +1,6 @@
 import type { SessionStorage } from '@kromatv/client';
 import { describe, expect, it } from 'vitest';
+import { mapStore } from '#ui/map-store.fixture';
 import { readThemeMuted as readMuted, writeThemeMuted as writeMuted } from './theme-audio';
 
 const no = () => {
@@ -10,18 +11,9 @@ function refusing(): SessionStorage {
   return { getItem: no, setItem: no, removeItem: no };
 }
 
-function inMemory(): SessionStorage {
-  const held = new Map<string, string>();
-  return {
-    getItem: (key) => held.get(key) ?? null,
-    setItem: (key, value) => void held.set(key, value),
-    removeItem: (key) => void held.delete(key),
-  };
-}
-
 describe('the theme mute preference', () => {
   it('round-trips through the device store', () => {
-    const backend = inMemory();
+    const backend = mapStore();
     writeMuted(true, backend);
     expect(readMuted(backend)).toBe(true);
     writeMuted(false, backend);

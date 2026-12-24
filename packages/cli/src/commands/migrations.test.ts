@@ -1,8 +1,8 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MODULE_SCHEMA_VERSION } from '@kromatv/registry';
 import { afterEach, describe, expect, it } from 'vitest';
+import { manifestOf, put } from '../module-files.fixture';
 import { findProjects, type Project } from '../project';
 import { repoRoot } from '../scaffold/versions';
 import { digest, LOCK, lockMigrations, migrationProblems } from './migrations';
@@ -14,13 +14,8 @@ let dir = '';
 
 function moduleWith(files: Record<string, string>): Project {
   dir = mkdtempSync(join(tmpdir(), 'kroma-migrations-'));
-  const manifest = {
-    schemaVersion: MODULE_SCHEMA_VERSION,
-    id: 'tv.acme.notes',
-    name: 'Notes',
-    version: '0.1.0',
-  };
-  writeFileSync(join(dir, 'module.json'), JSON.stringify(manifest));
+  const manifest = manifestOf();
+  put(join(dir, 'module.json'), manifest);
   mkdirSync(join(dir, 'migrations'));
   for (const [name, sql] of Object.entries(files)) {
     writeFileSync(join(dir, 'migrations', name), sql);

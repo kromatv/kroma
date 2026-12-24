@@ -3,15 +3,13 @@ import { Text } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
 import { cleanup, render, screen } from '@testing-library/react';
 import { Fragment, type ReactNode } from 'react';
-import { afterEach, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { createEventBus } from './bus';
 import type { KromaHost } from './host';
 import type { ModuleComponentProps } from './module';
 import { ModuleHostStateProvider, type ModuleHostState, NO_MODULE_HOST } from './module-host';
 import { ModuleRouteOutlet } from './module-route-outlet.component';
 import type { ModuleRoute } from './registry';
-
-afterEach(cleanup);
 
 const HOST: KromaHost = {
   api: { get: () => Promise.reject(new Error('offline')), listModules: () => Promise.resolve([]) },

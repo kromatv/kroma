@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import type { ResizableStorage } from '#ui/components/organisms/resizable';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { inputHost } from '#ui/input-host.fixture';
 import { onScreen } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
 import { sizedBy } from '#ui/testing-sizes';
+import { mouse } from '#ui/mouse.fixture';
+import { mapStore } from '#ui/map-store.fixture';
 import { Table, type TableColumn, type TableRootProps } from './table.component';
 
-const { clearPressGuard, render } = createInputTestHost();
+const { render } = inputHost();
 
 const CELL = 300;
 
@@ -19,11 +20,6 @@ function widthOf(node: Element): number {
 }
 
 beforeAll(() => sizedBy((node) => ({ width: widthOf(node), height: CELL })));
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
 
 const COLUMNS: readonly TableColumn[] = [{ column: 'title' }, { column: 'player' }, {}];
 
@@ -55,36 +51,19 @@ async function show(props: Partial<TableRootProps> = {}, names: readonly string[
   });
 }
 
-function mouse(kind: string, node: Element, init: MouseEventInit, stamp: number) {
-  const event = new MouseEvent(kind, { bubbles: true, cancelable: true, ...init });
-  Object.defineProperty(event, 'timeStamp', { value: stamp });
-  fireEvent(node, event);
-}
-
 function drag(seam: string, by: number) {
   const strip = screen.getByLabelText(seam).parentElement as HTMLElement;
   const claimed = Math.sign(by) * 6;
-  mouse('mousedown', strip, { clientX: 100, clientY: 100, button: 0 }, 1000);
-  mouse('mousemove', strip, { clientX: 100 + claimed, clientY: 100, buttons: 1 }, 1010);
-  mouse('mousemove', document.body, { clientX: 100 + by, clientY: 100, buttons: 1 }, 1020);
-  mouse('mouseup', document.body, { clientX: 100 + by, clientY: 100 }, 1030);
+  mouse('mousedown', strip, { clientX: 100, clientY: 100, button: 0, stamp: 1000 });
+  mouse('mousemove', strip, { clientX: 100 + claimed, clientY: 100, buttons: 1, stamp: 1010 });
+  mouse('mousemove', document.body, { clientX: 100 + by, clientY: 100, buttons: 1, stamp: 1020 });
+  mouse('mouseup', document.body, { clientX: 100 + by, clientY: 100, stamp: 1030 });
 }
 
 const share = (seam: string) => screen.getByLabelText(seam).getAttribute('aria-valuenow');
 
 const bases = () =>
   screen.getAllByRole('columnheader').map((heading) => heading.style.flexBasis || 'declared');
-
-function memoryStore(): ResizableStorage & { held: Map<string, string> } {
-  const held = new Map<string, string>();
-  return {
-    held,
-    getItem: (key) => held.get(key) ?? null,
-    setItem: (key, value) => {
-      held.set(key, value);
-    },
-  };
-}
 
 describe('<Table resizable>', () => {
   it('draws a seam after every heading but the last, named for its column', async () => {
@@ -154,7 +133,7 @@ describe('<Table resizable>', () => {
   });
 
   it('keeps the widths under the set of columns the window draws', async () => {
-    const store = memoryStore();
+    const store = mapStore();
     await show({ autoSaveId: 'history', storage: store });
 
     drag('Title', 96);
@@ -163,7 +142,7 @@ describe('<Table resizable>', () => {
   });
 
   it('opens on the widths the last visit left', async () => {
-    const store = memoryStore();
+    const store = mapStore();
     store.held.set('history', JSON.stringify({ '0,1,2': [50, 20, 30] }));
 
     await show({ autoSaveId: 'history', storage: store });
@@ -173,7 +152,7 @@ describe('<Table resizable>', () => {
   });
 
   it('forgets the stored widths once they are given back', async () => {
-    const store = memoryStore();
+    const store = mapStore();
     store.held.set('history', JSON.stringify({ '0,1,2': [50, 20, 30] }));
     await show({ autoSaveId: 'history', storage: store });
 

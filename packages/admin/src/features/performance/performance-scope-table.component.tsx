@@ -1,7 +1,8 @@
+import { TABULAR } from '@kromatv/module-sdk';
 import type { PerfScopeRow } from '@kromatv/client/performance';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { type SortColumn, Table, Text } from '@kromatv/ui/kit';
+import { type SortColumn, Table } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { PerfFlags } from '#admin/features/performance/performance-flags.component';
 import {
@@ -14,11 +15,11 @@ import {
 import {
   type PerfColumn,
   PerfEmpty,
-  PerfNumber,
   PerfTable,
 } from '#admin/features/performance/performance-table.component';
 import { PerfRow } from '#admin/features/performance/performance-list.component';
 import { scopeId } from '#admin/features/performance/performance-tabs';
+import { TextCell } from '#admin/shared/console/headed-table.component';
 
 const COLUMNS: readonly PerfColumn[] = [
   { column: 'name', labelKey: 'perf.colName', flex: 2.4, min: 220 },
@@ -41,15 +42,13 @@ function ScopeRow({ row }: Readonly<{ row: PerfScopeRow }>) {
       meta={figuresLine(row, t)}
       flags={row.flags}
     >
-      <Table.Cell>
-        <Text variant="label" font="mono" lines={1}>
-          {row.name}
-        </Text>
-      </Table.Cell>
+      <TextCell variant="label" font="mono" lines={1}>
+        {row.name}
+      </TextCell>
       {figuresOf(row, SCOPE_FIGURES).map(([column, value]) => (
-        <Table.Cell key={column}>
-          <PerfNumber>{value}</PerfNumber>
-        </Table.Cell>
+        <TextCell key={column} style={TABULAR} lines={1}>
+          {value}
+        </TextCell>
       ))}
       <Table.Cell>
         <PerfFlags flags={row.flags} />
