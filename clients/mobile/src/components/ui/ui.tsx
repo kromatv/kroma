@@ -10,13 +10,8 @@ import { useGutters } from '#mobile/lib/layout';
 import { spacing, type } from '#mobile/lib/theme';
 
 export { SheetBackdrop, SheetBody, SheetTitle, sheetChrome, useSheetMinHeight } from './sheet';
-export {
-  SheetFlatList,
-  type SheetHandle,
-  SheetHeader,
-  SheetModal,
-  SheetTextInput,
-} from './sheet-modal.component';
+export { SheetFlatList, SheetHeader, SheetModal, SheetTextInput } from './sheet-modal.component';
+export type { SheetHandle } from './sheet-props';
 export { ErrorBanner, ErrorView, Loading } from './states.component';
 
 export function Screen({
