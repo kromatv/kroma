@@ -8,6 +8,7 @@ import {
 import { z } from 'zod';
 import { type ShakaCushioned, startSooner } from '#web/features/playback/engine/start-sooner';
 import { clearSource } from '#web/features/playback/engine/media-source';
+import { askApart, type ShakaLibrary } from '#web/features/playback/engine/shaka-apart';
 import {
   answerFrom,
   type ReadMaster,
@@ -40,7 +41,7 @@ export interface ShakaPlayerLike extends ShakaPlayable, ShakaCushioned {
   ): void;
 }
 
-interface ShakaStatic {
+interface ShakaStatic extends ShakaLibrary {
   Player: { new (): ShakaPlayerLike; isBrowserSupported(): boolean };
   polyfill: { installAll(): void };
 }
@@ -63,7 +64,9 @@ const MEDIA_ERR_ABORTED = 1;
 
 async function loadShaka(): Promise<ShakaStatic> {
   const module = await import('shaka-player/dist/shaka-player.compiled.js');
-  return ShakaModule.parse(module).default;
+  const shaka = ShakaModule.parse(module).default;
+  askApart(shaka);
+  return shaka;
 }
 
 /** Fetches Shaka ahead of the stream it will play. */

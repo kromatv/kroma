@@ -1,5 +1,6 @@
 import { type FilmBeginning, readBeginning } from '@kromatv/core';
 import type { StreamUrls } from '#web/features/playback/stream/stream-urls';
+import { fetchApart } from '#web/shared/lib/connection/apart';
 
 interface Ahead {
   response: Response;
@@ -67,14 +68,14 @@ export async function takeAhead(url: string, signal: AbortSignal): Promise<Ahead
 }
 
 async function ask(url: string, signal: AbortSignal): Promise<Ahead | null> {
-  const response = await fetch(url, { signal });
+  const response = await fetchApart(url, { signal });
   return response.ok ? { response, film: await readBeginning(response) } : null;
 }
 
 /** The server gives up a film nobody plays in less than a minute, so whatever
  * comes after the beginning waits until it was told that this one is played. */
 function openedAgain(film: FilmBeginning, signal: AbortSignal): FilmBeginning {
-  const opened = fetch(film.from, { signal }).catch(nothing);
+  const opened = fetchApart(film.from, { signal }).catch(nothing);
   return {
     ...film,
     take: async (uri) => {
