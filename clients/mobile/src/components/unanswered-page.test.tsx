@@ -31,7 +31,14 @@ vi.mock('#mobile/lib/offline/offline', () => ({
 const { UnansweredPage } = await import('./unanswered-page.component');
 
 function lookup(over: Partial<Lookup> = {}): Lookup {
-  return { data: undefined, isError: false, fetchStatus: 'fetching', refetch: vi.fn(), ...over };
+  return {
+    data: undefined,
+    isError: false,
+    error: null,
+    fetchStatus: 'fetching',
+    refetch: vi.fn(),
+    ...over,
+  };
 }
 
 afterEach(() => {
@@ -77,5 +84,16 @@ describe('a page whose lookup has not answered', () => {
     expect(screen.getByText('back Dune')).toBeTruthy();
     expect(screen.getByText('offline.unkeptTitle')).toBeTruthy();
     expect(app.push).toHaveBeenCalledWith('/downloads');
+  });
+
+  it('asks the server again from there on a press', () => {
+    const refetch = vi.fn();
+    app.reachable = false;
+    render(<UnansweredPage lookup={lookup({ fetchStatus: 'paused', refetch })} />);
+
+    fireEvent.click(screen.getByText('error.retry'));
+
+    expect(app.recheck).toHaveBeenCalledOnce();
+    expect(refetch).toHaveBeenCalledOnce();
   });
 });

@@ -39,6 +39,7 @@ function wrapperWithCatalogue() {
 const waiting = {
   data: undefined,
   isError: false,
+  error: null,
   fetchStatus: 'fetching' as const,
   refetch: vi.fn(),
 };

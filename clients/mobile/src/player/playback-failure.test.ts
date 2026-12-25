@@ -97,6 +97,19 @@ describe('explaining playback failures', () => {
     ).toBe('network');
   });
 
+  it('blames the network when neither the player nor the server says why it stopped', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Network request failed');
+      }),
+    );
+
+    const failure = await diagnosePlaybackFailure('https://server.test/a', { message: 'Échec' });
+
+    expect(failure).toEqual({ kind: 'network', detail: 'Échec' });
+  });
+
   it.each(['missing', 'denied', 'network', 'unsupported', 'server', 'unknown'] as const)(
     'gives %s a translated explanation',
     (kind) => {

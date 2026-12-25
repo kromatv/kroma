@@ -91,7 +91,7 @@ export async function diagnosePlaybackFailure(
     const { kind, detail } = await refusalOf(uri, controller.signal);
     return { kind: kind ?? fallback.kind, detail: detail ?? fallback.detail };
   } catch {
-    return fallback;
+    return fallback.kind === 'unknown' ? { ...fallback, kind: 'network' } : fallback;
   } finally {
     clearTimeout(timeout);
   }

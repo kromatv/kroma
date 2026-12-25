@@ -98,6 +98,17 @@ describe('the inbox', () => {
     expect(await screen.findByText(/^Heat/)).toBeTruthy();
   });
 
+  it('says it is not on the phone yet, not that it failed, with the server out of reach', async () => {
+    const cut = Promise.reject(new TypeError('Network request failed'));
+    cut.catch(() => undefined);
+    signedInPhone.answers['/notifications'] = cut;
+
+    openScreen(<Notifications />);
+
+    expect(await screen.findByText('offline.unkeptTitle')).toBeTruthy();
+    expect(screen.queryByText('error.serverTitle')).toBeNull();
+  });
+
   it('says what the server refused of a row', async () => {
     signedInPhone.answers['/notifications'] = inbox([row('Heat')], COUNTS);
     openScreen(<Notifications />);

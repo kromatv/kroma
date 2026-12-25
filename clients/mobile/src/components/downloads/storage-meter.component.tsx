@@ -15,6 +15,7 @@ const useDisk = () =>
       free: await FileSystem.getFreeDiskStorageAsync(),
       total: await FileSystem.getTotalDiskCapacityAsync(),
     }),
+    networkMode: 'always',
     refetchInterval: 30_000,
   }).data;
 

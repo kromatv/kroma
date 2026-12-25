@@ -116,10 +116,13 @@ describe('watching whether the server answers', () => {
     const watched = phone();
     const reach = watchServerReach(watched.platform);
 
+    await vi.advanceTimersByTimeAsync(0);
+    const asItStarted = watched.probes();
+
     reach.suspect(new KromaApiError(404, 'missing'));
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(watched.probes()).toBe(0);
+    expect(watched.probes()).toBe(asItStarted);
     reach.stop();
   });
 
@@ -135,6 +138,30 @@ describe('watching whether the server answers', () => {
     expect(offline).toBe(false);
     expect(onlineManager.isOnline()).toBe(true);
     reach.stop();
+  });
+
+  it('asks the server as it starts, before any read had to fail', async () => {
+    const watched = phone();
+    watched.answers = false;
+
+    const reach = watchServerReach(watched.platform);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(watched.probes()).toBe(1);
+    expect(onlineManager.isOnline()).toBe(false);
+    reach.stop();
+  });
+
+  it('asks nothing for an account that left before the radio was read', async () => {
+    const watched = phone();
+    const unplugged = phone({ connected: false });
+
+    watchServerReach(watched.platform).stop();
+    watchServerReach(unplugged.platform).stop();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(watched.probes()).toBe(0);
+    expect(onlineManager.isOnline()).toBe(true);
   });
 
   it('starts offline on a phone with no network', async () => {
