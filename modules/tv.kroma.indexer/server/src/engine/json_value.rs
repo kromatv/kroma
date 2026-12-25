@@ -21,24 +21,15 @@ fn step_into<'a>(value: &'a Value, segment: &str) -> Option<&'a Value> {
     Some(found)
 }
 
+// Definitions are written against Json.NET, which spells a boolean `True`.
 pub(super) fn json_scalar_string(v: &Value) -> String {
     match v {
         Value::String(s) => s.clone(),
         Value::Number(n) => n.to_string(),
-        Value::Bool(b) => b.to_string(),
+        Value::Bool(true) => "True".to_string(),
+        Value::Bool(false) => "False".to_string(),
         Value::Null => String::new(),
         other => other.to_string(),
-    }
-}
-
-pub(super) fn json_truthy(v: &Value) -> bool {
-    match v {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::String(s) => !s.is_empty(),
-        Value::Number(n) => n.as_f64() != Some(0.0),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
     }
 }
 
@@ -60,20 +51,14 @@ mod tests {
     }
 
     #[test]
-    fn json_scalar_string_and_truthy() {
+    fn a_scalar_is_read_as_json_net_writes_it() {
         use serde_json::json;
         assert_eq!(json_scalar_string(&json!("hi")), "hi");
         assert_eq!(json_scalar_string(&json!(42)), "42");
-        assert_eq!(json_scalar_string(&json!(true)), "true");
+        assert_eq!(json_scalar_string(&json!(true)), "True");
+        assert_eq!(json_scalar_string(&json!(false)), "False");
         assert_eq!(json_scalar_string(&serde_json::Value::Null), "");
         assert_eq!(json_scalar_string(&json!([1, 2])), "[1,2]");
-
-        assert!(!json_truthy(&serde_json::Value::Null));
-        assert!(json_truthy(&json!(true)) && !json_truthy(&json!(false)));
-        assert!(json_truthy(&json!("x")) && !json_truthy(&json!("")));
-        assert!(json_truthy(&json!(5)) && !json_truthy(&json!(0)));
-        assert!(json_truthy(&json!([1])) && !json_truthy(&json!([])));
-        assert!(json_truthy(&json!({"a":1})) && !json_truthy(&json!({})));
     }
 
     #[test]

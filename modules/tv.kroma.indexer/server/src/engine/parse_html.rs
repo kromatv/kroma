@@ -20,7 +20,7 @@ pub fn parse_html(
 
 impl Node for ElementRef<'_> {
     fn find(&self, selector: &str, ctx: &Context) -> Option<Self> {
-        selector::select_first(*self, &template::render(selector, ctx))
+        selector::find(*self, &template::render(selector, ctx))
     }
 
     fn text(&self, field: &Field) -> String {

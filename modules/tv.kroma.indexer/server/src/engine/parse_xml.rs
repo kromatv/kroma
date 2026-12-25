@@ -18,7 +18,7 @@ pub fn parse_xml(
 
 impl Node for &XmlEl {
     fn find(&self, selector: &str, ctx: &Context) -> Option<Self> {
-        xmltree::select_first(self, &template::render(selector, ctx))
+        xmltree::find(self, &template::render(selector, ctx))
     }
 
     fn text(&self, field: &Field) -> String {
@@ -116,7 +116,7 @@ search:
     }
 
     #[test]
-    fn an_xml_row_missing_a_required_field_is_dropped_and_defaults_fill_the_rest() {
+    fn an_xml_row_with_no_title_is_dropped_and_defaults_fill_the_rest() {
         let def = build_def(
             r#"
 id: t
@@ -147,7 +147,7 @@ search:
         let feed = r#"<?xml version="1.0"?>
           <rss xmlns:torznab="http://torznab.com/"><channel>
             <item><title>Has A Guid</title><guid>g1</guid></item>
-            <item><title>No Guid</title></item>
+            <item><guid>g2</guid></item>
           </channel></rss>"#;
         let rels = parse_xml(&def, &cfg("https://x/"), feed).unwrap();
         assert_eq!(rels.len(), 1);
@@ -208,7 +208,7 @@ search:
     }
 
     #[test]
-    fn an_xml_case_switch_with_no_match_and_no_default_drops_the_row() {
+    fn an_xml_case_switch_with_no_match_and_no_default_leaves_the_field_empty() {
         let def = build_def(
             r#"
 id: t
@@ -225,8 +225,9 @@ search:
         "[name=freeleech]": "100"
 "#,
         );
-        assert!(parse_xml(&def, &cfg("https://x/"), XML_FEED)
-            .unwrap()
-            .is_empty());
+        let rels = parse_xml(&def, &cfg("https://x/"), XML_FEED).unwrap();
+
+        assert_eq!(rels.len(), 2);
+        assert_eq!(rels[0].seeders, None);
     }
 }

@@ -34,7 +34,7 @@ search:
 }
 
 #[test]
-fn parse_json_single_object_row_and_case() {
+fn a_rows_selector_that_names_a_single_object_is_one_row() {
     let obj_def = build_def(
         r#"
 id: t
@@ -56,28 +56,45 @@ search:
     .unwrap();
     assert_eq!(rels.len(), 1);
     assert_eq!(rels[0].title, "Solo 1080p");
+}
 
-    let case_def = build_def(
+#[test]
+fn a_json_case_compares_the_value_its_selector_reads() {
+    let def = build_def(
         r#"
 id: t
 name: T
 caps: {}
 search:
   rows:
-    selector: "items"
+    selector: items
   fields:
     title:
-      selector: "name"
-    seeders:
-      case:
-        has: "9"
-        "*": "0"
+      selector: name
+    downloadvolumefactor:
+      selector: freeleech
+      case: {0%: 1, 100%: 0, "*": 0.5}
+    uploadvolumefactor:
+      selector: double_upload
+      case: {False: 1, True: 2}
 "#,
     );
-    let body = r#"{"items":[{"name":"A 1080p","has":true},{"name":"B 720p"}]}"#;
-    let rels = parse_json(&case_def, &cfg("https://x/"), body).unwrap();
-    assert_eq!(rels[0].seeders, Some(9));
-    assert_eq!(rels[1].seeders, Some(0));
+    let body = r#"{"items":[
+        {"name":"A","freeleech":"100%","double_upload":true},
+        {"name":"B","freeleech":"25%","double_upload":false},
+        {"name":"C","double_upload":"unheard of"}
+    ]}"#;
+
+    let factors: Vec<_> = parse_json(&def, &cfg("https://x/"), body)
+        .unwrap()
+        .iter()
+        .map(|release| (release.download_volume_factor, release.upload_volume_factor))
+        .collect();
+
+    assert_eq!(
+        factors,
+        [(Some(0.0), Some(2.0)), (Some(0.5), Some(1.0)), (None, None)]
+    );
 }
 
 #[test]
@@ -121,7 +138,7 @@ search:
 }
 
 #[test]
-fn a_json_row_missing_a_required_field_is_dropped_and_defaults_fill_the_rest() {
+fn a_json_row_with_no_title_is_dropped_and_a_missing_field_is_left_empty() {
     let def = build_def(
         r#"
 id: t
@@ -143,9 +160,10 @@ search:
       selector: grabs
 "#,
     );
-    let body = r#"{"items":[{"name":"Good","grabs":7},{"name":"NoGrabs"}]}"#;
+    let body = r#"{"items":[{"name":"Good","grabs":7},{"name":"NoGrabs"},{"grabs":3}]}"#;
     let rels = parse_json(&def, &cfg("https://x/"), body).unwrap();
-    assert_eq!(rels.len(), 1);
+    assert_eq!(rels.len(), 2);
+    assert_eq!(rels[1].grabs, None);
     assert_eq!(rels[0].title, "Good");
     assert_eq!(rels[0].size_bytes, Some(3 * 1024 * 1024 * 1024));
     assert_eq!(rels[0].seeders, None);

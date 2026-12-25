@@ -57,7 +57,7 @@ search:
 }
 
 #[test]
-fn parse_html_skips_required_miss_and_honors_optional_default() {
+fn an_html_row_with_no_title_is_dropped_and_a_missing_field_is_left_empty() {
     let def = build_def(
         r#"
 id: t
@@ -83,15 +83,107 @@ search:
     let body = r#"
           <table>
             <tr class="r"><td class="title">Good</td><td class="grabs">7</td></tr>
-            <tr class="r"><td class="title">NoGrabs</td></tr>
+            <tr class="r"><td class="title">NoGrabs</td><td class="size"> </td></tr>
+            <tr class="r"><td class="grabs">3</td></tr>
           </table>
         "#;
     let rels = parse_html(&def, &cfg, body).unwrap();
-    assert_eq!(rels.len(), 1);
+    assert_eq!(rels.len(), 2);
     assert_eq!(rels[0].title, "Good");
     assert_eq!(rels[0].size_bytes, Some(2 * 1024 * 1024 * 1024));
     assert_eq!(rels[0].seeders, None);
     assert_eq!(rels[0].grabs, Some(7));
+    assert_eq!(rels[1].size_bytes, Some(2 * 1024 * 1024 * 1024));
+    assert_eq!(rels[1].grabs, None);
+}
+
+#[test]
+fn a_row_whose_required_title_or_download_is_missing_is_no_release() {
+    let def = build_def(
+        r#"
+id: t
+name: T
+caps: {}
+search:
+  rows: {selector: tr}
+  fields:
+    name: {selector: a.name}
+    title: {text: "{{ .Result.name }}"}
+    download: {selector: a.dl, attribute: href}
+"#,
+    );
+    let body = r#"<table>
+        <tr><td><a class="name">Kept</a><a class="dl" href="/1">get</a></td></tr>
+        <tr><td><a class="name">Nothing to download</a></td></tr>
+        <tr><td><a class="dl" href="/2">No name</a></td></tr>
+    </table>"#;
+
+    let titles: Vec<_> = parse_html(&def, &cfg("https://x/"), body)
+        .unwrap()
+        .into_iter()
+        .map(|release| release.title)
+        .collect();
+
+    assert_eq!(titles, ["Kept"]);
+}
+
+#[test]
+fn a_case_is_read_from_the_element_the_field_selects_that_element_included() {
+    let def = build_def(
+        r#"
+id: t
+name: T
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies/HD}
+    - {id: 2, cat: TV/HD}
+search:
+  rows: {selector: tr}
+  fields:
+    title: {selector: td.title}
+    category:
+      selector: span.badge
+      case:
+        'span.badge:contains("Films")': 1
+        'i.tv': 2
+    downloadvolumefactor:
+      case: {tr.free: 0, "*": 1}
+"#,
+    );
+    let body = r#"<table>
+        <tr class="free"><td class="title">A<i class="tv"></i></td>
+            <td><span class="badge">Films</span></td></tr>
+        <tr><td class="title">B</td><td><span class="badge"><i class="tv"></i></span></td></tr>
+    </table>"#;
+
+    let rels = parse_html(&def, &cfg("https://x/"), body).unwrap();
+
+    assert_eq!(rels[0].categories, [2040]);
+    assert_eq!(rels[0].download_volume_factor, Some(0.0));
+    assert_eq!(rels[1].categories, [5040]);
+    assert_eq!(rels[1].download_volume_factor, Some(1.0));
+}
+
+#[test]
+fn a_selector_that_starts_at_the_root_reads_the_whole_page() {
+    let def = build_def(
+        r#"
+id: t
+name: T
+caps: {}
+search:
+  rows: {selector: tr}
+  fields:
+    title: {selector: ":root h1"}
+    imdbid: {selector: ":root h2", optional: true}
+"#,
+    );
+    let body = "<h1>The film of this page</h1><table><tr><td>1080p</td></tr></table>";
+
+    let rels = parse_html(&def, &cfg("https://x/"), body).unwrap();
+
+    assert_eq!(rels[0].title, "The film of this page");
+    assert_eq!(rels[0].imdb_id, None);
 }
 
 #[test]

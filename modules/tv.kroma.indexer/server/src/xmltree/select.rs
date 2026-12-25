@@ -14,6 +14,12 @@ pub fn select_first<'a>(scope: &'a XmlEl, selector: &str) -> Option<&'a XmlEl> {
     select_all(scope, selector).into_iter().next()
 }
 
+/// `el` when the selector names it, else the first one it names below.
+pub fn find<'a>(el: &'a XmlEl, selector: &str) -> Option<&'a XmlEl> {
+    let named = matches!(&parse_selector(selector)[..], [step] if step.compound.matches(el));
+    named.then_some(el).or_else(|| select_first(el, selector))
+}
+
 struct Step {
     reach: Reach,
     compound: Compound,
