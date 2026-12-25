@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { episode, film, GB, proposed, removed } from './cleanup.fixture';
 import {
   chooseIn,
@@ -21,11 +20,6 @@ const REMOVE = 'cleanup.remove';
 
 const row = (name: string) => screen.getByRole('checkbox', { name });
 const checked = (name: string) => row(name).getAttribute('aria-checked');
-
-afterEach(() => {
-  vi.useRealTimers();
-  cleanup();
-});
 
 describe('the list of what could go', () => {
   it('asks for a rule first, and leads to where one is written', async () => {

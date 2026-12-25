@@ -269,6 +269,13 @@ describe('decoderMaxFrame', () => {
     expect(decoderMaxFrame(probedItem({}), MIXED)).toEqual({ width: 1920, height: 1088 });
   });
 
+  it('holds a device that limits only the copy to that ceiling', () => {
+    const hevc = { width: 3840, height: 2160 };
+    const item = makeItem({ videoCodec: 'hevc', audio: [] });
+
+    expect(decoderMaxFrame(item, { ...MSE_CAPS, frameLimits: { hevc } })).toEqual(hevc);
+  });
+
   it('declares no ceiling when the device limits neither the copy nor the re-encode', () => {
     const vp9Only = { ...MSE_CAPS, frameLimits: { vp9: { width: 3840, height: 2160 } } };
 

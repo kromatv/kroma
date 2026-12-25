@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { reloadSheets } from './dev-sheets';
 import { claim } from './stylesheet-id';
 
@@ -20,11 +20,6 @@ const environment = {
 
 beforeEach(() => {
   vi.useFakeTimers({ now: 1000 });
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.clearAllMocks();
 });
 
 describe('reloadSheets', () => {

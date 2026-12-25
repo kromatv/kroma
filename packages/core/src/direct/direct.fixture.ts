@@ -19,6 +19,8 @@ export const OFFER: DirectOffer = {
 export interface Host {
   instanceId?: string;
   proofs?: Record<string, string>;
+  /** Makes a proof this many characters longer than it has to be. */
+  padding?: number;
   hangs?: boolean;
   roundTripMs?: number;
 }
@@ -29,7 +31,7 @@ function answerOf(host: Host, url: string): object | undefined {
   }
   const nonce = decodeURIComponent(/[?&]nonce=([^&]*)/.exec(url)?.[1] ?? '');
   const answer = host.proofs?.[nonce];
-  return answer === undefined ? undefined : { answer };
+  return answer === undefined ? undefined : { answer, pad: ' '.repeat(host.padding ?? 0) };
 }
 
 /** A fetch standing in for the network a probe crosses: a URL on no listed host

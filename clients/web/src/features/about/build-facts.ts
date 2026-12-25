@@ -41,7 +41,7 @@ export function appFacts(info: BuildInfo, t: Translate, locale: string): Fact[] 
   return known([
     { label: t('about.version'), value: `v${info.version}` },
     { label: t('about.build'), value: buildNumber(info.build, t) },
-    { label: t('about.commit'), value: commitLabel(info.commit, info.dirty), mono: true },
+    { label: t('about.commit'), value: commitLabel(info), mono: true },
     { label: t('about.branch'), value: info.branch, mono: true },
     { label: t('about.buildDate'), value: formatBuildDate(info.buildDate, locale) },
     { label: t('about.repository'), value: repoLabel(info.repository) },
