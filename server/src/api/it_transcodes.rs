@@ -43,3 +43,16 @@ async fn transcodes_is_admin_only() {
     let (status, _) = t.signed_in(&member).get("/api/admin/transcodes").await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 }
+
+#[tokio::test]
+async fn transcodes_say_how_much_the_segments_weigh() {
+    let t = test_app();
+    let segments = t.state.config.data_dir.join("hls");
+    std::fs::create_dir_all(&segments).unwrap();
+    std::fs::write(segments.join("seg.ts"), b"abcd").unwrap();
+
+    let (status, body) = t.owner().get("/api/admin/transcodes").await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["cacheBytes"], json!(4));
+}
