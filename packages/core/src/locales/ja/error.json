@@ -25,6 +25,7 @@
   "error.notFoundTitle": "ページが見つかりません",
   "error.permissionDenied": "権限がありません",
   "error.pushBadEndpoint": "この通知先アドレスは受け付けられません",
+  "error.recycleBinInLibrary": "このフォルダーはライブラリ「{library}」の中にあるか、そのライブラリを含んでいます。ごみ箱のファイルがライブラリに戻ってしまうため、ライブラリの外にあるフォルダーを選んでください。",
   "error.reportNotFound": "報告が見つかりません",
   "error.requestNotFound": "リクエストが見つかりません",
   "error.retry": "再試行",

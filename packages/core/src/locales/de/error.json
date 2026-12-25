@@ -25,6 +25,7 @@
   "error.notFoundTitle": "Seite nicht gefunden",
   "error.permissionDenied": "Keine Berechtigung",
   "error.pushBadEndpoint": "Diese Benachrichtigungsadresse wird nicht akzeptiert",
+  "error.recycleBinInLibrary": "Dieser Ordner gehört zur Bibliothek {library} oder enthält sie. Eine Datei im Papierkorb würde wieder in der Bibliothek auftauchen: Wähle einen Ordner außerhalb deiner Bibliotheken.",
   "error.reportNotFound": "Meldung nicht gefunden",
   "error.requestNotFound": "Anfrage nicht gefunden",
   "error.retry": "Erneut versuchen",

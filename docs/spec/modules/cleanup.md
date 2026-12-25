@@ -35,7 +35,7 @@ The people of one server do not watch at the same pace.
 
 **MOD-120** (AGREED) - A film is kept for each person who started it, past the resume threshold
 (PLAY-61), and has not finished it. An episode is kept for each person who has started or
-watched another episode of its show, and has not finished this one.
+watched any episode of its show, and has not finished this one.
 
 **MOD-121** (AGREED) - A person who has played nothing of the film or the show for 90 days stops
 keeping it under MOD-120, so one abandoned show does not hold the disk forever.
@@ -82,7 +82,11 @@ its show stays monitored as it was.
 replaced files go to, and leave it after the same number of days (MOD-79).
 
 **MOD-132** (AGREED) - An admin can choose the bin with or without acquisition installed. With
-no bin chosen, cleanup shows its list and removes nothing.
+no bin, or one that MOD-139 would refuse, cleanup shows its list, says why and removes nothing.
+
+**MOD-139** (SHIPPED) - A folder inside a library's folder, or one that holds a library's
+folder, is refused as the bin, because a scan would bring back what was removed. A bin chosen
+that way before it was refused still takes the files an upgrade replaces.
 
 **MOD-133** (AGREED) - What was removed is marked absent, like anything whose file is gone
 (LIB-45). Its watch history, its ratings and the lists it is on are kept.

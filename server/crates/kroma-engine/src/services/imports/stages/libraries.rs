@@ -7,6 +7,7 @@
 //! places nothing.
 
 use anyhow::Result;
+use kroma_primitives::folders::holds;
 
 use super::super::passage::logged;
 use super::super::paths::{Translation, on_this_machine};
@@ -91,7 +92,7 @@ impl Sources {
     fn holding(&self, folder: &str) -> Option<usize> {
         self.defs
             .iter()
-            .position(|def| def.folders.iter().any(|held| settings::holds(held, folder)))
+            .position(|def| def.folders.iter().any(|held| holds(held, folder)))
     }
 
     fn sharing_files(&self, free: &[String], home: Option<usize>) -> Option<String> {
