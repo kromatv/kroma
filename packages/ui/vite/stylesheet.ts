@@ -72,6 +72,21 @@ function watchSources(context: PluginContext): void {
   }
 }
 
+const displayFor = ({ isServing }: { isServing: boolean }): FontDisplay =>
+  isServing ? 'swap' : 'optional';
+
+const claimed = (asked: string): string | null => (isServed(asked) ? asked : claim(asked));
+
+async function sheetChange(
+  source: SheetSource,
+  { file, read, timestamp }: FileChange,
+): Promise<'restated' | 'changed' | null> {
+  if (SOURCES.includes(file)) {
+    return (await source.readAgain(timestamp)) ? 'restated' : 'changed';
+  }
+  return (await source.namesNewStep(file, read)) ? 'changed' : null;
+}
+
 function expandAssets(
   bundle: Record<string, BundleFile>,
   source: SheetSource,
@@ -102,7 +117,6 @@ export function kromaTokens(): CssPlugin {
   const expanded = new Set<string>();
   const source = new SheetSource();
   const dev = { base: '/', isServing: false };
-  const display = (): FontDisplay => (dev.isServing ? 'swap' : 'optional');
   const track = (context: PluginContext, id: string) => {
     watchSources(context);
     expanded.add(id);
@@ -114,7 +128,7 @@ export function kromaTokens(): CssPlugin {
       Object.assign(dev, { base, isServing: command === 'serve' });
       requireBeforeTailwind(plugins);
     },
-    resolveId: (asked) => (isServed(asked) ? asked : claim(asked)),
+    resolveId: claimed,
     load(id) {
       if (!isServed(id)) {
         return null;
@@ -126,29 +140,25 @@ export function kromaTokens(): CssPlugin {
       if (wantsUrl(id)) {
         return dev.isServing ? `export default ${JSON.stringify(servedUrl(dev.base, id))};` : null;
       }
-      const css = source.part(servedPart(id), display());
+      const css = source.part(servedPart(id), displayFor(dev));
       track(this, id);
       return css;
     },
     transform(code, id) {
-      const css = id.includes('.css') ? source.expand(code, display()) : null;
+      const css = id.includes('.css') ? source.expand(code, displayFor(dev)) : null;
       if (css === null) {
         return null;
       }
       track(this, id);
       return { code: css, map: null };
     },
-    async hotUpdate({ file, read, timestamp }) {
-      if (SOURCES.includes(file)) {
-        const isRestated = await source.readAgain(timestamp);
-        await reloadSheets(this.environment, expanded, dev.base);
-        return isRestated ? [] : undefined;
-      }
-      if (await source.namesNewStep(file, read)) {
+    async hotUpdate(change) {
+      const outcome = await sheetChange(source, change);
+      if (outcome) {
         await reloadSheets(this.environment, expanded, dev.base);
       }
-      return undefined;
+      return outcome === 'restated' ? [] : undefined;
     },
-    generateBundle: (_options, bundle) => expandAssets(bundle, source, display()),
+    generateBundle: (_options, bundle) => expandAssets(bundle, source, displayFor(dev)),
   };
 }

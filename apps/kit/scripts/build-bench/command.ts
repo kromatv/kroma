@@ -1,7 +1,8 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { oneByOne } from '../../src/bench/one-by-one';
 import { type Checkout, checkoutAt, WORKING_TREE } from '../bench/builds';
+import { publish } from '../bench/publish';
 import { closeSurfaces } from '../bench/surfaces';
 import { devLoop } from './dev-loop';
 import { changeReport, costReport } from './report';
@@ -55,19 +56,6 @@ async function measureWith(against: string | undefined, runs: number): Promise<B
   return measure([...before, WORKING_TREE], runs);
 }
 
-function reportOn([first, second]: readonly Benched[]): string {
-  if (!first) {
-    return '';
-  }
-  return second ? changeReport(first, second) : costReport(first);
-}
-
-function keep(path: string | undefined, content: string): void {
-  if (path) {
-    writeFileSync(path, content);
-  }
-}
-
 /** Runs `bun run perf:build` with `args`, and returns what it prints. */
 export async function perfBuild(args: string[]): Promise<string> {
   const { values } = parseArgs({ args, options: OPTIONS });
@@ -76,10 +64,7 @@ export async function perfBuild(args: string[]): Promise<string> {
   }
   try {
     const results = await measureWith(values.against, Number(values.runs));
-    const report = reportOn(results);
-    keep(values.out, report);
-    keep(values.save, JSON.stringify(results.at(-1)));
-    return report;
+    return publish(results, { costReport, changeReport }, values);
   } finally {
     await closeSurfaces();
   }

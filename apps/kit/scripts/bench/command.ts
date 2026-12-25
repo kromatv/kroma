@@ -1,7 +1,8 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { changeReport, costReport } from './markdown';
 import { measure } from './measure';
+import { publish } from './publish';
 import { type BuildResult, buildResult } from './result';
 import { closeSurfaces, type Surface, SURFACES } from './surfaces';
 
@@ -41,19 +42,6 @@ function surfaceNamed(name: string): Surface {
 const savedRun = (path: string): BuildResult =>
   buildResult.parse(JSON.parse(readFileSync(path, 'utf8')));
 
-function keep(path: string | undefined, content: string): void {
-  if (path) {
-    writeFileSync(path, content);
-  }
-}
-
-function reportOn([first, second]: readonly BuildResult[]): string {
-  if (!first) {
-    return '';
-  }
-  return second ? changeReport(first, second) : costReport(first);
-}
-
 const measureAll: typeof measure = async (plan) => {
   try {
     return await measure(plan);
@@ -75,8 +63,5 @@ export async function perfUi(args: string[]): Promise<string> {
     only: values.only,
     runs: Number(values.runs),
   });
-  const report = reportOn([...saved, ...results]);
-  keep(values.out, report);
-  keep(values.save, JSON.stringify(results.at(-1)));
-  return report;
+  return publish([...saved, ...results], { costReport, changeReport }, values);
 }
