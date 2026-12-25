@@ -12,7 +12,7 @@ const AVATARS: &str = "SELECT avatar_url FROM users WHERE avatar_url IS NOT NULL
 /// Uploaded avatars live in the same `images` dir as the regenerable art cache,
 /// so the cleanup job uses this to spare them — they can't be re-downloaded.
 pub fn avatar_urls(pool: &Pool) -> Result<Vec<String>> {
-    pool.query_map(AVATARS, [], |r| r.get(0))
+    pool.column(AVATARS, [])
 }
 
 /// The picture an account being made starts with: a drawn one that no other
@@ -56,10 +56,9 @@ pub fn set_user_subtitle_language(
 
 /// The newest release whose notes this account has been shown, if any.
 pub fn whats_new_seen(pool: &Pool, user_id: &str) -> Result<Option<String>> {
-    pool.query_row(
+    pool.value::<Option<String>>(
         "SELECT whats_new_seen FROM users WHERE id = ?1",
         params![user_id],
-        |r| r.get::<_, Option<String>>(0),
     )
 }
 

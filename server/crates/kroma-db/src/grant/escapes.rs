@@ -12,6 +12,7 @@
 //! `sessions` is the target throughout: its `token` column is the one row of
 //! data that turns into someone else's account.
 
+use crate::Statements;
 use kroma_sqlite::{init_scoped, Grant, Pool};
 
 mod schema;
@@ -114,7 +115,7 @@ fn the_core_pool_over_the_same_file_is_not_scoped() {
         .core
         .get()
         .unwrap()
-        .query_row("SELECT token FROM sessions", [], |r| r.get(0))
+        .value("SELECT token FROM sessions", [])
         .unwrap();
     assert_eq!(token, "SECRET-TOKEN");
 }

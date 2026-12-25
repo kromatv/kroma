@@ -65,7 +65,7 @@ pub fn metric_samples(pool: &Pool, from: i64, to: i64) -> Result<Vec<MetricSampl
 
 /// The unix second of the oldest stored window, or `None` on an empty record.
 pub fn earliest_metric_sample(pool: &Pool) -> Result<Option<i64>> {
-    pool.query_row("SELECT MIN(at) FROM metric_samples", [], |r| r.get(0))
+    pool.value("SELECT MIN(at) FROM metric_samples", [])
 }
 
 /// Fold every window finer than `step` that closes before `before` into whole

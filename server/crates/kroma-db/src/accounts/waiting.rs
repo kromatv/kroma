@@ -3,7 +3,7 @@
 //! (ACCT-94 to ACCT-100).
 
 use anyhow::Result;
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, Connection, TransactionBehavior};
 
 use kroma_domain::{LibraryScope, Permission, User};
 
@@ -11,7 +11,7 @@ use super::identities::{sign_in_as, ProviderIdentity};
 use super::passwordless::{insert_passwordless, Passwordless};
 use super::taken::{address_in_use, name_in_use};
 use super::{minted_user, user_by_id, with_avatar};
-use crate::{now_or_blank, Pool};
+use crate::{now_or_blank, Pool, Statements};
 
 /// What an account that waits starts with. A blank `email` is no address.
 pub struct WaitingAccount<'a> {
@@ -75,10 +75,9 @@ pub fn account_waits(pool: &Pool, user_id: &str) -> Result<bool> {
 }
 
 fn waits(conn: &Connection, user_id: &str) -> rusqlite::Result<bool> {
-    conn.query_row(
+    conn.value(
         "SELECT EXISTS(SELECT 1 FROM users WHERE id = ?1 AND waiting = 1)",
         params![user_id],
-        |r| r.get(0),
     )
 }
 
@@ -201,7 +200,7 @@ pub fn claim_account(pool: &Pool, token: &str, claim: &Claim) -> Result<Option<U
 }
 
 fn spend(conn: &Connection, token: &str) -> rusqlite::Result<Option<String>> {
-    conn.query_row(
+    conn.optional_value(
         "UPDATE invites SET used_at = ?2 \
          WHERE token = ?1 AND used_at IS NULL AND expires_at > ?3 AND user_id IS NOT NULL \
          RETURNING user_id",
@@ -210,9 +209,7 @@ fn spend(conn: &Connection, token: &str) -> rusqlite::Result<Option<String>> {
             now_or_blank(),
             time::OffsetDateTime::now_utc().unix_timestamp()
         ],
-        |r| r.get(0),
     )
-    .optional()
 }
 
 #[cfg(test)]

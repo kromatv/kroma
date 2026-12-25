@@ -1,11 +1,33 @@
 //! One statement on a connection already checked out, as
 //! [`Pool`](crate::Pool) runs one on a connection of its own.
 
-use rusqlite::{params_from_iter, Connection, Params, Result, Row, ToSql};
+use rusqlite::types::FromSql;
+use rusqlite::{params_from_iter, Connection, OptionalExtension, Params, Result, Row, ToSql};
 
-use crate::chunked::{placeholders, IN_CHUNK};
+/// Chunk size for `IN (...)` id lists: comfortably under SQLite's bound-variable
+/// limit while keeping the query count per batch effectively constant.
+pub const IN_CHUNK: usize = 800;
 
-pub(crate) trait Statements {
+/// The `?,?,…` that binds `count` values in an `IN (…)`.
+pub fn placeholders(count: usize) -> String {
+    vec!["?"; count].join(",")
+}
+
+/// The reads and writes a connection already checked out has beside its own.
+pub trait Statements {
+    /// The first column of the first row `sql` returns; an error when it returns none.
+    fn value<T: FromSql>(&self, sql: &str, params: impl Params) -> Result<T>;
+
+    /// The same, or `None` when it returns none.
+    fn optional_value<T: FromSql>(&self, sql: &str, params: impl Params) -> Result<Option<T>> {
+        self.value(sql, params).optional()
+    }
+
+    /// The first column of every row `sql` returns, collected into `C`.
+    fn column<T: FromSql, C: FromIterator<T>>(&self, sql: &str, params: impl Params) -> Result<C> {
+        self.query_map(sql, params, |row| row.get(0))
+    }
+
     /// Every row `sql` returns, through `map`, collected into `C`.
     fn query_map<T, C, P, F>(&self, sql: &str, params: P, map: F) -> Result<C>
     where
@@ -36,6 +58,10 @@ pub(crate) trait Statements {
 }
 
 impl Statements for Connection {
+    fn value<T: FromSql>(&self, sql: &str, params: impl Params) -> Result<T> {
+        self.query_row(sql, params, |row| row.get(0))
+    }
+
     fn query_map<T, C, P, F>(&self, sql: &str, params: P, map: F) -> Result<C>
     where
         C: FromIterator<T>,
@@ -106,10 +132,9 @@ mod tests {
     }
 
     fn held_by(conn: &Connection, holder: &str) -> usize {
-        conn.query_row(
+        conn.value::<i64>(
             "SELECT COUNT(*) FROM seats WHERE holder = ?1",
             params![holder],
-            |r| r.get::<_, i64>(0),
         )
         .unwrap() as usize
     }

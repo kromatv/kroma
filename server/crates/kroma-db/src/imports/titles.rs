@@ -75,13 +75,12 @@ pub struct Window {
 /// The titles `import_id` matched to nothing, as the other server described
 /// them, in a stable order.
 pub fn unmatched(pool: &Pool, import_id: &str, window: Window) -> Result<Vec<Title>> {
-    let described: Vec<String> = pool.query_map(
+    let described: Vec<String> = pool.column(
         "SELECT t.described FROM import_unmatched u \
          JOIN imports i ON i.id = u.import_id \
          JOIN import_titles t ON t.server_id = i.server_id AND t.title_id = u.title_id \
          WHERE u.import_id = ?1 ORDER BY u.title_id LIMIT ?2 OFFSET ?3",
         params![import_id, window.limit as i64, window.offset as i64],
-        |r| r.get(0),
     )?;
     Ok(described
         .iter()

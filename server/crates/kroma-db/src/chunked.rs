@@ -3,16 +3,7 @@
 use anyhow::Result;
 use rusqlite::{params_from_iter, Connection, Row};
 
-use crate::Statements;
-
-/// Chunk size for `IN (...)` id lists: comfortably under SQLite's bound-variable
-/// limit while keeping the query count per batch effectively constant.
-pub(crate) const IN_CHUNK: usize = 800;
-
-/// The `?,?,…` that binds `count` values in an `IN (…)`.
-pub(crate) fn placeholders(count: usize) -> String {
-    vec!["?"; count].join(",")
-}
+use crate::{placeholders, Statements, IN_CHUNK};
 
 /// Run a `subject_kind = ? AND subject_id IN (…)` lookup over `ids` in
 /// [`IN_CHUNK`]-sized batches, prepending `kind` to each chunk's bound params

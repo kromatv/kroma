@@ -9,7 +9,7 @@ use rusqlite::{params, Row};
 
 use kroma_domain::ListedEpisode;
 
-use crate::Pool;
+use crate::{Pool, Statements};
 
 /// Store one season's roster as the provider lists it, every episode included,
 /// replacing what was stored for that season.
@@ -84,15 +84,14 @@ fn row_to_listed(r: &Row<'_>) -> rusqlite::Result<ListedEpisode> {
 /// provider may still be settling.
 pub fn episode_guide_stale(pool: &Pool, show_id: &str, season: u32) -> Result<bool> {
     let conn = pool.get()?;
-    let stored: i64 = conn.query_row(
+    let stored: i64 = conn.value(
         "SELECT COUNT(*) FROM episode_guide WHERE show_id = ?1 AND season = ?2",
         params![show_id, season],
-        |r| r.get(0),
     )?;
     if stored == 0 {
         return Ok(true);
     }
-    let unsettled: i64 = conn.query_row(
+    let unsettled: i64 = conn.value(
         &format!(
             "SELECT COUNT(*) FROM episode_guide g \
              WHERE g.show_id = ?1 AND g.season = ?2 \
@@ -100,7 +99,6 @@ pub fn episode_guide_stale(pool: &Pool, show_id: &str, season: u32) -> Result<bo
                AND {NOT_ON_DISK}"
         ),
         params![show_id, season],
-        |r| r.get(0),
     )?;
     Ok(unsettled > 0)
 }
@@ -112,13 +110,12 @@ mod tests {
 
     fn pool() -> TempPool {
         let p = crate::testing::temp_pool("episode-guide");
-        let conn = p.get().unwrap();
         p.sql(
             "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
              INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
         );
         for (id, e, end) in [("e1", 1, None), ("e2", 2, Some(3))] {
-            conn.execute(
+            p.execute(
                 "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,episode_end,added_at) \
                  VALUES (?1,'episode','Ep','mkv','lib','s1',1,?2,?3,'t')",
                 params![id, e, end],

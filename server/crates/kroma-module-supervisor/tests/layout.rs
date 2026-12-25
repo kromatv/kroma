@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use kroma_module_supervisor::{Supervisor, SupervisorConfig, INSTALLED_DIR, MODULE_COMPONENT};
+use kroma_sqlite::Statements;
 use sha2::Digest;
 
 const ID: &str = "com.example.moved";
@@ -47,7 +48,7 @@ fn old_install(data_dir: &Path, origin: &str) -> PathBuf {
 fn rows(store: &Path) -> i64 {
     rusqlite::Connection::open(store)
         .unwrap()
-        .query_row("SELECT COUNT(*) FROM kept", [], |row| row.get(0))
+        .value("SELECT COUNT(*) FROM kept", [])
         .unwrap()
 }
 

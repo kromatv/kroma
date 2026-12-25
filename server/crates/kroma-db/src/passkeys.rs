@@ -19,9 +19,8 @@ pub fn insert_passkey(
     name: &str,
     credential: &str,
 ) -> Result<String> {
-    let conn = pool.get()?;
     let created_at = now_or_blank();
-    conn.execute(
+    pool.execute(
         "INSERT INTO passkeys (id,user_id,name,credential,created_at,last_used) \
          VALUES (?1,?2,?3,?4,?5,NULL)",
         params![id, user_id, name, credential, created_at],
@@ -50,7 +49,7 @@ const CREDENTIALS: &str = "SELECT credential FROM passkeys WHERE user_id = ?1";
 
 /// The serialized `Passkey` JSON blobs for a user.
 pub fn passkey_credentials(pool: &Pool, user_id: &str) -> Result<Vec<String>> {
-    pool.query_map(CREDENTIALS, params![user_id], |r| r.get(0))
+    pool.column(CREDENTIALS, params![user_id])
 }
 
 const HOLDERS: &str = "SELECT DISTINCT p.user_id FROM passkeys p JOIN users u ON u.id = p.user_id \
@@ -60,7 +59,7 @@ const HOLDERS: &str = "SELECT DISTINCT p.user_id FROM passkeys p JOIN users u ON
 /// matches the assertion's user handle against these. An account that waits on
 /// an invitation is left out, whatever it holds.
 pub fn passkey_user_ids(pool: &Pool) -> Result<Vec<String>> {
-    pool.query_map(HOLDERS, [], |r| r.get(0))
+    pool.column(HOLDERS, [])
 }
 
 /// Marks a credential used, replacing the stored blob when the authenticator's

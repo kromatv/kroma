@@ -76,8 +76,8 @@ pub fn show_progress_one(
     thresholds: WatchThresholds,
 ) -> Result<Option<u8>> {
     let conn = pool.get()?;
-    let total: i64 = conn.query_row(EPISODES_OF_SHOW, params![show_id], |r| r.get(0))?;
-    let watched: i64 = conn.query_row(WATCHED_OF_SHOW, params![user_id, show_id], |r| r.get(0))?;
+    let total: i64 = conn.value(EPISODES_OF_SHOW, params![show_id])?;
+    let watched: i64 = conn.value(WATCHED_OF_SHOW, params![user_id, show_id])?;
     let resumed = conn
         .query_row(
             &format!(

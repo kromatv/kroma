@@ -73,11 +73,10 @@ pub fn list_archived(
 
 /// The bell badge: rows the reader has not seen, the archived ones aside.
 pub fn unseen_count(conn: &Connection, user_id: &str) -> rusqlite::Result<u32> {
-    conn.query_row(
+    conn.value(
         "SELECT COUNT(*) FROM notifications \
          WHERE user_id = ?1 AND seen_at IS NULL AND archived_at IS NULL",
         params![user_id],
-        |r| r.get(0),
     )
 }
 

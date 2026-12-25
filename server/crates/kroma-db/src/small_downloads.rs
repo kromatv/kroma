@@ -5,7 +5,7 @@ use kroma_primitives::now_ms;
 use rusqlite::types::FromSql;
 use rusqlite::Params;
 
-use crate::{params, Pool, Result};
+use crate::{params, Pool, Result, Statements};
 
 /// `user_id` waits for `item_id`: whether they did not already. Asked again,
 /// they keep their place.
@@ -40,7 +40,7 @@ pub fn is_wanted(pool: &Pool, item_id: &str) -> Result<bool> {
 }
 
 fn read<T: FromSql>(pool: &Pool, sql: &str, values: impl Params) -> Result<T> {
-    Ok(pool.get()?.query_row(sql, values, |row| row.get(0))?)
+    Ok(pool.get()?.value(sql, values)?)
 }
 
 /// Ends the wait for `item_id`: the accounts that waited, the first to ask first.

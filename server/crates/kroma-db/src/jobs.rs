@@ -189,12 +189,11 @@ pub fn retry_busy<T>(delays_ms: &[u64], mut f: impl FnMut() -> Result<T>) -> Res
 /// Whether the run of `key` before `run_id` also failed. A run a restart cut
 /// short does not count: it says nothing about the job.
 pub fn previous_run_failed(pool: &Pool, key: &str, run_id: &str) -> Result<bool> {
-    let status: Option<String> = pool.query_optional(
+    let status: Option<String> = pool.optional_value(
         "SELECT status FROM job_runs WHERE job_key=?1 AND id<>?2 \
            AND status<>'running' AND COALESCE(error,'')<>?3 \
          ORDER BY started_at DESC LIMIT 1",
         params![key, run_id, INTERRUPTED],
-        |r| r.get(0),
     )?;
     Ok(status.as_deref() == Some("failed"))
 }

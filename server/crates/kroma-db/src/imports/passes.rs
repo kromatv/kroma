@@ -6,10 +6,9 @@ use crate::{Pool, Result, params};
 /// Unix seconds at which the last whole read of `pass` began. `None` when the
 /// pass was never read whole.
 pub fn pass_read_at(pool: &Pool, server_id: &str, pass: &str) -> Result<Option<i64>> {
-    let read_at = pool.query_optional(
+    let read_at = pool.optional_value(
         "SELECT read_at_secs FROM import_passes WHERE server_id = ?1 AND pass = ?2",
         params![server_id, pass],
-        |r| r.get(0),
     )?;
     Ok(read_at)
 }

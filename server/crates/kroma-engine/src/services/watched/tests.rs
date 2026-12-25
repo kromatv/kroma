@@ -6,8 +6,7 @@ use super::*;
 use crate::db::testing::temp_pool;
 
 fn libraries(pool: &Pool) -> Result<i64> {
-    let conn = pool.get()?;
-    Ok(conn.query_row("SELECT count(*) FROM libraries", [], |row| row.get(0))?)
+    pool.value("SELECT count(*) FROM libraries", [])
 }
 
 fn add_library(pool: &Pool, id: &str) {

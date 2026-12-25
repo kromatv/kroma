@@ -79,7 +79,7 @@ fn after_last_watched(
     episodes: &[MediaItem],
 ) -> Result<MediaItem> {
     let seen: std::collections::HashSet<String> =
-        conn.query_map(WATCHED_SQL, params![user_id, show_id], |r| r.get(0))?;
+        conn.column(WATCHED_SQL, params![user_id, show_id])?;
     let last_seen = episodes.iter().rposition(|e| seen.contains(&e.id));
     let next = last_seen.and_then(|at| episodes.get(at + 1));
     Ok(next.unwrap_or(&episodes[0]).clone())
@@ -136,19 +136,14 @@ mod tests {
     #[test]
     fn up_next_and_next_episode() {
         let (pool, uid) = pool_with_user();
-        {
-            let conn = pool.get().unwrap();
-            pool.sql(
-                "INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
-            );
-            for (id, s, e) in [("e1", 1, 1), ("e2", 1, 2), ("e3", 1, 3)] {
-                conn.execute(
-                    "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,added_at) \
-                     VALUES (?1,'episode','Ep','mkv','lib','s1',?2,?3,'t')",
-                    params![id, s, e],
-                )
-                .unwrap();
-            }
+        pool.sql("INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')");
+        for (id, s, e) in [("e1", 1, 1), ("e2", 1, 2), ("e3", 1, 3)] {
+            pool.execute(
+                "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,added_at) \
+                 VALUES (?1,'episode','Ep','mkv','lib','s1',?2,?3,'t')",
+                params![id, s, e],
+            )
+            .unwrap();
         }
 
         let (item, resume) = up_next_episode(&pool, (&uid, "s1"), WatchThresholds::default())

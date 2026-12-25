@@ -75,13 +75,10 @@ pub fn insert_downloaded_sub(pool: &Pool, sub: &DownloadedSub) -> Result<()> {
 /// WebVTT from disk.
 pub fn delete_downloaded_sub(pool: &Pool, item_id: &str, id: &str) -> Result<Option<String>> {
     let conn = pool.get()?;
-    let path: Option<String> = conn
-        .query_row(
-            "SELECT path FROM downloaded_subtitles WHERE id = ?1 AND item_id = ?2",
-            params![id, item_id],
-            |r| r.get(0),
-        )
-        .optional()?;
+    let path: Option<String> = conn.optional_value(
+        "SELECT path FROM downloaded_subtitles WHERE id = ?1 AND item_id = ?2",
+        params![id, item_id],
+    )?;
     if path.is_some() {
         conn.execute(
             "DELETE FROM downloaded_subtitles WHERE id = ?1 AND item_id = ?2",

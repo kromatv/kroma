@@ -107,7 +107,7 @@ async fn a_pin_sent_with_a_kept_user_is_not_stored_with_the_import() {
     let stored: String = t
         .state
         .db
-        .query_row("SELECT selection FROM imports", [], |r| r.get(0))
+        .value("SELECT selection FROM imports", [])
         .unwrap();
     assert_eq!(import["selection"]["users"], json!([{ "id": "44" }]));
     assert!(!stored.contains(&pin));

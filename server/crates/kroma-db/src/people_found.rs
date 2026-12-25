@@ -52,7 +52,7 @@ const UNSEARCHED: &str = concat!(
 /// that TMDB was not asked about yet, or answered nobody for before
 /// `asked_before` (milliseconds since the epoch).
 pub fn unsearched(pool: &Pool, asked_before: i64) -> Result<Vec<String>> {
-    pool.query_map(UNSEARCHED, [asked_before], |r| r.get(0))
+    pool.column(UNSEARCHED, [asked_before])
 }
 
 /// Keep what TMDB answered for `name`, in place of what it answered before.
@@ -72,10 +72,9 @@ pub fn keep(pool: &Pool, name: &str, found: &Found) -> Result<()> {
 
 /// The TMDB address the portrait served from `url` was cached from.
 pub fn source_of(pool: &Pool, url: &str) -> Result<Option<String>> {
-    let source = pool.query_optional(
+    let source = pool.optional_value(
         "SELECT profile_source FROM people_found WHERE profile_url = ?1 LIMIT 1",
         [url],
-        |r| r.get(0),
     )?;
     Ok(source.flatten())
 }

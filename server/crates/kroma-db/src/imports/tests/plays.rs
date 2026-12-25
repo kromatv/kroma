@@ -35,12 +35,11 @@ fn a_household() -> Household {
 }
 
 fn an_episode(pool: &TempPool, id: &str) {
-    let conn = pool.get().unwrap();
     pool.sql(
         "INSERT INTO shows (id,library,title,year,added_at) \
          VALUES ('sev','lib','Severance',2022,'t')",
     );
-    conn.execute(
+    pool.execute(
         "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,added_at) \
          VALUES (?1,'episode','Half Loop','mkv','lib','sev',1,2,'t')",
         [id],

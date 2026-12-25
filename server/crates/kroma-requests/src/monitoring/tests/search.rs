@@ -107,8 +107,8 @@ fn next_search_after(units: &[EpisodeRef], status: &str) -> Option<i64> {
 
     search_now(&host, RequestKind::Movie, MOVIE, units).unwrap();
 
-    let conn = host.db().get().unwrap();
-    conn.query_row("SELECT next_search_at FROM wanted", [], |r| r.get(0))
+    host.db()
+        .value("SELECT next_search_at FROM wanted", [])
         .unwrap()
 }
 

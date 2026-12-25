@@ -57,10 +57,9 @@ pub fn create_kids_profile(pool: &Pool, new: &NewKidsProfile<'_>) -> Result<User
 }
 
 pub fn is_kids_profile(pool: &Pool, user_id: &str) -> Result<bool> {
-    pool.query_row(
+    pool.value(
         "SELECT EXISTS(SELECT 1 FROM users WHERE id = ?1 AND kids = 1)",
         params![user_id],
-        |r| r.get(0),
     )
 }
 

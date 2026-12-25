@@ -51,9 +51,8 @@ mod tests {
             })
             .collect();
         crate::db::insert_wanted(&state.db, &rows, 0).unwrap();
-        let conn = state.db.get().unwrap();
         for n in 0..count {
-            conn.execute(
+            state.db.execute(
                 "INSERT INTO monitored (kind,tmdb_id,title,added_at,updated_at) VALUES ('movie',?1,'M',0,0)",
                 [(1000 + n) as i64],
             )
@@ -89,9 +88,9 @@ mod tests {
 
         run(&ctx).unwrap();
 
-        let conn = state.db.get().unwrap();
-        let available: i64 = conn
-            .query_row("SELECT COUNT(*) FROM wanted WHERE status = 'available'", [], |r| r.get(0))
+        let available: i64 = state
+            .db
+            .value("SELECT COUNT(*) FROM wanted WHERE status = 'available'", [])
             .unwrap();
         drop(ctx);
         let log = run_log(&state);

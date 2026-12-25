@@ -35,6 +35,7 @@ mod test_support;
 #[cfg(test)]
 mod waiting;
 
+use crate::Statements;
 use module_stores::{dump_modules, restore_modules};
 use rows::{dump_query, restore_rows};
 
@@ -160,10 +161,9 @@ pub fn export_portable(pool: &Pool, data_dir: &std::path::Path) -> Result<Backup
 }
 
 fn table_exists(conn: &Connection, name: &str) -> Result<bool> {
-    Ok(conn.query_row(
+    Ok(conn.value(
         "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name=?1)",
         [name],
-        |r| r.get(0),
     )?)
 }
 
@@ -235,32 +235,30 @@ mod tests {
     #[test]
     fn roundtrip_restores_state_and_keeps_orphan_progress() {
         let src = fresh_pool("src");
-        {
-            let c = src.get().unwrap();
-            src.sql(
-                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movie','/x','t');
-                 INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('it1','movie','Film','mkv','lib','t');
-                 INSERT INTO users (id,email,username,password_hash,created_at) VALUES ('u1','a@b.c','Al','ph','t');
-                 INSERT INTO settings (key,value,updated_at) VALUES ('serverName','\"My KROMA\"','t')",
-            );
-            for key in NOT_PORTABLE {
-                c.execute(
-                    "INSERT INTO settings (key,value,updated_at) VALUES (?1,'\"x\"','t')",
-                    [key],
-                )
-                .unwrap();
-            }
-            src.sql(
-                "INSERT INTO progress (user_id,item_id,position_ms,duration_ms,updated_at) VALUES ('u1','it1',1000,5000,'t');
-                 INSERT INTO play_history (id,kind,title,started_at,ended_at) VALUES ('h1','movie','Film',1,2);
-                 INSERT INTO watched (user_id,item_id,watched_at) VALUES ('u1','it1','t');
-                 INSERT INTO my_list (user_id,item_id,added_at) VALUES ('u1','it1','t')",
-            );
-            src.sql(
-                "INSERT INTO requests (id,kind,tmdb_id,title,status,created_at,updated_at) VALUES ('rq1','movie',603,'The Matrix','approved',1,1);
-                 INSERT INTO wanted (id,request_id,kind,tmdb_id,title,status,updated_at) VALUES ('wt1','rq1','movie',603,'The Matrix','wanted',1)",
-            );
+        src.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movie','/x','t');
+             INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('it1','movie','Film','mkv','lib','t');
+             INSERT INTO users (id,email,username,password_hash,created_at) VALUES ('u1','a@b.c','Al','ph','t');
+             INSERT INTO settings (key,value,updated_at) VALUES ('serverName','\"My KROMA\"','t')",
+        );
+        for key in NOT_PORTABLE {
+            src.execute(
+                "INSERT INTO settings (key,value,updated_at) VALUES (?1,'\"x\"','t')",
+                [key],
+            )
+            .unwrap();
         }
+        src.sql(
+            "INSERT INTO progress (user_id,item_id,position_ms,duration_ms,updated_at) VALUES ('u1','it1',1000,5000,'t');
+             INSERT INTO play_history (id,kind,title,started_at,ended_at) VALUES ('h1','movie','Film',1,2);
+             INSERT INTO watched (user_id,item_id,watched_at) VALUES ('u1','it1','t');
+             INSERT INTO my_list (user_id,item_id,added_at) VALUES ('u1','it1','t')",
+        );
+        // A user's media request (wishlist) + its episode ledger.
+        src.sql(
+            "INSERT INTO requests (id,kind,tmdb_id,title,status,created_at,updated_at) VALUES ('rq1','movie',603,'The Matrix','approved',1,1);
+             INSERT INTO wanted (id,request_id,kind,tmdb_id,title,status,updated_at) VALUES ('wt1','rq1','movie',603,'The Matrix','wanted',1)",
+        );
 
         let doc = export_portable(&src, &data_dir(&src)).unwrap();
         assert_eq!(doc.tables["users"].len(), 1);
@@ -284,17 +282,11 @@ mod tests {
         assert_eq!(count(&dst, "wanted"), 1);
 
         let server_name: String = dst
-            .query_row(
-                "SELECT value FROM settings WHERE key='serverName'",
-                [],
-                |r| r.get(0),
-            )
+            .value("SELECT value FROM settings WHERE key='serverName'", [])
             .unwrap();
         assert_eq!(server_name, "\"My KROMA\"");
 
-        let fk: i64 = dst
-            .query_row("PRAGMA foreign_keys", [], |r| r.get(0))
-            .unwrap();
+        let fk: i64 = dst.value("PRAGMA foreign_keys", []).unwrap();
         assert_eq!(fk, 1);
     }
 
@@ -355,20 +347,17 @@ mod stats_identity_tests {
     fn seeded(name: &str) -> (kroma_testing::TempDir, Pool) {
         let dir = kroma_testing::temp_dir(name);
         let pool = crate::testing::empty_at(&dir.path().join("kroma.db"));
-        {
-            let conn = pool.get().unwrap();
-            for (key, value) in [
-                ("serverName", "\"My KROMA\""),
-                ("statsId", "\"a-minted-token\""),
-                ("anonStats", "true"),
-                ("stats.lastSentAt", "\"2026-08-26T00:00:00Z\""),
-            ] {
-                conn.execute(
-                    "INSERT OR REPLACE INTO settings (key,value,updated_at) VALUES (?1,?2,'t')",
-                    [key, value],
-                )
-                .unwrap();
-            }
+        for (key, value) in [
+            ("serverName", "\"My KROMA\""),
+            ("statsId", "\"a-minted-token\""),
+            ("anonStats", "true"),
+            ("stats.lastSentAt", "\"2026-08-26T00:00:00Z\""),
+        ] {
+            pool.execute(
+                "INSERT OR REPLACE INTO settings (key,value,updated_at) VALUES (?1,?2,'t')",
+                [key, value],
+            )
+            .unwrap();
         }
         (dir, pool)
     }

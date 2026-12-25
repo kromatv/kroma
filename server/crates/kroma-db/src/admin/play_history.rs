@@ -99,7 +99,7 @@ pub fn plays(
 /// How many rows [`plays`] would page through.
 pub fn plays_count(pool: &Pool, filter: &PlayFilter) -> Result<i64> {
     let sql = format!("SELECT COUNT(*) {SCOPE}");
-    pool.query_row(
+    pool.value(
         &sql,
         params![
             filter.since,
@@ -107,7 +107,6 @@ pub fn plays_count(pool: &Pool, filter: &PlayFilter) -> Result<i64> {
             filter.library,
             filter.item_or_show
         ],
-        |r| r.get(0),
     )
 }
 

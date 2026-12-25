@@ -134,9 +134,8 @@ fn a_connection_never_given_back_folds_its_log_at_ten_thousand_pages() {
     let pool = pool_with_table("checkpoint-held");
     let payload = vec![7u8; MEGABYTE];
 
-    let conn = pool.get().unwrap();
     for _ in 0..64 {
-        conn.execute("INSERT INTO t (payload) VALUES (?1)", [&payload])
+        pool.execute("INSERT INTO t (payload) VALUES (?1)", [&payload])
             .unwrap();
     }
 

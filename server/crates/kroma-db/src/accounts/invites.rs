@@ -51,12 +51,11 @@ pub fn consume_invite(pool: &Pool, token: &str) -> Result<Option<Vec<Permission>
     // `used_at IS NULL` is checked in the same statement that stamps it, and
     // `RETURNING` only yields to the caller that flipped the row, so two
     // concurrent registrations can't both win a single-use invite.
-    let perms: Option<String> = pool.query_optional(
+    let perms: Option<String> = pool.optional_value(
         "UPDATE invites SET used_at = ?2 \
          WHERE token = ?1 AND used_at IS NULL AND expires_at > ?3 AND user_id IS NULL \
          RETURNING permissions",
         params![token, now_or_blank(), now],
-        |r| r.get(0),
     )?;
     Ok(perms.map(|json| parse_permissions(&json)))
 }

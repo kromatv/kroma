@@ -24,13 +24,12 @@ pub fn recipients(conn: &Connection) -> rusqlite::Result<Vec<User>> {
 /// they have playback progress on one of its episodes. Drives "a new episode of
 /// something you actually watch" without spamming the whole household.
 pub fn followers_of_show(conn: &Connection, show_id: &str) -> rusqlite::Result<Vec<String>> {
-    conn.query_map(
+    conn.column::<String, _>(
         "SELECT user_id FROM my_list WHERE item_id = ?1 \
          UNION SELECT user_id FROM watched WHERE item_id = ?1 \
          UNION SELECT p.user_id FROM progress p JOIN items i ON i.id = p.item_id \
          WHERE i.show_id = ?1",
         params![show_id],
-        |r| r.get::<_, String>(0),
     )
 }
 
@@ -95,7 +94,7 @@ pub fn items_added_since(
 /// The newest `added_at` in the catalogue, for seeding the digest watermark on a
 /// first run so an initial import never notifies anyone about 4000 films.
 pub fn newest_added_at(conn: &Connection) -> rusqlite::Result<Option<String>> {
-    conn.query_row("SELECT MAX(added_at) FROM items", [], |r| r.get(0))
+    conn.value("SELECT MAX(added_at) FROM items", [])
 }
 
 #[cfg(test)]

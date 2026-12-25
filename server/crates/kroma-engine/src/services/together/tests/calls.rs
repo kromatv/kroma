@@ -19,8 +19,9 @@ fn offer(from: &str, to: &Watcher) -> SignalSend {
 }
 
 fn body_of(h: &Household) -> String {
-    let conn = h.state.db.get().unwrap();
-    conn.query_row("SELECT body FROM together_rooms", [], |row| row.get(0))
+    h.state
+        .db
+        .value("SELECT body FROM together_rooms", [])
         .unwrap()
 }
 

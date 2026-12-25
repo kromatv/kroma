@@ -114,11 +114,7 @@ fn a_list_the_table_holds_is_read_once_the_table_reads_again() {
     let settings = Settings::load(&pool);
     pool.sql("ALTER TABLE settings_away RENAME TO settings");
     let stored: String = pool
-        .query_row(
-            "SELECT value FROM settings WHERE key = 'libraries'",
-            [],
-            |row| row.get(0),
-        )
+        .value("SELECT value FROM settings WHERE key = 'libraries'", [])
         .unwrap();
 
     let read = stored_library_defs(&settings);

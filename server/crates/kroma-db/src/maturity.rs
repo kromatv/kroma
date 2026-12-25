@@ -107,7 +107,6 @@ pub fn subjects_access(pool: &Pool, ids: &[String]) -> Result<HashMap<String, Ti
 /// when a whole catalogue is searched. Episodes are left out, as their show
 /// answers for them.
 pub fn every_title_access(pool: &Pool) -> Result<HashMap<String, TitleAccess>> {
-    let conn = pool.get()?;
     let mut out = HashMap::new();
     for sql in [
         format!(
@@ -116,7 +115,7 @@ pub fn every_title_access(pool: &Pool) -> Result<HashMap<String, TitleAccess>> {
         ),
         format!("SELECT s.id, s.id, s.library, s.metadata, e.content_rating FROM shows s {SHOW_WRITTEN}"),
     ] {
-        keep_first(&mut out, conn.query_map(&sql, [], access_row)?);
+        keep_first(&mut out, pool.query_map(&sql, [], access_row)?);
     }
     Ok(out)
 }

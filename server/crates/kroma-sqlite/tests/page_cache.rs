@@ -1,6 +1,6 @@
 #![cfg(not(target_family = "wasm"))]
 
-use kroma_sqlite::Pool;
+use kroma_sqlite::{Pool, Statements};
 
 const SOFT_HEAP_LIMIT: i64 = 64 * 1024 * 1024;
 
@@ -28,11 +28,7 @@ fn read_through_each(pool: &Pool, connections: usize) {
     let held: Vec<_> = (0..connections).map(|_| pool.get().unwrap()).collect();
     for conn in &held {
         let rows: i64 = conn
-            .query_row(
-                "SELECT COUNT(*) FROM items WHERE length(metadata) > 0",
-                [],
-                |r| r.get(0),
-            )
+            .value("SELECT COUNT(*) FROM items WHERE length(metadata) > 0", [])
             .unwrap();
         assert_eq!(rows, 3_000);
     }
@@ -49,7 +45,7 @@ fn eight_connections_reading_the_wal_keep_to_the_soft_heap_limit_between_them() 
     let limit: i64 = pool
         .get()
         .unwrap()
-        .query_row("PRAGMA soft_heap_limit", [], |r| r.get(0))
+        .value("PRAGMA soft_heap_limit", [])
         .unwrap();
     assert_eq!(limit, SOFT_HEAP_LIMIT);
     assert!(

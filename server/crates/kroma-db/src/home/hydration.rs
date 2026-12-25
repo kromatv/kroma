@@ -70,16 +70,14 @@ pub fn entities_by_ids(pool: &Pool, ids: &[&str]) -> Result<Vec<kroma_domain::Se
 /// metadata.
 pub fn hydratable_ids(pool: &Pool, ids: &[&str]) -> Result<HashSet<String>> {
     let mut out = HashSet::new();
-    let conn = pool.get()?;
     for chunk in ids.chunks(IN_CHUNK) {
         let ph = placeholders(chunk.len());
-        let found: Vec<String> = conn.query_map(
+        let found: Vec<String> = pool.column(
             &format!(
                 "SELECT id FROM items WHERE absent_since IS NULL AND id IN ({ph}) \
                  UNION ALL SELECT s.id FROM shows s WHERE s.id IN ({ph}) AND {PRESENT_SHOW}"
             ),
             rusqlite::params_from_iter(chunk.iter().chain(chunk)),
-            |r| r.get(0),
         )?;
         out.extend(found);
     }
@@ -90,7 +88,7 @@ pub fn hydratable_ids(pool: &Pool, ids: &[&str]) -> Result<HashSet<String>> {
 /// `crate::services::sections::VectorCache` polls to know when to reload (it
 /// changes on every re-embed, so it also catches a backend/dimension switch).
 pub fn vectors_max_updated_at(pool: &Pool) -> Result<Option<String>> {
-    pool.query_row("SELECT MAX(updated_at) FROM item_vectors", [], |r| r.get(0))
+    pool.value("SELECT MAX(updated_at) FROM item_vectors", [])
 }
 
 #[cfg(test)]

@@ -18,10 +18,9 @@ pub fn set_file_chapters(pool: &Pool, file_id: &str, chapters: &[Chapter]) -> Re
 /// The chapters kept for `file_id`, or `None` when it was probed before chapters
 /// were kept. A row that no longer parses reads as `None` too.
 pub fn file_chapters(pool: &Pool, file_id: &str) -> Result<Option<Vec<Chapter>>> {
-    let json: Option<String> = pool.query_optional(
+    let json: Option<String> = pool.optional_value(
         "SELECT chapters FROM file_chapters WHERE file_id = ?1",
         params![file_id],
-        |r| r.get(0),
     )?;
     Ok(json.and_then(|json| serde_json::from_str(&json).ok()))
 }

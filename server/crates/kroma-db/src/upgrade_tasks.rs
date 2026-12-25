@@ -10,10 +10,9 @@ use crate::Pool;
 
 /// The names of every task that has finished.
 pub fn finished(pool: &Pool) -> Result<HashSet<String>> {
-    pool.query_map(
+    pool.column(
         "SELECT name FROM upgrade_tasks WHERE done_at IS NOT NULL",
         [],
-        |r| r.get(0),
     )
 }
 

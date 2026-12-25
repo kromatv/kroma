@@ -19,10 +19,9 @@ pub(super) fn row(p: &Pool, stage: &str, id: &str) -> (String, i64, i64) {
 }
 
 pub(super) fn next_retry_at(p: &Pool, stage: &str, id: &str) -> Option<i64> {
-    p.query_row(
+    p.value(
         "SELECT next_retry_at FROM pipeline_tasks WHERE stage=?1 AND subject_id=?2",
         params![stage, id],
-        |r| r.get(0),
     )
     .unwrap()
 }

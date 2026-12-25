@@ -5,9 +5,9 @@
 use std::collections::{BTreeSet, HashSet};
 
 use anyhow::Result;
-use rusqlite::{params, OptionalExtension};
+use rusqlite::params;
 
-use crate::{now_or_blank, Pool};
+use crate::{now_or_blank, Pool, Statements};
 
 pub const UNSETTLED_SHOWS_KEY: &str = "scan.unsettledShows";
 
@@ -69,13 +69,10 @@ pub(super) fn forget_unsettled(tx: &rusqlite::Transaction) -> Result<()> {
 }
 
 fn stored(conn: &rusqlite::Connection) -> Result<BTreeSet<String>> {
-    let raw: Option<String> = conn
-        .query_row(
-            "SELECT value FROM settings WHERE key = ?1",
-            params![UNSETTLED_SHOWS_KEY],
-            |r| r.get(0),
-        )
-        .optional()?;
+    let raw: Option<String> = conn.optional_value(
+        "SELECT value FROM settings WHERE key = ?1",
+        params![UNSETTLED_SHOWS_KEY],
+    )?;
     Ok(raw
         .and_then(|raw| serde_json::from_str(&raw).ok())
         .unwrap_or_default())

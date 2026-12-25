@@ -98,12 +98,10 @@ fn no_session_and_no_device_credential_is_written_for_a_waiting_account() {
     assert!(device.is_err());
     assert!(session.is_err());
     assert!(renewed.is_err());
-    let conn = p.get().unwrap();
-    let written: i64 = conn
-        .query_row(
+    let written: i64 = p
+        .value(
             "SELECT (SELECT COUNT(*) FROM sessions) + (SELECT COUNT(*) FROM access_tokens)",
             [],
-            |r| r.get(0),
         )
         .unwrap();
     assert_eq!(written, 0);

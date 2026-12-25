@@ -2,7 +2,6 @@
 
 use super::{Connection, Pool, Result, Row, Statements, params};
 use kroma_domain::{Marker, MarkerKind};
-use rusqlite::OptionalExtension;
 
 fn kind_str(kind: MarkerKind) -> &'static str {
     match kind {
@@ -31,12 +30,10 @@ fn marker_at(r: &Row, first: usize) -> rusqlite::Result<Option<Marker>> {
 
 /// Where the credits of `item_id` start, when a marker says so.
 pub fn credits_start_ms(conn: &Connection, item_id: &str) -> rusqlite::Result<Option<i64>> {
-    conn.query_row(
+    conn.optional_value(
         "SELECT start_ms FROM markers WHERE item_id = ?1 AND kind = 'credits'",
         params![item_id],
-        |r| r.get(0),
     )
-    .optional()
 }
 
 /// Unknown kinds are skipped, so a future kind cannot break older clients.

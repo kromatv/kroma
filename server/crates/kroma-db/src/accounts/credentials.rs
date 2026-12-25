@@ -6,10 +6,9 @@ use rusqlite::params;
 use crate::Pool;
 
 pub fn user_password_hash(pool: &Pool, user_id: &str) -> Result<Option<String>> {
-    pool.query_optional(
+    pool.optional_value::<String>(
         "SELECT password_hash FROM users WHERE id = ?1",
         params![user_id],
-        |r| r.get::<_, String>(0),
     )
 }
 
@@ -21,10 +20,9 @@ pub fn set_user_password(pool: &Pool, user_id: &str, password_hash: &str) -> Res
 
 /// The stored PBKDF2 PIN hash, or `None` when no PIN is set.
 pub fn user_pin_hash(pool: &Pool, user_id: &str) -> Result<Option<String>> {
-    let hash = pool.query_optional(
+    let hash = pool.optional_value::<Option<String>>(
         "SELECT pin_hash FROM users WHERE id = ?1",
         params![user_id],
-        |r| r.get::<_, Option<String>>(0),
     )?;
     Ok(hash.flatten())
 }

@@ -83,10 +83,9 @@ async fn the_import_s_own_row_holds_the_reference_to_the_sign_in_the_importer_ga
     let held: Option<String> = t
         .state
         .db
-        .query_row(
+        .value(
             "SELECT sign_in FROM imports WHERE id = ?1",
             [id.as_str().unwrap()],
-            |r| r.get(0),
         )
         .unwrap();
     assert_eq!(held.as_deref(), Some("reference-s-1"));

@@ -25,9 +25,7 @@ fn the_log_records_the_library_the_title_came_from() {
 
     record(&pool, &session);
 
-    let library: Option<String> = pool
-        .query_row("SELECT library FROM play_history", [], |r| r.get(0))
-        .unwrap();
+    let library: Option<String> = pool.value("SELECT library FROM play_history", []).unwrap();
     assert_eq!(library.as_deref(), Some("cinema"));
 }
 
@@ -39,9 +37,7 @@ fn a_session_that_never_played_is_not_a_viewing() {
     beat(&reg, ping("ghost", 0, "playing"), Some("u1"));
     record(&pool, &reg.remove("ghost").expect("the session was opened"));
 
-    let count: i64 = pool
-        .query_row("SELECT COUNT(*) FROM play_history", [], |r| r.get(0))
-        .unwrap();
+    let count: i64 = pool.value("SELECT COUNT(*) FROM play_history", []).unwrap();
     assert_eq!(count, 0, "one beat and silence is a reaped tab, not a play");
 }
 
@@ -54,7 +50,7 @@ fn the_log_counts_the_time_played_rather_than_the_time_open() {
     record(&pool, &reg.remove("s1").expect("the session played"));
 
     let watched: i64 = pool
-        .query_row("SELECT watched_ms FROM play_history", [], |r| r.get(0))
+        .value("SELECT watched_ms FROM play_history", [])
         .unwrap();
     assert!(
         (11_000..=13_000).contains(&watched),
@@ -71,8 +67,6 @@ fn record_appends_to_play_history() {
 
     record(&pool, &session);
 
-    let count: i64 = pool
-        .query_row("SELECT COUNT(*) FROM play_history", [], |r| r.get(0))
-        .unwrap();
+    let count: i64 = pool.value("SELECT COUNT(*) FROM play_history", []).unwrap();
     assert_eq!(count, 1);
 }

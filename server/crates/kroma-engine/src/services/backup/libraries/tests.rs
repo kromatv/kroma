@@ -45,11 +45,7 @@ fn holding(pool: &Pool, libraries: &[LibraryDef]) {
 
 fn saved_libraries(pool: &Pool) -> Vec<String> {
     let stored: String = pool
-        .query_row(
-            "SELECT value FROM settings WHERE key = 'libraries'",
-            [],
-            |r| r.get(0),
-        )
+        .value("SELECT value FROM settings WHERE key = 'libraries'", [])
         .unwrap();
     let defs: Vec<LibraryDef> = serde_json::from_str(&stored).unwrap();
     defs.into_iter().map(|def| def.id).collect()
@@ -167,11 +163,7 @@ fn a_restore_without_reset_onto_a_list_that_cannot_be_read_restores_nothing() {
     assert!(matches!(restored, Err(ImportError::LibraryListUnreadable)));
     assert_eq!(user_count(&target), 0);
     let named: i64 = target
-        .query_row(
-            "SELECT COUNT(*) FROM settings WHERE key = 'serverName'",
-            [],
-            |r| r.get(0),
-        )
+        .value("SELECT COUNT(*) FROM settings WHERE key = 'serverName'", [])
         .unwrap();
     assert_eq!(named, 0);
 }

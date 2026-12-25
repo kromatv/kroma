@@ -29,8 +29,8 @@ fn a_module_store_from_before_steps_keeps_its_rows_and_takes_them() {
     let conn = pool.get().unwrap();
     assert_eq!(migrated, Migrated::Upgraded { from: 0, to: 2 });
     assert_eq!(user_version(&conn).unwrap(), 2);
-    let pinned: i64 = conn
-        .query_row("SELECT pinned FROM notes WHERE id = 'n1'", [], |r| r.get(0))
+    let pinned: i64 = pool
+        .value("SELECT pinned FROM notes WHERE id = 'n1'", [])
         .unwrap();
     assert_eq!(pinned, 0);
 }

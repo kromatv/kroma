@@ -2,9 +2,9 @@
 //! A room's row goes when the room ends.
 
 use kroma_domain::together::{KeptRoom, RoomId, RoomPhase};
-use rusqlite::{Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{Connection, TransactionBehavior};
 
-use crate::{Pool, Result};
+use crate::{Pool, Result, Statements};
 
 /// Takes a turn on the room `room_id` names, in one write: `turn` runs on it,
 /// then the room is stored as it stands. `None` when no room has that id.
@@ -81,13 +81,10 @@ fn taken<T>(
 }
 
 fn load(conn: &Connection, room_id: &RoomId) -> Result<Option<KeptRoom>> {
-    let body: Option<String> = conn
-        .query_row(
-            "SELECT body FROM together_rooms WHERE id = ?1",
-            [room_id.as_str()],
-            |row| row.get(0),
-        )
-        .optional()?;
+    let body: Option<String> = conn.optional_value(
+        "SELECT body FROM together_rooms WHERE id = ?1",
+        [room_id.as_str()],
+    )?;
     Ok(body.map(|body| serde_json::from_str(&body)).transpose()?)
 }
 

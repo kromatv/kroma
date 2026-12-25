@@ -7,6 +7,7 @@ use rusqlite::Connection;
 
 use super::*;
 use crate::SupervisorConfig;
+use kroma_sqlite::Statements;
 
 const ID: &str = "tv.example.moved";
 
@@ -60,7 +61,7 @@ impl Moved {
 fn rows(path: &Path) -> i64 {
     Connection::open(path)
         .unwrap()
-        .query_row("SELECT COUNT(*) FROM kept", [], |row| row.get(0))
+        .value("SELECT COUNT(*) FROM kept", [])
         .unwrap()
 }
 

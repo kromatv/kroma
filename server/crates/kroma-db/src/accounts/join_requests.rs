@@ -2,9 +2,9 @@
 //! and the ones an admin declined.
 
 use anyhow::Result;
-use rusqlite::{params, Connection, OptionalExtension, Row, TransactionBehavior};
+use rusqlite::{params, Connection, Row, TransactionBehavior};
 
-use crate::Pool;
+use crate::{Pool, Statements};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct JoinRequest {
@@ -72,7 +72,7 @@ impl WaitingList {
 
     fn is_full(&self, conn: &Connection) -> rusqlite::Result<bool> {
         let count = "SELECT COUNT(*) FROM join_requests WHERE blocked = 0";
-        let waiting: i64 = conn.query_row(count, [], |r| r.get(0))?;
+        let waiting: i64 = conn.value(count, [])?;
         Ok(waiting >= self.max_waiting)
     }
 }
@@ -99,12 +99,10 @@ pub fn file_join_request(
 }
 
 fn declined(conn: &Connection, applicant: &Applicant) -> rusqlite::Result<Option<bool>> {
-    conn.query_row(
+    conn.optional_value(
         "SELECT blocked FROM join_requests WHERE issuer = ?1 AND subject = ?2",
         params![applicant.issuer, applicant.subject],
-        |r| r.get(0),
     )
-    .optional()
 }
 
 fn insert(conn: &Connection, applicant: &Applicant, now: i64) -> rusqlite::Result<usize> {
@@ -144,11 +142,7 @@ pub fn join_request(pool: &Pool, id: &str) -> Result<Option<JoinRequest>> {
 }
 
 pub fn is_identity_blocked(pool: &Pool, issuer: &str, subject: &str) -> Result<bool> {
-    pool.query_row(
-        "SELECT EXISTS (SELECT 1 FROM join_requests WHERE issuer = ?1 AND subject = ?2 AND blocked = 1)",
-        params![issuer, subject],
-        |r| r.get(0),
-    )
+    pool.value("SELECT EXISTS (SELECT 1 FROM join_requests WHERE issuer = ?1 AND subject = ?2 AND blocked = 1)", params![issuer, subject])
 }
 
 const BLOCK: &str = "UPDATE join_requests SET blocked = 1 WHERE id = ?1 AND blocked = 0";

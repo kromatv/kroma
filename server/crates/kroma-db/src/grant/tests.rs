@@ -1,3 +1,4 @@
+use crate::Statements;
 use kroma_sqlite::{init_scoped, Grant};
 
 fn core(tag: &str) -> (crate::testing::TempPool, std::path::PathBuf) {
@@ -48,7 +49,7 @@ fn a_column_grant_stops_at_the_column() {
     let conn = pool.get().unwrap();
 
     let name: String = conn
-        .query_row("SELECT username FROM users WHERE id='u1'", [], |r| r.get(0))
+        .value("SELECT username FROM users WHERE id='u1'", [])
         .unwrap();
     assert_eq!(name, "ana");
 
@@ -164,10 +165,7 @@ fn the_schema_is_not_the_core_database() {
 fn an_aggregate_over_a_granted_table_still_runs() {
     let (_keep, path) = core("grant-aggregate");
     let pool = init_scoped(&path, "m", &grant(&["requests.id"], &[])).unwrap();
-    let conn = pool.get().unwrap();
-    let n: i64 = conn
-        .query_row("SELECT count(*) FROM requests", [], |r| r.get(0))
-        .unwrap();
+    let n: i64 = pool.value("SELECT count(*) FROM requests", []).unwrap();
     assert_eq!(n, 1);
 }
 

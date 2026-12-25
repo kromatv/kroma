@@ -1,7 +1,7 @@
 //! A signed-in session, and revoking the ones that are not this device.
 
 use anyhow::Result;
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, Connection, TransactionBehavior};
 
 use kroma_domain::User;
 
@@ -9,7 +9,7 @@ use super::access_tokens::{touch_access_token, DeviceHints};
 use super::stored_token::{device_id, stored};
 use crate::admin::mark_last_seen;
 use crate::rows::row_to_user;
-use crate::{now_or_blank, Pool};
+use crate::{now_or_blank, Pool, Statements};
 
 /// `access_token` records the device credential this session was minted from,
 /// so the account's session list can flag the current device. The user's
@@ -72,10 +72,9 @@ fn insert_session(
 /// session predates parent-token tracking.
 pub fn session_device_id(pool: &Pool, token: &str) -> Result<Option<String>> {
     let access = pool
-        .query_optional(
+        .optional_value::<Option<String>>(
             "SELECT access_token FROM sessions WHERE token = ?1",
             params![stored(token)],
-            |r| r.get::<_, Option<String>>(0),
         )?
         .flatten();
     Ok(access.map(|kept| device_id(&kept)))
@@ -127,12 +126,10 @@ pub fn revoke_other_sessions(pool: &Pool, user_id: &str, keep_token: &str) -> Re
     let conn = pool.get()?;
     let keep_token = stored(keep_token);
     let keep_device: Option<String> = conn
-        .query_row(
+        .optional_value::<Option<String>>(
             "SELECT access_token FROM sessions WHERE token = ?1",
             params![keep_token],
-            |r| r.get::<_, Option<String>>(0),
-        )
-        .optional()?
+        )?
         .flatten();
     conn.execute(
         "DELETE FROM sessions WHERE user_id = ?1 AND token <> ?2",

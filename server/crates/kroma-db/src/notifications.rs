@@ -225,20 +225,18 @@ pub fn claim_push(conn: &Connection, id: &str, now: i64) -> rusqlite::Result<boo
 /// Whether `user_id` still holds a row this producer has already sent, named by
 /// its `dedupe_key`.
 pub fn holds_dedupe_key(conn: &Connection, user_id: &str, key: &str) -> rusqlite::Result<bool> {
-    conn.query_row(
+    conn.value(
         "SELECT EXISTS(SELECT 1 FROM notifications WHERE user_id = ?1 AND dedupe_key = ?2)",
         params![user_id, key],
-        |r| r.get(0),
     )
 }
 
 /// Unread rows still in the inbox, the archived ones aside.
 pub fn unread_count(conn: &Connection, user_id: &str) -> rusqlite::Result<u32> {
-    conn.query_row(
+    conn.value(
         "SELECT COUNT(*) FROM notifications \
          WHERE user_id = ?1 AND read_at IS NULL AND archived_at IS NULL",
         params![user_id],
-        |r| r.get(0),
     )
 }
 

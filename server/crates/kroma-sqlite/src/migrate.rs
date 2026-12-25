@@ -8,6 +8,8 @@ use std::path::Path;
 use anyhow::{bail, Context, Result};
 use rusqlite::Connection;
 
+use crate::Statements;
+
 pub(crate) mod snapshots;
 
 /// What a [`Step`] runs, inside the transaction that also records its version.
@@ -190,7 +192,7 @@ fn adopt<C>(conn: &Connection, schema: &Schema<'_, C>) -> Result<u32> {
 
 /// The database's `PRAGMA user_version`, the schema version [`migrate`] keeps.
 pub fn user_version(conn: &Connection) -> Result<u32> {
-    Ok(conn.query_row("PRAGMA user_version", [], |r| r.get(0))?)
+    Ok(conn.value("PRAGMA user_version", [])?)
 }
 
 fn is_new(conn: &Connection, found: u32) -> Result<bool> {
@@ -198,11 +200,7 @@ fn is_new(conn: &Connection, found: u32) -> Result<bool> {
 }
 
 fn has_tables(conn: &Connection) -> Result<bool> {
-    Ok(conn.query_row(
-        "SELECT EXISTS (SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%')",
-        [],
-        |r| r.get(0),
-    )?)
+    Ok(conn.value("SELECT EXISTS (SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%')", [])?)
 }
 
 fn create<C>(conn: &mut Connection, schema: &Schema<'_, C>) -> Result<()> {
@@ -252,7 +250,7 @@ fn dangling_rows(conn: &Connection, step: &impl Change) -> rusqlite::Result<i64>
     if !step.rebuilds() {
         return Ok(0);
     }
-    conn.query_row("SELECT COUNT(*) FROM pragma_foreign_key_check", [], |r| r.get(0))
+    conn.value("SELECT COUNT(*) FROM pragma_foreign_key_check", [])
 }
 
 #[cfg(test)]

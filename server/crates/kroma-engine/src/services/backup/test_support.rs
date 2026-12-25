@@ -46,15 +46,10 @@ pub(super) fn seed_subtitle(pool: &Pool, data_dir: &Path, id: &str, vtt: &[u8]) 
 }
 
 pub(super) fn user_count(pool: &Pool) -> i64 {
-    pool.query_row("SELECT COUNT(*) FROM users", [], |r| r.get(0))
-        .unwrap()
+    pool.value("SELECT COUNT(*) FROM users", []).unwrap()
 }
 
 pub(super) fn subtitle_path(pool: &Pool, id: &str) -> Option<String> {
-    pool.query_row(
-        "SELECT path FROM downloaded_subtitles WHERE id = ?1",
-        [id],
-        |r| r.get(0),
-    )
-    .ok()
+    pool.value("SELECT path FROM downloaded_subtitles WHERE id = ?1", [id])
+        .ok()
 }

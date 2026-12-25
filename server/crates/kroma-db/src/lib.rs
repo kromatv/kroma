@@ -70,7 +70,6 @@ pub mod metadata_core;
 pub mod people_found;
 mod scanned;
 mod schema;
-mod statements;
 #[cfg(test)]
 mod failed_reads;
 mod visibility;
@@ -119,7 +118,7 @@ pub use requests::*;
 pub(crate) use rows::*;
 pub use schema::init;
 pub(crate) use schema::{FILE_COLS, ITEM_COLS};
-pub(crate) use statements::Statements;
+pub(crate) use kroma_sqlite::{placeholders, Statements, IN_CHUNK};
 pub use suggest::*;
 pub use taste::*;
 pub use vectors::*;

@@ -44,7 +44,7 @@ mod tests {
 
         let gaps: i64 = state
             .db
-            .query_row("SELECT COUNT(*) FROM library_gaps", [], |r| r.get(0))
+            .value("SELECT COUNT(*) FROM library_gaps", [])
             .unwrap();
         assert_eq!(gaps, 0);
     }
@@ -57,7 +57,7 @@ mod tests {
 
         let gaps: i64 = state
             .db
-            .query_row("SELECT COUNT(*) FROM library_gaps", [], |r| r.get(0))
+            .value("SELECT COUNT(*) FROM library_gaps", [])
             .unwrap();
         assert_eq!(
             gaps, 0,

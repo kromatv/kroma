@@ -124,15 +124,15 @@ fn a_folded_row_raises_one_banner_rather_than_one_per_repeat() {
     emit(&host, &Audience::user(ana.clone()), &failing_job());
     emit(&host, &Audience::user(ana.clone()), &failing_job());
 
-    let conn = host.db().get().unwrap();
-    let pushed: Option<i64> = conn
-        .query_row(
+    let pushed: Option<i64> = host
+        .db()
+        .value(
             "SELECT pushed_at FROM notifications WHERE user_id = ?1",
             [&ana],
-            |r| r.get(0),
         )
         .unwrap();
     assert!(pushed.is_some());
+    let conn = host.db().get().unwrap();
     assert!(!db::notifications::claim_push(&conn, &rows(&host, &ana)[0].id, 0).unwrap());
 }
 

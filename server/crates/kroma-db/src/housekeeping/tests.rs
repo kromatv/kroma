@@ -3,7 +3,7 @@ use super::*;
 const NOW: i64 = 1_800_000_000;
 
 fn count(pool: &Pool, sql: &str) -> i64 {
-    pool.query_row(sql, [], |r| r.get(0)).unwrap()
+    pool.value(sql, []).unwrap()
 }
 
 fn seeded() -> crate::testing::TempPool {

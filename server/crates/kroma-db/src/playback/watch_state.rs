@@ -38,7 +38,7 @@ const WATCHED_ITEMS: &str = "SELECT item_id FROM watched WHERE user_id = ?1";
 /// Every item id the user has marked (or finished) as watched clients hydrate a
 /// set once and badge cards from it.
 pub fn list_watched(pool: &Pool, user_id: &str) -> Result<Vec<String>> {
-    pool.query_map(WATCHED_ITEMS, params![user_id], |r| r.get(0))
+    pool.column(WATCHED_ITEMS, params![user_id])
 }
 
 /// Add a title to the user's list. Idempotent (re-adding refreshes `added_at`).
@@ -60,7 +60,7 @@ const MY_LIST: &str = "SELECT item_id FROM my_list WHERE user_id = ?1 ORDER BY a
 
 /// Every item id in the user's list, most-recently-added first.
 pub fn list_my_list(pool: &Pool, user_id: &str) -> Result<Vec<String>> {
-    pool.query_map(MY_LIST, params![user_id], |r| r.get(0))
+    pool.column(MY_LIST, params![user_id])
 }
 
 #[cfg(test)]

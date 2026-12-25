@@ -1,13 +1,13 @@
 //! The long-lived device credential a session is minted from.
 
 use anyhow::Result;
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection};
 
 use kroma_domain::{AppVersion, User};
 
 use super::stored_token::{device_id, stored};
 use crate::rows::row_to_user;
-use crate::{now_or_blank, Pool};
+use crate::{now_or_blank, Pool, Statements};
 
 /// What a device looked like on the request that minted or refreshed its
 /// credential: the raw `User-Agent`, the language tag it asked for, the app
@@ -114,13 +114,10 @@ pub fn devices_seen_since(pool: &Pool, since: &str) -> Result<Vec<DeviceHints>> 
 /// once. Scoped to `user_id`, so a caller can only revoke their own devices.
 pub fn delete_access_token_by_id(pool: &Pool, user_id: &str, id: &str) -> Result<bool> {
     let conn = pool.get()?;
-    let Some(token) = conn
-        .query_row(
-            "SELECT token FROM access_tokens WHERE user_id = ?1 AND substr(token, 1, 16) = ?2",
-            params![user_id, id],
-            |r| r.get::<_, String>(0),
-        )
-        .optional()?
+    let Some(token) = conn.optional_value::<String>(
+        "SELECT token FROM access_tokens WHERE user_id = ?1 AND substr(token, 1, 16) = ?2",
+        params![user_id, id],
+    )?
     else {
         return Ok(false);
     };

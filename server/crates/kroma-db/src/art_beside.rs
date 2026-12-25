@@ -138,12 +138,11 @@ pub fn forget(pool: &Pool, url: &str) -> Result<usize> {
 /// The URL of the poster kept for the `kind` title `id`: the one an admin
 /// chose, else the one beside its files, else the one inside a video.
 pub fn poster_of(pool: &Pool, kind: &str, id: &str) -> Result<Option<String>> {
-    pool.query_optional(
+    pool.optional_value(
         "SELECT url FROM art_kept \
          WHERE subject_kind = ?1 AND subject_id = ?2 AND role = ?3 \
          ORDER BY precedence DESC LIMIT 1",
         params![kind, id, POSTER],
-        |r| r.get(0),
     )
 }
 

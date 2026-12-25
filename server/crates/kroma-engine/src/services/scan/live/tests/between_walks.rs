@@ -29,10 +29,7 @@ fn synced(walked: Walked) -> ScanData {
 }
 
 fn file_rows(state: &SharedState) -> i64 {
-    state
-        .db
-        .query_row("SELECT COUNT(*) FROM files", [], |r| r.get(0))
-        .unwrap()
+    state.db.value("SELECT COUNT(*) FROM files", []).unwrap()
 }
 
 #[test]

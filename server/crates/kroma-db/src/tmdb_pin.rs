@@ -11,6 +11,7 @@
 use std::collections::HashMap;
 
 use super::{params, Connection, Pool, Result};
+use crate::Statements;
 
 /// Pin `tmdb_id` to one catalog subject (`kind` is `metadata_core::ITEM` or
 /// `SHOW`). Upsert: re-pinning replaces the previous choice.
@@ -32,14 +33,10 @@ pub fn clear(pool: &Pool, kind: &str, id: &str) -> Result<()> {
 
 /// One subject's pinned id, if an operator set one.
 pub fn get(conn: &Connection, kind: &str, id: &str) -> Result<Option<u64>> {
-    use rusqlite::OptionalExtension;
-    let found = conn
-        .query_row(
-            "SELECT tmdb_id FROM tmdb_pin WHERE subject_kind=?1 AND subject_id=?2",
-            params![kind, id],
-            |r| r.get::<_, i64>(0),
-        )
-        .optional()?;
+    let found = conn.optional_value::<i64>(
+        "SELECT tmdb_id FROM tmdb_pin WHERE subject_kind=?1 AND subject_id=?2",
+        params![kind, id],
+    )?;
     Ok(found.map(|v| v as u64))
 }
 

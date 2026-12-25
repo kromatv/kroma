@@ -1,7 +1,7 @@
 use rusqlite::Connection;
 
 use crate::schema::{init, legacy_database};
-use crate::{session_user, user_by_id, Pool};
+use crate::{session_user, user_by_id, Pool, Statements};
 
 const FUTURE: i64 = 9_999_999_999;
 
@@ -26,7 +26,7 @@ fn a_household_before_the_step(path: &std::path::Path) {
 }
 
 fn count(conn: &Connection, sql: &str) -> i64 {
-    conn.query_row(sql, [], |r| r.get(0)).unwrap()
+    conn.value(sql, []).unwrap()
 }
 
 fn upgraded(tag: &str, before: impl FnOnce(&std::path::Path)) -> (Pool, kroma_testing::TempDir) {

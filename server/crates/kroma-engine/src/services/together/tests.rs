@@ -228,9 +228,10 @@ fn a_message_reaches_the_other_members_and_is_kept_nowhere() {
 
     h.rooms().message(&room.id, &h.ana, text).unwrap().unwrap();
 
-    let conn = h.state.db.get().unwrap();
-    let body: String = conn
-        .query_row("SELECT body FROM together_rooms", [], |row| row.get(0))
+    let body: String = h
+        .state
+        .db
+        .value("SELECT body FROM together_rooms", [])
         .unwrap();
     assert_eq!(told_to(&mut seen, &[&h.ana, &h.leo], "together.message"), ["Léo"]);
     assert!(!body.contains(text));

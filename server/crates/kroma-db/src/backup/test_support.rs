@@ -4,7 +4,7 @@ use rusqlite::Connection;
 
 use super::{BackupDoc, VERSION};
 use crate::testing::TempPool;
-use crate::Pool;
+use crate::{Pool, Statements};
 
 pub(super) fn fresh_pool(tag: &str) -> TempPool {
     crate::testing::temp_pool(&format!("bkp-{tag}"))
@@ -33,12 +33,12 @@ pub(super) fn seed_indexer_store(dir: &std::path::Path, rows: &str) -> std::path
 pub(super) fn store_count(store: &std::path::Path, table: &str) -> i64 {
     Connection::open(store)
         .unwrap()
-        .query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
+        .value(&format!("SELECT count(*) FROM {table}"), [])
         .unwrap()
 }
 
 pub(super) fn count(pool: &Pool, table: &str) -> i64 {
-    pool.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
+    pool.value(&format!("SELECT COUNT(*) FROM {table}"), [])
         .unwrap()
 }
 

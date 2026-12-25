@@ -23,11 +23,10 @@ pub fn genre_coherent_ids(
     // Seed + candidates can both be movies *or* shows (recommendation rows mix
     // them), so look in both tables querying `items` alone would silently drop
     // every show id from the keep-set and defeat the movie/show mixing.
-    let seed_genres: Vec<String> = conn.query_map(
+    let seed_genres: Vec<String> = conn.column(
         "SELECT g.value FROM items i, json_each(i.metadata,'$.genres') g WHERE i.id = ?1 \
          UNION SELECT g.value FROM shows s, json_each(s.metadata,'$.genres') g WHERE s.id = ?1",
         params![seed],
-        |r| r.get(0),
     )?;
     if seed_genres.is_empty() {
         return Ok(None);
@@ -46,7 +45,7 @@ pub fn genre_coherent_ids(
         .chain(seed_genres.iter())
         .chain(candidates.iter())
         .chain(seed_genres.iter());
-    let kept = conn.query_map(&sql, params_from_iter(args), |r| r.get(0))?;
+    let kept = conn.column(&sql, params_from_iter(args))?;
     Ok(Some(kept))
 }
 
@@ -70,7 +69,7 @@ const CATALOGUE_GENRES: &str = "SELECT DISTINCT g.value FROM translations t, jso
 
 /// Every genre the catalogue actually holds, in English, sorted.
 pub fn catalogue_genres(pool: &Pool) -> Result<Vec<String>> {
-    pool.query_map(CATALOGUE_GENRES, [], |r| r.get(0))
+    pool.column(CATALOGUE_GENRES, [])
 }
 
 /// Of `candidates`, those carrying at least one of `genres`.
@@ -103,7 +102,7 @@ pub fn ids_with_genres(
         .copied()
         .chain(candidates.iter().map(String::as_str))
         .chain(genres.iter().map(String::as_str));
-    let kept = pool.query_map(&sql, params_from_iter(args), |r| r.get(0))?;
+    let kept = pool.column(&sql, params_from_iter(args))?;
     Ok(Some(kept))
 }
 

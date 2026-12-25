@@ -86,8 +86,6 @@ fn a_viewer_who_is_deleted_takes_their_reactions_with_them() {
     pool.execute("DELETE FROM users WHERE id = ?1", params![ann])
         .unwrap();
 
-    let left: i64 = pool
-        .query_row("SELECT COUNT(*) FROM reactions", [], |r| r.get(0))
-        .unwrap();
+    let left: i64 = pool.value("SELECT COUNT(*) FROM reactions", []).unwrap();
     assert_eq!(left, 0);
 }

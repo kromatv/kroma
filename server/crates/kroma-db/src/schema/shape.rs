@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::Statements;
 use rusqlite::Connection;
 
 pub(super) type Column = (String, String, bool, Option<String>, i64);
@@ -84,7 +85,7 @@ fn indexes(conn: &Connection, table: &str) -> BTreeSet<Index> {
                 &name,
             );
             let sql = conn
-                .query_row("SELECT sql FROM sqlite_schema WHERE name = ?1", [&name], |r| r.get(0))
+                .value("SELECT sql FROM sqlite_schema WHERE name = ?1", [&name])
                 .unwrap();
             (name, unique, keys, normalized(sql))
         })

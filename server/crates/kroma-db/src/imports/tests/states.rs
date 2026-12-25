@@ -52,12 +52,11 @@ pub(super) fn an_account(pool: &Pool, name: &str) -> String {
 }
 
 pub(super) fn a_film(pool: &TempPool, id: &str) {
-    let conn = pool.get().unwrap();
     pool.sql(
         "INSERT OR IGNORE INTO libraries (id,name,kind,path,added_at) \
          VALUES ('lib','Films','movies','/films','t')",
     );
-    conn.execute(
+    pool.execute(
         "INSERT INTO items (id,kind,title,container,library,added_at) \
          VALUES (?1,'movie',?1,'mkv','lib','t')",
         [id],

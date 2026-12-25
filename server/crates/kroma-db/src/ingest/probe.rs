@@ -25,22 +25,21 @@ const FULLY_PROBED: &str = "SELECT item_id FROM files GROUP BY item_id \
 
 /// Item ids that are fully probed (≥1 file, none unprobed).
 pub fn probed_item_ids(pool: &Pool) -> Result<std::collections::HashSet<String>> {
-    pool.query_map(FULLY_PROBED, [], |r| r.get(0))
+    pool.column(FULLY_PROBED, [])
 }
 
 /// Whether every file of an item is probed (and it has at least one).
 pub fn item_probed(pool: &Pool, item_id: &str) -> Result<bool> {
-    pool.query_row(
+    pool.value(
         "SELECT COALESCE(MIN(probed), 0) FROM files WHERE item_id=?1",
         params![item_id],
-        |r| r.get(0),
     )
 }
 
 const ITEM_FILES: &str = "SELECT id FROM files WHERE item_id=?1";
 
 pub fn file_ids_for_item(pool: &Pool, item_id: &str) -> Result<Vec<String>> {
-    pool.query_map(ITEM_FILES, params![item_id], |r| r.get(0))
+    pool.column(ITEM_FILES, params![item_id])
 }
 
 const UNPROBE: &str = "UPDATE files SET probed=0 WHERE item_id=?1";
@@ -86,7 +85,7 @@ pub fn probe_target(pool: &Pool, file_id: &str) -> Result<Option<ProbeTarget>> {
 const PROBED_FILES: &str = "SELECT COUNT(*) FROM files WHERE item_id = ?1 AND probed = 1";
 
 pub fn item_has_probed_file(pool: &Pool, item_id: &str) -> Result<bool> {
-    pool.query_row(PROBED_FILES, params![item_id], |r| r.get(0))
+    pool.value(PROBED_FILES, params![item_id])
 }
 
 #[cfg(test)]
@@ -98,26 +97,25 @@ mod tests {
     #[test]
     fn probe_helpers_over_seeded_files() {
         let p = pool();
-        {
-            let conn = p.get().unwrap();
-            p.sql(
-                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
-            );
-            for id in ["m1", "m2"] {
-                conn.execute(
-                    "INSERT INTO items (id,kind,title,container,library,added_at) VALUES (?1,'movie','T','mkv','lib','t')",
-                    params![id],
-                )
-                .unwrap();
-            }
-            p.sql(
-                "INSERT INTO files (id,item_id,abs_path,container,probed,mtime,size) VALUES ('f1','m1','/a',' ',1,100,2000);
-                 INSERT INTO files (id,item_id,abs_path,container,probed) VALUES ('f2','m1','/b','',0)",
-            );
-            p.sql(
-                "INSERT INTO files (id,item_id,abs_path,container,probed) VALUES ('f3','m2','/c','',1)",
-            );
+        p.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
+        );
+        for id in ["m1", "m2"] {
+            p.execute(
+                "INSERT INTO items (id,kind,title,container,library,added_at) VALUES (?1,'movie','T','mkv','lib','t')",
+                params![id],
+            )
+            .unwrap();
         }
+        // m1: one probed + one unprobed (not fully probed).
+        p.sql(
+            "INSERT INTO files (id,item_id,abs_path,container,probed,mtime,size) VALUES ('f1','m1','/a',' ',1,100,2000);
+             INSERT INTO files (id,item_id,abs_path,container,probed) VALUES ('f2','m1','/b','',0)",
+        );
+        // m2: a single probed file (fully probed).
+        p.sql(
+            "INSERT INTO files (id,item_id,abs_path,container,probed) VALUES ('f3','m2','/c','',1)",
+        );
 
         assert!(!item_probed(&p, "m1").unwrap());
         assert!(item_probed(&p, "m2").unwrap());

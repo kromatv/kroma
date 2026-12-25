@@ -58,10 +58,7 @@ fn titles(state: &SharedState) -> Vec<String> {
 }
 
 fn stored_titles(state: &SharedState) -> i64 {
-    state
-        .db
-        .query_row("SELECT COUNT(*) FROM items", [], |r| r.get(0))
-        .unwrap()
+    state.db.value("SELECT COUNT(*) FROM items", []).unwrap()
 }
 
 fn resume_a_share_film(state: &SharedState) {
@@ -76,10 +73,7 @@ fn resume_a_share_film(state: &SharedState) {
 }
 
 fn resume_positions(state: &SharedState) -> i64 {
-    state
-        .db
-        .query_row("SELECT COUNT(*) FROM progress", [], |r| r.get(0))
-        .unwrap()
+    state.db.value("SELECT COUNT(*) FROM progress", []).unwrap()
 }
 
 #[test]

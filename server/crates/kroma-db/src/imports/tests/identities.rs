@@ -80,7 +80,7 @@ fn a_scanned_episode(pool: &TempPool, show: &str, item: &str, path: &str) {
 }
 
 fn rows(pool: &Pool) -> i64 {
-    pool.query_row("SELECT COUNT(*) FROM import_identities", [], |r| r.get(0))
+    pool.value("SELECT COUNT(*) FROM import_identities", [])
         .unwrap()
 }
 

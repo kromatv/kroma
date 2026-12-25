@@ -39,12 +39,11 @@ pub(crate) const PRESENT_TITLES: &str = "SELECT COUNT(*) FROM items WHERE absent
 /// (libraries, items, shows) counts for `/api/health`.
 pub fn counts(pool: &Pool) -> Result<(usize, usize, usize)> {
     let conn = pool.get()?;
-    let libs: i64 = conn.query_row("SELECT COUNT(*) FROM libraries", [], |r| r.get(0))?;
-    let items: i64 = conn.query_row(PRESENT_TITLES, [], |r| r.get(0))?;
-    let shows: i64 = conn.query_row(
+    let libs: i64 = conn.value("SELECT COUNT(*) FROM libraries", [])?;
+    let items: i64 = conn.value(PRESENT_TITLES, [])?;
+    let shows: i64 = conn.value(
         &format!("SELECT COUNT(*) FROM shows s WHERE {PRESENT_SHOW}"),
         [],
-        |r| r.get(0),
     )?;
     Ok((libs as usize, items as usize, shows as usize))
 }
@@ -55,7 +54,7 @@ const PRESENT_MOVIES: &str =
 /// How many of those items are not episodes, for a caller that wants a library's
 /// size rather than its contents.
 pub fn movie_count(pool: &Pool) -> Result<i64> {
-    pool.query_row(PRESENT_MOVIES, [], |r| r.get(0))
+    pool.value(PRESENT_MOVIES, [])
 }
 
 /// Movies (and loose videos) everything that isn't an episode.

@@ -179,7 +179,7 @@ fn pruning_drops_the_oldest_imports_and_keeps_the_record_of_what_they_brought() 
     prune(&p, 1).unwrap();
 
     let unmatched_rows: i64 = p
-        .query_row("SELECT COUNT(*) FROM import_unmatched", [], |r| r.get(0))
+        .value("SELECT COUNT(*) FROM import_unmatched", [])
         .unwrap();
     assert!(get(&p, "i1").unwrap().is_none());
     assert!(get(&p, "i2").unwrap().is_some());

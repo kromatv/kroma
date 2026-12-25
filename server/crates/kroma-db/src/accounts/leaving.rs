@@ -3,7 +3,7 @@
 use anyhow::Result;
 use rusqlite::{params, Connection, TransactionBehavior};
 
-use crate::Pool;
+use crate::{Pool, Statements};
 
 /// What an account's holder meets on the way out: whether the account has a
 /// password to prove itself with, and whether it is the only one left that
@@ -22,7 +22,7 @@ const ONLY_ADMIN: &str = "WITH admins AS (\
         AND NOT EXISTS (SELECT 1 FROM admins WHERE id <> ?1 AND waiting = 0)";
 
 fn is_only_admin(conn: &Connection, user_id: &str) -> rusqlite::Result<bool> {
-    conn.query_row(ONLY_ADMIN, params![user_id], |r| r.get(0))
+    conn.value(ONLY_ADMIN, params![user_id])
 }
 
 /// `None` for an account that is gone.

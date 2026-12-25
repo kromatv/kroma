@@ -185,10 +185,7 @@ fn a_reprocess_forgets_what_the_stages_had_made() {
     requeue_element(&state, "item", "m1").unwrap();
 
     let item = db::get_item(&state.db, "m1").unwrap().unwrap();
-    let probed: i64 = state
-        .db
-        .query_row("SELECT probed FROM files", [], |row| row.get(0))
-        .unwrap();
+    let probed: i64 = state.db.value("SELECT probed FROM files", []).unwrap();
     assert!(item.metadata.is_none());
     assert_eq!(probed, 0);
     assert_eq!(db::vector_dim(&state.db, "m1").unwrap(), None);

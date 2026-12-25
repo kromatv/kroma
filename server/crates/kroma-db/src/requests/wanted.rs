@@ -8,7 +8,7 @@ use rusqlite::{params, params_from_iter, Connection, Params, Row, ToSql};
 use kroma_domain::RequestKind;
 
 use super::unit_kind;
-use crate::chunked::{placeholders, IN_CHUNK};
+use crate::{placeholders, IN_CHUNK};
 use crate::{Pool, Statements};
 
 /// One wanted unit: a movie, or one episode of a monitored show. `request_id`
@@ -171,10 +171,9 @@ pub fn prune_wanted(pool: &Pool, request_id: &str, keep_ids: &[String]) -> Resul
         )?
     } else {
         let keep: std::collections::HashSet<&str> = keep_ids.iter().map(String::as_str).collect();
-        let present: Vec<String> = tx.query_map(
+        let present: Vec<String> = tx.column(
             "SELECT id FROM wanted WHERE request_id = ?1",
             params![request_id],
-            |r| r.get(0),
         )?;
         // The set difference is taken here rather than as a chunked `NOT IN`:
         // one chunk of the keep list does not know about the next, so it would
@@ -240,7 +239,7 @@ pub fn wanted_vanished_before(
         );
         let bound = std::iter::once(&before_ms as &dyn ToSql)
             .chain(chunk.iter().map(|id| id as &dyn ToSql));
-        let found: Vec<String> = conn.query_map(&sql, params_from_iter(bound), |r| r.get(0))?;
+        let found: Vec<String> = conn.column(&sql, params_from_iter(bound))?;
         settled.extend(found);
     }
     Ok(settled)
@@ -472,8 +471,7 @@ mod tests {
     }
 
     fn owner(p: &Pool, id: &str) -> Option<String> {
-        let conn = p.get().unwrap();
-        conn.query_row("SELECT request_id FROM wanted WHERE id = ?1", [id], |r| r.get(0))
+        p.value("SELECT request_id FROM wanted WHERE id = ?1", [id])
             .unwrap()
     }
 

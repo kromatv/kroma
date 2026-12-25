@@ -18,6 +18,7 @@ use std::collections::HashMap;
 use rusqlite::OptionalExtension;
 
 use super::{params, Connection, Pool, Result};
+use crate::Statements;
 
 /// Pin a known TMDB id to the absolute path an import wrote a file to, so
 /// enrichment adopts it instead of guessing from the filename. `abs_path` must be
@@ -59,11 +60,10 @@ pub fn acq_tmdb_for_show(conn: &Connection, show_id: &str) -> rusqlite::Result<O
 /// True when a file an import pinned to `tmdb_id` is in the catalogue, matched
 /// or not: a film just imported is on disk before enrichment says so.
 pub fn acquired_file_present(conn: &Connection, tmdb_id: u64) -> rusqlite::Result<bool> {
-    conn.query_row(
+    conn.value(
         "SELECT EXISTS (SELECT 1 FROM acq_file_tmdb act \
          JOIN files f ON f.abs_path = act.abs_path WHERE act.tmdb_id = ?1)",
         params![tmdb_id as i64],
-        |r| r.get(0),
     )
 }
 

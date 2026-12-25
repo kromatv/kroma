@@ -43,10 +43,9 @@ fn a_finished_task_never_runs_again_and_a_failed_one_runs_at_every_boot() {
     assert_eq!(runs(&state, "fails"), "xx");
     let error: Option<String> = state
         .db
-        .query_row(
+        .value(
             "SELECT last_error FROM upgrade_tasks WHERE name = 'fails'",
             [],
-            |r| r.get(0),
         )
         .unwrap();
     assert_eq!(error.as_deref(), Some("the disk is full"));

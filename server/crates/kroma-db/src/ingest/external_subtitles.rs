@@ -34,12 +34,12 @@ mod tests {
     use super::super::sync_all;
     use super::super::test_support::*;
     use super::*;
+    use crate::Statements;
 
     fn stored(conn: &Connection, file: &str) -> String {
-        conn.query_row(
+        conn.value(
             "SELECT external_subtitle_languages FROM files WHERE id = ?1",
             [file],
-            |r| r.get(0),
         )
         .unwrap()
     }

@@ -2,7 +2,7 @@
 
 use anyhow::Result;
 
-use crate::Pool;
+use crate::{Pool, Statements};
 
 /// Per-library item count + total bytes on disk.
 pub fn library_stats(pool: &Pool) -> Result<Vec<kroma_domain::LibraryStat>> {
@@ -23,7 +23,7 @@ pub fn library_stats(pool: &Pool) -> Result<Vec<kroma_domain::LibraryStat>> {
 
 /// Total bytes across all indexed files (the "Utilisé" storage stat).
 pub fn total_media_bytes(pool: &Pool) -> Result<i64> {
-    pool.query_row("SELECT COALESCE(SUM(size),0) FROM files", [], |r| r.get(0))
+    pool.value("SELECT COALESCE(SUM(size),0) FROM files", [])
 }
 
 /// Counts for the cache panel: `(enriched items, enriched shows, embeddings)`
@@ -33,17 +33,12 @@ pub fn metadata_counts(pool: &Pool) -> Result<(i64, i64, i64)> {
     let conn = pool.get()?;
     // Episodes also carry metadata but aren't "titles"; exclude them so the
     // count matches the movie/loose-video figure the panel documents.
-    let items: i64 = conn.query_row(
+    let items: i64 = conn.value(
         "SELECT COUNT(*) FROM items WHERE metadata IS NOT NULL AND kind != 'episode'",
         [],
-        |r| r.get(0),
     )?;
-    let shows: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM shows WHERE metadata IS NOT NULL",
-        [],
-        |r| r.get(0),
-    )?;
-    let vectors: i64 = conn.query_row("SELECT COUNT(*) FROM item_vectors", [], |r| r.get(0))?;
+    let shows: i64 = conn.value("SELECT COUNT(*) FROM shows WHERE metadata IS NOT NULL", [])?;
+    let vectors: i64 = conn.value("SELECT COUNT(*) FROM item_vectors", [])?;
     Ok((items, shows, vectors))
 }
 

@@ -54,9 +54,7 @@ fn a_library_that_is_no_longer_configured_goes_with_its_titles_and_what_they_cac
     let dropped = drop_unconfigured_libraries(&p, &["kept"]).unwrap();
 
     assert_eq!(dropped, 1);
-    let embedded: Vec<String> = p
-        .query_map("SELECT id FROM item_vectors", [], |r| r.get(0))
-        .unwrap();
+    let embedded: Vec<String> = p.column("SELECT id FROM item_vectors", []).unwrap();
     assert_eq!(embedded, ["m1"]);
     assert_eq!(crate::counts(&p).unwrap(), (1, 1, 0));
     assert!(crate::get_item(&p, "m1").unwrap().is_some());
