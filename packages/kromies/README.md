@@ -131,13 +131,16 @@ shows its lamps as a glow around its ring.
 ## In an app
 
 The same parts draw in a React Native app, on the phone's GPU through `expo-gl`.
-Three things differ from a page:
+Four things differ from a page:
 
 - It needs a box with a size, since `className` is for a page: put it in a
   `View` and it fills it.
 - It looks at the finger while one is on it, and ahead otherwise.
 - It plants 45,000 hairs, which is every hair a box of 240 points has pixels
   for, and opens in half the time.
+- It follows the phone. `fallback` stays until the first live frame is on
+  screen, a slow phone draws half as many, and one that still cannot keep up
+  goes back to `fallback`.
 
 ```tsx
 <View style={{ width: 240, height: 240 }}>
