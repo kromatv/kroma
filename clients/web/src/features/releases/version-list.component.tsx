@@ -12,10 +12,10 @@ const entry = sv({
     px: 10,
     py: 9,
     radius: 'sm',
-    _hover: { bg: 'tint/5' },
+    ':hover': { bg: 'tint/5' },
   },
   variants: {
-    selected: { true: { bg: 'tint/8', _hover: { bg: 'tint/8' } }, false: {} },
+    selected: { true: { bg: 'tint/8', ':hover': { bg: 'tint/8' } }, false: {} },
   },
   defaults: { selected: false },
 });

@@ -1,10 +1,11 @@
 import { defineStory } from '@kromatv/workbench/story';
 import { Box } from '#ui/components/atoms/box';
+import { Icon } from '#ui/components/atoms/icon';
 import { Surface } from '#ui/components/atoms/surface';
 import { Text } from '#ui/components/atoms/text';
 import { FocusRing } from './focus-ring.component';
 import { Focusable } from './focusable.component';
-import { MEMBER_STATES, s } from './focusable.fixtures';
+import { s } from './focusable.fixtures';
 
 export const story = defineStory({
   group: 'Actions',
@@ -26,6 +27,32 @@ export const story = defineStory({
 });
 
 The kit's only focusable primitive. Every control reachable with the remote is one, and it carries the 10-foot affordance: a solid ring in the theme's accent plus a dark elevation, with an optional scale.
+
+## Parts that follow the control
+
+A part inside the control changes with it by naming a `group:` state in its own entry. The control hands nothing down: it tells every part under it what state it is in, and only the parts that name one draw again.
+
+```tsx
+const s = styles({
+  card: { p: 16, bg: 'surface1', ':hover': { bg: 'surface2' } },
+  title: { color: 'text', 'group:hover': { color: 'accent' } },
+});
+```
+
+<Scene name="Following a hover">
+  The title and the chevron take the accent while the pointer is anywhere over the row, or the remote is on it.
+
+  <Box gap={8} w={360}>
+    {['Alien', 'Dune'].map((title) => (
+      <Focusable key={title} label={title} style={s.follow} onPress={() => {}}>
+        <Text variant="label" style={s.followTitle}>
+          {title}
+        </Text>
+        <Icon name="chevron-right" size={18} style={s.followMark} />
+      </Focusable>
+    ))}
+  </Box>
+</Scene>
 
 ## Where the ring goes
 
@@ -50,7 +77,7 @@ One ring, everywhere: the theme's accent, four pixels wide. A control never pick
     <Surface members elevated>
       {['Alien', 'Blade Runner', 'Dune'].map((title) => (
         <Box key={title} row align="center">
-          <Focusable label={title} style={s.member} states={MEMBER_STATES} onPress={() => {}}>
+          <Focusable label={title} style={s.member} onPress={() => {}}>
             <Box w={36} h={54} radius="sm" bg="surface3" />
             <Text variant="label">{title}</Text>
           </Focusable>

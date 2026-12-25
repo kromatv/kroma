@@ -3,7 +3,8 @@ import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
-import { panel, VALUE_ROW_FOCUS } from './panel-style';
+import { styles } from '#ui/core';
+import { panel } from './panel-style';
 import { usePanelText } from './panel-text.hook';
 import { StepArrow } from './step-arrow.component';
 import { type Step, stepKeys } from './step-keys';
@@ -32,31 +33,18 @@ export function AppearanceRow({
       label={label}
       autoFocus={autoFocus}
       onKey={stepKeys(onStep)}
-      states={VALUE_ROW_FOCUS}
       style={panel.valueRow}
     >
-      {({ focused }) => (
-        <>
-          <Box row align="center" between mb={11}>
-            <Text style={text.section}>{label}</Text>
-            <Arrows label={label} lit={focused} onStep={onStep} />
-          </Box>
-          {children}
-        </>
-      )}
+      <Box row align="center" between mb={11}>
+        <Text style={text.section}>{label}</Text>
+        <Arrows label={label} onStep={onStep} />
+      </Box>
+      {children}
     </Focusable>
   );
 }
 
-function Arrows({
-  label,
-  lit,
-  onStep,
-}: Readonly<{ label: string; lit: boolean; onStep: (step: Step) => void }>) {
-  const face = (icon: IconName) => (
-    <Icon name={icon} size={24} thickness={2.2} color={lit ? 'accentText' : 'textDim'} />
-  );
-
+function Arrows({ label, onStep }: Readonly<{ label: string; onStep: (step: Step) => void }>) {
   return (
     <Box row align="center" gap={16}>
       <StepArrow to="back" label={label} onStep={onStep}>
@@ -68,3 +56,11 @@ function Arrows({
     </Box>
   );
 }
+
+function ArrowFace({ icon }: Readonly<{ icon: IconName }>) {
+  return <Icon name={icon} size={24} thickness={2.2} style={s.arrow} />;
+}
+
+const face = (icon: IconName) => <ArrowFace icon={icon} />;
+
+const s = styles({ arrow: { color: 'textDim', 'group:focus': { color: 'accentText' } } });

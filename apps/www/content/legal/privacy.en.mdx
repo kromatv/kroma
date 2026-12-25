@@ -3,10 +3,10 @@
 - No account, no advertising tracker, no analytics cookie on this site.
 - The app runs on your own hardware: your library, your accounts and your playback
   history never leave your network. There is no "KROMA cloud".
-- Two exceptions, openly stated. Push notifications pass through a relay we run on
+- Three exceptions, openly stated. Push notifications pass through a relay we run on
   Cloudflare, which forwards notifications and never your media. And if you buy
   [KROMA+](#plus), the connections to your server can pass through another relay, which
-  cannot read them.
+  cannot read them. Last, finding a Chromecast goes through [Google's own code](#cast).
 
 ## What this site collects
 
@@ -25,7 +25,7 @@ The KROMA app runs on hardware you own, your NAS, a Docker host, a Raspberry Pi.
 Your library, your files, your accounts and profiles, your playback history and your
 statistics are stored there locally and do not leave it. We have no access to any of
 it, and the app itself sends us nothing: a television, a phone or a browser talks to
-your server and to nothing else. With [KROMA+](#plus), that conversation may cross our
+your server and to nothing else, [casting](#cast) aside. With [KROMA+](#plus), that conversation may cross our
 relay, encrypted from end to end.
 
 You run the server, so you control that data. You decide who reaches it, where it
@@ -94,6 +94,20 @@ reporting writes the row again the next day. You can also write to
 privacy@kroma.tv and we will do it, and you have the right to complain to a
 supervisory authority: in Switzerland the FDPIC, and in the EU the authority for
 your country.
+
+<h2 id="cast">Casting, and what Google learns</h2>
+
+The mobile app finds a Chromecast with Google's own Cast library. On Android, that
+library reports to Google how casting is used: that it looked for a device, that a
+session began or ended, the model of the phone, and the name and version of the app.
+Google [says](https://developers.google.com/cast/docs/android_sender/data_disclosure)
+that these reports hold nothing that can be traced back to a person, and lets neither
+you nor us switch them off. On iPhone and iPad, we switch the library's diagnostics
+off, from KROMA 0.1.41.
+
+In Chrome and the browsers built on it, the web client loads Google's casting script
+from www.gstatic.com, so Google sees the address the request comes from. The television
+apps and the desktop app contain nothing from Google for casting.
 
 ## Push notifications via the Cloudflare relay
 

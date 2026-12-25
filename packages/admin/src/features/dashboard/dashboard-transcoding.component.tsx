@@ -19,6 +19,7 @@ import {
   Section,
   Surface,
   Text,
+  styles,
 } from '@kromatv/ui/kit';
 import { effortName, encoderName } from '#admin/features/dashboard/dashboard-encoder-name';
 import { firstRead, Polled, type PolledState } from '#admin/shared/page/poll-status.component';
@@ -133,6 +134,8 @@ function TranscodeStats({ s }: Readonly<{ s: LiveTranscode }>) {
   );
 }
 
+const row = styles({ engine: { between: true, gap: 16, '@md': { row: true } } });
+
 function TranscodeRow({ s }: Readonly<{ s: LiveTranscode }>) {
   const t = useT();
   const fmt = useFormat();
@@ -142,7 +145,7 @@ function TranscodeRow({ s }: Readonly<{ s: LiveTranscode }>) {
 
   return (
     <Surface elevated pad="none" border="border" px={20} py={16} gap={12}>
-      <Box row={{ base: false, md: true }} between gap={16}>
+      <Box style={row.engine}>
         <Box flex minW={0} gap={4}>
           <Text variant="h2" lines={1}>
             {name}

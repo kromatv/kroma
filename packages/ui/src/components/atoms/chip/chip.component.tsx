@@ -41,14 +41,14 @@ const chipVariants = svFor<{
   variants: {
     variant: {
       solid: {
-        root: { bg: 'tint/7', _hover: { bg: 'tint/13' } },
+        root: { bg: 'tint/7', ':hover': { bg: 'tint/13' } },
         label: { color: 'text' },
         count: { color: 'text' },
       },
       /** `subtle` is the strip that floats over the browse screens' ambient art:
        *  a fainter wash, no border, and muted text so it recedes until focused. */
       subtle: {
-        root: { bg: 'tint/8', borderWidth: 0, _hover: { bg: 'tint/14' } },
+        root: { bg: 'tint/8', borderWidth: 0, ':hover': { bg: 'tint/14' } },
         label: { color: 'textMuted' },
         count: { color: 'textMuted' },
         icon: { color: 'textMuted' },
@@ -56,7 +56,7 @@ const chipVariants = svFor<{
       /** An opaque raised chip, for strips that sit on the page rather than over
        *  artwork (the season picker on a series detail screen). */
       surface: {
-        root: { bg: 'surface2', borderWidth: 0, _hover: { bg: 'surface3' } },
+        root: { bg: 'surface2', borderWidth: 0, ':hover': { bg: 'surface3' } },
         label: { color: 'textMuted' },
         count: { color: 'textMuted' },
         icon: { color: 'textMuted' },
@@ -65,7 +65,7 @@ const chipVariants = svFor<{
        *  for by a Play button: selected fills with ink instead of accent (see
        *  the compound below), so the row never competes with the action. */
       outline: {
-        root: { bg: 'transparent', border: 'tint/14', minH: 36, _hover: { bg: 'tint/8' } },
+        root: { bg: 'transparent', border: 'tint/14', minH: 36, ':hover': { bg: 'tint/8' } },
         label: { text: 'label', color: 'text' },
         count: { color: 'text' },
       },
@@ -75,7 +75,7 @@ const chipVariants = svFor<{
      *  rather than back down to a white wash. */
     active: {
       true: {
-        root: { bg: 'accent', _hover: { bg: 'accentHover' } },
+        root: { bg: 'accent', ':hover': { bg: 'accentHover' } },
         label: { color: 'accentInk' },
         count: { color: 'accentInk' },
         icon: { color: 'accentInk' },
@@ -101,7 +101,7 @@ const chipVariants = svFor<{
     {
       when: { variant: 'outline', active: true },
       style: {
-        root: { bg: 'text', borderColor: 'text', _hover: { bg: 'text/88' } },
+        root: { bg: 'text', borderColor: 'text', ':hover': { bg: 'text/88' } },
         label: { color: 'bg' },
         count: { color: 'bg' },
         icon: { color: 'bg' },

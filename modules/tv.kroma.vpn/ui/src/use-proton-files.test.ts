@@ -46,6 +46,18 @@ describe('the files dropped for Proton', () => {
     expect(result.current.files.map((one) => one.name)).toEqual(['b.conf']);
   });
 
+  it('still says so when a file of the same drop was turned away', async () => {
+    const { result } = renderHook(() => useProtonFiles());
+
+    await act(async () => {
+      const read = result.current.take([file('a.conf')]);
+      result.current.refuse();
+      await read;
+    });
+
+    expect(result.current).toMatchObject({ valid: true, refused: true });
+  });
+
   it('keeps the configs it holds when another file is turned away', async () => {
     const result = await dropped(file('a.conf'));
 

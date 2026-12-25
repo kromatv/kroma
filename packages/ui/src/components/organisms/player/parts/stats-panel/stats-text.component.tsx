@@ -24,7 +24,7 @@ const s = styles({
     font: 'ui',
     fontWeight: '500',
     textAlign: 'end',
-    fontVariant: ['tabular-nums'],
+    tabular: true,
   },
 });
 

@@ -7,6 +7,7 @@ import {
   Chip as KitChip,
   Text,
   toast,
+  styles,
 } from '@kromatv/ui/kit';
 import { useCallback, useRef } from 'react';
 import { useToolbarRoom } from '#admin/shared/console/toolbar-room';
@@ -45,6 +46,8 @@ function Clear({ onClear }: Readonly<{ onClear: () => void }>) {
   );
 }
 
+const s = styles({ search: { w: '100%', maxW: '100%', '@md': { w: 320 } } });
+
 /** The header search box with a clear button, as wide as its line on a phone.
  *  Where its line is a phone's it says "Search" alone, and keeps the whole of
  *  `placeholder` as its name. */
@@ -56,7 +59,7 @@ export function ConsoleSearch({
   const t = useT();
   const tight = useToolbarRoom() === 'tight';
   return (
-    <Box w={{ base: '100%', md: 320 }} maxW="100%">
+    <Box style={s.search}>
       <Field.Root label={placeholder} hideLabel>
         <Field.Input
           type="search"

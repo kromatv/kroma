@@ -1,4 +1,5 @@
 import { breakpointIndex } from '#ui/core/breakpoint';
+import { isOwnState } from '#ui/core/conditions';
 import { type Split, split } from '#ui/core/normalize';
 import { maskOf } from '#ui/core/states';
 import type { StyleScope } from '#ui/core/style-scope';
@@ -61,7 +62,7 @@ function declaredBy(layers: readonly SlotLayer[]): Pick<CompiledLayers, 'mask' |
   let breakpoints = 0;
   for (const piece of layers.flat()) {
     if (piece) {
-      mask |= maskOf(piece.declared);
+      mask |= maskOf(piece.declared.filter(isOwnState));
       breakpoints |= piece.breakpoints;
     }
   }

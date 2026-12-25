@@ -135,6 +135,6 @@ const s = styles({
   heading: { gap: 4, pb: spacing.md },
   eyebrow: { ...type.small, color: 'accentText', textTransform: 'uppercase', letterSpacing: 1.2 },
   title: { ...type.display, fontSize: textSizes.pageTitle },
-  count: { ...type.caption, color: 'textMuted', fontVariant: ['tabular-nums'] },
+  count: { ...type.caption, color: 'textMuted', tabular: true },
   divider: { w: 1, h: 20, bg: 'border', mx: 2 },
 });

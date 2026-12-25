@@ -20,7 +20,7 @@ const stepperVariants = svFor<{
   glyph: Pick<IconProps, 'color' | 'size'>;
 }>()({
   slots: {
-    root: { row: true, align: 'center', _hover: { bg: 'tint/8' }, _press: { bg: 'tint/14' } },
+    root: { row: true, align: 'center', ':hover': { bg: 'tint/8' }, ':press': { bg: 'tint/14' } },
     marker: { center: true, radius: 'pill', borderWidth: 1.5, border: 'transparent', shrink: 0 },
     number: { font: 'ui', fontWeight: '700' },
     label: { font: 'ui', fontWeight: '600' },

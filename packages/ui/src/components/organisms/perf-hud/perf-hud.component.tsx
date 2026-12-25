@@ -108,7 +108,7 @@ const s = styles({
     border: 'border',
   },
   label: { fontSize: textRoles.meta.size, fontWeight: '700', letterSpacing: 1 },
-  value: { fontSize: textRoles.label.size, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  value: { fontSize: textRoles.label.size, fontWeight: '700', tabular: true },
 });
 
 export { PerfHud };

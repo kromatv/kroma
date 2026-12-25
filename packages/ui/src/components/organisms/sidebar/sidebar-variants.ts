@@ -35,11 +35,11 @@ const sidebarRowVariants = svFor<{
     root: {
       row: true,
       align: 'center',
-      _hover: { bg: 'tint/6' },
-      _press: { bg: 'tint/12' },
-      _disabled: { opacity: 0.5 },
+      ':hover': { bg: 'tint/6' },
+      ':press': { bg: 'tint/12' },
+      ':disabled': { opacity: 0.5 },
     },
-    label: { font: 'ui', fontWeight: '500', color: 'textMuted', _hover: { color: 'text' } },
+    label: { font: 'ui', fontWeight: '500', color: 'textMuted', ':hover': { color: 'text' } },
     icon: { color: 'textMuted' },
   },
   variants: {
@@ -65,8 +65,8 @@ const sidebarRowVariants = svFor<{
     open: { true: { root: { bg: 'tint/6' }, label: { color: 'text' }, icon: { color: 'text' } } },
     current: {
       true: {
-        root: { bg: 'accentSoft', _hover: { bg: 'accentSoftHover' } },
-        label: { color: 'accentText', _hover: { color: 'accentText' } },
+        root: { bg: 'accentSoft', ':hover': { bg: 'accentSoftHover' } },
+        label: { color: 'accentText', ':hover': { color: 'accentText' } },
         icon: { color: 'accentText' },
       },
     },
@@ -85,7 +85,7 @@ const sidebarGroupLabelVariants = svFor<{
   icon: Pick<IconProps, 'color' | 'size'>;
 }>()({
   slots: {
-    root: { row: true, align: 'center', _hover: { bg: 'tint/6' }, _press: { bg: 'tint/12' } },
+    root: { row: true, align: 'center', ':hover': { bg: 'tint/6' }, ':press': { bg: 'tint/12' } },
     icon: { color: 'textDim' },
   },
   variants: {

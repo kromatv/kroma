@@ -56,6 +56,17 @@ describe('rewriting an import of a package the host provides', () => {
     );
   });
 
+  it('hands a file that writes styles a kit that reads their blocks, and no other file', async () => {
+    const asked = 'import { __kroma_kit } from "virtual:kroma-shared/kit";';
+
+    const styled = await rewrite("import { styles } from '@kromatv/ui/kit';");
+    const plain = await rewrite("import { Button } from '@kromatv/ui/kit';");
+
+    expect(styled).toContain(asked);
+    expect(styled).toContain('const __ks0 = __kroma_kit(__kroma_shared("@kromatv/ui/kit"));');
+    expect(plain).not.toContain('__kroma_kit');
+  });
+
   it('destructures a named import, alias and all', async () => {
     expect(
       await rewrite(

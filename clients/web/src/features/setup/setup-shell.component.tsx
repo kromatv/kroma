@@ -49,6 +49,15 @@ const s = styles({
     animationTimingFunction: 'var(--ease-out)',
     animationFillMode: 'both',
   },
+  header: {
+    between: true,
+    align: 'center',
+    px: 16,
+    py: 16,
+    gap: 12,
+    '@md': { px: GUTTER, py: 28 },
+  },
+  body: { flex: true, minH: 0, px: 12, pb: 12, '@md': { px: GUTTER, pb: GUTTER } },
 });
 
 interface ShellProps {
@@ -74,7 +83,7 @@ function ShellHeader({
 }: Readonly<Pick<ShellProps, 'step' | 'onFinishLater'>>) {
   const t = useT();
   return (
-    <Row between align="center" px={{ base: 16, md: GUTTER }} py={{ base: 16, md: 28 }} gap={12}>
+    <Row style={s.header}>
       <Logo size={26} />
       {canSkip(step) ? (
         <Button variant="scrim" size="sm" label={t('setup.finishLater')} onPress={onFinishLater} />
@@ -88,7 +97,7 @@ function SetupCard({ children, ...rail }: Readonly<CardProps>) {
   const where = useStepPosition(rail.step, rail.start);
   const listed = rail.step !== 'done';
   return (
-    <Box flex minH={0} px={{ base: 12, md: GUTTER }} pb={{ base: 12, md: GUTTER }}>
+    <Box style={s.body}>
       <GuidedFlow.Root label={t('setup.railLabel')} style={s.card}>
         {listed ? (
           <GuidedFlow.Aside>

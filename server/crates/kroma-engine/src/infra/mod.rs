@@ -5,6 +5,7 @@ pub mod crashbuf;
 pub mod direct_call;
 pub mod events;
 pub mod external_subtitles;
+pub mod folder_usage;
 pub mod image;
 pub mod llm;
 pub mod logbuf;

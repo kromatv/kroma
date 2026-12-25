@@ -3,6 +3,7 @@ import type { ManualReleaseView, ManualSearchView } from '@kromatv/module-acquis
 import { apiErrorText, useAsyncAction, useT } from '@kromatv/module-sdk';
 import { useState } from 'react';
 import { type GrabTarget, numbersOf } from './grab-target';
+import { useLatestAnswer } from './use-latest-answer.hook';
 
 export interface IndexerSearch {
   query: string;
@@ -26,17 +27,15 @@ export function useIndexerSearch(
   const t = useT();
   const acquisition = useAcquisitionApi();
   const { busy, error, run } = useAsyncAction();
+  const { latest } = useLatestAnswer();
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<ManualSearchView | null>(null);
 
-  const sweep = async (words: string) =>
-    setFound(await acquisition.search({ query: words, kind: target.kind, ...numbersOf(target) }));
-
   const onSearch = () => {
-    const words = query.trim();
-    if (words) {
+    const asked = { query: query.trim(), kind: target.kind, ...numbersOf(target) };
+    if (asked.query) {
       void run(
-        () => sweep(words),
+        async () => setFound(await latest(acquisition.search(asked))),
         (e) => apiErrorText(e, t('manual.searchFailed')),
       );
     }

@@ -2,6 +2,7 @@ import { Children, type ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Button } from '#ui/components/atoms/button';
 import { ActionRow } from '#ui/components/molecules/action-row';
+import { styles } from '#ui/core';
 
 interface DialogActionsProps {
   /** Dismisses the panel. Drawn to the left of the confirm, and quiet. */
@@ -56,14 +57,14 @@ function Actions({ children, ...asked }: Readonly<DialogActionsProps>) {
     return <ActionRow>{[...own, ...pair]}</ActionRow>;
   }
   return (
-    <Box row={BESIDE} justify="space-between" gap={12}>
+    <Box style={s.ends}>
       <ActionRow>{own}</ActionRow>
       <ActionRow>{pair}</ActionRow>
     </Box>
   );
 }
 
-const BESIDE = { base: false, md: true } as const;
+const s = styles({ ends: { justify: 'space-between', gap: 12, '@md': { row: true } } });
 
 export type { DialogActionsProps };
 export { Actions };

@@ -5,9 +5,6 @@ import { cloneElement, type ReactElement, type ReactNode } from 'react';
 import { Skeleton } from '#web/shared/ui';
 
 const POSTER = { w: 46, h: 68 } as const;
-// A phone gives the row's own controls their own line: beside the title they
-// would sit on top of the poster.
-const ASIDE_WIDTH = { base: '100%', md: 'auto' } as const;
 const HEIGHT = POSTER.h + 28;
 
 /** The poster every requests page draws: one size, one corner, the title's
@@ -79,11 +76,7 @@ export function RequestCard({
             trailing,
           )}
         </Focusable>
-        {aside ? (
-          <Box w={ASIDE_WIDTH} align="flex-end">
-            {aside}
-          </Box>
-        ) : null}
+        {aside ? <Box style={s.aside}>{aside}</Box> : null}
       </Row>
       {children}
     </Surface>
@@ -104,4 +97,7 @@ export function RequestCardSkeleton({ rows }: Readonly<{ rows: number }>) {
 
 const s = styles({
   head: { row: true, align: 'center', gap: 16, flex: true, minW: 0 },
+  // A phone gives the row's own controls their own line: beside the title they
+  // would sit on top of the poster.
+  aside: { w: '100%', align: 'flex-end', '@md': { w: 'auto' } },
 });

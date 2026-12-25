@@ -17,13 +17,13 @@ const personCardVariants = svFor<{
   caption: Required<Pick<TextProps, 'lines'>>;
 }>()({
   slots: {
-    root: { shrink: 0, _press: { opacity: 0.7 } },
+    root: { shrink: 0, ':press': { opacity: 0.7 } },
     face: { self: 'center', radius: 'circle' },
     name: {
       fontWeight: '600',
       textAlign: 'center',
       color: 'text',
-      _focus: { color: 'accentText' },
+      ':focus': { color: 'accentText' },
     },
     role: { fontWeight: '500', textAlign: 'center' },
     photo: { size: 156 },

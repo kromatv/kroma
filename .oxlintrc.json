@@ -348,6 +348,8 @@
       ],
       "excludeFiles": ["**/*.test.*", "**/*.fixture.*", "**/*.fixtures.*"],
       "rules": {
+        "kroma/stated-style-on-a-control": "error",
+        "kroma/styles-before-conditions": "error",
         "kroma/styles-read-in-component": "error"
       }
     },

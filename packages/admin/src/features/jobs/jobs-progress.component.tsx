@@ -1,4 +1,3 @@
-import { TABULAR } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Box, Icon, Progress, Row, Text } from '@kromatv/ui/kit';
 import type { JobProgressCount } from '#admin/features/jobs/jobs-state';
@@ -21,7 +20,7 @@ export function JobProgress({ count }: Readonly<{ count: JobProgressCount }>) {
       <Box flex>
         <Progress value={count.done / count.total} rounded />
       </Box>
-      <Text variant="meta" color="textMuted" shrink={0} style={TABULAR}>
+      <Text variant="meta" color="textMuted" shrink={0} tabular>
         {count.done}/{count.total}
       </Text>
     </Row>

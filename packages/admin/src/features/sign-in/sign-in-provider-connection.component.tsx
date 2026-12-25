@@ -9,9 +9,10 @@ import { reasonText } from '#admin/features/sign-in/sign-in-reasons';
 import { RedirectUris } from '#admin/features/sign-in/sign-in-redirect-uris.component';
 import { TagsInput } from '#admin/features/sign-in/tags-input.component';
 
-const BESIDE = { base: false, md: true } as const;
-
-const s = styles({ mono: { fontFamily: 'monospace' } });
+const s = styles({
+  mono: { fontFamily: 'monospace' },
+  beside: { gap: 10, '@md': { row: true } },
+});
 
 interface EditProps {
   provider: ProviderForm;
@@ -107,7 +108,7 @@ function IssuerField({ provider: p, preset, set }: Readonly<ConnectionProps>) {
   };
   return (
     <Field.Root label={t('admin.signInIssuer')}>
-      <Box row={BESIDE} gap={10}>
+      <Box style={s.beside}>
         <IssuerInput provider={p} preset={preset} onType={type} />
         <Button
           variant="glass"

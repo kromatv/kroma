@@ -1,10 +1,18 @@
-import { Box, Focusable, Icon, Text, useBreakpoint, useControlMetrics } from '@kromatv/ui/kit';
+import {
+  Box,
+  Focusable,
+  Icon,
+  styles,
+  Text,
+  useBreakpoint,
+  useControlMetrics,
+} from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 
 const TRAILING_SHARE = '55%';
 const LABEL_ROOM = 120;
 const WRAPPED_GAP = 8;
-const PRESSED_WASH = { hover: { bg: 'tint/6' }, press: { bg: 'tint/10' } } as const;
+const s = styles({ link: { ':hover': { bg: 'tint/6' }, ':press': { bg: 'tint/10' } } });
 
 interface SettingLineProps {
   label: string;
@@ -105,7 +113,7 @@ export function SettingLink({ label, hint, value, unset, onPress }: Readonly<Set
     </Box>
   );
   return (
-    <Focusable label={`${label}: ${value}`} onPress={onPress} focusScale={1} states={PRESSED_WASH}>
+    <Focusable label={`${label}: ${value}`} onPress={onPress} focusScale={1} style={s.link}>
       <Line label={label} below={below} trailing={trailing} />
     </Focusable>
   );

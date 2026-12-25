@@ -7,6 +7,7 @@
 
 import type { ViewStyle } from 'react-native';
 import { breakpointBits, valueAt } from '#ui/core/breakpoint-cascade';
+import { conditionOf } from '#ui/core/conditions';
 import {
   BOX_STYLE_PROPS,
   type BoxStyleProps,
@@ -66,22 +67,26 @@ export function splitShorthand(
 }
 
 /**
- * Which breakpoints a whole declaration names, its state layers included, for a
- * consumer that compiles one ahead of time (a recipe layer, a `styles()` value)
- * and has to know whether it belongs on the breakpoint axis at all.
+ * Which breakpoints a whole declaration names, in its blocks and its values,
+ * for a consumer that compiles one ahead of time (a recipe layer, a `styles()`
+ * value) and has to know whether it belongs on the breakpoint axis at all.
  */
 export function declaredBreakpoints(decl: object): number {
   let breakpoints = 0;
   for (const [name, value] of Object.entries(decl)) {
-    breakpoints |=
-      name.startsWith('_') && value ? declaredBreakpoints(value) : breakpointBits(value);
+    const condition = conditionOf(name);
+    if (!condition) {
+      breakpoints |= breakpointBits(value);
+    } else if (value) {
+      breakpoints |= declaredBreakpoints(value) | ('step' in condition ? 1 << condition.step : 0);
+    }
   }
   return breakpoints;
 }
 
 /** A declaration as it reads at one breakpoint, whichever of its keys state a
  *  value per breakpoint. */
-export function atBreakpoint(decl: object, index: number): object {
+export function atBreakpoint(decl: object, index: number): Record<string, unknown> {
   const flat: Record<string, unknown> = {};
   for (const [name, stated] of Object.entries(decl)) {
     flat[name] = valueAt(stated, index);

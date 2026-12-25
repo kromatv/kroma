@@ -4,7 +4,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { type StyleProp, StyleSheet, type View, type ViewStyle } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
-import { sv } from '#ui/core';
+import { styles, sv } from '#ui/core';
 import { inputHost } from '#ui/input-host.fixture';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared, layout } from '#ui/testing';
@@ -13,8 +13,10 @@ import { Focusable } from './focusable.component';
 const { holdInput, render } = inputHost();
 
 const recipe = sv({
-  base: { bg: 'surface1', _hover: { bg: 'surface2' }, _press: { bg: 'surface3' } },
+  base: { bg: 'surface1', ':hover': { bg: 'surface2' }, ':press': { bg: 'surface3' } },
 });
+
+const s = styles({ lit: { ':focus': { bg: 'accentSoft' } } });
 
 const host = (label: string) => screen.getByLabelText(label);
 
@@ -183,7 +185,7 @@ describe('what a Focusable hands its caller', () => {
 
   it('is its live state when it is disabled too', () => {
     render(
-      <Focusable label="Indispo" disabled focused states={{ focus: { bg: 'accentSoft' } }}>
+      <Focusable label="Indispo" disabled focused style={s.lit}>
         {({ focused, pressed, hovered }) => <span>{`${focused} ${pressed} ${hovered}`}</span>}
       </Focusable>,
     );

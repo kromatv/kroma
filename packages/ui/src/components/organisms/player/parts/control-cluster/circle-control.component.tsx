@@ -15,10 +15,11 @@ import {
   IconPip,
   IconSubtitles,
 } from '#ui/components/organisms/player/parts/icons.component';
+import { styles } from '#ui/core';
 import { NO_OUTLINE } from '#ui/lib/field/field-shell';
 import { useT } from '#ui/services/i18n';
 
-const CIRCLE_FOCUS = { focus: { bg: 'tint/22' } } as const;
+const s = styles({ circle: { ':focus': { bg: 'tint/22' } } });
 
 interface CircleProps {
   id: ControlId;
@@ -43,8 +44,7 @@ export function Circle({
     <IconButton
       variant="glass"
       diameter={diameter}
-      style={NO_OUTLINE}
-      states={CIRCLE_FOCUS}
+      style={[NO_OUTLINE, s.circle]}
       label={label}
       onPress={() => onActivate(id)}
       onFocus={() => onFocus(id)}

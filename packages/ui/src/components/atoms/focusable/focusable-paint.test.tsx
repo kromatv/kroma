@@ -8,15 +8,15 @@ import { useFocusablePaint } from './focusable-paint';
 
 const filled = sv({
   slots: {
-    root: { bg: 'accent', borderWidth: 1, _press: { bg: 'accentPress', borderWidth: 2 } },
+    root: { bg: 'accent', borderWidth: 1, ':press': { bg: 'accentPress', borderWidth: 2 } },
   },
 });
 
 const faded = sv({
-  base: { bg: 'accent', opacity: 0.9, _press: { bg: 'accent', opacity: 0.5 } },
+  base: { bg: 'accent', opacity: 0.9, ':press': { bg: 'accent', opacity: 0.5 } },
 });
 
-const still = sv({ base: { bg: 'accent', _press: { bg: 'accent' } } });
+const still = sv({ base: { bg: 'accent', ':press': { bg: 'accent' } } });
 
 function paint(style: object | object[] | undefined, beneath?: object, recipe: AnySv = filled) {
   const { result } = renderHook(() =>
@@ -24,7 +24,6 @@ function paint(style: object | object[] | undefined, beneath?: object, recipe: A
       recipe,
       beneath,
       vars: {},
-      states: undefined,
       style,
       hovered: false,
       focusVisible: false,

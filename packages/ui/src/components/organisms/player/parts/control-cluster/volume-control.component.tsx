@@ -14,9 +14,9 @@ const volumePill = sv({
   base: {
     bg: 'tint/12',
     border: 'tint/20',
-    _hover: { bg: 'tint/18' },
-    _press: { bg: 'tint/22' },
-    _focus: { bg: 'tint/22', ring: 'focusLift', z: 1 },
+    ':hover': { bg: 'tint/18' },
+    ':focus': { bg: 'tint/22', ring: 'focusLift', z: 1 },
+    ':press': { bg: 'tint/22' },
   },
 });
 

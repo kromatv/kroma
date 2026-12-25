@@ -18,7 +18,6 @@ import {
   type IconName,
   IconWell,
   styles,
-  sv,
   Text,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
@@ -36,19 +35,17 @@ const CATEGORY_ICON: Record<CategoryId, IconName> = {
   system: 'server',
 };
 
-const cover = sv({
-  base: {
+const s = styles({
+  cover: {
     position: 'absolute',
     top: 0,
     end: 0,
     bottom: 0,
     start: 0,
-    _hover: { bg: 'surface3' },
-    _focus: { bg: 'accentSoft' },
+    ':hover': { bg: 'surface3' },
+    ':focus': { bg: 'accentSoft' },
   },
-});
 
-const s = styles({
   line: { rowGap: 10, columnGap: 14 },
   words: { minWidth: 150, flexGrow: 1, flexBasis: 150 },
   name: { fontSize: ROW.fontSize, lineHeight: ROW.line, fontWeight: '700' },
@@ -93,7 +90,7 @@ function OpenerCover({ opener, name }: Readonly<{ opener: Opener; name: string }
   const t = useT();
   return (
     <Focusable
-      sv={cover}
+      style={s.cover}
       label={t('notifications.kindsToggle', { category: name })}
       expanded={opener.open}
       onPress={opener.toggle}

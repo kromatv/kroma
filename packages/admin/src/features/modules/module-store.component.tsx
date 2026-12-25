@@ -30,8 +30,6 @@ import {
 } from '#admin/features/modules/module-store-action.component';
 import { StoreRow } from '#admin/features/modules/module-store-row.component';
 
-const CARD_STATES = { hover: { bg: 'tint/4' }, press: { bg: 'tint/8' } } as const;
-
 function offeredSize(m: StoreModule): number | null {
   const offered = m.compatible && (!m.installedVersion || m.updateAvailable);
   return offered && m.size ? m.size : null;
@@ -95,7 +93,7 @@ function StoreCard(props: Readonly<StoreItemProps>) {
   const dimmed = !m.compatible && (!m.installedVersion || refusedAsInstalled(m));
   return (
     <Surface elevated pad="none" radius="xl" flex opacity={dimmed ? 0.7 : 1}>
-      <Focusable states={CARD_STATES} label={words.name} onPress={onOpen} style={s.card}>
+      <Focusable label={words.name} onPress={onOpen} style={s.card}>
         <Box mt={2}>
           <ModuleIcon src={m.icon} size={40} />
         </Box>
@@ -209,5 +207,14 @@ export function StoreGrid({ catalog, query, active, ...on }: Readonly<StoreGridP
 }
 
 const s = styles({
-  card: { row: true, align: 'flex-start', gap: 12, p: 16, radius: 'xl', flex: true },
+  card: {
+    row: true,
+    align: 'flex-start',
+    gap: 12,
+    p: 16,
+    radius: 'xl',
+    flex: true,
+    ':hover': { bg: 'tint/4' },
+    ':press': { bg: 'tint/8' },
+  },
 });

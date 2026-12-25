@@ -4,10 +4,11 @@
   site.
 - L’application tourne chez vous : votre médiathèque, vos comptes et votre historique
   de lecture ne quittent jamais votre réseau. Il n’existe pas de « cloud KROMA ».
-- Deux exceptions, assumées. Les notifications push transitent par un relais que nous
+- Trois exceptions, assumées. Les notifications push transitent par un relais que nous
   opérons sur Cloudflare, qui transmet des notifications et jamais vos médias. Et si
   vous achetez [KROMA+](#plus), les connexions vers votre serveur peuvent passer par un
-  autre relais, qui ne peut pas les lire.
+  autre relais, qui ne peut pas les lire. Enfin, trouver un Chromecast passe par
+  [le code de Google](#cast).
 
 ## Ce que ce site collecte
 
@@ -28,7 +29,7 @@ Docker, un Raspberry Pi. Votre bibliothèque, vos fichiers, vos comptes et profi
 votre historique de lecture et vos statistiques y sont stockés localement et n’en
 sortent pas. Nous n’y avons aucun accès, et l’application elle-même ne nous envoie
 rien : un téléviseur, un téléphone ou un navigateur parle à votre serveur et à rien
-d’autre. Avec [KROMA+](#plus), cet échange peut traverser notre relais, chiffré de bout
+d’autre, [la diffusion](#cast) mise à part. Avec [KROMA+](#plus), cet échange peut traverser notre relais, chiffré de bout
 en bout.
 
 Vous opérez le serveur, donc vous maîtrisez ces données. Vous décidez qui y accède,
@@ -104,6 +105,22 @@ envoie encore des relevés réécrit la ligne le lendemain. Vous pouvez aussi é
 privacy@kroma.tv et nous le ferons, et vous avez le droit d’introduire une
 réclamation auprès d’une autorité de contrôle : en Suisse le PFPDT, et dans l’Union
 européenne l’autorité de votre pays.
+
+<h2 id="cast">La diffusion sur un Chromecast, et ce qu’en sait Google</h2>
+
+L’application mobile trouve un Chromecast grâce à la bibliothèque Cast de Google. Sur
+Android, cette bibliothèque signale à Google l’usage de la diffusion : qu’elle a
+cherché un appareil, qu’une session a commencé ou s’est terminée, le modèle du
+téléphone, le nom et la version de l’application. Google
+[affirme](https://developers.google.com/cast/docs/android_sender/data_disclosure) que
+ces signalements ne contiennent rien qui permette de remonter à une personne, et ne
+laisse ni à vous ni à nous le moyen de les couper. Sur iPhone et iPad, nous coupons les
+diagnostics de la bibliothèque, à partir de KROMA 0.1.41.
+
+Dans Chrome et les navigateurs qui en dérivent, le client web charge le script de
+diffusion de Google depuis www.gstatic.com : Google voit donc l’adresse d’où part la
+requête. Les applications TV et l’application de bureau ne contiennent rien de Google
+pour la diffusion.
 
 ## Notifications push via le relais Cloudflare
 

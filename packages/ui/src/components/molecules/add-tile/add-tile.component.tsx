@@ -46,8 +46,8 @@ const addTileVariants = svFor<{
     // at the centre.
     glyph: {
       color: 'chromeMuted',
-      _hover: { color: 'accentText' },
-      _focus: { color: 'accentText' },
+      ':hover': { color: 'accentText' },
+      ':focus': { color: 'accentText' },
     },
     label: { color: 'text/80', fontWeight: '500', textAlign: 'center' },
   },

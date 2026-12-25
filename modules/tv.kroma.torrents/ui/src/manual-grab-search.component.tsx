@@ -34,7 +34,7 @@ const resultRow = sv({
     py: 8,
     borderBottomWidth: 1,
     borderBottomColor: 'tint/4',
-    _hover: { bg: 'tint/3' },
+    ':hover': { bg: 'tint/3' },
   },
   variants: {
     last: { true: { borderBottomWidth: 0 } },

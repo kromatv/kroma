@@ -147,14 +147,14 @@ const GUTTER = space[4];
 // Set off from the prose on both sides, the way a closing block is: the space
 // above has to clear the paragraph's own margin to read as a break rather than
 // as the next line of it.
-const AROUND = { base: space[5], md: space[8] } as const;
+const AROUND = { my: space[5], '@md': { my: space[8] } };
 
 // The tint is what tells the two apart at a glance, so it is kept low enough to
 // read prose over: the ink and the mark carry the verdict, the wash only groups.
 const CARD = { radius: 'lg' } as const;
 
 const s = styles({
-  guidance: { maxW: MEASURE.figure, mt: AROUND, mb: AROUND },
+  guidance: { maxW: MEASURE.figure, ...AROUND },
   cardDo: { ...CARD, border: 'success/20', bg: 'success/5' },
   cardDont: { ...CARD, border: 'danger/20', bg: 'danger/5' },
   scene: { radius: 'md', border: 'border', bg: 'surface1', overflow: 'hidden' },

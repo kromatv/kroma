@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { platformRole } from '#ui/lib/a11y/control-role';
 import { StillHost } from '#ui/lib/press/control-platform';
-import { contentOf } from './focusable-content';
+import { drawnBy } from './focusable-content';
 import type { ControlAt } from './use-control.hook';
 
 function DisabledForm({ at }: Readonly<{ at: ControlAt }>): ReactNode {
@@ -14,9 +14,9 @@ function DisabledForm({ at }: Readonly<{ at: ControlAt }>): ReactNode {
       {...a11yState}
       accessibilityLabel={label}
       onLayout={onLayout}
-      style={[paint.dressed, focused ? paint.focusedStyle : null, animated]}
+      style={[paint.dressed, focused ? paint.focusedStyle : null, paint.disabledStyle, animated]}
     >
-      {contentOf(at, { focused, pressed: false })}
+      {drawnBy(at, { focused, pressed: false })}
     </StillHost>
   );
 }

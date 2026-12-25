@@ -1,21 +1,14 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { posterColors } from '@kromatv/core';
 import { Box, Icon, useStyleScope, useThemeVersion, WatchedBadge } from '@kromatv/ui/kit';
-import { episodeRowStyles, STILL_W } from '#web/features/catalog/detail/episode-row-styles';
+import { episodeRowStyles } from '#web/features/catalog/detail/episode-row-styles';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { wash } from '#web/shared/lib/style/art-styles';
 import { Image } from '#web/shared/ui';
 
-function PlayFace({ hovered }: Readonly<{ hovered: boolean }>) {
+function PlayFace() {
   return (
-    <Box
-      w={44}
-      h={44}
-      center
-      radius="circle"
-      bg="bg/50"
-      style={hovered ? episodeRowStyles.lift : episodeRowStyles.frost}
-    >
+    <Box style={episodeRowStyles.play}>
       <Icon name="player-play-filled" size={18} color="white" />
     </Box>
   );
@@ -29,13 +22,13 @@ function WatchedBar({ share }: Readonly<{ share: number }>) {
   );
 }
 
-type Watching = Readonly<{ watched: boolean; progress: number | null; hovered: boolean }>;
+type Watching = Readonly<{ watched: boolean; progress: number | null }>;
 
-function StillFaces({ watched, progress, hovered }: Watching) {
+function StillFaces({ watched, progress }: Watching) {
   return (
     <>
       {watched ? <WatchedBadge size={28} /> : null}
-      <PlayFace hovered={hovered} />
+      <PlayFace />
       {progress != null && !watched ? <WatchedBar share={progress} /> : null}
     </>
   );
@@ -52,15 +45,7 @@ export function EpisodeStill({
   useThemeVersion();
   const [from, to] = posterColors(episode.id);
   return (
-    <Box
-      w={STILL_W}
-      aspect={16 / 9}
-      shrink={0}
-      center
-      overflow="hidden"
-      radius="md"
-      style={wash(from, to, 135, scope)}
-    >
+    <Box style={[episodeRowStyles.still, wash(from, to, 135, scope)]}>
       <Image
         src={client.media.artwork.backdropFor(episode)}
         fit="cover"

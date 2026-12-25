@@ -2,7 +2,7 @@ import type { StoreCatalog, StoreModule } from '@kromatv/client/modules';
 import { moduleWords } from '@kromatv/core';
 import { Denied, useCap } from '@kromatv/module-sdk';
 import { useLocale, useT } from '@kromatv/ui';
-import { Box, PageHeader, Skeleton, Surface } from '@kromatv/ui/kit';
+import { Box, PageHeader, Skeleton, Surface, styles } from '@kromatv/ui/kit';
 import { useAdminPlatform } from '#admin/shared/platform/admin-platform';
 import { GonePage } from '#admin/shared/page/gone-page.component';
 import { type AdminModule, canUpdate } from '#admin/shared/module-api/module-api';
@@ -176,6 +176,12 @@ function Details({ view, life }: Readonly<{ view: ModuleView; life: ModuleLife }
   );
 }
 
+const s = styles({
+  columns: { gap: 16, align: 'flex-start', '@lg': { row: true } },
+  side: { w: '100%', shrink: 0, gap: 16, '@lg': { w: 320 } },
+  main: { flex: true, minW: 0, w: '100%', '@lg': { w: 'auto' } },
+});
+
 function ModulePage({ view, life }: Readonly<{ view: ModuleView; life: ModuleLife }>) {
   const locale = useLocale();
   const op = useModuleOps().activeByModule.get(view.id);
@@ -185,8 +191,8 @@ function ModulePage({ view, life }: Readonly<{ view: ModuleView; life: ModuleLif
     <Box gap={24}>
       <Header view={view} name={name} life={life} op={op} />
       <Busy name={name} life={life} op={op} />
-      <Box row={{ base: false, lg: true }} gap={16} align="flex-start">
-        <Box w={{ base: '100%', lg: 320 }} shrink={0} gap={16}>
+      <Box style={s.columns}>
+        <Box style={s.side}>
           <IdentityCard
             id={view.id}
             installed={view.installed}
@@ -196,7 +202,7 @@ function ModulePage({ view, life }: Readonly<{ view: ModuleView; life: ModuleLif
           />
           <SecurityCard id={view.id} name={name} source={permissionSourceOf(view)} />
         </Box>
-        <Box flex minW={0} w={{ base: '100%', lg: 'auto' }}>
+        <Box style={s.main}>
           <Details view={view} life={life} />
         </Box>
       </Box>
@@ -208,11 +214,11 @@ function DetailSkeleton() {
   return (
     <Box gap={16} aria-busy>
       <Skeleton w={280} h={28} radius="sm" />
-      <Box row={{ base: false, lg: true }} gap={16} align="flex-start">
-        <Box w={{ base: '100%', lg: 320 }} shrink={0}>
+      <Box style={s.columns}>
+        <Box style={s.side}>
           <Skeleton w="100%" h={200} radius="xl" />
         </Box>
-        <Box flex minW={0} w={{ base: '100%', lg: 'auto' }}>
+        <Box style={s.main}>
           <Skeleton w="100%" h={320} radius="xl" />
         </Box>
       </Box>

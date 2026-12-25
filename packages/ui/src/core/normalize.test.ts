@@ -14,6 +14,11 @@ describe('normalize', () => {
     });
   });
 
+  it('lines digits up, and leaves them alone when told not to', () => {
+    expect(normalize({ tabular: true }, 0)).toEqual({ fontVariant: ['tabular-nums'] });
+    expect(normalize({ tabular: false }, 0)).toEqual({});
+  });
+
   it('expands an edge shorthand into all four sides, so a later layer can beat it', () => {
     expect(normalize({ p: 12 }, 0)).toEqual({
       paddingTop: 12,
@@ -86,11 +91,13 @@ describe('split', () => {
   });
 
   it('rejects an unknown state rather than emitting it as a style key', () => {
-    expect(() => split({ _active: { bg: 'accent' } }, 0)).toThrow(/unknown state "_active"/);
+    expect(() => split({ _active: { bg: 'accent' } }, 0)).toThrow(
+      "'_active' is not a condition a style knows",
+    );
   });
 
   it('names the states it does accept, so the error is actionable', () => {
-    expect(() => split({ _pressed: {} }, 0)).toThrow(/_hover/);
+    expect(() => split({ ':pressed': {} }, 0)).toThrow("A state is ':hover', ':focus', ':press'");
   });
 });
 
@@ -205,5 +212,19 @@ describe('split', () => {
     expect(split(decl, 1)?.rest).toEqual({ paddingStart: 12, paddingEnd: 12 });
     expect(split(decl, 1)?.states.hover).toEqual({ paddingStart: 10, paddingEnd: 10 });
     expect(split(decl, 1)?.breakpoints).not.toBe(0);
+  });
+
+  it('takes back what a flag turned on where a wider block turns it off', () => {
+    const decl = { row: true, center: true, '@md': { row: false }, '@tv': { center: false } };
+
+    expect(split(decl, 0).rest).toMatchObject({ flexDirection: 'row' });
+    expect(split(decl, 1).rest).toEqual({ alignItems: 'center', justifyContent: 'center' });
+    expect(split(decl, 3).rest).toEqual({});
+  });
+
+  it('leaves alone what another key stated where a flag is turned off', () => {
+    const decl = { center: true, align: 'flex-end', '@md': { center: false } };
+
+    expect(split(decl, 1).rest).toEqual({ alignItems: 'flex-end' });
   });
 });

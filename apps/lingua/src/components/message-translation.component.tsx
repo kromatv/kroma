@@ -1,3 +1,4 @@
+import { styles } from '@kromatv/ui/kit';
 import { Column, Row } from '@kromatv/ui/kit/atoms/box';
 import { HighlightedField } from '#site/components/highlighted-field.component';
 import { MessageIssues } from '#site/components/message-issues.component';
@@ -36,13 +37,17 @@ function ReadOnly({ row, field }: Readonly<TranslationProps>) {
   return <PlaceableText text={field.value || 'Not translated yet'} look={look} />;
 }
 
+const s = styles({
+  side: { gap: 6, grow: 1, shrink: 1, basis: 'auto', minW: 0, '@md': { basis: 0 } },
+});
+
 /** The viewer's text for one form of a message: the field to write it in when it is `editable`, how its last save went, and what is wrong with it. */
 export function MessageTranslation({
   editable,
   ...message
 }: Readonly<TranslationProps & { editable: boolean }>) {
   return (
-    <Column gap={6} grow={1} shrink={1} basis={{ base: 'auto', md: 0 }} minW={0}>
+    <Column style={s.side}>
       {editable ? <Written {...message} /> : <ReadOnly {...message} />}
       <MessageIssues issues={message.field.issues} />
     </Column>

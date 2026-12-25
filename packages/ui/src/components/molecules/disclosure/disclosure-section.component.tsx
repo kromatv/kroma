@@ -71,7 +71,6 @@ function DisclosureRow({ label, ruled = true, children }: Readonly<DisclosureRow
         onPress={toggle}
         ring="inside"
         style={s.trigger}
-        states={TRIGGER_STATES}
       >
         {children}
         <Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} color="textMuted" />
@@ -93,8 +92,6 @@ function DisclosureRegion({
   return <Box style={style}>{children}</Box>;
 }
 
-const TRIGGER_STATES = { hover: { opacity: 0.85 }, disabled: { opacity: 0.4 } } as const;
-
 const s = styles({
   trigger: {
     row: true,
@@ -103,6 +100,8 @@ const s = styles({
     gap: 12,
     py: 16,
     self: 'stretch',
+    ':hover': { opacity: 0.85 },
+    ':disabled': { opacity: 0.4 },
   },
 });
 

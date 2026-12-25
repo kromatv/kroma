@@ -1,7 +1,7 @@
 import type { CastMember } from '@kromatv/client/media';
 import { personSegment, sizedImageUrl } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Focusable, FocusRing, styles, sv, Text } from '@kromatv/ui/kit';
+import { Focusable, FocusRing, styles, Text } from '@kromatv/ui/kit';
 import { CastInitials } from '#web/features/catalog/detail/rails/cast-initials.component';
 import { imageUrl } from '#web/shared/lib/connection/api';
 import { Image } from '#web/shared/ui';
@@ -10,10 +10,10 @@ import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 const WIDTH = 112;
 
 const s = styles({
+  tile: { shrink: 0, align: 'center', w: 96, '@md': { w: WIDTH } },
+  name: { 'group:hover': { color: 'accent' }, 'group:focus': { color: 'accent' } },
   avatar: { w: '100%', aspectRatio: 1, radius: 'circle', mb: 11 },
 });
-
-const castTile = sv({ base: { shrink: 0, align: 'center', w: { base: 96, md: WIDTH } } });
 
 type Person = Readonly<{ person: CastMember }>;
 
@@ -32,10 +32,10 @@ function Portrait({ person }: Person) {
   );
 }
 
-function CastWords({ person, lit }: Person & Readonly<{ lit: boolean }>) {
+function CastWords({ person }: Person) {
   return (
     <>
-      <Text variant="label" color={lit ? 'accent' : 'text'} textAlign="center" lines={2}>
+      <Text variant="label" textAlign="center" lines={2} style={s.name}>
         {person.name}
       </Text>
       {person.character ? (
@@ -52,17 +52,15 @@ export function CastTile({ person }: Person) {
   const t = useT();
   return (
     <Focusable
-      sv={castTile}
+      style={s.tile}
       focusScale={1.06}
       label={t('person.viewWorks', { name: person.name })}
       asChild
     >
-      {({ hovered, focused }) => (
-        <RouteLink to="/people/$person" params={{ person: personSegment(person) }}>
-          <Portrait person={person} />
-          <CastWords person={person} lit={hovered || focused} />
-        </RouteLink>
-      )}
+      <RouteLink to="/people/$person" params={{ person: personSegment(person) }}>
+        <Portrait person={person} />
+        <CastWords person={person} />
+      </RouteLink>
     </Focusable>
   );
 }

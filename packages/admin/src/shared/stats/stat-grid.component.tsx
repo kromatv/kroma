@@ -1,5 +1,5 @@
 import type { MessageKey } from '@kromatv/i18n';
-import { SettingLine, TABULAR } from '@kromatv/module-sdk';
+import { SettingLine } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import {
   Grid,
@@ -38,7 +38,7 @@ function FigureLine({ stat }: Readonly<{ stat: Stat }>) {
   const t = useT();
   return (
     <SettingLine label={t(stat.labelKey)} hint={stat.unit}>
-      <Text variant="label" color={stat.color ?? 'text'} style={TABULAR}>
+      <Text variant="label" color={stat.color ?? 'text'} tabular>
         {stat.value}
       </Text>
     </SettingLine>

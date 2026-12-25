@@ -8,8 +8,11 @@ afterEach(() => {
 });
 
 function answeringAfter(ms: number, status = 200) {
-  const health = vi.fn(async () => {
-    await new Promise((arrive) => setTimeout(arrive, ms));
+  const health = vi.fn(async (_url: string, { signal }: RequestInit) => {
+    await new Promise((arrive, giveUp) => {
+      setTimeout(arrive, ms);
+      signal?.addEventListener('abort', giveUp);
+    });
     return Response.json({ status: 'ok' }, { status });
   });
   vi.stubGlobal('fetch', health);
@@ -51,11 +54,22 @@ it('measures an address once', async () => {
   expect(health).toHaveBeenCalledTimes(asked);
 });
 
-it('takes a silent server for a near one, and measures it again', async () => {
+it('takes a server that refuses for a near one, and measures it again', async () => {
   answeringAfter(300, 503);
   await expect(verdict('https://back.test')).resolves.toBe(false);
 
   answeringAfter(300);
 
   await expect(verdict('https://back.test')).resolves.toBe(true);
+});
+
+it('finds a server far while a busy line keeps its answer, and near once it is in', async () => {
+  answeringAfter(4000);
+  await expect(verdict('https://busy.test')).resolves.toBe(true);
+  expect(isKnownFarAway('https://busy.test')).toBe(true);
+
+  answeringAfter(20);
+
+  await expect(verdict('https://busy.test')).resolves.toBe(false);
+  expect(isKnownFarAway('https://busy.test')).toBe(false);
 });

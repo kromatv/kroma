@@ -34,7 +34,7 @@ import {
   type ThemeMode,
   writeMode as writeGround,
 } from './core/theme-mode';
-import type { StyleDecl } from './core/types';
+import type { EntryDecl } from './core/types';
 import { KitSettingsContext, useKitSettings } from './lib/kit-settings';
 
 export interface StyleTestHost {
@@ -53,7 +53,7 @@ export interface StyleTestHost {
   pinDesignWidth: StyleRuntime['breakpoints']['pinDesignWidth'];
   currentBreakpoint: () => ReturnType<typeof readCurrentBreakpoint>;
   breakpointIndex: () => number;
-  styles: <const N extends string>(decls: { readonly [K in N]: StyleDecl }) => Styles<N>;
+  styles: <const N extends string>(decls: { readonly [K in N]: EntryDecl }) => Styles<N>;
   sv: typeof defineRecipe;
   color: typeof resolveColor;
   normalize: typeof normalizeDecl;

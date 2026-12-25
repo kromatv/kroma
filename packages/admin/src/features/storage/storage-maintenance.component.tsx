@@ -3,6 +3,7 @@ import { SettingLine, useAdminHost, useAsyncAction } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
 import { Button, ListRow, Section, Text } from '@kromatv/ui/kit';
 import { CacheLimitSelect } from '#admin/features/storage/cache-limit-select.component';
+import { NOT_MEASURED } from '#admin/features/storage/storage-usage';
 import {
   type DangerWords,
   useDangerQuestion,
@@ -60,7 +61,9 @@ function useDangerActions({ cache, reload }: MaintenanceProps): DangerAction[] {
   const askReset = useDangerQuestion(RESET_WORDS);
   const clear: DangerAction = {
     title: t('admin.clearCache'),
-    desc: t('admin.clearCacheDesc', { size: fmt.bytes(cache.bytes) }),
+    desc: t('admin.clearCacheDesc', {
+      size: cache.imagesMeasured ? fmt.bytes(cache.bytes) : NOT_MEASURED,
+    }),
     label: t('admin.clearNow'),
     busyLabel: t('admin.clearing'),
     act: () => client.admin.clearCache().then(reload),

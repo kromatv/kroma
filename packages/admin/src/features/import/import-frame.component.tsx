@@ -10,6 +10,7 @@ import {
   type GuidedFlowMoveProps,
   Row,
   Surface,
+  styles,
   Text,
   useBreakpoint,
 } from '@kromatv/ui/kit';
@@ -19,7 +20,11 @@ type Band = Readonly<{ children?: ReactNode }>;
 type Line = Readonly<{ children: ReactNode }>;
 type Move = Readonly<GuidedFlowMoveProps>;
 
-const PAD = { base: 0, md: 28 } as const;
+const s = styles({
+  header: { gap: 8, pb: 4, '@md': { px: 28, pt: 28 } },
+  panel: { gap: 20, py: 20, '@md': { px: 28 } },
+  footer: { align: 'center', wrap: true, gap: 12, py: 16, '@md': { px: 28 } },
+});
 
 const MOVE = {
   previous: { face: { variant: 'ghost', icon: 'chevron-left' }, word: 'common.back' },
@@ -29,11 +34,7 @@ const MOVE = {
 const InConsole = createContext(false);
 
 function ConsoleHeader({ children }: Band) {
-  return (
-    <Box gap={8} px={PAD} pt={PAD} pb={4}>
-      {children}
-    </Box>
-  );
+  return <Box style={s.header}>{children}</Box>;
 }
 
 function ConsoleTitle({ children }: Line) {
@@ -49,20 +50,14 @@ function ConsoleSubtitle({ children }: Line) {
 }
 
 function ConsolePanel({ children }: Band) {
-  return (
-    <Box gap={20} px={PAD} py={20}>
-      {children}
-    </Box>
-  );
+  return <Box style={s.panel}>{children}</Box>;
 }
 
 function ConsoleFooter({ children }: Band) {
   return (
     <>
       <Divider />
-      <Row align="center" wrap gap={12} px={PAD} py={16}>
-        {children}
-      </Row>
+      <Row style={s.footer}>{children}</Row>
     </>
   );
 }

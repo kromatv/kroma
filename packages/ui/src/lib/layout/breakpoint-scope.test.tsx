@@ -12,7 +12,7 @@ import { useBreakpoint } from '#ui/core/use-breakpoint.hook';
 import { layout, measuring } from '#ui/testing';
 import { BreakpointScope } from './breakpoint-scope.component';
 
-const s = styles({ pane: { px: { base: 8, md: 24, lg: 32 } } });
+const s = styles({ pane: { px: 8, '@md': { px: 24 }, '@lg': { px: 32 } } });
 
 function Probe() {
   return (
@@ -30,7 +30,9 @@ function inPane(windowWidth: number, children: ReactNode = <Probe />) {
   );
 }
 
-const CARD = sv({ base: { py: { base: 4, md: 20 } } });
+const PER_STEP: object = { p: { base: 2, lg: 40 } };
+
+const CARD = sv({ base: { py: 4, '@md': { py: 20 } } });
 
 function Card() {
   const paint = useSv(CARD)();
@@ -78,8 +80,8 @@ describe('BreakpointScope', () => {
     expect(getComputedStyle(probe(container)).paddingLeft).toBe('24px');
   });
 
-  it("resolves a responsive prop at the pane's step", () => {
-    const { container } = inPane(1440, <Box testID="probe" p={{ base: 2, lg: 40 }} />);
+  it("resolves a prop stated per step at the pane's step", () => {
+    const { container } = inPane(1440, <Box testID="probe" {...PER_STEP} />);
 
     layout(measuring(container), { width: 500 });
 

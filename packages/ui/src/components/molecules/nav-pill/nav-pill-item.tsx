@@ -41,12 +41,12 @@ const navPillItemVariants = svFor<{
     lit: {
       true: { label: { color: 'accentText' }, icon: { color: 'accentText' } },
       false: {
-        label: { _focus: { color: 'text' } },
-        icon: { _focus: { color: 'text' } },
+        label: { ':focus': { color: 'text' } },
+        icon: { ':focus': { color: 'text' } },
       },
     },
     /** The active item already wears the lens, so it takes no focus wash on top. */
-    active: { true: {}, false: { root: { _focus: { bg: 'tint/10' } } } },
+    active: { true: {}, false: { root: { ':focus': { bg: 'tint/10' } } } },
   },
   defaults: { size: 'tv', lit: false, active: false },
 });

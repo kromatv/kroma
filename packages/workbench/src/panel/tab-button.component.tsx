@@ -43,7 +43,7 @@ const tabButton = sv({
       gap: 7,
       shrink: 1,
       minW: 0,
-      _focus: { bg: 'white/6' },
+      ':focus': { bg: 'white/6' },
     },
     label: { fontSize: 12.5, fontWeight: '600', shrink: 1, color: 'textDim' },
   },
