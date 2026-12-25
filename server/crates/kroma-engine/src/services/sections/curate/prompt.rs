@@ -1,63 +1,32 @@
-use crate::i18n;
+use crate::services::llm::{in_each_language, text_shape};
 
 use super::catalog::{CatalogEntry, MIN_ITEMS};
 
 // Cap on LLM editorial collections kept from one reply.
 pub(super) const MAX_LLM: usize = 14;
 
-// JSON shape fragment for one collection, with `title`/`reason` as objects keyed
-// by every content language code (e.g. `"title":{"en":string,"fr":string}`).
-fn collection_shape() -> String {
-    let fields = i18n::content_locales()
-        .iter()
-        .map(|l| format!("\"{l}\":string"))
-        .collect::<Vec<_>>()
-        .join(",");
-    format!("{{\"title\":{{{fields}}},\"reason\":{{{fields}}},\"members\":[string]}}")
-}
-
-// The language rule shared by both curate prompts.
-fn language_rule() -> String {
-    let codes = i18n::content_locales().join(", ");
-    format!(
-        "- \"title\" and \"reason\" are objects keyed by language code ({codes}) \
-         provide EVERY listed language. Title < 5 words; reason is one short clause."
-    )
-}
-
 /// Build the (system, user) prompt asking the model to curate editorial
 /// collections **from the supplied library titles only**.
 pub fn build_curate_prompt(catalog: &[&CatalogEntry]) -> (String, String) {
-    let shape = collection_shape();
-    let lang_rule = language_rule();
-    let system = format!(
-        "You are the editorial curator of a personal film & TV library. From the catalog \
-         below you assemble compelling themed collections a cinephile would browse.\n\
-         Reply with STRICT JSON only no prose, no markdown, no code fences an array shaped:\n\
-         [{shape}]\n\
-         Rules:\n\
-         - Curate a VARIED mix: genre showcases (\"Best Horror\"), acclaimed/Top-list style \
+    let rules = format!(
+        "- Curate a VARIED mix: genre showcases (\"Best Horror\"), acclaimed/Top-list style \
          (\"Modern Classics\", \"IMDb Top\"), franchises & sagas, a decade/era, and a mood.\n\
          - \"members\" MUST be titles copied EXACTLY from the catalog below never invent titles. \
-         8-30 members each; only include a collection if it has at least {MIN_ITEMS} real members.\n\
-         {lang_rule}\n\
-         - Return between 6 and {MAX_LLM} distinct collections."
+         8-30 members each; only include a collection if it has at least {MIN_ITEMS} real members."
     );
+    let lines: String = catalog.iter().map(|entry| catalog_line(entry)).collect();
+    let user = format!("Catalog (title (year) genres):\n{lines}\nReturn the JSON array now.");
+    (asked_for(CATALOG_BELOW, &rules), user)
+}
 
-    let mut user = String::from("Catalog (title (year) genres):\n");
-    for e in catalog {
-        let year = e.year.map(|y| y.to_string()).unwrap_or_default();
-        let genres = e
-            .genres
-            .iter()
-            .take(2)
-            .cloned()
-            .collect::<Vec<_>>()
-            .join(", ");
-        user.push_str(&format!("- {} ({}) {}\n", e.title, year, genres));
-    }
-    user.push_str("\nReturn the JSON array now.");
-    (system, user)
+const CATALOG_BELOW: &str = "You are the editorial curator of a personal film & TV library. From the catalog \
+    below you assemble compelling themed collections a cinephile would browse.\n\
+    Reply with STRICT JSON only no prose, no markdown, no code fences an array shaped:";
+
+fn catalog_line(entry: &CatalogEntry) -> String {
+    let year = entry.year.map(|year| year.to_string()).unwrap_or_default();
+    let genres = entry.genres[..entry.genres.len().min(2)].join(", ");
+    format!("- {} ({year}) {genres}\n", entry.title)
 }
 
 /// (system, user) for the **tool-driven** curate flow. The model explores the
@@ -66,33 +35,40 @@ pub fn build_curate_prompt(catalog: &[&CatalogEntry]) -> (String, String) {
 /// shape as [`build_curate_prompt`] except `members` are catalog **ids** the
 /// tools returned (resolved by [`resolve_members_by_id`]), so resolution is exact.
 pub fn tool_curate_prompt() -> (String, String) {
-    let shape = collection_shape();
-    let lang_rule = language_rule();
-    let system = format!(
-        "You are the editorial curator of a personal film & TV library. You have tools to \
-         explore it: list_genres, list_people, find_titles (filter by genre / director / actor / \
-         keyword / kind / year / rating, with sort + limit) and get_title. Use them to discover \
-         what the library actually contains, then assemble compelling, VARIED themed collections \
-         a cinephile would browse.\n\
-         Plan: call list_genres and list_people to see what's available, then call find_titles to \
-         gather the members for each collection idea.\n\
-         When done, reply with STRICT JSON only no prose, no markdown, no code fences an array:\n\
-         [{shape}]\n\
-         Rules:\n\
-         - \"members\" MUST be catalog **ids** returned by the tools (each title's \"id\" field) \
+    let rules = format!(
+        "- \"members\" MUST be catalog **ids** returned by the tools (each title's \"id\" field) \
          never titles, never invented ids.\n\
          - Curate a varied mix: genre showcases (\"Best Horror\"), acclaimed/top-list style \
          (\"Modern Classics\"), a director or actor spotlight, a franchise/saga, a decade/era, and \
          a mood. {MIN_ITEMS}-30 members each; only keep a collection with at least {MIN_ITEMS} real \
-         members.\n\
-         {lang_rule}\n\
+         members."
+    );
+    let user = "Explore the library with the tools, then return the JSON array of collections \
+         with members as catalog ids.";
+    (asked_for(TOOLS_TO_EXPLORE, &rules), user.to_string())
+}
+
+const TOOLS_TO_EXPLORE: &str = "You are the editorial curator of a personal film & TV library. You have tools to \
+    explore it: list_genres, list_people, find_titles (filter by genre / director / actor / \
+    keyword / kind / year / rating, with sort + limit) and get_title. Use them to discover \
+    what the library actually contains, then assemble compelling, VARIED themed collections \
+    a cinephile would browse.\n\
+    Plan: call list_genres and list_people to see what's available, then call find_titles to \
+    gather the members for each collection idea.\n\
+    When done, reply with STRICT JSON only no prose, no markdown, no code fences an array:";
+
+fn asked_for(job: &str, rules: &str) -> String {
+    let text = text_shape();
+    let codes = in_each_language(str::to_string);
+    format!(
+        "{job}\n\
+         [{{\"title\":{text},\"reason\":{text},\"members\":[string]}}]\n\
+         Rules:\n\
+         {rules}\n\
+         - \"title\" and \"reason\" are objects keyed by language code ({codes}) \
+         provide EVERY listed language. Title < 5 words; reason is one short clause.\n\
          - Return between 6 and {MAX_LLM} distinct collections."
-    );
-    let user = String::from(
-        "Explore the library with the tools, then return the JSON array of collections \
-         with members as catalog ids.",
-    );
-    (system, user)
+    )
 }
 
 #[cfg(test)]
