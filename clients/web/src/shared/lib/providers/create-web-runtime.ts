@@ -4,6 +4,7 @@ import { loadSession } from '@kromatv/client/accounts';
 import { createQueryClient, type QueryClient } from '@kromatv/client/query';
 import { deviceLocale, exchangeOnce } from '@kromatv/core';
 import { withLocalAddressSpace } from '@kromatv/ui';
+import { withAnswersAhead } from '../connection/answers-ahead';
 import { apiBase } from '../connection/api';
 import { createQueries } from '../catalog/queries';
 import { keepReads } from './kept-reads';
@@ -30,7 +31,7 @@ function createServerClient(app?: AppIdentity): QueryClient {
   return createQueryClient({
     baseUrl: apiBase(),
     locale: deviceLocale(),
-    fetch: withLocalAddressSpace(globalThis.fetch.bind(globalThis)),
+    fetch: withAnswersAhead(withLocalAddressSpace(globalThis.fetch.bind(globalThis))),
     app,
   });
 }

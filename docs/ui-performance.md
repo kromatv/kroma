@@ -87,11 +87,21 @@ A phone takes about half a second to run the script the web client starts from.
 Run in one go, nothing answers meanwhile. So:
 
 - The page every address starts from holds the logo and the colours it needs, and
-  is drawn before the style sheet arrives. Only the script waits for that sheet.
+  is drawn before the style sheet and the fonts arrive. Only the script waits for
+  that sheet.
 - The build cuts the script into parts (`packages/bundler/src/boot-parts/`): the
   installed packages first, then the client. The page imports them one at a time
   and lets a frame or a press through between two. What a part costs is guessed
   from the calls its modules make as they load and from their length.
+- A small script inside the page, `clients/web/src/open-ahead.ts`, says what the
+  page asks the server for and in which order. The build writes the names of the
+  files into it (`PAGE_FILES`). Somebody signed in gets the client, then the home.
+- For a visitor with no account it asks for a picture first, under a number it
+  draws, and shows it behind the logo exactly where the sign-in page will have it.
+  The list of covers, asked for under the same number (`/api/splash?draw=`),
+  starts with that picture, so the page never waits for the list to know which
+  picture to load. The answers wait in the page until the client asks for them
+  (`clients/web/src/shared/lib/connection/answers-ahead.ts`).
 - `clients/web/src/client.tsx` makes the router, asks for the sign-in page and
   takes over the document in tasks of their own, and the routes are drawn once
   the document is taken over.
@@ -108,6 +118,16 @@ npx lighthouse https://your.server/ --only-categories=performance --preset=deskt
 ```
 
 Two runs on one build can be five points apart, so read the middle one of five.
+
+The speed index is what the sign-in page has the least room in. It falls with
+the time the picture lands, so nothing may be asked for before it. Three things a
+browser does to that page:
+
+- Chrome holds the first paint a tenth of a second for a font preloaded in the
+  head, so the build moves those lines to the body.
+- An `Image` made by a script is asked for once that script ends. A
+  `<link rel="preload">` put in the page is asked for at once.
+- The encoding has to stand in the first kilobyte, so the script comes after it.
 
 ## Which tool answers what
 

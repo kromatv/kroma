@@ -8,6 +8,7 @@ use axum::response::Response;
 use serde::Deserialize;
 
 use crate::api::error::json_error;
+use crate::api::splash;
 use crate::api::util::blocking;
 use crate::infra::image::SizedRendition;
 use crate::state::SharedState;
@@ -23,6 +24,7 @@ pub fn routes() -> Router<SharedState> {
         .route("/items/{id}/poster", get(posters::item_poster))
         .route("/items/{id}/card", get(card::item_card))
         .route("/images/{name}", get(image))
+        .route("/images/splash/{draw}", get(splash::first_picture))
 }
 
 // A fixed set bounds the cache on disk. 1280 is the top because a backdrop master is TMDB's w1280,

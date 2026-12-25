@@ -1,0 +1,9 @@
+import { readRaw, type SessionStorage } from '../../core/session/storage';
+
+export const SESSION_KEY = 'kroma.session';
+
+/** Whether a session is kept on this device, without reading what it holds:
+ *  what a page can ask before its app has loaded. */
+export function holdsSession(backend?: SessionStorage | null): boolean {
+  return readRaw(SESSION_KEY, backend) !== null;
+}

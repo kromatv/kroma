@@ -1,4 +1,5 @@
 import { act, render } from '@testing-library/react';
+import { Dimensions } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 import { layout, measuring } from '#ui/testing';
 import { SplashBackdrop } from './splash-backdrop.component';
@@ -54,17 +55,19 @@ describe('SplashBackdrop', () => {
     ]);
   });
 
-  it('gives the artwork its drift once it knows how large the screen is', () => {
+  it('drifts as in a full window from its first frame, then as its own box has it', () => {
+    const window = { width: 1280, height: 720 };
+    vi.spyOn(Dimensions, 'get').mockReturnValue({ ...window, scale: 1, fontScale: 1 });
     const { container } = render(<SplashBackdrop covers={COVERS} />);
     const artwork = () => container.querySelector('img')?.parentElement?.parentElement?.className;
-    const still = artwork();
+    const first = artwork();
 
-    layout(measuring(container), { width: 1920, height: 1080 });
-    const drifting = artwork();
+    layout(measuring(container), window);
+    const full = artwork();
     layout(measuring(container), { width: 1920, height: 1080 });
 
-    expect(drifting).not.toBe(still);
-    expect(artwork()).toBe(drifting);
+    expect(full).toBe(first);
+    expect(artwork()).not.toBe(first);
   });
 
   it('stays on a cover that is alone and fetches nothing', () => {
