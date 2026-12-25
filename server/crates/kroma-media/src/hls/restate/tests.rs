@@ -1,7 +1,9 @@
 use super::super::leading::testing::{
-    Picture, carrying, ends_where_its_boxes_end, key, picture, shown, sound_bytes, sounds,
+    KEY, MOOF_BASED, NOT_KEY, Picture, carrying, ends_where_its_boxes_end, flagged, key, picture,
+    shown, sound_bytes, sounds,
 };
 use super::super::params::testing::{AUD, idr, init, marked, pps, sample, slice, sps};
+use super::super::retime::testing::mp4;
 use super::*;
 
 fn header() -> Config {
@@ -14,6 +16,30 @@ fn fragment(pictures: &[(Picture, Vec<Vec<u8>>)]) -> Vec<u8> {
         .map(|(shown, nals)| (*shown, sample(nals)))
         .unzip();
     carrying(0, &shown, &units)
+}
+
+fn sized(units: &[Vec<u8>]) -> Vec<u32> {
+    units
+        .iter()
+        .map(|unit| u32::try_from(unit.len()).expect("a short unit"))
+        .collect()
+}
+
+fn terse(flags: u32, words: &[u32], mdat: &[u8]) -> Vec<u8> {
+    let first = usize::from(flags & FIRST_SAMPLE_FLAGS != 0);
+    let header = if mdat[3] == 1 { 16 } else { 8 };
+    let moof = |data: usize| {
+        let fields: Vec<u8> = [words.len() - first, data]
+            .map(|field| u32::try_from(field).expect("a short segment"))
+            .iter()
+            .chain(words)
+            .flat_map(|word| word.to_be_bytes())
+            .collect();
+        let tfhd = flagged(b"tfhd", (0, MOOF_BASED), &1u32.to_be_bytes());
+        let trun = flagged(b"trun", (0, 1 | flags), &fields);
+        mp4(b"moof", &mp4(b"traf", &[tfhd, trun].concat()))
+    };
+    [moof(moof(0).len() + header).as_slice(), mdat].concat()
 }
 
 fn leaning() -> Vec<u8> {
@@ -215,4 +241,54 @@ fn the_header_set_is_restated_on_a_keyframe_whose_mark_differs_from_the_header()
     let (served, _) = restated_from(opening, &before);
 
     assert_eq!(payloads(&served)[0], sample(&[marked(pps(20), 2), idr(1)]));
+}
+
+#[test]
+fn a_run_that_flags_its_first_picture_alone_has_one_keyframe() {
+    let before = after(&[pps(36), idr(0)]);
+    let run = |first: u32, units: &[Vec<u8>]| {
+        let words = [vec![first], sized(units)].concat();
+        terse(
+            FIRST_SAMPLE_FLAGS | SIZE,
+            &words,
+            &mp4(b"mdat", &units.concat()),
+        )
+    };
+    let units = [sample(&[slice(1)]), sample(&[slice(2)])];
+    let leading = [sample(&[marked(pps(36), 1), slice(1)]), units[1].clone()];
+
+    assert_eq!(
+        restated_from(run(KEY, &units), &before).0,
+        run(KEY, &leading)
+    );
+    assert_eq!(
+        restated_from(run(NOT_KEY, &units), &before).0,
+        run(NOT_KEY, &units)
+    );
+}
+
+#[test]
+fn a_segment_that_says_too_little_to_be_rewritten_is_served_as_it_came() {
+    let keyframe = [sample(&[idr(1)])];
+    let picture = [sample(&[slice(1)])];
+    let mdat = |units: &[Vec<u8>]| mp4(b"mdat", &units.concat());
+    let large = [
+        b"\0\0\0\x01mdat".as_slice(),
+        &(16 + keyframe[0].len()).to_be_bytes(),
+        &keyframe[0],
+    ]
+    .concat();
+    let unflagged = terse(SIZE, &sized(&picture), &mdat(&picture));
+    let unsized_run = [
+        terse(DURATION, &[1000], &mdat(&keyframe)),
+        mp4(b"free", b""),
+    ]
+    .concat();
+    let large = terse(SIZE, &sized(&keyframe), &large);
+
+    for segment in [unflagged, unsized_run, large] {
+        let (served, _) = restated_from(segment.clone(), &after(&[pps(36), idr(0)]));
+
+        assert_eq!(served, segment);
+    }
 }

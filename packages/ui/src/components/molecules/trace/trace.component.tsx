@@ -3,7 +3,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
-import { type StyleScope, sharedStyle, sv, useStyleScope } from '#ui/core';
+import { type StyleScope, sharedStyle, useStyleScope, styles } from '#ui/core';
 import { type ChangeDetails, defineControl, useControl } from '#ui/lib/control';
 import { type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
 import { nameOf } from '#ui/lib/a11y/name-of';
@@ -137,8 +137,7 @@ function Line({ label, press, href, expanded, children }: Readonly<LineProps>) {
       href={href}
       ring="inside"
       focusScale={1}
-      sv={traceLine}
-      style={style}
+      style={[s.line, style]}
     >
       {children}
       {expanded === undefined ? null : (
@@ -148,9 +147,7 @@ function Line({ label, press, href, expanded, children }: Readonly<LineProps>) {
   );
 }
 
-const traceLine = sv({
-  base: { _hover: { bg: 'tint/5' }, _focus: { bg: 'tint/8' } },
-});
+const s = styles({ line: { ':hover': { bg: 'tint/5' }, ':focus': { bg: 'tint/8' } } });
 
 /**
  * The steps an agent took: a list of lines, each an icon, a title and the

@@ -15,17 +15,17 @@ const navItem = svFor<{ root: StyleDecl; label: StyleDecl; glyph: { color: strin
       minH: 40,
       px: SHELL.px,
       radius: SHELL.radius,
-      _hover: { bg: 'tint/5' },
+      ':hover': { bg: 'tint/5' },
     },
-    label: { color: 'textMuted', _hover: { color: 'text' } },
-    glyph: { color: 'textMuted', _hover: { color: 'text' } },
+    label: { color: 'textMuted', ':hover': { color: 'text' } },
+    glyph: { color: 'textMuted', ':hover': { color: 'text' } },
   },
   variants: {
     current: {
       true: {
-        root: { bg: 'accentSoft', _hover: { bg: 'accentSoftHover' } },
-        label: { color: 'accentText', _hover: { color: 'accentText' } },
-        glyph: { color: 'accentText', _hover: { color: 'accentText' } },
+        root: { bg: 'accentSoft', ':hover': { bg: 'accentSoftHover' } },
+        label: { color: 'accentText', ':hover': { color: 'accentText' } },
+        glyph: { color: 'accentText', ':hover': { color: 'accentText' } },
       },
     },
   },

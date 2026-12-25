@@ -46,7 +46,7 @@ export function SeekBarLabels({
 }
 
 const s = styles({
-  time: { font: 'ui', fontWeight: '600', color: 'text', fontVariant: ['tabular-nums'] },
+  time: { font: 'ui', fontWeight: '600', color: 'text', tabular: true },
   muted: { fontWeight: '500' },
   shrink: { shrink: 1 },
 });

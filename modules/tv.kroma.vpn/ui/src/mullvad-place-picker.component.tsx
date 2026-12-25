@@ -12,10 +12,10 @@ type PlaceProps = Readonly<{ place: MullvadPlaceBody; onChange: (next: MullvadPl
  *  whether a rented server will do. */
 export function MullvadPlacePicker({ place, onChange }: PlaceProps) {
   const t = useT();
-  const { countries, cities, loaded, failed } = useMullvadPlaces(place);
+  const { countries, cities, owned, loaded, failed } = useMullvadPlaces(place);
   return (
     <>
-      <OwnedOnly place={place} onChange={onChange} />
+      <OwnedOnly place={place} owned={owned} onChange={onChange} />
       <MetaLine color="dangerHover" text={failed ? t('vpn.mullvadPlacesFailed') : null} />
       <Row wrap gap={12}>
         <PlaceSelect
@@ -39,7 +39,7 @@ export function MullvadPlacePicker({ place, onChange }: PlaceProps) {
   );
 }
 
-function OwnedOnly({ place, onChange }: PlaceProps) {
+function OwnedOnly({ place, owned, onChange }: PlaceProps & Readonly<{ owned: MullvadPlaceBody }>) {
   const t = useT();
   return (
     <Row between align="center" gap={12}>
@@ -49,7 +49,7 @@ function OwnedOnly({ place, onChange }: PlaceProps) {
       </Box>
       <Switch
         checked={place.ownedOnly}
-        onCheckedChange={(ownedOnly) => onChange({ ...place, ownedOnly })}
+        onCheckedChange={(wanted) => onChange(wanted ? owned : { ...place, ownedOnly: false })}
         label={t('vpn.mullvadOwnedOnly')}
       />
     </Row>

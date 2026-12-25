@@ -9,7 +9,7 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { Field } from '#ui/components/molecules/field';
-import { styles, sv } from '#ui/core';
+import { styles } from '#ui/core';
 import { useCommand } from './command-context.hook';
 import { type CommandItem, type CommandSection, METRICS } from './command-list';
 
@@ -70,7 +70,7 @@ function Input({ placeholder, listPlaceholder, label = 'Search' }: Readonly<Comm
 function Back({ page }: Readonly<{ page: CommandItem }>) {
   const { back, backLabel } = useCommand('Input');
   return (
-    <Focusable label={backLabel} ring={false} onPress={back} sv={backChip}>
+    <Focusable label={backLabel} ring={false} onPress={back} style={s.back}>
       <Icon name="arrow-left" size={14} color="textMuted" />
       <Text variant="meta" color="textMuted" lines={1} style={s.backLabel}>
         {page.label}
@@ -158,8 +158,8 @@ function Footer({ children }: Readonly<{ children?: ReactNode }>) {
 
 const FOOTER_HEIGHT = 48;
 
-const backChip = sv({
-  base: {
+const s = styles({
+  back: {
     row: true,
     align: 'center',
     gap: 6,
@@ -170,12 +170,9 @@ const backChip = sv({
     shrink: 0,
     radius: 'sm',
     bg: 'tint/7',
-    _hover: { bg: 'tint/12' },
-    _focus: { bg: 'tint/12' },
+    ':hover': { bg: 'tint/12' },
+    ':focus': { bg: 'tint/12' },
   },
-});
-
-const s = styles({
   rule: { borderBottomWidth: 1, borderBottomColor: 'border' },
   ruleTop: { borderTopWidth: 1, borderTopColor: 'border' },
   listBody: { p: METRICS.pad },

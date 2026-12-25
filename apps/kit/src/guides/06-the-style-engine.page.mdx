@@ -49,7 +49,7 @@ source resolves at render as it always did.
 
 ## 1. What you write
 
-`styles()` is for shapes one file reuses. It has no props and no states.
+`styles()` is for shapes one file reuses.
 
 ```tsx
 const s = styles({
@@ -58,7 +58,29 @@ const s = styles({
 });
 ```
 
-`sv()` is for a component's design: what changes with a prop or an interaction.
+An entry says how it looks, then what changes, one block per condition:
+
+```tsx
+const s = styles({
+  card: {
+    p: 12,
+    bg: 'surface1',
+    ':hover': { bg: 'surface2' },
+    '@md': { p: 16, ':hover': { bg: 'surface3' } },
+  },
+  title: { color: 'text', 'group:hover': { color: 'accent' } },
+});
+
+<Focusable style={s.card} onPress={open}>
+  <Text style={s.title}>Dune</Text>
+</Focusable>
+```
+
+The first sign tells the blocks apart, the way CSS does. `':hover'` is a state of
+the control itself, `'@md'` a screen size and wider, `'group:hover'` a state of
+the control around. A state goes inside a screen size, never around one.
+
+`sv()` is for a component's design: what changes with a prop.
 
 ```tsx
 const chipVariants = sv({
@@ -99,27 +121,26 @@ cHL1BB cPd2ps cBSJXY a3sIku cop7vB clU1_B a2XjwU beVaVM dAV1B9
 
 Three rules govern what you may write there.
 
-**Interaction states live inside the layer they change**, under a `_` prefix.
+**Conditions live inside the layer they change**, in the same blocks.
 
 ```tsx
-base: { bg: 'white/10', _hover: { bg: 'white/16' } },
+base: { bg: 'white/10', ':hover': { bg: 'white/16' } },
 ```
 
-A variant's `_hover` beats the base's, so a variant given a resting fill cannot
+A variant's `':hover'` beats the base's, so a variant given a resting fill cannot
 be forgotten in a separate hover table. There is no separate hover table.
 
-**There are four states and no more**: `_hover`, `_focus`, `_press`,
-`_disabled`. `<Focusable>` owns the live state and passes it to the recipe.
+**There are four states and no more**: `':hover'`, `':focus'`, `':press'`,
+`':disabled'`. `<Focusable>` owns the live state and passes it to the recipe.
 Nothing else in a component reads hover or focus.
 
 **`active` is a variant, not a state.** A toggle's pressed-in look comes from its
 props rather than from the pointer. Being a variant is also what lets it carry a
-`_hover` of its own.
+`':hover'` of its own.
 
 ## 2. Module load: `split()` runs once
 
-You write shorthands, colour tokens and responsive objects. None of them reach
-render.
+You write shorthands, colour tokens and blocks. None of them reach render.
 
 ```tsx
 { px: 12, bg: 'accent', radius: 'sm' }
@@ -139,8 +160,8 @@ render.
 It runs once per declaration, at module load. It reads no store, which is what
 lets the same function run under Node during a build.
 
-It throws on an unknown `_`-prefixed key. TypeScript only guards those on an
-inline literal, so a layer built from a variable would otherwise carry `_active`
+It throws on a condition it does not know. TypeScript only guards those on an
+inline literal, so a layer built from a variable would otherwise carry `':active'`
 out as a style key React Native ignores in silence.
 
 ## 3. Build: the CSS is written before the page loads
@@ -175,7 +196,7 @@ compiled class outranks the reset the renderer gives every view.
 ### Breakpoints
 
 ```tsx
-styles({ page: { px: { base: 8, md: 12 } } });
+styles({ page: { px: 8, '@md': { px: 12 } } });
 ```
 
 The build resolves the layer at every step and diffs. A value that never moves is
@@ -209,11 +230,11 @@ base
   -> each active state, sweeping all of the above again
 ```
 
-The last sweep is why a variant's `_hover` lands after the base's.
+The last sweep is why a variant's `':hover'` lands after the base's.
 
 That work is cached per recipe. The key is a combination plus a state suffix, and
 the suffix is where the care went. A caller always passes all four states, so a
-recipe declaring no `_hover` would mint separate hovered and unhovered entries
+recipe declaring no `':hover'` would mint separate hovered and unhovered entries
 holding identical objects. Each recipe therefore computes a mask of the states it
 actually declares:
 

@@ -1,6 +1,6 @@
 import type { PerfSlowRequest, PerfWindow } from '@kromatv/client/performance';
 import { useFormat, useT } from '@kromatv/ui';
-import { TABULAR, useAdminHost, usePoll } from '@kromatv/module-sdk';
+import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import type { SortColumn } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import {
@@ -41,7 +41,7 @@ function SlowRow({ row }: Readonly<{ row: PerfSlowRequest }>) {
         {row.name}
       </TextCell>
       {figuresOf(row, SLOW_FIGURES).map(([column, value]) => (
-        <TextCell key={column} style={TABULAR} lines={1}>
+        <TextCell key={column} tabular lines={1}>
           {value}
         </TextCell>
       ))}

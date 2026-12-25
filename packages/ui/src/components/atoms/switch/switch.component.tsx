@@ -28,19 +28,21 @@ const switchVariants = sv({
   base: {
     row: true,
     align: 'center',
-    radius: 'pill',
-    // The OFF colours live on the base and the amber is a layer over them, so
+    radius: 'pill', // The OFF colours live on the base and the amber is a layer over them, so
     // the state change is a crossfade rather than a repaint. `overflow` keeps
     // the fill layer's corners inside the pill.
     bg: 'tint/10',
     border: 'borderStrong',
     overflow: 'hidden',
-    // The off wash and the hairline both come up under a pointer. Brightening
-    // the wash cannot be mistaken for the state: the amber on-fill is a layer
-    // that covers the track entirely (see `s.fill`), so this only ever lifts
-    // the off colour.
-    _hover: { bg: 'tint/18', border: 'tint/32' },
-    _disabled: { opacity: 0.5 },
+    ':hover': {
+      // The off wash and the hairline both come up under a pointer. Brightening
+      // the wash cannot be mistaken for the state: the amber on-fill is a layer
+      // that covers the track entirely (see `s.fill`), so this only ever lifts
+      // the off colour.
+      bg: 'tint/18',
+      border: 'tint/32',
+    },
+    ':disabled': { opacity: 0.5 },
   },
   variants: {
     size: {
@@ -51,7 +53,7 @@ const switchVariants = sv({
      * which a static style can't describe, but `checked` is still the
      * component's axis, and the workbench matrix reads the axes from here. */
     checked: { true: {} },
-    invalid: { true: { border: 'danger', _hover: { border: 'danger' } } },
+    invalid: { true: { border: 'danger', ':hover': { border: 'danger' } } },
   },
   defaults: { size: 'sm', checked: false, invalid: false },
 });

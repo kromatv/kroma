@@ -1,7 +1,7 @@
 import { type ReactNode, useLayoutEffect } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
-import { type FocusRingPart, useFocusRingPart } from '#ui/lib/focus-ring/focus-ring-part';
+import { type ControlPart, useControlPart } from '#ui/lib/press/control-part';
 import { slotted } from '#ui/lib/parts/slot.component';
 import { useFocusRing } from './focusable-paint';
 
@@ -19,14 +19,15 @@ interface FocusRingProps {
 
 const release = () => undefined;
 
-const UNOWNED: FocusRingPart = {
+const UNOWNED: ControlPart = {
   visible: false,
   hovered: false,
+  pressed: false,
   token: null,
   claim: () => release,
 };
 
-const isLit = ({ lit, visible, hovered, token }: FocusRingPart & { lit: boolean }) =>
+const isLit = ({ lit, visible, hovered, token }: ControlPart & { lit: boolean }) =>
   token !== null && (lit || visible || hovered);
 
 /**
@@ -37,7 +38,7 @@ const isLit = ({ lit, visible, hovered, token }: FocusRingPart & { lit: boolean 
  * pointer as well as under the keys.
  */
 function FocusRing({ lit = false, asChild, style, children }: Readonly<FocusRingProps>) {
-  const part = useFocusRingPart() ?? UNOWNED;
+  const part = useControlPart() ?? UNOWNED;
   const { claim } = part;
   useLayoutEffect(() => claim(), [claim]);
   const ring = useFocusRing(part.token ?? 'focusLift');

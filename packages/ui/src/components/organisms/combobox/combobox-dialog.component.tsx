@@ -19,8 +19,8 @@ const stopVariants = sv({
       row: true,
       align: 'center',
       grow: 1,
-      _hover: { bg: 'tint/8' },
-      _focus: { bg: 'accentSoft' },
+      ':hover': { bg: 'tint/8' },
+      ':focus': { bg: 'accentSoft' },
     },
   },
 });

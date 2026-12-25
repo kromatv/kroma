@@ -79,6 +79,6 @@ const s = styles({
   transport: { h: 96 },
   row: { row: true, between: true, align: 'center', mt: -spacing.sm },
   picture: { row: true, align: 'center', me: spacing.xs - spacing.md },
-  time: { ...type.caption, color: 'text', fontVariant: ['tabular-nums'] },
+  time: { ...type.caption, color: 'text', tabular: true },
   duration: { color: 'textDim' },
 });

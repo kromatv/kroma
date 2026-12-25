@@ -18,8 +18,13 @@ const breadcrumbVariants = svFor<{
   icon: Pick<IconProps, 'color' | 'size'>;
 }>()({
   slots: {
-    root: { row: true, align: 'center', _hover: { bg: 'tint/8' }, _press: { bg: 'tint/14' } },
-    label: { font: 'ui', color: 'textMuted', _hover: { color: 'text' }, _focus: { color: 'text' } },
+    root: { row: true, align: 'center', ':hover': { bg: 'tint/8' }, ':press': { bg: 'tint/14' } },
+    label: {
+      font: 'ui',
+      color: 'textMuted',
+      ':hover': { color: 'text' },
+      ':focus': { color: 'text' },
+    },
     icon: { color: 'textMuted' },
   },
   variants: {

@@ -1,9 +1,11 @@
 // Shared <Icon> logic: the default size and outline weight, and turning a palette
 // token into a colour. Which component draws a name lives in icons/glyphs.ts.
 
+import { type StyleProp, StyleSheet } from 'react-native';
 import { activeTheme, DEFAULT_STYLE_SCOPE, color as resolveColor, type StyleScope } from '#ui/core';
 import { scopedCache } from '#ui/core/style-scope';
 import type { ColorToken } from '#ui/core/tokens';
+import type { AnyStyle } from '#ui/core/types';
 import { splitAlpha } from '#ui/core/tokens/colors';
 import { CSS_FADED } from '#ui/core/tokens/css-palette';
 import { type Glyph, glyphFor, type IconName } from '#ui/lib/icons/glyphs';
@@ -16,6 +18,9 @@ export interface IconProps {
   size?: number;
   /** Explicit because React Native has no `currentColor` to inherit. */
   color?: ColorToken | (string & {});
+  /** Its `color` paints the glyph where the prop names none, so an icon can
+   *  change with the control around: `'group:hover': { color: 'text' }`. */
+  style?: StyleProp<AnyStyle>;
   /** Outline weight in px, constant across sizes. Defaults to 2. */
   thickness?: number;
 }
@@ -68,11 +73,14 @@ function paintFor(authored: string, scope: StyleScope): Paint {
   );
 }
 
+const inkOf = ({ color }: AnyStyle = {}): string => (typeof color === 'string' ? color : 'text');
+
 export function resolveIcon(
   {
     name,
     size = DEFAULT_ICON_SIZE,
-    color = 'text',
+    style,
+    color = inkOf(StyleSheet.flatten(style)),
     thickness = DEFAULT_ICON_THICKNESS,
   }: Readonly<IconProps>,
   lookup: (name: string) => Glyph = glyphFor,

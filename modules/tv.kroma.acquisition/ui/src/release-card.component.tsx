@@ -6,7 +6,7 @@ import { ScoreBreakdown } from './release-breakdown.component';
 import { StackedFace, WideFace } from './release-face.component';
 
 const hit = sv({
-  base: { fill: true, _hover: { bg: 'tint/4' } },
+  base: { fill: true, ':hover': { bg: 'tint/4' } },
 });
 
 /** What a card needs to offer its grab button. */

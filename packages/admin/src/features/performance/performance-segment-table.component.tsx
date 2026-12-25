@@ -1,4 +1,3 @@
-import { TABULAR } from '@kromatv/module-sdk';
 import type { PerfSegmentRow } from '@kromatv/client/performance';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
@@ -39,7 +38,7 @@ function SegmentRow({ row }: Readonly<{ row: PerfSegmentRow }>) {
         <PerfName name={label} origin={row.origin ?? row.kind} flags={row.flags} />
       </Table.Cell>
       {figuresOf(row, SEGMENT_FIGURES).map(([column, value]) => (
-        <TextCell key={column} style={TABULAR} lines={1}>
+        <TextCell key={column} tabular lines={1}>
           {value}
         </TextCell>
       ))}

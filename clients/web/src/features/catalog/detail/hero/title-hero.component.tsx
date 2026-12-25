@@ -17,11 +17,20 @@ import type { TitleView } from '#web/shared/lib/catalog/title-view';
 import { useBack } from '#web/shared/lib/navigation/use-back.hook';
 import { page } from '#web/shared/ui';
 
-const s = styles({ frame: { position: 'relative', minHeight: '62vh' } });
+const s = styles({
+  frame: { position: 'relative', minHeight: '62vh' },
+  columns: {
+    row: true,
+    wrap: true,
+    align: 'flex-start',
+    gap: 24,
+    pb: 26,
+    pt: PHONE_COPY_TOP,
+    '@md': { gap: 40, pt: 90 },
+  },
+});
 
 const SECTION = { movie: '/movies', show: '/shows' } as const;
-const COLUMN_GAP = { base: 24, md: 40 } as const;
-const COPY_TOP = { base: PHONE_COPY_TOP, md: 90 } as const;
 
 const artIdOf = ({ localId, tmdbId, title }: TitleView) => localId ?? String(tmdbId ?? title);
 
@@ -55,7 +64,7 @@ export function TitleHero(props: HeroActionsProps) {
       <HeroBack onBack={back} />
       <HeroTheme url={view.themeUrl} />
       <div className={classes(page.gutter)}>
-        <Box row wrap align="flex-start" gap={COLUMN_GAP} pb={26} pt={COPY_TOP}>
+        <Box style={s.columns}>
           <HeroPoster artId={artId} poster={view.poster} />
           <HeroCopy {...props} />
         </Box>

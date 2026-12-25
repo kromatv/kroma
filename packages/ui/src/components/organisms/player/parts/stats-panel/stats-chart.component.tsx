@@ -29,7 +29,7 @@ const s = styles({
   value: {
     font: 'ui',
     fontWeight: '600',
-    fontVariant: ['tabular-nums'],
+    tabular: true,
   },
   foot: { font: 'ui', fontWeight: '500' },
 });

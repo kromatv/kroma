@@ -96,6 +96,6 @@ const s = styles({
     lineHeight: 29,
     fontWeight: '700',
     color: 'text/90',
-    fontVariant: ['tabular-nums'],
+    tabular: true,
   },
 });

@@ -33,7 +33,7 @@ export function SessionProgress({ s }: Readonly<{ s: PlaybackSession }>) {
   const loaded = s.bufferedMs == null || duration === 0 ? undefined : s.bufferedMs / duration;
   return (
     <Row gap={12}>
-      <Text variant="meta" color="textMuted" style={TABULAR}>
+      <Text variant="meta" color="textMuted" tabular>
         {fmt.timecode(s.positionMs)}
       </Text>
       <Box flex>
@@ -44,7 +44,7 @@ export function SessionProgress({ s }: Readonly<{ s: PlaybackSession }>) {
           rounded
         />
       </Box>
-      <Text variant="meta" color="textDim" style={TABULAR}>
+      <Text variant="meta" color="textDim" tabular>
         {duration ? fmt.timecode(duration) : '-'}
       </Text>
     </Row>

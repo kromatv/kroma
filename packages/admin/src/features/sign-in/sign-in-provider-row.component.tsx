@@ -21,6 +21,7 @@ import { ProviderSwitch } from '#admin/features/sign-in/sign-in-provider-switch.
 
 const s = styles({
   header: { row: true, align: 'center', gap: 12, py: 16 },
+  row: { gap: 4, '@md': { gap: 12 } },
 });
 
 interface RowProps {
@@ -93,7 +94,7 @@ export function ProviderRow({ provider: p, state, draft, place }: Readonly<RowPr
   const name = p.label || t('admin.signInUntitled');
   const mark = resolveImageUrl(apiBase, markOf(state.catalog, p.preset));
   return (
-    <Row gap={{ base: 4, md: 12 }} pe={px}>
+    <Row pe={px} style={s.row}>
       <Box grow={1} shrink={1} minW={0}>
         <RowOpener provider={p} name={name} mark={mark} onOpen={() => draft.open(p.key)} />
       </Box>

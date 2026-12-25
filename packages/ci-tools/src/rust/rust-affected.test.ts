@@ -29,6 +29,7 @@ describe('nodesOf', () => {
     expect(nodesOf('modules/tv.kroma.vpn/server/src/lib.rs', graph)).toEqual(['tv.kroma.vpn']);
     expect(nodesOf('modules/lib/naming/src/lib.rs', graph)).toEqual(['lib']);
     expect(nodesOf('docs/ci.md', graph)).toEqual([]);
+    expect(nodesOf('modules/tv.kroma.vpn/ui/src/module.ts', graph)).toEqual([]);
   });
 
   it('gives the server manifest to every crate, and its lockfile to the binaries it builds', () => {
@@ -43,6 +44,7 @@ describe('nodesOf', () => {
   it('sends the toolchain and the CI tools to every workspace', () => {
     expect(reachesEvery('rust-toolchain.toml')).toBe(true);
     expect(reachesEvery('packages/ci-tools/src/rust/rust.ts')).toBe(true);
+    expect(reachesEvery('packages/ci-tools/src/rust/rust.test.ts')).toBe(false);
     expect(reachesEvery('server/src/main.rs')).toBe(false);
   });
 });

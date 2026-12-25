@@ -1,3 +1,4 @@
+import { styles } from '@kromatv/ui/kit';
 import { Box, Column, Row } from '@kromatv/ui/kit/atoms/box';
 import { Text } from '@kromatv/ui/kit/atoms/text';
 import { PlaceableText } from '#site/components/placeable-text.component';
@@ -29,11 +30,15 @@ function ReferenceLine({
   );
 }
 
+const s = styles({
+  side: { gap: 6, grow: 1, shrink: 1, basis: 'auto', minW: 0, '@md': { basis: 0 } },
+});
+
 /** What a message says in the source, and in each other language that has it; `onInsert` makes their placeholders insert into the field. */
 export function MessageSource({ row, onInsert }: Readonly<{ row: RowView; onInsert: Insert }>) {
   const plural = row.plural !== null;
   return (
-    <Column gap={6} grow={1} shrink={1} basis={{ base: 'auto', md: 0 }} minW={0}>
+    <Column style={s.side}>
       <PlaceableText text={row.source} look={{ plural, onInsert }} />
       {row.references.map((reference) => (
         <ReferenceLine

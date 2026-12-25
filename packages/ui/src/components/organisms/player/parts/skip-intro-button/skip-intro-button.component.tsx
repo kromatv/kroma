@@ -10,7 +10,7 @@ import { useT } from '#ui/services/i18n';
 // The scrim variant carries a 1px border and primary none; pinning the border on
 // the focused state too keeps the pill's box from shifting a pixel when focus
 // lands.
-const skipPillScoped = sv({ base: { _focus: { border: 'accent' } } });
+const skipPillScoped = sv({ base: { ':focus': { border: 'accent' } } });
 
 /**
  * Skip-intro pill (§13): a bottom-right "Passer l'intro" button shown only

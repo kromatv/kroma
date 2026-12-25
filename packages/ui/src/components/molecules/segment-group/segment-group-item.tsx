@@ -18,7 +18,13 @@ import { GROUP_PAD, segmentRadius, useSegmentGroup } from './segment-group-conte
 // nests inside the group's (see lib/field-shell).
 const segmentGroupVariants = svFor<{ root: StyleDecl; label: StyleDecl; hint: StyleDecl }>()({
   slots: {
-    root: { row: true, center: true, gap: 7, _hover: { bg: 'tint/8' }, _press: { bg: 'tint/14' } },
+    root: {
+      row: true,
+      center: true,
+      gap: 7,
+      ':hover': { bg: 'tint/8' },
+      ':press': { bg: 'tint/14' },
+    },
     label: { font: 'ui', fontWeight: '600', color: 'text/75' },
     hint: { font: 'ui', fontSize: textRoles.overline.size, color: 'textDim' },
   },
@@ -29,7 +35,7 @@ const segmentGroupVariants = svFor<{ root: StyleDecl; label: StyleDecl; hint: St
     })),
     active: {
       true: {
-        root: { _hover: { bg: 'transparent' }, _press: { bg: 'transparent' } },
+        root: { ':hover': { bg: 'transparent' }, ':press': { bg: 'transparent' } },
         label: { color: 'accentText' },
       },
     },

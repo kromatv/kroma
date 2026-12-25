@@ -4,12 +4,12 @@
 // lifted after its focus has gone paints over everything after it for the rest
 // of the screen's life, and nothing on screen says why.
 
-import { render, screen } from '@testing-library/react';
-import { StrictMode } from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { Profiler, type ReactNode, StrictMode } from 'react';
 import { View } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
-import { FocusLiftHost, FocusLiftView, LIFTED } from '#ui/lib/focus/focus-lift';
+import { FocusLiftHost, FocusLiftView, LIFTED, useFocusLift } from '#ui/lib/focus/focus-lift';
 
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared } from '#ui/testing';
@@ -78,6 +78,67 @@ describe('a lifting container', () => {
     pair();
 
     expect(declared(holder('Elsewhere'), 'zIndex')).toBe('0');
+  });
+});
+
+function Holder() {
+  const lift = useFocusLift();
+  return (
+    <button type="button" onClick={() => lift?.(true)} onBlur={() => lift?.(false)}>
+      Tile
+    </button>
+  );
+}
+
+const INNER = (
+  <FocusLiftView>
+    <Holder />
+  </FocusLiftView>
+);
+
+function Row({ children }: Readonly<{ children?: ReactNode }>) {
+  return (
+    <FocusLiftHost>
+      {(held) => (
+        <View testID="host" style={held ? LIFTED : undefined}>
+          {children}
+        </View>
+      )}
+    </FocusLiftHost>
+  );
+}
+
+describe('the containers around a control', () => {
+  it('rise together and fall together, each in one draw', () => {
+    const drawn = vi.fn();
+    render(
+      <Profiler id="row" onRender={drawn}>
+        <FocusLiftView>{INNER}</FocusLiftView>
+      </Profiler>,
+    );
+    const tile = screen.getByRole('button');
+    const levels = () => {
+      const inner = tile.parentElement;
+      return [inner, inner?.parentElement].map((box) => box && declared(box, 'zIndex'));
+    };
+    drawn.mockClear();
+
+    fireEvent.click(tile);
+    expect(levels()).toEqual(['1', '1']);
+    fireEvent.blur(tile);
+
+    expect(levels()).toEqual(['0', '0']);
+    expect(drawn).toHaveBeenCalledTimes(2);
+  });
+
+  it('fall when the part that holds the focus goes away', () => {
+    const { rerender } = render(<Row>{INNER}</Row>);
+    fireEvent.click(screen.getByRole('button'));
+    expect(lifted()).toBe(true);
+
+    rerender(<Row />);
+
+    expect(lifted()).toBe(false);
   });
 });
 

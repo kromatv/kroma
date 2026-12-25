@@ -1,7 +1,7 @@
 import type { MessageKey } from '@kromatv/i18n';
 import { Denied, SettingsView, useCap } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, PageHeader } from '@kromatv/ui/kit';
+import { Box, PageHeader, styles } from '@kromatv/ui/kit';
 import { type ReactElement, useState } from 'react';
 import { useAdminPlatform } from '#admin/shared/platform/admin-platform';
 import { TabBar } from '#admin/shared/console/choice-bar.component';
@@ -58,6 +58,10 @@ const LEAVE_WORDS: DangerWords = {
   cancel: 'network.stay',
 };
 
+const s = styles({
+  tabs: { mt: 20, mb: 12, align: 'stretch', '@md': { mb: 20, align: 'flex-start' } },
+});
+
 function NetworkBody({ tab, onTab }: Readonly<NetworkBodyProps>) {
   const t = useT();
   const ask = useDangerQuestion(LEAVE_WORDS);
@@ -80,7 +84,7 @@ function NetworkBody({ tab, onTab }: Readonly<NetworkBodyProps>) {
         <PageHeader.Title>{t('admin.pageNetwork')}</PageHeader.Title>
         <PageHeader.Subtitle>{t('network.pageSub')}</PageHeader.Subtitle>
       </PageHeader.Root>
-      <Box mt={20} mb={{ base: 12, md: 20 }} align={{ base: 'stretch', md: 'flex-start' }}>
+      <Box style={s.tabs}>
         <TabBar
           label={t('admin.pageNetwork')}
           value={tab}

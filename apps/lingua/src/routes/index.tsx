@@ -1,3 +1,4 @@
+import { styles } from '@kromatv/ui/kit';
 import { Box } from '@kromatv/ui/kit/atoms/box';
 import { Button } from '@kromatv/ui/kit/atoms/button';
 import { PageHeader } from '@kromatv/ui/kit/molecules/page-header';
@@ -18,6 +19,11 @@ export const Route = createFileRoute('/')({
   component: Home,
 });
 
+const s = styles({
+  projects: { gap: 16, align: 'stretch', '@md': { row: true, wrap: true } },
+  project: { grow: 1, shrink: 1, basis: 'auto', '@md': { basis: 360 } },
+});
+
 function Projects({ projects }: Readonly<{ projects: readonly ProjectSummary[] }>) {
   if (projects.length === 0) {
     return (
@@ -33,9 +39,9 @@ function Projects({ projects }: Readonly<{ projects: readonly ProjectSummary[] }
     );
   }
   return (
-    <Box gap={16} row={{ base: false, md: true }} wrap={{ base: false, md: true }} align="stretch">
+    <Box style={s.projects}>
       {projects.map((project) => (
-        <Box key={project.id} grow={1} shrink={1} basis={{ base: 'auto', md: 360 }}>
+        <Box key={project.id} style={s.project}>
           <ProjectCard project={project} />
         </Box>
       ))}

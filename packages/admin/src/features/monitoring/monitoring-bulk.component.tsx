@@ -1,7 +1,7 @@
 import type { MonitorPreset } from '@kromatv/client/monitoring';
 import type { Translate } from '@kromatv/i18n';
 import { useFormat, useT } from '@kromatv/ui';
-import { Box, SelectionBar } from '@kromatv/ui/kit';
+import { Box, SelectionBar, styles } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { PresetSelect } from '#admin/features/monitoring/monitoring-options';
 
@@ -23,14 +23,26 @@ interface ActionsPart extends Pick<BulkBarProps, 'shows' | 'busy' | 'onFollow' |
   onPreset: (next: MonitorPreset) => void;
 }
 
+interface PresetFieldProps {
+  value: MonitorPreset | null;
+  onChange: (next: MonitorPreset) => void;
+  disabled: boolean;
+}
+
+const s = styles({ preset: { w: 190, '@md': { w: 230 } } });
+
+function PresetField({ value, onChange, disabled }: Readonly<PresetFieldProps>) {
+  return (
+    <Box style={s.preset}>
+      <PresetSelect value={value} onChange={onChange} disabled={disabled} />
+    </Box>
+  );
+}
+
 function actionsPart({ t, shows, busy, preset, onPreset, onFollow, onUnfollow }: ActionsPart) {
   return (
     <SelectionBar.Actions label={t('monitoring.bulkMore')}>
-      {shows ? (
-        <Box w={{ base: 190, md: 230 }}>
-          <PresetSelect value={preset} onChange={onPreset} disabled={busy} />
-        </Box>
-      ) : null}
+      {shows ? <PresetField value={preset} onChange={onPreset} disabled={busy} /> : null}
       <SelectionBar.Item
         icon="radar"
         tone="accent"

@@ -19,9 +19,12 @@ export function useProtonFiles() {
   const allValid = files.every((one) => one.valid);
 
   const take = async (picked: readonly File[]) => {
+    setRefused(false);
     const dropped = await Promise.all(picked.map(read));
-    setRefused(dropped.some((one) => !one.valid));
     setFiles(dropped);
+    if (dropped.some((one) => !one.valid)) {
+      setRefused(true);
+    }
   };
 
   return {

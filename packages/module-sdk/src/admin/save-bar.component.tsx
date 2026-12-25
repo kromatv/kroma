@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { ActionRow, Box, Button, Text } from '@kromatv/ui/kit';
+import { ActionRow, Box, Button, styles, Text } from '@kromatv/ui/kit';
 
 interface SaveBarProps {
   /** Whether the form holds something the server does not: off, there is
@@ -42,7 +42,7 @@ export function SaveBar({ onSave, onCancel, busy, ...said }: Readonly<SaveBarPro
   const idle = busy || !said.changed;
   return (
     <Box gap={12} mt={24}>
-      <Box accessibilityLiveRegion="polite" align={NOTE_EDGE}>
+      <Box accessibilityLiveRegion="polite" style={s.note}>
         <SaveNote {...said} />
       </Box>
       <ActionRow>
@@ -55,4 +55,4 @@ export function SaveBar({ onSave, onCancel, busy, ...said }: Readonly<SaveBarPro
   );
 }
 
-const NOTE_EDGE = { base: 'center', md: 'flex-end' } as const;
+const s = styles({ note: { align: 'center', '@md': { align: 'flex-end' } } });

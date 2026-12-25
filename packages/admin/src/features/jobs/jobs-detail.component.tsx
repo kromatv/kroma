@@ -1,7 +1,16 @@
 import type { JobKey, JobLog, JobRun, JobRunId } from '@kromatv/client/jobs';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useLocale, useT } from '@kromatv/ui';
-import { Box, type ColorValue, Divider, ListRow, Row, ScrollArea, Text } from '@kromatv/ui/kit';
+import {
+  Box,
+  type ColorValue,
+  Divider,
+  ListRow,
+  Row,
+  ScrollArea,
+  Text,
+  styles,
+} from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { clock, dur, rel } from '#admin/features/jobs/jobs-format';
 import { Polled } from '#admin/shared/page/poll-status.component';
@@ -110,14 +119,19 @@ function useRuns(jobKey: JobKey) {
   return { poll, runId: selected ?? poll.data?.runs[0]?.id ?? null, select: setSelected };
 }
 
+const s = styles({
+  panes: { '@md': { row: true } },
+  runs: { w: '100%', shrink: 0, bg: 'surface1', '@md': { w: 270 } },
+});
+
 /** A job's recent runs and the log of the one picked, the newest by default. */
 export function JobDetailPanel({ jobKey }: Readonly<{ jobKey: JobKey }>) {
   const { poll, runId, select } = useRuns(jobKey);
   return (
     <>
       <Divider />
-      <Box row={{ base: false, md: true }}>
-        <Box w={{ base: '100%', md: 270 }} shrink={0} bg="surface1">
+      <Box style={s.panes}>
+        <Box style={s.runs}>
           <ScrollArea maxH={PANE}>
             <Box p={10}>
               <Polled poll={poll} rows={3}>

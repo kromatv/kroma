@@ -7,7 +7,6 @@
 
 import type { AnySv } from '#ui/core';
 import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
-import { FocusRingPartProvider } from '#ui/lib/focus-ring/focus-ring-part';
 import { controlForm } from '#ui/lib/press/control-form';
 import { DisabledForm } from './focusable-disabled.component';
 import { LinkForm } from './focusable-link.component';
@@ -29,11 +28,7 @@ function Focusable<R extends AnySv = AnySv>(props: Readonly<FocusableProps<R>>) 
     return <DisabledForm at={at} />;
   }
   const Form = FORMS[controlForm({ controlled: at.controlled, scoped, asChild })];
-  return (
-    <FocusRingPartProvider value={at.look.ring.part}>
-      <Form at={at} />
-    </FocusRingPartProvider>
-  );
+  return <Form at={at} />;
 }
 
 export type { Delegate } from './focusable-delegate';

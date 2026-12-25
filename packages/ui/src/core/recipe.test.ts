@@ -130,7 +130,7 @@ describe('sv states', () => {
 
   const iconButton = svFor<{ root: StyleDecl; icon: Glyph }>()({
     slots: {
-      root: { center: true, radius: 'pill', _disabled: { opacity: 0.5 } },
+      root: { center: true, radius: 'pill', ':disabled': { opacity: 0.5 } },
       icon: { color: 'text', size: 24 },
     },
     variants: {
@@ -138,17 +138,17 @@ describe('sv states', () => {
         glass: {
           root: {
             bg: 'rgba(255, 255, 255, 0.12)',
-            _hover: { bg: 'rgba(255, 255, 255, 0.18)' },
-            _press: { bg: 'rgba(255, 255, 255, 0.22)' },
+            ':hover': { bg: 'rgba(255, 255, 255, 0.18)' },
+            ':press': { bg: 'rgba(255, 255, 255, 0.22)' },
           },
         },
         primary: {
-          root: { bg: 'accent', _hover: { bg: 'accentHover' } },
+          root: { bg: 'accent', ':hover': { bg: 'accentHover' } },
           icon: { color: 'accentInk' },
         },
       },
       active: {
-        true: { root: { _hover: { bg: 'accentSoft' } }, icon: { color: 'accent' } },
+        true: { root: { ':hover': { bg: 'accentSoft' } }, icon: { color: 'accent' } },
         false: {},
       },
     },
@@ -219,11 +219,17 @@ describe('sv flat form', () => {
   // paint, which is as close to `bg-white/12 hover:bg-white/18` as a typed
   // object gets.
   const pill = sv({
-    base: { row: true, center: true, radius: 'pill', bg: 'white/10', _disabled: { opacity: 0.5 } },
+    base: {
+      row: true,
+      center: true,
+      radius: 'pill',
+      bg: 'white/10',
+      ':disabled': { opacity: 0.5 },
+    },
     variants: {
       tone: {
-        quiet: { bg: 'white/10', _hover: { bg: 'white/18' } },
-        loud: { bg: 'accent', _hover: { bg: 'accentHover' } },
+        quiet: { bg: 'white/10', ':hover': { bg: 'white/18' } },
+        loud: { bg: 'accent', ':hover': { bg: 'accentHover' } },
       },
       size: { sm: { px: 12 }, lg: { px: 20 } },
     },
@@ -328,7 +334,7 @@ describe('sv state masking', () => {
   });
 
   it('separates entries only for the states a recipe actually declares', () => {
-    const hoverOnly = sv({ base: { bg: 'accent', _hover: { bg: 'accentHover' } } });
+    const hoverOnly = sv({ base: { bg: 'accent', ':hover': { bg: 'accentHover' } } });
     expect(hoverOnly({}, { hover: true })).not.toBe(hoverOnly({}, {}));
     // `disabled` is undeclared, so it does not split the cache.
     expect(hoverOnly({}, { disabled: true })).toBe(hoverOnly({}, {}));
@@ -337,7 +343,7 @@ describe('sv state masking', () => {
   it('sees a state declared on any layer, not just the base', () => {
     const r = sv({
       base: { bg: 'surface1' },
-      variants: { tone: { loud: { _hover: { bg: 'accent' } } } },
+      variants: { tone: { loud: { ':hover': { bg: 'accent' } } } },
       defaults: { tone: 'loud' },
     });
     expect(r({}, { hover: true }).root).toMatchObject({ backgroundColor: 'var(--kroma-accent)' });

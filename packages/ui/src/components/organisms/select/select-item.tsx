@@ -30,7 +30,7 @@ const optionVariantsScoped = sv({
       px: 14,
       py: 12,
       radius: 'md',
-      _hover: { bg: 'tint/8' },
+      ':hover': { bg: 'tint/8' },
     },
     ink: { grow: 1, shrink: 1 },
   },

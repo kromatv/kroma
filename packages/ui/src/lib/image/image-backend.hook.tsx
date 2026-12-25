@@ -11,6 +11,9 @@ export interface ImageBackendProps {
   fit: 'cover' | 'contain' | 'stretch';
   style: StyleProp<ImageStyle>;
   fadeMs: number;
+  /** The point of a `cover` to keep in view, as shares of the picture: `{ x: 0.5, y: 0.28 }`.
+   *  Left out for its centre. */
+  focal?: { x: number; y: number };
   accessibilityLabel?: string;
   onLoad?: (size: { width: number; height: number } | null) => void;
   onError?: () => void;
@@ -20,6 +23,9 @@ export interface ImageBackend {
   /** True when the backend animates its own load-in; <Img> then leaves opacity
    *  alone instead of cross-fading a component it does not control. */
   fades: boolean;
+  /** True when the backend keeps `focal` in view by itself; <Img> then measures
+   *  nothing, instead of laying out a picture whose size it had to wait for. */
+  places?: boolean;
   render: (props: ImageBackendProps) => ReactElement;
   /** Warms this backend's own cache with `uri`; resolves true once it is cached. */
   prefetch?: (uri: string) => Promise<boolean>;

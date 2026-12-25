@@ -2,7 +2,7 @@ import { type RefObject, useMemo, useState, useSyncExternalStore } from 'react';
 import { type StyleScope, sharedStyle } from '#ui/core';
 import { useStyleScope } from '#ui/core/style-context';
 import type { Radius } from '#ui/core/tokens/layout';
-import type { FocusRingPart } from '#ui/lib/focus-ring/focus-ring-part';
+import type { ControlPart } from '#ui/lib/press/control-part';
 import { createRingParts } from '#ui/lib/focus-ring/ring-parts';
 import { type RingPlacement, ringOf, useRingScope } from '#ui/lib/focus-ring/ring-scope';
 import { useRingShapeCheck } from '#ui/lib/focus-ring/ring-shape-check.hook';
@@ -61,8 +61,14 @@ export function useRingOwner({
   const ringToken = ringOf(placement);
   const corner = cornerOf(placement, scoped?.corner, style);
   const { claim, taken } = useRingParts({ lit: visible || lit });
-  const part = useMemo<FocusRingPart>(
-    () => ({ visible, hovered: lit, token: ring === false ? null : ringToken, claim }),
+  const part = useMemo<ControlPart>(
+    () => ({
+      visible,
+      hovered: lit,
+      pressed: false,
+      token: ring === false ? null : ringToken,
+      claim,
+    }),
     [visible, lit, ring, ringToken, claim],
   );
   const showRing = ring !== false && !taken;

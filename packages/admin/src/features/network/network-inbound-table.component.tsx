@@ -1,6 +1,5 @@
 import type { InboundRow } from '@kromatv/client/network';
 import type { MessageKey } from '@kromatv/i18n';
-import { TABULAR } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
 import { Box, Table, Text } from '@kromatv/ui/kit';
 import { flowVolume } from '#admin/shared/network/network-format';
@@ -43,14 +42,14 @@ function InboundTableRow({ row }: Readonly<{ row: InboundRow }>) {
           </Text>
         </Box>
       </Table.Cell>
-      <TextCell style={TABULAR} lines={1}>
+      <TextCell tabular lines={1}>
         {row.address}
       </TextCell>
       <Table.Cell>
         <ViaBadge via={row.via} />
       </Table.Cell>
-      <TextCell style={TABULAR}>{row.count}</TextCell>
-      <TextCell color="textMuted" style={TABULAR} lines={1}>
+      <TextCell tabular>{row.count}</TextCell>
+      <TextCell color="textMuted" tabular lines={1}>
         {flowVolume(row, fmt)}
       </TextCell>
       <TextCell color="textDim" lines={1}>

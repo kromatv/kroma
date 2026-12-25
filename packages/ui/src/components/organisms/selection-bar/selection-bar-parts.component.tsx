@@ -105,8 +105,8 @@ const selectAllVariants = svFor<{ root: StyleDecl }>()({
       row: true,
       align: 'center',
       gap: 8,
-      _hover: { bg: 'tint/8' },
-      _press: { bg: 'tint/14' },
+      ':hover': { bg: 'tint/8' },
+      ':press': { bg: 'tint/14' },
     },
   },
   variants: {

@@ -17,13 +17,25 @@ describe('matchLanes', () => {
     expect(matchLanes(['server/src/main.rs'])).toEqual(only('code', 'rust', 'synology'));
   });
 
-  it('puts a module server change in rust and synology, and its ui in the fleet too', () => {
+  it('puts a module server change in rust and synology, and its pages in the fleet and synology', () => {
     expect(matchLanes(['modules/tv.kroma.vpn/server/src/lib.rs'])).toEqual(
       only('code', 'rust', 'synology'),
     );
     expect(matchLanes(['modules/tv.kroma.vpn/ui/src/module.ts'])).toEqual(
-      only('code', 'fleet', 'rust', 'synology'),
+      only('code', 'fleet', 'synology'),
     );
+  });
+
+  it.each([
+    'server/scripts/update.test.ts',
+    'modules/tv.kroma.vpn/ui/src/form.test.tsx',
+    'clients/tv-native/modules/vlc-player/player.test.ts',
+    'packages/cli/src/cargo.test.ts',
+    'packages/cli/src/commands/point.fixture.ts',
+    'packages/ci-tools/src/lanes/lanes.test.ts',
+    'packages/ci-tools/src/shell.fixture.ts',
+  ])('builds nothing for %s, which only the tests read', (file) => {
+    expect(matchLanes([file])).toEqual(only('code'));
   });
 
   it('keeps the Android compile for the native TV project alone', () => {

@@ -164,14 +164,14 @@ const lensTrigger = sv({
       py: 7,
       radius: 'sm',
       border: 'transparent',
-      _focus: { bg: 'white/6' },
+      ':focus': { bg: 'white/6' },
     },
     label: { fontSize: 12.5, fontWeight: '600', color: 'textMuted' },
   },
   variants: {
     open: {
       true: {
-        root: { bg: 'surface2', border: 'borderStrong', _focus: { bg: 'surface2' } },
+        root: { bg: 'surface2', border: 'borderStrong', ':focus': { bg: 'surface2' } },
         label: { color: 'text' },
       },
     },
@@ -190,7 +190,7 @@ const menuItem = sv({
       h: 32,
       px: 8,
       radius: 'sm',
-      _focus: { bg: 'white/7' },
+      ':focus': { bg: 'white/7' },
     },
     label: { fontSize: 12.5, fontWeight: '600', color: 'textMuted' },
   },

@@ -12,10 +12,9 @@ import {
 } from '#admin/features/ai/ai-provider-spec';
 import type { ProviderFieldsProps } from '#admin/features/ai/ai-provider-tools.hook';
 
-const BESIDE = { base: false, md: true } as const;
-
 const s = styles({
   mono: { fontFamily: 'monospace' },
+  beside: { gap: 10, '@md': { row: true } },
 });
 
 function ModelPicker({ form, tools }: Readonly<ProviderFieldsProps>) {
@@ -39,7 +38,7 @@ function ModelField({ form, tools }: Readonly<ProviderFieldsProps>) {
   const count = tools.models.length;
   return (
     <Field.Root label={t('admin.aiModel')}>
-      <Box row={BESIDE} gap={10}>
+      <Box style={s.beside}>
         <ModelPicker form={form} tools={tools} />
         <Button
           variant="glass"

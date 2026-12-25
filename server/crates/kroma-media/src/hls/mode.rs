@@ -220,6 +220,20 @@ mod tests {
     }
 
     #[test]
+    fn a_picture_is_scaled_to_the_largest_box_that_fits_both_ways() {
+        for (decoder, rung) in [
+            ((1920, 1080), Some(Rung::P1080)),
+            ((1919, 1080), Some(Rung::P720)),
+            ((1920, 1079), Some(Rung::P720)),
+            ((1280, 720), Some(Rung::P720)),
+            ((1280, 719), None),
+            ((1279, 720), None),
+        ] {
+            assert_eq!(Rung::under(decoder), rung, "{decoder:?}");
+        }
+    }
+
+    #[test]
     fn filtered_modes_transcode_with_a_chain() {
         assert!(!AudioMode::Copy.transcode());
         assert!(AudioMode::Aac.transcode());

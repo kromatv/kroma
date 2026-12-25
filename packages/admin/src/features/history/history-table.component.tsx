@@ -1,6 +1,5 @@
 import type { PlayEntry } from '@kromatv/client/admin';
 import type { MessageKey } from '@kromatv/i18n';
-import { TABULAR } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
 import { Box, type SortColumn, Table, Text } from '@kromatv/ui/kit';
 import type { ComponentType } from 'react';
@@ -67,7 +66,7 @@ function PlatformCell({ play }: Readonly<CellProps>) {
 function WhenCell({ play }: Readonly<CellProps>) {
   const fmt = useFormat();
   return (
-    <Text variant="meta" color="textDim" style={TABULAR}>
+    <Text variant="meta" color="textDim" tabular>
       {fmt.stamp(play.endedAt * 1000) ?? ABSENT}
     </Text>
   );

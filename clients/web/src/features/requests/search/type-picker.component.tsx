@@ -1,6 +1,6 @@
 import { DiscoverType } from '@kromatv/client/discovery';
 import { useT } from '@kromatv/ui';
-import { Box, Select } from '@kromatv/ui/kit';
+import { Box, Select, styles } from '@kromatv/ui/kit';
 
 const TYPES = [
   { value: 'all', label: 'discover.typeAll' },
@@ -15,10 +15,12 @@ interface TypePickerProps {
   onTypeChange: (type: DiscoverType) => void;
 }
 
+const s = styles({ picker: { w: '100%', '@md': { w: 200 } } });
+
 export function TypePicker({ type, onTypeChange }: Readonly<TypePickerProps>) {
   const t = useT();
   return (
-    <Box w={{ base: '100%', md: 200 }}>
+    <Box style={s.picker}>
       <Select.Root
         label={t('discover.typeLabel')}
         value={type}

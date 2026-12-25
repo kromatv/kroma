@@ -121,7 +121,6 @@
         "packages/ui/src/components/organisms/virtual/virtual-grid/use-wheel-rows.hook.ts",
         "packages/ui/src/components/organisms/virtual/virtual-rail/rail-edge.component.tsx",
         "packages/ui/src/components/organisms/virtual/virtual-rail/virtual-rail.component.tsx",
-        "packages/ui/src/core/normalize.ts",
         "packages/ui/src/core/styles.ts",
         "packages/ui/src/core/theme-host.component.web.tsx",
         "packages/ui/src/foundations/form.fixtures.tsx",
@@ -673,7 +672,6 @@
         "packages/ui/src/testing.tsx",
         "packages/ui/vite/atomic/compile.ts",
         "packages/ui/vite/atomic/declaration.test.ts",
-        "packages/ui/vite/atomic/declaration.ts",
         "packages/ui/vite/atomic/steps.ts",
         "packages/ui/vite/icon-catalog.test.ts",
         "packages/ui/vite/tokens.ts"
@@ -841,7 +839,6 @@
         "packages/ui/src/core/breakpoint.test.tsx",
         "packages/ui/src/core/breakpoint.ts",
         "packages/ui/src/core/normalize.test.ts",
-        "packages/ui/src/core/normalize.ts",
         "packages/ui/src/core/radius-value.test.ts",
         "packages/ui/src/core/recipe.test.ts",
         "packages/ui/src/core/recipe.ts",
@@ -943,7 +940,6 @@
         "packages/ui/src/testing.tsx",
         "packages/ui/vite/atomic/compile.ts",
         "packages/ui/vite/atomic/declaration.test.ts",
-        "packages/ui/vite/atomic/declaration.ts",
         "packages/ui/vite/atomic/steps.ts",
         "packages/ui/vite/icon-catalog.test.ts",
         "packages/ui/vite/tokens.ts"

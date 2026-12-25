@@ -1,4 +1,4 @@
-import { type ColorToken, styles } from '@kromatv/ui/kit';
+import { type ColorToken } from '@kromatv/ui/kit';
 import { Column, Row } from '@kromatv/ui/kit/atoms/box';
 import { Progress } from '@kromatv/ui/kit/atoms/progress';
 import { Text } from '@kromatv/ui/kit/atoms/text';
@@ -10,8 +10,6 @@ const COLOR: Record<ProgressTone, ColorToken> = {
   partial: 'accent',
   draft: 'info',
 };
-
-const s = styles({ figures: { fontVariant: ['tabular-nums'] } });
 
 /** How far a language or a section has come: one bar coloured by completeness, the percentage, and the count behind it. */
 export function ProgressMeter({
@@ -25,10 +23,10 @@ export function ProgressMeter({
     <Column gap={6} w="100%">
       <Progress value={ratio} thickness={6} color={COLOR[tone]} label={label} />
       <Row gap={8} between>
-        <Text variant="meta" color={tone === 'complete' ? 'success' : 'text'} style={s.figures}>
+        <Text variant="meta" color={tone === 'complete' ? 'success' : 'text'} tabular>
           {`${percent}%`}
         </Text>
-        <Text variant="meta" color="textDim" style={s.figures}>
+        <Text variant="meta" color="textDim" tabular>
           {`${grouped(progress.done)} / ${grouped(progress.total)}`}
         </Text>
       </Row>

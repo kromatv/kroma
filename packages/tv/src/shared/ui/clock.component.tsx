@@ -1,16 +1,12 @@
-import { Box, styles, Text } from '@kromatv/ui/kit';
+import { Box, Text } from '@kromatv/ui/kit';
 import { useClock } from '#tv/shared/ui/brand';
 
 const HEADER_CENTRE = 70;
 
-const s = styles({
-  clock: { fontVariant: ['tabular-nums'] },
-});
-
 /** The live wall clock, as every screen header draws it. */
 export function WallClock() {
   return (
-    <Text variant="labelTv" style={s.clock} onArt>
+    <Text variant="labelTv" tabular onArt>
       {useClock()}
     </Text>
   );

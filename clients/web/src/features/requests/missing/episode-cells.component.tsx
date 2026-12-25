@@ -5,7 +5,7 @@ import { Box, styles, Text } from '@kromatv/ui/kit';
 
 const s = styles({
   italic: { fontStyle: 'italic' },
-  tag: { w: 62, shrink: 0, fontVariant: ['tabular-nums'] },
+  tag: { w: 62, shrink: 0, tabular: true },
 });
 
 function AirDate({ airDate }: Readonly<{ airDate: string | null }>) {

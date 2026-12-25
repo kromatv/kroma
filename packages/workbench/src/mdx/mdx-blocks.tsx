@@ -41,47 +41,49 @@ const MEASURE = { prose: 760, figure: 1100 } as const;
 // The vertical rhythm, phone first. One rule runs through it: the space ABOVE a
 // heading is several times the space below it, so a heading binds to the text it
 // introduces rather than floating between two blocks.
-const BLOCK = { base: space[3], md: space[4] };
-const FIGURE_ABOVE = { base: space[1], md: space[2] };
-const FIGURE_BELOW = { base: space[4], md: space[6] };
-const SECTION_ABOVE = { base: space[6], md: space[10] };
+const BLOCK = { mb: space[3], '@md': { mb: space[4] } };
+const SECTION_ABOVE = space[6];
+const SECTION_ABOVE_MD = space[10];
 
 const s = styles({
-  block: { maxW: MEASURE.prose, mb: BLOCK },
+  block: { maxW: MEASURE.prose, ...BLOCK },
   // A section opens on a rule the width of the column it heads, with the
   // heading hung under it.
-  h1: { maxW: MEASURE.prose, mt: SECTION_ABOVE, mb: { base: space[2], md: space[3] } },
+  h1: {
+    maxW: MEASURE.prose,
+    mt: SECTION_ABOVE,
+    mb: space[2],
+    '@md': { mt: SECTION_ABOVE_MD, mb: space[3] },
+  },
   h2: {
     maxW: MEASURE.prose,
     mt: SECTION_ABOVE,
-    pt: { base: space[3], md: space[4] },
-    mb: { base: space[2], md: space[3] },
+    pt: space[3],
+    mb: space[2],
     borderTopWidth: 1,
     borderTopColor: 'border',
+    '@md': { mt: SECTION_ABOVE_MD, pt: space[4], mb: space[3] },
   },
-  h3: {
-    maxW: MEASURE.prose,
-    mt: { base: space[4], md: space[6] },
-    mb: { base: space[1], md: space[2] },
-  },
-  h4: {
-    maxW: MEASURE.prose,
-    mt: { base: space[3], md: space[5] },
-    mb: { base: space[1], md: space[2] },
-  },
-  list: { maxW: MEASURE.prose, mb: BLOCK },
+  h3: { maxW: MEASURE.prose, mt: space[4], mb: space[1], '@md': { mt: space[6], mb: space[2] } },
+  h4: { maxW: MEASURE.prose, mt: space[3], mb: space[1], '@md': { mt: space[5], mb: space[2] } },
+  list: { maxW: MEASURE.prose, ...BLOCK },
   quote: {
     maxW: MEASURE.prose,
-    mb: BLOCK,
     gap: space[3],
     py: space[2],
     pe: space[3],
     bg: 'surface1',
     radius: 'sm',
+    ...BLOCK,
   },
   quoteRule: { w: 2, radius: 'pill' },
-  figure: { maxW: MEASURE.figure, mt: FIGURE_ABOVE, mb: FIGURE_BELOW },
-  rule: { maxW: MEASURE.prose, my: { base: space[4], md: space[8] } },
+  figure: {
+    maxW: MEASURE.figure,
+    mt: space[1],
+    mb: space[4],
+    '@md': { mt: space[2], mb: space[6] },
+  },
+  rule: { maxW: MEASURE.prose, my: space[4], '@md': { my: space[8] } },
   footnotes: {
     maxW: MEASURE.prose,
     mt: SECTION_ABOVE,
@@ -89,6 +91,7 @@ const s = styles({
     opacity: 0.8,
     borderTopWidth: 1,
     borderTopColor: 'border',
+    '@md': { mt: SECTION_ABOVE_MD },
   },
 });
 

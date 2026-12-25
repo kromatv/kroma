@@ -17,6 +17,7 @@ import {
   Row,
   Surface,
   Text,
+  styles,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { createCallable } from 'react-call';
@@ -101,6 +102,13 @@ function StopButton({ onStop }: Readonly<{ onStop: (() => void) | null }>) {
   );
 }
 
+const card = styles({
+  root: { border: 'border', gap: 18, px: 20, py: 18, '@md': { row: true } },
+  head: { between: true, align: 'stretch', gap: 18, '@lg': { row: true, align: 'flex-start' } },
+  title: { gap: 10, '@md': { row: true } },
+  viewer: { shrink: 0, gap: 11, justify: 'flex-end', maxW: '100%', '@lg': { maxW: '45%' } },
+});
+
 export function NowPlayingCard({
   s,
   avatarUrl,
@@ -112,26 +120,13 @@ export function NowPlayingCard({
   const sub = subtitleOf(s, t);
 
   return (
-    <Surface
-      elevated
-      pad="none"
-      border="border"
-      row={{ base: false, md: true }}
-      gap={18}
-      px={20}
-      py={18}
-    >
+    <Surface elevated pad="none" style={card.root}>
       <NowPlayingThumb s={s} />
 
       <Box flex minW={0} gap={12}>
-        <Box
-          row={{ base: false, lg: true }}
-          between
-          align={{ base: 'stretch', lg: 'flex-start' }}
-          gap={18}
-        >
+        <Box style={card.head}>
           <Box flex minW={0}>
-            <Box row={{ base: false, md: true }} gap={10}>
+            <Box style={card.title}>
               <Text variant="h2" accessibilityRole="header" lines={1} shrink={1} minW={0}>
                 {s.showTitle ?? s.title}
               </Text>
@@ -146,7 +141,7 @@ export function NowPlayingCard({
               {[sub, s.videoLabel].filter((part) => part && part !== '-').join(' · ')}
             </Text>
           </Box>
-          <Row shrink={0} gap={11} justify="flex-end" maxW={{ base: '100%', lg: '45%' }}>
+          <Row style={card.viewer}>
             <Box align="flex-end" shrink={1} minW={0}>
               <Text variant="label" lines={1}>
                 {s.username}

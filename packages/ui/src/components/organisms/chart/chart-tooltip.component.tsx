@@ -83,6 +83,6 @@ const s = styles({
     font: 'ui',
     fontSize: textSizes.caption,
     fontWeight: '600',
-    fontVariant: ['tabular-nums'],
+    tabular: true,
   },
 });

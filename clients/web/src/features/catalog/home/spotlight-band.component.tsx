@@ -17,7 +17,8 @@ const s = styles({
     mt: 24,
     paddingStart: 'var(--gutter-web)',
     paddingEnd: 'var(--gutter-web)',
-    py: { base: 48, lg: 64 },
+    py: 48,
+    '@lg': { py: 64 },
   },
   ambient: {
     fill: true,
@@ -30,11 +31,7 @@ const s = styles({
       `linear-gradient(${VEIL}, ${VEIL})`,
     ].join(' '),
   },
-  inset: {
-    px: INSET_X,
-    py: { base: 24, lg: 36 },
-    radius: 'xl',
-  },
+  inset: { px: INSET_X.base, py: 24, radius: 'xl', '@lg': { px: INSET_X.lg, py: 36 } },
   content: { position: 'relative' },
 });
 

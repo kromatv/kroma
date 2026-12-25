@@ -56,7 +56,7 @@ export function ConsoleSidebar({ serverUrl }: Readonly<{ serverUrl: string }>) {
 }
 
 const s = styles({
-  sidebar: { w: { base: 304, lg: CONSOLE_SIDEBAR }, h: '100%' },
+  sidebar: { w: 304, h: '100%', '@lg': { w: CONSOLE_SIDEBAR } },
   header: { pb: spacing.md },
   bar: { row: true, align: 'center', minH: 44, px: spacing.xs },
   title: { px: spacing.md },

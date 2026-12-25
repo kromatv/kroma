@@ -19,9 +19,9 @@ const card = svFor<{ root: StyleDecl; glyph: { color: string } }>()({
       radius: 'xl',
       bg: 'surface1',
       border: 'border',
-      _hover: { border: 'borderStrong', bg: 'surface2' },
+      ':hover': { border: 'borderStrong', bg: 'surface2' },
     },
-    glyph: { color: 'textDim', _hover: { color: 'text' } },
+    glyph: { color: 'textDim', ':hover': { color: 'text' } },
   },
 });
 

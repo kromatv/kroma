@@ -54,7 +54,7 @@ function NumberField({
 }
 
 // Digits that keep their width, so 99 -> 100 does not make the box breathe.
-const TABULAR = style({ fontVariant: ['tabular-nums'] });
+const TABULAR = style({ tabular: true });
 
 export type { NumberFieldProps };
 export { NumberField };

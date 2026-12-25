@@ -1,4 +1,3 @@
-import { TABULAR } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
 import { Box, Menu, Row, Table, Text } from '@kromatv/ui/kit';
 import { useCallerName } from '#admin/shared/network/network-callers.hook';
@@ -55,17 +54,17 @@ function DestinationRow({ group, callerName, onHostAction }: Readonly<Destinatio
       </Table.Cell>
       <Table.Cell>
         <Box align="flex-end">
-          <Text variant="meta" style={TABULAR}>
+          <Text variant="meta" tabular>
             {group.count}
           </Text>
           {group.blocked > 0 ? (
-            <Text variant="meta" color="danger" style={TABULAR}>
+            <Text variant="meta" color="danger" tabular>
               {t('network.blockedCount', { count: group.blocked })}
             </Text>
           ) : null}
         </Box>
       </Table.Cell>
-      <TextCell color="textMuted" style={TABULAR} lines={1}>
+      <TextCell color="textMuted" tabular lines={1}>
         {flowVolume(group, fmt)}
       </TextCell>
       <TextCell color="textDim" lines={1}>

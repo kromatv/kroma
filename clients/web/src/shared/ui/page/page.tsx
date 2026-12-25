@@ -7,7 +7,7 @@ export const PAGE_TOP = 36;
 export function PageFrame({ children, ...box }: Readonly<BoxProps>) {
   return (
     <PageMain>
-      <Box px={PAGE_GUTTER} pt={PAGE_TOP} pb={80} {...box}>
+      <Box pt={PAGE_TOP} pb={80} style={page.inset} {...box}>
         {children}
       </Box>
     </PageMain>
@@ -27,6 +27,12 @@ export const PAGE_RADIAL =
 
 /** The page-level shapes a route states on its own elements. */
 export const page = styles({
+  inset: {
+    px: PAGE_GUTTER.base,
+    '@md': { px: PAGE_GUTTER.md },
+    '@lg': { px: PAGE_GUTTER.lg },
+    '@tv': { px: PAGE_GUTTER.tv },
+  },
   gutter: { paddingStart: 'var(--gutter-web)', paddingEnd: 'var(--gutter-web)' },
   screen: { minHeight: '100vh', display: 'flex' },
   radial: { backgroundImage: PAGE_RADIAL },

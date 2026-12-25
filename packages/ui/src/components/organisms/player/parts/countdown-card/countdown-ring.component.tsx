@@ -17,7 +17,7 @@ const s = styles({
     font: 'ui',
     fontWeight: '700',
     color: 'white',
-    fontVariant: ['tabular-nums'],
+    tabular: true,
   },
 });
 

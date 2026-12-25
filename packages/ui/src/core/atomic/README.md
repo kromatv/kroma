@@ -41,9 +41,9 @@ const s = styles({ row: __kromaStatic({ flexDirection: 'row', gap: 6 }) });
 .dD4e5F{gap:6px;}
 ```
 
-A value stated per state compiles to the same layers a `_hover` layer does:
-`bg: { base: 'accent', hover: 'accentHover' }` is `bg: 'accent', _hover: { bg:
-'accentHover' }` to the engine, on the build and at runtime alike.
+A state of the control, `':hover'`, or of the control around, `'group:hover'`,
+compiles to a layer of its own beside the entry's, on the build and at runtime
+alike.
 
 A class is six characters, the same on a dev server and in a build: a 32-bit
 murmurhash of the property and value written in a 64-symbol alphabet, whose
@@ -78,9 +78,9 @@ how to tell a compiler fault from a runtime one.
 ## What a compiled leaf is
 
 `staticStyle(longhands, states?)` is the resolved declaration itself, frozen,
-carrying a non-enumerable `$$static` mark and, for a recipe layer, its
-`_hover` / `_focus` / `_press` / `_disabled` coats under `$$states`, each a
-static leaf of its own. The renderer names its classes exactly as it names
+carrying a non-enumerable `$$static` mark and what each state changes under
+`$$states`, by the state's name (`hover`, `group:hover`), each a static leaf of
+its own. The renderer names its classes exactly as it names
 those of a style compiled at runtime, the first time an element wears it: a
 module that loads pays for none of its styles. No rule is written, because the
 sheet already holds them.
@@ -147,7 +147,7 @@ property whose fallback is its base value, and each further step restates that
 property:
 
 ```ts
-const s = styles({ page: { px: { base: 8, md: 12 } } });
+const s = styles({ page: { px: 8, '@md': { px: 12 } } });
 // the sheet gains
 .dtf4ZV{padding-left:var(--kc3zcbh,8px);}
 :root[data-kroma-bp~="md"] .dtf4ZV{--kc3zcbh:12px;}
@@ -183,8 +183,8 @@ an SPA paints nothing before it.
 A value a custom property cannot carry stays on the runtime: a `transform` is a
 list, and the build checks that the variable stands in for the value exactly, at
 every step, and refuses the declaration when it does not. So does a longhand one
-step states and another does not, which is what `row: { base: false, md: true }`
-is: no `flexDirection` at all below `md`.
+step states and another does not, which is what `'@md': { row: true }` is on its
+own: no `flexDirection` at all below `md`.
 
 ## Themes
 

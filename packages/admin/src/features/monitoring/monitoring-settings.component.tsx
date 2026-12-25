@@ -17,6 +17,7 @@ import {
   Text,
   useConfirm,
   useControlMetrics,
+  styles,
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { isSpecials } from '#admin/features/monitoring/monitoring-model';
@@ -95,19 +96,21 @@ function usePresetApply({ specials, onMonitor }: Pick<PresetProps, 'specials' | 
   return { preset, setPreset, apply };
 }
 
+const s = styles({
+  preset: {
+    align: 'stretch',
+    justify: 'space-between',
+    gap: 10,
+    '@md': { row: true, align: 'center', gap: 20 },
+  },
+});
+
 function PresetApply({ specials, busy, onMonitor }: Readonly<PresetProps>) {
   const t = useT();
   const { preset, setPreset, apply } = usePresetApply({ specials, onMonitor });
   const metrics = useControlMetrics();
   return (
-    <Box
-      row={{ base: false, md: true }}
-      align={{ base: 'stretch', md: 'center' }}
-      justify="space-between"
-      gap={{ base: 10, md: 20 }}
-      px={metrics.px}
-      py={metrics.py}
-    >
+    <Box px={metrics.px} py={metrics.py} style={s.preset}>
       <Text variant="label">{t('monitoring.presetApply')}</Text>
       <Row gap={8} align="center" justify="flex-end">
         <Box flex minW={160} maxW={230}>

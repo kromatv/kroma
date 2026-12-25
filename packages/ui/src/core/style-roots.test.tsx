@@ -9,7 +9,7 @@ import { styles, useStyles } from '#ui/core/styles';
 import { createTheme, type ThemeRuntime } from './theme';
 import { useThemeControls } from './use-theme.hook';
 
-const s = styles({ panel: { bg: 'accent', px: { base: 8, lg: 32 } } });
+const s = styles({ panel: { bg: 'accent', px: 8, '@lg': { px: 32 } } });
 function Probe({ capture }: Readonly<{ capture: (controls: ThemeRuntime) => void }>) {
   capture(useThemeControls());
   return (

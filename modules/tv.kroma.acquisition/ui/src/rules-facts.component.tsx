@@ -1,5 +1,5 @@
 import { useFormat, useT } from '@kromatv/module-sdk';
-import { Box, DataField, Row } from '@kromatv/ui/kit';
+import { Box, DataField, Row, styles } from '@kromatv/ui/kit';
 import { factLabel } from './fact-labels';
 import type { Facts } from './judgement-schemas';
 
@@ -45,9 +45,11 @@ function audio(facts: Facts): string {
     .join(' · ');
 }
 
+const s = styles({ fact: { w: '45%', '@md': { w: FACT_W } } });
+
 function Fact({ label: name, value }: Readonly<{ label: string; value: string }>) {
   return (
-    <Box w={{ base: '45%', md: FACT_W }}>
+    <Box style={s.fact}>
       <DataField.Root size="sm">
         <DataField.Label>{name}</DataField.Label>
         <DataField.Value lines={1}>{value}</DataField.Value>

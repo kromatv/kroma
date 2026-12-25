@@ -17,6 +17,7 @@ import {
   Surface,
   Text,
   useBreakpoint,
+  styles,
 } from '@kromatv/ui/kit';
 import { NotificationCard } from '#admin/features/notifications/notification-card.component';
 import { NotificationImageField } from '#admin/features/notifications/notification-image-field.component';
@@ -198,19 +199,19 @@ function SendPanel({ bench }: Part) {
   );
 }
 
+const s = styles({
+  bench: { align: 'stretch', gap: 16, mt: 24, '@lg': { row: true, align: 'flex-start' } },
+  send: { w: '100%', shrink: 0, '@lg': { w: 384 } },
+});
+
 /** Writes a notification and sends it: the composer, a preview drawn as
  *  recipients see it, who it goes to, and what the send reached. */
 export function NotificationBench() {
   const bench = useNotificationSend();
   return (
-    <Box
-      row={{ base: false, lg: true }}
-      align={{ base: 'stretch', lg: 'flex-start' }}
-      gap={16}
-      mt={24}
-    >
+    <Box style={s.bench}>
       <Composer bench={bench} />
-      <Box w={{ base: '100%', lg: 384 }} shrink={0}>
+      <Box style={s.send}>
         <SendPanel bench={bench} />
       </Box>
     </Box>
