@@ -1,19 +1,15 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { type ReactElement, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Field } from '#ui/components/molecules/field';
+import { inputHost } from '#ui/input-host.fixture';
 import { I18nProvider } from '#ui/services/i18n';
-import { createInputTestHost } from '#ui/testing-input';
+import { entry, type } from '#ui/components/organisms/suggestions/suggestions.fixture';
 import { Combobox, type ComboboxRootProps } from './combobox.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = inputHost();
 
 function inEnglish(ui: ReactElement) {
   return render(<I18nProvider locale="en">{ui}</I18nProvider>);
@@ -31,12 +27,6 @@ function Actor(props: Readonly<Omit<ComboboxRootProps, 'label'>>) {
 function Owner() {
   const [name, setName] = useState('Tilda Swinton');
   return <Actor value={name} onValueChange={setName} />;
-}
-
-const entry = () => screen.getByRole('combobox');
-
-function type(text: string) {
-  fireEvent.change(entry(), { target: { value: text } });
 }
 
 function edge(name: string) {

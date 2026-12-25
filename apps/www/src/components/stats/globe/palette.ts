@@ -1,5 +1,6 @@
 import { colors, lightColors } from '@kromatv/ui/tokens/colors';
-import type { Ground } from '#site/lib/ground';
+
+export type Ground = 'light' | 'dark';
 
 export interface GlobePalette {
   sphere: string;

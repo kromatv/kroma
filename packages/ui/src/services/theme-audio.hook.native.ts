@@ -11,14 +11,8 @@ import {
   TARGET_VOLUME,
   writeThemeMuted,
 } from '#ui/lib/theme-audio';
+import type { ThemeAudio } from './theme-audio.hook';
 import { fadeVolume } from './volume-fade';
-
-/** Same shape as the web half, so callers need no platform branch. */
-export interface ThemeAudio {
-  active: boolean;
-  muted: boolean;
-  toggle: () => void;
-}
 
 // Every touch of the player lives in these module-level helpers, for two
 // reasons at once: expo-video releases the native object with the screen and a

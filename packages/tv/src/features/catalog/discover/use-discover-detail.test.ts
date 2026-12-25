@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { type DiscoverDetail, DiscoverEntry } from '@kromatv/client/discovery';
+import type { DiscoverDetail } from '@kromatv/client/discovery';
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -10,6 +10,7 @@ const { detail, client } = vi.hoisted(() => {
 
 vi.mock('#tv/shared/navigation/router', () => ({ useClient: () => client }));
 
+import { sintel } from './sintel.fixture';
 import { drawnEntry, useDiscoverDetail } from './use-discover-detail.hook';
 
 const noop = () => undefined;
@@ -90,20 +91,9 @@ describe('useDiscoverDetail', () => {
 });
 
 describe('the title a discover page draws', () => {
-  const opened = DiscoverEntry.parse({
-    kind: 'movie',
-    tmdbId: 45_745,
-    title: 'Sintel',
-    year: 2010,
+  const opened = sintel({
     posterUrl: 'https://image.tmdb.test/w185/sintel.jpg',
     backdropUrl: 'https://image.tmdb.test/w300/sintel.jpg',
-    overview: null,
-    rating: null,
-    inLibrary: false,
-    localId: null,
-    requestId: null,
-    requestStatus: null,
-    requestProgress: null,
   });
 
   it('is the entry it was opened with until the server has read the title', () => {

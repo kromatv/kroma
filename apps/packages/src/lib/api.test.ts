@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type ExecCtx, machineResponse } from './api';
 import type { Env } from './catalog';
-import { answerRelease } from './github-releases.fixture';
+import { asset, ghServing, releaseOf, stubEdgeCache } from './github-releases.fixture';
+import type { GhRelease } from './release-entries';
 import { requestUrl } from './request-url.fixture';
 
 const ICON_SRC =
@@ -39,22 +40,7 @@ const packagesOf = async (res: Response) =>
   ((await res.json()) as { packages: { version?: string; channel?: string; link?: string }[] })
     .packages;
 
-const asset = (name: string) => ({
-  name,
-  size: 1024,
-  browser_download_url: `https://dl/${name}`,
-});
-
-const release = (over: Record<string, unknown> = {}) => ({
-  tag_name: 'v1.2.3',
-  name: 'KROMA 1.2.3',
-  draft: false,
-  prerelease: false,
-  published_at: '2026-07-01T00:00:00Z',
-  html_url: 'https://github.com/o/r/releases/v1.2.3',
-  assets: [asset('kroma-1.2.3-3439372-x86_64.spk')],
-  ...over,
-});
+const release = (over: Partial<GhRelease> = {}) => releaseOf('1.2.3-3439372', over);
 
 const CANARY = release({
   tag_name: 'canary',
@@ -63,22 +49,6 @@ const CANARY = release({
   published_at: '2026-07-02T00:00:00Z',
   assets: [asset('kroma-1.3.0-9000001-x86_64.spk')],
 });
-
-function ghServing(releases: { tag_name: string }[]) {
-  const calls: string[] = [];
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (input: RequestInfo | URL) => {
-      const url = requestUrl(input);
-      calls.push(url);
-      if (new URL(url).hostname === 'api.github.com') {
-        return answerRelease(releases, url);
-      }
-      return new Response('', { status: 404 });
-    }),
-  );
-  return calls;
-}
 
 function fetchServing(body: string, status = 200) {
   const calls: string[] = [];
@@ -99,21 +69,6 @@ function offline(message: string) {
       throw new Error(message);
     }),
   );
-}
-
-function stubEdgeCache(seed: Record<string, string> = {}) {
-  const store = new Map(Object.entries(seed));
-  const cache = {
-    match: vi.fn(async (key: string) => {
-      const body = store.get(key);
-      return body === undefined ? undefined : new Response(body);
-    }),
-    put: vi.fn(async (key: string, res: Response) => {
-      store.set(key, await res.text());
-    }),
-  };
-  vi.stubGlobal('caches', { default: cache });
-  return { cache, store };
 }
 
 afterEach(() => {

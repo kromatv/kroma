@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { scaler } from '#ui/components/organisms/player/lib/metrics';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { VolumeControl } from './volume-control.component';
-
-afterEach(cleanup);
 
 function pill(onToggle: () => void, wrap: (node: ReactNode) => ReactNode = (node) => node) {
   render(

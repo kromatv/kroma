@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { User } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import type { LibraryTitle } from '@kromatv/client/monitoring';
 import type { CalendarEntry } from '@kromatv/client/requests';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
@@ -10,7 +10,7 @@ import type { AdminTarget } from '#admin/shared/platform/admin-platform';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { LibraryHubScreen } from '#admin/app/library-hub.component';
 import type { LibrarySearch } from '#admin/app/library-search';
-import { mediaRequest, ONE_PENDING } from '#admin/shared/titles/requests.fixture';
+import { airing, mediaRequest, ONE_PENDING } from '#admin/shared/titles/requests.fixture';
 
 afterEach(() => {
   cleanup();
@@ -19,14 +19,7 @@ afterEach(() => {
 
 const inputHost = createInputTestHost();
 
-const ADMIN = User.parse({
-  id: 'u0',
-  email: 'owner@example.test',
-  username: 'maxime',
-  permissions: ['library.manage', 'requests.manage'],
-  createdAt: '2026-01-01T00:00:00Z',
-  hasPin: false,
-});
+const ADMIN = signedInUser({ permissions: ['library.manage', 'requests.manage'] });
 
 const DUNE: LibraryTitle = {
   kind: 'movie',
@@ -73,23 +66,6 @@ const UNFOLLOWED: LibraryTitle = {
   monitoredUnits: 0,
   available: 0,
 };
-
-function airing(fields: Partial<CalendarEntry>): CalendarEntry {
-  return {
-    requestId: null,
-    tmdbId: 126308,
-    kind: 'show',
-    title: 'Shogun',
-    year: 2024,
-    posterUrl: null,
-    season: 2,
-    episode: 1,
-    episodeTitle: null,
-    airDate: null,
-    status: 'pending',
-    ...fields,
-  };
-}
 
 function twoDigits(part: number): string {
   return String(part).padStart(2, '0');

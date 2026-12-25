@@ -1,19 +1,14 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { Kbd } from '#ui/components/atoms/kbd';
 import { Text } from '#ui/components/atoms/text';
+import { inputHost } from '#ui/input-host.fixture';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
-import { createInputTestHost } from '#ui/testing-input';
 import { Menu } from './menu.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = inputHost();
 
 describe('the faces of a <Menu> row', () => {
   it('draws a <Menu.Trailing> at the row end and leaves it out of the label', () => {

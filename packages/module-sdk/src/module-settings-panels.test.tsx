@@ -1,15 +1,13 @@
 // @vitest-environment jsdom
 import { Text } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { createEventBus } from './bus';
 import type { KromaHost } from './host';
 import { ModuleHostStateProvider, type ModuleHostState, NO_MODULE_HOST } from './module-host';
 import { ModuleSettingsPanels } from './module-settings-panels.component';
 import type { ModulePanel } from './registry';
-
-afterEach(cleanup);
 
 const HOST: KromaHost = {
   api: { get: () => Promise.reject(new Error('offline')), listModules: () => Promise.resolve([]) },

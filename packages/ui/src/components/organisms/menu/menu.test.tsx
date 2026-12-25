@@ -1,23 +1,18 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { act } from 'react';
 import { View } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { activeTheme } from '#ui/core';
+import { inputHost } from '#ui/input-host.fixture';
 
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
-import { createInputTestHost } from '#ui/testing-input';
 
 import { Menu } from './menu.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { clearPressGuard, render } = inputHost();
 
 // A row's ring is painted rather than focused, so it arrives as a class and is
 // only there to compute.

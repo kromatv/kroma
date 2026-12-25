@@ -4,10 +4,11 @@
 // exist only in the react-native-tvos fork, so this no-ops on mainline RN.
 
 import { useEffect } from 'react';
-import { BackHandler, type HWEvent, useTVEventHandler } from 'react-native';
+import { BackHandler, type HWEvent } from 'react-native';
 import type { FocusNavHandlers } from './focus-types';
 import { useNewScreen } from './new-screen.hook';
 import { useInputGate } from '../input/input-gate';
+import { useRemoteEvents } from '../keys/remote-events.hook';
 import { backThroughBackHandler, isRemoteKeyUp } from '../keys/tv-remote';
 import { useMenuKeys } from '../keys/use-menu-keys.hook';
 
@@ -15,14 +16,6 @@ import { useMenuKeys } from '../keys/use-menu-keys.hook';
 // routes its Back button through BackHandler instead.
 const BACK_EVENTS = new Set(['menu', 'back']);
 const PLAY_PAUSE_EVENTS = new Set(['playPause', 'play', 'pause']);
-
-// Resolved once at module scope so React never sees the hook count change
-// between builds.
-const HAS_TV_EVENTS = typeof useTVEventHandler === 'function';
-
-const useRemoteEvents: (handler: (event: HWEvent) => void) => void = HAS_TV_EVENTS
-  ? useTVEventHandler
-  : () => {};
 
 function useBackKey(onBack: FocusNavHandlers['onBack'], inputHeld: () => boolean): void {
   const menuKeys = useMenuKeys();

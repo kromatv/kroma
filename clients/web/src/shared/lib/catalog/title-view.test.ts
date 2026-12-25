@@ -1,6 +1,6 @@
-import { MediaItem } from '@kromatv/client/media';
 import { createTranslator } from '@kromatv/core';
 import { describe, expect, it } from 'vitest';
+import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { tmdbMetaLine } from './title-view';
 import { build } from './title-view.fixture';
 
@@ -99,14 +99,11 @@ describe('buildTitleView: movie source', () => {
 });
 
 const film = (durationMs: number, metadata: object) =>
-  MediaItem.parse({
+  mediaItem({
     id: 'mv2',
     title: 'Le Samouraï',
-    kind: 'movie',
     year: 1967,
-    library: 'films',
-    video: null,
-    addedAt: '2026-01-01T00:00:00Z',
+    durationMs,
     metadata: {
       provider: 'tmdb',
       tmdbId: 5511,
@@ -116,19 +113,6 @@ const film = (durationMs: number, metadata: object) =>
       tmdbUrl: 'https://www.themoviedb.org/movie/5511',
       ...metadata,
     },
-    showId: null,
-    showTitle: null,
-    season: null,
-    episode: null,
-    episodeEnd: null,
-    episodeTitle: null,
-    container: 'mkv',
-    durationMs,
-    relPath: null,
-    audio: null,
-    audioTracks: [],
-    subtitles: [],
-    files: [],
   });
 
 describe('buildTitleView: values given as empty or zero', () => {

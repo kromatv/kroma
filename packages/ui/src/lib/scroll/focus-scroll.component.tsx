@@ -132,7 +132,7 @@ function FocusScroll(props: Readonly<FocusScrollProps>) {
 
 /**
  * One rail, scrolled sideways by the focus. A rail inside a page leaves both
- * live at once, and a control asks both (see {@link useRevealOnFocus}).
+ * live at once, and a control asks both (see {@link useRevealOnFocusBy}).
  */
 function FocusRail(props: Readonly<FocusScrollProps>) {
   return <AxisScroll {...props} axis="x" context={RailScrollContext} />;

@@ -6,6 +6,7 @@ import { KindPill } from '#admin/shared/pills/kind-pill.component';
 import { PosterArt } from '#admin/shared/titles/poster-art.component';
 import { requestFacts } from '#admin/features/requests/request-status';
 import { RequestStatusChip } from '#admin/features/requests/request-status-chip.component';
+import { TextCell } from '#admin/shared/console/headed-table.component';
 
 interface RowProps {
   req: MediaRequest;
@@ -74,11 +75,9 @@ export function RequestRowView({ onOpen, ...row }: Readonly<RowProps>) {
     <Table.Row onPress={onOpen}>
       <TitleCell req={req} />
       <RequesterCell req={req} />
-      <Table.Cell>
-        <Text variant="meta" color="textDim" style={TABULAR}>
-          {new Date(req.createdAt).toLocaleDateString()}
-        </Text>
-      </Table.Cell>
+      <TextCell color="textDim" style={TABULAR}>
+        {new Date(req.createdAt).toLocaleDateString()}
+      </TextCell>
       <Table.Cell align="flex-start">
         <RequestStatusChip status={req.status} progress={req.progress} />
       </Table.Cell>

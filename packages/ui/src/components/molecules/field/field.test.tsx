@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { ButtonGroup } from '#ui/components/molecules/button-group';
 import { Select } from '#ui/components/organisms/select';
@@ -17,8 +17,6 @@ const render = (ui: ReactElement) =>
   renderRaw(
     onScreen(<KitProvider config={{ entry: { physicalKeyboard: true } }}>{ui}</KitProvider>),
   );
-
-afterEach(cleanup);
 
 const edge = (label: string) =>
   getComputedStyle(screen.getByLabelText(label).parentElement as Element).borderTopColor;

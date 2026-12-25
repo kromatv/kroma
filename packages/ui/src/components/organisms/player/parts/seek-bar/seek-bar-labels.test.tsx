@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { onScreen } from '#ui/testing';
 import { SeekBarLabels, type SeekBarLabelsProps } from './seek-bar-labels.component';
-
-afterEach(cleanup);
 
 function draw(over: Partial<SeekBarLabelsProps> = {}) {
   return render(onScreen(<SeekBarLabels elapsed="0:42" total="1:40" endsAt="" {...over} />))

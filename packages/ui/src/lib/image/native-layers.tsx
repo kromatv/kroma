@@ -4,11 +4,7 @@ import { absoluteFill } from '#ui/core/tokens';
 import type { ArtLayersInput } from '#ui/lib/image/art-layers-types';
 import type { ImageBackend, ImageBackendProps } from '#ui/lib/image/image-backend.hook';
 import { isImageReady, markImageReady } from '#ui/lib/image/image-ready';
-
-interface Size {
-  width: number;
-  height: number;
-}
+import type { Size } from '#ui/lib/layout/size';
 
 type Input = Pick<
   ArtLayersInput,
@@ -99,5 +95,4 @@ function nativeLayers(at: Readonly<NativeLayersArgs>): ReactNode {
   );
 }
 
-export type { Size };
 export { nativeLayers };

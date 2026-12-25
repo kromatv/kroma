@@ -1,16 +1,15 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { PanelHandle } from '#ui/components/organisms/player/lib/nav';
 import { fakeController } from '#ui/components/organisms/player/player.fixture';
 import type { RemoteKey } from '#ui/lib/keys/remote-keys';
 import { onScreen } from '#ui/testing';
+import { pressFocused as press } from '#ui/input-host.fixture';
 import { SettingsPanel } from './settings-panel.component';
 import { genBundle, panelProps } from './settings-panel.fixture';
-
-afterEach(cleanup);
 
 const SPOKEN = 'Spoken language to transcribe';
 
@@ -34,14 +33,6 @@ function open(over: Parameters<typeof panelProps>[0] = {}) {
     return taken;
   };
   return { back, onClose };
-}
-
-function press(key: string) {
-  act(() => {
-    (document.activeElement ?? document.body).dispatchEvent(
-      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
-    );
-  });
 }
 
 const focused = () => document.activeElement?.getAttribute('aria-label');

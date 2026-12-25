@@ -1,6 +1,7 @@
 import * as p from '@clack/prompts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Television } from '../../shared/television';
+import { SHIELD } from '../../shared/television.fixture';
 import { AdbConnection, AdbUnpaired } from './adb/connection';
 import { adbKeys } from './adb/key';
 import { adbEndpoint } from './endpoint';
@@ -23,17 +24,7 @@ vi.mock('./pair-set', async (original) => ({
   pairSet: vi.fn(),
 }));
 
-const set = (host: string, name: string): Television => ({
-  host,
-  platform: 'androidtv',
-  vendor: 'Google',
-  name,
-  model: 'Chromecast HD',
-  developerMode: 'on',
-  sideloadable: true,
-  note: '',
-  runtime: null,
-});
+const set = (host: string, name: string): Television => ({ ...SHIELD, host, name });
 
 const salon = set('192.168.1.78', 'Salon');
 const chambre = set('192.168.1.79', 'Chambre');

@@ -5,7 +5,8 @@ import { Ground } from '#ui/components/atoms/ground';
 import { IMG_FADE_MS } from '#ui/components/atoms/img';
 import { style as staticStyle } from '#ui/core';
 import { SplashCaption } from './splash-caption.component';
-import { SplashArt, type SplashBox } from './splash-art.component';
+import type { Size } from '#ui/lib/layout/size';
+import { SplashArt } from './splash-art.component';
 import { SplashGrade } from './splash-grade.component';
 import { useSplashSlides } from './use-splash-slides.hook';
 
@@ -29,7 +30,7 @@ interface SplashBackdropProps {
 }
 
 function useBox() {
-  const [box, setBox] = useState<SplashBox>({ width: 0, height: 0 });
+  const [box, setBox] = useState<Size>({ width: 0, height: 0 });
   const onLayout = ({ nativeEvent }: LayoutChangeEvent) => {
     const { width, height } = nativeEvent.layout;
     setBox((was) => (was.width === width && was.height === height ? was : { width, height }));

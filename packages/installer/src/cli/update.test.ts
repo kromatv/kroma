@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RememberedSet } from '../install/remembered';
-import type { Television } from '../shared/television';
+import { SALON } from '../shared/television.fixture';
 import { updateCommand } from './update';
 
 const { rememberedSets, scan, deployTo, askForLocalNetwork, resolve } = vi.hoisted(() => ({
@@ -26,18 +26,6 @@ const remembered: RememberedSet = {
   installedAt: '2026-11-10T12:00:00.000Z',
 };
 
-const salon: Television = {
-  host: '192.168.1.31',
-  platform: 'tizen',
-  vendor: 'Samsung',
-  name: 'Salon',
-  model: 'UE50AU7172',
-  developerMode: 'on',
-  sideloadable: true,
-  note: '',
-  runtime: null,
-};
-
 const printed: string[] = [];
 const failed: string[] = [];
 const options = { launch: false, force: false };
@@ -48,7 +36,7 @@ beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation((line: string) => void printed.push(line));
   vi.spyOn(console, 'error').mockImplementation((line: string) => void failed.push(line));
   rememberedSets.mockResolvedValue([remembered]);
-  scan.mockResolvedValue([salon]);
+  scan.mockResolvedValue([SALON]);
   resolve.mockResolvedValue('/downloads/KROMA-tizen-0.1.39.wgt');
   deployTo.mockResolvedValue(undefined);
 });
@@ -64,7 +52,7 @@ describe('updateCommand', () => {
 
     expect(code).toBe(0);
     expect(deployTo.mock.calls[0]).toEqual([
-      salon,
+      SALON,
       expect.objectContaining({
         artifact: '/downloads/KROMA-tizen-0.1.39.wgt',
         source: 'stable',
@@ -149,7 +137,7 @@ describe('updateCommand', () => {
   });
 
   it('does not take another kind of set that answers at the address', async () => {
-    scan.mockResolvedValue([{ ...salon, platform: 'webos' }]);
+    scan.mockResolvedValue([{ ...SALON, platform: 'webos' }]);
 
     expect(await updateCommand(options)).toBe(1);
     expect(deployTo).not.toHaveBeenCalled();

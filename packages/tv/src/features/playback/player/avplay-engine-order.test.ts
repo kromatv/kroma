@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
 import { fakeClient } from '@kromatv/client/test';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { AvplayApi, AvplayListeners } from '#tv/shared/playback/engine';
 import { bilingual, movie } from '#tv/shared/playback/engine.fixture';
 import { AvplayEngine } from './avplay-engine';
 import type { EngineOptions } from './base-engine';
-import { heldMasterStarts, listenersInto, read, recordedInto } from './engine-journal.fixture';
+import { holdMasterStarts, listenersInto, read, recordedInto } from './engine-journal.fixture';
 
 const client = fakeClient({
   media: {
@@ -28,7 +28,7 @@ const refuses = () => {
   throw new Error('InvalidStateError');
 };
 
-let starts = heldMasterStarts();
+const starts = holdMasterStarts();
 
 function fakeApi() {
   const on: AvplayListeners = {};
@@ -90,14 +90,6 @@ function playing(over: Partial<EngineOptions>) {
   read(player.journal);
   return player;
 }
-
-beforeEach(() => {
-  starts = heldMasterStarts();
-  vi.stubGlobal('fetch', starts.fetch);
-});
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('AvplayEngine calls while opening', () => {
   it('opens a file, lands on the resume point, picks the soundtrack, then says it is ready', () => {

@@ -1,6 +1,5 @@
 import { defineControl, typed } from '#ui/lib/control';
-
-const NONE: readonly string[] = [];
+import { NONE } from '#ui/lib/parts/one-or-many';
 
 const held = (value: readonly string[], next: readonly string[]) =>
   value.length === next.length && next.every((date, at) => value[at] === date) ? value : next;

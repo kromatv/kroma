@@ -4,9 +4,8 @@
 // the player tears its engine down behind it. See rise.hook.web.ts for the browser
 // half, which spells the same movement as a CSS transition.
 
-import { useEffect, useState } from 'react';
-import { Animated, type StyleProp, type ViewStyle } from 'react-native';
-import { ease } from '#ui/lib/motion/ease';
+import type { StyleProp, ViewStyle } from 'react-native';
+import { useEasedValue } from '#ui/lib/motion/eased-value.hook';
 
 export const RISE_MS = 420;
 export const RISE_PX = 26;
@@ -21,18 +20,7 @@ export interface Rise {
 /** A film does not cut to a menu: the art fades up and the copy settles into
  * it. Both belong on an `Animated.View`, since they carry an `Animated.Value`. */
 export function useRise(): Rise {
-  const [run] = useState(() => new Animated.Value(0));
-
-  useEffect(() => {
-    const anim = Animated.timing(run, {
-      toValue: 1,
-      duration: RISE_MS,
-      easing: ease.out.native,
-      useNativeDriver: true,
-    });
-    anim.start();
-    return () => anim.stop();
-  }, [run]);
+  const run = useEasedValue(1, RISE_MS, 0);
 
   return {
     veil: { opacity: run },

@@ -1,9 +1,9 @@
 import type { SessionStorage } from '@kromatv/client';
-import { useDeviceStore } from '@kromatv/ui/device-store';
-import { createContext, useContext, useState } from 'react';
+import { createContext } from 'react';
 import { createCastReceiverPref } from '#tv/shared/settings/cast-pref';
 import { createCrashReportingPref } from './crash-reporting-pref';
 import { createKeyboardLayoutPref } from './keyboard-layout-pref';
+import { useOwned } from './owned.hook';
 import { createPerfHudPref } from './store';
 
 /** All reactive device choices share their root's hydrated backend. */
@@ -19,12 +19,5 @@ export type DevicePreferences = ReturnType<typeof createDevicePreferences>;
 const Context = createContext<DevicePreferences | null>(null);
 export const DevicePreferencesProvider = Context.Provider;
 export function useDevicePreferences(): DevicePreferences {
-  const provided = useContext(Context);
-  const storage = useDeviceStore();
-  const [owned] = useState(() => (provided ? null : createDevicePreferences(storage)));
-  const preferences = provided ?? owned;
-  if (!preferences) {
-    throw new Error('Device preferences require an owner');
-  }
-  return preferences;
+  return useOwned(Context, createDevicePreferences);
 }

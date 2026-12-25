@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { ProviderId } from '@kromatv/client/sso';
 import type { Translate } from '@kromatv/i18n';
-import { recordingClient } from '@kromatv/client/test';
+import { recordingClient, signedInUser } from '@kromatv/client/test';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,15 +13,7 @@ vi.mock('#mobile/lib/device', () => ({ makeClient: () => made.client }));
 
 import { useProviderGate } from './sign-in-providers.hook';
 
-const user = {
-  id: 'u1',
-  email: 'lea@id.test',
-  username: 'lea',
-  permissions: ['playback'],
-  libraries: null,
-  createdAt: '2026-11-13T10:00:00Z',
-  hasPin: false,
-};
+const user = signedInUser();
 const session = { token: 't', accessToken: 'a', user };
 const keycloak = { id: ProviderId.parse('p0'), label: 'Keycloak', icon: 'key' };
 const STARTED = { flowId: 'f1', secret: 's', authorizeUrl: 'https://id.test/a', expiresInSec: 600 };

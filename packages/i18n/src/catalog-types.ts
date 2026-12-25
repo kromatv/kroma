@@ -36,6 +36,35 @@ function messageLines(source: Catalog): string[] {
     .map((message) => `      '${message.key}': ${shape(variablesOf(message))};`);
 }
 
+interface Declared {
+  header: string;
+  /** The package the declaration augments. */
+  target: string;
+  register: string;
+  /** What the interface carries before its messages. */
+  first?: readonly string[];
+}
+
+function declaration({ header, target, register, first = [] }: Declared, source: Catalog): string {
+  return [
+    header,
+    '',
+    'type V = string | number;',
+    '',
+    `declare module '${target}' {`,
+    `  interface ${register} {`,
+    ...first,
+    '    messages: {',
+    ...messageLines(source),
+    '    };',
+    '  }',
+    '}',
+    '',
+    'export {};',
+    '',
+  ].join('\n');
+}
+
 /**
  * The declaration that teaches `@kromatv/i18n` a folder of catalogs: `Register`
  * gains the locales, and every message of the source language with the
@@ -49,24 +78,11 @@ export function renderCatalogTypes({ locales, source }: CatalogTypesSource): str
     .sort(alphabetical)
     .map((locale) => `'${locale}'`)
     .join(' | ');
-
-  return [
-    HEADER,
-    '',
-    'type V = string | number;',
-    '',
-    "declare module '@kromatv/i18n' {",
-    '  interface Register {',
-    `    locale: ${union || 'never'};`,
-    '    messages: {',
-    ...messageLines(source),
-    '    };',
-    '  }',
-    '}',
-    '',
-    'export {};',
-    '',
-  ].join('\n');
+  const first = [`    locale: ${union || 'never'};`];
+  return declaration(
+    { header: HEADER, target: '@kromatv/i18n', register: 'Register', first },
+    source,
+  );
 }
 
 const MODULE_HEADER = `// Written by the kroma CLI from this module's locales, and ignored by git.
@@ -79,20 +95,5 @@ const MODULE_HEADER = `// Written by the kroma CLI from this module's locales, a
  * language is checked with its variables beside the app's.
  */
 export function renderModuleTypes(source: Catalog, target: string): string {
-  return [
-    MODULE_HEADER,
-    '',
-    'type V = string | number;',
-    '',
-    `declare module '${target}' {`,
-    '  interface ModuleRegister {',
-    '    messages: {',
-    ...messageLines(source),
-    '    };',
-    '  }',
-    '}',
-    '',
-    'export {};',
-    '',
-  ].join('\n');
+  return declaration({ header: MODULE_HEADER, target, register: 'ModuleRegister' }, source);
 }

@@ -1,21 +1,13 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
-import { act } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { activeTheme } from '#ui/core';
+import { press } from '#ui/input-host.fixture';
 
 import { FocusRegion, FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared, wearsRing } from '#ui/testing';
 import { NumberField } from './number-field.component';
-
-afterEach(cleanup);
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 describe('NumberField', () => {
   it('rings a focused stepper on its own edge, where the well leaves no room', () => {

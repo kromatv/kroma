@@ -1,14 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
-import { View } from 'react-native';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { Anchor } from '#ui/anchor.fixture';
 import { Button } from './button.component';
-
-afterEach(cleanup);
-
-function Anchor({ to, ...host }: Readonly<Record<string, unknown>>) {
-  return <View {...host} {...({ href: to } as object)} />;
-}
 
 const host = (label: string) => screen.getByLabelText(label);
 

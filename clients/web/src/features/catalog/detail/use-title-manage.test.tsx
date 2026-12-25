@@ -7,6 +7,7 @@ import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { NOTHING_SHOWN } from '#web/features/catalog/title-info/title-shown';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { type ManagedSeason, type ManagedTitle, useTitleManage } from './use-title-manage.hook';
@@ -38,22 +39,11 @@ vi.mock('#web/shared/ui/media/media-info-modal.component', () => ({
 
 const inputHost = createInputTestHost();
 const SHOWN = {
+  ...NOTHING_SHOWN,
   title: 'Heat',
-  originalTitle: null,
-  tagline: null,
-  directors: [],
-  cast: [],
-  studios: [],
-  countries: [],
-  tags: [],
-  originalLanguage: null,
-  runtimeMin: null,
-  ageRating: null,
   year: 1995,
-  overview: null,
   genres: ['Crime'],
   poster: '/api/images/heat.webp',
-  backdrop: null,
 };
 const SEASONS = [
   { number: 1, name: null, overview: null },

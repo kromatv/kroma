@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { ChangeDetails } from '#ui/lib/control';
 import { act as call, snapshot } from '#ui/lib/inspect';
 import { declared, onScreen } from '#ui/testing';
 import { TextArea } from './text-area.component';
-
-afterEach(cleanup);
 
 const entry = () => screen.getByLabelText<HTMLTextAreaElement>('Message');
 

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createFocusServices } from './focus-services';
 import { FocusServicesProvider } from './focus-services-context';
 import { useFocusMirror } from './use-focus-mirror.hook';
@@ -28,8 +28,6 @@ function services() {
   );
   return { holder: owned.holder, wrapper };
 }
-
-afterEach(cleanup);
 
 describe('useFocusMirror', () => {
   it('hands the document focus to the element while it is focused', () => {

@@ -1,24 +1,17 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render as renderRaw, screen } from '@testing-library/react';
+import { fireEvent, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { press } from '#ui/input-host.fixture';
 import { onScreen } from '#ui/testing';
 import { Toggle } from './toggle.component';
 
 const render = (ui: ReactElement, options?: { remote?: boolean }) =>
   renderRaw(onScreen(ui, options));
 
-afterEach(cleanup);
-
 const pressedOf = (name: string) =>
   screen.getByRole('button', { name }).getAttribute('aria-pressed');
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 describe('Toggle', () => {
   it('says it is out before anything presses it', () => {

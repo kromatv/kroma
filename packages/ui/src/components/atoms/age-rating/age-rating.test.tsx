@@ -1,16 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { onScreen } from '#ui/testing';
 import { createStyleTestHost } from '#ui/testing-style';
 import { AgeRating } from './age-rating.component';
 
 const { render } = createStyleTestHost();
-
-afterEach(() => {
-  cleanup();
-});
 
 describe('AgeRating', () => {
   it("shows the reader's own label alone and names it as a rating", () => {

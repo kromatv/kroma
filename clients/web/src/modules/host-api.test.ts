@@ -1,46 +1,19 @@
 // @vitest-environment jsdom
 
 import { renderHook, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   answers,
   auth,
   base,
-  createEventBus,
   fetchMock,
   installHarness,
-  listModules,
-  loadRuntimeRemotes,
   locale,
   navigate,
   registry,
   sessionToken,
-  t,
+  useModuleHost,
 } from '#web/modules/host.fixture';
-
-vi.mock('@kromatv/client', () => ({ sessionToken }));
-vi.mock('@kromatv/module-sdk', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  createEventBus,
-}));
-vi.mock('@kromatv/ui', () => ({
-  useT: () => t,
-  useLocale: () => locale.value,
-}));
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }));
-vi.mock('#web/modules/registry', () => ({
-  createModuleRuntime: () => ({
-    registry,
-    bus: createEventBus(),
-    remotes: { loadRuntimeRemotes },
-    listModules,
-    retain: () => () => {},
-  }),
-}));
-vi.mock('#web/shared/lib/connection/api', () => ({ apiBase: () => 'https://kroma.test' }));
-vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => auth }));
-
-import { useModuleHost } from './host.hook';
 
 installHarness();
 

@@ -1,4 +1,5 @@
-import { type User, UserId } from '@kromatv/client/accounts';
+import type { User } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import { createQueryClient, type QueryClient } from '@kromatv/client/query';
 import { deferred } from '#mobile/lib/deferred.fixture';
 
@@ -77,13 +78,5 @@ export function makeClient(baseUrl: string, locale?: string): QueryClient {
 
 /** A person of the household, as a server describes them. */
 export function person(name: string, over: Partial<User> = {}): User {
-  return {
-    id: UserId.parse(name),
-    username: name,
-    email: `${name}@kroma.test`,
-    permissions: [],
-    createdAt: '2026-01-02T03:04:05Z',
-    hasPin: false,
-    ...over,
-  };
+  return signedInUser({ id: name, username: name, permissions: [], ...over });
 }

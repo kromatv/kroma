@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { ArtworkDialog } from '#web/features/catalog/artwork/artwork-dialog.component';
 import { RematchDialog } from '#web/features/catalog/rematch/rematch-dialog.component';
 import { TitleInfoDialog } from '#web/features/catalog/title-info/title-info-dialog.component';
-import type { TitleShown } from '#web/features/catalog/title-info/title-shown';
+import { NOTHING_SHOWN, type TitleShown } from '#web/features/catalog/title-info/title-shown';
 import { TreatmentsSummary } from '#web/features/catalog/detail/treatments-status.component';
 import { useReloadShow } from '#web/features/catalog/detail/use-reload-show.hook';
 import { useTreatments } from '#web/features/catalog/detail/use-treatments.hook';
@@ -36,25 +36,6 @@ export type ManagedTitle = Readonly<{
 type Pipeline = Readonly<{ treatments: readonly Treatment[] | null; reprocess: () => void }>;
 
 const POSTER = ['poster'] as const;
-
-const NOTHING_SHOWN: TitleShown = {
-  title: '',
-  originalTitle: null,
-  tagline: null,
-  year: null,
-  overview: null,
-  genres: [],
-  directors: [],
-  cast: [],
-  studios: [],
-  countries: [],
-  tags: [],
-  originalLanguage: null,
-  runtimeMin: null,
-  ageRating: null,
-  poster: null,
-  backdrop: null,
-};
 
 function usePermits() {
   const { user } = useAuth();

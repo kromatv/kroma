@@ -1,27 +1,20 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from '@testing-library/react';
-import { act, StrictMode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { StrictMode } from 'react';
+import { describe, expect, it } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
+import { press } from '#ui/input-host.fixture';
 import { onScreen as baseOnScreen, contentRoot, layout, wearsRing } from '#ui/testing';
 import { VirtualGrid } from './virtual-grid.component';
 
 const onScreen = (ui: Parameters<typeof baseOnScreen>[0]) => baseOnScreen(ui, { remote: true });
-
-afterEach(cleanup);
 
 const ROW = 68;
 const GAP = 8;
 const ROWS = 7;
 const LIST = ROW * ROWS + GAP * (ROWS - 1);
 const OPTIONS = Array.from({ length: 300 }, (_, at) => `row ${at}`);
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 function ringed(): string[] {
   return [...document.querySelectorAll<HTMLElement>('[role="button"]')]

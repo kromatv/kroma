@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { motion } from '#ui/core/tokens';
 import { declared, layout, onScreen } from '#ui/testing';
+import { fakeTimers } from '#ui/timers.fixture';
 import { ExpandableText } from './expandable-text.component';
 
 const SYNOPSIS = 'A blade runner must pursue four replicants.';
@@ -32,14 +33,7 @@ function open({ few, whole, animate }: { few: number; whole: number; animate?: b
 
 const LONG = { few: FEW, whole: WHOLE };
 
-beforeEach(() => {
-  vi.useFakeTimers();
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
+fakeTimers();
 
 describe('a paragraph that fits its lines', () => {
   it('offers nothing to press', () => {

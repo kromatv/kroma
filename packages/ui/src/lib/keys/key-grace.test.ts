@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { useKeyGrace } from '#ui/lib/keys/key-grace.hook';
 
 function press(init: { key?: string; keyCode: number }) {
@@ -10,8 +10,6 @@ function press(init: { key?: string; keyCode: number }) {
   Object.defineProperty(event, 'keyCode', { value: init.keyCode });
   document.dispatchEvent(event);
 }
-
-afterEach(cleanup);
 
 describe('useKeyGrace', () => {
   it('counts an arrow a browser names', () => {

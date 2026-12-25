@@ -1,34 +1,18 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, screen } from '@testing-library/react';
-import type { ReactElement, ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { I18nProvider } from '#ui/services/i18n';
+import { act, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { inputHost } from '#ui/input-host.fixture';
 import { onScreen, wearsRing } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
+import { English } from '#ui/english.fixture';
 import { Questionnaire, type QuestionnaireRootProps } from './questionnaire.component';
 import { Plan } from './questionnaire.fixtures';
 
-function English({ children }: Readonly<{ children?: ReactNode }>) {
-  return <I18nProvider locale="en">{children}</I18nProvider>;
-}
-
-const { clearPressGuard, render: renderRaw } = createInputTestHost({ wrapper: English });
+const { pressFree: press, render: renderRaw } = inputHost({ wrapper: English });
 
 const render = (ui: ReactElement, options?: { remote: boolean }) =>
   renderRaw(onScreen(ui, options));
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-  clearPressGuard();
-}
 
 const radio = (name: string) => screen.getByRole('radio', { name });
 

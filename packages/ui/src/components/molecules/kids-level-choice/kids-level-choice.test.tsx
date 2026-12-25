@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { onScreen } from '#ui/testing';
 import { KidsLevelChoice } from './kids-level-choice.component';
-
-afterEach(cleanup);
 
 describe('KidsLevelChoice', () => {
   it('offers the three kids levels with none picked in advance', () => {

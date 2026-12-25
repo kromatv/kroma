@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { MediaItem, type ProgressEntry } from '@kromatv/client/media';
+import type { MediaItem, ProgressEntry } from '@kromatv/client/media';
+import { mediaItem, metadata } from '@kromatv/client/test';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MenuTitle } from '#mobile/components/title-menu/quick-actions.hook';
@@ -32,32 +33,17 @@ afterEach(() => {
 });
 
 function episode(fields: Partial<MediaItem> = {}): MediaItem {
-  return {
-    ...MediaItem.parse({
-      id: 'itm_3',
-      title: 'Severance',
-      kind: 'episode',
-      year: null,
-      library: 'lib',
-      video: null,
-      addedAt: '2026-01-01T00:00:00Z',
-      metadata: null,
-      showId: 'shw_1',
-      showTitle: 'Severance',
-      season: 1,
-      episode: 3,
-      episodeEnd: null,
-      episodeTitle: 'In Perpetuity',
-      container: 'mkv',
-      durationMs: 3_000_000,
-      relPath: null,
-      audio: null,
-      audioTracks: [],
-      subtitles: [],
-      files: [],
-    }),
+  return mediaItem('itm_3', {
+    title: 'Severance',
+    kind: 'episode',
+    showId: 'shw_1',
+    showTitle: 'Severance',
+    season: 1,
+    episode: 3,
+    episodeTitle: 'In Perpetuity',
+    durationMs: 3_000_000,
     ...fields,
-  };
+  });
 }
 
 const halfway: ProgressEntry = {
@@ -70,16 +56,9 @@ const halfway: ProgressEntry = {
 describe('an episode row on its show page', () => {
   it('names the episode by its number and title, with its overview', () => {
     const overview = 'Mark finds a door.';
-    const metadata = {
-      provider: 'tmdb',
-      tmdbId: 1,
-      title: null,
-      overview,
-      genres: [],
-      tmdbUrl: '',
-    };
+    const told = episode({ metadata: metadata({ overview }) });
 
-    render(<EpisodeRow episode={episode({ metadata })} progress={undefined} watched={false} />);
+    render(<EpisodeRow episode={told} progress={undefined} watched={false} />);
 
     expect(screen.getByText('3. In Perpetuity')).toBeTruthy();
     expect(screen.getByText(overview)).toBeTruthy();

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { type Permission, User } from '@kromatv/client/accounts';
+import type { Permission } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
@@ -8,16 +9,6 @@ import { HistoryScreen } from '#admin/features/history/history.component';
 import type { HistorySearch } from '#admin/features/history/history-query';
 
 afterEach(cleanup);
-
-const member = (permissions: readonly Permission[]) =>
-  User.parse({
-    id: 'u-0',
-    email: 'owner@example.test',
-    username: 'owner',
-    permissions,
-    createdAt: '2026-01-01T00:00:00Z',
-    hasPin: false,
-  });
 
 const play = (id: string, title: string) => ({
   id,
@@ -35,10 +26,10 @@ const LOG = {
   '/admin/libraries': { libraries: [] },
 };
 
-function history(search: HistorySearch, permissions: readonly Permission[] = ['users.manage']) {
+function history(search: HistorySearch, permissions: Permission[] = ['users.manage']) {
   const onSearchChange = vi.fn();
   render(
-    <ConsoleStage client={answeringClient(LOG)} user={member(permissions)}>
+    <ConsoleStage client={answeringClient(LOG)} user={signedInUser({ permissions })}>
       <HistoryScreen search={search} onSearchChange={onSearchChange} />
     </ConsoleStage>,
   );

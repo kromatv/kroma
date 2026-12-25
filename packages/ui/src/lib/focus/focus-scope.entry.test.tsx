@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { useEffect } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { useFocusEntry } from '#ui/lib/focus/focus-entry';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
-
-afterEach(cleanup);
 
 let seen: ReturnType<typeof useFocusEntry> | null = null;
 

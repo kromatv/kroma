@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { DiscoverDetail, DiscoverEntry } from '@kromatv/client/discovery';
+import { DiscoverDetail, type DiscoverEntry } from '@kromatv/client/discovery';
 import { type MediaRequest, RequestId } from '@kromatv/client/requests';
 import type { Trailer, TrailerList } from '@kromatv/client/trailers';
 import { cleanup, screen } from '@testing-library/react';
@@ -12,6 +12,7 @@ import {
   pick,
   remote,
 } from '#tv/features/catalog/catalog-stage.fixture';
+import { sintel } from '#tv/features/catalog/discover/sintel.fixture';
 import { TvDiscoverDetail } from '#tv/features/catalog/discover/tv-discover-detail.component';
 
 const viewer = vi.hoisted((): { permissions: string[]; toast: ReturnType<typeof vi.fn> } => ({
@@ -27,21 +28,7 @@ vi.mock('@kromatv/ui/kit', async (importOriginal) => ({
   toast: viewer.toast,
 }));
 
-const SINTEL = DiscoverEntry.parse({
-  kind: 'movie',
-  tmdbId: 45_745,
-  title: 'Sintel',
-  year: 2010,
-  posterUrl: null,
-  backdropUrl: null,
-  overview: 'A girl looks for her dragon.',
-  rating: 7.5,
-  inLibrary: false,
-  localId: null,
-  requestId: null,
-  requestStatus: null,
-  requestProgress: null,
-});
+const SINTEL = sintel({ overview: 'A girl looks for her dragon.', rating: 7.5 });
 
 const FICHE = DiscoverDetail.parse({
   ...SINTEL,

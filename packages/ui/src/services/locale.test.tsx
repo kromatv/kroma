@@ -1,9 +1,5 @@
 // @vitest-environment jsdom
-import {
-  loadLocalePref,
-  saveLocalePref as persistLocale,
-  type SessionStorage,
-} from '@kromatv/client';
+import { loadLocalePref, saveLocalePref as persistLocale } from '@kromatv/client';
 import { createStyleTestHost } from '#ui/testing-style';
 
 //
@@ -18,6 +14,7 @@ import { createStyleTestHost } from '#ui/testing-style';
 import { act } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mapStore } from '#ui/map-store.fixture';
 import { useLocale, useSetLocale } from './i18n';
 import { LocaleProvider } from './locale.component';
 
@@ -34,16 +31,8 @@ function fakeClient() {
   return client as unknown as Parameters<typeof LocaleProvider>[0]['client'] & typeof client;
 }
 
-const map = new Map<string, string>();
-const deviceStore: SessionStorage = {
-  getItem: (key) => map.get(key) ?? null,
-  setItem: (key, value) => {
-    map.set(key, value);
-  },
-  removeItem: (key) => {
-    map.delete(key);
-  },
-};
+const deviceStore = mapStore();
+const map = deviceStore.held;
 const testHost = createStyleTestHost({ deviceStore });
 const { render } = testHost;
 const saveLocalePref = (locale: string | null) => persistLocale(locale, deviceStore);

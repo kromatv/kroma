@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
+import { press } from '#ui/input-host.fixture';
 import { layout, onScreen, wearsRing } from '#ui/testing';
 import { Sidebar } from './sidebar.component';
-
-afterEach(cleanup);
 
 function Workspace() {
   return (
@@ -39,12 +38,6 @@ function onRemote() {
     (node) => Reflect.get(node, '__reactLayoutHandler') !== undefined,
   );
   layout(room ?? view.container, { width: 1280, height: 720 });
-}
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
 }
 
 const lit = (name: string) => wearsRing(screen.queryByLabelText(name));

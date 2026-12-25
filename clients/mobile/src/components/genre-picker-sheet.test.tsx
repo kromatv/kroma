@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { metadata } from '@kromatv/client/test';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -31,14 +32,7 @@ const { openPage, phone, resetPhone } = await import('#mobile/screens/title-scre
 
 const withGenres = <T extends object>(card: T, genres: string[]) => ({
   ...card,
-  metadata: {
-    provider: 'tmdb',
-    tmdbId: 1,
-    title: null,
-    overview: null,
-    genres,
-    tmdbUrl: 'https://www.themoviedb.org/movie/1',
-  },
+  metadata: metadata({ genres }),
 });
 
 function sheet() {

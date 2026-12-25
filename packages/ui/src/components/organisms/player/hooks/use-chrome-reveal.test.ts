@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { RemoteKey } from '#ui/lib/keys/remote-keys';
+import { fakeTimers } from '#ui/timers.fixture';
 import { useChromeReveal } from './use-chrome-reveal.hook';
 
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+fakeTimers();
 
 function away(film: { playing: boolean }) {
   const { result, rerender } = renderHook(useChromeReveal, {

@@ -9,10 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const admin = vi.hoisted(() => ({ settings: vi.fn(), updateSettings: vi.fn() }));
 
 vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
-  const runtime = createWebTestRuntime({ admin });
-  return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
+  const { runtimeModule } = await import('#web/shared/lib/providers/web-runtime.fixture');
+  return runtimeModule(await importOriginal(), { admin });
 });
 
 import { useCounted } from './use-counted.hook';

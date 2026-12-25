@@ -1,56 +1,14 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   H,
   installHarness,
-  kromaClientStub,
   movie,
   settle,
+  t,
+  useWebSubtitles,
 } from '#web/features/playback/subtitles/use-web-subtitles.fixture';
-
-// The language matcher stays real; only the catalog-facing bits are stubbed.
-vi.mock('@kromatv/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@kromatv/core')>()),
-  get GEN_LANGS() {
-    return H.genLangs;
-  },
-  langName: (_t: unknown, code: string | null | undefined) => (code ? code.toUpperCase() : null),
-}));
-
-vi.mock('@kromatv/ui', () => ({
-  useSubtitleGenerations: (
-    _client: unknown,
-    _itemId: string,
-    opts: { onComplete: (subId: string) => void },
-  ) => {
-    H.lastGenOpts = opts;
-    return { generations: H.generations, cancel: H.cancel, refresh: H.refresh };
-  },
-}));
-
-vi.mock('#web/shared/lib/connection/api', () => ({ kromaClient: kromaClientStub }));
-vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
-  const { QueryClient } =
-    await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
-  const cache = new QueryClient();
-  const runtime = createWebTestRuntime(kromaClientStub(), () => cache);
-  return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
-});
-
-vi.mock('#web/shared/lib/providers/auth', () => ({
-  useAuth: () => ({
-    user: H.user,
-    updateUser: H.updateUser,
-    client: { accounts: { update: H.updateAccount } },
-  }),
-}));
-
-const { useWebSubtitles } = await import('#web/features/playback/subtitles/use-web-subtitles.hook');
-
-const t = ((k: string) => k) as unknown as Parameters<typeof useWebSubtitles>[1];
 
 installHarness();
 

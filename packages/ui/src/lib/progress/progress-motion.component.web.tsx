@@ -5,21 +5,12 @@
 // `useNativeDriver`, leaving a JS timer that writes an inline style every frame.
 // See progress-motion.component.tsx for the native half.
 
-import { type StyleProp, View, type ViewStyle } from 'react-native';
+import { View } from 'react-native';
 import { style } from '#ui/core';
 import { motion } from '#ui/core/tokens';
 import { classes } from '#ui/lib/style/classed';
 import { ease } from '#ui/lib/motion/ease';
-import type { RingGeometry } from '#ui/lib/progress/ring';
-
-interface ProgressArcProps extends RingGeometry {
-  eased: boolean;
-}
-
-export interface ProgressFillProps {
-  value: number;
-  style: StyleProp<ViewStyle>;
-}
+import type { ProgressArcProps, ProgressFillProps } from './progress-motion.component';
 
 const ARC_TRANSITION = style({
   transitionProperty: 'stroke-dashoffset',

@@ -3,7 +3,7 @@ import { type ReactNode, useEffect } from 'react';
 import { I18nManager } from 'react-native';
 import { DirectionContext } from './direction';
 
-interface DirectionRootProps {
+export interface DirectionRootProps {
   locale: string;
   children: ReactNode;
 }

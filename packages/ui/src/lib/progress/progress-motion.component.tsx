@@ -12,7 +12,7 @@ import { ease } from '#ui/lib/motion/ease';
 import type { RingGeometry } from '#ui/lib/progress/ring';
 import { Circle } from '#ui/lib/host/svg.component';
 
-interface ProgressArcProps extends RingGeometry {
+export interface ProgressArcProps extends RingGeometry {
   eased: boolean;
 }
 

@@ -18,7 +18,8 @@ const hold = vi.hoisted(() => {
 vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ user: { permissions: hold.permissions }, client: { admin: {} } }),
 }));
-vi.mock('#web/features/admin/hooks', () => ({
+vi.mock('@kromatv/module-sdk', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   usePoll: () => ({ data: { available: hold.available } }),
 }));
 vi.mock('#web/modules/module-host-provider.component', () => ({

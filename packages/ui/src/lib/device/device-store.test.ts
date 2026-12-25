@@ -1,33 +1,20 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from 'vitest';
-import { type DeviceStore, deviceStore } from './device-store';
-
-function fake(): DeviceStore & { entries: Map<string, string> } {
-  const entries = new Map<string, string>();
-  return {
-    entries,
-    getItem: (key) => entries.get(key) ?? null,
-    setItem: (key, value) => {
-      entries.set(key, value);
-    },
-    removeItem: (key) => {
-      entries.delete(key);
-    },
-  };
-}
+import { mapStore } from '#ui/map-store.fixture';
+import { deviceStore } from './device-store';
 
 describe('deviceStore', () => {
   it('keeps simultaneous root stores independent', () => {
-    const first = fake();
-    const second = fake();
+    const first = mapStore();
+    const second = mapStore();
     deviceStore(first)?.setItem('quality', 'high');
     expect(deviceStore(first)?.getItem('quality')).toBe('high');
     expect(deviceStore(second)?.getItem('quality')).toBeNull();
   });
 
   it('answers with the installed store, whatever the platform has', () => {
-    const store = fake();
+    const store = mapStore();
 
     expect(deviceStore(store)).toBe(store);
   });

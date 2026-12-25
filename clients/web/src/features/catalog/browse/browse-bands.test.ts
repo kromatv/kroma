@@ -1,28 +1,14 @@
 import { entryId } from '@kromatv/core';
 import { CardSection } from '@kromatv/client/media';
 import { describe, expect, it } from 'vitest';
+import { bandMovie } from '#web/features/catalog/browse/band-movie.fixture';
 import { bandRows, placeBands } from '#web/features/catalog/browse/browse-bands';
 import type { HomeSection } from '#web/features/catalog/home/entries';
 
 const COLUMNS = 6;
 
-const movie = (id: string) => ({
-  type: 'movie',
-  item: {
-    id,
-    title: id,
-    kind: 'movie',
-    year: 2010,
-    durationMs: 6_000_000,
-    video: null,
-    library: 'l1',
-    addedAt: '2026-01-01T00:00:00Z',
-    metadata: null,
-  },
-});
-
 function section(id: string, layout: HomeSection['layout'], ids: string[]): HomeSection {
-  return CardSection.parse({ id, title: id, layout, items: ids.map(movie) });
+  return CardSection.parse({ id, title: id, layout, items: ids.map(bandMovie) });
 }
 
 const order = (n: number) => Array.from({ length: n }, (_, i) => `t${i}`);

@@ -15,16 +15,8 @@ vi.mock('#web/shared/lib/connection/api', () => ({
   kromaClient: () => ({ discovery: { detail: api.discoverDetail } }),
 }));
 vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
-  const { QueryClient: ActualQueryClient } =
-    await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
-  const queryCache = new ActualQueryClient();
-  const runtime = createWebTestRuntime(
-    { discovery: { detail: api.discoverDetail } },
-    () => queryCache,
-  );
-  return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
+  const { runtimeModule } = await import('#web/shared/lib/providers/web-runtime.fixture');
+  return runtimeModule(await importOriginal(), { discovery: { detail: api.discoverDetail } });
 });
 
 import { useSavedTitles } from './use-saved-titles.hook';

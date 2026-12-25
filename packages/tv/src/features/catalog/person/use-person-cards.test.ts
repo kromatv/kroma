@@ -17,44 +17,17 @@ vi.mock('#tv/shared/navigation/router', () => ({
   useNav: () => H.nav,
 }));
 
+import { mediaItem, show } from '#tv/shared/media.fixtures';
 import { usePersonCards } from './use-person-cards.hook';
-
-const ENTRY = { year: 2021, library: 'lib', video: null, addedAt: '2026-01-01T00:00:00Z' };
 
 const DUNE = SearchHit.parse({
   type: 'movie',
-  item: {
-    ...ENTRY,
-    id: 'itm_dune',
-    kind: 'movie',
-    title: 'Dune',
-    metadata: null,
-    showId: null,
-    showTitle: null,
-    season: null,
-    episode: null,
-    episodeEnd: null,
-    episodeTitle: null,
-    container: 'mkv',
-    durationMs: null,
-    relPath: null,
-    audio: null,
-    audioTracks: [],
-    subtitles: [],
-    files: [],
-  },
+  item: mediaItem({ id: 'itm_dune', title: 'Dune', year: 2021 }),
 });
 
 const DOC = SearchHit.parse({
   type: 'show',
-  show: {
-    ...ENTRY,
-    id: 'shw_doc',
-    title: 'Planet',
-    metadata: null,
-    seasonCount: 2,
-    episodeCount: 12,
-  },
+  show: show({ id: 'shw_doc', title: 'Planet', year: 2021, seasonCount: 2, episodeCount: 12 }),
 });
 
 const EPISODE = SearchHit.parse({ ...DUNE, type: 'episode' });
@@ -87,12 +60,12 @@ describe('the cards of a TV person page', () => {
   it('opens a title on press and holds it on a long press', () => {
     const hold = vi.fn();
     const { result } = renderHook(() => usePersonCards([DUNE, DOC], 'Denis Villeneuve', hold));
-    const [film, show] = result.current.cards ?? [];
+    const [film, series] = result.current.cards ?? [];
 
     film?.onClick();
-    show?.onClick();
+    series?.onClick();
     film?.onLongPress?.();
-    show?.onLongPress?.();
+    series?.onLongPress?.();
 
     expect(H.go.mock.calls.map(([route]) => route)).toEqual(['movie', 'show']);
     expect(hold.mock.calls.map(([title]) => title.kind)).toEqual(['movie', 'show']);

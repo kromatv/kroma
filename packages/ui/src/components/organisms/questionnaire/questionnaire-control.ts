@@ -1,4 +1,5 @@
 import { defineControl, typed } from '#ui/lib/control';
+import { NONE, toggled } from '#ui/lib/parts/one-or-many';
 
 /** One item's answer: the value of the choice picked or the text written, or
  *  the values picked on an item that takes several. */
@@ -11,8 +12,6 @@ type QuestionnaireAnswers = Readonly<Record<string, QuestionnaireAnswer>>;
 type QuestionnaireItemStatus = 'answered' | 'skipped' | 'unanswered';
 
 const NO_ANSWERS: QuestionnaireAnswers = {};
-
-const NONE: readonly string[] = [];
 
 function listOf(answer: QuestionnaireAnswer | undefined): readonly string[] {
   if (answer === undefined) {
@@ -42,11 +41,6 @@ const sameAnswers = (a: QuestionnaireAnswers, b: QuestionnaireAnswers) => settle
 const unskip = (skipped: readonly string[], name: string) =>
   skipped.includes(name) ? { skipped: skipped.filter((each) => each !== name) } : {};
 
-function flipped(answer: QuestionnaireAnswer | undefined, value: string): readonly string[] {
-  const list = listOf(answer);
-  return list.includes(value) ? list.filter((each) => each !== value) : [...list, value];
-}
-
 function without(answers: QuestionnaireAnswers, name: string): QuestionnaireAnswers {
   return Object.fromEntries(Object.entries(answers).filter(([key]) => key !== name));
 }
@@ -64,7 +58,7 @@ const questionnaireControl = defineControl('questionnaire', {
       ...unskip(skipped, name),
     }),
     toggle: ({ value, skipped }, name: string, choice: string) => ({
-      value: { ...value, [name]: flipped(value[name], choice) },
+      value: { ...value, [name]: toggled(listOf(value[name]), choice) },
       ...unskip(skipped, name),
     }),
     skip: ({ value, skipped }, name: string) => ({

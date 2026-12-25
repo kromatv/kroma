@@ -1,4 +1,4 @@
-import { MediaCard, Metadata, Show } from '@kromatv/client/media';
+import { mediaCard, mediaShow, metadata } from '@kromatv/client/test';
 import type { HomeEntry } from '@kromatv/core';
 
 interface Titled {
@@ -8,35 +8,22 @@ interface Titled {
   backdrop?: string;
 }
 
-const metadata = ({ matched, overview, backdrop }: Titled) =>
+const matching = ({ matched, overview, backdrop }: Titled) =>
   matched === undefined && overview === undefined && backdrop === undefined
     ? null
-    : Metadata.parse({
-        provider: 'tmdb',
-        tmdbId: 1,
-        title: matched ?? null,
-        overview: overview ?? null,
-        genres: [],
-        backdropUrl: backdrop,
-        tmdbUrl: 'https://tmdb.test/1',
-      });
+    : metadata({ title: matched ?? null, overview: overview ?? null, backdropUrl: backdrop });
 
-const catalog = (id: string, over: Titled) => ({
-  id,
+const titled = (id: string, over: Titled) => ({
   title: over.title ?? id,
-  year: null,
-  library: 'lib',
-  video: null,
-  addedAt: '2026-01-01T00:00:00Z',
-  metadata: metadata(over),
+  metadata: matching(over),
 });
 
 export function movieCard(id: string, over: Titled = {}) {
-  return MediaCard.parse({ ...catalog(id, over), kind: 'movie', durationMs: null });
+  return mediaCard(id, titled(id, over));
 }
 
 export function showCard(id: string, over: Titled = {}) {
-  return Show.parse({ ...catalog(id, over), seasonCount: 1, episodeCount: 1 });
+  return mediaShow(id, titled(id, over));
 }
 
 export function movieEntry(id: string, over: Titled = {}): HomeEntry {

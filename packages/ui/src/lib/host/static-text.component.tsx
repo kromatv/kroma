@@ -8,7 +8,7 @@ export function isStaticText(_rest: Readonly<Record<string, unknown>>): _rest is
   return false;
 }
 
-interface StaticTextProps {
+export interface StaticTextProps {
   style?: StyleProp<TextStyle>;
   lines?: number;
   grow?: number;

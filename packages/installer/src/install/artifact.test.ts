@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Television } from '../shared/television';
+import { SALON } from '../shared/television.fixture';
 import {
   anySource,
   availableSources,
@@ -34,18 +34,6 @@ const wgt: PackageKind = {
   pattern: 'KROMA-tizen-*.wgt',
   runArtifact: 'kroma-tizen-wgt',
   preferred: /KROMA-tizen-\d/,
-};
-
-const samsung: Television = {
-  host: '192.168.1.31',
-  platform: 'tizen',
-  vendor: 'Samsung',
-  name: 'Salon',
-  model: 'UE50AU7172',
-  developerMode: 'on',
-  sideloadable: true,
-  note: '',
-  runtime: null,
 };
 
 const downloads = join(homedir(), '.kroma', 'downloads');
@@ -135,7 +123,7 @@ describe('resolveArtifact', () => {
   const from = { id: 'tizen', kind: wgt, build: vi.fn() };
 
   it('takes the package it was given over anything else', async () => {
-    const path = await resolveArtifact(from, { tv: samsung, given: '/tmp/KROMA.wgt', log });
+    const path = await resolveArtifact(from, { tv: SALON, given: '/tmp/KROMA.wgt', log });
 
     expect(path).toBe('/tmp/KROMA.wgt');
     expect(from.build).not.toHaveBeenCalled();
@@ -145,7 +133,7 @@ describe('resolveArtifact', () => {
   it('builds from source when that is the source asked for', async () => {
     from.build.mockResolvedValue('/kroma/clients/tizen/dist');
 
-    const path = await resolveArtifact(from, { tv: samsung, source: 'build', log });
+    const path = await resolveArtifact(from, { tv: SALON, source: 'build', log });
 
     expect(path).toBe('/kroma/clients/tizen/dist');
   });
@@ -153,7 +141,7 @@ describe('resolveArtifact', () => {
   it('names the package it found in this checkout, relative to the checkout', async () => {
     globbed.set('clients/tizen/out/*.wgt', ['clients/tizen/out/KROMA-tizen-0.1.33.wgt']);
 
-    const path = await resolveArtifact(from, { tv: samsung, log });
+    const path = await resolveArtifact(from, { tv: SALON, log });
 
     expect(path).toBe('/kroma/clients/tizen/out/KROMA-tizen-0.1.33.wgt');
     expect(lines).toEqual(['package: clients/tizen/out/KROMA-tizen-0.1.33.wgt']);
@@ -162,7 +150,7 @@ describe('resolveArtifact', () => {
   it('pulls the stable release when this checkout has built nothing', async () => {
     releaseAssets.mockResolvedValue([asset('KROMA-tizen-0.1.33.wgt', '2026-11-01T10:00:00Z')]);
 
-    const path = await resolveArtifact(from, { tv: samsung, log });
+    const path = await resolveArtifact(from, { tv: SALON, log });
 
     expect(releaseAssets).toHaveBeenCalledWith('stable');
     expect(path).toBe(join(downloads, 'stable', 'tizen', 'KROMA-tizen-0.1.33.wgt'));
@@ -172,7 +160,7 @@ describe('resolveArtifact', () => {
   it('reads the canary release when the canary channel is the one asked for', async () => {
     releaseAssets.mockResolvedValue([asset('KROMA-tizen-0.1.34.wgt', '2026-11-01T10:00:00Z')]);
 
-    const path = await resolveArtifact(from, { tv: samsung, source: 'canary', log });
+    const path = await resolveArtifact(from, { tv: SALON, source: 'canary', log });
 
     expect(releaseAssets).toHaveBeenCalledWith('canary');
     expect(path).toBe(join(downloads, 'canary', 'tizen', 'KROMA-tizen-0.1.34.wgt'));
@@ -185,7 +173,7 @@ describe('resolveArtifact', () => {
       asset('KROMA-tizen-0.1.39-canary.3589132.wgt', '2026-11-09T10:00:00Z'),
     ]);
 
-    const path = await resolveArtifact(from, { tv: samsung, source: 'canary', log });
+    const path = await resolveArtifact(from, { tv: SALON, source: 'canary', log });
 
     expect(path).toBe(join(downloads, 'canary', 'tizen', 'KROMA-tizen-0.1.39-canary.3592322.wgt'));
   });
@@ -197,7 +185,7 @@ describe('resolveArtifact', () => {
       asset('KROMA-tizen-0.1.33.wgt', '2026-11-01T10:00:00Z'),
     ]);
 
-    const path = await resolveArtifact(from, { tv: samsung, source: 'stable', log });
+    const path = await resolveArtifact(from, { tv: SALON, source: 'stable', log });
 
     expect(path).toBe(join(downloads, 'stable', 'tizen', 'KROMA-tizen-0.1.33.wgt'));
   });
@@ -205,7 +193,7 @@ describe('resolveArtifact', () => {
   it('refuses a release that carried no package of that kind', async () => {
     releaseAssets.mockResolvedValue([asset('KROMA-androidtv-0.1.33.apk', '2026-11-02T10:00:00Z')]);
 
-    await expect(resolveArtifact(from, { tv: samsung, source: 'stable', log })).rejects.toThrow(
+    await expect(resolveArtifact(from, { tv: SALON, source: 'stable', log })).rejects.toThrow(
       'the stable release carries no KROMA-tizen-*.wgt: gh run download -n kroma-tizen-wgt takes one from a build',
     );
   });

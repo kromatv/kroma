@@ -1,15 +1,13 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { TextArea } from '#ui/components/atoms/text-area';
 import { TextField } from '#ui/components/atoms/text-field';
 import { OtpField } from '#ui/components/molecules/otp-field';
 import { Combobox } from '#ui/components/organisms/combobox';
 import { Field } from './field.component';
-
-afterEach(cleanup);
 
 type Entry = (invalid: boolean) => ReactElement;
 

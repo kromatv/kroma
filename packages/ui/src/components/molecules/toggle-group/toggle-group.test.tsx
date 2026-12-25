@@ -1,15 +1,14 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render as renderRaw, screen } from '@testing-library/react';
+import { fireEvent, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { press } from '#ui/input-host.fixture';
 import { onScreen } from '#ui/testing';
 import { ToggleGroup } from './toggle-group.component';
 
 const render = (ui: ReactElement, options?: { remote?: boolean }) =>
   renderRaw(onScreen(ui, options));
-
-afterEach(cleanup);
 
 function Formats(
   props: Readonly<Omit<Parameters<typeof ToggleGroup.Root>[0], 'label' | 'children'>>,
@@ -26,12 +25,6 @@ function Formats(
 const member = (name: string) => screen.getByRole('button', { name });
 
 const pressedOf = (name: string) => member(name).getAttribute('aria-pressed');
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 describe('ToggleGroup', () => {
   it('is a named group whose members say whether they are pressed', () => {

@@ -1,6 +1,6 @@
 import { IconBrandAndroid, IconBrandApple } from '@tabler/icons-react';
 import { useState, useSyncExternalStore } from 'react';
-import { AndroidBetaLink } from '#site/components/download/android-beta-link.component';
+import { AndroidBetaJoins } from '#site/components/download/android-beta-joins.component';
 import { DevicePicker } from '#site/components/download/device-picker.component';
 import { family } from '#site/components/download/families/meta';
 import { JoinButton } from '#site/components/download/join-button.component';
@@ -76,12 +76,7 @@ export function MobileFamily() {
             />
           }
         >
-          <JoinButton
-            href={join.playGroup}
-            channel="Google Play"
-            label={m.android_beta_join_group()}
-          />
-          <AndroidBetaLink />
+          <AndroidBetaJoins />
         </PlatformEntry>
       )}
     </PlatformFamily>

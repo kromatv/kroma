@@ -1,29 +1,20 @@
 import type { Middleware } from '@kromatv/client/network';
-import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import {
-  Badge,
-  Box,
-  IconButton,
-  Row,
-  Switch,
-  Table,
-  type TableColumn,
-  Text,
-} from '@kromatv/ui/kit';
+import { Badge, Box, IconButton, Row, Switch, Table, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useCallerName } from '#admin/shared/network/network-callers.hook';
 import { Polled } from '#admin/shared/page/poll-status.component';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
+import {
+  type HeadedColumn,
+  HeadedTable,
+  TextCell,
+} from '#admin/shared/console/headed-table.component';
 
 const MIDDLEWARE_POLL_MS = 15000;
 
-interface MiddlewareColumn extends TableColumn {
-  labelKey: MessageKey | null;
-}
-
-const COLUMNS: readonly MiddlewareColumn[] = [
+const COLUMNS: readonly HeadedColumn[] = [
   { labelKey: 'network.colOrder', width: 48 },
   { labelKey: 'network.colOwner', flex: 1.4, min: 160 },
   { labelKey: 'network.middlewareRequired', width: 112 },
@@ -120,11 +111,7 @@ function MiddlewareRow({ one, list, index, name, onSave }: Readonly<MiddlewareRo
   };
   return (
     <Table.Row>
-      <Table.Cell>
-        <Text variant="meta" color="textMuted">
-          {index + 1}
-        </Text>
-      </Table.Cell>
+      <TextCell color="textMuted">{index + 1}</TextCell>
       <Table.Cell>
         <MiddlewareName one={one} name={name} />
       </Table.Cell>
@@ -185,29 +172,18 @@ function MiddlewareList({ list, reload }: Readonly<MiddlewareListProps>) {
           {t('network.middlewareSaveFailed')}
         </Text>
       ) : null}
-      <Table.Root label={t('network.tabMiddleware')} columns={COLUMNS}>
-        <Table.Header>
-          <Table.Row>
-            {COLUMNS.map((column, index) => (
-              <Table.Cell key={column.labelKey ?? index}>
-                {column.labelKey ? t(column.labelKey) : ''}
-              </Table.Cell>
-            ))}
-          </Table.Row>
-        </Table.Header>
-        <Table.Body>
-          {list.map((one, index) => (
-            <MiddlewareRow
-              key={one.module}
-              one={one}
-              list={list}
-              index={index}
-              name={callerName(one.module)}
-              onSave={(next) => void save(next)}
-            />
-          ))}
-        </Table.Body>
-      </Table.Root>
+      <HeadedTable labelKey="network.tabMiddleware" columns={COLUMNS}>
+        {list.map((one, index) => (
+          <MiddlewareRow
+            key={one.module}
+            one={one}
+            list={list}
+            index={index}
+            name={callerName(one.module)}
+            onSave={(next) => void save(next)}
+          />
+        ))}
+      </HeadedTable>
     </>
   );
 }

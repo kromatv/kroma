@@ -1,15 +1,13 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { Drawer } from '#ui/components/organisms/drawer';
 import { SafeInsetsProvider } from '#ui/lib/layout/safe-insets';
 import { DIALOG_PAD, dialogPad, SURFACE_WIDTH } from '#ui/lib/surface/surface-shell';
 import { windowWidth } from '#ui/testing';
 import { Dialog } from './dialog.component';
-
-afterEach(cleanup);
 
 const width = (name: string) => getComputedStyle(screen.getByRole('dialog', { name })).width;
 

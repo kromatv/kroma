@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { type Permission, User } from '@kromatv/client/accounts';
+import type { Permission } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import {
   type ModuleHostState,
   type ModuleNav,
@@ -15,16 +16,6 @@ import { ConsoleMenu } from '#admin/app/console-menu.component';
 
 afterEach(cleanup);
 
-const member = (permissions: readonly Permission[]) =>
-  User.parse({
-    id: 'u-1',
-    email: 'member@example.test',
-    username: 'member',
-    permissions,
-    createdAt: '2026-01-01T00:00:00Z',
-    hasPin: false,
-  });
-
 function hostWith(nav: ModuleNav[]): ModuleHostState {
   return { ...NO_MODULE_HOST, nav };
 }
@@ -35,13 +26,10 @@ interface Shown {
   reveal?: (anchor: { current: unknown }) => void;
 }
 
-function menu(
-  permissions: readonly Permission[],
-  { nav = [], shown = '/', reveal = vi.fn() }: Shown = {},
-) {
+function menu(permissions: Permission[], { nav = [], shown = '/', reveal = vi.fn() }: Shown = {}) {
   render(
     inScrollBand(
-      <ConsoleStage user={member(permissions)} shown={shown}>
+      <ConsoleStage user={signedInUser({ permissions })} shown={shown}>
         <ModuleHostStateProvider value={hostWith(nav)}>
           <ConsoleMenu />
         </ModuleHostStateProvider>

@@ -2,9 +2,9 @@
 
 import { fakeClient } from '@kromatv/client/test';
 import { fakeVideo } from '@kromatv/core/test';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { movie } from '#tv/shared/playback/engine.fixture';
-import { heldMasterStarts, listenersInto, read, recordedInto } from './engine-journal.fixture';
+import { holdMasterStarts, listenersInto, read, recordedInto } from './engine-journal.fixture';
 import { HtmlEngine, type HtmlOptions } from './html-engine';
 
 const H = vi.hoisted(() => ({ note: (_line: string): void => undefined }));
@@ -53,7 +53,7 @@ const LANDING = ['loadedmetadata', 'canplay', 'seeked', 'timeupdate'];
 const LANDS = LANDING.map((type) => `addEventListener("${type}")`);
 const STOPS_LANDING = LANDING.map((type) => `removeEventListener("${type}")`);
 
-let starts = heldMasterStarts();
+const starts = holdMasterStarts();
 
 function opened(over: Partial<HtmlOptions>) {
   const journal: string[] = [];
@@ -86,14 +86,6 @@ async function playing(over: Partial<HtmlOptions>) {
   player.lines();
   return player;
 }
-
-beforeEach(() => {
-  starts = heldMasterStarts();
-  vi.stubGlobal('fetch', starts.fetch);
-});
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('HtmlEngine calls while opening', () => {
   it('gives the element a file, and seeks to the resume point once it knows its length', () => {

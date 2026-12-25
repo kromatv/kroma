@@ -1,14 +1,12 @@
 import { record } from '@kromatv/react-audit';
-import { act, cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Rail } from '#ui/components/organisms/rail';
 
 import { onScreen as baseOnScreen, layout, measuring, wearsRing } from '#ui/testing';
 
 const onScreen = (ui: Parameters<typeof baseOnScreen>[0]) => baseOnScreen(ui, { remote: true });
-
-afterEach(cleanup);
 
 const TITLES = Array.from({ length: 40 }, (_, at) => `Title ${at}`);
 const VIEWPORT = 1920;

@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { editMessage } from './edit.ts';
-import { app, read, removeSets, vpn } from './sets.fixture.ts';
+import { app, read, removeSets, save, vpn } from './sets.fixture.ts';
 
 afterEach(removeSets);
 
@@ -8,9 +7,7 @@ describe('quoting another message in an edited text', () => {
   it('writes a text that quotes a message of its own file', () => {
     const set = app();
 
-    const answer = editMessage(() => [set], {
-      scope: null,
-      locale: 'en',
+    const answer = save(set, {
       key: 'nav.hello',
       forms: { 'nav.hello': 'Hello {name}, welcome $t(nav.home)' },
     });
@@ -22,9 +19,7 @@ describe('quoting another message in an edited text', () => {
   it('refuses a text that quotes a key the source language has no message for', () => {
     const set = app();
 
-    const answer = editMessage(() => [set], {
-      scope: null,
-      locale: 'en',
+    const answer = save(set, {
       key: 'nav.hello',
       forms: { 'nav.hello': 'Hello {name}, $t(nav.gone)' },
     });
@@ -39,9 +34,7 @@ describe('quoting another message in an edited text', () => {
   it('refuses a text that quotes a message kept in another catalog file', () => {
     const set = app();
 
-    const answer = editMessage(() => [set], {
-      scope: null,
-      locale: 'en',
+    const answer = save(set, {
       key: 'nav.hello',
       forms: { 'nav.hello': 'Hello {name}, $t( admin.backup.run )' },
     });
@@ -57,12 +50,7 @@ describe('quoting another message in an edited text', () => {
   it('refuses a quote of something every object has but no catalog writes', () => {
     const set = app();
 
-    const answer = editMessage(() => [set], {
-      scope: null,
-      locale: 'en',
-      key: 'nav.hello',
-      forms: { 'nav.hello': '$t(constructor)' },
-    });
+    const answer = save(set, { key: 'nav.hello', forms: { 'nav.hello': '$t(constructor)' } });
 
     expect(answer.refused).toBe('nav.hello quotes constructor, which is no message of core');
   });
@@ -70,9 +58,7 @@ describe('quoting another message in an edited text', () => {
   it('holds a plural variant only the translation has to the file of its message', () => {
     const set = app();
 
-    const answer = editMessage(() => [set], {
-      scope: null,
-      locale: 'en',
+    const answer = save(set, {
       key: 'content.seasons',
       forms: { 'content.seasons_few': '{count} seasons, $t(nav.home)' },
     });
@@ -85,7 +71,7 @@ describe('quoting another message in an edited text', () => {
   it('lets a module, which keeps one file per locale, quote any of its messages', () => {
     const module = vpn();
 
-    const answer = editMessage(() => [module], {
+    const answer = save(module, {
       scope: 'tv.kroma.vpn',
       locale: 'fr',
       key: 'vpn.connect',

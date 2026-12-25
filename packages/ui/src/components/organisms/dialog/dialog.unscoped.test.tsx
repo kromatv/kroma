@@ -5,8 +5,8 @@
 // there, so the focus GROUP a dialog carries (Dialog.Actions) degrades to a
 // plain view instead of asking a navigator that does not exist.
 
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { FocusColumn, FocusRegion } from '#ui/lib/focus/focus-scope.component';
 import { createInputTestHost } from '#ui/testing-input';
@@ -14,8 +14,6 @@ import { createInputTestHost } from '#ui/testing-input';
 import { Dialog } from './dialog.component';
 
 const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(cleanup);
 
 // Opening a dialog arms the guard that stops the press which opened it from
 // firing the control underneath; a test clicking straight away is past it.

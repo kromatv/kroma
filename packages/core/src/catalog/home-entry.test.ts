@@ -1,5 +1,6 @@
 import { createKromaClient } from '@kromatv/client';
-import { ContinueItem, MediaCard, MediaItem, Metadata, Show, ShowId } from '@kromatv/client/media';
+import { type Metadata, ShowId } from '@kromatv/client/media';
+import { mediaCard, mediaItem, mediaShow, metadata as art, resumeAt } from '@kromatv/client/test';
 import { describe, expect, it } from 'vitest';
 import { createTranslator } from '../i18n/i18n';
 import {
@@ -15,28 +16,6 @@ import {
 
 const client = createKromaClient({ baseUrl: 'https://nas.test' });
 
-const art = (over: { title?: string; poster?: string; backdrop?: string; genres?: string[] }) =>
-  Metadata.parse({
-    provider: 'tmdb',
-    tmdbId: 1,
-    title: over.title ?? null,
-    overview: null,
-    genres: over.genres ?? [],
-    posterUrl: over.poster,
-    backdropUrl: over.backdrop,
-    tmdbUrl: 'https://tmdb.test/1',
-  });
-
-const catalog = (id: string, title: string, metadata: Metadata | null) => ({
-  id,
-  title,
-  year: null,
-  library: 'lib',
-  video: null,
-  addedAt: '2026-01-01T00:00:00Z',
-  metadata,
-});
-
 interface Facts {
   year?: number;
   durationMs?: number;
@@ -45,22 +24,12 @@ interface Facts {
 
 const movie = (metadata: Metadata | null = null, facts: Facts = {}): HomeEntry => ({
   type: 'movie',
-  item: MediaCard.parse({
-    ...catalog('itm_1', 'heat.1995', metadata),
-    kind: 'movie',
-    durationMs: null,
-    ...facts,
-  }),
+  item: mediaCard('itm_1', { title: 'heat.1995', metadata, ...facts }),
 });
 
 const show = (metadata: Metadata | null = null, facts: Facts = {}): HomeEntry => ({
   type: 'show',
-  show: Show.parse({
-    ...catalog('shw_1', 'Andor', metadata),
-    seasonCount: 1,
-    episodeCount: 1,
-    ...facts,
-  }),
+  show: mediaShow('shw_1', { title: 'Andor', metadata, ...facts }),
 });
 
 describe('a home entry, which is a film or a show', () => {
@@ -96,7 +65,7 @@ describe('the name an entry is shown under', () => {
 
 describe('the art an entry is drawn on', () => {
   it('stands a film on its poster, at the width it is drawn', () => {
-    const entry = movie(art({ poster: '/api/images/heat.webp' }));
+    const entry = movie(art({ posterUrl: '/api/images/heat.webp' }));
 
     expect(entryPoster(client, entry, 160)).toMatch(
       /^https:\/\/nas\.test\/api\/images\/heat\.webp\?w=\d+$/,
@@ -110,13 +79,15 @@ describe('the art an entry is drawn on', () => {
   });
 
   it('lays a title on its backdrop at 16:9', () => {
-    const entry = show(art({ backdrop: '/api/images/andor.webp', poster: '/api/images/p.webp' }));
+    const entry = show(
+      art({ backdropUrl: '/api/images/andor.webp', posterUrl: '/api/images/p.webp' }),
+    );
 
     expect(entryBackdrop(client, entry)).toBe('https://nas.test/api/images/andor.webp');
   });
 
   it('falls back to the poster where the title has no backdrop', () => {
-    const entry = movie(art({ poster: '/api/images/heat.webp' }));
+    const entry = movie(art({ posterUrl: '/api/images/heat.webp' }));
 
     expect(entryBackdrop(client, entry)).toBe('https://nas.test/api/images/heat.webp');
   });
@@ -146,32 +117,8 @@ describe('the line under a title the home puts large', () => {
   });
 });
 
-const film = (id: string) =>
-  MediaItem.parse({
-    ...catalog(id, 'heat.1995', null),
-    kind: 'movie',
-    container: 'mkv',
-    durationMs: null,
-    relPath: null,
-    audio: null,
-    audioTracks: [],
-    subtitles: [],
-    showId: null,
-    showTitle: null,
-    season: null,
-    episode: null,
-    episodeEnd: null,
-    episodeTitle: null,
-    files: [],
-  });
-
 const resume = (itemId: string, positionMs: number, durationMs: number | null) =>
-  ContinueItem.parse({
-    item: film(itemId),
-    positionMs,
-    durationMs,
-    updatedAt: '2026-01-01T00:00:00Z',
-  });
+  resumeAt(mediaItem(itemId), positionMs, durationMs);
 
 describe('how far into an entry the viewer is', () => {
   it('reads a film off the titles to resume', () => {

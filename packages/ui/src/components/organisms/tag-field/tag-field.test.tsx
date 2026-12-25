@@ -1,19 +1,15 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Field } from '#ui/components/molecules/field';
+import { inputHost } from '#ui/input-host.fixture';
 import { I18nProvider } from '#ui/services/i18n';
-import { createInputTestHost } from '#ui/testing-input';
+import { entry, key, tags, type } from '#ui/components/organisms/suggestions/suggestions.fixture';
 import { TagField, type TagFieldRootProps } from './tag-field.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = inputHost();
 
 function inEnglish(ui: ReactElement) {
   return render(<I18nProvider locale="en">{ui}</I18nProvider>);
@@ -23,24 +19,9 @@ function Names(props: Readonly<Omit<TagFieldRootProps, 'label'>>) {
   return <TagField.Root label="Genres" defaultValue={['Drama']} {...props} />;
 }
 
-const entry = () => screen.getByRole('combobox');
-
-const tags = () =>
-  screen
-    .queryAllByLabelText(/^Remove /)
-    .map((remove) => remove.getAttribute('aria-label')?.slice(7));
-
 function edge(name: string) {
   const well = screen.getByRole('combobox', { name }).parentElement;
   return well === null ? null : getComputedStyle(well).borderTopColor;
-}
-
-function type(text: string) {
-  fireEvent.change(entry(), { target: { value: text } });
-}
-
-function key(name: string) {
-  fireEvent.keyDown(entry(), { key: name });
 }
 
 describe('adding names to a <TagField>', () => {

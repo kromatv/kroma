@@ -21,18 +21,13 @@ vi.mock('#web/shared/lib/connection/api', () => ({
   kromaClient: () => ({ discovery: { trending } }),
 }));
 vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
-  const { QueryClient: ActualQueryClient } =
-    await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
-  const queryCache = new ActualQueryClient();
+  const { runtimeModule } = await import('#web/shared/lib/providers/web-runtime.fixture');
   const stubs = {
     media: { search: searchLibrary },
     discovery: { trending, search: searchProvider },
     query: { discovery: { trending: trendingQuery } },
   };
-  const runtime = createWebTestRuntime(stubs, () => queryCache);
-  return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
+  return runtimeModule(await importOriginal(), stubs);
 });
 
 vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => ({ user: { permissions } }) }));

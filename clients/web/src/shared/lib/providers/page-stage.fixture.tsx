@@ -4,16 +4,11 @@ import { I18nProvider } from '@kromatv/ui';
 import { ConfirmHost, KitProvider, Toaster } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { RouterProvider } from '@tanstack/react-router';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { type ReactNode, useMemo } from 'react';
 import { vi } from 'vitest';
+import { memoryRouter, NOWHERE } from '#web/shared/lib/navigation/memory-router.fixture';
 import { AuthContext, type AuthValue } from '#web/shared/lib/providers/auth-context';
 import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
@@ -92,16 +87,6 @@ export function PageProviders({
   );
 }
 
-function routerOf(ui: ReactNode) {
-  const root = createRootRoute();
-  const start = createRoute({ getParentRoute: () => root, path: '/start', component: () => ui });
-  const rest = createRoute({ getParentRoute: () => root, path: '$', component: () => null });
-  return createRouter({
-    routeTree: root.addChildren([start, rest]),
-    history: createMemoryHistory({ initialEntries: ['/start'] }),
-  });
-}
-
 interface PageStage extends Pick<ProvidersProps, 'runtime' | 'auth'> {
   /** The providers this page needs besides `PageProviders`. */
   around?: (page: ReactNode) => ReactNode;
@@ -113,8 +98,7 @@ const alone = (page: ReactNode) => page;
  * Hands back the router, for where the page went. */
 export async function showOnStage(ui: ReactNode, { around = alone, ...app }: PageStage) {
   vi.spyOn(window, 'scrollTo').mockImplementation(nothing);
-  const router = routerOf(ui);
-  await router.load();
+  const router = await memoryRouter({ '/start': () => ui, ...NOWHERE }, { at: '/start' });
   await act(() => {
     pageHost.render(
       <PageProviders {...app}>{around(<RouterProvider router={router} />)}</PageProviders>,

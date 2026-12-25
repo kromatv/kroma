@@ -2,6 +2,7 @@ import { Animated } from 'react-native';
 import { Img } from '#ui/components/atoms/img';
 import { styles } from '#ui/core';
 import { GRADE, useDrift } from '#ui/lib/motion/splash-motion.hook';
+import type { Size } from '#ui/lib/layout/size';
 
 // How far the artwork travels under the frame, as a fraction of the viewport,
 // and the overscan that keeps an edge out of the picture while it does. At
@@ -13,21 +14,15 @@ const ZOOM = 1.14;
 
 const DRIFT_PX_PER_S = 6;
 
-/** The room a cover is drawn in, in points. */
-export interface SplashBox {
-  width: number;
-  height: number;
-}
-
 /** The share of the full pan a cover walks in `ms`, at one speed on any screen. */
-export function travelShare({ width, height }: SplashBox, ms: number): number {
+export function travelShare({ width, height }: Size, ms: number): number {
   const span = Math.hypot(width * PAN_X * 2, height * PAN_Y * 2);
   return span ? Math.min(1, (DRIFT_PX_PER_S * ms) / 1000 / span) : 0;
 }
 
 interface SplashArtProps {
   url: string;
-  box: SplashBox;
+  box: Size;
   /** How long the cover is on screen, both dissolves included. */
   ms: number;
   fadeMs: number;

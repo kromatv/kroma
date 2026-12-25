@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { View } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { activeTheme, sv } from '#ui/core';
 import { declared } from '#ui/testing';
 import { Focusable } from './focusable.component';
-
-afterEach(cleanup);
 
 const tile = sv({
   base: { bg: 'surface1', _hover: { bg: 'surface2' }, _press: { bg: 'surface3' } },

@@ -1,15 +1,13 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { type SafeInsets, SafeInsetsProvider } from '#ui/lib/layout/safe-insets';
 import { layout, onScreen } from '#ui/testing';
 import { Sidebar, type SidebarRootProps, useSidebar } from './sidebar.component';
 import { ASIDE_WIDTH, RAIL_WIDTH } from './sidebar-variants';
-
-afterEach(cleanup);
 
 const NOTCHED: SafeInsets = { top: 24, right: 0, bottom: 20, left: 44 };
 

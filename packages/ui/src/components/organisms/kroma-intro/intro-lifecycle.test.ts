@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { EXIT_MS } from './constants';
 import { useIntroExit } from './use-intro-exit.hook';
@@ -7,8 +7,6 @@ import { useIntroKeys } from './use-intro-keys.hook';
 
 // The hooks own document/window listeners, so a hook left mounted by one test would
 // keep eating the next one's keys.
-afterEach(cleanup);
-
 // Dispatched from the focused element, so the window capture phase runs before the
 // document listeners.
 function press(key: string) {

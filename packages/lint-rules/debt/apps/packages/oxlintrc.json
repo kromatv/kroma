@@ -4,7 +4,6 @@
       "files": [
         "apps/packages/src/components/release-list.component.tsx",
         "apps/packages/src/components/release-row.component.tsx",
-        "apps/packages/src/components/release-search.component.tsx",
         "apps/packages/src/routes/browse.tsx"
       ],
       "rules": {

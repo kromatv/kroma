@@ -1,21 +1,20 @@
 import type { Listener, ListenerExposure } from '@kromatv/client/network';
-import type { MessageKey } from '@kromatv/i18n';
 import { TABULAR, useAdminHost, usePoll } from '@kromatv/module-sdk';
-import { useT } from '@kromatv/ui';
-import { Table, type TableColumn, Text } from '@kromatv/ui/kit';
+import { Table } from '@kromatv/ui/kit';
 import { useCallerName } from '#admin/shared/network/network-callers.hook';
 import { type BadgeFace, FaceBadge } from '#admin/shared/network/network-face-badge.component';
 import { destination } from '#admin/shared/network/network-format';
 import { Polled } from '#admin/shared/page/poll-status.component';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
+import {
+  type HeadedColumn,
+  HeadedTable,
+  TextCell,
+} from '#admin/shared/console/headed-table.component';
 
 const LISTENERS_POLL_MS = 15000;
 
-interface ListenerColumn extends TableColumn {
-  labelKey: MessageKey;
-}
-
-const COLUMNS: readonly ListenerColumn[] = [
+const COLUMNS: readonly HeadedColumn[] = [
   { labelKey: 'network.colOwner', flex: 1.2, min: 120 },
   { labelKey: 'network.colPurpose', flex: 1, min: 120 },
   { labelKey: 'network.colAddress', flex: 1.4, min: 140 },
@@ -46,26 +45,16 @@ interface ListenerRowProps {
 function ListenerRow({ listener, callerName }: Readonly<ListenerRowProps>) {
   return (
     <Table.Row>
-      <Table.Cell>
-        <Text variant="label" lines={1}>
-          {callerName(listener.owner)}
-        </Text>
-      </Table.Cell>
-      <Table.Cell>
-        <Text variant="meta" color="textMuted" lines={1}>
-          {listener.purpose}
-        </Text>
-      </Table.Cell>
-      <Table.Cell>
-        <Text variant="meta" style={TABULAR} lines={1}>
-          {where(listener)}
-        </Text>
-      </Table.Cell>
-      <Table.Cell>
-        <Text variant="meta" color="textMuted">
-          {listener.protocol.toUpperCase()}
-        </Text>
-      </Table.Cell>
+      <TextCell variant="label" lines={1}>
+        {callerName(listener.owner)}
+      </TextCell>
+      <TextCell color="textMuted" lines={1}>
+        {listener.purpose}
+      </TextCell>
+      <TextCell style={TABULAR} lines={1}>
+        {where(listener)}
+      </TextCell>
+      <TextCell color="textMuted">{listener.protocol.toUpperCase()}</TextCell>
       <Table.Cell>
         <FaceBadge faces={EXPOSURE} value={listener.exposure} />
       </Table.Cell>
@@ -74,26 +63,16 @@ function ListenerRow({ listener, callerName }: Readonly<ListenerRowProps>) {
 }
 
 function ListenerTable({ listeners }: Readonly<{ listeners: readonly Listener[] }>) {
-  const t = useT();
   const callerName = useCallerName();
   if (listeners.length === 0) {
     return <EmptyNote icon="plug" title="network.listenersEmpty" />;
   }
   return (
-    <Table.Root label={t('network.tabListeners')} columns={COLUMNS}>
-      <Table.Header>
-        <Table.Row>
-          {COLUMNS.map((column) => (
-            <Table.Cell key={column.labelKey}>{t(column.labelKey)}</Table.Cell>
-          ))}
-        </Table.Row>
-      </Table.Header>
-      <Table.Body>
-        {listeners.map((listener) => (
-          <ListenerRow key={listenerKey(listener)} listener={listener} callerName={callerName} />
-        ))}
-      </Table.Body>
-    </Table.Root>
+    <HeadedTable labelKey="network.tabListeners" columns={COLUMNS}>
+      {listeners.map((listener) => (
+        <ListenerRow key={listenerKey(listener)} listener={listener} callerName={callerName} />
+      ))}
+    </HeadedTable>
   );
 }
 

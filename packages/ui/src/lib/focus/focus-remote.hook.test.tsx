@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { useRemoteBridge } from './focus-remote.hook';
 import { PerfProvider, usePerfSampler } from '../perf/perf-provider.component';
-
-afterEach(cleanup);
 
 function bridge(options: { on?: boolean } = {}) {
   const { result, unmount } = renderHook(

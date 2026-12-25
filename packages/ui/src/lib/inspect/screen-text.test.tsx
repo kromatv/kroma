@@ -1,15 +1,13 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { nameComponent } from '../parts/component-names';
 import { createControlEngine } from '../control';
 import { createFocusHolder } from '../focus/focus-holder';
 import { InspectAnchor } from './inspect-anchor';
 import type { ScreenRow } from './screen-rows';
 import { screenText } from './screen-text';
-
-afterEach(cleanup);
 
 function Plate({ label }: Readonly<{ label: string }>) {
   return <div aria-label={label} />;

@@ -1,23 +1,14 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { IconButton } from '#ui/components/atoms/icon-button';
+import { inputHost } from '#ui/input-host.fixture';
 import { I18nProvider } from '#ui/services/i18n';
-import { createInputTestHost } from '#ui/testing-input';
+import { English } from '#ui/english.fixture';
 import { DatePicker, type DatePickerSingleRootProps } from './date-picker.component';
 
-function English({ children }: Readonly<{ children?: ReactNode }>) {
-  return <I18nProvider locale="en">{children}</I18nProvider>;
-}
-
-const { clearPressGuard, render } = createInputTestHost({ wrapper: English });
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { clearPressGuard, render } = inputHost({ wrapper: English });
 
 function Picker(props: Readonly<Omit<DatePickerSingleRootProps, 'children'>>) {
   return (

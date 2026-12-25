@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import type { View } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { declared } from '#ui/testing';
 import { PLAYER_ROOT_ID } from './hooks/use-idle-cursor.hook';
 import { DEFAULT_SUB_APPEARANCE } from './lib/subtitle-appearance';
@@ -11,8 +11,6 @@ import { Player } from './player.component';
 import { fakeController } from './player.fixture';
 import { NO_GEN } from './player.fixtures';
 import { media, NO_UP_NEXT, player } from './player-screen.fixture';
-
-afterEach(cleanup);
 
 function ground() {
   const root = document.getElementById(PLAYER_ROOT_ID);
@@ -22,7 +20,7 @@ function ground() {
 describe('<Player> as a compound', () => {
   it('is a namespace object whose bare name renders nothing', () => {
     expect(typeof Player).toBe('object');
-    expect(Object.keys(Player).sort()).toEqual([
+    expect(Object.keys(Player).sort((a, b) => a.localeCompare(b))).toEqual([
       'Actions',
       'Credits',
       'Elsewhere',

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { MediaItem, Metadata, SearchHit, TmdbCredit } from '@kromatv/client/media';
+import { SearchHit, TmdbCredit } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -12,6 +12,7 @@ const client = vi.hoisted(() => ({
 }));
 vi.mock('#tv/shared/navigation/router', () => ({ useClient: () => client, useNav: () => nav }));
 
+import { mediaItem, metadata } from '#tv/shared/media.fixtures';
 import { usePersonElsewhere } from './use-person-elsewhere.hook';
 
 const inEnglish = ({ children }: Readonly<{ children: ReactNode }>) => (
@@ -35,36 +36,7 @@ const DOCS = TmdbCredit.parse({ tmdbId: 90_001, title: 'Making Of', mediaType: '
 const held = (tmdbId: number) =>
   SearchHit.parse({
     type: 'movie',
-    item: MediaItem.parse({
-      id: `itm_${tmdbId}`,
-      title: 'held',
-      year: null,
-      library: 'lib',
-      video: null,
-      addedAt: '2026-01-01T00:00:00Z',
-      metadata: Metadata.parse({
-        provider: 'tmdb',
-        tmdbId,
-        title: null,
-        overview: null,
-        genres: [],
-        tmdbUrl: `https://tmdb.test/${tmdbId}`,
-      }),
-      kind: 'movie',
-      container: 'mkv',
-      durationMs: null,
-      relPath: null,
-      audio: null,
-      audioTracks: [],
-      subtitles: [],
-      showId: null,
-      showTitle: null,
-      season: null,
-      episode: null,
-      episodeEnd: null,
-      episodeTitle: null,
-      files: [],
-    }),
+    item: mediaItem({ id: `itm_${tmdbId}`, title: 'held', metadata: metadata({ tmdbId }) }),
   });
 
 describe('the provider titles a person page offers beyond the library', () => {

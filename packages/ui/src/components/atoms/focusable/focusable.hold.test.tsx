@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { createInputTestHost } from '#ui/testing-input';
 
+import { pass as wait } from '#ui/timers.fixture';
 import { Focusable } from './focusable.component';
 
 const { armPressGuard, clearPressGuard, render } = createInputTestHost();
@@ -24,12 +25,6 @@ afterEach(() => {
 function key(kind: 'keydown' | 'keyup') {
   act(() => {
     document.dispatchEvent(new KeyboardEvent(kind, { key: 'Enter', bubbles: true }));
-  });
-}
-
-function wait(ms: number) {
-  act(() => {
-    vi.advanceTimersByTime(ms);
   });
 }
 

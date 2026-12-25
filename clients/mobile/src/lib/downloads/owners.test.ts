@@ -1,4 +1,4 @@
-import { MediaItem } from '@kromatv/client/media';
+import { mediaItem } from '@kromatv/client/test';
 import { describe, expect, it } from 'vitest';
 import {
   afterRemoval,
@@ -17,29 +17,7 @@ const KID: DownloadAccount = { serverUrl: 'https://attic', userId: 'u3', kids: t
 function entry(itemId: string, owners?: DownloadAccount[]): DownloadEntry {
   return {
     itemId,
-    item: MediaItem.parse({
-      id: itemId,
-      title: itemId,
-      kind: 'movie',
-      year: null,
-      library: 'lib',
-      video: null,
-      addedAt: '2026-01-01T00:00:00Z',
-      metadata: null,
-      showId: null,
-      showTitle: null,
-      season: null,
-      episode: null,
-      episodeEnd: null,
-      episodeTitle: null,
-      container: 'mkv',
-      durationMs: null,
-      relPath: null,
-      audio: null,
-      audioTracks: [],
-      subtitles: [],
-      files: [],
-    }),
+    item: mediaItem(itemId),
     ...(owners ? { owners: owners.map(({ serverUrl, userId }) => ({ serverUrl, userId })) } : {}),
     fileUri: `file:///docs/${itemId}.mp4`,
     posterUrl: null,

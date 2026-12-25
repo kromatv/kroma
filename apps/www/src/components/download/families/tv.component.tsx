@@ -1,6 +1,6 @@
 import { IconBrandAndroid, IconBrandApple } from '@tabler/icons-react';
 import { useState } from 'react';
-import { AndroidBetaLink } from '#site/components/download/android-beta-link.component';
+import { AndroidBetaJoins } from '#site/components/download/android-beta-joins.component';
 import { DevicePicker } from '#site/components/download/device-picker.component';
 import { SamsungIcon } from '#site/components/download/samsung-icon.component';
 import { LgIcon } from '#site/components/download/lg-icon.component';
@@ -97,12 +97,7 @@ export function TvFamily() {
             />
           }
         >
-          <JoinButton
-            href={join.playGroup}
-            channel="Google Play"
-            label={m.android_beta_join_group()}
-          />
-          <AndroidBetaLink />
+          <AndroidBetaJoins />
         </PlatformEntry>
       )}
       {selected === 'apple' && (

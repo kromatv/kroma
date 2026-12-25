@@ -38,7 +38,6 @@
     "apps/www/src/components/stats/globe/globe.component.tsx": 1,
     "apps/www/src/components/stats/globe/label-projector.component.tsx": 2,
     "apps/www/src/components/stats/globe/labels.component.tsx": 2,
-    "apps/www/src/components/stats/globe/pins.component.tsx": 1,
     "apps/www/src/components/stats/globe/use-drag.hook.ts": 1,
     "apps/www/src/components/stats/hero.component.tsx": 1,
     "apps/www/src/components/stats/numbers.component.tsx": 1,
@@ -52,7 +51,6 @@
     "apps/www/vite/doc-markdown.ts": 2,
     "apps/www/vite/llms.ts": 1,
     "apps/www/vite/og.tsx": 1,
-    "apps/www/vite/releases.ts": 1,
     "apps/www/worker.ts": 1
   },
   "eslint/max-params": {
@@ -96,8 +94,6 @@
     "apps/www/src/lib/build-select.test.ts": 1,
     "apps/www/src/lib/docs.test.ts": 2,
     "apps/www/src/lib/docs.ts": 2,
-    "apps/www/src/lib/ground.test.ts": 2,
-    "apps/www/src/lib/i18n.ts": 2,
     "apps/www/src/lib/modules.ts": 1,
     "apps/www/src/lib/rich.ts": 1,
     "apps/www/src/lib/theme.ts": 1,
@@ -129,8 +125,6 @@
     "apps/www/src/lib/build-file.ts": 2,
     "apps/www/src/lib/build-select.test.ts": 1,
     "apps/www/src/lib/docs.test.ts": 1,
-    "apps/www/src/lib/ground.test.ts": 1,
-    "apps/www/src/lib/i18n.ts": 1,
     "apps/www/src/lib/modules.ts": 1,
     "apps/www/src/lib/rich.ts": 1,
     "apps/www/vite/alerts.test.ts": 1,

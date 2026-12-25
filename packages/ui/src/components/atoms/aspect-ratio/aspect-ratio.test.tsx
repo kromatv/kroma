@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { RingScope } from '#ui/lib/focus-ring/ring-scope.component';
 import { declared } from '#ui/testing';
 import { AspectRatio } from './aspect-ratio.component';
-
-afterEach(cleanup);
 
 const frameOf = (child: HTMLElement): HTMLElement => {
   const frame = child.parentElement;

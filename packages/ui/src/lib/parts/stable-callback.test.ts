@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { useStableCallback } from './stable-callback.hook';
-
-afterEach(cleanup);
 
 describe('useStableCallback', () => {
   it('hands back one function forever, which is the whole point over useEffectEvent', () => {

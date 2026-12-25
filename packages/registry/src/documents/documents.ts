@@ -17,15 +17,4 @@ export const DOCUMENT_SCHEMAS: Record<number, Record<string, z.ZodType>> = {
   1: { registry: DescV1, index: IndexV1, module: RecordV1 },
 };
 
-export {
-  Contribution,
-  Integrity,
-  ModuleRecord,
-  PointDef,
-  PointReq,
-  RegistryArtifact,
-  RegistryDescriptor,
-  RegistryEntry,
-  RegistryIndex,
-  RegistryVersion,
-} from './v1.ts';
+export * from './v1.ts';

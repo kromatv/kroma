@@ -1,19 +1,13 @@
 // @vitest-environment jsdom
 
-import { cleanup, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Avatar } from '#ui/components/atoms/avatar';
-
-import { createInputTestHost } from '#ui/testing-input';
+import { inputHost } from '#ui/input-host.fixture';
 
 import { Select, type SelectPresentation } from './select.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = inputHost();
 
 function Members({ presentation = 'panel' }: Readonly<{ presentation?: SelectPresentation }>) {
   return (

@@ -9,6 +9,7 @@ import {
   type AnchorPlacement,
   type AnchorRect,
   type AnchorViewport,
+  type PanelFit,
   placeUnder,
 } from '#ui/lib/popup/anchor';
 import type { PanelKeyEvent } from '#ui/lib/popup/anchored-keys.hook';
@@ -75,13 +76,7 @@ export function measureAnchor(anchor: RefObject<unknown>, into: (rect: AnchorRec
  */
 export function useAnchoredPlacement(
   anchor: RefObject<unknown>,
-  at: {
-    minWidth: number;
-    matchWidth?: boolean;
-    maxHeight: number;
-    align?: 'start' | 'end';
-    grow?: boolean;
-  },
+  at: PanelFit,
 ): AnchorPlacement | null {
   const { minWidth, matchWidth = false, maxHeight, align = 'start', grow = false } = at;
   const [placement, setPlacement] = useState<AnchorPlacement | null>(null);

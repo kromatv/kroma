@@ -2,16 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createControl } from './control';
 import { type ControlChange, createControlEngine } from './control-engine';
 import type { ChangeDetails } from './control-types';
-import { defineControl } from './define-control';
-
-const counter = defineControl('counter', {
-  state: { value: 0 },
-  options: { step: 1 },
-  actions: {
-    increment: ({ value, step }) => ({ value: value + step }),
-    jump: (_now, to: number) => ({ value: to }),
-  },
-});
+import { counter } from './counter.fixture';
 
 const refuse = (_next: number, details: ChangeDetails) => details.cancel();
 

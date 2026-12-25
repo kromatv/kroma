@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const native = vi.hoisted(() => ({ available: false, view: vi.fn(() => 'native-focus-shield') }));
 vi.mock('expo', () => ({
@@ -14,7 +14,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   native.available = false;
 });
-afterEach(cleanup);
 
 describe('iOS focus shield', () => {
   it('renders its plain fallback when the TV native module is absent on iPhone', async () => {

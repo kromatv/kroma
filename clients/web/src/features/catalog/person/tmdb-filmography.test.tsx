@@ -1,16 +1,10 @@
 // @vitest-environment jsdom
 import type { TmdbCredit } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NOWHERE, showPages } from '#web/shared/lib/navigation/memory-router.fixture';
 
 vi.mock('#web/shared/ui/posters/tile-grid.component', () => ({
   TileGrid: ({ children }: { children: (width: number) => ReactNode }) => (
@@ -28,29 +22,15 @@ const CREDITS: TmdbCredit[] = [
   { tmdbId: 438_631, title: 'Dune', mediaType: 'movie', year: 2021, job: 'Director' },
 ];
 
-async function page() {
-  const root = createRootRoute();
-  const home = createRoute({
-    getParentRoute: () => root,
-    path: '/',
-    component: () => (
+const page = () =>
+  showPages({
+    '/': () => (
       <I18nProvider locale="en">
         <TmdbFilmography credits={CREDITS} />
       </I18nProvider>
     ),
+    ...NOWHERE,
   });
-  const discover = createRoute({
-    getParentRoute: () => root,
-    path: '/discover/$type/$tmdbId',
-    component: () => null,
-  });
-  const router = createRouter({
-    routeTree: root.addChildren([home, discover]),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
-  });
-  await router.load();
-  render(<RouterProvider router={router} />);
-}
 
 describe('TmdbFilmography', () => {
   it("opens each credit's discover page, a series under tv", async () => {

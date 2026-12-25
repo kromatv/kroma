@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Animated, type ViewStyle } from 'react-native';
 import { ease } from '#ui/lib/motion/ease';
 import { WEB } from '#ui/lib/platform';
+import { useMountedThroughExit } from '#ui/lib/motion/mounted-through-exit.hook';
 import { useReducedMotion } from '#ui/lib/motion/reduced-motion.hook';
 
 export const FADE_MS = 180;
@@ -62,21 +63,6 @@ function useNativeStyle(shown: boolean, ms: number, rise: number) {
   } as unknown as ViewStyle;
 }
 
-function useMounted(shown: boolean, ms: number): boolean {
-  const [mounted, setMounted] = useState(shown);
-  if (shown && !mounted) {
-    setMounted(true);
-  }
-  useEffect(() => {
-    if (shown) {
-      return undefined;
-    }
-    const out = setTimeout(() => setMounted(false), ms);
-    return () => clearTimeout(out);
-  }, [shown, ms]);
-  return mounted;
-}
-
 /**
  * A short fade with a small rise, cut to nothing where the platform asks for less
  * motion. `mounted` stays true through the exit, so a caller stops drawing once it
@@ -88,6 +74,6 @@ export function useFadeRise(shown: boolean, distance: number = RISE): FadeRise {
   const rise = reduced ? 0 : distance;
   const settled = useSettled(shown);
   const native = useNativeStyle(shown, ms, rise);
-  const mounted = useMounted(shown, ms);
+  const mounted = useMountedThroughExit({ shown, ms });
   return { mounted, style: WEB ? webStyle(shown && settled, ms, rise) : native };
 }

@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { Text } from 'react-native';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { TopFade } from './top-fade.component';
-
-afterEach(cleanup);
 
 const bands = (container: HTMLElement) =>
   [...container.querySelectorAll('div')].filter((el) =>

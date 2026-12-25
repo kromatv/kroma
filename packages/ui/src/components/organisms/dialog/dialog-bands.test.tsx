@@ -1,17 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
-import { createInputTestHost } from '#ui/testing-input';
+import { inputHost } from '#ui/input-host.fixture';
 import { Dialog } from './dialog.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = inputHost();
 
 const texts = () =>
   [...screen.getByRole('dialog').querySelectorAll('*')]

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { type Permission, User } from '@kromatv/client/accounts';
+import type { Permission } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import type { Report } from '@kromatv/client/reports';
 import { Toaster } from '@kromatv/ui/kit';
 import { windowWidth } from '@kromatv/ui/testing';
@@ -13,16 +14,6 @@ import { filed } from '#admin/features/reports/reports.fixture';
 
 afterEach(cleanup);
 
-const member = (permissions: readonly Permission[]) =>
-  User.parse({
-    id: 'u-0',
-    email: 'owner@example.test',
-    username: 'owner',
-    permissions,
-    createdAt: '2026-01-01T00:00:00Z',
-    hasPin: false,
-  });
-
 const DUNE = filed({ id: 'r1', title: 'Dune', message: 'Wrong poster' });
 const QUEUE = [
   DUNE,
@@ -34,7 +25,7 @@ const COUNTS = { total: 3, open: 2, resolved: 1, dismissed: 0 };
 interface Queue {
   reports?: readonly Report[];
   answers?: Readonly<Record<string, unknown>>;
-  permissions?: readonly Permission[];
+  permissions?: Permission[];
 }
 
 function queue({ reports = QUEUE, answers = {}, permissions = ['reports.manage'] }: Queue = {}) {
@@ -44,7 +35,7 @@ function queue({ reports = QUEUE, answers = {}, permissions = ['reports.manage']
     heard,
   );
   render(
-    <ConsoleStage client={client} user={member(permissions)}>
+    <ConsoleStage client={client} user={signedInUser({ permissions })}>
       <ReportsScreen />
       <ConsoleModalHosts />
       <Toaster />

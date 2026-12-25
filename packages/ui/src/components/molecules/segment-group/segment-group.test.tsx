@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render as renderRaw, screen } from '@testing-library/react';
+import { fireEvent, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Badge } from '#ui/components/atoms/badge';
 import { Text } from '#ui/components/atoms/text';
 import { DirectionRoot } from '#ui/lib/language/direction-root.component';
@@ -10,8 +10,6 @@ import { onScreen } from '#ui/testing';
 import { SegmentGroup } from './segment-group.component';
 
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
-
-afterEach(cleanup);
 
 function Group({
   value,

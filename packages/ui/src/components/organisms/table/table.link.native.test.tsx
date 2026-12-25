@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { View } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Table } from './table.component';
-
-afterEach(cleanup);
 
 describe('a table row that goes somewhere, on a platform with no document', () => {
   it('goes there through its press', () => {

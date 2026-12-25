@@ -5,10 +5,11 @@
 // is for: holding a place in the navigator's order for something that is not
 // there yet.
 
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
+import { press } from '#ui/input-host.fixture';
 import { wearsRing } from '#ui/testing';
 
 import { FocusRegion, FocusScope } from '../focus/focus-scope.component';
@@ -68,16 +69,8 @@ describe('nearestOffset', () => {
   });
 });
 
-afterEach(cleanup);
-
 const LABELS = ['Back', 'Pill', 'Avatar'];
 const lit = (): string[] => LABELS.filter((label) => wearsRing(screen.queryByLabelText(label)));
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 // The navigator orders siblings by the order they REGISTER, which is the order
 // they mount - so a control that appears later joins the row at its end, however

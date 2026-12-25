@@ -8,6 +8,7 @@ import { createInputTestHost } from '#ui/testing-input';
 import { createStyleTestHost } from '#ui/testing-style';
 
 import { type SortColumn, Table, type TableColumn } from './table.component';
+import { isRule } from './table-rules.fixture';
 
 const styleHost = createStyleTestHost();
 const { pinDesignWidth } = styleHost;
@@ -44,11 +45,6 @@ function Grid({ variant }: Readonly<{ variant?: 'framed' | 'plain' }>) {
 }
 
 const HIDDEN = 'script, style, [aria-hidden="true"] *';
-
-const isRule = (node: Element) => {
-  const style = getComputedStyle(node);
-  return style.position === 'absolute' && style.height === '1px';
-};
 
 const rules = () =>
   screen.getAllByRole('row').map((row) => (Array.from(row.children).some(isRule) ? '1px' : '0px'));

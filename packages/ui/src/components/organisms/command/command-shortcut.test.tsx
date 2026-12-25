@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { onScreen } from '#ui/testing';
 import { Command } from './command.component';
 import type { CommandItem } from './command-list';
@@ -11,8 +11,6 @@ const ITEMS: CommandItem[] = [
   { id: 'folder', label: 'New Folder', group: 'Actions', shortcut: '⇧⌘N' },
   { id: 'delete', label: 'Delete', group: 'Actions', shortcut: '⌫' },
 ];
-
-afterEach(cleanup);
 
 function show() {
   render(

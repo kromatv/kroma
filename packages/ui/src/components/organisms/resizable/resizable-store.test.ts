@@ -1,16 +1,11 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { mapStore } from '#ui/map-store.fixture';
 import { browserStorage, layoutsOf, readLayout, writeLayout } from './resizable-store';
 
-const held = new Map<string, string>();
-
-const memory = {
-  getItem: (key: string) => held.get(key) ?? null,
-  setItem: (key: string, value: string) => {
-    held.set(key, value);
-  },
-};
+const memory = mapStore();
+const { held } = memory;
 
 // Restored after any test that gives the runner a store, takes it away, or
 // makes reading it throw.

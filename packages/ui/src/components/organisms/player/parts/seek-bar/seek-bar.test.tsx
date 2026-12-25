@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
+import { press } from '#ui/input-host.fixture';
 import { onScreen } from '#ui/testing';
 import { SeekBar, type SeekBarProps } from './seek-bar.component';
-
-afterEach(cleanup);
 
 // The one face this pins: an engine's forward buffer, drawn between the
 // playhead and where it reaches. It is a percentage inset, so it survives the
@@ -38,12 +37,6 @@ function draw(over: Partial<SeekBarProps> = {}, { remote }: { remote?: boolean }
       { remote },
     ),
   );
-}
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
 }
 
 function bar(bufEnd: number | null, cur = 0) {

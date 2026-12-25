@@ -6,6 +6,7 @@ import { matchingPaths } from '../../install/matching-paths';
 import { root } from '../../shared/root';
 import { runOk } from '../../shared/run';
 import type { Television } from '../../shared/television';
+import { SALON } from '../../shared/television.fixture';
 import {
   resolveTizenArtifact,
   TIZEN_NATIVE_PACKAGE,
@@ -28,20 +29,8 @@ vi.mock('node:fs', async (original) => ({
 const tizenOut = '/kroma/clients/tizen/out';
 const nativeTpk = join(root, TV_NATIVE, 'tizen/bin/Release/tizen80/tv.kroma.app-0.1.40.tpk');
 
-const salon: Television = {
-  host: '192.168.1.31',
-  platform: 'tizen',
-  vendor: 'Samsung',
-  name: 'Salon',
-  model: 'UE50AU7172',
-  developerMode: 'on',
-  sideloadable: true,
-  note: '',
-  runtime: null,
-};
-
 const dated = (version: string): Television => ({
-  ...salon,
+  ...SALON,
   runtime: { name: 'Tizen', version, engine: null, learned: 'derived' },
 });
 
@@ -96,7 +85,7 @@ describe('tizenSources', () => {
 
 describe('resolveTizenArtifact', () => {
   it('looks for the native .tpk on a set whose Tizen nothing named', async () => {
-    await resolveTizenArtifact({ tv: salon, log: () => {} });
+    await resolveTizenArtifact({ tv: SALON, log: () => {} });
 
     expect(resolvedWith()).toMatchObject({ id: 'tizen', kind: TIZEN_NATIVE_PACKAGE });
   });
@@ -125,13 +114,13 @@ describe('resolveTizenArtifact', () => {
   });
 
   it('takes the web .wgt built here when no native one is', async () => {
-    await resolveTizenArtifact({ tv: salon, source: 'local', log: () => {} });
+    await resolveTizenArtifact({ tv: SALON, source: 'local', log: () => {} });
 
     expect(resolvedWith()).toMatchObject({ id: 'tizen-web', kind: TIZEN_WEB_PACKAGE });
   });
 
   it('builds the native app with rn-tv from the TV client', async () => {
-    await resolveTizenArtifact({ tv: salon, source: 'build', log: () => {} });
+    await resolveTizenArtifact({ tv: SALON, source: 'build', log: () => {} });
     builtNative();
     const built = await resolvedWith()?.build?.(() => {});
 
@@ -141,7 +130,7 @@ describe('resolveTizenArtifact', () => {
   });
 
   it('fails a native build that left no .tpk behind', async () => {
-    await resolveTizenArtifact({ tv: salon, source: 'build', log: () => {} });
+    await resolveTizenArtifact({ tv: SALON, source: 'build', log: () => {} });
 
     await expect(resolvedWith()?.build?.(() => {})).rejects.toThrow(
       'rn-tv tizen package produced no .tpk',
@@ -150,7 +139,7 @@ describe('resolveTizenArtifact', () => {
 
   it('builds the web bundle from this checkout and leaves it unsigned', async () => {
     await resolveTizenArtifact({
-      tv: salon,
+      tv: SALON,
       source: 'build',
       options: { web: true },
       log: () => {},

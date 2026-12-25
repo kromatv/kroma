@@ -3,25 +3,16 @@ import { StoreModule } from '@kromatv/client/modules';
 import { i18n } from '@kromatv/core';
 import { expect, it } from 'vitest';
 import { offerReach, offerWords } from '#web/features/setup/module-offer-words';
+import { storeRow } from './store-row.fixture';
 
 const offer = (row: Record<string, unknown> = {}) => ({
-  module: StoreModule.parse({
-    id: 'tv.test.remote',
-    name: 'Remote access',
-    version: '1.0.0',
-    description: 'Public HTTPS access',
-    tagline: 'Watch away from home.',
-    translations: { fr: { name: 'Accès à distance', tagline: 'Regardez loin de chez vous.' } },
-    library: false,
-    dependencies: {},
-    optionalDependencies: {},
-    contributes: [],
-    consumes: [],
-    updateAvailable: false,
-    compatible: true,
-    source: 'Official',
-    ...row,
-  }),
+  module: StoreModule.parse(
+    storeRow('tv.test.remote', {
+      tagline: 'Watch away from home.',
+      translations: { fr: { name: 'Accès à distance', tagline: 'Regardez loin de chez vous.' } },
+      ...row,
+    }),
+  ),
   needs: [],
   installed: false,
 });

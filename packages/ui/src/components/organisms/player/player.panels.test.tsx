@@ -1,15 +1,13 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { layout } from '#ui/testing';
 import { PLAYER_ROOT_ID } from './hooks/use-idle-cursor.hook';
 import { Player } from './player.component';
 import { CHAPTERS, fakeController } from './player.fixture';
 import { UP_NEXT } from './player.fixtures';
 import { media, noTile, player } from './player-screen.fixture';
-
-afterEach(cleanup);
 
 const withChapters = [media, <Player.Transport key="t" chapters={CHAPTERS} tileAt={noTile} />];
 

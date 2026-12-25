@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useId, useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
+import { createListeners } from '#ui/core/listeners';
 
 /** Whether tvOS's own focus follows the app's here: the control the app focuses is the view tvOS focuses. */
 export const NATIVE_FOCUS = Platform.isTV === true && Platform.OS === 'ios';
@@ -14,12 +15,7 @@ export interface NativeFocusHost {
 
 function createNativeFocusHost(): NativeFocusHost {
   const claims: string[] = [];
-  const listeners = new Set<() => void>();
-  const notify = () => {
-    for (const listener of listeners) {
-      listener();
-    }
-  };
+  const { subscribe, notify } = createListeners();
   return {
     claim: (claim) => {
       claims.push(claim);
@@ -34,12 +30,7 @@ function createNativeFocusHost(): NativeFocusHost {
       notify();
     },
     holder: () => claims.at(-1) ?? null,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe,
   };
 }
 

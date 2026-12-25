@@ -1,7 +1,7 @@
 import type { PerfSlowRequest, PerfWindow } from '@kromatv/client/performance';
 import { useFormat, useT } from '@kromatv/ui';
-import { useAdminHost, usePoll } from '@kromatv/module-sdk';
-import { type SortColumn, Table, Text } from '@kromatv/ui/kit';
+import { TABULAR, useAdminHost, usePoll } from '@kromatv/module-sdk';
+import type { SortColumn } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import {
   figuresOf,
@@ -13,11 +13,11 @@ import {
 import {
   type PerfColumn,
   PerfEmpty,
-  PerfNumber,
   PerfTable,
 } from '#admin/features/performance/performance-table.component';
 import { PerfRow } from '#admin/features/performance/performance-list.component';
 import { Polled } from '#admin/shared/page/poll-status.component';
+import { TextCell } from '#admin/shared/console/headed-table.component';
 
 const COLUMNS: readonly PerfColumn[] = [
   { column: 'at', labelKey: 'perf.colAt', width: 130 },
@@ -34,20 +34,16 @@ function SlowRow({ row }: Readonly<{ row: PerfSlowRequest }>) {
   const total = t('perf.listTotal', { time: formatMs(row.totalMs) });
   return (
     <PerfRow open={{ slow: row.id }} name={row.name} meta={`${at} · ${total}`}>
-      <Table.Cell>
-        <Text variant="meta" color="textDim" lines={1}>
-          {at}
-        </Text>
-      </Table.Cell>
-      <Table.Cell>
-        <Text variant="meta" font="mono" lines={2}>
-          {row.name}
-        </Text>
-      </Table.Cell>
+      <TextCell color="textDim" lines={1}>
+        {at}
+      </TextCell>
+      <TextCell font="mono" lines={2}>
+        {row.name}
+      </TextCell>
       {figuresOf(row, SLOW_FIGURES).map(([column, value]) => (
-        <Table.Cell key={column}>
-          <PerfNumber>{value}</PerfNumber>
-        </Table.Cell>
+        <TextCell key={column} style={TABULAR} lines={1}>
+          {value}
+        </TextCell>
       ))}
     </PerfRow>
   );

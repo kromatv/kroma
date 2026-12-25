@@ -1,5 +1,6 @@
 import type { Runtime, Television } from '../../shared/television';
-import { type AppleTv, listAppleTvs, locateAppleTvTool } from './index';
+import { type AppleTv, listAppleTvs } from './devices';
+import { locateAppleTvTool } from './toolchain';
 
 /**
  * The sets this Mac is paired with rather than the ones on the network: an

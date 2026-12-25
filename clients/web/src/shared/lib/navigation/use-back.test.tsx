@@ -1,14 +1,8 @@
 // @vitest-environment jsdom
 import { Focusable } from '@kromatv/ui/kit';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { NOWHERE, showPages } from '#web/shared/lib/navigation/memory-router.fixture';
 import { useBack } from '#web/shared/lib/navigation/use-back.hook';
 
 afterEach(cleanup);
@@ -18,22 +12,7 @@ function Detail() {
   return <Focusable label="Back" onPress={back} />;
 }
 
-async function stage(entry: string) {
-  const root = createRootRoute();
-  const page = (path: string) => createRoute({ getParentRoute: () => root, path });
-  const detail = createRoute({
-    getParentRoute: () => root,
-    path: '/movies/$id',
-    component: Detail,
-  });
-  const router = createRouter({
-    routeTree: root.addChildren([page('/'), page('/movies'), page('/genres'), detail]),
-    history: createMemoryHistory({ initialEntries: [entry] }),
-  });
-  await router.load();
-  render(<RouterProvider router={router} />);
-  return router;
-}
+const stage = (at: string) => showPages({ '/movies/$id': Detail, ...NOWHERE }, { at });
 
 describe('the Back of a page', () => {
   it('returns to the page before, with what it held', async () => {

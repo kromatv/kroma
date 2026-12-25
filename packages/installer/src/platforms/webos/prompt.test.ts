@@ -1,6 +1,7 @@
 import * as p from '@clack/prompts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Television } from '../../shared/television';
+import { CHAMBRE } from '../../shared/television.fixture';
 import { askPassphrases } from './prompt';
 
 vi.mock('@clack/prompts', () => {
@@ -13,17 +14,7 @@ vi.mock('@clack/prompts', () => {
   };
 });
 
-const set = (host: string, name: string): Television => ({
-  host,
-  platform: 'webos',
-  vendor: 'LG',
-  name,
-  model: 'OLED55C1',
-  developerMode: 'on',
-  sideloadable: true,
-  note: '',
-  runtime: null,
-});
+const set = (host: string, name: string): Television => ({ ...CHAMBRE, host, name });
 
 const sets = [set('192.168.1.44', 'Chambre'), set('192.168.1.45', 'Salon')];
 

@@ -1,25 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { asset as spk, releaseOf } from './github-releases.fixture';
 import type { GhAsset, GhRelease } from './release-entries';
 import { releaseEntries } from './release-entries';
 
-const asset = (name: string, updated_at?: string): GhAsset => ({
-  name,
-  updated_at,
-  size: 1024,
-  browser_download_url: `https://dl/${name}`,
-});
+const asset = (name: string, updated_at?: string): GhAsset => ({ ...spk(name), updated_at });
 
-const release = (over: Partial<GhRelease> = {}): GhRelease => ({
-  tag_name: 'v1.0.0',
-  name: 'KROMA 1.0.0',
-  draft: false,
-  prerelease: false,
-  published_at: '2026-07-01T00:00:00Z',
-  html_url: 'https://github.com/o/r/releases/v1.0.0',
-  body: ' Notes. ',
-  assets: [asset('kroma-1.0.0-1-x86_64.spk')],
-  ...over,
-});
+const release = (over: Partial<GhRelease> = {}) =>
+  releaseOf('1.0.0-1', { body: ' Notes. ', ...over });
 
 describe('releaseEntries', () => {
   it('offers the newest package of each arch, Intel first', () => {

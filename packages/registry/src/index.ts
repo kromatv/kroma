@@ -6,110 +6,12 @@ export {
   sriFromHex,
   withSetup,
 } from './build.ts';
-export {
-  checkApiVersion,
-  createRegistryClient,
-  type FetchJson,
-  matches,
-  pickVersion,
-  type RegistryClient,
-  type Resolved,
-  type Searchable,
-  verifyIntegrity,
-} from './client.ts';
-export {
-  Contribution,
-  DOCUMENT_SCHEMAS,
-  Integrity,
-  ModuleRecord,
-  PointDef,
-  PointReq,
-  REGISTRY_API_VERSION,
-  RegistryArtifact,
-  RegistryDescriptor,
-  RegistryEntry,
-  RegistryIndex,
-  RegistryVersion,
-} from './documents/index.ts';
-export {
-  ArtifactRef,
-  ConfigField,
-  ConfigSetting,
-  ConfigSettings,
-  CoreScope,
-  DescribedModule,
-  dependenciesOf,
-  Helpers,
-  MANIFEST_SCHEMAS,
-  Manifest,
-  Permissions,
-  MODULE_SCHEMA_VERSION,
-  notificationsProblem,
-  optionalDependenciesOf,
-  REVERSE_DNS_ID,
-  SettingsScope,
-  ModuleTranslations,
-  ModuleWords,
-  Storage,
-  speaksCurrentSchema,
-  CORE_SLOTS,
-  type CoreSlot,
-  coreSlotKind,
-  isModuleSlot,
-  panelSlotsOf,
-  SlotKind,
-  type SlotLookup,
-  Ui,
-  UiEntry,
-  uiProblems,
-} from './manifest/index.ts';
-export {
-  Answers,
-  type Change,
-  CORE_DEFINER,
-  changesOf,
-  compat,
-  definerFindings,
-  Envelope,
-  type Expr,
-  exprText,
-  Field,
-  type Finding,
-  fileProblems,
-  MethodDef,
-  parseExpr,
-  PointContract,
-  pinAgainstSource,
-  pinFindings,
-  pointName,
-  POINTS_SCHEMA_VERSION,
-  PointsFile,
-  PRIMITIVES,
-  type Primitive,
-  refsOf,
-  releaseFindings,
-  slotLookup,
-  slotPropsType,
-  splitPoint,
-  TypeDef,
-} from './points/index.ts';
+export * from './client.ts';
+export * from './documents/index.ts';
+export * from './manifest/index.ts';
+export * from './points/index.ts';
 export { foldHistory, HISTORY_SCHEMA, type HistoryVersions, VersionHistory } from './history.ts';
 export { channelOf, compareRaw, floorOf, parse, satisfies, type Version } from './semver.ts';
-export {
-  type JsonSchema,
-  jsonSchema,
-  publishesSchema,
-  SCHEMA_NAMES,
-  type SchemaName,
-  schemaPath,
-  schemaVersionOf,
-} from './spec.ts';
-export {
-  ArtifactSignature,
-  hexFromSri,
-  PublicKey,
-  publicKeyText,
-  signedMessage,
-  verifySignature,
-} from './signature.ts';
+export * from './spec.ts';
+export * from './signature.ts';
 export { base64, trimTrailingSlashes } from './text.ts';

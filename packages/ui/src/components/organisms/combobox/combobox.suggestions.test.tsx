@@ -1,18 +1,14 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { inputHost } from '#ui/input-host.fixture';
 import { I18nProvider } from '#ui/services/i18n';
-import { createInputTestHost } from '#ui/testing-input';
+import { entry, key, type } from '#ui/components/organisms/suggestions/suggestions.fixture';
 import { Combobox, type ComboboxRootProps } from './combobox.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = inputHost();
 
 function inEnglish(ui: ReactElement) {
   return render(<I18nProvider locale="en">{ui}</I18nProvider>);
@@ -34,17 +30,7 @@ function Actor(props: Readonly<Omit<ComboboxRootProps, 'label'>>) {
   );
 }
 
-const entry = () => screen.getByRole('combobox');
-
 const options = () => screen.queryAllByRole('option').map((row) => row.getAttribute('aria-label'));
-
-function type(text: string) {
-  fireEvent.change(entry(), { target: { value: text } });
-}
-
-function key(name: string) {
-  fireEvent.keyDown(entry(), { key: name });
-}
 
 function itemAlone() {
   inEnglish(<Combobox.Item value="Tom Hanks" />);

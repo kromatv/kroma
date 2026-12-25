@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { type ReactNode, StrictMode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { layout, onScreen } from '#ui/testing';
 import { I18nProvider } from '#ui/services/i18n';
@@ -22,8 +22,6 @@ const ITEMS = [
   ...['Field', 'Select', 'Switch'].map((name) => at(name, 'Input')),
 ];
 
-afterEach(cleanup);
-
 function show(children?: ReactNode) {
   const onSelect = vi.fn();
   const onClose = vi.fn();
@@ -37,6 +35,16 @@ function show(children?: ReactNode) {
     ),
   );
   return { onSelect, onClose };
+}
+
+function showRows(items: readonly CommandItem[], defaultQuery?: string) {
+  render(
+    onScreen(
+      <Command.Root items={items} defaultQuery={defaultQuery} onSelect={vi.fn()} onClose={vi.fn()}>
+        <Command.List />
+      </Command.Root>,
+    ),
+  );
 }
 
 const row = (name: string) => screen.getByRole('button', { name });
@@ -98,13 +106,7 @@ describe('Command', () => {
     const items: CommandItem[] = [
       { id: 'dune', label: 'Dune', icon: 'movie', image: 'https://example.test/dune.jpg' },
     ];
-    render(
-      onScreen(
-        <Command.Root items={items} onSelect={vi.fn()} onClose={vi.fn()}>
-          <Command.List />
-        </Command.Root>,
-      ),
-    );
+    showRows(items);
 
     expect(row('Dune').querySelector('img')?.getAttribute('src')).toBe(
       'https://example.test/dune.jpg',
@@ -122,13 +124,7 @@ describe('Command', () => {
       },
       { id: 'glyph', label: 'Glyph', icon: 'puzzle' },
     ];
-    render(
-      onScreen(
-        <Command.Root items={items} onSelect={vi.fn()} onClose={vi.fn()}>
-          <Command.List />
-        </Command.Root>,
-      ),
-    );
+    showRows(items);
 
     expect(wellOf('Tile').className).toBe(wellOf('Glyph').className);
     expect(row('Tile').querySelector('img')?.getAttribute('src')).toBe(
@@ -141,13 +137,7 @@ describe('Command', () => {
       { id: 'fr', label: 'Français', icon: 'language', flag: 'FR' },
       { id: 'glyph', label: 'Glyph', icon: 'language' },
     ];
-    render(
-      onScreen(
-        <Command.Root items={items} onSelect={vi.fn()} onClose={vi.fn()}>
-          <Command.List />
-        </Command.Root>,
-      ),
-    );
+    showRows(items);
 
     expect(wellOf('Français').className).toBe(wellOf('Glyph').className);
     await waitFor(() => expect(wellOf('Français').innerHTML).toContain('<svg'));
@@ -159,26 +149,14 @@ describe('Command', () => {
       { id: 'eo', label: 'Esperanto', icon: 'language', flag: 'eo' },
       { id: 'glyph', label: 'Glyph', icon: 'language' },
     ];
-    render(
-      onScreen(
-        <Command.Root items={items} onSelect={vi.fn()} onClose={vi.fn()}>
-          <Command.List />
-        </Command.Root>,
-      ),
-    );
+    showRows(items);
 
     expect(wellOf('Esperanto').innerHTML).toBe(wellOf('Glyph').innerHTML);
   });
 
   it('says which language a label is written in', () => {
     const items: CommandItem[] = [{ id: 'ja', label: '日本語', icon: 'language', lang: 'ja' }];
-    render(
-      onScreen(
-        <Command.Root items={items} onSelect={vi.fn()} onClose={vi.fn()}>
-          <Command.List />
-        </Command.Root>,
-      ),
-    );
+    showRows(items);
 
     expect(within(row('日本語')).getByText('日本語').closest('[lang="ja"]')).not.toBeNull();
   });
@@ -187,37 +165,19 @@ describe('Command', () => {
     const items: CommandItem[] = [
       { id: 'roku', label: 'Roku', status: { label: 'Stopped', tone: 'danger' } },
     ];
-    render(
-      onScreen(
-        <Command.Root items={items} onSelect={vi.fn()} onClose={vi.fn()}>
-          <Command.List />
-        </Command.Root>,
-      ),
-    );
+    showRows(items);
 
     expect(within(row('Roku')).getByText('Stopped')).toBeTruthy();
   });
 
   it('names a row’s section at its end while searching, as no heading is drawn', () => {
-    render(
-      onScreen(
-        <Command.Root items={ITEMS} defaultQuery="chi" onSelect={vi.fn()} onClose={vi.fn()}>
-          <Command.List />
-        </Command.Root>,
-      ),
-    );
+    showRows(ITEMS, 'chi');
 
     expect(within(row('Chip')).getByText('Actions')).toBeTruthy();
   });
 
   it('marks the letters of a label that the query matched', () => {
-    render(
-      onScreen(
-        <Command.Root items={ITEMS} defaultQuery="chi" onSelect={vi.fn()} onClose={vi.fn()}>
-          <Command.List />
-        </Command.Root>,
-      ),
-    );
+    showRows(ITEMS, 'chi');
 
     expect(within(row('Chip')).getByText('Chi')).toBeTruthy();
   });

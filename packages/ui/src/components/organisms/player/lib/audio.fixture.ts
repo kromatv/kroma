@@ -52,14 +52,3 @@ export function stubAudio(state?: 'running' | 'suspended') {
   stubAudioContext(audio.ctx);
   return audio;
 }
-
-export function memoryStorage(): Map<string, string> {
-  const kept = new Map<string, string>();
-  vi.stubGlobal('localStorage', {
-    getItem: (key: string) => kept.get(key) ?? null,
-    setItem: (key: string, value: string) => {
-      kept.set(key, value);
-    },
-  });
-  return kept;
-}

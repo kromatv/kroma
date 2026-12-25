@@ -1,15 +1,13 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { KitProvider } from '#ui/configure';
 import { ScopeCarrier } from '#ui/lib/overlay/scope-carrier.component';
 import { contentRoot, declared } from '#ui/testing';
 import { Frost } from './frost.component';
-
-afterEach(cleanup);
 
 function Surface({ enabled }: { enabled: boolean }) {
   return (

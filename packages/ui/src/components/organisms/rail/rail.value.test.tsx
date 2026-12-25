@@ -4,6 +4,7 @@ import { cleanup, fireEvent } from '@testing-library/react';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
+import { press } from '#ui/input-host.fixture';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { createInputTestHost } from '#ui/testing-input';
 import { Rail, type RailOrientation } from './rail.component';
@@ -22,12 +23,6 @@ afterEach(() => {
   clearPressGuard();
   vi.useRealTimers();
 });
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 const TILES = [1, 2, 3, 4, 5].map((n) => (
   <Focusable key={n} label={`Slide ${n}`} autoFocus={n === 1} />

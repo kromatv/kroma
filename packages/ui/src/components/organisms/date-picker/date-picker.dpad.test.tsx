@@ -1,32 +1,15 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
+import { inputHost } from '#ui/input-host.fixture';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
-import { I18nProvider } from '#ui/services/i18n';
 import { wearsRing } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
+import { English } from '#ui/english.fixture';
 import { DatePicker, type DatePickerSingleRootProps } from './date-picker.component';
 
-function English({ children }: Readonly<{ children?: ReactNode }>) {
-  return <I18nProvider locale="en">{children}</I18nProvider>;
-}
-
-const { clearPressGuard, render } = createInputTestHost({ wrapper: English });
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-  clearPressGuard();
-}
+const { pressFree: press, render } = inputHost({ wrapper: English });
 
 function ringed(): string[] {
   return [...document.querySelectorAll<HTMLElement>('[aria-label]')]

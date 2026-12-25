@@ -2,69 +2,27 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  renderPlayback,
+  useVideoPlayback,
+} from '#web/features/playback/controller/mocked-video-playback.fixture';
+import {
   fakeVideo,
   H,
   installHarness,
-  kromaClientStub,
   movie,
 } from '#web/features/playback/controller/use-video-playback.fixture';
 
-// Engine selection + the media-element wiring live behind mocks; this suite drives
-// the transport/seek logic the hook owns against a hand-rolled fake <video>.
-// The language matcher is the real one (it IS what this test exercises); the
-// engine/capability surface stays stubbed.
-vi.mock('@kromatv/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@kromatv/core')>()),
-  audioTracksOf: () => H.tracks,
-  capabilities: () => ({}),
-  MSE_CAPS: H.mseCaps,
-  SAFARI_CAPS: H.safariCaps,
-  masterNeedsAac: H.masterNeedsAac,
-  selectEngine: () => H.decision,
-}));
-
+// Only the engine/capability surface is stubbed: the language matcher is the real
+// one, and the transport/seek logic runs against a hand-rolled fake <video>.
 vi.mock('#web/features/playback/fullscreen-frame.component', () => ({
   useFullscreenFrame: () => H.frame,
 }));
 
-vi.mock('#web/features/playback/element/media-events', () => ({
-  bindMediaEvents: vi.fn(() => () => {}),
-}));
-
-vi.mock('#web/features/playback/engine/video-engine', () => ({
-  attachMediaSource: vi.fn(() => () => {}),
-}));
-
-vi.mock('#web/shared/lib/connection/api', () => ({ kromaClient: kromaClientStub }));
-vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
-  const { QueryClient } =
-    await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
-  const cache = new QueryClient();
-  const runtime = createWebTestRuntime(kromaClientStub(), () => cache);
-  return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
-});
-
-vi.mock('#web/shared/lib/providers/auth', () => ({
-  useAuth: () => ({ client: H.client, user: H.user }),
-}));
-
-const { useVideoPlayback } =
-  await import('#web/features/playback/controller/use-video-playback.hook');
-
 installHarness();
-
-function render(item = movie()) {
-  const view = renderHook(() => useVideoPlayback(item));
-  const v = fakeVideo();
-  view.result.current.videoRef.current = v as unknown as HTMLVideoElement;
-  return { ...view, v };
-}
 
 describe('useVideoPlayback initial state', () => {
   it('derives duration from the item, picks the default audio track, and means to play', () => {
-    const { result } = render();
+    const { result } = renderPlayback();
     expect(result.current.playing).toBe(true);
     expect(result.current.cur).toBe(0);
     expect(result.current.dur).toBe(100);
@@ -74,7 +32,7 @@ describe('useVideoPlayback initial state', () => {
 
 describe('useVideoPlayback transport', () => {
   it('togglePlay plays a paused element and pauses a playing one', () => {
-    const { result, v } = render();
+    const { result, v } = renderPlayback();
     act(() => result.current.togglePlay());
     expect(v.play).toHaveBeenCalledTimes(1);
     v.paused = false;
@@ -83,7 +41,7 @@ describe('useVideoPlayback transport', () => {
   });
 
   it('setVol clamps to [0,1] and mutes at zero', () => {
-    const { result, v } = render();
+    const { result, v } = renderPlayback();
     act(() => result.current.setVol(0.4));
     expect(v.volume).toBe(0.4);
     expect(v.muted).toBe(false);
@@ -95,7 +53,7 @@ describe('useVideoPlayback transport', () => {
   });
 
   it('toggleMute flips and applyRate sets the playback rate', () => {
-    const { result, v } = render();
+    const { result, v } = renderPlayback();
     act(() => result.current.toggleMute());
     expect(v.muted).toBe(true);
     act(() => result.current.applyRate(1.5));
@@ -106,7 +64,7 @@ describe('useVideoPlayback transport', () => {
 
 describe('useVideoPlayback seeking (direct play)', () => {
   it('seekTo sets an absolute currentTime clamped to [0, dur-1]', () => {
-    const { result, v } = render();
+    const { result, v } = renderPlayback();
     act(() => {
       result.current.seekTo(50);
     });
@@ -122,7 +80,7 @@ describe('useVideoPlayback seeking (direct play)', () => {
   });
 
   it('skip works off the absolute position', () => {
-    const { result, v } = render();
+    const { result, v } = renderPlayback();
     v.currentTime = 30;
     act(() => result.current.skip(10));
     expect(v.currentTime).toBe(40);
@@ -141,7 +99,7 @@ describe('useVideoPlayback fullscreen', () => {
   });
 
   it('follows the document fullscreen state', () => {
-    const { result } = render();
+    const { result } = renderPlayback();
     expect(result.current.fs).toBe(false);
     act(() => {
       setDoc('fullscreenElement', {});
@@ -153,13 +111,13 @@ describe('useVideoPlayback fullscreen', () => {
   it('starts in fullscreen when the item before it left the page there', () => {
     setDoc('fullscreenElement', {});
 
-    const { result } = render();
+    const { result } = renderPlayback();
 
     expect(result.current.fs).toBe(true);
   });
 
   it('requests fullscreen of the frame, and exits when already in it', () => {
-    const { result } = render();
+    const { result } = renderPlayback();
     act(() => result.current.toggleFullscreen());
 
     const requestFullscreen = vi.fn();
@@ -177,7 +135,7 @@ describe('useVideoPlayback fullscreen', () => {
   });
 
   it('falls back to the video element API where there is no element fullscreen', () => {
-    const { result } = render();
+    const { result } = renderPlayback();
     H.frame.current = {} as unknown as HTMLDivElement;
     const webkitEnterFullscreen = vi.fn();
     result.current.videoRef.current = fakeVideo({
@@ -194,7 +152,7 @@ describe('useVideoPlayback fullscreen', () => {
   });
 
   it('does nothing when neither API is available', () => {
-    const { result } = render();
+    const { result } = renderPlayback();
     H.frame.current = {} as unknown as HTMLDivElement;
     expect(() => act(() => result.current.toggleFullscreen())).not.toThrow();
   });
@@ -216,7 +174,7 @@ describe('useVideoPlayback without an element', () => {
   });
 
   it('swallows a rejected play() and tolerates one that returns nothing', () => {
-    const { result, v } = render();
+    const { result, v } = renderPlayback();
     v.play = vi.fn(() => Promise.reject(new Error('NotAllowedError')));
     act(() => result.current.togglePlay());
     expect(v.play).toHaveBeenCalledTimes(1);
