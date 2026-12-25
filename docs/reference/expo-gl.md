@@ -9,7 +9,7 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
   <https://docs.expo.dev/versions/latest/sdk/gl-view/>.
 - **SRC**: expo-gl 58.0.4 as installed: `ios/GLView.swift`, `ios/GLContext.swift`,
   `android/src/main/java/expo/modules/gl/GLContext.java`,
-  `common/EXGLNativeContext.cpp` and `common/EXWebGLMethods*.cpp`.
+  `android/src/main/cpp/EXGLJniApi.cpp`, `common/EXGLNativeContext.cpp` and `common/EXWebGLMethods*.cpp`.
 - **APPLE**: OpenGL ES Programming Guide, "Implementing a Multitasking-Aware
   OpenGL ES App",
   <https://developer.apple.com/library/archive/documentation/3DDrawing/Conceptual/OpenGLES_ProgrammingGuide/ImplementingaMultitasking-awareOpenGLESApplication/ImplementingaMultitasking-awareOpenGLESApplication.html>.
@@ -51,7 +51,9 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
 - Expo makes a view by its class. Its rules keep the constructor of an
   `ExpoView`, and the Android `GLView` is a plain `TextureView`, so a release
   build strips its constructor and the app closes with "Didn't find a correct
-  constructor". (SRC, EMU) More on what a release build strips:
+  constructor". The native half calls `GLContext.flush()` by name, and a release
+  build renames that too. expo-gl has no rules of its own. (SRC, EMU) More on
+  what a release build strips:
   [android-release-shrinking.md](android-release-shrinking.md).
 - Hermes has no `WebAssembly`. (RUN)
 - React Three Fiber's native entry replaces `URL.createObjectURL` for the whole
@@ -78,5 +80,4 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
   plain JavaScript, kept in `src/vendor/`.
 - `clients/expo-build/kromies-metro.ts` gives Metro React Three Fiber's web
   build and the ES modules of three.js, so an app has one of each.
-- `clients/mobile/plugins/with-kept-gl-view.ts` keeps the constructor of the
-  Android view.
+- `clients/mobile/plugins/with-kept-gl.ts` keeps both in the Android app.

@@ -3,13 +3,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { compileModsAsync } from 'expo/config-plugins';
 import { describe, expect, it } from 'vitest';
-import withKeptGlView, { keptGlView } from './with-kept-gl-view';
+import withKeptGl, { keptGl } from './with-kept-gl';
 
 const RULES = '-keep class com.facebook.react.turbomodule.** { *; }\n\n# Add any options here:\n';
 
-describe('keptGlView', () => {
+describe('keptGl', () => {
   it('keeps the constructor Expo makes the view with, after the rules of the template', () => {
-    const rules = keptGlView(RULES);
+    const rules = keptGl(RULES);
 
     expect(rules.startsWith(RULES.trimEnd())).toBe(true);
     expect(rules).toContain(`-keepclassmembers class expo.modules.gl.GLView {
@@ -18,25 +18,32 @@ describe('keptGlView', () => {
 `);
   });
 
-  it('changes nothing when the rule is there already', () => {
-    const once = keptGlView(RULES);
+  it('keeps the method the native half of expo-gl calls', () => {
+    expect(keptGl(RULES)).toContain(`-keepclassmembers class expo.modules.gl.GLContext {
+  public void flush();
+}
+`);
+  });
 
-    expect(keptGlView(once)).toBe(once);
+  it('changes nothing when the rules are there already', () => {
+    const once = keptGl(RULES);
+
+    expect(keptGl(once)).toBe(once);
   });
 });
 
-describe('withKeptGlView', () => {
-  it('adds the rule when Expo generates the Android project', async () => {
-    const root = mkdtempSync(path.join(tmpdir(), 'kept-gl-view-'));
+describe('withKeptGl', () => {
+  it('adds the rules when Expo generates the Android project', async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'kept-gl-'));
     const rules = path.join(root, 'android', 'app', 'proguard-rules.pro');
     mkdirSync(path.dirname(rules), { recursive: true });
     writeFileSync(rules, RULES);
 
-    await compileModsAsync(withKeptGlView({ name: 'KROMA', slug: 'kroma' }), {
+    await compileModsAsync(withKeptGl({ name: 'KROMA', slug: 'kroma' }), {
       projectRoot: root,
       platforms: ['android'],
     });
 
-    expect(readFileSync(rules, 'utf8')).toBe(keptGlView(RULES));
+    expect(readFileSync(rules, 'utf8')).toBe(keptGl(RULES));
   });
 });

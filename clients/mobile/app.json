@@ -57,7 +57,7 @@
       "@kesha-antonov/react-native-background-downloader",
       "./plugins/with-pod-pins",
       "./plugins/with-quiet-cast",
-      "./plugins/with-kept-gl-view",
+      "./plugins/with-kept-gl",
       [
         "expo-secure-store",
         {
