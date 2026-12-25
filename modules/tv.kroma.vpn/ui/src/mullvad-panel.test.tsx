@@ -181,6 +181,47 @@ describe('the places on offer', () => {
   });
 });
 
+describe('a rented place picked before only owned servers are wanted', () => {
+  it('leaves its country without the city', async () => {
+    const host = await newcomer();
+    fill('vpn.mullvadAccount', ACCOUNT);
+    await pick('vpn.mullvadCountry', 'Sweden');
+    await pick('vpn.mullvadCity', 'Malmo');
+
+    await ownedOnly();
+    await press('vpn.mullvadConnect');
+
+    expect(host.requests.at(-1)?.body).toMatchObject({
+      country: 'se',
+      city: null,
+      ownedOnly: true,
+    });
+  });
+
+  it('has to be picked again when its whole country is rented', async () => {
+    await newcomer();
+    fill('vpn.mullvadAccount', ACCOUNT);
+    await pick('vpn.mullvadCountry', 'Japan');
+
+    await ownedOnly();
+
+    expect(isHeld('vpn.mullvadConnect')).toBe(true);
+  });
+
+  it('keeps an owned city, both ways', async () => {
+    const host = await newcomer();
+    fill('vpn.mullvadAccount', ACCOUNT);
+    await pick('vpn.mullvadCountry', 'Sweden');
+    await pick('vpn.mullvadCity', 'Gothenburg');
+
+    await ownedOnly();
+    await ownedOnly();
+    await press('vpn.mullvadConnect');
+
+    expect(host.requests.at(-1)?.body).toMatchObject({ city: 'got', ownedOnly: false });
+  });
+});
+
 describe('a server Mullvad already knows', () => {
   it('names its device and switches place without the account', async () => {
     const host = await regular();
