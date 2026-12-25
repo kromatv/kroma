@@ -20,11 +20,11 @@ use kroma_module_supervisor::Supervisor;
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use crate::api::permission::SettingsManager;
 use crate::api::error::{json_error, lerr};
-use crate::api::extract::AuthUser;
 use crate::api::util::blocking;
 use crate::model::import::{Connected, Server, Survey, Unlock};
-use crate::model::{Permission, User};
+use crate::model::User;
 use crate::services::importers::{
     ConnectAsk, ForgetAsk, Importers, POINT, SurveyAsk, Unanswered, UnlockAsk,
 };
@@ -104,9 +104,8 @@ fn offered(offer: Offer) -> Importer {
 pub async fn list(
     State(state): State<SharedState>,
     Extension(sup): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
 ) -> Result<Json<ImporterList>, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let running = service(&state).map_or_else(Vec::new, |importers| importers.answering());
     let mut importers: Vec<Importer> = kroma_module_supervisor::installed::manifests(&state)
         .iter()
@@ -130,7 +129,6 @@ where
     T: Send + 'static,
     F: FnOnce(&Importers) -> Result<T, Unanswered> + Send + 'static,
 {
-    super::require(user, Permission::SettingsManage)?;
     let importers = service(state).ok_or_else(|| unanswered(user, Unanswered::Absent))?;
     let answer = blocking(move || Ok(call(&importers))).await?;
     answer.map(Json).map_err(|why| unanswered(user, why))
@@ -166,7 +164,7 @@ struct Found {
 /// the local network, after looking for about a second and a half.
 async fn discover(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    SettingsManager(user): SettingsManager,
     Path(id): Path<String>,
 ) -> Result<Json<Found>, Response> {
     let found = move |importers: &Importers| importers.discover(&id).map(|servers| Found { servers });
@@ -178,7 +176,7 @@ async fn discover(
 /// the `pending` id until it answers `ready` or `refused`.
 pub async fn connect(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    SettingsManager(user): SettingsManager,
     Path(id): Path<String>,
     Json(ask): Json<ConnectAsk>,
 ) -> Result<Json<Connected>, Response> {
@@ -189,7 +187,7 @@ pub async fn connect(
 /// A POST, so the reference to the sign-in stays out of the URL.
 pub async fn survey(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    SettingsManager(user): SettingsManager,
     Path(id): Path<String>,
     Json(ask): Json<SurveyAsk>,
 ) -> Result<Json<Survey>, Response> {
@@ -200,7 +198,7 @@ pub async fn survey(
 #[from_request(state(SharedState))]
 struct UnlockRequest {
     state: State<SharedState>,
-    user: AuthUser,
+    user: SettingsManager,
     importer: Path<String>,
     ask: Json<UnlockAsk>,
 }
@@ -218,7 +216,7 @@ async fn unlock(request: UnlockRequest) -> Result<Json<Unlock>, Response> {
 /// then drops the reference to it from the imports that hold it.
 pub async fn forget(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    SettingsManager(user): SettingsManager,
     Path(id): Path<String>,
     Json(ask): Json<ForgetAsk>,
 ) -> Result<Json<Value>, Response> {

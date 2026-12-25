@@ -30,7 +30,7 @@ use crate::boot::state::Parts;
 use crate::boot::wiring::{services_answering, wiring};
 use crate::config::Config;
 use crate::db;
-use crate::model::Permission;
+use crate::model::{LibraryScope, Permission, User};
 use crate::services::settings::{self, LibraryDef, Settings};
 use crate::state::{AppState, SharedState};
 
@@ -64,6 +64,23 @@ pub const PASSWORD: &str = "a-test-password";
 /// A fully wired app under test plus the handles a test needs to drive + assert.
 /// `app` is the TCP listener's router, `seam` the one on the core's own socket
 /// that modules on the socket seam call back on.
+/// An account no database holds, for what only reads the value.
+pub fn account(id: &str, permissions: &[Permission]) -> User {
+    User {
+        id: id.into(),
+        email: format!("{id}@example.test"),
+        username: id.into(),
+        avatar_url: None,
+        language: None,
+        audio_language: None,
+        subtitle_language: None,
+        permissions: permissions.to_vec(),
+        libraries: LibraryScope::All,
+        created_at: "2026-01-01T00:00:00Z".into(),
+        has_pin: false,
+    }
+}
+
 pub struct TestApp {
     pub app: Router,
     pub seam: Router,

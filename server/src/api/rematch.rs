@@ -10,12 +10,11 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Deserialize;
 
+use crate::api::permission::LibraryManager;
 use crate::api::error::lerr;
-use crate::api::extract::AuthUser;
-use crate::api::permission::require;
 use crate::api::util::blocking;
 use crate::i18n;
-use crate::model::{Permission, User};
+use crate::model::User;
 use crate::services::rematch::{self, Subject};
 use crate::state::SharedState;
 
@@ -38,11 +37,10 @@ pub struct CandidateParams {
 /// `GET /api/rematch/{kind}/{id}/candidates?q=` ranked TMDB candidates.
 pub async fn candidates(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    LibraryManager(user): LibraryManager,
     Path((kind, id)): Path<(String, String)>,
     Query(params): Query<CandidateParams>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::LibraryManage)?;
     let subject = subject_of(&user, &kind)?;
     let out =
         blocking(move || rematch::candidates(&state, subject, &id, params.q.as_deref())).await?;
@@ -58,11 +56,10 @@ pub struct ApplyBody {
 /// `POST /api/rematch/{kind}/{id}` pin (or clear) the match and re-enrich.
 pub async fn apply(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    LibraryManager(user): LibraryManager,
     Path((kind, id)): Path<(String, String)>,
     Json(body): Json<ApplyBody>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::LibraryManage)?;
     let subject = subject_of(&user, &kind)?;
     blocking(move || rematch::apply(&state, subject, &id, body.tmdb_id)).await?;
     Ok(StatusCode::ACCEPTED.into_response())

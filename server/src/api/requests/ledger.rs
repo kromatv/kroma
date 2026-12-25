@@ -5,15 +5,14 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum::response::{IntoResponse, Response};
 
-use crate::api::extract::AuthUser;
+use crate::api::permission::RequestsManager;
 use crate::api::util::query;
 use crate::db;
 use crate::i18n::AskedLocale;
-use crate::model::Permission;
 use crate::services::settings;
 use crate::state::SharedState;
 
-use super::{require, service};
+use super::service;
 
 /// `GET /api/requests/:id/wanted` (requests.manage) the request's ledger: every
 /// season/episode it covers with its state. This is what the release search can
@@ -21,10 +20,9 @@ use super::{require, service};
 /// from TMDB.
 pub async fn wanted(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: RequestsManager,
     Path(id): Path<String>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::RequestsManage)?;
     let entries = query(&state.db, move |pool| {
         let conn = pool.get()?;
         Ok(db::wanted_for_request(&conn, &id)?
@@ -48,11 +46,10 @@ pub async fn wanted(
 /// automatic search pass what to hunt for.
 pub async fn coverage(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: RequestsManager,
     Path(id): Path<String>,
     Json(body): Json<crate::model::RequestCoverageBody>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::RequestsManage)?;
     let req = service(move || {
         crate::services::requests::set_coverage(&state, &id, body.seasons, body.episodes)
     })
@@ -67,10 +64,9 @@ pub async fn coverage(
 pub async fn ledger(
     State(state): State<SharedState>,
     AskedLocale(reader): AskedLocale,
-    AuthUser(user): AuthUser,
+    _: RequestsManager,
     Path(id): Path<String>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::RequestsManage)?;
     let language = settings::metadata_language_for(&state.settings, &state.config, reader);
     let view =
         service(move || crate::services::request_ledger::ledger(&state, &id, &language)).await?;
@@ -83,10 +79,9 @@ pub async fn ledger(
 pub async fn season_ledger(
     State(state): State<SharedState>,
     AskedLocale(reader): AskedLocale,
-    AuthUser(user): AuthUser,
+    _: RequestsManager,
     Path((id, season)): Path<(String, u32)>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::RequestsManage)?;
     let language = settings::metadata_language_for(&state.settings, &state.config, reader);
     let view = service(move || {
         crate::services::request_ledger::season_ledger(&state, &id, season, &language)

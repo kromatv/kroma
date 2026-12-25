@@ -9,7 +9,7 @@ use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::api::extract::AuthUser;
+use crate::api::permission::AnyAdmin;
 use crate::infra::logbuf::LOG_BUFFER;
 use crate::state::SharedState;
 
@@ -36,10 +36,9 @@ struct LogsQuery {
 // present (for the filter dropdown).
 async fn list_logs(
     State(_state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
     axum::extract::Query(query): axum::extract::Query<LogsQuery>,
 ) -> Result<Response, Response> {
-    super::require_any_admin(&user)?;
     let limit = query.limit.unwrap_or(DEFAULT_LIMIT).min(MAX_LIMIT);
     let entries = LOG_BUFFER.snapshot(
         limit,

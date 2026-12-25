@@ -14,8 +14,7 @@ use axum::{Json, Router};
 use kroma_engine::modules::{arrangements, set_arrangements, Arrangements};
 use serde::{Deserialize, Serialize};
 
-use crate::api::extract::AuthUser;
-use crate::model::Permission;
+use crate::api::permission::SettingsManager;
 use crate::state::SharedState;
 
 const MAX_BODY_BYTES: usize = 32 * 1024;
@@ -34,18 +33,16 @@ struct Places {
 
 async fn read(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
 ) -> Result<Json<Places>, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     Ok(stored(&state))
 }
 
 async fn replace(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Json(body): Json<Places>,
 ) -> Result<Json<Places>, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     set_arrangements(&state.settings, &state.db, &body.places);
     Ok(stored(&state))
 }

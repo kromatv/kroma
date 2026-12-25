@@ -6,7 +6,7 @@ use kroma_module_supervisor::{ModuleMemory, Supervisor};
 use kroma_perf::ProcessMemory;
 use serde::Serialize;
 
-use crate::api::extract::AuthUser;
+use crate::api::permission::AnyAdmin;
 
 const PROCESS_STATUS: &str = "/proc/self/status";
 
@@ -28,9 +28,8 @@ struct Held {
 
 pub(super) async fn report(
     Extension(supervisor): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
 ) -> Result<Response, Response> {
-    super::super::require_any_admin(&user)?;
     let status = tokio::fs::read_to_string(PROCESS_STATUS).await.ok();
     Ok(Json(Report {
         process: status.as_deref().and_then(ProcessMemory::of_status),

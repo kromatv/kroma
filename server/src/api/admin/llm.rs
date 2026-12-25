@@ -13,8 +13,7 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::api::dto::{LlmAdminConfig, LlmProviderView};
-use crate::api::extract::AuthUser;
-use crate::model::Permission;
+use crate::api::permission::{AnyAdmin, SettingsManager};
 use crate::services::settings::{self, LlmProvider, Settings};
 use crate::state::SharedState;
 use axum::routing::{get, post};
@@ -30,11 +29,7 @@ pub fn routes() -> Router<SharedState> {
 
 /// `GET /api/admin/llm` → the configured providers + default id (keys never
 /// returned, only `hasApiKey` per provider).
-pub async fn get_llm(
-    State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
-) -> Result<Response, Response> {
-    super::require_any_admin(&user)?;
+pub async fn get_llm(State(state): State<SharedState>, _: AnyAdmin) -> Result<Response, Response> {
     let s = &state.settings;
     let default_id = settings::default_provider(s)
         .map(|p| p.id)
@@ -93,10 +88,9 @@ pub struct LlmProviderInput {
 /// keys can be merged with the stored secrets instead of wiping them.
 pub async fn save_llm(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Json(body): Json<LlmSaveBody>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     // New providers send a blank id; the server assigns the lowest free `p{n}`
     // not already taken. A plain index-based `p{i}` would collide after a
     // delete/reorder, silently merging two providers onto one stored key.
@@ -206,10 +200,9 @@ fn resolved(settings: &Settings, body: &ProbeBody) -> (String, String, String, S
 /// endpoint (or `{ models: [], error }` so the UI can show why it failed).
 pub async fn llm_models(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Json(body): Json<ProbeBody>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let (provider, base_url, _model, api_key) = resolved(&state.settings, &body);
     let result = tokio::task::spawn_blocking(move || {
         crate::infra::llm::list_models(&provider, &base_url, &api_key)
@@ -225,10 +218,9 @@ pub async fn llm_models(
 /// `POST /api/admin/llm/test` → `{ ok, message }`, probing a trivial completion.
 pub async fn test_llm(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Json(body): Json<ProbeBody>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let (provider, base_url, model, api_key) = resolved(&state.settings, &body);
     let (ok, message) = tokio::task::spawn_blocking(move || {
         match crate::infra::llm::build_http(&provider, &base_url, &model, &api_key, 0.7, false) {

@@ -13,10 +13,10 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::api::error::json_error;
-use crate::api::extract::AuthUser;
 use crate::api::patch::present;
+use crate::api::permission::{AnyAdmin, SettingsManager};
 use crate::api::util::blocking;
-use crate::model::{JobsView, Permission};
+use crate::model::JobsView;
 use crate::services::jobs::{Cron, TriggerError};
 use crate::state::SharedState;
 use axum::routing::{get, post};
@@ -35,9 +35,8 @@ pub fn routes() -> Router<SharedState> {
 /// `GET /api/admin/jobs` → every job with its schedule + latest run + next fire.
 pub async fn list_jobs(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
 ) -> Result<Response, Response> {
-    super::require_any_admin(&user)?;
     let st = state.clone();
     let jobs = blocking(move || Ok(st.jobs.list(&st))).await?;
     Ok(Json(JobsView { jobs }).into_response())
@@ -46,10 +45,9 @@ pub async fn list_jobs(
 /// `GET /api/admin/jobs/:key` → one job plus its recent run history.
 pub async fn job_detail(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
     AxPath(key): AxPath<String>,
 ) -> Result<Response, Response> {
-    super::require_any_admin(&user)?;
     let st = state.clone();
     let detail = blocking(move || {
         Ok(st
@@ -68,10 +66,9 @@ pub async fn job_detail(
 /// new run id, or 409 if it's already running.
 pub async fn run_job(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     AxPath(key): AxPath<String>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let job = state
         .jobs
         .resolve(&key)
@@ -88,10 +85,9 @@ pub async fn run_job(
 /// `POST /api/admin/jobs/:key/cancel` → request cancellation of the current run.
 pub async fn cancel_job(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     AxPath(key): AxPath<String>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let cancelled = state
         .jobs
         .resolve(&key)
@@ -111,11 +107,10 @@ pub struct UpdateJobBody {
 /// `PATCH /api/admin/jobs/:key` → update schedule and/or enabled flag.
 pub async fn update_job(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     AxPath(key): AxPath<String>,
     Json(body): Json<UpdateJobBody>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     // Reject a bad cron before touching the DB, with a precise 400.
     if let Some(Some(expr)) = &body.schedule {
         if !Cron::is_valid(expr) {
@@ -138,10 +133,9 @@ pub async fn update_job(
 /// `GET /api/admin/jobs/runs/:runId/logs` → the run's log lines (chronological).
 pub async fn run_logs(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
     AxPath(run_id): AxPath<String>,
 ) -> Result<Response, Response> {
-    super::require_any_admin(&user)?;
     let logs = blocking(move || state.jobs.run_logs(&state.db, &run_id)).await?;
     Ok(Json(json!({ "logs": logs })).into_response())
 }

@@ -16,7 +16,7 @@ async fn moved(state: &SharedState, id: &str, folders: &[&str]) -> Result<String
     };
     update_library(
         State(state.clone()),
-        AuthUser(admin()),
+        LibraryManager(admin()),
         AxPath(id.into()),
         Json(body),
     )

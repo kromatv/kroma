@@ -10,12 +10,10 @@ use axum::Json;
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::api::admin::require;
 use crate::api::error::json_error;
-use crate::api::extract::AuthUser;
+use crate::api::permission::SettingsManager;
 use crate::api::util::{blocking, query};
 use crate::db;
-use crate::model::Permission;
 use crate::services::jobs::TriggerError;
 use crate::state::SharedState;
 
@@ -35,10 +33,9 @@ pub struct RetryStageBody {
 /// (the drawer's "retry this stage" action).
 pub async fn retry_element_stage(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Json(body): Json<RetryStageBody>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::SettingsManage)?;
     let st = state.clone();
     blocking(move || {
         crate::services::pipeline::reprocess::stage_for(&st, &body.kind, &body.id, &body.stage)
@@ -50,10 +47,9 @@ pub async fn retry_element_stage(
 /// `POST /api/admin/pipeline/:stage/run` → trigger the stage's drain now.
 pub async fn run_stage(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     AxPath(stage): AxPath<String>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::SettingsManage)?;
     let (_, key, _) = resolve(&stage).ok_or_else(unknown_stage)?;
     let job = state.jobs.resolve(key).ok_or_else(unknown_stage)?;
     match state.jobs.trigger(state.clone(), job, "manual") {
@@ -68,10 +64,9 @@ pub async fn run_stage(
 /// `POST /api/admin/pipeline/:stage/cancel` → cancel the stage's running drain.
 pub async fn cancel_stage(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     AxPath(stage): AxPath<String>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::SettingsManage)?;
     let (_, key, _) = resolve(&stage).ok_or_else(unknown_stage)?;
     let cancelled = state
         .jobs
@@ -93,10 +88,9 @@ pub struct PauseBody {
 /// on top of the automatic playback-priority yield.
 pub async fn set_pause(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Json(body): Json<PauseBody>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::SettingsManage)?;
     state.jobs.set_pipeline_paused(body.paused);
     // Persist so a reboot keeps the operator's choice (seeded in AppState::new).
     let mut patch = std::collections::BTreeMap::new();
@@ -109,10 +103,9 @@ pub async fn set_pause(
 /// pending (they run on the next drain / an immediate `run`).
 pub async fn retry_stage(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     AxPath(stage): AxPath<String>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::SettingsManage)?;
     requeue(&state, &stage, |pool, short| {
         db::pipeline::retry(pool, short, None)
     })
@@ -125,10 +118,9 @@ pub async fn retry_stage(
 /// subjects rather than deleting artifacts.
 pub async fn reprocess_stage(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     AxPath(stage): AxPath<String>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::SettingsManage)?;
     requeue(&state, &stage, db::pipeline::reprocess).await
 }
 
@@ -142,11 +134,10 @@ pub struct RetryTaskBody {
 /// pending (subject id in the body, since season ids contain `#`).
 pub async fn retry_task(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     AxPath(stage): AxPath<String>,
     Json(body): Json<RetryTaskBody>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::SettingsManage)?;
     requeue(&state, &stage, move |pool, short| {
         db::pipeline::retry(pool, short, Some(&body.subject_id))
     })
@@ -176,10 +167,9 @@ pub struct ReprocessSubjectBody {
 /// stages. Returns how many tasks were queued and which stages ran.
 pub async fn reprocess_subject(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Json(body): Json<ReprocessSubjectBody>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::SettingsManage)?;
     let st = state.clone();
     let outcome = blocking(move || {
         crate::services::pipeline::reprocess::reprocess(&st, &body.kind, &body.id)

@@ -10,13 +10,12 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::api::error::{json_error, lerr};
-use crate::api::extract::AuthUser;
+use crate::api::permission::RequestsManager;
 use crate::api::point;
-use crate::model::{Permission, User};
 use crate::services::jobs::TriggerError;
 use crate::state::SharedState;
 
-use super::{require, service};
+use super::service;
 
 mod release;
 mod scope;
@@ -26,16 +25,6 @@ use scope::ScopeParams;
 
 const ACQUISITION: &str = "acquisition";
 const SEARCH_JOB: &str = "acquisition.search";
-
-// Resolving IS the gate: with no module installed, enabled and answering the
-// point, search/grab 404 everywhere.
-fn require_acquisition_point(
-    state: &SharedState,
-    user: &User,
-) -> Result<kroma_module_host::Resolver, Response> {
-    require(user, Permission::RequestsManage)?;
-    point::require(state, user, ACQUISITION)
-}
 
 fn search_at(
     resolve: &kroma_module_host::Resolver,
@@ -75,9 +64,8 @@ fn grab_at(
 /// a pass is already running.
 pub async fn search_all_missing(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    RequestsManager(user): RequestsManager,
 ) -> Result<Response, Response> {
-    require(&user, Permission::RequestsManage)?;
     let disabled = || {
         let locale = crate::i18n::user_locale(&user);
         lerr(locale, StatusCode::NOT_FOUND, "error.moduleDisabled")
@@ -100,10 +88,10 @@ pub async fn search_all_missing(
 /// spinner. Returns `{ grabbed, title? }`.
 pub async fn auto_search_one(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    RequestsManager(user): RequestsManager,
     Path(id): Path<String>,
 ) -> Result<Response, Response> {
-    let resolve = require_acquisition_point(&state, &user)?;
+    let resolve = point::require(&state, &user, ACQUISITION)?;
     let grabbed = service(move || {
         let scope = json!({ "kind": "all" });
         let view = search_at(&resolve, &id, &scope)?;
@@ -127,11 +115,11 @@ pub async fn auto_search_one(
 /// round trips per indexer); the UI shows a spinner.
 pub async fn interactive_search(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    RequestsManager(user): RequestsManager,
     Path(id): Path<String>,
     Query(params): Query<ScopeParams>,
 ) -> Result<Response, Response> {
-    let resolve = require_acquisition_point(&state, &user)?;
+    let resolve = point::require(&state, &user, ACQUISITION)?;
     let scope = params.ask()?;
     let view = service(move || search_at(&resolve, &id, &scope)).await?;
     Ok(Json(view).into_response())
@@ -152,11 +140,11 @@ pub struct GrabBody {
 /// from the last interactive search of this request.
 pub async fn grab(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    RequestsManager(user): RequestsManager,
     Path(id): Path<String>,
     Json(body): Json<GrabBody>,
 ) -> Result<Response, Response> {
-    let resolve = require_acquisition_point(&state, &user)?;
+    let resolve = point::require(&state, &user, ACQUISITION)?;
     let scope = body.scope.ask()?;
     // The module enqueues (fast) and backgrounds the slow torrent add, so the
     // request returns right away.

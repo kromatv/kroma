@@ -14,7 +14,7 @@ use serde_json::json;
 use super::restrictions::MemberCall;
 use super::{UpdateUserBody, library_scope, update_user};
 use crate::api::error::lerr;
-use crate::api::extract::AuthUser;
+use crate::api::permission::UsersManager;
 use crate::api::util::{blocking, query};
 use crate::db::{self, NewKidsProfile};
 use crate::infra::events::ServerEvent;
@@ -44,10 +44,9 @@ pub struct NewKidsBody {
 /// too long or already taken is refused with 400 or 409.
 pub async fn create(
     State(state): State<SharedState>,
-    AuthUser(admin): AuthUser,
+    UsersManager(admin): UsersManager,
     Json(body): Json<NewKidsBody>,
 ) -> Result<Response, Response> {
-    super::super::require(&admin, Permission::UsersManage)?;
     let loc = super::super::user_locale(&admin);
     let (username, level) = valid_draft(&body, loc)?;
     let libraries = library_scope(body.libraries)

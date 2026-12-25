@@ -13,9 +13,8 @@ use kroma_module_supervisor::{Endpoint, Supervisor};
 use serde::Serialize;
 use serde_json::json;
 
-use crate::api::extract::AuthUser;
+use crate::api::permission::SettingsManager;
 use crate::boot::https::https_port;
-use crate::model::Permission;
 use crate::services::network::CORE;
 use crate::state::SharedState;
 
@@ -75,9 +74,8 @@ impl Listener {
 pub(super) async fn list(
     State(state): State<SharedState>,
     Extension(supervisor): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
 ) -> Result<Response, Response> {
-    super::super::require(&user, Permission::SettingsManage)?;
     let mut listeners = vec![Listener::tcp(CORE, state.config.socket_addr(), "web")];
     if let Some(port) = https_port(&state) {
         let https = SocketAddr::new(state.config.socket_addr().ip(), port);

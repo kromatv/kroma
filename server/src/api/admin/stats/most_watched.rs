@@ -5,7 +5,7 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde_json::json;
 
-use crate::api::extract::AuthUser;
+use crate::api::permission::AnyAdmin;
 use crate::api::util::query;
 use crate::db;
 use crate::state::SharedState;
@@ -18,7 +18,7 @@ const ENTRIES_PER_COLUMN: usize = 20;
 /// series counted as series rather than as their episodes.
 pub async fn most_watched(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    AnyAdmin(user): AnyAdmin,
     Query(q): Query<WindowQuery>,
 ) -> Result<Response, Response> {
     let who = super::present(q.user);

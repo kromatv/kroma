@@ -13,7 +13,7 @@ use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 
 use crate::api::error::{json_error, lerr};
-use crate::api::extract::AuthUser;
+use crate::api::permission::SettingsManager;
 use crate::api::util::blocking;
 use crate::db;
 use crate::db::imports::Window;
@@ -130,10 +130,9 @@ fn not_found() -> Response {
 /// manage accounts.
 pub async fn start(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    SettingsManager(user): SettingsManager,
     Json(body): Json<StartBody>,
 ) -> Result<Json<Started>, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     if !body.selection.users.is_empty() {
         super::require(&user, Permission::UsersManage)?;
     }
@@ -159,10 +158,9 @@ pub async fn start(
 /// it kept, and a source is made over no folder it did not send.
 pub async fn folders(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Json(body): Json<FoldersBody>,
 ) -> Result<Json<FolderList>, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let ask = FoldersAsk {
         importer: body.importer,
         server: body.server,
@@ -182,9 +180,8 @@ pub async fn folders(
 /// `GET /api/admin/imports` the imports this server ran, newest first.
 pub async fn list(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
 ) -> Result<Json<ImportList>, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let imports = blocking(move || db::imports::list(&state.db, IMPORTS_LISTED)).await?;
     Ok(Json(ImportList { imports }))
 }
@@ -193,10 +190,9 @@ pub async fn list(
 /// a running import keeps up to date.
 pub async fn one(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Path(id): Path<String>,
 ) -> Result<Json<Import>, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let import = blocking(move || db::imports::get(&state.db, &id)).await?;
     import.map(Json).ok_or_else(not_found)
 }
@@ -205,11 +201,10 @@ pub async fn one(
 /// matched to nothing, each by its name on the other server and its files.
 pub async fn unmatched(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Path(id): Path<String>,
     Query(query): Query<UnmatchedQuery>,
 ) -> Result<Json<Unmatched>, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let window = Window {
         offset: query.offset,
         limit: query

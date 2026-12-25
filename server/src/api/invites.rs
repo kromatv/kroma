@@ -11,8 +11,7 @@ use axum::Json;
 use serde::Deserialize;
 
 use crate::api::dto::InviteCheck;
-use crate::api::extract::AuthUser;
-use crate::api::permission::require;
+use crate::api::permission::UsersManager;
 use crate::api::util::{query, Answer};
 use crate::db;
 use crate::model::Permission;
@@ -47,10 +46,9 @@ pub struct CreateInviteBody {
 /// `POST /api/invites` (Bearer + `users.manage`) → mint a registration invite.
 pub async fn create_invite(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    UsersManager(user): UsersManager,
     Json(body): Json<CreateInviteBody>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::UsersManage)?;
     let token = auth::random_token();
     let permissions = body
         .permissions
@@ -77,9 +75,8 @@ pub async fn create_invite(
 /// an account. The invitation of an account that waits is on the member list.
 pub async fn list_invites(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: UsersManager,
 ) -> Result<Response, Response> {
-    require(&user, Permission::UsersManage)?;
     let invites = query(&state.db, move |pool| db::list_invites(&pool)).await?;
     Ok(Json(invites).into_response())
 }
@@ -112,10 +109,9 @@ pub async fn check_invite(
 /// `DELETE /api/invites/:token` (Bearer + `users.manage`) → revoke an invite.
 pub async fn delete_invite(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: UsersManager,
     Path(token): Path<String>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::UsersManage)?;
     query(&state.db, move |pool| db::delete_invite(&pool, &token)).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }

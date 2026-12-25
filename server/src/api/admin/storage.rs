@@ -10,11 +10,10 @@ use axum::Json;
 use serde_json::json;
 
 use crate::api::dto::{CacheInfo, StorageInfo};
-use crate::api::extract::AuthUser;
+use crate::api::permission::{AnyAdmin, SettingsManager};
 use crate::api::util::{blocking, query};
 use crate::db::{self, Pool};
 use crate::infra::folder_usage::FolderUsage;
-use crate::model::Permission;
 use crate::services::image_cache::uploaded_pictures;
 use crate::state::{AppState, SharedState};
 use axum::routing::{get, post};
@@ -29,11 +28,7 @@ pub fn routes() -> Router<SharedState> {
 }
 
 /// `GET /api/admin/storage` → volumes, totals, and cache usage.
-pub async fn storage(
-    State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
-) -> Result<Response, Response> {
-    super::require_any_admin(&user)?;
+pub async fn storage(State(state): State<SharedState>, _: AnyAdmin) -> Result<Response, Response> {
     let me = state.clone();
     let info = query(&state.db, move |pool| Ok(storage_info(&me, &pool))).await?;
     Ok(Json(info).into_response())
@@ -77,9 +72,8 @@ fn cache_info(state: &AppState, pool: &Pool) -> CacheInfo {
 /// pictures somebody uploaded.
 pub async fn clear_cache(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let me = state.clone();
     let freed = blocking(move || wipe_caches(&me)).await?;
     remake_outputs(&state).await;
@@ -138,9 +132,8 @@ async fn remake_outputs(state: &SharedState) {
 /// survive; `clear_cache` is what removes those.
 pub async fn reset_metadata(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let now = crate::services::jobs::now_ms();
     let (items, shows) = query(&state.db, move |pool| {
         let cleared = db::reset_all_metadata(&pool)?;

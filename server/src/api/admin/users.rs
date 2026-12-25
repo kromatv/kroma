@@ -17,11 +17,11 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 
 use crate::api::error::lerr;
-use crate::api::extract::AuthUser;
+use crate::api::permission::UsersManager;
 use crate::api::util::query;
 use crate::db;
 use crate::infra::events::ServerEvent;
-use crate::model::{LibraryScope, Permission, User};
+use crate::model::{LibraryScope, User};
 use crate::state::SharedState;
 use axum::routing::{get, patch, post};
 use axum::Router;
@@ -102,9 +102,8 @@ async fn target_that_does_not_wait(
 /// An account that waits on an invitation says so, with where it stands.
 pub async fn list_users(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: UsersManager,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::UsersManage)?;
     let (mut users, library_count) = query(&state.db, move |pool| {
         Ok((db::admin_users(&pool)?, db::counts(&pool)?.0))
     })
@@ -140,10 +139,9 @@ pub(super) fn library_scope(granted: Option<Vec<String>>) -> Option<LibraryScope
 /// `DELETE /api/admin/users/:id` → remove an account.
 pub async fn delete_user(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    UsersManager(user): UsersManager,
     AxPath(id): AxPath<String>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::UsersManage)?;
     if id == user.id {
         return Err(lerr(
             super::user_locale(&user),
@@ -163,10 +161,9 @@ pub async fn delete_user(
 /// next switch-in.
 pub async fn clear_user_pin(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    UsersManager(user): UsersManager,
     AxPath(id): AxPath<String>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::UsersManage)?;
     target_or_404(&state, &user, &id).await?;
     let id3 = id.clone();
     query(&state.db, move |pool| {

@@ -18,13 +18,11 @@ use axum::Json;
 use serde::{Deserialize, Serialize};
 
 use crate::api::error::json_error;
-use crate::api::extract::AuthUser;
-use crate::api::permission::require;
+use crate::api::permission::LibraryManager;
 use crate::api::util::blocking;
 use crate::i18n::AskedLocale;
 use crate::infra::metadata::company_search::{self, TmdbStudio};
 use crate::infra::metadata::person_search::{self, TmdbPerson};
-use crate::model::Permission;
 use crate::services::settings;
 use crate::state::SharedState;
 
@@ -52,8 +50,7 @@ impl FromRequestParts<SharedState> for Editor {
         parts: &mut Parts,
         state: &SharedState,
     ) -> Result<Self, Self::Rejection> {
-        let AuthUser(user) = AuthUser::from_request_parts(parts, state).await?;
-        require(&user, Permission::LibraryManage)?;
+        LibraryManager::from_request_parts(parts, state).await?;
         let Ok(AskedLocale(language)) = AskedLocale::from_request_parts(parts, state).await;
         Ok(Editor { language })
     }

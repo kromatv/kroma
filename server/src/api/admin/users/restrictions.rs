@@ -14,12 +14,12 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::api::error::lerr;
-use crate::api::extract::AuthUser;
+use crate::api::permission::UsersManager;
 use crate::api::pin::check_password;
 use crate::api::util::query;
 use crate::db::{self, RuledTitle};
 use crate::infra::events::ServerEvent;
-use crate::model::{MaturityLevel, Permission, TitleRule, User};
+use crate::model::{MaturityLevel, TitleRule, User};
 use crate::services::settings;
 use crate::state::SharedState;
 
@@ -44,8 +44,8 @@ pub struct RuleBody {
 }
 
 /// The member a restrictions request names, and the title when the route
-/// names one, asked by an account that manages users. Rejects as [`AuthUser`]
-/// does, then as every member route does for a caller without `users.manage`.
+/// names one, asked by an account that manages users. Rejects as
+/// [`UsersManager`] does.
 pub struct MemberCall {
     pub admin: User,
     pub id: String,
@@ -59,8 +59,7 @@ impl FromRequestParts<SharedState> for MemberCall {
         parts: &mut Parts,
         state: &SharedState,
     ) -> Result<Self, Self::Rejection> {
-        let AuthUser(admin) = AuthUser::from_request_parts(parts, state).await?;
-        super::super::require(&admin, Permission::UsersManage)?;
+        let UsersManager(admin) = UsersManager::from_request_parts(parts, state).await?;
         let AxPath(mut named) = AxPath::<HashMap<String, String>>::from_request_parts(parts, state)
             .await
             .map_err(IntoResponse::into_response)?;

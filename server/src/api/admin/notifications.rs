@@ -21,7 +21,7 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::api::error::json_error;
-use crate::api::extract::AuthUser;
+use crate::api::permission::SettingsManager;
 use crate::api::util::blocking;
 use kroma_db::notifications::StoredNotification;
 
@@ -86,9 +86,8 @@ pub fn routes() -> Router<SharedState> {
 /// answer, for the admin any more than for the reader.
 pub async fn deliveries(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let bg = state.clone();
     let deliveries = blocking(move || {
         let conn = bg.db.get()?;
@@ -108,8 +107,7 @@ pub async fn deliveries(
 /// and the message keys into the client, where they would drift from what the
 /// button actually sends. Rendering them here means the preview on screen is the
 /// notification, not a drawing of one.
-pub async fn catalogue(AuthUser(user): AuthUser) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
+pub async fn catalogue(SettingsManager(user): SettingsManager) -> Result<Response, Response> {
     let locale = super::user_locale(&user);
     let events: Vec<Notification> = NotificationEvent::ALL
         .iter()
@@ -157,10 +155,9 @@ pub enum Target {
 /// actually reached (people who muted the category are not counted).
 pub async fn send(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    SettingsManager(user): SettingsManager,
     Json(body): Json<SendBody>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let audience = match body.target {
         Target::Me => Audience::user(user.id.clone()),
         Target::Admins => Audience::permission(Permission::SettingsManage),

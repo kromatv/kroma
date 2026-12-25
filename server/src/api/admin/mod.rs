@@ -1,12 +1,10 @@
 //! Admin console API (`/api/admin/*`). Backs the "Admin Serveur" dashboard:
 //! live sessions, system metrics, storage, users, libraries, settings and
-//! analytics. Every route is gated by a capability (see [`require`] /
-//! [`require_any_admin`]); reads need *any* admin capability, writes need the
-//! specific one.
+//! analytics. The account a route takes says who may call it: [`AnyAdmin`] for
+//! what the dashboard reads, the holder of one permission for a write.
 //!
 //! Handlers are grouped per managed noun in the submodules below; the
-//! server-status / live-sessions / metrics dashboard handlers and the shared
-//! capability guards live here.
+//! server-status / live-sessions / metrics dashboard handlers live here.
 
 mod backup;
 mod diagnostics;
@@ -50,13 +48,11 @@ use kroma_module_supervisor::Supervisor;
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::api::error::lerr;
-use crate::api::extract::AuthUser;
+use crate::api::permission::{AnyAdmin, UsersManager};
 pub(crate) use crate::api::permission::require;
 use crate::api::util::{blocking, query};
-use crate::i18n;
+use crate::i18n::user_locale;
 use crate::infra::events::ServerEvent;
-use crate::model::User;
 use crate::state::SharedState;
 
 /// Compose the admin subtree. Nested under `/api/admin` by [`crate::api::router`],
@@ -132,11 +128,10 @@ pub(crate) fn noun<const N: usize>(
 // unauthenticated caller never reaches one that forgot to.
 async fn admin_module_proxy(
     Extension(sup): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
     OriginalUri(uri): OriginalUri,
     req: Request,
 ) -> Result<Response, Response> {
-    require_any_admin(&user)?;
     let tail = uri.path().strip_prefix("/api/admin/m/").unwrap_or_default();
     let (id, rest) = tail.split_once('/').unwrap_or((tail, ""));
     match sup.endpoint_of(id) {
@@ -146,12 +141,6 @@ async fn admin_module_proxy(
         }
         None => Ok((StatusCode::NOT_FOUND, "not found").into_response()),
     }
-}
-
-// Admin endpoints are always authenticated, so the account-synced preference is
-// the right source for server-rendered strings - no `Accept-Language` needed.
-fn user_locale(user: &User) -> &'static str {
-    i18n::user_locale(user)
 }
 
 /// The base the reset and verification links are built on, and the origin the
@@ -174,25 +163,11 @@ pub(crate) fn relay_url(state: &SharedState) -> &str {
         .unwrap_or(crate::services::email::RELAY_URL)
 }
 
-// Any management capability unlocks the read-only dashboard panels.
-pub(crate) fn require_any_admin(user: &User) -> Result<(), Response> {
-    if user.is_any_admin() {
-        Ok(())
-    } else {
-        Err(lerr(
-            user_locale(user),
-            StatusCode::FORBIDDEN,
-            "error.permissionDenied",
-        ))
-    }
-}
-
 /// `GET /api/admin/server` → identity + uptime for the sidebar status card.
 pub async fn server_info(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
 ) -> Result<Response, Response> {
-    require_any_admin(&user)?;
     let hostname = sysinfo::System::host_name().unwrap_or_else(|| "kroma".into());
     Ok(Json(crate::api::dto::ServerInfo {
         name: crate::services::settings::server_name(&state.settings),
@@ -208,9 +183,8 @@ pub async fn server_info(
 /// `GET /api/admin/sessions` → live "En cours de lecture" sessions.
 pub async fn sessions(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
 ) -> Result<Response, Response> {
-    require_any_admin(&user)?;
     Ok(Json(json!({ "sessions": state.playback.list() })).into_response())
 }
 
@@ -225,11 +199,10 @@ pub struct TerminateBody {
 /// `UsersManage`.
 pub async fn terminate_session(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: UsersManager,
     AxPath(id): AxPath<String>,
     Json(body): Json<TerminateBody>,
 ) -> Result<Response, Response> {
-    require(&user, crate::model::Permission::UsersManage)?;
     // Drop it from the registry (grace window blocks re-registration) + log it.
     if let Some(session) = state.playback.terminate(&id) {
         state.viewings.close(&session.id);
@@ -262,10 +235,9 @@ pub struct RangeQuery {
 /// bandwidth now, plus the series over that window.
 pub async fn metrics(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
     Query(q): Query<RangeQuery>,
 ) -> Result<Response, Response> {
-    require_any_admin(&user)?;
     let range = crate::infra::metrics::Range::parse(q.range.as_deref().unwrap_or_default());
     if range == crate::infra::metrics::Range::Live {
         return Ok(Json(state.metrics.snapshot()).into_response());

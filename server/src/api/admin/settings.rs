@@ -11,12 +11,12 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use crate::api::error::{json_error, lerr, lerr_with};
-use crate::api::extract::AuthUser;
+use crate::api::permission::SettingsManager;
 use crate::api::util::query;
 use crate::db;
 use crate::i18n::ReqLocale;
 use crate::infra::events::ServerEvent;
-use crate::model::{Permission, User};
+use crate::model::User;
 use crate::services::email::{self, RelayError};
 use crate::services::settings::{self, EmailDelivery};
 use crate::services::updates;
@@ -48,11 +48,10 @@ pub struct SettingsQuery {
 /// current values.
 pub async fn get_settings(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    SettingsManager(user): SettingsManager,
     Query(q): Query<SettingsQuery>,
     ReqLocale(requested): ReqLocale,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let view = q.view.unwrap_or_else(|| "general".into());
     let locale = user
         .language
@@ -66,10 +65,9 @@ pub async fn get_settings(
 /// `PUT /api/admin/settings` body = `{ key: value, … }` → persist a patch.
 pub async fn put_settings(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    SettingsManager(user): SettingsManager,
     Json(mut patch): Json<BTreeMap<String, Value>>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     patch.retain(|key, _| !KEYS_WITH_THEIR_OWN_ENDPOINT.contains(&key.as_str()));
     if let Some(list) = patch.get("libraries").cloned() {
         refuse_library_loss(&state, &user, list).await?;
@@ -150,9 +148,8 @@ fn check_the_new_channel(state: &SharedState) {
 /// to; a failure carries the localized reason plus the transport's own words.
 pub async fn smtp_test(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    SettingsManager(user): SettingsManager,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let loc = super::user_locale(&user);
     if settings::email_delivery(&state.settings) != EmailDelivery::Smtp {
         return Err(lerr(loc, StatusCode::BAD_REQUEST, "admin.smtpTestDisabled"));
@@ -174,9 +171,8 @@ pub async fn smtp_test(
 /// `asked: true`, and the next test is a delivery.
 pub async fn relay_test(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    SettingsManager(user): SettingsManager,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let loc = super::user_locale(&user);
     if settings::email_delivery(&state.settings) != EmailDelivery::Relay {
         return Err(lerr(

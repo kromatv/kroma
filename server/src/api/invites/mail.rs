@@ -10,12 +10,11 @@ use serde_json::json;
 
 use crate::api::admin::{relay_url, web_base};
 use crate::api::error::{json_error, lerr};
-use crate::api::extract::AuthUser;
-use crate::api::permission::require;
+use crate::api::permission::UsersManager;
 use crate::api::util::query;
 use crate::db;
 use crate::i18n;
-use crate::model::{Permission, User};
+use crate::model::User;
 use crate::services::email::{self, Delivery, EmailKind, OutboundEmail, RelayTarget};
 use crate::state::SharedState;
 
@@ -34,8 +33,7 @@ impl FromRequestParts<SharedState> for InviteManager {
         parts: &mut Parts,
         state: &SharedState,
     ) -> Result<Self, Self::Rejection> {
-        let AuthUser(user) = AuthUser::from_request_parts(parts, state).await?;
-        require(&user, Permission::UsersManage)?;
+        let UsersManager(user) = UsersManager::from_request_parts(parts, state).await?;
         let Path(token) = Path::<String>::from_request_parts(parts, state)
             .await
             .map_err(IntoResponse::into_response)?;

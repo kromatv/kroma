@@ -10,11 +10,10 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 
 use crate::api::error::lerr_for;
-use crate::api::extract::AuthUser;
-use crate::api::permission::require;
+use crate::api::permission::LibraryManager;
 use crate::db::art_beside::SEASON;
 use crate::db::metadata_core::{ITEM, SHOW};
-use crate::model::{Permission, User};
+use crate::model::User;
 use crate::state::SharedState;
 
 /// The title a request names, asked by someone with `library.manage`. `path`
@@ -38,8 +37,7 @@ impl Managed {
         state: &SharedState,
         kinds: &[&'static str],
     ) -> Result<Self, Response> {
-        let AuthUser(user) = AuthUser::from_request_parts(parts, state).await?;
-        require(&user, Permission::LibraryManage)?;
+        let LibraryManager(user) = LibraryManager::from_request_parts(parts, state).await?;
         let Path(mut path) = Path::<HashMap<String, String>>::from_request_parts(parts, state)
             .await
             .map_err(IntoResponse::into_response)?;
