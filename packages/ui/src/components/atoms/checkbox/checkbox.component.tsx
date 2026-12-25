@@ -20,7 +20,7 @@ const checkboxVariants = sv({
     radius: 'xs',
     border: 'borderStrong',
     bg: 'tint/6',
-    _disabled: { opacity: 0.5 },
+    ':disabled': { opacity: 0.5 },
   },
   variants: {
     size: {
@@ -35,11 +35,11 @@ const checkboxVariants = sv({
       true: {
         bg: 'accent',
         border: 'accent',
-        _hover: { bg: 'accentHover', border: 'accentHover' },
+        ':hover': { bg: 'accentHover', border: 'accentHover' },
       },
-      false: { _hover: { bg: 'tint/12', border: 'tint/32' } },
+      false: { ':hover': { bg: 'tint/12', border: 'tint/32' } },
     },
-    invalid: { true: { border: 'danger', _hover: { border: 'danger' } } },
+    invalid: { true: { border: 'danger', ':hover': { border: 'danger' } } },
   },
   defaults: { size: 'sm', checked: false, invalid: false },
 });

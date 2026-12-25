@@ -1,5 +1,4 @@
 import { type Flow, type Rule, UNDECLARED_RULE } from '@kromatv/client/network';
-import { TABULAR } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
 import { Badge, Box, Table, Text } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
@@ -87,7 +86,7 @@ function FlowRow({ flow, clock, rules, callerName }: Readonly<FlowRowProps>) {
   const fmt = useFormat();
   return (
     <Table.Row>
-      <TextCell color="textDim" style={TABULAR}>
+      <TextCell color="textDim" tabular>
         {clock.format(flow.at)}
       </TextCell>
       <TextCell variant="label" lines={2}>
@@ -102,13 +101,13 @@ function FlowRow({ flow, clock, rules, callerName }: Readonly<FlowRowProps>) {
       <Table.Cell>
         <RouteBadge route={flow.route} />
       </Table.Cell>
-      <TextCell color="textMuted" style={TABULAR}>
+      <TextCell color="textMuted" tabular>
         {flow.status ?? ABSENT}
       </TextCell>
-      <TextCell color="textMuted" style={TABULAR} lines={1}>
+      <TextCell color="textMuted" tabular lines={1}>
         {flowVolume(flow, fmt)}
       </TextCell>
-      <TextCell color="textMuted" style={TABULAR}>
+      <TextCell color="textMuted" tabular>
         {flowDuration(flow.durationMs, fmt)}
       </TextCell>
       <Table.Cell>

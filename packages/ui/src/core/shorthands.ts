@@ -21,7 +21,6 @@
 // theme, so a theme's palette or corner language reaches every declaration.
 
 import type { DimensionValue, ViewStyle } from 'react-native';
-import type { Responsive } from '#ui/core/breakpoint';
 import { type ColorValue, color } from '#ui/core/color';
 import { radiusValue } from '#ui/core/radius-value';
 import { textAlignOf } from '#ui/core/text-align';
@@ -29,25 +28,21 @@ import type { RingToken, Theme } from '#ui/core/theme';
 import type { ShadowToken } from '#ui/core/tokens/effects';
 import { absoluteFill, type CornerValue } from '#ui/core/tokens/layout';
 
-// Every value below is {@link Responsive}: the value itself, or one per
-// breakpoint (`px={{ base: 16, md: 40 }}`), which resolves through the same
-// rules - a token named at `lg` is the same token named flat.
-export type Spacing = Responsive<DimensionValue>;
-export type Size = Responsive<DimensionValue>;
-export type Flag = Responsive<boolean>;
-export type Align = Responsive<NonNullable<ViewStyle['alignItems']>>;
-export type Justify = Responsive<NonNullable<ViewStyle['justifyContent']>>;
+export type Spacing = DimensionValue;
+export type Size = DimensionValue;
+export type Align = NonNullable<ViewStyle['alignItems']>;
+export type Justify = NonNullable<ViewStyle['justifyContent']>;
 
 export interface BoxStyleProps {
-  flex?: Responsive<boolean | number>;
-  row?: Flag;
-  wrap?: Flag;
-  center?: Flag;
+  flex?: boolean | number;
+  row?: boolean;
+  wrap?: boolean;
+  center?: boolean;
   align?: Align;
   justify?: Justify;
-  self?: Responsive<NonNullable<ViewStyle['alignSelf']>>;
-  shrink?: Responsive<number>;
-  grow?: Responsive<number>;
+  self?: NonNullable<ViewStyle['alignSelf']>;
+  shrink?: number;
+  grow?: number;
   basis?: Size;
   gap?: Spacing;
   /** The gap along one axis only, for a wrapping row whose columns and rows
@@ -57,8 +52,8 @@ export interface BoxStyleProps {
   gapY?: Spacing;
   /** How WRAPPED lines are packed against the cross axis. `align` positions the
    *  items inside their line; this positions the lines. */
-  alignContent?: Responsive<NonNullable<ViewStyle['alignContent']>>;
-  between?: Flag;
+  alignContent?: NonNullable<ViewStyle['alignContent']>;
+  between?: boolean;
 
   w?: Size;
   h?: Size;
@@ -66,15 +61,15 @@ export interface BoxStyleProps {
   minH?: Size;
   maxW?: Size;
   maxH?: Size;
-  aspect?: Responsive<number>;
+  aspect?: number;
 
-  fill?: Flag;
-  absolute?: Flag;
+  fill?: boolean;
+  absolute?: boolean;
   top?: Size;
   end?: Size;
   bottom?: Size;
   start?: Size;
-  z?: Responsive<number>;
+  z?: number;
 
   p?: Spacing;
   px?: Spacing;
@@ -91,19 +86,19 @@ export interface BoxStyleProps {
   mb?: Spacing;
   ms?: Spacing;
 
-  bg?: Responsive<ColorValue>;
+  bg?: ColorValue;
   /** A radius token, a raw px value, or `'circle'`; see {@link CornerValue}. */
-  radius?: Responsive<CornerValue>;
-  border?: Responsive<ColorValue>;
-  borderWidth?: Responsive<number>;
-  shadow?: Responsive<ShadowToken>;
+  radius?: CornerValue;
+  border?: ColorValue;
+  borderWidth?: number;
+  shadow?: ShadowToken;
   /** The focus treatment, derived from the theme's accent. */
-  ring?: Responsive<RingToken>;
-  opacity?: Responsive<number>;
-  overflow?: Responsive<NonNullable<ViewStyle['overflow']>>;
+  ring?: RingToken;
+  opacity?: number;
+  overflow?: NonNullable<ViewStyle['overflow']>;
   /** Paints into its own stacking context, so a blend or a z-index inside cannot
    *  reach the page behind it. Browser targets only; native has no equivalent. */
-  isolate?: Flag;
+  isolate?: boolean;
 }
 
 /** The rows a React Native <Text> honours: it lays ITSELF out, so the container
@@ -151,7 +146,10 @@ const TEXT_LAYOUT_ROWS = [
  * <Box>, and one name means one role across the kit.
  */
 export interface TextLayoutProps extends Pick<BoxStyleProps, (typeof TEXT_LAYOUT_ROWS)[number]> {
-  textAlign?: Responsive<TextAlign>;
+  textAlign?: TextAlign;
+  /** Digits of one width, so a column of numbers lines up and a running time
+   *  does not shake. */
+  tabular?: boolean;
 }
 
 /** Text alignment by the writing direction: `start` is the left in English and
@@ -237,7 +235,20 @@ export const RULES = {
   overflow: 'overflow',
   isolate: { isolation: 'isolate' },
   textAlign: (v) => ({ textAlign: textAlignOf(v) }),
+  tabular: { fontVariant: ['tabular-nums'] },
 } as const satisfies Record<keyof BoxStyleProps | keyof TextLayoutProps, Rule>;
+
+const isKey = (key: string): key is keyof typeof RULES => Object.hasOwn(RULES, key);
+
+const isFlag = (rule: Rule): rule is Readonly<Record<string, unknown>> =>
+  typeof rule === 'object' && !Array.isArray(rule);
+
+/** What a flag sets while it is on, `flexDirection: 'row'` for `row`; nothing
+ *  for a key that is not a flag. */
+export function flagStyle(key: string): Readonly<Record<string, unknown>> {
+  const rule: Rule = isKey(key) ? RULES[key] : key;
+  return isFlag(rule) ? rule : {};
+}
 
 export const RULE_KEYS = Object.keys(RULES) as (keyof typeof RULES)[];
 
@@ -249,4 +260,5 @@ export const BOX_STYLE_PROPS: ReadonlySet<string> = new Set(RULE_KEYS);
 export const TEXT_STYLE_PROPS: ReadonlySet<string> = new Set([
   ...TEXT_LAYOUT_ROWS,
   'textAlign',
+  'tabular',
 ] as string[]);

@@ -58,16 +58,13 @@ function Step({ icon, size, label, disabled, onPress }: Readonly<StepProps>) {
       onPress={onPress}
       ring="inside"
       style={[s.step, s[size ?? entryDefaults.size]]}
-      states={STEP_STATES}
     >
       <Icon name={icon} size={12} thickness={2.6} color={disabled ? 'text/25' : 'textMuted'} />
     </Focusable>
   );
 }
 
-const STEP_STATES = { hover: { bg: 'tint/10' } } as const;
-
 const s = styles({
-  step: { w: 24, center: true, radius: 'xs' },
+  step: { w: 24, center: true, radius: 'xs', ':hover': { bg: 'tint/10' } },
   ...bySize((m) => ({ h: Math.floor((m.line - 2) / 2) })),
 });

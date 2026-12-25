@@ -37,7 +37,7 @@ function Trigger({ label }: Readonly<SidebarTriggerProps>) {
 const handleVariants = sv({
   slots: {
     root: { absolute: true, top: 0, bottom: 0, w: 16, align: 'center', zIndex: 1 },
-    line: { w: 2, flex: 1, _hover: { bg: 'borderStrong' } },
+    line: { w: 2, flex: 1, ':hover': { bg: 'borderStrong' } },
   },
   variants: {
     side: { start: { root: { end: -8 } }, end: { root: { start: -8 } } },

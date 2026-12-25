@@ -1,7 +1,7 @@
 import type { StoreRegistryPreview } from '@kromatv/client/modules';
 import { useAsyncAction } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Button, Callout, Field, Row, Surface, Text } from '@kromatv/ui/kit';
+import { Box, Button, Callout, Field, Row, Surface, Text, styles } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { message } from '#admin/shared/module-api/module-api';
 import type { ExtraRegistry } from '#admin/features/modules/module-registry-rows.component';
@@ -131,6 +131,8 @@ function DraftActions({ draft, busy }: Readonly<{ draft: Draft; busy: boolean }>
   );
 }
 
+const s = styles({ footer: { justify: 'space-between', gap: 8, '@md': { row: true } } });
+
 /** Adds a registry: its URL is checked first, and the preview of what it
  *  serves, or why it could not be read, arms Add only once it read cleanly. */
 export function AddRegistry({
@@ -144,7 +146,7 @@ export function AddRegistry({
       <Text variant="label">{t('admin.registriesAdd')}</Text>
       <DraftFields draft={draft} />
       <DraftNotes draft={draft} />
-      <Box row={{ base: false, md: true }} justify="space-between" gap={8}>
+      <Box style={s.footer}>
         <Text variant="meta" color="textDim" flex={1}>
           {t('admin.registriesTrustNote')}
         </Text>

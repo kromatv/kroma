@@ -51,7 +51,7 @@ function Brand({
 // field-shaped button carrying `⌘ K` teaches the shortcut to everyone who ever clicks it.
 function SearchButton({ onPress }: Readonly<{ onPress: () => void }>) {
   return (
-    <Focusable label="Search components" ring={false} onPress={onPress} sv={searchButton}>
+    <Focusable label="Search components" ring={false} onPress={onPress} style={s.search}>
       <Icon name="search" size={15} color="textDim" />
       <Text variant="meta" color="textDim" style={s.searchInk}>
         Search
@@ -134,15 +134,7 @@ const INDENT = 12;
 const CLOSE_BOX = 30;
 
 const s = styles({
-  brand: { fontWeight: '700', fontSize: 13 },
-  tally: { fontSize: 10.5 },
-  searchInk: { fontSize: 12.5 },
-  count: { fontSize: 10.5 },
-  branchRow: { ms: 8 },
-  leafRow: { ms: 8 + INDENT },
-});
-const searchButton = sv({
-  base: {
+  search: {
     row: true,
     align: 'center',
     gap: 9,
@@ -151,8 +143,14 @@ const searchButton = sv({
     radius: 'sm',
     border: 'border',
     bg: 'surface2',
-    _focus: { border: 'borderStrong' },
+    ':focus': { border: 'borderStrong' },
   },
+  brand: { fontWeight: '700', fontSize: 13 },
+  tally: { fontSize: 10.5 },
+  searchInk: { fontSize: 12.5 },
+  count: { fontSize: 10.5 },
+  branchRow: { ms: 8 },
+  leafRow: { ms: 8 + INDENT },
 });
 // One row shape for every node of the tree, so a branch and a leaf sit on the
 // same rhythm and only their indent tells them apart.
@@ -165,7 +163,7 @@ const treeRow = sv({
       px: 8,
       py: 6,
       radius: 'sm',
-      _focus: { bg: 'white/6' },
+      ':focus': { bg: 'white/6' },
     },
     label: { fontSize: 13.5, color: 'textMuted' },
   },
@@ -181,7 +179,7 @@ const treeRow = sv({
     // enough to find your place in sixty rows.
     active: {
       true: {
-        root: { bg: 'accent', _focus: { bg: 'accent' } },
+        root: { bg: 'accent', ':focus': { bg: 'accent' } },
         label: { color: 'accentInk', fontWeight: '700' },
       },
     },

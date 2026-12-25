@@ -27,7 +27,7 @@ import type {
  * each interaction state changes on top.
  *
  *   const button = sv({
- *     base: { px: 16, radius: 'md', bg: { base: 'accent', hover: 'accentHover' } },
+ *     base: { px: 16, radius: 'md', bg: 'accent', ':hover': { bg: 'accentHover' } },
  *     variants: { size: { sm: { h: 32 }, lg: { h: 48 } } },
  *     defaults: { size: 'sm' },
  *   });

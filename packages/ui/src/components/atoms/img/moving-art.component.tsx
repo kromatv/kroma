@@ -1,6 +1,6 @@
 import { Img } from './img.component';
 import type { CornerValue } from '#ui/core/tokens';
-import { useFocusRingPart } from '#ui/lib/focus-ring/focus-ring-part';
+import { useControlPart } from '#ui/lib/press/control-part';
 import { useReducedMotion } from '#ui/lib/motion/reduced-motion.hook';
 
 interface MovingArtProps {
@@ -13,7 +13,7 @@ interface MovingArtProps {
 
 /** Whether the control this is drawn in is pointed at, or holds a focus that shows. */
 function useAttention(): boolean {
-  const control = useFocusRingPart();
+  const control = useControlPart();
   return control !== null && (control.visible || control.hovered);
 }
 

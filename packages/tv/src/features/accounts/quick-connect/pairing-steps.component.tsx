@@ -65,6 +65,6 @@ const s = styles({
     fontWeight: '700',
     letterSpacing: 8,
     mt: 20,
-    fontVariant: ['tabular-nums'],
+    tabular: true,
   },
 });

@@ -10,7 +10,7 @@ import type { StoryboardTile } from '#ui/services/storyboard.hook';
 const PREVIEW_MIN_W = 200;
 
 const s = styles({
-  stamp: { font: 'ui', fontWeight: '700', color: 'white', fontVariant: ['tabular-nums'] },
+  stamp: { font: 'ui', fontWeight: '700', color: 'white', tabular: true },
   chapter: { font: 'ui', fontWeight: '600', color: 'white' },
   frame: { absolute: true, start: 0, z: 6, align: 'center', pointerEvents: 'none' },
 });

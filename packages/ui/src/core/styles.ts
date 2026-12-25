@@ -7,13 +7,13 @@
 import { use } from 'react';
 import { type StyleProp, StyleSheet } from 'react-native';
 import { breakpointIndex, breakpointStep } from '#ui/core/breakpoint';
-import { normalize } from '#ui/core/normalize';
+import { normalize, split } from '#ui/core/normalize';
 import { declaredBreakpoints } from '#ui/core/shorthand-resolve';
 import { stabilise } from '#ui/core/stabilise';
 import { BreakpointIndexContext, useStyleScope } from '#ui/core/style-context';
 import { DEFAULT_STYLE_SCOPE, type StyleScope, scopedCache } from '#ui/core/style-scope';
-import { activeTheme, themedCache, themeVersion } from '#ui/core/theme';
-import type { AnyStyle, StyleDecl } from '#ui/core/types';
+import { activeTheme, type Theme, themedCache, themeVersion } from '#ui/core/theme';
+import type { AnyStyle, EntryDecl, StyleDecl } from '#ui/core/types';
 
 /** A resolved set of styles, by the names it was declared under. */
 export type Styles<N extends string> = { readonly [K in N]: AnyStyle };
@@ -33,14 +33,18 @@ type StyleBinding<N extends string> = Styles<N> & {
  *
  * Shaped like `StyleSheet.create` so it reads the way React Native already
  * does, but speaking the kit's vocabulary: shorthands, colour tokens with their
- * `/NN` alpha suffix, and a value per breakpoint on any key:
+ * `/NN` alpha suffix, and a block for each condition that changes the entry:
  *
  *   const s = styles({
- *     row: { row: true, align: 'center', gap: 6, px: { base: 8, md: 12 } },
- *     label: { fontSize: 13, color: 'textMuted' },
+ *     card: { p: 12, bg: 'surface1', ':hover': { bg: 'surface2' }, '@md': { p: 16 } },
+ *     title: { color: 'text', 'group:hover': { color: 'accent' } },
  *   });
  *
- *   <Box style={s.row}><Text style={s.label} /></Box>
+ *   <Focusable style={s.card}><Text style={s.title}>Dune</Text></Focusable>
+ *
+ * `':hover'` is a state of the control that wears the entry, `'@md'` a screen size
+ * and wider, `'group:hover'` a state of the control around. A state goes inside a
+ * screen size, never around one.
  *
  * Each value is registered, so react-native-web compiles it to atomic CSS
  * classes shared with every other style that declares the same thing, rather
@@ -51,11 +55,11 @@ type StyleBinding<N extends string> = Styles<N> & {
  * function outside a component takes the scope and calls `resolveStyles`.
  */
 export function styles<const N extends string>(
-  decls: { readonly [K in N]: StyleDecl },
+  decls: { readonly [K in N]: EntryDecl },
   owner: StyleScope = DEFAULT_STYLE_SCOPE,
 ): Styles<N> {
   const owners = new WeakMap<StyleScope, { at: number; step: number; built: Styles<N> }>();
-  const sheet = Object.entries<StyleDecl>(decls);
+  const sheet = Object.entries<EntryDecl>(decls);
   let mask: number | undefined;
   const steps = () => {
     mask ??= sheet.reduce((bits, [, decl]) => bits | declaredBreakpoints(decl), 0);
@@ -73,7 +77,7 @@ export function styles<const N extends string>(
     }
     const resolved: Record<string, AnyStyle> = {};
     for (const [name, decl] of sheet) {
-      resolved[name] = stabilise(normalize(decl, index, activeTheme(scope.theme)));
+      resolved[name] = entry(decl, index, activeTheme(scope.theme));
     }
     const built = resolved as Styles<N>;
     owners.set(scope, { at, step, built });
@@ -89,6 +93,12 @@ export function styles<const N extends string>(
   Object.defineProperty(binding, RESOLVE, { value: resolve });
   Object.defineProperty(binding, MASK, { get: steps });
   return Object.freeze(binding) as Styles<N>;
+}
+
+function entry(decl: EntryDecl, index: number, theme: Theme): AnyStyle {
+  const { rest, states, declared } = split(decl, index, theme);
+  const coats = declared.map((name) => [name, stabilise(states[name] ?? {})] as const);
+  return stabilise(rest, coats.length > 0 ? Object.fromEntries(coats) : undefined);
 }
 
 export function resolveStyles<N extends string>(
@@ -110,7 +120,7 @@ export function useStyles<N extends string>(definition: Styles<N>): Styles<N> {
 /** One style, for the handful of places a set of one would be noise. Resolved
  *  against the theme active at the first read. A caller that must follow a
  *  swap uses `styles()` and reads at render time. */
-export function style(decl: StyleDecl): AnyStyle {
+export function style(decl: EntryDecl): AnyStyle {
   return styles({ only: decl }).only;
 }
 

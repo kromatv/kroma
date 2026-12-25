@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { isStaticStyle } from '#ui/core/atomic/static-style';
+import { isStaticStyle, markStates, type StaticStates } from '#ui/core/atomic/static-style';
 
 // React Native resolves a shorthand against its own longhands by DECLARATION
 // ORDER within one object, so `paddingVertical` must precede `paddingTop` or the
@@ -31,9 +31,11 @@ const rank = (key: string) => (RN_SHORTHANDS.has(key) ? 0 : 1);
  * An order that varied with which layers contributed would mean an unstable
  * stylesheet between builds. Sorting alone is not enough, see `RN_SHORTHANDS`.
  *
- * A value the build compiled is registered already and comes back untouched.
+ * `states` is what each interaction state changes, for a control to read off
+ * the value. A value the build compiled is registered already and comes back
+ * untouched.
  */
-export function stabilise(merged: object): Record<string, unknown> {
+export function stabilise(merged: object, states?: StaticStates): Record<string, unknown> {
   if (isStaticStyle(merged)) {
     return merged;
   }
@@ -42,5 +44,6 @@ export function stabilise(merged: object): Record<string, unknown> {
   for (const [key, value] of entries) {
     out[key] = value;
   }
+  markStates(out, states);
   return Object.freeze(StyleSheet.create({ s: out }).s);
 }

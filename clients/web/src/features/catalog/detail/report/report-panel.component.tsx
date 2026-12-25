@@ -23,11 +23,11 @@ const categoryRow = sv({
     py: 12,
     border: 'white/8',
     bg: 'surface1',
-    _hover: { bg: 'surface2' },
+    ':hover': { bg: 'surface2' },
   },
   variants: {
     on: {
-      true: { border: 'accent/45', bg: 'accent/12', _hover: { bg: 'accent/12' } },
+      true: { border: 'accent/45', bg: 'accent/12', ':hover': { bg: 'accent/12' } },
       false: {},
     },
   },

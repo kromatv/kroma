@@ -54,13 +54,13 @@ const listRowVariants = svFor<{
      *  and its ring. */
     standalone: {
       true: { root: { border: 'border' } },
-      false: { root: { bg: 'transparent', _focus: { bg: 'accentSoft' } } },
+      false: { root: { bg: 'transparent', ':focus': { bg: 'accentSoft' } } },
     },
     /** Whether the row leads anywhere. The step before the amber edge, and only
      *  a row that does something on press takes it: a settings list is full of
      *  rows that only display. */
     pressable: {
-      true: { root: { _hover: { bg: 'surface3' } } },
+      true: { root: { ':hover': { bg: 'surface3' } } },
     },
     /** The row the list is currently ABOUT: the run being read, the server in
      *  use. A wash, not the focus ring, because a selected row keeps its

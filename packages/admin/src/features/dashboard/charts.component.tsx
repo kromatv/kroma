@@ -1,6 +1,6 @@
 import type { HistoryBucket } from '@kromatv/client/admin';
 import { useFormat, useLocale, useT } from '@kromatv/ui';
-import { Box, Chart, type ChartPoint, type ColorValue } from '@kromatv/ui/kit';
+import { Box, Chart, type ChartPoint, type ColorValue, styles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { KIND_SERIES } from '#admin/features/dashboard/chart-palette';
 import { timeAxisNames } from '#admin/features/dashboard/dashboard-time-axis';
@@ -68,11 +68,13 @@ function marksOf(series: readonly MetricsSeries[]): ReactNode[] {
   );
 }
 
+const s = styles({ chart: { pe: NEWEST_LABEL_HANG, '@md': { pe: 0 } } });
+
 export function MetricsChart({ footer, ...plot }: Readonly<MetricsChartProps>) {
   const t = useT();
   const locale = useLocale();
   return (
-    <Box pe={{ base: NEWEST_LABEL_HANG, md: 0 }}>
+    <Box style={s.chart}>
       <Chart.Root
         data={metricsSamples(plot, { locale, t })}
         x="at"

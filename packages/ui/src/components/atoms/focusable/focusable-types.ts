@@ -8,7 +8,7 @@ import type {
   View,
   ViewStyle,
 } from 'react-native';
-import type { AnySv, StyleDecl, SvStateName } from '#ui/core';
+import type { AnySv } from '#ui/core';
 import type { A11yAction, A11yProps, AdjustableValue } from '#ui/lib/a11y/a11y';
 import type { KeyProps } from '#ui/lib/keys/key-press.hook';
 import type { RingPlacement } from '#ui/lib/focus-ring/ring-scope';
@@ -113,12 +113,9 @@ interface FocusableProps<R extends AnySv = AnySv> {
    *  `false` paints no ring, and suppresses the browser's. A `<FocusRing>`
    *  inside moves the ring onto that part. */
   ring?: boolean | RingPlacement;
+  /** Over what `sv` paints, at rest and in every state the entry of `styles()`
+   *  it comes from declares (`':hover'`). */
   style?: StyleProp<ViewStyle>;
-  /**
-   * One-off state layers, in the recipe vocabulary, merged over whatever `sv`
-   * resolves. What `style` is to the rest state, this is to the others.
-   */
-  states?: Partial<Record<SvStateName, StyleDecl>>;
   /** The control's content, or a function of its live state. Under `asChild` it
    *  is instead the one element the control renders as, whose own children are
    *  the content. */

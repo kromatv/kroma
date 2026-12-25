@@ -5,7 +5,7 @@ import {
   Focusable,
   Icon,
   type IconName,
-  sv,
+  styles,
   useCopy,
   webWindow,
 } from '@kromatv/ui/kit';
@@ -49,7 +49,7 @@ function SectionAnchor({ id }: Readonly<{ id: string }>) {
       ring={false}
       focusScale={1}
       onPress={onPress}
-      sv={anchorButton}
+      style={s.anchor}
     >
       {({ focused, hovered }) => (
         <Icon
@@ -70,8 +70,8 @@ function sectionHref(id: string): string | undefined {
 
 const ANCHOR_GLYPH = 15;
 
-const anchorButton = sv({
-  base: { p: space[1], radius: 'sm', _hover: { bg: 'white/6' }, _focus: { bg: 'white/6' } },
+const s = styles({
+  anchor: { p: space[1], radius: 'sm', ':hover': { bg: 'white/6' }, ':focus': { bg: 'white/6' } },
 });
 
 export { SectionAnchor };

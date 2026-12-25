@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { declared } from '#ui/testing';
 import { Text } from './text.component';
 
 describe('Text', () => {
@@ -30,6 +31,18 @@ describe('Text', () => {
     render(<Text shrink={0}>18+</Text>);
 
     expect(getComputedStyle(screen.getByText('18+')).flexShrink).toBe('0');
+  });
+
+  it('sets its digits to one width where the caller asks for a column', () => {
+    render(
+      <>
+        <Text tabular>1:07:12</Text>
+        <Text>2021</Text>
+      </>,
+    );
+
+    expect(declared(screen.getByText('1:07:12'), 'fontVariant')).toBe('tabular-nums');
+    expect(declared(screen.getByText('2021'), 'fontVariant')).not.toBe('tabular-nums');
   });
 
   it('starts a single line at the edge its language reads from, and lets a block inherit', () => {

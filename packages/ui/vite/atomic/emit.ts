@@ -20,7 +20,9 @@ function statesCode(states: CompiledLeaf['states']): string {
   if (!states) {
     return '';
   }
-  const coats = Object.entries(states).map(([name, coat]) => `${name}:${HELPER}(${json(coat)})`);
+  const coats = Object.entries(states).map(
+    ([name, coat]) => `${json(name)}:${HELPER}(${json(coat)})`,
+  );
   return `,{${coats.join(',')}}`;
 }
 

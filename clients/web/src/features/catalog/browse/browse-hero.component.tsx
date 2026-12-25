@@ -34,7 +34,6 @@ const s = styles({
     animationTimingFunction: 'var(--ease-out)',
   },
   countFrost: backdropBlur(4),
-  tabular: { fontVariant: ['tabular-nums'] },
 });
 
 const bleed = (gutter: number, scope: StyleScope) =>
@@ -96,7 +95,7 @@ export function BrowseHero({
 function Count({ text }: Readonly<{ text: string }>) {
   return (
     <Box radius="pill" border="white/10" bg="black/30" px={16} py={6} style={s.countFrost}>
-      <Text variant="meta" color="textMuted" style={s.tabular}>
+      <Text variant="meta" color="textMuted" tabular>
         {text}
       </Text>
     </Box>

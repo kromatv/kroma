@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type FormFactor, KitProvider } from '#ui/configure';
-import { sv } from '#ui/core';
+import { sv, styles } from '#ui/core';
+import { Box } from '#ui/components/atoms/box';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared } from '#ui/testing';
 import { Focusable } from './focusable.component';
@@ -14,11 +15,13 @@ afterEach(cleanup);
 const recipe = sv({
   base: {
     bg: 'surface1',
-    _hover: { bg: 'surface2' },
-    _focus: { bg: 'accent' },
-    _press: { bg: 'surface3' },
+    ':hover': { bg: 'surface2' },
+    ':focus': { bg: 'accent' },
+    ':press': { bg: 'surface3' },
   },
 });
+
+const s = styles({ part: { bg: 'surface1', 'group:press': { bg: 'surface3' } } });
 
 const fillOf = (root: StyleProp<ViewStyle>) => StyleSheet.flatten(root)?.backgroundColor;
 
@@ -27,7 +30,12 @@ function held({ formFactor, focusScale }: { formFactor: FormFactor; focusScale?:
     <KitProvider config={{ formFactor }}>
       <FocusScope>
         <Focusable label="Lire" autoFocus sv={recipe} focusScale={focusScale} onPress={() => {}}>
-          {({ slots }) => <span data-testid="face">{String(fillOf(slots.root))}</span>}
+          {({ slots }) => (
+            <>
+              <span data-testid="face">{String(fillOf(slots.root))}</span>
+              <Box testID="part" style={s.part} />
+            </>
+          )}
         </Focusable>
       </FocusScope>
     </KitProvider>,
@@ -47,6 +55,7 @@ describe('a control of a television held down with the pointer', () => {
 
     expect(declared(host, 'background-color')).toBe(pointed);
     expect(screen.getByTestId('face').textContent).toBe(pointed);
+    expect(declared(screen.getByTestId('part'), 'background-color')).toBe('var(--kroma-surface-1)');
   });
 
   it('sinks by the same few pixels whatever its width', () => {
@@ -76,5 +85,6 @@ describe('the same control in a browser', () => {
 
     expect(declared(host, 'background-color')).toBe('var(--kroma-surface-3)');
     expect(screen.getByTestId('face').textContent).toBe('var(--kroma-surface-3)');
+    expect(declared(screen.getByTestId('part'), 'background-color')).toBe('var(--kroma-surface-3)');
   });
 });

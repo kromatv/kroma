@@ -1,4 +1,4 @@
-import { Box, CodeBlock, CopyButton, Focusable, Icon, styles, sv, Text } from '@kromatv/ui/kit';
+import { Box, CodeBlock, CopyButton, Focusable, Icon, styles, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { RULE_TOP } from '../chrome';
 import type { WorkbenchLayout } from '../layout';
@@ -19,8 +19,7 @@ function CodeBar({ code, defaultOpen, layout }: Readonly<CodeBarProps>) {
         label={open ? 'Hide code' : 'Show code'}
         ring={false}
         onPress={() => setOpen((prev) => !prev)}
-        sv={codeToggle}
-        style={{ paddingHorizontal: layout.gutter }}
+        style={[s.toggle, { paddingHorizontal: layout.gutter }]}
       >
         <Box row align="center" gap={8}>
           <Text variant="overline" color={open ? 'accent' : 'textDim'}>
@@ -54,7 +53,8 @@ function Sample({ code, layout }: Readonly<Omit<CodeBarProps, 'defaultOpen'>>) {
   );
 }
 
-const s = styles({ codeBar: { maxH: 320 } });
-const codeToggle = sv({ base: { py: 12, _focus: { bg: 'white/6' } } });
-
+const s = styles({
+  toggle: { py: 12, ':focus': { bg: 'white/6' } },
+  codeBar: { maxH: 320 },
+});
 export { CodeBar };

@@ -15,21 +15,21 @@ const toggleVariants = svFor<{
   icon: Pick<IconProps, 'color' | 'size'>;
 }>()({
   slots: {
-    root: { row: true, center: true, _disabled: { opacity: 0.5 } },
+    root: { row: true, center: true, ':disabled': { opacity: 0.5 } },
     label: { font: 'ui', fontWeight: '600', color: 'text/75' },
     icon: { color: 'text/75' },
   },
   variants: {
     variant: {
       default: {
-        root: { bg: 'transparent', _hover: { bg: 'tint/10' }, _press: { bg: 'tint/18' } },
+        root: { bg: 'transparent', ':hover': { bg: 'tint/10' }, ':press': { bg: 'tint/18' } },
       },
       outline: {
         root: {
           bg: 'tint/4',
           border: 'borderStrong',
-          _hover: { bg: 'tint/12', borderColor: 'tint/34' },
-          _press: { bg: 'tint/20', borderColor: 'tint/44' },
+          ':hover': { bg: 'tint/12', borderColor: 'tint/34' },
+          ':press': { bg: 'tint/20', borderColor: 'tint/44' },
         },
       },
     },
@@ -37,8 +37,8 @@ const toggleVariants = svFor<{
       true: {
         root: {
           bg: 'accentSoft',
-          _hover: { bg: 'accentSoftHover' },
-          _press: { bg: 'accentSoftHover' },
+          ':hover': { bg: 'accentSoftHover' },
+          ':press': { bg: 'accentSoftHover' },
         },
         label: { color: 'accentText' },
         icon: { color: 'accentText' },
@@ -61,7 +61,7 @@ const toggleVariants = svFor<{
     {
       when: { variant: 'outline', pressed: true },
       style: {
-        root: { borderColor: 'accentWash/45', _hover: { borderColor: 'accentWash/60' } },
+        root: { borderColor: 'accentWash/45', ':hover': { borderColor: 'accentWash/60' } },
       },
     },
   ],

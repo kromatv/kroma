@@ -26,10 +26,16 @@ export function drawnGlyph({
   opacity,
   thickness,
   mirror,
+  style,
 }: Readonly<DrawnGlyphProps>): ReactElement {
   const weight = { [STROKE_PROP]: thickness };
-  const style = opacity === 1 ? FIRM : fade(opacity);
+  const firm = opacity === 1 ? FIRM : fade(opacity);
   return (
-    <Glyph size={size} color={color} className={classes(style, mirror && MIRROR)} {...weight} />
+    <Glyph
+      size={size}
+      color={color}
+      className={classes(firm, mirror && MIRROR, style || null)}
+      {...weight}
+    />
   );
 }

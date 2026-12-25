@@ -1,10 +1,10 @@
-import { KROMA, type Theme } from '#ui/core/theme';
 // Authored declaration -> the canonical form the resolver merges. Runs once per
 // declaration at module load, never per render, and once per build for the
 // declarations the build compiles ahead of time: nothing here reads a store.
 
 import { isStaticStyle, staticStates } from '#ui/core/atomic/static-style';
 import { COLOR_KEYS, color } from '#ui/core/color';
+import { COAT_NAMES, type CoatName } from '#ui/core/conditions';
 import {
   atBreakpoint,
   boxStyle,
@@ -12,94 +12,78 @@ import {
   splitShorthand,
   textStyle,
 } from '#ui/core/shorthand-resolve';
-import type { BoxStyleProps } from '#ui/core/shorthands';
-import { STATE_KEYS, SV_STATES, type SvStateName } from '#ui/core/states';
-import { BREAKPOINTS } from '#ui/core/tokens/layout';
+import { type BoxStyleProps, flagStyle } from '#ui/core/shorthands';
+import { type Layer, sortDeclaration } from '#ui/core/sort-declaration';
+import { KROMA, type Theme } from '#ui/core/theme';
+
+type Values = Record<string, unknown>;
 
 export interface Split {
-  rest: Record<string, unknown>;
-  states: Partial<Record<SvStateName, Record<string, unknown>>>;
-  declared: SvStateName[];
+  rest: Values;
+  states: Partial<Record<CoatName, Values>>;
+  declared: CoatName[];
   breakpoints: number;
 }
 
-const STATE_NAMES: ReadonlySet<string> = new Set(SV_STATES);
+const namesIn = (states: Split['states']) => COAT_NAMES.filter((name) => states[name]);
 
-const STATED: ReadonlySet<string> = new Set([...BREAKPOINTS, ...SV_STATES]);
+const reachedAt = (layers: readonly Layer[], index: number) =>
+  layers.filter(({ from }) => from <= index).sort((a, b) => a.from - b.from);
 
-// A value stated per interaction state, whatever it states per breakpoint
-// beside it: an object whose keys are all conditions, at least one of them a
-// state.
-function perState(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return false;
+const DISC = ['radius', 'w', 'h'];
+
+// A disc's corner is half of its own side, so a layer that changes one of the
+// three says all of them.
+function withDisc(own: Values, disc: Values): Values {
+  for (const key of DISC) {
+    disc[key] = own[key] ?? disc[key];
   }
-  const keys = Object.keys(value);
-  return keys.every((key) => STATED.has(key)) && SV_STATES.some((state) => state in value);
+  return disc.radius === 'circle' ? { ...own, ...disc } : own;
 }
 
-type StateLayers = Partial<Record<SvStateName, Record<string, unknown>>>;
-
-interface Sorted {
-  authored: Record<string, unknown>;
-  byState: StateLayers;
-  explicit: Partial<Record<SvStateName, object>>;
-}
-
-function stateOf(key: string): SvStateName {
-  if (!STATE_KEYS.has(key)) {
-    throw new Error(
-      `sv: unknown state "${key}". States are ${[...STATE_KEYS].join(', ')}; anything else a component can be in is a variant.`,
-    );
-  }
-  return key.slice(1) as SvStateName;
-}
-
-function sortValue(key: string, value: unknown, into: Sorted): void {
-  if (!perState(value)) {
-    into.authored[key] = value;
-    return;
-  }
-  const steps = Object.entries(value).filter(([name]) => !STATE_NAMES.has(name));
-  if (steps.length > 0) {
-    into.authored[key] = Object.fromEntries(steps);
-  }
-  for (const name of SV_STATES) {
-    if (name in value) {
-      into.byState[name] = { ...into.byState[name], [key]: value[name] };
+// A flag a wider layer turns off takes back what a narrower one turned on.
+function turnOff(own: Values, out: Values): void {
+  for (const [key, value] of Object.entries(own)) {
+    for (const [longhand, set] of value === false ? Object.entries(flagStyle(key)) : []) {
+      if (out[longhand] === set) {
+        Reflect.deleteProperty(out, longhand);
+      }
     }
   }
 }
 
-function sortKeys(decl: object): Sorted {
-  const sorted: Sorted = { authored: {}, byState: {}, explicit: {} };
-  for (const [key, value] of Object.entries(decl)) {
-    if (key.startsWith('_')) {
-      const state = stateOf(key);
-      if (value === undefined) {
-        continue;
-      }
-      if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-        throw new Error(`sv: state "${key}" must be a style object.`);
-      }
-      sorted.explicit[state] = value;
-    } else {
-      sortValue(key, value, sorted);
-    }
+// Each layer speaks longhand before the next is laid over it. The type role is
+// read off all of them at once, under every size and weight stated beside it.
+function cascade(layers: readonly Layer[], index: number, theme: Theme): Values {
+  const reached = reachedAt(layers, index);
+  const [only] = reached;
+  if (only && reached.length === 1) {
+    return normalize(only.values, index, theme);
   }
-  return sorted;
+  const out: Values = {};
+  const disc: Values = {};
+  let role: Values = {};
+  for (const { values } of reached) {
+    const { text, ...own } = atBreakpoint(values, index);
+    role = text === undefined ? role : { text };
+    turnOff(own, out);
+    Object.assign(out, normalize(withDisc(own, disc), index, theme));
+  }
+  return { ...normalize(role, index, theme), ...out };
 }
 
 /**
- * Splits a declaration into its rest value and its per-state layers, normalising
- * each against the breakpoint at `index`. Throws on an unknown `_`-prefixed key:
- * TypeScript only guards those for an inline literal, and a layer built from a
- * variable would otherwise carry `_active` into the output as a style key React
- * Native silently ignores.
+ * Splits a declaration into what always holds and what each state changes,
+ * both as they read at the breakpoint at `index`. Throws on a condition no
+ * style knows: TypeScript only guards those for an inline literal, and a layer
+ * built from a variable would otherwise carry it into the output as a style key
+ * React Native silently ignores.
  *
  * A layer the build already compiled comes back as it is, its states read off
  * the compiled form.
  */
+export function split(decl: object, index: number, theme?: Theme): Split;
+export function split(decl: object | undefined, index: number, theme?: Theme): Split | undefined;
 export function split(
   decl: object | undefined,
   index: number,
@@ -110,28 +94,21 @@ export function split(
   }
   if (isStaticStyle(decl)) {
     const states = staticStates(decl);
-    return { rest: decl, states, declared: Object.keys(states) as SvStateName[], breakpoints: 0 };
+    return { rest: decl, states, declared: namesIn(states), breakpoints: 0 };
   }
-  const { authored, byState, explicit } = sortKeys(decl);
+  const { rest, states: stated } = sortDeclaration(decl);
   const states: Split['states'] = {};
-  const declared: SvStateName[] = [];
-  let breakpoints = 0;
-  for (const name of SV_STATES) {
-    const stated = byState[name];
-    const layer = explicit[name];
-    if (!stated && !layer) {
-      continue;
+  for (const name of COAT_NAMES) {
+    const layers = stated[name];
+    if (layers) {
+      states[name] = cascade(layers, index, theme);
     }
-    const merged = { ...stated, ...layer };
-    breakpoints |= declaredBreakpoints(merged);
-    states[name] = normalize(merged, index, theme);
-    declared.push(name);
   }
   return {
-    rest: normalize(authored, index, theme),
+    rest: cascade(rest, index, theme),
     states,
-    declared,
-    breakpoints: breakpoints | declaredBreakpoints(authored),
+    declared: namesIn(states),
+    breakpoints: declaredBreakpoints(decl),
   };
 }
 
@@ -147,11 +124,7 @@ export function split(
  *
  * A layer the build already compiled is its own canonical form.
  */
-export function normalize(
-  decl: object,
-  index: number,
-  theme: Theme = KROMA,
-): Record<string, unknown> {
+export function normalize(decl: object, index: number, theme: Theme = KROMA): Values {
   if (isStaticStyle(decl)) {
     return decl;
   }

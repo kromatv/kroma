@@ -473,20 +473,21 @@ arguments and nothing else: no ref, no clock, no module value.
 There is no CSS and no attribute selector on native, so `data-state` has no
 equivalent. Three channels, in order:
 
-1. **The recipe.** `sv` paints `_hover`/`_focus`/`_press`/`_disabled`. The
-   component computes the state; the recipe paints it. This covers almost
-   everything and costs nothing. A value that changes with the state can be
-   stated in place instead of in a layer: `bg: { base: 'accent', hover:
-   'accentHover' }` is the same declaration as `bg: 'accent', _hover: { bg:
-   'accentHover' }`, and where both forms name one property the `_state` layer
-   wins. Either form compiles to the same classes.
+1. **A block of the style.** `sv` paints `':hover'`/`':focus'`/`':press'`/`':disabled'`.
+   The component computes the state; the recipe paints it. This covers almost
+   everything and costs nothing. A control that is no variant of anything states
+   the same blocks in its `styles()` entry: `<Focusable style={s.card}>` paints
+   what `s.card` says about each state. A part inside the control, however deep,
+   says what it changes with it in a `'group:hover'` block of its own entry:
+   `title: { color: 'text', 'group:hover': { color: 'accent' } }`. No prop is
+   handed down, and only the parts that name a `group:` state draw again.
 2. **Render-prop-with-state**, for a caller who must render *differently* rather
    than paint differently: `children` as a function of a state object.
 3. **An exported context hook**, for a subtree several levels below the part, where
    a render prop at every level is unbearable.
 
 Use one state vocabulary across all three, matching the recipe: `hover`, `focus`,
-`press`, `disabled`, bare and unprefixed. Extend the render-prop state object with
+`press`, `disabled`. Extend the render-prop state object with
 the semantic states the recipe treats as variants: `selected`, `open`, `checked`,
 `expanded`, `invalid`, `first`, `last`.
 

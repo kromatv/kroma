@@ -43,7 +43,7 @@ function pushCoats(
 }
 
 /** One slot painted: every layer's rest value, then each active state sweeping
- *  every layer again, so a variant's `_hover` beats the base's. A slot the
+ *  every layer again, so a variant's `':hover'` beats the base's. A slot the
  *  build compiled merges without registering new rules. */
 export function mergeSlot(
   layers: readonly SlotLayer[],

@@ -4,7 +4,7 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
 import { IconOk } from '#ui/components/organisms/player/parts/icons.component';
 import { style } from '#ui/core';
-import { panel, ROW_FOCUS } from './panel-style';
+import { panel } from './panel-style';
 import { usePanelText } from './panel-text.hook';
 
 const MIN_W = style({ minWidth: 0 });
@@ -43,7 +43,6 @@ export function SelectRow({
       selected={selected}
       autoFocus={autoFocus}
       onPress={onActivate}
-      states={ROW_FOCUS}
       style={panel.selectRow}
     >
       {leading}

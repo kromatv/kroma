@@ -1,5 +1,4 @@
 import type { NetworkView, Rule } from '@kromatv/client/network';
-import { TABULAR } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { IconButton, Row, Table } from '@kromatv/ui/kit';
 import { RuleActionBadge } from '#admin/features/network/network-rule-action';
@@ -45,7 +44,7 @@ function RuleRow({
   const t = useT();
   return (
     <Table.Row>
-      <TextCell color="textDim" style={TABULAR}>
+      <TextCell color="textDim" tabular>
         {position}
       </TextCell>
       <TextCell variant="label" color={ink(rule.caller)} lines={2}>

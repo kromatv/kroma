@@ -6,7 +6,7 @@ import type { FocusWithin } from '#ui/lib/focus/focus-within.hook';
 import { useT } from '#ui/services/i18n';
 import type { SeekBarProps } from './seek-bar.component';
 
-const seekFocus = sv({ base: { _focus: { ring: 'focusWash' } } });
+const seekFocus = sv({ base: { ':focus': { ring: 'focusWash' } } });
 
 const s = styles({ bar: { row: true, align: 'center', radius: 'pill' } });
 

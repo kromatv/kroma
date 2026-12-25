@@ -27,6 +27,15 @@ const s = styles({
     transform: 'scale(1.5)',
   },
   fade: { backgroundImage: 'linear-gradient(to bottom, transparent 30%, var(--kroma-bg))' },
+  identity: {
+    row: true,
+    wrap: true,
+    align: 'flex-end',
+    gap: 20,
+    px: 4,
+    mt: -(AVATAR / 2),
+    '@md': { px: 20 },
+  },
 });
 
 interface AccountProps {
@@ -90,7 +99,7 @@ export function AccountHeader() {
   return (
     <Box>
       <Cover user={user} />
-      <Box row wrap align="flex-end" gap={20} px={{ base: 4, md: 20 }} mt={-(AVATAR / 2)}>
+      <Box style={s.identity}>
         <AccountPhoto user={user} />
         <Identity user={user} />
         <Box pb={8}>

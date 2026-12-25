@@ -1,11 +1,10 @@
 // The recipe's type surface.
 
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native';
-import type { Responsive } from '#ui/core/breakpoint-cascade';
+import type { ColorValue } from '#ui/core/color';
 import type { TextStyleProps } from '#ui/core/shorthand-resolve';
 import type { BoxStyleProps, TextLayoutProps } from '#ui/core/shorthands';
-import type { SvState, SvStateName } from '#ui/core/states';
-import type { BreakpointName } from '#ui/core/tokens/layout';
+import type { SvState } from '#ui/core/states';
 import type { WebStyle } from '#ui/core/web-style';
 
 // All three, not TextStyle alone: the tvos fork types some properties
@@ -18,7 +17,7 @@ export type AnyStyle = ViewStyle & TextStyle & ImageStyle;
 
 declare const PAINTED: unique symbol;
 
-type Vocabulary = BoxStyleProps & Pick<TextLayoutProps, 'textAlign'>;
+type Vocabulary = BoxStyleProps & TextLayoutProps;
 
 type Plain = Omit<AnyStyle, keyof Vocabulary | keyof WebStyle> & {
   [K in keyof Vocabulary]?:
@@ -30,29 +29,68 @@ type Plain = Omit<AnyStyle, keyof Vocabulary | keyof WebStyle> & {
 
 type Values = { [K in keyof Plain]-?: Exclude<Plain[K], undefined | { base: unknown }> };
 
-/** A style in the kit's vocabulary. Every key takes one value, or one per
- *  breakpoint: `fontSize: { base: 20, md: 24 }`. A key both vocabularies name
- *  takes either spelling: the shorthand adds to what React Native accepts, never
- *  subtracts, so a slot handed a plain `TextStyle` is still a legal declaration. */
-export type StyleDecl = { [K in keyof Values]?: Responsive<Values[K]> } & {
-  readonly [PAINTED]?: true;
-};
+/** A style in the kit's vocabulary, one value per key. A key both vocabularies
+ *  name takes either spelling: the shorthand adds to what React Native accepts,
+ *  never subtracts, so a slot handed a plain `TextStyle` is still a legal
+ *  declaration. */
+export type StyleDecl = { [K in keyof Values]?: Values[K] } & { readonly [PAINTED]?: true };
 
-/** One value per condition, a breakpoint or an interaction state:
- *  `bg: { base: 'accent', hover: 'accentHover' }`. */
-export type Conditions<V> = { [C in BreakpointName | SvStateName]?: V };
+/** {@link Values} where a string's colour is a token or a colour and nothing
+ *  else, as `bg` is, so a misspelt token is an error where it is written. */
+type Written = { [K in keyof Values]: K extends 'color' ? ColorValue | 'inherit' : Values[K] };
 
-/** One layer of a recipe: a style that also says what each interaction state
- *  changes, per key (`bg: { base, hover }`) or together (`_hover: { … }`). */
-export type StatefulDecl = { [K in keyof Values]?: Values[K] | Conditions<Values[K]> } & {
-  [S in SvStateName as `_${S}`]?: StyleDecl;
-};
+/** What a block changes: styles, with no condition in them. */
+export type StyleBlock = { [K in keyof Written]?: Written[K] };
+
+/** What a control changes in one of its own states. */
+export interface OwnStates<B> {
+  /** While a pointer is over the control. */
+  ':hover'?: B;
+  /** While the control holds a visible focus: the remote or the keyboard. */
+  ':focus'?: B;
+  /** While the control is pressed. */
+  ':press'?: B;
+  /** While the control is disabled. */
+  ':disabled'?: B;
+}
+
+/** What a part changes with the control around it, however deep it sits. */
+export interface GroupStates<B> {
+  /** While a pointer is over the control around. */
+  'group:hover'?: B;
+  /** While the control around holds a visible focus. */
+  'group:focus'?: B;
+  /** While the control around is pressed. */
+  'group:press'?: B;
+}
+
+/** What changes from a screen size up. */
+export interface Screens<B> {
+  /** From 600 wide: a tablet, a phone on its side. */
+  '@md'?: B;
+  /** From 1024 wide: a laptop. */
+  '@lg'?: B;
+  /** From 1920 wide: a television. */
+  '@tv'?: B;
+}
+
+type EntryBlock = StyleBlock & OwnStates<StyleBlock> & GroupStates<StyleBlock>;
+
+/** One entry of a `styles()` set: its styles, then a block for each condition
+ *  that changes them. A state goes inside a screen size, never around one. */
+export type EntryDecl = EntryBlock & Screens<EntryBlock>;
+
+type LayerBlock = StyleBlock & OwnStates<StyleBlock>;
+
+/** One layer of a recipe: an entry whose states are the ones of the control the
+ *  recipe paints, on every slot. */
+export type StatefulDecl = LayerBlock & Screens<LayerBlock>;
 
 /** What one slot is declared with: a painted slot takes a recipe's layer, a slot
  *  that feeds a component takes its props, per state too. */
 export type Decl<T> = typeof PAINTED extends keyof T
   ? StatefulDecl
-  : T & { [S in SvStateName as `_${S}`]?: T };
+  : T & OwnStates<Partial<T>> & Screens<Partial<T> & OwnStates<Partial<T>>>;
 
 /** The slots of a recipe and what each feeds, e.g.
  *  `{ root: StyleDecl; icon: IconProps }`. Naming the props type is what makes a

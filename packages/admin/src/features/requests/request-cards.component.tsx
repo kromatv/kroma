@@ -12,6 +12,7 @@ import {
   Skeleton,
   Surface,
   Text,
+  styles,
 } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { AdminLink } from '#admin/shared/platform/admin-platform';
@@ -184,17 +185,19 @@ export function DenyForm({ busy, note, onNote, onDeny, onCancel }: Readonly<Deny
   );
 }
 
+const s = styles({
+  columns: { gap: 16, align: 'flex-start', '@lg': { row: true } },
+  side: { w: '100%', shrink: 0, gap: 16, '@lg': { w: 320 } },
+  main: { flex: true, minW: 0, w: '100%', '@lg': { w: 'auto' } },
+});
+
 /** The request page's two columns: the title and its requester beside the
  *  search, stacked below `lg`. */
 export function RequestColumns({ side, main }: Readonly<{ side: ReactNode; main: ReactNode }>) {
   return (
-    <Box row={{ base: false, lg: true }} gap={16} align="flex-start">
-      <Box w={{ base: '100%', lg: 320 }} shrink={0} gap={16}>
-        {side}
-      </Box>
-      <Box flex minW={0} w={{ base: '100%', lg: 'auto' }}>
-        {main}
-      </Box>
+    <Box style={s.columns}>
+      <Box style={s.side}>{side}</Box>
+      <Box style={s.main}>{main}</Box>
     </Box>
   );
 }

@@ -149,19 +149,24 @@ function Back({ label, onPress, asChild, children }: Readonly<PageHeaderBackProp
 /** The page-level controls, at the far end of the title's line. Where a phone
  *  has no room for them there they start a line of their own under it. */
 function Actions({ children }: Readonly<{ children: ReactNode }>) {
-  return (
-    <Box row wrap shrink={1} align="center" gap={12} ms={PUSH} style={s.minW}>
-      {children}
-    </Box>
-  );
+  return <Box style={s.actions}>{children}</Box>;
 }
 
 const s = styles({
   minW: { minWidth: 0 },
+  actions: {
+    row: true,
+    wrap: true,
+    shrink: 1,
+    align: 'center',
+    gap: 12,
+    ms: 0,
+    minW: 0,
+    '@md': { ms: 'auto' },
+  },
   quiet: { fontWeight: '400' },
   subtitle: { mt: 6 },
 });
-const PUSH = { base: 0, md: 'auto' } as const;
 const TITLE_ROOM = 220;
 const BACK_GAP = 14;
 const GLYPH_GAP = 10;

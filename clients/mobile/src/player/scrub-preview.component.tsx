@@ -57,5 +57,5 @@ const s = styles({
   },
   bubble: { px: 12, py: 4, bg: 'black/80', radius: radius.md, align: 'center', maxW: '100%' },
   chapter: { color: 'text', fontSize: textRoles.overline.size, fontWeight: '600' },
-  time: { color: 'text', fontSize: textRoles.overline.size, fontVariant: ['tabular-nums'] },
+  time: { color: 'text', fontSize: textRoles.overline.size, tabular: true },
 });

@@ -7,7 +7,7 @@ import { Text } from '#ui/components/atoms/text';
 import { style } from '#ui/core';
 import { useEntryDefaults } from '#ui/lib/field/field-shell';
 import type { Entry } from './entries';
-import { panel, ROW_FOCUS } from './panel-style';
+import { panel } from './panel-style';
 import { usePanelText } from './panel-text.hook';
 
 const MIN_W = style({ minWidth: 0 });
@@ -39,7 +39,6 @@ export function MenuRow({ entry, autoFocus, style: placement }: Readonly<MenuRow
       checked={on}
       autoFocus={autoFocus}
       onPress={activate}
-      states={ROW_FOCUS}
       style={[panel.menuRow, placement]}
     >
       {icon}

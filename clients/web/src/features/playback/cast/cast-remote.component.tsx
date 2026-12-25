@@ -14,7 +14,7 @@ import {
   useT,
 } from '@kromatv/ui';
 import { formatTimecode } from '@kromatv/ui/intl';
-import { Box, Row, styles, Text } from '@kromatv/ui/kit';
+import { Box, Row, Text } from '@kromatv/ui/kit';
 import { useStoryboard } from '#web/shared/lib/playback/use-storyboard.hook';
 import { TransportButton } from './transport-button.component';
 import { type CastScrub, useCastScrub } from './use-cast-scrub.hook';
@@ -100,13 +100,13 @@ function SeekLine({ playing, target, nudge }: Readonly<SeekLineProps>) {
   const elapsed = formatTimecode(target.seekPreview ?? target.cur);
   return (
     <Row w="100%" gap={12}>
-      <Text {...TIMECODE} style={st.tabular}>
+      <Text {...TIMECODE} tabular>
         {elapsed}
       </Text>
       <Box flex minW={0}>
         <Track playing={playing} target={target} nudge={nudge} elapsed={elapsed} />
       </Box>
-      <Text {...TIMECODE} style={st.tabular}>
+      <Text {...TIMECODE} tabular>
         {target.dur ? formatTimecode(target.dur) : '--:--'}
       </Text>
     </Row>
@@ -147,7 +147,3 @@ function Track({ playing, target, nudge, elapsed }: Readonly<TrackProps>) {
     />
   );
 }
-
-const st = styles({
-  tabular: { fontVariant: ['tabular-nums'] },
-});

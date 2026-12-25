@@ -1,15 +1,18 @@
 import { useT, useThemeAudio } from '@kromatv/ui';
-import { BackButton, Box, Ground, IconButton } from '@kromatv/ui/kit';
+import { BackButton, Box, Ground, IconButton, styles } from '@kromatv/ui/kit';
 
 const DIAMETER = 42;
-const SIDE = { base: 16, md: 32 } as const;
-const TOP = { base: 16, md: 26 } as const;
+
+const s = styles({
+  back: { absolute: true, z: 3, start: 16, top: 16, '@md': { start: 32, top: 26 } },
+  theme: { absolute: true, z: 3, end: 16, top: 16, '@md': { end: 32, top: 26 } },
+});
 
 /** Back, in the corner of the artwork. */
 export function HeroBack({ onBack }: Readonly<{ onBack: () => void }>) {
   const t = useT();
   return (
-    <Box absolute z={3} start={SIDE} top={TOP}>
+    <Box style={s.back}>
       <Ground tone="dark">
         <BackButton diameter={DIAMETER} label={t('common.back')} onPress={onBack} />
       </Ground>
@@ -26,7 +29,7 @@ export function HeroTheme({ url }: Readonly<{ url: string | null }>) {
     return null;
   }
   return (
-    <Box absolute z={3} end={SIDE} top={TOP}>
+    <Box style={s.theme}>
       <Ground tone="dark">
         <IconButton
           variant="scrim"

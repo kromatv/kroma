@@ -9,9 +9,9 @@ interface CoatStack {
   pressed: boolean;
 }
 
-/** A control's styles in the order they cover each other. The hover goes under
- *  the focus: a control the cursor is over and the remote is on is a focused
- *  control, not a doubly lit one. */
+/** A control's styles in the order they cover each other, the one a recipe
+ *  uses: a control the cursor is over and the remote is on is a focused control,
+ *  not a doubly lit one, and a press shows on it. */
 export function useCoatStack(
   { visible, animated, ring, paint }: ControlLook,
   { base, lift, hovered, pressed }: CoatStack,
@@ -20,8 +20,8 @@ export function useCoatStack(
   return [
     base,
     hovered ? paint.hoveredStyle : null,
-    pressed ? paint.paintedPressed : null,
     visible ? paint.focusedStyle : null,
+    pressed ? paint.paintedPressed : null,
     lift,
     visible && ring.showRing ? outline : null,
     animated,

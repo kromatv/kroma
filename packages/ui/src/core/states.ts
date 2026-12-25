@@ -2,23 +2,22 @@
 
 /** In cascade order. `active` is deliberately absent: a toggle's pressed-in
  *  reading is owned by the component's props, not the pointer, so it is a
- *  variant - which is also what lets it carry its own `_hover`. */
+ *  variant - which is also what lets it carry its own `:hover`. */
 export const SV_STATES = ['hover', 'focus', 'press', 'disabled'] as const;
 
 export type SvStateName = (typeof SV_STATES)[number];
 
 export type SvState = Partial<Record<SvStateName, boolean>>;
 
-export type StateKey = `_${SvStateName}`;
-
-export const STATE_KEYS: ReadonlySet<string> = new Set(SV_STATES.map((name) => `_${name}`));
-
-export const STATE_BIT: Readonly<Record<SvStateName, number>> = Object.freeze(
-  Object.fromEntries(SV_STATES.map((name, i) => [name, 1 << i])) as Record<SvStateName, number>,
-);
+export const STATE_BIT: Readonly<Record<SvStateName, number>> = Object.freeze({
+  hover: 1,
+  focus: 2,
+  press: 4,
+  disabled: 8,
+});
 
 /** Which states a recipe declares. A caller always passes all four, so without
- *  a mask a recipe with no `_hover` mints separate hovered and unhovered cache
+ *  a mask a recipe with no `:hover` mints separate hovered and unhovered cache
  *  entries holding identical styles. */
 export function maskOf(declared: Iterable<SvStateName>): number {
   let mask = 0;

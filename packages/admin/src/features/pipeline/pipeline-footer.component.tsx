@@ -1,4 +1,3 @@
-import { TABULAR } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Button, Divider, Legend, Row, Text } from '@kromatv/ui/kit';
 
@@ -28,7 +27,7 @@ export function PipelineFooter({
       <Divider color="tint/6" />
       <Row between wrap gap={16} px={20} py={14} bg="bg">
         <Row wrap gap={16} shrink={1} minW={0}>
-          <Text variant="meta" color="textDim" style={TABULAR}>
+          <Text variant="meta" color="textDim" tabular>
             {(start + 1).toLocaleString()}–{last.toLocaleString()} / {total.toLocaleString()}
           </Text>
           <DotLegend />
@@ -55,7 +54,7 @@ function PageSteps({
         onPress={() => onPage(page - 1)}
         disabled={page <= 0}
       />
-      <Text variant="meta" color="textDim" style={TABULAR}>
+      <Text variant="meta" color="textDim" tabular>
         {t('pipeline.page')} {page + 1} / {pages.toLocaleString()}
       </Text>
       <Button

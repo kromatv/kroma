@@ -59,7 +59,7 @@ const s = styles({
     pt: spacing.xs,
     pb: spacing.xl,
   },
-  beside: { px: { base: spacing.lg, lg: spacing.xl } },
+  beside: { px: spacing.lg, '@lg': { px: spacing.xl } },
 });
 
 /** A console page as a screen of its own. */

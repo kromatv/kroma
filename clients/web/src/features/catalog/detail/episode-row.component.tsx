@@ -3,7 +3,11 @@ import type { MediaItem } from '@kromatv/client/media';
 import { titleRuntime } from '@kromatv/core';
 import { useLocale, useT } from '@kromatv/ui';
 import { Box, CheckboxFace, Focusable } from '@kromatv/ui/kit';
-import { episodeRow, missingRow, ROW_GAP } from '#web/features/catalog/detail/episode-row-styles';
+import {
+  episodeRow,
+  episodeRowStyles,
+  missingRow,
+} from '#web/features/catalog/detail/episode-row-styles';
 import { EpisodeButtons } from '#web/features/catalog/detail/seasons/episode-buttons.component';
 import { episodeName } from '#web/features/catalog/detail/seasons/episode-name';
 import { EpisodeStill } from '#web/features/catalog/detail/seasons/episode-still.component';
@@ -27,18 +31,14 @@ export function EpisodeRow({ episode, watched, progress, onPlay, onToggleWatched
   const name = episodeName(episode);
   return (
     <Focusable sv={episodeRow} vars={{ watched }} label={name} onPress={onPlay}>
-      {({ hovered }) => (
-        <>
-          <EpisodeStill episode={episode} watched={watched} progress={progress} hovered={hovered} />
-          <EpisodeText
-            name={`${episode.episode}. ${name}`}
-            tone={watched ? 'white/55' : 'text'}
-            facts={titleRuntime(t, episode)}
-            overview={episode.metadata?.overview}
-          />
-          <EpisodeButtons episode={episode} watched={watched} onToggleWatched={onToggleWatched} />
-        </>
-      )}
+      <EpisodeStill episode={episode} watched={watched} progress={progress} />
+      <EpisodeText
+        name={`${episode.episode}. ${name}`}
+        tone={watched ? 'white/55' : 'text'}
+        facts={titleRuntime(t, episode)}
+        overview={episode.metadata?.overview}
+      />
+      <EpisodeButtons episode={episode} watched={watched} onToggleWatched={onToggleWatched} />
     </Focusable>
   );
 }
@@ -80,7 +80,7 @@ export function MissingEpisodeRow({
   const name = useGapName(gap);
   if (pending) {
     return (
-      <Box row align="center" gap={ROW_GAP} radius="xl" p={14} bg="white/1.5" border="white/5">
+      <Box style={episodeRowStyles.pending}>
         <GapWords {...gap} picked={false} />
         <RequestStatusChip status="pending" variant="card" />
       </Box>

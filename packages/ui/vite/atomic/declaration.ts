@@ -7,7 +7,7 @@ const BROWSER_THEME = webTheme();
 // longhands, the compiler turns those into classes.
 
 import { breakpointBits } from '../../src/core/breakpoint-cascade.ts';
-import { type Split, split } from '../../src/core/normalize.ts';
+import { split } from '../../src/core/normalize.ts';
 import { type CompiledRule, rulesOf } from './compile.ts';
 import { Unstatic } from './unstatic.ts';
 import { compileSteps, STEPS, type StepLayer } from './steps.ts';
@@ -56,11 +56,8 @@ function layer(perStep: readonly Record<string, unknown>[], at: string): StepLay
  */
 export function compileDeclaration(decl: object): CompiledLeaf {
   const piece = split(decl, 0, BROWSER_THEME);
-  if (!piece) {
-    throw new Unstatic('an empty declaration');
-  }
   const perStep =
-    piece.breakpoints === 0 ? [piece] : STEPS.map((at) => split(decl, at, BROWSER_THEME) as Split);
+    piece.breakpoints === 0 ? [piece] : STEPS.map((at) => split(decl, at, BROWSER_THEME));
   const rest = layer(
     perStep.map((step) => step.rest),
     'rest',

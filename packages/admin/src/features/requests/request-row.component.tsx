@@ -1,5 +1,5 @@
 import type { MediaRequest } from '@kromatv/client/requests';
-import { TABULAR, Table } from '@kromatv/module-sdk';
+import { Table } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Avatar, Box, Row, Text } from '@kromatv/ui/kit';
 import { KindPill } from '#admin/shared/pills/kind-pill.component';
@@ -75,7 +75,7 @@ export function RequestRowView({ onOpen, ...row }: Readonly<RowProps>) {
     <Table.Row onPress={onOpen}>
       <TitleCell req={req} />
       <RequesterCell req={req} />
-      <TextCell color="textDim" style={TABULAR}>
+      <TextCell color="textDim" tabular>
         {new Date(req.createdAt).toLocaleDateString()}
       </TextCell>
       <Table.Cell align="flex-start">

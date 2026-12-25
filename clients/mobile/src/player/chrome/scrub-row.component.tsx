@@ -43,5 +43,5 @@ export function PlayerScrubRow({
 
 const s = styles({
   timeRow: { row: true, between: true, align: 'center', mt: 2 },
-  time: { color: 'text/50', fontSize: fontSizes.caption, fontVariant: ['tabular-nums'] },
+  time: { color: 'text/50', fontSize: fontSizes.caption, tabular: true },
 });

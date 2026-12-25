@@ -178,7 +178,7 @@ const row = sv({
       h: METRICS.row,
       px: GUTTER - METRICS.pad,
       radius: 'sm',
-      _focus: { bg: 'tint/7' },
+      ':focus': { bg: 'tint/7' },
     },
     label: { fontSize: textSizes.metaRaised, fontWeight: '600', color: 'textMuted' },
   },

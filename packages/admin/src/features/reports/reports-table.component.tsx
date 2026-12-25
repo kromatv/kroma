@@ -1,5 +1,5 @@
 import type { Report } from '@kromatv/client/reports';
-import { TABULAR, Table } from '@kromatv/module-sdk';
+import { Table } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Avatar, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
@@ -50,7 +50,7 @@ function ReportRow({ report, onOpen }: Readonly<{ report: Report; onOpen: () => 
         </Pill>
       </Table.Cell>
       <ReporterCell name={report.reportedByName} />
-      <TextCell color="textDim" style={TABULAR}>
+      <TextCell color="textDim" tabular>
         {new Date(report.createdAt).toLocaleDateString()}
       </TextCell>
       <Table.Cell>

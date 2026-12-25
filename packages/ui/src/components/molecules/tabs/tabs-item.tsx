@@ -19,7 +19,7 @@ const tabsVariants = svFor<{
   icon: Pick<IconProps, 'color' | 'size'>;
 }>()({
   slots: {
-    root: { row: true, center: true, _hover: { bg: 'tint/8' }, _press: { bg: 'tint/14' } },
+    root: { row: true, center: true, ':hover': { bg: 'tint/8' }, ':press': { bg: 'tint/14' } },
     label: { font: 'ui', fontWeight: '600', color: 'textMuted' },
     icon: { color: 'textMuted' },
   },
@@ -44,8 +44,8 @@ const tabsVariants = svFor<{
       style: {
         root: {
           bg: 'accentSoft',
-          _hover: { bg: 'accentSoftHover' },
-          _press: { bg: 'accentSoftHover' },
+          ':hover': { bg: 'accentSoftHover' },
+          ':press': { bg: 'accentSoftHover' },
         },
         label: { color: 'accentText' },
         icon: { color: 'accentText' },
