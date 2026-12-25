@@ -51,17 +51,21 @@ function numbersOf(attribute: Attribute, size: number): Float64Array {
   );
 }
 
+function mixedAt(at: number, known: Float64Array, { corners, shares }: Spots): number {
+  const [spot, axis] = [at - (at % 3), at % 3];
+  let sum = 0;
+  for (let side = spot; side < spot + 3; side += 1) {
+    sum += (known[3 * (corners[side] ?? 0) + axis] ?? 0) * (shares[side] ?? 0);
+  }
+  return sum;
+}
+
 /** What the skin is at each spot, in three numbers: a mix of what it is at the corners. */
-function mixed(attribute: Attribute, { count, corners, shares }: Spots): Float32Array {
+function mixed(attribute: Attribute, spots: Spots): Float32Array {
   const known = numbersOf(attribute, 3);
-  const values = new Float32Array(3 * count);
+  const values = new Float32Array(3 * spots.count);
   for (let at = 0; at < values.length; at += 1) {
-    const [spot, axis] = [at - (at % 3), at % 3];
-    let sum = 0;
-    for (let side = spot; side < spot + 3; side += 1) {
-      sum += (known[3 * (corners[side] ?? 0) + axis] ?? 0) * (shares[side] ?? 0);
-    }
-    values[at] = sum;
+    values[at] = mixedAt(at, known, spots);
   }
   return values;
 }
