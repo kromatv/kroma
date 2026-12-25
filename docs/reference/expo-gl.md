@@ -18,6 +18,8 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
 - **R3F**: `@react-three/fiber` 9.8.2, `native/dist/*.esm.js`.
 - **THREE**: three 0.186.1, `build/three.cjs`.
 - **RUN**: run here with the Hermes of React Native 0.88.
+- **EMU**: a release build of the phone app on an Android 15 emulator,
+  2026-12-25.
 - **SIM**: the phone app on an iPhone simulator of iOS 27.2, 2026-12-25.
 
 ## Facts
@@ -46,6 +48,10 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
   most iPhones, and no option asks for fewer. (SRC)
 - iOS ends an app that sends OpenGL ES commands from the background. (APPLE)
 - OpenGL ES is deprecated since iOS 12. Apple points to Metal. (DEP)
+- Expo makes a view by its class. Its rules keep the constructor of an
+  `ExpoView`, and the Android `GLView` is a plain `TextureView`, so a release
+  build strips its constructor and the app closes with "Didn't find a correct
+  constructor". A development build strips nothing. (SRC, EMU)
 - Hermes has no `WebAssembly`. (RUN)
 - React Three Fiber's native entry replaces `URL.createObjectURL` for the whole
   app, claims the touches over its canvas and draws at the full density of the
@@ -71,3 +77,5 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
   plain JavaScript, kept in `src/vendor/`.
 - `clients/expo-build/kromies-metro.ts` gives Metro React Three Fiber's web
   build and the ES modules of three.js, so an app has one of each.
+- `clients/mobile/plugins/with-kept-gl-view.ts` keeps the constructor of the
+  Android view.
