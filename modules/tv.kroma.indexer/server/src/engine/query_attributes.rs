@@ -28,6 +28,10 @@ pub(super) fn query_attributes(query: &Query) -> HashMap<String, String> {
         Query::Season { season, .. } => vec![("Season", season.to_string())],
         Query::Text { .. } => Vec::new(),
     };
+    // A definition writes the words beside the id, one or the other being empty.
+    if attributes.iter().all(|(name, _)| *name != "IMDBID") {
+        attributes.push(("Q", query.title()));
+    }
     attributes.push(("Type", torznab_function(query).to_string()));
     attributes.extend(tmdb_id(query).map(|id| ("TMDBID", id.to_string())));
     attributes
