@@ -13,9 +13,8 @@ use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::api::extract::AuthUser;
+use crate::api::permission::SettingsManager;
 use crate::api::util::blocking;
-use crate::model::Permission;
 use crate::services::network::{
     CallerPurpose, FlowFilter, MAX_BODY_BYTES, NetworkRules, RECENT_CAPACITY, RulesWriteError,
     Verdict,
@@ -33,9 +32,8 @@ const DEFAULT_SUMMARY_DAYS: u32 = 7;
 // The credentials a network's endpoint carries never leave the core.
 async fn networks(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let offers = tokio::task::spawn_blocking(move || state.network.networks())
         .await
         .unwrap_or_default();
@@ -90,10 +88,9 @@ struct FlowsQuery {
 
 async fn list_flows(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Query(query): Query<FlowsQuery>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let filter = FlowFilter {
         limit: query.limit.unwrap_or(DEFAULT_FLOWS).min(RECENT_CAPACITY),
         offset: query.offset.unwrap_or(0),
@@ -117,10 +114,9 @@ struct SummaryQuery {
 
 async fn summary(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Query(query): Query<SummaryQuery>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let days = query.days.unwrap_or(DEFAULT_SUMMARY_DAYS);
     let caller = query.caller.filter(|c| !c.is_empty());
     let summary = blocking(move || state.network.summary(days, caller.as_deref())).await?;
@@ -129,10 +125,9 @@ async fn summary(
 
 async fn inbound(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Query(query): Query<SummaryQuery>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let days = query.days.unwrap_or(DEFAULT_SUMMARY_DAYS);
     let summary = blocking(move || state.network.inbound(days)).await?;
     Ok(Json(summary).into_response())
@@ -147,9 +142,8 @@ struct RulesView {
 
 async fn get_rules(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let view = blocking(move || {
         Ok(RulesView {
             rules: state.network.rules(),
@@ -162,10 +156,9 @@ async fn get_rules(
 
 async fn put_rules(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     body: Bytes,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let rules: NetworkRules = serde_json::from_slice(&body)
         .map_err(|e| refused("invalid_body", &format!("not a rules document: {e}")))?;
     let written = tokio::task::spawn_blocking(move || state.network.set_rules(rules))

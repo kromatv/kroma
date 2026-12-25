@@ -13,11 +13,10 @@ use serde::Deserialize;
 
 use crate::api::dto::{Discovered, MethodView, ProviderView, SignInAdmin};
 use crate::api::error::lerr;
-use crate::api::extract::AuthUser;
+use crate::api::permission::{AnyAdmin, SettingsManager};
 use crate::api::sso::{self, sign_in_config, CALLBACK_PATH};
 use crate::api::util::blocking;
 use crate::i18n::ReqLocale;
-use crate::model::Permission;
 use crate::services::settings::{
     self, Method, Provider, SignIn, SignInRefused, PASSKEY_ID, PASSWORD_ID,
 };
@@ -84,9 +83,8 @@ fn redirect_uris(state: &SharedState) -> Vec<String> {
 /// `GET /api/admin/sign-in` → the methods in order, secrets left out.
 pub async fn get_sign_in(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
 ) -> Result<Response, Response> {
-    super::require_any_admin(&user)?;
     Ok(Json(SignInAdmin {
         methods: sign_in_config(&state)
             .methods
@@ -110,10 +108,9 @@ pub struct SignInSaveBody {
 pub async fn save_sign_in(
     State(state): State<SharedState>,
     ReqLocale(loc): ReqLocale,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Json(body): Json<SignInSaveBody>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let providers = body
         .methods
         .iter()
@@ -145,10 +142,9 @@ pub struct DiscoverBody {
 /// `POST /api/admin/sign-in/discover` `{ issuer }` → `{ ok, issuer?, scopes?,
 /// reason? }`. Reads the address an admin is typing, before anything is saved.
 pub async fn discover_provider(
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Json(body): Json<DiscoverBody>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let read = blocking(move || {
         Ok(discover(&body.issuer).and_then(|metadata| {
             fetch_keys(&metadata)?;
@@ -192,11 +188,10 @@ pub async fn test_provider(
     State(state): State<SharedState>,
     ReqLocale(loc): ReqLocale,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
-    AuthUser(user): AuthUser,
+    SettingsManager(user): SettingsManager,
     headers: HeaderMap,
     Json(body): Json<TestBody>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let intent = Intent::Test { user_id: user.id };
     let starter = sso::Starter {
         loc,

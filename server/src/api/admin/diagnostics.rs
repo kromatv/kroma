@@ -12,7 +12,7 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::api::error::json_error;
-use crate::api::extract::AuthUser;
+use crate::api::permission::AnyAdmin;
 use crate::infra::crashbuf::CRASH_BUFFER;
 use crate::infra::events::ServerEvent;
 use crate::services::screens::{Refused, REPLY_TIMEOUT};
@@ -35,29 +35,26 @@ struct CrashesQuery {
 
 async fn list_crashes(
     State(_state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
     axum::extract::Query(query): axum::extract::Query<CrashesQuery>,
 ) -> Result<Response, Response> {
-    super::require_any_admin(&user)?;
     let limit = query.limit.unwrap_or(DEFAULT_LIMIT).min(MAX_LIMIT);
     Ok(Json(json!({ "crashes": CRASH_BUFFER.snapshot(limit) })).into_response())
 }
 
 async fn list_screens(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    AnyAdmin(user): AnyAdmin,
 ) -> Result<Response, Response> {
-    super::require_any_admin(&user)?;
     let screens = state.sockets.screens.roster(&user.id);
     Ok(Json(json!({ "screens": screens })).into_response())
 }
 
 async fn read_screen(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    AnyAdmin(user): AnyAdmin,
     Path(id): Path<String>,
 ) -> Result<Response, Response> {
-    super::require_any_admin(&user)?;
     let mut asked = state.sockets.screens.ask(&user.id, &id).map_err(refusal)?;
     let request = ServerEvent::ScreenRequest {
         screen_id: id,

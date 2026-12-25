@@ -9,7 +9,7 @@ use axum::routing::get;
 use axum::{Json, Router};
 use serde::Serialize;
 
-use crate::api::extract::AuthUser;
+use crate::api::permission::AnyAdmin;
 use crate::api::util::query;
 use crate::db;
 use crate::model::MediaItem;
@@ -54,11 +54,7 @@ pub struct Transcodes {
     pub cache_bytes: u64,
 }
 
-async fn transcodes(
-    State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
-) -> Result<Response, Response> {
-    super::require_any_admin(&user)?;
+async fn transcodes(State(state): State<SharedState>, _: AnyAdmin) -> Result<Response, Response> {
     let live = state.hls.live().await;
     let ids: HashSet<String> = live.iter().map(|t| t.item_id.clone()).collect();
     let me = state.clone();

@@ -23,12 +23,11 @@ use crate::state::SharedState;
 /// when nothing does.
 pub fn require(state: &SharedState, user: &User, point: &str) -> Result<Resolver, Response> {
     pinned_resolver(state.as_ref(), point, None).ok_or_else(|| {
-        let locale = user
-            .language
-            .as_deref()
-            .and_then(crate::i18n::normalize)
-            .unwrap_or(crate::i18n::DEFAULT_LOCALE);
-        lerr(locale, StatusCode::NOT_FOUND, "error.moduleDisabled")
+        lerr(
+            crate::i18n::user_locale(user),
+            StatusCode::NOT_FOUND,
+            "error.moduleDisabled",
+        )
     })
 }
 
@@ -36,29 +35,13 @@ pub fn require(state: &SharedState, user: &User, point: &str) -> Result<Resolver
 mod tests {
     use super::*;
 
-    use crate::api::test_support::test_app;
-
-    fn someone() -> User {
-        User {
-            id: "u1".into(),
-            email: "ana@t.dev".into(),
-            username: "ana".into(),
-            avatar_url: None,
-            language: Some("fr".into()),
-            audio_language: None,
-            subtitle_language: None,
-            permissions: Vec::new(),
-            libraries: crate::model::LibraryScope::All,
-            created_at: "now".into(),
-            has_pin: false,
-        }
-    }
+    use crate::api::test_support::{account, test_app};
 
     #[test]
     fn a_point_nothing_answers_is_a_404_rather_than_a_broken_route() {
         let app = test_app();
 
-        let refused = require(&app.state, &someone(), "invented-by-nobody");
+        let refused = require(&app.state, &account("ana", &[]), "invented-by-nobody");
 
         let Err(response) = refused else {
             panic!("a point nothing answers must not resolve")

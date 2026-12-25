@@ -9,11 +9,11 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::api::error::{lerr, lerr_with};
-use crate::api::extract::AuthUser;
+use crate::api::permission::{AnyAdmin, LibraryManager};
 use crate::api::util::query;
 use crate::db;
 use crate::infra::events::ServerEvent;
-use crate::model::{Permission, User};
+use crate::model::User;
 use crate::services::settings::{self, LibraryDef};
 use crate::state::SharedState;
 use axum::routing::{get, patch, post};
@@ -54,9 +54,8 @@ async fn configured(state: &SharedState, user: &User) -> Result<Vec<LibraryDef>,
 
 pub async fn list_libraries(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    AnyAdmin(user): AnyAdmin,
 ) -> Result<Response, Response> {
-    super::require_any_admin(&user)?;
     let defs = configured(&state, &user).await?;
     let stats = query(&state.db, move |pool| db::library_stats(&pool)).await?;
     let last_scan = crate::services::activity::snapshot(&state.activity).last_scan_at;
@@ -102,10 +101,9 @@ pub struct CreateLibraryBody {
 
 pub async fn create_library(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    LibraryManager(user): LibraryManager,
     Json(body): Json<CreateLibraryBody>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::LibraryManage)?;
     let name = body.name.trim().to_string();
     if name.is_empty() {
         return Err(lerr(
@@ -155,11 +153,10 @@ pub struct UpdateLibraryBody {
 
 pub async fn update_library(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    LibraryManager(user): LibraryManager,
     AxPath(id): AxPath<String>,
     Json(body): Json<UpdateLibraryBody>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::LibraryManage)?;
     let mut defs = configured(&state, &user).await?;
     let Some(at) = defs.iter().position(|d| d.id == id) else {
         return Err(lerr(
@@ -187,10 +184,9 @@ pub async fn update_library(
 /// The vanished library and its items are cascade-deleted by the diff-sync.
 pub async fn delete_library(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    LibraryManager(user): LibraryManager,
     AxPath(id): AxPath<String>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::LibraryManage)?;
     let mut defs = configured(&state, &user).await?;
     let before = defs.len();
     defs.retain(|d| d.id != id);
@@ -209,10 +205,9 @@ pub async fn delete_library(
 /// Kicks a full rescan, whichever library id is named.
 pub async fn scan_library(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: LibraryManager,
     AxPath(_id): AxPath<String>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::LibraryManage)?;
     spawn_rescan(state.clone());
     Ok(Json(json!({ "started": true })).into_response())
 }

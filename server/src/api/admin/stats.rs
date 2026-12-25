@@ -13,7 +13,7 @@ use axum::Json;
 use axum::Router;
 use serde::Deserialize;
 
-use crate::api::extract::AuthUser;
+use crate::api::permission::AnyAdmin;
 use crate::api::util::query;
 use crate::db;
 use crate::model::{Permission, User};
@@ -55,7 +55,6 @@ fn require_history_of(user: &User, subject: Option<&str>) -> Result<(), Response
 }
 
 fn require_panel_of(user: &User, subject: Option<&str>) -> Result<(), Response> {
-    super::require_any_admin(user)?;
     match subject {
         Some(_) => require_history_of(user, subject),
         None => Ok(()),
@@ -70,11 +69,7 @@ pub struct WindowQuery {
 }
 
 /// `GET /api/admin/stats/overview` → top-line counts for the users page.
-pub async fn overview(
-    State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
-) -> Result<Response, Response> {
-    super::require_any_admin(&user)?;
+pub async fn overview(State(state): State<SharedState>, _: AnyAdmin) -> Result<Response, Response> {
     let (libraries, items, shows, users, invites) = query(&state.db, move |pool| {
         let (libraries, items, shows) = db::counts(&pool)?;
         let users = db::admin_users(&pool)?;
@@ -100,27 +95,11 @@ pub async fn overview(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::Permission;
-
-    fn member(id: &str, permissions: &[Permission]) -> User {
-        User {
-            id: id.into(),
-            email: format!("{id}@kroma.tv"),
-            username: id.into(),
-            avatar_url: None,
-            permissions: permissions.to_vec(),
-            libraries: crate::model::LibraryScope::All,
-            created_at: "2026-01-01".into(),
-            language: None,
-            has_pin: false,
-            audio_language: None,
-            subtitle_language: None,
-        }
-    }
+    use crate::api::test_support::account;
 
     #[test]
     fn a_member_reads_their_own_history_and_nobody_elses() {
-        let alice = member("u1", &[Permission::Playback]);
+        let alice = account("u1", &[Permission::Playback]);
 
         assert!(require_history_of(&alice, Some("u1")).is_ok());
         assert!(require_history_of(&alice, Some("u2")).is_err());
@@ -129,8 +108,8 @@ mod tests {
 
     #[test]
     fn managing_accounts_is_what_opens_the_whole_log() {
-        let owner = member("u9", &[Permission::UsersManage]);
-        let librarian = member("u8", &[Permission::LibraryManage]);
+        let owner = account("u9", &[Permission::UsersManage]);
+        let librarian = account("u8", &[Permission::LibraryManage]);
 
         assert!(require_history_of(&owner, None).is_ok());
         assert!(require_history_of(&owner, Some("u1")).is_ok());

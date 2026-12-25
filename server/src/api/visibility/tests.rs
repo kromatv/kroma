@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use super::*;
+use crate::api::test_support;
 use crate::model::{Ceiling, LibraryScope, MaturityLevel, Permission, Section, SectionItem, Show};
 
 fn viewer(libraries: LibraryScope) -> Viewer {
@@ -17,17 +18,8 @@ fn viewer(libraries: LibraryScope) -> Viewer {
 
 fn account(libraries: LibraryScope) -> User {
     User {
-        id: "u1".into(),
-        email: "a@b.c".into(),
-        username: "alice".into(),
-        avatar_url: None,
-        language: None,
-        audio_language: None,
-        subtitle_language: None,
-        permissions: vec![Permission::Playback],
         libraries,
-        created_at: String::new(),
-        has_pin: false,
+        ..test_support::account("alice", &[Permission::Playback])
     }
 }
 

@@ -10,6 +10,7 @@ use serde::Deserialize;
 
 use crate::api::extract::AuthUser;
 use crate::api::permission::require;
+use crate::api::permission::RequestsManager;
 use crate::api::util::{query, service};
 use crate::api::visibility::{self, AuthViewer, Title};
 use crate::db;
@@ -243,10 +244,9 @@ pub async fn create(
 
 pub async fn approve(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    RequestsManager(user): RequestsManager,
     Path(id): Path<String>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::RequestsManage)?;
     let reviewer = user.id.clone();
     let req =
         service(move || crate::services::requests::approve_request(&state, &id, Some(&reviewer)))
@@ -261,11 +261,10 @@ pub struct DenyBody {
 
 pub async fn deny(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    RequestsManager(user): RequestsManager,
     Path(id): Path<String>,
     body: Option<Json<DenyBody>>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::RequestsManage)?;
     let note = body
         .and_then(|Json(b)| b.note)
         .filter(|n| !n.trim().is_empty());

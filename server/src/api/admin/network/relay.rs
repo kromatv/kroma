@@ -6,8 +6,7 @@ use axum::response::Response;
 use axum::Json;
 use serde::Serialize;
 
-use crate::api::extract::AuthUser;
-use crate::model::Permission;
+use crate::api::permission::SettingsManager;
 use crate::services::relay::{Domain, RelayRoute};
 use crate::state::SharedState;
 
@@ -26,9 +25,8 @@ pub(super) struct Told {
 
 pub(super) async fn show(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
 ) -> Result<Json<Told>, Response> {
-    super::super::require(&user, Permission::SettingsManage)?;
     Ok(Json(Told {
         route: state.relay.route(),
         takes_names: true,

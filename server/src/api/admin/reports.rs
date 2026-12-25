@@ -12,14 +12,14 @@ use axum::{Json, Router};
 use serde::Deserialize;
 
 use crate::api::error::lerr;
-use crate::api::extract::AuthUser;
+use crate::api::permission::ReportsManager;
 use crate::api::reports::{announce, event_data};
 use crate::api::util::{blocking, query, tell};
 use crate::db;
 use crate::infra::events::ServerEvent;
 use crate::model::{
-    Audience, NotificationEvent, NotificationSpec, NotificationSubject, Permission, Report,
-    ReportCategory, ReportCounts, ReportStatus, ReportSubjectKind, ReportsView, User,
+    Audience, NotificationEvent, NotificationSpec, NotificationSubject, Report, ReportCategory,
+    ReportCounts, ReportStatus, ReportSubjectKind, ReportsView, User,
 };
 use crate::services::jobs::now_ms;
 use crate::state::SharedState;
@@ -90,10 +90,9 @@ fn filter_reports(all: Vec<Report>, params: &ListParams) -> Vec<Report> {
 /// the whole queue for the filter chips).
 pub async fn list(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: ReportsManager,
     Query(params): Query<ListParams>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::ReportsManage)?;
     let view = query(&state.db, move |pool| {
         let conn = pool.get()?;
         let all = db::list_reports(&conn, None)?;
@@ -112,7 +111,6 @@ async fn transition(
     user: User,
     (id, status): (String, ReportStatus),
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::ReportsManage)?;
     let loc = super::user_locale(&user);
     let actor = user.id;
     let updated = query(&state.db, move |pool| {
@@ -197,7 +195,7 @@ fn subject_route(report: &Report) -> &'static str {
 fn set_status(status: ReportStatus) -> MethodRouter<SharedState> {
     post(
         move |State(state): State<SharedState>,
-              AuthUser(user): AuthUser,
+              ReportsManager(user): ReportsManager,
               AxPath(id): AxPath<String>| transition(state, user, (id, status)),
     )
 }
@@ -205,10 +203,9 @@ fn set_status(status: ReportStatus) -> MethodRouter<SharedState> {
 /// `DELETE /api/admin/reports/:id`.
 pub async fn remove(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    ReportsManager(user): ReportsManager,
     AxPath(id): AxPath<String>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::ReportsManage)?;
     let loc = super::user_locale(&user);
     let id_for_query = id.clone();
     let deleted = query(&state.db, move |pool| {

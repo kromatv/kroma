@@ -22,7 +22,7 @@ async fn a_saved_list_that_cannot_be_read_is_reported_to_the_libraries_page() {
     let state = harness.state.clone();
     a_saved_list_that_does_not_read(&state);
 
-    let listed = list_libraries(State(state.clone()), AuthUser(admin()))
+    let listed = list_libraries(State(state.clone()), AnyAdmin(admin()))
         .await
         .unwrap_err();
 
@@ -46,14 +46,14 @@ async fn no_edit_replaces_a_saved_list_that_cannot_be_read() {
     let created = create(&state, "Films", vec!["/media/films"]).await;
     let updated = update_library(
         State(state.clone()),
-        AuthUser(admin()),
+        LibraryManager(admin()),
         AxPath("lib-1".into()),
         Json(renamed()),
     )
     .await;
     let deleted = delete_library(
         State(state.clone()),
-        AuthUser(admin()),
+        LibraryManager(admin()),
         AxPath("lib-1".into()),
     )
     .await;

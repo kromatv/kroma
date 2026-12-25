@@ -1,6 +1,6 @@
 use super::*;
 
-use super::super::tests::user_with;
+use super::super::tests::admin;
 
 // The name carries a counter as well as the pid: `cargo test` runs these in
 // threads of one process, so a pid alone collides between two tests here.
@@ -192,23 +192,11 @@ fn an_empty_directory_browses_to_an_empty_list() {
 }
 
 #[tokio::test]
-async fn browsing_needs_the_library_permission() {
-    // The picker enumerates the host filesystem, so it is gated on library
-    // management rather than on merely being some kind of admin.
-    let user = user_with(vec![Permission::Playback, Permission::UsersManage]);
-    let err = browse_libraries(AuthUser(user), Query(BrowseQuery { path: None }))
-        .await
-        .unwrap_err();
-    assert_eq!(err.status(), StatusCode::FORBIDDEN);
-}
-
-#[tokio::test]
 async fn a_traversal_segment_is_refused_before_the_filesystem_is_touched() {
     // `canonicalize` would resolve `..`, and the confinement check then
     // passes on a dev box with no volumes.
-    let user = user_with(vec![Permission::LibraryManage]);
     let err = browse_libraries(
-        AuthUser(user),
+        LibraryManager(admin()),
         Query(BrowseQuery {
             path: Some("/volume1/video/../../etc".into()),
         }),
@@ -222,12 +210,14 @@ async fn a_traversal_segment_is_refused_before_the_filesystem_is_touched() {
 async fn a_folder_whose_name_only_holds_dots_can_be_opened() {
     let t = Tree::new("handler-dots");
     t.dir("Films/Once Upon a Time... in Hollywood");
-    let user = user_with(vec![Permission::LibraryManage]);
     let path = format!("{}/Films/Once Upon a Time... in Hollywood", t.path());
 
-    let res = browse_libraries(AuthUser(user), Query(BrowseQuery { path: Some(path) }))
-        .await
-        .unwrap();
+    let res = browse_libraries(
+        LibraryManager(admin()),
+        Query(BrowseQuery { path: Some(path) }),
+    )
+    .await
+    .unwrap();
 
     assert_eq!(res.status(), StatusCode::OK);
 }
@@ -236,10 +226,9 @@ async fn a_folder_whose_name_only_holds_dots_can_be_opened() {
 async fn a_real_folder_comes_back_as_a_listing() {
     let t = Tree::new("handler-ok");
     t.dir("Films");
-    let user = user_with(vec![Permission::LibraryManage]);
 
     let res = browse_libraries(
-        AuthUser(user),
+        LibraryManager(admin()),
         Query(BrowseQuery {
             path: Some(t.path()),
         }),
@@ -252,10 +241,9 @@ async fn a_real_folder_comes_back_as_a_listing() {
 #[tokio::test]
 async fn a_folder_that_is_not_there_answers_404() {
     let t = Tree::new("handler-404");
-    let user = user_with(vec![Permission::LibraryManage]);
 
     let err = browse_libraries(
-        AuthUser(user),
+        LibraryManager(admin()),
         Query(BrowseQuery {
             path: Some(format!("{}/nope", t.path())),
         }),

@@ -9,9 +9,8 @@ use axum::Json;
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::api::extract::AuthUser;
+use crate::api::permission::SettingsManager;
 use crate::api::util::blocking;
-use crate::model::Permission;
 use crate::services::network::Placed;
 use crate::state::SharedState;
 
@@ -23,9 +22,8 @@ const MAX_PLACED: usize = 64;
 /// in the order it is asked.
 pub async fn list(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
 ) -> Result<Response, Response> {
-    super::super::require(&user, Permission::SettingsManage)?;
     let standing = tokio::task::spawn_blocking(move || state.network.middleware())
         .await
         .unwrap_or_default();
@@ -41,10 +39,9 @@ struct Order {
 /// `PUT /api/admin/network/middleware` → 204. Replaces the order whole.
 pub async fn put(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     body: Bytes,
 ) -> Result<Response, Response> {
-    super::super::require(&user, Permission::SettingsManage)?;
     let order: Order = serde_json::from_slice(&body)
         .map_err(|e| super::refused("invalid_body", &format!("not a middleware order: {e}")))?;
     if order.middleware.len() > MAX_PLACED {

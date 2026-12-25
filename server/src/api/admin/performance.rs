@@ -16,10 +16,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::api::error::json_error;
-use crate::api::extract::AuthUser;
+use crate::api::permission::{AnyAdmin, SettingsManager};
 use crate::api::util::blocking;
 use crate::boot::profiling::{PROFILING_KEY, allowed_by_env};
-use crate::model::Permission;
 use crate::state::SharedState;
 
 mod memory;
@@ -60,11 +59,7 @@ struct PlanStep {
     detail: String,
 }
 
-async fn overview(
-    AuthUser(user): AuthUser,
-    Query(q): Query<WindowQuery>,
-) -> Result<Response, Response> {
-    super::require_any_admin(&user)?;
+async fn overview(_: AnyAdmin, Query(q): Query<WindowQuery>) -> Result<Response, Response> {
     let window = q.window.unwrap_or(Window::Hour);
     let overview = blocking(move || Ok(profiler().overview(window))).await?;
     Ok(Json(OverviewBody {
@@ -74,21 +69,13 @@ async fn overview(
     .into_response())
 }
 
-async fn slow_list(
-    AuthUser(user): AuthUser,
-    Query(q): Query<WindowQuery>,
-) -> Result<Response, Response> {
-    super::require_any_admin(&user)?;
+async fn slow_list(_: AnyAdmin, Query(q): Query<WindowQuery>) -> Result<Response, Response> {
     let window = q.window.unwrap_or(Window::Day);
     let requests = blocking(move || Ok(profiler().slow_list(window))).await?;
     Ok(Json(json!({ "requests": requests })).into_response())
 }
 
-async fn slow_one(
-    AuthUser(user): AuthUser,
-    AxPath(id): AxPath<String>,
-) -> Result<Response, Response> {
-    super::require_any_admin(&user)?;
+async fn slow_one(_: AnyAdmin, AxPath(id): AxPath<String>) -> Result<Response, Response> {
     let report = blocking(move || Ok(id.parse().ok().and_then(|id| profiler().slow_report(id))))
         .await?
         .ok_or_else(|| json_error(StatusCode::NOT_FOUND, "no such slow request"))?;
@@ -97,10 +84,9 @@ async fn slow_one(
 
 async fn plan(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
     AxPath(key): AxPath<String>,
 ) -> Result<Response, Response> {
-    super::require_any_admin(&user)?;
     let segment = key
         .parse()
         .ok()
@@ -147,10 +133,9 @@ fn explain(db: &Path, label: &str) -> anyhow::Result<Vec<PlanStep>> {
 
 async fn export(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
     Query(q): Query<WindowQuery>,
 ) -> Result<Response, Response> {
-    super::require_any_admin(&user)?;
     let window = q.window.unwrap_or(Window::Day);
     let source = json!({
         "product": "KROMA",
@@ -174,10 +159,9 @@ async fn export(
 
 async fn switch(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Json(body): Json<SwitchBody>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     if body.enabled && !allowed_by_env() {
         return Err(json_error(
             StatusCode::CONFLICT,

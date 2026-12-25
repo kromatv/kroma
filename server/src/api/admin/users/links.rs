@@ -9,12 +9,12 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
 
+use crate::api::permission::UsersManager;
 use crate::api::error::lerr;
-use crate::api::extract::AuthUser;
 use crate::api::invites::join_url;
 use crate::api::util::query;
 use crate::db;
-use crate::model::{Permission, User};
+use crate::model::User;
 use crate::services::auth;
 use crate::services::email::{self, Delivery, EmailKind, OutboundEmail, RelayTarget};
 use crate::state::SharedState;
@@ -73,10 +73,9 @@ async fn deliver(
 /// account that waits on an invitation: a reset is not a way into it.
 pub async fn reset_user(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    UsersManager(user): UsersManager,
     AxPath(id): AxPath<String>,
 ) -> Result<Response, Response> {
-    super::super::require(&user, Permission::UsersManage)?;
     let target = super::target_that_does_not_wait(&state, &user, &id).await?;
     let token = auth::random_token();
     let code = auth::random_code();
@@ -120,10 +119,9 @@ pub async fn reset_user(
 /// invitation: nobody holds it yet, and it may have no address.
 pub async fn send_email_verification(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    UsersManager(user): UsersManager,
     AxPath(id): AxPath<String>,
 ) -> Result<Response, Response> {
-    super::super::require(&user, Permission::UsersManage)?;
     let target = super::target_that_does_not_wait(&state, &user, &id).await?;
     let token = auth::random_token();
     let expires_at = now_unix() + VERIFY_TTL;
@@ -171,11 +169,10 @@ pub struct InviteUserBody {
 /// for an account somebody already signs in to.
 pub async fn invite_user(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    UsersManager(user): UsersManager,
     AxPath(id): AxPath<String>,
     body: Option<Json<InviteUserBody>>,
 ) -> Result<Response, Response> {
-    super::super::require(&user, Permission::UsersManage)?;
     let target = super::target_or_404(&state, &user, &id).await?;
     let token = auth::random_token();
     let expires_at = auth::invitation_expiry(body.and_then(|Json(body)| body.expires_in_days));

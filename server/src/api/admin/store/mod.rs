@@ -15,8 +15,7 @@ use kroma_module_store::{catalog, install, plan, registries, update};
 use kroma_module_supervisor::Supervisor;
 use serde_json::{json, Value};
 
-use crate::api::extract::AuthUser;
-use crate::model::Permission;
+use crate::api::permission::SettingsManager;
 use crate::state::SharedState;
 
 // One ceiling for both install paths: the supervisor applies it to a URL fetch.
@@ -50,10 +49,9 @@ struct InstallUrl {
 
 async fn install_url(
     Extension(sup): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Json(body): Json<InstallUrl>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let bytes = sup
         .download_artifact(&body.url, body.sha256.as_deref(), &|_, _| {})
         .await
@@ -91,10 +89,9 @@ struct InstallId {
 async fn install_id(
     State(state): State<SharedState>,
     Extension(sup): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Json(body): Json<InstallId>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let report = install::install_with_deps(&state, &sup, &body.id, &body.include)
         .await
         .map_err(|e| bad(&format!("install failed: {e:#}")))?;
@@ -106,10 +103,9 @@ async fn install_id(
 async fn plan(
     State(state): State<SharedState>,
     Extension(sup): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Json(body): Json<InstallId>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let view = plan::plan_view(&state, &sup, &body.id, &body.include)
         .await
         .map_err(|e| bad(&format!("{e:#}")))?;
@@ -125,10 +121,9 @@ struct UpdateBody {
 async fn update(
     State(state): State<SharedState>,
     Extension(sup): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Json(body): Json<UpdateBody>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let outcome = update::update_all(&state, &sup, body.ids.as_deref())
         .await
         .map_err(|e| bad(&format!("update failed: {e:#}")))?;
@@ -146,10 +141,9 @@ struct PreviewBody {
 // bounded by the supervisor's catalog timeout + size cap.
 async fn registry_preview(
     Extension(sup): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Json(body): Json<PreviewBody>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let url = body.url.trim();
     if url.len() > 512 {
         return Err(bad("the URL is too long"));
@@ -182,9 +176,8 @@ async fn registry_preview(
 async fn catalog_view(
     State(state): State<SharedState>,
     Extension(sup): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let fetched = registries::fetch_all(&state, &sup).await;
     Ok(Json(catalog::enriched(&state, &sup, &fetched)).into_response())
 }
@@ -199,10 +192,9 @@ struct Upload {
 // upload IS the source.
 async fn install_upload(
     Extension(sup): Extension<Arc<Supervisor>>,
-    (AuthUser(user), Query(upload)): (AuthUser, Query<Upload>),
+    (_, Query(upload)): (SettingsManager, Query<Upload>),
     body: Bytes,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     if body.is_empty() {
         return Err(bad("empty bundle"));
     }
@@ -226,10 +218,9 @@ async fn install_upload(
 // Read before the upload is installed, so the operator accepts what it declares.
 async fn inspect_upload(
     Extension(sup): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     body: Bytes,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     if body.is_empty() {
         return Err(bad("empty bundle"));
     }

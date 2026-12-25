@@ -6,7 +6,7 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 
 use crate::api::error::json_error;
-use crate::api::extract::AuthUser;
+use crate::api::permission::AnyAdmin;
 use crate::api::util::query;
 use crate::db;
 use crate::model::{HistoryRow, WatchKind, WatchTotals};
@@ -21,7 +21,7 @@ const WIDTH_LADDER: [i64; 5] = [1, 7, 28, 91, 365];
 /// bucket.
 pub async fn history(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    AnyAdmin(user): AnyAdmin,
     Query(q): Query<WindowQuery>,
 ) -> Result<Response, Response> {
     let who = super::present(q.user);

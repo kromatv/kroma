@@ -12,11 +12,11 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::api::error::lerr;
-use crate::api::extract::AuthUser;
+use crate::api::permission::SettingsManager;
 use crate::api::util::blocking;
 use crate::i18n;
 use crate::infra::events::ServerEvent;
-use crate::model::{Permission, User};
+use crate::model::User;
 use crate::services::backup::schedule::{self, MAX_KEEP, Schedule};
 use crate::services::folders::{self, FolderRefusal};
 use crate::state::SharedState;
@@ -70,9 +70,8 @@ fn patch_of(user: &User, change: ScheduleChange) -> Result<BTreeMap<String, Valu
 /// itself, where, and how many it keeps.
 pub async fn read_schedule(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
 ) -> Result<Json<Schedule>, Response> {
-    crate::api::permission::require(&user, Permission::SettingsManage)?;
     Ok(Json(schedule::schedule(
         &state.settings,
         &state.config.data_dir,
@@ -84,10 +83,9 @@ pub async fn read_schedule(
 /// offer, and for a count outside 1 to 365.
 pub async fn change_schedule(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    SettingsManager(user): SettingsManager,
     Json(change): Json<ScheduleChange>,
 ) -> Result<Json<Schedule>, Response> {
-    crate::api::permission::require(&user, Permission::SettingsManage)?;
     let written = state.clone();
     blocking(move || {
         Ok(patch_of(&user, change).map(|patch| written.settings.set_patch(&written.db, patch)))

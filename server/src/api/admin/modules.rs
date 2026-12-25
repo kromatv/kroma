@@ -12,8 +12,7 @@ use kroma_module_supervisor::Supervisor;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::api::extract::AuthUser;
-use crate::model::Permission;
+use crate::api::permission::SettingsManager;
 use crate::state::SharedState;
 
 /// Paths are relative to the `/api/admin` nest.
@@ -52,9 +51,8 @@ struct AdminModule {
 async fn list_modules(
     State(state): State<SharedState>,
     Extension(supervisor): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let all = kroma_module_supervisor::installed::manifests(&state);
     let answered = crate::api::modules::answered_by(&all, &state);
     let mods: Vec<AdminModule> = all
@@ -87,11 +85,10 @@ struct EnabledBody {
 async fn set_enabled(
     State(state): State<SharedState>,
     Extension(sup): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Path(id): Path<String>,
     Json(body): Json<EnabledBody>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     kroma_engine::modules::set_module_enabled(&state.settings, &state.db, &id, body.enabled);
     // The module comes up or goes down now, not at the next server restart. A
     // failed start is reported but does not undo the flag: the admin asked for
@@ -132,10 +129,9 @@ fn bad(msg: &str) -> Response {
 async fn restart_module(
     State(state): State<SharedState>,
     Extension(supervisor): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Path(id): Path<String>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     if !kroma_engine::modules::module_enabled(&state.settings, &id) {
         return Err(bad("module is disabled"));
     }
@@ -164,10 +160,9 @@ async fn restart_module(
 async fn reinstall_module(
     State(state): State<SharedState>,
     Extension(supervisor): Extension<Arc<Supervisor>>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Path(id): Path<String>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     // Unpacking starts the module when it ships a component, which would start
     // a module the operator has switched off.
     if !kroma_engine::modules::module_enabled(&state.settings, &id) {

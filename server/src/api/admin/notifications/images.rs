@@ -9,12 +9,9 @@ use axum::Json;
 use serde_json::json;
 
 use crate::api::error::json_error;
-use crate::api::extract::AuthUser;
+use crate::api::permission::SettingsManager;
 use crate::api::util::blocking;
-use crate::model::Permission;
 use crate::state::SharedState;
-
-use crate::api::admin::require;
 
 // A notification's image is drawn at ~44px in a list row and at most a phone's
 // width in a rich push; a master past this is bytes nobody ever sees.
@@ -33,10 +30,9 @@ const MAX_LISTED_IMAGES: usize = 200;
 /// pipeline, and no absolute URL baked into a stored notification.
 pub async fn upload_image(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     body: Bytes,
 ) -> Result<Response, Response> {
-    require(&user, Permission::SettingsManage)?;
     if body.is_empty() {
         return Err(json_error(StatusCode::BAD_REQUEST, "empty body"));
     }
@@ -65,9 +61,8 @@ pub async fn upload_image(
 /// cache (posters, avatars, renditions) is listed.
 pub async fn list_images(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
 ) -> Result<Response, Response> {
-    require(&user, Permission::SettingsManage)?;
     let dir = crate::infra::image::images_dir(&state.config.data_dir);
     let images = blocking(move || Ok(uploaded_images(&dir))).await?;
     Ok(Json(crate::api::dto::NotificationImages { images }).into_response())

@@ -11,8 +11,7 @@ use axum::Json;
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::api::admin::require_any_admin;
-use crate::api::extract::AuthUser;
+use crate::api::permission::AnyAdmin;
 use crate::api::util::blocking;
 use crate::db;
 use crate::model::{PipelineTaskView, PipelineView};
@@ -39,10 +38,9 @@ pub struct ElementsQuery {
 /// of elements with per-treatment status + full-catalog counts.
 pub async fn list_elements(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
     Query(qy): Query<ElementsQuery>,
 ) -> Result<Response, Response> {
-    require_any_admin(&user)?;
     let filter = Filter {
         status: qy.status.unwrap_or_else(|| "attention".to_string()),
         kind: qy.kind.unwrap_or_else(|| "all".to_string()),
@@ -57,9 +55,8 @@ pub async fn list_elements(
 /// `GET /api/admin/pipeline` → every stage's health counts, in DAG order.
 pub async fn list_pipeline(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
 ) -> Result<Response, Response> {
-    require_any_admin(&user)?;
     let paused = state.jobs.pipeline_paused();
     let stages = blocking(move || {
         let mut out = Vec::with_capacity(STAGE_KEYS.len());
@@ -76,10 +73,9 @@ pub async fn list_pipeline(
 /// first, with a best-effort catalog title resolved for each subject.
 pub async fn failed_tasks(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
     AxPath(stage): AxPath<String>,
 ) -> Result<Response, Response> {
-    require_any_admin(&user)?;
     let (short, ..) = resolve(&stage).ok_or_else(unknown_stage)?;
     let tasks = blocking(move || {
         let mut tasks = db::pipeline::failed_tasks(&state.db, short, FAILED_LIMIT)?;

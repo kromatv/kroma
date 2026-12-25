@@ -9,13 +9,12 @@ use axum::{Json, Router};
 use serde_json::json;
 
 use crate::api::error::json_error;
-use crate::api::extract::AuthUser;
-use crate::api::permission::require;
+use crate::api::permission::LibraryManager;
 use crate::api::util::{query, service};
 use crate::db;
 use crate::i18n::AskedLocale;
 use crate::model::{
-    BulkMonitorBody, EpisodeMonitoringBody, MonitorBody, Permission, RequestKind, SearchUnitsBody,
+    BulkMonitorBody, EpisodeMonitoringBody, MonitorBody, RequestKind, SearchUnitsBody,
 };
 use crate::services::{monitoring, settings};
 use crate::state::SharedState;
@@ -44,9 +43,8 @@ fn kind_of(raw: &str) -> Result<RequestKind, Response> {
 
 pub async fn list(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: LibraryManager,
 ) -> Result<Response, Response> {
-    require(&user, Permission::LibraryManage)?;
     let today = crate::services::requests::today_ymd();
     let titles = query(&state.db, move |pool| {
         let conn = pool.get()?;
@@ -58,9 +56,8 @@ pub async fn list(
 
 pub async fn library(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: LibraryManager,
 ) -> Result<Response, Response> {
-    require(&user, Permission::LibraryManage)?;
     let today = crate::services::requests::today_ymd();
     let rows = query(&state.db, move |pool| {
         let conn = pool.get()?;
@@ -73,10 +70,9 @@ pub async fn library(
 /// `GET /api/monitoring/:kind/:tmdbId`: how a title is monitored, or 404.
 pub async fn one(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: LibraryManager,
     Path((kind, tmdb_id)): Path<(String, u64)>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::LibraryManage)?;
     let kind = kind_of(&kind)?;
     let title = query(&state.db, move |pool| {
         let conn = pool.get()?;
@@ -101,11 +97,10 @@ struct MonitorResult {
 /// `searchNow`, the answer also carries whether the search started.
 pub async fn monitor(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    LibraryManager(user): LibraryManager,
     Path((kind, tmdb_id)): Path<(String, u64)>,
     Json(body): Json<MonitorBody>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::LibraryManage)?;
     let kind = kind_of(&kind)?;
     let result = service(move || {
         let title = monitoring::monitor(&state, kind, tmdb_id, &body, Some(&user.id))?;
@@ -121,10 +116,9 @@ pub async fn monitor(
 
 pub async fn unmonitor(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: LibraryManager,
     Path((kind, tmdb_id)): Path<(String, u64)>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::LibraryManage)?;
     let kind = kind_of(&kind)?;
     let removed = service(move || monitoring::unmonitor(&state, kind, tmdb_id)).await?;
     Ok(Json(json!({ "ok": removed })).into_response())
@@ -132,11 +126,10 @@ pub async fn unmonitor(
 
 pub async fn episodes(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: LibraryManager,
     Path((kind, tmdb_id)): Path<(String, u64)>,
     Json(body): Json<EpisodeMonitoringBody>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::LibraryManage)?;
     if kind_of(&kind)? != RequestKind::Show {
         return Err(json_error(
             StatusCode::BAD_REQUEST,
@@ -152,11 +145,10 @@ pub async fn episodes(
 /// is downloaded on the caller's behalf, and a refusal carries its reason.
 pub async fn search(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: LibraryManager,
     Path((kind, tmdb_id)): Path<(String, u64)>,
     body: Option<Json<SearchUnitsBody>>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::LibraryManage)?;
     let kind = kind_of(&kind)?;
     let units = body.map(|Json(b)| b.units).unwrap_or_default();
     let answer = service(move || monitoring::search_now(&state, kind, tmdb_id, &units)).await?;
@@ -165,10 +157,9 @@ pub async fn search(
 
 pub async fn bulk(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    LibraryManager(user): LibraryManager,
     Json(body): Json<BulkMonitorBody>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::LibraryManage)?;
     if body.titles.len() > 500 {
         return Err(json_error(
             StatusCode::BAD_REQUEST,
@@ -190,10 +181,9 @@ pub async fn bulk(
 pub async fn ledger(
     State(state): State<SharedState>,
     AskedLocale(reader): AskedLocale,
-    AuthUser(user): AuthUser,
+    _: LibraryManager,
     Path((kind, tmdb_id)): Path<(String, u64)>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::LibraryManage)?;
     let kind = kind_of(&kind)?;
     let language = settings::metadata_language_for(&state.settings, &state.config, reader);
     let view = service(move || {
@@ -206,10 +196,9 @@ pub async fn ledger(
 pub async fn season_ledger(
     State(state): State<SharedState>,
     AskedLocale(reader): AskedLocale,
-    AuthUser(user): AuthUser,
+    _: LibraryManager,
     Path((kind, tmdb_id, season)): Path<(String, u64, u32)>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::LibraryManage)?;
     kind_of(&kind)?;
     let language = settings::metadata_language_for(&state.settings, &state.config, reader);
     let view = service(move || {

@@ -10,7 +10,7 @@ use serde::Deserialize;
 
 use crate::api::dto::{JoinRequestView, JoinRequests};
 use crate::api::error::lerr;
-use crate::api::extract::AuthUser;
+use crate::api::permission::UsersManager;
 use crate::api::sso::{provider_name, sign_in_config};
 use crate::api::util::query;
 use crate::db;
@@ -31,11 +31,7 @@ pub fn routes() -> Router<SharedState> {
 /// `GET /api/admin/join-requests` → `{ waiting, declined }`, oldest first. A
 /// waiting request's `username` is a name no account has yet, ready to be
 /// approved as it stands.
-pub async fn list(
-    State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
-) -> Result<Response, Response> {
-    super::require(&user, Permission::UsersManage)?;
+pub async fn list(State(state): State<SharedState>, _: UsersManager) -> Result<Response, Response> {
     let config = sign_in_config(&state);
     let (waiting, declined) = query(&state.db, |pool| {
         let mut waiting = db::list_join_requests(&pool, false)?;
@@ -73,11 +69,10 @@ pub struct ApproveBody {
 pub async fn approve_request(
     State(state): State<SharedState>,
     ReqLocale(loc): ReqLocale,
-    AuthUser(user): AuthUser,
+    _: UsersManager,
     Path(id): Path<String>,
     Json(body): Json<ApproveBody>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::UsersManage)?;
     let libraries = super::users::library_scope(body.libraries)
         .ok_or_else(|| lerr(loc, StatusCode::BAD_REQUEST, "admin.tooManyLibraries"))?;
     let permissions = body
@@ -116,10 +111,9 @@ fn let_in(pool: &db::Pool, id: &str, approval: &Approval) -> anyhow::Result<Appr
 pub async fn decline(
     State(state): State<SharedState>,
     ReqLocale(loc): ReqLocale,
-    AuthUser(user): AuthUser,
+    _: UsersManager,
     Path(id): Path<String>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::UsersManage)?;
     if query(&state.db, move |pool| db::block_join_request(&pool, &id)).await? {
         Ok(StatusCode::NO_CONTENT.into_response())
     } else {
@@ -132,10 +126,9 @@ pub async fn decline(
 pub async fn remove(
     State(state): State<SharedState>,
     ReqLocale(loc): ReqLocale,
-    AuthUser(user): AuthUser,
+    _: UsersManager,
     Path(id): Path<String>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::UsersManage)?;
     if query(&state.db, move |pool| db::delete_join_request(&pool, &id)).await? {
         Ok(StatusCode::NO_CONTENT.into_response())
     } else {

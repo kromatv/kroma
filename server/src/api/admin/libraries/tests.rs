@@ -2,29 +2,14 @@ use super::*;
 
 use serde_json::Value;
 
-use crate::model::User;
+use crate::api::test_support::account;
+use crate::model::{Permission, User};
 
 mod shared_folders;
 mod unreadable_list;
 
-pub(super) fn user_with(permissions: Vec<Permission>) -> User {
-    User {
-        id: "u1".into(),
-        email: "a@b.c".into(),
-        username: "admin".into(),
-        avatar_url: None,
-        language: None,
-        audio_language: None,
-        subtitle_language: None,
-        permissions,
-        libraries: crate::model::LibraryScope::All,
-        created_at: "2024-01-01T00:00:00Z".into(),
-        has_pin: false,
-    }
-}
-
-fn admin() -> User {
-    user_with(vec![Permission::LibraryManage])
+pub(super) fn admin() -> User {
+    account("u1", &[Permission::LibraryManage])
 }
 
 // Returns the whole `TestApp`, not just its `state`: the harness owns the
@@ -43,7 +28,7 @@ async fn create(state: &SharedState, name: &str, folders: Vec<&str>) -> Result<S
         kind: Some("movies".into()),
         folders: folders.into_iter().map(String::from).collect(),
     };
-    let res = create_library(State(state.clone()), AuthUser(admin()), Json(body)).await?;
+    let res = create_library(State(state.clone()), LibraryManager(admin()), Json(body)).await?;
     assert_eq!(res.status(), StatusCode::OK);
     let bytes = axum::body::to_bytes(res.into_body(), usize::MAX)
         .await
@@ -121,7 +106,7 @@ async fn a_library_needs_a_name() {
             kind: None,
             folders: Vec::new(),
         };
-        let err = create_library(State(state.clone()), AuthUser(admin()), Json(body))
+        let err = create_library(State(state.clone()), LibraryManager(admin()), Json(body))
             .await
             .unwrap_err();
         assert_eq!(err.status(), StatusCode::BAD_REQUEST);
@@ -130,29 +115,6 @@ async fn a_library_needs_a_name() {
         defs(&state).is_empty(),
         "a rejected create must not persist anything"
     );
-}
-
-#[tokio::test]
-async fn creating_a_library_needs_the_permission() {
-    let harness = app();
-    let state = harness.state.clone();
-    let body = CreateLibraryBody {
-        name: "Films".into(),
-        kind: None,
-        folders: Vec::new(),
-    };
-    let err = create_library(
-        State(state.clone()),
-        AuthUser(user_with(vec![
-            Permission::Playback,
-            Permission::UsersManage,
-        ])),
-        Json(body),
-    )
-    .await
-    .unwrap_err();
-    assert_eq!(err.status(), StatusCode::FORBIDDEN);
-    assert!(defs(&state).is_empty());
 }
 
 #[tokio::test]
@@ -167,7 +129,7 @@ async fn an_update_touches_only_the_fields_it_names() {
     };
     let res = update_library(
         State(state.clone()),
-        AuthUser(admin()),
+        LibraryManager(admin()),
         AxPath(id),
         Json(body),
     )
@@ -194,7 +156,7 @@ async fn an_update_can_turn_auto_scan_off_without_touching_anything_else() {
     };
     update_library(
         State(state.clone()),
-        AuthUser(admin()),
+        LibraryManager(admin()),
         AxPath(id),
         Json(body),
     )
@@ -218,7 +180,7 @@ async fn a_blank_new_name_is_ignored_rather_than_applied() {
     };
     update_library(
         State(state.clone()),
-        AuthUser(admin()),
+        LibraryManager(admin()),
         AxPath(id),
         Json(body),
     )
@@ -245,7 +207,7 @@ async fn replacing_the_folders_cleans_them_too() {
     };
     update_library(
         State(state.clone()),
-        AuthUser(admin()),
+        LibraryManager(admin()),
         AxPath(id),
         Json(body),
     )
@@ -269,7 +231,7 @@ async fn editing_a_library_that_is_not_there_is_a_404() {
     };
     let err = update_library(
         State(state.clone()),
-        AuthUser(admin()),
+        LibraryManager(admin()),
         AxPath("no-such-library".into()),
         Json(body),
     )
@@ -291,7 +253,7 @@ async fn deleting_removes_that_library_and_leaves_the_others() {
         .await
         .unwrap();
 
-    let res = delete_library(State(state.clone()), AuthUser(admin()), AxPath(films))
+    let res = delete_library(State(state.clone()), LibraryManager(admin()), AxPath(films))
         .await
         .unwrap();
     assert_eq!(res.status(), StatusCode::NO_CONTENT);
@@ -308,7 +270,7 @@ async fn deleting_a_library_that_is_not_there_is_a_404() {
     create(&state, "Films", vec!["/media/films"]).await.unwrap();
     let err = delete_library(
         State(state.clone()),
-        AuthUser(admin()),
+        LibraryManager(admin()),
         AxPath("ghost".into()),
     )
     .await
@@ -318,46 +280,17 @@ async fn deleting_a_library_that_is_not_there_is_a_404() {
 }
 
 #[tokio::test]
-async fn deleting_needs_the_permission() {
-    let harness = app();
-    let state = harness.state.clone();
-    let id = create(&state, "Films", vec!["/media/films"]).await.unwrap();
-    let err = delete_library(
-        State(state.clone()),
-        AuthUser(user_with(vec![Permission::Playback])),
-        AxPath(id),
-    )
-    .await
-    .unwrap_err();
-    assert_eq!(err.status(), StatusCode::FORBIDDEN);
-    assert_eq!(
-        defs(&state).len(),
-        1,
-        "a refused delete must not remove anything"
-    );
-}
-
-#[tokio::test]
-async fn a_scan_can_be_kicked_by_hand_and_is_gated() {
+async fn a_scan_can_be_started_by_hand() {
     let harness = app();
     let state = harness.state.clone();
     let res = scan_library(
         State(state.clone()),
-        AuthUser(admin()),
+        LibraryManager(admin()),
         AxPath("any".into()),
     )
     .await
     .unwrap();
     assert_eq!(res.status(), StatusCode::OK);
-
-    let err = scan_library(
-        State(state.clone()),
-        AuthUser(user_with(vec![Permission::Playback])),
-        AxPath("any".into()),
-    )
-    .await
-    .unwrap_err();
-    assert_eq!(err.status(), StatusCode::FORBIDDEN);
 }
 
 #[tokio::test]
@@ -366,7 +299,7 @@ async fn the_list_reports_every_library_with_a_zeroed_card() {
     let state = harness.state.clone();
     create(&state, "Films", vec!["/media/films"]).await.unwrap();
 
-    let res = list_libraries(State(state.clone()), AuthUser(admin()))
+    let res = list_libraries(State(state.clone()), AnyAdmin(admin()))
         .await
         .unwrap();
     assert_eq!(res.status(), StatusCode::OK);
@@ -382,27 +315,6 @@ async fn the_list_reports_every_library_with_a_zeroed_card() {
     assert_eq!(libs[0]["itemCount"], 0);
     assert_eq!(libs[0]["sizeBytes"], 0);
     assert_eq!(libs[0]["autoScan"], true);
-}
-
-#[tokio::test]
-async fn the_list_is_open_to_any_admin_not_just_a_library_manager() {
-    let harness = app();
-    let state = harness.state.clone();
-    let res = list_libraries(
-        State(state.clone()),
-        AuthUser(user_with(vec![Permission::UsersManage])),
-    )
-    .await
-    .unwrap();
-    assert_eq!(res.status(), StatusCode::OK);
-
-    let err = list_libraries(
-        State(state.clone()),
-        AuthUser(user_with(vec![Permission::Playback])),
-    )
-    .await
-    .unwrap_err();
-    assert_eq!(err.status(), StatusCode::FORBIDDEN);
 }
 
 #[test]

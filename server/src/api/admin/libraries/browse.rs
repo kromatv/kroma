@@ -12,10 +12,10 @@ use axum::Json;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use crate::api::admin::{require, user_locale};
+use crate::api::permission::LibraryManager;
+use crate::api::admin::user_locale;
 use crate::api::error::lerr;
-use crate::api::extract::AuthUser;
-use crate::model::{Permission, User};
+use crate::model::User;
 use crate::services::folders::{self, FolderRefusal, volume_roots};
 
 #[cfg(test)]
@@ -30,10 +30,9 @@ pub struct BrowseQuery {
 /// path }] }`. With no `path`, the roots: Synology `volumeN` dirs, else `/`.
 /// Hidden and DSM system folders (`@eaDir`, `#recycle`) are left out.
 pub async fn browse_libraries(
-    AuthUser(user): AuthUser,
+    LibraryManager(user): LibraryManager,
     Query(q): Query<BrowseQuery>,
 ) -> Result<Response, Response> {
-    require(&user, Permission::LibraryManage)?;
     let raw = q.path.unwrap_or_default();
     let browsed = tokio::task::spawn_blocking(move || browse_dirs(&raw, volume_roots()))
         .await

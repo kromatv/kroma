@@ -9,6 +9,7 @@ use serde_json::json;
 
 use crate::api::error::json_error;
 use crate::api::extract::AuthUser;
+use crate::api::permission::AnyAdmin;
 use crate::api::util::query;
 use crate::db;
 use crate::state::SharedState;
@@ -66,9 +67,8 @@ pub async fn plays(
 /// named.
 pub async fn libraries(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
 ) -> Result<Response, Response> {
-    super::super::require_any_admin(&user)?;
     let libraries = query(&state.db, move |pool| db::history_libraries(&pool)).await?;
     Ok(Json(json!({ "libraries": libraries })).into_response())
 }

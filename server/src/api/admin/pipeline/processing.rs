@@ -9,9 +9,8 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 
-use crate::api::admin::require_any_admin;
 use crate::api::error::json_error;
-use crate::api::extract::AuthUser;
+use crate::api::permission::AnyAdmin;
 use crate::api::util::query;
 use crate::db;
 use crate::model::{ElementProcessing, Kind, MediaItem, ShowDetail, Treatment};
@@ -43,10 +42,9 @@ impl Stage<'_> {
 /// probe/storyboard/markers (their metadata/embedding live on the show).
 pub async fn item_processing(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
     AxPath(id): AxPath<String>,
 ) -> Result<Response, Response> {
-    require_any_admin(&user)?;
     let treatments = query(&state.db, move |pool| {
         let item = db::get_item(&pool, &id)?;
         item.map(|item| item_treatments(&pool, &item)).transpose()
@@ -82,10 +80,9 @@ fn season_subject(episode: &MediaItem) -> Option<String> {
 #[tracing::instrument(level = "trace", skip_all)]
 pub async fn show_processing(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
     AxPath(id): AxPath<String>,
 ) -> Result<Response, Response> {
-    require_any_admin(&user)?;
     let treatments = query(&state.db, move |pool| {
         let show = db::get_show(&pool, &id)?;
         show.map(|show| show_treatments(&pool, &show)).transpose()

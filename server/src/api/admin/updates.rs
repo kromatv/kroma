@@ -8,9 +8,8 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 
 use crate::api::error::lerr;
-use crate::api::extract::AuthUser;
+use crate::api::permission::{AnyAdmin, SettingsManager};
 use crate::api::util::blocking;
-use crate::model::Permission;
 use crate::services::updates;
 use crate::state::SharedState;
 
@@ -25,10 +24,9 @@ pub fn routes() -> Router<SharedState> {
 
 pub async fn install(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
     Json(target): Json<updates::Target>,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let result = tokio::task::spawn_blocking(move || updates::install(&state, target))
         .await
         .map_err(|_| {
@@ -44,9 +42,8 @@ pub async fn install(
 /// nothing would, or while an update is being applied.
 pub async fn restart(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    SettingsManager(user): SettingsManager,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let refused = |key| lerr(super::user_locale(&user), StatusCode::CONFLICT, key);
     match blocking(move || Ok(updates::restart(&state))).await? {
         Ok(()) => Ok(StatusCode::ACCEPTED.into_response()),
@@ -57,20 +54,15 @@ pub async fn restart(
 
 /// `GET /api/admin/updates` → the running build, the last answer of the
 /// owner's channel, and whether it is newer.
-pub async fn status(
-    State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
-) -> Result<Response, Response> {
-    super::require_any_admin(&user)?;
+pub async fn status(State(state): State<SharedState>, _: AnyAdmin) -> Result<Response, Response> {
     Ok(Json(updates::status(&state)).into_response())
 }
 
 /// `POST /api/admin/updates/check` → ask the channel now, store the answer.
 pub async fn check(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: SettingsManager,
 ) -> Result<Response, Response> {
-    super::require(&user, Permission::SettingsManage)?;
     let status = blocking(move || updates::check(&state)).await?;
     Ok(Json(status).into_response())
 }

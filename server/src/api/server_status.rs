@@ -13,7 +13,7 @@ use serde::Deserialize;
 
 use crate::api::error::json_error;
 use crate::api::etag;
-use crate::api::extract::AuthUser;
+use crate::api::permission::{AnyAdmin, LibraryManager};
 use crate::api::util::blocking;
 use crate::state::SharedState;
 
@@ -91,9 +91,8 @@ pub async fn time() -> Response {
 /// concurrent walk can race a watch-triggered run on the same DB.
 pub async fn rescan(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: LibraryManager,
 ) -> Result<Response, Response> {
-    crate::api::admin::require(&user, crate::model::Permission::LibraryManage)?;
     use crate::services::jobs::{JobKey, TriggerError};
     match state
         .jobs
@@ -135,10 +134,9 @@ pub struct LogsQuery {
 /// `text/plain`. Reads the most-recently-modified file under `<data>/logs/`.
 pub async fn logs(
     State(state): State<SharedState>,
-    AuthUser(user): AuthUser,
+    _: AnyAdmin,
     Query(q): Query<LogsQuery>,
 ) -> Result<Response, Response> {
-    crate::api::admin::require_any_admin(&user)?;
     let dir = state.config.logs_dir();
     let tail = q.tail.unwrap_or(200).min(5000);
 
