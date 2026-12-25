@@ -41,8 +41,7 @@ impl<'a> Reserve<'a> {
         let Some(speed) = self.line.took(bytes) else {
             return Ok(());
         };
-        let ahead = round_trip(self.server)? * ROUND_TRIPS;
-        self.hold((speed * ahead.as_secs_f64()) as usize)
+        self.hold(ahead(speed, round_trip(self.server)?))
     }
 
     fn hold(&mut self, bytes: usize) -> io::Result<()> {
@@ -63,6 +62,10 @@ impl<'a> Reserve<'a> {
             c_int::try_from(room).unwrap_or(c_int::MAX),
         )
     }
+}
+
+fn ahead(speed: f64, round_trip: Duration) -> usize {
+    (speed * (round_trip * ROUND_TRIPS).as_secs_f64()) as usize
 }
 
 /// How fast a line takes what it is given.
@@ -133,6 +136,11 @@ mod tests {
         assert_eq!(first, 2 * AT_FIRST);
         assert_eq!(more, 2 * (AT_FIRST + 32 * 1024));
         assert_eq!(room(&server), more);
+    }
+
+    #[test]
+    fn it_holds_two_round_trips_to_the_server_at_the_lines_speed() {
+        assert_eq!(ahead(1_000_000.0, Duration::from_millis(125)), 250_000);
     }
 
     #[tokio::test(start_paused = true)]
