@@ -1,6 +1,6 @@
 # KROMA Privacy Policy
 
-**Last updated: 22 December 2026**
+**Last updated: 25 December 2026**
 
 KROMA is a client for a media server **you** run. It is not a streaming service:
 we host no catalogue, we hold no account for you, and the films and series you
@@ -10,10 +10,12 @@ and desktop apps, and the web client.
 
 ## The short version
 
-**The apps collect nothing.** KROMA contains no analytics, no advertising and no
-tracking of any kind. There is no KROMA account to create, so there is nothing
-for us to hold. The app talks to the server you point it at, and (unless you
-sign in) to nothing else at all.
+**The apps collect nothing for us.** KROMA contains no analytics of its own, no
+advertising and no tracking of any kind. There is no KROMA account to create, so
+there is nothing for us to hold. The app talks to the server you point it at,
+and (unless you sign in) to nothing else at all, with one exception for
+casting: Google's own code finds a Chromecast, as described
+[below](#what-the-app-connects-to).
 
 **Your server counts itself among the KROMA installs running in the world, and
 you can stop it.** The server software sends us a single anonymous payload a
@@ -61,6 +63,17 @@ request.
 updates when it starts and every six hours after that, by fetching a release file
 from GitHub. GitHub therefore sees the request's IP address and user-agent. The
 TV, mobile and web clients do not do this.
+
+**4. Google, for casting, in the mobile app and in Chrome.** The mobile app finds a
+Chromecast with Google's own Cast library. On Android, that library reports to
+Google how casting is used: that it looked for a device, that a session began or
+ended, the model of the phone, and the name and version of the app. Google
+[says](https://developers.google.com/cast/docs/android_sender/data_disclosure)
+that these reports hold nothing that can be traced back to a person, and lets
+neither you nor us switch them off. On iPhone and iPad, we switch the library's
+diagnostics off. In Chrome and the browsers built on it, the web client loads
+Google's casting script from `www.gstatic.com`, so Google sees that request the
+way any request is seen.
 
 Two things your **server** reaches, which are its connections and not the app's.
 It fetches the official module catalog from `modules.kroma.tv` at every start, so
