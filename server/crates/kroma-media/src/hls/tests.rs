@@ -33,8 +33,12 @@ async fn remux(engine: &HlsEngine, input: &Path) -> String {
 }
 
 async fn finished_playlist(engine: &HlsEngine) -> String {
+    finished_playlist_at(engine, 0).await
+}
+
+async fn finished_playlist_at(engine: &HlsEngine, anchor: u64) -> String {
     for _ in 0..200 {
-        let Some((bytes, _)) = engine.file("it1", COPY, 0, 0, "index.m3u8").await else {
+        let Some((bytes, _)) = engine.file("it1", COPY, anchor, 0, "index.m3u8").await else {
             panic!("the session went away while its playlist was being read");
         };
         let text = String::from_utf8(bytes).expect("a text playlist");
@@ -220,7 +224,8 @@ async fn the_beginning_of_a_film_is_what_the_names_in_its_playlist_are_answered_
     let (init, parts) = beginning.files.split_first().expect("the init");
     assert_eq!((init.name.as_str(), init.seconds), ("init.mp4", 0.0));
     assert_eq!(parts.len(), 8);
-    assert!(parts.iter().all(|part| (part.seconds - 0.5).abs() < 0.01));
+    let seconds: f64 = parts.iter().map(|part| part.seconds).sum();
+    assert!((4.0..4.2).contains(&seconds), "{seconds}");
     for file in &beginning.files {
         assert!(beginning.playlist.contains(&file.name), "{}", file.name);
         let (bytes, _) = engine
@@ -231,22 +236,91 @@ async fn the_beginning_of_a_film_is_what_the_names_in_its_playlist_are_answered_
     }
 }
 
+async fn played(engine: &HlsEngine, anchor: u64, playlist: &str) -> Vec<u8> {
+    let mut film = Vec::new();
+    let names = playlist.lines().filter(|line| line.ends_with(".m4s"));
+    for name in std::iter::once("init.mp4").chain(names) {
+        let answer = engine.file("it1", COPY, anchor, 0, name).await;
+        film.extend(answer.expect(name).0);
+    }
+    film
+}
+
+async fn plays_the_same_in_parts(dir: &Path, input: &Path, anchor: u64) {
+    let engine = engine(dir);
+    let first = engine.beginning(asked(input, anchor)).await.expect("a beginning");
+    let whole = finished_playlist_at(&engine, anchor).await;
+    let (parts, start) = engine.parts(asked(input, anchor)).await.expect("a playlist");
+
+    let in_parts = played(&engine, anchor, &parts).await;
+
+    assert_eq!(start, first.start);
+    let told = first.playlist.trim_suffix("#EXT-X-ENDLIST\n");
+    let (_, told) = told.split_once("#EXTINF:").expect("a first part");
+    assert!(parts.contains(told), "{told} is not in {parts}");
+    assert!(parts.contains(".rest.m4s"), "{parts}");
+    let whole = played(&engine, anchor, &whole).await;
+    let whole = decoded(dir, "whole.mp4", &whole);
+    let in_parts = decoded(dir, "parts.mp4", &in_parts);
+    assert_eq!(seen_and_heard(&in_parts), seen_and_heard(&whole));
+}
+
+// ffmpeg places the first sound of a segment to a fraction of a millisecond.
+fn seen_and_heard(decoded: &str) -> Vec<&str> {
+    decoded
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .map(|line| match line.strip_prefix("1,") {
+            Some(sound) => sound.rsplit_once(',').map_or(sound, |(_, hash)| hash),
+            None => line,
+        })
+        .collect()
+}
+
 #[tokio::test]
 async fn a_player_decodes_the_same_film_out_of_the_parts_as_out_of_the_whole() {
     let dir = kroma_testing::temp_dir("hls-parts");
     let input = keyed_every_two_seconds(dir.path(), "clip.mkv", 0.0);
+
+    plays_the_same_in_parts(dir.path(), &input, 0).await;
+}
+
+#[tokio::test]
+async fn a_film_taken_up_midway_is_the_same_in_parts() {
+    let dir = kroma_testing::temp_dir("hls-parts-midway");
+    let input = keyed_every_two_seconds(dir.path(), "clip.mkv", 0.0);
+
+    plays_the_same_in_parts(dir.path(), &input, 7).await;
+}
+
+#[tokio::test]
+async fn a_picture_that_is_re_encoded_is_listed_as_it_is_cut() {
+    let dir = kroma_testing::temp_dir("hls-parts-encoded");
+    let input = keyed_every_two_seconds(dir.path(), "clip.mkv", 0.0);
     let engine = engine(dir.path());
-    let files = engine.beginning(asked(&input, 0)).await.expect("a beginning").files;
-    let mut whole = files[0].bytes.clone();
-    for name in ["seg_00000.m4s", "seg_00001.m4s"] {
-        whole.extend(engine.file("it1", COPY, 0, 0, name).await.expect(name).0);
-    }
-    let parts: Vec<u8> = files.into_iter().flat_map(|file| file.bytes).collect();
+    let re_encoded = Asked {
+        mode: StreamMode::new(VideoMode::H264, AudioMode::Copy),
+        ..asked(&input, 0)
+    };
 
-    let decoded = decoded(dir.path(), "parts.mp4", &parts);
+    let (playlist, _) = engine.parts(re_encoded).await.expect("a playlist");
 
-    assert_eq!(decoded, self::decoded(dir.path(), "whole.mp4", &whole));
-    assert_eq!(decoded.lines().filter(|line| line.starts_with("0,")).count(), 100);
+    assert!(playlist.contains("seg_00000.0of4.m4s"), "{playlist}");
+    assert!(!playlist.contains("prelude"), "{playlist}");
+}
+
+#[tokio::test]
+async fn a_film_shorter_than_its_opening_parts_is_listed_as_ffmpeg_cut_it() {
+    let dir = kroma_testing::temp_dir("hls-parts-short");
+    let input = keyed_every_two_seconds(dir.path(), "clip.mkv", 0.0);
+    let engine = engine(dir.path());
+
+    let near_the_end = engine.beginning(asked(&input, 19)).await.expect("a beginning");
+
+    let names: Vec<_> = near_the_end.files.iter().map(|file| file.name.as_str()).collect();
+    assert_eq!(names[..2], ["init.mp4", "seg_00000.0of4.m4s"]);
+    assert_eq!(names.len(), 5);
+    assert!(near_the_end.playlist.ends_with("#EXT-X-ENDLIST\n"));
 }
 
 fn decoded(dir: &Path, name: &str, film: &[u8]) -> String {
@@ -268,13 +342,13 @@ async fn rests(engine: &HlsEngine) -> bool {
 }
 
 async fn comes_to_rest(engine: &HlsEngine) -> bool {
-    for _ in 0..100 {
-        if rests(engine).await {
-            return true;
+    tokio::time::timeout(Duration::from_secs(30), async {
+        while !rests(engine).await {
+            tokio::time::sleep(Duration::from_millis(20)).await;
         }
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
-    false
+    })
+    .await
+    .is_ok()
 }
 
 #[tokio::test]

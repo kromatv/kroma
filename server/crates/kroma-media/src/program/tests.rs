@@ -273,7 +273,9 @@ async fn the_beginning_answers_the_playlist_and_the_film_it_lists_in_one_go() {
         panic!("a playlist and an init");
     };
     assert_eq!(first.name, "/film/parts.m3u8?t=tok");
-    assert_eq!(String::from_utf8_lossy(&first.bytes), playlist);
+    let begun = String::from_utf8_lossy(&first.bytes);
+    assert!(begun.contains("#EXTINF:"));
+    assert!(playlist.starts_with(begun.trim_end_matches("#EXT-X-ENDLIST\n")));
     assert_eq!(init.name, "init.mp4");
     assert!(film.iter().all(|part| playlist.contains(&format!("{}?t=tok", part.name))));
     assert!(film.iter().all(|part| part.seconds > 0.0 && part.bytes.starts_with(b"\0\0\0\x18styp")));

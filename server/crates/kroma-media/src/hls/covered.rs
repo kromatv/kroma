@@ -11,7 +11,7 @@ use super::session::{Session, Sessions};
 pub(super) struct Covered {
     pub(super) answer: Answer,
     pub(super) session: Arc<Session>,
-    pub(super) playlist: Vec<u8>,
+    pub(super) playlist: String,
     pub(super) start: f64,
 }
 
@@ -102,7 +102,7 @@ fn covered(answer: Answer, session: Arc<Session>, cut: Cut) -> Covered {
         start: session.start.secs() + answer.shift.seconds(),
         answer,
         session,
-        playlist: cut.playlist.into_bytes(),
+        playlist: cut.playlist,
     }
 }
 

@@ -125,6 +125,7 @@ impl Sessions {
     pub(super) async fn rest_until_played(&self, key: &str) {
         let session = self.inner.lock().await.get(key).cloned();
         if let Some(session) = session {
+            session.opening().await;
             session.rest_until_played().await;
         }
     }

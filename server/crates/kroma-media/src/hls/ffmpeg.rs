@@ -11,7 +11,9 @@ use crate::input;
 
 use super::hwaccel::Pipeline;
 use super::listing::{GROUP_SECONDS, PIECE_SECONDS};
-use super::naming::contains;
+use super::naming::{INIT, contains};
+use super::prelude;
+use super::produced::PLAYLIST;
 use super::start::seeks;
 use super::{StreamMode, VideoMode};
 
@@ -75,12 +77,14 @@ pub struct Remux<'a> {
     pub start_secs: f64,
     pub burst: bool,
     pub pipeline: Pipeline,
+    /// Whether the [`prelude`] is written beside the segments.
+    pub(super) prelude: bool,
 }
 
 impl Remux<'_> {
     /// Starts ffmpeg writing this remux into `dir`.
     pub async fn spawn_into(&self, dir: &Path) -> std::io::Result<Child> {
-        tokio::fs::create_dir_all(dir).await?;
+        tokio::fs::create_dir_all(dir.join(prelude::DIR)).await?;
         let log = match tokio::fs::File::create(dir.join("ffmpeg.log")).await {
             Ok(file) => Stdio::from(file.into_std().await),
             Err(_) => Stdio::null(),
@@ -98,6 +102,7 @@ impl Remux<'_> {
         cmd.args(["-v", "error", "-nostdin"]);
         self.decoder(&mut cmd);
         self.source(&mut cmd);
+        self.tracks(&mut cmd);
         self.picture(&mut cmd);
         self.sound(&mut cmd);
         // A second is fine-grained enough for a dashboard and cheap enough that a
@@ -106,7 +111,20 @@ impl Remux<'_> {
         cmd.arg("-progress")
             .arg(dir.join(super::progress::FILE))
             .args(["-stats_period", "1"]);
-        hls_output(&mut cmd, dir);
+        let every = f64::from(PIECE_SECONDS);
+        hls_output(&mut cmd, dir, (every, "independent_segments"));
+        if self.prelude {
+            self.tracks(&mut cmd);
+            self.picture(&mut cmd);
+            self.sound(&mut cmd);
+            let until = prelude::written_until(self.start_secs);
+            cmd.arg("-to").arg(format!("{until:.3}"));
+            hls_output(
+                &mut cmd,
+                &dir.join(prelude::DIR),
+                (prelude::PIECE_SECONDS, "split_by_time"),
+            );
+        }
         cmd
     }
 
@@ -119,7 +137,7 @@ impl Remux<'_> {
     // cannot keep a 4K source ahead of the player.
     fn decoder(&self, cmd: &mut Command) {
         if self.copies_the_picture() {
-            cmd.args(["-threads", "1"]);
+            cmd.args(["-threads", "1", "-copytb", "1"]);
         } else {
             // Puts the decode on the device too where there is one, so a 4K source
             // never touches the CPU on its way to a 1080p screen.
@@ -148,6 +166,9 @@ impl Remux<'_> {
         if seeking {
             cmd.args(["-copyts", "-start_at_zero"]); // keep source timestamps so video + audio stay on one timeline
         }
+    }
+
+    fn tracks(&self, cmd: &mut Command) {
         cmd.args(["-map", "0:v:0"])
             .arg("-map")
             .arg(format!("0:a:{}", self.audio));
@@ -183,17 +204,18 @@ impl Remux<'_> {
     }
 }
 
-fn hls_output(cmd: &mut Command, dir: &Path) {
-    let hls_time = PIECE_SECONDS.to_string();
-    cmd.args(["-f", "hls", "-hls_time", hls_time.as_str()])
+fn hls_output(cmd: &mut Command, dir: &Path, (every, cut): (f64, &str)) {
+    cmd.args(["-f", "hls", "-hls_time"])
+        .arg(every.to_string())
         .args(["-hls_playlist_type", "event"])
         .args(["-hls_segment_type", "fmp4"])
         .args(["-hls_segment_options", "movflags=+skip_sidx"])
-        .args(["-hls_fmp4_init_filename", "init.mp4"])
+        .args(["-hls_fmp4_init_filename", INIT])
         .arg("-hls_segment_filename")
         .arg(dir.join(SEGMENT_PATTERN))
-        .args(["-hls_flags", "independent_segments+temp_file"])
-        .arg(dir.join("index.m3u8"));
+        .arg("-hls_flags")
+        .arg(format!("{cut}+temp_file"))
+        .arg(dir.join(PLAYLIST));
 }
 
 #[cfg(test)]

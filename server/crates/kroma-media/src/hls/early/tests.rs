@@ -19,6 +19,7 @@ fn remux(input: &Path, start_secs: f64) -> Remux<'_> {
             accel: SOFTWARE,
             effort: Effort::Quality,
         },
+        prelude: false,
     }
 }
 
