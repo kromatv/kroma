@@ -74,7 +74,7 @@ export async function connectDirect(
   if (isLanBase(client.route.canonical)) {
     return { kind: 'canonical', reason: 'no-route' };
   }
-  const challenge = options.offer ? Promise.resolve(options.offer) : askDirectOffer(client);
+  const challenge = Promise.resolve(options.offer ?? askDirectOffer(client));
   const known = options.routesFrom ?? (await challenge);
   if (!known) {
     return { kind: 'unknown' };
@@ -92,8 +92,8 @@ export async function connectDirect(
   if (!offer) {
     return { kind: 'unknown' };
   }
-  const sameServer = offer.instanceId === known.instanceId;
-  return settle(client, sameServer ? await judged(route, offer, { client, probe }) : UNPROVEN);
+  const judge = { client, probe, instanceId: known.instanceId };
+  return settle(client, await judged(route, offer, judge));
 }
 
 interface Probe {
@@ -112,10 +112,12 @@ function usualPatience(route: string): number {
 interface Judge {
   client: KromaClient;
   probe: Probe;
+  instanceId: string;
 }
 
 async function judged(route: string, offer: DirectOffer, judge: Judge): Promise<DirectOutcome> {
-  if (!(await answers(route, offer, judge.probe))) {
+  const sameServer = offer.instanceId === judge.instanceId;
+  if (!sameServer || !(await answers(route, offer, judge.probe))) {
     return UNPROVEN;
   }
   return (await isNearEnough(route, judge)) ? { kind: 'direct', route } : FAR;

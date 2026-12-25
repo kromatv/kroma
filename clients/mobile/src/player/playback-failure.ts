@@ -1,5 +1,6 @@
 import { ApiErrorBody, apiErrorBody, KromaApiError } from '@kromatv/client';
-import type { Translate } from '@kromatv/i18n';
+import type { MessageKey, Translate } from '@kromatv/i18n';
+import type { IconName } from '@kromatv/ui/kit';
 import { z } from 'zod';
 
 export interface PlaybackFailure {
@@ -97,19 +98,17 @@ export async function diagnosePlaybackFailure(
   }
 }
 
-export function playbackFailureCopy(failure: PlaybackFailure | null | undefined, t: Translate) {
-  switch (failure?.kind) {
-    case 'missing':
-      return { title: t('player.streamMissing'), message: t('player.streamMissingHint') };
-    case 'denied':
-      return { title: t('player.streamDenied'), message: t('player.streamDeniedHint') };
-    case 'network':
-      return { title: t('player.connectionFailed'), message: t('player.connectionFailedHint') };
-    case 'unsupported':
-      return { title: t('player.fileUnreadable'), message: t('player.cantPlayHint') };
-    case 'server':
-      return { title: t('player.streamFailed'), message: t('player.streamFailedHint') };
-    default:
-      return { title: t('player.cantPlay'), message: t('player.cantPlayHint') };
-  }
+const LOOKS = {
+  missing: ['file-off', 'player.streamMissing', 'player.streamMissingHint'],
+  denied: ['lock', 'player.streamDenied', 'player.streamDeniedHint'],
+  network: ['wifi-off', 'player.connectionFailed', 'player.connectionFailedHint'],
+  unsupported: ['movie-off', 'player.fileUnreadable', 'player.cantPlayHint'],
+  server: ['server-off', 'player.streamFailed', 'player.streamFailedHint'],
+  unknown: ['alert-triangle', 'player.cantPlay', 'player.cantPlayHint'],
+} as const satisfies Record<FailureKind, readonly [IconName, MessageKey, MessageKey]>;
+
+/** What the player shows of `failure`: its icon, its words and the raw cause. */
+export function playbackTrouble(failure: PlaybackFailure | null | undefined, t: Translate) {
+  const [icon, title, hint] = LOOKS[failure?.kind ?? 'unknown'];
+  return { icon, title: t(title), hint: t(hint), detail: failure?.detail };
 }

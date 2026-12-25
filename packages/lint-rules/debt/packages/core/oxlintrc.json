@@ -2,16 +2,8 @@
   "overrides": [
     {
       "files": [
-        "packages/core/src/auth/layout.ts",
-        "packages/core/src/connection/server-origin.ts",
-        "packages/core/src/direct/connect-direct.ts",
-        "packages/core/src/direct/lan-base.ts",
         "packages/core/src/handoff/nearby.test.ts",
-        "packages/core/src/hevc/audio-support.ts",
-        "packages/core/src/hevc/capabilities.ts",
-        "packages/core/src/hevc/directplay.fixture.ts",
-        "packages/core/src/hevc/directplay.ts",
-        "packages/core/src/playback/playback-wait.ts"
+        "packages/core/src/hevc/directplay.fixture.ts"
       ],
       "rules": {
         "eslint/complexity": "off"
@@ -27,13 +19,8 @@
       "files": [
         "packages/core/src/auth/auth.ts",
         "packages/core/src/handoff/beacon.fixture.ts",
-        "packages/core/src/handoff/sources.ts",
-        "packages/core/src/hevc/capabilities.ts",
-        "packages/core/src/hevc/directplay.ts",
         "packages/core/src/playback/fake-video.fixture.ts",
-        "packages/core/src/playback/playback-stall.ts",
-        "packages/core/src/progress-queue/queue.ts",
-        "packages/core/src/react/handoff-picker.ts"
+        "packages/core/src/progress-queue/queue.ts"
       ],
       "rules": {
         "eslint/max-lines-per-function": "off"
@@ -41,12 +28,9 @@
     },
     {
       "files": [
-        "packages/core/src/auth/auth.ts",
         "packages/core/src/notifications/notification-labels.test.ts",
         "packages/core/src/playback/playback-stall.ts",
-        "packages/core/src/playback/player.ts",
-        "packages/core/src/progress-queue/queue.ts",
-        "packages/core/src/react/handoff-picker.ts"
+        "packages/core/src/playback/player.ts"
       ],
       "rules": {
         "eslint/max-params": "off"
@@ -72,10 +56,8 @@
     {
       "files": [
         "packages/core/src/device/local-ip.test.ts",
-        "packages/core/src/format/format.ts",
         "packages/core/src/notifications/notification-prefs.ts",
         "packages/core/src/playback/playback-stall.test.ts",
-        "packages/core/src/react/handoff-picker.ts",
         "packages/core/vite/index.test.ts"
       ],
       "rules": {

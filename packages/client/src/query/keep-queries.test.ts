@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { keepQueries, type KeptStore } from './keep-queries';
 import type { KeptQuery } from './kept-queries';
 
@@ -30,10 +30,6 @@ function spyStore() {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('saving what an account read', () => {

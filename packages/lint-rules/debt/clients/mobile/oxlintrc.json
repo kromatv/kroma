@@ -4,7 +4,6 @@
       "files": [
         "clients/mobile/src/components/onboarding-screen.component.tsx",
         "clients/mobile/src/lib/session/boot.hook.ts",
-        "clients/mobile/src/player/player-status-screen.component.tsx",
         "clients/mobile/src/player/scrub-bar.component.tsx"
       ],
       "rules": {
@@ -43,7 +42,6 @@
         "clients/mobile/src/player/player-chrome.component.tsx",
         "clients/mobile/src/player/player-layout.component.tsx",
         "clients/mobile/src/player/player-panel.component.tsx",
-        "clients/mobile/src/player/player-status-screen.component.tsx",
         "clients/mobile/src/player/portrait-header.component.tsx",
         "clients/mobile/src/player/portrait-playback-strip.component.tsx",
         "clients/mobile/src/player/scrub-bar.component.tsx",

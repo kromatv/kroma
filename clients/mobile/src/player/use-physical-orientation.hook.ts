@@ -1,6 +1,7 @@
 import { Accelerometer } from 'expo-sensors';
 import { useEffect, useState } from 'react';
-import { type PhysicalOrientation, steadyPosture } from './physical-orientation';
+import { screenSide } from '../../modules/screen-turn';
+import { type PhysicalOrientation, steadyPosture, systemTurn } from './physical-orientation';
 
 const SAMPLE_INTERVAL_MS = 100;
 
@@ -10,7 +11,7 @@ interface PostureWatch {
 }
 
 function watchPosture({ onAvailable, onPosture }: PostureWatch): () => void {
-  const read = steadyPosture();
+  const read = steadyPosture(systemTurn(screenSide));
   let active = true;
   let subscription: { remove: () => void } | undefined;
   const settle = (available: boolean) => {
@@ -38,8 +39,9 @@ function watchPosture({ onAvailable, onPosture }: PostureWatch): () => void {
   };
 }
 
-/** How the phone is held, whatever way its screen is locked. `available` is null
- * until the phone says whether it can tell. */
+/** How the phone is held, though the app keeps its screen upright, as long as the
+ * person lets it turn: with the rotation lock on, the posture stays as it was.
+ * `available` is null until the phone says whether it can tell. */
 export function usePhysicalOrientation({ enabled = true }: { enabled?: boolean } = {}) {
   const [available, setAvailable] = useState(enabled ? null : false);
   const [orientation, setOrientation] = useState<PhysicalOrientation | null>(null);

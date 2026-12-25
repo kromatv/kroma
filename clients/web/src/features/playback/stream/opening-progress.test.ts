@@ -2,7 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import { UserId } from '@kromatv/client/accounts';
 import { ItemId } from '@kromatv/client/media';
 import { createQueryClient } from '@kromatv/client/query';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import {
   askOpeningProgress,
   openingProgress,
@@ -19,8 +19,6 @@ beforeEach(() => {
   answers.mockImplementation(async () => Response.json(null));
   client = createQueryClient({ baseUrl: 'https://home.test', fetch: answers });
 });
-
-afterEach(() => vi.useRealTimers());
 
 it('gives the answer asked for ahead to everyone who opens the film with it', async () => {
   void askOpeningProgress(client, FILM);

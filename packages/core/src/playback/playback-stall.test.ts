@@ -202,15 +202,17 @@ function target(over: Partial<Record<string, unknown>> = {}) {
   return { calls, move: (by: number) => (at += by) };
 }
 
+const poll = (times: number) => vi.advanceTimersByTime(STALL_POLL_MS * times);
+
 describe('driveStallRecovery', () => {
   it('climbs the ladder in order and stops the interval when told', () => {
     vi.useFakeTimers();
     const t = target({ nudge: vi.fn() });
 
     const stop = driveStallRecovery(t.calls, vi.fn());
-    vi.advanceTimersByTime(STALL_POLL_MS * 18);
+    poll(18);
     stop();
-    vi.advanceTimersByTime(STALL_POLL_MS * 18);
+    poll(18);
 
     expect(t.calls.nudge).toHaveBeenCalledTimes(2);
     expect(t.calls.recover).toHaveBeenCalledTimes(1);
@@ -222,7 +224,7 @@ describe('driveStallRecovery', () => {
     const t = target({ nudge: vi.fn(), recover: vi.fn(() => false) });
 
     driveStallRecovery(t.calls, vi.fn());
-    vi.advanceTimersByTime(STALL_POLL_MS * 14);
+    poll(14);
 
     expect(t.calls.recover).toHaveBeenCalledTimes(1);
     expect(t.calls.restart).toHaveBeenCalledTimes(1);
@@ -234,7 +236,7 @@ describe('driveStallRecovery', () => {
     const onStalled = vi.fn();
 
     const stop = driveStallRecovery(t.calls, onStalled);
-    vi.advanceTimersByTime(STALL_POLL_MS * 6);
+    poll(6);
     const whileStuck = onStalled.mock.calls.at(-1)?.[0];
     stop();
 
@@ -247,24 +249,31 @@ describe('driveStallRecovery', () => {
     const t = target({ sample: () => null, nudge: vi.fn() });
 
     driveStallRecovery(t.calls, vi.fn());
-    vi.advanceTimersByTime(STALL_POLL_MS * 18);
+    poll(18);
 
     expect(t.calls.nudge).not.toHaveBeenCalled();
     expect(t.calls.restart).not.toHaveBeenCalled();
   });
 
-  it('holds a restart to one per cooldown', () => {
+  it('holds a restart to one every thirty seconds', () => {
     vi.useFakeTimers();
-    const t = target({ nudge: vi.fn() });
+    const restarts: number[] = [];
+    const t = target({ nudge: vi.fn(), restart: () => restarts.push(Date.now()) });
+    const stuckFor15Seconds = () => {
+      poll(28);
+      t.move(5);
+      poll(1);
+      t.move(5);
+      poll(1);
+    };
 
     driveStallRecovery(t.calls, vi.fn());
-    vi.advanceTimersByTime(STALL_POLL_MS * 18);
-    t.move(5);
-    vi.advanceTimersByTime(STALL_POLL_MS);
-    t.move(5);
-    vi.advanceTimersByTime(STALL_POLL_MS);
-    vi.advanceTimersByTime(STALL_POLL_MS * 18);
+    poll(1);
+    for (let time = 0; time < 5; time += 1) {
+      stuckFor15Seconds();
+    }
 
-    expect(t.calls.restart).toHaveBeenCalledTimes(1);
+    const [first = 0] = restarts;
+    expect(restarts.map((at) => at - first)).toEqual([0, 30_000, 60_000]);
   });
 });

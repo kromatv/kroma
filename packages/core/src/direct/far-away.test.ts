@@ -1,11 +1,7 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { isFarAway, isKnownFarAway } from './far-away';
 
 beforeEach(() => vi.useFakeTimers());
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
 
 function answeringAfter(ms: number, status = 200) {
   const health = vi.fn(async (_url: string, { signal }: RequestInit) => {

@@ -187,19 +187,19 @@ describe('handoffRowHint', () => {
   const t = ((key: string) => key) as Translate;
 
   it('says what the row is doing while it is doing it', () => {
-    expect(handoffRowHint(SALON, true, null, t)).toBe('handoff.connecting');
+    expect(handoffRowHint(SALON, 'connecting', t)).toBe('handoff.connecting');
   });
 
   it('says how it ended, once it has', () => {
-    expect(handoffRowHint(SALON, false, 'done', t)).toBe('handoff.rowDone');
-    expect(handoffRowHint(SALON, false, 'gone', t)).toBe('handoff.gone');
+    expect(handoffRowHint(SALON, 'done', t)).toBe('handoff.rowDone');
+    expect(handoffRowHint(SALON, 'gone', t)).toBe('handoff.gone');
   });
 
   it('otherwise names the platform', () => {
-    expect(handoffRowHint(SALON, false, null, t)).toBe('tvOS');
+    expect(handoffRowHint(SALON, null, t)).toBe('tvOS');
   });
 
   it('says nothing when the platform IS the name', () => {
-    expect(handoffRowHint({ ...SALON, name: 'tvOS' }, false, null, t)).toBe('');
+    expect(handoffRowHint({ ...SALON, name: 'tvOS' }, null, t)).toBe('');
   });
 });

@@ -1,6 +1,6 @@
-import { Button, EmptyState } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
-import { ErrorView, Loading } from '#mobile/components/ui';
+import { TroublePage } from '#mobile/components/trouble.component';
+import { Loading } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { type Lookup, noAnswerOf } from '#mobile/lib/offline/answer';
 import { useRecheckServer, useServerReachable } from '#mobile/lib/offline/offline';
@@ -9,19 +9,17 @@ function Unkept({ onRetry }: Readonly<{ onRetry: () => void }>) {
   const t = useT();
   const router = useRouter();
   return (
-    <EmptyState.Root layout="fill" icon="cloud-off">
-      <EmptyState.Title>{t('offline.unkeptTitle')}</EmptyState.Title>
-      <EmptyState.Hint>{t('offline.unkeptHint')}</EmptyState.Hint>
-      <EmptyState.Actions>
-        <Button
-          variant="glass"
-          icon="download"
-          label={t('offline.downloads')}
-          onPress={() => router.push('/downloads')}
-        />
-        <Button variant="ghost" icon="refresh" label={t('error.retry')} onPress={onRetry} />
-      </EmptyState.Actions>
-    </EmptyState.Root>
+    <TroublePage
+      kromie="offline"
+      title={t('offline.unkeptTitle')}
+      hint={t('offline.unkeptHint')}
+      action={{
+        icon: 'download',
+        label: t('offline.downloads'),
+        onPress: () => router.push('/downloads'),
+      }}
+      onRetry={onRetry}
+    />
   );
 }
 
@@ -49,9 +47,10 @@ export function NoAnswer({
     return <Loading label={t('common.loading')} />;
   }
   return (
-    <ErrorView
-      message={message ?? t('error.serverBody')}
-      retryLabel={t('error.retry')}
+    <TroublePage
+      kromie="broken"
+      title={t('error.serverTitle')}
+      hint={message ?? t('error.serverBody')}
       onRetry={retry}
     />
   );

@@ -91,6 +91,18 @@ the page's one edge. What is inside a card starts on the card's.
   the `art` of `<EmptyPage>`. It is drawn in 3D and costs battery, so another page gets
   one only when it is a whole page, seen rarely, with nothing else on it.
 
+## When something fails
+
+- A page that failed says three things: what happened, why in a sentence, and the way
+  on. It is an `<EmptyState>` with `layout="fill"`, and the phone app's `<TroublePage>`
+  draws it for every screen, the player included.
+- The way on is its one primary button: the downloads with no server, the home page
+  from a room that ended. "Try again" comes second, or is the primary where it is the
+  only thing to do. The way back is the bar's, and is never repeated as a button.
+- Each cause has its own icon. A Kromie stands in for it in two cases only: the server is
+  out of reach, or something went wrong that has no name. It is a treat, not a habit.
+- The raw cause goes under the sentence, in the detail, where it can be copied.
+
 ## Section titles
 
 `<Section>` draws them: the overline, 12 px over the content, with no rule under it.
