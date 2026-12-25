@@ -3,8 +3,24 @@ import { useFrame } from '@react-three/fiber';
 import { act, createElement, type ReactNode } from 'react';
 import { WebGLRenderTarget } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Frameloop } from './canvas';
 import { openRoot } from './gl-root';
+
+const phone = vi.hoisted(() => ({
+  takeSnapshotAsync: vi.fn(() => Promise.resolve({ localUri: 'file:///cache/corner.jpg' })),
+  thrown: vi.fn((_uri: string): void => undefined),
+}));
+
+vi.mock('expo-gl', () => ({ GLView: { takeSnapshotAsync: phone.takeSnapshotAsync } }));
+
+vi.mock('expo-file-system', () => ({
+  File: class {
+    readonly delete: () => void;
+
+    constructor(uri: string) {
+      this.delete = () => phone.thrown(uri);
+    }
+  },
+}));
 
 const endFrameEXP = vi.fn();
 
@@ -29,8 +45,8 @@ function open(): ReturnType<typeof openRoot> {
   return Reflect.apply(openRoot, undefined, [VIEW]);
 }
 
-function draw(root: ReturnType<typeof openRoot>, frameloop: Frameloop, scene: ReactNode) {
-  return act(() => Promise.resolve(root.draw(frameloop, scene)));
+function set(root: ReturnType<typeof openRoot>, scene: ReactNode, frameloop?: 'demand') {
+  return act(() => Promise.resolve(root.set(scene, frameloop ?? 'never')));
 }
 
 const shape = vi.fn();
@@ -54,13 +70,15 @@ beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   endFrameEXP.mockClear();
   shape.mockClear();
+  phone.takeSnapshotAsync.mockClear();
+  phone.thrown.mockClear();
 });
 
 describe('openRoot', () => {
   it('draws on every pixel of the view, and hands the frame to the screen', async () => {
     const root = open();
 
-    await draw(root, 'demand', createElement(Watcher));
+    await set(root, createElement(Watcher), 'demand');
 
     await vi.waitFor(() => expect(endFrameEXP).toHaveBeenCalled());
     expect(shape).toHaveBeenCalledWith({ width: 480, height: 320, top: 0, left: 0, dpr: 1 });
@@ -70,26 +88,78 @@ describe('openRoot', () => {
   it('does not show what is drawn into a texture on the way', async () => {
     const root = open();
 
-    await draw(root, 'demand', [
-      createElement(Watcher, { key: 'watcher' }),
-      createElement(PaintsATexture, { key: 'texture' }),
-    ]);
+    await set(
+      root,
+      [
+        createElement(Watcher, { key: 'watcher' }),
+        createElement(PaintsATexture, { key: 'texture' }),
+      ],
+      'demand',
+    );
 
     await vi.waitFor(() => expect(endFrameEXP).toHaveBeenCalled());
     expect(endFrameEXP).toHaveBeenCalledTimes(shape.mock.calls.length);
     root.close();
   });
 
-  it('draws nothing while it is held, and starts again after', async () => {
+  it('draws nothing until it is opened, then one frame once what it needs is ready', async () => {
     const root = open();
-    const scene = createElement(Watcher);
+    await set(root, createElement(Watcher));
+    const before = [shape.mock.calls.length, endFrameEXP.mock.calls.length];
+    let framesWhenReady = -1;
+    phone.takeSnapshotAsync.mockImplementationOnce(() => {
+      framesWhenReady = shape.mock.calls.length;
+      return Promise.resolve({ localUri: 'file:///cache/first.jpg' });
+    });
 
-    await draw(root, 'never', scene);
-    const held = endFrameEXP.mock.calls.length;
-    await draw(root, 'always', scene);
+    await root.open();
 
-    await vi.waitFor(() => expect(endFrameEXP).toHaveBeenCalled());
-    expect(held).toBe(0);
+    expect(before).toEqual([0, 0]);
+    expect(framesWhenReady).toBe(0);
+    expect(shape).toHaveBeenCalledOnce();
+    root.close();
+  });
+
+  it('keeps none of the snapshots it takes to hear that a frame is done', async () => {
+    const root = open();
+    await set(root, createElement(Watcher));
+
+    await root.open();
+
+    expect(phone.thrown.mock.calls).toEqual([
+      ['file:///cache/corner.jpg'],
+      ['file:///cache/corner.jpg'],
+    ]);
+    root.close();
+  });
+
+  it('moves the scene on by the time that went by', async () => {
+    const steps: number[] = [];
+    const moments = [100, 116, 132];
+    vi.stubGlobal('requestAnimationFrame', (next: (now: number) => void) => {
+      const now = moments.shift();
+      if (now) {
+        queueMicrotask(() => next(now));
+      }
+      return 1;
+    });
+    vi.stubGlobal('cancelAnimationFrame', () => undefined);
+    const root = open();
+    await set(
+      root,
+      createElement(() => {
+        useFrame((_, seconds) => {
+          steps.push(Math.round(1000 * seconds));
+        });
+        return null;
+      }),
+    );
+
+    const stop = root.play(() => undefined);
+    await vi.waitFor(() => expect(steps).toHaveLength(3));
+    stop();
+
+    expect(steps).toEqual([100, 16, 16]);
     root.close();
   });
 });
