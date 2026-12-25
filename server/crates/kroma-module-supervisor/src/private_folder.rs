@@ -10,13 +10,19 @@ pub(crate) fn private_folder(dir: &Path) -> io::Result<()> {
         Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
         created => created?,
     }
+    closed_to_others(dir).map(drop)
+}
+
+/// Shuts `dir` to everybody but its owner, and says whether it could: a link, or a
+/// folder another user owns, is left as it is.
+pub(crate) fn closed_to_others(dir: &Path) -> io::Result<bool> {
     let meta = std::fs::symlink_metadata(dir)?;
     // SAFETY: geteuid cannot fail and touches no memory.
-    let uid = unsafe { libc::geteuid() };
-    if meta.is_dir() && meta.uid() == uid && meta.mode() & 0o077 != 0 {
+    let owned = meta.is_dir() && meta.uid() == unsafe { libc::geteuid() };
+    if owned {
         std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
     }
-    Ok(())
+    Ok(owned)
 }
 
 #[cfg(test)]

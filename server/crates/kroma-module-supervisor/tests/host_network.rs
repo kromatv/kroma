@@ -60,16 +60,23 @@ async fn the_fabric_token_gets_no_ruling_and_files_no_flow() {
 }
 
 #[tokio::test]
-async fn an_ask_without_a_host_is_refused() {
+async fn an_ask_without_a_host_or_with_a_name_no_host_has_is_refused() {
     let modules = Modules::new("network-malformed").declaring("tv.kroma.indexer", None);
     let token = modules.token("tv.kroma.indexer");
-    let body = json!({ "purpose": "indexer", "method": "GET", "host": "", "port": 443 });
 
-    let (status, _) = modules
-        .post("/_host/network/decide", Some(&token), body.to_string())
-        .await;
+    for (host, expected) in [
+        (String::new(), StatusCode::BAD_REQUEST),
+        ("h".repeat(253), StatusCode::OK),
+        ("h".repeat(254), StatusCode::BAD_REQUEST),
+    ] {
+        let body = json!({ "purpose": "indexer", "method": "GET", "host": host, "port": 443 });
 
-    assert_eq!(status, StatusCode::BAD_REQUEST);
+        let (status, _) = modules
+            .post("/_host/network/decide", Some(&token), body.to_string())
+            .await;
+
+        assert_eq!(status, expected, "{} characters", host.len());
+    }
 }
 
 #[tokio::test]

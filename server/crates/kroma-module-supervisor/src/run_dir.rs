@@ -113,24 +113,18 @@ fn short_root(_data_dir: &Path) -> Option<PathBuf> {
 
 #[cfg(unix)]
 fn private_dir(dir: &Path) -> io::Result<()> {
-    use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
+    use std::os::unix::fs::DirBuilderExt;
     std::fs::DirBuilder::new()
         .recursive(true)
         .mode(0o700)
         .create(dir)?;
-    let meta = std::fs::symlink_metadata(dir)?;
-    // SAFETY: getuid cannot fail and touches no memory.
-    let uid = unsafe { libc::getuid() };
-    if !meta.is_dir() || meta.uid() != uid {
-        return Err(io::Error::new(
-            io::ErrorKind::PermissionDenied,
-            format!("{} is not a directory this user owns", dir.display()),
-        ));
+    if crate::private_folder::closed_to_others(dir)? {
+        return Ok(());
     }
-    if meta.mode() & 0o077 != 0 {
-        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
-    }
-    Ok(())
+    Err(io::Error::new(
+        io::ErrorKind::PermissionDenied,
+        format!("{} is not a directory this user owns", dir.display()),
+    ))
 }
 
 #[cfg(not(unix))]
@@ -212,6 +206,29 @@ mod tests {
         run.prepare_host().unwrap();
 
         assert_eq!(mode(&root), 0o700);
+    }
+
+    #[test]
+    fn a_link_in_the_place_of_the_sockets_is_refused_and_what_it_names_is_left_alone() {
+        let dir = kroma_testing::temp_dir("run-link");
+        let elsewhere = dir.path().join("elsewhere");
+        std::fs::create_dir(&elsewhere).unwrap();
+        std::fs::set_permissions(&elsewhere, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let root = dir.path().join("run");
+        std::os::unix::fs::symlink(&elsewhere, &root).unwrap();
+
+        let refused = RunDir { root }.prepare_host().unwrap_err();
+
+        assert_eq!(refused.kind(), io::ErrorKind::PermissionDenied);
+        assert_eq!(mode(&elsewhere), 0o755);
+    }
+
+    #[test]
+    fn a_socket_path_of_the_last_byte_an_address_holds_still_fits() {
+        let longest = Path::new("/").join("s".repeat(SOCKET_PATH_MAX - 1));
+        let past = Path::new("/").join("s".repeat(SOCKET_PATH_MAX));
+
+        assert_eq!([longest, past].map(|path| fits(&path)), [true, false]);
     }
 
     #[test]

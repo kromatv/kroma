@@ -79,10 +79,14 @@ mod tests {
             "a key seen twice must not be leaked twice",
         );
 
-        for n in 0..MAX_INTERNED {
+        for n in 2..MAX_INTERNED {
             intern_in(&pool, format!("flood.{n}"));
         }
 
+        assert_eq!(
+            intern_in(&pool, "flood.last".to_string()),
+            Some("flood.last")
+        );
         assert_eq!(intern_in(&pool, "flood.past-the-ceiling".to_string()), None);
     }
 }
