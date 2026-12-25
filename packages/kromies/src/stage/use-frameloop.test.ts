@@ -30,9 +30,9 @@ beforeEach(() => {
   };
 });
 
-function onAStage() {
+function onAStage(settings?: { paused: boolean }) {
   const box = { current: document.createElement('div') };
-  return renderHook(() => useFrameloop(box)).result;
+  return renderHook(() => useFrameloop(box, settings)).result;
 }
 
 describe('useFrameloop', () => {
@@ -48,6 +48,10 @@ describe('useFrameloop', () => {
     reader.scrolls(true);
 
     expect([away, loop.current]).toEqual(['never', 'always']);
+  });
+
+  it('draws nothing while the page holds it', () => {
+    expect(onAStage({ paused: true }).current).toBe('never');
   });
 
   it('draws only what changes for a reader who asked for less motion', () => {

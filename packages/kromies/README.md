@@ -21,6 +21,7 @@ and its head follow the pointer, wherever it is on the page.
 | `mood` | one of 40 faces, below |
 | `move` | one of 74 moves, below. Defaults to `breathe` |
 | `label` | what a screen reader is told. Without it the picture is decoration |
+| `paused` | holds it still, for a page that nobody sees |
 | `fallback` | drawn until it is there, and where there is no WebGL 2: a picture of the same thing |
 
 A new mood or a new move grows out of the one before it. Change the prop, and
@@ -126,6 +127,37 @@ shows its lamps as a glow around its ring.
   </Kromie.Set>
 </Canvas>
 ```
+
+## In an app
+
+The same parts draw in a React Native app, on the phone's GPU through `expo-gl`.
+Three things differ from a page:
+
+- It needs a box with a size, since `className` is for a page: put it in a
+  `View` and it fills it.
+- It looks at the finger while one is on it, and ahead otherwise.
+- It plants 45,000 hairs, which is every hair a box of 240 points has pixels
+  for, and opens in half the time.
+
+```tsx
+<View style={{ width: 240, height: 240 }}>
+  <Kromie.Root who="coco" move="munch" paused={!focused} fallback={picture}>
+    <Kromie.Popcorn />
+  </Kromie.Root>
+</View>
+```
+
+`paused` holds it still. Set it while another page is over this one: an app
+keeps that page, and a Kromie nobody sees would go on drawing. In the background
+and for a reader who asked for less motion it stops on its own.
+
+What you write inside it is drawn by React Three Fiber, so it reads no context
+of the app around it.
+
+The client installs `expo-gl`, `expo-asset` and `expo-file-system`, and wraps its
+Metro config with `withKromies` from `clients/expo-build/kromies-metro.ts`. What
+`expo-gl` can and cannot do is in
+[`docs/reference/expo-gl.md`](../../docs/reference/expo-gl.md).
 
 ## What it costs
 
