@@ -44,7 +44,10 @@ fn to_release_maps_every_field() {
     assert_eq!(rel.categories, vec![2040]);
     assert_eq!(rel.imdb_id.as_deref(), Some("tt0133093"));
     assert_eq!(rel.tmdb_id, Some(603));
-    assert_eq!(rel.published_at.as_deref(), Some("2020-01-02"));
+    assert_eq!(
+        rel.published_at.as_deref(),
+        Some("2020-01-02T00:00:00+00:00")
+    );
     assert_eq!(rel.info_hash.as_deref(), Some("DEADBEEF"));
     assert_eq!(rel.download_volume_factor, Some(0.5));
     assert_eq!(rel.upload_volume_factor, Some(1.0));
