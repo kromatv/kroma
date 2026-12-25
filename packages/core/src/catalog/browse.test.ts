@@ -1,5 +1,5 @@
 import type { Metadata } from '@kromatv/client/media';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   collectGenres,
   compareTitles,
@@ -46,6 +46,8 @@ describe('isSortMode', () => {
 });
 
 describe('sortTitles', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('does not mutate the input array', () => {
     const items = [title({ title: 'B' }), title({ title: 'A' })];
     const before = [...items];
@@ -56,6 +58,25 @@ describe('sortTitles', () => {
   it('sorts by title A→Z', () => {
     const items = [title({ title: 'Csorted' }), title({ title: 'Asorted' }), title({ title: 'B' })];
     expect(sortTitles(items, 'title').map((t) => t.title)).toEqual(['Asorted', 'B', 'Csorted']);
+  });
+
+  it('files an accent and a small letter beside the plain capital', () => {
+    const items = ['Fargo', 'élite', 'Dune', 'Eden'].map((name) => title({ title: name }));
+
+    const sorted = sortTitles(items, 'title');
+
+    expect(sorted.map((t) => t.title)).toEqual(['Dune', 'Eden', 'élite', 'Fargo']);
+  });
+
+  it('compares every name with one collator', () => {
+    const items = Array.from({ length: 50 }, (_, at) => title({ title: `${(at * 7) % 50}` }));
+    const collator = vi.spyOn(Intl, 'Collator');
+    const localeCompare = vi.spyOn(String.prototype, 'localeCompare');
+
+    sortTitles(items, 'title');
+
+    expect(collator).toHaveBeenCalledTimes(1);
+    expect(localeCompare).not.toHaveBeenCalled();
   });
 
   it('files a title under its sort title and keeps the name shown', () => {
@@ -191,6 +212,15 @@ describe('comparator tiebreaks', () => {
     const b = title({ title: 'Brazil', rating: 7, year: 1979 });
     expect(rating(a, b)).toBeLessThan(0);
     expect(rating(b, a)).toBeGreaterThan(0);
+  });
+
+  it.each(['release', 'rating'] as const)('breaks a full tie of %s on the date added', (mode) => {
+    const early = title({ title: 'Same', rating: 7, addedAt: '2020-01-01T00:00:00Z' });
+    const late = title({ title: 'Same', rating: 7, addedAt: '2024-01-01T00:00:00Z' });
+
+    const sorted = sortTitles([early, late], mode);
+
+    expect(sorted).toEqual([late, early]);
   });
 
   it('breaks an equal rating on the title when neither title has a year', () => {

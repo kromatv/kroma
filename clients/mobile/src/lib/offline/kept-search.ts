@@ -23,9 +23,13 @@ const fold = (text: string): string =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 
-function namesOf(title: Titled): string[] {
+const FOLDED = new WeakMap<Titled, readonly string[]>();
+
+function namesOf(title: Titled): readonly string[] {
   const names = [title.metadata?.title, title.metadata?.originalTitle, title.title];
-  return names.flatMap((name) => (name ? [fold(name)] : []));
+  const folded = FOLDED.get(title) ?? names.flatMap((name) => (name ? [fold(name)] : []));
+  FOLDED.set(title, folded);
+  return folded;
 }
 
 function rankOf(names: readonly string[], words: readonly string[]): number | null {
@@ -59,6 +63,7 @@ export function searchKept(catalogue: KeptCatalogue, query: string): HomeEntry[]
     ...catalogue.movies.flatMap((item) => ranked({ type: 'movie', item }, item, words)),
     ...catalogue.shows.flatMap((show) => ranked({ type: 'show', show }, show, words)),
   ];
-  hits.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
+  const order = new Intl.Collator();
+  hits.sort((a, b) => a.rank - b.rank || order.compare(a.name, b.name));
   return hits.slice(0, MAX_RESULTS).map((hit) => hit.entry);
 }

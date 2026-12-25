@@ -1,5 +1,5 @@
 import { entryTitle } from '@kromatv/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { filmCard, seriesCard } from './catalogue.fixture';
 import { searchKept } from './kept-search';
 
@@ -37,10 +37,29 @@ describe('searchKept', () => {
     ]);
   });
 
+  it('puts titles that match as well as each other in title order', () => {
+    const movies = [filmCard('m5', 'Saga two'), filmCard('m6', 'Saga one')];
+
+    const found = searchKept({ movies, shows: [] }, 'saga').map(entryTitle);
+
+    expect(found).toEqual(['Saga one', 'Saga two']);
+  });
+
   it('keeps a film a film and a show a show', () => {
     const kinds = searchKept(catalogue, 'office').map((entry) => entry.type);
 
     expect(kinds).toEqual(['show']);
+  });
+
+  it('reads the names of a title once, whatever is typed after', () => {
+    const kept = { movies: [filmCard('m9', 'Amélie')], shows: [] };
+    searchKept(kept, 'a');
+    const normalize = vi.spyOn(String.prototype, 'normalize');
+
+    searchKept(kept, 'am');
+
+    expect(normalize.mock.contexts).toEqual(['am']);
+    normalize.mockRestore();
   });
 
   it('answers nothing for a blank query', () => {
