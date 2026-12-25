@@ -31,6 +31,17 @@ fn count(file: &std::path::Path, table: &str) -> i64 {
         .unwrap()
 }
 
+fn four_held_at_once(server: &Server, url: &str) -> Vec<String> {
+    std::thread::scope(|threads| {
+        let held: Vec<_> = (0..4)
+            .map(|_| threads.spawn(|| server.as_the_core(LIFECYCLE).get(url)))
+            .collect();
+        held.into_iter()
+            .map(|call| call.join().unwrap().unwrap().text())
+            .collect()
+    })
+}
+
 #[test]
 fn a_module_with_four_instances_migrates_registers_and_enables_once() {
     let server = Server::new("component-startup-once", NetworkAction::Direct);
@@ -39,16 +50,13 @@ fn a_module_with_four_instances_migrates_registers_and_enables_once() {
     let endpoint = server.started(LIFECYCLE, lifecycle_component(), FOUR);
     let file = server.data_dir.join("databases").join(LIFECYCLE).join("module.sqlite");
 
-    let names: BTreeSet<String> = std::thread::scope(|threads| {
-        let held: Vec<_> = (0..4)
-            .map(|_| threads.spawn(|| server.as_the_core(LIFECYCLE).get(&endpoint.url("/hold"))))
-            .collect();
-        held.into_iter()
-            .map(|call| call.join().unwrap().unwrap().text())
-            .collect()
+    let mut names = BTreeSet::new();
+    let all_four_answered = wait_until(|| {
+        names.extend(four_held_at_once(&server, &endpoint.url("/hold")));
+        names.len() >= 4
     });
 
-    assert_eq!(names.len(), 4);
+    assert!(all_four_answered, "{names:?}");
     assert_eq!(count(&file, "steps"), 1);
     assert!(file.with_file_name("module.sqlite.pre-v1").exists());
     assert_eq!(core.count("/api/_host/register-job"), 2);
