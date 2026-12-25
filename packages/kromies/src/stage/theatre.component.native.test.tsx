@@ -4,7 +4,7 @@ import { type ReactNode, use } from 'react';
 import { AccessibilityInfo, AppState, type AppStateStatus, Text } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LookContext } from '../skin/look.context';
-import { Boundary } from './boundary';
+import { FADE } from './canvas';
 import { Theatre } from './theatre.component';
 import { usePointer } from './use-pointer.hook';
 
@@ -34,6 +34,17 @@ function appIs(now: AppStateStatus): void {
   act(() => heard.forEach((hear) => hear(now)));
 }
 
+/** Long enough for the picture to go, if it does. */
+function fadeTime(): Promise<void> {
+  return act(() => new Promise<void>((done) => setTimeout(done, 2 * FADE)));
+}
+
+/** How much of something is seen, from 0 to 1. */
+function seenAt(element: Element): number {
+  const over = element.parentElement;
+  return over ? Number(getComputedStyle(over).opacity || 1) : 1;
+}
+
 function open(scene: ReactNode = null, shown = 1) {
   const picture = <Text>A picture of it</Text>;
   const page = (settings: { paused: boolean }) => (
@@ -44,7 +55,12 @@ function open(scene: ReactNode = null, shown = 1) {
   const { rerender, unmount } = render(page({ paused: false }));
   const box = screen.getByRole('img');
   layout(box, { width: 240, height: 240 });
-  return { box, unmount, hold: () => rerender(page({ paused: true })) };
+  return {
+    box,
+    unmount,
+    hold: () => rerender(page({ paused: true })),
+    picture: () => seenAt(screen.getByText('A picture of it')),
+  };
 }
 
 function Breaks(): ReactNode {
@@ -85,6 +101,12 @@ describe('Theatre in an app', () => {
     expect(box.getAttribute('aria-label')).toBe('A Kromie');
   });
 
+  it('is decoration without a name', () => {
+    const { container } = render(<Theatre shown={0}>{null}</Theatre>);
+
+    expect(container.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
+  });
+
   it('opens once the scene is there, and draws every frame from then on', async () => {
     open(null, 1);
 
@@ -92,12 +114,13 @@ describe('Theatre in an app', () => {
     expect(chip.open).toHaveBeenCalledOnce();
   });
 
-  it('draws nothing before the scene is there', async () => {
-    open(null, 0);
-    await act(() => Promise.resolve());
+  it('is a picture, and draws nothing, before the scene is there', async () => {
+    const { picture } = open(null, 0);
+    await fadeTime();
 
     expect(chip.open).not.toHaveBeenCalled();
     expect(playing()).toBe(0);
+    expect(picture()).toBe(1);
   });
 
   it('draws nothing on a page behind another one', async () => {
@@ -130,6 +153,16 @@ describe('Theatre in an app', () => {
     expect(playing()).toBe(0);
   });
 
+  it('draws nothing of it before its first frame is on the screen, for that reader too', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    chip.open.mockReturnValueOnce(new Promise(() => undefined));
+
+    open();
+    await fadeTime();
+
+    expect(chip.set.mock.calls.map(([, frameloop]) => frameloop)).not.toContain('demand');
+  });
+
   it('plants fewer hairs, and looks at the finger until it is lifted', () => {
     const seen = vi.fn();
     function Watcher() {
@@ -151,31 +184,47 @@ describe('Theatre in an app', () => {
     expect(look()).toEqual({ hairs: 45_000, at: [0, 0] });
   });
 
-  it('hands what goes wrong in the scene to the page', () => {
-    vi.spyOn(console, 'error').mockReturnValue(undefined);
+  it('gives way to the picture once what it draws is on the screen', async () => {
+    const { picture } = open();
 
-    open(<Breaks />);
+    await waitFor(() => expect(playing()).toBe(1));
 
-    expect(() => render(<>{lastScene()}</>)).toThrow('no model');
+    await waitFor(() => expect(picture()).toBe(0));
   });
 
-  it('hands a phone that is too slow to the page', async () => {
-    const failed = vi.fn();
+  it('stays a picture when something is wrong in the scene, though it opens later', async () => {
+    const opening: (() => void)[] = [];
+    chip.open.mockReturnValueOnce(new Promise((done) => opening.push(done)));
     vi.spyOn(console, 'error').mockReturnValue(undefined);
-    render(
-      <Boundary fallback={null} onError={failed}>
-        <Theatre label="A Kromie" shown={1}>
-          {null}
-        </Theatre>
-      </Boundary>,
-    );
-    layout(screen.getByRole('img'), { width: 240, height: 240 });
-    await waitFor(() => expect(playing()).toBe(1));
-    const slow = new Error('too slow');
+    const { picture } = open(<Breaks />);
 
-    act(() => chip.play.mock.lastCall?.[0](slow));
+    render(<>{lastScene()}</>);
+    opening.forEach((done) => done());
+    await fadeTime();
 
-    expect(failed).toHaveBeenCalledWith(slow);
+    expect(chip.close).toHaveBeenCalledOnce();
+    expect(picture()).toBe(1);
+  });
+
+  it('is the picture again in a box of another size, until it is drawn there', async () => {
+    const { box, picture } = open();
+    await waitFor(() => expect(picture()).toBe(0));
+    chip.open.mockReturnValueOnce(new Promise(() => undefined));
+
+    layout(box, { width: 320, height: 320 });
+
+    await waitFor(() => expect(picture()).toBe(1));
+  });
+
+  it('goes back to the picture on a phone that is too slow', async () => {
+    vi.spyOn(console, 'error').mockReturnValue(undefined);
+    const { picture } = open();
+    await waitFor(() => expect(picture()).toBe(0));
+
+    act(() => chip.play.mock.lastCall?.[0](new Error('too slow')));
+
+    await waitFor(() => expect(picture()).toBe(1));
+    expect(chip.close).toHaveBeenCalledOnce();
   });
 
   it('closes the scene with the page', () => {
