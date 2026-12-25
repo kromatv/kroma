@@ -271,7 +271,7 @@ describe('attachMediaSource HLS master via Shaka', () => {
     await tick();
 
     expect(H.shakaInstances[0]?.configure).toHaveBeenLastCalledWith({
-      streaming: { rebufferingGoal: 0.25 },
+      streaming: { rebufferingGoal: 0.75 },
     });
   });
 

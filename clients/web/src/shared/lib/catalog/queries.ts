@@ -6,6 +6,7 @@ import type {
   BandAsk,
   BandPage,
   ItemId,
+  MediaItem,
   SectionLayoutRequest,
   Show,
   ShowDetail,
@@ -44,6 +45,8 @@ const HOME_LAYOUTS: readonly SectionLayoutRequest[] = [
 
 /** Query factories capture the API client owned by this router. */
 export function createQueries(client: QueryClient) {
+  const asFilm = (item: MediaItem) => toMovieView(client, item);
+
   const catalogQueries = {
     /** All movies as a grid draws them, art pre-resolved. */
     moviesView: () =>
@@ -130,17 +133,19 @@ export function createQueries(client: QueryClient) {
 
     upNext: (showId: ShowId) => client.query.playback.upNext(showId),
 
-    /** The player payload: the item (art/stream URLs resolved) + its upcoming
-     * episodes. `next` (the immediate one) drives autoplay; the full list fills the
-     * player's "up next" episode rail. */
-    watch: (id: ItemId) =>
+    /** The title a player opens, off the entry its page reads. */
+    film: (id: ItemId) => queryOptions({ ...client.query.media.item(id), select: asFilm }),
+
+    /** The episodes after a title, for the player to roll on to. */
+    following: (id: ItemId) => client.query.playback.following(id),
+
+    /** The title whose Play the viewer last pointed at, which the player's page
+     * writes here when it is fetched ahead for it. */
+    pointedAt: () =>
       queryOptions({
-        queryKey: ['watch', id] as const,
-        queryFn: async () => {
-          const c = client;
-          const [item, following] = await Promise.all([c.media.item(id), c.playback.following(id)]);
-          return { item: toMovieView(c, item), next: following[0] ?? null, following };
-        },
+        queryKey: ['pointed-at'] as const,
+        queryFn: (): ItemId | null => null,
+        staleTime: 'static',
       }),
   } as const;
 

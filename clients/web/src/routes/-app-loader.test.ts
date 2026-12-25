@@ -27,8 +27,8 @@ async function open(ensureDrawable: () => Promise<void>) {
   await beforeLoad(handed({ runtime }));
 }
 
-async function load() {
-  const runtime = createWebTestRuntime({});
+async function load(client = {}) {
+  const runtime = createWebTestRuntime(client);
   const loader = Route.options.loader;
   if (typeof loader !== 'function') {
     throw new Error('the app layout loads with a function');
@@ -53,6 +53,12 @@ it('starts the notification bell beside the page rather than after it', async ()
   await load();
 
   expect(requestedPaths()).toContain('/api/notifications');
+});
+
+it('measures how far the server is beside the page', async () => {
+  await load({ baseUrl: 'http://far.test' });
+
+  expect(requestedPaths()).toContain('/api/health');
 });
 
 it('asks for nothing before an account is signed in', async () => {

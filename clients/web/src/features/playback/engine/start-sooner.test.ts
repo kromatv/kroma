@@ -31,7 +31,7 @@ it('lets the film start on what is in once that is enough', async () => {
   enough();
   await settled();
 
-  expect(player.goals).toEqual([{ rebufferingGoal: 0.25 }]);
+  expect(player.goals).toEqual([{ rebufferingGoal: 0.75 }]);
 });
 
 it('asks for the whole cushion again once the film plays', async () => {

@@ -116,24 +116,3 @@ describe('the optional lookups', () => {
     });
   });
 });
-
-describe('the watch payload', () => {
-  it('carries the item mapped, plus the episode autoplay will roll to', async () => {
-    c.media.item.mockResolvedValue({ id: 'e1' });
-    c.playback.following.mockResolvedValue([{ id: 'e2' }, { id: 'e3' }]);
-
-    const out = await run(catalogQueries.watch(ItemId.parse('e1')));
-    expect(out.item).toEqual({ id: 'e1', mapped: 'movie' });
-    expect(out.next).toEqual({ id: 'e2' });
-    expect(out.following).toHaveLength(2);
-  });
-
-  it('has no next episode at the end of a show', async () => {
-    c.media.item.mockResolvedValue({ id: 'e9' });
-    c.playback.following.mockResolvedValue([]);
-
-    const out = await run(catalogQueries.watch(ItemId.parse('e9')));
-    expect(out.next).toBeNull();
-    expect(out.following).toEqual([]);
-  });
-});

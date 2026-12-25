@@ -162,7 +162,6 @@
     "clients/web/src/modules/module-host-provider.component.tsx": 1,
     "clients/web/src/modules/remotes.ts": 1,
     "clients/web/src/routes/_app._player.trailer.$kind.$tmdbId.tsx": 1,
-    "clients/web/src/routes/_app._player.watch.$id.tsx": 1,
     "clients/web/src/routes/_app.genres.$id.tsx": 2,
     "clients/web/src/routes/_app.index.tsx": 2,
     "clients/web/src/routes/_app.movies.index.tsx": 1,
