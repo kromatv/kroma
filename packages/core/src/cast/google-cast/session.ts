@@ -1,6 +1,6 @@
-import { type DeviceId, KromaApiError, type KromaClient } from '@kromatv/client';
+import type { DeviceId, KromaClient } from '@kromatv/client';
 import type { CastCommand, CastReceiver } from '@kromatv/client/cast';
-import type { ItemId, MediaItem } from '@kromatv/client/media';
+import type { ItemId } from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
 import { resolveMasterStart } from '../../playback/master-fetch';
 import type { GoogleCastBridge, GoogleCastMediaStatus } from './bridge';
@@ -8,12 +8,13 @@ import type { Casting, GoogleCastFailure } from './casting';
 import { type GoogleCastControl, type GoogleCastReload, runGoogleCastCommand } from './commands';
 import type { GoogleCastLoadDeps } from './load';
 import { type LoadIntent, loadDown } from './loader';
-import { openingChoice } from './opening';
+import { fetchItem, openingChoice } from './opening';
+import { hasRungBelow, PictureWatch } from './picture-watch';
 import { createResumeSaver, type ResumeSaver } from './resume';
 import { connectedRowId, deviceOfRow } from './rows';
-import { GOOGLE_CAST_RUNGS, rungBelow } from './rungs';
+import { rungBelow } from './rungs';
 import { GoogleCastState } from './state';
-import { afterReport, hear } from './status';
+import { afterReport, hear, isOnItsWay } from './status';
 
 /** What a session is built on. `absolute` turns a URL the client built into
  *  one the TV can fetch (a browser's may be relative to the page); `onFailure`
@@ -33,16 +34,6 @@ type Outcome = Promise<GoogleCastFailure | null>;
 const SETTLED_MS = 20_000;
 const NOTHING_CAST: Outcome = Promise.resolve('cast.failed');
 
-async function fetchItem(client: KromaClient, id: ItemId): Promise<MediaItem | GoogleCastFailure> {
-  try {
-    return await client.media.item(id);
-  } catch (error) {
-    return error instanceof KromaApiError && error.status === 404
-      ? 'cast.titleGone'
-      : 'cast.failed';
-  }
-}
-
 /**
  * Casting to Google Cast TVs through one platform's bridge: the rows a picker
  * lists, the title this sender put on the TV, the orders a remote sends, and
@@ -56,6 +47,7 @@ export class GoogleCastSession {
   private deps: GoogleCastLoadDeps;
   private readonly saver: ResumeSaver;
   private readonly state: GoogleCastState;
+  private readonly picture: PictureWatch;
   private readonly rungs = new Map<string, number>();
   private readonly control: GoogleCastControl;
   private unsubscribe: (() => void) | null = null;
@@ -72,6 +64,7 @@ export class GoogleCastSession {
     this.deps = { client, t, absolute, masterStart };
     this.saver = createResumeSaver(client);
     this.state = new GoogleCastState(bridge.snapshot(), t, this.now);
+    this.picture = new PictureWatch(this.now, () => this.onLate());
     this.control = this.controlFor();
   }
 
@@ -141,6 +134,7 @@ export class GoogleCastSession {
     this.unsubscribe?.();
     this.unsubscribe = null;
     this.saver.stop();
+    this.picture.stop();
   }
 
   private controlFor(): GoogleCastControl {
@@ -195,6 +189,9 @@ export class GoogleCastSession {
     }
     state.casting = heard.casting;
     state.playhead = heard.playhead;
+    if (!isOnItsWay(media)) {
+      this.picture.stop();
+    }
     if (heard.showTrack !== null) {
       void this.bridge.setActiveTracks([heard.showTrack]).catch(() => undefined);
     }
@@ -220,10 +217,18 @@ export class GoogleCastSession {
     );
   }
 
+  private onLate(): void {
+    const { casting } = this.state;
+    if (casting) {
+      this.onEnded(casting, 'error');
+      this.state.changed();
+    }
+  }
+
   private canStepDown(casting: Casting): boolean {
-    const { item, playedAt, rung } = casting;
+    const { playedAt } = casting;
     const settled = playedAt !== null && this.now() - playedAt >= SETTLED_MS;
-    return !settled && GOOGLE_CAST_RUNGS[rungBelow(item, rung)] !== undefined;
+    return !settled && hasRungBelow(casting);
   }
 
   private finish(positionMs: number): void {
@@ -234,6 +239,7 @@ export class GoogleCastSession {
   private setCasting(casting: Casting | null): void {
     const { state } = this;
     state.casting = casting;
+    this.picture.follow(casting);
     if (!casting) {
       this.saver.stop();
       return;
@@ -254,6 +260,7 @@ export class GoogleCastSession {
   private async put(intent: LoadIntent): Outcome {
     this.loads += 1;
     const load = this.loads;
+    this.picture.stop();
     this.state.pending = intent;
     this.state.hold({ positionMs: Math.round(intent.atSec * 1000), playing: false });
     await this.client.refreshSession().catch(() => undefined);

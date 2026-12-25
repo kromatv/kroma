@@ -134,3 +134,9 @@ against a real server.
   rung for it however long that took, as long as no picture was shown.
 - Its user agent says `CrKey`, on an Android TV as well
   ([Android TV debugging](https://developers.google.com/cast/docs/android_tv_receiver/debugging)).
+- A status the TV sends by itself carries no `media`, only its answers to `LOAD`
+  and `GET_STATUS` do. A sender keeps what it last knew of the title rather than
+  take such a status for another one's.
+- A TV may also say nothing more. The sender steps down when no picture came 25
+  seconds after the load, and gives up after 60 on the last rung
+  (`picture-watch.ts`).
