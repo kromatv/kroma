@@ -2,6 +2,7 @@
 
 import { brandedId } from '@kromatv/module-sdk';
 import { cleanup, screen } from '@testing-library/react';
+import { Linking } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { aDownload } from './download.fixture';
 import { DownloadActionsMenu, type DownloadHandlers } from './download-actions-menu.component';
@@ -83,15 +84,11 @@ describe('leaving the queue from the menu', () => {
   });
 
   it('opens the page of the tracker beside this one', async () => {
-    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    const opened = vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await menuOf({ detailsUrl: 'https://tracker.test/1' });
 
     await choose('downloads.viewOnTracker');
 
-    expect(opened).toHaveBeenCalledExactlyOnceWith(
-      'https://tracker.test/1',
-      '_blank',
-      'noopener,noreferrer',
-    );
+    expect(opened).toHaveBeenCalledExactlyOnceWith('https://tracker.test/1');
   });
 });

@@ -20,25 +20,40 @@ const NOTHING = () => undefined;
 /** Milliseconds that a busy computer may need to unpack the model and plant its hairs. */
 const PATIENCE = 10_000;
 
+let loads = { started: 0, ended: 0 };
+
 const BODY = join(import.meta.dirname, '../assets/body.glb');
 
 /** Answers the body with the real model, and every other one with a box of its name. */
 export function modelsFromDisk(): void {
+  const mine = { started: 0, ended: 0 };
+  loads = mine;
   const file = readFileSync(BODY);
   const bytes = new ArrayBuffer(file.byteLength);
   new Uint8Array(bytes).set(file);
   const loader = new GLTFLoader();
   unpacked(loader);
   vi.spyOn(GLTFLoader.prototype, 'load').mockImplementation(function load(src, onLoad) {
+    mine.started += 1;
     const answer = (body: GLTF) => {
       if (!src.includes('body')) {
         body.scene = new Group().add(new Mesh(new BoxGeometry(0.1, 0.1, 0.1)));
         body.scene.name = src;
       }
       onLoad(body);
+      mine.ended += 1;
     };
     loader.parse(bytes, '', answer, () => expect.unreachable('the model does not load'));
   });
+}
+
+async function loaded(): Promise<void> {
+  const { ended } = loads;
+  const none = () => expect(loads.ended).toBe(loads.started);
+  await act(() => vi.waitFor(none, { timeout: PATIENCE }));
+  if (loads.ended !== ended) {
+    await loaded();
+  }
 }
 
 /** Puts parts on a stage that draws nothing, and lets a test move its clock. */
@@ -58,9 +73,8 @@ export async function perform(parts: ReactNode) {
     return store.getState();
   };
   const state = await show(parts);
-  const arrived = () => expect(state.scene.children).not.toEqual([]);
-  const settled = () => act(() => vi.waitFor(arrived, { timeout: PATIENCE }));
-  await settled();
+  await loaded();
+  expect(state.scene.children).not.toEqual([]);
   return {
     state,
     show,

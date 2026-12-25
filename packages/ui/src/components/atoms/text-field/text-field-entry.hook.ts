@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import type { TextInput, TextInputProps } from 'react-native';
+import type { TextInput, TextInputProps, TextInputSelectionChangeEvent } from 'react-native';
 import { a11yState } from '#ui/lib/a11y/a11y';
 import { defineControl, useControl } from '#ui/lib/control';
 import { useEntryDefaults } from '#ui/lib/field/field-shell';
@@ -26,6 +26,9 @@ function toldBy({ type = 'text', ...props }: Readonly<TextFieldProps>) {
     onSubmitEditing: props.onSubmit,
     readOnly: props.readOnly,
     selectTextOnFocus: props.selectOnFocus,
+    selection: props.selection,
+    onSelectionChange: ({ nativeEvent }: TextInputSelectionChangeEvent) =>
+      props.onSelectionChange?.(nativeEvent.selection),
     placeholder: props.placeholder,
     accessibilityLabel: props.label,
     autoFocus: props.autoFocus,

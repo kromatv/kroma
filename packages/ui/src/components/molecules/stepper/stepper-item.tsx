@@ -156,11 +156,11 @@ function Item({ value, icon, label, disabled, children }: Readonly<StepperItemPr
           ring="inside"
           sv={stepperVariants}
           vars={{ size, state }}
-          style={vertical ? STRETCH : undefined}
+          style={vertical ? STRETCH : SHRINK}
         >
           <Marker position={step.index + 1} icon={icon} complete={step.complete} slots={slots} />
           {children ? (
-            <Box gap={2} shrink={1}>
+            <Box gap={2} shrink={1} minW={0}>
               {children}
             </Box>
           ) : null}
@@ -218,7 +218,12 @@ function Connector({
 /** The step's drawn title; its plain text is the step's accessible name. */
 function Label({ children }: Readonly<{ children: ReactNode }>) {
   const slots = useStepperFace('Label');
-  return <Text style={slots.label}>{children}</Text>;
+  const { orientation } = useStepperPart('Label');
+  return (
+    <Text lines={orientation === 'vertical' ? undefined : 1} style={slots.label}>
+      {children}
+    </Text>
+  );
 }
 
 function Hint({ children }: Readonly<{ children: ReactNode }>) {
@@ -227,6 +232,7 @@ function Hint({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 const STRETCH = style({ alignSelf: 'stretch' });
+const SHRINK = style({ shrink: 1, minW: 0 });
 
 export type { StepperItemProps };
 export { Hint, Item, Label, stepperVariants };

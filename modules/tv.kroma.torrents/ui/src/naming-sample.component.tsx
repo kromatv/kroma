@@ -1,15 +1,6 @@
 import { useT } from '@kromatv/module-sdk';
 import { Box, Row, Text } from '@kromatv/ui/kit';
-import type { CSSProperties } from 'react';
 import type { SampleNames } from './api.gen';
-
-const PATH: CSSProperties = {
-  minWidth: 0,
-  overflowWrap: 'anywhere',
-  font: 'var(--type-meta)',
-  fontFamily: 'var(--font-mono)',
-  color: 'var(--kroma-info)',
-};
 
 export function NamingSample({ sample }: Readonly<{ sample: SampleNames }>) {
   const t = useT();
@@ -30,7 +21,9 @@ function SampleLine({ label, path }: Readonly<{ label: string; path: string }>) 
       <Text variant="meta" color="textDim" w={64} shrink={0}>
         {label}
       </Text>
-      <code style={PATH}>{path}</code>
+      <Text variant="meta" font="mono" color="info" shrink={1} minW={0}>
+        {path}
+      </Text>
     </Row>
   );
 }

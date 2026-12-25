@@ -73,6 +73,17 @@ run(
   'modal',
 );
 run(
+  'no-dom-element',
+  [
+    '<Box maxH={320}>{rows}</Box>;',
+    '<Stepper.List>{steps}</Stepper.List>;',
+    '<>{rows}</>;',
+    "const tag = 'div'; createElement(tag);",
+  ],
+  ['<div style={LIST}>{rows}</div>;', '<a href={url}>{label}</a>;', '<input value={value} />;'],
+  'dom',
+);
+run(
   'no-comment-banners',
   [
     '// Tizen rejects ranges past EOF; clamp before sending.\nconst value = 1;',

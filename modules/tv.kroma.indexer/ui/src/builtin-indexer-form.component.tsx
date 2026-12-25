@@ -1,6 +1,6 @@
 import { useT } from '@kromatv/module-sdk';
-import { Dialog, Field, ringRoomBlock, ringRoomInline, Select, Text } from '@kromatv/ui/kit';
-import { type CSSProperties, Suspense, useState } from 'react';
+import { Box, Dialog, Field, Select, Text } from '@kromatv/ui/kit';
+import { Suspense, useState } from 'react';
 import { type IndexerDefinitionDetailView, type IndexerView, useDefinition } from './api.gen';
 import { bodyOf, defaultsOf, startingFrom } from './builtin-indexer-values';
 import { CategoriesAndPriority } from './categories-and-priority.component';
@@ -8,14 +8,6 @@ import { useIndexerActions } from './indexer-actions.hook';
 import { IndexerFormActions } from './indexer-form-actions.component';
 import { useRanking } from './ranking';
 import { SettingFields } from './setting-fields.component';
-
-// The fields in it are flush with the pane's edges, and the pane clips.
-const SETTINGS_PANE: CSSProperties = {
-  ...ringRoomBlock(),
-  ...ringRoomInline(),
-  maxHeight: '52vh',
-  overflowY: 'auto',
-};
 
 type End = (saved: boolean) => void;
 
@@ -45,22 +37,26 @@ function DefinitionForm({ definitionId, indexer, end }: FormProps) {
   const submit = () => void actions.save({ ...fields.body, name: detail.name, definitionId });
   return (
     <Dialog.Root open title={detail.name} onClose={() => end(false)} width="md">
-      <div style={SETTINGS_PANE}>
-        <BaseUrlField links={detail.links} value={fields.baseUrl} onChange={fields.setBaseUrl} />
-        <SettingFields
-          settings={detail.settings}
-          values={fields.settings}
-          kept={fields.kept}
-          onChange={fields.setSetting}
+      <Dialog.Panel>
+        <Box>
+          <BaseUrlField links={detail.links} value={fields.baseUrl} onChange={fields.setBaseUrl} />
+          <SettingFields
+            settings={detail.settings}
+            values={fields.settings}
+            kept={fields.kept}
+            onChange={fields.setSetting}
+          />
+          <CategoriesAndPriority {...fields.ranking} />
+        </Box>
+      </Dialog.Panel>
+      <Dialog.Footer>
+        <IndexerFormActions
+          indexer={indexer}
+          actions={actions}
+          submit={submit}
+          ready={fields.ready}
         />
-        <CategoriesAndPriority {...fields.ranking} />
-      </div>
-      <IndexerFormActions
-        indexer={indexer}
-        actions={actions}
-        submit={submit}
-        ready={fields.ready}
-      />
+      </Dialog.Footer>
     </Dialog.Root>
   );
 }

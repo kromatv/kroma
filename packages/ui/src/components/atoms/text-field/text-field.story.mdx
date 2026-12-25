@@ -96,6 +96,7 @@ The single-line entry itself, under `<Field.Input>` and `<InputGroup.Input>`. It
 - Say what is being typed with `type`, and let the keyboard, the autofill and the masking follow from it.
 - Pass `label` even where nothing draws it. It is the accessible name on every platform.
 - Pair `readOnly` with `selectOnFocus` for a value that exists to be copied: the entry still focuses, and lands with the whole thing selected.
+- Hold `onSelectionChange` where a button beside the field writes into it, and hand `selection` back once it did: the caret lands after what was written.
 - Give it `flex={1} minW={0}` as a group member, so it takes the row and can still shrink.
 </Do>
 

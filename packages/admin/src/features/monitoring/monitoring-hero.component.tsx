@@ -6,6 +6,7 @@ import { useT } from '@kromatv/ui';
 import {
   Box,
   Button,
+  color,
   IconButton,
   Img,
   PageHeader,
@@ -13,10 +14,13 @@ import {
   Surface,
   styles,
   Text,
+  type Theme,
   Tooltip,
   useBreakpoint,
   useConfirm,
   useResponsive,
+  useTheme,
+  Veil,
 } from '@kromatv/ui/kit';
 import { AdminLink } from '#admin/shared/platform/admin-platform';
 import { KindPill } from '#admin/shared/pills/kind-pill.component';
@@ -25,24 +29,24 @@ import { PosterArt } from '#admin/shared/titles/poster-art.component';
 
 const POSTER_W = { base: 88, md: 132 };
 
-const SURFACE = 'var(--kroma-surface-2)';
-
 const s = styles({
   body: { px: 18, py: 20, gap: 16, '@md': { px: 28, py: 26 } },
   art: { fill: true, opacity: 0.42 },
-  sideFade: {
-    backgroundImage: [
-      `linear-gradient(90deg, ${SURFACE} 0%,`,
-      `color-mix(in srgb, ${SURFACE} 96%, transparent) 42%,`,
-      `color-mix(in srgb, ${SURFACE} 80%, transparent) 70%,`,
-      `color-mix(in srgb, ${SURFACE} 62%, transparent) 100%)`,
-    ].join(' '),
-  },
-  bottomFade: {
-    backgroundImage: `linear-gradient(0deg, ${SURFACE} 0%, color-mix(in srgb, ${SURFACE} 55%, transparent) 78%)`,
-  },
   head: { gap: 16, align: 'flex-start', wrap: false, '@md': { gap: 24 } },
 });
+
+const FADES = {
+  '0deg': { surface2: 0, 'surface2/55': 78 },
+  '90deg': { surface2: 0, 'surface2/96': 42, 'surface2/80': 70, 'surface2/62': 100 },
+};
+
+const fadeRamp = (theme: Theme) =>
+  Object.entries(FADES)
+    .map(([angle, fade]) => {
+      const stops = Object.entries(fade).map(([token, at]) => `${color(token, theme)} ${at}%`);
+      return `linear-gradient(${angle}, ${stops.join(', ')})`;
+    })
+    .join(', ');
 
 interface HeroProps {
   ledger: RequestLedgerView;
@@ -120,6 +124,7 @@ function MetaLine({ ledger, monitored }: Readonly<Pick<HeroProps, 'ledger' | 'mo
 
 function Backdrop({ url }: Readonly<{ url: string | null }>) {
   const { apiBase } = useAdminHost();
+  const theme = useTheme();
   if (!url) {
     return null;
   }
@@ -131,8 +136,7 @@ function Backdrop({ url }: Readonly<{ url: string | null }>) {
         fill
         style={s.art}
       />
-      <Box fill style={s.sideFade} />
-      <Box fill style={s.bottomFade} />
+      <Veil ramp={fadeRamp(theme)} />
     </>
   );
 }

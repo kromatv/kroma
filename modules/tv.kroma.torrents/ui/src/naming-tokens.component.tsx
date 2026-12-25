@@ -1,24 +1,13 @@
 import { useT } from '@kromatv/module-sdk';
-import { Box, Button, Dialog, IconButton, Row, Select, Text } from '@kromatv/ui/kit';
-import { type CSSProperties, type ReactNode, type RefObject, useState } from 'react';
+import { Button, Dialog, Field, IconButton, Row, Select, styles, Text } from '@kromatv/ui/kit';
+import { type ReactNode, useState } from 'react';
 import { createCallable } from 'react-call';
 import type { NamingFieldKey } from './naming-fields';
 import { TOKEN_CATALOGS } from './naming-token-catalog';
 import { PresetTiles, TokenTiles } from './naming-token-tiles.component';
-import { usePatternEditor } from './use-pattern-editor.hook';
+import { type PatternEntry, usePatternEditor } from './use-pattern-editor.hook';
 
-const FIELD: CSSProperties = {
-  flex: 1,
-  minWidth: 0,
-  borderRadius: 'var(--radius-md)',
-  border: '1px solid var(--kroma-border-strong)',
-  background: 'var(--kroma-surface-2)',
-  padding: '9px 14px',
-  font: 'var(--type-meta)',
-  fontFamily: 'var(--font-mono)',
-  color: 'var(--kroma-text)',
-  transition: 'border-color var(--dur-fast) var(--ease-out)',
-};
+const s = styles({ pattern: { font: 'mono' } });
 
 const SEPARATORS = [
   { value: ' ', labelKey: 'naming.sepSpace' },
@@ -39,7 +28,7 @@ interface NamingTokenModalProps {
 export const NamingTokenModal = createCallable<Readonly<NamingTokenModalProps>>(
   ({ call, fieldKey, fieldLabel, value, onChange }) => {
     const t = useT();
-    const { pattern, field, write, insert } = usePatternEditor(value, onChange);
+    const { pattern, entry, write, replace, insert } = usePatternEditor(value, onChange);
     const [separator, setSeparator] = useState(' ');
     const { presets, groups } = TOKEN_CATALOGS[fieldKey];
     const close = () => call.end();
@@ -51,13 +40,13 @@ export const NamingTokenModal = createCallable<Readonly<NamingTokenModalProps>>(
         </Dialog.Header>
         <Dialog.Panel>
           <SeparatorPicker value={separator} onValueChange={setSeparator} />
-          <PresetTiles presets={presets.map((parts) => parts.join(separator))} onPick={write} />
+          <PresetTiles presets={presets.map((parts) => parts.join(separator))} onPick={replace} />
           {groups.map((group) => (
             <TokenTiles key={group.titleKey} group={group} separator={separator} onPick={insert} />
           ))}
         </Dialog.Panel>
         <Dialog.Footer>
-          <PatternBar ref={field} label={fieldLabel} value={pattern} onValueChange={write}>
+          <PatternBar entry={entry} label={fieldLabel} value={pattern} onValueChange={write}>
             <Button variant="glass" size="sm" label={t('common.close')} onPress={close} />
           </PatternBar>
         </Dialog.Footer>
@@ -67,24 +56,20 @@ export const NamingTokenModal = createCallable<Readonly<NamingTokenModalProps>>(
 );
 
 interface PatternBarProps {
-  ref: RefObject<HTMLInputElement | null>;
+  entry: PatternEntry;
   label: string;
   value: string;
   onValueChange: (pattern: string) => void;
   children: ReactNode;
 }
 
-function PatternBar({ ref, label, value, onValueChange, children }: Readonly<PatternBarProps>) {
+function PatternBar({ entry, children, ...field }: Readonly<PatternBarProps>) {
   return (
     <Row gap={12}>
-      <input
-        ref={ref}
-        value={value}
-        onChange={(e) => onValueChange(e.target.value)}
-        aria-label={label}
-        style={FIELD}
-      />
-      <Box shrink={0}>{children}</Box>
+      <Field.Root {...field} hideLabel size="sm" flex>
+        <Field.Input {...entry} textStyle={s.pattern} />
+      </Field.Root>
+      {children}
     </Row>
   );
 }

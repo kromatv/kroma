@@ -61,6 +61,19 @@ describe('Stepper', () => {
     expect(step(/Bibliothèque/).getAttribute('aria-current')).toBeNull();
   });
 
+  it('gives up room before it runs past its box', () => {
+    render(<Flow />);
+
+    expect(getComputedStyle(step(/Bibliothèque/)).flexShrink).toBe('1');
+    expect(getComputedStyle(screen.getByText('Bibliothèque')).whiteSpace).toBe('nowrap');
+  });
+
+  it('lets a long title wrap down a column', () => {
+    render(<Flow orientation="vertical" />);
+
+    expect(getComputedStyle(screen.getByText('Bibliothèque')).whiteSpace).not.toBe('nowrap');
+  });
+
   it('names each step by its position, and says so once it is done', () => {
     render(<Flow />);
 

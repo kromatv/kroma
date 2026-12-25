@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { Linking } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ProtonPanel } from './proton-panel.component';
-import { isHeld, open, press, settle } from './stage.fixture';
+import { isHeld, open, press, pressOn, settle } from './stage.fixture';
 
 const PLAIN = '[Interface]\nPrivateKey = k\n[Peer]\nPublicKey = p\nEndpoint = 192.0.2.4:51820';
 const FORWARDING = `# CH#3\n# NAT-PMP (Port Forwarding) = on\n${PLAIN}\n`;
@@ -26,11 +27,12 @@ afterEach(() => {
 
 describe('connecting through Proton', () => {
   it('walks to the generator, and waits for a file before it can connect', async () => {
+    const opened = vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await panel();
 
-    expect(screen.getByRole('link', { name: 'vpn.protonOpen' }).getAttribute('href')).toBe(
-      'https://account.protonvpn.com/downloads',
-    );
+    await pressOn(screen.getByRole('link', { name: 'vpn.protonOpen' }));
+
+    expect(opened).toHaveBeenCalledExactlyOnceWith('https://account.protonvpn.com/downloads');
     expect(screen.getByText('vpn.protonStep3')).toBeTruthy();
     expect(isHeld('vpn.connect')).toBe(true);
   });

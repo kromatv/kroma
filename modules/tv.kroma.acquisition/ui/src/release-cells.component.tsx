@@ -6,7 +6,8 @@
 // same three facts in the same three columns. They were written twice.
 
 import { TABULAR, Table, useFormat, useT } from '@kromatv/module-sdk';
-import { Icon, Row, Text } from '@kromatv/ui/kit';
+import { Focusable, Icon, Row, Text, Tooltip } from '@kromatv/ui/kit';
+import { Linking } from 'react-native';
 import { protocolLabel } from './protocol-label';
 
 /** What a numeric cell shows when the indexer gave no number. */
@@ -23,6 +24,7 @@ export function IndexerCell({
   detailsUrl: string | null;
 }>) {
   const t = useT();
+  const hint = t('downloads.viewOnTracker');
   return (
     <Table.Cell>
       <Row gap={4}>
@@ -30,14 +32,11 @@ export function IndexerCell({
           {`${indexerName} · ${protocolLabel(t, protocol)}`}
         </Text>
         {detailsUrl ? (
-          <a
-            href={detailsUrl}
-            target="_blank"
-            rel="noreferrer"
-            title={t('downloads.viewOnTracker')}
-          >
-            <Icon name="external-link" size={11} thickness={2} color="textDim" />
-          </a>
+          <Tooltip label={hint}>
+            <Focusable role="link" label={hint} onPress={() => void Linking.openURL(detailsUrl)}>
+              <Icon name="external-link" size={11} thickness={2} color="textDim" />
+            </Focusable>
+          </Tooltip>
         ) : null}
       </Row>
     </Table.Cell>

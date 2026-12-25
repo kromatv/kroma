@@ -2,10 +2,11 @@
 
 import { echoT } from '@kromatv/module-sdk/testing';
 import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { Linking } from 'react-native';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { aDownload } from './download.fixture';
 import { RowProgressCell, RowSpeedCell, RowTitleCell } from './download-cells.component';
-import { open } from './module-stage.fixture';
+import { open, pressOn } from './module-stage.fixture';
 import type { DownloadView } from './schemas';
 
 const MOVING = { downBps: 2048, upBps: 1024, peers: 3, peersSeen: 8 };
@@ -21,15 +22,17 @@ const shown = () => document.body.textContent;
 afterEach(cleanup);
 
 describe('the title of a download', () => {
-  it('names its release, where it was found and the page of the tracker', async () => {
+  it('names its release, where it was found and opens the page of the tracker', async () => {
+    const opened = vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const found = { indexerName: 'Tracker', detailsUrl: 'https://tracker.test/1', tmdbId: 1 };
 
     await open(<RowTitleCell dl={aDownload(found)} />);
 
     expect(screen.getByText('Rel.d1.mkv')).toBeTruthy();
     expect(screen.getByText('· Tracker')).toBeTruthy();
-    expect(screen.getByRole('link').getAttribute('href')).toBe('https://tracker.test/1');
     expect(screen.queryByText('downloads.unlinked')).toBeNull();
+    await pressOn(screen.getByRole('link', { name: 'downloads.viewOnTracker' }));
+    expect(opened).toHaveBeenCalledExactlyOnceWith('https://tracker.test/1');
   });
 
   it('says a download no title is known for, and why it failed', async () => {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { windowWidth } from '@kromatv/ui/testing';
-import { act, cleanup, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { back, fill, measure, open, press, pressOn } from './module-stage.fixture';
 import { NamingTokenModal } from './naming-tokens.component';
@@ -28,7 +28,9 @@ async function picker(asked: Partial<Asked> = {}) {
 
 function caretAt(start: number, end = start) {
   const field = screen.getByLabelText<HTMLInputElement>(FIELD);
+  field.focus();
   field.setSelectionRange(start, end);
+  fireEvent.select(field);
   return field;
 }
 
@@ -74,7 +76,6 @@ describe('the naming token picker', () => {
     const field = caretAt(1);
 
     await press('{TmdbId}');
-    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
 
     expect(edits).toEqual(['a{TmdbId}b']);
     expect(document.activeElement).toBe(field);
