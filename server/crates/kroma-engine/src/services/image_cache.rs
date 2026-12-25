@@ -2,6 +2,7 @@
 //! of tens of thousands of files, and a cold disk takes half a minute to give
 //! the size of each.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -9,6 +10,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use serde::{Deserialize, Serialize};
 use tokio::task::JoinHandle;
 
+use crate::db::{self, Pool};
 use crate::infra::folder_usage::FolderUsage;
 use crate::infra::image::images_dir;
 
@@ -87,6 +89,23 @@ impl ImageCache {
     fn last(&self) -> MutexGuard<'_, Option<Measure>> {
         self.last.lock().unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+/// The names of the pictures somebody uploaded: the avatars, the pictures of
+/// the notifications and those an admin chose for a title. The cache holds the
+/// only copy, so nothing that empties it may take them.
+pub fn uploaded_pictures(pool: &Pool) -> anyhow::Result<HashSet<String>> {
+    let conn = pool.get()?;
+    let avatars = db::avatar_urls(pool)?;
+    let attached = db::notifications::referenced_images(&conn)?;
+    let chosen = db::art_chosen::urls(&conn)?;
+    let urls = avatars.iter().chain(&attached).chain(&chosen);
+    Ok(urls.filter_map(|url| file_name(url)).collect())
+}
+
+fn file_name(url: &str) -> Option<String> {
+    let path = url.split('?').next()?;
+    path.rsplit('/').next().map(str::to_owned)
 }
 
 #[cfg(test)]

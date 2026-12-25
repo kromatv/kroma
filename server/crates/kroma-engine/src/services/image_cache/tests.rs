@@ -1,7 +1,8 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use super::{FRESH_FOR_MS, ImageCache, LAST_MEASURE};
+use super::{FRESH_FOR_MS, ImageCache, LAST_MEASURE, uploaded_pictures};
+use crate::db::{self, art_chosen};
 use crate::infra::folder_usage::FolderUsage;
 use crate::infra::image::images_dir;
 
@@ -38,15 +39,17 @@ async fn the_first_ask_answers_nothing_rather_than_wait() {
 }
 
 #[tokio::test]
-async fn an_ask_with_nothing_held_starts_one_measure_only() {
+async fn an_ask_while_a_measure_runs_starts_no_other() {
     let dir = kroma_testing::temp_dir("image-cache-one");
     let cache = Arc::new(ImageCache::new(dir.path()));
 
-    cache
-        .measuring
-        .store(true, std::sync::atomic::Ordering::Release);
+    let unfinished = cache.last();
+    let running = cache.measure_behind();
+    let second = cache.measure_behind();
+    drop(unfinished);
 
-    assert!(cache.measure_behind().is_none());
+    assert!(running.is_some());
+    assert!(second.is_none());
 }
 
 #[tokio::test]
@@ -97,4 +100,29 @@ async fn an_old_measure_still_answers_and_is_taken_again_behind() {
 
     assert_eq!(answered.files, 9);
     assert_eq!(cache.usage().unwrap().files, 0);
+}
+
+#[test]
+fn an_avatar_a_notifications_picture_and_a_chosen_one_are_uploads() {
+    let pool = db::testing::temp_pool("image-cache-uploads");
+    let user = db::create_user(&pool, "a@b.c", "A", "h", &[]).unwrap();
+    db::set_user_avatar(&pool, &user.id, Some("/api/images/me.webp?v=2")).unwrap();
+    pool.execute(
+        "INSERT INTO notifications \
+         (id, user_id, category, event, title_key, body_key, image_url, created_at) \
+         VALUES ('n1', ?1, 'admin', 'note', 't', 'b', '/api/images/notif-a.webp', 1)",
+        [&user.id],
+    )
+    .unwrap();
+    let slot = art_chosen::Slot {
+        kind: "item",
+        id: "m1",
+        role: "poster",
+    };
+    art_chosen::choose(&pool, slot, "/api/images/chosen-a.webp").unwrap();
+
+    let mut names: Vec<String> = uploaded_pictures(&pool).unwrap().into_iter().collect();
+    names.sort();
+
+    assert_eq!(names, ["chosen-a.webp", "me.webp", "notif-a.webp"]);
 }
