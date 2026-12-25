@@ -311,13 +311,74 @@ describe('stepping down', () => {
     expect(lastLoad(bridge).url).toContain('video=hevc,h264,vp9&maxw=1920');
   });
 
-  it('reloads on the next rung however long the TV took to refuse', async () => {
+  it('reloads on the next rung when the TV takes its time to refuse', async () => {
     const { session, bridge, set } = setup({ items: [UHD] });
     await session.play(CHOOSER, FILM, 0);
-    await vi.advanceTimersByTimeAsync(45_000);
+    await vi.advanceTimersByTimeAsync(24_000);
 
     set({ media: mediaStatus({ state: 'idle', idleReason: 'error' }) });
     await vi.advanceTimersByTimeAsync(0);
+
+    expect(bridge.load).toHaveBeenCalledTimes(2);
+  });
+
+  it('loads on the next rung when no picture came and the TV said nothing of it', async () => {
+    const { session, bridge, onFailure } = setup({ items: [HD] });
+    await session.play(CHOOSER, FILM, 60_000);
+
+    await vi.advanceTimersByTimeAsync(24_999);
+    expect(bridge.load).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(bridge.load).toHaveBeenCalledTimes(2);
+    expect(lastLoad(bridge).url).toMatch(/copy\/60\/1\/.*video=h264&maxw=1920/);
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  it('says so when no picture came on the last rung either', async () => {
+    const { session, bridge, onFailure } = setup({ items: [HD] });
+    await session.play(CHOOSER, FILM, 0);
+
+    await vi.advanceTimersByTimeAsync(25_000 + 59_999);
+    expect(onFailure).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(bridge.load).toHaveBeenCalledTimes(2);
+    expect(onFailure).toHaveBeenCalledWith('cast.failed');
+    expect(session.receivers()[0]?.nowPlaying).toBeUndefined();
+  });
+
+  it.each(['playing', 'paused'] as const)('waits no more once the TV is %s', async (state) => {
+    const { session, bridge, set } = setup({ items: [HD] });
+    await session.play(CHOOSER, FILM, 0);
+    set({ media: mediaStatus({ state }) });
+    set({ media: mediaStatus({ state: 'buffering' }) });
+
+    await vi.advanceTimersByTimeAsync(120_000);
+
+    expect(bridge.load).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads on the next rung when the TV never answers the LOAD', async () => {
+    const { session, bridge } = setup({ items: [HD] });
+    bridge.load.mockReturnValueOnce(new Promise(() => undefined));
+    const played = session.play(CHOOSER, FILM, 0);
+
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    expect(await played).toBeNull();
+    expect(lastLoad(bridge).url).toContain('video=h264&maxw=1920');
+  });
+
+  it('waits for no picture while nothing listens to it', async () => {
+    const { session, bridge, leave } = setup({ items: [HD] });
+    await session.play(CHOOSER, FILM, 0);
+    leave();
+
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(bridge.load).toHaveBeenCalledTimes(1);
+    session.subscribe(() => undefined);
+    await vi.advanceTimersByTimeAsync(25_000);
 
     expect(bridge.load).toHaveBeenCalledTimes(2);
   });

@@ -51,6 +51,15 @@ describe('session', () => {
 });
 
 describe('media', () => {
+  it('still knows the title when a later report leaves it out', async () => {
+    const { fake, bridge } = await connected();
+    fake.emitMediaStatus(sdkStatus('idle', 0));
+
+    fake.emitMediaStatus({ playerState: 'idle', idleReason: 'error', streamPosition: 0 });
+
+    expect(bridge.snapshot().media).toMatchObject({ itemId: 'item-1', idleReason: 'error' });
+  });
+
   it('follows the media status the TV reports', async () => {
     const { fake, bridge } = await connected();
 

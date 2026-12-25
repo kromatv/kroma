@@ -45,7 +45,8 @@ impl<'a> Art<'a> {
         (sized && named).then_some(Self { size, file })
     }
 
-    fn of_url(url: &'a str) -> Option<Self> {
+    /// Reads the address the provider serves the image at.
+    pub fn of_url(url: &'a str) -> Option<Self> {
         let (size, file) = url.strip_prefix(PROVIDER)?.split_once('/')?;
         Self::parse(size, file)
     }

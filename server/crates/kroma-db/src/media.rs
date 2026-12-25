@@ -11,7 +11,7 @@ use super::{
     MediaItem, Pool, Result,
 };
 use crate::Statements;
-use kroma_domain::{Season, Show, ShowDetail, SplashEntry};
+use kroma_domain::{Season, Show, ShowDetail, SplashEntry, SplashSample};
 
 mod art_owner;
 mod movie_cards;

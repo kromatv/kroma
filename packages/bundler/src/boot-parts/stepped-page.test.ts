@@ -6,12 +6,17 @@ const ENTRY = '/assets/index-Z9y8X7w6.js';
 const PARTS = [FIRST, ENTRY];
 const SHEET = '<link rel="stylesheet" href="/assets/kit-Q1w2E3r4.css" data-precedence="default"/>';
 
+const FONT =
+  '<link rel="preload" href="/assets/hanken-N1m2B3v4.woff2" as="font" crossorigin="" type="font/woff2"/>';
+
 const preload = (src: string, priority: string) =>
   `<link rel="modulepreload" href="${src}" fetchPriority="${priority}"/>`;
 
 const page = (entry = ENTRY) =>
   [
     '<html><head>',
+    '<meta charSet="utf-8"/>',
+    FONT,
     SHEET,
     preload(FIRST, 'low'),
     preload(ENTRY, 'low'),
@@ -23,7 +28,7 @@ const page = (entry = ENTRY) =>
 
 describe('steppedPage', () => {
   it('runs the parts in order, with a task let through after each', () => {
-    const stepped = steppedPage(page(), PARTS);
+    const stepped = steppedPage(page(), { parts: PARTS });
 
     expect(stepped).not.toContain(`src="${ENTRY}"`);
     expect(stepped).toContain(
@@ -31,15 +36,16 @@ describe('steppedPage', () => {
     );
   });
 
-  it('asks for the style sheet once the page is drawn, before the script that waits for it', () => {
-    const stepped = steppedPage(page(), PARTS);
+  it('asks for the font and the style sheet once the page is drawn, before its script', () => {
+    const stepped = steppedPage(page(), { parts: PARTS });
 
     expect(stepped.split(SHEET)).toHaveLength(2);
-    expect(stepped).toContain(`<img alt="KROMA"/>${SHEET}<script type="module">`);
+    expect(stepped.split(FONT)).toHaveLength(2);
+    expect(stepped).toContain(`<img alt="KROMA"/>${FONT}${SHEET}<script type="module">`);
   });
 
   it('preloads every part at high priority, and nothing else', () => {
-    const stepped = steppedPage(page(), PARTS);
+    const stepped = steppedPage(page(), { parts: PARTS });
 
     expect(stepped).toContain(preload(FIRST, 'high'));
     expect(stepped).toContain(preload(ENTRY, 'high'));
@@ -47,16 +53,49 @@ describe('steppedPage', () => {
   });
 
   it('starts a page that has no style sheet too', () => {
-    const plain = page().replace(SHEET, '');
+    const plain = page().replace(SHEET, '').replace(FONT, '');
 
-    expect(steppedPage(plain, PARTS)).toContain('<img alt="KROMA"/><script type="module">');
+    expect(steppedPage(plain, { parts: PARTS })).toContain(
+      '<img alt="KROMA"/><script type="module">',
+    );
   });
 
   it('leaves a page alone that starts from another script, or from none', () => {
     const other = page('/assets/other-M4n5B6v7.js');
     const still = '<html><body>404</body></html>';
 
-    expect(steppedPage(other, PARTS)).toBe(other);
-    expect(steppedPage(still, PARTS)).toBe(still);
+    expect(steppedPage(other, { parts: PARTS })).toBe(other);
+    expect(steppedPage(still, { parts: PARTS })).toBe(still);
+  });
+
+  describe('with an opening', () => {
+    const ahead = { scripts: ['/assets/login.js'], words: { fr: ['/assets/fr.js'] } };
+    const opened = (script = 'open(PAGE_FILES)', html = page()) =>
+      steppedPage(html, { parts: PARTS, opening: { script, ahead } });
+
+    it('hands its script every file, right after the encoding, and preloads none itself', () => {
+      const files = { boot: PARTS, later: ['/assets/home-L0k9J8h7.js'], ahead };
+
+      expect(opened()).toContain(
+        `<head><meta charSet="utf-8"/><script>{const PAGE_FILES=${JSON.stringify(files)};open(PAGE_FILES)}</script>`,
+      );
+      expect(opened()).not.toContain('modulepreload');
+    });
+
+    it('opens the head of a page that names no encoding', () => {
+      const bare = page().replace('<meta charSet="utf-8"/>', '');
+
+      expect(opened('open()', bare)).toContain('<head><script>{const PAGE_FILES=');
+    });
+
+    it('writes a script as it is, whatever a replacement would read in it', () => {
+      expect(opened("open('$&')")).toContain("open('$&')}</script>");
+    });
+
+    it('lets no file name close the script', () => {
+      const html = page().replace('/assets/home-L0k9J8h7.js', '/assets/</script>.js');
+
+      expect(opened('open()', html)).toContain(String.raw`"/assets/\u003c/script>.js"`);
+    });
   });
 });

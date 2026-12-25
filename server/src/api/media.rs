@@ -1,5 +1,4 @@
-//! Catalogue browse + detail endpoints (libraries / items / movies / shows) and
-//! the sign-in screen's splash sample.
+//! Catalogue browse + detail endpoints (libraries / items / movies / shows).
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -24,13 +23,6 @@ use axum::routing::get;
 use axum::Router;
 
 mod cards;
-
-/// Unauthenticated: `/splash` is the deliberate exception to "no catalogue data
-/// before a session": a fixed-size random sample of covers for the sign-in
-/// screen, never a listing.
-pub fn public_routes() -> Router<SharedState> {
-    Router::new().route("/splash", get(splash))
-}
 
 /// Gated by the session middleware in [`super`] so the library isn't listable
 /// anonymously.
@@ -61,28 +53,6 @@ pub enum ListView {
 pub struct ListQuery {
     pub library: Option<String>,
     pub view: Option<ListView>,
-}
-
-const SPLASH_SAMPLE: u32 = 12;
-const SPLASH_COVERS: usize = 40;
-
-/// `GET /api/splash` → `SplashEntry[]`: a random sample of backdrop art with
-/// title/year captions, for the sign-in screen's ambient slideshow. The
-/// sample is small and random on every call, so the catalogue stays
-/// unlistable without a session. A library with little artwork, or none, has
-/// the sample filled with what the world watches this week, each marked
-/// `trending`.
-pub async fn splash(
-    State(state): State<SharedState>,
-    ContentLocale(locale): ContentLocale,
-) -> Result<Response, Response> {
-    let shared = state.clone();
-    let held = query(&state.db, move |pool| {
-        shared.listings.covers(&pool, locale, SPLASH_SAMPLE)
-    })
-    .await?;
-    let entries = crate::services::sections::world::with_world(&state, held, SPLASH_COVERS);
-    Ok(Json(entries).into_response())
 }
 
 /// `GET /api/libraries` → `Library[]`, narrowed to the libraries the caller was

@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { AppState } from 'react-native';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { reachedEnd } from './heartbeat';
 import {
   beats,
+  cache,
   clientOf,
   heard,
+  HEAT,
+  HOME,
   later,
   phone,
   playing,
@@ -84,6 +88,7 @@ describe('telling the server what plays', () => {
     expect(before).toEqual([]);
     expect(heard()).toEqual([
       'home ping heat playing',
+      'remember heat 60000/7200000',
       'home save heat 60000/7200000',
       'settle heat',
     ]);
@@ -149,7 +154,27 @@ describe('keeping the position', () => {
 
     await later(10_000);
 
-    expect(heard()).toContain('remember heat 60000/7200000');
+    expect(heard()).toEqual([
+      'home ping heat playing',
+      'remember heat 60000/7200000',
+      'home save heat 60000/7200000',
+      'remember heat 60000/7200000',
+    ]);
+  });
+
+  it('saves at once when the app leaves the screen, and not when it comes back', async () => {
+    const leaves = vi.spyOn(AppState, 'addEventListener');
+    watch();
+    await later(0);
+    heard();
+    const [, becomes] = leaves.mock.lastCall ?? [];
+
+    becomes?.('active');
+    const back = heard();
+    becomes?.('background');
+
+    expect(back).toEqual([]);
+    expect(heard()).toEqual(['remember heat 60000/7200000', 'home save heat 60000/7200000']);
   });
 
   it('saves once more when the player closes', async () => {
@@ -199,5 +224,44 @@ describe('keeping the position', () => {
     { positionSec: 0, durationSec: 0, ended: false },
   ])('at $positionSec of $durationSec, ran out: $ended', ({ ended, ...at }) => {
     expect(reachedEnd({ ...playing, ...at })).toBe(ended);
+  });
+});
+
+describe('showing the position on this phone', () => {
+  const reads = HOME.query.playback;
+  const held = () => ({
+    page: cache.getQueryData(reads.itemProgress(HEAT.id).queryKey)?.positionMs,
+    list: cache.getQueryData(reads.progress().queryKey)?.map(({ positionMs }) => positionMs),
+  });
+
+  it('gives it to the page of the title as it plays, and to the lists once it closes', async () => {
+    const { unmount } = watch();
+
+    await later(10_000);
+    const meanwhile = held();
+    stage.shown = { ...stage.shown, positionSec: 65 };
+    unmount();
+
+    expect(meanwhile).toEqual({ page: 60_000, list: undefined });
+    expect(held()).toEqual({ page: 65_000, list: [65_000] });
+  });
+
+  it('asks the server again once it took the last one', async () => {
+    const { unmount } = watch();
+
+    unmount();
+    await later(0);
+
+    expect(cache.getQueryState(reads.progress().queryKey)?.isInvalidated).toBe(true);
+  });
+
+  it('stays as this phone left it while the server refuses it', async () => {
+    stage.server = { ...willing, save: () => Promise.reject(new Error('offline')) };
+    const { unmount } = watch();
+
+    unmount();
+    await later(0);
+
+    expect(cache.getQueryState(reads.progress().queryKey)?.isInvalidated).toBe(false);
   });
 });

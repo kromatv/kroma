@@ -7,9 +7,9 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
 
 - **DOC**: Expo docs, "GLView",
   <https://docs.expo.dev/versions/latest/sdk/gl-view/>.
-- **SRC**: expo-gl 58.0.4 as installed: `ios/GLView.swift`,
-  `android/src/main/java/expo/modules/gl/GLContext.java` and
-  `common/EXWebGLMethods*.cpp`.
+- **SRC**: expo-gl 58.0.4 as installed: `ios/GLView.swift`, `ios/GLContext.swift`,
+  `android/src/main/java/expo/modules/gl/GLContext.java`,
+  `common/EXGLNativeContext.cpp` and `common/EXWebGLMethods*.cpp`.
 - **APPLE**: OpenGL ES Programming Guide, "Implementing a Multitasking-Aware
   OpenGL ES App",
   <https://developer.apple.com/library/archive/documentation/3DDrawing/Conceptual/OpenGLES_ProgrammingGuide/ImplementingaMultitasking-awareOpenGLESApplication/ImplementingaMultitasking-awareOpenGLESApplication.html>.
@@ -18,12 +18,25 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
 - **R3F**: `@react-three/fiber` 9.8.2, `native/dist/*.esm.js`.
 - **THREE**: three 0.186.1, `build/three.cjs`.
 - **RUN**: run here with the Hermes of React Native 0.88.
+- **SIM**: the phone app on an iPhone simulator of iOS 27.2, 2026-12-25.
 
 ## Facts
 
 - `GLView` gives a WebGL 2 context over OpenGL ES 3, drawn by the phone's GPU.
   (DOC, SRC)
 - A frame reaches the screen only when `gl.endFrameEXP()` is called. (DOC)
+- Commands are only queued. A thread of their own runs them, the queue has no
+  end, and `endFrameEXP` does not wait. On a slow GPU the frames pile up in
+  memory and the screen falls further behind. (SRC, SIM)
+- A call with an answer, such as `getError` or `getProgramParameter`, waits for
+  the whole queue and holds JavaScript meanwhile. On iOS the queue stands still
+  while the app is not active, so that wait lasts until it is active again.
+  (SRC)
+- `GLView.takeSnapshotAsync` is the one way to hear that the queue is done
+  without waiting for it. It writes a picture to the cache, to be deleted. On
+  iOS its `rect` has to be a point wide at least, or the app closes. (SRC)
+- An iOS simulator draws OpenGL ES without a GPU, a few frames a second at best.
+  (SIM)
 - `msaaSamples` smooths the edges on iOS. Android ignores it. (DOC, SRC)
 - `renderbufferStorageMultisample`, `compressedTexImage2D` and
   `getFramebufferAttachmentParameter` are not there. A call throws. (DOC, SRC)
@@ -45,6 +58,11 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
 - `packages/kromies/src/stage/gl-root.ts` opens React Three Fiber's own root on
   the context of the view and ends each frame. A render into a texture is no
   frame.
+- It draws the first frame while the still picture is on screen, and says when
+  the phone is done with it.
+- `pace.ts` then asks every two seconds whether the phone keeps up. More than 15
+  frames behind, it draws half as many. Behind again, it gives up and the
+  picture comes back.
 - `gl-picture.component.tsx` draws a smaller view and scales it back up, so a
   Kromie has two pixels for each point.
 - `use-app-frameloop.hook.ts` stops the drawing as soon as the app is no longer

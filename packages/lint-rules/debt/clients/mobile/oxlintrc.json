@@ -2,7 +2,6 @@
   "overrides": [
     {
       "files": [
-        "clients/mobile/src/app/\\(app\\)/player/\\[id\\].tsx",
         "clients/mobile/src/components/onboarding-screen.component.tsx",
         "clients/mobile/src/lib/session/boot.hook.ts",
         "clients/mobile/src/player/player-status-screen.component.tsx",
@@ -62,10 +61,7 @@
       }
     },
     {
-      "files": [
-        "clients/mobile/src/lib/progress/progress.tsx",
-        "clients/mobile/src/player/use-physical-orientation.test.ts"
-      ],
+      "files": ["clients/mobile/src/player/use-physical-orientation.test.ts"],
       "rules": {
         "eslint/max-params": "off"
       }

@@ -24,15 +24,17 @@ use kroma_media::stream::stream_file;
 mod download;
 mod external_subtitles;
 mod hls;
+mod hls_master;
 mod hls_query;
 mod hls_wanted;
 mod media_file;
 mod native_subtitles;
+mod subtitle_steps;
 mod subtitle_track;
 
 pub(crate) use external_subtitles::convert_ahead;
 use download::{download_item, give_up_small, prepare_download, small_offer};
-use hls::{hls_beginning, hls_file, hls_master, hls_parts};
+use hls::{hls_beginning, hls_file, hls_master, hls_media, hls_subtitles};
 pub(crate) use media_file::file_of;
 pub(crate) use subtitle_track::extract_webvtt;
 use subtitle_track::{subtitles, vtt_response};
@@ -53,24 +55,16 @@ fn byte_sink(
 /// [`MediaViewer`]: every request names an account, and that account's library
 /// grant decides what it may read (ACCT-35).
 pub fn routes() -> Router<SharedState> {
+    let hls = Router::new()
+        .route("/index.m3u8", get(hls_master))
+        .route("/parts.m3u8", get(hls_media))
+        .route("/stocked.m3u8", get(hls_media))
+        .route("/subtitles.m3u8", get(hls_subtitles))
+        .route("/parts/first", get(hls_beginning))
+        .route("/{file}", get(hls_file));
     Router::new()
         .route("/items/{id}/stream", get(stream_item))
-        .route(
-            "/items/{id}/hls/{mode}/{anchor}/{audio}/index.m3u8",
-            get(hls_master),
-        )
-        .route(
-            "/items/{id}/hls/{mode}/{anchor}/{audio}/parts.m3u8",
-            get(hls_parts),
-        )
-        .route(
-            "/items/{id}/hls/{mode}/{anchor}/{audio}/parts/first",
-            get(hls_beginning),
-        )
-        .route(
-            "/items/{id}/hls/{mode}/{anchor}/{audio}/{file}",
-            get(hls_file),
-        )
+        .nest("/items/{id}/hls/{mode}/{anchor}/{audio}", hls)
         .route("/items/{id}/storyboard", get(storyboard))
         .route("/items/{id}/storyboard.img", get(storyboard_image))
         .route("/items/{id}/subtitles/{track}", get(subtitles))

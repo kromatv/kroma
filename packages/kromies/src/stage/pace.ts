@@ -28,14 +28,14 @@ interface Show {
 export function play({ draw, drawn, giveUp }: Show): () => void {
   const MOST_WAITING = lab.__patient ? PATIENT_WAITING : 15;
   let [frame, last, step] = [0, 0, WHOLE];
-  let [asked, waiting] = [false, BETWEEN - 1];
+  let [asked, waiting] = [false, BETWEEN];
 
   const answer = () => {
     const late = waiting >= MOST_WAITING;
-    [asked, waiting] = [false, late ? BETWEEN - 1 : 0];
+    [asked, waiting] = [false, late ? BETWEEN : 0];
     lab.__lab?.('answer', { late, step });
     if (lab.__patient) {
-      waiting = BETWEEN - 1;
+      waiting = BETWEEN;
       return;
     }
     if (late && step === HALF) {

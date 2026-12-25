@@ -133,7 +133,7 @@ describe('openRoot', () => {
     root.close();
   });
 
-  it('moves the scene on by the time that went by', async () => {
+  it('opens at the start, and moves the scene on by the time that went by', async () => {
     const steps: number[] = [];
     const moments = [100, 116, 132];
     vi.stubGlobal('requestAnimationFrame', (next: (now: number) => void) => {
@@ -155,11 +155,12 @@ describe('openRoot', () => {
       }),
     );
 
+    await root.open();
     const stop = root.play(() => undefined);
-    await vi.waitFor(() => expect(steps).toHaveLength(3));
+    await vi.waitFor(() => expect(steps).toHaveLength(4));
     stop();
 
-    expect(steps).toEqual([100, 16, 16]);
+    expect(steps).toEqual([0, 100, 16, 16]);
     root.close();
   });
 });

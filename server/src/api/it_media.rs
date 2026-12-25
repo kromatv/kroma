@@ -7,7 +7,7 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{demo_item_id, demo_show_id, raw, store_settings, test_app};
+use crate::api::test_support::{demo_item_id, raw, store_settings, test_app};
 
 mod bearer;
 mod ticket;
@@ -167,79 +167,6 @@ async fn theme_endpoint_rejects_unsafe_names_then_404s_a_missing_file() {
 
     let (status, _) = t.signed_out().get("/api/themes/424242.mp3").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-}
-
-#[tokio::test]
-async fn splash_is_public_and_serves_only_backdrop_captions() {
-    let t = test_app();
-
-    let (status, body) = t.signed_out().get("/api/splash").await;
-    assert_eq!(status, StatusCode::OK);
-    assert_eq!(body, json!([]));
-
-    // The show's year goes, so the caption has to read the release date.
-    let movie = demo_item_id("The Matrix");
-    let show = demo_show_id("The Office");
-    {
-        let conn = t.state.db.get().unwrap();
-        for (kind, id) in [("item", movie.as_str()), ("show", show.as_str())] {
-            conn.execute(
-                "INSERT INTO metadata_core \
-                 (subject_kind,subject_id,rating,backdrop_url,release_date,updated_at) \
-                 VALUES (?1,?2,8.5,'/api/images/b.webp','2005-03-24',0)",
-                (kind, id),
-            )
-            .unwrap();
-        }
-        conn.execute(
-            "UPDATE shows SET year = NULL WHERE id = ?1",
-            (show.as_str(),),
-        )
-        .unwrap();
-    }
-
-    let (status, body) = t.signed_out().get("/api/splash").await;
-    assert_eq!(status, StatusCode::OK);
-    let entries = body.as_array().unwrap();
-    assert_eq!(entries.len(), 2);
-    for e in entries {
-        assert_eq!(e["backdropUrl"], json!("/api/images/b.webp"));
-        assert!(e["title"].as_str().is_some_and(|s| !s.is_empty()));
-        assert!(e.get("id").is_none());
-        assert!(e.get("metadata").is_none());
-    }
-    let kinds: Vec<_> = entries
-        .iter()
-        .map(|e| e["kind"].as_str().unwrap())
-        .collect();
-    assert!(kinds.contains(&"movie") && kinds.contains(&"show"));
-    let show_entry = entries.iter().find(|e| e["kind"] == json!("show")).unwrap();
-    assert_eq!(show_entry["year"], json!(2005));
-}
-
-#[tokio::test]
-async fn splash_draws_from_the_listings_a_viewer_already_had_read() {
-    let t = test_app();
-    let library = movies_library_id(&t).await;
-    for number in 0..12 {
-        t.state
-            .db
-            .execute(
-                "INSERT INTO items (id,kind,title,container,library,added_at,metadata) \
-                 VALUES (?1,'movie',?1,'mkv',?2,'t',json_object('tmdbId',1,'tmdbUrl','x', \
-                     'genres',json_array(),'backdropUrl','/api/images/b.webp'))",
-                (format!("film-{number}"), &library),
-            )
-            .unwrap();
-    }
-
-    let (_, before) = t.signed_out().get("/api/splash").await;
-    t.owner().get("/api/movies?view=card").await;
-    t.owner().get("/api/shows").await;
-    let (_, after) = t.signed_out().get("/api/splash").await;
-
-    assert_eq!(before, json!([]));
-    assert_eq!(after.as_array().unwrap().len(), 12);
 }
 
 #[tokio::test]
