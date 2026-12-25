@@ -13,5 +13,6 @@
   "push.testFailed": "No ha llegado nada.",
   "push.testHint": "Comprueba que las notificaciones push llegan a este dispositivo.",
   "push.testSent": "Enviada. Mira tus notificaciones.",
-  "push.title": "Notificaciones push en este dispositivo"
+  "push.title": "Notificaciones push en este dispositivo",
+  "push.unopened": "Nueva notificación"
 }

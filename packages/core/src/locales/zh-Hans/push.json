@@ -13,5 +13,6 @@
   "push.testFailed": "没有送达任何通知。",
   "push.testHint": "检查推送能否送达此设备。",
   "push.testSent": "已发送。请查看你的通知。",
-  "push.title": "此设备上的推送"
+  "push.title": "此设备上的推送",
+  "push.unopened": "你有一条新通知"
 }

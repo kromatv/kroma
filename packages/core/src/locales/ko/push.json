@@ -13,5 +13,6 @@
   "push.testFailed": "전송된 알림이 없습니다.",
   "push.testHint": "푸시가 이 기기에 도착하는지 확인합니다.",
   "push.testSent": "전송했습니다. 알림을 확인하세요.",
-  "push.title": "이 기기의 푸시"
+  "push.title": "이 기기의 푸시",
+  "push.unopened": "새 알림이 있습니다"
 }

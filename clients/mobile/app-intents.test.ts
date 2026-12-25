@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { productLocales } from '@kromatv/build-info';
+import { productLocales, productMessage } from '@kromatv/build-info';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { POSTER_KEY, SUMMARY_KEY } from './src/lib/intents/title-catalog';
@@ -19,7 +19,9 @@ const StringCatalog = z.object({
 });
 
 const intents = path.join(__dirname, 'app-intents');
-const languages = productLocales(path.join(__dirname, '..', '..'));
+const repoRoot = path.join(__dirname, '..', '..');
+const languages = productLocales(repoRoot);
+const unopened = productMessage(repoRoot, 'push.unopened');
 
 const catalog = (name: string) =>
   StringCatalog.parse(JSON.parse(fs.readFileSync(path.join(intents, name), 'utf8')));
@@ -91,8 +93,8 @@ describe('the App Intents strings', () => {
     expect(swift.match(/\\\(\.applicationName\)/g)).toHaveLength(phrases.length);
   });
 
-  it('translates every word an intent shows and nothing else', () => {
-    const shown = new Set([...swift.matchAll(SHOWN)].map(([, text]) => text));
+  it('translates every word an intent shows, what an unopened push says and nothing else', () => {
+    const shown = new Set([unopened.en, ...[...swift.matchAll(SHOWN)].map(([, text]) => text)]);
 
     expect([...shown].sort()).toEqual(Object.keys(catalog('Localizable.xcstrings').strings).sort());
   });
@@ -103,6 +105,41 @@ describe('the App Intents strings', () => {
     expect(swift).toContain('Name("AppIntentsSetup")');
     expect(swift).toContain('AsyncFunction("keepPosters")');
     expect(swift).toContain('AsyncFunction("showTitles")');
+  });
+});
+
+function androidFolder(language: string): string {
+  if (language === 'en') {
+    return 'values';
+  }
+  return language.includes('-')
+    ? `values-b+${language.replaceAll('-', '+')}`
+    : `values-${language}`;
+}
+
+describe('a push the phone could not open', () => {
+  const resources = path.join(__dirname, 'modules/push-seal/android/src/main/res');
+
+  it('is asked for by the relay under a text the iPhone app holds', () => {
+    const relay = fs.readFileSync(
+      path.join(repoRoot, 'packages/push-relay/worker/notification.ts'),
+      'utf8',
+    );
+
+    expect(relay).toContain(`'loc-key': '${unopened.en}'`);
+  });
+
+  it.each(languages)('says the same thing on both phones in %s', (language) => {
+    const { strings } = catalog('Localizable.xcstrings');
+    const android = fs.readFileSync(
+      path.join(resources, androidFolder(language), 'strings.xml'),
+      'utf8',
+    );
+
+    const iphone = strings['New notification']?.localizations[language]?.stringUnit.value;
+
+    expect(iphone).toBe(unopened[language]);
+    expect(android).toContain(`<string name="push_unopened">${unopened[language]}</string>`);
   });
 });
 

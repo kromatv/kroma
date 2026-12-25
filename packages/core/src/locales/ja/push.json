@@ -13,5 +13,6 @@
   "push.testFailed": "通知は届きませんでした。",
   "push.testHint": "このデバイスにプッシュ通知が届くか確認します。",
   "push.testSent": "送信しました。通知を確認してください。",
-  "push.title": "このデバイスのプッシュ通知"
+  "push.title": "このデバイスのプッシュ通知",
+  "push.unopened": "新しい通知があります"
 }

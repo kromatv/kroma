@@ -1,4 +1,4 @@
-import { keptKeys } from './kept-keys';
+import { type KeptKey, keptKeys } from './kept-keys';
 import type { SealChannel } from './offer';
 
 /** What a key was agreed for: one registration on one server. */
@@ -24,6 +24,11 @@ const KEPT = 8;
  * to in `vault`. It draws on `crypto.getRandomValues`, which React Native has to
  * be given. */
 export function createSealing(vault: SealVault) {
+  let lastWrite = Promise.resolve();
+  const keep = async (key: KeptKey) => {
+    const kept = [key, ...keptKeys(await vault.read())].slice(0, KEPT);
+    await vault.write(JSON.stringify(kept));
+  };
   return {
     async offer() {
       const seed = crypto.getRandomValues(new Uint8Array(SEED_BYTES));
@@ -33,8 +38,9 @@ export function createSealing(vault: SealVault) {
         sealOffer: half.publicKey,
         async accept(sealAnswer: string, { server, endpoint }: SealedRegistration) {
           const key = { ...half.accept(sealAnswer), server, endpoint };
-          const kept = [key, ...keptKeys(await vault.read())].slice(0, KEPT);
-          await vault.write(JSON.stringify(kept));
+          const written = lastWrite.then(() => keep(key));
+          lastWrite = written.catch(() => undefined);
+          await written;
         },
       };
     },

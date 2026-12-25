@@ -103,6 +103,11 @@ and a direct HTTPS connection leaves nobody else to trust.
    browser's cache storage for the web client's service worker, a keychain group
    for the iPhone's notification service extension, a file outside the backups
    for Android's messaging service (`clients/mobile/modules/push-seal`).
+5. One that cannot be opened is shown as "New notification", in the reader's
+   language. An iPhone does so whenever it does not run the extension, as before
+   the first unlock after a restart, when the keys cannot be read either. The
+   text is `push.unopened` in the core catalogs, `Localizable.xcstrings` on the
+   iPhone and `strings.xml` on Android.
 
 The offer and the answer go between the app and its server only, never through a
 relay. `packages/seal/vectors.json` holds the Rust and the TypeScript side to

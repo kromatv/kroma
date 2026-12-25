@@ -16,6 +16,8 @@ import { PRESS_MESSAGE, type PressTab, pressButton } from './shared/lib/device/p
 // lib.webworker types `self` without its service worker half.
 declare const self: ServiceWorkerGlobalScope;
 
+declare const UNOPENED_PUSH: Readonly<Record<string, string>>;
+
 // A stale worker would show the old notification format.
 self.addEventListener('install', (event) => {
   void self.skipWaiting();
@@ -46,7 +48,7 @@ self.addEventListener('fetch', (event) => {
 const TAKEN_MS = 1500;
 
 async function show(event: PushEvent): Promise<void> {
-  const { title, options } = await noticeOf(event.data, pushKeys);
+  const { title, options } = await noticeOf(event.data, pushKeys, UNOPENED_PUSH);
   await self.registration.showNotification(title, options);
 }
 

@@ -40,6 +40,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@kromatv/build-info": "workspace:*",
     "@kromatv/bundler": "workspace:*",
     "@tanstack/react-query-devtools": "^5.108.9",
     "@tanstack/router-cli": "^1.168.2",

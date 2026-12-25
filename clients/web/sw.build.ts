@@ -1,5 +1,8 @@
 import { fileURLToPath } from 'node:url';
+import { productMessage } from '@kromatv/build-info';
 import type { StandaloneScriptOptions } from '@kromatv/bundler/standalone-script';
+
+const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 
 /**
  * How the Web Push service worker is compiled.
@@ -13,5 +16,8 @@ export const swScript: StandaloneScriptOptions = {
   outfile: fileURLToPath(new URL('./public/sw.js', import.meta.url)),
   // A service worker only ever runs in a browser new enough to have one, so the
   // floor is what those engines parse rather than anything about old TVs.
-  esbuild: { target: ['chrome90', 'firefox90', 'safari15'] },
+  esbuild: {
+    target: ['chrome90', 'firefox90', 'safari15'],
+    define: { UNOPENED_PUSH: JSON.stringify(productMessage(repoRoot, 'push.unopened')) },
+  },
 };

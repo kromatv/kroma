@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { browsableRemote, collectBuildInfo, productVersion } from './index';
+import { browsableRemote, collectBuildInfo, productMessage, productVersion } from './index';
 
 const work = mkdtempSync(join(tmpdir(), 'kroma-build-info-'));
 afterAll(() => rmSync(work, { recursive: true, force: true }));
@@ -345,5 +345,19 @@ describe('collectBuildInfo with declared git values', { timeout: 30_000 }, () =>
     vi.stubEnv('KROMA_GIT_HASH', hash);
 
     expect(collectBuildInfo(dir)).toMatchObject({ commit: hash, commitFull: null });
+  });
+});
+
+describe('productMessage', () => {
+  const repoRoot = join(import.meta.dirname, '..', '..');
+
+  it('reads one message in the languages the product offers', () => {
+    const texts = productMessage(repoRoot, 'push.unopened');
+
+    expect(texts).toMatchObject({ en: 'New notification', fr: 'Nouvelle notification' });
+  });
+
+  it('refuses a message no catalog holds', () => {
+    expect(() => productMessage(repoRoot, 'push.nothing')).toThrow('has no push.nothing');
   });
 });

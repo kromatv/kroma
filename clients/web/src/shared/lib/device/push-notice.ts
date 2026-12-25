@@ -1,4 +1,5 @@
 import * as z from 'zod/mini';
+import { deviceLanguageTags, matchLocale } from '@kromatv/i18n/locales';
 import { openKept } from '@kromatv/seal';
 
 // Every field degrades on its own: a push that shows nothing gets the site's permission revoked.
@@ -62,18 +63,27 @@ async function payloadOf(push: { json: () => unknown } | null, keys: Keys): Prom
   }
 }
 
+function inReadersLanguage(texts: Readonly<Record<string, string>>): string | undefined {
+  const locales = Object.keys(texts);
+  const asked = deviceLanguageTags().flatMap((tag) => matchLocale(locales, tag) ?? []);
+  return texts[asked[0] ?? 'en'];
+}
+
 /** The banner for what a push event carried, opened with one of `keys` when it
- *  is sealed. One that cannot be read still says who it is from. */
+ *  is sealed. One that cannot be read says who it is from and, in the reader's
+ *  language, what `unopened` holds by locale. */
 export async function noticeOf(
   push: { json: () => unknown } | null,
   keys: Keys,
+  unopened: Readonly<Record<string, string>>,
 ): Promise<PushNotice> {
   const data = await payloadOf(push, keys);
   const tag = data.groupKey ?? data.id;
+  const missing = data.title === undefined ? inReadersLanguage(unopened) : undefined;
   return {
     title: data.title ?? 'KROMA',
     options: {
-      body: data.body ?? '',
+      body: data.body ?? missing ?? '',
       icon: '/apple-touch-icon.png',
       badge: '/favicon-32.png',
       image: data.imageUrl,

@@ -13,5 +13,6 @@
   "push.testFailed": "Không gửi được thông báo nào.",
   "push.testHint": "Kiểm tra xem thông báo đẩy có tới được thiết bị này không.",
   "push.testSent": "Đã gửi. Hãy kiểm tra thông báo của bạn.",
-  "push.title": "Thông báo đẩy trên thiết bị này"
+  "push.title": "Thông báo đẩy trên thiết bị này",
+  "push.unopened": "Thông báo mới"
 }

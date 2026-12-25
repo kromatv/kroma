@@ -13,5 +13,6 @@
   "push.testFailed": "Es wurde nichts zugestellt.",
   "push.testHint": "Prüfe, ob eine Push-Benachrichtigung auf diesem Gerät ankommt.",
   "push.testSent": "Gesendet. Sieh in deinen Benachrichtigungen nach.",
-  "push.title": "Push auf diesem Gerät"
+  "push.title": "Push auf diesem Gerät",
+  "push.unopened": "Neue Benachrichtigung"
 }

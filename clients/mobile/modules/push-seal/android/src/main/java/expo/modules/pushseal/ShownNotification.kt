@@ -6,9 +6,9 @@ private const val APP_NAME = "KROMA"
 
 /** What Firebase would have put in the push had `notification` come in the clear: the words and the
  * picture where Android's own fields are, the rest as the text the app reads on a tap. With no
- * notification to show, only the app's name. */
-internal fun shownFields(notification: JSONObject?): Map<String, String> {
-  val sent = notification ?: JSONObject()
+ * notification to show, the app's name and [unopened]. */
+internal fun shownFields(notification: JSONObject?, unopened: String): Map<String, String> {
+  val sent = notification ?: JSONObject().put("body", unopened)
   val category = sent.textOrNull("category")
   return mapOf(
     "gcm.n.e" to "1",

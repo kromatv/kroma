@@ -6,14 +6,17 @@ import type { ClearNotification, Notification, SealedNotification } from './sche
 export type { Action, Notification, Subject, Urgency } from './schemas';
 
 /** The Apple payload. `mutable-content` lets the app's Notification Service
- * Extension open a sealed notification and attach a picture. Until it has, all
- * a sealed one can say is who sent it. */
+ * Extension open a sealed notification and attach a picture. iOS shows a sealed
+ * one as it came when the extension could not run, so it says that something is
+ * new, in the phone's language. `loc-key` names a text the app holds, and reads
+ * well by itself for a build that does not hold it yet. */
 export function apnsPayload(n: Notification): Record<string, unknown> {
   return 'sealed' in n ? sealedApnsPayload(n) : clearApnsPayload(n);
 }
 
 function sealedApnsPayload(n: SealedNotification): Record<string, unknown> {
-  const aps = { alert: { title: 'KROMA' }, sound: 'default', 'mutable-content': 1 };
+  const alert = { title: 'KROMA', 'loc-key': 'New notification' };
+  const aps = { alert, sound: 'default', 'mutable-content': 1 };
   return { aps, id: n.id, sealed: n.sealed };
 }
 
