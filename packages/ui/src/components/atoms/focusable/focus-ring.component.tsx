@@ -2,6 +2,7 @@ import { type ReactNode, useLayoutEffect } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { type FocusRingPart, useFocusRingPart } from '#ui/lib/focus-ring/focus-ring-part';
+import { slotted } from '#ui/lib/parts/slot.component';
 import { useFocusRing } from './focusable-paint';
 
 interface FocusRingProps {
@@ -25,6 +26,9 @@ const UNOWNED: FocusRingPart = {
   claim: () => release,
 };
 
+const isLit = ({ lit, visible, hovered, token }: FocusRingPart & { lit: boolean }) =>
+  token !== null && (lit || visible || hovered);
+
 /**
  * Moves the enclosing <Focusable>'s ring onto this part: the artwork of a tile
  * rather than the artwork and its caption. Same ring, same placement, same
@@ -33,15 +37,12 @@ const UNOWNED: FocusRingPart = {
  * pointer as well as under the keys.
  */
 function FocusRing({ lit = false, asChild, style, children }: Readonly<FocusRingProps>) {
-  const { visible, hovered, token, claim } = useFocusRingPart() ?? UNOWNED;
+  const part = useFocusRingPart() ?? UNOWNED;
+  const { claim } = part;
   useLayoutEffect(() => claim(), [claim]);
-  const ring = useFocusRing(token ?? 'focusLift');
-  const on = token !== null && (lit || visible || hovered);
-  return (
-    <Box asChild={asChild} collapsable={false} style={[style, on ? ring : null]}>
-      {children}
-    </Box>
-  );
+  const ring = useFocusRing(part.token ?? 'focusLift');
+  const worn = { collapsable: false, style: [style, isLit({ ...part, lit }) ? ring : null] };
+  return asChild ? slotted(children, worn) : <Box {...worn}>{children}</Box>;
 }
 
 export type { FocusRingProps };

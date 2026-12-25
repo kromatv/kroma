@@ -2,19 +2,28 @@
 import { render } from '@testing-library/react';
 import { StyleSheet, Text } from 'react-native';
 import { describe, expect, it } from 'vitest';
-import { isStaticText, StaticText } from './static-text.component';
+import { type HostPlace, useHostPlace } from './host-place.hook';
+import { isStaticText, staticText } from './static-text';
 
 const s = StyleSheet.create({ title: { color: 'white', fontSize: 18, lineHeight: 22 } });
 
+function Static(props: Readonly<Parameters<typeof staticText>[0]>) {
+  return staticText(props, useHostPlace());
+}
+
+const Where = () => String(useHostPlace().insideText);
+
+const ALONE: HostPlace = { direction: 'ltr', insideText: false };
+
 const html = (node: React.ReactElement) => render(node).container.innerHTML;
 
-describe('StaticText', () => {
+describe('staticText', () => {
   it.each([undefined, 1, 3])('draws what a react-native-web Text draws, at %s lines', (lines) => {
     expect(
       html(
-        <StaticText style={s.title} lines={lines} testID="t">
+        <Static style={s.title} lines={lines} testID="t">
           Hello
-        </StaticText>,
+        </Static>,
       ),
     ).toBe(
       html(
@@ -25,28 +34,22 @@ describe('StaticText', () => {
     );
   });
 
-  it('is the outer text span when nested in another Text', () => {
-    expect(
-      html(
-        <Text>
-          a <StaticText style={s.title}>b</StaticText>
-        </Text>,
-      ),
-    ).toBe(
-      html(
-        <Text>
-          a <Text style={s.title}>b</Text>
-        </Text>,
-      ),
-    );
+  it('knows the Text it is written in', () => {
+    expect(html(<Where />)).toBe('false');
+    expect(render(<Text>{<Where />}</Text>).container.textContent).toBe('true');
+  });
+
+  it('is left to the Text around it, whose span it is', () => {
+    expect(isStaticText({ children: 'Film' }, { ...ALONE, insideText: true })).toBe(false);
+    expect(isStaticText({}, { ...ALONE, insideText: true })).toBe(false);
   });
 
   it('takes only strings that need nothing else from a Text', () => {
-    expect(isStaticText({ children: 'Film', testID: 'x' })).toBe(true);
-    expect(isStaticText({ children: ['S', 1, 'E', 2] })).toBe(true);
-    expect(isStaticText({})).toBe(true);
-    expect(isStaticText({ children: 'Film', onPress: () => {} })).toBe(false);
-    expect(isStaticText({ children: <b /> })).toBe(false);
-    expect(isStaticText({ children: 'Film', accessibilityRole: 'header' })).toBe(false);
+    expect(isStaticText({ children: 'Film', testID: 'x' }, ALONE)).toBe(true);
+    expect(isStaticText({ children: ['S', 1, 'E', 2] }, ALONE)).toBe(true);
+    expect(isStaticText({}, ALONE)).toBe(true);
+    expect(isStaticText({ children: 'Film', onPress: () => {} }, ALONE)).toBe(false);
+    expect(isStaticText({ children: <b /> }, ALONE)).toBe(false);
+    expect(isStaticText({ children: 'Film', accessibilityRole: 'header' }, ALONE)).toBe(false);
   });
 });

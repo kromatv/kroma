@@ -38,7 +38,6 @@ export function useFocusTarget(focused: boolean, radius: number, face: FocusFace
   }
   return {
     hostProps: {
-      focusable: native,
       isTVSelectable: native,
       hasTVPreferredFocus: native,
       tvParallaxProperties: HAS_FOCUS_CARD ? NO_PARALLAX : PARALLAX,

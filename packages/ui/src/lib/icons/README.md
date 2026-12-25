@@ -13,7 +13,7 @@ complete.
 ## Marks Tabler lacks
 
 A brand mark Tabler does not draw, such as AirPlay's screen over a triangle, is
-drawn once in `kit-glyphs.tsx`, in Tabler's outline style and under its export
+drawn once in `kit-glyphs.ts`, in Tabler's outline style and under its export
 spelling (`IconAirplay`). `glyphs.ts` lays those over Tabler's set, so
 `<Icon name="airplay" />` takes a size, a colour and a weight like any other
 name, on every target, and no build subset can cut it.
@@ -54,8 +54,25 @@ A namespace import cannot be tree-shaken, so left alone the whole set ships: the
 kit site went from 258 KB to 741 KB gzipped. Every target gets the scanned subset
 from [`@kromatv/ui/bundler`](../../../bundler), which walks the workspace for slug
 literals and rewrites this folder's `glyph-source.ts` down to the names it found,
-299 of 6,250 today. Measured on the repo's own Vite, `<Icon>` costs 49 KB gzipped
+522 of 6,304 today. Measured on the repo's own Vite, `<Icon>` costs 49 KB gzipped
 with the subset against 573 KB with the full set.
+
+What it writes is the drawings themselves, read from Tabler's modules and drawn
+by `path-glyph`:
+
+```ts
+import { filled, outline } from './path-glyph';
+
+export const EXPORTS = {
+  IconCheck: outline('check', 'M5 12l5 5l10 -10'),
+  IconHeartFilled: filled('heart-filled', 'M6.979 3.074a6 6 0 0 1 4.988 1.425...'),
+};
+```
+
+The strokes of an outline are one path, where Tabler has one element per stroke
+(four on average), so an icon is an `<svg>` with one child in a browser and one
+shape on a device. A stroke with paint of its own keeps its own path. The full
+set, in a test and in the gallery, is Tabler's own components.
 
 The walk reads `.ts`, `.tsx` and `.mdx`. A guide page draws icons like any other
 source and is not typechecked, so a name only its prose spells would otherwise be

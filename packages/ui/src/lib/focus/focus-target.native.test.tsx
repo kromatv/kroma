@@ -35,7 +35,7 @@ describe('the focus rule on Apple TV', () => {
     const target = await focusOn('ios', true);
 
     expect(target.hostProps).toMatchObject({
-      focusable: true,
+      isTVSelectable: true,
       hasTVPreferredFocus: true,
       tvParallaxProperties: { enabled: false },
     });
@@ -44,7 +44,7 @@ describe('the focus rule on Apple TV', () => {
   it('keeps an unfocused control away from tvOS focus', async () => {
     const target = await focusOn('ios', false);
 
-    expect(target.hostProps).toMatchObject({ focusable: false, hasTVPreferredFocus: false });
+    expect(target.hostProps).toMatchObject({ isTVSelectable: false, hasTVPreferredFocus: false });
   });
 
   it('lays the focus card over the control and leaves Select to the focus owner', async () => {

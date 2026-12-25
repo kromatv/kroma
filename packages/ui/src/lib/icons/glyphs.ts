@@ -46,7 +46,13 @@ type IconExport = IconExportOf<typeof Tabler, typeof KIT_GLYPHS>;
 // packages disagree on its name, so it rides in through `STROKE_PROP` instead.
 // `style` is loose for the same reason: the DOM build takes CSSProperties, the
 // native one react-native-svg's style, and both spread it onto their root.
-type Glyph = ComponentType<{ size?: number; color?: string; style?: object; className?: string }>;
+type Glyph = ComponentType<{
+  size?: number;
+  color?: string;
+  opacity?: number | string;
+  style?: object;
+  className?: string;
+}>;
 
 /** Glyphs keyed by Tabler's own export name (`IconWaveSine`): a namespace of the
  * package, or any part of one. */
@@ -74,36 +80,38 @@ function slugOf(name: string): string {
     .toLowerCase();
 }
 
-/** Build a lookup once; resolution never mutates a module or another root. */
-function createGlyphSet(exports: GlyphExports) {
-  const glyphs = exports as Readonly<Record<string, Glyph | undefined>>;
-  const names = Object.freeze(
-    Object.keys(glyphs)
+const slugsOf = (exports: GlyphExports) =>
+  Object.freeze(
+    Object.keys(exports)
       .filter((key) => key.startsWith('Icon') && key !== 'IconProps')
       .map(slugOf)
-      .sort((a, b) => a.localeCompare(b)) as IconName[],
+      .sort((a, b) => (a < b ? -1 : 1)) as IconName[],
   );
-  // Resolve by export name as before, while keeping lookups constant-time.
-  const byName = Object.freeze(
-    Object.fromEntries(
-      names.map((name) => {
-        const found = glyphs[exportName(name)];
-        return [
-          name,
-          typeof found === 'function' || (found != null && typeof found === 'object')
-            ? found
-            : FALLBACK,
-        ];
-      }),
-    ),
-  );
+
+const isGlyph = (found: Glyph | undefined): found is Glyph =>
+  typeof found === 'function' || (found != null && typeof found === 'object');
+
+/** A set resolves a name the first time it is drawn, and lists its names the first time a gallery asks. */
+function createGlyphSet(exports: GlyphExports) {
+  const glyphs = exports as Readonly<Record<string, Glyph | undefined>>;
+  const drawn = new Map<string, Glyph>();
+  let names: readonly IconName[] | undefined;
+  const resolve = (name: string): Glyph => {
+    const found = glyphs[exportName(name)];
+    const glyph = isGlyph(found) ? found : FALLBACK;
+    drawn.set(name, glyph);
+    return glyph;
+  };
   return Object.freeze({
-    glyphFor: (name: string): Glyph =>
-      (Object.hasOwn(byName, name) ? byName[name] : undefined) ?? FALLBACK,
+    glyphFor: (name: string): Glyph => drawn.get(name) ?? resolve(name),
     hasGlyph: (name: string): name is IconName => Boolean(glyphs[exportName(name)]),
-    iconNames: (): readonly IconName[] => names,
+    iconNames: (): readonly IconName[] => {
+      names ??= slugsOf(exports);
+      return names;
+    },
   });
 }
+
 const RAW: GlyphExports = { ...EXPORTS, ...KIT_GLYPHS };
 const BUILTIN_GLYPHS = createGlyphSet(RAW);
 const { glyphFor, hasGlyph, iconNames } = BUILTIN_GLYPHS;

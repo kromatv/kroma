@@ -1,4 +1,5 @@
-import { Animated, Platform, View } from 'react-native';
+import { Platform, View } from 'react-native';
+import { MovingView } from '#ui/lib/motion/animated-host';
 import { usePressScale } from './focus-transition.hook';
 import { WEB } from '../platform';
 import { useFlatPress } from './press-dip';
@@ -21,4 +22,4 @@ export const useCanPress = (): boolean => !POINTERLESS;
 export const useControlDip = NAVIGATED ? useFlatPress : usePressScale;
 
 /** The host a disabled control paints on: a plain view where styles are classes, an animated one where the scale is a value. */
-export const StillHost = WEB ? View : Animated.View;
+export const StillHost = WEB ? View : MovingView;

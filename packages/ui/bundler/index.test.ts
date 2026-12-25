@@ -65,6 +65,13 @@ function rootWithBarrel(barrel: string): string {
   );
   writeFileSync(join(pkg, 'dist', 'esm', 'index.js'), '');
   writeFileSync(join(pkg, 'dist', 'esm', 'tabler-icons-react.mjs'), barrel);
+  mkdirSync(join(pkg, 'dist', 'esm', 'icons'));
+  for (const [, icon] of barrel.matchAll(/default as (Icon\w+)/g)) {
+    writeFileSync(
+      join(pkg, 'dist', 'esm', 'icons', `${icon}.mjs`),
+      `createReactComponent("outline", "${icon}", "", [["path", { "d": "M0 0h1" }]]);`,
+    );
+  }
   return dir;
 }
 
@@ -106,25 +113,22 @@ describe('the vite half', () => {
     expect(before).toContain('IconAlpha');
     expect(before).not.toContain('IconBeta');
     expect(reloaded).toEqual(['glyphs']);
-    expect(after).toContain('import IconBeta from');
+    expect(after).toContain('IconBeta: outline(');
     rmSync(root, { recursive: true, force: true });
   });
 
-  it('hands back a module that names every icon it imports', () => {
-    const { code } = loadGlyphSource();
-    expect(code).toBeTypeOf('string');
-    const imported = [...(code ?? '').matchAll(/^import (Icon[A-Za-z0-9]+) from/gm)].map(
-      (m) => m[1],
-    );
-    const exported = /export const EXPORTS = \{ ([^}]*) \}/.exec(code ?? '')?.[1]?.split(', ');
-    expect(imported.length).toBeGreaterThan(0);
-    expect(exported).toEqual(imported);
+  it('hands back a module that draws every icon it kept', () => {
+    const { code, notes } = loadGlyphSource();
+
+    const drawn = [...(code ?? '').matchAll(/^ {2}Icon\w+: (?:outline|filled)\("/gm)];
+
+    expect(drawn).toHaveLength(Number(/\d+/.exec(notes[0] ?? '')?.[0]));
   });
 
   it('always keeps the fallback, which is drawn for a name that is not an icon', () => {
     const { code } = loadGlyphSource();
-    expect(code).toContain('export const FALLBACK = IconHelpCircle;');
-    expect(code).toContain('import IconHelpCircle from');
+    expect(code).toContain('export const FALLBACK = EXPORTS.IconHelpCircle;');
+    expect(code).toContain('  IconHelpCircle: outline("help-circle", "M');
   });
 
   it('draws its catalogue from the barrel, so aliases are reachable', () => {
@@ -139,11 +143,12 @@ describe('the vite half', () => {
     expect(available).toBeGreaterThan(files);
   });
 
-  it('imports each icon from its own module rather than the barrel', () => {
-    // Per-icon so the result does not depend on the barrel being shakeable.
-    const { code } = loadGlyphSource();
-    expect(code).not.toMatch(/from ".*tabler-icons-react\.mjs"/);
-    expect(code).toMatch(/from ".*[/\\]icons[/\\]Icon[A-Za-z0-9]+\.mjs"/);
+  it('imports nothing from Tabler, only what draws a path in the kit', () => {
+    const imports = [...(loadGlyphSource().code ?? '').matchAll(/ from "([^"]+)"/g)];
+
+    expect(imports.map((found) => found[1])).toEqual([
+      join(REPO_ROOT, 'packages/ui/src/lib/icons/path-glyph'),
+    ]);
   });
 
   it('reports what it left out, so a build log says the subset ran', () => {
@@ -242,7 +247,9 @@ describe('the metro half', () => {
     kromaUi.metro({}, { repoRoot: REPO_ROOT });
 
     expect(existsSync(generated)).toBe(true);
-    expect(readFileSync(generated, 'utf8')).toContain('export const FALLBACK = IconHelpCircle;');
+    expect(readFileSync(generated, 'utf8')).toContain(
+      'export const FALLBACK = EXPORTS.IconHelpCircle;',
+    );
   });
 });
 
@@ -441,7 +448,7 @@ describe('the scan', () => {
     // barrel. Picked from Tabler's own exports so the absence means "not used"
     // rather than "not an icon".
     const { code } = loadGlyphSource();
-    const unused = tablerNames().find((n) => !(code ?? '').includes(`import ${n} `));
+    const unused = tablerNames().find((n) => !(code ?? '').includes(` ${n}: `));
     expect(unused).toBeTypeOf('string');
   });
 });

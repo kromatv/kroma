@@ -27,12 +27,7 @@ type Coats = Partial<Record<SvStateName, StyleDecl>>;
 const NO_SLOTS = Object.freeze({ root: undefined }) as unknown as ReturnType<AnySv>;
 const NO_STATES: Coats = Object.freeze({});
 
-/** What `next` changes about `base`, so a state coat can be layered over a
- *  caller's own style without reasserting everything underneath it. */
-function deltaOf(base: object | undefined, next: object | undefined): ViewStyle | null {
-  if (!base || !next || base === next) {
-    return null;
-  }
+function changesOf(base: object, next: object): ViewStyle | null {
   const out: Record<string, unknown> = {};
   let any = false;
   for (const [key, value] of Object.entries(next)) {
@@ -43,6 +38,26 @@ function deltaOf(base: object | undefined, next: object | undefined): ViewStyle 
     any = true;
   }
   return any ? Object.freeze(out) : null;
+}
+
+const deltas = new WeakMap<object, WeakMap<object, ViewStyle | null>>();
+
+/** What `next` changes about `base`, so a state coat can be layered over a
+ *  caller's own style without reasserting everything underneath it. The same
+ *  pair gives the same object, which the engine then compiles once. */
+function deltaOf(base: object | undefined, next: object | undefined): ViewStyle | null {
+  if (!base || !next || base === next) {
+    return null;
+  }
+  const known = deltas.get(base) ?? new WeakMap<object, ViewStyle | null>();
+  deltas.set(base, known);
+  const held = known.get(next);
+  if (held !== undefined) {
+    return held;
+  }
+  const delta = changesOf(base, next);
+  known.set(next, delta);
+  return delta;
 }
 
 function statedBy(style: unknown, keys = new Set<string>()): Set<string> {

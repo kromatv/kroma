@@ -1,6 +1,6 @@
 import { type RefObject, useCallback } from 'react';
 import type { View } from 'react-native';
-import { setRef } from '#ui/lib/parts/slot.component';
+import { setRef } from '@kromatv/spatial-nav/react';
 import { useHoverPassthrough } from '#ui/lib/pointer/hover-passthrough.hook';
 import { a11yActions } from '#ui/lib/a11y/a11y';
 import { claimProps } from './focusable-a11y';

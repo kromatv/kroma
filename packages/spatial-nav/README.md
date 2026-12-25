@@ -69,6 +69,11 @@ React and no React Native. `./react` is the only half that renders anything.
 | `SpatialNavigationVirtualizedList` | not provided, never used here |
 | `useSpatialNavigatorFocusableAccessibilityProps` | folded into `<NavigatorItem>` |
 
+`useNavigatorItem(options)` is `<NavigatorItem>` for a component that draws its
+own view: spread `view` on it, read `state`, and put what it draws under
+`<NavigatorItemScope value={id}>`. The kit's `<Focusable>` does, which saves a
+component per control.
+
 The engine underneath, which the old package never exposed:
 
 ```ts

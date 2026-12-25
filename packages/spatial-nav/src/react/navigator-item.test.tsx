@@ -49,6 +49,22 @@ describe('<NavigatorItem>', () => {
     quiet.mockRestore();
   });
 
+  it('opens on the item that asks for the focus itself', () => {
+    render(
+      <NavigatorRoot>
+        <NavigatorView direction="horizontal">
+          <NavigatorItem>{({ focused }) => <View testID={focused ? 'lit' : 'a'} />}</NavigatorItem>
+          <NavigatorItem autoFocus>
+            {({ focused }) => <View testID={focused ? 'lit' : 'b'} />}
+          </NavigatorItem>
+        </NavigatorView>
+      </NavigatorRoot>,
+    );
+
+    expect(screen.getByTestId('a')).toBeDefined();
+    expect(screen.getByTestId('lit')).toBeDefined();
+  });
+
   it('selects on a click', () => {
     const onSelect = vi.fn();
     render(
@@ -113,6 +129,17 @@ describe('a pointer held on an item', () => {
 
     expect(onLongSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('selects again on the click after the one its release made', () => {
+    const onSelect = vi.fn();
+    render(<Held onSelect={onSelect} onLongSelect={vi.fn()} />);
+    const box = screen.getByTestId('held-box');
+    holdThePointer(box, 500);
+
+    fireEvent.click(box);
+
+    expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
   it('moves the ring to the item it holds', () => {

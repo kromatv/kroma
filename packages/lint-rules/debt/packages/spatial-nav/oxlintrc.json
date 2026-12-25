@@ -8,7 +8,6 @@
     },
     {
       "files": [
-        "packages/spatial-nav/src/react/navigator-item.component.tsx",
         "packages/spatial-nav/src/react/navigator-root.component.tsx",
         "packages/spatial-nav/src/react/pointer-hold.hook.ts"
       ],

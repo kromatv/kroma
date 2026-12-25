@@ -116,6 +116,23 @@ describe('useFocusScale on native', () => {
     expect(result.current).toEqual({});
   });
 
+  it('holds no animation until the first focus, and keeps it from then on', () => {
+    const timing = vi.spyOn(Animated, 'timing');
+    const { result, rerender } = renderHook(({ on }) => useFocusScale(on, 1.08), {
+      initialProps: { on: false },
+    });
+    expect(result.current).toEqual({});
+    expect(timing).not.toHaveBeenCalled();
+
+    rerender({ on: true });
+    const lit = result.current;
+    rerender({ on: false });
+
+    expect(lit).toHaveProperty('transform');
+    expect(result.current).toEqual(lit);
+    expect(timing).toHaveBeenCalledTimes(2);
+  });
+
   it('eases a ring-only focusable back to its size once a press has sunk it', () => {
     const timing = vi.spyOn(Animated, 'timing');
     const { rerender } = renderHook(({ to }) => useFocusScale(true, to), {
@@ -170,6 +187,18 @@ describe('usePressScale on the web', () => {
 });
 
 describe('usePressScale on native', () => {
+  it('holds no animation until the first touch, and keeps it from then on', () => {
+    const { result } = renderHook(() => usePressScale());
+    expect(result.current.style).toEqual({});
+
+    act(() => result.current.onPressIn());
+    expect(result.current.style).toHaveProperty('transform');
+
+    act(() => result.current.onPressOut());
+    expect(result.current.style).toHaveProperty('transform');
+    expect(result.current.pressed).toBe(false);
+  });
+
   it('eases the dip fast, and never bounces on the way down', () => {
     const timing = vi.spyOn(Animated, 'timing');
     const { result } = renderHook(() => usePressScale());

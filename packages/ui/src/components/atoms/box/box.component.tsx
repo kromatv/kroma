@@ -7,8 +7,9 @@ import { type StyleProp, View, type ViewProps, type ViewStyle } from 'react-nati
 import { type BoxStyleProps, splitShorthand, styles, useBreakpointStep } from '#ui/core';
 import { sharedBoxStyle } from '#ui/lib/style/box-style';
 import { directionStyle, inDirection } from '#ui/lib/language/direction';
-import { Slot } from '#ui/lib/parts/slot.component';
-import { isStaticHost, StaticView } from '#ui/lib/host/static-view.component';
+import { Slot, slotted } from '#ui/lib/parts/slot.component';
+import { type HostPlace, useHostPlace } from '#ui/lib/host/host-place.hook';
+import { HOLDS_REF, isStaticHost, StaticView, staticView } from '#ui/lib/host/static-view';
 
 interface BoxProps extends BoxStyleProps, Omit<ViewProps, 'style'> {
   children?: ReactNode;
@@ -43,9 +44,11 @@ const HIT = styles({
  *  `style` always wins, for the genuinely one-off cases. */
 function Box({ children, asChild, style, ref, pointerEvents, ...props }: Readonly<BoxProps>) {
   const scope = useStyleScope();
+  const place = useHostPlace();
 
   const split = splitShorthand(props);
-  const plain = ref == null && isStaticHost(split.rest);
+  const host = hostOf({ asChild, held: ref != null, rest: split.rest, place });
+  const Host = HOSTS[host];
   const tail = [pointerEvents ? HIT[pointerEvents] : null, directionStyle(props.dir), style];
   // A box holding a breakpoint object is a different component, not a branch:
   // it is the only one that has to follow the design width, and a hook here
@@ -53,46 +56,47 @@ function Box({ children, asChild, style, ref, pointerEvents, ...props }: Readonl
   if (split.breakpoints !== 0) {
     return inDirection(
       props.dir,
-      <FluidBox host={hostOf(asChild, plain)} split={split} style={tail} ref={ref}>
+      <FluidBox host={Host} split={split} style={tail} ref={ref}>
         {children}
       </FluidBox>,
     );
   }
   const hostStyle = [layoutOf(split, 0, scope), ...tail];
-  if (asChild) {
-    return inDirection(
-      props.dir,
-      <Slot {...split.rest} ref={ref} style={hostStyle}>
-        {children}
-      </Slot>,
-    );
+  if (host === 'static' && ref == null) {
+    return staticView({ ...split.rest, style: hostStyle, children }, place);
   }
-  if (plain) {
-    return (
-      <StaticView {...split.rest} style={hostStyle}>
-        {children}
-      </StaticView>
-    );
+  if (host === 'slot' && ref == null) {
+    return inDirection(props.dir, slotted(children, { ...split.rest, style: hostStyle }));
   }
   return inDirection(
     props.dir,
-    <View {...split.rest} ref={ref} style={hostStyle}>
+    <Host {...split.rest} ref={ref} style={hostStyle}>
       {children}
-    </View>,
+    </Host>,
   );
 }
 
 type Split = ReturnType<typeof splitShorthand>;
 
-function hostOf(asChild: boolean | undefined, plain: boolean) {
+interface HostNeeds {
+  asChild?: boolean;
+  /** Whether a ref reads the box. */
+  held: boolean;
+  rest: Split['rest'];
+  place: HostPlace;
+}
+
+const HOSTS = { slot: Slot, static: StaticView, view: View };
+
+function hostOf({ asChild, held, rest, place }: HostNeeds): keyof typeof HOSTS {
   if (asChild) {
-    return Slot;
+    return 'slot';
   }
-  return plain ? StaticView : View;
+  return (!held || HOLDS_REF) && isStaticHost(rest, place) ? 'static' : 'view';
 }
 
 interface FluidBoxProps {
-  host: ReturnType<typeof hostOf>;
+  host: (typeof HOSTS)[keyof typeof HOSTS];
   split: Split;
   style?: readonly StyleProp<ViewStyle>[];
   ref?: Ref<View>;

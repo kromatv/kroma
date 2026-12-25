@@ -1,6 +1,7 @@
 import { NavigatorNode, type NodeHandle } from '@kromatv/spatial-nav/react';
 import { memo, type ReactElement, useCallback } from 'react';
-import { View, type ViewStyle } from 'react-native';
+import type { ViewStyle } from 'react-native';
+import { NativeView } from '#ui/lib/host/native-host';
 import { useDirection } from '#ui/lib/language/direction';
 
 interface GridRowProps<T> {
@@ -44,7 +45,7 @@ function GridRowImpl<T>({
       // and a column read off its own tiles would drift on the way into it.
       <NavigatorNode key={column} index={column}>
         {/* Back to a vertical box: the row itself lays out sideways. */}
-        <View>{renderCell(item, index)}</View>
+        <NativeView>{renderCell(item, index)}</NativeView>
       </NavigatorNode>,
     );
   }
@@ -56,7 +57,7 @@ function GridRowImpl<T>({
       orientation="horizontal"
       rightToLeft={useDirection() === 'rtl'}
     >
-      <View style={[style, { top }]}>{cells}</View>
+      <NativeView style={[style, { top }]}>{cells}</NativeView>
     </NavigatorNode>
   );
 }

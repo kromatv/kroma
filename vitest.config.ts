@@ -172,29 +172,48 @@ const webProject = (files: ReturnType<typeof shared | typeof isolated>) => ({
   test: { pool, environment, environmentOptions, setupFiles, server, ...files },
 });
 
+const nativeAlias = [
+  // @kromatv/client discovers its domains per bundler: `discover.web.ts`
+  // is Vite's glob, `discover.ts` is Metro's `require.context`, which
+  // the runner has not got. This project resolves the plain file, so
+  // point it at the Vite half rather than shim a bundler global.
+  {
+    find: /^\.\/api\/discover$/,
+    replacement: dir('./packages/client/src/api/discover.web.ts'),
+  },
+  // react-native-svg cannot load under react-native-web here, and Tabler
+  // already draws as DOM in this universe, so the kit's own vectors do too.
+  {
+    find: /^(?:#ui|\.)\/lib\/host\/svg\.component$/,
+    replacement: dir('./packages/ui/src/lib/host/svg.component.web.tsx'),
+  },
+  {
+    find: /^#ui\/lib\/icons\/path-glyph$/,
+    replacement: dir('./packages/ui/src/lib/icons/path-glyph.web.tsx'),
+  },
+  // The platform's own view and text, which only a device has.
+  {
+    find: /^#ui\/lib\/host\/native-host$/,
+    replacement: dir('./packages/ui/src/lib/host/native-host.web.ts'),
+  },
+  // React Native ships both as Flow source, past the `react-native` alias.
+  {
+    find: /^#ui\/lib\/press\/press-host\.hook$/,
+    replacement: dir('./packages/ui/test/press-host.hook.tsx'),
+  },
+  {
+    find: /^react-native\/Libraries\/Animated\/createAnimatedComponent$/,
+    replacement: dir('./packages/ui/test/create-animated-component.ts'),
+  },
+];
+
 // Metro's precedence: `.native.*` first, then the plain file; `.web.*` is never
 // consulted unless named outright. Derived from the web list so an extension
 // can't be added to one universe and forgotten in the other.
 const nativeProject = (files: ReturnType<typeof shared | typeof isolated>) => ({
   plugins: plugins(),
   resolve: {
-    alias: [
-      // @kromatv/client discovers its domains per bundler: `discover.web.ts`
-      // is Vite's glob, `discover.ts` is Metro's `require.context`, which
-      // the runner has not got. This project resolves the plain file, so
-      // point it at the Vite half rather than shim a bundler global.
-      {
-        find: /^\.\/api\/discover$/,
-        replacement: dir('./packages/client/src/api/discover.web.ts'),
-      },
-      // react-native-svg cannot load under react-native-web here, and Tabler
-      // already draws as DOM in this universe, so the kit's own vectors do too.
-      {
-        find: /^(?:#ui|\.)\/lib\/host\/svg\.component$/,
-        replacement: dir('./packages/ui/src/lib/host/svg.component.web.tsx'),
-      },
-      ...alias,
-    ],
+    alias: [...nativeAlias, ...alias],
     extensions: [
       '.native.tsx',
       '.native.ts',

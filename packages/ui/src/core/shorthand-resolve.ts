@@ -33,9 +33,8 @@ function isPrimitive(value: unknown): value is string | number | boolean {
  * prop from a real host prop, a recipe to tell what needs resolving from what
  * passes through - so the rule for recognising a shorthand lives in one place.
  *
- * `key` canonicalises the caller's prop order, so `row gap={4}` and `gap={4} row`
- * are one entry in whatever cache the caller keys on it; it is empty when nothing
- * needs resolving.
+ * `key` says what the shorthands state, in the order the caller wrote them, for
+ * whatever cache the caller keeps; it is empty when nothing needs resolving.
  */
 export function splitShorthand(
   props: object,
@@ -52,7 +51,7 @@ export function splitShorthand(
 } {
   const shorthand: Record<string, unknown> = {};
   const rest: Record<string, unknown> = {};
-  const parts: string[] = [];
+  let key = '';
   let breakpoints = 0;
   for (const [name, value] of Object.entries(props)) {
     if (!names.has(name)) {
@@ -60,16 +59,11 @@ export function splitShorthand(
     } else if (value !== undefined) {
       shorthand[name] = value;
       breakpoints |= breakpointBits(value);
-      parts.push(`${name}:${isPrimitive(value) ? value : JSON.stringify(value)}`);
+      key += `${name}:${isPrimitive(value) ? value : JSON.stringify(value)};`;
     }
   }
-  if (parts.length > 1) {
-    parts.sort(byName);
-  }
-  return { shorthand, rest, any: parts.length > 0, key: parts.join(';'), breakpoints };
+  return { shorthand, rest, any: key !== '', key, breakpoints };
 }
-
-const byName = (a: string, b: string) => (a < b ? -1 : 1);
 
 /**
  * Which breakpoints a whole declaration names, its state layers included, for a

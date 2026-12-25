@@ -17,6 +17,9 @@ const MISSING_ROOT = 'No registered spatial navigator: mount a <NavigatorRoot> a
 const HostContext = createContext<NavigatorHost | null>(null);
 const ParentIdContext = createContext<string | null>(null);
 
+/** Hands the nodes drawn inside an item their parent: the item's `id`. */
+const NavigatorItemScope = ParentIdContext.Provider;
+
 function useNavigatorHost(): NavigatorHost | null {
   return useContext(HostContext);
 }
@@ -37,4 +40,11 @@ function useNavigator(): SpatialNavigator {
 }
 
 export type { NavigatorHost };
-export { HostContext, ParentIdContext, useNavigator, useNavigatorHost, useNodeHost };
+export {
+  HostContext,
+  NavigatorItemScope,
+  ParentIdContext,
+  useNavigator,
+  useNavigatorHost,
+  useNodeHost,
+};

@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { StyleSheet, type ViewStyle } from 'react-native';
 import { classes } from '../style/classed';
 import type { DrawnGlyphProps } from './drawn-glyph-types';
@@ -18,12 +19,17 @@ function fade(opacity: number | string): ViewStyle {
 }
 
 /** Draws a glyph as a flex item that never shrinks; a translucent one fades on the <svg> itself. */
-function DrawnGlyph({ Glyph, size, color, opacity, thickness, mirror }: Readonly<DrawnGlyphProps>) {
+export function drawnGlyph({
+  Glyph,
+  size,
+  color,
+  opacity,
+  thickness,
+  mirror,
+}: Readonly<DrawnGlyphProps>): ReactElement {
   const weight = { [STROKE_PROP]: thickness };
   const style = opacity === 1 ? FIRM : fade(opacity);
   return (
     <Glyph size={size} color={color} className={classes(style, mirror && MIRROR)} {...weight} />
   );
 }
-
-export { DrawnGlyph };
