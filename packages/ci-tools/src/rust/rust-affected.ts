@@ -1,4 +1,5 @@
 import { matchesAny } from '../glob';
+import { isTest } from '../lanes/lanes';
 
 /**
  * Each node and the nodes it path-depends on. A module workspace is a node by
@@ -41,7 +42,7 @@ const EVERY = [
   'packages/ci-tools/**',
   'packages/cli/**',
 ];
-const MODULE = /^modules\/([^/]+)\//;
+const MODULE = /^modules\/([^/]+)\/(?!ui\/)/;
 const CRATE = /^server\/crates\/([^/]+)\//;
 
 const CATALOGS = 'server:kroma-engine';
@@ -51,7 +52,7 @@ const AUDIT_HOST = 'server:kroma-module-audit';
 const isServer = (node: string) => node === SERVER || node.startsWith(`${SERVER}:`);
 
 /** Whether a changed file reaches every workspace: the toolchain, the CI workflow and the tools that run it. */
-export const reachesEvery = (file: string) => matchesAny(file, EVERY);
+export const reachesEvery = (file: string) => matchesAny(file, EVERY) && !isTest(file);
 
 /**
  * The nodes a changed file belongs to, none for a file no Rust build reads.

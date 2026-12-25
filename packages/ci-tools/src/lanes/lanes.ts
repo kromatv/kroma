@@ -5,11 +5,15 @@ interface Lane {
   paths: readonly string[];
   /** Paths that never do, even when `paths` matches them. */
   except?: readonly string[];
+  /** Whether a unit test puts a change in this lane too. */
+  tests?: true;
   /** Prose that is this lane's source all the same, kept in spite of `except`. */
   keep?: readonly string[];
 }
 
 const PROSE = ['**/*.md', 'docs/**', '.claude/**', 'LICENSE'];
+
+const TESTS = ['**/*.test.{ts,tsx}', 'packages/{ci-tools,cli}/**/*.fixture.ts'];
 
 const INSTALL = ['bun.lock', 'package.json', 'patches/**', '.bun-version'];
 
@@ -22,10 +26,11 @@ const GUIDES = ['docs/setup/**', 'apps/www/content/docs/**'];
  * `code` stands in for the `paths-ignore` a required check cannot carry: a
  * skipped job reports success, so a docs-only pull request passes the gate
  * without building anything. Every build lane excludes prose for the same
- * reason, `spec` excepted, since that one exists for prose.
+ * reason, `spec` excepted, since that one exists for prose. A unit test runs
+ * in the jobs `code` opens, and opens no other lane.
  */
 export const LANES = {
-  code: { paths: ['**'], except: PROSE },
+  code: { paths: ['**'], except: PROSE, tests: true },
   fleet: {
     paths: [
       'apps/**',
@@ -88,7 +93,7 @@ export const LANES = {
       'packages/core/src/locales/**',
       'rust-toolchain.toml',
     ],
-    except: PROSE,
+    except: [...PROSE, 'modules/*/ui/**'],
   },
   wasmhost: {
     paths: ['server/crates/kroma-wasm-host/**', 'server/Cargo.lock', 'rust-toolchain.toml'],
@@ -145,8 +150,12 @@ const PIPELINE = ['.github/workflows/ci.yml', 'packages/ci-tools/**'];
 
 type Verdict = Record<LaneName, boolean>;
 
+/** Whether a file is a unit test, or what only the tests of the tools read: nothing is built from it. */
+export const isTest = (file: string) => matchesAny(file, TESTS);
+
 const inLane = (file: string, lane: Lane) =>
   matchesAny(file, lane.paths) &&
+  (lane.tests || !isTest(file)) &&
   (!matchesAny(file, lane.except ?? []) || matchesAny(file, lane.keep ?? []));
 
 /**
@@ -154,7 +163,7 @@ const inLane = (file: string, lane: Lane) =>
  * files cannot be listed (a first push, a manual run): every lane.
  */
 export function matchLanes(files: readonly string[] | 'all'): Verdict {
-  const all = files === 'all' || files.some((file) => matchesAny(file, PIPELINE));
+  const all = files === 'all' || files.some((file) => matchesAny(file, PIPELINE) && !isTest(file));
   const verdict = {} as Verdict;
   for (const name of LANE_NAMES) {
     verdict[name] = all || files.some((file) => inLane(file, LANES[name]));

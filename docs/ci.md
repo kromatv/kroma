@@ -112,6 +112,14 @@ computed from the cargo graph a file reaches: a README reaches none, the matrix
 came out empty, and the job that aggregates the shards read that as a failure.
 A docs change cannot build anything, so now it matches nothing either.
 
+A unit test (`*.test.ts`, `*.test.tsx`, and the fixtures of `packages/ci-tools`
+and `packages/cli`) opens **code** alone, which lints, types and runs it: no
+build reads one. Until 2026-12-25 seven tests under `packages/ci-tools` and
+`clients/tv-native/modules` sent a pull request of 755 files to the two Mac
+jobs, which waited hours for a runner. A module's pages, `modules/*/ui/**`,
+open **fleet** and not **rust** for the same reason: the Rust jobs install no
+npm package, so they never read one.
+
 `bun run typecheck` is `ci typecheck`: every workspace's own script, one per
 core at a time. `bun run --filter '*'` starts all thirty-seven at once, and
 thirty-six native `tsc` processes on a four-core runner took the runner itself
