@@ -73,20 +73,24 @@ it('asks for a piece of the film apart, and hands it to Shaka', async () => {
   expect(asked.mock.calls).toMatchObject([[HOME + PART, { headers: range, credentials: 'omit' }]]);
 });
 
-it('tells Shaka how fast the film comes', async () => {
+it('tells Shaka how fast the film comes, while it comes', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
+  let left = 5;
   const film = new ReadableStream<Uint8Array>({
     pull: (body) => {
       vi.advanceTimersByTime(80);
-      return progressed.mock.calls.length ? body.close() : body.enqueue(new Uint8Array(10));
+      left -= 1;
+      return left < 0 ? body.close() : body.enqueue(new Uint8Array(10));
     },
   });
-  asked.mockResolvedValueOnce(answered(film, { headers: { 'content-length': '50' } }));
+  asked.mockResolvedValueOnce(answered(film));
 
   await downloaded(HOME + PART);
 
   const told = progressed.mock.calls.map(([ms, bytes]) => ({ ms, bytes }));
-  expect(told[0]).toEqual({ ms: 160, bytes: 20 });
+  expect(told[0]?.ms).toBeGreaterThan(100);
+  expect(told.length).toBeGreaterThan(1);
+  expect(told.reduce((sum, { bytes }) => sum + bytes, 0)).toBe(50);
 });
 
 it.each([
