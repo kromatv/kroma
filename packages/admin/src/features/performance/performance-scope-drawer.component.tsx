@@ -4,8 +4,7 @@ import { Drawer } from '@kromatv/ui/kit';
 import {
   PerfDrawerHead,
   PerfFlagSection,
-  PerfSection,
-  PerfSegmentLine,
+  PerfSegments,
   type PerfStat,
   PerfStats,
 } from '#admin/features/performance/performance-drawer-parts.component';
@@ -30,15 +29,13 @@ function ScopeBody({ row }: Readonly<{ row: PerfScopeRow }>) {
     <>
       <PerfStats stats={figures(row, fmt.bytes)} />
       <PerfFlagSection flags={row.flags} />
-      <PerfSection titleKey="perf.drawerParts">
-        {row.parts.map((part) => (
-          <PerfSegmentLine
-            key={part.key}
-            segment={part}
-            figure={`${part.perCall.toFixed(1)}× · ${formatMs(part.msPerCall)}`}
-          />
-        ))}
-      </PerfSection>
+      <PerfSegments
+        titleKey="perf.drawerParts"
+        lines={row.parts.map((part) => ({
+          segment: part,
+          figure: `${part.perCall.toFixed(1)}× · ${formatMs(part.msPerCall)}`,
+        }))}
+      />
     </>
   );
 }

@@ -1,6 +1,6 @@
 import type { FlowResult, TestReport } from '@kromatv/client/sso';
 import { useT } from '@kromatv/ui';
-import { Box, Button, Callout, Row, Section, Text } from '@kromatv/ui/kit';
+import { Box, Button, Callout, Row, Section, Text, styles } from '@kromatv/ui/kit';
 import type { SignInDraft } from '#admin/features/sign-in/sign-in-draft.hook';
 import type { ProviderForm } from '#admin/shared/sign-in/sign-in-form';
 import { reasonText } from '#admin/features/sign-in/sign-in-reasons';
@@ -50,6 +50,8 @@ function TestHint({ blocked, live }: Readonly<{ blocked: boolean; live: boolean 
   );
 }
 
+const s = styles({ row: { align: 'stretch', gap: 12, '@md': { row: true, align: 'center' } } });
+
 function TestAction({
   provider: p,
   draft,
@@ -58,7 +60,7 @@ function TestAction({
   const blocked = draft.unsaved || !p.id;
   const testing = draft.testing === p.key;
   return (
-    <Box row={{ base: false, md: true }} align={{ base: 'stretch', md: 'center' }} gap={12}>
+    <Box style={s.row}>
       <Button
         variant={p.live || blocked ? 'glass' : 'primary'}
         icon="plug-connected"

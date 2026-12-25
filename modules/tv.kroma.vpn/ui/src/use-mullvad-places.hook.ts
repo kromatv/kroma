@@ -15,9 +15,16 @@ function ownedPlaces(countries: readonly MullvadCountry[]): MullvadCountry[] {
     }));
 }
 
+function amongOwned(all: readonly MullvadCountry[], place: MullvadPlaceBody): MullvadPlaceBody {
+  const country = ownedPlaces(all).find((one) => one.code === place.country);
+  const city = country?.cities.find((one) => one.code === place.city);
+  return { country: country?.code ?? '', city: city?.code ?? null, ownedOnly: true };
+}
+
 /** The countries Mullvad serves and the cities of the picked one, without the
- *  rented servers when only owned ones are wanted. */
-export function useMullvadPlaces({ country, ownedOnly }: MullvadPlaceBody) {
+ *  rented servers when only owned ones are wanted. `owned` is what is left of
+ *  the place once they are. */
+export function useMullvadPlaces(place: MullvadPlaceBody) {
   const vpn = useVpnApi();
   const { data, failed } = usePoll(
     ['admin', 'vpn', 'mullvad', 'locations'],
@@ -25,7 +32,8 @@ export function useMullvadPlaces({ country, ownedOnly }: MullvadPlaceBody) {
     POLL_MS,
   );
   const all = data?.countries ?? [];
-  const countries = ownedOnly ? ownedPlaces(all) : all;
-  const cities = countries.find((one) => one.code === country)?.cities ?? [];
-  return { countries, cities, loaded: data !== null, failed };
+  const countries = place.ownedOnly ? ownedPlaces(all) : all;
+  const cities = countries.find((one) => one.code === place.country)?.cities ?? [];
+  const owned = data ? amongOwned(all, place) : { ...place, ownedOnly: true };
+  return { countries, cities, owned, loaded: data !== null, failed };
 }

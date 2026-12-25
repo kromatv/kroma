@@ -1,3 +1,4 @@
+import { styles } from '@kromatv/ui/kit';
 import { Box, Column, Row } from '@kromatv/ui/kit/atoms/box';
 import { Text } from '@kromatv/ui/kit/atoms/text';
 import { ListRow } from '@kromatv/ui/kit/molecules/list-row';
@@ -49,6 +50,8 @@ function SectionRow({
   );
 }
 
+const s = styles({ search: { w: '100%', '@md': { w: 280 } } });
+
 function Heading({
   count,
   query,
@@ -57,7 +60,7 @@ function Heading({
   return (
     <Row gap={12} wrap align="center" between>
       <Text variant="h2">{counted(count, 'section')}</Text>
-      <Box w={{ base: '100%', md: 280 }}>
+      <Box style={s.search}>
         <SearchField
           label="Find a section"
           placeholder="Find a section"

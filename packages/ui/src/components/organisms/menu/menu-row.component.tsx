@@ -28,13 +28,13 @@ const menuItemVariants = sv({
       px: 12,
       py: 9,
       radius: 'md',
-      _hover: { bg: 'tint/7' },
+      ':hover': { bg: 'tint/7' },
     },
     ink: { color: 'text/80' },
   },
   variants: {
     danger: {
-      true: { root: { _hover: { bg: 'danger/14' } }, ink: { color: 'danger' } },
+      true: { root: { ':hover': { bg: 'danger/14' } }, ink: { color: 'danger' } },
     },
     size: {
       sm: {},

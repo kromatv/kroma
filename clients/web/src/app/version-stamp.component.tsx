@@ -8,7 +8,6 @@ import {
   type IconName,
   Row,
   styles,
-  sv,
   Text,
 } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
@@ -23,20 +22,16 @@ import {
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 const s = styles({
-  tabular: { fontVariant: ['tabular-nums'] },
-});
-
-const triggerStyle = sv({
-  base: {
+  stamp: {
     row: true,
     align: 'center',
     gap: 6,
     px: 6,
     py: 4,
     radius: 'sm',
-    _hover: { bg: 'tint/4' },
-    _focus: { bg: 'tint/4' },
-    _press: { bg: 'tint/6' },
+    ':hover': { bg: 'tint/4' },
+    ':focus': { bg: 'tint/4' },
+    ':press': { bg: 'tint/6' },
   },
 });
 
@@ -62,7 +57,7 @@ function BuildLine({ line: { side, text } }: Readonly<{ line: StampLine }>) {
         lines={1}
         flex
         textAlign={side ? 'end' : undefined}
-        style={s.tabular}
+        tabular
       >
         {text}
       </Text>
@@ -93,7 +88,7 @@ export function VersionStamp({ client }: Readonly<{ client: Stamp }>) {
   const action = t(COPY[state].says);
   return (
     <span title={action}>
-      <Focusable sv={triggerStyle} label={[...lines.map(spoken), action].join(', ')} onPress={copy}>
+      <Focusable style={s.stamp} label={[...lines.map(spoken), action].join(', ')} onPress={copy}>
         {({ hovered, focused }) => (
           <>
             <Box flex minW={0} gap={2}>

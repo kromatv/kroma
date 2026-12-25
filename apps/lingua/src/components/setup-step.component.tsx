@@ -1,3 +1,4 @@
+import { styles } from '@kromatv/ui/kit';
 import { Badge } from '@kromatv/ui/kit/atoms/badge';
 import { Box, Column, Row } from '@kromatv/ui/kit/atoms/box';
 import { Text } from '@kromatv/ui/kit/atoms/text';
@@ -12,6 +13,10 @@ const BADGE = {
   working: { tone: 'info', label: 'Syncing' },
 } as const;
 
+const s = styles({
+  step: { bg: 'surface1', border: 'border', radius: 'xl', p: 16, gap: 16, '@md': { p: 20 } },
+});
+
 /** One step of the status page: what it connects, how far it has come, and what to do about it. */
 export function SetupStep({
   title,
@@ -21,7 +26,7 @@ export function SetupStep({
 }: Readonly<{ title: string; purpose: string; state: StepState; children?: ReactNode }>) {
   const badge = BADGE[state];
   return (
-    <Box bg="surface1" border="border" radius="xl" p={{ base: 16, md: 20 }} gap={16}>
+    <Box style={s.step}>
       <Column gap={6}>
         <Row gap={12} wrap between align="center">
           <Box shrink={1} minW={0}>

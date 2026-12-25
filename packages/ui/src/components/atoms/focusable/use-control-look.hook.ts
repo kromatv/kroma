@@ -41,7 +41,6 @@ export function useControlLook(
     recipe: props.sv,
     beneath: ring.corner,
     vars: props.vars,
-    states: props.states,
     style: props.style,
     hovered,
     focusVisible: visible,
@@ -50,7 +49,7 @@ export function useControlLook(
     canPress,
     actionable: Boolean(onPress ?? asChild),
   });
-  return { visible, animated, ring, paint };
+  return { visible, animated, ring, paint, canPress };
 }
 
 /** @see useControlLook */

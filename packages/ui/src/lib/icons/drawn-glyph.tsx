@@ -13,6 +13,7 @@ export function drawnGlyph({
   opacity,
   thickness,
   mirror,
+  style,
 }: Readonly<DrawnGlyphProps>): ReactElement {
   const weight = { [STROKE_PROP]: thickness };
   return (
@@ -20,7 +21,7 @@ export function drawnGlyph({
       size={size}
       color={color}
       opacity={opacity}
-      style={mirror ? MIRROR : undefined}
+      style={mirror || style ? [mirror && MIRROR, style] : undefined}
       {...weight}
     />
   );

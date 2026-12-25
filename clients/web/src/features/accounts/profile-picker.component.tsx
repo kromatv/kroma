@@ -8,7 +8,7 @@ const TILE = 150;
 const forgetLink = svFor<{ root: StyleDecl; label: StyleDecl }>()({
   slots: {
     root: { radius: 'sm' },
-    label: { color: 'textDim', _hover: { color: 'text' }, _focus: { color: 'text' } },
+    label: { color: 'textDim', ':hover': { color: 'text' }, ':focus': { color: 'text' } },
   },
 });
 

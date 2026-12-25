@@ -23,7 +23,7 @@ const seasonCard = sv({
     maxW: 448,
     border: 'white/8',
     bg: 'white/3',
-    _hover: { border: 'accent/50', bg: 'white/6' },
+    ':hover': { border: 'accent/50', bg: 'white/6' },
   },
   variants: {
     tone: {
@@ -31,13 +31,9 @@ const seasonCard = sv({
       partial: {
         border: 'accent/30',
         bg: 'accent/6',
-        _hover: { border: 'accent/60', bg: 'accent/10' },
+        ':hover': { border: 'accent/60', bg: 'accent/10' },
       },
-      locked: {
-        border: 'white/5',
-        bg: 'white/2',
-        _hover: { border: 'white/5', bg: 'white/2' },
-      },
+      locked: { border: 'white/5', bg: 'white/2', ':hover': { border: 'white/5', bg: 'white/2' } },
     },
   },
   defaults: { tone: 'normal' },

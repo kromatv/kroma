@@ -10,7 +10,7 @@ const tile = sv({
     bg: 'tint/3',
     px: 10,
     py: 6,
-    _hover: { border: 'accent/50', bg: 'tint/6' },
+    ':hover': { border: 'accent/50', bg: 'tint/6' },
   },
   variants: {
     kind: { preset: { px: 12, py: 8 }, token: {} },

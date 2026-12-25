@@ -3,13 +3,14 @@ import { CONTROL_SIZE, scaler } from '#ui/components/organisms/player/lib/metric
 import type { ControlId } from '#ui/components/organisms/player/lib/nav';
 import { IconPause, IconPlay } from '#ui/components/organisms/player/parts/icons.component';
 import { VolumeGlyph } from '#ui/components/organisms/player/parts/volume-glyph.component';
+import { styles } from '#ui/core';
 import { NO_OUTLINE } from '#ui/lib/field/field-shell';
 import { useT } from '#ui/services/i18n';
 import { Circle, CircleControl } from './circle-control.component';
 import type { ControlClusterProps } from './control-cluster.component';
 import { VolumeControl } from './volume-control.component';
 
-const PLAY_FOCUS = { focus: { bg: 'accentHover' } } as const;
+const s = styles({ play: { ':focus': { bg: 'accentHover' } } });
 
 /** One control of the row. Play and volume have a shape of their own, every
  * other one is a plain circle. */
@@ -42,8 +43,7 @@ function PlayControl(row: Readonly<ControlClusterProps>) {
       variant="primary"
       diameter={px(CONTROL_SIZE.play)}
       autoFocus
-      style={NO_OUTLINE}
-      states={PLAY_FOCUS}
+      style={[NO_OUTLINE, s.play]}
       label={playing ? t('player.pause') : t('player.play')}
       onPress={() => onActivate('play')}
       onFocus={() => onFocus('play')}

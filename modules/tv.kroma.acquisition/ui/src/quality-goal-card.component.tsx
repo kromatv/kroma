@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/module-sdk';
-import { Box, Row, Surface, Text } from '@kromatv/ui/kit';
+import { Box, Row, Surface, Text, styles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import type { JudgedFile } from './judgement-schemas';
 import type { QualityGoal } from './quality-target';
@@ -11,6 +11,11 @@ interface QualityGoalCardProps {
   picker: ReactNode;
   action: ReactNode;
 }
+
+const s = styles({
+  choices: { wrap: true, gap: 10, align: 'center', w: '100%', '@md': { w: 'auto' } },
+  action: { w: '100%', '@md': { w: 'auto' } },
+});
 
 export function QualityGoalCard({ goal, files, picker, action }: Readonly<QualityGoalCardProps>) {
   const t = useT();
@@ -24,9 +29,9 @@ export function QualityGoalCard({ goal, files, picker, action }: Readonly<Qualit
           </Text>
           <Goal goal={goal} />
         </Box>
-        <Row wrap gap={10} align="center" w={{ base: '100%', md: 'auto' }}>
+        <Row style={s.choices}>
           {picker}
-          {below ? <Box w={{ base: '100%', md: 'auto' }}>{action}</Box> : null}
+          {below ? <Box style={s.action}>{action}</Box> : null}
         </Row>
       </Row>
     </Surface>

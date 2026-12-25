@@ -1,31 +1,15 @@
 import { useMemo } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import {
-  type AnySv,
-  activeTheme,
-  normalize,
-  type StyleDecl,
-  type SvStateName,
-  sharedStyle,
-  stabilise,
-} from '#ui/core';
+import { type AnySv, activeTheme, sharedStyle } from '#ui/core';
 import { useSv } from '#ui/core/recipe';
 import { useStyleScope } from '#ui/core/style-context';
 import { DEFAULT_STYLE_SCOPE, type StyleScope } from '#ui/core/style-scope';
-import type { RingToken, Theme } from '#ui/core/theme';
-import { useBreakpointIndex } from '#ui/core/use-breakpoint.hook';
-import { useTheme } from '#ui/core/use-theme.hook';
+import type { RingToken } from '#ui/core/theme';
 import { controlLayers, dressControl } from '#ui/lib/press/control-dress';
+import { coatOf } from '#ui/lib/style/coat-of';
 import type { Resolve } from './focusable-types';
 
-function coat(decl: StyleDecl | undefined, index: number, theme: Theme): ViewStyle | undefined {
-  return decl ? stabilise(normalize(decl, index, theme)) : undefined;
-}
-
-type Coats = Partial<Record<SvStateName, StyleDecl>>;
-
 const NO_SLOTS = Object.freeze({ root: undefined }) as unknown as ReturnType<AnySv>;
-const NO_STATES: Coats = Object.freeze({});
 
 function changesOf(base: object, next: object): ViewStyle | null {
   const out: Record<string, unknown> = {};
@@ -87,26 +71,17 @@ function under(delta: ViewStyle | null, style: StyleProp<ViewStyle>): ViewStyle 
   return kept.length > 0 ? Object.freeze(Object.fromEntries(kept)) : null;
 }
 
-// `[a, b]` that keeps its identity while `a` and `b` keep theirs, so the
-// native `splitBoxLayers` pass below is not re-run on every render.
-function usePair(a: StyleProp<ViewStyle>, b: StyleProp<ViewStyle>): StyleProp<ViewStyle> {
-  return useMemo(() => {
-    if (a == null) {
-      return b;
-    }
-    return b == null ? a : [a, b];
-  }, [a, b]);
+function pair(a: StyleProp<ViewStyle>, b: StyleProp<ViewStyle>): StyleProp<ViewStyle> {
+  if (a == null) {
+    return b;
+  }
+  return b == null ? a : [a, b];
 }
 
-function useStateCoats(states: Coats | undefined, theme: Theme) {
-  const index = useBreakpointIndex();
-  const { focus, hover, press } = states ?? NO_STATES;
-  return {
-    focusedStyle: coat(focus, index, theme),
-    hoveredStyle: coat(hover, index, theme),
-    pressedStyle: coat(press, index, theme),
-  };
-}
+// A pair that keeps its identity while `a` and `b` keep theirs, so the native
+// `splitBoxLayers` pass below is not re-run on every render.
+const usePair = (a: StyleProp<ViewStyle>, b: StyleProp<ViewStyle>) =>
+  useMemo(() => pair(a, b), [a, b]);
 
 type RecipeInput = Pick<
   PaintInput,
@@ -135,7 +110,6 @@ interface PaintInput {
   recipe: AnySv | undefined;
   beneath: StyleProp<ViewStyle>;
   vars: unknown;
-  states: Coats | undefined;
   style: StyleProp<ViewStyle>;
   hovered: boolean;
   focusVisible: boolean;
@@ -145,13 +119,11 @@ interface PaintInput {
   actionable: boolean;
 }
 
-/** Resolves the recipe and the one-off state coats into the styles a form
- *  paints with: `dressed` for the rest state, the rest per interaction. */
-function useFocusablePaint({ beneath, states, style, actionable, ...input }: PaintInput) {
+/** Resolves the recipe and what the caller's style states into the styles a
+ *  form paints with: `dressed` for the rest state, the rest per interaction. */
+function useFocusablePaint({ beneath, style, actionable, ...input }: PaintInput) {
   const scope = useStyleScope();
-  const theme = useTheme();
   const { rest, resolve } = useRecipePaint(input);
-  const { focusedStyle, hoveredStyle, pressedStyle } = useStateCoats(states, theme);
 
   // The recipe paints the control through its `root` slot, under the caller's
   // own `style` so a one-off override still wins.
@@ -160,7 +132,7 @@ function useFocusablePaint({ beneath, states, style, actionable, ...input }: Pai
   // caller's `style`, so re-applying the resolved root there would revert a
   // one-off override for as long as the finger is down.
   const pressDelta = under(deltaOf(rest.root, resolve(true).root), style);
-  const paintedPressed = input.canPress ? (pressDelta ?? pressedStyle) : null;
+  const paintedPressed = input.canPress ? pair(pressDelta, coatOf(style, 'press')) : null;
 
   // Native renders the control as two views, so the half of the style that says
   // how the parent places this control has to ride on the outer one; the web
@@ -171,7 +143,16 @@ function useFocusablePaint({ beneath, states, style, actionable, ...input }: Pai
   // resize seam asking for `col-resize` - has to keep it.
   const dressed = dressControl(painted, input.disabled, actionable);
 
-  return { dressed, focusedStyle, hoveredStyle, layers, paintedPressed, resolve, rest };
+  return {
+    dressed,
+    disabledStyle: coatOf(style, 'disabled'),
+    focusedStyle: coatOf(style, 'focus'),
+    hoveredStyle: coatOf(style, 'hover'),
+    layers,
+    paintedPressed,
+    resolve,
+    rest,
+  };
 }
 
 const focusRing = (token: RingToken, scope: StyleScope = DEFAULT_STYLE_SCOPE) =>

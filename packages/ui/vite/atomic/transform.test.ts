@@ -47,7 +47,7 @@ const chip = sv({
     expect(out?.compiled).toBe(5);
     expect(out?.code).toMatch(/const one = style\(__kromaStatic\(/);
     expect(out?.code).toContain(
-      'base: __kromaStatic({"borderRadius":"var(--radius-pill)"},{hover:__kromaStatic({"backgroundColor":"var(--kroma-tint-10)"})})',
+      'base: __kromaStatic({"borderRadius":"var(--radius-pill)"},{"hover":__kromaStatic({"backgroundColor":"var(--kroma-tint-10)"})})',
     );
     expect(out?.code).toContain("when: { tone: 'accent' }, style: __kromaStatic(");
     expect(out?.code).toContain("defaults: { tone: 'neutral' }");
@@ -65,6 +65,14 @@ import { styles } from '#ui/core';`);
     expect(out?.compiled).toBe(1);
     expect(out?.code).toContain("base: { radius: 'pill' }");
     expect(out?.skipped).toEqual([{ line: 4, reason: 'a call to measure' }]);
+  });
+
+  it('compiles what a state changes about an entry of a set', () => {
+    const out = run(`import { styles } from '#ui/core';
+const s = styles({ card: { p: 1, opacity: { base: 1, press: 0.8 } } });`);
+
+    expect(out?.skipped).toEqual([]);
+    expect(out?.code).toContain('{"press":__kromaStatic({"opacity":0.8})}');
   });
 
   it('compiles only the slots svFor types as styles', () => {

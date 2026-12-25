@@ -4,7 +4,6 @@ import {
   type RadiusToken,
   radiusValue,
   resolveStyles,
-  type StyleDecl,
   type StyleScope,
   sharedStyle,
   styles,
@@ -153,12 +152,12 @@ export const keyFace = {
     // under an amber ring reads as two rings around one key. Going down takes
     // the lit step of that amber, so a press reads as a press and not as focus
     // arriving again.
-    _hover: { bg: 'surface3' },
-    _focus: { bg: 'accentSoft' },
-    _press: { bg: 'accentSoftHover', border: 'accentHover' },
+    ':hover': { bg: 'surface3' },
+    ':focus': { bg: 'accentSoft' },
+    ':press': { bg: 'accentSoftHover', border: 'accentHover' },
   },
-  label: { color: 'text', fontWeight: '700', _focus: { color: 'accentText' } },
-  glyph: { color: 'text', thickness: 1.8, _focus: { color: 'accentText' } },
+  label: { color: 'text', fontWeight: '700', ':focus': { color: 'accentText' } },
+  glyph: { color: 'text', thickness: 1.8, ':focus': { color: 'accentText' } },
 } as const;
 
 /** The field's edge, which focus does NOT recolour: the ring outside it already
@@ -252,11 +251,9 @@ export function useEntryFontSize(fontSize: number): number {
 
 /** Web only, and `none` rather than width 0: Chrome's own focus ring is
  * `outline-style: auto`, which ignores the width - the field kept its blue
- * browser ring inside the kit's amber one until the STYLE was cleared. React
- * Native's types don't know `none` (native has no outline at all), hence the
- * cast. */
+ * browser ring inside the kit's amber one until the STYLE was cleared. */
 export const NO_OUTLINE: TextStyle = styles({
-  none: { outlineStyle: 'none', outlineWidth: 0 } as unknown as StyleDecl,
+  none: { outlineStyle: 'none', outlineWidth: 0 },
 }).none;
 
 export type { ControlMetrics, ControlSize };

@@ -28,7 +28,7 @@ import { barStep } from './menubar-keys';
 
 const menubarTriggerVariants = sv({
   slots: {
-    root: { row: true, align: 'center', px: 10, py: 5, _hover: { bg: 'tint/7' } },
+    root: { row: true, align: 'center', px: 10, py: 5, ':hover': { bg: 'tint/7' } },
     ink: { color: 'text/80', fontWeight: '600' },
   },
   variants: {

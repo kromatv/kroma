@@ -1,7 +1,7 @@
 import { posterWidth, usePageWidth } from '@kromatv/app';
 import { Box, classes, PageMain, PosterSkeleton, rhythm, Skeleton, styles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
-import { PAGE_GUTTER, PageFrame } from '#web/shared/ui/page/page';
+import { page, PageFrame } from '#web/shared/ui/page/page';
 import { TileGrid } from '#web/shared/ui/posters/tile-grid.component';
 
 export { Skeleton } from '@kromatv/ui/kit';
@@ -85,7 +85,7 @@ export function DetailSkeleton() {
         <div className={classes(s.detailBand)}>
           <Skeleton h="100%" w="100%" radius={0} />
         </div>
-        <Box px={PAGE_GUTTER}>
+        <Box style={page.inset}>
           <Skeleton h={40} w="40%" mt={-96} />
           <Box row gap={12} mt={16}>
             <Skeleton h={24} w={64} />

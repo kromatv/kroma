@@ -113,7 +113,7 @@ export function Meter({ value }: Readonly<{ value: number }>) {
 }
 
 const s = styles({
-  percent: { minW: 52, textAlign: 'end', fontVariant: ['tabular-nums'] },
+  percent: { minW: 52, textAlign: 'end', tabular: true },
   size: { flex: 1, align: 'center' },
   sizeOn: { bg: 'accent' },
 });

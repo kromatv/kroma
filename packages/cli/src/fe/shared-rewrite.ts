@@ -7,6 +7,13 @@ import { note, type Reads } from './shared-reads';
 export const HELPER = 'virtual:kroma-shared';
 export const HELPER_FN = '__kroma_shared';
 
+export const KIT_HELPER = `${HELPER}/kit`;
+export const KIT_HELPER_FN = '__kroma_kit';
+
+const KIT = '@kromatv/ui/kit';
+
+const WRITES_STYLES = new Set(['style', 'styles', 'sv', 'svFor', WHOLE_NAMESPACE]);
+
 export interface Rewritten {
   /** Null when the file imports nothing the host provides. */
   source: MagicString | null;
@@ -18,6 +25,7 @@ export function rewriteShared(code: string, imports: readonly Import[]): Rewritt
   const source = new MagicString(code);
   const taken: Reads = new Map();
   let count = 0;
+  let writesStyles = false;
   for (const imported of imports) {
     const key = imported.specifier ? sharedKey(imported.specifier) : null;
     if (!key) {
@@ -27,11 +35,15 @@ export function rewriteShared(code: string, imports: readonly Import[]): Rewritt
     const read =
       imported.type === 'dynamic' ? readLater(key) : readNow(statement, key, `__ks${count}`);
     note(taken, key, read.names);
+    writesStyles ||= needsKitHelper(key, read.names);
     source.overwrite(imported.importStart, imported.importEnd, read.text);
     count += 1;
   }
   if (count === 0) {
     return { source: null, taken };
+  }
+  if (writesStyles) {
+    source.prepend(`import { ${KIT_HELPER_FN} } from ${JSON.stringify(KIT_HELPER)};\n`);
   }
   source.prepend(`import { ${HELPER_FN} } from ${JSON.stringify(HELPER)};\n`);
   return { source, taken };
@@ -42,16 +54,23 @@ interface Read {
   text: string;
 }
 
+const needsKitHelper = (key: string, names: readonly string[]) =>
+  key === KIT && names.some((name) => WRITES_STYLES.has(name));
+
+function readOf(key: string, names: readonly string[]): string {
+  const read = `${HELPER_FN}(${JSON.stringify(key)})`;
+  return needsKitHelper(key, names) ? `${KIT_HELPER_FN}(${read})` : read;
+}
+
 function readLater(key: string): Read {
-  return {
-    names: [WHOLE_NAMESPACE],
-    text: `Promise.resolve(${HELPER_FN}(${JSON.stringify(key)}))`,
-  };
+  const names = [WHOLE_NAMESPACE];
+  return { names, text: `Promise.resolve(${readOf(key, names)})` };
 }
 
 function readNow(statement: string, key: string, tmp: string): Read {
   const rewrite = statement.startsWith('export') ? rewriteReexport : rewriteImport;
-  return { names: namesTaken(statement), text: rewrite(statement, key, tmp) };
+  const names = namesTaken(statement);
+  return { names, text: rewrite(statement, readOf(key, names), tmp) };
 }
 
 /** `{ a, b as c }` → the destructuring pattern that reads it off a namespace. */
@@ -60,11 +79,11 @@ function pattern(braces: string): string {
   return `{ ${fields.join(', ')} }`;
 }
 
-function rewriteImport(statement: string, key: string, tmp: string): string {
-  const take = `const ${tmp} = ${HELPER_FN}(${JSON.stringify(key)});`;
+function rewriteImport(statement: string, read: string, tmp: string): string {
+  const take = `const ${tmp} = ${read};`;
   const afterImport = statement.slice('import'.length).trimStart();
   if (afterImport.startsWith("'") || afterImport.startsWith('"')) {
-    return `${HELPER_FN}(${JSON.stringify(key)});`;
+    return `${read};`;
   }
   const fromAt = statement.lastIndexOf(' from ');
   if (!statement.startsWith('import') || fromAt < 0) {
@@ -86,11 +105,11 @@ function rewriteImport(statement: string, key: string, tmp: string): string {
   return lines.join(' ');
 }
 
-function rewriteReexport(statement: string, key: string, tmp: string): string {
-  const take = `const ${tmp} = ${HELPER_FN}(${JSON.stringify(key)});`;
+function rewriteReexport(statement: string, read: string, tmp: string): string {
+  const take = `const ${tmp} = ${read};`;
   const [braces] = takeBraces(statement);
   if (!braces) {
-    throw new Error(`\`export * from '${key}'\` is not supported for a package the host provides`);
+    throw new Error(`\`${statement}\` is not supported for a package the host provides`);
   }
   const fields = fieldsOf(braces).map(
     ([name, alias]) => `export const ${alias ?? name} = ${tmp}.${name};`,

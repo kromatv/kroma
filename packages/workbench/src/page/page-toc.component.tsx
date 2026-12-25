@@ -111,13 +111,12 @@ const tocEntry = sv({
       pe: space[2],
       borderStartWidth: RAIL,
       borderStartColor: 'border',
-      radius: 'xs',
-      // Square where it meets the rail: a rounded corner there would break the
+      radius: 'xs', // Square where it meets the rail: a rounded corner there would break the
       // line the entries draw together.
       borderTopStartRadius: 0,
       borderBottomStartRadius: 0,
-      _hover: { bg: 'tint/5' },
-      _focus: { bg: 'tint/8' },
+      ':hover': { bg: 'tint/5' },
+      ':focus': { bg: 'tint/8' },
     },
     label: { color: 'textMuted', fontWeight: '600', fontSize: 12.5, lineHeight: 17 },
   },

@@ -6,12 +6,7 @@ import { genreIcon, Select, styles } from '@kromatv/ui/kit';
 const ALL_GENRES = '*';
 
 const s = styles({
-  trigger: {
-    grow: { base: 1, md: 0 },
-    shrink: 1,
-    basis: { base: 0, md: 'auto' },
-    minW: { base: 0, md: 150 },
-  },
+  trigger: { grow: 1, shrink: 1, basis: 0, minW: 0, '@md': { grow: 0, basis: 'auto', minW: 150 } },
 });
 
 export interface GenreSelectProps {

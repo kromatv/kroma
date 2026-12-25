@@ -74,7 +74,7 @@ function SortCell({
       {...sortClaim(place?.direction ?? 'none')}
     >
       {press ? (
-        <Focusable states={HEAD_STATES} style={inside} onPress={() => press(column)}>
+        <Focusable style={inside} onPress={() => press(column)}>
           {face}
         </Focusable>
       ) : (
@@ -90,12 +90,19 @@ function SortCell({
   );
 }
 
-const HEAD_STATES = { hover: { bg: 'tint/10' }, press: { bg: 'tint/18' } } as const;
-
 const GAP = 6;
 
 const s = styles({
-  head: { flex: true, row: true, align: 'center', justify: 'flex-start', gap: GAP, minW: 0 },
+  head: {
+    flex: true,
+    row: true,
+    align: 'center',
+    justify: 'flex-start',
+    gap: GAP,
+    minW: 0,
+    ':hover': { bg: 'tint/10' },
+    ':press': { bg: 'tint/18' },
+  },
   face: { gap: GAP },
   end: { justify: 'flex-end' },
 });

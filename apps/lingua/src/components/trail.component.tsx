@@ -10,7 +10,7 @@ import { projectParams } from '#site/lib/project-id';
 const crumb = svFor<{ root: StyleDecl; label: StyleDecl }>()({
   slots: {
     root: { minH: 28, justify: 'center', px: 4, mx: -4, radius: 'sm' },
-    label: { color: 'textMuted', _hover: { color: 'text' } },
+    label: { color: 'textMuted', ':hover': { color: 'text' } },
   },
 });
 

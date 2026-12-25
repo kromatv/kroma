@@ -7,7 +7,7 @@ import { declared } from '#ui/testing';
 import { Focusable } from './focusable.component';
 
 const tile = sv({
-  base: { bg: 'surface1', _hover: { bg: 'surface2' }, _press: { bg: 'surface3' } },
+  base: { bg: 'surface1', ':hover': { bg: 'surface2' }, ':press': { bg: 'surface3' } },
 });
 
 function Anchor({ to, onNavigate, ...host }: Readonly<Record<string, unknown>>) {

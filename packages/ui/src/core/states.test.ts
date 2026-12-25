@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { maskOf, STATE_BIT, STATE_KEYS, SV_STATES, stateSuffix } from './states';
+import { maskOf, STATE_BIT, SV_STATES, stateSuffix } from './states';
 
 describe('SV_STATES', () => {
   it('is the cascade order, weakest first', () => {
@@ -8,12 +8,10 @@ describe('SV_STATES', () => {
 
   it('excludes `active`, which is a variant rather than a state', () => {
     expect(SV_STATES).not.toContain('active');
-    expect(STATE_KEYS.has('_active')).toBe(false);
   });
 
-  it('derives its keys and bits from the one list', () => {
-    expect([...STATE_KEYS]).toEqual(['_hover', '_focus', '_press', '_disabled']);
-    expect(STATE_BIT).toEqual({ hover: 1, focus: 2, press: 4, disabled: 8 });
+  it('gives each state a bit of its own, in the same order', () => {
+    expect(SV_STATES.map((name) => STATE_BIT[name])).toEqual([1, 2, 4, 8]);
   });
 });
 

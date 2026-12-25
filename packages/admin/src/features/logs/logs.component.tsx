@@ -2,7 +2,7 @@ import type { LogsView } from '@kromatv/client/admin';
 import type { MessageKey } from '@kromatv/i18n';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Box, Row, Select, Surface, Switch, Text } from '@kromatv/ui/kit';
+import { Box, Row, Select, Surface, Switch, Text, useResponsive } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { ConsoleFilters } from '#admin/shared/console/console-filters.component';
 import { ConsoleHeader } from '#admin/shared/console/console-header.component';
@@ -97,12 +97,13 @@ function FollowSwitch({
 }
 
 function LogsBody({ entries, follow }: Readonly<Pick<LogsView, 'entries'> & { follow: boolean }>) {
+  const height = useResponsive(PANE);
   if (entries.length === 0) {
     return <EmptyNote icon="terminal-2" title="logs.empty" />;
   }
   return (
     <Surface elevated pad="none" radius="xl" border="border" overflow="hidden">
-      <LogLines entries={entries} height={PANE} follow={follow} />
+      <LogLines entries={entries} height={height} follow={follow} />
     </Surface>
   );
 }

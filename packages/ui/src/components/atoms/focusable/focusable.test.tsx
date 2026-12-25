@@ -13,7 +13,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { act, createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { activeTheme } from '#ui/core';
+import { activeTheme, styles } from '#ui/core';
 import { inputHost, press } from '#ui/input-host.fixture';
 
 import { FocusRegion, FocusScope } from '#ui/lib/focus/focus-scope.component';
@@ -21,6 +21,11 @@ import { declared, wearsRing } from '#ui/testing';
 import { Focusable, type FocusHandle } from './focusable.component';
 
 const { armPressGuard, clearPressGuard, render } = inputHost();
+
+const s = styles({
+  focused: { ':focus': { bg: 'accentSoft' } },
+  hovered: { ':hover': { bg: 'accentSoft' } },
+});
 
 const host = (label: string) => screen.getByLabelText(label);
 
@@ -188,7 +193,7 @@ describe('Focusable on react-native-web', () => {
   });
 
   it('applies a focus state layer from the design tokens', () => {
-    screenWith(<Focusable label="Chip" autoFocus states={{ focus: { bg: 'accentSoft' } }} />);
+    screenWith(<Focusable label="Chip" autoFocus style={s.focused} />);
     expect((declared(painted('Chip'), 'backgroundColor') ?? '').replace(/\s+/g, ' ')).toBe(
       'var(--kroma-accent-soft)',
     );
@@ -202,7 +207,7 @@ describe('Focusable on react-native-web', () => {
     // The navigator's own view is a plain <View>, so the hover arrives as
     // React's enter/leave pair - derived from `pointerover`/`pointerout`, which
     // is what the events below dispatch.
-    screenWith(<Focusable label="Survol" states={{ hover: { bg: 'accentSoft' } }} />);
+    screenWith(<Focusable label="Survol" style={s.hovered} />);
     expect(declared(painted('Survol'), 'backgroundColor')).toBe('rgba(0, 0, 0, 0)');
 
     fireEvent.pointerOver(host('Survol'));
@@ -240,7 +245,7 @@ describe('Focusable on react-native-web', () => {
     // No <FocusScope>: the plain pressable form, which is every kit control on
     // clients/web. Nothing can focus it and no finger will press it, so the
     // hover is the ONLY answer a cursor gets there.
-    render(<Focusable label="Nu" states={{ hover: { bg: 'accentSoft' } }} />);
+    render(<Focusable label="Nu" style={s.hovered} />);
     expect(wash()).toBe('rgba(0, 0, 0, 0)');
 
     // A Pressable listens for the hover itself (react-native-web's useHover),

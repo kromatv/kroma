@@ -99,5 +99,5 @@ const s = styles({
   screen: { flex: true, bg: 'bg' },
   heading: { gap: 2, mb: spacing.md },
   title: { ...type.display, fontSize: typeSpec.heading.size },
-  count: { ...type.caption, color: 'textMuted', fontVariant: ['tabular-nums'] },
+  count: { ...type.caption, color: 'textMuted', tabular: true },
 });

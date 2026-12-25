@@ -23,18 +23,19 @@ const STRIP_MIN = 440;
 const stripStyle = styles({
   root: {
     display: 'flex',
-    minW: { base: 0, lg: STRIP_MIN },
+    minW: 0,
     grow: 1,
     shrink: 1,
-    basis: { base: 0, md: '100%', lg: 0 },
+    basis: 0,
     gap: 8,
-    overflowX: 'auto',
-    // A scrolling box cannot let a focus ring out: `overflow-x: auto` forces the
+    overflowX: 'auto', // A scrolling box cannot let a focus ring out: `overflow-x: auto` forces the
     // cross axis away from `visible`, and `clip` is coerced to `hidden` there.
     ...ringRoomBlock(),
     ...ringRoomInline(),
     marginEnd: 0,
     scrollbarWidth: 'none',
+    '@md': { basis: '100%' },
+    '@lg': { minW: STRIP_MIN, basis: 0 },
   },
 });
 

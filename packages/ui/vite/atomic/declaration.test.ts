@@ -47,6 +47,30 @@ describe('compileDeclaration', () => {
     ]);
   });
 
+  it('compiles a block of a screen size as the value it gives there', () => {
+    const block = compileDeclaration({ ps: 8, bg: 'accent', '@md': { ps: 12 } });
+    const values = compileDeclaration({ ps: { base: 8, md: 12 }, bg: 'accent' });
+
+    expect(block).toEqual(values);
+    expect(block.values.paddingStart).toMatch(/^var\(--k\w+,8px\)$/);
+  });
+
+  it('keeps what each state changes under its own name', () => {
+    const leaf = compileDeclaration({
+      ':hover': { opacity: 0.8 },
+      'group:hover': { opacity: 0.5 },
+      '@md': { ':hover': { opacity: 1 } },
+    });
+
+    expect(Object.keys(leaf.states ?? {})).toEqual(['group:hover', 'hover']);
+    expect(leaf.states?.['group:hover']).toEqual({ opacity: 0.5 });
+    expect(leaf.states?.hover?.opacity).toMatch(/^var\(--k\w+,0\.8\)$/);
+  });
+
+  it('leaves to the runtime what only a screen size states', () => {
+    expect(() => compileDeclaration({ p: 8, '@md': { gap: 4 } })).toThrow(Unstatic);
+  });
+
   it('emits the classes and rules the browser runtime would have minted', () => {
     const leaf = compileDeclaration({ py: 6, color: 'textMuted', opacity: 0.5 });
 

@@ -1,6 +1,6 @@
 import type { TopUser, WatchKind } from '@kromatv/client/admin';
 import { resolveImageUrl } from '@kromatv/core';
-import { TABULAR, useAdminHost } from '@kromatv/module-sdk';
+import { useAdminHost } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
 import {
   Avatar,
@@ -32,8 +32,8 @@ const viewerCard = sv({
     border: 'border',
     bg: 'surface1',
     overflow: 'hidden',
-    _hover: { border: 'accent/40', bg: 'accentSoft' },
-    _focus: { border: 'accent/40', bg: 'accentSoft' },
+    ':hover': { border: 'accent/40', bg: 'accentSoft' },
+    ':focus': { border: 'accent/40', bg: 'accentSoft' },
   },
 });
 
@@ -129,7 +129,7 @@ function KindRow({ kind, watchedMs, dominant }: Readonly<KindRowProps>) {
           {t(kindLabelKey(kind))}
         </Text>
       </Row>
-      <Text variant="meta" color={dominant ? 'accentText' : 'textMuted'} style={TABULAR}>
+      <Text variant="meta" color={dominant ? 'accentText' : 'textMuted'} tabular>
         {fmt.duration(watchedMs)}
       </Text>
     </Row>

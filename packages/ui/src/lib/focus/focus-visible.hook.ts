@@ -16,9 +16,9 @@ import { useFocusHidden } from '#ui/lib/input/input-source';
  * control and never again. A boolean is right where the control is its own
  * focus owner.
  *
- * `<Focusable>` applies this to its ring and to a recipe's `_focus`. Anything
+ * `<Focusable>` applies this to its ring and to a recipe's `':focus'`. Anything
  * resolving a recipe directly (a control whose focus visuals live on a parent,
- * or on a `<Box>` that is not itself focusable) must ask here too, or `_focus`
+ * or on a `<Box>` that is not itself focusable) must ask here too, or `':focus'`
  * would mean two different things depending on how it was reached.
  */
 export function useFocusVisible(focus: unknown): boolean {

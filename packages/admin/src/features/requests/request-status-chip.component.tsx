@@ -30,7 +30,7 @@ const s = styles({
   rowDot: { w: 6, h: 6, shrink: 0, radius: 'circle' },
   heroDot: { w: 8, h: 8, shrink: 0, radius: 'circle' },
   bold: { fontWeight: '700' },
-  tabular: { fontVariant: ['tabular-nums'] },
+  tabular: { tabular: true },
   frost: backdropBlur(6),
 });
 
