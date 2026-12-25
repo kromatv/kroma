@@ -251,19 +251,26 @@ async fn a_player_that_opens_the_film_again_leaves_nothing_of_it_running() {
     assert_eq!(t.state.hls.live().await.len(), 1);
 }
 
+fn first_entry_seconds(playlist: &str) -> f64 {
+    let seconds = playlist
+        .lines()
+        .find_map(|line| line.strip_prefix("#EXTINF:")?.strip_suffix(','));
+    seconds
+        .and_then(|seconds| seconds.parse().ok())
+        .expect("a length")
+}
+
 #[tokio::test]
-async fn a_tv_is_told_at_once_of_all_the_film_it_wants_before_a_picture() {
+async fn a_tv_is_told_of_the_opening_in_whole_segments_and_a_phone_in_pieces() {
     let t = test_app();
     let id = film(&t);
+    let film = child(&id, "copy", "index.m3u8");
 
-    let playlist = opened_on(&t, TV, &child(&id, "copy", "index.m3u8")).await;
+    let on_the_phone = opened_on(&t, PHONE, &film).await;
+    let on_the_tv = opened_on(&t, TV, &film).await;
 
-    let listed: f64 = playlist
-        .lines()
-        .filter_map(|line| line.strip_prefix("#EXTINF:")?.strip_suffix(','))
-        .map(|seconds| seconds.parse::<f64>().expect("a length"))
-        .sum();
-    assert!(listed >= 12.0, "{playlist}");
+    assert!(first_entry_seconds(&on_the_phone) < 6.0, "{on_the_phone}");
+    assert!(first_entry_seconds(&on_the_tv) >= 6.0, "{on_the_tv}");
 }
 
 async fn beat(t: &TestApp, id: &str, session: &str) {
