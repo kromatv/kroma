@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::str::FromStr;
 
 use crate::category;
-use crate::definition::Definition;
+use crate::definition::{Definition, TextEncoding};
 use crate::filters::url_encode;
 use crate::{IndexerConfig, Release};
 
@@ -87,7 +87,8 @@ fn public_magnet(def: &Definition, fields: &Fields) -> Option<String> {
 
 /// The magnet link of the torrent whose infohash is `hash`, shown as `title`.
 pub fn magnet_link(hash: &str, title: &str) -> String {
-    format!("magnet:?xt=urn:btih:{hash}&dn={}", url_encode(title))
+    let name = url_encode(title, TextEncoding::default());
+    format!("magnet:?xt=urn:btih:{hash}&dn={name}")
 }
 
 fn prefixed_imdb_id(id: &str) -> String {

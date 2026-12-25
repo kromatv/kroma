@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use crate::definition::Definition;
+use crate::definition::{Definition, TextEncoding};
 use crate::IndexerConfig;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -42,6 +42,7 @@ pub struct Context {
     pub query: HashMap<String, String>,
     pub result: HashMap<String, String>,
     pub dot: Option<Value>,
+    pub encoding: TextEncoding,
 }
 
 impl Context {
@@ -69,6 +70,7 @@ impl Context {
         config.insert("sitelink".to_string(), Value::Str(cfg.base_url.clone()));
         Context {
             config,
+            encoding: def.encoding,
             ..Default::default()
         }
     }
