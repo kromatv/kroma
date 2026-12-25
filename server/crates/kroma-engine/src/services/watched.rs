@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 use std::hash::Hash;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use anyhow::Result;
 
@@ -42,6 +42,7 @@ impl<T> Watched<T> {
 pub struct WatchedBy<K, T> {
     changes: Generation,
     held: Mutex<HashMap<K, Held<T>>>,
+    reading: Mutex<()>,
 }
 
 struct Held<T> {
@@ -55,32 +56,40 @@ impl<K: Eq + Hash + Clone, T> WatchedBy<K, T> {
         Self {
             changes: pool.watch(tables),
             held: Mutex::new(HashMap::new()),
+            reading: Mutex::new(()),
         }
     }
 
     /// The value held for `key`, or `read` again when a watched table moved
-    /// since it was read. One caller reads at a time, whatever its key, and
-    /// the others wait for its answer.
+    /// since it was read. One caller reads at a time, whatever its key: who
+    /// needs a read waits for it, and a value held is answered meanwhile.
     pub fn get(
         &self,
         pool: &Pool,
         key: K,
         read: impl FnOnce(&Pool) -> Result<T>,
     ) -> Result<Arc<T>> {
-        let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
-        let at = self.changes.current();
-        if let Some(kept) = held.get(&key).filter(|kept| kept.at == at) {
-            return Ok(Arc::clone(&kept.value));
+        if let Some(value) = self.current(&key) {
+            return Ok(value);
         }
+        let _turn = self.reading.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(value) = self.current(&key) {
+            return Ok(value);
+        }
+        let at = self.changes.current();
         let value = Arc::new(read(pool)?);
-        held.insert(
-            key,
-            Held {
-                at,
-                value: Arc::clone(&value),
-            },
-        );
+        let kept = Held {
+            at,
+            value: Arc::clone(&value),
+        };
+        self.held().insert(key, kept);
         Ok(value)
+    }
+
+    /// The value last read for `key`, though a watched table may have moved
+    /// since. It neither reads nor waits for a caller that does.
+    pub fn last(&self, key: &K) -> Option<Arc<T>> {
+        self.held().get(key).map(|kept| Arc::clone(&kept.value))
     }
 
     /// `read` again now the value of every key asked for once that a watched
@@ -109,8 +118,18 @@ impl<K: Eq + Hash + Clone, T> WatchedBy<K, T> {
     }
 
     fn asked(&self) -> Vec<K> {
-        let held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
-        held.keys().cloned().collect()
+        self.held().keys().cloned().collect()
+    }
+
+    fn current(&self, key: &K) -> Option<Arc<T>> {
+        let at = self.changes.current();
+        let held = self.held();
+        let kept = held.get(key).filter(|kept| kept.at == at)?;
+        Some(Arc::clone(&kept.value))
+    }
+
+    fn held(&self) -> MutexGuard<'_, HashMap<K, Held<T>>> {
+        self.held.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 

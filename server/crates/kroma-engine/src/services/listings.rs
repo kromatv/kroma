@@ -8,12 +8,13 @@ use std::sync::Arc;
 use anyhow::Result;
 
 use crate::db::{self, Pool};
-use crate::model::{MediaCard, Show, ShowLanguages};
+use crate::model::{MediaCard, Show, ShowLanguages, SplashEntry};
 use crate::services::sent_json::SentJson;
 use crate::services::watched::{Watched, WatchedBy};
 
 mod ahead;
 mod cards;
+mod covers;
 
 pub use ahead::{keep_listings_ahead, warm_listings};
 pub use cards::ListedFor;
@@ -75,6 +76,21 @@ impl Listings {
         })
     }
 
+    /// At most `count` titles that have a backdrop, drawn at random: from the
+    /// listings last read in `locale`, without a read of the database, when
+    /// they hold that many, and by [`db::splash_entries`] otherwise.
+    pub fn covers(
+        &self,
+        pool: &Pool,
+        locale: &'static str,
+        count: u32,
+    ) -> Result<Vec<SplashEntry>> {
+        match self.held_covers(locale, count) {
+            Some(covers) => Ok(covers),
+            None => db::splash_entries(pool, count, locale),
+        }
+    }
+
     /// Read every listing in each of `locales`, and the film list of each of
     /// `lists`, now, so the first caller after a start finds it held.
     pub fn read_in(
@@ -114,6 +130,12 @@ impl Listings {
         ]
         .into_iter()
         .fold(0, u64::wrapping_add)
+    }
+
+    fn held_covers(&self, locale: &'static str, count: u32) -> Option<Vec<SplashEntry>> {
+        let movies = self.movie_cards.last(&locale)?;
+        let shows = self.shows.last(&locale)?;
+        covers::drawn(&movies, &shows, count as usize)
     }
 
     fn movie_list_in(&self, pool: &Pool, listed: &ListedFor) -> Result<Vec<u8>> {

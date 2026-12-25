@@ -63,6 +63,7 @@ pub struct ListQuery {
     pub view: Option<ListView>,
 }
 
+const SPLASH_SAMPLE: u32 = 12;
 const SPLASH_COVERS: usize = 40;
 
 /// `GET /api/splash` → `SplashEntry[]`: a random sample of backdrop art with
@@ -75,7 +76,11 @@ pub async fn splash(
     State(state): State<SharedState>,
     ContentLocale(locale): ContentLocale,
 ) -> Result<Response, Response> {
-    let held = query(&state.db, move |pool| db::splash_entries(&pool, 12, locale)).await?;
+    let shared = state.clone();
+    let held = query(&state.db, move |pool| {
+        shared.listings.covers(&pool, locale, SPLASH_SAMPLE)
+    })
+    .await?;
     let entries = crate::services::sections::world::with_world(&state, held, SPLASH_COVERS);
     Ok(Json(entries).into_response())
 }

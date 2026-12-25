@@ -109,7 +109,7 @@ impl From<SearchHit> for Candidate {
 }
 
 /// The year out of a TMDB `YYYY-MM-DD` date.
-pub(super) fn year_of(date: Option<&str>) -> Option<u32> {
+pub(crate) fn year_of(date: Option<&str>) -> Option<u32> {
     date.and_then(|d| d.get(..4)).and_then(|y| y.parse().ok())
 }
 

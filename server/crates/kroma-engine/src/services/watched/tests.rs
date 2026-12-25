@@ -1,4 +1,6 @@
 use std::cell::Cell;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
 
 use super::*;
 use crate::db::testing::temp_pool;
@@ -96,6 +98,55 @@ fn a_write_to_a_watched_table_reads_every_key_again() {
     let en = watched.get(&pool, "en", libraries).unwrap();
 
     assert_eq!((*fr, *en), (1, 1));
+}
+
+#[test]
+fn a_value_held_is_answered_while_another_key_is_being_read() {
+    let pool = temp_pool("watched-by-meanwhile");
+    let watched = WatchedBy::new(&pool, &["libraries"]);
+    watched.get(&pool, "fr", libraries).unwrap();
+
+    let en = watched
+        .get(&pool, "en", |pool| {
+            let fr = watched.get(pool, "fr", |_| anyhow::bail!("not held"))?;
+            Ok(*fr + 10)
+        })
+        .unwrap();
+
+    assert_eq!(*en, 10);
+}
+
+#[test]
+fn the_last_value_read_is_answered_though_a_watched_table_moved() {
+    let pool = temp_pool("watched-by-last");
+    let watched = WatchedBy::new(&pool, &["libraries"]);
+    watched.get(&pool, "fr", libraries).unwrap();
+    add_library(&pool, "films");
+
+    let (fr, en) = (watched.last(&"fr"), watched.last(&"en"));
+
+    assert_eq!(fr.as_deref(), Some(&0));
+    assert!(en.is_none());
+}
+
+#[test]
+fn two_callers_who_need_the_same_read_share_one() {
+    let pool = temp_pool("watched-by-shared");
+    let watched = WatchedBy::new(&pool, &["libraries"]);
+    let reads = AtomicUsize::new(0);
+    let slowly = |pool: &Pool| {
+        reads.fetch_add(1, Ordering::SeqCst);
+        std::thread::sleep(Duration::from_millis(100));
+        libraries(pool)
+    };
+
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            scope.spawn(|| watched.get(&pool, "fr", slowly).unwrap());
+        }
+    });
+
+    assert_eq!(reads.load(Ordering::SeqCst), 1);
 }
 
 #[test]
