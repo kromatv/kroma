@@ -51,9 +51,10 @@ impl SwapWatch {
             if window < SAMPLE_EVERY {
                 return self.verdict;
             }
-            self.verdict = match window > STALE {
-                true => Swap::Unmeasured,
-                false => rate(swapped_in.saturating_sub(before), window),
+            self.verdict = if window > STALE {
+                Swap::Unmeasured
+            } else {
+                rate(swapped_in.saturating_sub(before), window)
             };
         }
         self.sampled = Some((at, swapped_in));
@@ -63,9 +64,10 @@ impl SwapWatch {
 
 fn rate(pages: u64, window: Duration) -> Swap {
     let per_s = pages as f64 / window.as_secs_f64();
-    match per_s > SWAPPING_PAGES_PER_S {
-        true => Swap::Swapping(per_s as u64),
-        false => Swap::Calm,
+    if per_s > SWAPPING_PAGES_PER_S {
+        Swap::Swapping(per_s as u64)
+    } else {
+        Swap::Calm
     }
 }
 
@@ -156,7 +158,7 @@ mod tests {
 
     #[test]
     fn a_host_with_a_gigabyte_has_no_room_for_an_av1_encoder() {
-        let rooms = [1024, 2048].map(|total| {
+        let rooms = [1024, 1056, 2048].map(|total| {
             let host = Memory {
                 total: total * MIB,
                 available: 0,
@@ -164,7 +166,7 @@ mod tests {
             host.has_room_for(800 * MIB)
         });
 
-        assert_eq!(rooms, [false, true]);
+        assert_eq!(rooms, [false, true, true]);
     }
 
     #[test]
@@ -193,7 +195,7 @@ mod tests {
         let start = Instant::now();
         watch.observe(start, 500);
 
-        let swap = watch.observe(start + Duration::from_secs(1), 520);
+        let swap = watch.observe(start + Duration::from_secs(1), 756);
 
         assert_eq!(swap, Swap::Calm);
     }
@@ -205,9 +207,10 @@ mod tests {
         watch.observe(start, 0);
         watch.observe(start + Duration::from_secs(1), 5_000);
 
-        let swap = watch.observe(start + Duration::from_millis(1_100), 5_000);
+        let swap = watch.observe(start + Duration::from_millis(1_249), 5_000);
+        let next = watch.observe(start + Duration::from_millis(1_250), 5_000);
 
-        assert_eq!(swap, Swap::Swapping(5_000));
+        assert_eq!((swap, next), (Swap::Swapping(5_000), Swap::Calm));
     }
 
     #[test]
@@ -216,8 +219,10 @@ mod tests {
         let start = Instant::now();
         watch.observe(start, 0);
 
-        let swap = watch.observe(start + Duration::from_secs(3600), 10);
+        let just = Duration::from_nanos(1);
+        let swap = watch.observe(start + STALE + just, 10);
+        let next = watch.observe(start + STALE + just + STALE, 10);
 
-        assert_eq!(swap, Swap::Unmeasured);
+        assert_eq!((swap, next), (Swap::Unmeasured, Swap::Calm));
     }
 }

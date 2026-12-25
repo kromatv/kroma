@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use super::super::reclaim::BUDGET_GRACE;
 use super::super::session::testing::{keys, registry, seed, LIVE};
 use super::super::{AudioMode, Asked, Rung, StreamMode, VideoMode};
 use super::super::listing::Detail;
@@ -224,9 +225,16 @@ async fn a_stream_copy_never_counts_against_the_re_encode_ceiling() {
 
 #[test]
 fn the_ceiling_leaves_a_box_at_least_one_re_encode_and_never_more_than_four() {
-    let ceiling = max_live_transcodes();
+    let ceilings = [1, 2, 4, 6, 8, 32].map(half_of);
 
-    assert!((1..=4).contains(&ceiling), "{ceiling}");
+    assert_eq!(ceilings, [1, 1, 2, 3, 4, 4]);
+}
+
+#[tokio::test]
+async fn a_host_told_to_serve_nobody_still_serves_one() {
+    let (s, _dir) = registry("admit-none", 0, &[]).await;
+
+    assert_eq!(s.cap, 1);
 }
 
 fn copy_of<'a>(item_id: &'a str, input: &'a Path, anchor: u64) -> Asked<'a> {
@@ -251,6 +259,23 @@ async fn a_new_title_at_a_full_session_cap_is_refused_before_it_spawns_anything(
 
     assert_eq!(answer.err(), Some(Refusal::Busy));
     assert_eq!(keys(&s).await, ["itA:copy:0:a0"]);
+}
+
+#[tokio::test]
+async fn a_stream_copy_is_never_refused_for_the_re_encodes_there_are() {
+    let (s, dir) = registry_allowing("copy-beside", 1, &[(TRANSCODE, LIVE)]).await;
+    let s = Arc::new(s);
+    let input = dir.path().join("never-opened.mkv");
+    let re_encoded = Asked {
+        mode: StreamMode::new(VideoMode::H264, AudioMode::Copy),
+        ..copy_of("itB", &input, 0)
+    };
+
+    let copied = s.master(&copy_of("itB", &input, 0), Detail::Pieces).await;
+    let re_encoded = s.master(&re_encoded, Detail::Pieces).await;
+
+    assert_eq!(copied.err(), Some(Refusal::Unavailable));
+    assert_eq!(re_encoded.err(), Some(Refusal::Busy));
 }
 
 #[tokio::test]

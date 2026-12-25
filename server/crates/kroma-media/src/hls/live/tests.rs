@@ -1,5 +1,6 @@
 use super::super::hwaccel::devices::{SOFTWARE, VAAPI};
 use super::super::hwaccel::HwAccel;
+use super::super::session::testing::{registry, LIVE};
 use super::super::software::Effort;
 use super::super::Rung;
 use super::*;
@@ -165,4 +166,32 @@ fn a_finished_run_stops_reading_as_running() {
     );
 
     assert!(!t.running);
+}
+
+#[tokio::test]
+async fn a_session_runs_until_its_encoder_ends() {
+    let (s, _dir) = registry(
+        "live-ended",
+        8,
+        &[("itA:copy:0:a0", LIVE), ("itB:copy:0:a0", LIVE)],
+    )
+    .await;
+    let ended = s.inner.lock().await["itB:copy:0:a0"].clone();
+    ended
+        .child
+        .lock()
+        .await
+        .kill()
+        .await
+        .expect("end the encoder");
+
+    let mut told: Vec<_> = s
+        .live()
+        .await
+        .into_iter()
+        .map(|t| (t.item_id, t.running))
+        .collect();
+    told.sort();
+
+    assert_eq!(told, [("itA".to_owned(), true), ("itB".to_owned(), false)]);
 }

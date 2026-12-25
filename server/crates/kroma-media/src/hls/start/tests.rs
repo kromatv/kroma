@@ -304,3 +304,10 @@ async fn the_guess_is_what_the_probe_finds_of_a_film_that_reorders_its_frames() 
 
     assert_eq!(entry.seek, likely_seek(&path, 2.0));
 }
+
+#[test]
+fn only_an_anchor_past_the_first_half_second_seeks() {
+    let seeking = [0.0, 0.5, 0.51, 12.0].map(seeks);
+
+    assert_eq!(seeking, [false, false, true, true]);
+}

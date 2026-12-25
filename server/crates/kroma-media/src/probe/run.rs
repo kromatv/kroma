@@ -19,8 +19,7 @@ pub fn ffprobe_available() -> bool {
     Command::new("ffprobe")
         .arg("-version")
         .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false)
+        .is_ok_and(|o| o.status.success())
 }
 
 pub(super) const DURATION_ARGS: [&str; 6] = [

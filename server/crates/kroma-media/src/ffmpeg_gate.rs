@@ -38,6 +38,8 @@ pub use footprint::Footprint;
 
 use footprint::MIB;
 use host::{Reading, Swap, SwapWatch};
+
+use crate::machine;
 use io_priority::Lowered;
 
 struct Gate {
@@ -45,6 +47,7 @@ struct Gate {
     changed: Condvar,
 }
 
+#[derive(Default)]
 struct Inner {
     capacity: usize,
     in_use: usize,
@@ -70,18 +73,6 @@ const RECHECK: Duration = Duration::from_millis(250);
 const WARN_EVERY: Duration = Duration::from_secs(300);
 
 impl Inner {
-    fn new(capacity: usize) -> Self {
-        Self {
-            capacity,
-            in_use: 0,
-            reserved: 0,
-            leased_until: None,
-            committed: 0,
-            swap: SwapWatch::default(),
-            warned: None,
-        }
-    }
-
     fn effective(&self, now: Instant) -> usize {
         let leased = self.leased_until.is_some_and(|until| now < until);
         if self.reserved > 0 || leased {
@@ -115,12 +106,15 @@ impl Inner {
     }
 
     fn try_admit(&mut self, need: Footprint, now: Instant) -> bool {
-        let verdict = match self.in_use < self.effective(now) {
-            false => Err(Hold::Busy),
-            true => {
-                let reading = host::read(&mut self.swap, now);
-                self.fits(need, reading)
-            }
+        let host = host::read(&mut self.swap, now);
+        self.admit(need, host, now)
+    }
+
+    fn admit(&mut self, need: Footprint, host: Option<Reading>, now: Instant) -> bool {
+        let verdict = if self.in_use < self.effective(now) {
+            self.fits(need, host)
+        } else {
+            Err(Hold::Busy)
         };
         match verdict {
             Ok(()) => {
@@ -133,6 +127,15 @@ impl Inner {
                 false
             }
         }
+    }
+
+    fn give_back(&mut self, need: Footprint) {
+        self.in_use = self.in_use.saturating_sub(1);
+        self.committed = self.committed.saturating_sub(need.bytes());
+    }
+
+    fn unreserve(&mut self) {
+        self.reserved = self.reserved.saturating_sub(1);
     }
 
     fn lease_until(&mut self, until: Instant) {
@@ -164,6 +167,35 @@ impl Inner {
     }
 }
 
+impl Gate {
+    fn of(capacity: usize) -> Self {
+        let inner = Inner {
+            capacity,
+            ..Inner::default()
+        };
+        Self {
+            inner: Mutex::new(inner),
+            changed: Condvar::new(),
+        }
+    }
+
+    fn change(&self, change: impl FnOnce(&mut Inner)) {
+        change(&mut self.inner.lock().unwrap());
+        self.changed.notify_all();
+    }
+
+    fn wait(&self, need: Footprint, cancelled: &dyn Fn() -> bool) -> bool {
+        let mut inner = self.inner.lock().unwrap();
+        while !inner.try_admit(need, Instant::now()) {
+            if cancelled() {
+                return false;
+            }
+            inner = self.changed.wait_timeout(inner, RECHECK).unwrap().0;
+        }
+        true
+    }
+}
+
 static GATE: OnceLock<Gate> = OnceLock::new();
 
 /// The budget used before [`set_capacity`] runs (e.g. an on-demand storyboard
@@ -171,16 +203,10 @@ static GATE: OnceLock<Gate> = OnceLock::new();
 /// setting says "auto". `KROMA_FFMPEG_CONCURRENCY` overrides for ops/debugging;
 /// otherwise `cores - 1` so the box always keeps a core, floored at 1.
 pub fn auto_capacity() -> usize {
-    if let Some(n) = std::env::var("KROMA_FFMPEG_CONCURRENCY")
-        .ok()
-        .and_then(|v| v.trim().parse::<usize>().ok())
-        .filter(|n| *n > 0)
-    {
-        return n;
-    }
-    let cores = std::thread::available_parallelism()
-        .map(std::num::NonZeroUsize::get)
-        .unwrap_or(4);
+    machine::allowed("KROMA_FFMPEG_CONCURRENCY").unwrap_or_else(|| all_but_one(machine::cores()))
+}
+
+fn all_but_one(cores: usize) -> usize {
     cores.saturating_sub(1).max(1)
 }
 
@@ -188,28 +214,20 @@ pub fn auto_capacity() -> usize {
 /// `0` or less is [`auto_capacity`].
 pub fn capacity_from(setting: i64) -> usize {
     match setting {
-        n if n > 0 => (n as usize).clamp(1, 32),
+        n if n > 0 => n.min(32) as usize,
         _ => auto_capacity(),
     }
 }
 
 fn gate() -> &'static Gate {
-    GATE.get_or_init(|| Gate {
-        inner: Mutex::new(Inner::new(auto_capacity())),
-        changed: Condvar::new(),
-    })
+    GATE.get_or_init(|| Gate::of(auto_capacity()))
 }
 
-/// Set the live budget (clamped to >= 1). Growing it wakes any blocked waiters so
+/// Set the live budget, as [`capacity_from`] reads it. Growing it wakes any blocked waiters so
 /// the extra slots are taken up immediately; shrinking it just lets the current
 /// passes drain (a permit already granted is never revoked mid-flight).
 pub fn set_capacity(permits: usize) {
-    let gate = gate();
-    {
-        let mut inner = gate.inner.lock().unwrap();
-        inner.capacity = permits.max(1);
-    }
-    gate.changed.notify_all();
+    gate().change(|inner| inner.capacity = permits);
 }
 
 /// Held for the lifetime of one ffmpeg pass; returns its slot and its footprint
@@ -234,13 +252,7 @@ impl Permit {
 
 impl Drop for Permit {
     fn drop(&mut self) {
-        let gate = gate();
-        {
-            let mut inner = gate.inner.lock().unwrap();
-            inner.in_use = inner.in_use.saturating_sub(1);
-            inner.committed = inner.committed.saturating_sub(self.need.bytes());
-        }
-        gate.changed.notify_all();
+        gate().change(|inner| inner.give_back(self.need));
     }
 }
 
@@ -250,11 +262,7 @@ impl Drop for Permit {
 #[must_use]
 #[tracing::instrument(level = "trace", skip_all, name = "ffmpeg::wait_for_a_slot")]
 pub fn acquire(need: Footprint) -> Permit {
-    let gate = gate();
-    let mut inner = gate.inner.lock().unwrap();
-    while !inner.try_admit(need, Instant::now()) {
-        inner = gate.changed.wait_timeout(inner, RECHECK).unwrap().0;
-    }
+    gate().wait(need, &|| false);
     Permit::admitted(need)
 }
 
@@ -263,15 +271,7 @@ pub fn acquire(need: Footprint) -> Permit {
 #[must_use]
 #[tracing::instrument(level = "trace", skip_all, name = "ffmpeg::wait_for_a_slot")]
 pub fn acquire_cancellable(need: Footprint, cancel: &dyn Fn() -> bool) -> Option<Permit> {
-    let gate = gate();
-    let mut inner = gate.inner.lock().unwrap();
-    while !inner.try_admit(need, Instant::now()) {
-        if cancel() {
-            return None;
-        }
-        inner = gate.changed.wait_timeout(inner, RECHECK).unwrap().0;
-    }
-    Some(Permit::admitted(need))
+    gate().wait(need, cancel).then(|| Permit::admitted(need))
 }
 
 /// Whether this host could ever hold `need`, with nothing else running. Where
@@ -307,12 +307,7 @@ pub struct Reservation;
 
 impl Drop for Reservation {
     fn drop(&mut self) {
-        let gate = gate();
-        {
-            let mut inner = gate.inner.lock().unwrap();
-            inner.reserved = inner.reserved.saturating_sub(1);
-        }
-        gate.changed.notify_all();
+        gate().change(Inner::unreserve);
     }
 }
 

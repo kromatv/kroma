@@ -47,6 +47,21 @@ async fn counts_a_chunk_as_it_is_read_and_nothing_beyond_it() {
 }
 
 #[tokio::test]
+async fn what_an_earlier_read_left_in_the_buffer_is_counted_once() {
+    let delivered = Delivered::default();
+    let in_two_reads = Cursor::new(b"ab").chain(Cursor::new(b"cde"));
+    let mut taken = [0u8; 5];
+
+    CountingReader::new(in_two_reads, delivered.clone())
+        .read_exact(&mut taken)
+        .await
+        .unwrap();
+
+    assert_eq!(&taken, b"abcde");
+    assert_eq!(delivered.read(), 5);
+}
+
+#[tokio::test]
 async fn a_body_read_to_the_end_counts_every_byte() {
     let delivered = Delivered::default();
     let body = metered_body(Cursor::new(vec![0u8; 40_000]), delivered.clone());

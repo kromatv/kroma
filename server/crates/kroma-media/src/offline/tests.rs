@@ -208,10 +208,39 @@ fn a_crowded_shelf_lets_the_longest_idle_go_first_and_keeps_one_in_use() {
 }
 
 #[test]
-fn a_shelf_with_room_keeps_everything_recent() {
-    let shelf = vec![kept("a", 10, 30 * HOUR), kept("b", 10, 40 * HOUR)];
+fn a_shelf_keeps_what_fits_to_the_byte_and_what_is_at_its_limit_to_the_hour() {
+    let recent = || vec![kept("a", 10, 30 * HOUR), kept("b", 10, 40 * HOUR)];
+    let at_its_limit = vec![kept("a", 10, 72 * HOUR)];
 
-    assert!(shelf::doomed(shelf, 10, 100).is_empty());
+    assert!(shelf::doomed(recent(), 10, 30).is_empty());
+    assert_eq!(shelf::doomed(recent(), 10, 29), [PathBuf::from("b")]);
+    assert!(shelf::doomed(recent(), 10, 0).is_empty());
+    assert!(shelf::doomed(at_its_limit, 0, 0).is_empty());
+}
+
+#[test]
+fn a_download_says_how_far_it_is_once_its_length_is_known() {
+    let dir = kroma_testing::temp_dir("offline-progress");
+    let prepared = Prepared::open(dir.path().to_owned());
+    let work = shelf::work(dir.path(), "abc");
+    std::fs::create_dir_all(&work).unwrap();
+    std::fs::write(
+        work.join("progress"),
+        "out_time_us=5000000\nprogress=continue\n",
+    )
+    .unwrap();
+
+    let told = [Some(20_000), Some(1_000), Some(0), None].map(|ms| prepared.0.progress("abc", ms));
+
+    assert_eq!(told, [Some(0.25), Some(1.0), None, None]);
+}
+
+#[test]
+fn no_two_passes_write_the_same_file() {
+    let dir = kroma_testing::temp_dir("offline-passes");
+    let prepared = Prepared::open(dir.path().to_owned());
+
+    assert_ne!(prepared.0.begin_pass("abc"), prepared.0.begin_pass("abc"));
 }
 
 #[test]
@@ -268,11 +297,12 @@ async fn a_source_larger_than_the_budget_is_streamed() {
     std::fs::write(&source, vec![0u8; 64]).unwrap();
     let prepared = Prepared::open(dir.path().join("offline"));
 
-    let readiness = prepared
-        .prepare(recipe(&source, Video::Copy { hevc: false }), 32)
-        .await;
+    let wanted = || recipe(&source, Video::Copy { hevc: false });
+    let too_large = prepared.prepare(wanted(), 63).await;
+    let as_large = prepared.prepare(wanted(), 64).await;
 
-    assert_eq!(readiness, Readiness::StreamOnly);
+    assert_eq!(too_large, Readiness::StreamOnly);
+    assert!(matches!(as_large, Readiness::Preparing { .. }));
 }
 
 #[tokio::test]

@@ -41,6 +41,10 @@ fn leaves_a_picture_the_client_can_already_take() {
         copy().for_client_frame(Some((1920, 1080)), Some(CHROMECAST_HD)),
         copy()
     );
+    assert_eq!(
+        copy().for_client_frame(Some(CHROMECAST_HD), Some(CHROMECAST_HD)),
+        copy()
+    );
     assert_eq!(copy().for_client_frame(Some((3840, 2160)), None), copy());
     assert_eq!(copy().for_client_frame(None, Some(CHROMECAST_HD)), copy());
 }

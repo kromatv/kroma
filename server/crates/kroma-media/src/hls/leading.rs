@@ -1,14 +1,14 @@
 use std::ops::Range;
 
-use super::boxes::{Child, read_u32, reduce, top, write_u32};
+use super::boxes::{Child, reduce, top, write_u32};
 use super::covered::Answer;
-use super::fragment::{FIRST_SAMPLE_FLAGS, Track, flags, only, tracks};
+use super::fragment::{Track, only, tracks};
 use super::samples::{Sample, samples_of};
 
-const EVERY_SAMPLE_FIELD: u32 = 0x00_0f00;
 const NON_SYNC: u32 = 0x01_0000;
 const ENTRIES_AT: usize = 12;
 const ENTRY: usize = 16;
+const PLAIN_HEADER: usize = 8;
 
 struct Plan {
     moof: Child,
@@ -45,17 +45,17 @@ impl Plan {
         self.removed_before(usize::MAX)
     }
 
-    fn sound(&self, segment: &[u8]) -> bool {
+    fn sound(&self) -> bool {
         let track = self.losing();
-        let sized = [&self.moof, &self.mdat, &track.traf, &track.trun]
+        let plain = [&self.moof, &self.mdat, &track.traf, &track.trun]
             .into_iter()
-            .all(|parent| read_u32(segment, parent.start).is_some_and(|size| size > 1));
-        sized && self.laid_out()
+            .all(|parent| parent.body - parent.start == PLAIN_HEADER);
+        plain && self.laid_out()
     }
 
     fn laid_out(&self) -> bool {
         let end = self.mdat.inner().end;
-        let fits = self.removed.last().is_none_or(|last| last.end <= end);
+        let fits = self.removed.iter().all(|range| range.end <= end);
         let apart = self.tracks.iter().all(|track| {
             track.data >= self.mdat.body
                 && !self.removed.iter().any(|range| range.contains(&track.data))
@@ -96,7 +96,7 @@ fn plan(segment: &[u8]) -> Option<Plan> {
         tracks,
         at,
     };
-    plan.sound(segment).then_some(plan)
+    plan.sound().then_some(plan)
 }
 
 fn leading_of(
@@ -111,13 +111,9 @@ fn leading_of(
 
 fn samples(segment: &[u8], track: &Track) -> Option<Vec<Sample>> {
     let samples = samples_of(segment, track)?;
+    // Only a run that writes out every field of every sample is this long.
     let entries = track.trun.body + ENTRIES_AT + samples.len() * ENTRY;
-    let every = every_field(flags(segment, &track.trun)?);
-    (every && entries == track.trun.inner().end).then_some(samples)
-}
-
-fn every_field(flags: u32) -> bool {
-    flags & EVERY_SAMPLE_FIELD == EVERY_SAMPLE_FIELD && flags & FIRST_SAMPLE_FLAGS == 0
+    (entries == track.trun.inner().end).then_some(samples)
 }
 
 fn leading(samples: &[Sample], version: u8) -> Vec<usize> {

@@ -1,3 +1,4 @@
+use super::super::boxes::read_u32;
 use super::super::retime::testing::shift_at;
 use super::testing::{
     PICTURE_BYTES, Picture, Shown, ends_where_its_boxes_end, fragment, key, picture, picture_bytes,
@@ -136,6 +137,93 @@ fn a_fragment_not_addressed_from_its_moof_alone_is_served_as_it_came() {
 
         assert_eq!(served, based);
     }
+}
+
+#[test]
+fn only_what_is_shown_before_the_first_keyframe_is_dropped() {
+    let one_tick_early = fragment(0, &[key(1000, 1001), picture(1000, 0)]);
+    let with_the_keyframe = fragment(0, &[key(1000, 1000), picture(1000, 0)]);
+    let after_a_short_one = fragment(0, &[key(1000, 500), picture(10, 0)]);
+    let past_the_next_keyframe = fragment(1, &[key(1000, 0), key(1000, 0), picture(1000, -5000)]);
+
+    let served = without_leading_pictures(one_tick_early);
+
+    assert_eq!(payloads(&served), [picture_bytes(0)]);
+    assert_eq!(sounds(&served), (0..3).map(sound_bytes).collect::<Vec<_>>());
+    for whole in [with_the_keyframe, after_a_short_one, past_the_next_keyframe] {
+        assert_eq!(without_leading_pictures(whole.clone()), whole);
+    }
+}
+
+fn run(segment: &[u8], track: usize) -> usize {
+    segment
+        .windows(4)
+        .enumerate()
+        .filter(|(_, kind)| kind == b"trun")
+        .nth(track)
+        .expect("a run of samples")
+        .0
+        + 4
+}
+
+fn wrote(mut segment: Vec<u8>, at: usize, value: u32) -> Vec<u8> {
+    write_u32(&mut segment, at, value);
+    segment
+}
+
+fn data_offset(segment: &[u8], track: usize) -> u32 {
+    read_u32(segment, run(segment, track) + 8).expect("an offset")
+}
+
+#[test]
+fn a_fragment_that_does_not_add_up_is_served_as_it_came() {
+    let segment = opening();
+    let (pictures, sound) = (run(&segment, 0), run(&segment, 1));
+    let first = data_offset(&segment, 0);
+    let last_leading = pictures + ENTRIES_AT + 3 * ENTRY + 4;
+    let odd = [
+        wrote(segment.clone(), pictures + 4, 8),
+        wrote(segment.clone(), last_leading, 10_000),
+        wrote(segment.clone(), sound + 8, 0),
+        wrote(segment.clone(), sound + 8, first + 8),
+    ];
+
+    for segment in odd {
+        assert_eq!(without_leading_pictures(segment.clone()), segment);
+    }
+}
+
+#[test]
+fn a_leading_picture_may_be_the_last_of_the_data() {
+    let segment = opening();
+    let first = data_offset(&segment, 0);
+    let to_the_end = u32::try_from(6 * PICTURE_BYTES + 12).expect("a small picture");
+    let shared = wrote(segment.clone(), run(&segment, 1) + 8, first);
+    let last = wrote(
+        shared,
+        run(&segment, 0) + ENTRIES_AT + 3 * ENTRY + 4,
+        to_the_end,
+    );
+
+    let served = without_leading_pictures(last.clone());
+
+    assert!(served.len() < last.len());
+    assert!(ends_where_its_boxes_end(&served));
+}
+
+#[test]
+fn a_segment_whose_data_has_a_wide_header_is_served_as_it_came() {
+    let mut wide = opening();
+    let data = top(&wide, b"mdat").expect("the data");
+    let size = u64::try_from(data.inner().len() + 16).expect("a small segment");
+    wide.splice(data.start + 8..data.start + 8, size.to_be_bytes());
+    let wide = wrote(wide, data.start, 1);
+    let moved = [0, 1].into_iter().fold(wide, |segment, track| {
+        let (at, offset) = (run(&segment, track) + 8, data_offset(&segment, track));
+        wrote(segment, at, offset + 8)
+    });
+
+    assert_eq!(without_leading_pictures(moved.clone()), moved);
 }
 
 #[test]

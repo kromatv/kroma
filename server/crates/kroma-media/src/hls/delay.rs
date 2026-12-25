@@ -1,9 +1,9 @@
+use std::num::NonZeroU32;
 use std::ops::Range;
 
 use super::boxes::{Child, children, first, raise, read_time, read_u32, reduce, top, write_u32};
 use super::retime::{clocks, header_field, track_timescale};
 
-const LARGE_SIZE: u32 = 1;
 const RATE_BYTES: usize = 4;
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -12,15 +12,15 @@ pub(super) struct Delays(Vec<(u32, u64)>);
 struct Held {
     track: u32,
     timescale: u32,
-    movie: u32,
+    movie: NonZeroU32,
     ticks: u64,
 }
 
 impl Delays {
     pub(super) fn read(init: &[u8]) -> Self {
         let held = held_back(init);
-        let least = held.iter().map(|held| held.ticks).min().unwrap_or(0);
-        Self(held.iter().filter_map(|held| held.beyond(least)).collect())
+        let least = held.iter().map(|held| held.ticks).min();
+        Self(held.iter().filter_map(|held| held.beyond(least?)).collect())
     }
 
     pub(super) fn on(&self, track: u32) -> u64 {
@@ -34,7 +34,8 @@ impl Delays {
 impl Held {
     fn beyond(&self, least: u64) -> Option<(u32, u64)> {
         let movie_ticks = self.ticks.saturating_sub(least);
-        let ticks = u128::from(movie_ticks) * u128::from(self.timescale) / u128::from(self.movie);
+        let ticks =
+            u128::from(movie_ticks) * u128::from(self.timescale) / u128::from(self.movie.get());
         let ticks = u64::try_from(ticks).ok()?;
         (ticks > 0).then_some((self.track, ticks))
     }
@@ -101,7 +102,7 @@ fn without_opening(mut init: Vec<u8>, track: u32) -> Vec<u8> {
     init.drain(entry);
     write_u32(&mut init, elst.body + 4, count - 1);
     for parent in &nest {
-        shrink(&mut init, parent, removed);
+        reduce(&mut init, (parent.start, 0), removed);
     }
     init
 }
@@ -140,21 +141,13 @@ fn edit_list(init: &[u8], trak: &Child) -> Option<(Child, Child)> {
     Some((edts, elst))
 }
 
-pub(super) fn movie_timescale(init: &[u8], moov: &Child) -> Option<u32> {
+pub(super) fn movie_timescale(init: &[u8], moov: &Child) -> Option<NonZeroU32> {
     let mvhd = first(init, moov, b"mvhd")?;
-    read_u32(init, mvhd.body + header_field(init, &mvhd)).filter(|timescale| *timescale > 0)
+    NonZeroU32::new(read_u32(init, mvhd.body + header_field(init, &mvhd))?)
 }
 
 pub(super) fn traks<'a>(init: &'a [u8], moov: &Child) -> impl Iterator<Item = Child> + 'a {
     children(init, moov.inner()).filter(|child| &child.kind == b"trak")
-}
-
-fn shrink(buf: &mut [u8], parent: &Child, by: usize) {
-    let field = match read_u32(buf, parent.start) {
-        Some(LARGE_SIZE) => (parent.start + 8, 1),
-        _ => (parent.start, 0),
-    };
-    reduce(buf, field, by);
 }
 
 #[cfg(test)]

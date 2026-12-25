@@ -17,9 +17,9 @@ pub struct Plan {
 impl Plan {
     pub fn for_duration(dur_s: f64) -> Self {
         let interval = ((dur_s / f64::from(MAX_TILES)).ceil() as u32).max(MIN_INTERVAL);
-        let count = ((dur_s as u32 / interval) + 1).clamp(1, MAX_TILES);
-        let cols = (f64::from(count).sqrt().ceil() as u32).max(1);
-        let rows = count.div_ceil(cols).max(1);
+        let count = (dur_s as u32 / interval + 1).min(MAX_TILES);
+        let cols = f64::from(count).sqrt().ceil() as u32;
+        let rows = count.div_ceil(cols);
         Self {
             interval,
             cols,
@@ -42,29 +42,27 @@ impl Plan {
 mod tests {
     use super::*;
 
+    fn sheet(seconds: f64) -> [u32; 4] {
+        let plan = Plan::for_duration(seconds);
+        [plan.interval, plan.count, plan.cols, plan.rows]
+    }
+
     #[test]
     fn a_long_film_still_fits_one_sheet() {
-        let plan = Plan::for_duration(7200.0);
-
-        assert!(plan.interval >= MIN_INTERVAL);
-        assert!(plan.count <= MAX_TILES);
-        assert!(plan.cols * plan.rows >= plan.count);
+        assert_eq!(sheet(7200.0), [30, 240, 16, 15]);
     }
 
     #[test]
     fn a_short_clip_is_sampled_no_finer_than_the_floor() {
-        let plan = Plan::for_duration(60.0);
-
-        assert_eq!(plan.interval, MIN_INTERVAL);
-        assert!(plan.count < MAX_TILES);
-        assert!(plan.cols * plan.rows >= plan.count);
+        assert_eq!(sheet(60.0), [2, 31, 6, 6]);
+        assert_eq!(sheet(0.0), [2, 1, 1, 1]);
     }
 
     #[test]
     fn the_last_tile_of_a_plan_lands_inside_the_runtime() {
         let plan = Plan::for_duration(658.0);
 
-        assert_eq!(plan.at(0), 0);
+        assert_eq!([plan.at(0), plan.at(1), plan.at(5)], [0, 3, 15]);
         assert!(plan.at(plan.count - 1) <= 658);
         assert_eq!(plan.every().len() as u32, plan.count);
     }

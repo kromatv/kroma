@@ -33,6 +33,25 @@ pub fn finalize(tmp: &Path, out: &Path) -> bool {
     }
 }
 
+/// Lends `work` the path of a temp beside `out`, and deletes what is left there
+/// once it returns.
+pub fn with_tmp<T>(out: &Path, work: impl FnOnce(&Path) -> T) -> T {
+    let tmp = unique_tmp(out);
+    let done = work(&tmp);
+    let _ = std::fs::remove_file(&tmp);
+    done
+}
+
+/// Has `write` fill a temp, then moves it onto `out`, so nobody reads `out` half
+/// written. Its folder is made first. Whether it landed: a `write` that answers
+/// false, or writes nothing, leaves `out` as it was.
+pub fn publish(out: &Path, write: impl FnOnce(&Path) -> bool) -> bool {
+    if let Some(dir) = out.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    with_tmp(out, |tmp| write(tmp) && std::fs::rename(tmp, out).is_ok())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -64,5 +83,20 @@ mod tests {
 
         assert!(!landed);
         assert!(!tmp.exists());
+    }
+
+    #[test]
+    fn a_file_is_published_once_it_is_whole_and_only_then() {
+        let dir = kroma_testing::temp_dir("tmp-publish");
+        let out = dir.path().join("made/for/it/cue.vtt");
+        let fill = |tmp: &Path, text: &str| std::fs::write(tmp, text).is_ok() && !out.exists();
+
+        let whole = publish(&out, |tmp| fill(tmp, "WEBVTT"));
+        let half = publish(&out, |tmp| fill(tmp, "WEB"));
+        let nothing = publish(&out, |_| true);
+
+        assert_eq!((whole, half, nothing), (true, false, false));
+        assert_eq!(std::fs::read(&out).unwrap(), b"WEBVTT");
+        assert_eq!(std::fs::read_dir(out.parent().unwrap()).unwrap().count(), 1);
     }
 }

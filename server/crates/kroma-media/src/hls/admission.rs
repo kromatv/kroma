@@ -4,8 +4,9 @@ use std::time::{Duration, Instant};
 
 use tokio::time::sleep;
 
-use super::reclaim::BUDGET_GRACE;
+use super::reclaim::is_quiet;
 use super::session::{Session, Sessions};
+use crate::machine;
 
 /// Why a program could not be served: `Busy` is this host at its session cap or
 /// its re-encode ceiling, which is worth asking about again, and `Unavailable`
@@ -23,16 +24,10 @@ pub(super) const SUPERSEDED_TRANSCODE_GRACE: Duration = Duration::from_secs(10);
 /// one ffmpeg decoding a whole source, and on a four-thread NAS two of them is
 /// the ceiling whatever the session cap says.
 pub fn max_live_transcodes() -> usize {
-    if let Some(n) = std::env::var("KROMA_MAX_TRANSCODES")
-        .ok()
-        .and_then(|v| v.trim().parse::<usize>().ok())
-        .filter(|n| *n > 0)
-    {
-        return n;
-    }
-    let cores = std::thread::available_parallelism()
-        .map(std::num::NonZeroUsize::get)
-        .unwrap_or(4);
+    machine::allowed("KROMA_MAX_TRANSCODES").unwrap_or_else(|| half_of(machine::cores()))
+}
+
+fn half_of(cores: usize) -> usize {
     (cores / 2).clamp(1, 4)
 }
 
@@ -46,7 +41,7 @@ impl Sessions {
         for (key, session) in map.iter() {
             if session.rest.awaits_play() {
                 waiting.push((session.opened_at, key.clone()));
-            } else if session.last_access.lock().await.elapsed() < BUDGET_GRACE {
+            } else if !is_quiet(*session.last_access.lock().await, Instant::now()) {
                 played += 1;
             }
         }

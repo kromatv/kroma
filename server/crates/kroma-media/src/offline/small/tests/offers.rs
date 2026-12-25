@@ -96,14 +96,27 @@ fn a_film_that_is_small_already_is_not_offered() {
 }
 
 #[test]
-fn a_clip_too_short_to_be_worth_it_is_not_offered() {
+fn a_film_is_offered_from_the_byte_that_saves_enough() {
     let bench = Bench::new();
-    let clip = Source {
-        duration: Duration::from_secs(90),
+    let enough = (7200 * (146_000 + 24_000) * 100_u64).div_ceil(70);
+
+    let less = bench.small().offer(&weighing(&bench, enough - 1), 1);
+    let worth_it = bench.small().offer(&weighing(&bench, enough), 1);
+
+    assert_eq!(less, None);
+    assert!(worth_it.is_some());
+}
+
+#[test]
+fn a_clip_under_two_minutes_is_not_offered() {
+    let bench = Bench::new();
+    let lasting = |seconds| Source {
+        duration: Duration::from_secs(seconds),
         ..weighing(&bench, 8 * GIB)
     };
 
-    assert_eq!(bench.small().offer(&clip, 1), None);
+    assert_eq!(bench.small().offer(&lasting(119), 1), None);
+    assert!(bench.small().offer(&lasting(120), 1).is_some());
 }
 
 #[test]
@@ -119,4 +132,15 @@ fn a_server_found_too_slow_is_measured_again_after_a_week() {
 
     assert_eq!(refused, None);
     assert!(bench.small().offer(&film, 1).is_some());
+}
+
+#[test]
+fn a_full_hd_picture_is_measured_with_the_smaller_ones_and_a_larger_one_apart() {
+    let bench = Bench::new();
+    let sized = |width, height| Pace::read(&bench.root(), Some(&video(width, height))).is_some();
+
+    Pace::too_slow().write(&bench.root(), None);
+
+    assert!(sized(1280, 720) && sized(1920, 1088));
+    assert!(!sized(1920, 1089));
 }
