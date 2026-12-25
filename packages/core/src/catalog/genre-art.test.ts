@@ -96,7 +96,26 @@ describe('genreShowcases', () => {
   });
 });
 
+const twin = () =>
+  title({ title: 'Dune', rating: 8, genres: ['Drama'], backdropUrl: '/api/images/a.webp' });
+
+describe('two titles nothing tells apart', () => {
+  it('picks the one the list gives first', () => {
+    const [first, second] = [twin(), twin()];
+
+    expect(genreShowcases([first, second]).get('drama')).toBe(first);
+  });
+});
+
 describe('genreHue / genreColors', () => {
+  it('ends the gradient thirty degrees past the hue it starts on', () => {
+    const [from, to] = genreColors('k-drama');
+    const hue = genreHue('k-drama');
+
+    expect(from).toBe(`hsl(${hue}, 45%, 32%)`);
+    expect(to).toBe(`hsl(${(hue + 30) % 360}, 60%, 12%)`);
+  });
+
   it('gives both localizations of a genre the same curated hue', () => {
     expect(genreHue('Drame')).toBe(genreHue('Drama'));
     expect(genreColors('Comédie')).toEqual(genreColors('comedy'));

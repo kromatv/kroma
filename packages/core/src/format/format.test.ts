@@ -8,6 +8,7 @@ import {
   episodeTag,
   formatBuildDate,
   formatRuntime,
+  hashString,
   hueFromString,
   langCode,
   metaLine,
@@ -342,6 +343,13 @@ describe('posterGradient', () => {
     expect(posterGradient('Dune')).toBe(posterGradient('Dune'));
   });
 
+  it('draws two hues on from the one the title hashes to', () => {
+    expect(hashString('ab')).toBe(3105);
+    expect(hueFromString('a')).toBe(97);
+    expect(posterGradient('a')).toContain('hsla(119,60%,46%,.5)');
+    expect(posterGradient('a')).toContain('hsl(97 42% 27%), hsl(127 48% 10%)');
+  });
+
   it('differs for different seeds and is a CSS gradient', () => {
     const a = posterGradient('Dune');
 
@@ -365,7 +373,7 @@ describe('formatRuntime', () => {
 
   it('rounds to the nearest minute', () => {
     expect(formatRuntime(en, 89000)).toBe('1min');
-    expect(formatRuntime(en, 31000)).toBe('1min');
+    expect(formatRuntime(en, 30_000)).toBe('1min');
   });
 
   it('says nothing for a duration that rounds to no minute at all', () => {

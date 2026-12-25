@@ -45,16 +45,17 @@ export function sift(
   return { taken: multiple ? taken : taken.slice(0, 1), turned };
 }
 
-/** Sifts what arrived and reports each half, where there is one. */
+/** Sifts what arrived and reports each half, where there is one: what was taken
+ * first, so a caller that starts afresh on it keeps what was refused. */
 export function handOver(
   files: Iterable<File> | null,
   { onDrop, onReject, ...rules }: Rules & Pick<DropzoneRootProps, 'onDrop' | 'onReject'>,
 ): void {
   const { taken, turned } = sift([...(files ?? [])], rules);
-  if (turned.length > 0) {
-    onReject?.(turned);
-  }
   if (taken.length > 0) {
     onDrop?.(taken);
+  }
+  if (turned.length > 0) {
+    onReject?.(turned);
   }
 }

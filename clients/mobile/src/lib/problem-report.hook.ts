@@ -1,6 +1,6 @@
 import type { CreateReportBody, ReportCategory } from '@kromatv/client/reports';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { goBack } from '#mobile/lib/nav';
 import { useClient } from '#mobile/lib/session';
 
@@ -18,6 +18,14 @@ export function useProblemReport(title: ReportedTitle) {
   const [message, setMessage] = useState('');
   const [stage, setStage] = useState<'writing' | 'sending' | 'failed' | 'sent'>('writing');
 
+  useEffect(() => {
+    if (stage !== 'sent') {
+      return undefined;
+    }
+    const leaving = setTimeout(() => goBack(router), THANKS_MS);
+    return () => clearTimeout(leaving);
+  }, [stage, router]);
+
   const send = async () => {
     if (!category) {
       return;
@@ -26,7 +34,6 @@ export function useProblemReport(title: ReportedTitle) {
     try {
       await client.reports.create({ ...title, category, message: message.trim() || null });
       setStage('sent');
-      setTimeout(() => goBack(router), THANKS_MS);
     } catch {
       setStage('failed');
     }

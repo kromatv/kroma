@@ -54,8 +54,22 @@ describe('findPicture', () => {
     expect(findPicture(letterboxed(30, GREY))?.y).toBeCloseTo(14 / 72);
   });
 
-  it('cannot tell on a black frame', () => {
+  it('cannot tell on a black frame, nor on one as dark as a bar may be', () => {
     expect(findPicture(letterboxed(0, [0, 0, 0]))).toBeNull();
+    expect(findPicture(letterboxed(0, [20, 20, 20]))).toBeNull();
+  });
+
+  it.each([
+    { of: 'green', fill: [0, 200, 0] },
+    { of: 'blue', fill: [0, 0, 200] },
+  ] as const)('finds a picture that is all $of', ({ fill }) => {
+    expect(findPicture(letterboxed(2, fill))).toEqual({ x: 0, y: 2 / 72, w: 1, h: 68 / 72 });
+  });
+
+  it('takes a bar the film left slightly lit for a bar', () => {
+    const frame = paintFrame(64, 72, (_x, y) => (y < 9 || y >= 63 ? [20, 20, 20] : GREY));
+
+    expect(findPicture(frame)?.y).toBeCloseTo(8.75 / 72);
   });
 });
 
@@ -97,5 +111,23 @@ describe('settlePicture', () => {
     const settled: PictureWatch = { picture: scope, candidate: null, since: 0 };
 
     expect(settlePicture(settled, null, 10)).toBe(settled);
+  });
+
+  it.each([
+    [
+      { x: 0.2, y: 0.1, w: 0.3, h: 0.4 },
+      { x: 0.4, y: 0.3, w: 0.4, h: 0.5 },
+    ],
+    [
+      { x: 0.2, y: 0.1, w: 0.6, h: 0.7 },
+      { x: 0.4, y: 0.3, w: 0.1, h: 0.1 },
+    ],
+  ])('shows all of both pictures while a new one waits to be believed', (shown, seen) => {
+    const { picture } = settlePicture({ picture: shown, candidate: null, since: 0 }, seen, 10);
+
+    expect(picture.x).toBeCloseTo(0.2);
+    expect(picture.y).toBeCloseTo(0.1);
+    expect(picture.w).toBeCloseTo(0.6);
+    expect(picture.h).toBeCloseTo(0.7);
   });
 });

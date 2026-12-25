@@ -61,6 +61,11 @@ describe('which day a notification falls under', () => {
     const morningAfter = at(2026, 3, 30, 8, 0);
     expect(notificationDayOf(at(2026, 3, 29, 22, 0), morningAfter)).toBe('yesterday');
     expect(notificationDayOf(at(2026, 3, 28, 22, 0), morningAfter)).toBe('earlier');
+    const justAfterMidnight = at(2026, 3, 30, 0, 20);
+    expect(notificationDayOf(at(2026, 3, 28, 22, 0), justAfterMidnight)).toBe('earlier');
+    // It falls back on 2026-10-25, a day of 25 hours.
+    const lateThatDay = at(2026, 10, 25, 23, 30);
+    expect(notificationDayOf(at(2026, 10, 24, 22, 0), lateThatDay)).toBe('yesterday');
   });
 });
 
@@ -117,18 +122,14 @@ describe('when a row last had something to say', () => {
 
 describe('the shared vocabulary', () => {
   it('names every preference bucket the server can send', () => {
-    // Exhaustive by type; asserted here so a category added without its copy is
-    // caught by a failing test as well as by the compiler.
-    expect(Object.keys(NOTIFICATION_CATEGORY_LABEL).sort()).toEqual([
-      'downloads',
-      'media',
-      'reports',
-      'requests',
-      'system',
-    ]);
+    expect(new Set(Object.keys(NOTIFICATION_CATEGORY_LABEL))).toEqual(
+      new Set(['downloads', 'media', 'reports', 'requests', 'system']),
+    );
   });
 
   it('names every day heading the grouping can produce', () => {
-    expect(Object.keys(NOTIFICATION_DAY_LABEL).sort()).toEqual(['earlier', 'today', 'yesterday']);
+    expect(new Set(Object.keys(NOTIFICATION_DAY_LABEL))).toEqual(
+      new Set(['earlier', 'today', 'yesterday']),
+    );
   });
 });

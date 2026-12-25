@@ -39,13 +39,13 @@ function SessionProviders({ children }: Around) {
     <AuthProvider>
       <KidsLook />
       <DirectConnectionProvider>
-        <WatchedProvider>
-          <MyListProvider>
-            <ReactionsProvider>
-              <LocaleProvider>{children}</LocaleProvider>
-            </ReactionsProvider>
-          </MyListProvider>
-        </WatchedProvider>
+        <LocaleProvider>
+          <WatchedProvider>
+            <MyListProvider>
+              <ReactionsProvider>{children}</ReactionsProvider>
+            </MyListProvider>
+          </WatchedProvider>
+        </LocaleProvider>
       </DirectConnectionProvider>
     </AuthProvider>
   );

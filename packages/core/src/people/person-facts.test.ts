@@ -29,6 +29,10 @@ describe('personAge', () => {
     expect(personAge('sometime in 1988')).toBeNull();
   });
 
+  it('counts no year before the first birthday', () => {
+    expect(personAge('2026-01-02', null, new Date(2026, 6, 23))).toBe(0);
+  });
+
   it('is null rather than negative for a birth date in the future', () => {
     expect(personAge('2030-01-01', null, new Date(2026, 6, 23))).toBeNull();
   });

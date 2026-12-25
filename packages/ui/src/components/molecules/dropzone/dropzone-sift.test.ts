@@ -110,6 +110,18 @@ describe('what a zone hands to its owner', () => {
     ]);
   });
 
+  it('tells what was taken before what was refused', () => {
+    const told: string[] = [];
+
+    handOver([file('b.png', 10), file('a.torrent', 10)], {
+      accept: '.torrent',
+      onDrop: ([taken]) => told.push(taken?.name ?? ''),
+      onReject: ([refused]) => told.push(refused?.file.name ?? ''),
+    });
+
+    expect(told).toEqual(['a.torrent', 'b.png']);
+  });
+
   it('says nothing about a half that is empty', () => {
     const onDrop = vi.fn();
     const onReject = vi.fn();
