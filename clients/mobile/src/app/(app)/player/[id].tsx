@@ -16,8 +16,10 @@ import {
 import { useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
 import { goBack, routeParam } from '#mobile/lib/nav';
+import { isUnreachable } from '#mobile/lib/offline/reach';
 import { roomEntry, roomParam } from '#mobile/lib/room-routes';
 import { useClient } from '#mobile/lib/session';
+import { OfflineScreen } from '#mobile/player/offline-screen.component';
 import { PlayerBody } from '#mobile/player/player-body.component';
 import { PlayerStatusScreen } from '#mobile/player/player-status-screen.component';
 import { PlayerInRoom } from '#mobile/player/room/player-in-room.component';
@@ -55,23 +57,6 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 
 type Router = ReturnType<typeof useRouter>;
 
-function UnkeptTitle() {
-  const t = useT();
-  const router = useRouter();
-  return (
-    <PlayerStatusScreen
-      title={t('offline.unkeptTitle')}
-      message={t('offline.playHint')}
-      action={{
-        icon: 'download',
-        label: t('offline.downloads'),
-        onPress: () => router.replace('/downloads'),
-      }}
-      onBack={() => goBack(router)}
-    />
-  );
-}
-
 interface Waiting {
   item: UseQueryResult;
   progress: { isPending: boolean };
@@ -83,8 +68,8 @@ function waitingScreen(
   router: Router,
   t: Translate,
 ): ReactElement | null {
-  if (unreachable) {
-    return <UnkeptTitle />;
+  if (unreachable || isUnreachable(item.error)) {
+    return <OfflineScreen onBack={() => goBack(router)} onRetry={() => void item.refetch()} />;
   }
   if (item.isError) {
     const failure = nativePlaybackFailure(item.error);
@@ -138,6 +123,7 @@ function RoomPlayerScreen({ id, roomId }: Readonly<{ id: ItemId; roomId: RoomId 
   const focused = useIsFocused();
   const room = useRoomWatched(roomId, id);
   const item = useQuery(client.query.media.item(id));
+  const unreachable = useUnreachableBeforeStart({ item, progress: room });
   useKeepAwake();
   if (!focused) {
     return null;
@@ -153,8 +139,8 @@ function RoomPlayerScreen({ id, roomId }: Readonly<{ id: ItemId; roomId: RoomId 
     );
   }
   return (
-    waitingScreen({ item: room, progress: item, unreachable: false }, router, t) ??
-    waitingScreen({ item, progress: room, unreachable: false }, router, t)
+    waitingScreen({ item: room, progress: item, unreachable }, router, t) ??
+    waitingScreen({ item, progress: room, unreachable }, router, t)
   );
 }
 

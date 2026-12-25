@@ -5,6 +5,7 @@ import type { ComponentProps } from 'react';
 import { SteeredRoom } from '#mobile/components/cast/remote-room.component';
 import { underBar } from '#mobile/components/under-bar-layout';
 import { CompatGate } from '#mobile/components/compat-gate.component';
+import { OfflineNotice } from '#mobile/components/offline-notice.component';
 import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { useT } from '#mobile/lib/i18n';
 import { IconShortcuts } from '#mobile/lib/icon-shortcuts/icon-shortcuts.component';
@@ -87,6 +88,7 @@ export default function AppLayout() {
         <SystemIntents />
         <WidgetsPublisher />
         <IconShortcuts />
+        <OfflineNotice />
         <SteeredRoom>
           <AppStack />
         </SteeredRoom>

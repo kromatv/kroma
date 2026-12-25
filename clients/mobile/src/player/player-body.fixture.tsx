@@ -74,6 +74,7 @@ interface Surroundings {
   asked: Partial<EngineRequest>;
   queries: Record<string, boolean>;
   leave: () => void;
+  reachable: boolean;
 }
 
 const opening = (): Surroundings => ({
@@ -92,6 +93,7 @@ const opening = (): Surroundings => ({
   asked: {},
   queries: {},
   leave: quiet,
+  reachable: true,
 });
 
 /** The player's surroundings, for a test to change before it renders. */
@@ -143,6 +145,10 @@ vi.doMock('expo-router', () => ({
   },
 }));
 vi.doMock('#mobile/lib/i18n', () => ({ useT: () => translate }));
+vi.doMock('#mobile/lib/offline/offline', () => ({
+  useServerReachable: () => stage.reachable,
+  useRecheckServer: () => note('recheck'),
+}));
 vi.doMock('#mobile/lib/lang-prefs.hook', () => ({ useLangPrefs: () => stage.prefs }));
 const client = {
   query: {

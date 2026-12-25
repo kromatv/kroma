@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent } from 'react';
 import { useT } from '#mobile/lib/i18n';
-import { playbackFailureCopy } from './playback-failure';
+import { FailedPlayback } from './failed-playback.component';
 import { PlayerStage } from './player-stage.component';
 import { PlayerStatusScreen } from './player-status-screen.component';
 import { type PlayedSource, usePlayback } from './use-playback.hook';
@@ -35,9 +35,9 @@ export function PlayerBody({ onRetry, onPosition, ...source }: PlayerBodyProps) 
   }
   if (engine.failed) {
     return (
-      <PlayerStatusScreen
-        {...playbackFailureCopy(engine.failure, t)}
-        detail={engine.failure?.detail}
+      <FailedPlayback
+        failure={engine.failure}
+        streamed={!localUri}
         onBack={exits.exit}
         onRetry={() => onRetry(engine.cur)}
       />
