@@ -49,9 +49,6 @@ fn last_known<S: HostStorage>(
     Ok(title.and_then(|title| title.known_episodes.get(&season).copied()))
 }
 
-// The last known number says too little for a season numbered from the one
-// before it, or one nobody read yet: TMDB's own list settles it, and a list it
-// does not give settles nothing, so the episodes are searched one by one.
 fn lists_only<S: HostStorage>(
     state: &S,
     (tmdb_id, season): (u64, u32),
