@@ -2,11 +2,11 @@ import { BoxGeometry, Color, Group, Mesh, MeshStandardMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import { finished } from './fabric';
 import { FurMaterial } from './fur.material';
+import { LOOK } from './look.context';
 import { shaderOf } from './shaders.fixture';
 import { SkinMaterial } from './skin.material';
 
 const REFLECTIONS = '#include <lights_fragment_maps>';
-const LOOK = { lamps: 1 };
 
 type Settings = ConstructorParameters<typeof MeshStandardMaterial>[0];
 

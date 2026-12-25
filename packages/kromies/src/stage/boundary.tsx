@@ -2,6 +2,7 @@ import { Component, type ReactNode } from 'react';
 
 interface BoundaryProps {
   fallback: ReactNode;
+  onError?: (error: Error) => void;
   children: ReactNode;
 }
 
@@ -15,6 +16,10 @@ export class Boundary extends Component<BoundaryProps, BoundaryState> {
 
   static getDerivedStateFromError(): BoundaryState {
     return { failed: true };
+  }
+
+  override componentDidCatch(error: Error): void {
+    this.props.onError?.(error);
   }
 
   override render() {

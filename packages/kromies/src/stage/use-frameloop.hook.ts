@@ -1,4 +1,6 @@
 import { type RefObject, useEffect, useState } from 'react';
+import type { Frameloop } from './canvas';
+import type { StageProps } from './stage.component';
 
 const LESS_MOTION = '(prefers-reduced-motion: reduce)';
 
@@ -28,11 +30,14 @@ function useLessMotion(): boolean {
   return less;
 }
 
-/** Every frame, one frame when something changes, or none at all. */
-export function useFrameloop(box: RefObject<HTMLElement | null>): 'always' | 'demand' | 'never' {
+/** How often a stage in this box is drawn. */
+export function useFrameloop(
+  box: RefObject<HTMLElement | null>,
+  { paused }: Pick<StageProps, 'paused'> = {},
+): Frameloop {
   const onScreen = useOnScreen(box);
   const still = useLessMotion();
-  if (!onScreen) {
+  if (paused || !onScreen) {
     return 'never';
   }
   return still ? 'demand' : 'always';

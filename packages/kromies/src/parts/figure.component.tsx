@@ -1,7 +1,6 @@
 import { createPortal, useFrame, useLoader } from '@react-three/fiber';
 import { type ReactNode, use, useEffect, useMemo, useRef, useState } from 'react';
 import type { Object3D } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KROMIES, type KromieName } from '../anatomy/who';
 import model from '../assets/body.glb?url';
 import type { Mood } from '../feeling/moods';
@@ -11,9 +10,9 @@ import type { MoveName } from '../move/moves';
 import type { Hand } from '../move/pose';
 import { Body } from '../rig/body';
 import { LookContext } from '../skin/look.context';
+import { ModelLoader } from '../stage/model-loader';
 import { PlaceContext } from '../stage/place.context';
 import { useRefit } from '../stage/refit.context';
-import { unpacked } from '../stage/unpacked';
 import { usePointer } from '../stage/use-pointer.hook';
 import { BodyContext } from './body.context';
 
@@ -27,7 +26,7 @@ interface FigureProps {
 }
 
 function useBody(who: KromieName): Body {
-  const { scene } = useLoader(GLTFLoader, model, unpacked);
+  const { scene } = useLoader(ModelLoader, model);
   const look = use(LookContext);
   const body = useMemo(() => new Body(scene, who, look), [scene, who, look]);
   useEffect(() => () => body.dispose(), [body]);

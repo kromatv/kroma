@@ -287,6 +287,7 @@
     "/server",
     "modules/*/server",
     "packages/cli/templates",
+    "packages/kromies/src/vendor",
     "packages/cli/examples",
     "apps/www/src/styles.css",
     "clients/mobile/google-services.json"

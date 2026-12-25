@@ -13,7 +13,7 @@ import {
 } from 'three';
 import { type GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { expect, vi } from 'vitest';
-import { unpacked } from './unpacked';
+import { ModelLoader } from './model-loader';
 
 const NOTHING = () => undefined;
 
@@ -31,8 +31,7 @@ export function modelsFromDisk(): void {
   const file = readFileSync(BODY);
   const bytes = new ArrayBuffer(file.byteLength);
   new Uint8Array(bytes).set(file);
-  const loader = new GLTFLoader();
-  unpacked(loader);
+  const loader = new ModelLoader();
   vi.spyOn(GLTFLoader.prototype, 'load').mockImplementation(function load(src, onLoad) {
     mine.started += 1;
     const answer = (body: GLTF) => {

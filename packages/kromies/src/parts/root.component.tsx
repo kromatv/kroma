@@ -18,14 +18,14 @@ export interface KromieRootProps extends Omit<StageProps, 'children'> {
 }
 
 /** One Kromie. It brings a stage of its own unless it is written in a <Kromie.Stage>, and only
- *  then do `label`, `fallback` and `className` mean anything. */
-export function Root({ label, fallback, className, ...figure }: Readonly<KromieRootProps>) {
+ *  then do `label`, `fallback`, `paused` and `className` mean anything. */
+export function Root({ label, fallback, paused, className, ...figure }: Readonly<KromieRootProps>) {
   const placed = use(PlaceContext) !== null;
   if (placed) {
     return <Figure {...figure} />;
   }
   return (
-    <Stage label={label} fallback={fallback} className={className}>
+    <Stage label={label} fallback={fallback} paused={paused} className={className}>
       <Figure {...figure} />
     </Stage>
   );
