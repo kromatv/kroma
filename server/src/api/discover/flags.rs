@@ -73,24 +73,17 @@ fn overlay_active(
     active: &HashMap<String, ActiveDownload>,
     request: Option<&(String, RequestStatus)>,
 ) -> (Option<RequestStatus>, Option<f64>) {
-    let mut status = request.map(|(_, s)| *s);
-    let mut progress = None;
-    if let Some((rid, _)) = request {
-        if let Some(a) = active.get(rid) {
-            if matches!(
-                status,
-                Some(RequestStatus::Approved | RequestStatus::PartiallyAvailable)
-            ) {
-                status = Some(if a.importing {
-                    RequestStatus::Importing
-                } else {
-                    RequestStatus::Downloading
-                });
-                progress = Some(a.progress);
-            }
-        }
+    let Some((id, status)) = request else {
+        return (None, None);
+    };
+    let approved = matches!(
+        status,
+        RequestStatus::Approved | RequestStatus::PartiallyAvailable
+    );
+    match active.get(id).filter(|_| approved) {
+        Some(live) => (Some(live.status()), Some(live.progress)),
+        None => (Some(*status), None),
     }
-    (status, progress)
 }
 
 pub fn flag_detail(

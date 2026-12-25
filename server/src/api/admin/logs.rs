@@ -48,3 +48,25 @@ async fn list_logs(
     let entries = LOG_BUFFER.snapshot(limit, &wanted);
     Ok(Json(json!({ "entries": entries, "sources": LOG_BUFFER.sources() })).into_response())
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::api::test_support::test_app;
+    use crate::infra::logbuf::LOG_BUFFER;
+
+    #[tokio::test]
+    async fn a_log_filter_left_blank_keeps_every_line() {
+        let t = test_app();
+        LOG_BUFFER.push_core("WARN", "api", "a line of the log filter's test");
+        let found = async |query: &str| {
+            let uri = format!("/api/admin/logs?q=log%20filter's%20test&{query}");
+            let (_, body) = t.owner().get(&uri).await;
+            body["entries"].as_array().map(Vec::len)
+        };
+
+        assert_eq!(found("level=&source=").await, Some(1));
+        assert_eq!(found("level=warn&source=core").await, Some(1));
+        assert_eq!(found("level=error&source=").await, Some(0));
+        assert_eq!(found("level=&source=tv.x.app").await, Some(0));
+    }
+}

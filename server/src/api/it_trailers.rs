@@ -164,8 +164,15 @@ async fn a_listed_trailer_is_fetched_by_the_module_until_it_says_how_it_went() {
 
 #[tokio::test]
 async fn a_video_the_title_does_not_list_is_never_fetched() {
-    let t = test_app();
+    let t = test_app_with_tmdb();
     let heard = module_refusing_to_fetch(&t);
+    let another = json!({ "key": "another", "site": "YouTube", "type": "Trailer", "iso_639_1": "en", "name": "Official Trailer", "official": true });
+    let _tmdb = FakeTmdb::start_shared(move |_| {
+        (
+            200,
+            json!({ "original_language": "en", "videos": { "results": [another.clone()] } }),
+        )
+    });
 
     let (film, _) = standing(&t, PREPARE).await;
     let (show, _) = standing(&t, "/api/trailers/tv/1396/qu5n7RALVpE/prepare").await;
