@@ -206,6 +206,118 @@ async fn a_joined_name_is_answered_with_every_segment_it_joins() {
     assert_eq!(joined, Some((alone, "video/iso.segment")));
 }
 
+#[tokio::test]
+async fn the_beginning_of_a_film_is_what_the_names_in_its_playlist_are_answered_with() {
+    let dir = kroma_testing::temp_dir("hls-beginning");
+    let input = keyed_every_two_seconds(dir.path(), "clip.mkv", 0.0);
+    let engine = engine(dir.path());
+
+    let beginning = engine
+        .beginning(asked(&input, 0))
+        .await
+        .expect("a beginning out of a file ffmpeg can read");
+
+    let (init, parts) = beginning.files.split_first().expect("the init");
+    assert_eq!((init.name.as_str(), init.seconds), ("init.mp4", 0.0));
+    assert_eq!(parts.len(), 8);
+    assert!(parts.iter().all(|part| (part.seconds - 0.5).abs() < 0.01));
+    for file in &beginning.files {
+        assert!(beginning.playlist.contains(&file.name), "{}", file.name);
+        let (bytes, _) = engine
+            .file("it1", COPY, 0, 0, &file.name)
+            .await
+            .expect("a name out of the playlist");
+        assert_eq!(file.bytes, bytes, "{}", file.name);
+    }
+}
+
+#[tokio::test]
+async fn a_player_decodes_the_same_film_out_of_the_parts_as_out_of_the_whole() {
+    let dir = kroma_testing::temp_dir("hls-parts");
+    let input = keyed_every_two_seconds(dir.path(), "clip.mkv", 0.0);
+    let engine = engine(dir.path());
+    let files = engine.beginning(asked(&input, 0)).await.expect("a beginning").files;
+    let mut whole = files[0].bytes.clone();
+    for name in ["seg_00000.m4s", "seg_00001.m4s"] {
+        whole.extend(engine.file("it1", COPY, 0, 0, name).await.expect(name).0);
+    }
+    let parts: Vec<u8> = files.into_iter().flat_map(|file| file.bytes).collect();
+
+    let decoded = decoded(dir.path(), "parts.mp4", &parts);
+
+    assert_eq!(decoded, self::decoded(dir.path(), "whole.mp4", &whole));
+    assert_eq!(decoded.lines().filter(|line| line.starts_with("0,")).count(), 100);
+}
+
+fn decoded(dir: &Path, name: &str, film: &[u8]) -> String {
+    let at = dir.join(name);
+    std::fs::write(&at, film).expect("write the film");
+    let output = std::process::Command::new("ffmpeg")
+        .args(["-v", "error", "-xerror"])
+        .args(crate::input::file(&at))
+        .args(["-map", "0", "-f", "framemd5", "-"])
+        .output()
+        .expect("run ffmpeg");
+    assert!(output.status.success(), "ffmpeg could not read {name}");
+    String::from_utf8(output.stdout).expect("a text list")
+}
+
+async fn outlives_a_minute_unread(engine: &HlsEngine) -> bool {
+    let sessions = engine.sessions.inner.lock().await;
+    let session = sessions.values().next().expect("a session");
+    let in_a_minute = std::time::Instant::now() + Duration::from_secs(60);
+    !session.idle_past_its_limit(in_a_minute).await
+}
+
+#[tokio::test]
+async fn a_film_read_ahead_of_play_is_given_up_first_until_it_is_played() {
+    let dir = kroma_testing::temp_dir("hls-ahead");
+    let input = kroma_testing::clip(dir.path());
+    let engine = engine(dir.path());
+
+    let ahead = engine.ahead(asked(&input, 0)).await.expect("a beginning");
+
+    assert!(!outlives_a_minute_unread(&engine).await);
+    let played = engine.beginning(asked(&input, 0)).await.expect("a beginning");
+    assert_eq!(ahead.files[1].bytes, played.files[1].bytes);
+    assert!(outlives_a_minute_unread(&engine).await);
+}
+
+#[tokio::test]
+async fn a_film_being_played_is_not_given_up_for_being_read_ahead_as_well() {
+    let dir = kroma_testing::temp_dir("hls-ahead-played");
+    let input = kroma_testing::clip(dir.path());
+    let engine = engine(dir.path());
+    remux(&engine, &input).await;
+
+    engine.ahead(asked(&input, 0)).await.expect("a beginning");
+
+    assert!(outlives_a_minute_unread(&engine).await);
+}
+
+#[tokio::test]
+async fn a_film_is_not_read_ahead_where_that_takes_an_encoder_or_the_last_sessions() {
+    let dir = kroma_testing::temp_dir("hls-ahead-refused");
+    let input = kroma_testing::clip(dir.path());
+    let engine = engine(dir.path());
+    let re_encoded = Asked {
+        mode: StreamMode::new(VideoMode::H264, AudioMode::Copy),
+        ..asked(&input, 0)
+    };
+
+    let costly = engine.ahead(re_encoded).await;
+
+    assert!(matches!(costly, Err(Refusal::Busy)));
+    assert_eq!(session_dirs(dir.path()), 0);
+    remux(&engine, &input).await;
+    let another = Asked {
+        item_id: "it2",
+        ..asked(&input, 0)
+    };
+    assert!(matches!(engine.ahead(another).await, Err(Refusal::Busy)));
+    assert_eq!(session_dirs(dir.path()), 1);
+}
+
 fn session_dirs(root: &Path) -> usize {
     std::fs::read_dir(root.join("hls"))
         .map(|entries| entries.flatten().filter(|e| e.path().is_dir()).count())

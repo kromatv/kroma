@@ -1,10 +1,9 @@
-import { useStyleScope, useThemeVersion } from '@kromatv/ui/kit';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Box, useStyleScope, useThemeVersion } from '@kromatv/ui/kit';
 import type { StyleProp, ViewStyle } from 'react-native';
+import { rampTo } from '#mobile/lib/ramp';
 import { groundAt } from '#mobile/lib/theme';
 
-const ORIGIN = { x: 0, y: 0 };
-const ENDS = { down: { x: 0, y: 1 }, across: { x: 1, y: 0 } } as const;
+const ENDS = { down: 'bottom', across: 'right' } as const;
 
 export interface GroundRampProps {
   from: number;
@@ -19,13 +18,7 @@ export function GroundRamp({ from, to, direction = 'down', style }: Readonly<Gro
   const scope = useStyleScope();
   useThemeVersion();
 
-  return (
-    <LinearGradient
-      pointerEvents="none"
-      colors={[groundAt(scope, from), groundAt(scope, to)]}
-      start={ORIGIN}
-      end={ENDS[direction]}
-      style={style}
-    />
-  );
+  const ramp = rampTo(ENDS[direction], [groundAt(scope, from), groundAt(scope, to)]);
+
+  return <Box pointerEvents="none" style={[ramp, style]} />;
 }

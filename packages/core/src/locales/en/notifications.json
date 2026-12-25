@@ -1,5 +1,4 @@
 {
-  "notifications.actions": "Notification actions",
   "notifications.archive": "Archive",
   "notifications.archiveRead": "Archive read notifications",
   "notifications.category.downloads": "Downloads",
@@ -44,6 +43,7 @@
   "notifications.filterUnreadCount": "Unread, {count}",
   "notifications.groupEarlier": "Earlier",
   "notifications.groupToday": "Today",
+  "notifications.groupWaiting": "Waiting for your answer",
   "notifications.groupYesterday": "Yesterday",
   "notifications.kids.created.body": "Anyone in a Kids profile can open yours from the picker. A PIN on your profile keeps it closed to them.",
   "notifications.kids.created.title": "There is a Kids profile now",
@@ -96,5 +96,6 @@
   "notifications.together.invited.label": "Invitations to watch together",
   "notifications.together.invited.title": "{name} invites you to watch together",
   "notifications.unarchive": "Move back to inbox",
+  "notifications.unread": "Unread",
   "notifications.viewAll": "See all"
 }

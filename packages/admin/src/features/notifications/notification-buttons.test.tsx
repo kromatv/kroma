@@ -20,7 +20,7 @@ const ACTIONS = [
 ].map((action) => NotificationAction.parse(action));
 
 function buttons(onPress: (action: string) => Promise<void>, actions = ACTIONS) {
-  render(<NotificationButtons actions={actions} inset={82} onPress={onPress} />);
+  render(<NotificationButtons actions={actions} onPress={onPress} />);
 }
 
 it('draws one button per action, in the order the server sent them', () => {
@@ -72,7 +72,7 @@ it('makes a link button the anchor the shell gives, and hands it the press once 
   render(
     <NotificationButtons
       actions={ACTIONS}
-      inset={82}
+
       link={(href, onFollow) => <a href={href} onClick={onFollow} aria-label="Watch" />}
       onPress={onPress}
     />,

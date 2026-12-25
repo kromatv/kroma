@@ -12,6 +12,7 @@ import {
 import { classes, styles } from '@kromatv/ui/kit';
 import { useCallback } from 'react';
 import { airPlayElsewhere } from '#web/features/playback/cast/airplay-elsewhere';
+import { NextAhead } from '#web/features/playback/ahead/next-ahead.component';
 import { introAt, nextTitle, soundWarning, wideArt } from '#web/features/playback/player-details';
 import { StoppedNotice } from '#web/features/playback/stopped-notice.component';
 import { useAdminStop } from '#web/features/playback/use-admin-stop.hook';
@@ -70,6 +71,7 @@ export function Player(props: Readonly<PlayerProps>) {
       kids={kids}
       title={item.title}
     >
+      <NextAhead next={next} markers={item.markers} playhead={pb} />
       <UnifiedPlayer.Root
         controller={controller}
         flags={flags}

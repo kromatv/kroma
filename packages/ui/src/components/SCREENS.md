@@ -174,7 +174,9 @@ own line, and it asks first in a dialog that names what goes.
   for 44 and Google for 48: rows and `md` buttons are over both, and a small button
   reaches 44 through its touch margin.
 - What is pressed without looking, Play or Save, is at the foot of a phone.
-- Anything a swipe or a long press does, a button does too.
+- Anything a swipe or a long press does, a button does too. A row of a long list may
+  keep its lesser actions off the screen: then the swipe, the long press and a screen
+  reader's own menu (`a11yActions`) each offer all of them.
 
 ## Everyone
 

@@ -9,7 +9,9 @@ vi.mock(
   'react-native-reanimated',
   async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
 );
+vi.mock('react-native-safe-area-context', () => ({}));
 
+const { NavBesideContext } = await import('#mobile/lib/layout');
 const { BarTitle } = await import('./bar-title.component');
 
 const roomOf = (name: string) =>
@@ -46,5 +48,17 @@ describe('the name of a page in its bar', () => {
 
     expect(roomOf('Alone')).toBe(310);
     expect(roomOf('With two')).toBe(210);
+  });
+
+  it('counts the menu standing beside the page out of its room', () => {
+    windowWidth(1194);
+
+    render(
+      <NavBesideContext value={320}>
+        <BarTitle>Beside a menu</BarTitle>
+      </NavBesideContext>,
+    );
+
+    expect(roomOf('Beside a menu')).toBe(782);
   });
 });

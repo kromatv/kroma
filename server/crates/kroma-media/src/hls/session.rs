@@ -24,8 +24,9 @@ use super::covered::{Answer, Serving};
 use super::ffmpeg::{detect_burst, Remux};
 use super::hwaccel::Pipeline;
 use super::live::Plan;
-use super::listing::listed;
+use super::listing::{listed, Detail};
 use super::naming::{content_type, is_safe_name, seg_span, session_dir};
+use super::part::Part;
 use super::start::{entry_before, Start};
 use super::window::Window;
 use super::{StreamMode, VideoMode};
@@ -116,21 +117,22 @@ impl Sessions {
     /// Returns the media playlist bytes plus the real stream start (s) for `baseSec`.
     pub async fn master(
         self: &Arc<Self>,
-        key: &str,
         asked: &Asked<'_>,
+        detail: Detail,
     ) -> Result<(Vec<u8>, f64), Refusal> {
+        let key = &asked.key();
         let start_secs = asked.anchor as f64;
         if let Some(reused) = self.reuse(key, start_secs).await {
             reused.session.touch().await;
             self.serving.note(key, reused.answer.clone()).await;
             debug!(session = %key, serving = %reused.answer.key, "answered a re-anchor out of a running session");
-            return Ok((listing(&reused.session, reused.playlist).await, reused.start));
+            return Ok((listing(&reused.session, reused.playlist, detail).await, reused.start));
         }
         self.serving.forget(key).await;
         let session = self.ensure(key, asked).await?;
         let written = session.opening().await.ok_or(Refusal::Unavailable)?;
         let start = session.start.settle(key, &session.dir).await;
-        Ok((listing(&session, written.into_bytes()).await, start))
+        Ok((listing(&session, written.into_bytes(), detail).await, start))
     }
 
     /// A finished playlist gains `#EXT-X-ENDLIST` so it becomes seekable VOD; a
@@ -141,16 +143,7 @@ impl Sessions {
         }
         let (session, answer) = self.serving_session(key).await?;
         session.touch().await;
-        let bytes = match seg_span(name) {
-            Some(span) => session.joined(span, answer.as_ref()).await?,
-            None => {
-                let bytes = session.produced(name, None).await?;
-                match name.ends_with(".m3u8") {
-                    true => listing(&session, bytes).await,
-                    false => session.served(bytes, None, answer.as_ref()).await,
-                }
-            }
-        };
+        let bytes = session.bytes_of(name, answer.as_ref()).await?;
         Some((bytes, content_type(name)))
     }
 
@@ -230,7 +223,7 @@ impl Sessions {
         self.reap_superseded(&mut map, key, opener).await
     }
 
-    async fn serving_session(&self, key: &str) -> Option<(Arc<Session>, Option<Answer>)> {
+    pub(super) async fn serving_session(&self, key: &str) -> Option<(Arc<Session>, Option<Answer>)> {
         if let Some(session) = self.inner.lock().await.get(key).cloned() {
             return Some((session, None));
         }
@@ -248,14 +241,31 @@ async fn launch(key: &str, remux: &Remux<'_>, dir: &Path) -> Result<Child, Refus
     })
 }
 
+impl Session {
+    async fn bytes_of(&self, name: &str, answer: Option<&Answer>) -> Option<Vec<u8>> {
+        if let Some(part) = Part::of_name(name) {
+            let whole = self.joined(part.segment..=part.segment, answer).await?;
+            return Some(part.out_of(&whole));
+        }
+        if let Some(span) = seg_span(name) {
+            return self.joined(span, answer).await;
+        }
+        let bytes = self.produced(name, None).await?;
+        Some(match name.ends_with(".m3u8") {
+            true => listing(self, bytes, Detail::Pieces).await,
+            false => self.served(bytes, None, answer).await,
+        })
+    }
+}
+
 // A finished remux writes no `#EXT-X-ENDLIST` of its own under an EVENT
 // playlist, and without one the playlist is never seekable VOD to a player.
-async fn listing(session: &Session, written: Vec<u8>) -> Vec<u8> {
+async fn listing(session: &Session, written: Vec<u8>, detail: Detail) -> Vec<u8> {
     let mut written = String::from_utf8_lossy(&written).into_owned();
     if session.finished().await {
         written.push_str("#EXT-X-ENDLIST\n");
     }
-    listed(&written).into_bytes()
+    listed(&written, detail).into_bytes()
 }
 
 #[cfg(test)]

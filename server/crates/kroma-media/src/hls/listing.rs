@@ -4,13 +4,26 @@
 //! six, and the rest [`GROUP_SECONDS`] at a time, so it asks no more often.
 
 use super::cut::{Segment, segments_of};
-use super::naming::{MOST_JOINED, joined_name};
+use super::naming::{MOST_JOINED, joined_name, seg_index};
+use super::part::Part;
 
 pub(super) const PIECE_SECONDS: u32 = 2;
 pub(super) const GROUP_SECONDS: u32 = 6;
 
+const INDEPENDENT: &str = "#EXT-X-INDEPENDENT-SEGMENTS";
 const TARGET: &str = "#EXT-X-TARGETDURATION:";
 const END: &str = "#EXT-X-ENDLIST";
+
+const PARTS_SECONDS: f64 = 4.0;
+
+/// How finely the opening of a film is listed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Detail {
+    Pieces,
+    /// Its first [`PARTS_SECONDS`] in parts, which do not each begin on a
+    /// keyframe.
+    Parts,
+}
 
 struct Group<'a> {
     pieces: Vec<&'a Segment<'a>>,
@@ -27,29 +40,51 @@ impl Group<'_> {
             || self.pieces.len() == MOST_JOINED
     }
 
-    fn entry(&self) -> Option<String> {
+    fn entries(&self, detail: Detail) -> Option<String> {
         let (first, last) = (self.pieces.first()?, self.pieces.last()?);
-        let name = joined_name(first.name, last.name);
-        Some(format!("#EXTINF:{:.6},\n{name}\n", self.seconds()))
+        let in_parts = detail == Detail::Parts && first.starts_at() < PARTS_SECONDS;
+        match seg_index(first.name).filter(|_| in_parts) {
+            Some(segment) => Some(
+                Part::all(segment, first.seconds)
+                    .map(|part| entry(part.seconds(first.seconds), &part.name()))
+                    .collect(),
+            ),
+            None => Some(entry(self.seconds(), &joined_name(first.name, last.name))),
+        }
     }
 }
 
 impl Segment<'_> {
-    fn opens(&self) -> bool {
-        self.ends_at - self.seconds < f64::from(GROUP_SECONDS)
+    fn starts_at(&self) -> f64 {
+        self.ends_at - self.seconds
     }
+
+    fn opens(&self) -> bool {
+        self.starts_at() < f64::from(GROUP_SECONDS)
+    }
+}
+
+fn entry(seconds: f64, name: &str) -> String {
+    format!("#EXTINF:{seconds:.6},\n{name}\n")
 }
 
 /// `written` as a player is told of it. A group still being written is left
 /// out, so an entry never changes once it is listed.
-pub(super) fn listed(written: &str) -> String {
+pub(super) fn listed(written: &str, detail: Detail) -> String {
     let segments = segments_of(written);
     let ended = written.contains(END);
     let mut groups = groups_of(&segments);
     groups.retain(|group| ended || group.whole());
-    let entries: String = groups.iter().filter_map(Group::entry).collect();
+    let entries: String = groups
+        .iter()
+        .filter_map(|group| group.entries(detail))
+        .collect();
     let end = if ended { "#EXT-X-ENDLIST\n" } else { "" };
-    format!("{}{entries}{end}", header(written, &groups))
+    let header = match detail {
+        Detail::Pieces => header(written, &groups),
+        Detail::Parts => header(written, &groups).replace(&format!("{INDEPENDENT}\n"), ""),
+    };
+    format!("{header}{entries}{end}")
 }
 
 /// Whether the whole opening is there to be listed, or all there will ever be.

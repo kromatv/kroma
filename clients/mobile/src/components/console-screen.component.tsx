@@ -24,16 +24,16 @@ interface ConsoleScreenProps extends Partial<Pick<TitledPageProps, 'title'>> {
 }
 
 /** A screen of the server console: a body that scrolls and reloads every panel
- *  on it when pulled down. On a phone its `title` stands in the bar, unless the
- *  screen keeps it in the `page`, as one about a single thing does, whose name
- *  can be long. Beside the menu it always stands in the page. */
-export function ConsoleScreen({ children, title = 'bar' }: Readonly<ConsoleScreenProps>) {
+ *  on it when pulled down. Its `title` stands in the bar on a phone and in the
+ *  page beside the menu, which leaves the bar nothing else to hold. A screen
+ *  under another says where, since its bar holds the way back on both. */
+export function ConsoleScreen({ children, title }: Readonly<ConsoleScreenProps>) {
   const scope = useStyleScope();
   const pull = useConsolePull();
   const split = useConsoleLayout() === 'split';
   return (
     <TitledPage
-      title={split ? 'page' : title}
+      title={title ?? (split ? 'page' : 'bar')}
       contentContainerStyle={[s.body, split ? s.beside : null]}
       refreshControl={
         <RefreshControl

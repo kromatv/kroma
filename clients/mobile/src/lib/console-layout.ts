@@ -5,6 +5,9 @@ import { createContext, useContext } from 'react';
  *  window is regular, or one screen at a time on a phone. */
 export type ConsoleLayout = 'split' | 'stack';
 
+/** How wide the console's menu is at most, where it stands beside the page. */
+export const CONSOLE_SIDEBAR = 320;
+
 export const ConsoleLayoutContext = createContext<ConsoleLayout>('stack');
 
 const UNDER_A_PAGE: ReadonlySet<string> = new Set([
@@ -15,7 +18,7 @@ const UNDER_A_PAGE: ReadonlySet<string> = new Set([
 
 const NO_WAY_BACK: NativeStackNavigationOptions = {
   headerBackVisible: false,
-  headerLeft: undefined,
+  headerLeft: () => null,
   unstable_headerLeftItems: undefined,
 };
 

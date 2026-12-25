@@ -3,8 +3,8 @@ import { Button, type ButtonVariant, Row } from '@kromatv/ui/kit';
 import { type ReactElement, useState } from 'react';
 
 const VARIANT: Record<NotificationAction['style'], ButtonVariant> = {
-  primary: 'primary',
-  default: 'glass',
+  primary: 'glass',
+  default: 'ghost',
   danger: 'dangerGhost',
 };
 
@@ -17,7 +17,8 @@ function usePressing(onPress: (action: string) => Promise<void>) {
   return { pressing, press };
 }
 
-type LinkFor = (href: string, onFollow: () => void) => ReactElement;
+/** Draws the anchor a link button is, for its destination. */
+export type LinkFor = (href: string, onFollow: () => void) => ReactElement;
 
 function anchorOf(
   action: NotificationAction,
@@ -54,20 +55,21 @@ function ActionButton({
   );
 }
 
+const TEXT_START = 76;
+
 /** A notification's buttons, in the order the server sent them, laid under
- *  its card rather than inside it, so a press never also opens the row. While
- *  one press runs, that button spins and the others wait. The shell decides
- *  what a press does and where the row starts its text. Given `link`, a link
- *  button is the anchor it returns for the destination, which calls
- *  `onFollow` when followed so the press still reaches `onPress`. */
+ *  its card rather than inside it, so a press never also opens the row. None is
+ *  filled with the accent, as each row of an inbox may have its own. While one
+ *  press runs, that button spins and the others wait. The shell decides what a
+ *  press does. Given `link`, a link button is the anchor it returns for the
+ *  destination, which calls `onFollow` when followed so the press still reaches
+ *  `onPress`. */
 export function NotificationButtons({
   actions,
-  inset,
   link,
   onPress,
 }: Readonly<{
   actions: readonly NotificationAction[];
-  inset: number;
   link?: LinkFor;
   onPress: (action: string) => Promise<void>;
 }>) {
@@ -76,7 +78,7 @@ export function NotificationButtons({
     return null;
   }
   return (
-    <Row wrap gap={8} ps={inset} pe={16} pb={12}>
+    <Row wrap gap={8} ps={TEXT_START} pe={16} pb={12}>
       {actions.map((action) => (
         <ActionButton
           key={action.id}

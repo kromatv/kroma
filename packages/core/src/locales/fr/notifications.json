@@ -1,5 +1,4 @@
 {
-  "notifications.actions": "Actions de la notification",
   "notifications.archive": "Archiver",
   "notifications.archiveRead": "Archiver les notifications lues",
   "notifications.category.downloads": "Téléchargements",
@@ -44,6 +43,7 @@
   "notifications.filterUnreadCount": "Non lues ({count})",
   "notifications.groupEarlier": "Plus tôt",
   "notifications.groupToday": "Aujourd'hui",
+  "notifications.groupWaiting": "En attente de votre réponse",
   "notifications.groupYesterday": "Hier",
   "notifications.kids.created.body": "Depuis un profil Kids, on peut ouvrir le vôtre en passant par le choix du profil. Un code PIN le garde fermé.",
   "notifications.kids.created.title": "Un profil Kids vient d'être créé",
@@ -96,5 +96,6 @@
   "notifications.together.invited.label": "Invitations à regarder ensemble",
   "notifications.together.invited.title": "{name} vous invite à regarder ensemble",
   "notifications.unarchive": "Remettre dans la boîte de réception",
+  "notifications.unread": "Non lue",
   "notifications.viewAll": "Tout voir"
 }

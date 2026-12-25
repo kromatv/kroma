@@ -123,10 +123,8 @@ function FilterChoice({ filter, onFilterChange }: FilterProps) {
         value="unread"
         label={unread > 0 ? t('notifications.filterUnreadCount', { count: unread }) : label}
       >
-        <Row gap={6} align="center">
-          <Text>{label}</Text>
-          {unread > 0 ? <Badge tone="neutral">{unread}</Badge> : null}
-        </Row>
+        <SegmentGroup.Label>{label}</SegmentGroup.Label>
+        {unread > 0 ? <Badge tone="neutral">{unread}</Badge> : null}
       </SegmentGroup.Item>
       <SegmentGroup.Item value="archived">
         <SegmentGroup.Label>{t('notifications.filterArchived')}</SegmentGroup.Label>

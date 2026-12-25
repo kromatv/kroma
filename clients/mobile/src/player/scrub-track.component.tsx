@@ -1,12 +1,10 @@
 import { type Chapter, seekBar } from '@kromatv/ui';
 import { Box, styles, useStyleScope, useThemeVersion } from '@kromatv/ui/kit';
-import { LinearGradient } from 'expo-linear-gradient';
+import { rampTo } from '#mobile/lib/ramp';
 import { shareOf } from './scrub-geometry';
 
 const BAR_HEIGHT = 6;
 const SLIM_BAR_HEIGHT = 3;
-const LEFT = { x: 0, y: 0.5 };
-const RIGHT = { x: 1, y: 0.5 };
 
 const percent = (share: number) => `${share * 100}%` as const;
 
@@ -47,12 +45,7 @@ export function ScrubTrack({
   return (
     <Box style={[s.track, slim && s.slim, { backgroundColor: paint.track }]}>
       <Box style={[s.fill, { backgroundColor: paint.buffered, width: percent(loaded) }]} />
-      <LinearGradient
-        colors={paint.played}
-        start={LEFT}
-        end={RIGHT}
-        style={[s.fill, { width: percent(played) }]}
-      />
+      <Box style={[s.fill, rampTo('right', paint.played), { width: percent(played) }]} />
       <ChapterTicks chapters={chapters} durMs={durMs} />
     </Box>
   );

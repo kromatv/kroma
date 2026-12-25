@@ -25,6 +25,7 @@ interface Mocks {
 
 const H = vi.hoisted((): Mocks => ({ beat: null, castAt: null }));
 const progress = vi.hoisted(() => vi.fn());
+const ready = vi.hoisted(() => vi.fn());
 const save = vi.hoisted(() => vi.fn(async (..._saved: unknown[]) => ({ watched: false })));
 
 vi.mock('@kromatv/ui', async (importOriginal) => ({
@@ -51,6 +52,12 @@ vi.mock('#web/shared/lib/providers/watched', () => {
   const watched = { setWatched: vi.fn(), noteWatched: vi.fn() };
   return { useWatched: () => watched };
 });
+vi.mock('#web/features/playback/ahead/film-ahead.component', () => ({
+  FilmAhead: ({ id }: { id: string }) => {
+    ready(id);
+    return null;
+  },
+}));
 vi.mock('#web/shared/ui/cast/cast-from-player.hook', () => ({
   useCastFromPlayer: (_id: string, at: { positionMs: () => number }) => {
     H.castAt = at;
@@ -173,6 +180,7 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLVideoElement.prototype, 'webkitShowPlaybackTargetPicker');
   localStorage.clear();
   save.mockClear();
+  ready.mockClear();
 });
 
 describe('Player', () => {
@@ -189,6 +197,24 @@ describe('Player', () => {
     playTo(video, 12.3456);
 
     expect(H.castAt?.positionMs()).toBe(12_346);
+  });
+
+  it('gets the next episode ready as the end comes near', async () => {
+    const { video } = await show(film(), { next: EPISODE });
+    playTo(video, 69);
+    expect(ready).not.toHaveBeenCalled();
+
+    playTo(video, 70);
+
+    expect(ready).toHaveBeenCalledWith('m2');
+  });
+
+  it('gets nothing ready where nothing comes next', async () => {
+    const { video } = await show();
+
+    playTo(video, 70);
+
+    expect(ready).not.toHaveBeenCalled();
   });
 
   it('saves the second the film is at when it closes', async () => {

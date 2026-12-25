@@ -1,6 +1,12 @@
 import type { Translate } from '@kromatv/i18n';
 import { describe, expect, it } from 'vitest';
-import { introAt, nextTitle, soundWarning, wideArt } from '#web/features/playback/player-details';
+import {
+  introAt,
+  isNearEnd,
+  nextTitle,
+  soundWarning,
+  wideArt,
+} from '#web/features/playback/player-details';
 import { movie } from '#web/features/playback/controller/use-video-playback.fixture';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 
@@ -50,6 +56,23 @@ describe('introAt', () => {
   it('has none for a title without an intro', () => {
     expect(introAt([], 12)).toBeNull();
     expect(introAt(null, 12)).toBeNull();
+  });
+});
+
+describe('isNearEnd', () => {
+  const { markers } = movie({ markers: [{ kind: 'credits', startMs: 900_000, endMs: 1_000_000 }] });
+
+  it.each([
+    ['half a minute before the credits', { marked: markers, cur: 870 }, true],
+    ['earlier than that', { marked: markers, cur: 869 }, false],
+    ['half a minute before the end of a title without credits', { marked: null, cur: 970 }, true],
+    ['earlier in a title without credits', { marked: [], cur: 969 }, false],
+  ])('gets what plays next ready %s: %#', (_name, { marked, cur }, near) => {
+    expect(isNearEnd(marked, { cur, dur: 1000 })).toBe(near);
+  });
+
+  it('waits until the length of the title is known', () => {
+    expect(isNearEnd(null, { cur: 0, dur: 0 })).toBe(false);
   });
 });
 
