@@ -37,6 +37,14 @@ describe('searchKept', () => {
     ]);
   });
 
+  it('puts titles that match as well as each other in title order', () => {
+    const movies = [filmCard('m5', 'Saga two'), filmCard('m6', 'Saga one')];
+
+    const found = searchKept({ movies, shows: [] }, 'saga').map(entryTitle);
+
+    expect(found).toEqual(['Saga one', 'Saga two']);
+  });
+
   it('keeps a film a film and a show a show', () => {
     const kinds = searchKept(catalogue, 'office').map((entry) => entry.type);
 
