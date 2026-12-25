@@ -143,6 +143,18 @@ describe('useWebController scrub', () => {
     expect(H.pb?.seekTo).toHaveBeenCalledWith(55);
     expect(result.current.controller.seekPreview).toBeNull();
   });
+
+  it('tells the player where a cursor and a drag point, and that a drag let go', () => {
+    const aimAt = vi.fn();
+    H.pb = makePb({ aimAt });
+    const { result } = renderController();
+
+    act(() => result.current.controller.scrubAim?.(40));
+    act(() => result.current.controller.scrubPreview(55));
+    act(() => result.current.controller.scrubCommit());
+
+    expect(aimAt.mock.calls).toEqual([[40], [55], [null]]);
+  });
 });
 
 describe('useWebController ended nonce', () => {

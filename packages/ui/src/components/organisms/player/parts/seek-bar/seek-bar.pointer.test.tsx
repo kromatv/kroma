@@ -152,6 +152,16 @@ describe('a cursor over the seek bar', () => {
     expect(screen.queryByText('The heist')).toBeNull();
   });
 
+  it('tells where it points, and that it left', () => {
+    const onAim = vi.fn();
+    const { surface } = laidOut({ onAim });
+
+    fireEvent.pointerMove(surface, { clientX: 800 });
+    fireEvent.pointerLeave(surface);
+
+    expect(onAim.mock.calls).toEqual([[80], [null]]);
+  });
+
   it('leaves the preview to the finger during a drag', () => {
     const { surface, hand } = laidOut();
     hand.press(250);
