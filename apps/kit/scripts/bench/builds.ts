@@ -33,22 +33,37 @@ async function built(repo: string, name: string): Promise<Build> {
 }
 
 /** The bench over the files as they are now. */
-export const buildHere = (): Promise<Build> => built(ROOT, 'the working tree');
+export const buildHere = (): Promise<Build> => built(ROOT, WORKING_TREE.name);
 
-/** The bench over the repository at `ref`, checked out apart from this one and
- *  kept for the next comparison. The bench is always this one, whatever `ref`
- *  holds. */
-export async function buildAt(ref: string): Promise<Build> {
+/** A copy of the repository, by the name a report gives it. */
+export interface Checkout {
+  readonly name: string;
+  readonly repo: string;
+}
+
+/** The files as they are now. */
+export const WORKING_TREE: Checkout = { name: 'the working tree', repo: ROOT };
+
+/** The repository at `ref`, checked out apart from this one with its own
+ *  dependencies, and kept for the next comparison. */
+export async function checkoutAt(ref: string): Promise<Checkout> {
   const sha = await git('rev-parse', '--short=10', `${ref}^{commit}`);
   const repo = join(CHECKOUTS, sha);
   if (!existsSync(repo)) {
     await git('worktree', 'add', '--force', '--detach', repo, sha);
     await run('bun', ['install', '--frozen-lockfile'], { cwd: repo });
   }
+  return { name: ref === sha ? sha : `${ref} (${sha})`, repo };
+}
+
+/** The bench over the repository at `ref`. The bench is always this one,
+ *  whatever `ref` holds. */
+export async function buildAt(ref: string): Promise<Build> {
+  const { name, repo } = await checkoutAt(ref);
   for (const path of PAGE) {
     cpSync(join(ROOT, 'apps/kit', path), join(repo, 'apps/kit', path), { recursive: true });
   }
-  return built(repo, ref === sha ? sha : `${ref} (${sha})`);
+  return built(repo, name);
 }
 
 const sum = (sizes: readonly number[]) => sizes.reduce((total, size) => total + size, 0);

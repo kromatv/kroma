@@ -27,7 +27,7 @@ const callee = (node: Node | null) =>
 
 /** The hook a declaration's initialiser needs, or null for one that is neither a
  *  set of styles nor a recipe. */
-function hookOf(init: Node, scope: ModuleScope): Hook | null {
+export function hookOf(init: Node, scope: ModuleScope): Hook | null {
   const called = callee(init);
   const maker = callee(called) ?? called;
   const binding = maker?.type === 'Identifier' ? scope.imports.get(nameOf(maker)) : undefined;

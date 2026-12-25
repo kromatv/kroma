@@ -21,6 +21,7 @@ import { kromaUi, sourceRoots, walkReaches, walkSources } from './index';
 
 const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const GLYPH_SOURCE = 'packages/ui/src/lib/icons/glyph-source.ts';
+const EVERY_GLYPH = 'packages/ui/src/lib/icons/every-glyph-source.ts';
 
 const A_NAME_THE_SOURCE_USES = 'help-circle';
 
@@ -123,6 +124,16 @@ describe('the vite half', () => {
     const drawn = [...(code ?? '').matchAll(/^ {2}Icon\w+: (?:outline|filled)\("/gm)];
 
     expect(drawn).toHaveLength(Number(/\d+/.exec(notes[0] ?? '')?.[0]));
+  });
+
+  it('draws all of Tabler in the one module a page fetches the rest from', () => {
+    const plugin = kromaUi.vite({ repoRoot: REPO_ROOT });
+
+    const code = plugin.load.call({}, join(REPO_ROOT, EVERY_GLYPH)) ?? '';
+
+    const drawn = [...code.matchAll(/^ {2}(Icon\w+): (?:outline|filled)\("/gm)];
+    expect(new Set(drawn.map(([, name]) => name))).toEqual(new Set(tablerNames()));
+    expect(code).not.toContain('@tabler');
   });
 
   it('always keeps the fallback, which is drawn for a name that is not an icon', () => {

@@ -46,7 +46,8 @@ for the structural north-star, and [`CONTRIBUTING.md`](CONTRIBUTING.md) for setu
   and the CI test that fails a route running one statement per title.
 - [`docs/ui-performance.md`](docs/ui-performance.md) for `bun run perf:ui`, which
   says what each component of the kit costs on a desktop, a phone and a
-  television, and what a branch changed.
+  television, and what a branch changed, and for `bun run perf:build`, the same
+  for the web client's build, first page and hot reload.
 - [`docs/direct-connection.md`](docs/direct-connection.md) for the route a
   signed-in client takes straight to its server, on the same network or at its
   public address, what proves it is the same server, and what each shell does

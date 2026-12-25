@@ -4,10 +4,12 @@ import { productVersion } from '@kromatv/build-info';
 import { bootScript as bootScriptLimit } from '@kromatv/bundler/boot-script';
 import { buildInfoPlugin, builtFrom } from '@kromatv/bundler/build-info';
 import { depsWithoutMaps } from '@kromatv/bundler/deps-without-maps';
+import { directImports } from '@kromatv/bundler/direct-imports';
 import { exitAfterBuild } from '@kromatv/bundler/exit-after-build';
 import { finishBuild } from '@kromatv/bundler/finish-build';
 import { kromaMdx } from '@kromatv/bundler/mdx';
 import { reactCompiler } from '@kromatv/bundler/react-compiler';
+import { rootOnServer } from '@kromatv/bundler/root-on-server';
 import {
   KROMA_SOURCE_PACKAGES,
   RNW_DEFINE,
@@ -72,9 +74,24 @@ function shell({ alias = {}, dedupe }: KromaOptions): Plugin {
         ssr: { noExternal: [...KROMA_SOURCE_PACKAGES, ...RNW_SSR_NO_EXTERNAL] },
         optimizeDeps: RNW_OPTIMIZE_DEPS,
         server: { fs: { allow: [REPO_ROOT] } },
+        // The first page runs the whole app on the server too, a file at a time:
+        // have each one's imports ready by then.
+        environments: { ssr: { dev: { preTransformRequests: true } } },
       };
     },
   };
+}
+
+function startOf({ start, precompress = false }: KromaOptions): PluginOption[] {
+  if (!start) {
+    return [];
+  }
+  return [
+    start.spa?.enabled ? rootOnServer() : [],
+    tanstackStart(start),
+    finishBuild({ precompress }),
+    exitAfterBuild(),
+  ];
 }
 
 /**
@@ -87,7 +104,7 @@ function shell({ alias = {}, dedupe }: KromaOptions): Plugin {
  * own.
  */
 export function kroma(options: KromaOptions = {}): PluginOption[] {
-  const { mdx = false, start, precompress = false, bootMessages, bootScript } = options;
+  const { mdx = false, bootMessages, bootScript } = options;
   return [
     shell(options),
     depsWithoutMaps(),
@@ -96,9 +113,10 @@ export function kroma(options: KromaOptions = {}): PluginOption[] {
     kromaUI(),
     kromaI18nDevtools(),
     mdx ? kromaMdx() : [],
-    start ? [tanstackStart(start), finishBuild({ precompress }), exitAfterBuild()] : [],
+    startOf(options),
     reactCompiler(),
     react(),
+    directImports(),
     bootScript === undefined ? [] : bootScriptLimit({ kilobytes: bootScript }),
   ];
 }

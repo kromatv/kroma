@@ -27,7 +27,8 @@ const CHROMIUM = process.env.CHROMIUM_PATH;
 
 let browser: Promise<Browser> | undefined;
 
-const openBrowser = () => {
+/** The Chromium the pages open in, started once. */
+export const openBrowser = () => {
   browser ??= chromium.launch({
     args: ['--js-flags=--expose-gc'],
     ...(CHROMIUM ? { executablePath: CHROMIUM } : null),
