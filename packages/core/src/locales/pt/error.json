@@ -25,6 +25,7 @@
   "error.notFoundTitle": "Página não encontrada",
   "error.permissionDenied": "Permissão negada",
   "error.pushBadEndpoint": "Este endereço de notificação não é aceito",
+  "error.recycleBinInLibrary": "Esta pasta faz parte da biblioteca {library} ou a contém. Um arquivo da lixeira voltaria a aparecer na biblioteca: escolha uma pasta fora das suas bibliotecas.",
   "error.reportNotFound": "Relato não encontrado",
   "error.requestNotFound": "Pedido não encontrado",
   "error.retry": "Tentar novamente",

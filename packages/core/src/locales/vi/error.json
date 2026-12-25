@@ -25,6 +25,7 @@
   "error.notFoundTitle": "Không tìm thấy trang",
   "error.permissionDenied": "Không có quyền",
   "error.pushBadEndpoint": "Địa chỉ nhận thông báo này không được chấp nhận",
+  "error.recycleBinInLibrary": "Thư mục này nằm trong thư viện {library} hoặc chứa thư viện đó. Tệp trong thùng rác sẽ xuất hiện lại trong thư viện: hãy chọn một thư mục nằm ngoài các thư viện của bạn.",
   "error.reportNotFound": "Không tìm thấy báo cáo",
   "error.requestNotFound": "Không tìm thấy yêu cầu",
   "error.retry": "Thử lại",

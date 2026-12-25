@@ -25,6 +25,7 @@
   "error.notFoundTitle": "الصفحة غير موجودة",
   "error.permissionDenied": "الإذن مرفوض",
   "error.pushBadEndpoint": "عنوان الإشعارات هذا غير مقبول",
+  "error.recycleBinInLibrary": "هذا المجلد جزء من المكتبة {library}، أو يحتويها. سيعود أي ملف في سلة المحذوفات إلى الظهور في المكتبة: اختر مجلدًا خارج مكتباتك.",
   "error.reportNotFound": "تعذّر العثور على البلاغ",
   "error.requestNotFound": "تعذّر العثور على الطلب",
   "error.retry": "إعادة المحاولة",
