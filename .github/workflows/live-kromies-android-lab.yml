@@ -64,7 +64,9 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: kromie-apk
-          path: clients/mobile/android/app/build/outputs/apk/release/app-release.apk
+          path: |
+            clients/mobile/android/app/build/outputs/apk/release/app-release.apk
+            clients/mobile/android/app/build/outputs/mapping/release/configuration.txt
           retention-days: 3
       - name: Run the scenes
         timeout-minutes: 20
