@@ -1,7 +1,7 @@
 import type { SettingRow } from '@kromatv/client/admin';
 import { useT } from '@kromatv/ui';
 import { Box, Field } from '@kromatv/ui/kit';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { DeleteLine } from './delete-line.component';
 import { SecretField } from './secret-field.component';
 import { SettingLink } from './setting-line.component';
@@ -78,13 +78,16 @@ function useShownValue(row: SettingRow): { value: string; unset: boolean } {
     : { value: t('admin.secretUnset'), unset: true };
 }
 
+interface SheetRowProps {
+  row: SettingRow;
+  note?: ReactNode;
+  onCommit: (v: string) => void;
+}
+
 /** A text or credential setting on a compact width: its value on the line, and
  *  a sheet to change it in, opened by the line. Each opening starts from what
  *  is stored, never from an abandoned draft. */
-export function SheetRow({
-  row,
-  onCommit,
-}: Readonly<{ row: SettingRow; onCommit: (v: string) => void }>) {
+export function SheetRow({ row, note, onCommit }: Readonly<SheetRowProps>) {
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(0);
   const shown = useShownValue(row);
@@ -95,7 +98,7 @@ export function SheetRow({
   };
   return (
     <Box>
-      <SettingLink label={row.label} hint={row.desc} {...shown} onPress={show} />
+      <SettingLink label={row.label} hint={row.desc} note={note} {...shown} onPress={show} />
       <Editor
         key={opened}
         row={row}

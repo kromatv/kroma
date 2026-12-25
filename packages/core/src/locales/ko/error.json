@@ -25,6 +25,7 @@
   "error.notFoundTitle": "페이지를 찾을 수 없습니다",
   "error.permissionDenied": "권한이 없습니다",
   "error.pushBadEndpoint": "이 알림 주소는 사용할 수 없습니다",
+  "error.recycleBinInLibrary": "이 폴더는 라이브러리 {library}에 속해 있거나 그 라이브러리를 포함합니다. 휴지통에 있는 파일이 라이브러리에 다시 나타나므로 라이브러리 밖의 폴더를 선택하세요.",
   "error.reportNotFound": "신고를 찾을 수 없습니다",
   "error.requestNotFound": "요청을 찾을 수 없습니다",
   "error.retry": "다시 시도",

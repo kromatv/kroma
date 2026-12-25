@@ -145,6 +145,8 @@ mod it_posters_beside;
 #[cfg(test)]
 mod it_settings_libraries;
 #[cfg(test)]
+mod it_settings_recycle_bin;
+#[cfg(test)]
 mod it_mail_relay;
 #[cfg(test)]
 mod it_kids;

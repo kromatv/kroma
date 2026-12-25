@@ -52,7 +52,7 @@ pub use ratings_country::{
     RATINGS_COUNTRY_KEY,
 };
 pub use schema::{SettingGroup, SettingRow, groups};
-pub use shared_files::{holds, library_sharing_files};
+pub use shared_files::library_sharing_files;
 pub use sign_in::*;
 pub use store::*;
 pub use thresholds::{PLAYED_THRESHOLD_KEY, RESUME_THRESHOLD_KEY, watch_thresholds};

@@ -25,6 +25,7 @@
   "error.notFoundTitle": "Page introuvable",
   "error.permissionDenied": "Action non autorisée",
   "error.pushBadEndpoint": "Cette adresse de notification n'est pas acceptée",
+  "error.recycleBinInLibrary": "Impossible d'utiliser ce dossier comme corbeille : il fait partie de la bibliothèque {library}, ou il la contient. Un fichier supprimé reviendrait dans la bibliothèque. Choisissez un dossier en dehors de vos bibliothèques.",
   "error.reportNotFound": "Signalement introuvable",
   "error.requestNotFound": "Demande introuvable",
   "error.retry": "Réessayer",

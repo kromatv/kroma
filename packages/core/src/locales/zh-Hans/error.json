@@ -25,6 +25,7 @@
   "error.notFoundTitle": "找不到页面",
   "error.permissionDenied": "权限不足",
   "error.pushBadEndpoint": "不接受此通知地址",
+  "error.recycleBinInLibrary": "此文件夹属于媒体库“{library}”，或包含该媒体库。回收站中的文件会重新出现在媒体库中：请选择媒体库之外的文件夹。",
   "error.reportNotFound": "找不到该问题反馈",
   "error.requestNotFound": "找不到该请求",
   "error.retry": "重试",

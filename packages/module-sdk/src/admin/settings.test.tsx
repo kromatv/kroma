@@ -4,6 +4,7 @@
 // / Acquisition module pages. It writes optimistically: a row shows the new
 // value immediately, and a failed PUT does not take the page down.
 
+import { KromaApiError } from '@kromatv/client';
 import type { SettingGroup } from '@kromatv/client/admin';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
@@ -372,6 +373,13 @@ describe('select rows', () => {
   });
 });
 
+const REASON = 'This folder holds the library Films.';
+const refusing = () => ({
+  updateSettings: vi.fn(async () => {
+    throw new KromaApiError(409, 'PUT failed', { error: REASON });
+  }),
+});
+
 const textField = (container: HTMLElement) => container.querySelector('input') as HTMLInputElement;
 
 describe('text rows', () => {
@@ -397,6 +405,17 @@ describe('text rows', () => {
 
     fireEvent.blur(input);
     await waitFor(() => expect(admin.updateSettings).toHaveBeenCalledWith({ k0: 'salon' }));
+  });
+
+  it('says why the server refused a value and shows the stored one again', async () => {
+    const { container } = mount([name], { over: refusing() });
+    await waitFor(() => expect(textField(container)).not.toBeNull());
+
+    fireEvent.change(textField(container), { target: { value: 'salon' } });
+    fireEvent.blur(textField(container));
+
+    expect(await screen.findByText(REASON)).toBeTruthy();
+    await waitFor(() => expect(textField(container).value).toBe('kroma'));
   });
 
   it('says nothing when the textField is left as it was found', async () => {
@@ -592,6 +611,18 @@ describe('on a compact width', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(admin.updateSettings).toHaveBeenCalledWith({ k0: 'salon' }));
+  });
+
+  it('says under the setting why the server refused what the sheet saved', async () => {
+    mount([group([{ kind: 'text', value: 'kroma', label: 'Server name' }])], { over: refusing() });
+    fireEvent.click(await screen.findByRole('button', { name: 'Server name: kroma' }));
+    const sheet = await sheetTitled('Server name');
+    fireEvent.change(within(sheet).getByRole('textbox'), { target: { value: 'salon' } });
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText(REASON)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Server name: kroma' })).toBeTruthy();
   });
 
   it('sends nothing when the sheet is cancelled', async () => {

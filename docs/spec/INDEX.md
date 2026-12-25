@@ -834,6 +834,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **MOD-136** (AGREED) - Each removal is recorded: what went, when, under which rule, how much <sub>[cleanup.md](modules/cleanup.md)</sub>
 - **MOD-137** (AGREED) - A rule can be automatic: it removes what it matches without an admin <sub>[cleanup.md](modules/cleanup.md)</sub>
 - **MOD-138** (AGREED) - When the automatic rules together would remove more than 20 films and <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-139** (SHIPPED) - A folder inside a library's folder, or one that holds a library's <sub>[cleanup.md](modules/cleanup.md)</sub>
 
 ## PLAY - [playback](playback/)
 
