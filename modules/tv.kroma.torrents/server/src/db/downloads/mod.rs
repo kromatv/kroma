@@ -51,7 +51,6 @@ pub struct DownloadRow {
     pub lifetime_downloaded_bytes: u64,
     #[serde(default)]
     pub lifetime_uploaded_bytes: u64,
-    #[serde(default)]
     pub match_source: Option<MatchSource>,
     #[serde(default)]
     pub protocol: String,

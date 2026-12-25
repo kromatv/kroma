@@ -46,7 +46,6 @@ impl FromRequestParts<SharedState> for InviteManager {
 #[derive(Debug, Deserialize)]
 pub struct MailInviteBody {
     pub to: String,
-    #[serde(default)]
     pub locale: Option<String>,
 }
 

@@ -37,15 +37,12 @@ pub struct Definition {
     #[serde(default)]
     pub legacylinks: Vec<String>,
     // Minimum delay between requests to this indexer, in seconds.
-    #[serde(default)]
     pub request_delay: Option<f64>,
     pub caps: Caps,
     #[serde(default)]
     pub settings: Vec<Setting>,
-    #[serde(default)]
     pub login: Option<Login>,
     pub search: Search,
-    #[serde(default)]
     pub download: Option<Download>,
 }
 
@@ -53,15 +50,12 @@ fn default_encoding() -> String {
     "UTF-8".to_string()
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
 pub struct Caps {
-    #[serde(default)]
     pub categorymappings: Vec<CategoryMapping>,
-    #[serde(default)]
     pub categories: IndexMap<String, String>,
-    #[serde(default)]
     pub modes: IndexMap<String, Vec<String>>,
-    #[serde(default)]
     pub allowrawsearch: bool,
 }
 
@@ -71,7 +65,6 @@ pub struct CategoryMapping {
     pub id: String,
     // The Newznab category name, e.g. `Movies/HD`, `TV/Anime`.
     pub cat: String,
-    #[serde(default)]
     pub desc: Option<String>,
     #[serde(default)]
     pub default: bool,
@@ -84,7 +77,6 @@ pub struct Setting {
     // `text` | `password` | `checkbox` | `select` | `info` | `info_*`.
     #[serde(rename = "type", default)]
     pub kind: String,
-    #[serde(default)]
     pub label: Option<String>,
     #[serde(default, deserialize_with = "de_opt_scalar_string")]
     pub default: Option<String>,

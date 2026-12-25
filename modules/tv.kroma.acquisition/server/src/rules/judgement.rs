@@ -20,7 +20,6 @@ pub(super) fn routes() -> Routes {
 #[serde(rename_all = "camelCase")]
 struct TestBody {
     name: String,
-    #[serde(default)]
     original: Option<String>,
 }
 

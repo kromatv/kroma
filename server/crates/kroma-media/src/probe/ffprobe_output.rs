@@ -6,13 +6,11 @@ use serde::Deserialize;
 // ffprobe spells the Dolby Vision record "DOVI configuration record".
 const DOVI: &str = "DOVI configuration record";
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
 pub(super) struct FfprobeOutput {
-    #[serde(default)]
     pub(super) streams: Vec<FfStream>,
-    #[serde(default)]
     pub(super) format: Option<FfFormat>,
-    #[serde(default)]
     pub(super) chapters: Vec<FfChapter>,
 }
 
@@ -26,7 +24,6 @@ pub(super) struct FfFormat {
 pub(super) struct FfChapter {
     pub(super) start_time: Option<String>,
     pub(super) end_time: Option<String>,
-    #[serde(default)]
     pub(super) tags: Option<FfChapterTags>,
 }
 
@@ -49,9 +46,7 @@ pub(super) struct FfStream {
     // ffprobe's name for the matrix coefficients.
     pub(super) color_space: Option<String>,
     pub(super) bits_per_raw_sample: Option<String>,
-    #[serde(default)]
     pub(super) tags: Option<FfTags>,
-    #[serde(default)]
     pub(super) disposition: Option<FfDisposition>,
     #[serde(default)]
     pub(super) side_data_list: Vec<FfSideData>,

@@ -13,7 +13,6 @@ const PASSWORD: &str = "test-password";
 
 #[derive(Debug, Clone)]
 pub(crate) struct Seen {
-    pub path_and_query: String,
     pub head: String,
     pub body: Vec<u8>,
 }
@@ -88,14 +87,13 @@ fn answer(
         }
     }
     let mut parts = head.split_whitespace();
-    let method = parts.next().unwrap_or_default().to_string();
-    let path_and_query = parts.next().unwrap_or_default().to_string();
-    let path = path_and_query.split('?').next().unwrap_or_default();
+    let method = parts.next().unwrap_or_default();
+    let asked = parts.next().unwrap_or_default();
+    let path = asked.split('?').next().unwrap_or_default();
     let route = format!("{method} {path}");
     log.lock().unwrap_or_else(PoisonError::into_inner).push((
         route.clone(),
         Seen {
-            path_and_query: path_and_query.clone(),
             head: head.clone(),
             body: raw[head_end..].to_vec(),
         },
@@ -123,12 +121,7 @@ pub(crate) fn engine_over(stub: &StubApi, cfg: RqbitConfig) -> Arc<RqbitEngine> 
         ..cfg
     };
     std::mem::forget(work_dir);
-    RqbitEngine::attached(
-        sleeper(),
-        Api::new(stub.port, PASSWORD),
-        "9.1.0".into(),
-        &cfg,
-    )
+    engine_with_work_dir(stub, cfg)
 }
 
 /// An engine with the work directory `cfg` names, for a test that reads it.

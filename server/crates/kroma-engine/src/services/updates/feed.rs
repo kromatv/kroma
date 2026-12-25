@@ -9,7 +9,6 @@ use super::{Channel, Target};
 pub(super) struct Release {
     tag_name: String,
     html_url: String,
-    #[serde(default)]
     published_at: Option<String>,
     #[serde(default)]
     draft: bool,
@@ -22,11 +21,8 @@ pub(super) struct Release {
 #[derive(Debug, Deserialize)]
 struct Asset {
     name: String,
-    #[serde(default)]
     created_at: Option<String>,
-    #[serde(default)]
     browser_download_url: Option<String>,
-    #[serde(default)]
     digest: Option<String>,
 }
 

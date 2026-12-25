@@ -60,7 +60,7 @@ impl Web for Live {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(target_family = "wasm")))]
 mod tests {
     use std::io::{Read, Write};
     use std::net::{TcpListener, TcpStream};
@@ -131,10 +131,6 @@ mod tests {
     const MOVED: &str = "HTTP/1.1 302 Found\r\nLocation: /elsewhere\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
 
     #[test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
     fn a_call_carries_the_token_in_the_authorization_header_and_in_no_legacy_place() {
         let server = answering(FOUND);
         let token = random_token();
@@ -161,10 +157,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
     fn a_read_is_a_get_with_its_query_in_the_address() {
         let server = answering(FOUND);
 
@@ -178,10 +170,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
     fn the_sign_in_is_a_post_of_json() {
         let server = answering(FOUND);
         let typed = random_token();
@@ -203,10 +191,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
     fn a_redirect_comes_back_with_where_it_points_and_is_not_followed() {
         let server = answering(MOVED);
 
@@ -224,10 +208,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
     fn an_answer_past_its_bound_is_not_handed_back() {
         let server = answering(FOUND);
         let small = Request {

@@ -127,11 +127,10 @@ pub struct ConfigField {
     pub label: String,
     #[serde(rename = "type")]
     pub kind: String,
-    #[serde(default)]
     pub default: Option<String>,
     #[serde(default)]
     pub options: Vec<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub placeholder: Option<String>,
     #[serde(default)]
     pub secret: bool,
@@ -180,7 +179,6 @@ impl<'de> Deserialize<'de> for Dependency {
             Str(String),
             Obj {
                 id: String,
-                #[serde(default)]
                 version: Option<String>,
             },
         }

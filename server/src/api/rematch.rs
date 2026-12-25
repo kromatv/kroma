@@ -32,7 +32,6 @@ fn subject_of(user: &User, kind: &str) -> Result<Subject, Response> {
 
 #[derive(Debug, Deserialize)]
 pub struct CandidateParams {
-    #[serde(default)]
     q: Option<String>,
 }
 
@@ -53,7 +52,6 @@ pub async fn candidates(
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplyBody {
-    #[serde(default)]
     tmdb_id: Option<u64>,
 }
 

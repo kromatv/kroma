@@ -133,9 +133,7 @@ pub struct AnnounceBody {
     pub platform: String,
     #[serde(rename = "lastAppliedSeq", default)]
     pub last_applied_seq: u64,
-    #[serde(default)]
     pub playback: Option<CastPlayback>,
-    #[serde(default)]
     pub wake: Option<CastWakeHint>,
 }
 

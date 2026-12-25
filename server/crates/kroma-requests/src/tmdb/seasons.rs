@@ -105,13 +105,9 @@ pub fn season_episodes_multi(
 struct SeasonResp {
     #[serde(default)]
     episodes: Vec<RawEpisode>,
-    #[serde(default)]
     name: Option<String>,
-    #[serde(default)]
     overview: Option<String>,
-    #[serde(default)]
     poster_path: Option<String>,
-    #[serde(default)]
     credits: Option<RawCredits>,
 }
 
@@ -119,17 +115,11 @@ struct SeasonResp {
 struct RawEpisode {
     #[serde(default)]
     episode_number: u32,
-    #[serde(default)]
     still_path: Option<String>,
-    #[serde(default)]
     name: Option<String>,
-    #[serde(default)]
     overview: Option<String>,
-    #[serde(default)]
     air_date: Option<String>,
-    #[serde(default)]
     vote_average: Option<f32>,
-    #[serde(default)]
     runtime: Option<u32>,
 }
 

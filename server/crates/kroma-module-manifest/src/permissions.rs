@@ -11,17 +11,15 @@ use crate::matching::{host_matches, purpose_covers};
 /// The `permissions` block of a manifest. Unknown keys are refused, not
 /// ignored: a misspelt permission would silently grant nothing.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct Permissions {
-    #[serde(default)]
     pub net: NetPermissions,
-    #[serde(default)]
     pub fs: FsPermissions,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub run: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub media: Vec<MediaTool>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub env: Vec<String>,
 }
 

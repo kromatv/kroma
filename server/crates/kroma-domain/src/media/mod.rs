@@ -43,17 +43,16 @@ pub enum Kind {
 /// several of these (Director's Cut + Theatrical, 1080p + 4K, …); they all share
 /// the same logical item id but each maps to a distinct file on disk.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct MediaFile {
     // `short_hash(abs_path)`, stable per physical file.
     pub id: String,
-    #[serde(rename = "relPath")]
     pub rel_path: Option<String>,
     pub container: String,
-    #[serde(rename = "durationMs")]
     pub duration_ms: Option<u64>,
     pub video: Option<VideoStream>,
     pub audio: Option<AudioStream>,
-    #[serde(rename = "audioTracks", default)]
+    #[serde(default)]
     pub audio_tracks: Vec<AudioStream>,
     pub subtitles: Vec<SubtitleTrack>,
     pub size: Option<u64>,
@@ -67,7 +66,7 @@ pub struct MediaFile {
     pub unreadable: Option<String>,
     // Which of the owning item's editions this file realises. Filled by the read
     // path, which knows the item; a scan does not yet.
-    #[serde(rename = "editionId", default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub edition_id: Option<String>,
     #[serde(skip)]
     pub abs_path: Option<String>,
@@ -153,28 +152,25 @@ pub enum MarkerKind {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Marker {
     pub kind: MarkerKind,
-    #[serde(rename = "startMs")]
     pub start_ms: u64,
-    #[serde(rename = "endMs")]
     pub end_ms: u64,
 }
 
 /// A TV show aggregate (not a file). Built by grouping episodes during a scan.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Show {
     pub id: String,
     pub title: String,
     pub year: Option<u32>,
     pub library: String,
-    #[serde(rename = "seasonCount")]
     pub season_count: u32,
-    #[serde(rename = "episodeCount")]
     pub episode_count: u32,
     // From a representative episode, for quality badges.
     pub video: Option<VideoStream>,
-    #[serde(rename = "addedAt")]
     pub added_at: String,
     // `None` until the background enrichment pass resolves it.
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -9,28 +9,25 @@ use crate::accounts::Permission;
 /// [`User`] this carries the email, a derived role, last-activity and a live
 /// `online` flag (set at request time from the playback registry).
 #[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AdminUser {
     pub id: String,
     /// `None` only for an account that waits and was given no address.
     pub email: Option<String>,
     pub username: String,
-    #[serde(rename = "avatarUrl", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub avatar_url: Option<String>,
     pub permissions: Vec<Permission>,
     pub libraries: crate::LibraryScope,
     pub role: String,
-    #[serde(rename = "createdAt")]
     pub created_at: String,
-    #[serde(rename = "lastSeen", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub last_seen: Option<String>,
     pub online: bool,
-    #[serde(rename = "emailVerified")]
     pub email_verified: bool,
-    #[serde(rename = "hasPin")]
     pub has_pin: bool,
     /// The user asked for a credential reset from the sign-in screen and the
     /// owner has not minted one since.
-    #[serde(rename = "resetRequested")]
     pub reset_requested: bool,
     /// Set for an account that waits on an invitation (ACCT-94), and says
     /// where that invitation stands. `None` for an account its person holds.

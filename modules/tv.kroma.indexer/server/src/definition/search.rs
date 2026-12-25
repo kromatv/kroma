@@ -25,9 +25,7 @@ pub struct Search {
 #[derive(Debug, Clone, Deserialize)]
 pub struct SearchPath {
     pub path: String,
-    #[serde(default)]
     pub method: Option<String>,
-    #[serde(default)]
     pub response: Option<ResponseSpec>,
     #[serde(default)]
     pub inputs: IndexMap<String, ScalarString>,
@@ -42,36 +40,29 @@ pub struct ResponseSpec {
     // `html` (default) | `json` | `xml`.
     #[serde(rename = "type", default)]
     pub kind: String,
-    #[serde(default)]
     pub attribute: Option<String>,
     #[serde(default)]
     pub nocookies: bool,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
 pub struct Rows {
-    #[serde(default)]
     pub selector: Option<String>,
     // For JSON: a sub-key on each row element whose array value is expanded
     // into individual rows (YTS: `data.movies` → each movie's `torrents`).
-    #[serde(default)]
     pub attribute: Option<String>,
     // Rows to merge upward into the previous one (multi-line row layouts).
-    #[serde(default)]
     pub after: i64,
-    #[serde(default)]
     pub count: Option<CountBlock>,
-    #[serde(default)]
     pub dateheaders: Option<Selector>,
-    #[serde(default)]
     pub filters: Vec<Filter>,
-    #[serde(default, rename = "missingAttributeEqualsNoResults")]
+    #[serde(rename = "missingAttributeEqualsNoResults")]
     pub missing_attribute_equals_no_results: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct CountBlock {
-    #[serde(default)]
     pub selector: Option<String>,
 }
 // A few legacy definitions list bare path strings instead of maps.

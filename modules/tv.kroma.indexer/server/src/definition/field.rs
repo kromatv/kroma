@@ -6,40 +6,29 @@ use super::scalar::{de_filter_args, de_opt_scalar_string, ScalarString};
 /// Resolved in order: a `text` template or a `selector`, then `filters`, then
 /// `default`.
 #[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
 pub struct Field {
-    #[serde(default)]
     pub selector: Option<String>,
-    #[serde(default)]
     pub text: Option<String>,
-    #[serde(default)]
     pub attribute: Option<String>,
     // CSS selector of descendant nodes to strip before reading text.
-    #[serde(default)]
     pub remove: Option<String>,
     // First match wins; `*` is the default.
-    #[serde(default)]
     pub case: IndexMap<String, String>,
-    #[serde(default)]
     pub filters: Vec<Filter>,
-    #[serde(default)]
     pub optional: bool,
-    #[serde(default, deserialize_with = "de_opt_scalar_string")]
+    #[serde(deserialize_with = "de_opt_scalar_string")]
     pub default: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
 pub struct Selector {
-    #[serde(default)]
     pub selector: Option<String>,
-    #[serde(default)]
     pub attribute: Option<String>,
-    #[serde(default)]
     pub remove: Option<String>,
-    #[serde(default)]
     pub case: IndexMap<String, String>,
-    #[serde(default)]
     pub filters: Vec<Filter>,
-    #[serde(default)]
     pub optional: bool,
 }
 
@@ -48,26 +37,19 @@ pub struct Selector {
 pub struct Download {
     #[serde(default, deserialize_with = "de_download_selectors")]
     pub selectors: Vec<Selector>,
-    #[serde(default)]
     pub method: Option<String>,
-    #[serde(default)]
     pub infohash: Option<InfoHash>,
     #[serde(default)]
     pub inputs: IndexMap<String, ScalarString>,
-    #[serde(default)]
     pub before: Option<BeforeRequest>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct InfoHash {
-    #[serde(default)]
     pub hash: Option<Selector>,
-    #[serde(default)]
     pub title: Option<Selector>,
     // Some definitions inline the selector on the infohash block itself.
-    #[serde(default)]
     pub selector: Option<String>,
-    #[serde(default)]
     pub attribute: Option<String>,
 }
 
@@ -75,9 +57,7 @@ pub struct InfoHash {
 /// token cookie.
 #[derive(Debug, Clone, Deserialize)]
 pub struct BeforeRequest {
-    #[serde(default)]
     pub path: Option<String>,
-    #[serde(default)]
     pub method: Option<String>,
     #[serde(default)]
     pub inputs: IndexMap<String, ScalarString>,

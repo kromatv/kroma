@@ -13,6 +13,7 @@ pub struct ServerTime {
 
 /// `GET /api/health`.
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Health {
     pub status: &'static str,
     // LAN callers only: this endpoint is public, and the household label (e.g.
@@ -21,22 +22,19 @@ pub struct Health {
     pub name: Option<String>,
     // Opaque per-install id so a client seen via several origins recognizes the
     // same server; deliberately carries no info about the box.
-    #[serde(rename = "instanceId")]
     pub instance_id: String,
     pub version: &'static str,
     /// The oldest app version this server serves. An app below it shows one
     /// screen saying so instead of failing a feature.
-    #[serde(rename = "minClient")]
     pub min_client: &'static str,
     pub build: u64,
     pub commit: &'static str,
-    #[serde(rename = "bootId")]
     pub boot_id: &'static str,
-    #[serde(rename = "activeStreams", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub active_streams: Option<usize>,
-    #[serde(rename = "autoInstallUpdates", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub auto_install_updates: Option<bool>,
-    #[serde(rename = "updateChannel", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub update_channel: Option<crate::services::updates::Channel>,
     pub ffprobe: bool,
     pub libraries: usize,

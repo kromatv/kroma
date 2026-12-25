@@ -62,6 +62,16 @@ fn a_definition_with_season_and_ep_inputs_searches_the_bare_title() {
 }
 
 #[test]
+fn any_name_for_the_season_or_the_episode_is_an_input_of_its_own() {
+    for name in ["season", "ep", "episode"] {
+        assert!(sends_episode_inputs(&def_with_inputs(&format!(
+            "    {name}: \"1\""
+        ))));
+    }
+    assert!(!sends_episode_inputs(&def_with_inputs("    page: \"1\"")));
+}
+
+#[test]
 fn a_definition_with_only_q_keeps_the_episode_tag_in_it() {
     let def = def_with_inputs("    q: \"{{ .Keywords }}\"");
     assert!(!sends_episode_inputs(&def));

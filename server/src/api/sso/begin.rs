@@ -26,9 +26,7 @@ use crate::state::SharedState;
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FlowClient {
-    #[serde(default)]
     pub return_to: Option<String>,
-    #[serde(default)]
     pub origin: Option<String>,
 }
 
@@ -44,7 +42,6 @@ impl FlowClient {
 #[derive(Debug, Deserialize)]
 pub struct StartBody {
     pub provider: String,
-    #[serde(default)]
     pub invite: Option<String>,
     #[serde(flatten)]
     pub client: FlowClient,

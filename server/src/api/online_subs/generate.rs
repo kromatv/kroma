@@ -27,18 +27,12 @@ use running::Running;
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GenerateReq {
-    #[serde(default)]
     pub mode: Option<String>,
     pub lang: String,
-    #[serde(default)]
     pub spoken_lang: Option<String>,
-    #[serde(default)]
     pub quality: Option<String>,
-    #[serde(default)]
     pub audio_track: Option<u32>,
-    #[serde(default)]
     pub source_track: Option<usize>,
-    #[serde(default)]
     pub source_sub_id: Option<String>,
 }
 

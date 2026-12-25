@@ -20,7 +20,6 @@ use crate::state::SharedState;
 /// (the "mark all as read" affordance).
 #[derive(Debug, Deserialize)]
 pub struct ReadBody {
-    #[serde(default)]
     pub ids: Option<Vec<String>>,
 }
 

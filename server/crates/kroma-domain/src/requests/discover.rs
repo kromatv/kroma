@@ -28,7 +28,6 @@ pub struct DiscoverEntry {
     pub request_id: Option<String>,
     pub request_status: Option<RequestStatus>,
     // Live download progress (0..1) while downloading/importing.
-    #[serde(default)]
     pub request_progress: Option<f64>,
 }
 
@@ -109,7 +108,6 @@ pub struct DiscoverDetail {
     pub request_id: Option<String>,
     pub request_status: Option<RequestStatus>,
     // Live download progress (0..1) while the request is downloading/importing.
-    #[serde(default)]
     pub request_progress: Option<f64>,
     // TMDB airing status (show: "Returning Series"/"Ended"/…; movie:
     // "Released"/…), for the "coming soon" badge. `None` when unknown.

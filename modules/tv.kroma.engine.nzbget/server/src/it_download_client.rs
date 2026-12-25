@@ -15,7 +15,6 @@ fn usenet(url: &str, name: &str, label: &str) -> AddArgs {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn test_reports_the_version_over_authenticated_json_rpc() {
     let fake = FakeNzbGet::start(|method, _| match method {
         "version" => Reply::ok(json!("24.5")),
@@ -30,7 +29,6 @@ fn test_reports_the_version_over_authenticated_json_rpc() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn a_client_without_credentials_sends_no_authorization_header() {
     let fake = FakeNzbGet::start(|_, _| Reply::ok(json!("24.5")));
 
@@ -40,7 +38,6 @@ fn a_client_without_credentials_sends_no_authorization_header() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn a_401_names_the_credentials() {
     let fake = FakeNzbGet::start(|_, _| Reply::raw(401, "Unauthorized"));
 
@@ -50,7 +47,6 @@ fn a_401_names_the_credentials() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn a_json_rpc_error_is_surfaced_with_its_message() {
     let fake = FakeNzbGet::start(|_, _| Reply::fault("Access denied"));
 
@@ -60,7 +56,6 @@ fn a_json_rpc_error_is_surfaced_with_its_message() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn a_reply_without_a_result_is_malformed() {
     let fake = FakeNzbGet::start(|_, _| Reply::raw(200, r#"{"ok":true}"#));
 
@@ -70,7 +65,6 @@ fn a_reply_without_a_result_is_malformed() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn add_hands_the_url_to_append_in_the_documented_parameter_order() {
     let fake = FakeNzbGet::start(|method, _| match method {
         "append" => Reply::ok(json!(42)),
@@ -101,7 +95,6 @@ fn add_hands_the_url_to_append_in_the_documented_parameter_order() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn add_keeps_a_release_name_from_escaping_into_a_path() {
     let fake = FakeNzbGet::start(|_, _| Reply::ok(json!(1)));
 
@@ -113,7 +106,6 @@ fn add_keeps_a_release_name_from_escaping_into_a_path() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn an_append_that_returns_zero_is_a_failure() {
     let fake = FakeNzbGet::start(|_, _| Reply::ok(json!(0)));
 
@@ -127,7 +119,6 @@ fn an_append_that_returns_zero_is_a_failure() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn add_refuses_anything_but_usenet_without_calling_the_daemon() {
     let fake = FakeNzbGet::start(|_, _| Reply::ok(json!(1)));
 
@@ -147,7 +138,6 @@ fn add_refuses_anything_but_usenet_without_calling_the_daemon() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn add_refuses_a_magnet_link() {
     let fake = FakeNzbGet::start(|_, _| Reply::ok(json!(1)));
 

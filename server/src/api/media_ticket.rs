@@ -28,7 +28,6 @@ const MAX_TICKET_LEN: usize = 256;
 /// structs so one `Query` extraction reads both.
 #[derive(Debug, Default, Deserialize)]
 pub struct TicketQuery {
-    #[serde(default)]
     pub t: Option<String>,
 }
 

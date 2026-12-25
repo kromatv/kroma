@@ -163,11 +163,8 @@ pub struct ManualSearchView {
 #[serde(rename_all = "camelCase")]
 pub struct ManualSearchBody {
     pub query: String,
-    #[serde(default)]
     pub kind: Option<String>,
-    #[serde(default)]
     pub season: Option<u32>,
-    #[serde(default)]
     pub episode: Option<u32>,
 }
 
@@ -177,9 +174,7 @@ pub struct ManualSearchBody {
 #[serde(rename_all = "camelCase")]
 pub struct ManualAddBody {
     pub magnet_or_url: String,
-    #[serde(default)]
     pub protocol: Option<String>,
-    #[serde(default)]
     pub release_title: Option<String>,
     pub kind: String,
     pub title: Option<String>,
@@ -187,9 +182,7 @@ pub struct ManualAddBody {
     pub season: Option<u32>,
     pub episode: Option<u32>,
     pub tmdb_id: Option<u64>,
-    #[serde(default)]
     pub only_files: Option<Vec<u32>>,
-    #[serde(default)]
     pub details_url: Option<String>,
 }
 

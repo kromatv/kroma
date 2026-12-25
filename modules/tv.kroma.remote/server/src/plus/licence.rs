@@ -71,9 +71,7 @@ pub struct Whereabouts {
 pub struct Licence {
     pub plan: String,
     /// What the server is reached by under the relays' domain, once its owner chose it.
-    #[serde(default)]
     pub name: Option<String>,
-    #[serde(default)]
     pub place: Option<Whereabouts>,
     pub standing: Standing,
     pub traffic: Traffic,
@@ -111,7 +109,6 @@ pub struct Plan {
     pub bps: u64,
     pub yearly: Price,
     /// None for a plan that is only paid by the year.
-    #[serde(default)]
     pub monthly: Option<Price>,
     /// Whether anybody can buy it now.
     #[serde(default = "available")]

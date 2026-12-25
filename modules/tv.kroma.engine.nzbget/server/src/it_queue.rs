@@ -34,7 +34,6 @@ fn finished(id: i64, status: &str) -> Value {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn a_downloading_group_takes_the_server_rate() {
     let fake = FakeNzbGet::start(|method, _| match method {
         "listgroups" => Reply::ok(json!([queued(3, "QUEUED"), queued(7, "DOWNLOADING")])),
@@ -51,7 +50,6 @@ fn a_downloading_group_takes_the_server_rate() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn a_queued_group_does_not_ask_for_the_rate() {
     let fake = FakeNzbGet::start(|method, _| match method {
         "listgroups" => Reply::ok(json!([queued(7, "QUEUED")])),
@@ -65,7 +63,6 @@ fn a_queued_group_does_not_ask_for_the_rate() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn a_group_in_post_processing_is_processing_and_never_completed() {
     let fake = FakeNzbGet::start(|method, _| match method {
         "listgroups" => Reply::ok(json!([queued(7, "UNPACKING")])),
@@ -79,7 +76,6 @@ fn a_group_in_post_processing_is_processing_and_never_completed() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn a_job_out_of_the_queue_is_read_from_the_history() {
     let fake = FakeNzbGet::start(|method, params| match method {
         "listgroups" => Reply::ok(json!([])),
@@ -97,7 +93,6 @@ fn a_job_out_of_the_queue_is_read_from_the_history() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn a_failed_history_item_is_failed_with_the_status_as_its_error() {
     let fake = FakeNzbGet::start(|method, _| match method {
         "listgroups" => Reply::ok(json!([])),
@@ -111,7 +106,6 @@ fn a_failed_history_item_is_failed_with_the_status_as_its_error() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn status_is_none_for_an_id_in_neither_list() {
     let fake = FakeNzbGet::start(|_, _| Reply::ok(json!([])));
 
@@ -119,7 +113,6 @@ fn status_is_none_for_an_id_in_neither_list() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn status_is_none_for_a_ref_that_is_not_an_id() {
     let fake = FakeNzbGet::start(|_, _| Reply::fault("unexpected"));
 
@@ -128,7 +121,6 @@ fn status_is_none_for_a_ref_that_is_not_an_id() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn pause_and_resume_edit_the_group() {
     let fake = FakeNzbGet::start(|_, _| Reply::ok(json!(true)));
 
@@ -142,7 +134,6 @@ fn pause_and_resume_edit_the_group() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn a_pause_the_daemon_does_not_accept_is_an_error() {
     let fake = FakeNzbGet::start(|_, _| Reply::ok(json!(false)));
 
@@ -152,7 +143,6 @@ fn a_pause_the_daemon_does_not_accept_is_an_error() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn remove_clears_the_queue_and_the_history() {
     let fake = FakeNzbGet::start(|_, _| Reply::ok(json!(true)));
 
@@ -166,7 +156,6 @@ fn remove_clears_the_queue_and_the_history() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn remove_with_data_uses_the_final_deletes() {
     let fake = FakeNzbGet::start(|_, _| Reply::ok(json!(true)));
 
@@ -183,7 +172,6 @@ fn remove_with_data_uses_the_final_deletes() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn removing_an_id_that_is_in_neither_list_is_not_an_error() {
     let fake = FakeNzbGet::start(|_, _| Reply::ok(json!(false)));
 

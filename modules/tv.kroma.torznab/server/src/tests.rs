@@ -206,7 +206,7 @@ fn hangs_up_on_every_call() -> (Endpoint, Arc<AtomicUsize>) {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn an_endpoint_that_never_answers_is_asked_once() {
     let caps = Caps {
         search_tmdb: true,

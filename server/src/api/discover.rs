@@ -47,9 +47,8 @@ fn scope_from_type(kind: Option<&str>) -> DiscoverScope {
 pub struct SearchParams {
     #[serde(default)]
     q: String,
-    #[serde(rename = "type", default)]
+    #[serde(rename = "type")]
     kind: Option<String>,
-    #[serde(default)]
     page: Option<u32>,
 }
 
@@ -81,9 +80,8 @@ pub async fn search(
 
 #[derive(Debug, Deserialize)]
 pub struct TrendingParams {
-    #[serde(rename = "type", default)]
+    #[serde(rename = "type")]
     kind: Option<String>,
-    #[serde(default)]
     page: Option<u32>,
 }
 

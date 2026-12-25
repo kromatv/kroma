@@ -33,15 +33,12 @@ crate::spellings! {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase")]
 pub struct Lifecycle {
-    #[serde(default)]
     pub migrations: Option<Migrations>,
-    #[serde(default)]
     pub jobs: Vec<JobSpec>,
-    #[serde(default)]
     pub events: Vec<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub api: Option<Api>,
 }
 
@@ -70,7 +67,6 @@ pub struct MigrationStep {
 pub struct JobSpec {
     pub key: String,
     pub category: String,
-    #[serde(default)]
     pub schedule: Option<String>,
 }
 

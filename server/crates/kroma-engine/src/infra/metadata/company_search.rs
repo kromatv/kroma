@@ -43,9 +43,7 @@ struct Company {
     id: u64,
     #[serde(default)]
     name: String,
-    #[serde(default)]
     logo_path: Option<String>,
-    #[serde(default)]
     origin_country: Option<String>,
 }
 

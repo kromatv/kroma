@@ -262,5 +262,5 @@ fn not_listed(engine: &RqbitEngine, error: anyhow::Error) -> anyhow::Error {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(target_family = "wasm")))]
 mod tests;

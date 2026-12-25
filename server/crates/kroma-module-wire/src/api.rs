@@ -7,11 +7,9 @@ use serde_json::Value;
 /// client calls them. Every schema is a JSON Schema whose `$ref`s point into
 /// [`types`](Self::types) as `#/types/<name>`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase")]
 pub struct Api {
-    #[serde(default)]
     pub routes: Vec<ApiRoute>,
-    #[serde(default)]
     pub types: BTreeMap<String, Value>,
 }
 

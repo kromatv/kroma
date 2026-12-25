@@ -272,8 +272,15 @@ in a component says why, and the reason shows in the report:
 
 ```rust
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn every_call_carries_the_credential() {}
+```
+
+When none of a file's tests can, its module says so once:
+
+```rust
+#[cfg(all(test, not(target_family = "wasm")))]
+mod tests;
 ```
 
 ## Next steps

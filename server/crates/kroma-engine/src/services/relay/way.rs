@@ -12,19 +12,15 @@ pub struct Way {
     /// The domain every server's name is under.
     pub zone: String,
     /// The host its owner chose for this server, when they chose one.
-    #[serde(default)]
     pub host: Option<String>,
     /// The domain of theirs its owner attached to it, when they did.
-    #[serde(default)]
     pub domain: Option<String>,
     pub relays: Vec<Relay>,
     /// Where the licence service is told which authority account may have a
     /// certificate for this server's name signed.
-    #[serde(default)]
     pub names: Option<String>,
     /// How far each place with relays is, for the licence service to choose by
     /// while there is more than one.
-    #[serde(default)]
     pub measure: Option<Measure>,
 }
 

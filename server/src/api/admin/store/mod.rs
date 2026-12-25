@@ -45,7 +45,6 @@ pub fn routes() -> Router<SharedState> {
 struct InstallUrl {
     url: String,
     // Verified before install when given; omitted means unverified.
-    #[serde(default)]
     sha256: Option<String>,
 }
 
@@ -120,7 +119,6 @@ async fn plan(
 #[derive(serde::Deserialize, Default)]
 struct UpdateBody {
     // Restrict the batch to these module ids; absent means every outdated one.
-    #[serde(default)]
     ids: Option<Vec<String>>,
 }
 

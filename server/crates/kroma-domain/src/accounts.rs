@@ -36,14 +36,13 @@ pub struct PublicUser {
 /// A registration invitation created by a user with `users.manage`. After the
 /// bootstrap owner, an invite is the only way to create an account.
 #[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Invite {
     pub token: String,
     pub permissions: Vec<Permission>,
-    #[serde(rename = "createdBy", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub created_by: Option<String>,
-    #[serde(rename = "createdAt")]
     pub created_at: String,
-    #[serde(rename = "expiresAt")]
     pub expires_at: i64,
     pub used: bool,
 }

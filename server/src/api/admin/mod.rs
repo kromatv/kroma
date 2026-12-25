@@ -216,7 +216,6 @@ pub async fn sessions(
 
 #[derive(Debug, Deserialize)]
 pub struct TerminateBody {
-    #[serde(default)]
     pub message: Option<String>,
 }
 
@@ -256,7 +255,6 @@ pub async fn terminate_session(
 
 #[derive(Debug, Deserialize)]
 pub struct RangeQuery {
-    #[serde(default)]
     pub range: Option<String>,
 }
 

@@ -13,12 +13,10 @@ pub(super) enum ClientMessage {
         name: String,
         #[serde(default)]
         platform: String,
-        #[serde(default)]
         wake: Option<CastWakeHint>,
     },
     #[serde(rename = "cast.state")]
     State {
-        #[serde(default)]
         playback: Option<CastPlayback>,
     },
     #[serde(rename = "cast.ack")]

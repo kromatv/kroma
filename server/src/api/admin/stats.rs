@@ -64,11 +64,8 @@ fn require_panel_of(user: &User, subject: Option<&str>) -> Result<(), Response> 
 
 #[derive(Debug, Deserialize)]
 pub struct WindowQuery {
-    #[serde(default)]
     pub days: Option<i64>,
-    #[serde(default)]
     pub user: Option<String>,
-    #[serde(default)]
     pub kind: Option<String>,
 }
 

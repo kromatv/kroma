@@ -71,7 +71,6 @@ fn counts_of(list: &[MediaRequest]) -> RequestCounts {
 
 #[derive(Debug, Deserialize)]
 pub struct ListParams {
-    #[serde(default)]
     mine: Option<bool>,
 }
 
@@ -257,7 +256,6 @@ pub async fn approve(
 
 #[derive(Debug, Deserialize)]
 pub struct DenyBody {
-    #[serde(default)]
     note: Option<String>,
 }
 

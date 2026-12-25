@@ -150,7 +150,7 @@ fn the_lower_ceiling_holds_and_none_is_unlimited() {
 }
 
 #[tokio::test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 async fn a_title_playing_slows_the_engine_down_and_its_end_gives_the_speed_back() {
     let (host, manager, stub) = engine_answering(host_over("watching-slows", &[]));
 
@@ -162,7 +162,7 @@ async fn a_title_playing_slows_the_engine_down_and_its_end_gives_the_speed_back(
 }
 
 #[tokio::test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 async fn an_admin_ceiling_already_below_the_one_for_watching_is_kept() {
     let lower = host_over("watching-keeps-lower", &[]).with_setting(DOWN_KBPS_KEY, json!(1024));
     let (host, manager, stub) = engine_answering(lower);
@@ -174,7 +174,7 @@ async fn an_admin_ceiling_already_below_the_one_for_watching_is_kept() {
 }
 
 #[tokio::test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 async fn someone_browsing_slows_the_engine_down() {
     let (host, manager, stub) = engine_answering(host_over("browsing-slows", &[]));
 

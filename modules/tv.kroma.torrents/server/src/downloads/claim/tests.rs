@@ -53,7 +53,7 @@ fn read(host: &StubHost, id: &str) -> DownloadRow {
 }
 
 #[tokio::test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 async fn a_row_read_before_its_add_landed_is_not_handed_to_the_engine_again() {
     let (host, adds) = usenet_queue("claim-stale").await;
     let manager = restarted(&host);
@@ -73,7 +73,7 @@ async fn a_row_read_before_its_add_landed_is_not_handed_to_the_engine_again() {
 }
 
 #[tokio::test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 async fn a_row_another_call_is_handing_over_is_left_to_that_call() {
     let (host, adds) = usenet_queue("claim-held").await;
     let manager = restarted(&host);

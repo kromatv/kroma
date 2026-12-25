@@ -32,11 +32,8 @@ pub enum NetworkAction {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NetworkAnswer {
     pub action: NetworkAction,
-    #[serde(default)]
     pub proxy: Option<String>,
-    #[serde(default)]
     pub rule: Option<String>,
-    #[serde(default)]
     pub reason: Option<String>,
     /// The name may resolve to a private address, because someone named this
     /// destination. Otherwise every address it resolves to must be public.

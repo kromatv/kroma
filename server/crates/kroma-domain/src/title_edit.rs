@@ -66,51 +66,36 @@ pub const RUNTIMES: std::ops::RangeInclusive<u32> = 1..=1440;
 
 /// The fields written for one title, by hand or in its `.nfo` file.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct TitleEdit {
-    #[serde(default)]
     pub title: Option<String>,
     /// The title in the language it was made in.
-    #[serde(default, rename = "originalTitle")]
     pub original_title: Option<String>,
     /// The name the title sorts under, leaving the one shown as it is.
-    #[serde(default, rename = "sortTitle")]
     pub sort_title: Option<String>,
     /// The short line that stands above the summary.
-    #[serde(default)]
     pub tagline: Option<String>,
-    #[serde(default)]
     pub overview: Option<String>,
-    #[serde(default)]
     pub year: Option<u32>,
     /// The day the title came out, as `yyyy-mm-dd`.
-    #[serde(default)]
     pub released: Option<String>,
-    #[serde(default)]
     pub genres: Option<Vec<String>>,
     /// The people who directed the title, or created the show.
-    #[serde(default)]
     pub directors: Option<Vec<String>>,
     /// The age rating, as [`crate::ratings::written_ratings`] reads it.
-    #[serde(default, rename = "contentRating")]
     pub content_rating: Option<String>,
     /// The people who play in the title, in the order they are credited.
-    #[serde(default)]
     pub cast: Option<Vec<Actor>>,
     /// The companies that made the film, or the networks that air the show.
-    #[serde(default)]
     pub studios: Option<Vec<String>>,
     /// The countries that made the title, each an ISO 3166 code (`FR`) or a
     /// name (`France`).
-    #[serde(default)]
     pub countries: Option<Vec<String>>,
     /// The language the title was made in, as a language tag (`ja`, `pt-BR`).
-    #[serde(default, rename = "originalLanguage")]
     pub original_language: Option<String>,
     /// How long the title runs, in minutes: a film whole, a show one episode.
-    #[serde(default)]
     pub runtime: Option<u32>,
     /// Free words that file the title, such as `Christmas` or `Seen at Cannes`.
-    #[serde(default)]
     pub tags: Option<Vec<String>>,
 }
 

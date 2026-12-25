@@ -49,16 +49,12 @@ kroma_module_wire::spellings! {
 pub struct SubscribeBody {
     pub transport: PushTransport,
     pub endpoint: String,
-    #[serde(default)]
     pub p256dh: Option<String>,
-    #[serde(default)]
     pub auth: Option<String>,
     // Human label for the "your devices" list (e.g. "iPhone", "Firefox on Mac").
-    #[serde(default)]
     pub device: Option<String>,
     // The device's half of a `kroma-seal` agreement. Absent from an app built
     // before pushes were sealed.
-    #[serde(default)]
     pub seal_offer: Option<String>,
 }
 
@@ -67,7 +63,6 @@ pub struct SubscribeBody {
 #[serde(rename_all = "camelCase")]
 pub struct SealBody {
     pub endpoint: String,
-    #[serde(default)]
     pub seal_offer: Option<String>,
 }
 

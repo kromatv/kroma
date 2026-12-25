@@ -18,7 +18,6 @@ pub const TOPICS: [&str; 6] = [
 pub struct Viewing {
     #[serde(rename = "type")]
     pub topic: String,
-    #[serde(default)]
     pub user_id: Option<String>,
     pub device: Device,
     pub item_id: String,

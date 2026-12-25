@@ -17,14 +17,11 @@ use crate::state::SharedState;
 
 #[derive(Debug, Deserialize)]
 pub struct UpdateUserBody {
-    #[serde(default)]
     pub permissions: Option<Vec<Permission>>,
-    #[serde(default)]
     pub username: Option<String>,
     #[serde(default, deserialize_with = "present")]
     pub libraries: Option<Option<Vec<String>>>,
     /// The id of a drawn avatar, for a Kids profile only.
-    #[serde(default)]
     pub avatar: Option<String>,
 }
 

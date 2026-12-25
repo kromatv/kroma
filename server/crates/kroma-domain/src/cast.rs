@@ -30,52 +30,43 @@ pub struct CastTrack {
 
 /// What a receiver reports about its own playback on each heartbeat.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CastPlayback {
-    #[serde(rename = "itemId")]
     pub item_id: String,
-    #[serde(rename = "positionMs")]
     pub position_ms: i64,
-    #[serde(rename = "durationMs", default)]
     pub duration_ms: Option<i64>,
     /// How far ahead the receiver's player holds, from the start of the title.
-    #[serde(rename = "bufferedMs", default)]
     pub buffered_ms: Option<i64>,
     pub state: CastState,
-    #[serde(rename = "audioTracks", default)]
+    #[serde(default)]
     pub audio_tracks: Vec<CastTrack>,
-    #[serde(rename = "audioIndex", default)]
     pub audio_index: Option<i64>,
     // A `None` subtitle_index means subtitles off.
     #[serde(default)]
     pub subtitles: Vec<CastTrack>,
-    #[serde(rename = "subtitleIndex", default)]
     pub subtitle_index: Option<i64>,
     /// The room it plays in, when people watch together.
-    #[serde(rename = "roomId", default)]
     pub room_id: Option<String>,
     /// Whether it plays the voices of that room itself.
-    #[serde(default)]
     pub voices: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CastNowPlaying {
     pub item: MediaItem,
-    #[serde(rename = "positionMs")]
     pub position_ms: i64,
-    #[serde(rename = "durationMs")]
     pub duration_ms: Option<i64>,
-    #[serde(rename = "bufferedMs", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub buffered_ms: Option<i64>,
     pub state: CastState,
-    #[serde(rename = "audioTracks")]
     pub audio_tracks: Vec<CastTrack>,
-    #[serde(rename = "audioIndex", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub audio_index: Option<i64>,
     pub subtitles: Vec<CastTrack>,
-    #[serde(rename = "subtitleIndex", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub subtitle_index: Option<i64>,
-    #[serde(rename = "roomId", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub room_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub voices: Option<bool>,

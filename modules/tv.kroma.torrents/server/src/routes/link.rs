@@ -26,9 +26,7 @@ pub fn plain() -> Router<Host> {
 #[derive(Debug, Deserialize)]
 pub struct TitleSearchParams {
     q: String,
-    #[serde(default)]
     kind: Option<String>,
-    #[serde(default)]
     year: Option<u32>,
 }
 
@@ -77,10 +75,8 @@ fn ranked_view<S: HostStorage>(
 
 #[derive(Debug, Deserialize)]
 pub struct CandidateParams {
-    #[serde(default)]
     q: Option<String>,
     /// `movie` | `show`. Falls back to what the release name looks like.
-    #[serde(default)]
     kind: Option<String>,
 }
 

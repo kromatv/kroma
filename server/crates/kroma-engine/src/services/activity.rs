@@ -11,21 +11,17 @@ use serde::Serialize;
 
 /// A snapshot of what the server is doing.
 #[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Activity {
     pub phase: &'static str,
     pub scanning: bool,
     pub libraries: usize,
     pub shows: usize,
     pub items: usize,
-    #[serde(rename = "enrichDone")]
     pub enrich_done: usize,
-    #[serde(rename = "enrichTotal")]
     pub enrich_total: usize,
-    #[serde(rename = "probeDone")]
     pub probe_done: usize,
-    #[serde(rename = "probeTotal")]
     pub probe_total: usize,
-    #[serde(rename = "lastScanAt")]
     pub last_scan_at: Option<String>,
 }
 

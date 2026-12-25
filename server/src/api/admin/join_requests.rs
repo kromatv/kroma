@@ -62,11 +62,8 @@ pub async fn list(
 
 #[derive(Deserialize)]
 pub struct ApproveBody {
-    #[serde(default)]
     pub username: Option<String>,
-    #[serde(default)]
     pub permissions: Option<Vec<Permission>>,
-    #[serde(default)]
     pub libraries: Option<Vec<String>>,
 }
 

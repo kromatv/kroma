@@ -75,7 +75,7 @@ fn fresh_row(body: &SaveIndexerBody) -> IndexerRow {
     IndexerRow {
         categories: body.categories.clone().unwrap_or_else(default_cats),
         enabled: body.enabled.unwrap_or(true),
-        priority: body.priority.unwrap_or(0),
+        priority: body.priority.unwrap_or_default(),
         created_at: now_ms(),
         ..IndexerRow::default()
     }

@@ -60,27 +60,18 @@ fn expand_status_groups(raw: Option<&str>) -> Vec<String> {
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ListParams {
-    #[serde(default)]
     page: Option<u32>,
-    #[serde(default)]
     per_page: Option<u32>,
     /// Comma-separated groups (`active` | `done` | `failed`) or exact statuses;
     /// several union.
-    #[serde(default)]
     status: Option<String>,
     /// Comma-separated engine ids.
-    #[serde(default)]
     client_id: Option<String>,
     /// Comma-separated `movie` | `season` | `episode`.
-    #[serde(default)]
     kind: Option<String>,
-    #[serde(default)]
     q: Option<String>,
-    #[serde(default)]
     unlinked: Option<bool>,
-    #[serde(default)]
     sort: Option<String>,
-    #[serde(default)]
     dir: Option<String>,
 }
 

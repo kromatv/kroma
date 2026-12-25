@@ -7,12 +7,9 @@ use serde_json::Value;
 pub(super) struct Release {
     pub(super) guid: String,
     pub(super) indexer_id: String,
-    #[serde(default)]
     pub(super) title: Option<String>,
     score: i64,
-    #[serde(default)]
     grabbable: Option<bool>,
-    #[serde(default)]
     rejected: Option<Value>,
 }
 

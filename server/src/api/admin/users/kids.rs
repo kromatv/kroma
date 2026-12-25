@@ -34,9 +34,8 @@ const MAX_NAME_CHARS: usize = 64;
 pub struct NewKidsBody {
     pub username: String,
     pub level: MaturityLevel,
-    #[serde(default)]
     pub libraries: Option<Vec<String>>,
-    #[serde(default, rename = "ratingsCountry")]
+    #[serde(rename = "ratingsCountry")]
     pub ratings_country: Option<String>,
 }
 

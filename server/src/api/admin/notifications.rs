@@ -132,18 +132,12 @@ fn preview(event: NotificationEvent, admin: &str, locale: &str) -> Notification 
 #[serde(rename_all = "camelCase")]
 pub struct SendBody {
     // Ignored when `title` is given: what the composer shows is what gets sent.
-    #[serde(default)]
     pub event: Option<String>,
-    #[serde(default)]
     pub title: Option<String>,
-    #[serde(default)]
     pub body: Option<String>,
     // Defaults to `system` when omitted.
-    #[serde(default)]
     pub category: Option<String>,
-    #[serde(default)]
     pub link: Option<String>,
-    #[serde(default)]
     pub image_url: Option<String>,
     // Defaults to the caller alone, which is the safe answer.
     #[serde(default)]

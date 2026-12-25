@@ -4,52 +4,38 @@ use serde::Deserialize;
 use super::scalar::{de_string_or_seq, ScalarString};
 use super::Selector;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
 pub struct Login {
     // `form` | `post` | `get` | `cookie` | `oneurl` | `getpost`.
-    #[serde(default)]
     pub method: Option<String>,
-    #[serde(default)]
     pub path: Option<String>,
-    #[serde(default)]
     pub submitpath: Option<String>,
-    #[serde(default)]
     pub form: Option<String>,
-    #[serde(default)]
     pub inputs: IndexMap<String, ScalarString>,
-    #[serde(default)]
     pub selectorinputs: IndexMap<String, Selector>,
-    #[serde(default, deserialize_with = "de_string_or_seq")]
+    #[serde(deserialize_with = "de_string_or_seq")]
     pub cookies: Vec<String>,
-    #[serde(default)]
     pub error: Vec<LoginError>,
-    #[serde(default)]
     pub test: Option<LoginTest>,
-    #[serde(default)]
     pub captcha: Option<Captcha>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct LoginError {
-    #[serde(default)]
     pub selector: Option<String>,
-    #[serde(default)]
     pub message: Option<Message>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Message {
-    #[serde(default)]
     pub selector: Option<String>,
-    #[serde(default)]
     pub text: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct LoginTest {
-    #[serde(default)]
     pub path: Option<String>,
-    #[serde(default)]
     pub selector: Option<String>,
 }
 
@@ -57,9 +43,7 @@ pub struct LoginTest {
 pub struct Captcha {
     #[serde(rename = "type", default)]
     pub kind: String,
-    #[serde(default)]
     pub selector: Option<String>,
-    #[serde(default)]
     pub input: Option<String>,
 }
 

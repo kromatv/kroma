@@ -41,7 +41,6 @@ const KEYS_WITH_THEIR_OWN_ENDPOINT: &[&str] = &[
 
 #[derive(Debug, Deserialize)]
 pub struct SettingsQuery {
-    #[serde(default)]
     pub view: Option<String>,
 }
 

@@ -156,9 +156,7 @@ pub struct Facts {
     pub name: String,
     pub group: Option<String>,
     pub edition: Option<String>,
-    #[serde(default)]
     pub release_type: Option<ReleaseType>,
-    #[serde(default)]
     pub year: Option<u32>,
     pub resolution: Option<Res>,
     pub source: Option<Source>,

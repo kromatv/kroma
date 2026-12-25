@@ -2,6 +2,7 @@ use crate::{admin, db, search, Query};
 
 mod builtin;
 mod engine;
+#[cfg(not(target_family = "wasm"))]
 mod paced;
 
 fn port_row() -> db::IndexerRow {

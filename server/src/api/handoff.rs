@@ -70,7 +70,6 @@ pub struct AnnounceBody {
     pub platform: String,
     /// The secret of the beacon this one replaces, so a TV re-announcing after a
     /// settings change does not leave its old row on anyone's phone.
-    #[serde(default)]
     pub prev_secret: Option<String>,
 }
 
@@ -144,11 +143,9 @@ pub struct GrantBody {
     pub handle: String,
     /// The beacon's `proof`, when the caller heard this TV on the link rather
     /// than being told about it by this server.
-    #[serde(default)]
     pub proof: Option<String>,
     /// The check string as a person read it off the television, required by a
     /// beacon whose origin named nobody and ignored by every other.
-    #[serde(default)]
     pub check: Option<String>,
 }
 

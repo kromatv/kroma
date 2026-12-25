@@ -39,9 +39,8 @@ pub(crate) fn join_url(state: &SharedState, token: &str) -> Option<String> {
 
 #[derive(Debug, Deserialize)]
 pub struct CreateInviteBody {
-    #[serde(default)]
     pub permissions: Option<Vec<Permission>>,
-    #[serde(rename = "expiresInDays", default)]
+    #[serde(rename = "expiresInDays")]
     pub expires_in_days: Option<i64>,
 }
 

@@ -12,11 +12,9 @@ const MAX_APP_ID: usize = 128;
 /// Nothing in it is used before [`CastWakeHint::checked`].
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct CastWakeHint {
-    #[serde(default)]
     pub mac: Option<String>,
-    #[serde(default)]
     pub address: Option<String>,
-    #[serde(rename = "appId", default)]
+    #[serde(rename = "appId")]
     pub app_id: Option<String>,
 }
 

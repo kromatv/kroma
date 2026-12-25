@@ -310,7 +310,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn test_reports_the_server_version() {
         let s = FakeQbit::start(healthy);
         // Exercises login + GET over a real socket, cookie jar included.
@@ -321,7 +321,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_post_refused_for_an_expired_session_logs_in_and_is_sent_again() {
         let s = FakeQbit::start(|key, n| match (key, n) {
             ("POST /api/v2/torrents/stop", 1) => (403, "Forbidden".into()),
@@ -337,7 +337,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_login_the_server_does_not_confirm_is_an_error() {
         // qBittorrent answers 200 with "Fails." on bad credentials, so the STATUS
         // is not enough - the body has to be read.
@@ -350,7 +350,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_204_login_response_is_success() {
         // qBittorrent >= 4.6 returns 204 No Content (empty body) on success.
         let s = FakeQbit::start(|key, _| match key {
@@ -362,7 +362,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_403_re_logs_in_and_replays_the_request() {
         // The SID cookie expires; the connector must recover silently rather than
         // surfacing a 403 to the user mid-download.
@@ -385,7 +385,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn status_maps_a_live_torrent_onto_the_port_shape() {
         let s = FakeQbit::start(healthy);
         let st = s.client().status("abc").unwrap().expect("a status");
@@ -404,7 +404,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn status_is_none_for_a_hash_the_server_does_not_know() {
         let s = FakeQbit::start(|key, _| match key {
             "GET /api/v2/torrents/info" => (200, "[]".into()),
@@ -416,7 +416,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn an_errored_torrent_carries_its_state_as_the_error() {
         let s = FakeQbit::start(|key, _| match key {
             "GET /api/v2/torrents/info" => (
@@ -431,7 +431,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn add_takes_the_hash_straight_from_a_magnet() {
         let s = FakeQbit::start(healthy);
         let req = AddArgs {
@@ -451,7 +451,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn add_fails_loudly_when_the_server_rejects_the_torrent() {
         let s = FakeQbit::start(|key, _| match key {
             "POST /api/v2/torrents/add" => (200, "Fails.".into()),
@@ -486,10 +486,7 @@ mod tests {
     const TORRENT: &[u8] = b"d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces0:ee";
 
     #[test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_link_qbittorrent_never_lists_reads_as_not_added_rather_than_as_a_lost_hash() {
         let s = FakeQbit::start(|key, _| match key {
             "GET /api/v2/torrents/info" => (200, "[]".into()),
@@ -507,10 +504,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_link_is_identified_by_the_torrent_that_appears_in_the_category() {
         let s = FakeQbit::start(|key, n| match (key, n) {
             ("GET /api/v2/torrents/info", 1) => (200, r#"[{"hash":"old"}]"#.into()),
@@ -523,10 +517,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_fetched_torrent_file_is_uploaded_and_answers_the_hash_it_came_with() {
         let s = FakeQbit::start(healthy);
         let req = AddArgs {
@@ -559,10 +550,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_torrent_file_qbittorrent_calls_invalid_is_refused_as_invalid() {
         let s = FakeQbit::start(|key, _| match key {
             "POST /api/v2/torrents/add" => (415, "Torrent file is not valid".into()),
@@ -576,10 +564,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn an_add_qbittorrent_answers_with_a_server_error_says_so() {
         let s = FakeQbit::start(|key, _| match key {
             "POST /api/v2/torrents/add" => (500, "internal error".into()),
@@ -597,10 +582,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_torrent_file_with_no_hash_is_found_by_the_category_diff() {
         let s = FakeQbit::start(|key, n| match (key, n) {
             ("GET /api/v2/torrents/info", 1) => (200, "[]".into()),
@@ -613,7 +595,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn the_lifecycle_verbs_hit_their_endpoints() {
         let s = FakeQbit::start(healthy);
         let c = s.client();
@@ -641,10 +623,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_qbittorrent_before_5_0_is_paused_and_resumed_by_the_old_names() {
         let s = FakeQbit::start(|key, _| match key {
             "POST /api/v2/torrents/stop" | "POST /api/v2/torrents/start" => {
@@ -669,10 +648,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_pause_qbittorrent_refuses_for_another_reason_is_not_retried_under_the_old_name() {
         let s = FakeQbit::start(|key, _| match key {
             "POST /api/v2/torrents/stop" => (409, "Conflict".into()),
@@ -689,10 +665,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn statuses_read_every_torrent_in_one_call_without_file_lists() {
         let s = FakeQbit::start(|key, _| match key {
             "GET /api/v2/torrents/info" => (

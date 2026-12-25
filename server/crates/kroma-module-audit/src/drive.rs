@@ -17,11 +17,9 @@ const CALL_MAX_TIME_SECS: u32 = 60;
 /// set, and requests to make once it is up. Without one, an audit still runs
 /// the module's jobs, events and the points it answers.
 #[derive(Debug, Clone, Default, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct Fixtures {
-    #[serde(default)]
     pub settings: BTreeMap<String, Value>,
-    #[serde(default)]
     pub requests: Vec<Ask>,
 }
 
@@ -33,7 +31,6 @@ pub struct Ask {
     #[serde(default = "get")]
     pub method: String,
     pub path: String,
-    #[serde(default)]
     pub body: Option<Value>,
 }
 

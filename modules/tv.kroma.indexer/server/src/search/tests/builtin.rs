@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use super::{db_pool, port_query, seed_row, DbHost};
 use crate::DownloadTarget;
 use crate::{admin, db, search};
@@ -29,6 +31,26 @@ fn resolving_a_plain_url_needs_the_indexers_session() {
         "http://tracker.invalid/dl/1"
     )
     .is_err());
+}
+
+#[test]
+fn a_changed_indexer_starts_a_new_session_and_the_others_keep_theirs() {
+    let pool = db_pool();
+    let host = DbHost::with_store(pool.clone());
+    install_definition(&host, "search-def", SEARCH_DEF);
+    let rows = ["builtin-changed", "builtin-same"]
+        .map(|id| builtin_row(id, "search-def", "http://tracker.invalid".into()));
+    let sessions = || {
+        rows.each_ref()
+            .map(|row| admin::builtin_session(&host, &pool, row).unwrap())
+    };
+
+    let before = sessions();
+    admin::invalidate_caps("builtin-changed");
+    let after = sessions();
+
+    assert!(!Arc::ptr_eq(&before[0], &after[0]));
+    assert!(Arc::ptr_eq(&before[1], &after[1]));
 }
 
 #[test]
@@ -148,7 +170,7 @@ pub(super) fn builtin_row(id: &str, definition_id: &str, url: String) -> db::Ind
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_builtin_search_runs_the_definition_and_hands_back_the_rows_it_parsed() {
     let pool = db_pool();
     let host = DbHost::with_store(pool.clone());
@@ -170,7 +192,7 @@ fn a_builtin_search_runs_the_definition_and_hands_back_the_rows_it_parsed() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_details_page_that_only_carries_a_magnet_resolves_to_that_magnet() {
     let pool = db_pool();
     let host = DbHost::with_store(pool.clone());
@@ -218,7 +240,7 @@ fn a_definition_with_no_download_rule_hands_the_url_back_untouched() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_builtin_grab_goes_out_through_the_indexers_own_session() {
     let pool = db_pool();
     let base = serve(b"d8:announce9:udp://x:0e", "application/x-bittorrent");

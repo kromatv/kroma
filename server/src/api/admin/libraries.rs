@@ -95,7 +95,6 @@ fn kind_label(def: &LibraryDef, _st: Option<&crate::model::LibraryStat>) -> Stri
 #[derive(Debug, Deserialize)]
 pub struct CreateLibraryBody {
     pub name: String,
-    #[serde(default)]
     pub kind: Option<String>,
     #[serde(default)]
     pub folders: Vec<String>,
@@ -147,13 +146,10 @@ fn new_library(name: String, kind: String, folders: Vec<String>) -> LibraryDef {
 
 #[derive(Debug, Default, Deserialize)]
 pub struct UpdateLibraryBody {
-    #[serde(default)]
     pub name: Option<String>,
-    #[serde(default)]
     pub kind: Option<String>,
-    #[serde(default)]
     pub folders: Option<Vec<String>>,
-    #[serde(rename = "autoScan", default)]
+    #[serde(rename = "autoScan")]
     pub auto_scan: Option<bool>,
 }
 

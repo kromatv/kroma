@@ -5,27 +5,26 @@ use serde::{Deserialize, Serialize};
 /// A user account. `password_hash` lives only in the DB layer and is never part
 /// of this (serialized) shape, so a `User` is always safe to send to clients.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct User {
     pub id: String,
     pub email: String,
     pub username: String,
-    #[serde(rename = "avatarUrl", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub avatar_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
     // An ISO-639 code; `None` falls back to the file's default track. Independent
     // of the UI `language` above (you might browse in French, watch in Japanese).
-    #[serde(rename = "audioLanguage", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub audio_language: Option<String>,
     // An ISO-639 code, or the sentinel `"off"` to force subtitles off; `None` is
     // no preference.
-    #[serde(rename = "subtitleLanguage", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub subtitle_language: Option<String>,
     pub permissions: Vec<Permission>,
     pub libraries: LibraryScope,
-    #[serde(rename = "createdAt")]
     pub created_at: String,
-    #[serde(rename = "hasPin")]
     pub has_pin: bool,
 }
 

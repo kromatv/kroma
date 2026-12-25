@@ -79,9 +79,7 @@ impl DefinitionStore {
     }
 
     pub fn is_populated(&self) -> bool {
-        std::fs::read_dir(&self.dir)
-            .map(|mut d| d.any(|e| e.as_ref().map(is_yml).unwrap_or(false)))
-            .unwrap_or(false)
+        std::fs::read_dir(&self.dir).is_ok_and(|entries| entries.flatten().any(|e| is_yml(&e)))
     }
 
     /// List cached definitions (lightweight metadata), sorted by name.
