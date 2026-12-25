@@ -45,7 +45,7 @@ fn a_request_flapping_between_partial_and_available_is_told_once_per_status() {
         RequestStatus::PartiallyAvailable,
         RequestStatus::Available,
     ] {
-        notify_requester(&state, &req, status, "/requests");
+        notify_requester(&state, &req, status);
     }
 
     let inbox = told(&state, &user);
@@ -69,8 +69,8 @@ fn two_requests_reaching_the_same_status_are_two_pieces_of_news() {
         &user,
     );
 
-    notify_requester(&state, &dune, RequestStatus::Available, "/requests");
-    notify_requester(&state, &arrival, RequestStatus::Available, "/requests");
+    notify_requester(&state, &dune, RequestStatus::Available);
+    notify_requester(&state, &arrival, RequestStatus::Available);
 
     assert_eq!(told(&state, &user).len(), 2);
 }
