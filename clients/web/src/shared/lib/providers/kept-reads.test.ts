@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { forgetAccount, saveSession, UserId } from '@kromatv/client/accounts';
 import { QueryClient } from '@tanstack/react-query';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { memoryCaches } from '../device/cache-storage.fixture';
 import { keepReads } from './kept-reads';
 
@@ -46,10 +46,6 @@ beforeEach(() => {
   localStorage.clear();
   browser = memoryCaches();
   vi.stubGlobal('caches', browser);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 it('has nothing to draw on the first visit', async () => {

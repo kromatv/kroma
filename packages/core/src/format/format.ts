@@ -201,7 +201,13 @@ export function channelLabel(ch: number | null | undefined): string | null {
 
 /** The commit as it should be READ - flagged when the tree it was built from had
  * uncommitted changes, since that hash alone no longer describes the binary. */
-export function commitLabel(commit: string | null | undefined, dirty: boolean): string | null {
+export function commitLabel({
+  commit,
+  dirty,
+}: {
+  commit?: string | null;
+  dirty: boolean;
+}): string | null {
   if (!commit) {
     return null;
   }

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { type FilmBeginning, readBeginning } from './film-beginning';
 
 const PLAYLIST = '/api/items/i1/hls/aac/0/0/parts.m3u8?t=tok';
@@ -74,7 +74,6 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.advanceTimersByTime(3_600_000);
 });
-afterEach(() => vi.useRealTimers());
 
 it('reads the playlist and where it is asked for from then on', async () => {
   const { beginning } = await arriving([part(0)]);

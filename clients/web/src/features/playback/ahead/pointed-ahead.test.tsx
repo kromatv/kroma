@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { ItemId } from '@kromatv/client/media';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { PointedAhead } from '#web/features/playback/ahead/pointed-ahead.component';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { person, showOnStage } from '#web/shared/lib/providers/page-stage.fixture';
@@ -63,11 +61,6 @@ const ready = () => screen.queryByText(/ahead$/)?.textContent ?? null;
 beforeEach(() => {
   hold.isFar = true;
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
 });
 
 it('gets a film ready once the mouse has rested on its poster', async () => {

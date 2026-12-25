@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import {
   dialog,
   openPage,
@@ -26,8 +25,6 @@ async function openRules(answers: Server = {}) {
   await screen.findByText('cleanup.rulesNote');
   return page;
 }
-
-afterEach(cleanup);
 
 describe('the rule of a library', () => {
   it('is written by choosing after how many days', async () => {

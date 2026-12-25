@@ -102,21 +102,7 @@ export function safeLabel(value: string | null | undefined, max?: number): strin
 
 /** The text dictionary a TV publishes. Keys are short, as DNS-SD prefers. */
 export function beaconTxt(record: BeaconRecord): Record<string, string> {
-  const common = {
-    v: RECORD_VERSION,
-    state: record.state,
-    name: record.name,
-    platform: record.platform,
-  };
-  return record.state === 'waiting'
-    ? {
-        ...common,
-        server: record.server,
-        handle: record.handle,
-        check: record.check,
-        proof: record.proof,
-      }
-    : { ...common, receiver: record.receiver };
+  return { v: RECORD_VERSION, ...record };
 }
 
 /** Read a record back, or null if it is not one this build understands.
@@ -129,39 +115,8 @@ export function parseBeaconTxt(txt: Record<string, string>): BeaconRecord | null
   if (!parsed.success) {
     return null;
   }
-  const record = parsed.data;
-  const name = safeLabel(record.name);
-  const platform = safeLabel(record.platform);
-  return record.state === 'waiting'
-    ? {
-        state: 'waiting',
-        name,
-        platform,
-        server: record.server,
-        handle: record.handle,
-        check: record.check,
-        proof: record.proof,
-      }
-    : { state: 'ready', name, platform, receiver: record.receiver };
-}
-
-function watchRecords<T>(
-  bridge: LanDiscoveryBridge,
-  read: (record: BeaconRecord, service: LanService) => T | null,
-  onRows: (rows: T[]) => void,
-): () => void {
-  const browse = bridge.browse;
-  if (!browse) {
-    return () => undefined;
-  }
-  return browse((services) => {
-    const rows: T[] = services.flatMap((service) => {
-      const record = parseBeaconTxt(service.txt);
-      const row = record && read(record, service);
-      return row ? [row] : [];
-    });
-    onRows(rows);
-  });
+  const { v: _version, ...record } = parsed.data;
+  return { ...record, name: safeLabel(record.name), platform: safeLabel(record.platform) };
 }
 
 /** Everything this device can hear, split by what can be done with it. */
@@ -184,36 +139,36 @@ export function watchLanBeacons(
   bridge: LanDiscoveryBridge,
   onBeacons: (beacons: LanBeacons) => void,
 ): () => void {
-  return watchRecords(
-    bridge,
-    (record, service) => ({ record, name: record.name || service.name }),
-    (rows) => {
-      const beacons: LanBeacons = { pairable: [], receivers: [] };
-      for (const { record, name } of rows) {
-        if (record.state === 'waiting') {
-          beacons.pairable.push({
-            handle: HandoffHandle.parse(record.handle),
-            name,
-            platform: record.platform,
-            check: record.check,
-            // Only the server knows. A grant sent without the check is refused with
-            // `checkRequired`, and the picker asks then.
-            confirmRequired: false,
-            via: 'lan',
-            proof: record.proof,
-            server: record.server,
-          });
-        } else {
-          beacons.receivers.push({
-            receiverId: record.receiver,
-            name,
-            platform: record.platform,
-          });
-        }
-      }
-      onBeacons(beacons);
-    },
-  );
+  if (!bridge.browse) {
+    return () => undefined;
+  }
+  return bridge.browse((services) => {
+    const heard = services.flatMap(({ name, txt }) => {
+      const record = parseBeaconTxt(txt);
+      return record ? [{ ...record, name: record.name || name }] : [];
+    });
+    onBeacons({
+      pairable: heard.filter((record) => record.state === 'waiting').map(waitingTv),
+      receivers: heard
+        .filter((record) => record.state === 'ready')
+        .map(({ receiver, name, platform }) => ({ receiverId: receiver, name, platform })),
+    });
+  });
+}
+
+function waitingTv({
+  state: _state,
+  handle,
+  ...record
+}: Extract<BeaconRecord, { state: 'waiting' }>): DiscoveredTv {
+  return {
+    ...record,
+    handle: HandoffHandle.parse(handle),
+    // Only the server knows. A grant sent without the check is refused with
+    // `checkRequired`, and the picker asks then.
+    confirmRequired: false,
+    via: 'lan',
+  };
 }
 
 /** The TVs the server can see from the two devices' addresses. Works wherever
@@ -225,32 +180,22 @@ export function serverSource(client: KromaClient, everyMs = 3000): TvDiscoverySo
       let stopped = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
 
-      const wait = () => {
+      const tick = async () => {
+        // A dropped poll is not a TV going away, so the last good list stays.
+        const rows = await client.handoff.devices().catch(() => null);
         if (stopped) {
           return;
         }
-        timer = setTimeout(() => void tick(), everyMs);
-      };
-
-      const tick = async () => {
-        try {
-          const rows = await client.handoff.devices();
-          if (!stopped) {
-            onRows(rows.map((row) => ({ ...row, via: 'server' as const })));
-          }
-        } catch {
-          /* keep the last good list: a dropped poll is not a TV going away */
+        if (rows) {
+          onRows(rows.map((row) => ({ ...row, via: 'server' })));
         }
-        wait();
+        timer = setTimeout(() => void tick(), everyMs);
       };
 
       void tick();
       return () => {
         stopped = true;
-        if (timer) {
-          clearTimeout(timer);
-        }
-        timer = undefined;
+        clearTimeout(timer);
       };
     },
   };

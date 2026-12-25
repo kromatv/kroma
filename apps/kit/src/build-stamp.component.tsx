@@ -4,7 +4,7 @@ import { BUILD } from './build-info';
 
 export function BuildStamp() {
   const version = BUILD.version ? `v${BUILD.version}` : null;
-  const commit = commitLabel(BUILD.commit, BUILD.dirty);
+  const commit = commitLabel(BUILD);
   if (!version && !commit) {
     return null;
   }

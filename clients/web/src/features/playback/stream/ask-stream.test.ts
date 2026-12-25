@@ -1,12 +1,10 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { askStream } from '#web/features/playback/stream/ask-stream';
 import { askAhead } from '#web/features/playback/stream/stream-ahead';
 import { beginningOf, streamServer } from '#web/features/playback/stream/stream-beginning.fixture';
 
 const BEGINNING = 'https://home.test/hls/copy/0/0/parts/first';
 const MASTER = 'https://home.test/hls/copy/0/0/index.m3u8';
-
-afterEach(() => vi.unstubAllGlobals());
 
 function serving(answers: Record<string, () => Response>) {
   const { asked, fetch } = streamServer(answers);

@@ -1,5 +1,5 @@
 import type { Metadata } from '@kromatv/client/media';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   collectGenres,
   compareTitles,
@@ -46,8 +46,6 @@ describe('isSortMode', () => {
 });
 
 describe('sortTitles', () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it('does not mutate the input array', () => {
     const items = [title({ title: 'B' }), title({ title: 'A' })];
     const before = [...items];

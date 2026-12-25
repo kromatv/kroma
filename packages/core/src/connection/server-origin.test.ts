@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fakeFetch, hangingFetch } from './health-probe.fixture';
 import { resolveServerOrigin } from './server-origin';
 
@@ -59,8 +59,13 @@ describe('resolveServerOrigin', () => {
     expect(await resolveServerOrigin('media.example.net', { fetch: fakeFetch({}) })).toBeNull();
   });
 
-  it('ignores an empty address', async () => {
-    expect(await resolveServerOrigin('   ', { fetch: fakeFetch({}) })).toBeNull();
+  it('asks nobody about an empty address, nor about any where nothing can be fetched', async () => {
+    const asked = vi.spyOn(globalThis, 'fetch');
+
+    expect(await resolveServerOrigin('   ')).toBeNull();
+    expect(asked).not.toHaveBeenCalled();
+    vi.stubGlobal('fetch', undefined);
+    expect(await resolveServerOrigin('media.example.net')).toBeNull();
   });
 
   it('ignores a host that serves /api/health without an ok status', async () => {

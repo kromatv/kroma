@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { ItemId } from '@kromatv/client/media';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { HomeAhead } from '#web/features/playback/ahead/home-ahead.component';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { person, showOnStage } from '#web/shared/lib/providers/page-stage.fixture';
@@ -41,11 +39,6 @@ async function openHome() {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
 });
 
 it('gets ready what the viewer left last, once the page has settled', async () => {

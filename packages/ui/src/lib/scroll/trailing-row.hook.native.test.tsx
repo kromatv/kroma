@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTrailingRow } from './trailing-row.hook';
 
 const SETTLE_MS = 100;
@@ -15,10 +15,6 @@ const rest = () =>
 describe('the row a native grid trails', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it('stays behind a press and catches up once the focus rests', () => {

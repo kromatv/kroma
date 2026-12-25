@@ -108,13 +108,25 @@ function isReactNative(): boolean {
 }
 
 export function detectCapabilities(frameLimits?: DecoderFrameLimits): PlaybackCapabilities {
-  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
-  const isTizen = isTizenRuntime(ua);
-  const isWebOS = isWebOsRuntime(ua);
-  const isNative = isReactNative();
-  if (isTizen || isWebOS || isNative) {
-    const apple = isNative && Platform.OS === 'ios';
-    const tvAudio: AudioCapabilities = {
+  const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+  const onPlatform = isTizenRuntime(ua) || isWebOsRuntime(ua) || isReactNative();
+  return { ...(onPlatform ? platformCapabilities(ua) : browserCapabilities()), frameLimits };
+}
+
+function platformCapabilities(ua: string): PlaybackCapabilities {
+  const apple = isReactNative() && Platform.OS === 'ios';
+  return {
+    hevc: true,
+    hevc10bit: true,
+    h264: true,
+    // No platform reports its H.264 profiles, and a wrong yes draws nothing.
+    h26410bit: false,
+    av1: tvBrowserPlaysAv1(ua),
+    vp9: true,
+    // No platform reports its HDR systems, and a panel still draws the base layer of one it
+    // lacks, so all four are claimed.
+    hdr: { hdr10: true, hdr10Plus: true, dolbyVision: true, hlg: true },
+    audio: {
       aac: true,
       ac3: true,
       eac3: true,
@@ -124,27 +136,27 @@ export function detectCapabilities(frameLimits?: DecoderFrameLimits): PlaybackCa
       opus: true,
       mp3: true,
       vorbis: true,
-    };
-    return {
-      hevc: true,
-      hevc10bit: true,
-      h264: true,
-      // No platform reports its H.264 profiles, and a wrong yes draws nothing.
-      h26410bit: false,
-      av1: tvBrowserPlaysAv1(ua),
-      vp9: true,
-      // No platform reports its HDR systems, and a panel still draws the base layer of one it
-      // lacks, so all four are claimed.
-      hdr: { hdr10: true, hdr10Plus: true, dolbyVision: true, hlg: true },
-      frameLimits,
-      audio: tvAudio,
-      source: 'platform-tv',
-    };
-  }
+    },
+    source: 'platform-tv',
+  };
+}
 
-  const hevc = supportsType(PROBE.hevcMain) || supportsType(PROBE.hevcMainAlt);
-  const usingMse = !!(globalThis as { MediaSource?: unknown }).MediaSource;
-  const audio: AudioCapabilities = {
+function browserCapabilities(): PlaybackCapabilities {
+  return {
+    hevc: supportsType(PROBE.hevcMain) || supportsType(PROBE.hevcMainAlt),
+    hevc10bit: supportsType(PROBE.hevcMain10),
+    h264: supportsType(PROBE.h264High),
+    h26410bit: supportsType(PROBE.h264High10) && supportsType(PROBE.h264High444),
+    av1: supportsType(PROBE.av1Main),
+    vp9: supportsType(PROBE.vp9),
+    hdr: detectHdrFormats(),
+    audio: browserAudio(),
+    source: typeof globalThis.MediaSource === 'undefined' ? 'videoElement' : 'mediaSource',
+  };
+}
+
+function browserAudio(): AudioCapabilities {
+  return {
     aac: supportsType(AUDIO_PROBE.aac),
     ac3: supportsType(AUDIO_PROBE.ac3),
     eac3: supportsType(AUDIO_PROBE.eac3),
@@ -154,18 +166,6 @@ export function detectCapabilities(frameLimits?: DecoderFrameLimits): PlaybackCa
     opus: supportsType(AUDIO_PROBE.opus),
     mp3: supportsType(AUDIO_PROBE.mp3),
     vorbis: supportsType(AUDIO_PROBE.vorbis),
-  };
-  return {
-    hevc,
-    hevc10bit: supportsType(PROBE.hevcMain10),
-    h264: supportsType(PROBE.h264High),
-    h26410bit: supportsType(PROBE.h264High10) && supportsType(PROBE.h264High444),
-    av1: supportsType(PROBE.av1Main),
-    vp9: supportsType(PROBE.vp9),
-    hdr: detectHdrFormats(),
-    frameLimits,
-    audio,
-    source: usingMse ? 'mediaSource' : 'videoElement',
   };
 }
 

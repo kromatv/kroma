@@ -81,7 +81,6 @@ describe('one query cache per signed-in account', () => {
     result.current.queryClient.setQueryData(['kroma', BASE, 'playback', 'myList'], ['m1']);
     await vi.advanceTimersByTimeAsync(3000);
     unmount();
-    vi.useRealTimers();
 
     expect(disk.files.get(ANNAS_LOG)).toMatch(/myList"\]\t\d+\t\["m1"\]$/);
   });

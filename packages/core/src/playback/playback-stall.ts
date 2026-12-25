@@ -28,22 +28,7 @@ export function driveStallRecovery(
   onStalled: (stalled: boolean) => void,
 ): () => void {
   const watch = stallWatch();
-  let restartedAt = 0;
-
-  const apply = (step: StallStep, nowMs: number): void => {
-    if (step === 'nudge') {
-      target.nudge();
-      return;
-    }
-    if (step === 'recover' && target.recover()) {
-      return;
-    }
-    if (nowMs - restartedAt < RESTART_COOLDOWN_MS) {
-      return;
-    }
-    restartedAt = nowMs;
-    target.restart();
-  };
+  const climb = ladderOf(target);
 
   const id = setInterval(() => {
     const sample = target.sample();
@@ -54,13 +39,30 @@ export function driveStallRecovery(
     const { step, stalled } = watch.observe(sample, now);
     onStalled(stalled);
     if (step) {
-      apply(step, now);
+      climb(step, now);
     }
   }, STALL_POLL_MS);
 
   return () => {
     clearInterval(id);
     onStalled(false);
+  };
+}
+
+function ladderOf(target: StallTarget): (step: StallStep, nowMs: number) => void {
+  let restartedAt = 0;
+  return (step, nowMs) => {
+    if (step === 'nudge') {
+      target.nudge();
+      return;
+    }
+    if (step === 'recover' && target.recover()) {
+      return;
+    }
+    if (nowMs - restartedAt >= RESTART_COOLDOWN_MS) {
+      restartedAt = nowMs;
+      target.restart();
+    }
   };
 }
 

@@ -175,10 +175,10 @@ const visit = (url: string) => () => void Linking.openURL(url).catch(() => undef
 function useBuildFacts(): Fact[] {
   const t = useT();
   const { locale } = useI18n();
-  const { version, commit, dirty, branch, buildDate, repository } = buildInfo;
+  const { version, branch, buildDate, repository } = buildInfo;
   return [
     { label: t('about.appVersion'), value: `v${version}` },
-    { label: t('about.commit'), value: commitLabel(commit, dirty), mono: true },
+    { label: t('about.commit'), value: commitLabel(buildInfo), mono: true },
     { label: t('about.branch'), value: branch, mono: true },
     { label: t('about.buildDate'), value: formatBuildDate(buildDate, locale) },
     {
