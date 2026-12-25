@@ -34,7 +34,7 @@ function send(token: string, fetcher: Fetch) {
       ...(content && { 'content-type': content.type }),
     };
     const url = `${HOST}${content?.prefix ?? ''}/${APP}/${path}`;
-    const init = async () => ({ method, headers, body: content?.body });
+    const init = () => Promise.resolve({ method, headers, body: content?.body });
     const answer = await jsonCall(fetcher, { url, init, retryable: busy });
     if (!answer.ok) {
       throw new ApiError(answer.status, explain(answer.body), `Google Play ${method} ${path}`);
