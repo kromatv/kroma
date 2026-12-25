@@ -122,23 +122,26 @@ fn an_imported_film_is_on_disk_before_enrichment_matches_it() {
     assert_eq!(units(&host, RequestKind::Movie, MOVIE)[0].2, "available");
 }
 
-#[test]
-fn a_film_the_library_matched_is_available_until_its_file_goes() {
-    let host = host();
-    let _tmdb = tmdb();
-    monitor_movie(&host, &MonitorBody::default());
+fn film_matched(host: &StubHost) {
     for sql in [
         "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib1','L','movies','/x','now')".to_string(),
         "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','The Matrix','mkv','lib1','now')".to_string(),
         format!("INSERT INTO metadata_core (subject_kind,subject_id,tmdb_id,updated_at) VALUES ('item','m1',{MOVIE},0)"),
     ] {
-        exec(&host, &sql);
+        exec(host, &sql);
     }
+}
+
+#[test]
+fn a_film_the_library_matched_is_available_until_its_file_goes() {
+    let host = host();
+    let _tmdb = tmdb();
+    monitor_movie(&host, &MonitorBody::default());
+    film_matched(&host);
 
     reconcile_pass(&host).unwrap();
     let matched = units(&host, RequestKind::Movie, MOVIE)[0].2.clone();
-    exec(&host, "DELETE FROM items WHERE id = 'm1'");
-    exec(&host, "DELETE FROM metadata_core");
+    exec(&host, "UPDATE items SET absent_since = 1");
     reconcile_pass(&host).unwrap();
     grace_over(&host);
     let summary = reconcile_pass(&host).unwrap();
@@ -146,4 +149,18 @@ fn a_film_the_library_matched_is_available_until_its_file_goes() {
     assert_eq!(matched, "available");
     assert_eq!(units(&host, RequestKind::Movie, MOVIE)[0].2, "wanted");
     assert_eq!(summary.missing_again, 1);
+}
+
+#[test]
+fn a_film_monitored_after_its_file_went_stays_wanted() {
+    let host = host();
+    let _tmdb = tmdb();
+    film_matched(&host);
+    exec(&host, "UPDATE items SET absent_since = 1");
+    monitor_movie(&host, &MonitorBody::default());
+
+    let summary = reconcile_pass(&host).unwrap();
+
+    assert_eq!(units(&host, RequestKind::Movie, MOVIE)[0].2, "wanted");
+    assert_eq!(summary.available, 0);
 }
