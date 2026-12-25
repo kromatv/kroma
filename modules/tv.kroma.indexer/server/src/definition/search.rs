@@ -20,6 +20,8 @@ pub struct Search {
     // Ordered: a field's `text` may reference an earlier `.Result.<name>`.
     #[serde(default)]
     pub fields: IndexMap<String, Field>,
+    #[serde(rename = "allowEmptyInputs", default)]
+    pub allow_empty_inputs: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -29,6 +31,7 @@ pub struct SearchPath {
     pub response: Option<ResponseSpec>,
     #[serde(default)]
     pub inputs: IndexMap<String, ScalarString>,
+    pub inheritinputs: Option<bool>,
     #[serde(default)]
     pub followredirect: bool,
     #[serde(default, deserialize_with = "de_string_or_seq")]
@@ -78,6 +81,7 @@ pub(super) fn de_search_paths<'de, D: serde::Deserializer<'de>>(
                 method: None,
                 response: None,
                 inputs: IndexMap::new(),
+                inheritinputs: None,
                 followredirect: false,
                 categories: Vec::new(),
             }),
