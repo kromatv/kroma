@@ -1,6 +1,7 @@
 use kroma_testing::is_paused;
 
-use super::super::session::testing::{registry, LIVE};
+use super::super::naming::session_dir;
+use super::super::session::testing::{registry, LIVE, PLAYLIST};
 use super::*;
 
 const FILM: &str = "itA:copy:0:a0";
@@ -44,6 +45,10 @@ async fn a_film_its_last_viewer_left_rests_at_once() {
 #[tokio::test]
 async fn a_beginning_read_since_it_was_opened_goes_on() {
     let (s, _dir) = registry("rest-read", 8, &[(FILM, LIVE), (ANOTHER, LIVE)]).await;
+    for key in [FILM, ANOTHER] {
+        let playlist = s.root.join(session_dir(key)).join("index.m3u8");
+        std::fs::write(playlist, PLAYLIST).expect("write the playlist");
+    }
     read(&s, FILM).await;
 
     s.rest_until_played(FILM).await;
@@ -51,6 +56,25 @@ async fn a_beginning_read_since_it_was_opened_goes_on() {
 
     assert!(!rests(&s, FILM).await);
     assert!(rests(&s, ANOTHER).await);
+}
+
+#[tokio::test]
+async fn a_remux_read_ahead_writes_the_opening_before_it_rests() {
+    let (s, _dir) = registry("rest-opening", 8, &[(FILM, LIVE)]).await;
+    let s = Arc::new(s);
+    let playlist = s.root.join(session_dir(FILM)).join("index.m3u8");
+
+    let resting = tokio::spawn({
+        let s = s.clone();
+        async move { s.rest_until_played(FILM).await }
+    });
+    sleep(Duration::from_millis(100)).await;
+    let waited = !resting.is_finished();
+    std::fs::write(playlist, PLAYLIST).expect("write the playlist");
+    resting.await.expect("a remux at rest");
+
+    assert!(waited);
+    assert!(rests(&s, FILM).await);
 }
 
 #[tokio::test(start_paused = true)]

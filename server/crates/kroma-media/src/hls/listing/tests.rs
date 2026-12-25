@@ -174,6 +174,72 @@ fn a_playlist_in_parts_does_not_say_that_each_begins_on_a_keyframe() {
     assert!(parts.contains("#EXT-X-MAP:URI=\"init.mp4\""));
 }
 
+fn half_seconds() -> String {
+    written(&[0.5; 9])
+}
+
+#[test]
+fn what_comes_after_the_prelude_goes_on_where_it_ends() {
+    let listed = entries(&listed_after(&half_seconds(), &written(&[10.4, 10.0])));
+
+    assert_eq!(listed[0], (0.5, "prelude_00000.m4s".to_string()));
+    assert_eq!(listed[7], (0.5, "prelude_00007.m4s".to_string()));
+    assert_eq!(
+        listed[8..],
+        named(&[
+            (1.6, "seg_00000.0of4.rest.m4s"),
+            (1.6, "seg_00000.1of4.rest.m4s"),
+            (1.6, "seg_00000.2of4.rest.m4s"),
+            (1.6, "seg_00000.3of4.rest.m4s"),
+            (10.0, "seg_00001.m4s"),
+        ])
+    );
+}
+
+#[test]
+fn a_segment_that_ends_with_the_prelude_is_not_listed_after_it() {
+    let listed = entries(&listed_after(&half_seconds(), &written(&[2.0; 7])));
+
+    assert_eq!(
+        listed[8..],
+        named(&[
+            (2.0, "seg_00002.0of1.rest.m4s"),
+            (6.0, "seg_00003-00005.m4s"),
+        ])
+    );
+}
+
+#[test]
+fn what_is_listed_after_the_prelude_never_changes_as_the_film_grows() {
+    let seconds = [2.5, 3.0, 1.0, 9.0, 2.0, 2.0, 2.0];
+    let listed = |count: usize| entries(&listed_after(&half_seconds(), &written(&seconds[..count])));
+
+    let all = listed(seconds.len());
+
+    for count in 0..seconds.len() {
+        let so_far = listed(count);
+        assert_eq!(so_far, all[..so_far.len()], "{count} segments in");
+    }
+}
+
+#[test]
+fn the_prelude_alone_is_listed_with_the_header_of_a_whole_playlist() {
+    let written = HEAD.replace("DURATION:4", "DURATION:1") + "#EXT-X-INDEPENDENT-SEGMENTS\n";
+
+    let listed = listed_after(&half_seconds(), &written);
+
+    assert_eq!(entries(&listed).len(), 8);
+    assert!(listed.contains("#EXT-X-TARGETDURATION:6\n"), "{listed}");
+    assert!(!listed.contains(INDEPENDENT), "{listed}");
+}
+
+#[test]
+fn a_film_that_ends_after_the_prelude_says_so() {
+    let listed = listed_after(&half_seconds(), &(written(&[4.0, 1.0]) + END));
+
+    assert!(listed.ends_with("seg_00001.0of1.rest.m4s\n#EXT-X-ENDLIST\n"), "{listed}");
+}
+
 #[test]
 fn a_stock_is_twelve_seconds_of_film_a_player_is_told_of() {
     assert!(has_its_stock(&written(&[2.0; 6]), 0.0));

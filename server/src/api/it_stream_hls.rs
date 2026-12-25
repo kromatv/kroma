@@ -149,14 +149,13 @@ async fn the_playlist_in_parts_lists_names_the_session_answers() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(headers.get("x-hls-start").unwrap(), "0.000");
     let playlist = String::from_utf8(playlist.to_vec()).unwrap();
-    let part = playlist
-        .lines()
-        .find(|line| line.starts_with("seg_"))
-        .expect("a part");
-    assert!(part.starts_with("seg_00000.0of"), "{part}");
-    let (status, headers, _) = asked(&t, &child(&id, "copy", part)).await;
-    assert_eq!(status, StatusCode::OK);
-    assert_eq!(headers.get("content-type").unwrap(), "video/iso.segment");
+    for part in ["prelude_00000.m4s", "seg_00002.0of1.rest.m4s"] {
+        let listed = playlist.lines().find(|line| line.starts_with(part));
+        let part = listed.expect("a part");
+        let (status, headers, _) = asked(&t, &child(&id, "copy", part)).await;
+        assert_eq!(status, StatusCode::OK, "{part}");
+        assert_eq!(headers.get("content-type").unwrap(), "video/iso.segment");
+    }
 }
 
 #[tokio::test]

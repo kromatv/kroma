@@ -3,6 +3,7 @@ use super::super::leading::testing::{
     sound_bytes, sounds,
 };
 use super::super::retime::testing::{decode_times, index_times, segment_at};
+use super::super::boxes::top;
 use super::*;
 
 const SCENE: [Picture; 6] = [
@@ -24,8 +25,8 @@ fn cut(of: u32) -> Vec<Vec<u8>> {
 }
 
 #[test]
-fn a_segment_is_named_in_parts_of_half_a_second() {
-    let names: Vec<String> = Part::all(7, 1.6).map(Part::name).collect();
+fn a_segment_is_named_in_parts_no_longer_than_asked_for() {
+    let names: Vec<String> = Part::all(7, 1.6, 0.5).map(Part::name).collect();
 
     assert_eq!(
         names,
@@ -40,17 +41,17 @@ fn a_segment_is_named_in_parts_of_half_a_second() {
 
 #[test]
 fn a_part_is_known_by_the_name_it_was_given() {
-    for part in Part::all(12_345, 9.7) {
+    for part in Part::all(12_345, 9.7, 0.5) {
         assert_eq!(Part::of_name(&part.name()), Some(part));
     }
 }
 
 #[test]
 fn a_segment_is_one_part_at_least_and_a_long_one_is_not_cut_ever_finer() {
-    assert_eq!(Part::all(0, 0.0).count(), 1);
-    assert_eq!(Part::all(0, 0.5).count(), 1);
-    assert_eq!(Part::all(0, 32.0).count(), 64);
-    assert_eq!(Part::all(0, 900.0).count(), 64);
+    assert_eq!(Part::all(0, 0.0, 0.5).count(), 1);
+    assert_eq!(Part::all(0, 0.5, 0.5).count(), 1);
+    assert_eq!(Part::all(0, 32.0, 0.5).count(), 64);
+    assert_eq!(Part::all(0, 900.0, 0.5).count(), 64);
 }
 
 #[test]
@@ -74,7 +75,7 @@ fn a_name_nothing_gave_is_no_part() {
 
 #[test]
 fn a_part_lasts_its_share_of_the_segment() {
-    let seconds: f64 = Part::all(0, 4.2).map(|part| part.seconds(4.2)).sum();
+    let seconds: f64 = Part::all(0, 4.2, 0.5).map(|part| part.seconds(4.2)).sum();
 
     assert!((seconds - 4.2).abs() < 1e-9, "{seconds}");
 }

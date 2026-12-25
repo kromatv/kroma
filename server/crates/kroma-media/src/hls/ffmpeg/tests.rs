@@ -44,7 +44,11 @@ fn keyframes_from_the_first(film: &Path) -> Vec<i64> {
 fn segments_carry_no_index_so_each_one_opens_on_its_keyframe_s_own_time() {
     let mut cmd = Command::new("ffmpeg");
 
-    hls_output(&mut cmd, Path::new("session"));
+    hls_output(
+        &mut cmd,
+        Path::new("session"),
+        (2.0, "independent_segments"),
+    );
 
     let args: Vec<String> = cmd
         .as_std()
@@ -70,6 +74,7 @@ fn remux(video: VideoMode, audio: AudioMode) -> Remux<'static> {
         start_secs: 0.0,
         burst: false,
         pipeline: ON_THE_CPU,
+        prelude: false,
     }
 }
 
@@ -87,7 +92,10 @@ fn line_of(remux: &Remux<'_>) -> String {
 fn a_picture_that_is_copied_is_neither_decoded_nor_filtered() {
     let line = line_of(&remux(VideoMode::Copy, AudioMode::Copy));
 
-    assert!(line.starts_with("-v error -nostdin -threads 1 "), "{line}");
+    assert!(
+        line.starts_with("-v error -nostdin -threads 1 -copytb 1 "),
+        "{line}"
+    );
     assert!(line.contains(" -c:v copy -c:a copy "), "{line}");
     assert!(!line.contains("-vf"), "{line}");
     assert!(!line.contains("-force_key_frames"), "{line}");
@@ -169,6 +177,38 @@ fn everything_a_remux_writes_lands_in_its_session() {
         "{line}"
     );
     assert!(line.ends_with(" /cache/session/index.m3u8"), "{line}");
+}
+
+#[test]
+fn a_prelude_is_cut_by_the_clock_out_of_the_same_tracks_as_the_segments() {
+    let with_prelude = Remux {
+        start_secs: 62.5,
+        prelude: true,
+        ..remux(VideoMode::Copy, AudioMode::AacNight)
+    };
+
+    let line = line_of(&with_prelude);
+
+    let (segments, prelude) = line
+        .split_once(" /cache/session/index.m3u8 ")
+        .expect("two outputs");
+    let (tracks, _) = prelude
+        .split_once(" -to 67.100 -f hls -hls_time 0.5 ")
+        .expect("an end");
+    assert!(
+        tracks.starts_with("-map 0:v:0 -map 0:a:2 -c:v copy -af "),
+        "{tracks}"
+    );
+    assert!(segments.contains(tracks), "{segments}");
+    assert!(
+        prelude.contains(" -hls_flags split_by_time+temp_file "),
+        "{prelude}"
+    );
+    assert!(
+        prelude.ends_with(" /cache/session/prelude/index.m3u8"),
+        "{prelude}"
+    );
+    assert!(!line_of(&remux(VideoMode::Copy, AudioMode::Copy)).contains("prelude"));
 }
 
 #[test]
