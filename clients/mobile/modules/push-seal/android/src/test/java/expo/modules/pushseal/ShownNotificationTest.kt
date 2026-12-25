@@ -4,11 +4,14 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+private const val UNOPENED = "New notification"
+
 class ShownNotificationTest {
   @Test
   fun `the words and the picture go where Android draws them from`() {
     val fields = shownFields(
       JSONObject("""{"title":"Dune","body":"Ready to watch","imageUrl":"https://img/p.jpg"}"""),
+      UNOPENED,
     )
 
     val expected = mapOf(
@@ -28,6 +31,7 @@ class ShownNotificationTest {
           |"category":"request_review","actions":[{"id":"approve"}]}
         """.trimMargin(),
       ),
+      UNOPENED,
     )
 
     assertEquals("""{"kind":"movie"}""", fields["subject"])
@@ -38,7 +42,15 @@ class ShownNotificationTest {
   }
 
   @Test
-  fun `one that could not be opened says who sent it`() {
-    assertEquals(mapOf("gcm.n.e" to "1", "gcm.n.title" to "KROMA"), shownFields(null))
+  fun `one that could not be opened says who sent it and that something is new`() {
+    val expected = mapOf("gcm.n.e" to "1", "gcm.n.title" to "KROMA", "gcm.n.body" to UNOPENED)
+    assertEquals(expected, shownFields(null, UNOPENED))
+  }
+
+  @Test
+  fun `a notification with a title alone stays without a body`() {
+    val fields = shownFields(JSONObject("""{"title":"Dune"}"""), UNOPENED)
+
+    assertEquals(mapOf("gcm.n.e" to "1", "gcm.n.title" to "Dune"), fields)
   }
 }

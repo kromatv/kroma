@@ -49,11 +49,15 @@ const SEALED = 'v1.V3VvUBxM5kA.AAECAwQFBgcICQoL';
 const LONGEST = `v1.V3VvUBxM5kA.${'A'.repeat(3825)}`;
 
 describe('a sealed notification', () => {
-  it('reaches Apple as its sealed text, under a name and nothing else', () => {
+  it('reaches Apple as its sealed text, under a name and that something is new', () => {
     const payload = apnsPayload(notification({ title: undefined, sealed: SEALED }));
 
     expect(payload).toEqual({
-      aps: { alert: { title: 'KROMA' }, sound: 'default', 'mutable-content': 1 },
+      aps: {
+        alert: { title: 'KROMA', 'loc-key': 'New notification' },
+        sound: 'default',
+        'mutable-content': 1,
+      },
       id: 'n1',
       sealed: SEALED,
     });

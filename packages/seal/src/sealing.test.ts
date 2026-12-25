@@ -7,13 +7,16 @@ import { createSealing } from './sealing';
 const HOME = { server: 'https://home.example', endpoint: 'v1.GRANT' };
 
 function phone(text: string | null = null) {
-  const vault = { text };
+  const vault = {
+    text,
+    write: vi.fn(async (next: string) => {
+      vault.text = next;
+    }),
+  };
   const sealing = createSealing({
     channel: 'push',
     read: async () => vault.text,
-    write: async (next) => {
-      vault.text = next;
-    },
+    write: vault.write,
   });
   return { vault, sealing };
 }
@@ -66,6 +69,26 @@ describe('keeping the keys of sealed registrations', () => {
     expect(keptKeys(vault.text).map(({ id }) => id)).toEqual(
       [vectors.key.id].concat(['id0', 'id1', 'id2', 'id3', 'id4', 'id5', 'id6']),
     );
+  });
+
+  it('keeps both keys when two registrations agree on one at once', async () => {
+    const { sealing } = phone();
+    const next = { ...HOME, endpoint: 'v1.NEXT' };
+
+    await Promise.all([agree(sealing), agree(sealing, next)]);
+
+    expect(await sealing.covers(HOME)).toBe(true);
+    expect(await sealing.covers(next)).toBe(true);
+  });
+
+  it('keeps the next key after one the vault refused', async () => {
+    const { vault, sealing } = phone();
+    vault.write.mockRejectedValueOnce(new Error('locked'));
+
+    await expect(agree(sealing)).rejects.toThrow('locked');
+    await agree(sealing);
+
+    expect(await sealing.covers(HOME)).toBe(true);
   });
 
   it('keeps nothing from an answer that is no ciphertext', async () => {

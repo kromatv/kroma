@@ -14,7 +14,8 @@ class SealedMessagingService : ExpoFirebaseMessagingService() {
   }
 
   private fun opened(message: RemoteMessage, sealed: String): RemoteMessage {
-    val fields = shownFields(readKeys(this)?.let { openSealed(sealed, it) })
+    val notification = readKeys(this)?.let { openSealed(sealed, it) }
+    val fields = shownFields(notification, getString(R.string.push_unopened))
     val extras = message.toIntent().extras ?: return message
     extras.remove("sealed")
     fields.forEach(extras::putString)

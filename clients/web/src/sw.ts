@@ -17,6 +17,8 @@ import { PRESS_MESSAGE, type PressTab, pressButton } from './shared/lib/device/p
 // clients/registration/skipWaiting. Narrowing it here is the standard idiom.
 declare const self: ServiceWorkerGlobalScope;
 
+declare const UNOPENED_PUSH: Readonly<Record<string, string>>;
+
 // Take over as soon as an updated worker is installed rather than waiting for
 // every tab to close: a stale worker showing the old notification format is
 // worse than a momentary swap.
@@ -49,7 +51,7 @@ self.addEventListener('fetch', (event) => {
 const TAKEN_MS = 1500;
 
 async function show(event: PushEvent): Promise<void> {
-  const { title, options } = await noticeOf(event.data, pushKeys);
+  const { title, options } = await noticeOf(event.data, pushKeys, UNOPENED_PUSH);
   await self.registration.showNotification(title, options);
 }
 

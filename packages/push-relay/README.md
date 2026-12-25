@@ -42,8 +42,10 @@ relay's payload, `worker/index.ts` for the routes.
 
 A server that agreed on a key with the app sends `{id, sealed, urgency}`, and the
 relay passes `sealed` on without being able to open it: Apple gets a payload that
-says `KROMA` until the app's extension has opened it, Google one the app opens
-before it shows anything. The relay still sees which phone it is for, when, and
+says `KROMA` and `New notification` until the app's extension has opened it,
+Google one the app opens before it shows anything. `New notification` is a
+`loc-key`: the phone says it in its own language, from the app's
+`Localizable.xcstrings`. The relay still sees which phone it is for, when, and
 the size to the nearest 256 bytes. An app too old to open a sealed notification
 has its notifications sent in the clear, as `{id, title, body, ...}`.
 

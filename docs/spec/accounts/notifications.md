@@ -253,6 +253,10 @@ device that shows it, and by nobody that carries it in between. An app too old t
 sealed banner still gets one, in the clear, and an app that learns to is sealed at its next
 start with nothing to switch on.
 
+**ACCT-212** (SHIPPED) - A banner is never empty. One whose words the device could not open says
+that there is a new notification, in the reader's language, and a tap on it still opens the
+app.
+
 ## What a module may send
 
 Status: **SHIPPED**

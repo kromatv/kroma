@@ -43,7 +43,7 @@ describe('push', () => {
     expect(sw.shown).toHaveLength(2);
     expect(shownAt(sw, 0).title).toBe('KROMA');
     expect(shownAt(sw, 1).title).toBe('KROMA');
-    expect(shownAt(sw, 0).options.body).toBe('');
+    expect(shownAt(sw, 0).options.body).toBe('New notification');
   });
 
   it('opens a sealed notification with the key it names', async () => {
@@ -63,7 +63,7 @@ describe('push', () => {
 
     await sw.fire('push', pushEvent({ sealed: await sealJson(KEY, JSON.stringify(payload())) }));
 
-    expect(shownAt(sw).title).toBe('KROMA');
+    expect(shownAt(sw)).toMatchObject({ title: 'KROMA', options: { body: 'New notification' } });
   });
 
   it('shows at most two action buttons', async () => {
