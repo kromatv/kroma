@@ -146,3 +146,10 @@ fn each_container_guesses_the_codec_it_most_often_carries() {
         assert_eq!(guessed.map(|video| video.codec), Some(codec.to_string()));
     }
 }
+
+#[test]
+fn a_file_says_how_long_it_lasts_or_nothing() {
+    let lengths = [&b"5.0215\n"[..], b"0.000", b"-1", b"N/A"].map(crate::probe::duration_of);
+
+    assert_eq!(lengths, [Some(5021), None, None, None]);
+}

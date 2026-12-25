@@ -1,6 +1,6 @@
 use super::super::boxes::{read_time, read_u32, top};
 use super::super::retime::testing::{AUDIO, VIDEO, decode_times, segment};
-use super::testing::{LATE_SOUND_EDITS, dubbed, edits, movie, trak};
+use super::testing::{LATE_SOUND_EDITS, MOVIE_TIMESCALE, dubbed, edits, movie, trak};
 use super::*;
 
 fn edit_entries(init: &[u8], track: u32) -> Vec<(u64, u64)> {
@@ -57,6 +57,36 @@ fn a_track_with_no_edit_list_is_the_one_the_others_are_late_against() {
     let delays = Delays::read(&init);
 
     assert_eq!((delays.on(VIDEO.0), delays.on(AUDIO.0)), (0, 51_408));
+}
+
+#[test]
+fn a_track_late_by_a_single_tick_is_delayed_by_it() {
+    let init = movie(&[
+        trak(VIDEO, Vec::new()),
+        trak((2, MOVIE_TIMESCALE), edits(0, &[(1, -1), (0, 0)])),
+    ]);
+
+    assert_eq!(Delays::read(&init).on(2), 1);
+}
+
+#[test]
+fn a_track_alone_loses_its_empty_edit_too() {
+    let init = movie(&[trak(AUDIO, edits(0, &LATE_SOUND_EDITS))]);
+
+    assert_eq!(edit_entries(&undelayed(init), AUDIO.0), [(0, 0)]);
+}
+
+#[test]
+fn a_movie_that_does_not_say_how_long_its_ticks_are_delays_nothing() {
+    let mut init = dubbed();
+    let at = init
+        .windows(4)
+        .position(|bytes| bytes == MOVIE_TIMESCALE.to_be_bytes())
+        .expect("the movie's timescale");
+    init[at..at + 4].fill(0);
+
+    assert_eq!(Delays::read(&init), Delays::default());
+    assert_eq!(undelayed(init.clone()), init);
 }
 
 #[test]

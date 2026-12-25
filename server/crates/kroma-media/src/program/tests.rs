@@ -311,3 +311,13 @@ fn unpacked(bytes: &[u8]) -> Vec<File> {
     assert!(rest.is_empty(), "nothing the list leaves out");
     files
 }
+
+#[test]
+fn a_length_of_nothing_is_not_told() {
+    let told = [None, Some(0), Some(1)].map(|length| {
+        let answer = timed(Response::default(), 0.0, length);
+        answer.headers().get("X-Media-Duration").cloned()
+    });
+
+    assert_eq!(told, [None, None, Some(HeaderValue::from_static("0.001"))]);
+}

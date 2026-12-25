@@ -344,6 +344,7 @@ over their own account is total, except over the maturity ceiling an admin set f
 | Grant / revoke admin | owner | no |
 | Install / update / remove modules | ✓ | no |
 | Monitor and unmonitor titles, edit quality rules | ✓ | no |
+| Write cleanup rules, mark titles to keep, remove watched files, put them back | ✓ | no |
 | Change server settings, run and cancel jobs | ✓ | no |
 | Create a Kids profile | ✓ | no |
 | Set a profile's maturity ceiling, blocks and allows | ✓ | no |

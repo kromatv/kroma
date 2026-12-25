@@ -105,3 +105,13 @@ async fn the_init_of_a_sound_track_that_starts_late_holds_no_empty_edit() {
 
     assert_eq!(super::super::delay::Delays::read(&served).on(AUDIO.0), 0);
 }
+
+#[test]
+fn a_segment_is_read_on_from_the_one_after_the_last_whose_sets_are_known() {
+    let carried = Carried::default();
+    carried.remember(5, Sets::default());
+
+    let from = [5, 6, 9].map(|idx| carried.nearest(idx).0);
+
+    assert_eq!(from, [5_u64.saturating_sub(LOOK_BACK), 6, 6]);
+}

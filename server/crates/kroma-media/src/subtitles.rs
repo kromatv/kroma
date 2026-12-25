@@ -26,9 +26,10 @@ pub fn is_text_codec(codec: &str) -> bool {
 /// bandwidth-bound, and a fixed ceiling times a 4K remux out and throws away
 /// the partial output, so the next attempt reads it all again.
 pub fn timeout_for(input: &str) -> Duration {
-    let size = std::fs::metadata(input).map(|m| m.len()).unwrap_or(0);
-    let secs = (size / READ_BYTES_PER_SEC).clamp(SHORTEST_BUDGET, LONGEST_BUDGET);
-    Duration::from_secs(secs)
+    let size = std::fs::metadata(input)
+        .map(|m| m.len())
+        .unwrap_or_default();
+    Duration::from_secs((size / READ_BYTES_PER_SEC).clamp(SHORTEST_BUDGET, LONGEST_BUDGET))
 }
 
 /// One ffmpeg pass writing each of `tracks` (a subtitle-relative index and
@@ -87,14 +88,14 @@ pub fn extract_vtt_as(
 }
 
 fn landed(tracks: &[(usize, PathBuf)], tmps: &[PathBuf]) -> usize {
-    let mut landed = 0;
-    for ((_, out), tmp) in tracks.iter().zip(tmps) {
-        match wrote_anything(tmp) && finalize(tmp, out) {
-            true => landed += 1,
-            false => drop(std::fs::remove_file(tmp)),
+    let written = tracks.iter().zip(tmps).filter(|((_, out), tmp)| {
+        let landed = wrote_anything(tmp) && finalize(tmp, out);
+        if !landed {
+            let _ = std::fs::remove_file(tmp);
         }
-    }
-    landed
+        landed
+    });
+    written.count()
 }
 
 // Text-subtitle decode is trivial; the cost is the demux read, so one thread
@@ -192,8 +193,34 @@ mod tests {
 
     #[test]
     fn a_budget_is_the_input_size_held_inside_the_band() {
+        let dir = kroma_testing::temp_dir("subtitles-budget");
+        let film = dir.path().join("film.mkv");
+        std::fs::File::create(&film)
+            .and_then(|film| film.set_len(200 * READ_BYTES_PER_SEC))
+            .unwrap();
+
+        let known = timeout_for(film.to_str().unwrap());
         let unknown = timeout_for("/films/nothing-here.mkv");
 
+        assert_eq!(known, Duration::from_secs(200));
         assert_eq!(unknown, Duration::from_secs(SHORTEST_BUDGET));
+    }
+
+    #[test]
+    fn a_track_with_no_cues_lands_nowhere_and_leaves_nothing_behind() {
+        let dir = kroma_testing::temp_dir("subtitles-landed");
+        let [worded, silent, worded_tmp, silent_tmp] =
+            ["a.vtt", "b.vtt", "a.part", "b.part"].map(|name| dir.path().join(name));
+        std::fs::write(&worded_tmp, "W").unwrap();
+        std::fs::write(&silent_tmp, "").unwrap();
+
+        let count = landed(
+            &[(0, worded.clone()), (1, silent.clone())],
+            &[worded_tmp, silent_tmp.clone()],
+        );
+
+        assert_eq!(count, 1);
+        assert_eq!(std::fs::read(worded).unwrap(), b"W");
+        assert!(!silent.exists() && !silent_tmp.exists());
     }
 }

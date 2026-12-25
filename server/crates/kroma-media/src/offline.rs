@@ -138,7 +138,7 @@ impl Store {
             return standing;
         }
         let room = std::fs::metadata(&recipe.input).map_or(0, |meta| meta.len());
-        if budget > 0 && room > budget {
+        if room > shelf::cap(budget) {
             return Readiness::StreamOnly;
         }
         self.make_room(room, budget);
@@ -154,7 +154,7 @@ impl Store {
     }
 
     fn begin_pass(&self, key: &str) -> u64 {
-        let pass = self.passes.fetch_add(1, Ordering::Relaxed) + 1;
+        let pass = self.passes.fetch_add(1, Ordering::Relaxed);
         if let Some(Job::Running { pass: current, .. }) = lock(&self.jobs).get_mut(key) {
             *current = Some(pass);
         }

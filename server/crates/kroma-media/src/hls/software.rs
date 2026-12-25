@@ -6,6 +6,8 @@
 //! the pipeline rather than by the title: a 4K source decoded down to 1080p is
 //! four times the decode of a 1080p one and lands on the same encoder.
 
+use crate::machine::cores;
+
 /// How much the software pipeline may spend per frame.
 ///
 /// `Quality` is what a box with headroom uses. `Realtime` buys throughput with a
@@ -104,12 +106,6 @@ impl Effort {
 fn load(source: (u32, u32), target: (u32, u32), cores: usize) -> f64 {
     let mpix = |(w, h): (u32, u32)| f64::from(w) * f64::from(h) / 1_000_000.0;
     (mpix(source) + mpix(target)) * ASSUMED_FPS / cores as f64
-}
-
-fn cores() -> usize {
-    std::thread::available_parallelism()
-        .map(std::num::NonZeroUsize::get)
-        .unwrap_or(4)
 }
 
 #[cfg(test)]

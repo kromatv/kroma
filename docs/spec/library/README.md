@@ -461,6 +461,8 @@ Status: **AGREED**
   concern, [`modules/`](../modules/). The library observes what appears; it does not fetch it.
   What the server wants to hold, and what it still lacks, is monitoring,
   [`monitoring.md`](monitoring.md).
+- **Removing what people have watched**, to free space, is a module an admin installs,
+  [`modules/cleanup.md`](../modules/cleanup.md).
 - **What a matched title technically is**, meaning containers, codecs, streams and artwork
   sizes, is [`media/`](../media/).
 - **Choosing what to send a client** at play time is [`playback/`](../playback/).

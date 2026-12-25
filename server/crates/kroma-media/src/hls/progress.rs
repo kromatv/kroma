@@ -69,7 +69,7 @@ impl Progress {
             // unset clock as a large negative rather than as `N/A`.
             "out_time_us" => {
                 if let Ok(us) = value.parse::<i64>() {
-                    self.out_time_ms = (us.max(0) / 1000) as u64;
+                    self.out_time_ms = u64::try_from(us).unwrap_or_default() / 1000;
                 }
             }
             "drop_frames" => keep(&mut self.dropped, value),

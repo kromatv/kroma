@@ -441,6 +441,7 @@ Status: **AGREED**
   [`library/`](../library/). The library observes; modules acquire.
 - **How acquisition judges a release** against what a title wants and holds is
   [`acquisition.md`](acquisition.md).
+- **Removing what people have watched**, to free space, is [`cleanup.md`](cleanup.md).
 - **Running the server**, meaning installing, enabling and diagnosing modules from the
   admin surface, is [`admin/`](../admin/).
 - **Registry wiring and precedence**, covering official-vs-added, shadowing, https and

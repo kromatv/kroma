@@ -36,6 +36,47 @@ fn a_tile_that_could_not_be_read_is_reported_with_its_cause() {
 }
 
 #[test]
+fn one_tile_alone_is_grabbed() {
+    let scratch = kroma_testing::temp_dir("tile-alone");
+    let input = kroma_testing::clip(scratch.path());
+
+    let landed = grab_tiles(
+        input.to_str().unwrap(),
+        scratch.path(),
+        &Plan::for_duration(5.0),
+        &[1],
+        Decode::Keyframes,
+        Footprint::LIGHT,
+        &|| false,
+    );
+
+    assert_eq!(landed.unwrap(), [1]);
+}
+
+fn taking(software: [Option<u64>; 2], hardware: [Option<u64>; 2]) -> Decode {
+    let mut software = software.into_iter();
+    let mut hardware = hardware.into_iter();
+    quicker(|decode| {
+        let took = match decode {
+            Decode::Hardware => hardware.next(),
+            Decode::Keyframes => software.next(),
+        };
+        took.flatten().map(Duration::from_millis)
+    })
+}
+
+#[test]
+fn hardware_is_kept_only_where_its_best_run_clearly_beats_the_best_in_software() {
+    let far_ahead = taking([Some(900), Some(400)], [Some(950), Some(100)]);
+    let barely_ahead = taking([Some(400), Some(900)], [Some(399), Some(900)]);
+    let failing = taking([Some(400), Some(400)], [None, None]);
+
+    assert_eq!(far_ahead, Decode::Hardware);
+    assert_eq!(barely_ahead, Decode::Keyframes);
+    assert_eq!(failing, Decode::Keyframes);
+}
+
+#[test]
 fn a_decode_path_states_its_own_input_flags() {
     assert_eq!(Decode::Hardware.args(), ["-hwaccel", "auto"]);
     assert_eq!(Decode::Keyframes.args(), ["-skip_frame", "nokey"]);

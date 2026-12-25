@@ -22,32 +22,28 @@ const REAP_INTERVAL: Duration = Duration::from_secs(30);
 // Under this age a session counts as being read: never evicted, whatever the
 // cap or the byte budget says.
 pub(super) const BUDGET_GRACE: Duration = Duration::from_secs(45);
+const GONE: &str = ".gone-";
 
 impl Sessions {
     // The routes are anonymous, so a session being read looks like one that was left: only one
     // that has gone quiet is taken.
     pub(super) async fn make_room(&self, map: &mut HashMap<String, Arc<Session>>) -> bool {
-        let mut freed = 0;
         while map.len() >= self.cap {
-            let Some((oldest, la)) = lru(map.iter()).await else {
+            let Some(oldest) = quietest(map).await else {
                 break;
             };
-            if Instant::now().duration_since(la) < BUDGET_GRACE {
-                break; // the oldest is being read, so every one of them is
-            }
-            freed += self.evict(map, &oldest).await;
+            self.evict(map, &oldest).await;
         }
-        // `bytes()` walks the whole cache and this runs with the sessions lock
-        // held, so an unlimited budget must not pay for a figure nothing reads.
-        if self.budget_bytes() != 0 {
-            let total = self.bytes().saturating_sub(freed);
-            self.enforce_budget(map, total).await;
-        }
+        self.trim(map, self.excess()).await;
         map.len() < self.cap
     }
 
-    pub(super) fn budget_bytes(&self) -> u64 {
-        self.budget.load(Ordering::Relaxed)
+    // An unlimited budget must not pay for a walk of the whole cache.
+    fn excess(&self) -> u64 {
+        match self.budget.load(Ordering::Relaxed) {
+            0 => 0,
+            budget => self.bytes().saturating_sub(budget),
+        }
     }
 
     // One that `opener` opened is the anchor they just left, so it goes now. Anyone else's goes
@@ -65,8 +61,7 @@ impl Sessions {
             if k == key || !same_program(k, key) {
                 continue;
             }
-            if s.opened_by(opener) || now.duration_since(*s.last_access.lock().await) >= BUDGET_GRACE
-            {
+            if s.opened_by(opener) || is_quiet(*s.last_access.lock().await, now) {
                 stale.push(k.clone());
             } else {
                 s.supersede();
@@ -79,49 +74,31 @@ impl Sessions {
         marked_a_transcode
     }
 
-    // Evict idle sessions oldest-first until the cache is under budget (0
-    // disables trimming). A session younger than BUDGET_GRACE is left alone
-    // even if that briefly exceeds the budget: dropping its segments would stall it.
-    async fn enforce_budget(&self, map: &mut HashMap<String, Arc<Session>>, mut total: u64) {
-        let budget = self.budget.load(Ordering::Relaxed);
-        if budget == 0 {
-            return;
-        }
-        while total > budget && map.len() > 1 {
-            let Some((k, la)) = lru(map.iter()).await else {
+    async fn trim(&self, map: &mut HashMap<String, Arc<Session>>, mut excess: u64) {
+        while excess > 0 && map.len() > 1 {
+            let Some(oldest) = quietest(map).await else {
                 break;
             };
-            if Instant::now().duration_since(la) < BUDGET_GRACE {
-                break; // the oldest is live, so the rest are too
-            }
-            total = total.saturating_sub(self.evict(map, &k).await);
+            excess = excess.saturating_sub(dir_bytes(&map[&oldest].dir));
+            self.evict(map, &oldest).await;
         }
     }
 
-    // Returns the bytes the session was holding, so a caller measuring the cache
-    // afterwards can discount a directory the discard has not unlinked yet.
-    pub(super) async fn evict(&self, map: &mut HashMap<String, Arc<Session>>, key: &str) -> u64 {
-        let Some(s) = map.remove(key) else { return 0 };
-        let _ = s.child.lock().await.start_kill();
-        let held = if self.budget_bytes() == 0 {
-            0
-        } else {
-            dir_bytes(&s.dir)
-        };
-        discard_dir(&s.dir);
-        held
+    pub(super) async fn evict(&self, map: &mut HashMap<String, Arc<Session>>, key: &str) {
+        if let Some(session) = map.remove(key) {
+            let _ = session.child.lock().await.start_kill();
+            discard_dir(&session.dir);
+        }
     }
 
     // The lock was free during the slow work, and a viewer may have pressed play since.
-    async fn evict_if_still_idle(&self, map: &mut HashMap<String, Arc<Session>>, key: &str) -> u64 {
+    async fn evict_if_still_idle(&self, map: &mut HashMap<String, Arc<Session>>, key: &str) {
         let idle = match map.get(key) {
-            Some(s) => s.idle_past_its_limit(Instant::now()).await,
-            None => return 0,
+            Some(session) => session.idle_past_its_limit(Instant::now()).await,
+            None => false,
         };
         if idle {
-            self.evict(map, key).await
-        } else {
-            0
+            self.evict(map, key).await;
         }
     }
 
@@ -150,22 +127,15 @@ impl Sessions {
             })
             .await;
         }
-        let mut freed = 0;
         {
             let mut map = self.inner.lock().await;
             for id in dead {
-                freed += self.evict_if_still_idle(&mut map, &id).await;
+                self.evict_if_still_idle(&mut map, &id).await;
             }
             self.serving.keep_only(&map).await;
         }
-        // Measured AFTER the idle evictions, or the budget would be enforced
-        // against directories that no longer exist and take a live viewer with
-        // them. Outside the lock: it is a full walk of the cache.
-        if self.budget_bytes() != 0 {
-            let total = self.bytes().saturating_sub(freed);
-            let mut map = self.inner.lock().await;
-            self.enforce_budget(&mut map, total).await;
-        }
+        let excess = self.excess();
+        self.trim(&mut *self.inner.lock().await, excess).await;
     }
 
     pub fn spawn_reaper(self: &Arc<Self>) {
@@ -214,18 +184,18 @@ impl Session {
     }
 }
 
-async fn lru<'a>(
-    sessions: impl Iterator<Item = (&'a String, &'a Arc<Session>)>,
-) -> Option<(String, Instant)> {
-    let mut victim: Option<(String, Instant)> = None;
-    for (k, s) in sessions {
-        let la = *s.last_access.lock().await;
-        match &victim {
-            Some((_, t)) if *t <= la => {}
-            _ => victim = Some((k.clone(), la)),
-        }
+pub(super) fn is_quiet(last_access: Instant, now: Instant) -> bool {
+    now.duration_since(last_access) >= BUDGET_GRACE
+}
+
+async fn quietest(map: &HashMap<String, Arc<Session>>) -> Option<String> {
+    let mut oldest = None;
+    for (key, session) in map {
+        let read = (*session.last_access.lock().await, key);
+        oldest = Some(oldest.map_or(read, |older| read.min(older)));
     }
-    victim
+    let (last_access, key) = oldest?;
+    is_quiet(last_access, Instant::now()).then(|| key.clone())
 }
 
 // A rename is one operation, so the name is free at once; the recursive delete goes to a blocking
@@ -234,7 +204,7 @@ pub(super) fn discard_dir(dir: &Path) {
     let Some(name) = dir.file_name().and_then(OsStr::to_str) else {
         return;
     };
-    let doomed = dir.with_file_name(format!("{name}.gone-{}", kroma_primitives::random_token()));
+    let doomed = dir.with_file_name(format!("{name}{GONE}{}", kroma_primitives::random_token()));
     if std::fs::rename(dir, &doomed).is_err() {
         return;
     }
@@ -258,9 +228,11 @@ fn prune_dir(dir: &Path, cutoff: u64) {
     }
 }
 
+// A directory on its way out no longer counts, though its files may still be there.
 pub(super) fn dir_bytes(dir: &Path) -> u64 {
     walkdir::WalkDir::new(dir)
         .into_iter()
+        .filter_entry(|e| !e.file_name().to_string_lossy().contains(GONE))
         .filter_map(Result::ok)
         .filter(|e| e.file_type().is_file())
         .filter_map(|e| e.metadata().ok())

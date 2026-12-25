@@ -3,8 +3,9 @@ use super::*;
 
 fn inner(capacity: usize, reserved: usize) -> Inner {
     Inner {
+        capacity,
         reserved,
-        ..Inner::new(capacity)
+        ..Inner::default()
     }
 }
 
@@ -54,7 +55,7 @@ fn a_lease_that_ran_out_gives_the_whole_budget_back() {
 
     gate.lease_until(now + Duration::from_secs(30));
 
-    assert_eq!(gate.effective(now + Duration::from_secs(31)), 7);
+    assert_eq!(gate.effective(now + Duration::from_secs(30)), 7);
 }
 
 #[test]
@@ -75,7 +76,7 @@ fn the_floor_never_hands_out_more_than_the_operator_allowed() {
 
 #[test]
 fn an_operator_asking_for_more_than_the_box_allows_gets_the_ceiling() {
-    assert_eq!(capacity_from(4), 4);
+    assert_eq!((capacity_from(1), capacity_from(4)), (1, 4));
     assert_eq!(capacity_from(99), 32);
 }
 
@@ -86,10 +87,17 @@ fn a_setting_of_zero_leaves_the_box_to_size_itself() {
 }
 
 #[test]
-fn a_pass_that_fits_beside_the_reserve_starts() {
-    let gate = inner(3, 0);
+fn a_box_left_to_size_itself_keeps_a_core_and_still_runs_a_pass_on_its_only_one() {
+    assert_eq!([1, 2, 8].map(all_but_one), [1, 1, 7]);
+}
 
-    let verdict = gate.fits(tile_4k(), host(3776, 1024, Swap::Calm));
+#[test]
+fn a_pass_that_fits_beside_the_reserve_to_the_byte_starts() {
+    let gate = inner(3, 0);
+    let mut roomy = host(3776, 256, Swap::Calm).unwrap();
+    roomy.memory.available += tile_4k().bytes();
+
+    let verdict = gate.fits(tile_4k(), Some(roomy));
 
     assert_eq!(verdict, Ok(()));
 }
@@ -159,14 +167,41 @@ fn a_host_that_publishes_no_memory_figures_is_held_to_the_count_alone() {
 }
 
 #[test]
-fn a_gate_with_every_slot_taken_admits_nobody() {
+fn a_gate_admits_until_its_slots_are_taken_and_again_once_one_comes_back() {
     let mut gate = inner(1, 0);
-    gate.in_use = 1;
+    let mut admitted = || {
+        let roomy = host(16_384, 8_192, Swap::Calm);
+        gate.admit(Footprint::LIGHT, roomy, Instant::now())
+    };
 
-    let admitted = gate.try_admit(Footprint::LIGHT, Instant::now());
+    assert!(admitted());
+    assert!(!admitted());
 
-    assert!(!admitted);
-    assert_eq!((gate.in_use, gate.committed), (1, 0));
+    assert_eq!((gate.in_use, gate.committed), (1, Footprint::LIGHT.bytes()));
+    gate.give_back(Footprint::LIGHT);
+    assert_eq!((gate.in_use, gate.committed), (0, 0));
+}
+
+#[test]
+fn a_pass_waits_for_its_slot_until_it_is_cancelled() {
+    let gate = Gate::of(1);
+
+    let first = gate.wait(Footprint::LIGHT, &|| false);
+    let second = gate.wait(Footprint::LIGHT, &|| true);
+
+    assert_eq!((first, second), (true, false));
+    assert_eq!(gate.inner.lock().unwrap().in_use, 1);
+}
+
+#[test]
+fn the_box_is_reserved_until_the_last_viewer_leaves() {
+    let mut gate = inner(7, 2);
+
+    gate.unreserve();
+    let one_left = gate.effective(Instant::now());
+    gate.unreserve();
+
+    assert_eq!((one_left, gate.effective(Instant::now())), (1, 7));
 }
 
 #[test]

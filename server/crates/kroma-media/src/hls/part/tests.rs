@@ -162,3 +162,16 @@ fn index_of_segment() -> Vec<u8> {
     let sidx = top(&whole, b"sidx").expect("an index");
     whole[sidx.start..sidx.inner().end].to_vec()
 }
+
+#[test]
+fn a_part_writes_its_decode_time_in_64_bits_and_no_flag() {
+    let part = &cut(3)[1];
+
+    let at = part
+        .windows(4)
+        .position(|kind| kind == b"tfdt")
+        .expect("a decode time")
+        + 4;
+
+    assert_eq!(part[at..at + 4], [1, 0, 0, 0]);
+}

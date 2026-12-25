@@ -1,3 +1,4 @@
+use std::num::NonZeroU32;
 use std::path::Path;
 
 use super::super::boxes::{Child, children, first, read_u32, top};
@@ -76,8 +77,8 @@ fn shows_pictures(init: &[u8], trak: &Child) -> bool {
         == Some(PICTURE)
 }
 
-fn rescaled(ticks: u64, to: u32, from: u32) -> u64 {
-    let (to, from) = (u128::from(to), u128::from(from));
+fn rescaled(ticks: u64, to: u32, from: NonZeroU32) -> u64 {
+    let (to, from) = (u128::from(to), u128::from(from.get()));
     u64::try_from((u128::from(ticks) * to + from / 2) / from).unwrap_or(u64::MAX)
 }
 

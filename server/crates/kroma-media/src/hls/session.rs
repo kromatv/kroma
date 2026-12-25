@@ -81,7 +81,7 @@ impl Session {
             start: Start::for_anchor(anchor, start),
             carried: Carried::default(),
             opener: asked.opener.map(str::to_owned),
-            superseded: AtomicBool::new(false),
+            superseded: AtomicBool::default(),
             _cpu: on_the_cpu.then(ffmpeg_gate::reserve),
         }
     }

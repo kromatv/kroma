@@ -8,7 +8,7 @@ use tracing::info;
 
 use crate::ffmpeg_gate::Footprint;
 use crate::ffmpeg_run::{run_capturing, run_capturing_cancellable, Cancel};
-use crate::input;
+use crate::{input, machine};
 
 use super::{Plan, TILE_H, TILE_W};
 
@@ -65,23 +65,26 @@ fn measure(input: &str, dur_s: f64, need: Footprint) -> Decode {
     if extract_one(input, at, &frame, Decode::Keyframes, need, &|| false).is_err() {
         return Decode::Keyframes;
     }
-    // Interleaved and best of two, so scheduling noise and any residual warming
-    // do not systematically favour one path.
-    let timed = |decode: Decode| -> Option<Duration> {
+    quicker(|decode| {
         let started = Instant::now();
-        extract_one(input, at, &frame, decode, need, &|| false)
-            .ok()
-            .map(|()| started.elapsed())
+        extract_one(input, at, &frame, decode, need, &|| false).ok()?;
+        Some(started.elapsed())
+    })
+}
+
+// Interleaved and best of two, so scheduling noise and any residual warming do
+// not systematically favour one path.
+fn quicker(mut timed: impl FnMut(Decode) -> Option<Duration>) -> Decode {
+    use Decode::{Hardware, Keyframes};
+    let runs = [Keyframes, Hardware, Keyframes, Hardware].map(|decode| (decode, timed(decode)));
+    let best = |path| {
+        let took = runs.iter().filter(|(decode, _)| *decode == path);
+        took.filter_map(|(_, took)| *took).min()
     };
-    let runs = [
-        timed(Decode::Keyframes),
-        timed(Decode::Hardware),
-        timed(Decode::Keyframes),
-        timed(Decode::Hardware),
-    ];
-    let software = [runs[0], runs[2]].into_iter().flatten().min();
-    let hardware = [runs[1], runs[3]].into_iter().flatten().min();
-    let faster = matches!((software, hardware), (Some(sw), Some(hw)) if hw.as_secs_f64() < sw.as_secs_f64() * HWACCEL_MARGIN);
+    let (software, hardware) = (best(Keyframes), best(Hardware));
+    let faster = software
+        .zip(hardware)
+        .is_some_and(|(sw, hw)| hw < sw.mul_f64(HWACCEL_MARGIN));
     info!(
         hwaccel = faster,
         sw = ?software,
@@ -163,7 +166,7 @@ pub fn fill_gaps(scratch: &Path, count: u32) {
         )))
         .args(["-frames:v", "1"])
         .arg(&black);
-    if run_capturing(cmd, TILE_TIMEOUT).is_ok() && black.exists() {
+    if run_capturing(cmd, TILE_TIMEOUT).is_ok() {
         for index in missing {
             let _ = std::fs::copy(&black, scratch.join(name_of(index)));
         }
@@ -180,10 +183,7 @@ pub(super) fn name_of(index: u32) -> String {
 // handful of workers hides the latency and past that extra processes only
 // thrash shared storage.
 fn workers() -> usize {
-    std::thread::available_parallelism()
-        .map(std::num::NonZeroUsize::get)
-        .unwrap_or(4)
-        .clamp(2, MAX_WORKERS)
+    machine::cores().clamp(2, MAX_WORKERS)
 }
 
 // `-ss` before `-i` is a fast input seek: ffmpeg jumps to the GOP at `at_s`

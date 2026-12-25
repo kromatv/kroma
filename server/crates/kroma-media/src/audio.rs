@@ -9,7 +9,7 @@ pub use kroma_primitives::pcm::{Pcm, SampleFormat};
 use crate::ffmpeg_gate::Footprint;
 use crate::ffmpeg_run::run_capturing_cancellable;
 use crate::subtitles::timeout_for;
-use crate::tmp_file::{finalize, unique_tmp};
+use crate::tmp_file::with_tmp;
 
 const SHORTEST_BUDGET: Duration = Duration::from_secs(3600);
 
@@ -25,28 +25,18 @@ pub fn decode(
     cancel: &dyn Fn() -> bool,
 ) -> Result<u64, String> {
     pcm.problem().map_or(Ok(()), Err)?;
-    let tmp = unique_tmp(out);
-    let mut pass = Command::new("ffmpeg");
-    pass.args(kroma_primitives::pcm::decode_args(input, track, pcm, &tmp));
     let budget = timeout_for(&input.to_string_lossy()).max(SHORTEST_BUDGET);
     let _released = crate::page_cache::release_while_reading(input);
-    let written =
-        run_capturing_cancellable(pass, budget, Footprint::LIGHT, cancel).and_then(|()| {
-            std::fs::metadata(&tmp)
-                .map(|meta| meta.len())
-                .map_err(|error| format!("the decoded track is missing: {error}"))
-        });
-    match written {
-        Ok(bytes) if finalize(&tmp, out) => Ok(bytes),
-        Ok(_) => Err(format!(
-            "the decoded track could not be moved to {}",
-            out.display()
-        )),
-        Err(reason) => {
-            let _ = std::fs::remove_file(&tmp);
-            Err(reason)
-        }
-    }
+    with_tmp(out, |tmp| {
+        let mut pass = Command::new("ffmpeg");
+        pass.args(kroma_primitives::pcm::decode_args(input, track, pcm, tmp));
+        run_capturing_cancellable(pass, budget, Footprint::LIGHT, cancel)?;
+        let written = std::fs::metadata(tmp)
+            .map_err(|error| format!("the decoded track is missing: {error}"))?;
+        std::fs::rename(tmp, out)
+            .map_err(|_| format!("the decoded track could not be moved to {}", out.display()))?;
+        Ok(written.len())
+    })
 }
 
 #[cfg(test)]

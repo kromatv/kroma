@@ -46,12 +46,7 @@ impl<R: AsyncRead + Unpin, M: ByteMeter> AsyncRead for CountingReader<R, M> {
     ) -> Poll<std::io::Result<()>> {
         let before = buf.filled().len();
         let poll = Pin::new(&mut self.inner).poll_read(cx, buf);
-        if let Poll::Ready(Ok(())) = &poll {
-            let n = buf.filled().len() - before;
-            if n > 0 {
-                self.meter.add(n as u64);
-            }
-        }
+        self.meter.add((buf.filled().len() - before) as u64);
         poll
     }
 }

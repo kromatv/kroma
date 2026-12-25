@@ -134,12 +134,20 @@ fn weight(path: &Path, meta: &fs::Metadata) -> u64 {
         .sum()
 }
 
+/// The most `budget` lets the shelf hold, 0 being no limit.
+pub(super) fn cap(budget: u64) -> u64 {
+    match budget {
+        0 => u64::MAX,
+        budget => budget,
+    }
+}
+
 pub(super) fn doomed(mut kept: Vec<Kept>, room: u64, budget: u64) -> Vec<PathBuf> {
     kept.sort_by_key(|k| std::cmp::Reverse(k.idle));
     let mut total: u64 = kept.iter().map(|k| k.bytes).sum();
     let mut out = Vec::new();
     for k in kept {
-        let crowded = budget > 0 && total.saturating_add(room) > budget;
+        let crowded = total.saturating_add(room) > cap(budget);
         if k.idle > k.limit || (crowded && k.idle > IN_USE) {
             total = total.saturating_sub(k.bytes);
             out.push(k.path);
