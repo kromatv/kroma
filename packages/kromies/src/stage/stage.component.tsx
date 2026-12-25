@@ -23,7 +23,11 @@ export interface StageProps {
 /** The one canvas that several Kromies share. It stops drawing while it is off the screen, and
  *  holds still for a reader who asked for less motion. */
 export function Stage({ fallback = null, children, ...theatre }: Readonly<StageProps>) {
-  const [shown, arrive] = useReducer(() => 1, 0);
+  const [shown, arrive] = useReducer(() => {
+    const lab: any = globalThis;
+    lab.__lab?.('shown', {});
+    return 1;
+  }, 0);
 
   return (
     <Boundary fallback={fallback}>

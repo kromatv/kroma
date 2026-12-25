@@ -63,9 +63,12 @@ function rendererOn(
   const renderer = new WebGLRenderer({ ...settings, ...CANVAS.gl, context: gl });
   const render = renderer.render.bind(renderer);
   renderer.render = (scene, camera) => {
+    const lab: any = globalThis;
+    const from = performance.now();
     render(scene, camera);
     if (!renderer.getRenderTarget()) {
       gl.endFrameEXP();
+      lab.__frame?.(performance.now() - from, renderer.info.render.calls, renderer.info.render.triangles);
     }
   };
   return renderer;
@@ -73,6 +76,8 @@ function rendererOn(
 
 /** Opens a scene on the pixels of a view. */
 export function openRoot(gl: ExpoWebGLRenderingContext): GlRoot {
+  const lab: any = globalThis;
+  lab.__lab?.('context', { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight, version: gl.getParameter(gl.VERSION), renderer: gl.getParameter(gl.RENDERER) });
   const root = createRoot(canvasOf(gl));
   const size = { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight, top: 0, left: 0 };
   const settings = {

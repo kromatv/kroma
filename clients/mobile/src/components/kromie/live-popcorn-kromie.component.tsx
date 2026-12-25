@@ -12,6 +12,8 @@ export interface LivePopcornKromieProps {
 /** The one that is drawn live: it looks at the finger, and is glad when it is tapped. */
 export function LivePopcornKromie({ picture, paused }: Readonly<LivePopcornKromieProps>) {
   const { act, greet } = useGreeting();
+  const lab: any = globalThis;
+  lab.__greet = greet;
   return (
     <Pressable accessible={false} onPress={greet}>
       <Kromie.Root {...act} fallback={picture} paused={paused}>

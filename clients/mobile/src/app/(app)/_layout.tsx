@@ -18,6 +18,7 @@ import { useSession } from '#mobile/lib/session';
 import { tabTitle } from '#mobile/lib/tab-destinations';
 import { useTopBar } from '#mobile/lib/top-bar.hook';
 import { useKidsRoutes } from '#mobile/lib/use-kids-routes.hook';
+import { KromieLab } from '#mobile/lab/kromie-lab.component';
 import { WidgetsPublisher } from '#mobile/lib/widgets';
 
 const PLAYER_SCREEN = {
@@ -86,6 +87,7 @@ export default function AppLayout() {
     <CompatGate>
       <AppModuleHost>
         <SystemIntents />
+        <KromieLab />
         <WidgetsPublisher />
         <IconShortcuts />
         <OfflineNotice />

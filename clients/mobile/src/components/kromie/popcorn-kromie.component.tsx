@@ -7,9 +7,14 @@ import { useQuiet } from '#mobile/lib/quiet.hook';
 
 const STILL: number = require('../../../assets/images/popcorn-kromie.webp');
 
-const LivePopcornKromie = lazy(() =>
-  import('./live-popcorn-kromie.component').then((mod) => ({ default: mod.LivePopcornKromie })),
-);
+const lab: any = globalThis;
+const LivePopcornKromie = lazy(() => {
+  lab.__lab?.('asked', {});
+  return import('./live-popcorn-kromie.component').then((mod) => {
+    lab.__lab?.('loaded', {});
+    return { default: mod.LivePopcornKromie };
+  });
+});
 
 /** A Kromie that eats popcorn, for a page with nothing else on it. It is a picture until the page
  *  is drawn, and stays one for a reader who asked for less motion. */
