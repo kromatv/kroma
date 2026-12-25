@@ -1,4 +1,4 @@
-use super::testing::{AUD, idr, init, pps, sample, slice, sps};
+use super::testing::{AUD, idr, init, marked, pps, sample, slice, sps};
 use super::*;
 
 fn header() -> Config {
@@ -67,6 +67,46 @@ fn a_keyframe_sending_its_own_sets_needs_none_restated() {
     let restated = header().restating(&carried, &header().access(&sample(&[pps(40), idr(2)])));
 
     assert!(restated.is_empty());
+}
+
+#[test]
+fn units_that_are_no_picture_leave_the_sets_after_them_its_own() {
+    let carried = carrying(&[pps(36)]);
+
+    for unit in [vec![], vec![0x60, 1]] {
+        let sent = sample(&[unit, pps(40), idr(2)]);
+
+        assert!(header()
+            .restating(&carried, &header().access(&sent))
+            .is_empty());
+    }
+}
+
+#[test]
+fn a_replaced_sequence_set_is_restated_whole() {
+    let carried = carrying(&[sps(2)]);
+
+    let restated = header().restating(&carried, &header().access(&sample(&[idr(2)])));
+
+    assert_eq!(restated, prefixed(&sps(2)));
+}
+
+#[test]
+fn the_mark_a_header_declares_is_the_one_on_its_picture_sets() {
+    let declared = |sets: &[Vec<u8>]| Config::read(&init(sets)).expect("a header").declared_stamp;
+
+    assert_eq!(declared(&[sps(1), marked(pps(20), 1)]), 1);
+    assert_eq!(declared(&[sps(1)]), 3);
+}
+
+#[test]
+fn a_header_set_sent_again_under_another_mark_stamps_nothing() {
+    let sent = sample(&[marked(pps(20), 1), idr(2)]);
+    let mut access = header().access(&sent);
+
+    header().stamp(&mut Sets::default(), &mut access);
+
+    assert_eq!(access.stamp, None);
 }
 
 #[test]
@@ -139,6 +179,17 @@ fn an_emulation_prevention_byte_is_not_read_as_part_of_an_id() {
     let id = golomb(&[0x00, 0x00, 0x03, 0x01, 0xff, 0xff, 0xfe]);
 
     assert_eq!(id, Some((1 << 24) - 2));
+}
+
+#[test]
+fn a_three_is_an_escape_only_after_two_zeros() {
+    assert_eq!(golomb(&[0x00, 0x03, 0x00, 0x00]), Some(24_575));
+    assert_eq!(golomb(&[0x00, 0x01, 0x00, 0x03]), Some(32_768));
+}
+
+#[test]
+fn an_id_of_more_than_32_bits_is_not_read() {
+    assert_eq!(golomb(&[0, 0, 0, 0, 0x80, 0, 0, 0, 0]), None);
 }
 
 #[test]

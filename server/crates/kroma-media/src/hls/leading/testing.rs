@@ -2,9 +2,9 @@ use super::super::boxes::{children, read_u32, top};
 use super::super::retime::testing::{full, mp4};
 use super::{samples, tracks};
 
-const MOOF_BASED: u32 = 0x02_0000;
-const KEY: u32 = 0x0200_0000;
-const NOT_KEY: u32 = 0x0101_0000;
+pub(in crate::hls) const MOOF_BASED: u32 = 0x02_0000;
+pub(in crate::hls) const KEY: u32 = 0x0200_0000;
+pub(in crate::hls) const NOT_KEY: u32 = 0x0101_0000;
 pub(super) const PICTURE_BYTES: usize = 8;
 const SOUND_BYTES: usize = 4;
 const USUAL_DURATION: u32 = 0x00_0008;

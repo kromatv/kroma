@@ -25,24 +25,29 @@ function useFadeStart(src: string | null, opacity: Animated.Value) {
   }, [src, opacity]);
 }
 
-/** Draws artwork through the image backend, placing a cover by its focal point. */
-export function useArtLayers(input: Readonly<ArtLayersInput>): ArtLayers {
-  const backend = useImageBackend();
+function useBox() {
   const [box, setBox] = useState<Size | null>(null);
-  const [natural, setNatural] = useState<Size | null>(null);
-  const [opacity] = useState(() => new Animated.Value(0));
-  const { src, fit } = input;
-  const focal = parsePosition(input.position);
-  const placed = fit === 'cover' && !isCentred(focal);
-
-  useFadeStart(src, opacity);
-
-  const rect = placed ? coverRect(box, natural, focal) : null;
-
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     setBox((held) => (sameSize(held, { width, height }) ? held : { width, height }));
   };
+  return { box, onLayout };
+}
+
+/** Draws artwork through the image backend, placing a cover by its focal point. */
+export function useArtLayers(input: Readonly<ArtLayersInput>): ArtLayers {
+  const backend = useImageBackend();
+  const { box, onLayout } = useBox();
+  const [natural, setNatural] = useState<Size | null>(null);
+  const [opacity] = useState(() => new Animated.Value(0));
+  const { src, fit } = input;
+  const position = parsePosition(input.position);
+  const focal = fit === 'cover' && !isCentred(position) ? position : undefined;
+  const placed = focal !== undefined && !backend.places;
+
+  useFadeStart(src, opacity);
+
+  const rect = placed ? coverRect(box, natural, focal) : null;
 
   return {
     surface: (style: StyleProp<ViewStyle>, children: ReactNode) => (
@@ -54,6 +59,7 @@ export function useArtLayers(input: Readonly<ArtLayersInput>): ArtLayers {
       ...input,
       backend,
       rect,
+      focal,
       opacity,
       setNatural: placed ? setNatural : undefined,
     }),

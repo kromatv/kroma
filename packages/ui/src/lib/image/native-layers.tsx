@@ -23,6 +23,7 @@ type Input = Pick<
 interface NativeLayersArgs extends Input {
   backend: ImageBackend;
   rect: { top: number; left: number; width: number; height: number } | null;
+  focal: ImageBackendProps['focal'];
   opacity: Animated.Value;
   setNatural: ((size: Size) => void) | undefined;
 }
@@ -60,6 +61,7 @@ function artLayer(at: Readonly<NativeLayersArgs>, uri: string, { layer, fit }: P
   return at.backend.render({
     uri,
     fit,
+    focal: at.focal,
     fadeMs,
     accessibilityLabel: at.alt || undefined,
     onLoad: (size: Size | null) => {
@@ -82,12 +84,18 @@ function artLayer(at: Readonly<NativeLayersArgs>, uri: string, { layer, fit }: P
 
 function nativeLayers(at: Readonly<NativeLayersArgs>): ReactNode {
   const placement = placementOf(at);
-  const { backend, src, under } = at;
+  const { backend, src, under, focal } = at;
   return (
     <>
       {under && under !== src ? (
         <View key="under" style={placement.layer}>
-          {backend.render({ uri: under, fit: placement.fit, fadeMs: 0, style: absoluteFill })}
+          {backend.render({
+            uri: under,
+            fit: placement.fit,
+            focal,
+            fadeMs: 0,
+            style: absoluteFill,
+          })}
         </View>
       ) : null}
       {src && !at.errored ? <Fragment key={src}>{artLayer(at, src, placement)}</Fragment> : null}

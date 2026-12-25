@@ -105,7 +105,7 @@ impl Effort {
 // source is what has to be decoded and the target is what has to be encoded.
 fn load(source: (u32, u32), target: (u32, u32), cores: usize) -> f64 {
     let mpix = |(w, h): (u32, u32)| f64::from(w) * f64::from(h) / 1_000_000.0;
-    (mpix(source) + mpix(target)) * ASSUMED_FPS / cores.max(1) as f64
+    (mpix(source) + mpix(target)) * ASSUMED_FPS / cores as f64
 }
 
 fn cores() -> usize {
@@ -130,6 +130,11 @@ mod tests {
     #[test]
     fn a_box_with_headroom_keeps_the_quality_tier() {
         assert_eq!(Effort::for_load(load(HD, HD, 12)), Effort::Quality);
+    }
+
+    #[test]
+    fn a_job_that_takes_all_a_box_is_trusted_with_keeps_the_quality_tier() {
+        assert_eq!(Effort::for_load(CORE_BUDGET), Effort::Quality);
     }
 
     #[test]

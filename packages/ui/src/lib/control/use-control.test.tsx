@@ -38,6 +38,27 @@ describe('a component on a control', () => {
     expect(result.current[0].value).toBe(1);
   });
 
+  it('keeps and tells a change it shows already, and is not drawn again', () => {
+    const onValueChange = vi.fn();
+    let draws = 0;
+    const { result, rerender } = renderHook(
+      (props: CounterProps) => {
+        draws += 1;
+        return useControl(counter, props);
+      },
+      { initialProps: { onValueChange } },
+    );
+
+    act(() => {
+      result.current[0].setValue(3, { isShown: true });
+    });
+
+    expect(draws).toBe(1);
+    expect(onValueChange.mock.lastCall?.[0]).toBe(3);
+    rerender({ onValueChange });
+    expect(result.current[0].value).toBe(3);
+  });
+
   it('follows the prop of a key the app owns', () => {
     const { result, rerender } = mount({ value: 1 });
 

@@ -89,7 +89,7 @@ fn retime(segment: &mut [u8], shift: &Shift) {
 }
 
 fn retime_index(segment: &mut [u8], sidx: &Child, shift: &Shift) {
-    let Some(timescale) = read_u32(segment, sidx.body + 8).filter(|ts| *ts > 0) else {
+    let Some(timescale) = read_u32(segment, sidx.body + 8) else {
         return;
     };
     reduce(

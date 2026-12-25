@@ -15,15 +15,7 @@
 // It is wired into <Focusable> and the kit's focus containers, so components
 // inherit it rather than each remembering to stack themselves.
 
-import {
-  createContext,
-  type ReactNode,
-  type Ref,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import { createContext, type ReactNode, type Ref, useContext, useEffect, useState } from 'react';
 import { type StyleProp, View, type ViewStyle } from 'react-native';
 import { style } from '#ui/core';
 import { WEB } from '../platform';
@@ -52,6 +44,39 @@ export const GROUNDED: ViewStyle = style({ z: 0 });
 export const faceLift = ({ focused }: Readonly<{ focused: boolean }>) =>
   WEB && focused ? LIFTED : GROUNDED;
 
+// The parent hears an edge from the event that made it, so the whole chain is
+// drawn once: told from an effect, each container would rise a draw later than
+// the one inside it. Never from a `setState` updater, which React runs while it
+// draws, and twice under StrictMode.
+function createLift(show: Report) {
+  let held = 0;
+  let parent: Report | null = null;
+  const report: Report = (focused) => {
+    const was = held > 0;
+    held = Math.max(0, held + (focused ? 1 : -1));
+    const lifted = held > 0;
+    if (lifted !== was) {
+      show(lifted);
+      parent?.(lifted);
+    }
+  };
+  return {
+    report,
+    join: (around: Report | null) => {
+      parent = around;
+      if (held > 0) {
+        parent?.(true);
+      }
+      return () => {
+        if (held > 0) {
+          parent?.(false);
+        }
+        parent = null;
+      };
+    },
+  };
+}
+
 /**
  * Makes its subtree's focus visible to a container, so the container can lift
  * ITSELF above its siblings while it holds the focus.
@@ -66,30 +91,12 @@ export const faceLift = ({ focused }: Readonly<{ focused: boolean }>) =>
  * ```
  */
 export function FocusLiftHost({ children }: Readonly<{ children: (held: boolean) => ReactNode }>) {
-  const [held, setHeld] = useState(0);
+  const [lifted, setLifted] = useState(false);
+  const [lift] = useState(() => createLift(setLifted));
   const parent = useFocusLift();
-  const lifted = held > 0;
+  useEffect(() => lift.join(parent), [lift, parent]);
 
-  const report = useMemo<Report>(
-    () => (focused) => setHeld((n) => Math.max(0, n + (focused ? 1 : -1))),
-    [],
-  );
-
-  // Only the edges concern the parent: this subtree either holds the focus or
-  // it does not, however many controls inside it come and go. Told from an
-  // effect rather than from inside the `setHeld` updater, because React runs an
-  // updater during the NEXT render - so reporting there updates one component
-  // while another is rendering, and StrictMode double-invokes it and counts the
-  // subtree twice. The cleanup is what lets go when a lifted subtree unmounts.
-  useEffect(() => {
-    if (!parent || !lifted) {
-      return undefined;
-    }
-    parent(true);
-    return () => parent(false);
-  }, [lifted, parent]);
-
-  return <LiftContext value={report}>{children(lifted)}</LiftContext>;
+  return <LiftContext value={lift.report}>{children(lifted)}</LiftContext>;
 }
 
 /**

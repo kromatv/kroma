@@ -41,6 +41,13 @@ fn a_box_is_found_inside_the_one_that_holds_it_and_nowhere_else() {
 }
 
 #[test]
+fn a_box_with_nothing_in_it_is_of_version_zero() {
+    let buf = mp4_box(b"tfdt", b"");
+
+    assert_eq!(top(&buf, b"tfdt").unwrap().version(&buf), 0);
+}
+
+#[test]
 fn a_box_of_size_zero_runs_to_the_end_of_what_holds_it() {
     let buf = sized(0, b"mdat", b"abcdef");
 
