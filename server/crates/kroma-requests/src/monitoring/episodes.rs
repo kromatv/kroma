@@ -10,7 +10,7 @@ use crate::model::{EpisodeMonitoringBody, MonitoredTitle, RequestKind, SeasonSwi
 
 use super::title::{note_known, roster, rows_of};
 use super::units::Units;
-use super::{reconcile, rows_of_open_requests};
+use super::reconcile;
 
 pub fn set_episodes<S: HostStorage>(
     state: &S,
@@ -60,7 +60,7 @@ fn monitored_show<S: HostStorage>(state: &S, tmdb_id: u64) -> Result<Show> {
         bail!("the show is not monitored");
     };
     let rows = db::wanted_for_title(&conn, RequestKind::Show, tmdb_id)?;
-    let held_open = rows_of_open_requests(&conn, &rows)?;
+    let held_open = db::rows_held_by_requests(&conn, &rows)?;
     Ok(Show {
         title,
         rows,

@@ -1,6 +1,7 @@
 //! Monitoring: the titles the server wants to hold, Sonarr and Radarr's model.
 //! Synchronous and does network/DB work: call it from a blocking context.
 
+mod aside;
 mod episodes;
 mod preset;
 mod reconcile;
@@ -27,6 +28,7 @@ use crate::model::{
 };
 use crate::tmdb::discover::DiscoverRawDetail;
 
+pub use aside::{set_aside, take_back, SetAside};
 pub use episodes::set_episodes;
 pub(crate) use preset::RosterEpisode;
 pub use reconcile::{reconcile_pass, ReconcileSummary};
@@ -232,7 +234,7 @@ fn rows_left_out<S: HostStorage>(
 ) -> Result<Vec<String>> {
     let conn = state.db().get()?;
     let rows = db::wanted_for_title(&conn, RequestKind::Show, tmdb_id)?;
-    let held_open = rows_of_open_requests(&conn, &rows)?;
+    let held_open = db::rows_held_by_requests(&conn, &rows)?;
     let is_chosen = |row: &db::WantedRow| {
         let unit = row.season.zip(row.episode);
         unit.is_some_and(|unit| chosen.contains(&unit))
@@ -241,28 +243,6 @@ fn rows_left_out<S: HostStorage>(
         .into_iter()
         .filter(|row| !is_chosen(row) && !held_open.contains(&row.id));
     Ok(left_out.map(|row| row.id).collect())
-}
-
-fn rows_of_open_requests(conn: &db::PooledConn, rows: &[db::WantedRow]) -> Result<HashSet<String>> {
-    let asked: HashSet<&str> = rows
-        .iter()
-        .filter_map(|r| r.request_id.as_deref())
-        .collect();
-    let mut open = HashSet::new();
-    for request_id in asked {
-        if db::get_request(conn, request_id)?.is_some_and(|request| is_open(request.status)) {
-            open.insert(request_id);
-        }
-    }
-    let is_held = |row: &&db::WantedRow| {
-        let request_id = row.request_id.as_deref();
-        request_id.is_some_and(|id| open.contains(id))
-    };
-    Ok(rows
-        .iter()
-        .filter(is_held)
-        .map(|row| row.id.clone())
-        .collect())
 }
 
 pub(crate) fn is_open(status: RequestStatus) -> bool {

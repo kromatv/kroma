@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use kroma_module_host::{files, HostCtx};
-use kroma_primitives::external_subtitles::beside;
+use kroma_primitives::external_subtitles::{beside, SUBTITLE_FOLDERS};
 use kroma_primitives::now_iso8601;
 
 const FOLDER: &str = "acqRecycleBin";
@@ -26,11 +26,20 @@ impl Bin {
     /// The bin the settings name, `None` when no folder is chosen.
     pub fn chosen(host: &dyn HostCtx) -> Option<Bin> {
         let folder = host.setting_str(FOLDER, "");
-        let days = host.setting_i64(DAYS, DEFAULT_DAYS).max(1);
         (!folder.trim().is_empty()).then(|| Bin {
             folder: PathBuf::from(folder.trim()),
-            days: days.unsigned_abs(),
+            days: days_kept(host),
         })
+    }
+
+    /// The folder an admin chose.
+    pub fn folder(&self) -> &Path {
+        &self.folder
+    }
+
+    /// How many days a file waits before it is deleted.
+    pub fn days(&self) -> u64 {
+        self.days
     }
 
     /// Moves `file` into the bin and answers where it is now. A name already
@@ -56,17 +65,57 @@ impl Bin {
     }
 }
 
+/// How many days a file waits in the bin, whether one is chosen or not.
+pub fn days_kept(host: &dyn HostCtx) -> u64 {
+    host.setting_i64(DAYS, DEFAULT_DAYS).max(1).unsigned_abs()
+}
+
+/// Moves `file`, which waits in a bin, back to `home`, whose folder is made
+/// again if it is gone. A file that took its place in the meantime is left
+/// alone, and this fails.
+pub fn put_back(file: &Path, home: &Path) -> io::Result<()> {
+    if home.exists() {
+        return Err(io::ErrorKind::AlreadyExists.into());
+    }
+    if let Some(folder) = home.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    relocate(file, home)
+}
+
 /// The subtitle files beside `video` that carry its name.
 pub fn subtitles_of(video: &Path) -> Vec<PathBuf> {
-    let siblings: Vec<PathBuf> = video
-        .parent()
-        .into_iter()
-        .flat_map(entries)
-        .filter(|path| path.is_file())
-        .collect();
-    beside(video, &siblings)
+    named_after(video, around(video))
+}
+
+/// Every subtitle file the player offers with `video`: the ones beside it, and
+/// the ones a release keeps in a folder of their own, such as `Subs/`.
+pub fn every_subtitle_of(video: &Path) -> Vec<PathBuf> {
+    named_after(video, around(video).flat_map(opened_if_for_subtitles))
+}
+
+fn around(video: &Path) -> impl Iterator<Item = PathBuf> + '_ {
+    video.parent().into_iter().flat_map(entries)
+}
+
+fn named_after(video: &Path, files: impl Iterator<Item = PathBuf>) -> Vec<PathBuf> {
+    let files: Vec<PathBuf> = files.filter(|path| path.is_file()).collect();
+    beside(video, &files)
         .into_iter()
         .map(|found| found.path)
+        .collect()
+}
+
+fn opened_if_for_subtitles(path: PathBuf) -> Vec<PathBuf> {
+    let name = path.file_name().and_then(OsStr::to_str).unwrap_or_default();
+    if !path.is_dir() || !SUBTITLE_FOLDERS.contains(&name.to_lowercase().as_str()) {
+        return vec![path];
+    }
+    entries(&path)
+        .flat_map(|inside| match inside.is_dir() {
+            true => entries(&inside).collect(),
+            false => vec![inside],
+        })
         .collect()
 }
 
@@ -116,11 +165,19 @@ fn free_name(dir: &Path, file: &Path) -> PathBuf {
 
 // A rename cannot cross filesystems, and a recycle bin on another disk than the
 // library is the common case on a NAS: copy, then remove the original.
-fn move_file(from: &Path, to: &Path) -> io::Result<()> {
+fn relocate(from: &Path, to: &Path) -> io::Result<()> {
     if std::fs::rename(from, to).is_err() {
-        files::copy(from, to).map_err(io::Error::other)?;
+        files::copy(from, to).map_err(|why| {
+            let _ = std::fs::remove_file(to);
+            io::Error::other(why)
+        })?;
         std::fs::remove_file(from)?;
     }
+    Ok(())
+}
+
+fn move_file(from: &Path, to: &Path) -> io::Result<()> {
+    relocate(from, to)?;
     if let Err(e) = touch(to) {
         tracing::warn!(file = %to.display(), "the recycled file kept its old date: {e}");
     }

@@ -3,10 +3,12 @@ mod row;
 use std::ops::Deref;
 
 use kroma_module_sdk::db::{Pool, PooledConn};
-use rusqlite::Params;
+use rusqlite::{params_from_iter, Params};
 use serde::de::DeserializeOwned;
 
 use crate::{Error, Result};
+
+const IN_ONE_LIST: usize = 500;
 
 /// One of a module's two databases, with the statements a route runs most
 /// often. Each runs off the async runtime and fails as a logged `500`. It
@@ -32,6 +34,27 @@ impl Database {
         let sql = sql.to_owned();
         self.run(move |conn| Ok(row::read(conn, &sql, params)?))
             .await
+    }
+
+    /// Every row `sql` selects among `listed`, whose place in it is
+    /// `IN ({listed})`: a list of any length, which goes a few hundred values at
+    /// a time. A grant on the core database refuses `json_each`, the other way
+    /// to pass a list to one statement.
+    pub async fn all_among<T>(&self, sql: &str, listed: &[String]) -> Result<Vec<T>>
+    where
+        T: DeserializeOwned + Send + 'static,
+    {
+        let sql = sql.to_owned();
+        let listed = listed.to_vec();
+        self.run(move |conn| {
+            let mut rows = Vec::new();
+            for some in listed.chunks(IN_ONE_LIST) {
+                let sql = sql.replace("{listed}", &vec!["?"; some.len()].join(","));
+                rows.extend(row::read(conn, &sql, params_from_iter(some))?);
+            }
+            Ok(rows)
+        })
+        .await
     }
 
     /// The first row `sql` selects, if any.
