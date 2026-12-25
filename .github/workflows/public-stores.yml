@@ -84,7 +84,8 @@ jobs:
       - name: Release to everyone
         run: |
           version_code() {
-            bun --print "require('./clients/android-build/version.ts').androidVersionCode(Number(process.env.BUILD), '$1')"
+            local form_factor=$1
+            bun --print "require('./clients/android-build/version.ts').androidVersionCode(Number(process.env.BUILD), '$form_factor')"
           }
           mobile=$(version_code mobile)
           tv=$(version_code tv)
