@@ -11,11 +11,6 @@ vi.mock('expo-image', () => ({
     <img alt="preview" src={source.uri} title={JSON.stringify(style)} />
   ),
 }));
-vi.mock('expo-linear-gradient', () => ({
-  LinearGradient: ({ style }: { style: { width: string }[] }) => (
-    <span data-testid="played">{style.map((part) => part.width).join('')}</span>
-  ),
-}));
 
 const { ScrubBar } = await import('./scrub-bar.component');
 
@@ -42,8 +37,9 @@ function scrubBar(props: Bar = {}) {
 }
 
 const knobOf = (bar: Element) => bar.lastElementChild ?? bar;
-const loadedOf = (bar: Element) =>
-  bar.querySelector('[data-testid="played"]')?.previousElementSibling;
+const playedOf = (bar: Element) =>
+  [...bar.querySelectorAll('div')].find((node) => declared(node, 'background-image'));
+const loadedOf = (bar: Element) => playedOf(bar)?.previousElementSibling;
 
 function side(node: Element | null | undefined, property: string) {
   return node ? declared(node, property) : null;
@@ -53,15 +49,16 @@ describe('the bar at rest', () => {
   it('fills what was played and what is loaded, with the knob where the film is', () => {
     const { bar } = scrubBar();
 
-    expect(screen.getByTestId('played').textContent).toBe('25%');
+    expect(side(playedOf(bar), 'width')).toBe('25%');
     expect(side(loadedOf(bar), 'width')).toBe('50%');
     expect(side(knobOf(bar), 'width')).toBe('14px');
     expect(side(knobOf(bar), 'left')).toBe('93px');
   });
 
-  it('draws a smaller knob on the slim bar', () => {
+  it('draws a thinner track and a smaller knob on the slim bar', () => {
     const { bar } = scrubBar({ compact: true });
 
+    expect(side(playedOf(bar)?.parentElement, 'height')).toBe('3px');
     expect(side(knobOf(bar), 'width')).toBe('10px');
   });
 
@@ -71,14 +68,14 @@ describe('the bar at rest', () => {
   ])('fills %s', (_what, clock, filled) => {
     const { bar } = scrubBar(clock);
 
-    expect(screen.getByTestId('played').textContent).toBe(filled);
+    expect(side(playedOf(bar), 'width')).toBe(filled);
     expect(side(loadedOf(bar), 'width')).toBe(filled);
   });
 
   it('marks where the chapters inside the film start', () => {
-    scrubBar({ chapters: CHAPTERS });
+    const { bar } = scrubBar({ chapters: CHAPTERS });
 
-    const ticks = [...(screen.getByTestId('played').parentElement?.children ?? [])].slice(2);
+    const ticks = [...(playedOf(bar)?.parentElement?.children ?? [])].slice(2);
 
     expect(ticks.map((tick) => side(tick, 'left'))).toEqual(['20%']);
   });

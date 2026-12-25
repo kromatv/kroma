@@ -1,7 +1,7 @@
 import { Box, shade, type StyleScope, useStyleScope, useThemeVersion } from '@kromatv/ui/kit';
-import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
+import { rampTo } from '#mobile/lib/ramp';
 import { groundAt } from '#mobile/lib/theme';
 
 export type ArtFadeTone = 'ground' | 'art';
@@ -18,12 +18,12 @@ const RAMPS: Record<ArtFadeTone, Ramp> = {
   art: { clear: 0, half: 0.38, under: 0.74, foot: 0.9 },
 };
 
-function rampColors(scope: StyleScope, tone: ArtFadeTone) {
+function rampStyles(scope: StyleScope, tone: ArtFadeTone) {
   const paint = tone === 'art' ? shade : (alpha: number) => groundAt(scope, alpha);
   const ramp = RAMPS[tone];
   return {
-    lead: [paint(ramp.clear), paint(ramp.half), paint(ramp.under)] as const,
-    body: [paint(ramp.under), paint(ramp.foot)] as const,
+    lead: rampTo('bottom', [paint(ramp.clear), paint(ramp.half), paint(ramp.under)]),
+    body: rampTo('bottom', [paint(ramp.under), paint(ramp.foot)]),
   };
 }
 
@@ -42,13 +42,13 @@ export function ArtFade({ lead, tone = 'ground', style, children }: Readonly<Art
   const scope = useStyleScope();
   useThemeVersion();
 
-  const colors = rampColors(scope, tone);
+  const ramps = rampStyles(scope, tone);
 
   return (
     <Box pointerEvents="box-none" style={style}>
-      <LinearGradient pointerEvents="none" colors={colors.lead} style={{ height: lead }} />
+      <Box pointerEvents="none" style={[ramps.lead, { height: lead }]} />
       <Box pointerEvents="box-none">
-        <LinearGradient pointerEvents="none" colors={colors.body} style={StyleSheet.absoluteFill} />
+        <Box pointerEvents="none" style={[ramps.body, StyleSheet.absoluteFill]} />
         {children}
       </Box>
     </Box>
