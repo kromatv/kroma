@@ -58,7 +58,7 @@ export function ContentsGroup({
             key={file.index}
             file={file}
             episode={episodeOf(file)}
-            showStill={episodes.size > 0 && file.episode !== null}
+            showStill={episodes.size > 0}
             selection={selectable}
           />
         ))}

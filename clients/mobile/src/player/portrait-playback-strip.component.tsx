@@ -1,4 +1,4 @@
-import type { Chapter } from '@kromatv/ui';
+import type { Chapter, StoryboardTile } from '@kromatv/ui';
 import { formatTimecode } from '@kromatv/ui/intl';
 import { Box, IconButton, styles, Text } from '@kromatv/ui/kit';
 import { useT } from '#mobile/lib/i18n';
@@ -7,7 +7,6 @@ import { TransportControls } from './chrome/transport-controls.component';
 import type { Transport } from './engine';
 import { HEADER_BUTTON } from './player-buttons';
 import { ScrubBar } from './scrub-bar.component';
-import type { StoryboardTile } from './storyboard-tile';
 
 export function PortraitPlaybackStrip({
   engine,

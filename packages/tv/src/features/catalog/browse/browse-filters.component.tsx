@@ -1,3 +1,4 @@
+import type { LanguageFilterControl } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, Chip, Divider, Rail } from '@kromatv/ui/kit';
 import { memo } from 'react';
@@ -8,13 +9,10 @@ import {
   sortChoices,
   type SortPick,
 } from '#tv/features/catalog/browse/filter-chips';
-import {
-  LanguageChip,
-  type LanguageChipProps,
-} from '#tv/features/catalog/browse/language-chip.component';
+import { LanguageChip } from '#tv/features/catalog/browse/language-chip.component';
 
 export interface BrowseFiltersProps extends SortPick, GenrePick {
-  languages: readonly LanguageChipProps[];
+  languages: readonly LanguageFilterControl[];
 }
 
 function FilterChip({ choice }: Readonly<{ choice: FilterChoice }>) {

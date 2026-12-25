@@ -1,7 +1,8 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { put } from './module-files.fixture';
 import { buildComponent, cargoBuild, COMPONENT_TARGET, targetDir } from './cargo';
 import type { Project } from './project';
 
@@ -135,8 +136,7 @@ describe('buildComponent', () => {
   it('builds the component in the crate and hands back the .wasm cargo left', async () => {
     const wasm = join(work, COMPONENT_TARGET, 'release-kmod', 'module.wasm');
     exec.mockImplementation(async () => {
-      mkdirSync(dirname(wasm), { recursive: true });
-      writeFileSync(wasm, '\0asm');
+      put(wasm, '\0asm');
       return { exitCode: 0, stdout: '', stderr: '' };
     });
 

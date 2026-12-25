@@ -4,13 +4,13 @@ import {
   radius as cornerRadius,
   growth,
   Icon,
-  IconButton,
   styles,
   Text,
   fontSizes as textSizes,
 } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { use } from 'react';
+import { HeaderButton } from '#mobile/components/header-button.component';
 import { CastIconButton } from '#mobile/components/cast/cast-icon-button.component';
 import { KromaLockup } from '#mobile/components/kroma-lockup.component';
 import { NotificationBell } from '#mobile/components/notification-bell.component';
@@ -60,6 +60,7 @@ function CastOrOffline() {
 /** The top of the home, which stays while the home scrolls: the brand, then
  *  where to play, the downloads and the notifications. */
 export function HomeHeader({ fade }: Readonly<{ fade: BarFade }>) {
+  const t = useT();
   const router = useRouter();
   const kids = useSession().user?.kids === true;
   const brandInSidebar = use(NavBesideContext) > 0;
@@ -71,15 +72,9 @@ export function HomeHeader({ fade }: Readonly<{ fade: BarFade }>) {
         </Box>
         <Box style={s.headerActions}>
           <CastOrOffline />
-          <IconButton
-            variant="ghost"
-            diameter={40}
-            glyph={22}
-            hitSlop={10}
-            onPress={() => router.push('/downloads')}
-          >
+          <HeaderButton label={t('offline.downloads')} onPress={() => router.push('/downloads')}>
             <DownloadsGlyph />
-          </IconButton>
+          </HeaderButton>
           <NotificationBell />
         </Box>
       </Box>

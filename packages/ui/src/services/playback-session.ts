@@ -27,11 +27,8 @@ export function isStoppedByServer(error: unknown): boolean {
 }
 
 function isWorthSending(last: SentBeat | null, at: number, report: PlaybackReport): boolean {
-  if (!last) {
-    return report.state === 'playing';
-  }
-  const reaped = at - last.at >= SERVER_TTL_MS;
-  return !reaped || report.positionMs !== last.positionMs;
+  const open = last !== null && at - last.at < SERVER_TTL_MS;
+  return open || (report.state === 'playing' && report.positionMs !== last?.positionMs);
 }
 
 /**
@@ -51,8 +48,8 @@ export class PlaybackSession {
   }
 
   /** Tells the server where the playback is. The server drops a session it has
-   *  not heard from for 30 seconds, so a later beat is only sent when the
-   *  playhead moved: anything else would log the same viewing again. */
+   *  not heard from for 30 seconds, so a later beat is only sent when the title
+   *  plays and the playhead moved: anything else would log the same viewing again. */
   beat(playback: Playback, read: () => PlaybackReport): void {
     if (this.terminated) {
       return;

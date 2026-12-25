@@ -1,7 +1,6 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MODULE_SCHEMA_VERSION } from '@kromatv/registry';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../cargo', async (importActual) => ({
@@ -9,44 +8,34 @@ vi.mock('../cargo', async (importActual) => ({
   cargo: vi.fn(),
 }));
 
+import { manifestOf, put } from '../module-files.fixture';
 import { fakeCargo } from '../api/fake-cargo.fixture';
 import { cargo } from '../cargo';
 import { checkCommand } from './check';
 
 let dir = '';
 
-function manifestOf(id: string) {
-  return { schemaVersion: MODULE_SCHEMA_VERSION, id, name: id, version: '0.1.0' };
-}
-
 function moduleAt(name: string, id: string, entry?: string): void {
   const at = join(dir, 'modules', name);
-  mkdirSync(at, { recursive: true });
-  writeFileSync(join(at, 'module.json'), JSON.stringify(manifestOf(id)));
+  put(join(at, 'module.json'), manifestOf({ id, name: id }));
   if (entry === undefined) {
     return;
   }
-  mkdirSync(join(at, 'ui', 'src'), { recursive: true });
-  writeFileSync(join(at, 'ui', 'src', 'module.tsx'), entry);
+  put(join(at, 'ui', 'src', 'module.tsx'), entry);
 }
 
 const SETTINGS = 'tv.acme.torrents/client.settings';
 
 function fillerAt(name: string, id: string): string {
-  moduleAt(name, id);
   const at = join(dir, 'modules', name);
-  const manifest = {
-    ...manifestOf(id),
-    engines: { server: '>=0.1.40' },
-    ui: { [SETTINGS]: [{ id: 'advanced' }] },
-  };
-  writeFileSync(join(at, 'module.json'), JSON.stringify(manifest));
+  const ui = { [SETTINGS]: [{ id: 'advanced' }] };
+  const engines = { server: '>=0.1.40' };
+  put(join(at, 'module.json'), manifestOf({ id, name: id, engines, ui }));
   return at;
 }
 
 function crateAt(name: string, cargoToml: string): void {
-  mkdirSync(join(dir, 'modules', name, 'server'), { recursive: true });
-  writeFileSync(join(dir, 'modules', name, 'server', 'Cargo.toml'), cargoToml);
+  put(join(dir, 'modules', name, 'server', 'Cargo.toml'), cargoToml);
 }
 
 function modules(): string {
@@ -109,7 +98,7 @@ describe('checkCommand', () => {
       slots: { 'client.settings': slot },
       types: { Settings: { fields: { clientId: 'string' } } },
     };
-    writeFileSync(join(at, 'points', 'tv.acme.torrents.json'), JSON.stringify(contract));
+    put(join(at, 'points', 'tv.acme.torrents.json'), contract);
 
     const code = await checkCommand({ dirs: [], rust: false, ts: false, cwd: dir });
 
@@ -118,18 +107,11 @@ describe('checkCommand', () => {
 
   it('refuses a module that needs a server past the one this tree prepares', async () => {
     modules();
-    mkdirSync(join(dir, 'server'), { recursive: true });
-    writeFileSync(join(dir, 'server', 'Cargo.toml'), '[package]\nversion = "0.1.39"\n');
+    put(join(dir, 'server', 'Cargo.toml'), '[package]\nversion = "0.1.39"\n');
     moduleAt('notes', 'tv.acme.notes');
-    writeFileSync(
+    put(
       join(dir, 'modules', 'notes', 'module.json'),
-      JSON.stringify({
-        schemaVersion: MODULE_SCHEMA_VERSION,
-        id: 'tv.acme.notes',
-        name: 'Notes',
-        version: '0.1.0',
-        engines: { server: '>=0.1.40' },
-      }),
+      manifestOf({ engines: { server: '>=0.1.40' } }),
     );
 
     const code = await checkCommand({ dirs: [], rust: false, ts: false, cwd: dir });
@@ -141,15 +123,9 @@ describe('checkCommand', () => {
   it('refuses a module whose core grant names a table the core schema does not have', async () => {
     modules();
     moduleAt('notes', 'tv.acme.notes');
-    writeFileSync(
+    put(
       join(dir, 'modules', 'notes', 'module.json'),
-      JSON.stringify({
-        schemaVersion: MODULE_SCHEMA_VERSION,
-        id: 'tv.acme.notes',
-        name: 'Notes',
-        version: '0.1.0',
-        storage: { core: { read: ['downloads', 'notes_archive.body'] } },
-      }),
+      manifestOf({ storage: { core: { read: ['downloads', 'notes_archive.body'] } } }),
     );
 
     const code = await checkCommand({ dirs: [], rust: false, ts: false, cwd: dir });
@@ -174,20 +150,15 @@ describe('checkCommand', () => {
     modules();
     moduleAt('notes', 'tv.acme.notes');
     const at = join(dir, 'modules', 'notes');
-    writeFileSync(
+    put(
       join(at, 'module.json'),
-      JSON.stringify({
-        schemaVersion: MODULE_SCHEMA_VERSION,
-        id: 'tv.acme.notes',
-        name: 'Notes',
-        version: '0.1.0',
+      manifestOf({
         notifications: [
           { type: 'tv.acme.notes/note.shared', category: 'media', titleKey: 't', bodyKey: 'b' },
         ],
       }),
     );
-    mkdirSync(join(at, 'locales'));
-    writeFileSync(join(at, 'locales', 'en.json'), JSON.stringify({ t: 'Shared' }));
+    put(join(at, 'locales', 'en.json'), { t: 'Shared' });
 
     const code = await checkCommand({ dirs: [], rust: false, ts: false, cwd: dir });
 
@@ -199,20 +170,12 @@ describe('checkCommand', () => {
     modules();
     moduleAt('notes', 'tv.acme.notes');
     const at = join(dir, 'modules', 'notes');
-    const shared = { type: 'tv.acme.notes/note.shared', category: 'media' };
+    const shared = { type: 'tv.acme.notes/note.shared', category: 'media' } as const;
     const notifications = [{ ...shared, titleKey: 'note.title', bodyKey: 'share.body' }];
-    writeFileSync(
-      join(at, 'module.json'),
-      JSON.stringify({ ...manifestOf('tv.acme.notes'), notifications }),
-    );
-    mkdirSync(join(at, 'locales', 'fr', 'share'), { recursive: true });
-    writeFileSync(join(at, 'locales', 'fr', 'note.json'), JSON.stringify({ 'note.title': 'T' }));
-    writeFileSync(
-      join(at, 'locales', 'fr', 'share', 'text.json'),
-      JSON.stringify({ 'share.body': 'B' }),
-    );
-    mkdirSync(join(at, 'locales', 'en'));
-    writeFileSync(join(at, 'locales', 'en', 'note.json'), JSON.stringify({ 'note.title': 'T' }));
+    put(join(at, 'module.json'), manifestOf({ notifications }));
+    put(join(at, 'locales', 'fr', 'note.json'), { 'note.title': 'T' });
+    put(join(at, 'locales', 'fr', 'share', 'text.json'), { 'share.body': 'B' });
+    put(join(at, 'locales', 'en', 'note.json'), { 'note.title': 'T' });
 
     const code = await checkCommand({ dirs: [], rust: false, ts: false, cwd: dir });
 
@@ -297,8 +260,7 @@ describe('checkCommand', () => {
   it('refuses a migration the lock does not name, and locks it under --fix', async () => {
     modules();
     moduleAt('notes', 'tv.acme.notes');
-    mkdirSync(join(dir, 'modules', 'notes', 'migrations'));
-    writeFileSync(join(dir, 'modules', 'notes', 'migrations', '0001_notes.sql'), 'SELECT 1;\n');
+    put(join(dir, 'modules', 'notes', 'migrations', '0001_notes.sql'), 'SELECT 1;\n');
 
     const codes = [
       await checkCommand({ dirs: [], rust: false, ts: false, cwd: dir }),

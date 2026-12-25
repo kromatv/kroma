@@ -15,6 +15,7 @@ vi.mock('../cargo', () => ({
   targetDir: (cwd: string) => join(cwd, 'target', 'kmod'),
 }));
 
+import { put } from '../module-files.fixture';
 import { auditCommand, auditHost } from './audit';
 
 const work = mkdtempSync(join(tmpdir(), 'kroma-audit-'));
@@ -31,9 +32,8 @@ function repository(ids: readonly string[]): string {
   writeFileSync(join(root, 'server', 'crates', 'kroma-module-audit', 'Cargo.toml'), '');
   for (const id of ids) {
     const dir = join(root, 'modules', id);
-    mkdirSync(dir, { recursive: true });
     const manifest = { schemaVersion: MODULE_SCHEMA_VERSION, id, name: id, version: '0.1.0' };
-    writeFileSync(join(dir, 'module.json'), JSON.stringify(manifest));
+    put(join(dir, 'module.json'), manifest);
   }
   return root;
 }

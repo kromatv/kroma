@@ -1,7 +1,8 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { put } from '../module-files.fixture';
 import { kromaRemote } from './remote-plugin';
 
 interface ManifestHooks {
@@ -21,7 +22,7 @@ function injected(files: Record<string, object>): string {
   dirs.push(dir);
   for (const [path, content] of Object.entries(files)) {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
-    writeFileSync(join(dir, path), JSON.stringify(content));
+    put(join(dir, path), content);
   }
   const entry = join(dir, 'ui', 'src', 'module.tsx');
   const [manifest] = kromaRemote({

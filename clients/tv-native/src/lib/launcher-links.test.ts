@@ -2,40 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const requestDeepLink = vi.hoisted(() => vi.fn());
 
-const linking = vi.hoisted(() => ({
-  initial: null as string | null,
-  initialFails: false,
-  handler: null as ((event: { url: string }) => void) | null,
-  removed: 0,
-}));
-
-vi.mock('react-native', () => ({
-  Linking: {
-    getInitialURL: async () => {
-      if (linking.initialFails) {
-        throw new Error('no activity attached');
-      }
-      return linking.initial;
-    },
-    addEventListener: (_event: string, handler: (e: { url: string }) => void) => {
-      linking.handler = handler;
-      return {
-        remove: () => {
-          linking.removed += 1;
-          linking.handler = null;
-        },
-      };
-    },
-  },
-}));
+vi.mock('react-native', async () => (await import('./linking.fixture')).linkingModule);
 
 import { linkInUrl, startLauncherLinks } from './launcher-links';
+import { linking, resetLinking } from './linking.fixture';
 
 beforeEach(() => {
-  linking.initial = null;
-  linking.initialFails = false;
-  linking.handler = null;
-  linking.removed = 0;
+  resetLinking();
   vi.clearAllMocks();
 });
 

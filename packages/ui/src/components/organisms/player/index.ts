@@ -47,6 +47,7 @@ export {
   STAGE_ID as PLAYER_STAGE_ID,
 } from './parts/stage/stage.component';
 export { StatsPanel } from './parts/stats-panel';
+export { StoryboardFrame, StoryboardThumb } from './parts/storyboard-thumb';
 export { SUBTITLE_LAYER_ID as PLAYER_SUBTITLE_ID } from './parts/subtitle-renderer/subtitle-renderer.component';
 export type { SurfaceRadius } from './parts/surface-radius';
 export { SurfaceRadiusProvider, useSurfaceRadius } from './parts/surface-radius';

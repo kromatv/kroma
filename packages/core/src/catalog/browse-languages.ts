@@ -27,6 +27,21 @@ export const LANGUAGE_FILTER_LABEL: Record<LanguageStream, MessageKey> = {
   subtitles: 'browse.subtitleLanguage',
 };
 
+/** The icon of a language filter, on each stream. */
+export const LANGUAGE_FILTER_ICON = {
+  audio: 'volume',
+  subtitles: 'badge-cc',
+} as const satisfies Record<LanguageStream, string>;
+
+/** What a language filter reads: the language it is set to, or what it filters
+ * while it lets every title through. */
+export function languageFilterLabel(
+  t: Translate,
+  { stream, value }: Pick<LanguageFilterControl, 'stream' | 'value'>,
+): string {
+  return value ? (langName(t, value) ?? value) : t(LANGUAGE_FILTER_LABEL[stream]);
+}
+
 /** One language a filter offers, named in the reader's language, with how many
  * titles have it as its note. */
 export interface LanguageChoice {
@@ -76,6 +91,13 @@ export function collectLanguages(
 export interface StreamLanguages {
   stream: LanguageStream;
   languages: LanguageCount[];
+}
+
+/** A language filter over one stream: the languages it offers, and the one the
+ * page is narrowed to. */
+export interface LanguageFilterControl extends StreamLanguages {
+  value: string | undefined;
+  onValueChange: (code: string | undefined) => void;
 }
 
 const STREAMS: readonly LanguageStream[] = ['audio', 'subtitles'];

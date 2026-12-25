@@ -26,17 +26,12 @@ export function bandwidthPoints(
   nameAt: (atSec: number) => string,
 ): BandwidthPoint[] {
   const [sealed, unsealed, bypass] = COLUMNS[direction];
-  const buckets = view.series[sealed].length;
-  const points: BandwidthPoint[] = [];
-  for (let at = 0; at < buckets; at += 1) {
-    points.push({
-      at: nameAt(view.startedAt + at * view.stepSecs),
-      sealed: view.series[sealed][at] ?? 0,
-      unsealed: view.series[unsealed][at] ?? 0,
-      bypass: view.series[bypass][at] ?? 0,
-    });
-  }
-  return points;
+  return view.series[sealed].map((bytes, at) => ({
+    at: nameAt(view.startedAt + at * view.stepSecs),
+    sealed: bytes,
+    unsealed: view.series[unsealed][at] ?? 0,
+    bypass: view.series[bypass][at] ?? 0,
+  }));
 }
 
 /** The left scale of a bandwidth chart: where it tops out, and how many

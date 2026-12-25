@@ -1,7 +1,7 @@
 {
   "eslint/max-lines-per-function": {
     "modules/tv.kroma.torrents/ui/src/api.hook.ts": 1,
-    "modules/tv.kroma.torrents/ui/src/download-cells.component.tsx": 3,
+    "modules/tv.kroma.torrents/ui/src/download-cells.component.tsx": 1,
     "modules/tv.kroma.torrents/ui/src/downloads-filters.component.tsx": 1,
     "modules/tv.kroma.torrents/ui/src/remove-download-dialog.component.tsx": 1,
     "modules/tv.kroma.torrents/ui/src/use-downloads-table.hook.ts": 1,
@@ -14,14 +14,14 @@
     "modules/tv.kroma.torrents/ui/src/api.test.tsx": 4,
     "modules/tv.kroma.torrents/ui/src/contents-files.test.ts": 2,
     "modules/tv.kroma.torrents/ui/src/download-cells.component.tsx": 1,
-    "modules/tv.kroma.torrents/ui/src/downloads-filters.test.tsx": 4,
+    "modules/tv.kroma.torrents/ui/src/downloads-filters.test.tsx": 1,
     "modules/tv.kroma.torrents/ui/src/use-episode-names.hook.ts": 2,
     "modules/tv.kroma.torrents/ui/src/use-live-stats.test.ts": 2
   },
   "typescript/no-unsafe-type-assertion": {
     "modules/tv.kroma.torrents/ui/src/api.test.tsx": 4,
     "modules/tv.kroma.torrents/ui/src/download-cells.component.tsx": 1,
-    "modules/tv.kroma.torrents/ui/src/downloads-filters.test.tsx": 4,
+    "modules/tv.kroma.torrents/ui/src/downloads-filters.test.tsx": 1,
     "modules/tv.kroma.torrents/ui/src/use-episode-names.hook.ts": 2,
     "modules/tv.kroma.torrents/ui/src/use-live-stats.test.ts": 1
   }

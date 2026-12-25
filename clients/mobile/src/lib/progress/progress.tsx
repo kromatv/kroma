@@ -1,6 +1,6 @@
 // The durable half of watch progress: a position the server refused is held on
 // disk per account, server and title, and replayed when the link comes back or
-// at the next launch. Live playback sessions stay in `player/heartbeat`.
+// at the next launch.
 
 import type { KromaClient } from '@kromatv/client';
 import type { ItemId } from '@kromatv/client/media';

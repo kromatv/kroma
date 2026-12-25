@@ -1,19 +1,12 @@
-// What this module puts on the core's request page, through the
-// `requests.episode.progress` slot: how far along the download of one episode
-// is. A ledger row saying "en téléchargement" with no bar is a row that looks
-// stuck, and the queue is the only thing that knows better -- which is exactly
-// why the core cannot draw it.
-
 import { ModuleId, type SlotProps, useAdminHost } from '@kromatv/module-sdk';
 import { Box, Progress, Row, Text } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
+import { percentOf } from './download-state';
 import { DownloadsView } from './schemas';
 
 const MODULE_ID = ModuleId.parse('tv.kroma.torrents');
 const POLL_MS = 4000;
 
-// One query for the whole request, shared by every row through the query key:
-// a season of rows must not become a season of requests.
 function useRequestDownloads(requestId: string) {
   const { client } = useAdminHost();
   const { data } = useQuery({
@@ -25,6 +18,8 @@ function useRequestDownloads(requestId: string) {
   return data?.downloads ?? [];
 }
 
+/** How far along the download of one episode is, on the core's request page.
+ *  Every row of a request reads the same query. */
 export function EpisodeProgress({
   requestId,
   season,
@@ -35,7 +30,7 @@ export function EpisodeProgress({
     (d) =>
       d.requestId === requestId &&
       d.season === season &&
-      (d.episodes ?? []).includes(episode) &&
+      d.episodes?.includes(episode) &&
       d.status !== 'imported' &&
       d.status !== 'failed',
   );
@@ -49,7 +44,7 @@ export function EpisodeProgress({
         <Progress value={progress} />
       </Box>
       <Text variant="meta" color="info" shrink={0}>
-        {`${Math.round(progress * 100)}%`}
+        {percentOf(progress)}
       </Text>
     </Row>
   );

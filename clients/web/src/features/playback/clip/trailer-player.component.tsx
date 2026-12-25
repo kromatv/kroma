@@ -1,7 +1,5 @@
-import type { TmdbKind } from '@kromatv/client/discovery';
-import type { Trailer } from '@kromatv/client/trailers';
 import { TRAILER_LABEL, youtubeWatchUrl } from '@kromatv/core';
-import { useTrailerPreparation } from '@kromatv/core/react';
+import { type TrailerPlayerProps, useTrailerStream } from '@kromatv/core/react';
 import { Player, useT, WEB_FLAGS } from '@kromatv/ui';
 import { Box, Button, backdropBlur, classes, Icon, Spinner, styles, Text } from '@kromatv/ui/kit';
 import { useClipController } from '#web/features/playback/clip/use-clip-controller.hook';
@@ -21,20 +19,10 @@ export function TrailerPlayer({
   trailer,
   title,
   onClose,
-}: Readonly<{
-  kind: TmdbKind;
-  tmdbId: number;
-  trailer: Trailer;
-  title: string;
-  onClose: () => void;
-}>) {
+}: Readonly<TrailerPlayerProps>) {
   const t = useT();
   const client = useKromaClient();
-  const state = useTrailerPreparation(
-    () => client.trailers.prepare(kind, tmdbId, trailer.video),
-    trailer.video,
-  );
-  const src = state === 'ready' ? client.trailers.streamUrl(kind, tmdbId, trailer.video) : null;
+  const { state, src } = useTrailerStream(client, { kind, tmdbId, trailer });
   const { controller, videoRef } = useClipController(src);
 
   return (

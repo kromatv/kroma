@@ -7,6 +7,7 @@ import {
   type PlayerController,
   TV_FLAGS,
   useChapters,
+  useStoryboard,
   useSubtitleAppearance,
   useT,
 } from '@kromatv/ui';
@@ -18,7 +19,6 @@ import { revealNativeSurface } from '#tv/features/playback/player/native-surface
 import { usePlaybackBackend } from '#tv/features/playback/player/playback-backend';
 import type { Playback } from '#tv/features/playback/player/use-direct-playback.hook';
 import { useNowPlaying } from '#tv/features/playback/player/use-now-playing.hook';
-import { useStoryboard } from '#tv/features/playback/player/use-storyboard.hook';
 import { PlayerStopped } from '#tv/features/playback/player-stopped.component';
 import { PlayerInRoom } from '#tv/features/playback/room/player-in-room.component';
 import { RoomFaces } from '#tv/features/playback/room/room-faces.component';

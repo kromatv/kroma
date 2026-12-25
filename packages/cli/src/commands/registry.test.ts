@@ -1,9 +1,9 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MODULE_SCHEMA_VERSION, RegistryIndex, schemaPath } from '@kromatv/registry';
+import { RegistryIndex, schemaPath } from '@kromatv/registry';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { packBundle } from '../bundle/pack';
+import { manifestOf, put, packLibrary } from '../module-files.fixture';
 import { createSigner, loadSigner } from '../publish/signing';
 import { registryCommand, resolveDir } from './registry';
 
@@ -11,16 +11,8 @@ let dir: string;
 
 function pack(id: string, version: string, outDir = join(dir, 'dist', 'modules')): void {
   const project = join(dir, 'modules', id);
-  mkdirSync(project, { recursive: true });
-  const manifest = { schemaVersion: MODULE_SCHEMA_VERSION, id, name: id, version, library: true };
-  writeFileSync(join(project, 'module.json'), JSON.stringify(manifest));
-  writeFileSync(join(project, 'icon.svg'), '<svg/>');
-  packBundle({
-    project: { dir: project, manifest, server: null, ui: null },
-    binPath: null,
-    feDir: null,
-    outDir,
-  });
+  put(join(project, 'icon.svg'), '<svg/>');
+  packLibrary(project, manifestOf({ id, name: id, version, library: true }), outDir);
 }
 
 function written<T>(rel: string, outDir = join(dir, 'dist', 'registry')): T {

@@ -22,14 +22,14 @@ describe('joinsSwarm', () => {
 });
 
 describe('protocolsOf', () => {
-  it('lists what the enabled clients take, a torrent first', () => {
+  it('lists what the enabled clients take, a torrent first, then by name', () => {
     const clients = [
-      { enabled: true, protocols: ['usenet'] },
-      { enabled: true, protocols: ['torrent'] },
-      { enabled: false, protocols: ['ed2k'] },
+      { enabled: true, protocols: ['usenet', 'ed2k'] },
+      { enabled: true, protocols: ['torrent', 'usenet'] },
+      { enabled: false, protocols: ['soulseek'] },
     ];
 
-    expect(protocolsOf(clients)).toEqual(['torrent', 'usenet']);
+    expect(protocolsOf(clients)).toEqual(['torrent', 'ed2k', 'usenet']);
   });
 
   it('offers a torrent when no client has said what it takes', () => {

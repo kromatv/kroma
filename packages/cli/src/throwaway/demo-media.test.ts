@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { put } from '../module-files.fixture';
 import { demoMediaCache, demoMediaVolume, shareDemoMedia } from './demo-media';
 
 const made: string[] = [];
@@ -44,8 +45,7 @@ describe('shareDemoMedia', () => {
 
   it('hands the next server the videos already written', () => {
     const { data, cache } = scratch();
-    mkdirSync(cache, { recursive: true });
-    writeFileSync(join(cache, 'film.mkv'), 'frames');
+    put(join(cache, 'film.mkv'), 'frames');
     mkdirSync(data);
 
     shareDemoMedia(data, cache);
@@ -55,8 +55,7 @@ describe('shareDemoMedia', () => {
 
   it('stays quiet when the cache already holds the videos', () => {
     const { data, cache } = scratch();
-    mkdirSync(cache, { recursive: true });
-    writeFileSync(join(cache, 'film.mkv'), 'frames');
+    put(join(cache, 'film.mkv'), 'frames');
     mkdirSync(data);
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
 

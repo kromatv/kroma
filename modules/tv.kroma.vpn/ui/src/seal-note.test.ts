@@ -3,6 +3,13 @@ import { bypassedBytes, sealNote } from './seal-note';
 import { bandwidthView } from './vpn.fixture';
 
 describe('sealNote', () => {
+  it.each([
+    ['one byte outside the tunnel', { unsealedUpBytes: 1 }, { kind: 'leaked', bytes: 1 }],
+    ['one second without it', { unsealedSecs: 1 }, { kind: 'gap', secs: 1 }],
+  ])('does not call a window sealed after %s', (_, totals, note) => {
+    expect(sealNote(bandwidthView({ totals }))).toEqual(note);
+  });
+
   it('says there is no bridge before it says anything about a seal', () => {
     const note = sealNote(
       bandwidthView({

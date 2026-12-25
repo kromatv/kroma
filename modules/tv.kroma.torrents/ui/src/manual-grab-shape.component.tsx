@@ -30,6 +30,7 @@ export function ManualShape({ target, onChange }: Readonly<ManualShapeProps>) {
             size="sm"
             label={t(labelKey)}
             active={target.kind === kind}
+            pressed={target.kind === kind}
             onPress={() => onChange({ kind })}
           />
         ))}

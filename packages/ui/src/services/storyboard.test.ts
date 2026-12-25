@@ -106,6 +106,29 @@ describe('loading', () => {
   });
 });
 
+describe('a title that plays from this device', () => {
+  it('draws from the sheet kept there, and asks the server for nothing', async () => {
+    const { client, storyboard } = storyboardClient(manifest());
+    const kept = { manifest: manifest(), url: 'file:///sheet.img' };
+    const { result } = renderHook(() => useStoryboard(client, ITEM, { kept }));
+    await settle();
+
+    expect(result.current.ready).toBe(true);
+    expect(result.current.tile(0, 160)?.sheet).toBe('file:///sheet.img');
+    expect(storyboard).not.toHaveBeenCalled();
+  });
+
+  it('has no picture, and asks for none, when no sheet was kept', async () => {
+    const { client, storyboard } = storyboardClient(manifest());
+    const { result } = renderHook(() => useStoryboard(client, ITEM, { kept: null }));
+    await settle();
+
+    expect(result.current.ready).toBe(false);
+    expect(result.current.tile(0, 160)).toBeNull();
+    expect(storyboard).not.toHaveBeenCalled();
+  });
+});
+
 describe('polling while the server builds the sheet', () => {
   it('polls until the sheet arrives', async () => {
     const { client, storyboard } = storyboardClient('pending', 'pending', manifest());

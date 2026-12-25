@@ -2,8 +2,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Catalog } from '../bundle/catalog';
+import { put } from '../module-files.fixture';
 import { packBundle } from '../bundle/pack';
+import type { Catalog } from '../bundle/catalog';
 import { readBundles, toEntries } from '../bundle/read';
 import { stampCommand } from './stamp';
 
@@ -39,7 +40,7 @@ async function publish(edit: (entry: Catalog['modules'][number]) => void = () =>
   const modules = toEntries(readBundles(out()), () => '');
   modules.forEach(edit);
   const path = join(dir, 'catalog.json');
-  writeFileSync(path, JSON.stringify({ schema: 2, modules }));
+  put(path, { schema: 2, modules });
   rmSync(out(), { recursive: true });
   return path;
 }
