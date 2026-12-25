@@ -16,14 +16,14 @@ interface EntryGridScreenProps {
 /** A full screen of posters under `header`, over the art of the one the focus
  * is on. */
 export function EntryGridScreen({ grid, header, empty }: Readonly<EntryGridScreenProps>) {
-  const { cards, focused, menu } = grid;
+  const { entries, cardOf, focused, menu } = grid;
   return (
     <Box fill bg="bg" overflow="hidden" isolate>
       <AmbientBackdrop entry={focused} />
       {header}
       {empty ?? (
         <TopFade backdrop={<AmbientLayers entry={focused} />}>
-          <PosterGrid cards={cards} />
+          <PosterGrid entries={entries} cardOf={cardOf} />
         </TopFade>
       )}
       {menu}
