@@ -31,7 +31,7 @@ const STOPPED = /[.!?…؟।。！？]["'”»)\]」』]*$/;
 // No space follows a full-width stop.
 const FULL_WIDTH_STOP = /[。！？]+["'”»)\]」』]*/g;
 
-const startsLower = (word: string): boolean => word.charAt(0) !== word.charAt(0).toUpperCase();
+const startsLower = ([first = '']: string): boolean => first !== first.toUpperCase();
 
 function sentencesOf(text: string): string[] {
   const known = abbreviations();
