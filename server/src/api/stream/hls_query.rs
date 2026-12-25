@@ -9,8 +9,9 @@ use kroma_media::program::ClientDecoders;
 use serde::Deserialize;
 
 #[derive(Default, Deserialize)]
-struct SubtitleQuery {
+struct PlaylistQuery {
     subtitle: Option<String>,
+    ahead: Option<u8>,
 }
 
 use crate::api::media_ticket::TicketQuery;
@@ -23,6 +24,7 @@ pub struct HlsQuery {
     pub decoders: ClientDecoders,
     pub ticket: TicketQuery,
     pub subtitle: Option<String>,
+    pub ahead: bool,
 }
 
 impl FromRequestParts<SharedState> for HlsQuery {
@@ -38,13 +40,14 @@ impl FromRequestParts<SharedState> for HlsQuery {
         let Query(ticket) = Query::<TicketQuery>::from_request_parts(parts, state)
             .await
             .map_err(IntoResponse::into_response)?;
-        let Query(subtitles) = Query::<SubtitleQuery>::from_request_parts(parts, state)
+        let Query(playlist) = Query::<PlaylistQuery>::from_request_parts(parts, state)
             .await
             .map_err(IntoResponse::into_response)?;
         Ok(HlsQuery {
             decoders,
             ticket,
-            subtitle: subtitles.subtitle,
+            subtitle: playlist.subtitle,
+            ahead: playlist.ahead == Some(1),
         })
     }
 }

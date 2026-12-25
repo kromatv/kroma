@@ -1,4 +1,4 @@
-const NEAR_MS = 100;
+export const NEAR_MS = 100;
 const MUCH_NEARER = 1.5;
 
 /** Whether the server answers at `base` within the caller's patience. */
@@ -15,7 +15,7 @@ export async function isBetterWay(direct: string, usual: string, ask: Ask): Prom
 }
 
 /** The better of two, since the first may have to open its connection. */
-async function roundTrip(base: string, ask: Ask): Promise<number> {
+export async function roundTrip(base: string, ask: Ask): Promise<number> {
   const first = await timed(base, ask);
   return Math.min(first, await timed(base, ask));
 }

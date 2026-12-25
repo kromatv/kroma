@@ -39,6 +39,19 @@ export function introAt(markers: MovieView['markers'], sec: number): Intro | nul
   return { endSec: intro.endMs / 1000, playing: ms >= intro.startMs && ms < intro.endMs };
 }
 
+const NEXT_READY_SEC = 30;
+
+/** Whether a title at the second `cur` is so near its credits, or its end where
+ * it has none, that what plays next should get ready. */
+export function isNearEnd(
+  markers: MovieView['markers'],
+  { cur, dur }: Readonly<{ cur: number; dur: number }>,
+): boolean {
+  const credits = markers?.find((marker) => marker.kind === 'credits');
+  const end = credits ? credits.startMs / 1000 : dur;
+  return end > 0 && cur >= end - NEXT_READY_SEC;
+}
+
 export interface NextTitle {
   title: string;
   subtitle: string | undefined;

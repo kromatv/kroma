@@ -7,6 +7,8 @@ const KEY: u32 = 0x0200_0000;
 const NOT_KEY: u32 = 0x0101_0000;
 pub(super) const PICTURE_BYTES: usize = 8;
 const SOUND_BYTES: usize = 4;
+const USUAL_DURATION: u32 = 0x00_0008;
+pub(in crate::hls) const SOUND_TICKS: u32 = 1024;
 const SOUNDS: u8 = 3;
 
 #[derive(Clone, Copy)]
@@ -38,7 +40,7 @@ pub(in crate::hls) struct Shown {
     pub(in crate::hls) payload: Vec<u8>,
 }
 
-pub(super) fn fragment(version: u8, pictures: &[Picture]) -> Vec<u8> {
+pub(in crate::hls) fn fragment(version: u8, pictures: &[Picture]) -> Vec<u8> {
     let payloads: Vec<Vec<u8>> = (0..pictures.len()).map(picture_bytes).collect();
     carrying(version, pictures, &payloads)
 }
@@ -55,7 +57,7 @@ pub(in crate::hls) fn carrying(version: u8, pictures: &[Picture], payloads: &[Ve
     [mp4(b"styp", b"msdh\0\0\0\0"), moof, mp4(b"mdat", &data)].concat()
 }
 
-pub(super) fn picture_bytes(index: usize) -> Vec<u8> {
+pub(in crate::hls) fn picture_bytes(index: usize) -> Vec<u8> {
     vec![u8::try_from(index + 1).expect("a small index"); PICTURE_BYTES]
 }
 
@@ -70,7 +72,7 @@ pub(in crate::hls) fn shown(segment: &[u8]) -> Vec<Shown> {
     let mut at = video.data;
     let mut decoded = 0;
     let mut shown = Vec::new();
-    for sample in samples(segment, &video.trun).expect("readable samples") {
+    for sample in samples(segment, &video).expect("readable samples") {
         let end = at + usize::try_from(sample.size).expect("a small sample");
         shown.push(Shown {
             decoded,
@@ -101,8 +103,11 @@ pub(in crate::hls) fn ends_where_its_boxes_end(segment: &[u8]) -> bool {
 
 fn moof(version: u8, shown: (&[Picture], &[Vec<u8>]), (video, sound): (usize, usize)) -> Vec<u8> {
     let trafs = [
-        traf(1, run(version, 0x0f01, &video_entries(shown, video))),
-        traf(2, run(0, 0x0201, &sound_entries(sound))),
+        traf(
+            flagged(b"tfhd", (0, MOOF_BASED), &1u32.to_be_bytes()),
+            run(version, 0x0f01, &video_entries(shown, video)),
+        ),
+        traf(sound_header(), run(0, 0x0601, &sound_entries(sound))),
     ];
     mp4(
         b"moof",
@@ -132,7 +137,7 @@ fn video_entries((pictures, payloads): (&[Picture], &[Vec<u8>]), at: usize) -> V
 
 fn sound_entries(at: usize) -> Vec<u8> {
     let size = u32::try_from(SOUND_BYTES).expect("a small sound");
-    let entries = (0..SOUNDS).map(|_| size);
+    let entries = (0..SOUNDS).flat_map(|_| [size, KEY]);
     head(u32::from(SOUNDS), at)
         .chain(entries)
         .flat_map(u32::to_be_bytes)
@@ -143,8 +148,15 @@ fn head(count: u32, at: usize) -> impl Iterator<Item = u32> {
     [count, u32::try_from(at).expect("a small offset")].into_iter()
 }
 
-fn traf(track: u32, trun: Vec<u8>) -> Vec<u8> {
-    let tfhd = flagged(b"tfhd", (0, MOOF_BASED), &track.to_be_bytes());
+fn sound_header() -> Vec<u8> {
+    let fields: Vec<u8> = [2, SOUND_TICKS]
+        .into_iter()
+        .flat_map(u32::to_be_bytes)
+        .collect();
+    flagged(b"tfhd", (0, MOOF_BASED | USUAL_DURATION), &fields)
+}
+
+fn traf(tfhd: Vec<u8>, trun: Vec<u8>) -> Vec<u8> {
     mp4(
         b"traf",
         &[tfhd, full(b"tfdt", 1, &0u64.to_be_bytes()), trun].concat(),
@@ -155,7 +167,7 @@ fn run(version: u8, flags: u32, fields: &[u8]) -> Vec<u8> {
     flagged(b"trun", (version, flags), fields)
 }
 
-pub(super) fn flagged(kind: &[u8; 4], (version, flags): (u8, u32), fields: &[u8]) -> Vec<u8> {
+pub(in crate::hls) fn flagged(kind: &[u8; 4], (version, flags): (u8, u32), fields: &[u8]) -> Vec<u8> {
     mp4(
         kind,
         &[[version].as_slice(), &flags.to_be_bytes()[1..], fields].concat(),
