@@ -4,6 +4,7 @@ use std::time::Duration;
 use tokio::time::{Instant, sleep};
 
 use super::super::session::testing::fake_session;
+use super::super::start::Start;
 use super::*;
 
 const SEGMENT: &str = "seg_00003.m4s";
@@ -74,6 +75,54 @@ async fn a_playlist_is_held_until_its_opening_is_there() {
 
     assert_eq!(written, Some(whole));
     assert!(asked.elapsed() < FILE_WAIT);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_playlist_is_held_until_there_is_a_stock_past_the_second_asked_for() {
+    let (session, dir) = session("hls-stock-late");
+    let at = dir.path().join("index.m3u8");
+    let opened = format!("{SHORT}#EXTINF:10.000000,\nseg_00001.m4s\n");
+    std::fs::write(&at, &opened).expect("write the playlist");
+    let stocked = format!("{opened}#EXTINF:6.000000,\nseg_00002.m4s\n");
+    let asked = Instant::now();
+
+    let (written, ()) = tokio::join!(session.stocked(3.0), async {
+        sleep(STOCK_WAIT / 2).await;
+        std::fs::write(at, &stocked).expect("write the playlist");
+    });
+
+    assert_eq!(written, Some(stocked));
+    assert!(asked.elapsed() < STOCK_WAIT);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_stock_is_counted_from_where_a_film_taken_up_again_starts() {
+    let (mut session, dir) = session("hls-stock-resumed");
+    Arc::get_mut(&mut session)
+        .expect("a session of its own")
+        .start = Start::settled(100.0);
+    let stocked = format!("{SHORT}#EXTINF:13.000000,\nseg_00001.m4s\n");
+    std::fs::write(dir.path().join("index.m3u8"), &stocked).expect("write the playlist");
+    let asked = Instant::now();
+
+    let written = session.stocked(103.0).await;
+
+    assert_eq!(written, Some(stocked));
+    assert!(asked.elapsed() < STOCK_WAIT);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_stock_too_long_to_come_is_not_waited_for_past_ten_seconds() {
+    let (session, dir) = session("hls-stock-slow");
+    let opened = format!("{SHORT}#EXTINF:4.000000,\nseg_00001.m4s\n");
+    std::fs::write(dir.path().join("index.m3u8"), &opened).expect("write the playlist");
+    let asked = Instant::now();
+
+    let written = session.stocked(0.0).await;
+
+    assert_eq!(written, Some(opened));
+    assert!(asked.elapsed() >= STOCK_WAIT);
+    assert!(asked.elapsed() < Duration::from_secs(10));
 }
 
 #[tokio::test(start_paused = true)]

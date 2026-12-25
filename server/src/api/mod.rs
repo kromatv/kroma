@@ -20,6 +20,7 @@ mod discover;
 mod downloads_overlay;
 mod etag;
 mod extract;
+mod google_cast;
 mod handoff;
 mod home;
 pub mod host_events;

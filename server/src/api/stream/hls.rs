@@ -35,17 +35,21 @@ pub async fn hls_master(
         return Ok(redirect(&wanted, MASTER));
     }
     let file = wanted.mounted_file().await?;
+    let (program, over, sink) = (wanted.program(), wanted.over(&file), wanted.sink.clone());
     let Wanted {
         input,
         session,
         opener,
         credential,
-    } = wanted.over(&file);
-    let program = wanted.program();
-    let playlist = program
-        .master(&state.hls, input, session, opener, credential, wanted.sink.clone())
-        .await
-        .map_err(refused)?;
+    } = over;
+    let playlist = if wanted.query.cast {
+        program.stocked(&state.hls, &over, sink).await
+    } else {
+        program
+            .master(&state.hls, input, session, opener, credential, sink)
+            .await
+    }
+    .map_err(refused)?;
     Ok(match wanted.query.subtitle.as_deref() {
         Some(source) => native_subtitles::master(playlist, program.id, source, session, credential),
         None => playlist,
@@ -95,11 +99,15 @@ pub async fn hls_beginning(
 // Redirected rather than served here: the effective mode owns the session and
 // its segment URLs, so master and segments never disagree.
 fn redirect(wanted: &HlsWanted, playlist: &str) -> Response {
+    let subtitle = wanted.query.subtitle.as_ref();
+    let kept = [
+        subtitle.map(|source| format!("subtitle={source}")),
+        wanted.query.cast.then(|| "cast=1".to_string()),
+    ];
     let mut path = path_of(wanted, playlist);
-    if let Some(subtitle) = &wanted.query.subtitle {
+    for parameter in kept.into_iter().flatten() {
         path.push(if path.contains('?') { '&' } else { '?' });
-        path.push_str("subtitle=");
-        path.push_str(subtitle);
+        path.push_str(&parameter);
     }
     Redirect::temporary(&path).into_response()
 }

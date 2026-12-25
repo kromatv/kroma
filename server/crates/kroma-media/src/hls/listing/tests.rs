@@ -173,3 +173,43 @@ fn a_playlist_in_parts_does_not_say_that_each_begins_on_a_keyframe() {
     assert!(!parts.contains(INDEPENDENT));
     assert!(parts.contains("#EXT-X-MAP:URI=\"init.mp4\""));
 }
+
+#[test]
+fn a_stock_is_twelve_seconds_of_film_a_player_is_told_of() {
+    assert!(has_its_stock(&written(&[2.0; 6]), 0.0));
+    assert!(!has_its_stock(&written(&[2.0; 5]), 0.0));
+}
+
+#[test]
+fn film_written_and_not_listed_yet_is_no_stock() {
+    let half_a_group_more = written(&[4.0, 4.0, 4.0, 5.0]);
+
+    assert!(!has_its_stock(&half_a_group_more, 4.0));
+}
+
+#[test]
+fn a_stock_is_listed_with_no_film_past_it() {
+    let playlist = listed(&written(&[4.0; 5]), Detail::Stocked);
+
+    assert_eq!(
+        entries(&playlist),
+        named(&[
+            (8.0, "seg_00000-00001.m4s"),
+            (4.0, "seg_00002.m4s"),
+            (8.0, "seg_00003-00004.m4s"),
+        ])
+    );
+}
+
+#[test]
+fn a_stock_is_counted_past_what_the_player_skips() {
+    assert!(!has_its_stock(&written(&[2.0; 6]), 1.0));
+    assert!(has_its_stock(&written(&[2.0; 9]), 1.0));
+}
+
+#[test]
+fn the_whole_of_a_short_film_is_a_stock() {
+    let ended = format!("{}#EXT-X-ENDLIST\n", written(&[2.0]));
+
+    assert!(has_its_stock(&ended, 0.0));
+}
