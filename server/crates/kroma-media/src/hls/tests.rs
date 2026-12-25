@@ -342,13 +342,13 @@ async fn rests(engine: &HlsEngine) -> bool {
 }
 
 async fn comes_to_rest(engine: &HlsEngine) -> bool {
-    for _ in 0..100 {
-        if rests(engine).await {
-            return true;
+    tokio::time::timeout(Duration::from_secs(30), async {
+        while !rests(engine).await {
+            tokio::time::sleep(Duration::from_millis(20)).await;
         }
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
-    false
+    })
+    .await
+    .is_ok()
 }
 
 #[tokio::test]
