@@ -208,6 +208,10 @@ mod tests {
         assert_eq!(failed.len(), 2);
         assert_eq!(failed[0].subject_id, "new");
         assert_eq!(failed[0].title, "new"); // title defaults to the raw id
+        assert_eq!(
+            (failed[0].subject_kind.as_str(), failed[0].status.as_str()),
+            ("file", "failed")
+        );
         assert_eq!(failed[0].error.as_deref(), Some("e2"));
         assert_eq!(failed[1].subject_id, "old");
     }

@@ -54,7 +54,7 @@ pub fn raw_items(pool: &Pool) -> Result<Vec<RawItem>> {
                 season: r.get(7)?,
                 episode: r.get(8)?,
                 episode_title: r.get(9)?,
-                has_meta: r.get::<_, i64>(10)? != 0,
+                has_meta: r.get(10)?,
                 poster: r.get(11)?,
                 genre: r.get(12)?,
             })
@@ -73,7 +73,7 @@ pub fn raw_shows(pool: &Pool) -> Result<Vec<RawShow>> {
                 id: r.get(0)?,
                 title: r.get(1)?,
                 year: r.get(2)?,
-                has_meta: r.get::<_, i64>(3)? != 0,
+                has_meta: r.get(3)?,
                 poster: r.get(4)?,
                 genre: r.get(5)?,
             })
@@ -121,6 +121,7 @@ mod tests {
         );
         let items = raw_items(&p).unwrap();
         let m1 = items.iter().find(|i| i.id == "m1").unwrap();
+        assert_eq!((m1.kind.as_str(), m1.title.as_str()), ("movie", "Dune"));
         assert!(m1.has_meta);
         assert_eq!(m1.poster.as_deref(), Some("/p.webp"));
         assert_eq!(m1.genre.as_deref(), Some("Horror"));
@@ -131,6 +132,10 @@ mod tests {
 
         let shows = raw_shows(&p).unwrap();
         assert_eq!(shows.len(), 1);
+        assert_eq!(
+            (shows[0].id.as_str(), shows[0].title.as_str()),
+            ("s1", "Show")
+        );
         assert!(shows[0].has_meta);
         assert_eq!(shows[0].genre.as_deref(), Some("Drama"));
 

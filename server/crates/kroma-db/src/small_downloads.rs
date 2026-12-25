@@ -24,7 +24,7 @@ pub fn give_up(pool: &Pool, item_id: &str, user_id: &str) -> Result<bool> {
 }
 
 fn changed(pool: &Pool, sql: &str, values: impl Params) -> Result<bool> {
-    Ok(pool.get()?.execute(sql, values)? > 0)
+    Ok(pool.get()?.execute(sql, values)? == 1)
 }
 
 /// The title that has been waited for the longest.

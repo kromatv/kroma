@@ -44,14 +44,12 @@ fn the_kids_profiles_are_listed_oldest_first_and_an_adult_is_not_one() {
     let first = create_kids_profile(&pool, &new_kid("Léo")).unwrap();
     let second = create_kids_profile(&pool, &new_kid("Zoé")).unwrap();
 
-    let listed: Vec<String> = kids_profiles(&pool)
-        .unwrap()
-        .into_iter()
-        .map(|k| k.id)
-        .collect();
+    let listed = kids_profiles(&pool).unwrap();
 
     assert_eq!(listed.len(), 2);
-    assert!(listed.contains(&first.id) && listed.contains(&second.id));
+    for (id, username) in [(first.id, "Léo"), (second.id, "Zoé")] {
+        assert!(listed.iter().any(|k| k.id == id && k.username == username));
+    }
     assert!(!is_kids_profile(&pool, "someone").unwrap());
 }
 

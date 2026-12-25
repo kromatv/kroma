@@ -51,7 +51,8 @@ fn a_title_is_wanted_until_the_last_account_gives_it_up() {
     ask(&pool, "dune", &ann).unwrap();
     ask(&pool, "dune", &bob).unwrap();
 
-    give_up(&pool, "dune", &ann).unwrap();
+    assert!(give_up(&pool, "dune", &ann).unwrap());
+    assert!(!give_up(&pool, "dune", &ann).unwrap());
     let with_one_left = is_wanted(&pool, "dune").unwrap();
     give_up(&pool, "dune", &bob).unwrap();
 

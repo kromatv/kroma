@@ -140,6 +140,7 @@ fn get_title_and_counts() {
 
     let directors = people_counts(&pool, "director", 10).unwrap();
     assert_eq!(directors[0], ("Denis Villeneuve".to_string(), 2)); // most prolific first
+    assert_eq!(people_counts(&pool, "director", 0).unwrap(), directors[..1]);
 }
 
 #[test]
@@ -159,4 +160,10 @@ fn a_blank_lookup_finds_nothing_and_an_unknown_kind_reads_as_movie() {
     .unwrap();
     assert!(unknown_kind.iter().all(|t| t.kind == "movie"));
     assert_eq!(unknown_kind.len(), 5);
+
+    let none_asked = TitleFilter {
+        limit: Some(0),
+        ..Default::default()
+    };
+    assert_eq!(find_titles(&pool, &none_asked).unwrap().len(), 1);
 }

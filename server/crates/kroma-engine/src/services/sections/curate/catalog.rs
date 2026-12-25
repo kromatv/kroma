@@ -118,11 +118,7 @@ pub fn director_collections(catalog: &[CatalogEntry]) -> Vec<CuratedRow> {
 /// of titles handed to the model so the prompt stays within a sane token budget.
 pub fn prune_for_prompt(catalog: &[CatalogEntry], max: usize) -> Vec<&CatalogEntry> {
     let mut refs: Vec<&CatalogEntry> = catalog.iter().collect();
-    refs.sort_by(|a, b| {
-        b.rating
-            .total_cmp(&a.rating)
-            .then_with(|| b.year.unwrap_or(0).cmp(&a.year.unwrap_or(0)))
-    });
+    refs.sort_by(|a, b| b.rating.total_cmp(&a.rating).then_with(|| b.year.cmp(&a.year)));
     refs.truncate(max);
     refs
 }

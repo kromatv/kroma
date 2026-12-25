@@ -1,25 +1,9 @@
 //! Moving `wanted` from one ledger per request to one row per monitored unit.
 
-use rusqlite::{Connection, OptionalExtension};
+use rusqlite::Connection;
 
-const COLUMNS: &[&str] = &[
-    "id",
-    "request_id",
-    "kind",
-    "tmdb_id",
-    "imdb_id",
-    "title",
-    "year",
-    "season",
-    "episode",
-    "air_date",
-    "status",
-    "last_search_at",
-    "search_attempts",
-    "next_search_at",
-    "vanished_at",
-    "updated_at",
-];
+const COLUMNS: &str = "id, request_id, kind, tmdb_id, imdb_id, title, year, season, episode, \
+    air_date, status, last_search_at, search_attempts, next_search_at, vanished_at, updated_at";
 
 const TABLE: &str = "CREATE TABLE wanted_titled (
     id             TEXT PRIMARY KEY,
@@ -59,33 +43,21 @@ pub(super) fn apply(conn: &Connection) -> rusqlite::Result<()> {
 }
 
 fn requires_request(conn: &Connection) -> rusqlite::Result<bool> {
-    let not_null: Option<i64> = conn
-        .query_row(
-            "SELECT \"notnull\" FROM pragma_table_info('wanted') WHERE name = 'request_id'",
-            [],
-            |r| r.get(0),
-        )
-        .optional()?;
-    Ok(not_null == Some(1))
+    conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM pragma_table_info('wanted') \
+         WHERE name = 'request_id' AND \"notnull\")",
+        [],
+        |r| r.get(0),
+    )
 }
 
 fn rebuild(conn: &Connection) -> rusqlite::Result<()> {
-    let present: Vec<String> = conn
-        .prepare("SELECT name FROM pragma_table_info('wanted')")?
-        .query_map([], |r| r.get(0))?
-        .collect::<rusqlite::Result<_>>()?;
-    let copied = COLUMNS
-        .iter()
-        .filter(|column| present.iter().any(|p| p == *column))
-        .copied()
-        .collect::<Vec<_>>()
-        .join(", ");
     conn.execute_batch("PRAGMA foreign_keys = OFF")?;
     let rebuilt = conn.execute_batch(&format!(
         "BEGIN;
          {TABLE};
-         INSERT INTO wanted_titled ({copied})
-         SELECT {copied} FROM (
+         INSERT INTO wanted_titled ({COLUMNS})
+         SELECT {COLUMNS} FROM (
              SELECT *, ROW_NUMBER() OVER (
                  PARTITION BY kind, tmdb_id, IFNULL(season, -1), IFNULL(episode, -1)
                  ORDER BY CASE status WHEN 'available' THEN 0 WHEN 'grabbed' THEN 1 ELSE 2 END,

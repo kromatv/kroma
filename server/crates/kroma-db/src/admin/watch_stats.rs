@@ -6,7 +6,7 @@ use anyhow::Result;
 use kroma_domain::{
     HistoryRow, MostWatchedColumn, MostWatchedEntry, TopUser, WatchKind, WatchTotals,
 };
-use rusqlite::{params, Connection, Row};
+use rusqlite::{Connection, Row, params};
 
 use super::time_watched::TIME_WATCHED;
 use crate::art_beside::kept_url;
@@ -143,7 +143,7 @@ fn watched_row(r: &Row<'_>) -> rusqlite::Result<Watched> {
         played: Played {
             kind: WatchKind::from_media_kind(&r.get::<_, String>(3)?),
             plays: r.get(4)?,
-            ms: r.get::<_, Option<i64>>(5)?.unwrap_or(0),
+            ms: r.get(5)?,
         },
     })
 }
@@ -229,8 +229,8 @@ mod tests {
     use crate::metadata_core::{ITEM, SHOW};
     use crate::testing::keep_beside;
     use crate::title_edits::{self, Title};
-    use kroma_domain::title_edit::TitleEdit;
     use kroma_domain::PlayRecord;
+    use kroma_domain::title_edit::TitleEdit;
 
     fn watched(pool: &Pool, user: &str, username: &str, item: &str, kind: &str, ms: i64) {
         record_play(
@@ -269,6 +269,24 @@ mod tests {
     }
 
     #[test]
+    fn what_a_deleted_account_watched_is_counted_under_its_name_alone() {
+        let p = pool();
+        seed_user(&p, "u1", "alice", None);
+        watched(&p, "u1", "alice", "dune", "movie", 60_000);
+        watched(&p, "u1", "alice", "ep1", "episode", 30_000);
+        p.sql("UPDATE play_history SET user_id = NULL; DELETE FROM users;");
+
+        let top = top_users(&p, 0, 10).unwrap();
+
+        assert_eq!(top.len(), 1);
+        assert_eq!(
+            (top[0].username.as_str(), &top[0].user_id),
+            ("alice", &None)
+        );
+        assert_eq!(top[0].watched_ms, 90_000);
+    }
+
+    #[test]
     fn the_panel_ranks_accounts_by_time_watched() {
         let p = pool();
         seed_user(&p, "u1", "alice", Some("/avatars/alice.webp"));
@@ -287,10 +305,12 @@ mod tests {
         assert_eq!(top[0].watched_ms, 90_000);
         assert_eq!(top[0].films_ms, 60_000);
         assert_eq!(top[0].tv_ms, 30_000);
-        assert!(top_users(&p, 1_000, 10)
-            .unwrap()
-            .iter()
-            .all(|u| u.plays == 0));
+        assert!(
+            top_users(&p, 1_000, 10)
+                .unwrap()
+                .iter()
+                .all(|u| u.plays == 0)
+        );
     }
 
     #[test]
@@ -322,7 +342,7 @@ mod tests {
 
         let bob = top.iter().find(|u| u.username == "bob").unwrap();
         assert_eq!(bob.plays, 0);
-        assert_eq!(bob.watched_ms, 0);
+        assert_eq!((bob.watched_ms, bob.films_ms, bob.tv_ms), (0, 0, 0));
         assert_eq!(bob.by_kind, WatchTotals::default());
     }
 
@@ -334,7 +354,10 @@ mod tests {
         let top = top_users(&p, 0, 10).unwrap();
 
         assert_eq!(top.len(), 1);
-        assert_eq!(top[0].username, "ghost");
+        assert_eq!(
+            (top[0].username.as_str(), top[0].user_id.as_deref()),
+            ("ghost", Some("gone"))
+        );
         assert_eq!(top[0].watched_ms, 42_000);
         assert!(top[0].avatar_url.is_none());
     }
@@ -549,8 +572,10 @@ mod tests {
 
         let columns = most_watched(&p, 0, None, 10).unwrap();
 
-        assert!(column(&columns, WatchKind::Movie).entries[0]
-            .poster_url
-            .is_none());
+        assert!(
+            column(&columns, WatchKind::Movie).entries[0]
+                .poster_url
+                .is_none()
+        );
     }
 }

@@ -3,7 +3,7 @@ use std::collections::{HashSet, VecDeque};
 use time::Weekday;
 
 use super::board::{Board, Draft};
-use super::browse::{interleave, TITLE_FIRST};
+use super::browse::{interleave, next_shape, TITLE_FIRST};
 use super::context::{Context, PartOfDay};
 use super::fixtures::{film, seed, seed_many, viewer, Film};
 use super::{bands, BandAsk, Browse, BrowseSort};
@@ -208,4 +208,14 @@ fn a_page_with_nothing_of_its_kind_has_no_section() {
     assert!(films.len() > 1, "{films:?}");
     assert!(items.iter().all(|item| matches!(item, SectionItem::Movie { .. })));
     assert!(shows.is_empty());
+}
+
+#[test]
+fn a_page_turns_to_the_next_kind_that_is_left_and_repeats_one_only_when_it_is_alone() {
+    let row = || VecDeque::from([Draft::rail("row", "Row".into(), Vec::new())]);
+    let none = VecDeque::new;
+
+    assert_eq!(next_shape(&[none(), row(), row()], 0, None), 1);
+    assert_eq!(next_shape(&[none(), row(), row()], 1, Some(1)), 2);
+    assert_eq!(next_shape(&[row(), none(), none()], 2, Some(0)), 0);
 }

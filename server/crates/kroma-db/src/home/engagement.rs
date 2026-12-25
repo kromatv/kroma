@@ -5,12 +5,11 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 use kroma_domain::playback::Reaction;
-use rusqlite::{params, Connection, Row};
+use rusqlite::{Connection, Row, params};
 
 use crate::{Pool, Statements};
 
-pub(super) const PLAYS: &str =
-    "SELECT COALESCE(i.show_id, ph.item_id), COUNT(*), MAX(ph.ended_at) \
+pub(super) const PLAYS: &str = "SELECT COALESCE(i.show_id, ph.item_id), COUNT(*), MAX(ph.ended_at) \
     FROM play_history ph LEFT JOIN items i ON i.id = ph.item_id \
     WHERE ph.user_id = ?1 AND ph.item_id IS NOT NULL GROUP BY 1";
 
@@ -18,8 +17,7 @@ const CHOSEN: &str = "SELECT item_id, CAST(strftime('%s', added_at) AS INTEGER),
     FROM my_list WHERE user_id = ?1 \
     UNION ALL SELECT title_id, at, score FROM reactions WHERE user_id = ?1";
 
-pub(super) const HOUSEHOLD_PLAYS: &str =
-    "SELECT DISTINCT ph.user_id, COALESCE(i.show_id, ph.item_id) \
+pub(super) const HOUSEHOLD_PLAYS: &str = "SELECT DISTINCT ph.user_id, COALESCE(i.show_id, ph.item_id) \
     FROM play_history ph LEFT JOIN items i ON i.id = ph.item_id \
     WHERE ph.user_id IS NOT NULL AND ph.item_id IS NOT NULL";
 
@@ -209,6 +207,23 @@ mod tests {
         assert_eq!(seen["c1"].reaction, Some(Reaction::Love));
         assert!(!seen["c1"].listed);
         assert!(seen["c1"].last_at > 0);
+    }
+
+    #[test]
+    fn a_mark_whose_date_cannot_be_read_has_no_moment() {
+        let pool = seeded();
+        let user = seeded_user(&pool);
+        crate::upsert_progress(&pool, &user, "c1", 600_000, Some(7_200_000)).unwrap();
+        crate::add_to_list(&pool, &user, "c2").unwrap();
+        pool.sql("UPDATE progress SET updated_at = 'soon'; UPDATE my_list SET added_at = 'soon'");
+
+        let seen = engagements(&pool, &user, 90).unwrap();
+
+        assert_eq!((seen["c1"].last_at, seen["c2"].last_at), (0, 0));
+        assert_eq!(
+            crate::home::viewing::viewing_events(&pool, 90).unwrap()[0].at,
+            0
+        );
     }
 
     #[test]

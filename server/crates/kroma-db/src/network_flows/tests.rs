@@ -130,6 +130,10 @@ fn a_window_for_one_caller_leaves_every_other_caller_out() {
     add(&pool, &[tally(today, "api.example", 3), module]).unwrap();
 
     let rows = since(&pool, today, Some("tv.kroma.indexer"), 10).unwrap();
+    assert_eq!(
+        (rows[0].caller.as_str(), rows[0].purpose.as_str()),
+        ("tv.kroma.indexer", "indexer")
+    );
     let totals = totals_since(&pool, today, Some("tv.kroma.indexer")).unwrap();
 
     assert_eq!(rows.len(), 1);

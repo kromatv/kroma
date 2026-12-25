@@ -159,6 +159,6 @@ pub(super) fn unit(mut features: Vec<(Feature, f32)>) -> Vec<(Feature, f32)> {
 }
 
 #[cfg(test)]
-pub(super) mod test_support;
+pub(crate) mod test_support;
 #[cfg(test)]
 mod tests;

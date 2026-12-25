@@ -126,3 +126,72 @@ fn with_nothing_in_the_picture_the_chapters_alone_decide() {
     assert_eq!(kept, Some((900_000, 1_200_000, "chapters")));
     assert_eq!(none, None);
 }
+
+#[test]
+fn the_dark_stretch_a_film_ends_on_is_a_minute_long_a_fifth_of_it_text_and_near_the_end() {
+    let start = |parts: &[(usize, FrameStats)]| tail(parts).credits_ms();
+
+    assert_eq!(start(&[(60, FAINT)]), Some(0));
+    assert_eq!(start(&[(59, FAINT)]), None);
+    assert_eq!(start(&[(60, FAINT), (120, SCENE)]), Some(0));
+    assert_eq!(start(&[(60, FAINT), (121, SCENE)]), None);
+    assert_eq!(start(&[(48, NIGHT), (12, FAINT)]), Some(0));
+    assert_eq!(start(&[(49, NIGHT), (11, FAINT)]), None);
+    assert_eq!(start(&[(30, FAINT), (8, SCENE), (30, FAINT)]), Some(0));
+    assert_eq!(start(&[(30, FAINT), (9, SCENE), (30, FAINT)]), None);
+}
+
+fn source(tail: &FilmTail, starts: &[u64], titled: Option<u64>) -> (u64, &'static str) {
+    let cut = cut(starts, titled.map(|start| (start, tail.end_ms)), None);
+    let (start, _, source) = tail.credits_with(&cut).unwrap();
+    (start, source)
+}
+
+#[test]
+fn a_chapter_titled_as_the_credits_stands_a_minute_and_a_half_from_the_roll() {
+    let tail = tail(&[(200, SCENE), (100, TEXT)]);
+
+    assert_eq!(source(&tail, &[], Some(110_000)), (110_000, "chapters"));
+    assert_eq!(source(&tail, &[], Some(109_999)), (200_000, "video"));
+}
+
+#[test]
+fn a_chapter_opens_the_credits_when_its_first_minute_is_mostly_dark() {
+    let tail = tail(&[(200, SCENE), (100, TEXT)]);
+
+    for start in [176_000, 230_000] {
+        assert_eq!(source(&tail, &[start], None), (start, "chapters"));
+    }
+    for start in [175_000, 230_001] {
+        assert_eq!(source(&tail, &[start], None), (200_000, "video"), "{start}");
+    }
+}
+
+#[test]
+fn a_chapter_well_before_the_roll_opens_it_when_seven_tenths_of_the_way_there_are_dark() {
+    let after = |lit: usize| {
+        let tail = tail(&[
+            (100, SCENE),
+            (60, NIGHT),
+            (lit, SCENE),
+            (40 - lit, NIGHT),
+            (100, TEXT),
+        ]);
+        source(&tail, &[100_000], None)
+    };
+
+    assert_eq!(after(30), (100_000, "chapters"));
+    assert_eq!(after(31), (200_000, "video"));
+}
+
+#[test]
+fn a_chapter_that_starts_before_what_was_read_backs_nothing() {
+    let read = FilmTail {
+        start_ms: 100_000,
+        end_ms: 200_000,
+        ..tail(&[(100, TEXT)])
+    };
+
+    assert_eq!(source(&read, &[100_000], None), (100_000, "chapters"));
+    assert_eq!(source(&read, &[99_999], None), (100_000, "video"));
+}

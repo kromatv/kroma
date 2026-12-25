@@ -48,6 +48,10 @@ pub struct Card<'a> {
 
 /// Composite a card and encode it to JPEG. `None` if the base PNG can't decode.
 pub fn render(card: &Card) -> Option<Vec<u8>> {
+    drawn(card).map(|pm| encode_jpeg(&pm))
+}
+
+fn drawn(card: &Card) -> Option<Pixmap> {
     let mut pm = Pixmap::decode_png(card.base_png).ok()?;
     // Every layout metric in this file is tuned for the 640×360 tile; a larger
     // base (the 1280×720 Top Shelf card) scales them all uniformly.
@@ -78,7 +82,7 @@ pub fn render(card: &Card) -> Option<Vec<u8>> {
         paint_progress(&mut pm, p.clamp(0.0, 1.0), s);
     }
 
-    Some(encode_jpeg(&pm))
+    Some(pm)
 }
 
 fn fill_vgradient(pm: &mut Pixmap, y0: f32, y1: f32, top: Color, bottom: Color) {
@@ -268,54 +272,4 @@ fn encode_jpeg(pm: &Pixmap) -> Vec<u8> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn picture(width: u32, height: u32) -> Vec<u8> {
-        let mut pixmap = Pixmap::new(width, height).unwrap();
-        pixmap.fill(Color::from_rgba8(40, 90, 160, 255));
-        pixmap.encode_png().unwrap()
-    }
-
-    fn card(base: &[u8]) -> Card<'_> {
-        Card {
-            base_png: base,
-            label: "",
-            logo_png: None,
-            progress: None,
-        }
-    }
-
-    #[test]
-    fn a_card_is_a_jpeg_and_each_thing_asked_of_it_changes_the_picture() {
-        let base = picture(W, W * 9 / 16);
-        let logo = picture(200, 60);
-
-        let plain = render(&card(&base)).unwrap();
-        let labelled = render(&Card {
-            label: "Film",
-            ..card(&base)
-        })
-        .unwrap();
-        let signed = render(&Card {
-            logo_png: Some(&logo),
-            ..card(&base)
-        })
-        .unwrap();
-        let halfway = render(&Card {
-            progress: Some(0.5),
-            ..card(&base)
-        })
-        .unwrap();
-
-        assert!(plain.starts_with(&[0xff, 0xd8, 0xff]));
-        assert_ne!(labelled, plain);
-        assert_ne!(signed, plain);
-        assert_ne!(halfway, plain);
-    }
-
-    #[test]
-    fn a_picture_that_cannot_be_read_makes_no_card() {
-        assert_eq!(render(&card(b"not a picture")), None);
-    }
-}
+mod tests;

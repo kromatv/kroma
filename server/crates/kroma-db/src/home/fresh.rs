@@ -37,7 +37,7 @@ pub struct FreshShow {
 /// recently fed first.
 pub fn fresh_shows(pool: &Pool, since: i64, n: usize) -> Result<Vec<FreshShow>> {
     pool.query_map(FED_SINCE, params![since, n as i64], |r| {
-        let newest: i64 = r.get::<_, Option<i64>>(4)?.unwrap_or(0);
+        let newest: i64 = r.get(4)?;
         Ok(FreshShow {
             show_id: r.get(0)?,
             fresh: r.get(1)?,
@@ -89,6 +89,18 @@ mod tests {
         assert_eq!(old.fresh, 2);
         assert_eq!((old.season, old.episode), (2, 4));
         assert!(old.first_at < JUNE, "it was here before, so it is not a new show");
+    }
+
+    #[test]
+    fn a_show_whose_fresh_episode_has_no_number_reports_none() {
+        let pool = seeded();
+        episode(&pool, "x1", "extras", 0, 0, "2026-06-10T00:00:00Z");
+        pool.sql("UPDATE items SET season = NULL, episode = NULL WHERE id = 'x1'");
+
+        let fresh = fresh_shows(&pool, JUNE, 10).unwrap();
+        let extras = fresh.iter().find(|s| s.show_id == "extras").unwrap();
+
+        assert_eq!((extras.fresh, extras.season, extras.episode), (1, 0, 0));
     }
 
     #[test]

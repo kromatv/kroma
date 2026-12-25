@@ -2,6 +2,7 @@ use anyhow::Result;
 
 use crate::db::{fold_metric_samples, MetricSample, Pool};
 
+use super::mean::Mean;
 use super::snapshot::Means;
 use super::{DAY, HOUR};
 
@@ -19,46 +20,26 @@ const FOLD_EVERY: i64 = HOUR;
 #[derive(Default)]
 pub(super) struct Rollup {
     opened_at: i64,
-    samples: f64,
-    cpu_kroma: f64,
-    cpu_system: f64,
-    cpu_media: f64,
-    ram_kroma: f64,
-    ram_system: f64,
-    bw_local: f64,
-    bw_remote: f64,
+    mean: Mean,
 }
 
 impl Rollup {
     pub(super) fn add(&mut self, at: i64, point: Means) -> Option<MetricSample> {
         let opened_at = at.div_euclid(STEP) * STEP;
-        let closed = (self.samples > 0.0 && opened_at != self.opened_at).then(|| self.close());
+        let closed = if opened_at == self.opened_at {
+            None
+        } else {
+            std::mem::take(self).close()
+        };
         self.opened_at = opened_at;
-        self.samples += 1.0;
-        self.cpu_kroma += point.cpu_kroma as f64;
-        self.cpu_system += point.cpu_system as f64;
-        self.cpu_media += point.cpu_media as f64;
-        self.ram_kroma += point.ram_kroma as f64;
-        self.ram_system += point.ram_system as f64;
-        self.bw_local += point.bw_local;
-        self.bw_remote += point.bw_remote;
+        self.mean.add(point, 1.0);
         closed
     }
 
-    fn close(&mut self) -> MetricSample {
-        let taken = std::mem::take(self);
-        let n = taken.samples;
-        MetricSample {
-            at: taken.opened_at,
-            step_secs: STEP,
-            cpu_kroma: (taken.cpu_kroma / n) as f32,
-            cpu_system: (taken.cpu_system / n) as f32,
-            cpu_media: (taken.cpu_media / n) as f32,
-            ram_kroma: (taken.ram_kroma / n) as f32,
-            ram_system: (taken.ram_system / n) as f32,
-            bw_local: taken.bw_local / n,
-            bw_remote: taken.bw_remote / n,
-        }
+    fn close(self) -> Option<MetricSample> {
+        self.mean
+            .get()
+            .map(|mean| mean.stored(self.opened_at, STEP))
     }
 }
 
@@ -78,57 +59,30 @@ mod tests {
     use super::*;
     use crate::db::metric_samples;
 
-    fn point(level: f32) -> Means {
-        Means {
-            cpu_kroma: level,
-            cpu_system: level * 2.0,
-            cpu_media: level / 2.0,
-            ram_kroma: level,
-            ram_system: level,
-            bw_local: level as f64,
-            bw_remote: level as f64 * 3.0,
-        }
-    }
-
-    fn store(pool: &Pool, at: i64, step_secs: i64, level: f32) {
-        crate::db::record_metric_sample(
-            pool,
-            &MetricSample {
-                at,
-                step_secs,
-                cpu_kroma: level,
-                cpu_system: level,
-                cpu_media: level,
-                ram_kroma: level,
-                ram_system: level,
-                bw_local: level as f64,
-                bw_remote: level as f64,
-            },
-        )
-        .unwrap();
+    fn store(pool: &Pool, at: i64, step_secs: i64, level: f64) {
+        crate::db::record_metric_sample(pool, &Means::level(level).stored(at, step_secs)).unwrap();
     }
 
     #[test]
     fn a_window_closes_only_when_the_next_one_opens() {
         let mut rollup = Rollup::default();
 
-        assert!(rollup.add(0, point(10.0)).is_none());
-        assert!(rollup.add(30, point(20.0)).is_none());
-        let closed = rollup.add(60, point(99.0)).unwrap();
+        assert!(rollup.add(0, Means::level(10.0)).is_none());
+        assert!(rollup.add(30, Means::level(20.0)).is_none());
+        let closed = rollup.add(60, Means::level(99.0)).unwrap();
 
         assert_eq!(closed.at, 0);
         assert_eq!(closed.step_secs, STEP);
-        assert_eq!(closed.cpu_kroma, 15.0);
-        assert_eq!(closed.bw_remote, 45.0);
+        assert_eq!(Means::read(&closed).values(), Means::level(15.0).values());
     }
 
     #[test]
     fn the_window_after_a_close_averages_only_its_own_samples() {
         let mut rollup = Rollup::default();
-        rollup.add(0, point(10.0));
-        rollup.add(60, point(40.0));
+        rollup.add(0, Means::level(10.0));
+        rollup.add(60, Means::level(40.0));
 
-        let closed = rollup.add(120, point(0.0)).unwrap();
+        let closed = rollup.add(120, Means::level(0.0)).unwrap();
 
         assert_eq!(closed.at, 60);
         assert_eq!(closed.cpu_kroma, 40.0);

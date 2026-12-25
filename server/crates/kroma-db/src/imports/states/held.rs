@@ -12,13 +12,11 @@ use crate::{Result, Statements};
 const STATE_COLS: &str = "watched_at, position_ms, duration_ms, resumed_at, listed";
 
 fn row_to_state(r: &Row, from: usize) -> rusqlite::Result<Watching> {
-    let position_ms: Option<i64> = r.get(from + 1)?;
-    let resumed_at: Option<i64> = r.get(from + 3)?;
-    let resume = match position_ms {
+    let resume = match r.get(from + 1)? {
         Some(position_ms) => Some(Resume {
             position_ms,
             duration_ms: r.get(from + 2)?,
-            at: resumed_at.unwrap_or(0),
+            at: r.get(from + 3)?,
         }),
         None => None,
     };

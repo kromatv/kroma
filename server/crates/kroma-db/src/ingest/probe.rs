@@ -30,13 +30,11 @@ pub fn probed_item_ids(pool: &Pool) -> Result<std::collections::HashSet<String>>
 
 /// Whether every file of an item is probed (and it has at least one).
 pub fn item_probed(pool: &Pool, item_id: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    let (total, unprobed): (i64, i64) = conn.query_row(
-        "SELECT COUNT(*), SUM(CASE WHEN probed=0 THEN 1 ELSE 0 END) FROM files WHERE item_id=?1",
+    pool.query_row(
+        "SELECT COALESCE(MIN(probed), 0) FROM files WHERE item_id=?1",
         params![item_id],
-        |r| Ok((r.get(0)?, r.get::<_, Option<i64>>(1)?.unwrap_or(0))),
-    )?;
-    Ok(total > 0 && unprobed == 0)
+        |r| r.get(0),
+    )
 }
 
 const ITEM_FILES: &str = "SELECT id FROM files WHERE item_id=?1";

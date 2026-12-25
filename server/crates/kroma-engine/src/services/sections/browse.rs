@@ -111,7 +111,7 @@ pub(super) fn interleave(mut queues: [VecDeque<Draft>; 3], cycle: [usize; 4]) ->
     out
 }
 
-fn next_shape(queues: &[VecDeque<Draft>; 3], wanted: usize, last: Option<usize>) -> usize {
+pub(super) fn next_shape(queues: &[VecDeque<Draft>; 3], wanted: usize, last: Option<usize>) -> usize {
     let open = |shape: &usize| queues.get(*shape).is_some_and(|queue| !queue.is_empty());
     let fresh = |shape: &usize| open(shape) && Some(*shape) != last;
     [wanted, 0, 1, 2]

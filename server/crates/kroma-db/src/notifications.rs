@@ -362,6 +362,16 @@ mod tests {
 
         assert_eq!(n.data, None);
         assert_eq!(n.title_key, "notifications.request.approved.title");
+
+        let mut full = new("full", 2_000);
+        let text = "x".repeat(MAX_DATA_BYTES - 2);
+        full.data = Some(text.as_str().into());
+        assert_eq!((full.count, full.read), (1, false));
+        insert_notification(&conn, &u1, &full).unwrap();
+        assert_eq!(
+            list_notifications(&conn, &u1, 1, false).unwrap()[0].data,
+            Some(text.into())
+        );
     }
 
     #[test]

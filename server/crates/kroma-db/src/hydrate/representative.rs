@@ -7,28 +7,19 @@ use kroma_domain::{MediaFile, MediaItem};
 // top-level fields (the shared tail of [`attach_files`] / [`attach_files_batch`]).
 pub(super) fn apply_files(item: &mut MediaItem, files: Vec<MediaFile>) {
     let files = super::editions::apply_editions(item, files);
-    // Representative = the first probed file that opened, else the first file.
-    let rep = files
-        .iter()
-        .find(|f| f.probed && f.unreadable.is_none())
-        .or_else(|| files.first());
-    if let Some(rep) = rep {
+    if let Some(rep) = files.first() {
         item.default_file_id = Some(rep.id.clone());
         // Demo files carry a synthetic `demo://` path and aren't streamable; keep
         // `abs_path` None for them so `/stream` returns the demo error.
         item.abs_path = rep.abs_path.clone().filter(|p| !p.starts_with("demo://"));
+        item.container = rep.container.clone();
+        item.rel_path = rep.rel_path.clone();
         if rep.probed {
-            item.container = rep.container.clone();
             item.duration_ms = rep.duration_ms;
             item.video = rep.video.clone();
             item.audio = rep.audio.clone();
             item.audio_tracks = rep.audio_tracks.clone();
             item.subtitles = rep.subtitles.clone();
-            item.rel_path = rep.rel_path.clone();
-        } else {
-            // Unprobed: keep streams null but expose container/rel for browsing.
-            item.container = rep.container.clone();
-            item.rel_path = rep.rel_path.clone();
         }
     }
     item.files = files;
@@ -86,10 +77,28 @@ mod apply_files_tests {
     }
 
     #[test]
+    fn a_probed_file_that_would_not_open_represents_nothing_while_another_does() {
+        let mut item = bare_item();
+        let broken = MediaFile {
+            unreadable: Some("moov atom not found".into()),
+            ..file("a", "/m/a.mkv", true)
+        };
+
+        apply_files(
+            &mut item,
+            vec![
+                broken,
+                file("c", "/m/c.mkv", false),
+                file("b", "/m/b.mkv", true),
+            ],
+        );
+
+        assert_eq!(item.default_file_id.as_deref(), Some("b"));
+    }
+
+    #[test]
     fn the_representative_is_the_first_probed_file() {
         let mut item = bare_item();
-        // Files arrive probed-first, highest-res-first - but an unprobed one can
-        // still lead if it was added later, so the choice is explicit.
         apply_files(
             &mut item,
             vec![file("b", "/m/b.mkv", false), file("a", "/m/a.mkv", true)],

@@ -49,7 +49,7 @@ fn a_level_and_a_country_round_trip_through_the_account_row() {
     let pool = seeded();
 
     assert!(set_maturity_level(&pool, "u1", MaturityLevel::Seven).unwrap());
-    set_ratings_country(&pool, "u1", Some("DE")).unwrap();
+    assert!(set_ratings_country(&pool, "u1", Some("DE")).unwrap());
 
     assert_eq!(
         profile_maturity(&pool, "u1").unwrap(),
@@ -74,6 +74,7 @@ fn eighteen_is_stored_as_the_null_every_account_started_with() {
         .unwrap();
     assert_eq!(stored, None);
     assert!(!set_maturity_level(&pool, "ghost", MaturityLevel::Ten).unwrap());
+    assert!(!set_ratings_country(&pool, "ghost", Some("DE")).unwrap());
 }
 
 #[test]

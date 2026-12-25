@@ -49,13 +49,13 @@ pub fn profile_maturity(pool: &Pool, user_id: &str) -> Result<ProfileMaturity> {
 pub fn set_maturity_level(pool: &Pool, user_id: &str, level: MaturityLevel) -> Result<bool> {
     let stored = (level != MaturityLevel::Adult).then_some(i64::from(level.age()));
     let sql = "UPDATE users SET maturity = ?2 WHERE id = ?1";
-    Ok(pool.execute(sql, params![user_id, stored])? > 0)
+    Ok(pool.execute(sql, params![user_id, stored])? == 1)
 }
 
 /// `None` follows the server's metadata country again.
 pub fn set_ratings_country(pool: &Pool, user_id: &str, country: Option<&str>) -> Result<bool> {
     let sql = "UPDATE users SET ratings_country = ?2 WHERE id = ?1";
-    Ok(pool.execute(sql, params![user_id, country])? > 0)
+    Ok(pool.execute(sql, params![user_id, country])? == 1)
 }
 
 const ITEM_WRITTEN: &str =

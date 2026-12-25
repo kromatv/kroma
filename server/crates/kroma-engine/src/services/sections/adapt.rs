@@ -66,6 +66,7 @@ pub fn adapt(sections: &[Section], accepts: Accepts) -> Vec<Section> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::SectionItem;
 
     #[test]
     fn a_client_names_the_layouts_it_draws() {
@@ -75,5 +76,20 @@ mod tests {
         assert!(all.hero && all.spotlight && all.collection && all.ranked && all.wide);
         assert_eq!(some, Accepts { ranked: true, ..Accepts::default() });
         assert_eq!(Accepts::parse(None), Accepts::default());
+    }
+
+    fn drawn(layout: Layout, titles: usize) -> Section {
+        let item = SectionItem::Show { show: Box::default() };
+        Section { layout, ..Section::rail("row", "Row".into(), None, vec![item; titles]) }
+    }
+
+    #[test]
+    fn a_layout_a_client_does_not_draw_is_a_rail_from_three_titles_and_a_hero_never_is() {
+        let sections = [drawn(Layout::Ranked, 3), drawn(Layout::Wide, 2), drawn(Layout::Hero, 5)];
+
+        let served = adapt(&sections, Accepts::default());
+
+        assert_eq!(served.len(), 1);
+        assert_eq!((served[0].layout, served[0].items.len()), (Layout::Rail, 3));
     }
 }

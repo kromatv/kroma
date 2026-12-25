@@ -5,8 +5,8 @@ use crate::testing::TempPool;
 use crate::Pool;
 
 use kroma_domain::{
-    ActionKind, ActionSpec, ActionStyle, Interruption, NotificationEvent, NotificationSubject, ParamValue,
-    PushCategory,
+    ActionKind, ActionSpec, ActionStyle, NotificationEvent, NotificationSpec, NotificationSubject,
+    ParamValue, PushCategory,
 };
 
 // Real accounts: notifications.user_id FKs users (and cascades).
@@ -22,23 +22,11 @@ pub(super) fn pool() -> (TempPool, String, String) {
 }
 
 pub(super) fn new(id: &str, created_at: i64) -> StoredNotification {
-    StoredNotification {
-        id: id.into(),
-        category: NotificationEvent::RequestApproved.category(),
-        event: NotificationEvent::RequestApproved,
-        title_key: "notifications.request.approved.title".into(),
-        body_key: "notifications.request.approved.body".into(),
+    let spec = NotificationSpec {
         params: BTreeMap::from([("title".to_string(), ParamValue::Text("Dune".into()))]),
         subject: Some(NotificationSubject::request("req-1")),
         actor_id: Some("mod-1".into()),
         data: Some(serde_json::json!({ "requestId": "req-1" })),
-        dedupe_key: None,
-        group_key: None,
-        module_type: None,
-        count: 1,
-        updated_at: created_at,
-        resolved_at: None,
-        resolved_by: None,
         link: Some("/movie/ab12".into()),
         image_url: Some("https://img/p.jpg".into()),
         actions: vec![ActionSpec {
@@ -51,10 +39,15 @@ pub(super) fn new(id: &str, created_at: i64) -> StoredNotification {
             verb: None,
         }],
         push_category: Some(PushCategory::MediaAvailable),
-        expires_at: None,
-        interruption: Interruption::Active,
-        read: false,
-        created_at,
+        ..NotificationSpec::new(
+            NotificationEvent::RequestApproved,
+            "notifications.request.approved.title",
+            "notifications.request.approved.body",
+        )
+    };
+    StoredNotification {
+        group_key: None,
+        ..StoredNotification::from_spec(id, &spec, created_at)
     }
 }
 

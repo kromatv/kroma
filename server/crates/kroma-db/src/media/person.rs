@@ -102,7 +102,7 @@ impl Credits {
         let kept = self
             .rows
             .iter()
-            .filter(|row| (id.is_some() && row.tmdb_id == id) || slug_eq(&row.name, &want))
+            .filter(|row| id.is_some_and(|id| row.tmdb_id == Some(id)) || slug_eq(&row.name, &want))
             .map(|row| Credit {
                 name: row.name.to_string(),
                 tmdb_id: row.tmdb_id,

@@ -100,7 +100,7 @@ mod tests {
         create_verification(&p, "tok1", &user.id, "u@b.c", &owner.id, FUTURE).unwrap();
 
         let got = get_verification(&p, "tok1").unwrap().unwrap();
-        assert_eq!(got.user_id, user.id);
+        assert_eq!((got.token.as_str(), &got.user_id), ("tok1", &user.id));
         assert_eq!(got.email, "u@b.c");
         assert!(got.used_at.is_none());
 

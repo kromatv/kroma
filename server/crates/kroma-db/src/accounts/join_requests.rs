@@ -210,6 +210,10 @@ mod tests {
         assert_eq!(filed, Filed::New);
         let waiting = list_join_requests(&p, false).unwrap();
         assert_eq!(waiting.len(), 1);
+        assert_eq!(
+            (waiting[0].issuer.as_str(), waiting[0].subject.as_str()),
+            (ISSUER, "sub-lea")
+        );
         assert_eq!(waiting[0].email, "lea@id.test");
         assert_eq!(waiting[0].name.as_deref(), Some("Léa"));
         assert_eq!(join_request(&p, &waiting[0].id).unwrap(), Some(waiting[0].clone()));

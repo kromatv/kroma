@@ -292,4 +292,31 @@ mod tests {
         );
         assert!(rank(&refs, &HashMap::new(), &HashMap::new(), NOW_MS, 0).is_empty());
     }
+
+    #[test]
+    fn a_score_is_the_mean_of_what_is_known_of_a_title_each_at_its_weight() {
+        let title = HeroCandidate { rating: Some(8.0), added_at: iso(0), width: 3840, hdr: true, ..shown("a") };
+        let taste: HashMap<String, f32> = [("a".to_string(), 0.4)].into();
+        let trend: HashMap<String, f32> = [("a".to_string(), 0.5)].into();
+        let score = |norm| blend(&title, &taste, &trend, NOW_MS, norm);
+
+        let known = 0.2 * 0.8 + 0.25 + 0.1 * 0.5 + 0.1;
+
+        assert!((score(None) - known / 0.65).abs() < 1e-5);
+        assert!((score(Some((0.2, 0.4))) - (known + 0.35 * 0.5)).abs() < 1e-5);
+    }
+
+    #[test]
+    fn a_taste_stretches_over_what_the_pool_holds_and_counts_for_nothing_when_it_is_even() {
+        let rated = |id: &str, rating: f32| HeroCandidate { rating: Some(rating), ..twin(id) };
+        let (best, closest) = (rated("b", 10.0), rated("a", 3.0));
+        let refs = [&best, &closest];
+        let first = |near: f32| {
+            let taste = [("b".to_string(), 0.5), ("a".to_string(), near)].into();
+            ranked_ids(&refs, &taste, &HashMap::new()).remove(0)
+        };
+
+        assert_eq!(first(0.9), "a");
+        assert_eq!(first(0.5), "b");
+    }
 }

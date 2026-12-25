@@ -1,6 +1,7 @@
 mod bytes;
 mod disks;
 mod history;
+mod mean;
 mod range;
 mod ring;
 mod rollup;
@@ -144,7 +145,7 @@ mod tests {
         let snap = m.snapshot_over(Range::Week).unwrap();
 
         assert_eq!(snap.range, Range::Week);
-        assert_eq!(snap.series.len(), 0);
+        assert_eq!(snap.series.cpu_kroma.len(), 0);
         assert_eq!(snap.step_secs, HOUR);
         assert!(!snap.complete);
     }
@@ -177,7 +178,7 @@ mod tests {
         let snap = m.snapshot_over(Range::HalfDay).unwrap();
 
         assert_eq!(snap.step_secs, 300);
-        assert_eq!(snap.series.len(), 144);
+        assert_eq!(snap.series.cpu_kroma.len(), 144);
         assert_eq!(snap.means.cpu_kroma, 25.0);
         assert!(snap.complete);
     }
@@ -191,7 +192,7 @@ mod tests {
 
         assert_eq!(asked.range, Range::Live);
         assert_eq!(asked.step_secs, 3);
-        assert_eq!(asked.series.len(), m.snapshot().series.len());
+        assert_eq!(asked.series.cpu_kroma.len(), m.snapshot().series.cpu_kroma.len());
         assert!(asked.complete);
     }
 }

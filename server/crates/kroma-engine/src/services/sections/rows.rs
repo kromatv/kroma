@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 use crate::db;
 use crate::model::Layout;
-use crate::services::reco::rank::{quality, spread};
+use crate::services::reco::rank::{is_acclaimed, spread};
 use crate::services::reco::{genre, Feature, Scored, Title};
 
 use super::board::{
@@ -30,7 +30,6 @@ const LEANING_SUPPORT: usize = 2;
 const MIN_PERSON_ITEMS: usize = 4;
 const MIN_GENRE_ITEMS: usize = 6;
 
-const ACCLAIMED: f32 = 0.78;
 const SHORT_FILM_MS: i64 = 100 * 60_000;
 const NOT_A_SHORT_MS: i64 = 40 * 60_000;
 
@@ -217,11 +216,7 @@ impl<'a> Board<'a> {
     }
 
     pub(super) fn acclaimed(&self) -> Option<Draft> {
-        let members = self
-            .ranked
-            .iter()
-            .map(|s| s.title)
-            .filter(|title| title.facts.rating.is_some() && quality(title) >= ACCLAIMED);
+        let members = self.ranked.iter().map(|s| s.title).filter(|title| is_acclaimed(title));
         Some(
             Draft::rail("acclaimed", self.t("content.acclaimed", &[]), Self::ids(members, FETCH))
                 .at_least(MIN_ITEMS + 1),

@@ -3,8 +3,8 @@
 use anyhow::Result;
 use rusqlite::Row;
 
-use super::{present_show, SplashEntry};
-use crate::{localize, Pool};
+use super::{SplashEntry, present_show};
+use crate::{Pool, localize};
 
 // The scan only knows a year when the file name carried one (shows rarely do);
 // the enriched release date fills the gap.
@@ -58,7 +58,7 @@ fn splash_row(r: &Row) -> rusqlite::Result<(String, SplashEntry)> {
 
 #[cfg(test)]
 mod tests {
-    use rusqlite::{params, Connection};
+    use rusqlite::{Connection, params};
 
     use kroma_domain::title_edit::TitleEdit;
 
@@ -145,7 +145,10 @@ mod tests {
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].title, "Dune");
         assert_eq!(entries[0].backdrop_url, "/b/m1.jpg");
-        assert_eq!(entries[0].kind, "movie");
+        assert_eq!(
+            (entries[0].kind.as_str(), entries[0].trending),
+            ("movie", false)
+        );
     }
 
     #[test]

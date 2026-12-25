@@ -25,6 +25,10 @@ fn a_delta_folds_into_its_days_row() {
 
     let rows = since(&pool, today, 10).unwrap();
     assert_eq!(rows.len(), 1);
+    assert_eq!(
+        (rows[0].address.as_str(), rows[0].via.as_str()),
+        ("192.168.1.2", "lan")
+    );
     assert_eq!(rows[0].count, 5);
     assert_eq!(rows[0].bytes_out, 500);
     assert_eq!(rows[0].last_at, NOW_MS + 1);
@@ -135,11 +139,11 @@ fn a_user_agent_already_kept_still_takes_its_counts() {
 }
 
 #[test]
-fn a_full_day_folds_a_new_address_into_one_row() {
+fn the_last_row_of_a_day_goes_to_a_new_address_and_the_next_ones_share_one() {
     let pool = crate::testing::temp_pool("inbound-full-day");
     let today = day_of(NOW_MS);
     pool.execute(
-        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000) \
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 19999) \
              INSERT INTO network_inbound_daily \
              SELECT ?1, 'a' || i, 'lan', '', 1, 0, 0, 0 FROM n",
         params![today],
@@ -151,6 +155,7 @@ fn a_full_day_folds_a_new_address_into_one_row() {
         &[
             tally(today, "198.51.100.1", 1, NOW_MS),
             tally(today, "198.51.100.2", 1, NOW_MS),
+            tally(today, "198.51.100.3", 1, NOW_MS),
         ],
     )
     .unwrap();
