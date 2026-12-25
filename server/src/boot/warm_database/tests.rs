@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use super::{read_through, spawn, warm, CHUNK, EVERY};
+use super::{read_through, rest_after, spawn, warm, CHUNK, EVERY, LONGEST_REST};
 
 const DATABASE: usize = CHUNK * 2 + 10;
 const LOG: usize = 4_096;
@@ -62,6 +62,17 @@ fn a_missing_file_keeps_nothing_open() {
     let passed = warm(&dir.path().join("kroma.db"), None);
 
     assert!(passed.is_none());
+}
+
+#[test]
+fn a_pass_that_reads_the_disk_is_followed_by_a_longer_rest() {
+    let from_memory = rest_after(Duration::from_millis(50));
+    let from_the_disk = rest_after(Duration::from_secs(3));
+    let from_a_busy_disk = rest_after(Duration::from_secs(70));
+
+    assert_eq!(from_memory, EVERY);
+    assert_eq!(from_the_disk, Duration::from_secs(27));
+    assert_eq!(from_a_busy_disk, LONGEST_REST);
 }
 
 fn passes() -> usize {

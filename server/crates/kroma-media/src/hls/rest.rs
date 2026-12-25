@@ -148,7 +148,7 @@ impl Sessions {
         });
     }
 
-    async fn all(&self) -> Vec<(String, Arc<Session>)> {
+    pub(super) async fn all(&self) -> Vec<(String, Arc<Session>)> {
         let map = self.inner.lock().await;
         map.iter()
             .map(|(key, session)| (key.clone(), session.clone()))

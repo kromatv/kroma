@@ -30,6 +30,15 @@ pub fn release_while_writing(path: &Path) -> Releasing {
     release_written_every(path, EVERY)
 }
 
+/// Release once what the host's page cache holds of `path`, a file read from
+/// start to end by a program that is not done with it. A file that cannot be
+/// opened is left as it is.
+pub fn release_read(path: &Path) {
+    if let Ok(file) = File::open(path) {
+        let _ = release(&file);
+    }
+}
+
 fn release_every(path: &Path, every: Duration) -> Releasing {
     match File::open(path) {
         Ok(file) => releasing(Target::Open(file), every),
@@ -103,5 +112,7 @@ fn release(_file: &File) -> std::io::Result<()> {
     Ok(())
 }
 
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) mod testing;
 #[cfg(test)]
 mod tests;
