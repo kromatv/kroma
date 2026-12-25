@@ -67,6 +67,17 @@ describe('a drag along the seek bar', () => {
     expect(screen.queryByText('0:25')).toBeNull();
   });
 
+  it('leaves the film playing when it was only a click', () => {
+    const { surface, hand, props } = laidOut();
+
+    hand.press(250);
+    hand.lift(250);
+    fireEvent.click(surface);
+
+    expect(props.onScrubCommit).toHaveBeenCalledTimes(1);
+    expect(props.onActivate).not.toHaveBeenCalled();
+  });
+
   it('stops at either end of the film', () => {
     const { hand, props } = laidOut();
     hand.press(500);
