@@ -7747,7 +7747,7 @@
     "status": "AGREED",
     "text": "Each importer is a module, one per kind of server, and a server that",
     "file": "docs/spec/modules/README.md",
-    "line": 418
+    "line": 421
   },
   {
     "id": "MOD-104",
@@ -7757,7 +7757,7 @@
     "status": "AGREED",
     "text": "The servers KROMA can import from are the importers the official",
     "file": "docs/spec/modules/README.md",
-    "line": 426
+    "line": 429
   },
   {
     "id": "MOD-105",
@@ -7767,7 +7767,7 @@
     "status": "AGREED",
     "text": "An importer reads the other server and describes what it found. The",
     "file": "docs/spec/modules/README.md",
-    "line": 429
+    "line": 432
   },
   {
     "id": "MOD-106",
@@ -7777,7 +7777,7 @@
     "status": "AGREED",
     "text": "The sign-in to the other server is the importer's to keep, among its",
     "file": "docs/spec/modules/README.md",
-    "line": 433
+    "line": 436
   },
   {
     "id": "MOD-107",
@@ -7807,7 +7807,7 @@
     "status": "AGREED",
     "text": "Before an importer installs, the owner sees what it will be able to do,",
     "file": "docs/spec/modules/README.md",
-    "line": 422
+    "line": 425
   },
   {
     "id": "MOD-110",
@@ -7854,7 +7854,7 @@
     "domain": "MOD",
     "space": "modules",
     "number": 114,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "Cleanup is a module. A server without it never removes a file because it",
     "file": "docs/spec/modules/cleanup.md",
     "line": 9
@@ -7864,7 +7864,7 @@
     "domain": "MOD",
     "space": "modules",
     "number": 115,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "Cleanup proposes nothing until an admin writes a rule. A rule covers one",
     "file": "docs/spec/modules/cleanup.md",
     "line": 16
@@ -7874,7 +7874,7 @@
     "domain": "MOD",
     "space": "modules",
     "number": 116,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "An admin can change a rule, pause it or delete it at any time.",
     "file": "docs/spec/modules/cleanup.md",
     "line": 19
@@ -7884,7 +7884,7 @@
     "domain": "MOD",
     "space": "modules",
     "number": 117,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "A rule matches a film or an episode that at least one person has watched",
     "file": "docs/spec/modules/cleanup.md",
     "line": 21
@@ -7894,7 +7894,7 @@
     "domain": "MOD",
     "space": "modules",
     "number": 118,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "A show is judged one episode at a time. A file that holds several",
     "file": "docs/spec/modules/cleanup.md",
     "line": 25
@@ -7904,7 +7904,7 @@
     "domain": "MOD",
     "space": "modules",
     "number": 119,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "No rule matches what this section keeps.",
     "file": "docs/spec/modules/cleanup.md",
     "line": 34
@@ -7914,7 +7914,7 @@
     "domain": "MOD",
     "space": "modules",
     "number": 120,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "A film is kept for each person who started it, past the resume threshold",
     "file": "docs/spec/modules/cleanup.md",
     "line": 36
@@ -7924,7 +7924,7 @@
     "domain": "MOD",
     "space": "modules",
     "number": 121,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "A person who has played nothing of the film or the show for 90 days stops",
     "file": "docs/spec/modules/cleanup.md",
     "line": 40
@@ -7934,7 +7934,7 @@
     "domain": "MOD",
     "space": "modules",
     "number": 122,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "A film or a show someone saved (BROWSE-32) is kept until that person has",
     "file": "docs/spec/modules/cleanup.md",
     "line": 43
@@ -7944,7 +7944,7 @@
     "domain": "MOD",
     "space": "modules",
     "number": 123,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "What an open request asked for is kept until the request is settled",
     "file": "docs/spec/modules/cleanup.md",
     "line": 46
@@ -7954,130 +7954,130 @@
     "domain": "MOD",
     "space": "modules",
     "number": 124,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "An admin can mark a film, a show, a season or an episode to keep, and it",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 49
+    "line": 52
   },
   {
     "id": "MOD-125",
     "domain": "MOD",
     "space": "modules",
     "number": 125,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "Everything the rules match is one list. For each film or episode it says",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 56
+    "line": 59
   },
   {
     "id": "MOD-126",
     "domain": "MOD",
     "space": "modules",
     "number": 126,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "The space shown is what the disk gains once the file has left the recycle",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 59
+    "line": 62
   },
   {
     "id": "MOD-127",
     "domain": "MOD",
     "space": "modules",
     "number": 127,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "Nothing on the list is removed until an admin chooses what goes and",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 63
+    "line": 66
   },
   {
     "id": "MOD-128",
     "domain": "MOD",
     "space": "modules",
     "number": 128,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "Whatever is about to go, confirmed or automatic, is judged once more at",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 66
+    "line": 69
   },
   {
     "id": "MOD-129",
     "domain": "MOD",
     "space": "modules",
     "number": 129,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "Removing a film or an episode stops monitoring it first (LIB-52, LIB-62).",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 74
+    "line": 77
   },
   {
     "id": "MOD-130",
     "domain": "MOD",
     "space": "modules",
     "number": 130,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "A film or an episode goes with every file of every edition of it",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 78
+    "line": 81
   },
   {
     "id": "MOD-131",
     "domain": "MOD",
     "space": "modules",
     "number": 131,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "A removed file and its subtitle files go to the recycle bin, the one",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 81
+    "line": 84
   },
   {
     "id": "MOD-132",
     "domain": "MOD",
     "space": "modules",
     "number": 132,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "An admin can choose the bin with or without acquisition installed. With",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 84
+    "line": 87
   },
   {
     "id": "MOD-133",
     "domain": "MOD",
     "space": "modules",
     "number": 133,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "What was removed is marked absent, like anything whose file is gone",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 91
+    "line": 94
   },
   {
     "id": "MOD-134",
     "domain": "MOD",
     "space": "modules",
     "number": 134,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "Until its file has left the bin, an admin can put a film or an episode",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 94
+    "line": 97
   },
   {
     "id": "MOD-135",
     "domain": "MOD",
     "space": "modules",
     "number": 135,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "What is put back is monitored again if it was before, and is marked to",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 97
+    "line": 101
   },
   {
     "id": "MOD-136",
     "domain": "MOD",
     "space": "modules",
     "number": 136,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "Each removal is recorded: what went, when, under which rule, how much",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 100
+    "line": 104
   },
   {
     "id": "MOD-137",
@@ -8087,7 +8087,7 @@
     "status": "AGREED",
     "text": "A rule can be automatic: it removes what it matches without an admin",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 107
+    "line": 111
   },
   {
     "id": "MOD-138",
@@ -8097,7 +8097,7 @@
     "status": "AGREED",
     "text": "When the automatic rules together would remove more than 20 films and",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 110
+    "line": 114
   },
   {
     "id": "MOD-139",
@@ -8107,7 +8107,17 @@
     "status": "SHIPPED",
     "text": "A folder inside a library's folder, or one that holds a library's",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 87
+    "line": 90
+  },
+  {
+    "id": "MOD-140",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 140,
+    "status": "SHIPPED",
+    "text": "A film or an episode that is being downloaded, a better version of it for",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 49
   },
   {
     "id": "PLAY-1",

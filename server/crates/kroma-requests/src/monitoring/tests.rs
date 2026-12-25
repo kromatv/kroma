@@ -222,6 +222,7 @@ pub(super) fn wanted(status: &str) -> String {
     status.to_string()
 }
 
+mod aside;
 mod episodes;
 mod monitor;
 mod reconcile;

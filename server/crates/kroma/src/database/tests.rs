@@ -95,6 +95,19 @@ async fn a_tuple_takes_the_columns_in_order() {
 }
 
 #[tokio::test]
+async fn a_list_longer_than_one_statement_takes_is_read_whole() {
+    let notes = notes().await;
+    let asked: Vec<String> = (0..1200).map(|id| id.to_string()).collect();
+    let sql = "SELECT body FROM notes WHERE id IN ({listed})";
+
+    let found: Vec<String> = notes.store().all_among(sql, &asked).await.unwrap();
+    let none: Vec<String> = notes.store().all_among(sql, &[]).await.unwrap();
+
+    assert_eq!(found, ["rewatch the ending", "skip the intro"]);
+    assert!(none.is_empty());
+}
+
+#[tokio::test]
 async fn a_single_column_reads_as_a_value() {
     let notes = notes().await;
 

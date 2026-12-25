@@ -4,6 +4,7 @@ use std::collections::HashSet;
 
 use anyhow::Result;
 use rusqlite::{params, params_from_iter, Connection, Params, Row, ToSql};
+use serde::{Deserialize, Serialize};
 
 use kroma_domain::RequestKind;
 
@@ -13,7 +14,7 @@ use crate::{Pool, Statements};
 
 /// One wanted unit: a movie, or one episode of a monitored show. `request_id`
 /// is the request it answers to, if any.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct WantedRow {
     pub id: String,
     pub request_id: Option<String>,

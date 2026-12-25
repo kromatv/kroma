@@ -1,103 +1,107 @@
 # Cleanup
 
-Status: **AGREED**
+Status: **SHIPPED**, except removing without asking, which is agreed and not built.
 
 Removing films and episodes once people have watched them, so a disk does not fill up. KROMA
 proposes, and an admin confirms. The library itself still never deletes (LIB-48): cleanup acts
 on a rule an admin wrote, the way an upgrade replaces a file on an admin's choice (MOD-74).
 
-**MOD-114** (AGREED) - Cleanup is a module. A server without it never removes a file because it
+**MOD-114** (SHIPPED) - Cleanup is a module. A server without it never removes a file because it
 was watched.
 
 ## What a rule matches
 
-Status: **AGREED**
+Status: **SHIPPED**
 
-**MOD-115** (AGREED) - Cleanup proposes nothing until an admin writes a rule. A rule covers one
+**MOD-115** (SHIPPED) - Cleanup proposes nothing until an admin writes a rule. A rule covers one
 library.
 
-**MOD-116** (AGREED) - An admin can change a rule, pause it or delete it at any time.
+**MOD-116** (SHIPPED) - An admin can change a rule, pause it or delete it at any time.
 
-**MOD-117** (AGREED) - A rule matches a film or an episode that at least one person has watched
+**MOD-117** (SHIPPED) - A rule matches a film or an episode that at least one person has watched
 (PLAY-37), even if they started it again since (PLAY-40), once nobody has played it or marked it
 watched for a number of days, 30 by default.
 
-**MOD-118** (AGREED) - A show is judged one episode at a time. A file that holds several
+**MOD-118** (SHIPPED) - A show is judged one episode at a time. A file that holds several
 episodes (LIB-68) matches only when every one of them does.
 
 ## What is always kept
 
-Status: **AGREED**
+Status: **SHIPPED**
 
 The people of one server do not watch at the same pace.
 
-**MOD-119** (AGREED) - No rule matches what this section keeps.
+**MOD-119** (SHIPPED) - No rule matches what this section keeps.
 
-**MOD-120** (AGREED) - A film is kept for each person who started it, past the resume threshold
+**MOD-120** (SHIPPED) - A film is kept for each person who started it, past the resume threshold
 (PLAY-61), and has not finished it. An episode is kept for each person who has started or
 watched any episode of its show, and has not finished this one.
 
-**MOD-121** (AGREED) - A person who has played nothing of the film or the show for 90 days stops
+**MOD-121** (SHIPPED) - A person who has played nothing of the film or the show for 90 days stops
 keeping it under MOD-120, so one abandoned show does not hold the disk forever.
 
-**MOD-122** (AGREED) - A film or a show someone saved (BROWSE-32) is kept until that person has
+**MOD-122** (SHIPPED) - A film or a show someone saved (BROWSE-32) is kept until that person has
 watched it, however long that takes. A saved show keeps each episode they have not watched.
 
-**MOD-123** (AGREED) - What an open request asked for is kept until the request is settled
+**MOD-123** (SHIPPED) - What an open request asked for is kept until the request is settled
 (LIB-54).
 
-**MOD-124** (AGREED) - An admin can mark a film, a show, a season or an episode to keep, and it
+**MOD-140** (SHIPPED) - A film or an episode that is being downloaded, a better version of it for
+example, is kept until that download is over.
+
+**MOD-124** (SHIPPED) - An admin can mark a film, a show, a season or an episode to keep, and it
 is kept until the mark is taken off.
 
 ## The list an admin confirms
 
-Status: **AGREED**
+Status: **SHIPPED**
 
-**MOD-125** (AGREED) - Everything the rules match is one list. For each film or episode it says
+**MOD-125** (SHIPPED) - Everything the rules match is one list. For each film or episode it says
 which rule matched, when it was last watched, and how much space removing it frees.
 
-**MOD-126** (AGREED) - The space shown is what the disk gains once the file has left the recycle
+**MOD-126** (SHIPPED) - The space shown is what the disk gains once the file has left the recycle
 bin (MOD-131). A file that shares its space with a download the client still holds counts as
 nothing, and the list says so.
 
-**MOD-127** (AGREED) - Nothing on the list is removed until an admin chooses what goes and
+**MOD-127** (SHIPPED) - Nothing on the list is removed until an admin chooses what goes and
 confirms it, unless its rule is automatic (MOD-137).
 
-**MOD-128** (AGREED) - Whatever is about to go, confirmed or automatic, is judged once more at
+**MOD-128** (SHIPPED) - Whatever is about to go, confirmed or automatic, is judged once more at
 that moment. What no longer matches, because someone started it since, stays, and the admin is
 told what stayed.
 
 ## Removing and putting back
 
-Status: **AGREED**
+Status: **SHIPPED**
 
-**MOD-129** (AGREED) - Removing a film or an episode stops monitoring it first (LIB-52, LIB-62).
+**MOD-129** (SHIPPED) - Removing a film or an episode stops monitoring it first (LIB-52, LIB-62).
 No automatic search brings it back, until a person or a request monitors it again. The rest of
 its show stays monitored as it was.
 
-**MOD-130** (AGREED) - A film or an episode goes with every file of every edition of it
+**MOD-130** (SHIPPED) - A film or an episode goes with every file of every edition of it
 (MEDIA-2, MEDIA-3).
 
-**MOD-131** (AGREED) - A removed file and its subtitle files go to the recycle bin, the one
+**MOD-131** (SHIPPED) - A removed file and its subtitle files go to the recycle bin, the one
 replaced files go to, and leave it after the same number of days (MOD-79).
 
-**MOD-132** (AGREED) - An admin can choose the bin with or without acquisition installed. With
+**MOD-132** (SHIPPED) - An admin can choose the bin with or without acquisition installed. With
 no bin, or one that MOD-139 would refuse, cleanup shows its list, says why and removes nothing.
 
 **MOD-139** (SHIPPED) - A folder inside a library's folder, or one that holds a library's
 folder, is refused as the bin, because a scan would bring back what was removed. A bin chosen
 that way before it was refused still takes the files an upgrade replaces.
 
-**MOD-133** (AGREED) - What was removed is marked absent, like anything whose file is gone
+**MOD-133** (SHIPPED) - What was removed is marked absent, like anything whose file is gone
 (LIB-45). Its watch history, its ratings and the lists it is on are kept.
 
-**MOD-134** (AGREED) - Until its file has left the bin, an admin can put a film or an episode
-back, and the file returns to where it was.
+**MOD-134** (SHIPPED) - Until its file has left the bin, an admin can put a film or an episode
+back, and the file returns to where it was. When the admin has chosen another bin since, or its
+disk is away, the history names the folder that holds the file.
 
-**MOD-135** (AGREED) - What is put back is monitored again if it was before, and is marked to
+**MOD-135** (SHIPPED) - What is put back is monitored again if it was before, and is marked to
 keep (MOD-124).
 
-**MOD-136** (AGREED) - Each removal is recorded: what went, when, under which rule, how much
+**MOD-136** (SHIPPED) - Each removal is recorded: what went, when, under which rule, how much
 space it takes, and which admin confirmed it, or that it was automatic.
 
 ## Removing without asking

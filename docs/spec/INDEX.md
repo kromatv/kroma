@@ -810,32 +810,33 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **MOD-111** (AGREED) - A socket a module opens obeys the operator's network rules: one they <sub>[README.md](modules/README.md)</sub>
 - **MOD-112** (AGREED) - A download client may know its download folder by another path than the <sub>[acquisition.md](modules/acquisition.md)</sub>
 - **MOD-113** (AGREED) - An automatic grab brings nothing a person switched off (LIB-52). A season <sub>[acquisition.md](modules/acquisition.md)</sub>
-- **MOD-114** (AGREED) - Cleanup is a module. A server without it never removes a file because it <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-115** (AGREED) - Cleanup proposes nothing until an admin writes a rule. A rule covers one <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-116** (AGREED) - An admin can change a rule, pause it or delete it at any time. <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-117** (AGREED) - A rule matches a film or an episode that at least one person has watched <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-118** (AGREED) - A show is judged one episode at a time. A file that holds several <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-119** (AGREED) - No rule matches what this section keeps. <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-120** (AGREED) - A film is kept for each person who started it, past the resume threshold <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-121** (AGREED) - A person who has played nothing of the film or the show for 90 days stops <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-122** (AGREED) - A film or a show someone saved (BROWSE-32) is kept until that person has <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-123** (AGREED) - What an open request asked for is kept until the request is settled <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-124** (AGREED) - An admin can mark a film, a show, a season or an episode to keep, and it <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-125** (AGREED) - Everything the rules match is one list. For each film or episode it says <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-126** (AGREED) - The space shown is what the disk gains once the file has left the recycle <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-127** (AGREED) - Nothing on the list is removed until an admin chooses what goes and <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-128** (AGREED) - Whatever is about to go, confirmed or automatic, is judged once more at <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-129** (AGREED) - Removing a film or an episode stops monitoring it first (LIB-52, LIB-62). <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-130** (AGREED) - A film or an episode goes with every file of every edition of it <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-131** (AGREED) - A removed file and its subtitle files go to the recycle bin, the one <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-132** (AGREED) - An admin can choose the bin with or without acquisition installed. With <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-133** (AGREED) - What was removed is marked absent, like anything whose file is gone <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-134** (AGREED) - Until its file has left the bin, an admin can put a film or an episode <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-135** (AGREED) - What is put back is monitored again if it was before, and is marked to <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-136** (AGREED) - Each removal is recorded: what went, when, under which rule, how much <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-114** (SHIPPED) - Cleanup is a module. A server without it never removes a file because it <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-115** (SHIPPED) - Cleanup proposes nothing until an admin writes a rule. A rule covers one <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-116** (SHIPPED) - An admin can change a rule, pause it or delete it at any time. <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-117** (SHIPPED) - A rule matches a film or an episode that at least one person has watched <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-118** (SHIPPED) - A show is judged one episode at a time. A file that holds several <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-119** (SHIPPED) - No rule matches what this section keeps. <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-120** (SHIPPED) - A film is kept for each person who started it, past the resume threshold <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-121** (SHIPPED) - A person who has played nothing of the film or the show for 90 days stops <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-122** (SHIPPED) - A film or a show someone saved (BROWSE-32) is kept until that person has <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-123** (SHIPPED) - What an open request asked for is kept until the request is settled <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-124** (SHIPPED) - An admin can mark a film, a show, a season or an episode to keep, and it <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-125** (SHIPPED) - Everything the rules match is one list. For each film or episode it says <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-126** (SHIPPED) - The space shown is what the disk gains once the file has left the recycle <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-127** (SHIPPED) - Nothing on the list is removed until an admin chooses what goes and <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-128** (SHIPPED) - Whatever is about to go, confirmed or automatic, is judged once more at <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-129** (SHIPPED) - Removing a film or an episode stops monitoring it first (LIB-52, LIB-62). <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-130** (SHIPPED) - A film or an episode goes with every file of every edition of it <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-131** (SHIPPED) - A removed file and its subtitle files go to the recycle bin, the one <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-132** (SHIPPED) - An admin can choose the bin with or without acquisition installed. With <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-133** (SHIPPED) - What was removed is marked absent, like anything whose file is gone <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-134** (SHIPPED) - Until its file has left the bin, an admin can put a film or an episode <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-135** (SHIPPED) - What is put back is monitored again if it was before, and is marked to <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-136** (SHIPPED) - Each removal is recorded: what went, when, under which rule, how much <sub>[cleanup.md](modules/cleanup.md)</sub>
 - **MOD-137** (AGREED) - A rule can be automatic: it removes what it matches without an admin <sub>[cleanup.md](modules/cleanup.md)</sub>
 - **MOD-138** (AGREED) - When the automatic rules together would remove more than 20 films and <sub>[cleanup.md](modules/cleanup.md)</sub>
 - **MOD-139** (SHIPPED) - A folder inside a library's folder, or one that holds a library's <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-140** (SHIPPED) - A film or an episode that is being downloaded, a better version of it for <sub>[cleanup.md](modules/cleanup.md)</sub>
 
 ## PLAY - [playback](playback/)
 

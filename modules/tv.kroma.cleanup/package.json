@@ -1,0 +1,35 @@
+{
+  "name": "@kromatv/module-cleanup",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "KROMA cleanup module (frontend half): the page that lists the films and episodes people have finished, removes the ones an admin confirms, writes a rule per library and puts back what was removed.",
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kromatv/kroma.git",
+    "directory": "modules/tv.kroma.cleanup"
+  },
+  "exports": {
+    ".": "./ui/src/module.ts"
+  },
+  "scripts": {
+    "typecheck": "bun check"
+  },
+  "dependencies": {
+    "@kromatv/core": "workspace:*",
+    "@kromatv/module-sdk": "workspace:*",
+    "@kromatv/ui": "workspace:*",
+    "@tanstack/react-query": "^5.108.9",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "@kromatv/client": "workspace:*",
+    "@types/react": "^19.3.0",
+    "typescript": "^7.1.2"
+  }
+}

@@ -42,12 +42,19 @@ pub(crate) fn finished_sql(played_percent: i64) -> String {
     )
 }
 
-pub(crate) fn resumable_sql(thresholds: WatchThresholds) -> String {
+/// Whether the position of a `progress p` row is past the resume threshold, so
+/// its account has started the title rather than opened it for a moment.
+pub fn started_sql(resume_percent: i64) -> String {
     format!(
         "(p.position_ms > {RESUME_FLOOR_MS} \
-          AND p.position_ms * 100 >= COALESCE({RUNTIME_SQL}, 0) * {} \
-          AND NOT {})",
-        thresholds.resume_percent,
+          AND p.position_ms * 100 >= COALESCE({RUNTIME_SQL}, 0) * {resume_percent})"
+    )
+}
+
+pub(crate) fn resumable_sql(thresholds: WatchThresholds) -> String {
+    format!(
+        "({} AND NOT {})",
+        started_sql(thresholds.resume_percent),
         finished_sql(thresholds.played_percent)
     )
 }

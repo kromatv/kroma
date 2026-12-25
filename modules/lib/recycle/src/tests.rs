@@ -187,3 +187,56 @@ fn the_subtitles_of_a_video_are_the_files_that_carry_its_name() {
 
     assert_eq!(found, [subtitle]);
 }
+
+#[test]
+fn a_file_put_back_is_where_it_was_even_when_its_folder_is_gone() {
+    let (bin, library) = (temp_dir("recycle-back"), temp_dir("recycle-home"));
+    let home = library.path().join("Film (2010)/Film.mkv");
+    let waiting = written(bin.path().join("Film.mkv"), "film");
+
+    put_back(&waiting, &home).unwrap();
+
+    assert_eq!(std::fs::read_to_string(&home).unwrap(), "film");
+    assert!(!waiting.exists());
+}
+
+#[test]
+fn a_file_put_back_never_replaces_the_one_that_took_its_place() {
+    let (bin, library) = (temp_dir("recycle-taken"), temp_dir("recycle-new"));
+    let home = written(library.path().join("Film.mkv"), "new");
+    let waiting = written(bin.path().join("Film.mkv"), "old");
+
+    let refused = put_back(&waiting, &home).unwrap_err();
+
+    assert_eq!(refused.kind(), io::ErrorKind::AlreadyExists);
+    assert_eq!(std::fs::read_to_string(&home).unwrap(), "new");
+    assert!(waiting.exists());
+}
+
+#[test]
+fn a_bin_says_which_folder_it_is_and_how_long_it_keeps() {
+    let dir = temp_dir("recycle-says");
+
+    let bin = bin_in(&dir);
+
+    assert_eq!((bin.folder(), bin.days()), (dir.path(), 30));
+}
+
+#[test]
+fn every_subtitle_of_a_film_counts_the_ones_in_its_subtitle_folder() {
+    let release = temp_dir("recycle-subs");
+    let at = |name: &str| release.path().join(name);
+    std::fs::create_dir_all(at("Subs/Film")).unwrap();
+    std::fs::create_dir(at("Extras")).unwrap();
+    let film = written(at("Film.mkv"), "");
+    let expected = ["Film.fr.srt", "Subs/2_English.srt", "Subs/Film/3_French.srt"]
+        .map(|name| written(at(name), ""));
+    written(at("Extras/Film.de.srt"), "");
+    written(at("cover.jpg"), "");
+
+    let mut found = every_subtitle_of(&film);
+
+    found.sort();
+    assert_eq!(found, expected);
+    assert_eq!(subtitles_of(&film), [at("Film.fr.srt")]);
+}

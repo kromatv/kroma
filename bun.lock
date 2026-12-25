@@ -538,6 +538,25 @@
         "react": "^19.3.0",
       },
     },
+    "modules/tv.kroma.cleanup": {
+      "name": "@kromatv/module-cleanup",
+      "version": "0.0.0",
+      "dependencies": {
+        "@kromatv/core": "workspace:*",
+        "@kromatv/module-sdk": "workspace:*",
+        "@kromatv/ui": "workspace:*",
+        "@tanstack/react-query": "^5.108.9",
+        "zod": "^4.6.7",
+      },
+      "devDependencies": {
+        "@kromatv/client": "workspace:*",
+        "@types/react": "^19.3.0",
+        "typescript": "^7.1.2",
+      },
+      "peerDependencies": {
+        "react": "^19.3.0",
+      },
+    },
     "modules/tv.kroma.indexer": {
       "name": "@kromatv/module-indexer",
       "version": "0.0.0",
@@ -2070,6 +2089,8 @@
     "@kromatv/mobile": ["@kromatv/mobile@workspace:clients/mobile"],
 
     "@kromatv/module-acquisition": ["@kromatv/module-acquisition@workspace:modules/tv.kroma.acquisition"],
+
+    "@kromatv/module-cleanup": ["@kromatv/module-cleanup@workspace:modules/tv.kroma.cleanup"],
 
     "@kromatv/module-indexer": ["@kromatv/module-indexer@workspace:modules/tv.kroma.indexer"],
 

@@ -125,6 +125,14 @@ pub fn get_request(conn: &Connection, id: &str) -> rusqlite::Result<Option<Media
     .optional()
 }
 
+/// Where a request stands, `None` when there is no such request.
+pub fn request_status(conn: &Connection, id: &str) -> rusqlite::Result<Option<RequestStatus>> {
+    let stored: Option<String> = conn
+        .query_row("SELECT status FROM requests WHERE id = ?1", [id], |r| r.get(0))
+        .optional()?;
+    Ok(stored.map(|status| RequestStatus::parse(&status).unwrap_or(RequestStatus::Pending)))
+}
+
 /// Of the wanted rows handed in, those an OPEN request answers to: a row the
 /// requester owns, which monitoring may not take away from them (LIB-54).
 pub fn rows_held_by_requests(
@@ -140,9 +148,9 @@ pub fn rows_held_by_requests(
         let live = match open.get(request_id) {
             Some(known) => *known,
             None => {
-                let answer = get_request(conn, request_id)?.is_some_and(|r| {
+                let answer = request_status(conn, request_id)?.is_some_and(|status| {
                     !matches!(
-                        r.status,
+                        status,
                         RequestStatus::Available | RequestStatus::Denied | RequestStatus::Failed
                     )
                 });

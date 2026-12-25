@@ -1,0 +1,26 @@
+[workspace]
+
+[package]
+name = "kroma-cleanup"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.100"
+description = "KROMA cleanup module (backend): lists what people have finished, and moves what an admin confirms to the recycle bin."
+license = "AGPL-3.0-or-later"
+
+[dependencies]
+kroma = { path = "../../../server/crates/kroma", features = ["storage"] }
+kroma-module-sdk = { path = "../../../server/crates/kroma-module-sdk", features = ["requests"] }
+kroma-recycle = { path = "../../lib/recycle" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+wasip2 = "1"
+
+[dev-dependencies]
+kroma = { path = "../../../server/crates/kroma", features = ["storage", "testing"] }
+
+[profile.dev]
+debug = false
