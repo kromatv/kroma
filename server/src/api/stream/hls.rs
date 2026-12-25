@@ -4,32 +4,42 @@
 use std::net::SocketAddr;
 
 use axum::extract::{ConnectInfo, Path, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{header, HeaderMap, StatusCode, Uri};
 use axum::response::{IntoResponse, Redirect, Response};
 
-use kroma_media::hls::{Refusal, StreamMode};
+use kroma_media::hls::{HlsEngine, Refusal, StreamMode, Variant};
 use kroma_media::program::{self, Child, Opening, Session};
+use tracing::info;
 
 use crate::api::error::json_error;
 use crate::api::media_ticket::MediaViewer;
 use crate::api::visibility::{self, Title};
 use crate::state::SharedState;
 
+use super::byte_sink;
+use super::hls_master::{in_place, seconds_left, starts_at, Master};
 use super::hls_wanted::HlsWanted;
 use super::media_file::mounted_file;
-use super::{byte_sink, native_subtitles};
+use super::subtitle_steps::beside;
 
 const MASTER: &str = "index.m3u8";
 const PARTS: &str = "parts.m3u8";
+const STOCKED: &str = "stocked.m3u8";
+const SUBTITLES: &str = "subtitles.m3u8";
+const INIT: &str = "init.mp4";
+const FOR_A_TV: &str = "cast=1";
 
 /// `GET /api/items/:id/hls/:mode/:anchor/:audio/index.m3u8` (mode = an audio
 /// treatment `copy`|`aac`|`aac-standard`|`aac-night`, optionally prefixed `h264-`
 /// to re-encode the picture; anchor = start seconds for input `-ss`; audio =
 /// audio-relative track index) → one media playlist muxing video with that single
 /// audio track. Each (mode, anchor, audio) is its own session with its own child
-/// URLs, so switching language means reloading with a different `audio`.
+/// URLs, so switching language means reloading with a different `audio`. A Google
+/// Cast TV is answered a master playlist over [`hls_media`] that names the
+/// codecs: some of the players such a TV runs refuse any stream that does not.
 pub async fn hls_master(
     State(state): State<SharedState>,
+    headers: HeaderMap,
     wanted: HlsWanted,
 ) -> Result<Response, Response> {
     if wanted.is_elsewhere() {
@@ -37,43 +47,95 @@ pub async fn hls_master(
     }
     let file = mounted_file(&wanted.item).await?;
     let (program, asked, sink) = (wanted.program(), wanted.over(file), wanted.sink.clone());
-    let playlist = if wanted.query.cast {
-        program.stocked(&state.hls, &asked, sink).await
-    } else {
-        program.master(&state.hls, &asked, sink).await
+    let playlist = program
+        .master(&state.hls, &asked, sink)
+        .await
+        .map_err(refused)?;
+    let master = Master {
+        media: media_of(&wanted),
+        variant: named_for_a_tv(&state.hls, &wanted, &headers).await,
+        subtitles: subtitles_of(&wanted, playlist.headers()),
+    };
+    Ok(master.around(playlist))
+}
+
+async fn named_for_a_tv(
+    engine: &HlsEngine,
+    wanted: &HlsWanted,
+    headers: &HeaderMap,
+) -> Option<Variant> {
+    if !wanted.query.cast {
+        return None;
     }
-    .map_err(refused)?;
-    Ok(match wanted.query.subtitle.as_deref() {
-        Some(source) => native_subtitles::master(
-            playlist,
-            program.id,
-            source,
-            asked.session,
-            asked.credential,
-        ),
-        None => playlist,
-    })
+    let Session {
+        mode,
+        anchor,
+        audio,
+    } = wanted.session();
+    let id = &wanted.item.id;
+    let (init, _) = engine.file(id, mode, anchor, audio, INIT).await?;
+    let variant = Variant::of(&init);
+    info!(
+        item = %id,
+        mode = mode.token(),
+        named = variant.as_ref().map(Variant::to_string),
+        agent = headers.get(header::USER_AGENT).and_then(|agent| agent.to_str().ok()),
+        "opened a film for a Google Cast TV"
+    );
+    variant
 }
 
 /// `GET /api/items/:id/hls/:mode/:anchor/:audio/parts.m3u8` → [`hls_master`]'s
-/// playlist with the opening of the film in parts of half a second, for a player
-/// that takes parts which do not each begin on a keyframe.
-pub async fn hls_parts(
+/// media playlist with the opening of the film in parts of half a second, for a
+/// player that takes parts which do not each begin on a keyframe. `stocked.m3u8`
+/// beside it is the one for a Google Cast TV, answered once it lists all the
+/// film such a TV wants before its first picture.
+pub async fn hls_media(
+    State(state): State<SharedState>,
+    uri: Uri,
+    wanted: HlsWanted,
+) -> Result<Response, Response> {
+    let is_stocked = uri.path().ends_with(STOCKED);
+    if wanted.is_elsewhere() {
+        return Ok(redirect(&wanted, if is_stocked { STOCKED } else { PARTS }));
+    }
+    let file = mounted_file(&wanted.item).await?;
+    let (program, over, sink) = (wanted.program(), wanted.over(file), wanted.sink.clone());
+    if is_stocked {
+        program.stocked(&state.hls, &over, sink).await
+    } else {
+        program.parts(&state.hls, &over, sink).await
+    }
+    .map_err(refused)
+}
+
+/// `GET /api/items/:id/hls/:mode/:anchor/:audio/subtitles.m3u8?subtitle=` → the
+/// playlist of one subtitle for a Google Cast TV, in step with the
+/// `stocked.m3u8` it is shown beside.
+pub async fn hls_subtitles(
     State(state): State<SharedState>,
     wanted: HlsWanted,
 ) -> Result<Response, Response> {
     if wanted.is_elsewhere() {
-        return Ok(redirect(&wanted, PARTS));
+        return Ok(redirect(&wanted, SUBTITLES));
     }
     let file = mounted_file(&wanted.item).await?;
-    wanted
+    let film = wanted
         .program()
-        .parts(&state.hls, &wanted.over(file), wanted.sink.clone())
+        .stocked(&state.hls, &wanted.over(file), wanted.sink.clone())
         .await
-        .map_err(refused)
+        .map_err(refused)?;
+    let missing = || json_error(StatusCode::NOT_FOUND, "no subtitle to show");
+    let cues = rendition(&wanted, film.headers()).ok_or_else(missing)?;
+    let start = starts_at(film.headers());
+    in_place(film, |film| {
+        beside(film, start, |stretch| cues(&stretch.to_string()))
+    })
+    .await
+    .ok_or_else(missing)
 }
 
-/// `GET /api/items/:id/hls/:mode/:anchor/:audio/parts/first` → [`hls_parts`]'s
+/// `GET /api/items/:id/hls/:mode/:anchor/:audio/parts/first` → [`hls_media`]'s
 /// playlist and the first seconds of film it lists, in one answer. Never a
 /// redirect: the address of the playlist in it says which mode is played. With
 /// `?ahead=1` it is asked for before anyone pressed Play, and refused where that
@@ -101,14 +163,48 @@ fn redirect(wanted: &HlsWanted, playlist: &str) -> Response {
     let subtitle = wanted.query.subtitle.as_ref();
     let kept = [
         subtitle.map(|source| format!("subtitle={source}")),
-        wanted.query.cast.then(|| "cast=1".to_string()),
+        wanted.query.cast.then(|| FOR_A_TV.to_string()),
     ];
-    let mut path = path_of(wanted, playlist);
-    for parameter in kept.into_iter().flatten() {
-        path.push(if path.contains('?') { '&' } else { '?' });
-        path.push_str(&parameter);
-    }
+    let path = kept
+        .into_iter()
+        .flatten()
+        .fold(path_of(wanted, playlist), |path, kept| with(path, &kept));
     Redirect::temporary(&path).into_response()
+}
+
+fn with(mut address: String, parameter: &str) -> String {
+    address.push(if address.contains('?') { '&' } else { '?' });
+    address.push_str(parameter);
+    address
+}
+
+fn media_of(wanted: &HlsWanted) -> String {
+    match wanted.query.cast {
+        true => with(path_of(wanted, STOCKED), FOR_A_TV),
+        false => path_of(wanted, MASTER),
+    }
+}
+
+fn subtitles_of(wanted: &HlsWanted, playlist: &HeaderMap) -> Option<String> {
+    let whole = rendition(wanted, playlist)?;
+    if !wanted.query.cast {
+        return Some(whole("index.m3u8"));
+    }
+    let source = wanted.query.subtitle.as_ref()?;
+    let address = with(path_of(wanted, SUBTITLES), &format!("subtitle={source}"));
+    Some(with(address, FOR_A_TV))
+}
+
+fn rendition<'a>(
+    wanted: &'a HlsWanted,
+    playlist: &HeaderMap,
+) -> Option<impl Fn(&str) -> String + use<'a>> {
+    let source = wanted.query.subtitle.as_ref()?;
+    let seconds = seconds_left(playlist)?;
+    let (id, credential) = (&wanted.item.id, wanted.credential.query());
+    Some(move |file: &str| {
+        format!("/api/items/{id}/subtitles/{source}/{seconds}/{file}{credential}")
+    })
 }
 
 fn path_of(wanted: &HlsWanted, playlist: &str) -> String {

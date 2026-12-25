@@ -1,18 +1,20 @@
-import type { MediaItem } from '@kromatv/client/media';
+import type { MediaItem, ProgressEntry } from '@kromatv/client/media';
 import { continueLabel } from '@kromatv/core';
 import { Box, radius as cornerRadius, Icon, styles, Text } from '@kromatv/ui/kit';
 import { FadeImage } from '#mobile/components/fade-image.component';
+import { WatchedBar } from '#mobile/components/title-page/watched-bar.component';
 import { radius, type } from '#mobile/lib/theme';
 
 interface DownloadFaceProps {
   item: MediaItem;
   art: string | null;
   detail: string;
+  leftAt?: ProgressEntry;
 }
 
 /** What a row of the downloads page shows of its title: the picture under a
- *  play mark, the name, and `detail` below it. */
-export function DownloadFace({ item, art, detail }: Readonly<DownloadFaceProps>) {
+ *  play mark and how much of it was watched, the name, and `detail` below it. */
+export function DownloadFace({ item, art, detail, leftAt }: Readonly<DownloadFaceProps>) {
   return (
     <>
       <Box>
@@ -22,6 +24,7 @@ export function DownloadFace({ item, art, detail }: Readonly<DownloadFaceProps>)
             <Icon name="player-play-filled" size={15} />
           </Box>
         </Box>
+        <WatchedBar item={item} progress={leftAt} />
       </Box>
       <Box style={s.text}>
         <Text lines={2} style={s.title}>

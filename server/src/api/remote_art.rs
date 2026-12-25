@@ -31,6 +31,11 @@ pub async fn image(
     if !art.signed_by(&state.media_ticket_key, &signature) {
         return json_error(StatusCode::FORBIDDEN, "not an image this server named");
     }
+    served(&state, art).await
+}
+
+/// `art` from the disk, downloaded there first when it is not kept yet.
+pub(super) async fn served(state: &SharedState, art: Art<'_>) -> Response {
     let fetched = remote_art::fetch(&state.config.data_dir, remote_art::PROVIDER, art).await;
     let Some(path) = fetched else {
         return json_error(StatusCode::NOT_FOUND, "image not found");

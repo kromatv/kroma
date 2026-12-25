@@ -1,12 +1,15 @@
-import type { KromaClient } from '@kromatv/client';
 import type { KromaEventsOptions } from '@kromatv/client/events';
 import { MediaItem } from '@kromatv/client/media';
 import { type PlaybackPing, PlaybackSessionId } from '@kromatv/client/playback';
+import { createQueryClient, type QueryClient as Kroma } from '@kromatv/client/query';
 import { fakeClient } from '@kromatv/client/test';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
+import { createElement, type ReactNode } from 'react';
 import { vi } from 'vitest';
 import { movie } from '#mobile/lib/downloads/media-item.fixture';
-import type { ProgressQueueApi } from '#mobile/lib/progress';
+import type { HeldPosition } from '#mobile/lib/progress';
+import * as positions from '#mobile/lib/progress/positions';
 import type { HeartbeatSnapshot } from './heartbeat';
 
 export const trail: string[] = [];
@@ -37,16 +40,17 @@ vi.doMock('@kromatv/client/events', () => ({
   },
 }));
 vi.doMock('#mobile/lib/progress', () => ({
+  ...positions,
   useProgressQueue: () => ({
-    remember: (...[id, at, of, ended]: Parameters<ProgressQueueApi['remember']>) =>
-      trail.push(`remember ${id} ${at}/${of}${ended ? ' ended' : ''}`),
+    remember: ({ itemId, positionMs, durationMs, reachedEnd }: HeldPosition) =>
+      trail.push(`remember ${itemId} ${positionMs}/${durationMs}${reachedEnd ? ' ended' : ''}`),
     settle: (id: string) => trail.push(`settle ${id}`),
   }),
 }));
 
 const { useHeartbeat } = await import('./use-heartbeat.hook');
 
-const HEAT = MediaItem.parse({ ...movie([]), id: 'heat' });
+export const HEAT = MediaItem.parse({ ...movie([]), id: 'heat' });
 export const RONIN = MediaItem.parse({ ...movie([]), id: 'ronin' });
 
 export const playing = {
@@ -74,7 +78,8 @@ interface Stage {
 
 export const stage: Stage = { shown: playing, server: willing, events: {} };
 
-export function clientOf(name: string): KromaClient {
+export function clientOf(name: string): Kroma {
+  const baseUrl = `http://${name}`;
   return Object.assign(
     fakeClient({
       playback: {
@@ -93,16 +98,22 @@ export function clientOf(name: string): KromaClient {
         },
       },
     }),
-    { baseUrl: `http://${name}`, sessionToken: `${name} token` },
+    { baseUrl, sessionToken: `${name} token`, query: createQueryClient({ baseUrl }).query },
   );
 }
 
-const HOME = clientOf('home');
+export const HOME = clientOf('home');
+
+/** What the app draws while the title plays. */
+export const cache = new QueryClient();
+
+const wrapper = ({ children }: { children?: ReactNode }) =>
+  createElement(QueryClientProvider, { client: cache }, children);
 
 export function watch(onTerminated?: (message: string) => void) {
   return renderHook(
     ({ client, item }) => useHeartbeat({ client, item, snapshot: () => stage.shown, onTerminated }),
-    { initialProps: { client: HOME, item: HEAT } },
+    { initialProps: { client: HOME, item: HEAT }, wrapper },
   );
 }
 
@@ -122,6 +133,7 @@ export function resetHeartbeat(): void {
   vi.useFakeTimers();
   trail.length = 0;
   beats.length = 0;
+  cache.clear();
   stage.shown = playing;
   stage.server = willing;
   Object.assign(phone, { modelName: 'Pixel 9', OS: 'ios' });

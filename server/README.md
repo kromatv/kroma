@@ -219,9 +219,9 @@ the module proxy add routes it does not list. Which browser origins may read the
 answers is a list, not a wildcard: see
 [Which browsers are answered](#which-browsers-are-answered).
 
-Only `/api/health`, `/api/status`, `/api/splash`, the two `/poster` routes and
-`/api/items/:id/stream` answer without a session. Everything else needs an
-`Authorization: Bearer <token>` header.
+Only `/api/health`, `/api/status`, `/api/splash`, the two `/poster` routes, the
+`/api/images` routes and `/api/items/:id/stream` answer without a session.
+Everything else needs an `Authorization: Bearer <token>` header.
 
 | Method | Path                       | Description                                   |
 | ------ | -------------------------- | --------------------------------------------- |
@@ -243,6 +243,8 @@ Only `/api/health`, `/api/status`, `/api/splash`, the two `/poster` routes and
 | GET    | `/api/items/:id/chapters`  | `{ chapters[] }` of the file `/stream` serves, each `{ startMs, endMs, title? }`. |
 | GET    | `/api/items/:id/poster`    | Deterministic SVG placeholder poster.         |
 | GET    | `/api/images/tmdb/:signature/:size/:file` | TMDB artwork, downloaded once by the server and answered only for a path it signed. |
+| GET    | `/api/splash`              | The covers behind the sign-in screen, a small random sample. `?draw=<number>` names one: the same titles come back under the same number. |
+| GET    | `/api/images/splash/:draw` | The picture of the first cover of that sample (`?w=` for its width), 204 when there is none. |
 | GET    | `/api/items/:id/metadata`  | TMDB details + IDs (episode → parent show).   |
 | POST   | `/api/scan`                | Triggers the `library.scan` job → `{"runId"}`. 409 while one runs. |
 

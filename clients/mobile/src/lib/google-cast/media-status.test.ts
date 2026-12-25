@@ -113,6 +113,24 @@ describe('parseMediaStatus', () => {
     });
   });
 
+  it('is about the title the TV named before when it names none', () => {
+    const mediaInfo = {
+      streamDuration: 60,
+      customData: { itemId: 'item-1' },
+      mediaTracks: [{ id: 1, type: 'video' }],
+    };
+    const loaded = parseMediaStatus(sdkStatus('playing', 1, { mediaInfo }));
+    const failed = { playerState: 'idle', idleReason: 'error', streamPosition: 0 };
+
+    expect(parseMediaStatus(failed, loaded)).toMatchObject({
+      itemId: 'item-1',
+      state: 'idle',
+      idleReason: 'error',
+      durationSec: 60,
+      tracks: [{ id: 1, kind: 'video' }],
+    });
+  });
+
   it('reads no status when the TV holds no media', () => {
     expect(parseMediaStatus(null)).toBeNull();
   });

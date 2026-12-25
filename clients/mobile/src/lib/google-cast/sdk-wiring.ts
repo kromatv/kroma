@@ -65,7 +65,7 @@ export function wireSdk(wiring: Wiring): () => void {
   const subscriptions = [
     sdk.onDevices((raw) => store.write({ devices: parseDevices(raw) })),
     sdk.onSession((event) => onSessionEvent(wiring, event)),
-    sdk.onMediaStatus((raw) => store.write({ media: parseMediaStatus(raw) })),
+    sdk.onMediaStatus((raw) => store.write({ media: parseMediaStatus(raw, store.read().media) })),
   ];
   const poll = setInterval(() => void readPosition(wiring).catch(ignore), POSITION_POLL_MS);
   void sdk.startDiscovery().catch(ignore);

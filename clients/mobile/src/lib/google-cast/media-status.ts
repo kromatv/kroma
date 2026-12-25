@@ -83,11 +83,9 @@ const MediaInfo = z.object({
   customData: z.unknown().optional().transform(itemIdOf),
 });
 
-const NO_MEDIA_INFO: z.infer<typeof MediaInfo> = {
-  streamDuration: null,
-  mediaTracks: [],
-  customData: null,
-};
+type Held = Pick<GoogleCastMediaStatus, 'itemId' | 'durationSec' | 'tracks'>;
+
+const NOTHING_HELD: Held = { itemId: null, durationSec: null, tracks: [] };
 
 const MediaStatus = z.object({
   playerState: PlayerState.nullish()
@@ -106,23 +104,36 @@ const MediaStatus = z.object({
     .transform((ids) => ids ?? []),
   mediaInfo: MediaInfo.nullish()
     .catch(null)
-    .transform((info) => info ?? NO_MEDIA_INFO),
+    .transform((info) => info ?? null),
 });
 
-/** A media status the SDK reported, or null when the TV holds no media. */
-export function parseMediaStatus(raw: unknown): GoogleCastMediaStatus | null {
+function heldOf(info: z.infer<typeof MediaInfo> | null, before: Held | null): Held {
+  if (!info) {
+    return before ?? NOTHING_HELD;
+  }
+  return { itemId: info.customData, durationSec: info.streamDuration, tracks: info.mediaTracks };
+}
+
+/** A media status the SDK reported, or null when the TV holds no media. A TV
+ *  says what it holds once and leaves it out of later reports, the one that
+ *  says a title failed among them: those are about what `before` held. */
+export function parseMediaStatus(
+  raw: unknown,
+  before: GoogleCastMediaStatus | null = null,
+): GoogleCastMediaStatus | null {
   const status = MediaStatus.safeParse(raw);
   if (!status.success) {
     return null;
   }
   const { playerState, idleReason, streamPosition, activeTrackIds, mediaInfo } = status.data;
+  const { itemId, durationSec, tracks } = heldOf(mediaInfo, before);
   return {
-    itemId: mediaInfo.customData,
+    itemId,
     state: playerState,
     idleReason: playerState === 'idle' ? idleReason : null,
     positionSec: streamPosition,
-    durationSec: mediaInfo.streamDuration,
-    tracks: mediaInfo.mediaTracks,
+    durationSec,
+    tracks,
     activeTrackIds,
   };
 }

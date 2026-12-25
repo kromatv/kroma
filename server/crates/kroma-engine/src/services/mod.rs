@@ -57,6 +57,7 @@ pub mod settings;
 pub(crate) mod settle;
 pub mod setup;
 pub mod sockets;
+pub mod splash;
 pub mod sso;
 pub mod stats;
 pub mod subtitles;

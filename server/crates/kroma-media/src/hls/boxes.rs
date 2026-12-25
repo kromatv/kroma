@@ -40,6 +40,13 @@ pub(super) fn first(buf: &[u8], parent: &Child, kind: &[u8; 4]) -> Option<Child>
     children(buf, parent.inner()).find(|child| &child.kind == kind)
 }
 
+pub(super) fn sample_entries<'a>(buf: &'a [u8], trak: &Child) -> Option<Children<'a>> {
+    let stsd = [b"mdia", b"minf", b"stbl", b"stsd"]
+        .into_iter()
+        .try_fold(*trak, |parent, kind| first(buf, &parent, kind))?;
+    Some(children(buf, stsd.body + 8..stsd.inner().end))
+}
+
 impl Iterator for Children<'_> {
     type Item = Child;
 

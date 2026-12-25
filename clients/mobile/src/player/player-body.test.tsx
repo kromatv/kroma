@@ -180,7 +180,38 @@ describe('a player that stops', () => {
 
     expect(screen.getByText('player.streamMissing')).toBeTruthy();
     expect(screen.getByText('gone')).toBeTruthy();
-    expect(trail).toEqual(['retry at 60']);
+    expect(trail).toEqual(['recheck', 'retry at 60']);
+  });
+
+  it('says a stream cut from its server is offline, leads to the downloads and tries again', () => {
+    Object.assign(stage.engine, { failed: true, failure: { kind: 'network', detail: '-1009' } });
+    openPlayer();
+
+    fireEvent.click(screen.getByRole('button', { name: 'offline.downloads' }));
+    fireEvent.click(screen.getByRole('button', { name: 'error.retry' }));
+
+    expect(screen.getByText('offline.noticeTitle')).toBeTruthy();
+    expect(screen.queryByText('-1009')).toBeNull();
+    expect(trail).toEqual(['recheck', 'replace /downloads', 'recheck', 'retry at 60']);
+  });
+
+  it('says a stream is offline, whatever stopped it, with the server out of reach', () => {
+    stage.reachable = false;
+    Object.assign(stage.engine, { failed: true, failure: { kind: 'server' } });
+
+    openPlayer();
+
+    expect(screen.getByText('offline.playHint')).toBeTruthy();
+  });
+
+  it('says why a download failed, server or not', () => {
+    stage.reachable = false;
+    Object.assign(stage.engine, { failed: true, failure: { kind: 'unsupported' } });
+
+    openPlayer({ localUri: FILE });
+
+    expect(screen.getByText('player.fileUnreadable')).toBeTruthy();
+    expect(trail).toEqual([]);
   });
 });
 

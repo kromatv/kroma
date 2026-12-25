@@ -1078,3 +1078,5 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-65** (SHIPPED) - A device that decodes AV1 can ask for a **smaller download** instead:
 - **SURF-66** (SHIPPED) - The server makes smaller downloads only while nobody watches or
 - **SURF-67** (SHIPPED) - On a phone and a tablet, a long press on the app's icon offers to
+- **SURF-69** (SHIPPED) - With its server out of reach, the app says that it is offline, never
+- **SURF-70** (SHIPPED) - A downloaded title opens where the person left it, on this device or

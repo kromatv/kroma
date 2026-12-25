@@ -1,4 +1,5 @@
-import { MediaItem } from '@kromatv/client/media';
+import { MediaItem, type ProgressEntry } from '@kromatv/client/media';
+import { onlineManager } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode, Ref } from 'react';
 import { Alert } from 'react-native';
@@ -32,8 +33,10 @@ const held = vi.hoisted(() => {
   const queuedItems: MediaItem[] = [];
   const waiting: { item: MediaItem; progress: number | null }[] = [];
   const disk = { free: 0, total: 0 };
+  const leftAt: Record<string, ProgressEntry> = {};
   return {
     disk,
+    leftAt,
     capacity: vi.fn(async () => disk.total),
     downloads: {
       entries,
@@ -79,6 +82,7 @@ vi.mock('@gorhom/bottom-sheet', () => ({}));
 vi.mock('#mobile/lib/i18n', async () => (await import('./signed-in-phone.fixture')).i18nStub);
 vi.mock('#mobile/lib/session', () => ({ useClient: () => signedInPhone.client }));
 vi.mock('#mobile/lib/downloads', () => ({ useDownloads: () => held.downloads }));
+vi.mock('#mobile/lib/progress', () => ({ useLeftAt: (id: string) => held.leftAt[id] }));
 vi.mock('#mobile/components/clear-watched-action.hook', () => ({
   useClearWatchedAction: () => null,
 }));
@@ -101,6 +105,7 @@ const kept = (item: MediaItem, over: Partial<DownloadEntry> = {}): DownloadEntry
 });
 
 beforeEach(() => {
+  onlineManager.setOnline(true);
   resetSignedInPhone();
   holdAlerts();
   Object.assign(held.downloads, {
@@ -112,6 +117,7 @@ beforeEach(() => {
     totalBytes: 0,
   });
   Object.assign(held.disk, { free: 0, total: 0 });
+  held.leftAt = {};
 });
 
 describe('the downloads on this phone', () => {
@@ -130,6 +136,17 @@ describe('the downloads on this phone', () => {
     expect(screen.getByText('Heat')).toBeTruthy();
     expect(screen.getByText(/ · 2\.0 GB$/)).toBeTruthy();
     expect(screen.queryByText('offline.empty')).toBeNull();
+  });
+
+  it('shows how much of a film was watched', () => {
+    held.downloads.entries = [kept(HEAT), kept(DUNDIES)];
+    held.leftAt = {
+      [HEAT.id]: { itemId: HEAT.id, positionMs: 5_100_000, durationMs: null, updatedAt: '' },
+    };
+
+    openScreen(<Downloads />);
+
+    expect(document.body.innerHTML.match(/width: \d+%/g)).toEqual(['width: 50%']);
   });
 
   it('names an episode by its show and its number', () => {
@@ -288,6 +305,16 @@ describe('the storage of the phone under its downloads', () => {
 
     expect((await screen.findByText(/storageOther/)).textContent).toContain('28.0 GB');
     expect(screen.queryByText(/^KROMA/)).toBeNull();
+  });
+
+  it('shares the disk out with no network too', async () => {
+    held.downloads.queuedItems = [HEAT];
+    Object.assign(held.disk, { free: 100 * GB, total: 128 * GB });
+    onlineManager.setOnline(false);
+
+    openScreen(<Downloads />);
+
+    expect((await screen.findByText(/storageFree/)).textContent).toContain('100 GB');
   });
 
   it('says nothing on a phone that will not tell the size of its disk', async () => {

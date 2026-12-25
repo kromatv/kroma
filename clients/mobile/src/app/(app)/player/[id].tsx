@@ -16,8 +16,11 @@ import {
 import { useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
 import { goBack, routeParam } from '#mobile/lib/nav';
+import { isUnreachable } from '#mobile/lib/offline/reach';
+import { useOpeningPosition } from '#mobile/lib/progress';
 import { roomEntry, roomParam } from '#mobile/lib/room-routes';
 import { useClient } from '#mobile/lib/session';
+import { OfflineScreen } from '#mobile/player/offline-screen.component';
 import { PlayerBody } from '#mobile/player/player-body.component';
 import { PlayerStatusScreen } from '#mobile/player/player-status-screen.component';
 import { PlayerInRoom } from '#mobile/player/room/player-in-room.component';
@@ -55,21 +58,10 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 
 type Router = ReturnType<typeof useRouter>;
 
-function UnkeptTitle() {
+function LoadingTitle() {
   const t = useT();
   const router = useRouter();
-  return (
-    <PlayerStatusScreen
-      title={t('offline.unkeptTitle')}
-      message={t('offline.playHint')}
-      action={{
-        icon: 'download',
-        label: t('offline.downloads'),
-        onPress: () => router.replace('/downloads'),
-      }}
-      onBack={() => goBack(router)}
-    />
-  );
+  return <PlayerStatusScreen loading message={t('common.loading')} onBack={() => goBack(router)} />;
 }
 
 interface Waiting {
@@ -83,8 +75,8 @@ function waitingScreen(
   router: Router,
   t: Translate,
 ): ReactElement | null {
-  if (unreachable) {
-    return <UnkeptTitle />;
+  if (unreachable || isUnreachable(item.error)) {
+    return <OfflineScreen onBack={() => goBack(router)} onRetry={() => void item.refetch()} />;
   }
   if (item.isError) {
     const failure = nativePlaybackFailure(item.error);
@@ -97,12 +89,7 @@ function waitingScreen(
       />
     );
   }
-  if (item.isPending || progress.isPending) {
-    return (
-      <PlayerStatusScreen loading message={t('common.loading')} onBack={() => goBack(router)} />
-    );
-  }
-  return null;
+  return item.isPending || progress.isPending ? <LoadingTitle /> : null;
 }
 
 function PlayerIn({ id }: Readonly<{ id: ItemId }>) {
@@ -138,6 +125,7 @@ function RoomPlayerScreen({ id, roomId }: Readonly<{ id: ItemId; roomId: RoomId 
   const focused = useIsFocused();
   const room = useRoomWatched(roomId, id);
   const item = useQuery(client.query.media.item(id));
+  const unreachable = useUnreachableBeforeStart({ item, progress: room });
   useKeepAwake();
   if (!focused) {
     return null;
@@ -153,16 +141,36 @@ function RoomPlayerScreen({ id, roomId }: Readonly<{ id: ItemId; roomId: RoomId 
     );
   }
   return (
-    waitingScreen({ item: room, progress: item, unreachable: false }, router, t) ??
-    waitingScreen({ item, progress: room, unreachable: false }, router, t)
+    waitingScreen({ item: room, progress: item, unreachable }, router, t) ??
+    waitingScreen({ item, progress: room, unreachable }, router, t)
   );
+}
+
+function useTitleToPlay(id: ItemId) {
+  const client = useClient();
+  const download = useDownloads().stateFor(id);
+  const offline = download.status === 'done' ? download.entry : undefined;
+  const item = useQuery({ ...client.query.media.item(id), enabled: !offline });
+  const progress = useOpeningPosition(id);
+  const unreachable = useUnreachableBeforeStart({ item, progress });
+  return { title: offline?.item ?? item.data, offline, item, progress, unreachable };
+}
+
+function waitingTitle(
+  { offline, ...streamed }: ReturnType<typeof useTitleToPlay>,
+  router: Router,
+  t: Translate,
+): ReactElement | null {
+  if (!offline) {
+    return waitingScreen(streamed, router, t);
+  }
+  return streamed.progress.isPending ? <LoadingTitle /> : null;
 }
 
 function PlayerScreen({ id }: Readonly<{ id: ItemId }>) {
   const { start } = useLocalSearchParams<{ start?: string }>();
   const handedBack = start ? Number(start) : null;
   const t = useT();
-  const client = useClient();
   const router = useRouter();
   const focused = useIsFocused();
   const [lastPosition, setLastPosition] = useState<number | null>(null);
@@ -173,48 +181,25 @@ function PlayerScreen({ id }: Readonly<{ id: ItemId }>) {
   };
   useKeepAwake();
 
-  const downloads = useDownloads();
-  const dl = downloads.stateFor(id);
-  const offline = dl.status === 'done' ? dl.entry : null;
-
-  const item = useQuery({ ...client.query.media.item(id), enabled: !offline });
-  const progress = useQuery({
-    ...client.query.playback.itemProgress(id),
-    staleTime: 0,
-    retry: 0,
-  });
-  const unreachable = useUnreachableBeforeStart({ item, progress });
+  const played = useTitleToPlay(id);
+  const { title, offline, progress } = played;
 
   if (!focused) {
     return null;
   }
 
-  if (offline) {
-    return (
-      <PlayerBody
-        key={`${offline.itemId}:${attempt}`}
-        item={offline.item}
-        startSec={
-          lastPosition ?? handedBack ?? resumeSeconds(progress.data, offline.item.durationMs)
-        }
-        localUri={offline.fileUri}
-        offline={offline}
-        onRetry={retryPlayback}
-        onPosition={setLastPosition}
-      />
-    );
-  }
-
-  const waiting = waitingScreen({ item, progress, unreachable }, router, t);
-  if (waiting || item.data === undefined) {
+  const waiting = waitingTitle(played, router, t);
+  if (waiting || title === undefined) {
     return waiting;
   }
 
   return (
     <PlayerBody
-      key={`${item.data.id}:${attempt}`}
-      item={item.data}
-      startSec={lastPosition ?? handedBack ?? resumeSeconds(progress.data, item.data.durationMs)}
+      key={`${title.id}:${attempt}`}
+      item={title}
+      startSec={lastPosition ?? handedBack ?? resumeSeconds(progress.data, title.durationMs)}
+      localUri={offline?.fileUri}
+      offline={offline}
       onRetry={retryPlayback}
       onPosition={setLastPosition}
     />

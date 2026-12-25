@@ -63,6 +63,7 @@ mod search;
 mod sent;
 mod server_status;
 mod spa;
+mod splash;
 mod sso;
 mod stream;
 mod suggest;
@@ -223,6 +224,8 @@ mod it_live_sessions;
 mod it_offline_downloads;
 #[cfg(test)]
 mod it_small_downloads;
+#[cfg(test)]
+mod it_splash;
 #[cfg(test)]
 mod it_reactions;
 #[cfg(test)]

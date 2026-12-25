@@ -212,6 +212,8 @@ wrong places to accrue gigabytes of a personal library, and the storage, evictio
 reconciliation cost is not worth paying five times.
 
 - **SURF-30** (SHIPPED) - A downloaded title plays with no server connection.
+- **SURF-70** (SHIPPED) - A downloaded title opens where the person left it, on this device or
+  another, and its row in the downloads shows how far that is.
 - **SURF-48** (SHIPPED) - A download is a single progressive file: the raw original when the
   device direct-plays it, and otherwise one the server produces, re-encoding the picture only
   when the device cannot decode it ([`playback/`](../playback/)).
@@ -231,6 +233,9 @@ reconciliation cost is not worth paying five times.
 - **SURF-32** (SHIPPED) - Progress reports that could not be sent queue on the device and
   flush under the furthest-position rule once the server is reachable
   ([`playback/`](../playback/)).
+- **SURF-69** (SHIPPED) - With its server out of reach, the app says that it is offline, never
+  that something failed, and leads to the downloads. It says so over the screen once per
+  outage, and takes that down by itself when the server answers.
 
 ### OS-managed download rows
 
