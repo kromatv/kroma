@@ -10,6 +10,7 @@ use tokio::time::sleep;
 
 use super::key::program_of;
 use super::produced::FILE_WAIT;
+use super::reclaim::is_quiet;
 use super::session::{Session, Sessions};
 
 const UNREAD: Duration = FILE_WAIT.saturating_add(LOOK_AGAIN);
@@ -30,6 +31,10 @@ impl Rest {
     /// Whether it rests for having been started ahead of a Play nobody pressed.
     pub(super) fn awaits_play(&self) -> bool {
         self.spells().awaits_play
+    }
+
+    fn is_resting(&self) -> bool {
+        self.spells().since.is_some()
     }
 
     /// The share of its time a remux opened at `opened_at` has been at work,
@@ -71,6 +76,10 @@ impl Session {
         *self.last_access.lock().await = Instant::now();
         self.keep();
         self.rest.end(&*self.child.lock().await);
+    }
+
+    pub(super) async fn is_being_played(&self, now: Instant) -> bool {
+        !self.rest.is_resting() && !is_quiet(*self.last_access.lock().await, now)
     }
 
     async fn rest_until_played(&self) {
