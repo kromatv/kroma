@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { cleanup, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { episode, film, removed } from './cleanup.fixture';
 import {
   gigabytes,
@@ -17,8 +16,6 @@ async function openHistory(answers: Server) {
   openTab('history');
   return page;
 }
-
-afterEach(cleanup);
 
 describe('the page', () => {
   it('stays closed to an account that does not manage the server', async () => {

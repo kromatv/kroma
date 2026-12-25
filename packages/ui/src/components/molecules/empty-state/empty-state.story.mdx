@@ -73,6 +73,19 @@ The empty screen: a glyph in its well, what is missing, and why, in the same voi
   </EmptyState.Root>
 </Scene>
 
+<Scene name="Two ways on">
+  The one to press first is written first and is the primary. On a phone the second stands under it at the same width; from 600 px up they share a line. Never a third: the way back is in the bar.
+
+  <EmptyState.Root icon="cloud-off">
+    <EmptyState.Title>You're offline</EmptyState.Title>
+    <EmptyState.Hint>Your server is out of reach. You can still watch your downloads.</EmptyState.Hint>
+    <EmptyState.Actions>
+      <Button icon="download" label="Downloads" />
+      <Button variant="glass" icon="refresh" label="Try again" />
+    </EmptyState.Actions>
+  </EmptyState.Root>
+</Scene>
+
 <Scene name="Media of its own">
   A mark the kit cannot size goes through `<EmptyState.Media>` rather than `icon`.
 

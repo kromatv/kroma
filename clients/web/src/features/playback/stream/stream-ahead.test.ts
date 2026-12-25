@@ -18,8 +18,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.runAllTimers();
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
 });
 
 const opening = () => new Response(beginningOf('/hls/copy/0/0/parts.m3u8', '#EXTM3U'));

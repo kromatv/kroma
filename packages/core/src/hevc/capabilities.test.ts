@@ -150,7 +150,6 @@ describe('detectCapabilities (TV platforms)', () => {
 
     const detected = detectCapabilities();
 
-    vi.unstubAllGlobals();
     expect(detected).toMatchObject({ source: 'platform-tv', av1: true });
   });
 

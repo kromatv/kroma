@@ -17,7 +17,8 @@ import { isUnreachable } from '#mobile/lib/offline/reach';
 import { useClient } from '#mobile/lib/session';
 import { trailerListQuery, trailerRoute } from '#mobile/lib/trailer';
 import { OfflineScreen } from '#mobile/player/offline-screen.component';
-import { PlayerStatusScreen } from '#mobile/player/player-status-screen.component';
+import { WaitingPlayer } from '#mobile/player/player-frame.component';
+import { PlayerTrouble } from '#mobile/player/player-trouble.component';
 import { TrailerPlayer } from '#mobile/player/trailer-player.component';
 import { useUnreachableBeforeStart } from '#mobile/player/unreachable-before-start.hook';
 
@@ -43,8 +44,9 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   const router = useRouter();
   return (
     <SafeAreaProvider>
-      <PlayerStatusScreen
-        message={t('trailer.failed')}
+      <PlayerTrouble
+        icon="movie-off"
+        title={t('trailer.failed')}
         onBack={() => goBack(router)}
         onRetry={retry}
       />
@@ -89,8 +91,9 @@ function TrailerScreen({
 
   if (list.isError) {
     return (
-      <PlayerStatusScreen
-        message={t('trailer.failed')}
+      <PlayerTrouble
+        icon="movie-off"
+        title={t('trailer.failed')}
         onBack={() => goBack(router)}
         onRetry={() => void list.refetch()}
       />
@@ -98,9 +101,7 @@ function TrailerScreen({
   }
 
   if (!trailer) {
-    return (
-      <PlayerStatusScreen loading message={t('common.loading')} onBack={() => goBack(router)} />
-    );
+    return <WaitingPlayer onBack={() => goBack(router)} />;
   }
 
   return (

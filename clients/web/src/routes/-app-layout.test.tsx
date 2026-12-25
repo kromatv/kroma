@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const hold = vi.hoisted(() => ({ ready: true, authed: true, width: 257 }));
 const app = vi.hoisted(() => ({ client: {}, listen: vi.fn() }));
@@ -67,7 +65,6 @@ beforeEach(() => {
   hold.authed = true;
   hold.width = 257;
 });
-afterEach(cleanup);
 
 describe('the app layout', () => {
   it('renders nothing before the session is ready', () => {

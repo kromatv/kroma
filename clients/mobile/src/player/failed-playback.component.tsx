@@ -2,8 +2,8 @@ import { useEffect, useEffectEvent } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import { useRecheckServer, useServerReachable } from '#mobile/lib/offline/offline';
 import { OfflineScreen } from './offline-screen.component';
-import { type PlaybackFailure, playbackFailureCopy } from './playback-failure';
-import { PlayerStatusScreen } from './player-status-screen.component';
+import { type PlaybackFailure, playbackTrouble } from './playback-failure';
+import { PlayerTrouble } from './player-trouble.component';
 
 interface FailedPlaybackProps {
   failure?: PlaybackFailure | null;
@@ -33,12 +33,5 @@ export function FailedPlayback({
   if (streamed && (failure?.kind === 'network' || !reachable)) {
     return <OfflineScreen onBack={onBack} onRetry={onRetry} />;
   }
-  return (
-    <PlayerStatusScreen
-      {...playbackFailureCopy(failure, t)}
-      detail={failure?.detail}
-      onBack={onBack}
-      onRetry={onRetry}
-    />
-  );
+  return <PlayerTrouble {...playbackTrouble(failure, t)} onBack={onBack} onRetry={onRetry} />;
 }

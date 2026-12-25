@@ -42,7 +42,7 @@ export function ClientReport({ info }: Readonly<{ info: BuildInfo }>) {
   const locale = useLocale();
   const commit = (
     <Text variant="meta" font="mono">
-      {commitLabel(info.commit, info.dirty)} · {info.branch}
+      {commitLabel(info)} · {info.branch}
     </Text>
   );
   return (

@@ -8,7 +8,7 @@ import {
   type WebAuthnOptions,
 } from '@kromatv/client/accounts';
 import type { FlowKeys, FlowReturn, FlowStarted, ProviderId } from '@kromatv/client/sso';
-import { type FlowEnd, type FlowPurpose, flowReturns, type FlowStore } from './provider-flow';
+import { type FlowEnd, flowReturns, type FlowStore, type PendingFlow } from './provider-flow';
 
 /** How a shell takes a person to a provider and back. */
 export interface FlowBrowser {
@@ -37,27 +37,22 @@ export interface ProviderFlowOptions {
   invite?: InviteToken;
 }
 
+interface Departure extends Pick<PendingFlow, 'purpose' | 'provider'> {
+  started: Promise<FlowStarted>;
+  returnTo?: string;
+}
+
 /** Every way to sign in to a server, behind one object. The shell supplies
  * how it opens a browser and where it keeps a pending flow, and everything
  * else is the same on the web, a phone and a television. */
 export function createAuth({ client, browser, store, passkey }: AuthOptions) {
   const resume = flowReturns(client, store);
+  const { from } = browser;
 
-  async function through(
-    purpose: FlowPurpose,
-    provider: ProviderId,
-    begin: () => Promise<FlowStarted>,
-    options: ProviderFlowOptions,
-  ): Promise<FlowEnd | null> {
-    const started = await begin();
-    store.save({
-      flowId: started.flowId,
-      secret: started.secret,
-      purpose,
-      provider,
-      returnTo: options.returnTo ?? '/',
-    });
-    const back = await browser.open(started.authorizeUrl);
+  async function through({ started, returnTo = '/', ...flow }: Departure): Promise<FlowEnd | null> {
+    const { flowId, secret, authorizeUrl } = await started;
+    store.save({ ...flow, flowId, secret, returnTo });
+    const back = await browser.open(authorizeUrl);
     return back === null ? null : resume(back);
   }
 
@@ -70,31 +65,24 @@ export function createAuth({ client, browser, store, passkey }: AuthOptions) {
         client.accounts.login(identifier, password),
 
       /** Rejects when the shell gave no passkey prompt. */
-      passkey: async (): Promise<AuthResult> => {
-        if (!passkey) {
-          throw new Error('this shell has no passkey prompt');
-        }
-        const { ceremonyId, options } = await client.accounts.passkeys.authStart();
-        const credential = await passkey(options);
-        return client.accounts.passkeys.authFinish({ ceremonyId, credential });
-      },
+      passkey: () => signInWithPasskey(client, passkey),
 
       /** `null` when the browser closed with no return. Read `result.status`: only `signedIn`
        * carries a session. */
-      with: (provider: ProviderId, options: ProviderFlowOptions = {}) =>
-        through(
-          'signIn',
+      with: (provider: ProviderId, { invite, returnTo }: ProviderFlowOptions = {}) =>
+        through({
+          purpose: 'signIn',
           provider,
-          () => client.sso.start(provider, { invite: options.invite, from: browser.from }),
-          options,
-        ),
+          returnTo,
+          started: client.sso.start(provider, { invite, from }),
+        }),
     },
 
-    link: (provider: ProviderId, options: ProviderFlowOptions = {}) =>
-      through('link', provider, () => client.sso.link(provider, browser.from), options),
+    link: (provider: ProviderId, { returnTo }: ProviderFlowOptions = {}) =>
+      through({ purpose: 'link', provider, returnTo, started: client.sso.link(provider, from) }),
 
-    test: (provider: ProviderId, options: ProviderFlowOptions = {}) =>
-      through('test', provider, () => client.sso.test(provider, browser.from), options),
+    test: (provider: ProviderId, { returnTo }: ProviderFlowOptions = {}) =>
+      through({ purpose: 'test', provider, returnTo, started: client.sso.test(provider, from) }),
 
     resume,
 
@@ -104,6 +92,17 @@ export function createAuth({ client, browser, store, passkey }: AuthOptions) {
       store.clear();
     },
   };
+}
+
+async function signInWithPasskey(
+  { accounts: { passkeys } }: KromaClient,
+  prompt: AuthOptions['passkey'],
+): Promise<AuthResult> {
+  if (!prompt) {
+    throw new Error('this shell has no passkey prompt');
+  }
+  const { ceremonyId, options } = await passkeys.authStart();
+  return passkeys.authFinish({ ceremonyId, credential: await prompt(options) });
 }
 
 export type Auth = ReturnType<typeof createAuth>;

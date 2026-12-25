@@ -267,7 +267,6 @@ describe('putting the overlay up', () => {
     vi.runAllTimers();
     const drawn = held.get('kroma-i18n-catalog')?.size;
     stop();
-    vi.useRealTimers();
 
     expect(drawn).toBe(1);
   });
@@ -287,7 +286,6 @@ describe('putting the overlay up', () => {
     vi.runAllTimers();
     const drawn = held.get('kroma-i18n-catalog')?.size;
     stop();
-    vi.useRealTimers();
 
     expect(drawn).toBe(0);
   });

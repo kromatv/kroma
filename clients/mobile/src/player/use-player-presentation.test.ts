@@ -93,7 +93,7 @@ beforeEach(() => {
 });
 
 describe('portrait-first playback', () => {
-  it('follows physical landscape and upright posture even while the interface is locked', () => {
+  it('follows the phone as it is turned on its side and stood up again', () => {
     const { result, rerender } = renderHook(() => usePlayerPresentation());
     nextFrame();
     expect(result.current.fullscreen).toBe(false);

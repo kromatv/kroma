@@ -30,7 +30,7 @@ export function NearbyTvList({
       {devices.map((device) => {
         const busy = connectingHandle === device.handle;
         const outcome = outcomeFor(device);
-        const hint = handoffRowHint(device, busy, outcome, t);
+        const hint = handoffRowHint(device, busy ? 'connecting' : outcome, t);
         return (
           <ListRow.Root
             key={device.handle}

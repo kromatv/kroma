@@ -56,7 +56,6 @@ vi.mock('#mobile/components/home/my-list-rail.component', () => ({
 }));
 vi.mock('#mobile/components/home/rooms-now-rail.component', () => ({ RoomsNowRail: () => null }));
 vi.mock('#mobile/components/ui', () => ({
-  ErrorView: ({ message }: Readonly<{ message: string }>) => <p>{message}</p>,
   Loading: ({ label }: Readonly<{ label: string }>) => <p>{label}</p>,
   SectionTitle: ({ children }: Readonly<{ children: string }>) => <h2>{children}</h2>,
 }));

@@ -193,7 +193,6 @@ describe('the TV remote', () => {
     act(() => {
       vi.advanceTimersByTime(450);
     });
-    vi.useRealTimers();
 
     expect(nav1.moves).toEqual(['down', 'down', 'down', 'down']);
   });
@@ -209,7 +208,6 @@ describe('the TV remote', () => {
     act(() => {
       vi.advanceTimersByTime(450);
     });
-    vi.useRealTimers();
 
     expect(nav1.moves).toEqual(['right', 'enter', 'release']);
   });
@@ -343,7 +341,6 @@ describe('the Android key host', () => {
     keyDown(result.current, { code: 'Enter' });
     vi.advanceTimersByTime(2500);
     keyDown(result.current, { code: 'Enter' });
-    vi.useRealTimers();
 
     expect(nav1.moves).toEqual(['enter', 'enter']);
   });

@@ -87,7 +87,7 @@ beforeEach(() => {
 describe('leaving a player that cannot start', () => {
   it('offers Back and Retry after an item error even while progress is still pending', () => {
     render(<PlayerRoute />);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(state.router.back).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(state.item.refetch).toHaveBeenCalledOnce();
@@ -105,7 +105,7 @@ describe('leaving a player that cannot start', () => {
   it('provides an exit and recovery action after a render exception', () => {
     render(<ErrorBoundary error={new Error('native player failed')} retry={state.retry} />);
     expect(screen.getByText('native player failed')).toBeTruthy();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(state.router.back).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(state.retry).toHaveBeenCalledOnce();

@@ -32,7 +32,7 @@ export function AboutPanel({ entry }: Readonly<{ entry: RefObject<FocusHandle | 
         }
       />
       <Fact label={t('about.memory')} value={memoryLabel(hardware, t, locale)} />
-      <Fact label={t('about.commit')} value={commitLabel(build.commit, build.dirty)} mono />
+      <Fact label={t('about.commit')} value={commitLabel(build)} mono />
       <Fact label={t('about.branch')} value={build.branch} mono />
       <Fact label={t('about.buildDate')} value={formatBuildDate(build.buildDate, locale)} />
       <Fact label={t('about.repository')} value={repoLabel(build.repository)} />

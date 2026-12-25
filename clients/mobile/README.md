@@ -101,8 +101,11 @@ commands the chrome issues (transport, track, filter, rate, shutdown):
   audio track / subtitle / speed / volume-filter sheet, double-tap seek.
   Portrait keeps navigation and seeking outside the video, with current audio
   and subtitle selections below it. Fullscreen expands the same video view;
-  physical phone rotation also switches presentation. Accelerometer posture
-  detection keeps manual fullscreen independent of the interface orientation.
+  physical phone rotation also switches presentation, unless the rotation lock
+  is on: then only the button does (`modules/screen-turn`,
+  [docs/reference/phone-rotation-lock.md](../../docs/reference/phone-rotation-lock.md)).
+  Accelerometer posture detection keeps manual fullscreen independent of the
+  interface orientation.
   Closing playback reapplies portrait after the native modal dismisses. A
   tablet, and a phone whose window is at least 600 points on its shorter side
   (a foldable's inner screen), keep their current orientation in the player

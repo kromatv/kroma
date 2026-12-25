@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
 import { clearSession, saveSession } from '@kromatv/client/accounts';
 import { ItemId } from '@kromatv/client/media';
 import { Room } from '@kromatv/client/together';
-import { act, cleanup } from '@testing-library/react';
+import { act } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Player } from '#web/features/playback/player.component';
@@ -92,12 +91,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   clearSession();
   answers.clear();
   unanswered.clear();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
   playing.mockReset();
   trailing.mockReset();
   fetched.mockClear();

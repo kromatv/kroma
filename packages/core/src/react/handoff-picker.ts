@@ -88,13 +88,12 @@ function useAttempt() {
   return [attempt, setAttempt] as const;
 }
 
-export function useHandoffPicker(opts: HandoffPickerOptions): HandoffPicker {
-  const { devices, connect, onSettled } = opts;
-  const [attempt, setAttempt] = useAttempt();
-  const [asking, setAsking] = useState<DiscoveredTv | null>(null);
-
-  const grant = useCallback(
-    async (device: DiscoveredTv, check?: string): Promise<GrantResult> => {
+function useGrant(
+  { connect, onSettled }: HandoffPickerOptions,
+  { setAttempt, setAsking }: PickerSetters,
+): HandoffPicker['grant'] {
+  return useCallback(
+    async (device, check) => {
       setAttempt({ device, outcome: null });
       const result = await connect(device, check);
       // The beacon went during the grant: nobody did anything wrong.
@@ -105,8 +104,14 @@ export function useHandoffPicker(opts: HandoffPickerOptions): HandoffPicker {
       onSettled?.(result === 'granted' ? 'granted' : 'refused');
       return result;
     },
-    [connect, onSettled, setAttempt],
+    [connect, onSettled, setAttempt, setAsking],
   );
+}
+
+export function useHandoffPicker(opts: HandoffPickerOptions): HandoffPicker {
+  const [attempt, setAttempt] = useAttempt();
+  const [asking, setAsking] = useState<DiscoveredTv | null>(null);
+  const grant = useGrant(opts, { setAttempt, setAsking });
 
   const start = useCallback(
     (device: DiscoveredTv) => {
@@ -119,12 +124,14 @@ export function useHandoffPicker(opts: HandoffPickerOptions): HandoffPicker {
     [grant],
   );
 
-  const rows = rowsWith(devices, attempt);
-  const outcomeFor = (device: DiscoveredTv) => outcomeOf(attempt, device);
-
-  const stopAsking = () => setAsking(null);
-
-  return { rows, asking, outcomeFor, start, grant, stopAsking };
+  return {
+    rows: rowsWith(opts.devices, attempt),
+    asking,
+    outcomeFor: (device) => outcomeOf(attempt, device),
+    start,
+    grant,
+    stopAsking: () => setAsking(null),
+  };
 }
 
 export interface CheckPromptOptions {
@@ -177,16 +184,12 @@ export function useCheckPrompt(opts: CheckPromptOptions): CheckPrompt {
 /** The line under a row's name: what it is doing, or how it ended. */
 export function handoffRowHint(
   device: DiscoveredTv,
-  busy: boolean,
-  outcome: HandoffOutcome | null,
+  state: 'connecting' | HandoffOutcome | null,
   t: Translate,
 ): string {
-  if (busy) {
-    return t('handoff.connecting');
+  if (!state) {
+    // A television without a name publishes its platform as one, so it would be there twice.
+    return device.platform === device.name ? '' : device.platform;
   }
-  if (outcome) {
-    return outcome === 'done' ? t('handoff.rowDone') : t(`handoff.${outcome}`);
-  }
-  // A television without a name publishes its platform as one, so it would be there twice.
-  return device.platform === device.name ? '' : device.platform;
+  return state === 'done' ? t('handoff.rowDone') : t(`handoff.${state}`);
 }

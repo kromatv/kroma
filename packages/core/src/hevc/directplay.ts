@@ -28,16 +28,18 @@ export function beyondDecoder(
   item: MediaItem,
   caps: PlaybackCapabilities = capabilities(),
 ): FrameOverrun | null {
-  const video = item.video;
-  if (video?.width == null || video.height == null) {
+  const frame = pictureOf(item);
+  const limit = caps.frameLimits?.[codecOf(item)];
+  if (!frame || !limit) {
     return null;
   }
-  const limit = caps.frameLimits?.[video.codec];
-  if (limit === undefined) {
-    return null;
-  }
-  const frame = { width: video.width, height: video.height };
   return frame.width > limit.width || frame.height > limit.height ? { frame, limit } : null;
+}
+
+function pictureOf({ video }: MediaItem): FrameSize | null {
+  return video?.width == null || video.height == null
+    ? null
+    : { width: video.width, height: video.height };
 }
 
 // Largest first. A frame takes the first tier it reaches, a ceiling the first that fits in it.
@@ -56,6 +58,8 @@ const H264 = 'h264';
  *  KROMA cannot name is never direct-played, because that would be a guess that
  *  the client renders what KROMA itself could not identify. */
 export const UNNAMED_CODEC = 'unknown';
+
+const codecOf = (item: MediaItem): string => item.video?.codec ?? UNNAMED_CODEC;
 
 /**
  * How a picture reads to a viewer: the tier the catalogue already names it by.
@@ -95,18 +99,15 @@ export function decoderMaxFrame(
   if (!limits) {
     return undefined;
   }
-  const source = item?.video?.codec;
-  const reachable = [limits[H264], source ? limits[source] : undefined].filter(
-    (l) => l !== undefined,
-  );
-  if (reachable.length === 0) {
-    return undefined;
-  }
-  return {
-    width: Math.min(...reachable.map((l) => l.width)),
-    height: Math.min(...reachable.map((l) => l.height)),
-  };
+  const h264 = limits[H264];
+  const own = (item && limits[codecOf(item)]) ?? h264;
+  return h264 && own ? smaller(h264, own) : own;
 }
+
+const smaller = (a: FrameSize, b: FrameSize): FrameSize => ({
+  width: Math.min(a.width, b.width),
+  height: Math.min(a.height, b.height),
+});
 
 /**
  * How an overrun reads to a viewer: the tier the picture is in, and the tier the
@@ -136,9 +137,9 @@ function representativeFile(item: MediaItem): MediaFile | undefined {
 }
 
 // A probe ran and could not name the stream. A file never probed is still worth trying.
-function nameless(item: MediaItem, file: MediaFile | undefined): boolean {
-  const probed = file ? file.probed : item.video != null;
-  return probed && (item.video?.codec ?? UNNAMED_CODEC) === UNNAMED_CODEC;
+function nameless(item: MediaItem): boolean {
+  const probed = representativeFile(item)?.probed ?? item.video != null;
+  return probed && codecOf(item) === UNNAMED_CODEC;
 }
 
 // Without a Dolby Vision decoder, 5 and 7 are drawn in the wrong colours, where 8 and 9 only lose
@@ -163,66 +164,77 @@ export function canRenderHdr(
   return profile == null || !DV_WITHOUT_A_BASE_LAYER.has(profile);
 }
 
-function depthVerdict(options: {
-  tenBit: boolean;
-  decodes: boolean;
-  decodes10: boolean;
+interface DecoderRule {
+  codec: 'hevc' | 'h264' | 'av1' | 'vp9';
+  plays: MessageKey;
   unsupported: MessageKey;
-  unsupported10: MessageKey;
-  ok: MessageKey;
-}): DirectPlayVerdict {
-  if (!options.decodes) {
-    return undecodable(options.unsupported);
-  }
-  if (options.tenBit && !options.decodes10) {
-    return undecodable(options.unsupported10);
-  }
-  return { canDirectPlay: true, messageKey: options.ok };
+  /** The decoder a picture above 8 bits needs, where that is a second one. */
+  deep?: { decoder: 'hevc10bit' | 'h26410bit'; unsupported: MessageKey };
 }
 
-function codecVerdict(options: {
-  codec: string;
-  tenBit: boolean;
-  undescribed: boolean;
-  caps: PlaybackCapabilities;
-}): DirectPlayVerdict {
-  const { caps, tenBit } = options;
-  switch (options.codec) {
-    case 'hevc':
-      return depthVerdict({
-        tenBit,
-        decodes: caps.hevc,
-        decodes10: caps.hevc10bit,
-        unsupported: 'player.hevcUnsupported',
-        unsupported10: 'player.hevc10Unsupported',
-        ok: 'player.directPlayHevc',
-      });
-    case 'h264':
-      return depthVerdict({
-        tenBit,
-        decodes: caps.h264,
-        decodes10: caps.h26410bit,
-        unsupported: 'player.h264Unsupported',
-        unsupported10: 'player.h26410Unsupported',
-        ok: 'player.directPlayH264',
-      });
-    case 'av1':
-      return caps.av1
-        ? { canDirectPlay: true, messageKey: 'player.directPlayAv1' }
-        : undecodable('player.av1Unsupported');
-    case 'vp9':
-      return caps.vp9
-        ? { canDirectPlay: true, messageKey: 'player.directPlayVp9' }
-        : undecodable('player.vp9Unsupported');
-    default:
-      return options.undescribed
-        ? {
-            canDirectPlay: false,
-            messageKey: 'player.streamUndescribed',
-            hintKey: 'player.streamUndescribedHint',
-          }
-        : { canDirectPlay: true, messageKey: 'player.directPlayUnknown' };
+const DECODERS: readonly DecoderRule[] = [
+  {
+    codec: 'hevc',
+    plays: 'player.directPlayHevc',
+    unsupported: 'player.hevcUnsupported',
+    deep: { decoder: 'hevc10bit', unsupported: 'player.hevc10Unsupported' },
+  },
+  {
+    codec: 'h264',
+    plays: 'player.directPlayH264',
+    unsupported: 'player.h264Unsupported',
+    deep: { decoder: 'h26410bit', unsupported: 'player.h26410Unsupported' },
+  },
+  { codec: 'av1', plays: 'player.directPlayAv1', unsupported: 'player.av1Unsupported' },
+  { codec: 'vp9', plays: 'player.directPlayVp9', unsupported: 'player.vp9Unsupported' },
+];
+
+const isDeep = (item: MediaItem): boolean => (item.video?.bitDepth ?? 8) >= 10;
+
+function decoderVerdict(
+  item: MediaItem,
+  { codec, plays, unsupported, deep }: DecoderRule,
+  caps: PlaybackCapabilities,
+): DirectPlayVerdict {
+  if (!caps[codec]) {
+    return undecodable(unsupported);
   }
+  if (deep && isDeep(item) && !caps[deep.decoder]) {
+    return undecodable(deep.unsupported);
+  }
+  return { canDirectPlay: true, messageKey: plays };
+}
+
+function streamVerdict(item: MediaItem, caps: PlaybackCapabilities): DirectPlayVerdict {
+  const rule = DECODERS.find(({ codec }) => codec === codecOf(item));
+  if (rule) {
+    return decoderVerdict(item, rule, caps);
+  }
+  return nameless(item)
+    ? {
+        canDirectPlay: false,
+        messageKey: 'player.streamUndescribed',
+        hintKey: 'player.streamUndescribedHint',
+      }
+    : { canDirectPlay: true, messageKey: 'player.directPlayUnknown' };
+}
+
+function unreadable(reason: string): DirectPlayVerdict {
+  return {
+    canDirectPlay: false,
+    messageKey: 'player.fileUnreadable',
+    messageVars: { reason },
+    hintKey: 'player.fileUnreadableHint',
+  };
+}
+
+function tooLarge(over: FrameOverrun): DirectPlayVerdict {
+  return {
+    canDirectPlay: false,
+    messageKey: 'player.frameTooLarge',
+    messageVars: overrunLabels(over),
+    hintKey: 'player.frameTooLargeHint',
+  };
 }
 
 export function canDirectPlay(
@@ -231,32 +243,13 @@ export function canDirectPlay(
 ): DirectPlayVerdict {
   const file = representativeFile(item);
   if (file?.unreadable) {
-    return {
-      canDirectPlay: false,
-      messageKey: 'player.fileUnreadable',
-      messageVars: { reason: file.unreadable },
-      hintKey: 'player.fileUnreadableHint',
-    };
+    return unreadable(file.unreadable);
   }
-
   const over = beyondDecoder(item, caps);
   if (over) {
-    return {
-      canDirectPlay: false,
-      messageKey: 'player.frameTooLarge',
-      messageVars: overrunLabels(over),
-      hintKey: 'player.frameTooLargeHint',
-    };
+    return tooLarge(over);
   }
-
-  if (!canRenderHdr(item, caps)) {
-    return undecodable('player.dolbyVisionUnsupported');
-  }
-
-  return codecVerdict({
-    codec: item.video?.codec ?? UNNAMED_CODEC,
-    tenBit: (item.video?.bitDepth ?? 8) >= 10,
-    undescribed: nameless(item, file),
-    caps,
-  });
+  return canRenderHdr(item, caps)
+    ? streamVerdict(item, caps)
+    : undecodable('player.dolbyVisionUnsupported');
 }

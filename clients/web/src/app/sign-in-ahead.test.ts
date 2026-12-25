@@ -55,8 +55,6 @@ beforeEach(() => {
 afterEach(() => {
   H.authed = false;
   preloaded()?.remove();
-  vi.unstubAllGlobals();
-  vi.clearAllMocks();
 });
 
 describe('openAtSignIn', () => {

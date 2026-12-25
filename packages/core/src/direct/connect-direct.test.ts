@@ -147,6 +147,18 @@ describe('connectDirect', () => {
     expect(client.route.direct()).toBeUndefined();
   });
 
+  it('reads a proof of 1024 bytes, and none that is longer', async () => {
+    const shortest = JSON.stringify({ answer: 'a1', pad: '' }).length;
+    const kindFor = async (bytes: number) => {
+      const { client } = clientOffering(OFFER);
+      const { fetch } = network({ [LAN]: { ...OUR_SERVER, padding: bytes - shortest } });
+      return (await connectDirect(client, { fetch })).kind;
+    };
+
+    expect(await kindFor(1024)).toBe('direct');
+    expect(await kindFor(1025)).toBe('canonical');
+  });
+
   it('refuses a host that does not answer the challenge at all', async () => {
     const { client } = clientOffering(OFFER);
     const { fetch } = network({ [LAN]: { instanceId: 'srv-1' } });
