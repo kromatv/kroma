@@ -2,7 +2,6 @@ use super::*;
 use crate::test_support::socks5_serving;
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn torrent_bytes_are_added_at_once_with_their_folder_and_selection() {
     let stub = StubApi::serving(&[(ADD, 200, ADDED)]);
 
@@ -11,31 +10,17 @@ fn torrent_bytes_are_added_at_once_with_their_folder_and_selection() {
     let seen = stub.seen(ADD).remove(0);
     assert_eq!(hash, HASH);
     assert_eq!(seen.body, b"d4:infoe");
-    assert!(
-        seen.path_and_query.contains("is_url=false"),
-        "{}",
-        seen.path_and_query
-    );
-    assert!(
-        seen.path_and_query.contains("overwrite=true"),
-        "{}",
-        seen.path_and_query
-    );
-    assert!(
-        seen.path_and_query
-            .contains("output_folder=%2Fdownloads%2Fone"),
-        "{}",
-        seen.path_and_query
-    );
-    assert!(
-        seen.path_and_query.contains("only_files=0%2C2"),
-        "{}",
-        seen.path_and_query
-    );
+    for asked in [
+        "is_url=false",
+        "overwrite=true",
+        "output_folder=%2Fdownloads%2Fone",
+        "only_files=0%2C2",
+    ] {
+        assert!(seen.head.contains(asked), "{}", seen.head);
+    }
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn a_refused_torrent_says_what_rqbit_said() {
     let stub = StubApi::serving(&[(ADD, 400, r#"{"human_readable":"error decoding torrent"}"#)]);
 
@@ -48,7 +33,6 @@ fn a_refused_torrent_says_what_rqbit_said() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn a_magnet_is_handed_over_and_answers_later_with_its_hash() {
     let stub = StubApi::serving(&[(ADD, 200, ADDED)]);
     let client = client_over(&stub);
@@ -61,16 +45,9 @@ fn a_magnet_is_handed_over_and_answers_later_with_its_hash() {
     assert!(first.is::<StillAdding>());
     assert_eq!(hash, HASH);
     assert_eq!(seen.body, MAGNET.as_bytes());
-    assert!(
-        seen.path_and_query.contains("is_url=true"),
-        "{}",
-        seen.path_and_query
-    );
-    assert!(
-        seen.path_and_query.contains("only_files=0%2C2"),
-        "{}",
-        seen.path_and_query
-    );
+    for asked in ["is_url=true", "only_files=0%2C2"] {
+        assert!(seen.head.contains(asked), "{}", seen.head);
+    }
     assert!(
         seen.head.to_lowercase().contains("authorization: basic "),
         "{}",
@@ -79,7 +56,6 @@ fn a_magnet_is_handed_over_and_answers_later_with_its_hash() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn a_magnet_the_engine_already_holds_answers_without_being_handed_over() {
     let stub = StubApi::serving(&[(DETAILS, 200, FILES)]);
 
@@ -90,7 +66,6 @@ fn a_magnet_the_engine_already_holds_answers_without_being_handed_over() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn a_magnet_rqbit_refused_says_what_rqbit_said_and_may_be_tried_again() {
     let stub = StubApi::serving(&[(
         ADD,
@@ -111,7 +86,6 @@ fn a_magnet_rqbit_refused_says_what_rqbit_said_and_may_be_tried_again() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn a_magnet_whose_peers_ran_dry_is_looked_up_again_later_instead_of_failing() {
     let stub = StubApi::serving(&[(
         ADD,
@@ -134,7 +108,6 @@ fn a_magnet_whose_peers_ran_dry_is_looked_up_again_later_instead_of_failing() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn a_magnet_whose_add_landed_as_its_row_went_is_dropped_with_its_data() {
     let delete = format!("POST /torrents/{HASH}/delete");
     let stub = StubApi::serving(&[(ADD, 200, ADDED), (delete.as_str(), 200, "{}")]);
@@ -153,7 +126,6 @@ fn a_magnet_whose_add_landed_as_its_row_went_is_dropped_with_its_data() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn nothing_is_left_on_disk_of_an_add_that_finished() {
     let work = kroma::testing::temp_dir("adding-scrubbed");
     let stub = StubApi::serving(&[(ADD, 200, ADDED)]);
@@ -173,7 +145,6 @@ fn nothing_is_left_on_disk_of_an_add_that_finished() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn a_url_is_handed_over_like_a_magnet_when_no_network_must_carry_it() {
     let stub = StubApi::serving(&[(ADD, 200, ADDED)]);
     let client = client_over(&stub);
@@ -205,7 +176,6 @@ fn peers_answer() -> Vec<u8> {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn behind_a_network_a_url_to_fetch_is_refused_rather_than_resolved_outside_the_tunnel() {
     let stub = StubApi::serving(&[(ADD, 200, ADDED)]);
     let client = sealed_over(&stub, "127.0.0.1:1".into());
@@ -224,7 +194,6 @@ fn behind_a_network_a_url_to_fetch_is_refused_rather_than_resolved_outside_the_t
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn behind_a_network_torrent_bytes_are_added_with_the_peers_of_our_own_announce() {
     let (proxy, asked) = socks5_serving(peers_answer());
     let stub = StubApi::serving(&[(ADD, 200, ADDED)]);
@@ -238,15 +207,13 @@ fn behind_a_network_torrent_bytes_are_added_with_the_peers_of_our_own_announce()
     assert_eq!(hash, HASH);
     assert_eq!(asked.try_recv().unwrap().target, "t1.invalid:80");
     assert!(
-        seen.path_and_query
-            .contains("initial_peers=198.51.100.1%3A6881"),
+        seen.head.contains("initial_peers=198.51.100.1%3A6881"),
         "{}",
-        seen.path_and_query
+        seen.head
     );
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn behind_a_network_a_magnet_is_handed_over_with_the_peers_of_our_own_announce() {
     let (proxy, _asked) = socks5_serving(peers_answer());
     let stub = StubApi::serving(&[(ADD, 200, ADDED)]);
@@ -261,15 +228,13 @@ fn behind_a_network_a_magnet_is_handed_over_with_the_peers_of_our_own_announce()
 
     let seen = stub.seen(ADD).remove(0);
     assert!(
-        seen.path_and_query
-            .contains("initial_peers=198.51.100.1%3A6881"),
+        seen.head.contains("initial_peers=198.51.100.1%3A6881"),
         "{}",
-        seen.path_and_query
+        seen.head
     );
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn behind_a_network_a_magnet_no_tracker_answers_for_waits_without_being_handed_over() {
     let stub = StubApi::serving(&[(ADD, 200, ADDED)]);
     let client = sealed_over(&stub, "127.0.0.1:1".into());
@@ -291,7 +256,6 @@ fn behind_a_network_a_magnet_no_tracker_answers_for_waits_without_being_handed_o
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn behind_a_network_a_magnet_that_names_no_tracker_is_refused_at_once() {
     let stub = StubApi::serving(&[(ADD, 200, ADDED)]);
     let client = sealed_over(&stub, "127.0.0.1:1".into());
@@ -311,7 +275,6 @@ fn behind_a_network_a_magnet_that_names_no_tracker_is_refused_at_once() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
 fn behind_a_network_a_listing_whose_peers_ran_dry_says_the_magnet_can_still_be_added() {
     let (proxy, _asked) = socks5_serving(peers_answer());
     let stub = StubApi::serving(&[(

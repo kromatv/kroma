@@ -15,7 +15,6 @@ use super::HostCtx;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Contribution {
     pub module_id: String,
-    #[serde(default)]
     pub instance: Option<String>,
     pub base_url: String,
     pub token: String,

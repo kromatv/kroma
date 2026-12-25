@@ -42,7 +42,6 @@ pub struct ProviderInput {
     pub issuer: String,
     #[serde(default)]
     pub client_id: String,
-    #[serde(default)]
     pub client_secret: Option<String>,
     #[serde(default)]
     pub scopes: Vec<String>,
@@ -54,7 +53,6 @@ pub struct ProviderInput {
     pub new_people: NewPeople,
     #[serde(default)]
     pub permissions: Vec<Permission>,
-    #[serde(default)]
     pub libraries: Option<Vec<String>>,
     pub enabled: bool,
 }

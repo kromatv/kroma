@@ -37,7 +37,7 @@ fn nzb_grab() -> GrabSpec {
 }
 
 #[tokio::test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 async fn a_grab_goes_to_the_client_that_takes_its_protocol() {
     let (base, token) = usenet_engine().await;
     let host = host_over("route-usenet", &[]).with_point(DOWNLOAD_CLIENT, Some("sabnzbd"), &base, &token);
@@ -54,7 +54,7 @@ async fn a_grab_goes_to_the_client_that_takes_its_protocol() {
 }
 
 #[tokio::test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 async fn a_grab_that_names_no_protocol_still_goes_to_a_torrent_client() {
     let (base, token) = usenet_engine().await;
     let host = host_over("route-torrent", &[]).with_point(DOWNLOAD_CLIENT, Some("sabnzbd"), &base, &token);
@@ -96,7 +96,7 @@ fn the_embedded_engine_downloads_torrents_before_it_has_started() {
 }
 
 #[tokio::test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 async fn the_kill_switch_holds_a_torrent_grab_and_lets_a_usenet_one_through() {
     let (base, token) = usenet_engine().await;
     let host = host_over("held-usenet", &[]).with_point(DOWNLOAD_CLIENT, Some("sabnzbd"), &base, &token);

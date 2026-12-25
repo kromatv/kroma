@@ -117,7 +117,6 @@ pub struct CreateReportBody {
     pub subject_kind: ReportSubjectKind,
     pub subject_id: String,
     pub category: ReportCategory,
-    #[serde(default)]
     pub message: Option<String>,
 }
 

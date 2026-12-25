@@ -20,47 +20,37 @@ pub const MAX_STUDIOS: usize = 3;
 
 /// The appended `credits` block cast + crew.
 #[derive(Debug, Default, Deserialize)]
+#[serde(default)]
 pub struct RawCredits {
-    #[serde(default)]
     pub cast: Vec<RawCast>,
-    #[serde(default)]
     pub crew: Vec<RawCrew>,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct RawCast {
-    #[serde(default)]
     pub id: Option<u64>,
     #[serde(default)]
     pub name: String,
-    #[serde(default)]
     pub character: Option<String>,
-    #[serde(default)]
     pub profile_path: Option<String>,
-    #[serde(default)]
     pub order: Option<u32>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
 pub struct RawCrew {
-    #[serde(default)]
     pub id: Option<u64>,
-    #[serde(default)]
     pub name: String,
-    #[serde(default)]
     pub job: String,
-    #[serde(default)]
     pub profile_path: Option<String>,
 }
 
 /// TV `created_by` block (top-level on series details) the show's creators.
 #[derive(Debug, Deserialize)]
 pub struct RawCreatedBy {
-    #[serde(default)]
     pub id: Option<u64>,
     #[serde(default)]
     pub name: String,
-    #[serde(default)]
     pub profile_path: Option<String>,
 }
 

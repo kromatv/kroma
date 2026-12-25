@@ -9,7 +9,6 @@ use crate::metadata::CastMember;
 pub struct Actor {
     pub name: String,
     /// The part they play.
-    #[serde(default)]
     pub role: Option<String>,
 }
 

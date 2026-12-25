@@ -162,7 +162,6 @@ pub async fn send_email_verification(
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InviteUserBody {
-    #[serde(default)]
     pub expires_in_days: Option<i64>,
 }
 

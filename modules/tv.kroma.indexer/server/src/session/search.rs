@@ -108,7 +108,7 @@ impl Session {
             );
             format!("{e:#}")
         })?;
-        let raw = self.unwrapped(&req.response_kind, raw);
+        let raw = unwrapped(&req.response_kind, raw);
         Ok(Answer {
             bytes: raw.len(),
             body: engine::preprocess(&self.def, &self.cfg, &raw),
@@ -132,13 +132,6 @@ impl Session {
             );
             format!("parse: {e:#}")
         })
-    }
-
-    fn unwrapped(&self, kind: &str, body: String) -> String {
-        if kind != "json" || self.flaresolverr.is_none() {
-            return body;
-        }
-        browser_json(&body).unwrap_or(body)
     }
 
     // A tracker that refuses the query answers 200 with an error document, which
@@ -185,5 +178,12 @@ impl Session {
             body = %snippet(&answer.body),
             "answered, but no row matched the definition's selectors",
         );
+    }
+}
+
+fn unwrapped(kind: &str, body: String) -> String {
+    match kind {
+        "json" => browser_json(&body).unwrap_or(body),
+        _ => body,
     }
 }

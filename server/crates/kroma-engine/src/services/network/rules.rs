@@ -45,9 +45,7 @@ pub struct Rule {
     pub caller: Option<String>,
     pub purpose: Option<String>,
     pub host: Option<String>,
-    #[serde(default)]
     pub port: Option<u16>,
-    #[serde(default)]
     pub address: Option<String>,
     pub action: Action,
     pub note: Option<String>,

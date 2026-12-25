@@ -33,8 +33,8 @@ fn convert(spec: &str, arg: String) -> String {
 }
 
 fn integer(flags: &str, arg: &str) -> String {
-    let n: i64 = arg.parse().unwrap_or(0);
-    let width: usize = flags.trim_start_matches('0').parse().unwrap_or(0);
+    let n: i64 = arg.parse().unwrap_or_default();
+    let width: usize = flags.trim_start_matches('0').parse().unwrap_or_default();
     if flags.starts_with('0') {
         format!("{n:0width$}")
     } else {

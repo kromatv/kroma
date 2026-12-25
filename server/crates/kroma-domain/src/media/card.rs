@@ -6,18 +6,17 @@ use crate::metadata::Metadata;
 /// A title as a list draws it: what a grid sorts, filters and paints, without
 /// the files, tracks, cast and crew only its own page reads.
 #[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct MediaCard {
     pub id: String,
     pub title: String,
     pub kind: Kind,
     pub year: Option<u32>,
-    #[serde(rename = "durationMs")]
     pub duration_ms: Option<u64>,
     pub video: Option<VideoStream>,
     pub library: String,
-    #[serde(rename = "showId", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub show_id: Option<String>,
-    #[serde(rename = "addedAt")]
     pub added_at: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub metadata: Option<Metadata>,

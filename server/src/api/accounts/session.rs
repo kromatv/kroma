@@ -84,7 +84,6 @@ pub async fn relock(State(state): State<SharedState>, Json(body): Json<RelockBod
 pub struct ExchangeBody {
     #[serde(rename = "accessToken")]
     pub access_token: String,
-    #[serde(default)]
     pub pin: Option<String>,
 }
 

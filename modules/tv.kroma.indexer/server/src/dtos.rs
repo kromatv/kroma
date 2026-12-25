@@ -47,14 +47,11 @@ pub struct SaveIndexerBody {
     pub enabled: Option<bool>,
     pub priority: Option<i32>,
     // `builtin` to create a native-Cardigann indexer (default `torznab`).
-    #[serde(default)]
     pub kind: Option<String>,
     // The Cardigann definition id (built-in create).
-    #[serde(default)]
     pub definition_id: Option<String>,
     // Per-indexer settings (credentials + toggles). Merged into the stored
     // map on update; an omitted secret keeps its stored value.
-    #[serde(default)]
     pub settings: Option<std::collections::HashMap<String, String>>,
 }
 

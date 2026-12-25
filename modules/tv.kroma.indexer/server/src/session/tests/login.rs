@@ -27,10 +27,6 @@ search: {rows: {selector: tr}}
 ";
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_session_the_test_page_accepts_is_not_logged_in_again() {
     let tracker = FakeTracker::serving(&[("GET /me", "<a class=logout>bye</a>")]);
     let (session, _dir) = tracker.session(TESTED);
@@ -42,10 +38,6 @@ fn a_session_the_test_page_accepts_is_not_logged_in_again() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_login_the_test_page_still_refuses_is_an_error() {
     let tracker = FakeTracker::serving(&[("GET /me", "<a class=login>hi</a>")]);
     let (session, _dir) = tracker.session(TESTED);
@@ -63,10 +55,6 @@ fn a_login_the_test_page_still_refuses_is_an_error() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_test_with_no_selector_takes_any_page_as_logged_in() {
     let tracker = FakeTracker::serving(&[]);
     let (session, _dir) =
@@ -79,10 +67,6 @@ fn a_test_with_no_selector_takes_any_page_as_logged_in() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn an_error_on_the_answer_is_what_the_login_failed_with() {
     let tracker =
         FakeTracker::serving(&[("POST /takelogin", "<p class=refused> wrong  password </p>")]);
@@ -94,10 +78,6 @@ fn an_error_on_the_answer_is_what_the_login_failed_with() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn an_error_that_carries_its_own_message_shows_that_one() {
     let tracker = FakeTracker::serving(&[("POST /takelogin", "<p class=banned>x</p>")]);
     let (session, _dir) = tracker.session(TESTED);
@@ -108,10 +88,6 @@ fn an_error_that_carries_its_own_message_shows_that_one() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_login_without_a_test_is_done_once_until_it_is_forgotten() {
     let tracker = FakeTracker::serving(&[]);
     let (session, _dir) = tracker.session(UNTESTED);
@@ -125,10 +101,6 @@ fn a_login_without_a_test_is_done_once_until_it_is_forgotten() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_get_login_sends_its_inputs_in_the_query() {
     let tracker = FakeTracker::serving(&[("GET /login?user=bob", "<p class=no>No</p>")]);
     let (session, _dir) = tracker.session(
@@ -143,10 +115,6 @@ fn a_get_login_sends_its_inputs_in_the_query() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_form_login_fills_the_form_of_the_page_and_sends_it_where_the_form_says() {
     let tracker = FakeTracker::serving(&[(
         "GET /login",
@@ -164,10 +132,6 @@ fn a_form_login_fills_the_form_of_the_page_and_sends_it_where_the_form_says() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_form_with_no_action_is_sent_to_its_own_page() {
     let tracker = FakeTracker::serving(&[("GET /login", "<form></form>")]);
     let (session, _dir) = tracker
@@ -179,10 +143,6 @@ fn a_form_with_no_action_is_sent_to_its_own_page() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_form_that_sends_the_account_to_another_site_is_not_filled() {
     let tracker = FakeTracker::serving(&[(
         "GET /login",
@@ -217,10 +177,6 @@ fn cookie_sent_after(login: &str) -> Vec<String> {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_pasted_cookie_goes_with_every_request_and_asks_the_tracker_nothing() {
     let asked = cookie_sent_after("inputs: {cookie: '{{ .Config.cookie }}'}, cookies: [sid=other]");
 
@@ -228,10 +184,6 @@ fn a_pasted_cookie_goes_with_every_request_and_asks_the_tracker_nothing() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_cookie_login_with_no_input_sends_the_definitions_first_cookie() {
     let asked = cookie_sent_after("cookies: [sid=first, sid=second]");
 

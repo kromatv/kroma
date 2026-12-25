@@ -135,17 +135,12 @@ pub struct LibraryTitle {
 /// the title has. `monitor_specials` widens the preset to season 0, which it
 /// otherwise leaves alone.
 #[derive(Debug, Clone, Default, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase")]
 pub struct MonitorBody {
-    #[serde(default)]
     pub preset: Option<MonitorPreset>,
-    #[serde(default)]
     pub monitor_specials: bool,
-    #[serde(default)]
     pub monitor_new_seasons: Option<bool>,
-    #[serde(default)]
     pub min_availability: Option<MinAvailability>,
-    #[serde(default)]
     pub search_now: bool,
 }
 
@@ -170,11 +165,9 @@ pub struct TitleRef {
 /// single episodes on or off. A season switched on also takes the episodes TMDB
 /// announces in it later.
 #[derive(Debug, Clone, Default, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase")]
 pub struct EpisodeMonitoringBody {
-    #[serde(default)]
     pub seasons: Vec<SeasonSwitch>,
-    #[serde(default)]
     pub episodes: Vec<EpisodeSwitch>,
 }
 

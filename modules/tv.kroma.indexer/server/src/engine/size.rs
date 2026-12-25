@@ -35,12 +35,11 @@ fn in_number(c: char, after: &str) -> bool {
 }
 
 fn decimal(number: &str) -> Option<f64> {
-    let cleaned = match (number.rfind('.'), number.rfind(',')) {
-        (Some(dot), Some(comma)) if comma > dot => number.replace('.', "").replace(',', "."),
-        (Some(_), Some(_)) => number.replace(',', ""),
-        (None, Some(comma)) if number.len() - comma == 4 => number.replace(',', ""),
-        (None, Some(_)) => number.replace(',', "."),
-        _ => number.to_string(),
+    let cleaned = match number.rsplit_once(',') {
+        None => number.to_string(),
+        Some((_, end)) if end.contains('.') => number.replace(',', ""),
+        Some((start, end)) if end.len() == 3 && !start.contains('.') => number.replace(',', ""),
+        Some(_) => number.replace('.', "").replace(',', "."),
     };
     cleaned.parse().ok()
 }
@@ -100,6 +99,7 @@ mod tests {
         assert_eq!(parse_size("1,234,567"), Some(1_234_567));
         assert_eq!(parse_size("1,234.5 MB"), Some(1_294_467_072));
         assert_eq!(parse_size("2,25 GB"), Some(2_415_919_104));
+        assert_eq!(parse_size("1.234,567"), Some(1234));
     }
 
     #[test]

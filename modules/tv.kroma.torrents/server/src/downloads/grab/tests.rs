@@ -23,7 +23,7 @@ fn status_of(manager: &crate::DownloadManager, id: &str) -> db::DownloadRow {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_magnet_being_added_leaves_its_row_queued_and_it_goes_live_when_the_add_lands() {
     let (host, manager) = manager_over("grab-magnet", &[queued_magnet("d1")]);
     let stub = StubApi::serving(&[(ADD, 200, ADDED)]);
@@ -48,7 +48,7 @@ fn a_magnet_being_added_leaves_its_row_queued_and_it_goes_live_when_the_add_land
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_magnet_rqbit_refuses_fails_its_row_with_the_reason() {
     let (host, manager) = manager_over("grab-refused", &[queued_magnet("d1")]);
     let stub = StubApi::serving(&[(
@@ -72,7 +72,7 @@ fn a_magnet_rqbit_refuses_fails_its_row_with_the_reason() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_magnet_whose_peers_ran_dry_stays_queued_saying_when_it_is_looked_up_again() {
     let (host, manager) = manager_over("grab-dry", &[queued_magnet("d1")]);
     let stub = StubApi::serving(&[(
@@ -105,7 +105,7 @@ fn a_magnet_whose_peers_ran_dry_stays_queued_saying_when_it_is_looked_up_again()
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn pausing_a_row_still_being_added_stops_the_add() {
     let (host, manager) = manager_over("grab-paused", &[queued_magnet("d1")]);
     let stub = StubApi::serving(&[(ADD, 200, ADDED)]);
@@ -121,7 +121,7 @@ fn pausing_a_row_still_being_added_stops_the_add() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_row_paused_before_it_reached_the_engine_resumes_into_the_queue() {
     let (host, manager) = manager_over("grab-resumed", &[queued_magnet("d1")]);
     let stub = StubApi::serving(&[(ADD, 200, ADDED)]);
@@ -136,7 +136,7 @@ fn a_row_paused_before_it_reached_the_engine_resumes_into_the_queue() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn removing_a_row_still_being_added_drops_the_add_with_it() {
     let (host, manager) = manager_over("grab-removed", &[queued_magnet("d1")]);
     let stub = StubApi::serving(&[(ADD, 200, ADDED)]);
@@ -303,10 +303,7 @@ mod external {
     }
 
     #[tokio::test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     async fn an_external_client_is_handed_the_torrent_file_the_link_served() {
         let adds = Arc::default();
         let host = qbittorrent_with(
@@ -327,10 +324,7 @@ mod external {
     }
 
     #[tokio::test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     async fn a_torrent_that_holds_no_video_fails_before_the_external_client_sees_it() {
         let adds = Arc::default();
         let host = qbittorrent_with(
@@ -352,10 +346,7 @@ mod external {
     }
 
     #[tokio::test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     async fn a_link_that_serves_a_page_fails_before_the_external_client_sees_it() {
         let adds = Arc::default();
         let host = qbittorrent_with(
@@ -375,10 +366,7 @@ mod external {
     }
 
     #[tokio::test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     async fn a_link_this_server_cannot_reach_is_left_to_the_external_client() {
         let adds = Arc::default();
         let link = unreachable_link();
@@ -394,10 +382,7 @@ mod external {
     }
 
     #[tokio::test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     async fn a_client_that_takes_no_torrent_file_gets_the_link_and_nothing_fetches_it_first() {
         let adds = Arc::default();
         let (link, asked) = tracker_counting(TORRENT);
@@ -419,10 +404,7 @@ mod external {
     }
 
     #[tokio::test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     async fn a_refused_link_this_server_could_not_fetch_either_says_why_the_fetch_failed() {
         let engine = FakeEngine {
             answers: true,
@@ -441,10 +423,7 @@ mod external {
     }
 
     #[tokio::test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     async fn a_download_whose_client_does_not_answer_waits_in_the_queue_and_says_why() {
         let adds = Arc::default();
         let (link, asked) = tracker_counting(TORRENT);
@@ -467,10 +446,7 @@ mod external {
     }
 
     #[tokio::test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     async fn a_magnet_reaches_the_external_client_as_it_came() {
         let adds = Arc::default();
         let magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567";

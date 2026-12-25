@@ -32,9 +32,7 @@ const MAX_ASKS: usize = 20;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Unit {
-    #[serde(default)]
     pub season: Option<u32>,
-    #[serde(default)]
     pub episode: Option<u32>,
 }
 

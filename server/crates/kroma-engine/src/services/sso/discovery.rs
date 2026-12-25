@@ -24,7 +24,6 @@ pub struct Metadata {
     pub authorization_endpoint: String,
     pub token_endpoint: String,
     pub jwks_uri: String,
-    #[serde(default)]
     pub userinfo_endpoint: Option<String>,
     #[serde(default)]
     pub scopes_supported: Vec<String>,

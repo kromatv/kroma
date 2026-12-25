@@ -53,10 +53,6 @@ fn logging_in_at(path: &str, tag: &str) -> (Session, kroma::testing::TempDir) {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_login_path_off_the_configured_site_is_refused_and_sends_nothing() {
     let (collector, asked) = counting_listener();
     let (session, _dir) = logging_in_at(&format!("{collector}/collect"), "idx-off-site");
@@ -74,10 +70,6 @@ pub(super) fn dune() -> crate::Query {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_definition_with_a_login_block_is_held_to_the_configured_site_for_search_and_login() {
     let (collector, asked) = counting_listener();
     let yaml = r#"
@@ -143,10 +135,6 @@ fn keep_a_session_cookie_for_the_listener(data_dir: &std::path::Path) {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_search_on_another_domain_carries_none_of_the_indexers_cookies() {
     let (api, heads) = recording_listener();
     let yaml = r#"
@@ -174,10 +162,6 @@ search:
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_result_whose_download_url_is_on_another_domain_is_fetched_without_the_indexers_cookies() {
     let (elsewhere, heads) = recording_listener();
     let yaml = "id: demo\nname: Demo\ncaps: {}\nlinks: [https://tracker.example/]\nsearch:\n  rows:\n    selector: tr\n";

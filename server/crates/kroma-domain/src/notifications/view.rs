@@ -113,10 +113,8 @@ pub struct TypeSwitches {
 /// `PUT /api/notifications/prefs`. Each list may be left out, which is what a
 /// client built before per-type choice does with `types`.
 #[derive(Debug, Clone, Default, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase")]
 pub struct PrefsUpdate {
-    #[serde(default)]
     pub categories: Vec<CategoryPref>,
-    #[serde(default)]
     pub types: Vec<TypeSwitches>,
 }

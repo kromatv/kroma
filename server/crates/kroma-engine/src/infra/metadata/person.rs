@@ -26,28 +26,23 @@ const FRESH_FOR_MS: i64 = 24 * 60 * 60_000;
 
 /// A single TMDB credit for the filmography fallback.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct TmdbCredit {
-    #[serde(rename = "tmdbId")]
     pub tmdb_id: u64,
     pub title: String,
     /// "movie" or "tv".
-    #[serde(rename = "mediaType")]
     pub media_type: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub year: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "posterUrl")]
     pub poster_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "backdropUrl")]
     pub backdrop_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub overview: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "character")]
     pub character: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(rename = "job")]
     pub job: Option<String>,
 }
 
@@ -223,17 +218,11 @@ struct RawPerson {
     id: u64,
     #[serde(default)]
     name: String,
-    #[serde(default)]
     biography: Option<String>,
-    #[serde(default)]
     birthday: Option<String>,
-    #[serde(default)]
     deathday: Option<String>,
-    #[serde(default)]
     place_of_birth: Option<String>,
-    #[serde(default)]
     known_for_department: Option<String>,
-    #[serde(default)]
     profile_path: Option<String>,
     #[serde(default)]
     combined_credits: CombinedCredits,
@@ -247,50 +236,42 @@ struct Translations {
     translations: Vec<Translation>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
 struct Translation {
-    #[serde(default)]
     iso_639_1: String,
-    #[serde(default)]
     data: TranslatedPerson,
 }
 
 #[derive(Debug, Default, Deserialize)]
 struct TranslatedPerson {
-    #[serde(default)]
     biography: Option<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
+#[serde(default)]
 struct CombinedCredits {
-    #[serde(default)]
     cast: Vec<RawCredit>,
-    #[serde(default)]
     crew: Vec<RawCredit>,
 }
 
 #[derive(Debug, Deserialize)]
 struct RawCredit {
     id: u64,
-    #[serde(default)]
     title: Option<String>,
-    #[serde(default)]
     name: Option<String>,
     #[serde(default, rename = "media_type")]
     media_type: String,
-    #[serde(default)]
     character: Option<String>,
-    #[serde(default)]
     job: Option<String>,
-    #[serde(default, rename = "release_date")]
+    #[serde(rename = "release_date")]
     release_date: Option<String>,
-    #[serde(default, rename = "first_air_date")]
+    #[serde(rename = "first_air_date")]
     first_air_date: Option<String>,
-    #[serde(default)]
     overview: Option<String>,
-    #[serde(default, rename = "poster_path")]
+    #[serde(rename = "poster_path")]
     poster_path: Option<String>,
-    #[serde(default, rename = "backdrop_path")]
+    #[serde(rename = "backdrop_path")]
     backdrop_path: Option<String>,
 }
 

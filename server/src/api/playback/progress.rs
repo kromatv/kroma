@@ -17,10 +17,9 @@ use crate::services::settings;
 use crate::state::SharedState;
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ProgressBody {
-    #[serde(rename = "positionMs")]
     pub position_ms: i64,
-    #[serde(rename = "durationMs")]
     pub duration_ms: Option<i64>,
 }
 

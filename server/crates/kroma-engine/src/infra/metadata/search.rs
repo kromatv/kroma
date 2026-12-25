@@ -88,17 +88,11 @@ struct SearchResp {
 #[derive(Debug, Deserialize)]
 struct SearchHit {
     id: u64,
-    #[serde(default)]
     title: Option<String>, // movies
-    #[serde(default)]
     name: Option<String>, // shows
-    #[serde(default)]
     original_title: Option<String>, // movies
-    #[serde(default)]
     original_name: Option<String>, // shows
-    #[serde(default)]
     release_date: Option<String>, // movies
-    #[serde(default)]
     first_air_date: Option<String>, // shows
     #[serde(default)]
     vote_count: u32,

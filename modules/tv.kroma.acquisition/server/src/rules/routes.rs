@@ -218,7 +218,6 @@ fn title_view(host: &Host, kind: RequestKind, tmdb_id: u64) -> anyhow::Result<Ti
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct TitleProfileBody {
-    #[serde(default)]
     profile_id: Option<String>,
 }
 

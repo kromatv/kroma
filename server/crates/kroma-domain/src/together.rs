@@ -229,7 +229,6 @@ pub struct Sitting {
 /// that closed. Without it the caller leaves whatever they watch on.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 pub struct Leaving {
-    #[serde(default)]
     pub seat: Option<PeerId>,
 }
 

@@ -76,7 +76,6 @@ pub(crate) async fn tell(state: &SharedState, audience: Audience, spec: Notifica
 /// required field would reject it before the handler ever looked.
 #[derive(Debug, Default, Deserialize)]
 pub struct SecretQuery {
-    #[serde(default)]
     pub secret: Option<String>,
 }
 

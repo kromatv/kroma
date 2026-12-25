@@ -256,7 +256,6 @@ struct MetadataSearchQuery {
     q: String,
     #[serde(default)]
     kind: String,
-    #[serde(default)]
     year: Option<u32>,
 }
 

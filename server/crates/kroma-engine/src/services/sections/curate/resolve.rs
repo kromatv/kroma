@@ -14,13 +14,11 @@ const SLUG_LOCALE: &str = "en";
 /// One editorial collection as the model returned it (pre-resolution). `title`
 /// and `reason` are locale-keyed objects (`{"en":…,"fr":…}`) over the supported
 /// languages the model was asked to fill.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
 pub struct CuratedSpec {
-    #[serde(default)]
     pub title: HashMap<String, String>,
-    #[serde(default)]
     pub reason: HashMap<String, String>,
-    #[serde(default)]
     pub members: Vec<String>,
 }
 

@@ -23,21 +23,21 @@ fn open(utp: bool) -> RqbitConfig {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn an_engine_without_a_vpn_restarts_once_utp_is_turned_on_or_off() {
     assert!(outdated_after(open(false), Some(true), "utp-on"));
     assert!(outdated_after(open(true), Some(false), "utp-off"));
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn an_engine_that_already_matches_the_setting_keeps_running() {
     assert!(!outdated_after(open(true), Some(true), "utp-kept-on"));
     assert!(!outdated_after(open(false), Some(false), "utp-kept-off"));
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn an_engine_behind_the_vpn_ignores_utp() {
     let sealed = RqbitConfig {
         sealed: true,
@@ -48,7 +48,7 @@ fn an_engine_behind_the_vpn_ignores_utp() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_setting_that_could_not_be_read_restarts_nothing() {
     assert!(!outdated_after(open(true), None, "utp-unread"));
 }

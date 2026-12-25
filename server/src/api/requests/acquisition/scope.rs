@@ -10,11 +10,8 @@ use crate::api::error::json_error;
 /// a hundred indexer round trips when only S03E07 is wanted.
 #[derive(Debug, Default, Deserialize)]
 pub struct ScopeParams {
-    #[serde(default)]
     scope: Option<String>,
-    #[serde(default)]
     season: Option<u32>,
-    #[serde(default)]
     episode: Option<u32>,
 }
 

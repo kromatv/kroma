@@ -150,7 +150,6 @@ fn keep_first(out: &mut HashMap<String, TitleAccess>, found: Vec<(String, TitleA
 struct StoredRating {
     #[serde(default)]
     ratings: CountryRatings,
-    #[serde(default)]
     certification: Option<String>,
     #[serde(default, rename = "tmdbGenreIds")]
     genres: Vec<u32>,

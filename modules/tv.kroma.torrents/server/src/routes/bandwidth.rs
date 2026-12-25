@@ -13,7 +13,6 @@ use crate::bandwidth::Range;
 
 #[derive(Debug, Default, Deserialize)]
 struct RangeParams {
-    #[serde(default)]
     range: Option<String>,
 }
 

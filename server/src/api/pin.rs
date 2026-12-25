@@ -183,7 +183,6 @@ pub async fn verify_pin(
 #[derive(Debug, Deserialize)]
 pub struct SetPinBody {
     pub pin: String,
-    #[serde(default)]
     pub current: Option<String>,
 }
 
@@ -221,9 +220,7 @@ pub async fn set_pin(
 
 #[derive(Debug, Deserialize)]
 pub struct DeletePinBody {
-    #[serde(default)]
     pub current: Option<String>,
-    #[serde(default)]
     pub password: Option<String>,
 }
 

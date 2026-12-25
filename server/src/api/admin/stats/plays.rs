@@ -19,19 +19,12 @@ const DEEPEST_PAGE: usize = 100_000;
 
 #[derive(Debug, Deserialize)]
 pub struct PlaysQuery {
-    #[serde(default)]
     pub days: Option<i64>,
-    #[serde(default)]
     pub user: Option<String>,
-    #[serde(default)]
     pub library: Option<String>,
-    #[serde(default)]
     pub item: Option<String>,
-    #[serde(default)]
     pub sort: Option<String>,
-    #[serde(default)]
     pub limit: Option<usize>,
-    #[serde(default)]
     pub offset: Option<usize>,
 }
 

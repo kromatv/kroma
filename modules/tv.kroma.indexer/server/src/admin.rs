@@ -7,7 +7,7 @@
 //! (it belongs to the broader acquisition pipeline); it calls into these.
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::db::IndexerRow;
@@ -37,7 +37,7 @@ struct ProbedCaps {
 
 // Capabilities are static per indexer, and every search would otherwise pay an
 // extra round-trip; keyed by id + url so re-pointing an indexer refreshes.
-static CAPS_CACHE: Mutex<Option<HashMap<String, ProbedCaps>>> = Mutex::new(None);
+static CAPS_CACHE: LazyLock<Mutex<HashMap<String, ProbedCaps>>> = LazyLock::new(Mutex::default);
 
 /// `store` is this module's own database, where the last-result column lives.
 /// Passed rather than taken off `host`, because the callers reach this through a
@@ -47,8 +47,7 @@ pub fn indexer_caps(host: &dyn HostCtx, store: &Pool, row: &IndexerRow) -> anyho
     if let Some(caps) = CAPS_CACHE
         .lock()
         .unwrap()
-        .as_ref()
-        .and_then(|m| m.get(&key))
+        .get(&key)
         .filter(|probed| probed.at.elapsed() < CAPS_FRESH_FOR)
         .map(|probed| probed.caps.clone())
     {
@@ -56,32 +55,15 @@ pub fn indexer_caps(host: &dyn HostCtx, store: &Pool, row: &IndexerRow) -> anyho
     }
     let result =
         endpoint_of(host, row).and_then(|endpoint| peers::caps(host, &row.kind, &endpoint));
-    match &result {
-        Ok(_) => {
-            let _ = crate::db::note_indexer_result(store, &row.id, true, None, now_ms());
-        }
-        Err(e) => {
-            let _ = crate::db::note_indexer_result(
-                store,
-                &row.id,
-                false,
-                Some(&format!("{e:#}")),
-                now_ms(),
-            );
-        }
-    }
+    let failure = result.as_ref().err().map(|e| format!("{e:#}"));
+    let succeeded = failure.is_none();
+    let _ = crate::db::note_indexer_result(store, &row.id, succeeded, failure.as_deref(), now_ms());
     let caps = result?;
-    CAPS_CACHE
-        .lock()
-        .unwrap()
-        .get_or_insert_with(HashMap::new)
-        .insert(
-            key,
-            ProbedCaps {
-                at: Instant::now(),
-                caps: caps.clone(),
-            },
-        );
+    let probed = ProbedCaps {
+        at: Instant::now(),
+        caps: caps.clone(),
+    };
+    CAPS_CACHE.lock().unwrap().insert(key, probed);
     Ok(caps)
 }
 
@@ -89,12 +71,9 @@ pub fn indexer_caps(host: &dyn HostCtx, store: &Pool, row: &IndexerRow) -> anyho
 /// probe), plus any cached built-in session for that indexer.
 pub fn invalidate_caps(indexer_id: &str) {
     let prefix = format!("{indexer_id}|");
-    if let Some(map) = CAPS_CACHE.lock().unwrap().as_mut() {
-        map.retain(|k, _| !k.starts_with(&prefix));
-    }
-    if let Some(map) = SESSION_CACHE.lock().unwrap().as_mut() {
-        map.retain(|k, _| !k.starts_with(&prefix));
-    }
+    let others = |key: &str| !key.starts_with(&prefix);
+    CAPS_CACHE.lock().unwrap().retain(|key, _| others(key));
+    SESSION_CACHE.lock().unwrap().retain(|key, _| others(key));
 }
 
 /// The runtime definition cache (lives under the data dir).
@@ -118,7 +97,8 @@ pub fn fetch_catalog_if_empty(host: &dyn HostCtx) {
 // Keyed so a config change (url / settings / VPN / FlareSolverr) yields a fresh
 // session. Reusing one session across a sweep is what makes `requestDelay`
 // throttling + the login cookie jar persist across the sweep's requests.
-static SESSION_CACHE: Mutex<Option<HashMap<String, Arc<Session>>>> = Mutex::new(None);
+static SESSION_CACHE: LazyLock<Mutex<HashMap<String, Arc<Session>>>> =
+    LazyLock::new(Mutex::default);
 
 fn session_key(host: &dyn HostCtx, row: &IndexerRow, proxy: Option<&str>) -> String {
     let fs = host.setting_str("acqFlaresolverrUrl", "");
@@ -134,21 +114,11 @@ pub fn builtin_session(
 ) -> anyhow::Result<Arc<Session>> {
     let proxy = peers::route_for(host, &row.url)?;
     let key = session_key(host, row, proxy.as_deref());
-    if let Some(s) = SESSION_CACHE
-        .lock()
-        .unwrap()
-        .as_ref()
-        .and_then(|m| m.get(&key))
-        .cloned()
-    {
-        return Ok(s);
+    if let Some(session) = SESSION_CACHE.lock().unwrap().get(&key) {
+        return Ok(session.clone());
     }
     let session = Arc::new(build_builtin_session(host, store, row, proxy)?);
-    SESSION_CACHE
-        .lock()
-        .unwrap()
-        .get_or_insert_with(HashMap::new)
-        .insert(key, session.clone());
+    SESSION_CACHE.lock().unwrap().insert(key, session.clone());
     Ok(session)
 }
 
@@ -253,7 +223,7 @@ mod tests {
     }
 
     fn age_every_probe() {
-        for probed in CAPS_CACHE.lock().unwrap().as_mut().unwrap().values_mut() {
+        for probed in CAPS_CACHE.lock().unwrap().values_mut() {
             probed.at = Instant::now() - CAPS_FRESH_FOR;
         }
     }
@@ -288,5 +258,24 @@ mod tests {
         .await;
 
         assert_eq!(probes, (1, 2));
+    }
+
+    #[test]
+    fn forgetting_one_indexer_leaves_what_is_known_of_the_others() {
+        let mut caps = CAPS_CACHE.lock().unwrap();
+        for id in ["forgotten", "kept"] {
+            let probed = ProbedCaps {
+                at: Instant::now(),
+                caps: Caps::default(),
+            };
+            caps.insert(format!("{id}|url"), probed);
+        }
+        drop(caps);
+
+        invalidate_caps("forgotten");
+
+        let caps = CAPS_CACHE.lock().unwrap();
+        assert!(!caps.contains_key("forgotten|url"));
+        assert!(caps.contains_key("kept|url"));
     }
 }

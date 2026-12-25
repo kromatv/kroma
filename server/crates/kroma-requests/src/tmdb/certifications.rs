@@ -18,7 +18,6 @@ pub struct CountryEntry {
     /// ISO 3166-1, empty when TMDB left it out.
     #[serde(default, rename = "iso_3166_1")]
     pub country: String,
-    #[serde(default)]
     rating: Option<String>,
     #[serde(default)]
     pub release_dates: Vec<ReleaseDate>,
@@ -27,12 +26,10 @@ pub struct CountryEntry {
 /// One release of a film in one country.
 #[derive(Debug, Deserialize)]
 pub struct ReleaseDate {
-    #[serde(default)]
     certification: Option<String>,
     /// TMDB's release type: 3 theatrical, 4 digital, 5 physical, among others.
     #[serde(rename = "type", default)]
     pub kind: u32,
-    #[serde(default)]
     pub release_date: Option<String>,
 }
 

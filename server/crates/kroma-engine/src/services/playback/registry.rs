@@ -49,23 +49,21 @@ impl Ping {
 
 /// A live playback session, serialized for the admin API.
 #[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Session {
     pub id: String,
-    #[serde(rename = "userId", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub user_id: Option<String>,
     pub username: String,
-    #[serde(rename = "itemId")]
     pub item_id: String,
     pub title: String,
     pub year: Option<u32>,
     pub kind: String,
-    #[serde(rename = "showTitle", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub show_title: Option<String>,
     pub season: Option<u32>,
     pub episode: Option<u32>,
-    #[serde(rename = "videoLabel")]
     pub video_label: String,
-    #[serde(rename = "audioLabel")]
     pub audio_label: String,
     pub subtitle: String,
     // Mb/s, approximated from file size ÷ duration.
@@ -79,12 +77,9 @@ pub struct Session {
     pub ip: String,
     // `playing` | `paused`.
     pub state: String,
-    #[serde(rename = "positionMs")]
     pub position_ms: i64,
-    #[serde(rename = "durationMs")]
     pub duration_ms: Option<i64>,
     // Unix seconds, server clock.
-    #[serde(rename = "startedAt")]
     pub started_at: i64,
     // Logged with the ended session, never shown on the live card.
     #[serde(skip)]

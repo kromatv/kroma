@@ -101,7 +101,6 @@ pub struct MediaRequest {
     pub updated_at: i64,
     // Live download progress (0..1) when the request is `downloading` /
     // `importing`, derived from its download rows. `None` otherwise.
-    #[serde(default)]
     pub progress: Option<f64>,
     // TMDB airing status, refreshed by the `acquisition.refresh` job (show:
     // "Returning Series"/"Ended"/…; movie: "Released"/"Post Production"/…).
@@ -153,11 +152,9 @@ pub struct CreateRequestBody {
     pub kind: RequestKind,
     pub tmdb_id: u64,
     // For shows: the seasons to request; `None`/empty = every season.
-    #[serde(default)]
     pub seasons: Option<Vec<u32>>,
     // For shows: individual episodes to request, unioned with `seasons`.
     // `None`/empty = no per-episode ask.
-    #[serde(default)]
     pub episodes: Option<Vec<EpisodeRef>>,
 }
 
@@ -168,9 +165,7 @@ pub struct CreateRequestBody {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RequestCoverageBody {
-    #[serde(default)]
     pub seasons: Option<Vec<u32>>,
-    #[serde(default)]
     pub episodes: Option<Vec<EpisodeRef>>,
 }
 

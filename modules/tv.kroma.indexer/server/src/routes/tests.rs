@@ -62,6 +62,7 @@ async fn creating_a_torznab_indexer_stores_a_trimmed_row() {
     assert_eq!(stored.url, "http://jackett.example/api");
     assert_eq!(stored.api_key, "k");
     assert_eq!(stored.categories, vec![2000, 5000]);
+    assert!(stored.enabled);
 }
 
 #[kroma::test]
@@ -149,13 +150,13 @@ async fn updating_an_indexer_changes_only_the_given_fields() {
 }
 
 #[kroma::test]
-async fn updating_settings_keeps_a_stored_password_when_the_incoming_one_is_empty() {
+async fn updating_settings_clears_an_empty_field_but_never_a_stored_password() {
     let app = with_definition(admin());
     seed(&app, &row("b", KIND_BUILTIN));
 
     app.put(
         "/indexers/b",
-        json!({ "settings": { "password": "", "username": "bob" } }),
+        json!({ "settings": { "password": "", "username": "", "sort": "added" } }),
     )
     .await
     .expect(200);
@@ -163,7 +164,7 @@ async fn updating_settings_keeps_a_stored_password_when_the_incoming_one_is_empt
     let settings: Value = serde_json::from_str(&stored(&app, "b").settings).unwrap();
     assert_eq!(
         settings,
-        json!({ "username": "bob", "password": "hunter2" })
+        json!({ "username": "", "password": "hunter2", "sort": "added" })
     );
 }
 

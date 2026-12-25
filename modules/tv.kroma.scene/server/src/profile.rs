@@ -9,7 +9,6 @@ use crate::Quality;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QualityTier {
-    #[serde(default)]
     pub name: Option<String>,
     pub qualities: Vec<Quality>,
     pub allowed: bool,
@@ -114,9 +113,7 @@ pub struct SizeLimit {
     pub quality: Quality,
     #[serde(default)]
     pub min: f64,
-    #[serde(default)]
     pub preferred: Option<f64>,
-    #[serde(default)]
     pub max: Option<f64>,
 }
 

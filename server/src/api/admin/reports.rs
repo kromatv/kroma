@@ -39,13 +39,9 @@ pub fn routes() -> Router<SharedState> {
 /// reporter's name.
 #[derive(Debug, Deserialize)]
 pub struct ListParams {
-    #[serde(default)]
     status: Option<String>,
-    #[serde(default)]
     category: Option<String>,
-    #[serde(default)]
     kind: Option<String>,
-    #[serde(default)]
     q: Option<String>,
 }
 

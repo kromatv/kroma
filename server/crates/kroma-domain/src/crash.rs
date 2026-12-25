@@ -13,7 +13,6 @@ pub struct CrashReportBody {
     pub platform: String,
     pub captured_at: i64,
     pub build: CrashBuild,
-    #[serde(default)]
     pub device: Option<CrashDevice>,
 }
 
@@ -21,7 +20,6 @@ pub struct CrashReportBody {
 #[serde(rename_all = "camelCase")]
 pub struct CrashBuild {
     pub version: String,
-    #[serde(default)]
     pub commit: Option<String>,
 }
 

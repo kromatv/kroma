@@ -180,8 +180,8 @@ pub struct CrewMember {
 /// Not stored with a title's metadata: a person is not a library entity, so
 /// this is resolved on demand and kept with the provider's other answers.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PersonDetail {
-    #[serde(rename = "tmdbId")]
     pub tmdb_id: u64,
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -191,14 +191,13 @@ pub struct PersonDetail {
     pub birthday: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub deathday: Option<String>,
-    #[serde(rename = "placeOfBirth", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub place_of_birth: Option<String>,
     // TMDB's `known_for_department` (`"Acting"`, …), translated client-side.
-    #[serde(rename = "knownFor", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub known_for: Option<String>,
-    #[serde(rename = "profileUrl", skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub profile_url: Option<String>,
-    #[serde(rename = "tmdbUrl")]
     pub tmdb_url: String,
 }
 

@@ -13,6 +13,17 @@ fn a_store_that_has_never_synced_is_empty_rather_than_broken() {
 }
 
 #[test]
+fn a_definition_id_never_leaves_the_folder_of_the_definitions() {
+    let longest = "a".repeat(128);
+    for id in ["darkpeers-api.v2_x", &longest] {
+        assert!(is_definition_id(id), "{id}");
+    }
+    for id in ["", ".hidden", "a..b", "a/b", "a b", &format!("{longest}a")] {
+        assert!(!is_definition_id(id), "{id}");
+    }
+}
+
+#[test]
 fn meta_parses_minimal_yaml() {
     let yaml = br#"
 id: example

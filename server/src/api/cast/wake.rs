@@ -22,7 +22,6 @@ use super::{publish_issued, refuse, Issued};
 #[derive(Debug, Default, Deserialize)]
 pub struct WakeBody {
     /// What to start once the television is back. Only a `play` is held.
-    #[serde(default)]
     pub play: Option<CastCommand>,
 }
 

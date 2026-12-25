@@ -35,7 +35,7 @@ impl Pace {
                 .query_row(RESERVE, params![self.indexer_id, now, delay_ms], |row| {
                     row.get(0)
                 })?;
-        let slot_opens_in = u64::try_from(next_allowed - delay_ms - now).unwrap_or(0);
+        let slot_opens_in = u64::try_from(next_allowed - delay_ms - now).unwrap_or_default();
         Ok(Duration::from_millis(slot_opens_in).min(LONGEST_WAIT))
     }
 

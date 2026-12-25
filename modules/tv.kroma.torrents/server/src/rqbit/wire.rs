@@ -6,37 +6,27 @@ use serde::Deserialize;
 #[derive(Debug, Clone, Default, Deserialize)]
 pub(super) struct Listed {
     pub info_hash: String,
-    #[serde(default)]
     pub name: Option<String>,
-    #[serde(default)]
     pub stats: Option<Stats>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
 pub(super) struct Stats {
-    #[serde(default)]
     pub state: String,
-    #[serde(default)]
     pub error: Option<String>,
-    #[serde(default)]
     pub progress_bytes: u64,
-    #[serde(default)]
     pub uploaded_bytes: u64,
-    #[serde(default)]
     pub total_bytes: u64,
-    #[serde(default)]
     pub finished: bool,
-    #[serde(default)]
     pub live: Option<Live>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
 pub(super) struct Live {
-    #[serde(default)]
     pub snapshot: LiveSnapshot,
-    #[serde(default)]
     pub download_speed: Speed,
-    #[serde(default)]
     pub upload_speed: Speed,
 }
 
@@ -47,10 +37,9 @@ pub(super) struct LiveSnapshot {
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
 pub(super) struct PeerStats {
-    #[serde(default)]
     pub live: u32,
-    #[serde(default)]
     pub seen: u32,
 }
 
@@ -63,7 +52,6 @@ pub(super) struct Speed {
 #[derive(Debug, Clone, Default, Deserialize)]
 pub(super) struct Details {
     pub info_hash: String,
-    #[serde(default)]
     pub files: Option<Vec<FileDetail>>,
 }
 

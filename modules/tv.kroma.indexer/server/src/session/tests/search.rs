@@ -14,10 +14,6 @@ const ITEM: &str = "<rss><item><title>Dune</title><guid>1</guid></item></rss>";
 const TWO_ITEMS: &str = "<rss><item><title>Dune</title><guid>1</guid></item><item><title>Dune Two</title><guid>2</guid></item></rss>";
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_release_two_paths_answer_is_kept_once() {
     let outcome = searched("xml", &[("GET /a", ITEM), ("POST /b", TWO_ITEMS)]);
 
@@ -27,10 +23,6 @@ fn a_release_two_paths_answer_is_kept_once() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_path_the_tracker_refuses_leaves_what_the_other_one_answered() {
     let outcome = searched(
         "xml",
@@ -45,10 +37,6 @@ fn a_path_the_tracker_refuses_leaves_what_the_other_one_answered() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn an_answer_that_does_not_parse_is_reported_as_one() {
     let outcome = searched("json", &[("GET /a", "{"), ("POST /b", "[]")]);
 
@@ -62,10 +50,6 @@ fn an_answer_that_does_not_parse_is_reported_as_one() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn an_answer_with_no_row_is_an_empty_result_and_no_error() {
     let outcome = searched(
         "xml",

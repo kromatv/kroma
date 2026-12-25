@@ -29,7 +29,6 @@ pub fn routes() -> Routes {
 
 #[derive(Debug, Default, serde::Deserialize)]
 struct RangeParams {
-    #[serde(default)]
     range: Option<String>,
 }
 

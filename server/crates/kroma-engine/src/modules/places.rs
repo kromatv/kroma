@@ -15,10 +15,9 @@ pub const PLACES_KEY: &str = "modulePlaces";
 /// How the admin arranged one place: the modules in `order` come first, in
 /// that order, and a module in `hidden` adds nothing there.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Arrangement {
-    #[serde(default)]
     pub order: Vec<String>,
-    #[serde(default)]
     pub hidden: Vec<String>,
 }
 

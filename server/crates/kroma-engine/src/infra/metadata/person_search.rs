@@ -91,11 +91,9 @@ struct Hit {
     name: String,
     #[serde(default)]
     popularity: f64,
-    #[serde(default)]
     profile_path: Option<String>,
     #[serde(default)]
     adult: bool,
-    #[serde(default)]
     known_for_department: Option<String>,
     #[serde(default)]
     known_for: Vec<Work>,
@@ -103,9 +101,7 @@ struct Hit {
 
 #[derive(Debug, Deserialize)]
 struct Work {
-    #[serde(default)]
     title: Option<String>,
-    #[serde(default)]
     name: Option<String>,
 }
 

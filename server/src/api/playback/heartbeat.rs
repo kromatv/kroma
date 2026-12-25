@@ -24,26 +24,19 @@ use super::viewing;
 pub const MAX_BEAT_BYTES: usize = 16 * 1024;
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PingBody {
-    #[serde(rename = "sessionId")]
     pub session_id: String,
-    #[serde(rename = "itemId")]
     pub item_id: String,
-    #[serde(rename = "positionMs")]
     pub position_ms: i64,
-    #[serde(rename = "durationMs", default)]
     pub duration_ms: Option<i64>,
     #[serde(default = "default_state")]
     pub state: String,
     #[serde(default = "default_mode")]
     pub mode: String,
-    #[serde(default)]
     pub player: Option<String>,
-    #[serde(default)]
     pub device: Option<String>,
-    #[serde(default)]
     pub audio: Option<String>,
-    #[serde(default)]
     pub subtitle: Option<String>,
 }
 

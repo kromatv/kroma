@@ -12,7 +12,7 @@ pub(super) fn sends_episode_inputs(def: &Definition) -> bool {
         .inputs
         .iter()
         .chain(def.search.paths.iter().flat_map(|p| p.inputs.iter()))
-        .any(|(key, _)| key == "season" || key == "ep" || key == "episode")
+        .any(|(key, _)| matches!(key.as_str(), "season" | "ep" | "episode"))
 }
 
 pub(super) fn query_attributes(query: &Query) -> HashMap<String, String> {

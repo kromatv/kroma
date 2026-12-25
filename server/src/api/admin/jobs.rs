@@ -105,7 +105,6 @@ pub async fn cancel_job(
 pub struct UpdateJobBody {
     #[serde(default, deserialize_with = "present")]
     pub schedule: Option<Option<String>>,
-    #[serde(default)]
     pub enabled: Option<bool>,
 }
 

@@ -90,7 +90,8 @@ fn find_definitions_root(tmp: &Path) -> Option<PathBuf> {
 }
 
 fn definitions_in(dir: &Path) -> usize {
-    std::fs::read_dir(dir).map_or(0, |entries| entries.flatten().filter(is_yml).count())
+    let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
+    entries.filter(is_yml).count()
 }
 
 // Upstream opens a new schema folder long before it moves anything there: `v12` once

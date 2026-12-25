@@ -43,7 +43,6 @@ pub struct ParsedRelease {
     pub source: Option<Source>,
     pub group: Option<String>,
     pub season: Option<u32>,
-    #[serde(default)]
     pub season_end: Option<u32>,
     pub episode: Option<u32>,
     pub episode_end: Option<u32>,
@@ -60,13 +59,9 @@ pub struct ParsedRelease {
     pub multi: bool,
     #[serde(default)]
     pub subtitles: Vec<Language>,
-    #[serde(default)]
     pub edition: Option<String>,
-    #[serde(default)]
     pub audio_codec: Option<AudioCodec>,
-    #[serde(default)]
     pub audio_channels: Option<u32>,
-    #[serde(default)]
     pub air_date: Option<AirDate>,
 }
 

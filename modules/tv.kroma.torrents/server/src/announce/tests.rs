@@ -30,7 +30,7 @@ fn magnet(trackers: &[&str]) -> String {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_magnet_is_announced_through_the_proxy_which_resolves_the_tracker_name() {
     let (proxy, asked) = socks5_serving(two_peers());
 
@@ -52,7 +52,7 @@ fn a_magnet_is_announced_through_the_proxy_which_resolves_the_tracker_name() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_udp_tracker_is_asked_over_http_on_its_own_host_and_port_after_the_http_ones() {
     let (proxy, asked) = socks5_serving(b"d5:peers0:e".to_vec());
     let trackers = [
@@ -73,7 +73,7 @@ fn a_udp_tracker_is_asked_over_http_on_its_own_host_and_port_after_the_http_ones
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_tracker_listed_both_ways_is_asked_once() {
     let (proxy, asked) = socks5_serving(b"d5:peers0:e".to_vec());
     let trackers = [
@@ -87,7 +87,7 @@ fn a_tracker_listed_both_ways_is_asked_once() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn at_most_eight_trackers_are_asked_in_one_turn() {
     let (proxy, asked) = socks5_serving(b"d5:peers0:e".to_vec());
     let trackers: Vec<String> = (1..=10)
@@ -101,7 +101,7 @@ fn at_most_eight_trackers_are_asked_in_one_turn() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn each_turn_starts_one_tracker_further_down_the_list() {
     let (proxy, asked) = socks5_serving(b"d5:peers0:e".to_vec());
     let announce = Announce {
@@ -120,7 +120,7 @@ fn each_turn_starts_one_tracker_further_down_the_list() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn once_a_tracker_returns_enough_peers_no_other_is_asked() {
     let mut answer = format!("d5:peers{}:", 6 * 60).into_bytes();
     for n in 0..60_u8 {
@@ -147,7 +147,7 @@ fn only_a_magnet_with_an_http_or_udp_tracker_names_one() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_peer_two_trackers_return_is_handed_over_once() {
     let (proxy, _asked) = socks5_serving(two_peers());
 
@@ -160,7 +160,7 @@ fn a_peer_two_trackers_return_is_handed_over_once() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_torrent_file_is_announced_under_the_hash_of_its_info_dict_keeping_the_tracker_query() {
     let (proxy, asked) = socks5_serving(two_peers());
     let torrent = b"d8:announce45:http://tracker.invalid/announce?passkey=abc124:infod3:foo3:baree";
@@ -175,7 +175,7 @@ fn a_torrent_file_is_announced_under_the_hash_of_its_info_dict_keeping_the_track
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "binds a test server, and a component holds no socket")]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn nothing_is_asked_without_a_v1_info_hash() {
     let (proxy, asked) = socks5_serving(two_peers());
     let v2_only = format!(

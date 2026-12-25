@@ -23,7 +23,6 @@ mod tests;
 
 #[derive(Debug, Deserialize)]
 pub struct BrowseQuery {
-    #[serde(default)]
     pub path: Option<String>,
 }
 

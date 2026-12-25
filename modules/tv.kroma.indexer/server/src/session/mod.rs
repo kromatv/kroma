@@ -125,9 +125,9 @@ impl Session {
     }
 
     fn throttle(&self) -> Result<()> {
-        let delay = match self.def.request_delay {
-            Some(d) if d > 0.0 => Duration::from_secs_f64(d),
-            _ => return Ok(()),
+        let delay = self.def.request_delay.map(Duration::try_from_secs_f64);
+        let Some(Ok(delay)) = delay else {
+            return Ok(());
         };
         let wait = self.pace.reserve(delay).context("reserve a request slot")?;
         if !wait.is_zero() {
@@ -179,7 +179,7 @@ impl Session {
             .get(url)?
             .ensure_ok()?;
         let body = resp.body;
-        if body.starts_with(b"<!DOCTYPE") || body.starts_with(b"<html") {
+        if body.trim_ascii_start().starts_with(b"<") {
             bail!("expected a .torrent, got an HTML page (login/session issue?)");
         }
         Ok(body)

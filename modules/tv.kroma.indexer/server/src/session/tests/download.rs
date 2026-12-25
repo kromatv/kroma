@@ -45,10 +45,6 @@ fn resolved(definition: &str, pages: Pages) -> Result<DownloadTarget, String> {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn the_first_selector_that_holds_a_value_is_the_download() {
     let target = resolved(
         LINKED,
@@ -67,10 +63,6 @@ fn the_first_selector_that_holds_a_value_is_the_download() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_selector_with_no_attribute_reads_the_text_of_what_it_finds() {
     let target = resolved(
         LINKED,
@@ -84,10 +76,6 @@ fn a_selector_with_no_attribute_reads_the_text_of_what_it_finds() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn an_infohash_on_the_page_becomes_a_magnet() {
     let target = resolved(
         HASHED,
@@ -106,10 +94,6 @@ fn an_infohash_on_the_page_becomes_a_magnet() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_page_that_holds_no_download_is_an_error() {
     let nothing = "download selectors matched nothing on the details page".to_string();
 
@@ -125,10 +109,6 @@ fn a_page_that_holds_no_download_is_an_error() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_release_with_no_page_to_read_says_so() {
     let tracker = FakeTracker::serving(&[]);
     let (session, _dir) = tracker.session(LINKED);
@@ -142,10 +122,6 @@ fn a_release_with_no_page_to_read_says_so() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_release_without_a_page_of_its_own_is_read_at_its_link() {
     let tracker = FakeTracker::serving(&[("GET /t/2", "<a class=torrent href='magnet:?a'></a>")]);
     let (session, _dir) = tracker.session(LINKED);
@@ -167,10 +143,6 @@ fn without_a_rule(release: &Release) -> Result<DownloadTarget, String> {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_magnet_is_the_download_whatever_else_the_release_has() {
     let release = Release {
         magnet: Some("magnet:?a".into()),
@@ -184,10 +156,6 @@ fn a_magnet_is_the_download_whatever_else_the_release_has() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_link_is_the_download_when_the_definition_has_no_rule() {
     let release = Release {
         link: Some("https://site/1.torrent".into()),
@@ -203,10 +171,6 @@ fn a_link_is_the_download_when_the_definition_has_no_rule() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
 fn a_release_with_nothing_to_grab_is_an_error() {
     let refused = without_a_rule(&Release::default());
 
@@ -214,4 +178,19 @@ fn a_release_with_nothing_to_grab_is_an_error() {
         refused,
         Err("release has no magnet, link, or download rule".into())
     );
+}
+
+#[test]
+fn a_page_in_place_of_the_torrent_is_a_failure() {
+    let tracker = FakeTracker::serving(&[
+        ("GET /doctype", "<!doctype html><p>Sign in</p>"),
+        ("GET /page", "\n<html><p>Sign in</p></html>"),
+        ("GET /torrent", "d8:announce9:udp://x:0e"),
+    ]);
+    let (session, _dir) = tracker.session("search: {rows: {selector: tr}}");
+    let fetched = |path: &str| session.fetch_torrent(&format!("{}{path}", tracker.base));
+
+    assert!(fetched("doctype").is_err());
+    assert!(fetched("page").is_err());
+    assert_eq!(fetched("torrent").unwrap(), b"d8:announce9:udp://x:0e");
 }

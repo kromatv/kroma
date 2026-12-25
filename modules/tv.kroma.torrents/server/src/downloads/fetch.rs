@@ -156,10 +156,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(
-        target_family = "wasm",
-        ignore = "binds a test server, and a component holds no socket"
-    )]
+    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_pasted_link_to_this_machine_is_fetched_but_its_answer_is_never_repeated() {
         let (link, asked) = counting_http_echo("MARKER-PAGE");
 

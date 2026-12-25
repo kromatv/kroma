@@ -14,6 +14,16 @@ const DOC: &str = r#"
     "#;
 
 #[test]
+fn a_selector_that_starts_like_a_path_is_xpath() {
+    for xpath in ["/html/body", "//tr", "./td", " (//tr)[1]", "(/html)"] {
+        assert!(is_xpath(xpath), "{xpath}");
+    }
+    for css in ["tr.torrent", ".name", "(td)"] {
+        assert!(!is_xpath(css), "{css}");
+    }
+}
+
+#[test]
 fn selects_rows_and_text() {
     let doc = parse_document(DOC);
     let root = doc.root_element();

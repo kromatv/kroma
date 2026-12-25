@@ -10,33 +10,19 @@ use super::MAX_KEYWORDS;
 #[derive(Debug, Deserialize)]
 pub(super) struct Details {
     pub(super) id: u64,
-    #[serde(default)]
     pub(super) title: Option<String>, // movies
-    #[serde(default)]
     pub(super) name: Option<String>, // shows
-    #[serde(default)]
     pub(super) original_title: Option<String>,
-    #[serde(default)]
     pub(super) original_name: Option<String>,
-    #[serde(default)]
     pub(super) overview: Option<String>,
-    #[serde(default)]
     pub(super) tagline: Option<String>,
-    #[serde(default)]
     pub(super) release_date: Option<String>, // movies
-    #[serde(default)]
     pub(super) first_air_date: Option<String>, // shows
-    #[serde(default)]
     pub(super) vote_average: Option<f32>,
-    #[serde(default)]
     pub(super) vote_count: Option<u32>,
-    #[serde(default)]
     pub(super) belongs_to_collection: Option<CollectionReference>, // movies
-    #[serde(default)]
     pub(super) recommendations: Option<References>,
-    #[serde(default)]
     pub(super) poster_path: Option<String>,
-    #[serde(default)]
     pub(super) backdrop_path: Option<String>,
     #[serde(default)]
     pub(super) genres: Vec<Genre>,
@@ -48,31 +34,22 @@ pub(super) struct Details {
     pub(super) production_countries: Vec<CountryReference>,
     #[serde(default)]
     pub(super) origin_country: Vec<String>,
-    #[serde(default)]
     pub(super) original_language: Option<String>,
-    #[serde(default)]
     pub(super) imdb_id: Option<String>, // present on movie details
-    #[serde(default)]
     pub(super) external_ids: Option<ExternalIds>, // appended (carries imdb_id for shows)
-    #[serde(default)]
     pub(super) credits: Option<RawCredits>, // appended (cast + crew)
     #[serde(default)]
     pub(super) created_by: Vec<RawCreatedBy>, // TV series creators (top-level on show details)
-    #[serde(default)]
     pub(super) images: Option<Images>, // appended (logos)
-    #[serde(default)]
     pub(super) keywords: Option<Keywords>, // appended (thematic tags)
-    #[serde(default)]
     pub(super) release_dates: Option<Certifications>, // appended (movie age ratings)
-    #[serde(default)]
     pub(super) content_ratings: Option<Certifications>, // appended (show age ratings)
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
 pub(super) struct Keywords {
-    #[serde(default)]
     pub(super) keywords: Vec<KeywordEntry>,
-    #[serde(default)]
     pub(super) results: Vec<KeywordEntry>,
 }
 
@@ -143,11 +120,9 @@ pub(super) struct Images {
 
 #[derive(Debug, Deserialize)]
 pub(super) struct ImageEntry {
-    #[serde(default)]
     pub(super) file_path: Option<String>,
-    #[serde(default, rename = "iso_639_1")]
+    #[serde(rename = "iso_639_1")]
     pub(super) lang: Option<String>,
-    #[serde(default)]
     pub(super) vote_average: Option<f32>,
 }
 
@@ -178,9 +153,7 @@ pub(super) fn pick_logo(logos: &[ImageEntry], lang2: &str) -> Option<String> {
 
 #[derive(Debug, Deserialize)]
 pub(super) struct ExternalIds {
-    #[serde(default)]
     pub(super) imdb_id: Option<String>,
-    #[serde(default)]
     pub(super) tvdb_id: Option<u64>, // present on TV external_ids; absent for movies
 }
 

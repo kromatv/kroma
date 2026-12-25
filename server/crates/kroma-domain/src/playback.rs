@@ -52,14 +52,11 @@ pub fn finished(
 
 /// One row of a user's playback progress.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ProgressEntry {
-    #[serde(rename = "itemId")]
     pub item_id: String,
-    #[serde(rename = "positionMs")]
     pub position_ms: i64,
-    #[serde(rename = "durationMs")]
     pub duration_ms: Option<i64>,
-    #[serde(rename = "updatedAt")]
     pub updated_at: String,
     #[serde(default)]
     pub resumable: bool,
@@ -67,13 +64,11 @@ pub struct ProgressEntry {
 
 /// A "continue watching" entry: the resumable item plus where to resume from.
 #[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ContinueItem {
     pub item: MediaItem,
-    #[serde(rename = "positionMs")]
     pub position_ms: i64,
-    #[serde(rename = "durationMs")]
     pub duration_ms: Option<i64>,
-    #[serde(rename = "updatedAt")]
     pub updated_at: String,
 }
 

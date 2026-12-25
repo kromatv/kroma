@@ -6,25 +6,20 @@ use super::genre::canonical_genre;
 use super::{Form, GenSection, Localized, MAX_SECTIONS};
 use crate::i18n;
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct LlmOut {
-    #[serde(default)]
     profile: String,
-    #[serde(default)]
     sections: Vec<LlmSection>,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct LlmSection {
-    #[serde(default)]
     title: Localized,
-    #[serde(default)]
     query: String,
-    #[serde(default)]
     reason: Localized,
-    #[serde(default)]
     genres: Vec<String>,
-    #[serde(default)]
     form: Form,
 }
 

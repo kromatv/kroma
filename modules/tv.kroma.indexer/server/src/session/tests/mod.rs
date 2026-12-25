@@ -1,9 +1,14 @@
 use super::*;
 
+#[cfg(not(target_family = "wasm"))]
 mod download;
+#[cfg(not(target_family = "wasm"))]
 mod fake_tracker;
+#[cfg(not(target_family = "wasm"))]
 mod login;
+#[cfg(not(target_family = "wasm"))]
 mod search;
+#[cfg(not(target_family = "wasm"))]
 mod site;
 
 #[test]
@@ -99,10 +104,7 @@ fn json_tracker_behind(solver: String, tag: &str) -> (Session, kroma::testing::T
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_json_search_through_flaresolverr_reads_the_document_the_browser_rendered() {
     let page = r#"<html><head><meta charset="utf-8"></head><body><pre>{"total":1,"results":[{"id":7,"name":"Dune Part Two 2024 2160p","category_id":100,"info_hash":"abc123","size_bytes":34359738368,"seeders":5,"leechers":0}]}</pre><div class="json-formatter-container"></div></body></html>"#;
     let (session, _dir) = json_tracker_behind(flaresolverr_answering(page), "idx-fs-json");
@@ -120,10 +122,7 @@ fn a_json_search_through_flaresolverr_reads_the_document_the_browser_rendered() 
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_challenge_page_through_flaresolverr_is_still_a_refusal() {
     let page = "<html><body><h1>Just a moment...</h1></body></html>";
     let (session, _dir) = json_tracker_behind(flaresolverr_answering(page), "idx-fs-challenge");
@@ -144,10 +143,7 @@ fn a_challenge_page_through_flaresolverr_is_still_a_refusal() {
 }
 
 #[test]
-#[cfg_attr(
-    target_family = "wasm",
-    ignore = "binds a test server, and a component holds no socket"
-)]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_search_whose_request_fails_reports_the_failure_and_no_release() {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let dead = format!("http://{}", listener.local_addr().unwrap());
