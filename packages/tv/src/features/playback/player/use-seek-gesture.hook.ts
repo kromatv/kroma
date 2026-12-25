@@ -8,18 +8,18 @@ export interface SeekDeps {
 }
 
 export interface SeekGesture {
-  preview: number | null;
-  scrub: (absSec: number | null) => void;
-  commit: () => void;
+  seekPreview: number | null;
+  scrubPreview: (absSec: number | null) => void;
+  scrubCommit: () => void;
 }
 
 export function useSeekGesture({ duration, seekTo }: SeekDeps): SeekGesture {
-  const [preview, setPreview] = useState<number | null>(null);
+  const [seekPreview, setSeekPreview] = useState<number | null>(null);
   const previewRef = useRef<number | null>(null);
   // In a ref, so the handlers read it at once.
   const updatePreview = (v: number | null) => {
     previewRef.current = v;
-    setPreview(v);
+    setSeekPreview(v);
   };
 
   const clamp = (t: number) => {
@@ -27,7 +27,7 @@ export function useSeekGesture({ duration, seekTo }: SeekDeps): SeekGesture {
     return Math.max(0, total > 0 ? Math.min(total - 1, t) : t);
   };
 
-  const commit = () => {
+  const scrubCommit = () => {
     const target = previewRef.current;
     updatePreview(null);
     if (target != null) {
@@ -35,7 +35,7 @@ export function useSeekGesture({ duration, seekTo }: SeekDeps): SeekGesture {
     }
   };
 
-  const scrub = (absSec: number | null) => updatePreview(absSec === null ? null : clamp(absSec));
+  const scrubPreview = (absSec: number | null) => updatePreview(absSec && clamp(absSec));
 
   // A seek still pending when the player goes.
   useEffect(
@@ -48,5 +48,5 @@ export function useSeekGesture({ duration, seekTo }: SeekDeps): SeekGesture {
     [seekTo],
   );
 
-  return { preview, scrub, commit };
+  return { seekPreview, scrubPreview, scrubCommit };
 }

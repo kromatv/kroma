@@ -112,7 +112,7 @@ describe('useEngineLifecycle soundtrack', () => {
 
     H.engine.setAudioRendition.mockClear();
 
-    act(() => result.current.pickAudio(result.current.audioIndex));
+    act(() => result.current.setAudio(result.current.audioIndex));
 
     expect(H.engine.setAudioRendition).toHaveBeenCalledTimes(1);
   });

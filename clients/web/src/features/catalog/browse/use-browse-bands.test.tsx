@@ -1,10 +1,16 @@
+import { saveSession } from '@kromatv/client/accounts';
 import { CardSection } from '@kromatv/client/media';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { bandMovie } from '#web/features/catalog/browse/band-movie.fixture';
-import { useBrowseBands, viewerDay } from '#web/features/catalog/browse/use-browse-bands.hook';
+import {
+  loadBrowse,
+  useBrowseBands,
+  viewerDay,
+} from '#web/features/catalog/browse/use-browse-bands.hook';
+import { person } from '#web/shared/lib/providers/page-stage.fixture';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 
@@ -55,6 +61,51 @@ describe('useBrowseBands', () => {
     await waitFor(() => expect(hook.result.current(6)).toHaveLength(1));
 
     expect(hook.result.current(6).map(({ key, row }) => [key, row])).toEqual([['spotlight:0', 2]]);
+  });
+});
+
+function serve(refused: string) {
+  const asked: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string) => {
+    const { pathname, searchParams } = new URL(input instanceof Request ? input.url : input);
+    asked.push([pathname, searchParams.get('browse'), searchParams.get('sort')].join(' ').trim());
+    return Response.json([], { status: pathname === refused ? 500 : 200 });
+  });
+  return asked;
+}
+
+describe('loadBrowse', () => {
+  it('reads the films and their sections in the order of the address', async () => {
+    saveSession({ accessToken: 'ana-access', user: person('ana') });
+    const asked = serve('');
+
+    await loadBrowse(createWebTestRuntime({}), 'movies', { sort: 'release' });
+
+    expect(asked.sort()).toEqual(['/api/home/bands movies release', '/api/movies']);
+  });
+
+  it('opens the shows when the server has no sections', async () => {
+    saveSession({ accessToken: 'ana-access', user: person('ana') });
+    const asked = serve('/api/home/bands');
+
+    await loadBrowse(createWebTestRuntime({}), 'shows', {});
+
+    expect(asked.sort()).toEqual(['/api/home/bands shows added', '/api/shows']);
+  });
+
+  it('says so when the titles cannot be read', async () => {
+    saveSession({ accessToken: 'ana-access', user: person('ana') });
+    serve('/api/movies');
+
+    await expect(loadBrowse(createWebTestRuntime({}), 'movies', {})).rejects.toThrow();
+  });
+
+  it('asks nothing before someone has signed in', async () => {
+    const asked = serve('');
+
+    await loadBrowse(createWebTestRuntime({}), 'movies', {});
+
+    expect(asked).toEqual([]);
   });
 });
 

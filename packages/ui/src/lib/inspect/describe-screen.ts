@@ -17,10 +17,7 @@ function committedTrees(): Fiber[] {
 }
 
 function heldViews(): Set<unknown> {
-  const views = new Set<unknown>();
-  for (const anchor of mountedAnchors) {
-    views.add(anchor.props.focus.view());
-  }
+  const views = new Set<unknown>([...mountedAnchors].map((anchor) => anchor.props.focus.view()));
   views.delete(null);
   return views;
 }

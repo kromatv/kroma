@@ -29,12 +29,9 @@ export type PropDocs = Record<string, readonly PropDoc[]>;
  */
 export function propSections(name: string, docs: PropDocs): PropSection[] {
   const prefix = `${name}.`;
-  const parts: PropSection[] = [];
-  for (const [key, props] of Object.entries(docs)) {
-    if (key.startsWith(prefix) && props.length > 0) {
-      parts.push({ part: key.slice(prefix.length), props });
-    }
-  }
+  const parts: PropSection[] = Object.entries(docs).flatMap(([key, props]) =>
+    key.startsWith(prefix) && props.length > 0 ? [{ part: key.slice(prefix.length), props }] : [],
+  );
   if (parts.length > 0) {
     return parts;
   }

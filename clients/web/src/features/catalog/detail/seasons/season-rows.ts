@@ -21,12 +21,9 @@ const listsGaps = ({ season, canRequest }: ViewedSeason) =>
 /** The lines of a season in order. Its gaps are listed only to a viewer who can
  * ask for them, and only once TMDB says how many episodes there are. */
 export function seasonRows(viewed: ViewedSeason): SeasonRow[] {
-  const held = new Map<number, MediaItem>();
-  for (const item of viewed.season.episodes) {
-    if (item.episode != null) {
-      held.set(item.episode, item);
-    }
-  }
+  const held = new Map<number, MediaItem>(
+    viewed.season.episodes.flatMap((item) => (item.episode != null ? [[item.episode, item]] : [])),
+  );
   const numbers = new Set(held.keys());
   if (listsGaps(viewed)) {
     for (let number = 1; number <= viewed.season.episodeCount; number++) {

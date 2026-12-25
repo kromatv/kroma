@@ -212,12 +212,7 @@ export function inspectLocale(set: CatalogSet, source: Source, locale: string): 
 /** Every language the workspace knows: the folders of its first set, which is
  *  the app's, and whatever a later set ships beyond them. */
 export function workspaceLocales(sets: readonly CatalogSet[]): string[] {
-  const seen = new Set<string>();
-  for (const set of sets) {
-    for (const locale of localesOf(set)) {
-      seen.add(locale);
-    }
-  }
+  const seen = new Set<string>(sets.flatMap((set) => localesOf(set)));
   const [primary] = sets;
   const first = primary ? [primary.project.source] : [];
   return [...new Set([...first, ...[...seen].sort((a, b) => a.localeCompare(b))])];

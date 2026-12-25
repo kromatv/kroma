@@ -23,11 +23,7 @@ const CORNERS = [
 ] as const;
 
 function cornersOf(flat: ViewStyle): ViewStyle {
-  const corners: ViewStyle = {};
-  for (const key of CORNERS) {
-    corners[key] = flat[key];
-  }
-  return corners;
+  return Object.fromEntries(CORNERS.map((key) => [key, flat[key]]));
 }
 
 function wholeBox(flat: ViewStyle, scope: StyleScope) {

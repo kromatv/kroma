@@ -145,13 +145,10 @@ function recentChanges(
   root: string,
   subjects: readonly HistorySubject[],
 ): HistoryRow[] {
-  const rows: HistoryRow[] = [];
-  for (const subject of subjects) {
+  const rows: HistoryRow[] = subjects.flatMap((subject) => {
     const entry = historyOf(history, root, subject.path);
-    if (entry) {
-      rows.push({ ...subject, entry });
-    }
-  }
+    return entry ? [{ ...subject, entry }] : [];
+  });
   return [...rows].sort(
     (a, b) => changedAt(b.entry) - changedAt(a.entry) || (a.name < b.name ? -1 : 1),
   );

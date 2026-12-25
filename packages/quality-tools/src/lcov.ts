@@ -104,11 +104,7 @@ export function mergeLcov(reports: readonly string[], root: string): string {
 
 /** The files a report holds a record for, as the report spells them. */
 export function lcovFiles(report: string): Set<string> {
-  const files = new Set<string>();
-  for (const line of report.split('\n')) {
-    if (line.startsWith('SF:')) {
-      files.add(line.slice(3).trimEnd());
-    }
-  }
-  return files;
+  return new Set<string>(
+    report.split('\n').flatMap((line) => (line.startsWith('SF:') ? [line.slice(3).trimEnd()] : [])),
+  );
 }

@@ -76,10 +76,7 @@ export function useUpNext(
 
   return useMemo(() => {
     const recos = similar.slice(0, 18);
-    const byId = new Map<string, MediaItem>();
-    for (const e of following) {
-      byId.set(e.id, e);
-    }
+    const byId = new Map<string, MediaItem>(following.map((e) => [e.id, e]));
     for (const s of recos) {
       byId.set(s.id, s);
     }

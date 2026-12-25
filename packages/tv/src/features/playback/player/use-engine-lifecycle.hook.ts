@@ -35,7 +35,7 @@ export interface EngineLifecycle extends Omit<EngineState, 'loadBeat'> {
   setCur: EngineStateSetters['setCur'];
   resumedAt: number | null;
   audioIndex: number;
-  pickAudio: (index: number) => void;
+  setAudio: (index: number) => void;
 }
 
 export function useEngineLifecycle(
@@ -120,6 +120,6 @@ export function useEngineLifecycle(
     verdict,
     resumedAt,
     audioIndex: audio.index,
-    pickAudio: audio.pick,
+    setAudio: audio.pick,
   };
 }

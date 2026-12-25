@@ -120,12 +120,9 @@ export class SpatialNavigator {
     if (focused === null) {
       return false;
     }
-    for (const node of [focused, ...this.tree.ancestorsOf(focused)]) {
-      if (node.config.onKey?.(direction) === true) {
-        return true;
-      }
-    }
-    return false;
+    return [focused, ...this.tree.ancestorsOf(focused)].some(
+      (node) => node.config.onKey?.(direction) === true,
+    );
   }
 
   lock(): void {

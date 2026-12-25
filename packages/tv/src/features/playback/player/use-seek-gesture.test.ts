@@ -17,33 +17,33 @@ function gesture(over: Partial<SeekDeps> = {}) {
 describe('useSeekGesture scrub (pointer drag)', () => {
   it('scrub previews an absolute clamped position and commit issues the seek', () => {
     const { result, seekTo } = gesture({ duration: () => 1000 });
-    act(() => result.current.scrub(500));
-    expect(result.current.preview).toBe(500);
-    act(() => result.current.scrub(5000)); // clamps to duration-1
-    expect(result.current.preview).toBe(999);
-    act(() => result.current.commit());
+    act(() => result.current.scrubPreview(500));
+    expect(result.current.seekPreview).toBe(500);
+    act(() => result.current.scrubPreview(5000)); // clamps to duration-1
+    expect(result.current.seekPreview).toBe(999);
+    act(() => result.current.scrubCommit());
     expect(seekTo).toHaveBeenCalledWith(999);
-    expect(result.current.preview).toBeNull();
+    expect(result.current.seekPreview).toBeNull();
   });
 
   it('with an unknown duration (0) scrub only floors at 0', () => {
     const { result } = gesture({ duration: () => 0 });
-    act(() => result.current.scrub(-50));
-    expect(result.current.preview).toBe(0);
-    act(() => result.current.scrub(42));
-    expect(result.current.preview).toBe(42);
+    act(() => result.current.scrubPreview(-50));
+    expect(result.current.seekPreview).toBe(0);
+    act(() => result.current.scrubPreview(42));
+    expect(result.current.seekPreview).toBe(42);
   });
 });
 
 describe('useSeekGesture dropping a preview', () => {
   it('forgets the spot, so a commit seeks nowhere', () => {
     const { result, seekTo } = gesture();
-    act(() => result.current.scrub(500));
+    act(() => result.current.scrubPreview(500));
 
-    act(() => result.current.scrub(null));
-    act(() => result.current.commit());
+    act(() => result.current.scrubPreview(null));
+    act(() => result.current.scrubCommit());
 
-    expect(result.current.preview).toBeNull();
+    expect(result.current.seekPreview).toBeNull();
     expect(seekTo).not.toHaveBeenCalled();
   });
 });
@@ -51,9 +51,9 @@ describe('useSeekGesture dropping a preview', () => {
 describe('useSeekGesture commit with nothing pending', () => {
   it('seeks nowhere when no scrub is in flight', () => {
     const { result, seekTo } = gesture();
-    act(() => result.current.commit());
+    act(() => result.current.scrubCommit());
     expect(seekTo).not.toHaveBeenCalled();
-    expect(result.current.preview).toBeNull();
+    expect(result.current.seekPreview).toBeNull();
   });
 });
 
@@ -61,7 +61,7 @@ describe('useSeekGesture unmount flush', () => {
   it('flushes a pending preview as a seek when unmounted mid-gesture', () => {
     const seekTo = vi.fn();
     const { result, unmount } = gesture({ seekTo });
-    act(() => result.current.scrub(300));
+    act(() => result.current.scrubPreview(300));
     unmount();
     expect(seekTo).toHaveBeenCalledWith(300);
   });

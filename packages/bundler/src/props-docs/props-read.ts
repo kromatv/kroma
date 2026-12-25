@@ -210,11 +210,7 @@ export async function readPropDocs(
       ...statements.map((statement) => componentEntries(statement, checker, fileOf, claimed)),
     ]);
 
-    const out: PropDocs = {};
-    for (const [name, props] of found.flat()) {
-      out[name] = props;
-    }
-    return out;
+    return Object.fromEntries(found.flat());
   } finally {
     await api.close();
   }

@@ -20,10 +20,7 @@ const held = pageRecord<Held>('__kromaI18nDevtoolsReview', () => ({
 function indexed(status: TranslationStatus | null): Held['reviews'] {
   const reviews: Held['reviews'] = new Map();
   for (const { scope, outdated, unreviewed } of status?.sets ?? []) {
-    const own = new Map<string, Review>();
-    for (const key of unreviewed) {
-      own.set(key, 'unreviewed');
-    }
+    const own = new Map<string, Review>(unreviewed.map((key) => [key, 'unreviewed']));
     for (const key of outdated) {
       own.set(key, 'outdated');
     }

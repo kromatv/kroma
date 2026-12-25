@@ -16,17 +16,9 @@ export function useWebStats(item: MovieView, pb: VideoPlayback, t: Translate): (
   useEffect(() => {
     latest.current = () =>
       buildWebStats({
+        ...pb,
         v: pb.videoRef.current,
         item,
-        cur: pb.cur,
-        dur: pb.dur,
-        bufEnd: pb.bufEnd,
-        useHls: pb.useHls,
-        aac: pb.aac,
-        anchor: pb.anchor,
-        baseSec: pb.baseSec,
-        audioTracks: pb.audioTracks,
-        audioIndex: pb.audioIndex,
         fps: fpsSampler.current(pb.videoRef.current),
         engine: readEngineStats(pb.hlsRef.current, pb.shakaRef.current),
         bytes,

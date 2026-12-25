@@ -39,7 +39,7 @@
     "clients/web/src/sw.fixture.ts": 1
   },
   "eslint/max-params": {
-    "clients/web/src/features/catalog/saved/use-saved-titles.hook.ts": 2,
+    "clients/web/src/features/catalog/saved/use-saved-titles.hook.ts": 1,
     "clients/web/src/features/playback/engine/video-engine.test.ts": 1,
     "clients/web/src/shared/lib/catalog/queries.test.ts": 1,
     "clients/web/src/shared/lib/commands/command-usage.ts": 2,
@@ -161,12 +161,8 @@
     "clients/web/src/modules/module-host-provider.component.tsx": 1,
     "clients/web/src/modules/remotes.ts": 1,
     "clients/web/src/routes/_app._player.trailer.$kind.$tmdbId.tsx": 1,
-    "clients/web/src/routes/_app.genres.$id.tsx": 2,
     "clients/web/src/routes/_app.index.tsx": 2,
-    "clients/web/src/routes/_app.movies.index.tsx": 1,
-    "clients/web/src/routes/_app.my-list.tsx": 2,
     "clients/web/src/routes/_app.people.$person.tsx": 2,
-    "clients/web/src/routes/_app.shows.index.tsx": 1,
     "clients/web/src/routes/_app.tsx": 1,
     "clients/web/src/shared/lib/device/copy-text.ts": 1
   },

@@ -151,7 +151,7 @@ describe('seeking in a title', () => {
     const { result, engine } = open();
     engine.at = 300;
 
-    act(() => result.current.seek(-10));
+    act(() => result.current.skip(-10));
 
     expect(engine.seeks).toEqual([290]);
   });
@@ -187,10 +187,10 @@ describe('seeking in a title', () => {
   it('shows where a scrub would land and seeks once it is let go', () => {
     const { result, engine } = open();
 
-    act(() => result.current.seekScrub(1200));
+    act(() => result.current.scrubPreview(1200));
     const previewed = result.current.seekPreview;
     const seeksBefore = [...engine.seeks];
-    act(() => result.current.seekScrubCommit());
+    act(() => result.current.scrubCommit());
 
     expect(previewed).toBe(1200);
     expect(seeksBefore).toEqual([]);

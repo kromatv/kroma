@@ -71,11 +71,7 @@ function Films({ films, start }: Readonly<{ films: MovieCardView[]; start: Brows
   return (
     <BrowseScreen
       page="movies"
-      heading="Films"
       items={films}
-      countKey="browse.count.movies"
-      emptyIcon="movie"
-      emptyTitle="No film yet"
       search={search}
       onSearch={(next, opts) => {
         onSearch(next, opts);
@@ -131,7 +127,7 @@ describe('BrowseScreen', () => {
   it('names the library and counts the titles it holds', async () => {
     await browse([filmCard('Alien'), filmCard('Dune')]);
 
-    expect(screen.getByRole('heading', { name: 'Films' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Movies' })).toBeTruthy();
     expect(screen.getByText('Library')).toBeTruthy();
     expect(screen.getByText('2 movies')).toBeTruthy();
   });
@@ -139,7 +135,7 @@ describe('BrowseScreen', () => {
   it('says a library is empty, with nothing to filter or count', async () => {
     await browse([]);
 
-    expect(screen.getByText('No film yet')).toBeTruthy();
+    expect(screen.getByText('No movies in the library yet.')).toBeTruthy();
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.queryByText('0 movies')).toBeNull();
   });

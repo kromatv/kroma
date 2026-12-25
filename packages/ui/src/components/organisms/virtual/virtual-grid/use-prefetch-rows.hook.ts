@@ -32,17 +32,10 @@ export function usePrefetchRows<T>({
     if (!art || cell <= 0) {
       return [];
     }
-    const found: string[] = [];
-    for (const row of aheadRows({ start, end }, travel.down, metrics)) {
+    return aheadRows({ start, end }, travel.down, metrics).flatMap((row) => {
       const first = (row - metrics.headerRows) * columns;
-      for (const item of data.slice(first, first + columns)) {
-        const uri = art(item, cell);
-        if (uri) {
-          found.push(uri);
-        }
-      }
-    }
-    return found;
+      return data.slice(first, first + columns).flatMap((item) => art(item, cell) || []);
+    });
   }, [art, cell, columns, data, end, metrics, start, travel.down]);
 
   usePrefetchAhead(uris);

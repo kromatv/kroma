@@ -29,11 +29,7 @@ export const domains: Readonly<Record<string, DomainFactory>> = every();
 
 function everyIndex(): Record<string, unknown> {
   const context = require.context('.', true, /\/index\.ts$/);
-  const found: Record<string, unknown> = {};
-  for (const key of context.keys()) {
-    found[domainKey(key)] = context(key);
-  }
-  return found;
+  return Object.fromEntries([...context.keys()].map((key) => [domainKey(key), context(key)]));
 }
 
 /** Every domain's public module (`@kromatv/client/<domain>`) by domain name, for

@@ -45,18 +45,15 @@ function available(pkgRoot: string, pkg: string): Map<string, string> {
     join(dir, 'dist', 'esm', `tabler-${pkg.slice('@tabler/'.length)}.mjs`),
     'utf8',
   );
-  const out = new Map<string, string>();
-  for (const [, names, file] of barrel.matchAll(BARREL_EXPORT)) {
-    if (!names || !file) {
-      continue;
-    }
-    for (const [, alias] of names.matchAll(EXPORTED_AS)) {
-      if (alias) {
-        out.set(alias, `${pkg}/dist/esm/icons/${file}.mjs`);
-      }
-    }
-  }
-  return out;
+  return new Map<string, string>(
+    [...barrel.matchAll(BARREL_EXPORT)].flatMap(([, names, file]) =>
+      names && file
+        ? [...names.matchAll(EXPORTED_AS)].flatMap(([, alias]) =>
+            alias ? [[alias, `${pkg}/dist/esm/icons/${file}.mjs`]] : [],
+          )
+        : [],
+    ),
+  );
 }
 
 function walk(dir: string, onSource: (source: string) => void): void {

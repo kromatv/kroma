@@ -40,15 +40,11 @@ export interface Beacon {
 
 /** Every IPv4 address of this machine that is worth publishing. */
 export function localAddresses(): string[] {
-  const out: string[] = [];
-  for (const entries of Object.values(networkInterfaces())) {
-    for (const entry of entries ?? []) {
-      if (entry.family === 'IPv4' && !entry.internal) {
-        out.push(entry.address);
-      }
-    }
-  }
-  return out;
+  return Object.values(networkInterfaces()).flatMap((entries) =>
+    (entries ?? []).flatMap((entry) =>
+      entry.family === 'IPv4' && !entry.internal ? [entry.address] : [],
+    ),
+  );
 }
 
 function hostLabel(instance: string): string {

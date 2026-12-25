@@ -38,35 +38,6 @@ const failureOf = ({ error }: Playback, t: Translate) => ({
   errorHint: error?.hintKey ? t(error.hintKey, error.messageVars) : null,
 });
 
-const pictureOf = (pb: Playback) => ({
-  cur: pb.cur,
-  dur: pb.dur,
-  bufEnd: pb.bufEnd,
-  seekPreview: pb.seekPreview,
-  playing: pb.playing,
-  waiting: pb.waiting,
-  ready: pb.ready,
-  endedNonce: pb.endedNonce,
-  togglePlay: pb.togglePlay,
-  seekTo: pb.seekTo,
-  skip: pb.seek,
-  scrubPreview: pb.seekScrub,
-  scrubCommit: pb.seekScrubCommit,
-  surface: pb.surface,
-  aspect: pb.aspect,
-  setPlaneRect: pb.setPlaneRect,
-  rateSupported: pb.rateSupported,
-});
-
-const tracksOf = (pb: Playback, subs: TvSubtitles) => ({
-  audioTracks: pb.audioTracks,
-  audioIndex: pb.audioIndex,
-  subtitles: subs.subtitles,
-  subtitleIndex: subs.activeIndex,
-  setSubtitle: subs.setActive,
-  markSubtitleFailed: subs.markFailed,
-});
-
 /**
  * Adapts the TV engine + subtitle state into the shared {@link PlayerController}.
  * Volume and fullscreen are no-ops on a TV, so the shared chrome hides them;
@@ -90,9 +61,12 @@ export function useTvController(
 
   const controller: PlayerController = {
     ...TELEVISION_CONTROLS,
-    ...pictureOf(pb),
+    ...pb,
     ...failureOf(pb, t),
-    ...tracksOf(pb, subs),
+    subtitles: subs.subtitles,
+    subtitleIndex: subs.activeIndex,
+    setSubtitle: subs.setActive,
+    markSubtitleFailed: subs.markFailed,
     ...speed,
     ...filter,
     ...engine,

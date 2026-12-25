@@ -61,12 +61,6 @@ function notice(root: string): Notice {
 
 /** The notices of every installed package the given bundled modules come from. */
 export function npmNotices(moduleIds: Iterable<string>): Notice[] {
-  const roots = new Set<string>();
-  for (const id of moduleIds) {
-    const root = packageRoot(id);
-    if (root) {
-      roots.add(root);
-    }
-  }
+  const roots = new Set([...moduleIds].flatMap((id) => packageRoot(id) ?? []));
   return [...roots].map(notice);
 }

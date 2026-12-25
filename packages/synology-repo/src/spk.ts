@@ -10,17 +10,14 @@ export function extractFromSpk(spk: string, member: string): Buffer {
 
 /** Parses `key="value"` / `key=value` lines; the quotes are stripped. */
 export function parseInfo(info: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const line of info.split('\n')) {
-    const m = INFO_LINE.exec(line);
-    const key = m?.[1];
-    const raw = m?.[2];
-    if (key === undefined || raw === undefined) {
-      continue;
-    }
-    out[key] = raw.replace(/^"(.*)"$/, '$1');
-  }
-  return out;
+  return Object.fromEntries(
+    info.split('\n').flatMap((line) => {
+      const m = INFO_LINE.exec(line);
+      const key = m?.[1];
+      const raw = m?.[2];
+      return key !== undefined && raw !== undefined ? [[key, raw.replace(/^"(.*)"$/, '$1')]] : [];
+    }),
+  );
 }
 
 export function extractIcon(spk: string): Buffer {

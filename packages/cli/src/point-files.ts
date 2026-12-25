@@ -57,13 +57,9 @@ export function contractsOf(moduleDir: string): Map<string, ReadContract> {
 
 /** The files of `contracts` that read and checked clean, by definer. */
 export function filesOf(contracts: ReadonlyMap<string, ReadContract>): Map<string, PointsFile> {
-  const files = new Map<string, PointsFile>();
-  for (const [definer, read] of contracts) {
-    if (read.file) {
-      files.set(definer, read.file);
-    }
-  }
-  return files;
+  return new Map<string, PointsFile>(
+    [...contracts].flatMap(([definer, read]) => (read.file ? [[definer, read.file]] : [])),
+  );
 }
 
 /** Where the definer's own contract file is: in this repository when the

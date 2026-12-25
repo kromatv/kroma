@@ -1,9 +1,9 @@
 import { useT } from '@kromatv/ui';
 import { Box, Button, EmptyState, If } from '@kromatv/ui/kit';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { MoviePoster, ShowPoster } from '#web/features/catalog/cards.component';
+import { loadLibrary, useLibrary } from '#web/features/catalog/library';
 import { SavedSearch } from '#web/features/catalog/saved/saved-search';
 import {
   filterSavedTitles,
@@ -21,11 +21,9 @@ import { SavedTitlesBar } from '#web/features/catalog/saved/saved-titles-bar.com
 import { SavedTitlesHero } from '#web/features/catalog/saved/saved-titles-hero.component';
 import { useSavedTitles } from '#web/features/catalog/saved/use-saved-titles.hook';
 import { DiscoverCard } from '#web/features/requests/discover-card.component';
-import { isAuthed } from '#web/shared/lib/connection/api';
 import { useMyList } from '#web/shared/lib/providers/mylist';
 import { useNotInterested } from '#web/shared/lib/providers/reactions';
 import { useWatched } from '#web/shared/lib/providers/watched';
-import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { PageFrame, SkeletonRow } from '#web/shared/ui';
 import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 import { TileCaption } from '#web/shared/ui/posters/tile-caption.component';
@@ -37,15 +35,7 @@ const NO_TITLES: readonly SavedTitle[] = [];
 
 export const Route = createFileRoute('/_app/my-list')({
   validateSearch: (raw: Record<string, unknown>) => SavedSearch.parse(raw),
-  loader: async ({ context: { runtime: webRuntime, queryClient } }) => {
-    if (!isAuthed()) {
-      return;
-    }
-    await Promise.all([
-      queryClient.ensureQueryData(webRuntime.queries.catalogQueries.moviesView()),
-      queryClient.ensureQueryData(webRuntime.queries.catalogQueries.showsView()),
-    ]);
-  },
+  loader: ({ context }) => loadLibrary(context.runtime),
   pendingComponent: MyListPending,
   component: MyListPage,
 });
@@ -181,9 +171,7 @@ function isEmpty(list: SavedTitles): boolean {
 }
 
 function useSavedLists(): Record<SavedTab, SavedTitles> {
-  const webRuntime = useWebRuntime();
-  const { data: movies } = useSuspenseQuery(webRuntime.queries.catalogQueries.moviesView());
-  const { data: shows } = useSuspenseQuery(webRuntime.queries.catalogQueries.showsView());
+  const { movies, shows } = useLibrary();
   const myList = useMyList();
   const watched = useWatched();
   const refused = useNotInterested();

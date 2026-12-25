@@ -2,17 +2,14 @@ import { GENRE_GAP, genreCellMin } from '@kromatv/app';
 import { collectGenres, type GenreCount, genreShowcases } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, EmptyState, Grid } from '@kromatv/ui/kit';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { GenreTile } from '#web/features/catalog/browse/genre-tile.component';
 import { GenresFrame } from '#web/features/catalog/browse/genres-frame.component';
-import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
+import { useLibrary } from '#web/features/catalog/library';
 
 function useCatalogueGenres() {
-  const { catalogQueries } = useWebRuntime().queries;
-  const { data: movies } = useSuspenseQuery(catalogQueries.moviesView());
-  const { data: shows } = useSuspenseQuery(catalogQueries.showsView());
+  const { movies, shows } = useLibrary();
   return useMemo(() => {
     const catalogue = [...movies, ...shows];
     return { genres: collectGenres(catalogue), showcases: genreShowcases(catalogue) };
