@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import { replies } from '../replies.fixture';
 import { AscError, ascClient } from './asc-client';
 import { ascToken } from './asc-token';
 
@@ -7,15 +8,6 @@ vi.mock('node:timers/promises', () => ({ setTimeout: vi.fn(async () => {}) }));
 vi.mock('./asc-token', () => ({ ascToken: vi.fn(async () => 'signed') }));
 
 const key = { keyId: 'k', issuerId: 'i', privateKey: 'p' };
-
-const replies = (...answers: Response[]) =>
-  vi.fn(async (_url: string, _init: RequestInit) => {
-    const answer = answers.shift();
-    if (!answer) {
-      throw new Error('no more replies');
-    }
-    return answer;
-  });
 
 const refusal = (status: number, detail: string) =>
   Response.json({ errors: [{ code: 'STATE_ERROR', detail }] }, { status });
@@ -70,6 +62,34 @@ describe('ascClient', () => {
       new AscError(409, 'Build is already in review', 'POST betaAppReviewSubmissions'),
     );
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it('says what each part of a submission still lacks', async () => {
+    const refused = Response.json(
+      {
+        errors: [
+          {
+            code: 'STATE_ERROR.ENTITY_STATE_INVALID',
+            detail: 'The version is not in valid state.',
+            meta: {
+              associatedErrors: {
+                '/v1/appStoreVersions/v': [
+                  { code: 'ENTITY_ERROR', detail: 'An age rating is missing.' },
+                  { code: 'NO_PRICE' },
+                ],
+              },
+            },
+          },
+        ],
+      },
+      { status: 409 },
+    );
+
+    const sent = ascClient(key, replies(refused)).post('reviewSubmissionItems', {});
+
+    await expect(sent).rejects.toThrow(
+      'The version is not in valid state.; An age rating is missing.; NO_PRICE',
+    );
   });
 
   it('changes a resource with its body and deletes one without', async () => {

@@ -394,6 +394,18 @@ skipped. A prerelease
 promotion moves nothing, and a `packages` dispatch on a branch builds the three
 packages and publishes none.
 
+A stable promotion ends on the public stores. `deploy.yml` calls
+`public-stores.yml`, which releases the run's two bundles on the public tracks
+of [Google Play](play-store.md#production) and sends the run's two builds to
+[App Review](app-store.md#a-release). The run's `candidate-version` artifact
+carries its build number, by which each store knows the build. Each store has a
+repository variable, `PLAY_PRODUCTION_READY` and `APP_STORE_READY`, and is
+skipped until it is `true`. Once one is, `verify` refuses a candidate whose
+[store texts](release-notes.md#the-store-texts) are missing, before anyone
+approves it. A store that refused is tried again alone, with `gh workflow run
+public-stores.yml -f build_run_id=<id>`: it takes only a run that a published
+stable Release was made from, and does nothing twice.
+
 `ci version` resolves one version, one `triplet`, and one `build` number
 (minutes since 2020) for the run; every store-bound package in the run carries
 that same number. It fails the run on a version that is not `X.Y.Z` or
@@ -650,7 +662,7 @@ environment secrets, and every environment but `npm` allows one branch, `main`:
 
 | environment | holds | read by |
 |---|---|---|
-| `release` | the Apple certificates, profiles and App Store Connect key, the Android keystore, the desktop update key, the Play service account | the build and TestFlight jobs of `release.yml` and `deploy.yml`, `testflight.yml`, `testflight-crashes.yml`, `app-store.yml`, `desktop-autoupdate.yml`, `apple-signing-doctor.yml` |
+| `release` | the Apple certificates, profiles and App Store Connect key, the Android keystore, the desktop update key, the Play service account | the build and TestFlight jobs of `release.yml` and `deploy.yml`, `testflight.yml`, `testflight-crashes.yml`, `app-store.yml`, `public-stores.yml`, `desktop-autoupdate.yml`, `apple-signing-doctor.yml` |
 | `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `tv-web.yml`, `repo-worker.yml`, `status.yml` |
 | `production` | nothing: it is the approval before a Release | `deploy.yml`'s `publish` |
 | `snyk` | `SNYK_TOKEN` | `snyk.yml` |

@@ -2,7 +2,8 @@
 # Decide whether a "Build & Release" run may be promoted to a Release. Runs
 # before the approval gate, so a reviewer is only asked about viable promotions.
 #
-# Inputs (env):  RUN_ID, GH_TOKEN, GH_REPO, PRERELEASE
+# Inputs (env):  RUN_ID, GH_TOKEN, GH_REPO, PRERELEASE, PLAY_PRODUCTION_READY,
+#                APP_STORE_READY
 # Outputs (GITHUB_OUTPUT): version, sha, synology_run
 set -euo pipefail
 
@@ -65,6 +66,17 @@ if [[ "${PRERELEASE:-false}" != "true" ]]; then
   for os in macos windows linux; do
     grep -qx "desktop-updater-$os" <<<"$artifacts" \
       || { echo "::error::Run $RUN_ID has no desktop-updater-$os artifact; promote a newer candidate."; exit 1; }
+  done
+fi
+
+# A stable promotion goes on to the public stores that are open, and each one
+# shows people what is new.
+if [[ "${PRERELEASE:-false}" != "true" \
+  && ( "${PLAY_PRODUCTION_READY:-}" = "true" || "${APP_STORE_READY:-}" = "true" ) ]]; then
+  [[ -f "$dir/candidate-build.txt" ]] \
+    || { echo "::error::Run $RUN_ID recorded no build number; promote a newer candidate."; exit 1; }
+  for text in releases/"$VERSION"/store/{en-US,fr-FR}/{phone,tv}.txt; do
+    [[ -s "$text" ]] || { echo "::error::$text is missing: the public stores show it as what is new."; exit 1; }
   done
 fi
 

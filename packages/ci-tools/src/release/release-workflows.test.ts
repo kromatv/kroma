@@ -7,7 +7,7 @@ const WORKFLOWS = '.github/workflows';
 
 const RELEASE_PIPELINE = readdirSync(join(root, WORKFLOWS))
   .filter((name) => name.startsWith('_release-'))
-  .concat('release.yml', 'deploy.yml', 'desktop-autoupdate.yml');
+  .concat('release.yml', 'deploy.yml', 'public-stores.yml', 'desktop-autoupdate.yml');
 
 const NPM_ENVIRONMENT =
   "name: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && 'npm' || '' }}";

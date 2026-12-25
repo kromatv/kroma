@@ -33,11 +33,46 @@ changes the version nobody submitted yet, for iOS and for tvOS:
   keywords. A language the version does not have is added.
 - It replaces the screenshots of a size when one differs, and removes the sizes
   the repository does not have.
-- It never submits a version, and leaves a page Apple already has alone. The
+- It does not submit a version, and leaves a page Apple already has alone. The
   run's summary then says "no version open for changes".
 
 The app's name, the category, the age rating, the privacy answers, the URLs and
 the review notes stay in App Store Connect.
+
+## A release
+
+When `deploy.yml` has published a stable release, `public-stores.yml` runs
+`bun run ci app-store submit`, for iPhone and iPad and for Apple TV:
+
+1. It takes the version nobody submitted yet and gives it the release's number,
+   or makes a new one once the last is public.
+2. It waits for Apple to process the build the promoted run made, at most 45
+   minutes.
+3. It writes the page as above. An update also gets what is new from
+   `releases/<version>/store`, see [the store
+   texts](release-notes.md#the-store-texts). Apple refuses that text on the
+   first version of an app, so it is left out there.
+4. It attaches the build and sends the version to App Review. The version goes
+   public as soon as Apple approves it.
+
+A platform Apple refuses does not hold the other back. The job then fails with
+Apple's own words, such as a form that is not filled in. A version Apple already
+has is left alone, so the workflow can be run again:
+
+```sh
+gh workflow run public-stores.yml -f build_run_id=<the run deploy.yml promoted>
+```
+
+It is off until the repository variable `APP_STORE_READY` is `true`. Before that,
+fill in on App Store Connect what the repository does not hold: the price, the
+countries, the age rating, the privacy answers and the review sign-in.
+
+The calls are Apple's [App Store
+versions](https://developer.apple.com/documentation/appstoreconnectapi/app-store-versions)
+and [review
+submissions](https://developer.apple.com/documentation/appstoreconnectapi/review-submissions).
+
+## Checking
 
 `bun run ci app-store check` reads the listing without a key and refuses a text
 over Apple's limit. The tests of `packages/ci-tools` do the same on every pull

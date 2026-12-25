@@ -1,0 +1,116 @@
+name: Public stores
+
+# Sends a published stable release to everyone: the public tracks of Google Play,
+# and App Review for iPhone, iPad and Apple TV. deploy.yml calls it after the
+# Release, and it can be run again alone, for a release a store refused:
+#
+#   gh workflow run public-stores.yml -f build_run_id=<the run deploy.yml promoted>
+#
+# Each store waits for a repository variable, PLAY_PRODUCTION_READY and
+# APP_STORE_READY, set to `true` once its account and its forms allow a public
+# release. Neither command does anything twice, so a second run is safe.
+
+on:
+  workflow_call:
+    inputs:
+      build_run_id:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: 'The Build & Release run of a stable release that is already published.'
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: public-stores
+  cancel-in-progress: false
+
+jobs:
+  released:
+    name: Read the release
+    if: ${{ vars.PLAY_PRODUCTION_READY == 'true' || vars.APP_STORE_READY == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read # read the build run + its version
+      contents: read
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+      build: ${{ steps.read.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: read
+        run: .github/scripts/published-release.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ inputs.build_run_id }}
+
+  google-play:
+    name: Google Play
+    needs: released
+    if: ${{ vars.PLAY_PRODUCTION_READY == 'true' }}
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
+      deployment: false
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read # download the release's bundles
+      contents: read
+    timeout-minutes: 20
+    env:
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      VERSION: ${{ needs.released.outputs.version }}
+      BUILD: ${{ needs.released.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - run: bun install --frozen-lockfile --filter '@kromatv/ci-tools'
+      - name: Collect the signed bundles
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: kroma-{mobile,androidtv}-aab
+          path: play
+          merge-multiple: true
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ github.token }}
+      - name: Release to everyone
+        run: |
+          mobile=$(bun .github/scripts/android-version-code.ts "$BUILD" mobile)
+          tv=$(bun .github/scripts/android-version-code.ts "$BUILD" tv)
+          bun run ci play-store release --version "$VERSION" \
+            --mobile "play/KROMA-mobile-$VERSION.aab" --mobile-code "$mobile" \
+            --tv "play/KROMA-androidtv-$VERSION.aab" --tv-code "$tv"
+
+  app-store:
+    name: App Store
+    needs: released
+    if: ${{ vars.APP_STORE_READY == 'true' }}
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
+      deployment: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 75
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      VERSION: ${{ needs.released.outputs.version }}
+      BUILD: ${{ needs.released.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - run: bun install --frozen-lockfile --filter '@kromatv/ci-tools'
+      - run: bun run ci app-store submit --version "$VERSION" --build "$BUILD"
