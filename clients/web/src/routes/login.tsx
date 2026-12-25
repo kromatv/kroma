@@ -1,6 +1,3 @@
-// The bookmarkable sign-in entry, for when someone must be sent to sign in and
-// back (`?redirect=<path>`). Elsewhere the `AuthGate` overlay gates in place.
-
 import { createFileRoute } from '@tanstack/react-router';
 import { LoginGate } from '#web/features/accounts/auth-gate.component';
 import { useLoginReturn } from '#web/features/accounts/use-login-return.hook';

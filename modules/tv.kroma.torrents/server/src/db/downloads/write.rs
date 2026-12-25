@@ -218,20 +218,16 @@ mod tests {
 
         let conn = pool.get().unwrap();
 
-        // Field round-trip incl. JSON-encoded episodes / only_files.
         let got = get_download(&conn, "d1").unwrap().unwrap();
         assert_eq!(got.episodes, Some(vec![1, 2, 3]));
         assert_eq!(got.only_files, Some(vec![0, 2]));
         assert_eq!(got.season, Some(2));
         assert_eq!(got.size_bytes, Some(2048));
         assert_eq!(got.tmdb_id, Some(99));
-        // The import reads this to decide whether to delete what it replaced, so
-        // a flag that does not survive the ledger would silently leave duplicates.
         assert!(got.upgrade);
         assert!(!get_download(&conn, "d2").unwrap().unwrap().upgrade);
         assert_eq!(got.status, "queued");
         assert_eq!(got.title.as_deref(), Some("Dune"));
-        // Columns not written by insert default to NULL.
         assert!(got.imported_paths.is_none());
         assert!(got.completed_at.is_none());
 
@@ -252,7 +248,6 @@ mod tests {
         }
 
         update_download_progress(&pool, "d1", "downloading", 0.5, Some("/dl/path"), None).unwrap();
-        // Later tick with save_path None must not wipe the known path (COALESCE).
         update_download_progress(&pool, "d1", "seeding", 0.9, None, Some("warn")).unwrap();
         {
             let conn = pool.get().unwrap();
@@ -301,7 +296,6 @@ mod tests {
             assert!(d.imported_paths.is_none());
         }
 
-        // set_download_ref attaches an engine ref without touching status.
         set_download_ref(&pool, "d1", "r2").unwrap();
         {
             let conn = pool.get().unwrap();
@@ -310,7 +304,6 @@ mod tests {
             assert_eq!(d.status, "queued");
         }
 
-        // set_download_status: sets error, then a None error is a COALESCE keep.
         assert!(set_download_status(&pool, "d1", "paused", Some("pz")).unwrap());
         assert!(set_download_status(&pool, "d1", "downloading", None).unwrap());
         {

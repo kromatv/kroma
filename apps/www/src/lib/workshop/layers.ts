@@ -7,7 +7,6 @@ export type Layer = (typeof LAYERS)[number];
 
 const SKIN = new Set(['fur', 'face']);
 
-/** How much is left of the model around its bones. */
 const FAINT = 0.25;
 
 function draw(material: MeshStandardMaterial, upTo: Layer): void {

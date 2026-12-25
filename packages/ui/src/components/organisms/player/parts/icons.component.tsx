@@ -1,6 +1,3 @@
-// Shared player glyphs for web + TV. Each entry names the design's intent
-// rather than the drawing, so the chrome asks for "the rewind glyph".
-
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import type { ColorToken } from '#ui/core';
 

@@ -7,9 +7,7 @@ import { sv } from '#ui/core';
 import { useFocusWithin } from '#ui/lib/focus/focus-within.hook';
 import { useT } from '#ui/services/i18n';
 
-// The scrim variant carries a 1px border and primary none; pinning the border on
-// the focused state too keeps the pill's box from shifting a pixel when focus
-// lands.
+// The border stays when focused, or the pill moves by a pixel.
 const skipPillScoped = sv({ base: { ':focus': { border: 'accent' } } });
 
 /**
@@ -48,8 +46,7 @@ export function SkipIntroButton(props: Readonly<SkipIntroButtonProps>) {
   if (!visible) {
     return null;
   }
-  // Scaled off the SAME constant as the row beneath it: unscaled, the two right
-  // edges would disagree below the design width.
+  // Scaled like the row beneath it, or the right edges disagree below the design width.
   return (
     <Box absolute bottom={lift} end={sideGutter(scale)} z={30}>
       <Button

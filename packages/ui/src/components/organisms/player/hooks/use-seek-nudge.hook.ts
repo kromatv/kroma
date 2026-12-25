@@ -4,8 +4,8 @@ import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { type Burst, nextBurst } from '../lib/seek-burst';
 import { useOneTimer } from './use-one-timer.hook';
 
-// Longer than the gap between two repeats of a held key, so a run of deliberate
-// taps still lands as ONE seek: each one re-anchors the HLS master.
+// Longer than the gap between two repeats of a held key, so a run of taps is one seek: each seek
+// re-anchors the HLS master.
 const COMMIT_MS = 500;
 
 /** The seek in progress, for the stage to show: how far the presses so far have

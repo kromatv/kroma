@@ -8,7 +8,6 @@ function boneTo(...tip: number[]): Group {
   return bone;
 }
 
-/** The end of what is drawn on this bone, in the space of the bone. */
 function endOf(bone: Object3D): number[] {
   const drawn = bone.children[0]?.children[0];
   const end = drawn?.localToWorld(new Vector3(0, 1, 0)) ?? new Vector3();

@@ -48,8 +48,6 @@ fn a_configured_root_of_any_kind_means_the_operator_has_a_library() {
 
 #[test]
 fn libraries_defined_in_settings_are_the_operators_too() {
-    // Even an EMPTY list: it means they went to the Libraries page and left
-    // it empty, which is a decision, not an unconfigured server.
     let (pool, s) = settings();
     s.set_patch(
         &pool,

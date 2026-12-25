@@ -11,7 +11,6 @@ interface Act {
 interface Role {
   who: KromieName;
   alone: Act;
-  /** What it does when someone comes to it. */
   met: Act;
   wears?: ReactNode;
 }

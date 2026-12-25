@@ -35,8 +35,6 @@ export function PermPicker({
   );
 }
 
-// <ChoiceList> reports the whole next selection; the caller's toggle takes the
-// one entry that moved.
 function diff(before: Set<Permission>, after: string[]): Permission | null {
   const next = new Set(after);
   return PERMISSIONS.find((p) => next.has(p.key) !== before.has(p.key))?.key ?? null;

@@ -57,7 +57,6 @@ function wordsOf(line: string, kinds: typeof SHELL, otherwise: WordKind): CodeWo
   }));
 }
 
-/** What comes after an option is what the option is given. */
 function given(words: CodeWord[]): CodeWord[] {
   const option = words.findIndex(({ kind }) => kind === 'flag');
   return words.map((word, index) =>

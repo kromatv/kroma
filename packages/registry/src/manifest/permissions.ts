@@ -1,5 +1,5 @@
-// Strict objects: a misspelt permission is refused, not ignored. Mirrors
-// `Permissions` in `kroma-module-manifest`.
+// Strict: a misspelt permission is refused, not ignored. Mirrors `Permissions` in
+// `kroma-module-manifest`.
 
 import { z } from 'zod';
 

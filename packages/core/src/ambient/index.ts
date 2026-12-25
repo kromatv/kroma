@@ -1,6 +1,3 @@
-// The colour of the light around a picture, the way lights behind a television
-// take it: headless, so a player's glow and a module driving real bulbs share it.
-
 export type { LinearRgb } from './color';
 export { BLACK, linearOf, luminance, srgbByte } from './color';
 export type { AmbientIntensity } from './ease';

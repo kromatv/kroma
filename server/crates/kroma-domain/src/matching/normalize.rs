@@ -2,10 +2,8 @@
 
 use crate::slug::{base_letter, is_combining_mark};
 
-// Sorensen-Dice coefficient over the character bigrams of two folded titles, in
-// `0.0..=1.0`. Chosen over edit distance because it is length- and
-// word-order-tolerant: a missing subtitle degrades gracefully instead of falling
-// off a cliff, and a transposed word costs far less than it would in Levenshtein.
+// Sorensen-Dice over character bigrams: a missing subtitle or a transposed word costs far less
+// than with an edit distance.
 pub(super) fn dice(a: &str, b: &str) -> f32 {
     if a.is_empty() {
         return 0.0;
@@ -231,23 +229,18 @@ mod tests {
     fn normalize_drops_a_leading_article() {
         assert_eq!(normalize("The Matrix"), "matrix");
         assert_eq!(normalize("L'Auberge espagnole"), "auberge espagnole");
-        // Only a *leading* article, and only as a whole word.
         assert_eq!(normalize("Theodore"), "theodore");
     }
 
     #[test]
     fn normalize_drops_decomposed_combining_marks() {
-        // macOS filenames are NFD: "é" arrives as `e` + U+0301. The mark must be
-        // dropped, not folded to a word-splitting space ("de tective").
         assert_eq!(normalize("de\u{0301}tective"), "detective");
         assert_eq!(normalize("Ame\u{0301}lie"), "amelie");
-        // Decomposed and precomposed forms fold identically.
         assert_eq!(normalize("Ame\u{0301}lie"), normalize("Amélie"));
     }
 
     #[test]
     fn strip_combining_removes_marks_but_keeps_precomposed() {
-        // NFD "Amélie" (e + U+0301) loses the mark; a precomposed é is untouched.
         assert_eq!(strip_combining("Ame\u{0301}lie"), "Amelie");
         assert_eq!(strip_combining("Amélie"), "Amélie");
         assert_eq!(strip_combining("Ace Ventura"), "Ace Ventura");
@@ -262,7 +255,6 @@ mod tests {
         assert_eq!(similarity("The Matrix", "Matrix"), 1.0);
         assert_eq!(similarity("Amélie", "amelie"), 1.0);
         assert_eq!(similarity("", "Matrix"), 0.0);
-        // A single-char title has no bigrams; nothing to compare against.
         assert_eq!(similarity("A", "Matrix"), 0.0);
         assert_eq!(similarity("M", "Z"), 0.0);
         assert_eq!(similarity("", ""), 0.0);

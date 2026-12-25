@@ -32,8 +32,6 @@ function PictureNote({ note, top }: Readonly<{ note: string; top: number }>) {
   );
 }
 
-/** Where the controls of a player stand on a phone. The picture of an upright
- * phone, `compact`, reaches no edge of the screen. */
 function useControlsPlace({ visible, compact }: { visible: boolean; compact: boolean }) {
   const [barHeight, setBarHeight] = useState(0);
   const safeInsets = useSafeAreaInsets();

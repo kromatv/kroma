@@ -191,7 +191,6 @@ mod tests {
         let m1 = cat.iter().find(|e| e.id == "m1").unwrap();
         assert_eq!(m1.rating, 8.0);
         assert_eq!(m1.directors, vec!["Kubrick"]);
-        // No metadata -> zeroed bits.
         let v1 = cat.iter().find(|e| e.id == "v1").unwrap();
         assert_eq!(v1.rating, 0.0);
         assert!(v1.genres.is_empty());

@@ -31,7 +31,6 @@ describe('the native half', () => {
     const { result, unmount } = renderHook(() => useLoop('spin', 800));
     const style = result.current as { transform: [{ rotate: unknown }] };
     expect(style.transform).toHaveLength(1);
-    // An interpolation, not a string: the value is driven.
     expect(style.transform[0].rotate).toBeTypeOf('object');
     unmount();
   });
@@ -49,7 +48,6 @@ describe('the native half', () => {
   it('runs pulse and blink as a there-and-back sequence', () => {
     const sequence = vi.spyOn(Animated, 'sequence');
     const { unmount } = renderHook(() => useLoop('pulse', 800));
-    // Down to the floor and back, each leg half the stated duration.
     const [legs] = sequence.mock.calls[0] ?? [];
     expect(legs).toHaveLength(2);
     unmount();
@@ -67,8 +65,7 @@ describe('the native half', () => {
     const timing = vi.spyOn(Animated, 'timing');
     const { unmount } = renderHook(() => useLoop('halo', 1800));
     const [out, back] = timing.mock.calls.map(([, config]) => config.easing);
-    // Sampled rather than compared by identity: `Easing.out(...)` builds a fresh
-    // function every call.
+    // `Easing.out(...)` makes a new function each time.
     expect(out?.(0.25)).toBeCloseTo(Easing.out(Easing.ease)(0.25), 6);
     expect(back?.(0.25)).toBeCloseTo(Easing.in(Easing.ease)(0.25), 6);
     for (const [, config] of timing.mock.calls) {
@@ -143,14 +140,12 @@ describe('the web half', () => {
   it('hands back the shared StyleSheet object BY REFERENCE', () => {
     const [styleA] = webLoop('spin', 800) as unknown[];
     const [styleB] = webLoop('spin', 1600) as unknown[];
-    // The identity is the key into react-native-web's compiled @keyframes registry.
+    // react-native-web finds the @keyframes by the identity of this object.
     expect(styleA).toBe(styleB);
   });
 
   it('carries the duration alongside rather than inside', () => {
     const [, duration] = webLoop('pulse', 1200) as unknown[];
-    // An array, not a spread: spreading the registry object into a new one makes
-    // it an unknown style the browser ignores.
     expect(duration).toEqual({ animationDuration: '1200ms' });
   });
 
@@ -165,8 +160,7 @@ describe('the web half', () => {
 
   it('spells the halo as keyframes whose two legs carry their own easing', () => {
     const [rule] = webLoop('halo', 1800) as [{ animationKeyframes: Record<string, unknown>[] }];
-    // The same stops and the same curves as the native half: `Easing.ease` IS
-    // cubic-bezier(0.42, 0, 1, 1), which CSS calls `ease-in`.
+    // `Easing.ease` is cubic-bezier(0.42, 0, 1, 1), CSS's `ease-in`.
     expect(rule.animationKeyframes[0]).toEqual({
       '0%': { opacity: 0.35, transform: 'scale(0.8)', animationTimingFunction: 'ease-out' },
       '50%': { opacity: 0, transform: 'scale(1.3)', animationTimingFunction: 'ease-in' },

@@ -169,7 +169,6 @@ describe('a segment that holds more than a string', () => {
         </SegmentGroup.Item>
       </SegmentGroup.Root>,
     );
-    // What is drawn is the composition; what is heard is the label.
     expect(screen.getByText('Unread')).toBeTruthy();
     expect(screen.getByText('2')).toBeTruthy();
     expect(screen.getByLabelText('Unread, 2')).toBeTruthy();

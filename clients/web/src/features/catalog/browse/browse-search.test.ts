@@ -1,6 +1,3 @@
-// The url is a trust boundary: an unrecognised `sort` renders an empty grid that
-// reads as an empty library, and a bookmark reopens it broken every time.
-
 import { describe, expect, it } from 'vitest';
 import { browseSort, validateBrowseSearch } from './browse-search';
 
@@ -27,7 +24,6 @@ describe('validateBrowseSearch', () => {
   });
 
   it('drops an EMPTY genre rather than filtering on nothing', () => {
-    // `?genre=` is what a cleared filter leaves behind.
     expect(validateBrowseSearch({ genre: '' })).toEqual({});
   });
 
@@ -80,8 +76,6 @@ describe('validateBrowseSearch', () => {
   });
 
   it('OMITS a dropped key rather than setting it undefined', () => {
-    // The router serialises the result back into the url; an explicit
-    // `undefined` is a `?sort=` that comes straight back here next navigation.
     const out = validateBrowseSearch({ sort: 'nope' });
     expect(Object.hasOwn(out, 'sort')).toBe(false);
   });

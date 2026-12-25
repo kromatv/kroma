@@ -1,37 +1,21 @@
-// How a demo file becomes a demo.
-//
-// A demo is ONE FILE, `<story>.<demo>.demo.tsx`, sitting beside the component
-// (e.g. `button.detail-actions.demo.tsx`). Everything the workbench shows
-// about it comes out of that file: the name says which story it belongs to
-// and what the tab is called, the doc comment above the default export is
-// the prose, and the FILE ITSELF is the code sample - so the sample cannot
-// drift from the demo when it IS the demo.
-//
-// Reading a file as text is a bundler primitive, and only one of the two
-// bundlers has it: Vite (`?raw`), which covers every web target. Metro has no
-// equivalent, so on Apple TV and Android TV a demo renders with no code panel
-// rather than a stale one; the name and prose still work there, since those
-// come from the file name and a parsed comment.
+// A demo is one file beside its component, `<story>.<demo>.demo.tsx`: its name gives the story and
+// the tab, the comment above the default export the prose, and the file the sample. Metro cannot
+// read a file as text, so a television shows no code.
 
 import { type ComponentType, createElement } from 'react';
 import type { DemoDef, Story } from '../story/story';
 
-// One discovered file: what the bundler could tell us about it.
 interface DemoFile {
-  // Only the basename is read.
   path: string;
   component: ComponentType;
   source?: string;
 }
 
-// A demo plus the story it belongs to.
 interface DiscoveredDemo extends DemoDef {
   story: string;
 }
 
-// `.../button.detail-actions.demo.tsx` -> `button` + `detail-actions`. The two segments are
-// dot-separated because both halves are themselves kebab-case:
-// `otp-field.pairing-code.demo.tsx` has to split one way only.
+// A dot between the two, as both are kebab-case.
 function demoKey(path: string): { story: string; slug: string } {
   const file = path.split('/').pop() ?? path;
   const parts = file.split('.');
@@ -45,28 +29,17 @@ function demoKey(path: string): { story: string; slug: string } {
   return { story, slug };
 }
 
-// `detail-actions` -> `Detail actions`. Sentence case, not title case: these are tab labels
-// sitting next to `Preview` and `Matrix`, not headlines. Override it with `@name` where the
-// words need their own capitals or hyphens.
+// Sentence case, as these are tabs. `@name` overrides it.
 function titleFrom(slug: string): string {
   const words = slug.replaceAll('-', ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-// The doc comment that documents the default export: the last block comment
-// with nothing but whitespace between it and `export default`.
-//
-// `(?:(?!\*\/)[\s\S])*` rather than a lazy `[\s\S]*?`: a lazy match still
-// starts at the LEFTMOST `/**` the engine can begin from, so one earlier
-// block comment anywhere in the file (a header, a note on a helper) would
-// swallow everything between the two, and `codeFrom` would strip the imports
-// and the helper along with it, producing a snippet that doesn't compile.
-// Forbidding `*/` inside the body pins the match to the LAST comment instead.
+// `(?!\*\/)` pins the match to the last comment: a lazy one would start at the first `/**` in the
+// file and swallow everything between.
 const DOC_ABOVE_EXPORT = /\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*export default/;
 
-// A jsdoc tag opening a line: `@name`, `@see`, `@todo`. Matches the tag and
-// the gap after it only - the VALUE is sliced off the line, so nothing here
-// has two ways to consume the same characters.
+// The tag and its gap only, so the value is never matched twice.
 const TAG_LINE = /^@(\w+)[^\S\n]*/;
 
 interface DemoMeta {
@@ -80,17 +53,13 @@ function docLines(block: string): string[] {
   return block.split('\n').map((line) => line.replace(LINE_START, '').trim());
 }
 
-// The value is sliced off rather than captured: `\s*(.*)` lets the gap and the
-// value both claim the same spaces, which backtracks on a long line.
+// Sliced: `\s*(.*)` lets both take the same spaces, which backtracks on a long line.
 function nameIn(line: string): string {
   const tag = TAG_LINE.exec(line);
   return tag?.[1] === 'name' ? line.slice(tag[0].length).trim() : '';
 }
 
-// The prose and the overrides, out of the doc comment above the default export. The description
-// becomes the tab's paragraph (`**bold**` and `` `code` `` work, as everywhere else in the
-// workbench). `@name` renames the tab. Any other tag is ignored rather than rendered, so a demo
-// can carry `@see` or `@todo` for the next reader without it turning up in the UI.
+// `@name` renames the tab. Any other tag is ignored.
 function metaFrom(source: string | undefined): DemoMeta {
   const block = source?.match(DOC_ABOVE_EXPORT)?.[1];
   const lines = docLines(block ?? '');
@@ -100,10 +69,8 @@ function metaFrom(source: string | undefined): DemoMeta {
   return { ...(docs ? { docs } : null), ...(name ? { name } : null) };
 }
 
-// The file as the panel should show it: everything but the doc comment that the panel is
-// already displaying as prose above it. Nothing else is stripped - the imports and the `export
-// default` are part of how the example is really written, and a sample that quietly differs
-// from the file is the thing this whole module exists to stop.
+// Everything but the comment shown above it: a sample that differs from its file is what this
+// prevents.
 function codeFrom(source: string | undefined): string | undefined {
   if (!source) {
     return undefined;
@@ -112,7 +79,6 @@ function codeFrom(source: string | undefined): string | undefined {
   return code || undefined;
 }
 
-// One file, compiled.
 function demoFrom(file: DemoFile): DiscoveredDemo {
   const { story, slug } = demoKey(file.path);
   const meta = metaFrom(file.source);
@@ -122,8 +88,7 @@ function demoFrom(file: DemoFile): DiscoveredDemo {
     name: meta.name ?? titleFrom(slug),
     ...(meta.docs ? { docs: meta.docs } : null),
     ...(code ? { code } : null),
-    // MOUNTED, not called: a demo is a component with hooks of its own, and
-    // invoking it as a plain function is an invalid hook call.
+    // Mounted, not called: a demo has hooks of its own.
     render: () => createElement(file.component),
   };
 }
@@ -142,9 +107,7 @@ function demoOwner(path: string, known: ReadonlySet<string>): string {
   return story;
 }
 
-// Hang every discovered demo on the story its file names, and return the stories with their
-// `demos` filled in. Sorted by file path, so the tab order is the same in both bundlers and a
-// `?view=demo:1` link keeps pointing at the same example.
+// Sorted by path, so a `?view=demo:1` link means the same in both bundlers.
 function attachDemos(stories: readonly Story[], files: readonly DemoFile[]): Story[] {
   const known = new Set(stories.map((entry) => entry.id));
   for (const file of files) {

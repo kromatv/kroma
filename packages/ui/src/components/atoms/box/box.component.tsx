@@ -32,8 +32,7 @@ interface BoxProps extends BoxStyleProps, Omit<ViewProps, 'style'> {
   dir?: TextDirection;
 }
 
-// A style, never the prop of the same name: react-native-web deprecated the
-// prop form, and every target has read it off the style since RN 0.71.
+// A style and not the prop: react-native-web deprecated the prop form.
 const HIT = styles({
   auto: { pointerEvents: 'auto' },
   none: { pointerEvents: 'none' },
@@ -52,9 +51,8 @@ function Box({ children, asChild, style, ref, pointerEvents, ...props }: Readonl
   const host = hostOf({ asChild, held: ref != null, rest: split.rest, place });
   const Host = HOSTS[host];
   const tail = [pointerEvents ? HIT[pointerEvents] : null, directionStyle(props.dir), style];
-  // A box that follows the design width or the control around is a different
-  // component, not a branch: a hook here would tax every box in the app with a
-  // subscription it never reads.
+  // Its own component, because following the design width or a group costs a subscription every
+  // other box can do without.
   if (split.breakpoints !== 0 || followsGroup(style)) {
     return inDirection(
       props.dir,
@@ -135,13 +133,8 @@ function Spacer() {
 
 const s = styles({ spacer: { flex: true } });
 
-// Anything the vocabulary does not name is a real View prop and is forwarded
-// untouched (onLayout, pointerEvents, testID, accessibility...). The resolved
-// half becomes one style object shared by identity between every box asking for
-// the same thing (see `sharedBoxStyle`), keyed on the split's canonical key
-// rather than on the finished style, since the key is thrown away on a hit. The
-// step joins that key only for a box that states a value per breakpoint, so a
-// flat one still mints the single entry it always has.
+// One style object shared by every box asking for the same thing, keyed on the split because the
+// key is thrown away on a hit.
 function layoutOf(split: Split, step: number, scope: StyleScope): ViewStyle | null {
   if (!split.key) {
     return null;

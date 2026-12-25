@@ -1,13 +1,9 @@
 import { matchesAny } from '../glob';
 
 interface Lane {
-  /** Paths that put a change in this lane. */
   paths: readonly string[];
-  /** Paths that never do, even when `paths` matches them. */
   except?: readonly string[];
-  /** Whether a unit test puts a change in this lane too. */
   tests?: true;
-  /** Prose that is this lane's source all the same, kept in spite of `except`. */
   keep?: readonly string[];
 }
 
@@ -141,11 +137,7 @@ export type LaneName = keyof typeof LANES;
 
 export const LANE_NAMES = Object.keys(LANES) as LaneName[];
 
-/**
- * A change here rewires this pipeline itself, so every lane runs. Another
- * workflow, or a script only a release workflow calls, cannot change what CI
- * checks, and reaches no lane on its own account.
- */
+/** A change here rewires this pipeline, so every lane runs. */
 const PIPELINE = ['.github/workflows/ci.yml', 'packages/ci-tools/**'];
 
 type Verdict = Record<LaneName, boolean>;

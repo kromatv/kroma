@@ -3,7 +3,6 @@ import { MathUtils, Vector3 } from 'three';
 /** Degrees. Far away and narrow, so that the house stays upright. */
 export const FIELD_OF_VIEW = 17;
 
-/** Under this width for its height, the bench comes in front of the house. */
 const TALL_UNDER = 1.2;
 
 export type Shape = 'wide' | 'tall';
@@ -19,7 +18,6 @@ const FRAMES: Record<Shape, Frame> = {
   tall: { at: [0.42, 1.3, 0], wide: 9.8, tall: 12 },
 };
 
-/** Where the reader stands without having moved: a little to the left, a little above. */
 const FROM = { yaw: -7, pitch: 5 } as const;
 
 /** Degrees to the right and up, from where the reader stands at first. */

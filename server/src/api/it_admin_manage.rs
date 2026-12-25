@@ -12,20 +12,17 @@ use crate::api::test_support::{seed_library, seed_library_kind, test_app};
 async fn library_browse_lists_directories_and_blocks_traversal() {
     let t = test_app();
 
-    // No path -> the roots (dev fallback lists `/`). Always a `{ path, entries }`.
     let (status, body) = t.owner().get("/api/admin/libraries/browse").await;
     assert_eq!(status, StatusCode::OK);
     assert!(body["entries"].is_array());
     assert!(body.get("path").is_some());
 
-    // A traversal segment is refused before any filesystem access.
     let (status, _) = t
         .owner()
         .get("/api/admin/libraries/browse?path=/etc/..")
         .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 
-    // Browsing needs library.manage.
     let m = t.member("browse-member").1;
     let (status, _) = t.signed_in(&m).get("/api/admin/libraries/browse").await;
     assert_eq!(status, StatusCode::FORBIDDEN);
@@ -34,7 +31,6 @@ async fn library_browse_lists_directories_and_blocks_traversal() {
 #[tokio::test]
 async fn library_create_rejects_a_blank_name() {
     let t = test_app();
-    // Validation fails before the definition is added (so no rescan is spawned).
     let (status, _) = t
         .owner()
         .post("/api/admin/libraries", json!({ "name": "   " }))
@@ -52,7 +48,6 @@ async fn library_create_rejects_a_blank_name() {
 #[tokio::test]
 async fn library_cards_map_each_kind_to_its_label() {
     let t = test_app();
-    // Seed one library per kind (settings-only, no scan) and check the card label.
     seed_library_kind(&t.state, "Musique", "music");
     seed_library_kind(&t.state, "Photos", "photo");
     seed_library_kind(&t.state, "Bizarre", "quux"); // unknown -> the "film" default.
@@ -79,7 +74,6 @@ async fn library_cards_map_each_kind_to_its_label() {
 async fn library_browse_reads_a_real_directory_and_404s_a_missing_one() {
     let t = test_app();
 
-    // Browsing an existing absolute path returns its sub-dirs + a parent link.
     let dir = t.state.config.data_dir.to_string_lossy().to_string();
     let (status, body) = t
         .owner()
@@ -93,7 +87,6 @@ async fn library_browse_reads_a_real_directory_and_404s_a_missing_one() {
         "a non-root dir exposes its parent"
     );
 
-    // A non-existent path fails canonicalisation -> a clean 404.
     let (status, _) = t
         .owner()
         .get("/api/admin/libraries/browse?path=/no/such/kroma/dir/xyz")
@@ -110,7 +103,6 @@ async fn library_browse_reads_a_real_directory_and_404s_a_missing_one() {
 async fn library_rename_takes_the_no_scan_path() {
     let t = test_app();
     let id = seed_library(&t.state, "Ancien");
-    // Renaming (no `folders` key) does not flag a rescan -> 204.
     let (status, _) = t
         .owner()
         .patch(
@@ -123,7 +115,6 @@ async fn library_rename_takes_the_no_scan_path() {
     let (_, body) = t.owner().get("/api/admin/libraries").await;
     let lib = &body["libraries"].as_array().unwrap()[0];
     assert_eq!(lib["name"], json!("Nouveau"));
-    // "shows" maps to the "tv" card label.
     assert_eq!(lib["kind"], json!("tv"));
 }
 
@@ -131,11 +122,9 @@ async fn library_rename_takes_the_no_scan_path() {
 async fn library_delete_and_scan_guard_branches() {
     let t = test_app();
 
-    // Deleting an unknown library is a 404 (returned before any rescan spawn).
     let (status, _) = t.owner().delete("/api/admin/libraries/ghost").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
-    // Both delete + scan are library.manage-gated (guard runs before scan spawn).
     let m = t.member("libmanage-member").1;
     let (status, _) = t
         .signed_in(&m)
@@ -154,7 +143,6 @@ async fn admin_user_permission_edit_and_last_owner_guard() {
     let t = test_app();
     let (member_id, _) = t.member("grant");
 
-    // Promote the member to also manage libraries.
     let (status, _) = t
         .owner()
         .patch(
@@ -176,7 +164,6 @@ async fn admin_user_permission_edit_and_last_owner_guard() {
         .iter()
         .any(|p| p == "library.manage"));
 
-    // Stripping the sole owner of users.manage is barred (would lock out admin).
     let (status, _) = t
         .owner()
         .patch(

@@ -131,13 +131,10 @@ mod tests {
         seed_user(&state, "u1");
         db::mark_watched(&state.db, "u1", &ep).unwrap();
 
-        // The watched episode drags its whole show into the exclusion set.
         let seen = seen_ids(&state.db, "u1", &[]);
         assert!(seen.contains(&ep) && seen.contains(&show));
         assert!(!seen.contains("m1"));
 
-        // Recent plays come from the caller and land in the same set (a movie has
-        // no parent, so it adds nothing else).
         let seen = seen_ids(&state.db, "u1", &["m1".to_string()]);
         assert!(seen.contains("m1"));
     }
@@ -145,13 +142,10 @@ mod tests {
     #[test]
     fn rank_scores_normalize_the_trending_rank_to_0_1() {
         let scores = rank_scores(vec!["hot".into(), "warm".into(), "cool".into()]);
-        // Top of the list scores 1.0, the tail scales down by rank, and anything
-        // never played is simply absent (the blend reads that as 0.0).
         assert_eq!(scores.get("hot").copied(), Some(1.0));
         assert!(scores["warm"] < 1.0 && scores["cool"] < scores["warm"]);
         assert!(scores["cool"] > 0.0);
         assert!(!scores.contains_key("ghost"));
-        // An empty trending list yields no scores (and no division by zero).
         assert!(rank_scores(Vec::new()).is_empty());
     }
 }

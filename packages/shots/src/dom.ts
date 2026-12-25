@@ -3,23 +3,15 @@ import { chromium } from 'playwright';
 import type { Capture, Screen } from './shot';
 import type { Target } from './targets';
 
-// The brand intro plays on a cold launch and is an OVERLAY over an app tree that
-// is already mounted, so a run that skips this photographs the splash while the
-// DOM underneath reports the right screen. sessionStorage, in the TV shells
-// (BrandIntro.web.tsx).
+// The intro covers an app that is already mounted, so a run that plays it photographs the splash.
 const INTRO_SEEN_KEY = 'kroma:intro-seen';
 
-// Mirrored by the TV router on every navigation while `import.meta.env.DEV`,
-// and read back when the provider first mounts. Seeding it is what lets a shot
-// name a screen on a device whose router has no address bar.
+// The TV router reads this back in development: it has no address bar.
 const DEV_NAV_KEY = 'kroma:dev-nav';
 
 const KEY_SETTLE_MS = 340;
 
-/** A signed-in session to seed into localStorage, as a JSON object of
- * `{ "kroma.session": "…", … }` lifted off a device that is already signed in.
- * Every screen worth photographing sits behind a profile, and a TV cannot be
- * signed in from the outside. */
+/** A television cannot be signed in from outside, so a session is lifted off a device that is. */
 function seedEntries(seedPath: string | undefined): Record<string, string> {
   if (!seedPath) {
     return {};
@@ -38,8 +30,7 @@ function seedEntries(seedPath: string | undefined): Record<string, string> {
   return entries;
 }
 
-// The router restores the whole stack, so the screen is pushed on top of home:
-// that is what leaves Back somewhere to go, exactly as a viewer would have it.
+// On top of home, so that Back has somewhere to go.
 function navStack(screen: Screen): string {
   const top = { name: screen.route, params: screen.params };
   const stack = screen.route === 'home' ? [top] : [{ name: 'home' }, top];
@@ -95,8 +86,6 @@ export async function captureDom({ target, screen, file, ...asked }: Capture): P
   }
 }
 
-// What the frame actually says, so a run that photographed the wrong screen is
-// obvious from the log instead of from the image.
 async function onScreen(page: {
   locator: (selector: string) => { innerText: () => Promise<string> };
 }): Promise<string> {
@@ -104,8 +93,7 @@ async function onScreen(page: {
   return text.replace(/[^\S\n]{0,64}\n+[^\S\n]{0,64}/g, ' · ').slice(0, 120);
 }
 
-// A dev port is a squattable thing, and photographing whatever else answered is
-// the one failure that looks like success. Every shell titles itself KROMA.
+// Another program may answer on a dev port. Every shell titles itself KROMA.
 export async function assertKroma(
   page: { title: () => Promise<string> },
   target: Target,

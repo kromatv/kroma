@@ -1,9 +1,3 @@
-// What a resizable group publishes to its panels and its seams.
-//
-// Yoga has no `:first-child` and there is no DOM to walk, so a part's place in
-// the group is handed to it explicitly, one provider per child: a panel is told
-// its index and a handle the seam it sits on. See DESIGN.md §2.
-
 import { createContext } from 'react';
 import type { GroupOrientation } from '#ui/lib/parts/group-shape';
 import { partContext } from '#ui/lib/parts/part-context';

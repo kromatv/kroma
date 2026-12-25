@@ -156,7 +156,6 @@ mod tests {
     #[test]
     fn status_transitions_set_and_clear_resolver_fields() {
         let p = pool();
-        // resolved_by FKs users, so the acting admin must be a real account.
         let admin = crate::create_user(&p, "admin@test.dev", "admin", "h", &[])
             .unwrap()
             .id;
@@ -191,7 +190,6 @@ mod tests {
     #[test]
     fn list_scopes_to_one_reporter_and_delete_removes() {
         let p = pool();
-        // reported_by FKs users, so the reporter must be a real account.
         let alice = crate::create_user(&p, "a@test.dev", "alice", "h", &[])
             .unwrap()
             .id;

@@ -1,7 +1,3 @@
-// The listening panel: what the user sees while the app holds the
-// microphone. The platform half (the microphone itself, and how the words
-// arrive) is a backend the shell registers; see `#tv/shared/search/voice-search`.
-
 import { useLocale, useT } from '@kromatv/ui';
 import {
   Box,
@@ -52,7 +48,6 @@ export function TvVoiceSearch({
         </Box>
       </Box>
 
-      {/* The recogniser itself: no UI of its own, the panel is all there is. */}
       <Session onText={hear} onDone={onDone} locale={locale} />
 
       <Dialog.Actions>

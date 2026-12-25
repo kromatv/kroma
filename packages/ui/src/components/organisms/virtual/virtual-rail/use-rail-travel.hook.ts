@@ -16,9 +16,7 @@ interface Travel {
 
 type Report = (index: number) => void;
 
-// Stable, so the tiles never rebuild when the row grows: one function, always
-// seeing the current pitch and count. Not `useEffectEvent`, whose new closure
-// per render moves every tile's `onFocus` and rebuilds the row.
+// Not `useEffectEvent`: a new closure per render would rebuild every tile of the row.
 function useSelect(motion: RailMotion, report: Report, travel: Travel) {
   const { scoped, count, pitch, grow } = motion;
   const { onEndReached, edgeMargin = 1 } = travel;
@@ -28,15 +26,13 @@ function useSelect(motion: RailMotion, report: Report, travel: Travel) {
     if (index >= count - 1 - OVERSCAN) {
       onEndReached?.();
     }
-    // A real scroller owns its position: the browser reveals a tab-focused
-    // tile itself, and a tap must not yank the row out from under the finger.
+    // The platform owns a real scroller's position: the browser shows a focused tile itself, and a
+    // tap must not move the row.
     if (!scoped) {
       return;
     }
     report(index);
-    // Only a PRESS moves the row: the navigator focuses whatever the cursor
-    // enters, so scrolling on every focus change made the row creep sideways
-    // under a wandering pointer.
+    // Only a press moves the row: the navigator focuses whatever the cursor enters.
     if (keyed()) {
       followTile(motion, index, edgeMargin * pitch);
     }
@@ -61,8 +57,7 @@ export function useRailTravel(motion: RailMotion, travel: Readonly<Travel>) {
     }
   };
 
-  // A screenful less a tile, so the row overlaps itself by one. In PITCHES:
-  // paging by the authored width left the row a fraction of a tile out of step.
+  // In pitches: the authored width left the row a fraction of a tile out of step.
   const page = (direction: 1 | -1) => {
     const step = Math.max(pitch, measured.current - pitch);
     const target = moveRail(motion, at.current + direction * step);

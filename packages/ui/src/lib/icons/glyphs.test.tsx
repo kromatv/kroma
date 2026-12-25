@@ -17,8 +17,8 @@ import {
 
 afterEach(cleanup);
 
-// `IconName` is derived from the package's export names by a type-level copy of
-// `slugOf`; these guard that derivation and fail the typecheck, not the test run.
+// `tsc` checks these: `IconName` comes from the package's export names by a copy of `slugOf` in
+// types.
 
 type Assert<T extends true> = T;
 type Has<N extends string> = N extends IconName ? true : false;
@@ -69,8 +69,6 @@ describe('the icon set', () => {
   });
 
   it('falls back instead of throwing on a name that does not exist', () => {
-    // A literal would not compile, so the guard is exercised as a name arriving
-    // from data would be: an unproven string.
     const fromData: string = 'not-a-real-icon';
     expect(hasGlyph(fromData)).toBe(false);
     expect(glyphFor(fromData)).toBe(FALLBACK);
@@ -91,8 +89,6 @@ describe('the icon set', () => {
     const { container } = render(<Icon name="check" size={40} thickness={1.5} />);
     const svg = container.querySelector('svg');
     expect(svg?.getAttribute('width')).toBe('40');
-    // The two Tabler packages disagree on the prop name for the weight (see
-    // icons/stroke-prop.ts); either way it must reach the element.
     expect(svg?.getAttribute('stroke-width')).toBe('1.5');
   });
 
@@ -100,8 +96,6 @@ describe('the icon set', () => {
     const named = 'lantern-of-the-workbench';
     const before = iconNames().length;
     expect(hasGlyph(named)).toBe(false);
-    // Resolution is memoized, so the fallback this leaves behind is the one the
-    // widened set has to displace.
     expect(glyphFor(named)).toBe(FALLBACK);
 
     const expanded = createGlyphSet({ ...RAW, IconLanternOfTheWorkbench: () => null });

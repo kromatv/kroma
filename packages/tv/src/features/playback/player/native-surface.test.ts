@@ -42,8 +42,6 @@ describe('revealNativeSurface', () => {
     expect(mounted.style.background).toBe('rgb(0, 0, 0)');
   });
 
-  // The player mounts before its stage on some shells, so the chain is read as
-  // it is rather than assumed complete.
   it('skips a link in the chain that is not mounted', () => {
     expect(document.getElementById('root')).toBeNull();
 

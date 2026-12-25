@@ -2,10 +2,8 @@ import type { Look } from '#site/lib/house/view';
 
 const FARTHEST = 30;
 
-/** Degrees for a finger that crosses the whole picture. */
 const ACROSS = 75;
 
-/** Seconds that the house stays as it was turned. */
 const HOLDS = 2.5;
 
 const POINTED = { yaw: 5, pitch: 1.6 } as const;

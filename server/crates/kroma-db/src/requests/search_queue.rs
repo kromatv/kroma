@@ -159,8 +159,6 @@ mod tests {
 
     #[test]
     fn wanted_searchable_puts_the_freshest_air_date_first() {
-        // The whole point of the ordering: a weekly show's new episode must not
-        // queue behind a years-old gap no pass will ever close.
         let p = pool();
         insert_request(&p, &new_req("r1", RequestKind::Show, 1396, None), 1000).unwrap();
         let mk = |id: &str, episode: u32, air: &str| WantedRow {
@@ -229,7 +227,6 @@ mod tests {
         );
         drop(conn);
 
-        // A second fruitless attempt costs twice the base, a third three times.
         schedule_next_search(&p, &ids, 11_000, 1000).unwrap();
         let conn = p.get().unwrap();
         assert!(wanted_searchable(&conn, "2026-07-05", 12_500, 10)
@@ -290,8 +287,6 @@ mod tests {
 
     #[test]
     fn wanted_searchable_gates_unreleased_movies() {
-        // A movie's wanted row carries its release date as air_date, with
-        // season/episode NULL.
         let p = pool();
         insert_request(&p, &new_req("m1", RequestKind::Movie, 603, None), 1000).unwrap();
         let mk = |id: &str, air: Option<&str>| WantedRow {

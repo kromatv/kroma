@@ -40,7 +40,6 @@ export function createAccountStorage(backend?: SessionStorage | null) {
   };
 }
 
-// Browser convenience functions resolve the platform store on each call; they own no state.
 export const {
   loadSession,
   saveSession,

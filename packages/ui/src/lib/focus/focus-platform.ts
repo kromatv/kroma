@@ -1,8 +1,5 @@
-// Who holds the television's focus while a platform chrome (tvOS's own search
-// field and keyboard) is on screen: two engines cannot both own the ring, so
-// the chrome says which one does and the scope answers. Its own module for the
-// same reason as focus-presence: the scope and the chrome both reach it without
-// importing each other.
+// Two engines cannot both own the ring: while tvOS's search field and keyboard are on screen, the
+// chrome says which one does.
 
 import {
   createContext,
@@ -63,8 +60,6 @@ function usePlatformFocus(owner: FocusOwner | null, onEdge?: EdgeHandler): void 
 
 interface PlatformFocusState {
   owner: FocusOwner | null;
-  /** For <NavigatorRoot>, whose directions are wider than the four a
-   *  chrome is told about. */
   onEdge: (direction: string) => void;
   host: PlatformFocusHost;
 }
@@ -73,8 +68,8 @@ interface PlatformFocusState {
  * provides to whatever chrome is drawn inside it. */
 function usePlatformFocusHost(): PlatformFocusState {
   const [owner, setOwner] = useState<FocusOwner | null>(null);
-  // A ref, not state: a chrome's handler is usually an inline closure, and a
-  // scope that re-rendered on every one of them would rebuild the navigator.
+  // A ref: a chrome's handler is often an inline closure, and state would rebuild the navigator
+  // for each one.
   const edge = useRef<EdgeHandler | null>(null);
   const host = useMemo<PlatformFocusHost>(
     () => ({

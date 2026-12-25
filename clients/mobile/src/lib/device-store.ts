@@ -1,6 +1,5 @@
-// React Native has no `localStorage`, so without this every per-device
-// preference @kromatv/client persists is a silent no-op. Credentials stay in
-// SecureStore, see storage.ts.
+// React Native has no `localStorage`, so without this @kromatv/client keeps no preference of the
+// device.
 
 import type { SessionStorage } from '@kromatv/client';
 import { Directory, File, Paths } from 'expo-file-system';

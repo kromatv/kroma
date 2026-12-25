@@ -43,14 +43,10 @@ mod tests {
 
     #[test]
     fn a_multibyte_template_is_not_split_mid_character() {
-        // Definitions carry accented and CJK literals. The lexer advances by
-        // UTF-8 length on purpose: slicing mid-character would panic.
         let c = ctx();
         assert_eq!(render("&q=Téléchargé", &c), "&q=Téléchargé");
         assert_eq!(render("&q=ダウンロード", &c), "&q=ダウンロード");
-        // ...including around an action.
         assert_eq!(render("é{{ .Keywords }}é", &c), "éthe matrix 1999é");
-        // ...and inside a broken one, where the fallback returns the source.
         unchanged("é{{ if .Config.freeleech }}é");
     }
 
@@ -59,7 +55,6 @@ mod tests {
         let c = ctx();
         assert_eq!(render("", &c), "");
         assert_eq!(render("/browse.php?x=1", &c), "/browse.php?x=1");
-        // A lone brace is text, not the start of an action.
         assert_eq!(render("a{b}c", &c), "a{b}c");
     }
 

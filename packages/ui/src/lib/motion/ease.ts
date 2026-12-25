@@ -1,8 +1,5 @@
-// The motion tokens' bezier curves, compiled once into the two forms the kit
-// animates with. `motion.bezier.*` is control points, since the CSS generator
-// turns them into `cubic-bezier(...)` custom properties and cannot import
-// react-native to do it. Compiling here once keeps the cast a readonly tuple
-// needs to satisfy `Easing.bezier`'s four positional parameters in one place.
+// `motion.bezier.*` holds control points, as the CSS generator cannot import react-native to build
+// a curve.
 
 import { Easing, type EasingFunction } from 'react-native';
 import { motion } from '#ui/core/tokens';

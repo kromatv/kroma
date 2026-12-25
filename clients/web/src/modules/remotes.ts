@@ -96,10 +96,6 @@ export function createRuntimeRemotes(listModules: () => Promise<readonly ModuleI
     disposed: false,
   };
 
-  /** Load any not-yet-loaded frontend remotes into `registry` and return the ids
-   *  newly registered. Each entry is handed only what it declared it reads as it
-   *  loads; a module that runs code at start (`setup`, `exports`) gets the full
-   *  set first. Re-callable, best-effort, and a no-op during SSR. */
   async function loadRuntimeRemotes(
     registry: ModuleRegistry,
     given: RemoteLoaders = shelf.loaders,
@@ -117,12 +113,8 @@ export function createRuntimeRemotes(listModules: () => Promise<readonly ModuleI
   return {
     loadRuntimeRemotes,
     ready: () => shelf.shared.ready(shelf.loaders),
-    /** Whether this module's frontend was loaded as a runtime remote. */
     isLoadedRemote: (id: string) => shelf.loaded.has(id),
-    /** Whether this module's frontend came from the entry `kroma dev` serves. */
     isDevRemote: (id: string) => shelf.dev.has(id),
-    /** Forget a remote so a later reinstall re-loads it; the already-loaded code
-     *  stays in memory. */
     forgetRemote: (id: string) => forget(shelf, id),
     dispose() {
       shelf.disposed = true;

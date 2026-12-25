@@ -1,13 +1,7 @@
-// The deep legacy tier (Chromium 47: Tizen 3.0, the 2017 sets). A post-build
-// pass the ordinary legacy tier does not need, run on the emitted files so it
-// sees the final bundle whatever the plugin order was. `flatten-css.ts` is its
-// other half, on the stylesheet.
-//
-// Babel lowers the JS to the tier's floor. rolldown emits es2015 and esbuild
-// refuses to lower block scoping at all, so Babel is the only transpiler in
-// the repo that reaches M47. The explicit class transform is not redundant
-// with preset-env: the bundle is a sloppy-mode IIFE, where `class` is M49,
-// not the M42 preset-env assumes from strict-mode module semantics.
+// For Chromium 47 (Tizen 3.0, the 2017 sets), on the emitted files. Babel is the only transpiler
+// here that reaches it: esbuild refuses to lower block scoping. The class transform is stated
+// because the bundle is sloppy mode, where `class` is Chromium 49 and not the 42 preset-env
+// assumes.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { type TransformOptions, transformAsync } from '@babel/core';
@@ -18,7 +12,6 @@ import transformClasses from '@babel/plugin-transform-classes';
 // @ts-expect-error -- untyped package
 import presetEnv from '@babel/preset-env';
 import { parse } from 'acorn';
-// Ships no types; it is a babel plugin factory and only ever passed to babel.
 // @ts-expect-error -- untyped package
 import polyfillCorejs3 from 'babel-plugin-polyfill-corejs3';
 import { build } from 'esbuild';
@@ -26,8 +19,7 @@ import { walkTree } from './ast-walk.ts';
 
 const COREJS = '3.40';
 
-// Modules, not names: babel resolves a named plugin from the cwd, which during
-// a build is the shell's directory rather than this package's.
+// Modules, not names: babel resolves a name from the current directory, which is the shell's.
 function babelPass(
   code: string,
   path: string,
@@ -78,7 +70,7 @@ export async function trimCorejs(path: string, chrome: number, minify = true): P
     throw new Error(`deep-tier: core-js injection failed for ${path}`);
   }
   writeFileSync(path, injected.code);
-  // Injection emits bare `require`s; nothing resolves them but a bundler.
+  // The polyfills come in as `require`s only a bundler resolves.
   await bundleInPlace(path, minify);
 }
 

@@ -1,10 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-// The scrub half of the seek gesture: `scrub` drives a live preview from an
-// absolute position (a mouse click / drag on the progress bar, or the shared
-// chrome's scrub), or drops it given null, and `commit` issues the seek on release. Only ONE real seek
-// is ever issued per gesture, so a drag never rebuffers per-move and lands
-// exactly.
+// One seek per gesture, on release, so a drag never buffers on every move.
 
 export interface SeekDeps {
   duration: () => number;
@@ -20,7 +16,7 @@ export interface SeekGesture {
 export function useSeekGesture({ duration, seekTo }: SeekDeps): SeekGesture {
   const [preview, setPreview] = useState<number | null>(null);
   const previewRef = useRef<number | null>(null);
-  // Mirrored into a ref so the gesture handlers can read it synchronously.
+  // In a ref, so the handlers read it at once.
   const updatePreview = (v: number | null) => {
     previewRef.current = v;
     setPreview(v);
@@ -41,7 +37,7 @@ export function useSeekGesture({ duration, seekTo }: SeekDeps): SeekGesture {
 
   const scrub = (absSec: number | null) => updatePreview(absSec === null ? null : clamp(absSec));
 
-  // Flush a pending seek if the player unmounts mid-gesture.
+  // A seek still pending when the player goes.
   useEffect(
     () => () => {
       const target = previewRef.current;

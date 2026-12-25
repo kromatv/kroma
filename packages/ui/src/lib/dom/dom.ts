@@ -1,11 +1,5 @@
-// The one place the shared code is allowed to ask for the DOM.
-//
-// Most of the kit renders through React Native and never touches a document.
-// A few pieces genuinely are browser features (the player's CSS keyframes, Web
-// Audio leveling, the scrub-bar's visibility listener) with nothing to do on a
-// television or a phone. An unguarded `document.addEventListener` is a
-// ReferenceError there, which React Native turns into SIGABRT - so the check
-// lives here, once, as "is there a document?" rather than "does this crash?".
+// Asks if there is a document: an unguarded `document` is a ReferenceError on a television, which
+// React Native turns into SIGABRT.
 
 import { directionOf } from '@kromatv/i18n';
 

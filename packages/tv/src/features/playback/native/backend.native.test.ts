@@ -1,6 +1,3 @@
-// The native playback backend (Apple TV, Android TV): expo-video is the platform
-// player, so the only decision is direct playback versus a server remux.
-
 import type { MediaItem } from '@kromatv/client/media';
 import { NATIVE_TV_CAPS, type PlayEnv } from '@kromatv/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -87,8 +84,7 @@ describe('the one question it asks', () => {
   it('asks about THIS platform’s player, and tells it what this set opens', () => {
     rn.os = 'ios';
     plan();
-    // AVFoundation and Media3 disagree about containers: AVPlay demuxes Matroska,
-    // AVFoundation does not.
+    // AVPlay demuxes Matroska, AVFoundation does not.
     expect(nativeDirectPlayable).toHaveBeenCalledWith(item, 'ios', caps);
 
     rn.os = 'android';
@@ -130,8 +126,6 @@ describe('the one question it asks', () => {
   });
 
   it('never reports a transcode, because the audio is never re-encoded', () => {
-    // The native players decode AC-3 / E-AC-3, so the server's master is
-    // stream-copied either way.
     for (const answer of [true, false]) {
       nativeDirectPlayable.mockReturnValue(answer);
       expect(plan().playbackMode).not.toBe('transcode');
@@ -182,7 +176,6 @@ describe('what the plan reports', () => {
     const remux = plan().rebuildKey;
     expect(direct).not.toBe(remux);
 
-    // And on nothing else: a rebuild mid-film is a black frame and a re-seek.
     rn.os = 'android';
     expect(plan().rebuildKey).toBe(remux);
   });
@@ -220,8 +213,6 @@ describe('the libVLC engine', () => {
     expect(plan('vlc')).toMatchObject({ eng: 'vlc', surface: 'vlc', playbackMode: 'direct' });
   });
 
-  // It carries its own decoders, so routing it through the remux would spend the
-  // server's CPU working around a limit this engine does not have.
   it('takes the original file even for what the platform player refuses', () => {
     vlc.available = true;
     nativeDirectPlayable.mockReturnValue(false);

@@ -9,9 +9,6 @@ import { mediaItem } from '#tv/shared/media.fixtures';
 import { ExpoVideoEngine } from './expo-video-engine';
 import { type FakeVideoPlayer, players } from './expo-video.fixture';
 
-// The native expo-video backend (AVPlayer on Apple TV, Media3 on Android TV),
-// driven against a fake `createVideoPlayer` recording the players it hands out.
-
 vi.mock('expo-video', async () => {
   const { fakeCreateVideoPlayer } = await import('./expo-video.fixture');
   return { createVideoPlayer: fakeCreateVideoPlayer };
@@ -91,13 +88,11 @@ describe('ExpoVideoEngine construction', () => {
   it('master mode opens the anchored remux at the resume point', () => {
     const { e } = make({ direct: false, startSec: 300, initialRendition: 2 });
     expect(current(e).uri).toBe('master:ev1:false:300:2');
-    // The anchor is the resume: the master's own clock restarts at 0.
+    // The master's own clock starts again at 0.
     expect(e.position()).toBe(300);
   });
 
   it('tells the surface about the player BEFORE starting it', () => {
-    // <VideoView> still renders whatever this player replaced, so announcing
-    // late costs a frame of picture.
     const listeners = fakeListeners();
     let playsAtAnnounce = -1;
     listeners.onSurfaceChange = vi.fn(() => {
@@ -128,7 +123,7 @@ describe('ExpoVideoEngine construction', () => {
 describe('ExpoVideoEngine resume seek', () => {
   it('direct: holds the resume seek until the player reports ready', () => {
     const { e, listeners } = make({ direct: true, startSec: 42 });
-    // Seeking a player that has no duration yet is dropped by AVFoundation.
+    // AVFoundation drops a seek on a player with no duration.
     expect(current(e).currentTime).toBe(0);
     current(e).emit('statusChange', { status: 'readyToPlay' });
     expect(current(e).currentTime).toBe(42);
@@ -164,8 +159,7 @@ describe('ExpoVideoEngine event mapping', () => {
 
   it('takes the buffer off the event, so a player that throws still reports one', () => {
     const { e, listeners } = make({ direct: true });
-    // Reading the property back off a player mid-swap throws, and the engine
-    // answers a throw with 0 - which the seek bar draws as nothing buffered.
+    // Read in the middle of a swap, the property throws.
     Object.defineProperty(current(e), 'bufferedPosition', {
       get() {
         throw new Error('released');
@@ -191,7 +185,7 @@ describe('ExpoVideoEngine event mapping', () => {
     expect(direct.e.duration()).toBe(5400);
     expect(direct.listeners.onDuration).toHaveBeenCalledWith(5400);
 
-    // The master's duration is the remaining anchored span, not the runtime.
+    // The master's duration is what is left after its anchor.
     const master = make({ direct: false, startSec: 300 });
     current(master.e).duration = 12;
     current(master.e).emit('timeUpdate', { currentTime: 1 });
@@ -342,7 +336,6 @@ describe('ExpoVideoEngine seeking', () => {
     edge.e.seekTo(300 + NATIVE_SEEK_AHEAD);
     expect(current(edge.e).replaced).toEqual([]);
 
-    // One second past it outruns the continuous remux and stalls.
     const past = make({ direct: false, startSec: 300 });
     past.e.seekTo(300 + NATIVE_SEEK_AHEAD + 1);
     expect(current(past.e).replaced).toEqual(['master:ev1:false:361:0']);
@@ -360,7 +353,6 @@ describe('ExpoVideoEngine seeking', () => {
     const { e, listeners } = make({ direct: false, startSec: 300 });
     const player = current(e);
     e.seekTo(120);
-    // A swap would mean a new <VideoView> and a black frame for the handover.
     expect(players).toHaveLength(1);
     expect(current(e)).toBe(player);
     expect(listeners.onSurfaceChange).toHaveBeenCalledTimes(1);
@@ -579,8 +571,7 @@ describe('ExpoVideoEngine audio', () => {
 
 describe('ExpoVideoEngine player lifetime', () => {
   it('pauses a retired player at once but releases it a beat later', () => {
-    // Releasing it at once is a use-after-free: <VideoView> holds it as a prop
-    // until React re-renders, and a released shared object takes the UI down.
+    // <VideoView> holds the old player until React draws again.
     vi.useFakeTimers();
     const { e } = make({ direct: false, startSec: 300 });
     const first = current(e);
@@ -594,9 +585,6 @@ describe('ExpoVideoEngine player lifetime', () => {
   });
 
   it('releases at once when the ENGINE is destroyed, not a beat later', () => {
-    // Switching engines: whatever replaces this one opens its own decoder
-    // immediately, and a 2 GB television cannot hold two. There is no successor
-    // <VideoView> to wait for here, so the grace above buys nothing.
     vi.useFakeTimers();
     const { e } = make({ direct: true, startSec: 0 });
     const player = current(e);
@@ -607,7 +595,7 @@ describe('ExpoVideoEngine player lifetime', () => {
   });
 
   it('a retired player cannot write over the one that replaced it', () => {
-    // AVFoundation reports a failed track load many seconds late.
+    // AVFoundation reports a failed track many seconds late.
     const { e, listeners } = make({ direct: false, startSec: 300 });
     const first = current(e);
     first.replaceThrows = true;
@@ -625,8 +613,7 @@ describe('ExpoVideoEngine player lifetime', () => {
   });
 
   it('reading a released player returns nothing rather than throwing', () => {
-    // A property read on a released shared object throws, and from an event
-    // callback that would unmount the player mid-film.
+    // A released shared object throws on a read.
     const { e } = make({ direct: false, startSec: 300 });
     current(e).throwOnRead = true;
     expect(() => e.bufferedEnd()).not.toThrow();
@@ -723,7 +710,6 @@ describe('what the stats panel asks the engine', () => {
     expect(rows['Frame rate']).toBe('23.98 fps');
     expect(rows.Bitrate).toBe('42.0 Mb/s');
     expect(rows.Range).toBe('HLG');
-    // Playing at 1x is not a fact worth a row, and the device CAN decode it.
     expect(rows.Rate).toBeUndefined();
     expect(rows.Decoder).toBeUndefined();
   });
@@ -748,7 +734,6 @@ describe('what the stats panel asks the engine', () => {
     const rows = rowsOf(e);
     expect(rows.Decoder).toBe('unsupported');
     expect(rows.Rate).toBe('1.5x');
-    // Nothing the track left null is invented.
     expect(rows.Track).toBeUndefined();
     expect(rows['Track size']).toBeUndefined();
     expect(rows.Bitrate).toBeUndefined();

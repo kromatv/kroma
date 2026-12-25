@@ -235,14 +235,13 @@ mod tests {
 
     #[test]
     fn pbkdf2_known_vector() {
-        // RFC 6070-style vector for PBKDF2-HMAC-SHA256:
         // P="password", S="salt", c=1, dkLen=32.
         let dk = pbkdf2_sha256(b"password", b"salt", 1);
         assert_eq!(
             hex::encode(dk),
             "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b"
         );
-        // c=2 vector.
+        // The same, c=2.
         let dk2 = pbkdf2_sha256(b"password", b"salt", 2);
         assert_eq!(
             hex::encode(dk2),
@@ -252,7 +251,7 @@ mod tests {
 
     #[test]
     fn hmac_known_vector() {
-        // RFC 4231 test case 2: key="Jefe", data="what do ya want for nothing?".
+        // RFC 4231, test case 2.
         let mac = hmac_sha256(b"Jefe", b"what do ya want for nothing?");
         assert_eq!(
             hex::encode(mac),

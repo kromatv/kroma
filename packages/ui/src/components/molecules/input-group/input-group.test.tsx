@@ -45,10 +45,6 @@ describe('<InputGroup>', () => {
     ['sm', '13.5px'],
     ['md', '16px'],
   ] as const)('gives the entry the %s shell the group was asked for', (size, fontSize) => {
-    // The shell's height, corner and padding all come from the Root, so the
-    // entry inside it has to be told the same size or the group is one size
-    // and its text another. Off a handset, where the zoom floor would lift the
-    // sm ink to 16 and stop it reporting the size.
     pinDesignWidth(breakpoint.md);
     render(
       <InputGroup.Root label="Amount" size={size}>
@@ -62,7 +58,6 @@ describe('<InputGroup>', () => {
   it('lays the addons out by `align`, not by the order they were written', () => {
     render(
       <InputGroup.Root label="Amount">
-        {/* Deliberately back to front. */}
         <InputGroup.Addon align="inline-end">
           <Text>USD</Text>
         </InputGroup.Addon>
@@ -143,8 +138,6 @@ describe('<InputGroup>', () => {
         </InputGroup.Addon>
       </InputGroup.Root>,
     );
-    // By the shell's own padding minus the inset, so a ghost button's fill
-    // stops exactly where the well does.
     expect(declared(screen.getByLabelText('Test'), 'margin-right')).toBe('-6px');
   });
 

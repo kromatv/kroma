@@ -35,7 +35,6 @@ interface NodeProps {
 }
 
 interface WatchedProps extends NodeProps {
-  /** Whether anything draws the state. A node nobody watches never re-renders for it. */
   watched: boolean;
 }
 

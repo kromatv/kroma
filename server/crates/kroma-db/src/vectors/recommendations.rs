@@ -60,11 +60,8 @@ pub fn similar_items_from(
     };
     let mut items = hydrate(pool, &ranked)?;
     items.truncate(n);
-    // Embeddings can be sparse or absent (a fresh library before the embed stage
-    // runs, an un-embedded title, or - for a series - an episode id, which carries
-    // no vector of its own), which would leave the player's "up next" rail nearly
-    // empty. Top up with recently-added titles, excluding the seed + what we
-    // already have, so the rail always fills when the library has content.
+    // Some titles have no vector: a new library, or an episode, which never has one. Recent titles
+    // fill the row.
     if items.len() < n {
         let mut have: std::collections::HashSet<String> =
             items.iter().map(|i| i.id.clone()).collect();

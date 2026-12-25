@@ -15,12 +15,10 @@ export interface EntryIndex {
 type Commit = (next: DownloadEntry[]) => void;
 
 function useStoredIndex(allRef: RefObject<DownloadEntry[]>, show: (all: DownloadEntry[]) => void) {
-  // The index is readable without a session, so downloaded titles show up even
-  // when the app launches offline; reconciliation waits for the client.
   useEffect(() => {
     void (async () => {
       const stored = await readIndex();
-      // A fast adoption may have committed an entry already; never clobber it.
+      // An adoption may have committed an entry already.
       if (allRef.current.length === 0) {
         allRef.current = stored;
         show(stored);
@@ -82,8 +80,7 @@ function useDrop(allRef: RefObject<DownloadEntry[]>, commit: Commit) {
  *  each owner. `drop` deletes downloads for all their owners. */
 export function useEntries(account: DownloadAccount | null): EntryIndex {
   const [all, setAll] = useState<DownloadEntry[]>([]);
-  // Mirrors `all` for the handlers, keeping persistence out of the state
-  // updater: a reducer that also writes files runs twice under StrictMode.
+  // A state updater runs twice under StrictMode, so what writes files reads this instead.
   const allRef = useRef<DownloadEntry[]>([]);
 
   const commit = useCallback((next: DownloadEntry[]) => {

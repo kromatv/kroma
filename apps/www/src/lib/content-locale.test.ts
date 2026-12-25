@@ -23,8 +23,6 @@ describe('parseContentPath', () => {
     });
   });
 
-  // Matched against the locale list, not "the last dotted segment": a version
-  // number is part of the name, not a language.
   it('keeps a trailing segment that is not a locale in the name', () => {
     expect(parseContentPath('../../content/blog/release.2.mdx')).toEqual({
       name: 'release.2',

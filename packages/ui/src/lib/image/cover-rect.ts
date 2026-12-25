@@ -1,11 +1,9 @@
-// CSS `object-position` maths for React Native, whose <Image> only offers a
-// hard-centred `resizeMode="cover"`.
+// CSS `object-position` for React Native, whose <Image> only centres a cover.
 
 /** A CSS position string (`'50% 28%'`, `'50%'`, `'center top'`) as fractions. */
 export function parsePosition(value: string): { x: number; y: number } {
   const parts = value.trim().split(/\s+/);
   const x = axis(parts[0], 0.5);
-  // Per CSS, a single value sets the horizontal axis and centres the vertical one.
   const y = axis(parts[1], 0.5);
   return { x, y };
 }
@@ -63,6 +61,5 @@ export function coverRect(
   };
 }
 
-// Negating an exact zero offset yields -0, which lays out fine but reads
-// confusingly in snapshots and equality checks.
+// -0 lays out fine but fails equality checks.
 const noNegZero = (n: number) => (n === 0 ? 0 : n);

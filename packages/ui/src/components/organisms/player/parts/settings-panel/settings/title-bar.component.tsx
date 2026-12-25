@@ -41,7 +41,7 @@ export function TitleBar({ title, back, onClose, px }: Readonly<TitleBarProps>) 
         {title}
       </Text>
       {onClose ? (
-        // Pointer-only, controlled at `false`: the remote leaves with Back.
+        // Pointer only: `false` keeps it out of the platform's focus.
         <IconButton
           variant="ghost"
           diameter={px(44)}

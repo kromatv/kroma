@@ -66,7 +66,6 @@ interface ActionAsk extends TitleAsk {
   say: Say;
 }
 
-/** Following, unfollowing and searching the title, each said once done. */
 function useAct(say: Say) {
   const t = useT();
   const { busy, run } = useAsyncAction();

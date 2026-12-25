@@ -1,5 +1,3 @@
-// The native half of the video surface; see PlayerSurface.web.tsx for the other.
-
 import { type SurfaceRadius, useSurfaceRadius } from '@kromatv/ui';
 import { style } from '@kromatv/ui/kit';
 import { VideoView } from 'expo-video';
@@ -13,14 +11,12 @@ import { getVlcPlane } from '#tv/shared/playback/vlc-plane';
 
 const CLIP = style({ overflow: 'hidden' });
 export function PlayerSurface({ pb, title, pip }: Readonly<SurfaceProps>): ReactNode {
-  // <VideoView> is backed by an AVPlayerLayer, which a rounded ancestor does
-  // NOT clip; only clipping its own wrapper rounds the picture.
+  // A rounded ancestor does not clip an AVPlayerLayer.
   const radius = useSurfaceRadius();
   if (pb.surface === 'vlc') {
     return <VlcSurface pb={pb} title={title} radius={radius} />;
   }
-  // The engine replaces its player on every re-anchor, and `engineRef` is a ref,
-  // so `surfaceNonce` is what tells React to render the new one.
+  // `engineRef` is a ref, so `surfaceNonce` tells React that the engine has a new player.
   const engine = pb.engineRef.current as ExpoVideoEngine | null;
   const player = engine?.videoPlayer ?? null;
   if (!player) {
@@ -30,19 +26,16 @@ export function PlayerSurface({ pb, title, pip }: Readonly<SurfaceProps>): React
   return (
     <Animated.View style={[StyleSheet.absoluteFill, CLIP, { borderRadius: radius }]}>
       <VideoView
-        // expo-video binds its AVPlayer at mount: a swapped player needs a new view.
+        // expo-video binds its player at mount.
         key={pb.surfaceNonce}
         ref={attach}
         player={player}
         style={StyleSheet.absoluteFill}
         contentFit="contain"
-        // Android only, and load-bearing: Media3's default SurfaceView is composited
-        // from its own window, so a rounded parent does not clip it and the settings
-        // card's transform never reaches it - it punched a hole through the card and
-        // left the picture black. A TextureView draws inside the view hierarchy. The
-        // cost is HDR passthrough, which no card-shaped SurfaceView was delivering.
+        // Android: a SurfaceView is a window of its own that no parent clips or moves, and it left
+        // the settings card black. A TextureView costs HDR passthrough.
         surfaceType="textureView"
-        // The platform's controls would answer the remote before our chrome.
+        // The platform's controls would answer the remote before the chrome.
         nativeControls={false}
         accessibilityLabel={title}
         allowsPictureInPicture
@@ -53,8 +46,7 @@ export function PlayerSurface({ pb, title, pip }: Readonly<SurfaceProps>): React
   );
 }
 
-// libVLC binds to its own surface, so unlike <VideoView> the plane IS the player:
-// the engine cannot exist without it, and every event arrives here first.
+// libVLC binds to its surface, so the plane is the player: the engine cannot exist without it.
 function VlcSurface({
   pb,
   title,
@@ -62,9 +54,8 @@ function VlcSurface({
 }: Readonly<{ pb: Playback; title: string; radius: SurfaceRadius }>): ReactNode {
   const [Plane] = useState(getVlcPlane);
   const current = pb.engineRef.current;
-  // `surface` flips to vlc a render before the engine is rebuilt, so the ref still
-  // holds the outgoing player here. Checking the KIND rather than casting is what
-  // keeps that render from reading a source the old engine does not have.
+  // `surface` says vlc one render before the engine is rebuilt, so the kind is checked, not
+  // assumed.
   const engine = current?.kind === 'vlc' ? (current as VlcEngine) : null;
   if (!Plane || !engine) {
     return null;

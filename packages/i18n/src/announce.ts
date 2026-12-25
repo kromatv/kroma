@@ -18,10 +18,8 @@ export interface Announced {
   readonly complete?: readonly string[];
 }
 
-// A queue at module scope, on purpose: the chunk that carries a catalog
-// announces it the moment it evaluates, and this is the one module both it and
-// the engine can import without either waiting on the other. The engine drains
-// what arrived before it and takes every announcement after.
+// At module scope: a catalog's chunk announces it as it evaluates, and this is the one module both
+// it and the engine import without waiting on the other.
 const queue: Announced[] = [];
 let sink: ((announced: Announced) => void) | null = null;
 

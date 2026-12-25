@@ -65,7 +65,6 @@ export const EMPTY_DRAFT: RuleDraft = {
 
 const ADDRESS_RANGE = /^[0-9a-fA-F:.]+\/\d{1,3}$/;
 
-// `null` for an empty field, `undefined` for one that is not a port.
 function parsePort(input: string): number | null | undefined {
   const text = input.trim();
   if (!text) {

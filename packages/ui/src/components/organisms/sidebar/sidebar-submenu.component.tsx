@@ -59,8 +59,6 @@ function SubList({ entries }: Readonly<{ entries: readonly ReactNode[] }>) {
   );
 }
 
-/** A row that opens a list of its own under it, on a press or OK. Folded to
- *  icons, the press opens the sidebar too, so the list has room to show. */
 type SubmenuPairs = Pick<SidebarSubmenuProps, 'expanded' | 'defaultExpanded' | 'onExpandedChange'>;
 
 function useSubmenu(pairs: SubmenuPairs) {

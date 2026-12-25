@@ -1,5 +1,4 @@
-// Populated at build time by `propDocs` in clients/tv-build; Metro has no
-// equivalent and shows no prop docs.
+// Filled at build time by `propDocs`; Metro has none.
 
 export interface PropDoc {
   name: string;

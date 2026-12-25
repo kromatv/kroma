@@ -57,8 +57,6 @@ function statedBy(style: unknown, keys = new Set<string>()): Set<string> {
   return keys;
 }
 
-/** `delta` without what the caller's own `style` states, so a fill the caller
- *  chose holds while the control is pressed, the way it holds on hover. */
 function under(delta: ViewStyle | null, style: StyleProp<ViewStyle>): ViewStyle | null {
   if (!delta || style == null) {
     return delta;
@@ -125,22 +123,16 @@ function useFocusablePaint({ beneath, style, actionable, ...input }: PaintInput)
   const scope = useStyleScope();
   const { rest, resolve } = useRecipePaint(input);
 
-  // The recipe paints the control through its `root` slot, under the caller's
-  // own `style` so a one-off override still wins.
   const painted = usePair(usePair(beneath, rest.root), style);
-  // Only what the press ADDS, not the whole root: the press coat lands after the
-  // caller's `style`, so re-applying the resolved root there would revert a
-  // one-off override for as long as the finger is down.
+  // Only what the press adds: the whole root again would undo the caller's `style` while the
+  // finger is down.
   const pressDelta = under(deltaOf(rest.root, resolve(true).root), style);
   const paintedPressed = input.canPress ? pair(pressDelta, coatOf(style, 'press')) : null;
 
-  // Native renders the control as two views, so the half of the style that says
-  // how the parent places this control has to ride on the outer one; the web
-  // targets have a single view and keep the style whole.
+  // Native draws the control as two views, and what places it belongs on the outer one.
   const layers = controlLayers(painted, scope);
 
-  // Under `painted`, never over it: a control that states its own cursor - a
-  // resize seam asking for `col-resize` - has to keep it.
+  // Under `painted`, so a control that states its own cursor keeps it.
   const dressed = dressControl(painted, input.disabled, actionable);
 
   return {

@@ -8,8 +8,6 @@ import { seo } from '#site/lib/seo';
 import { m } from '#site/paraglide/messages';
 
 export const Route = createFileRoute('/privacy')({
-  // `head` runs outside React, but a message function resolves the ambient
-  // locale on its own, so the same `m.*()` calls work here.
   head: () =>
     seo({
       lang: getLocale(),

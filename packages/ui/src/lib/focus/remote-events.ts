@@ -2,8 +2,7 @@ import { type Direction, Directions } from '@kromatv/spatial-nav';
 import { type HWEvent, Platform } from 'react-native';
 import { isRemoteKeyUp } from '../keys/tv-remote';
 
-// Both Siri Remote input paths, clickpad and touch-surface swipes, land here:
-// they never fire for the same gesture.
+// Clickpad and touch-surface swipes: they never fire for the same gesture.
 const REMOTE: Record<string, Direction> = {
   up: Directions.UP,
   down: Directions.DOWN,

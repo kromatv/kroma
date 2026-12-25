@@ -23,9 +23,6 @@ interface ProgressRingProps extends RingProps {
   label?: string;
 }
 
-// SVG draws an arc from 3 o'clock; rotating the container starts it at 12. The
-// rotation lives on a View rather than on the <svg> so it is expressed once, in
-// React Native's transform vocabulary, on both platforms.
 const startAtTwelve = style({ transform: [{ rotate: RING_ROTATION }] });
 
 /** A thin circular progress arc (0..1), from 12 o'clock clockwise, for where a bar

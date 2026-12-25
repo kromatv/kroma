@@ -17,10 +17,8 @@ pub fn curl_available() -> bool {
         .is_ok_and(|output| output.status.success())
 }
 
-// Every option travels on stdin: argv is world-readable through `ps`, and these
-// requests carry an indexer's API key in a header and the download client's
-// password in a form field. `-q` must come first: it stops curl reading a
-// `~/.curlrc`, which any process running as this user could plant.
+// On stdin, because `ps` shows argv to everyone and these carry API keys and passwords. `-q` comes
+// first: it stops curl reading a `~/.curlrc` that another process could plant.
 fn curl_command() -> Command {
     let mut cmd = Command::new("curl");
     cmd.arg("-q").arg("--config").arg("-");

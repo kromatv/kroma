@@ -63,7 +63,6 @@ interface CueBandProps extends Pick<SubtitleRendererProps, 'appearance' | 'clear
 
 function CueBand({ text, appearance, clearance }: Readonly<CueBandProps>) {
   const scope = useStyleScope();
-  // Multi-line cues keep their hard breaks, which <Text> already does for newlines.
   const line = <Text style={subtitleStyle(appearance, scope)}>{text}</Text>;
 
   return (
@@ -79,10 +78,7 @@ function CueBand({ text, appearance, clearance }: Readonly<CueBandProps>) {
       px="8%"
       style={NO_POINTER}
     >
-      {/* CEA-708 has three layers: text, its background box, and the WINDOW the
-          cue sits in. The window is a container, so it only renders when
-          visible: an always-present wrapper would be a node + style array per
-          cue for nothing. */}
+      {/* Only when visible: an empty wrapper would be a node and a style per cue. */}
       {appearance.windowOpacity > 0 ? (
         <Box style={subtitleWindowStyle(appearance, scope)}>{line}</Box>
       ) : (

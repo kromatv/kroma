@@ -173,7 +173,6 @@ describe('coalescing a burst', () => {
     renderHook(() => useCatalogLiveRefresh('item', 'itm_1'));
     emit('item.updated', 'itm_1');
     vi.advanceTimersByTime(COALESCE_MS - 1);
-    // Refetching immediately would read the half-enriched record.
     expect(invalidateQueries).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(invalidateQueries).toHaveBeenCalledOnce();

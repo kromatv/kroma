@@ -133,9 +133,8 @@ function Progress({
 export type { ProgressProps };
 export { clamp01, Progress };
 
-// Shared by identity across every bar asking for the same paint: styleq keys its
-// compiled-style cache on the leaf object, so resolving one per render is a
-// guaranteed miss for every bar on a browse grid.
+// Shared by identity: styleq caches on the object, so one per render misses for every bar of a
+// grid.
 function layerStyle(color: ColorValue, corner: Corner, scope: StyleScope, opacity = 1) {
   return sharedStyle(
     `bar:${color}:${corner}:${opacity}`,

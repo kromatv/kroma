@@ -36,8 +36,7 @@ type Listed = { id: string; enabled?: boolean; places?: Record<string, unknown> 
 
 function hostOf(registry: ModuleRegistry, enabled: Listed) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  // The enabled flags come from `GET /api/modules`, which the slot reads through
-  // the shared ['modules'] query; seeding it keeps the test off the network.
+  // The slot reads the flags through the shared ['modules'] query.
   queryClient.setQueryData(['modules'], enabled);
   const client = {
     modules: { list: () => Promise.resolve(enabled), api: (id: string) => ({ id }) },

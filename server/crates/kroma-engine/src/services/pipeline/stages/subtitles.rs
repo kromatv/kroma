@@ -111,7 +111,6 @@ mod tests {
 
     #[test]
     fn one_text_track_among_image_ones_is_enough() {
-        // A disc rip usually carries PGS plus an SRT.
         let state = test_support::test_state();
         test_support::seed_movie(&state, "m4");
         set_subs(
@@ -152,8 +151,7 @@ mod tests {
             .find(|(id, _)| id == "m5")
             .map(|(_, sig)| sig)
             .expect("m5 is a subject");
-        // The seeded path does not exist on disk, so it signs as unreadable
-        // rather than as a `0:0` a real empty file would share.
+        // The seeded path is not on disk.
         assert_eq!(sig, crate::db::pipeline::UNREADABLE_SIG);
     }
 

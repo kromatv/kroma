@@ -1,10 +1,5 @@
-// What the JS heap is holding, web (Tizen / webOS / desktop / browser).
-//
-// `performance.memory` is a Chromium extension, never standardised and absent
-// from Firefox and Safari - but every engine this tier actually ships on is
-// Chromium, including the televisions, which is exactly where the number is
-// worth having. Absent, it reports nothing rather than a zero that would read
-// as "no memory used".
+// `performance.memory` is Chromium's own. Elsewhere this reports nothing, as a zero would read as
+// no memory used.
 
 import type { MemoryReading } from './perf-memory';
 

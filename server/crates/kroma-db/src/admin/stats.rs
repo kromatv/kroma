@@ -71,7 +71,6 @@ mod tests {
         assert_eq!(stats[0].item_count, 2);
         assert_eq!(stats[0].total_bytes, 2000);
         assert_eq!(total_media_bytes(&p).unwrap(), 2000);
-        // 1 enriched movie, 1 enriched show, 1 embedding.
         assert_eq!(metadata_counts(&p).unwrap(), (1, 1, 1));
     }
 

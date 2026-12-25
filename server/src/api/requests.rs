@@ -94,11 +94,8 @@ pub async fn list(
     Ok(Json(view).into_response())
 }
 
-// A request with a live grab shows `downloading` (or `importing` once the grab
-// completes) instead of its stored `approved`. Deriving this here rather than
-// persisting a status means it self-heals the moment the torrent fails or is
-// deleted. `available` is overlaid too: an upgrade grab is a live download on a
-// request that is already satisfied, and it would otherwise show no progress.
+// Derived, not stored, so it heals itself when the torrent fails or is deleted. `available` too:
+// an upgrade is a live download on a request already satisfied.
 fn overlay_active_downloads(
     conn: &rusqlite::Connection,
     requests: &mut [MediaRequest],
@@ -281,9 +278,7 @@ mod tests;
 
 #[cfg(test)]
 mod route_tests {
-
-    // `/requests/calendar` (static) must coexist with `/requests/{id}` (param):
-    // building the router panics on a real matchit conflict, so this is enough.
+    // Building the router panics on a real matchit conflict.
     #[test]
     fn router_builds_without_conflict() {
         let _r = super::routes();

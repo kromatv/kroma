@@ -1,9 +1,4 @@
-// One region of a resizable group, and the hook a caller reaches for when the
-// seams are not enough.
-//
-// The share is spent as `flexGrow` against a zero basis rather than as a width,
-// which is what lets a group lay itself out correctly on its very first frame -
-// before anything has been measured, and on a television where nothing ever is.
+// `flexGrow` on a zero basis, so the first frame is right before anything is measured.
 
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
@@ -116,9 +111,7 @@ function Panel({ asChild, onResize, style, children }: Readonly<ResizablePanelPr
   );
 }
 
-// `minWidth`/`minHeight` at zero because a flex child on the web refuses to
-// shrink under its own content without them, and a panel whose contents are
-// wider than its share is the normal case here.
+// Without these, a flex child on the web refuses to shrink under its contents.
 function shareOf(size: number): ViewStyle {
   return {
     flexGrow: size,

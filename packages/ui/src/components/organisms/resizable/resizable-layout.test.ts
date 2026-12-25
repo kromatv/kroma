@@ -115,8 +115,6 @@ describe('solve', () => {
     expect(solve([40, 40], at([{ maxSize: 40 }, { maxSize: 40 }]))).toEqual([40, 40]);
   });
 
-  // A controlled `layout` naming more panels than the group holds: the extra
-  // ones have no bounds of their own to be held to.
   it('leaves a panel it was given no bounds for where the caller put it', () => {
     expect(solve([50, 30, 10], at(OPEN))).toEqual([54.167, 35.833, 10]);
   });

@@ -69,10 +69,8 @@ export const willing = {
 };
 
 interface Stage {
-  /** What the player shows when the heartbeat reads it. */
   shown: HeartbeatSnapshot;
   server: typeof willing;
-  /** What the heartbeat handed to the socket. */
   events: KromaEventsOptions;
 }
 

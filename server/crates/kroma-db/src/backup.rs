@@ -159,8 +159,6 @@ pub fn export_portable(pool: &Pool, data_dir: &std::path::Path) -> Result<Backup
     })
 }
 
-// Whether `name` is a table in the current database (module-owned tables may not
-// be, see [`export_portable`]).
 fn table_exists(conn: &Connection, name: &str) -> Result<bool> {
     let n: i64 = conn.query_row(
         "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?1",
@@ -188,10 +186,8 @@ pub fn import_portable(
         );
     }
     let mut conn = pool.get()?;
-    // Insert across the catalogue gap: `progress.item_id` references rows that a
-    // fresh target doesn't have yet. Orphans are inert and reconnect on re-scan.
-    // The pragma must toggle *outside* a transaction; restore it before the
-    // connection returns to the pool (pooled conns reapply PRAGMAS only on open).
+    // `progress.item_id` names rows a fresh target does not have yet: they reconnect on a scan.
+    // The pragma toggles only outside a transaction, and a pooled connection never sets it again.
     conn.execute_batch("PRAGMA foreign_keys = OFF;")?;
     let result = restore_all(&mut conn, doc, reset);
     let _ = conn.execute_batch("PRAGMA foreign_keys = ON;");
@@ -261,7 +257,6 @@ mod tests {
                  INSERT INTO watched (user_id,item_id,watched_at) VALUES ('u1','it1','t');
                  INSERT INTO my_list (user_id,item_id,added_at) VALUES ('u1','it1','t')",
             );
-            // A user's media request (wishlist) + its episode ledger.
             src.sql(
                 "INSERT INTO requests (id,kind,tmdb_id,title,status,created_at,updated_at) VALUES ('rq1','movie',603,'The Matrix','approved',1,1);
                  INSERT INTO wanted (id,request_id,kind,tmdb_id,title,status,updated_at) VALUES ('wt1','rq1','movie',603,'The Matrix','wanted',1)",
@@ -275,17 +270,13 @@ mod tests {
         assert_eq!(doc.tables["my_list"].len(), 1);
         assert_eq!(doc.tables["requests"].len(), 1);
         assert_eq!(doc.tables["wanted"].len(), 1);
-        // The catalogue is NOT exported only the portable identity tables.
         assert!(!doc.tables.contains_key("items"));
 
-        // Fresh target with no catalogue (items table empty).
         let dst = fresh_pool("dst");
         import_portable(&dst, &data_dir(&dst), &doc, false).unwrap();
 
         assert_eq!(count(&dst, "users"), 1);
         assert_eq!(count(&dst, "play_history"), 1);
-        // The orphan progress row survives the missing item (FK off on import) and
-        // will reconnect once a re-scan recreates `it1` with the same id.
         assert_eq!(count(&dst, "items"), 0);
         assert_eq!(count(&dst, "progress"), 1);
         assert_eq!(count(&dst, "watched"), 1);
@@ -302,7 +293,6 @@ mod tests {
             .unwrap();
         assert_eq!(server_name, "\"My KROMA\"");
 
-        // foreign_keys must be back ON for the next user of any pooled connection.
         let fk: i64 = dst
             .query_row("PRAGMA foreign_keys", [], |r| r.get(0))
             .unwrap();

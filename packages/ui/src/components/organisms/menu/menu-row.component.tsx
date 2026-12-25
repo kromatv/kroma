@@ -1,8 +1,5 @@
 import { styles, sv } from '#ui/core';
 import { typeSpec as textRoles } from '#ui/core/tokens';
-// One row, in both presentations: a row of the D-pad dialog, and a row of the
-// pointer's anchored panel. Which one it renders is the surface's decision,
-// handed down through the row context.
 
 import type { ReactNode } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type TextStyle } from 'react-native';
@@ -149,17 +146,14 @@ function PanelRow({ row, face, delegate }: Readonly<RowProps>) {
   const at = {
     nativeID: row.nativeID,
     accessibilityRole: platformRole(roleOf(row)),
-    // A composed row has no label of its own, and an EMPTY name is worse than
-    // none: it hides the words the row does draw.
+    // An empty name would hide the words the row draws from a screen reader.
     accessibilityLabel: face.label || undefined,
     ...a11yState({ disabled: face.disabled, checked: row.choice?.checked, expanded: row.expanded }),
     tabIndex: -1,
     style: look.style,
   };
   const content = <RowFace row={row} face={face} iconSize={15} ink={look.ink} />;
-  // The link navigates itself, so the row's own handler only has the menu to
-  // close, and it runs first because the router's click is composed after it.
-  // An unavailable row keeps its pressable: a link cannot be disabled.
+  // A link cannot be disabled, so an unavailable row keeps its pressable.
   if (delegate.host && !face.disabled) {
     return cloneHost(delegate.wrap(content), {
       ...at,

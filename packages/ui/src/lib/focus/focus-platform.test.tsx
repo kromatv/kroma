@@ -12,7 +12,6 @@ import {
   usePlatformFocusHost,
 } from '#ui/lib/focus/focus-platform';
 
-// The navigator's end of the wire, captured as the scope renders.
 let handled: (direction: string) => void = () => {};
 
 function Chrome({
@@ -75,8 +74,6 @@ describe('a platform chrome inside a focus scope', () => {
     handled('up');
     expect(onEdge.mock.calls).toEqual([['left'], ['up']]);
 
-    // The navigator's own vocabulary is wider than a chrome's: a select, a held
-    // select and the unspecified direction all reach this callback.
     handled('enter');
     handled('long_enter');
     handled('*');

@@ -6,13 +6,10 @@ import type { CornerValue } from '#ui/core/tokens/layout';
 import { MEMBER_INSET, type RingPlacement, RingScopeContext } from './ring-scope';
 
 interface RingScopeProps {
-  /** Where every control inside draws its focus ring. */
   placement: RingPlacement;
-  /** The container's own corner. A control inside that states none of its own
-   *  takes it less `inset`, so it sits concentric with the container. */
+  /** The container's own corner. A control that states none takes it less `inset`. */
   corner?: CornerValue;
-  /** How far the container keeps what it holds off its edge, in px. Defaults
-   *  to `MEMBER_INSET`. */
+  /** How far the container keeps what it holds off its edge, in px. Defaults to `MEMBER_INSET`. */
   inset?: number;
   children?: ReactNode;
 }

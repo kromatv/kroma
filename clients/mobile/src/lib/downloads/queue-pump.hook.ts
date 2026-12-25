@@ -16,8 +16,6 @@ type PumpParts = { board: QueueBoard } & Pick<EntryIndex, 'upsertEntry'> &
 
 type Pump = () => void;
 
-// A transfer that ends, a timer and the network outlive the session they started
-// in, and have to pump the one there is by then.
 function usePumpKept(client: KromaClient | null, pump: Pump, pumpRef: RefObject<Pump | null>) {
   useEffect(() => {
     pumpRef.current = pump;

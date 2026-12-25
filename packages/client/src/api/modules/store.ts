@@ -64,9 +64,7 @@ export const StoreModule = DeclaredAccess.extend({
   name: z.string(),
   version: z.string(),
   description: z.string(),
-  /** One sentence, in English, that says what the module does for a household. */
   tagline: z.string().nullish(),
-  /** The module's words in each other language it speaks, by language. */
   translations: ModuleTranslations.nullish().catch(null),
   library: z.boolean(),
   icon: z.string().nullish(),
@@ -85,14 +83,11 @@ export const StoreModule = DeclaredAccess.extend({
   compatible: z.boolean(),
   reason: z.string().nullish(),
   refusal: StoreRefusal.nullish().catch(null),
-  /** Name of the registry this entry came from. */
   source: z.string(),
-  /** This update asks for more than the installed version, so an operator has
-   * to accept it: no batch or automatic update takes it. */
+  /** It asks for more than the installed version, so no automatic update takes it. */
   widensPermissions: z.boolean().default(false),
   official: z.boolean().default(false),
-  /** The registry's newest version, when this server refuses it and this entry
-   * is the newest older version the server runs instead. */
+  /** The registry's newest version, when this server refuses it and this entry is an older one. */
   newest: z
     .object({
       version: z.string(),
@@ -134,7 +129,6 @@ export const StoreCatalog = z.object({
   error: z.string().nullish(),
   registries: z.array(StoreRegistry),
   modules: z.array(StoreModule),
-  /** The modules the official registry offers the guided setup, in its order. */
   setup: z.array(ModuleId).default([]),
 });
 export type StoreCatalog = z.infer<typeof StoreCatalog>;
@@ -149,8 +143,7 @@ export const StorePlanModule = DeclaredAccess.extend(DeclaredPlaces.shape).exten
   installedVersion: z.string().nullish(),
   requested: z.boolean(),
   widensPermissions: z.boolean().default(false),
-  /** The installed copy did not come from the catalog that offers this
-   *  version: it was uploaded, or another catalog listed it. */
+  /** The installed copy was uploaded, or came from another catalog. */
   installedElsewhere: z.boolean().default(false),
   official: z.boolean().default(false),
 });
@@ -168,8 +161,7 @@ export const StoreOptionalModule = z.object({
   description: z.string().nullish(),
   point: z.string().nullish(),
   for: z.string().nullish(),
-  /** True when this row is the only way to answer a consumed point; the dialog
-   * pre-checks it. */
+  /** The only way to answer a consumed point; the dialog checks it. */
   suggested: z.boolean(),
 });
 export type StoreOptionalModule = z.infer<typeof StoreOptionalModule>;
@@ -214,7 +206,7 @@ export type StoreInstallReport = z.infer<typeof StoreInstallReport>;
 export const StoreUpdateResult = z.object({
   updated: z.array(z.object({ id: z.string(), from: z.string(), to: z.string() })),
   failed: z.array(z.object({ id: z.string(), error: z.string() })),
-  /** Ids held back because the update asks for more than the installed version. */
+  /** Held back because the update asks for more than the installed version. */
   needsConsent: z.array(z.string()).default([]),
 });
 export type StoreUpdateResult = z.infer<typeof StoreUpdateResult>;

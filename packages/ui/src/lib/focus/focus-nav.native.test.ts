@@ -1,22 +1,4 @@
 // @vitest-environment jsdom
-//
-// The native focus engine (Apple TV, Android TV, phones).
-//
-// The OS focus engine owns directional movement, so this module only bridges the
-// two keys it does NOT route to a focusable: Back and PlayPause.
-//
-//   - The Menu key is ONE global switch with two nesting claimants (every screen
-//     through this hook, and the player through usePlayerKeys). Toggling it per
-//     claimant lets the inner one hand the key back while the outer one still
-//     needs it.
-//   - `eventKeyAction === 1` is "key up" on Android TV and "every event" on
-//     tvOS; filtering on it naively drops every Menu and transport key on Apple
-//     TV while the app still LOOKS alive.
-//   - The whole TV remote surface only exists in the react-native-tvos fork, and
-//     the phone app runs on mainline. The same screens have to compile and run
-//     on both.
-//
-// The web half has its own engine and its own test: focus-nav.test.ts.
 
 import { act, cleanup } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
@@ -94,21 +76,17 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  // Unmount everything: the Menu-key claim is COUNTED at module scope, so a
-  // screen left mounted leaks its claim into the next test.
+  // The claim is counted at module scope, so a screen left mounted leaks it.
   cleanup();
 });
 
 describe('the Menu key claim', () => {
   it('claims the key while a Back handler is mounted, and hands it back after', () => {
     const { unmount } = renderHook(() => useFocusNav({ onBack: vi.fn() }));
-    // Without the claim, tvOS backs out of the app instead of reporting Menu.
     expect(rn.enableTVMenuKey).toHaveBeenCalledOnce();
     expect(rn.disableTVMenuKey).not.toHaveBeenCalled();
 
     unmount();
-    // At the top of the stack Menu SHOULD background the app, so the last
-    // claimant gives it back.
     expect(rn.disableTVMenuKey).toHaveBeenCalledOnce();
   });
 
@@ -130,12 +108,9 @@ describe('the Menu key claim', () => {
     }
     const screen = renderHook(() => useFocusNav({ onBack: vi.fn() }), { wrapper: Wrapper });
     const player = renderHook(() => useFocusNav({ onBack: vi.fn() }), { wrapper: Wrapper });
-    // One switch, two claimants: the second must not re-enable it either.
     expect(rn.enableTVMenuKey).toHaveBeenCalledOnce();
 
     player.unmount();
-    // THE BUG: releasing here is what quit the app mid-film - the settings panel
-    // closed, the player still needed Menu, and the next Back left KROMA.
     expect(rn.disableTVMenuKey).not.toHaveBeenCalled();
 
     screen.unmount();
@@ -144,8 +119,7 @@ describe('the Menu key claim', () => {
 });
 
 describe('the hardware Back button', () => {
-  // Android TV: the only platform that routes Back through BackHandler. On tvOS
-  // it is layered on the `menu` remote event instead - see the describe below.
+  // Only Android TV routes Back through BackHandler.
   beforeEach(() => {
     rn.os = 'android';
   });
@@ -153,15 +127,12 @@ describe('the hardware Back button', () => {
   it('runs the screen’s handler and consumes the press', () => {
     const onBack = vi.fn();
     renderHook(() => useFocusNav({ onBack }));
-    // A handler that returns nothing counts as handled.
     expect(pressBack()).toBe(true);
     expect(onBack).toHaveBeenCalledOnce();
   });
 
   it('lets the press through when the screen returns false', () => {
     renderHook(() => useFocusNav({ onBack: () => false }));
-    // "Not handled, keep the default" - which at the top of the stack is
-    // leaving the app.
     expect(pressBack()).toBe(false);
   });
 
@@ -169,8 +140,6 @@ describe('the hardware Back button', () => {
     const onBack = vi.fn();
     renderHook(() => useFocusNav({ onBack }));
     holdInput();
-    // Consumed but inert: letting it through would leave the app while an
-    // overlay is on screen.
     expect(pressBack()).toBe(true);
     expect(onBack).not.toHaveBeenCalled();
   });
@@ -185,17 +154,12 @@ describe('the hardware Back button', () => {
 
 describe('Back on tvOS, where BackHandler is the Menu event wearing a hat', () => {
   it('never subscribes, so one Menu press is not routed twice', () => {
-    // tvOS implements BackHandler on top of `menu`, which BACK_EVENTS already
-    // maps below. Subscribing as well would run the screen's handler twice and
-    // back out two screens per press.
+    // tvOS builds BackHandler on `menu`, which BACK_EVENTS maps already.
     renderHook(() => useFocusNav({ onBack: vi.fn() }));
     expect(rn.back).toHaveLength(0);
   });
 
   it('still claims the Menu key, which the subscription guard must not skip', () => {
-    // The guard sits on the subscription, not on the effect: hoisting it would
-    // drop this claim and hand Menu back to the OS, which quits the app. Every
-    // assertion above would still pass.
     const { unmount } = renderHook(() => useFocusNav({ onBack: vi.fn() }));
     expect(rn.enableTVMenuKey).toHaveBeenCalled();
     unmount();
@@ -234,8 +198,6 @@ describe('Back on webOS, whose host emits hardwareBackPress', () => {
 
 describe('Back on an Android phone', () => {
   it('keeps the hardware button, which is not a television-only path', () => {
-    // The guard is on the OS alone, never `Platform.isTV`: mainline React Native
-    // defines no such field, so pairing the two would strip Back from the phone.
     rn.os = 'android';
     rn.isTV = false;
     const onBack = vi.fn();
@@ -249,7 +211,7 @@ describe('remote events', () => {
   it('treats both Menu and Back as the same intent', () => {
     const onBack = vi.fn();
     renderHook(() => useFocusNav({ onBack }));
-    // tvOS delivers `menu`; Android TV delivers `back`.
+    // tvOS sends `menu`, Android TV `back`.
     remote('menu');
     remote('back');
     expect(onBack).toHaveBeenCalledTimes(2);
@@ -280,8 +242,6 @@ describe('remote events', () => {
     renderHook(() => useFocusNav({ onBack }));
     holdInput();
     remote('menu');
-    // Native has no capture phase, so an overlay cannot swallow the event - it
-    // holds the input instead, and this is the half that respects the hold.
     expect(onBack).not.toHaveBeenCalled();
   });
 });
@@ -291,8 +251,7 @@ describe('the key-up filter, which is not the same on the two platforms', () => 
     rn.os = 'ios';
     const onBack = vi.fn();
     renderHook(() => useFocusNav({ onBack }));
-    // tvOS reports ONE event per press and stamps it `1` anyway. Filtering on
-    // that stamp killed the entire remote on Apple TV.
+    // tvOS sends one event per press, stamped `1`.
     remote('menu', 1);
     expect(onBack).toHaveBeenCalledOnce();
   });
@@ -301,7 +260,7 @@ describe('the key-up filter, which is not the same on the two platforms', () => 
     rn.os = 'android';
     const onBack = vi.fn();
     renderHook(() => useFocusNav({ onBack }));
-    // Android reports down (0) and up (1); acting on both fires everything twice.
+    // Android sends down (0) and up (1).
     remote('menu', 0);
     remote('menu', 1);
     expect(onBack).toHaveBeenCalledOnce();
@@ -319,8 +278,6 @@ describe('what a new screen resets', () => {
 
   it('arms the press guard on mount', () => {
     renderHook(() => useFocusNav({}), { wrapper: Wrapper });
-    // The Select that opened this screen must not also fire whatever the OS
-    // auto-focuses here.
     expect(pressGuardActive()).toBe(true);
   });
 
@@ -339,8 +296,6 @@ describe('what a new screen resets', () => {
     entry.markFocusSettled();
 
     rerender({ resetKey: 'search' });
-    // A view switch is a new screen as far as focus is concerned, even though
-    // the hook never unmounted.
     expect(pressGuardActive()).toBe(true);
     expect(entry.focusSettled()).toBe(false);
   });
@@ -350,8 +305,6 @@ describe('what a new screen resets', () => {
       initialProps: { onBack: vi.fn() },
     });
     clearPressGuard();
-    // A parent that re-renders with a fresh closure must not re-arm the guard,
-    // or a screen that re-renders often would swallow deliberate presses.
     rerender({ onBack: vi.fn() });
     expect(pressGuardActive()).toBe(false);
   });
@@ -360,7 +313,7 @@ describe('what a new screen resets', () => {
 describe('on a phone, where the TV remote surface does not exist', () => {
   it('degrades to the hardware Back button alone', async () => {
     vi.resetModules();
-    // Mainline React Native ships no `useTVEventHandler` and no `TVEventControl`.
+    // React Native itself has neither `useTVEventHandler` nor `TVEventControl`.
     vi.doMock('react-native', () => ({
       BackHandler: {
         addEventListener: (_event: string, handler: () => boolean) => {
@@ -375,8 +328,6 @@ describe('on a phone, where the TV remote surface does not exist', () => {
 
     const { useFocusNav: usePhoneNav } = await import('./focus-nav.hook');
     const onBack = vi.fn();
-    // The same screens compile and run here: no crash from the missing hook, no
-    // crash from the missing menu-key switch.
     expect(() => renderHook(() => usePhoneNav({ onBack }))).not.toThrow();
     expect(pressBack()).toBe(true);
     expect(onBack).toHaveBeenCalledOnce();

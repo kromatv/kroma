@@ -1,14 +1,6 @@
-// The declarative settings model: a settings menu is a plain list of items,
-// each declared once (identity, level, binding, presentation) and rendered by
-// <SettingsRows>. Two kinds cover every row:
-//
-//  - choice : cycles through the currently-offerable values on OK; hides
-//             itself when there is no real choice (fewer than two).
-//  - toggle : boolean on/off with a colored badge.
-//
-// `level` names WHERE a value lives: device (localStorage, settings/store.ts),
-// shell (the desktop shell's config file, applied at boot), or account
-// (synced to the signed-in account by the server).
+// `level` says where a value lives: `device` in the browser's storage, `shell` in the desktop
+// shell's config file, `account` on the server. A `choice` with fewer than two values hides
+// itself.
 
 import type { Locale, MessageKey, Translate } from '@kromatv/i18n';
 import type { IconName } from '@kromatv/ui/kit';

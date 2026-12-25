@@ -1,16 +1,3 @@
-// What a Samsung set calls itself, and what it costs when it will not say.
-//
-// Every one of these APIs is optional: they differ by firmware and by model, and
-// `webapis` is absent entirely in a browser, which is where this shell is
-// developed. So the case that matters most is the one where nothing answers, and
-// the case that matters next is a firmware where a call EXISTS and throws.
-//
-// The order is the point of the rest. `getTVName` is the name in Settings, the
-// one the set already announces to AirPlay and Smart View, and it is the only
-// one a person recognises in a list of televisions. The model calls behind it
-// are a fallback for firmware without the network API: "The Frame" beats
-// "Tizen", and both beat nothing.
-
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveTizenDeviceName } from './device-name';
 
@@ -21,12 +8,10 @@ interface Stub {
   realModel?: unknown;
   capability?: unknown;
   build?: unknown;
-  /** The bus answers the BUILD query with an error instead of a value. */
   buildFails?: boolean;
   throwOn?: 'tvName' | 'realModel' | 'capability' | 'getPropertyValue';
 }
 
-/** Installs a Tizen platform on `globalThis`, as a set's firmware would. */
 function platform(stub: Stub) {
   const answer = (key: NonNullable<Stub['throwOn']>, value: unknown) => () => {
     if (stub.throwOn === key) {
@@ -125,8 +110,6 @@ describe('a set that will not', () => {
 });
 
 describe('BUILD, which arrives late', () => {
-  // The only asynchronous source, and the friendliest model string of the three,
-  // so it is worth waiting for when nothing synchronous answered.
   it('is asked only when nothing synchronous answered, and lands afterwards', () => {
     platform({ build: { model: 'QE65QN95B' } });
     const source = resolveTizenDeviceName();
@@ -153,8 +136,6 @@ describe('BUILD, which arrives late', () => {
     expect(resolveTizenDeviceName().get()).toBeNull();
   });
 
-  // The bus reports a missing property through its error callback rather than by
-  // throwing, so that path has to be a no-op and not an unhandled rejection.
   it('takes an error from the bus as no answer', () => {
     platform({ buildFails: true });
     expect(resolveTizenDeviceName().get()).toBeNull();

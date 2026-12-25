@@ -1,6 +1,3 @@
-// The box an anchored list is drawn in, and the world behind it. Where it goes
-// is ./anchored-panel and how it takes the keyboard is ./anchored-keys.
-
 import type { ReactNode, RefObject } from 'react';
 import { Pressable, type Role, ScrollView, type ViewProps } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
@@ -15,8 +12,7 @@ import { useTDefault } from '#ui/services/i18n';
 const PAD = 6;
 const RADIUS = 'xl';
 
-// react-native-web forwards the attribute; React Native's own accessibility
-// props stop short of it, which is why the shape is asserted rather than typed.
+// react-native-web forwards it, and React Native's types do not have it.
 const MULTISELECTABLE: ViewProps = { 'aria-multiselectable': true };
 
 /** The role of an anchored list of options. react-native-web forwards it to

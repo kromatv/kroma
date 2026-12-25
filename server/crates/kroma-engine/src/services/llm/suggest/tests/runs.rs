@@ -4,16 +4,12 @@ use crate::test_support::FakeLlm;
 
 #[test]
 fn without_a_tool_calling_model_there_is_nothing_to_suggest() {
-    // The model browses the catalogue through tools; without them it can
-    // only invent titles, so the feature declines rather than guessing.
     let state = seeded();
     assert!(suggest_for(&state, "itm-0", 512).unwrap().is_none());
 }
 
 #[test]
 fn an_unknown_seed_is_not_an_error() {
-    // The API caches `None` as terminal, and a deleted title should simply
-    // have no suggestions rather than retry forever.
     let state = seeded();
     let llm = FakeLlm::always(&reply(&["itm-1", "itm-2", "itm-3", "itm-4"]));
     llm.configure(&state);
@@ -44,8 +40,6 @@ fn members_are_resolved_against_the_real_catalogue() {
 
 #[test]
 fn the_seed_itself_and_repeats_are_dropped_before_counting() {
-    // "More like this" that includes THIS is noise, and a model that repeats
-    // a title must not use it to clear the minimum twice.
     let state = seeded();
     let llm = FakeLlm::always(&reply(&[
         "itm-0", "itm-1", "itm-1", "itm-2", "itm-3", "itm-4", " itm-4 ", "",
@@ -60,10 +54,6 @@ fn the_seed_itself_and_repeats_are_dropped_before_counting() {
 
 #[test]
 fn ids_the_model_invented_do_not_count_toward_the_minimum() {
-    // The trap this gate exists for: four claimed members pass a raw count,
-    // get cached as terminal, and then vanish at hydration - leaving the
-    // rail permanently empty with no error anywhere. The count is taken
-    // AFTER resolving against the catalogue.
     let state = seeded();
     let llm = FakeLlm::always(&reply(&["itm-1", "itm-2", "nope-1", "nope-2"]));
     llm.configure(&state);
@@ -82,8 +72,6 @@ fn a_reply_too_thin_to_be_a_rail_is_declined() {
 
 #[test]
 fn a_reply_that_is_not_json_is_declined_rather_than_failing() {
-    // `Err` makes the caller retry; an unusable reply is a terminal
-    // "nothing", not a transient failure.
     let state = seeded();
     let llm = FakeLlm::always("I'd rather not.");
     llm.configure(&state);

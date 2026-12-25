@@ -154,14 +154,12 @@ mod tests {
             }
         }
 
-        // Fresh: nothing watched / in progress → first episode, not a resume.
         let (item, resume) = up_next_episode(&pool, (&uid, "s1"), WatchThresholds::default())
             .unwrap()
             .unwrap();
         assert_eq!(item.id, "e1");
         assert!(!resume);
 
-        // e1 watched → continue after the last watched = e2.
         mark_watched(&pool, &uid, "e1").unwrap();
         let (item, resume) = up_next_episode(&pool, (&uid, "s1"), WatchThresholds::default())
             .unwrap()
@@ -169,8 +167,6 @@ mod tests {
         assert_eq!(item.id, "e2");
         assert!(!resume);
 
-        // Only e2 watched (e1 NOT) → still continue AFTER the highest watched = e3,
-        // not the first unwatched (e1). This is the on-deck behaviour.
         unmark_watched(&pool, &uid, "e1").unwrap();
         mark_watched(&pool, &uid, "e2").unwrap();
         let (item, resume) = up_next_episode(&pool, (&uid, "s1"), WatchThresholds::default())
@@ -179,7 +175,6 @@ mod tests {
         assert_eq!(item.id, "e3");
         assert!(!resume);
 
-        // e2 in progress → resume e2 (takes priority over on-deck).
         upsert_progress(&pool, &uid, "e2", 60_000, Some(600_000)).unwrap();
         let (item, resume) = up_next_episode(&pool, (&uid, "s1"), WatchThresholds::default())
             .unwrap()
@@ -187,7 +182,6 @@ mod tests {
         assert_eq!(item.id, "e2");
         assert!(resume);
 
-        // Sequence: next after e2 is e3; e3 is last; movies have no next.
         assert_eq!(
             next_episode(&pool, "e2").unwrap().map(|i| i.id),
             Some("e3".into())
@@ -195,8 +189,6 @@ mod tests {
         assert!(next_episode(&pool, "e3").unwrap().is_none());
         assert!(next_episode(&pool, "m1").unwrap().is_none());
 
-        // The "up next" EPISODE rail: the next N in order, capped by `n`, empty
-        // for the last episode / a movie / n == 0.
         let ids = |v: Vec<MediaItem>| v.into_iter().map(|i| i.id).collect::<Vec<_>>();
         assert_eq!(
             ids(following_episodes(&pool, "e1", 10).unwrap()),

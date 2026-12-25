@@ -37,7 +37,7 @@ export function usePushUpkeep(): void {
       return undefined;
     }
     let cancelled = false;
-    // Best effort: the already-registered grant still works.
+    // The grant already registered still works.
     void keepCurrent(client, () => cancelled).catch(() => undefined);
 
     return () => {
@@ -60,8 +60,7 @@ async function keepCurrent(client: KromaClient, isGone: () => boolean): Promise<
     { client, sealing: nativePush.sealing },
   );
   await refreshed.commit();
-  // Subscriptions key on the endpoint, so the new grant is a new row. The old
-  // one won't expire for weeks, so it must be retired here or every notification
-  // arrives twice. A duplicate is better than a lost registration.
+  // Subscriptions key on the endpoint: the old one is retired here, or every notification arrives
+  // twice.
   await client.notifications.push.unsubscribe(refreshed.previous).catch(() => undefined);
 }

@@ -50,8 +50,6 @@ export function controlOrder(flags: PlayerFlags, hasNext: boolean): ControlId[] 
     row.push('subtitles', 'audio');
   }
   row.push('settings');
-  // Right after settings, left of the window controls: casting is about the
-  // film, pip and fullscreen are about this window.
   if (flags.cast) {
     row.push('cast');
   }

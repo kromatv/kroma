@@ -109,10 +109,6 @@ describe('offsetOf', () => {
     expect(offsetOf(sections, 2) - offsetOf(sections, 1)).toBe(METRICS.row);
   });
 
-  // The pixel looks like rounding and is not: the offset is arithmetic rather
-  // than a measurement, so it accumulates - four sections down the cursor was
-  // computed 4pt above where it sits, which is enough to make the in-view test
-  // wrong at the edge and jump the scroller.
   it('counts the gap between sections, which the list actually draws', () => {
     const across = offsetOf(sections, 1) - offsetOf(sections, 0);
     expect(across).toBe(METRICS.row + METRICS.sectionGap + METRICS.heading);

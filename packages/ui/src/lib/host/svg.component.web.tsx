@@ -1,12 +1,7 @@
 import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 
-// The SVG element set, web (Tizen / webOS / desktop / browser): plain DOM svg.
-//
-// react-native-svg does run under react-native-web, but it drags a large runtime
-// through the bundler to reproduce something the browser already does natively,
-// and every byte counts on a TV's slow connection. Its prop names are the SVG
-// attribute names in camelCase, which is exactly what React DOM wants, so these
-// wrappers are pass-throughs rather than translations.
+// Plain DOM svg: react-native-svg brings a large runtime to redo what the browser does, and its
+// prop names are already React DOM's.
 
 import type { SVGProps } from 'react';
 
@@ -35,14 +30,8 @@ export const RadialGradient: El<SVGRadialGradientElement> = (props) => (
 );
 export const Stop: El<SVGStopElement> = (props) => <stop {...props} />;
 
-/** Render a raw SVG document string.
- *
- * The QR code is generated as SVG markup by qrcode-generator and a flag comes
- * as one from country-flag-icons, and both worlds need a way to display a
- * document they did not build element by element: react-native-svg parses it,
- * and the browser simply is an SVG parser. The markup is either app-generated
- * from a trusted server URL plus a server-issued code or bundled at build
- * time, never user input. */
+/** For a document the kit did not build (a QR code, a flag). Its markup is made by the app or
+ * bundled, never typed by a user. */
 
 const s = styles({ box: { display: 'flex' } });
 

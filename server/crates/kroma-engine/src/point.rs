@@ -251,8 +251,7 @@ mod tests {
 
     #[test]
     fn a_contribution_that_cannot_be_reached_answers_none() {
-        // Port 1 on loopback refuses immediately, standing in for a module that
-        // is registered but not serving.
+        // Port 1 on loopback refuses at once.
         let p = Point::new(
             "embedder",
             Arc::new(|_| {

@@ -1,6 +1,3 @@
-// The server has no mail service, so there is no email-based reset flow: this
-// self-service change is how an account rotates its own password.
-
 import { useT } from '@kromatv/ui';
 import { Button } from '@kromatv/ui/kit';
 import { useState } from 'react';

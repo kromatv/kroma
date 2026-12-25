@@ -84,11 +84,8 @@ mod tests {
     #[test]
     fn public_ip_is_wan_unless_in_configured_net() {
         assert_eq!(classify_network("8.8.8.8", &nets()), "WAN");
-        // Inside the configured CIDR.
         assert_eq!(classify_network("203.0.113.42", &nets()), "LAN");
-        // Inside the bare-prefix net.
         assert_eq!(classify_network("198.51.100.7", &nets()), "LAN");
-        // Just outside both.
         assert_eq!(classify_network("203.0.114.1", &nets()), "WAN");
     }
 
@@ -172,17 +169,12 @@ mod tests {
     #[test]
     fn cidr_contains_edge_cases() {
         let a: IpAddr = "10.0.0.5".parse().unwrap();
-        // /0 always matches.
         assert!(cidr_contains("0.0.0.0/0", &a));
-        // >32 bits is rejected.
         assert!(!cidr_contains("10.0.0.0/33", &a));
-        // Bad base or bits parse -> false.
         assert!(!cidr_contains("notanip/8", &a));
         assert!(!cidr_contains("10.0.0.0/xx", &a));
-        // Exact /32 match.
         assert!(cidr_contains("10.0.0.5/32", &a));
         assert!(!cidr_contains("10.0.0.6/32", &a));
-        // IPv6 addr never matches an IPv4 CIDR.
         let v6: IpAddr = "2001:db8::1".parse().unwrap();
         assert!(!cidr_contains("10.0.0.0/8", &v6));
     }

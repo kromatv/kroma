@@ -2,7 +2,6 @@ import { ExtrudeGeometry, MathUtils, Shape, Vector2 } from 'three';
 
 const POINTS = 48;
 
-/** How square the tile is: 2 is a disc, and more has straighter sides. */
 const SQUARE = 5;
 
 const THICK = 0.045;
@@ -20,7 +19,6 @@ function outline(half: number): Shape {
   return new Shape(points);
 }
 
-/** Turns the sides and their round edges the way of the real tile, which has no corners. */
 function smooth(tile: ExtrudeGeometry): void {
   const position = tile.getAttribute('position');
   const normal = tile.getAttribute('normal');

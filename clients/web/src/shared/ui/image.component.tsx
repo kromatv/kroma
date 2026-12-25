@@ -1,6 +1,4 @@
-// Web adapter over the kit's <Img>: a style sizes the box, the kit fills it
-// and owns the fade, cross-fade, fallback and sanitising. `fill` stretches the
-// box itself to a positioned parent.
+// `fill` stretches the box to a positioned parent.
 
 import { Box, Img, type ImgProps, styles } from '@kromatv/ui/kit';
 import type { StyleProp, ViewStyle } from 'react-native';

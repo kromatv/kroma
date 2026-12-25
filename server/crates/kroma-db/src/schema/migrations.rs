@@ -24,10 +24,8 @@ pub(crate) const MIGRATIONS: &[&str] = &[
     // subtitle_language: preferred subtitle ISO code, or "off" (NULL = none).
     "ALTER TABLE users ADD COLUMN audio_language TEXT",
     "ALTER TABLE users ADD COLUMN subtitle_language TEXT",
-    // Backstop the app-level username-uniqueness check against a check-then-
-    // write race. Best-effort: on a legacy DB that already holds duplicate
-    // usernames the index creation errors and is ignored (the app check still
-    // covers the common case); fresh/clean DBs gain the hard guarantee.
+    // Two requests can both pass the app's own check. A database that already holds two equal
+    // names refuses the index and keeps that check alone.
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username)",
     // `season_meta` shipped briefly with a `cast` column a reserved SQLite
     // keyword that breaks unquoted SELECT/INSERT. Rename to `casts`. Errors
@@ -40,13 +38,8 @@ pub(crate) const MIGRATIONS: &[&str] = &[
         mtime INTEGER, size INTEGER, version INTEGER NOT NULL,\
         duration_us INTEGER NOT NULL, v_codec TEXT,\
         segments TEXT NOT NULL, updated_at INTEGER NOT NULL)",
-    // One-time migration for DBs created before the language-agnostic cache.
-    // Each statement is idempotent, and must run in this order: the backfills
-    // (1, 2) need the old columns/indexes still present to read from.
-    //
-    // 1) Seed `metadata_core.tmdb_id` (+ the other invariant fields) from the
-    //    existing single-language `metadata` blobs, so availability matching can
-    //    move off the json_extract indexes without re-enriching the catalog.
+    // Idempotent, and in this order: the first two read the old columns and indexes that the later
+    // ones drop.
     "INSERT OR IGNORE INTO metadata_core \
         (subject_kind,subject_id,tmdb_id,imdb_id,release_date,rating,poster_url,backdrop_url,logo_url,updated_at) \
      SELECT 'item', id, json_extract(metadata,'$.tmdbId'), json_extract(metadata,'$.imdbId'), \
@@ -126,10 +119,8 @@ pub(crate) const MIGRATIONS: &[&str] = &[
     // statements run here, after the column they name exists.
     "DROP INDEX IF EXISTS idx_wanted_search",
     "CREATE INDEX IF NOT EXISTS idx_wanted_due ON wanted(status, next_search_at, air_date)",
-    // Every title a request already filled a ledger for is monitored, so its
-    // rows keep being searched and refreshed once requests stop owning them. A
-    // show asked for whole keeps taking new seasons; one asked for by season
-    // keeps those.
+    // Titles already asked for stay monitored. A show asked for whole takes new seasons; one asked
+    // for by season keeps those.
     "INSERT OR IGNORE INTO monitored \
         (kind, tmdb_id, title, year, poster_url, seasons, monitor_new_seasons, last_season, \
          added_by, added_at, updated_at) \
@@ -170,21 +161,15 @@ pub(crate) const MIGRATIONS: &[&str] = &[
     // counters reset with the process).
     "ALTER TABLE downloads ADD COLUMN downloaded_bytes INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE downloads ADD COLUMN uploaded_bytes INTEGER NOT NULL DEFAULT 0",
-    // How `tmdb_id` was decided: 'auto' from the release name, 'pinned' from a
-    // grab that already named a title, 'none' once the automatic pass has looked
-    // and found nothing. NULL is a row it has not reached yet. A 'pinned' row is
-    // never re-matched.
+    // 'auto' from the release name, 'pinned' from a grab that named its title and never matched
+    // again, 'none' once the pass found nothing, NULL before it looked.
     "ALTER TABLE downloads ADD COLUMN match_source TEXT",
     "UPDATE downloads SET match_source = 'pinned' WHERE match_source = 'manual'",
     // Paging the queue orders by grabbed_at across every filter, and filtering
     // by client is a full scan without this.
     "CREATE INDEX IF NOT EXISTS idx_downloads_grabbed ON downloads(grabbed_at DESC)",
     "CREATE INDEX IF NOT EXISTS idx_downloads_client ON downloads(client_id, grabbed_at DESC)",
-    // The play log kept who and what and threw away the how: the registry knew
-    // the device, the player, whether the stream was transcoded and which side
-    // of the router it left by, and none of it survived the session. An admin
-    // asking "who watched this, on what, and did the box have to re-encode it"
-    // had nothing to read.
+    // How it was watched: the device, the player, transcoded or not, and which side of the router.
     "ALTER TABLE play_history ADD COLUMN device TEXT",
     "ALTER TABLE play_history ADD COLUMN player TEXT",
     "ALTER TABLE play_history ADD COLUMN mode TEXT",
@@ -198,17 +183,9 @@ pub(crate) const MIGRATIONS: &[&str] = &[
     // either, so both were a scan on a log with years in it.
     "CREATE INDEX IF NOT EXISTS idx_history_library ON play_history(library, ended_at DESC)",
     "CREATE INDEX IF NOT EXISTS idx_history_item ON play_history(item_id)",
-    // Sixteen thousand rows on one live server were never viewings. A browser
-    // throttles a background tab to about one timer wake-up a minute, so the
-    // heartbeat landed after the 30s session TTL had already reaped and logged
-    // the session, and the next beat opened another the reaper logged a minute
-    // later, around the clock for two months.
-    //
-    // Their signature is exact and nothing else shares it: a run of at least
-    // three rows for one account, each starting exactly 60 seconds after the
-    // last, none lasting longer than the TTL plus one reap interval. Accounts
-    // that never ran a throttled tab match nothing. The server now refuses to
-    // log a session that never played, so no new ones can appear.
+    // A throttled background tab beat once a minute, so each beat opened a session that the reaper
+    // logged: runs of three rows or more, exactly 60 seconds apart, none longer than the lifetime
+    // plus one reap. No real viewing looks like that.
     "DELETE FROM play_history WHERE id IN (
         WITH gapped AS (
           SELECT id, watched_ms, started_at,
@@ -284,10 +261,8 @@ pub(crate) const MIGRATIONS: &[&str] = &[
     // ffprobe's reason a file would not open, so a corrupt container is a fault
     // on record rather than a codec guessed from its extension.
     "ALTER TABLE files ADD COLUMN unreadable TEXT",
-    // Which HDR system a stream carries, beside the older `v_hdr` boolean, plus
-    // the colour signalling a client is matched against. NULL on a row probed
-    // before these existed: `v_hdr` still answers "HDR or not" there, and the
-    // variant arrives with the next re-probe.
+    // The variant beside the older `v_hdr`. NULL on a row probed before it existed, until the next
+    // probe.
     "ALTER TABLE files ADD COLUMN v_hdr_format TEXT",
     "ALTER TABLE files ADD COLUMN v_dv_profile INTEGER",
     "ALTER TABLE files ADD COLUMN v_color_primaries TEXT",

@@ -1,5 +1,3 @@
-// What a story's `play` is handed, and what the run leaves behind for the panel.
-
 /** The matchers `expect(name)` answers. `toHaveText` is a containment test over
  * the text drawn under the control; `not` inverts either, and asserts once
  * rather than waiting for the control to go away. */

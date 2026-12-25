@@ -124,9 +124,6 @@ fn the_blob_holding_every_modules_config_is_the_cores_alone() {
     assert!(defaults().contains_key("moduleStates"));
 }
 
-// The word sweep cannot reach this one: "mediaTicketKey" carries no password,
-// token, secret or credential word, so only a named case says it was thought
-// about rather than caught.
 #[test]
 fn the_key_that_signs_a_media_ticket_is_the_cores_alone() {
     let key = crate::services::media_ticket::SIGNING_KEY_SETTING;

@@ -66,10 +66,7 @@ const JOBS: &[Builtin] = &[
     update_check::SPEC,
     update_install::SPEC,
     crate::services::offline::small::SPEC,
-    // Acquisition jobs (search/import/match) moved to the tv.kroma.torrents
-    // crate; the binary registers them separately via `AppState::new`.
-    // Per-element pipeline stages: each drains its `pipeline_tasks` queue via
-    // the shared dispatcher, incrementally and per-item.
+    // One stage each: it drains its `pipeline_tasks` queue, one element at a time.
     crate::services::pipeline::stages::probe::SPEC,
     crate::services::pipeline::stages::loudness::SPEC,
     crate::services::pipeline::stages::metadata::SPEC,
@@ -170,23 +167,18 @@ mod tests {
 
     #[test]
     fn snippet_collapses_whitespace_and_caps_length() {
-        // Runs of any whitespace collapse to single spaces, edges trimmed.
         assert_eq!(snippet("  hello   world \n foo "), "hello world foo");
         assert_eq!(snippet(""), "");
         assert_eq!(snippet("   \t\n  "), "");
-        // A very long reply is capped at 500 chars plus a single ellipsis.
         let long = "word ".repeat(600);
         let s = snippet(&long);
         assert_eq!(s.chars().count(), 501);
         assert!(s.ends_with('…'));
-        // A short reply is returned intact (no ellipsis).
         let short = snippet("just a few words");
         assert_eq!(short, "just a few words");
         assert!(!short.ends_with('…'));
     }
 
-    // Keys are unique (also a compile-time guard, see NO_DUPLICATE_KEYS) and
-    // shaped like the dotted `group.action` the DB/URL/i18n expect.
     #[test]
     fn job_keys_are_unique_and_well_formed() {
         let mut seen = HashSet::new();

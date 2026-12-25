@@ -207,7 +207,6 @@ pub fn record_failure(pool: &Pool, id: &str) -> Result<bool> {
 
 #[cfg(test)]
 mod tests {
-
     use super::*;
     use crate::testing::TempPool;
 
@@ -352,8 +351,6 @@ mod tests {
 
     #[test]
     fn an_endpoint_moves_to_whoever_last_subscribed_it() {
-        // The same browser, now signed into a different account. Leaving it on
-        // the old account would push one user's notifications to another's screen.
         let (p, a, b) = pool();
         upsert_subscription(&p, &sub("s1", &a, "https://push.example/1"), 1_000).unwrap();
         upsert_subscription(&p, &sub("s2", &b, "https://push.example/1"), 2_000).unwrap();
@@ -397,7 +394,6 @@ mod tests {
             record_failure(&p, "s1").unwrap();
         }
         record_success(&p, "s1", 5_000).unwrap();
-        // A laptop that was merely offline must not be one failure from eviction.
         assert!(!record_failure(&p, "s1").unwrap());
     }
 
@@ -408,7 +404,6 @@ mod tests {
         for _ in 0..(MAX_FAILURES - 1) {
             record_failure(&p, "s1").unwrap();
         }
-        // The browser just proved the endpoint works by handing it to us again.
         upsert_subscription(&p, &sub("s1", &a, "https://push.example/1"), 2_000).unwrap();
         assert!(!record_failure(&p, "s1").unwrap());
     }

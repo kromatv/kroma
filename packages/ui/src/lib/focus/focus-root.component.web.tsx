@@ -1,5 +1,5 @@
-// An element here would become the containing block of the absolutely positioned
-// screen roots and collapse them, so this groups by node only and drops `style`.
+// Draws no element: it would become the containing block of the absolutely placed screen roots and
+// collapse them.
 
 import { NavigatorNode, NavigatorRoot, PointerDeviceProvider } from '@kromatv/spatial-nav/react';
 import type { FocusRootProps } from './focus-root.component';
@@ -7,9 +7,8 @@ import type { FocusRootProps } from './focus-root.component';
 export type { FocusRootProps };
 
 export function FocusRoot({ children, active = true, onEdge }: Readonly<FocusRootProps>) {
-  // The navigator boots in remote-keys mode; only the pointer-device provider
-  // flips it to pointer mode on the first mousemove, which a webOS Magic Remote
-  // needs as much as a browser does.
+  // Starts with the remote's keys: only the first mousemove turns pointer mode on, which a webOS
+  // Magic Remote needs too.
   return (
     <PointerDeviceProvider>
       <NavigatorRoot active={active} onEdge={onEdge}>

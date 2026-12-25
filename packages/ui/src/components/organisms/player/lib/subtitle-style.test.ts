@@ -31,7 +31,6 @@ describe('subtitleStyle', () => {
     expect(String(subtitleStyle(base({ font: 'propSans' })).fontFamily)).toContain('Arial');
     expect(String(subtitleStyle(base({ font: 'casual' })).fontFamily)).toContain('Comic Sans');
     expect(String(subtitleStyle(base({ font: 'cursive' })).fontFamily)).toContain('cursive');
-    // The colour carries the text opacity, so it comes back rgba().
     expect(subtitleStyle(base({ color: '#FFFF00' })).color).toBe('rgba(255, 255, 0, 1)');
   });
 
@@ -39,8 +38,6 @@ describe('subtitleStyle', () => {
     expect(subtitleStyle(base({ font: 'smallCaps' })).fontVariant).toEqual(['small-caps']);
   });
 
-  // Text opacity rides in the colour, not as node opacity: the same node carries
-  // the background box, and each of CEA-708's three layers owns its own opacity.
   it('folds text opacity into the colour, clamped into [0.2, 1]', () => {
     const at = (opacity: number) => subtitleStyle(base({ color: '#FFFFFF', opacity })).color;
     expect(at(100)).toBe('rgba(255, 255, 255, 1)');
@@ -56,9 +53,6 @@ describe('subtitleStyle', () => {
     expect(css.opacity).toBeUndefined();
   });
 
-  // The edge treatment differs per platform (React Native supports one shadow,
-  // the web four). These assertions run against the web implementation, which is
-  // what the runner resolves (see vitest's resolve.extensions).
   it('shadow edge sets a text shadow and no padding or background', () => {
     const css = subtitleStyle(base({ edge: 'shadow' }));
     expect(String(Reflect.get(css, 'textShadow'))).toContain('rgba(0,0,0,.92)');

@@ -34,8 +34,6 @@ describe('the default header', () => {
     );
     expect(screen.getByText('Registres')).toBeTruthy();
     expect(screen.getByText('Enregistrer')).toBeTruthy();
-    // The one band that scrolls, and it scrolls without the caller writing a
-    // pane of its own: the whole point of the compound API.
     expect(scrollerOver('Officiel')).not.toBeNull();
     expect(scrollerOver('Registres')).toBeNull();
     expect(scrollerOver('Enregistrer')).toBeNull();
@@ -48,8 +46,7 @@ describe('the default header', () => {
         <Text>Rien</Text>
       </Drawer.Root>,
     );
-    // Opening the sheet arms the guard that stops the press which opened it
-    // from carrying into it; this is the press after.
+    // Opening it arms the press guard.
     clearPressGuard();
     fireEvent.click(within(screen.getByLabelText('Notifications')).getByLabelText('Close'));
     expect(onClose).toHaveBeenCalledTimes(1);

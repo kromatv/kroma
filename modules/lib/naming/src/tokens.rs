@@ -254,7 +254,6 @@ mod tests {
         assert_eq!(render("{MediaInfo AudioLanguages}", &c), "[EN+FR]");
         assert_eq!(render("{MediaInfo SubtitleLanguages}", &c), "[FR]");
         assert_eq!(render("[{Edition Tags}]", &c), "[IMAX]");
-        // In-brace decoration is emitted only when the token has a value.
         assert_eq!(
             render("{Movie Title}{-Release Group}", &c),
             "The Matrix-EVOLVE"
@@ -298,7 +297,6 @@ mod tests {
     #[test]
     fn number_token_without_pad_and_unknown_token() {
         let c = ctx();
-        // No pad spec => plain number.
         assert_eq!(
             render(
                 "S{season}",
@@ -309,10 +307,8 @@ mod tests {
             ),
             "S4"
         );
-        // Unknown token resolves to empty (and its decoration is dropped).
         assert_eq!(render("{Totally Unknown}", &c), "");
         assert_eq!(render("[{Totally Unknown}]", &c), "");
-        // Year with no value renders empty.
         assert_eq!(render("{Release Year}", &NameContext::default()), "");
     }
 
@@ -340,14 +336,12 @@ mod tests {
 
     #[test]
     fn language_tokens_all_and_subtitle_spec() {
-        // AudioLanguagesAll keeps a sole-English track (unlike AudioLanguages).
         let sole_en = NameContext {
             audio_languages: vec!["EN".into()],
             ..Default::default()
         };
         assert_eq!(render("{MediaInfo AudioLanguages}", &sole_en), "");
         assert_eq!(render("{MediaInfo AudioLanguagesAll}", &sole_en), "[EN]");
-        // Subtitle languages honor an include+exclude spec.
         let subs = NameContext {
             subtitle_languages: vec!["EN".into(), "FR".into(), "DE".into()],
             ..Default::default()
@@ -365,11 +359,8 @@ mod tests {
     #[test]
     fn langs_include_and_exclude_together() {
         let all = ["EN".to_string(), "FR".to_string(), "DE".to_string()];
-        // Include narrows, exclude then removes from the narrowed set.
         assert_eq!(langs(&all, Some("EN+FR+-FR"), SoleEnglish::Shown), "[EN]");
-        // An empty filtered list yields no tag at all.
         assert_eq!(langs(&all, Some("JA"), SoleEnglish::Shown), "");
-        // Empty spec is treated as no spec.
         assert_eq!(langs(&all, Some(""), SoleEnglish::Shown), "[EN+FR+DE]");
     }
 
@@ -431,7 +422,6 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(render("{Movie Title:13}", &c), "A Very Lon...");
-        // A zero spec is not a truncation (and not a pad): value unchanged.
         assert_eq!(
             render("{Movie Title:0}", &c),
             "A Very Long Movie Title Here"

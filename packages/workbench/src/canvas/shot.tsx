@@ -1,6 +1,3 @@
-// `?shot`: one story alone on the page, which is what the screenshot runner
-// opens - and, with no story named, the list of ids it walks.
-
 import { Box, Text } from '@kromatv/ui/kit';
 import type { ColorToken } from '@kromatv/ui/tokens';
 import type { ReactNode } from 'react';
@@ -29,8 +26,7 @@ function shotStage(at: Shot): ReactNode {
   if (!at.story) {
     return null;
   }
-  // A story that declares a width measures itself and has to be given one;
-  // measured against the window, because a shot has no stage card.
+  // A story with a width measures itself, and a shot has no stage card to give it one.
   const stage = stageWidth(at.story.width, at.width - SHOT_PAD * 2);
   return (
     <Box flex bg={at.surface} p={SHOT_PAD} align="flex-start" justify="flex-start">

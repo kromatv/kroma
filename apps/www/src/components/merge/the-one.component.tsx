@@ -13,7 +13,6 @@ const TILE = tileOf(1.3);
 const BEHIND = 0.3;
 const FLOOR_SHARE = 0.55;
 
-/** The floor from the wall to the reader. The middle of its light is under the icon. */
 function floorOf({ wide, deep }: { wide: number; deep: number }): PlaneGeometry {
   const seen = deep / 2 + BEHIND;
   const plane = new PlaneGeometry(wide, seen)

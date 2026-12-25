@@ -6,8 +6,6 @@ const REGISTERED = ['tv.kroma.vpn', 'tv.kroma.torrents', 'tv.kroma.remote', 'tv.
 
 describe('hiddenModuleIds', () => {
   it('hides a bundled UI whose backend module is not installed at all', () => {
-    // Only indexer is installed server-side: vpn/torrents/remote must hide
-    // (the ghost-sidebar bug: uninstalled modules stayed visible).
     const hidden = hiddenModuleIds([{ id: 'tv.kroma.indexer', enabled: true }], REGISTERED);
     expect(hidden.has('tv.kroma.vpn')).toBe(true);
     expect(hidden.has('tv.kroma.torrents')).toBe(true);

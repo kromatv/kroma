@@ -86,8 +86,8 @@ export function RailScroller({
       snapToInterval={pitch}
       decelerationRate="fast"
       style={[frame, scrollerBleeds() && clipStyles.scroller]}
-      // The full row's width from the first frame: the scroll RANGE must not
-      // grow with the mounted window, or a hard fling bounces off its end.
+      // The full row's width from the first frame: a hard fling bounces off the end of a range
+      // that grows.
       contentContainerStyle={[s.row, clipStyles.through, contentStyle, strip]}
     >
       <View style={[s.row, edgeOf(edge, scope)]}>{children}</View>

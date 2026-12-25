@@ -1,11 +1,6 @@
 // @vitest-environment jsdom
 vi.mock('#mobile/lib/session', () => ({ useSession: () => ({ requestLocale, adopt }) }));
 
-//
-// The data behind the sign-in screen. This is the one screen a user reaches
-// before anything works, so every hook here must leave the screen usable on
-// failure rather than stranding the user on it.
-
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -37,13 +32,10 @@ const api = vi.hoisted(() => ({
   splash: async (_url: string): Promise<unknown[]> => [],
 }));
 const adopt = vi.hoisted(() => vi.fn());
-// `clientUserAgent` too: these hooks build their client through
-// `#mobile/lib/device`, which stamps the phone's own User-Agent onto it.
 vi.mock('@kromatv/client/query', () => ({ createQueryClient }));
-vi.mock('@kromatv/core', () => ({
+vi.mock('@kromatv/core', async (original) => ({
+  ...(await original<typeof import('@kromatv/core')>()),
   discoverServers,
-  deviceLocale: () => 'fr',
-  clientUserAgent: () => 'Kroma/test',
   sizedImageUrl: (url: string, width: number) => `${url}?w=${width}`,
 }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
@@ -220,8 +212,6 @@ describe('the discovery sweep', () => {
   it('sweeps anyway when the device will not say where it is', async () => {
     getDeviceLocalIp.mockResolvedValue(null);
     renderHook(() => useDiscoveryLoop(true));
-    // mDNS still works without a subnet guess; passing null would be a
-    // narrower sweep than passing nothing.
     await waitFor(() => expect(discoverServers).toHaveBeenCalledWith({ localIp: undefined }));
   });
 
@@ -256,8 +246,7 @@ describe('the discovery sweep', () => {
 
   it('does not report a result after the picker closes', async () => {
     type Hits = Array<{ url: string }>;
-    // A holder rather than a plain `let`: assigning inside the promise callback
-    // leaves TypeScript still believing the variable is null where it is called.
+    // A holder: TypeScript takes a `let` assigned in a callback for null.
     const release: { fire: ((hits: Hits) => void) | null } = { fire: null };
     discoverServers.mockImplementation(
       () =>
@@ -293,8 +282,7 @@ describe('the biometric lock badges', () => {
   });
 
   it('asks about every account, per (server, user)', async () => {
-    // Held outside the render: this hook is keyed on the array's identity, and
-    // an inline array would re-run the sweep on every render.
+    // The hook is keyed on the array's identity.
     const accounts = [account('https://a', 'u1'), account('https://b', 'u1')];
     renderHook(() => useBiometricLockedKeys(accounts));
 

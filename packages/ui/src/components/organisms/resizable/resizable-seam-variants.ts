@@ -1,8 +1,5 @@
 import { sv } from '#ui/core';
 
-// Only the seam itself is ever painted, never the grab box around it. Accent
-// says ONE thing here - this seam is holding the arrow keys - so a pointer that
-// merely passes over it, or leaves it focused, gets the quiet grey.
 export const seam = sv({
   slots: {
     root: { flex: true, align: 'center', justify: 'center' },

@@ -9,7 +9,6 @@ import {
   notificationUpdatedAt,
 } from './notification-labels';
 
-/** A row is only ever read here for its `createdAt`; the rest is shape. */
 function row(createdAt: number, id = String(createdAt)): Notification {
   return {
     id,
@@ -25,8 +24,6 @@ function row(createdAt: number, id = String(createdAt)): Notification {
   } as unknown as Notification;
 }
 
-/** Local-time helper: the grouping is about calendar days, so the tests have to
- * speak in them rather than in offsets from an epoch. */
 const at = (y: number, m: number, d: number, h = 12, min = 0) =>
   new Date(y, m - 1, d, h, min).getTime();
 
@@ -39,13 +36,10 @@ describe('which day a notification falls under', () => {
 
   it('calls anything from the current calendar day today', () => {
     expect(notificationDayOf(now, now)).toBe('today');
-    // Same day, but before "now" by more than the elapsed hours: still today.
     expect(notificationDayOf(at(2026, 3, 15, 0, 1), now)).toBe('today');
   });
 
   it('calls the previous calendar day yesterday, however late in it', () => {
-    // The case the whole helper exists for: 23:50 yesterday is ~10 hours ago,
-    // which "now minus 24h" would have called today.
     expect(notificationDayOf(at(2026, 3, 14, 23, 50), now)).toBe('yesterday');
     expect(notificationDayOf(at(2026, 3, 14, 0, 5), now)).toBe('yesterday');
   });
@@ -56,9 +50,7 @@ describe('which day a notification falls under', () => {
   });
 
   it('keeps yesterday meaning yesterday across a DST boundary', () => {
-    // Europe/Zurich springs forward on 2026-03-29, so that day is 23 hours long.
-    // Stepping back a calendar day is what keeps this right; "now minus 24h"
-    // lands on the wrong side of the transition.
+    // Europe/Zurich springs forward on 2026-03-29, a day of 23 hours.
     const morningAfter = at(2026, 3, 30, 8, 0);
     expect(notificationDayOf(at(2026, 3, 29, 22, 0), morningAfter)).toBe('yesterday');
     expect(notificationDayOf(at(2026, 3, 28, 22, 0), morningAfter)).toBe('earlier');
@@ -89,8 +81,6 @@ describe('grouping the inbox', () => {
   });
 
   it('opens a second run rather than merging rows that are not adjacent', () => {
-    // The list is never re-sorted underneath the reader, so a stray older row
-    // between two newer ones splits the day instead of being folded back in.
     vi.useFakeTimers();
     vi.setSystemTime(at(2026, 3, 15, 9, 30));
 

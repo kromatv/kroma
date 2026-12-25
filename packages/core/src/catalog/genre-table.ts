@@ -1,6 +1,4 @@
-// One row per genre: the id a provider knows it by, and the glyph it is drawn
-// with. Its NAMES live in the `genre.*` copy in `locales/`, which is where the
-// fold in `genre.ts` reads them from, so no spelling is written down twice.
+// The names live in the `genre.*` messages, where `genre.ts` reads them.
 
 /** TMDB's ids are the same in every language, which is what makes them the
  * identity a URL and a colour can hang off. Ordered by slug. */

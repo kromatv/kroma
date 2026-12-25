@@ -1,16 +1,9 @@
-// Ordering for module versions. Modules release on their own tags now, so the
-// pipeline has to answer "is this newer than what is published?" before it can
-// decide to publish at all - and it must refuse a version that went backwards
-// rather than quietly overwrite a release with older bytes.
-//
-// Deliberately narrow: `major.minor.patch` with an optional prerelease, which is
-// what `modules validate` already accepts. Build metadata is ignored, per semver.
+// `major.minor.patch` with an optional prerelease. Build metadata is ignored, as semver says.
 
 export interface Version {
   major: number;
   minor: number;
   patch: number;
-  // Empty for a release; `["nightly", 3]` for `-nightly.3`.
   prerelease: (string | number)[];
 }
 
@@ -38,7 +31,6 @@ function sign(a: string | number, b: string | number): number {
   return a > b ? 1 : 0;
 }
 
-// Numeric identifiers rank below alphanumeric ones, and compare numerically.
 function comparePart(a: string | number, b: string | number): number {
   const aNum = typeof a === 'number';
   const bNum = typeof b === 'number';
@@ -52,7 +44,7 @@ function comparePart(a: string | number, b: string | number): number {
 }
 
 function comparePrerelease(a: Version['prerelease'], b: Version['prerelease']): number {
-  // A prerelease is LOWER than the release it leads to, so "has none" wins.
+  // A prerelease is lower than the release it leads to.
   if (a.length === 0 || b.length === 0) {
     return sign(b.length, a.length);
   }
@@ -63,11 +55,9 @@ function comparePrerelease(a: Version['prerelease'], b: Version['prerelease']): 
       return order;
     }
   }
-  // A shorter prerelease chain is the lower one: 1.0.0-a < 1.0.0-a.1.
   return sign(a.length, b.length);
 }
 
-/** Negative / zero / positive, the `Array.sort` contract. */
 function compare(a: Version, b: Version): number {
   return (
     sign(a.major, b.major) ||
@@ -98,7 +88,6 @@ const stable = (major: number, minor: number, patch: number): Version => ({
   prerelease: [],
 });
 
-// Caret is compatible within the left-most non-zero segment; tilde within the minor.
 function upperBound(operator: '^' | '~', base: Version): Version {
   if (operator === '~') {
     return stable(base.major, base.minor + 1, 0);

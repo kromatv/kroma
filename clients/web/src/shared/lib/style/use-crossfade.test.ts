@@ -49,8 +49,6 @@ describe('useCrossfade', () => {
   });
 
   it('restarts the hold when a third source lands mid-fade', () => {
-    // The pending timer belonged to the previous pair; letting it run would
-    // clear the outgoing image half way through the NEW fade.
     const { result, rerender } = renderHook(({ src }) => useCrossfade(src), {
       initialProps: { src: '/a.jpg' as string | null },
     });

@@ -56,8 +56,6 @@ describe('gitHistory', { timeout: 30_000 }, () => {
   });
 
   it('serves an empty history off a checkout rather than failing the build', async () => {
-    // A build made from a tarball, or with no git on the path, still builds - it
-    // just has nothing to say about when anything was written.
     repo = mkdtempSync(join(tmpdir(), 'kroma-git-history-none-'));
     expect(await plugin(repo).load(RESOLVED)).toBe(
       'export const HISTORY = {"entries":{},"shallow":false};',

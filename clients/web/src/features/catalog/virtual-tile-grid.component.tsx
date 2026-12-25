@@ -36,19 +36,15 @@ const NOTHING: RowWindow = { first: 0, count: 0 };
 
 const NO_INSERTS: readonly GridInsert[] = [];
 
-// Chrome re-anchors the scroll position when content above the viewport changes
-// size, which is exactly what mounting a row is. Left on, its compensation
-// fires the scroll listener, which mounts another row, which compensates again:
-// the page runs away to the end.
+// Chrome's scroll anchoring answers a mounted row with a scroll, which mounts the next: the page
+// runs to its end.
 const s = styles({
   box: { position: 'relative', overflowAnchor: 'none' },
   row: { position: 'absolute', start: 0, end: 0, display: 'flex', gap: TILE_GAP },
 });
 
-// Measured before paint rather than through <Box onLayout>, whose observer
-// lands a frame late: for that frame the grid would reserve no height at all,
-// and a browser restoring a scroll position clamps it against a page that is
-// briefly one viewport tall.
+// Measured before paint: <Box onLayout> lands a frame late, and a restored scroll position clamps
+// to a page that is still empty.
 function useRoom(box: RefObject<HTMLDivElement | null>): number {
   const [room, setRoom] = useState(0);
   useLayoutEffect(() => {
@@ -129,11 +125,8 @@ interface GridRowProps<T> {
   renderItem: (item: T, width: number) => ReactNode;
 }
 
-// Memoised, and the row takes the slice bounds rather than the slice: every
-// prop then holds still while the window moves, so a scroll re-renders the rows
-// that entered it and leaves the ones already on screen alone. The React
-// Compiler cannot do it from the grid - its cache slots are per component body,
-// and a row built in a map has no slot per iteration.
+// The React Compiler has no cache slot per row of a map, so memo keeps the rows already on screen
+// still.
 const GridRow = memo(function GridRow<T>({
   data,
   from,
@@ -178,10 +171,8 @@ export function VirtualTileGrid<T>(props: Readonly<VirtualTileGridProps<T>>) {
       style={{ height: shape.height }}
     >
       {rows.map((row) => (
-        // Keyed by the row's place in the WHOLE grid, never by its place in the
-        // window: keyed positionally, a shift of one row hands every key a
-        // different title, and React remounts the lot. A remounted tile loses
-        // the focus it was holding and replays its artwork's fade-in.
+        // Keyed by its place in the whole grid: a key per place in the window remounts every row
+        // on a scroll.
         <GridRow
           key={row}
           data={data}

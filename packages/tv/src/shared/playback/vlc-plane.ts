@@ -1,4 +1,4 @@
-// Browser shells ship no native VLC view. Metro selects the native adapter.
+// Browser shells have no VLC view; Metro takes the native adapter.
 import { vlcBackendFor } from './vlc-backend';
 
 export type { VlcPlaneProps, VlcPlaneStats } from './vlc-backend';

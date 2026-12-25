@@ -16,23 +16,21 @@ export interface ArtSlot {
  * event, a season's via its show's. */
 export function chosenArtApi(ctx: RequestContext) {
   return {
-    /** What an admin chose for a title, each picture null when none was. */
+    /** A picture is null when none was chosen. */
     get: (kind: ArtKind, id: SubjectId | SeasonId) =>
       ctx.get('/art/:kind/:id', ChosenArt, { params: { kind, id } }),
 
-    /** Show `file` in `slot`, in place of any picture chosen before. */
     choose: ({ kind, id, role }: ArtSlot, file: Blob) =>
       ctx.upload('/art/:kind/:id/:role', file, ArtShown, { params: { kind, id, role } }),
 
-    /** Show the picture at `url`, an `http` or `https` address on the public
-     * internet, in `slot`. The server fetches it once and keeps it as an upload. */
+    /** `url` must be public. The server fetches it once and keeps it. */
     chooseLink: ({ kind, id, role }: ArtSlot, url: string) =>
       ctx.post('/art/:kind/:id/:role/link', ArtShown, {
         params: { kind, id, role },
         body: { url },
       }),
 
-    /** Hand `slot` back to the picture beside the title's files, or to fetched art. */
+    /** Back to the picture beside the title's files, or to the fetched one. */
     reset: ({ kind, id, role }: ArtSlot) =>
       ctx.delete('/art/:kind/:id/:role', { params: { kind, id, role } }),
   };

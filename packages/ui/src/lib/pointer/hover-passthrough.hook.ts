@@ -1,11 +1,8 @@
 import { useRef } from 'react';
 import { WEB } from '../platform';
 
-// react-native-web's <Pressable> hard-codes `contain: true` (Pressable/index.js),
-// so entering one dispatches a BUBBLING `react-gui:hover:lock` and every ancestor
-// Pressable answers it by ending its own hover. A card holding a control would
-// therefore go unlit the moment the pointer reached that control. Stopping the
-// pair at the node that dispatched them keeps the containment local.
+// react-native-web's <Pressable> ends the hover of every ancestor Pressable, so a card would go
+// dark when the pointer reaches a control inside it.
 const LOCK = 'react-gui:hover:lock';
 const UNLOCK = 'react-gui:hover:unlock';
 

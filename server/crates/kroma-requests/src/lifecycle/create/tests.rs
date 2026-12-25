@@ -149,8 +149,7 @@ fn a_season_missing_from_a_show_in_the_library_still_asks_a_moderator() {
 #[test]
 fn a_tmdb_id_that_does_not_resolve_is_refused_two_different_ways() {
     seed_user_and_fail(
-        // curl -f turns a 404 into a transport failure, indistinguishable from
-        // a dead network at this layer.
+        // `curl -f` turns a 404 into a transport failure.
         |_| (404, json!({ "status_message": "Not Found" })),
         "TMDB lookup failed",
     );

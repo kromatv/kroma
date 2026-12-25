@@ -20,9 +20,7 @@ function SavedNote({ row }: Readonly<{ row: SettingRow }>) {
   );
 }
 
-// Memoised: `applySetting` rebuilds every group and every row array on each
-// edit, so without this boundary one keystroke re-rendered every row on the
-// page rather than the one that changed.
+// `applySetting` makes every row again on each edit: without this one keystroke renders them all.
 export const Row = memo(function Row({
   row,
   onChange,

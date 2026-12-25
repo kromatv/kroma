@@ -1,7 +1,4 @@
 import { styles, sv } from '#ui/core';
-// One option, in both presentations: a row of the D-pad dialog, and a row of
-// the pointer's anchored listbox. Which one it renders is the surface's
-// decision, handed down through the row context.
 
 import { type ReactNode, useMemo } from 'react';
 import { Pressable, type StyleProp, type TextStyle } from 'react-native';

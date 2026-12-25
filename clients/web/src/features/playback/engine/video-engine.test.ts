@@ -239,7 +239,7 @@ describe('attachMediaSource HLS master via Shaka', () => {
     const inst = H.shakaInstances[0];
     expect(inst?.attach).toHaveBeenCalledWith(fv.el);
     expect(inst?.load).toHaveBeenCalledWith('hls:w1:true:600:2', 0);
-    // Shaka's default bufferingGoal is only 10s.
+    // Shaka's own default bufferingGoal is 10 s.
     const cfg = inst?.configure.mock.calls[0]?.[0] as {
       streaming?: { bufferingGoal?: number };
     };

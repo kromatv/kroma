@@ -1,5 +1,3 @@
-// The ball's footprint before the globe has loaded, and instead of it where
-// WebGL is missing: the same 86% of the square the camera frames.
 export function GlobeFrame() {
   return (
     <div aria-hidden className="aspect-square w-full p-[7%]">

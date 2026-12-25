@@ -1,5 +1,3 @@
-// Overlays that sit above the video independently of the player controls.
-
 import type { MediaItem } from '@kromatv/client/media';
 import { sizedImageUrl } from '@kromatv/core';
 import { type SubtitleAppearance, withOpacity } from '@kromatv/ui';
@@ -18,11 +16,10 @@ import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
 import { radius } from '#mobile/lib/theme';
 
-// Phone scale; the shared appearance model's px are 10-foot numbers.
+// Phone scale: the shared sizes are for a television across a room.
 const CUE_SIZE: Record<SubtitleAppearance['size'], number> = { sm: 13, md: 17, lg: 21, xl: 26 };
 
-// CEA-708's eight font styles. `undefined` is the system face; small caps is a
-// variant rather than a family, applied in `cueStyle`.
+// CEA-708's eight font styles; small caps is a variant, not a family.
 const CUE_FONT: Record<SubtitleAppearance['font'], string | undefined> = {
   default: undefined,
   propSans: undefined,
@@ -34,7 +31,7 @@ const CUE_FONT: Record<SubtitleAppearance['font'], string | undefined> = {
   cursive: Platform.select({ ios: 'Snell Roundhand', default: 'cursive' }),
 };
 
-// The edge treatments squeezed into the one text shadow React Native offers.
+// Squeezed into the one text shadow React Native offers.
 const CUE_EDGE: Record<
   SubtitleAppearance['edge'],
   { radius: number; offset: { width: number; height: number } }
@@ -42,8 +39,7 @@ const CUE_EDGE: Record<
   none: { radius: 0, offset: { width: 0, height: 0 } },
   shadow: { radius: cornerRadius.compact, offset: { width: 0, height: 1 } },
   uniform: { radius: cornerRadius.outline, offset: { width: 0, height: 0 } },
-  // Not 0: Android removes the shadow layer entirely at radius 0, which would
-  // make both of these identical to `none`.
+  // Not 0: Android draws no shadow at radius 0.
   raised: { radius: cornerRadius.sharp, offset: { width: 1, height: 1 } },
   depressed: { radius: cornerRadius.sharp, offset: { width: -1, height: -1 } },
 };

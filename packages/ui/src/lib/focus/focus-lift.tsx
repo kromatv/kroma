@@ -1,19 +1,6 @@
-// Keeping the focused control on top, all the way up.
-//
-// `z-index` only orders siblings inside one stacking context, and
-// react-native-web gives every view an explicit `z-index: 0`. So lifting the
-// focused control lifts it within its own row and no further: the NEXT row is a
-// separate container at the same level, and it paints over the focus ring and
-// the focus scale of the row above regardless.
-//
-// A control therefore cannot solve this alone - every container between it and
-// the screen has to rise with it. That is what this does: a control reports
-// focus to the nearest <FocusLift>, which lifts itself AND reports up to the
-// next one, so the whole chain from the tile to the screen rises together and
-// falls back the moment focus leaves.
-//
-// It is wired into <Focusable> and the kit's focus containers, so components
-// inherit it rather than each remembering to stack themselves.
+// `z-index` orders siblings inside one stacking context, and react-native-web gives every view a
+// `z-index: 0`: the next row would paint over the ring of the one above. So each container up to
+// the screen rises with the focused control.
 
 import { createContext, type ReactNode, type Ref, useContext, useEffect, useState } from 'react';
 import { type StyleProp, View, type ViewStyle } from 'react-native';

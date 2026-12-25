@@ -16,8 +16,7 @@ async fn the_vapid_key_is_minted_on_demand_and_then_stays_put() {
     assert!(!key.is_empty());
     assert_eq!(first["subscribed"], json!(false));
 
-    // An uncompressed P-256 point is 65 bytes; anything else and no browser
-    // will accept it as an applicationServerKey.
+    // An uncompressed P-256 point, the only form a browser takes.
     let raw = base64_url_decode(&key);
     assert_eq!(
         raw.len(),
@@ -26,8 +25,6 @@ async fn the_vapid_key_is_minted_on_demand_and_then_stays_put() {
     );
     assert_eq!(raw[0], 0x04, "and uncompressed");
 
-    // Stable across calls: re-minting would silently break every existing
-    // browser subscription.
     let (_, second) = t.signed_in(&ana).get("/api/push/key").await;
     assert_eq!(second["publicKey"], json!(key));
 }
@@ -106,10 +103,7 @@ async fn re_subscribing_the_same_browser_does_not_duplicate_it() {
         assert_eq!(status, StatusCode::NO_CONTENT);
     }
 
-    // One endpoint, one row so one push, not three.
     let (_, body) = t.signed_in(&ana).post("/api/push/test", json!({})).await;
-    // Delivery itself fails (push.example does not exist), but the count proves
-    // exactly one endpoint was attempted rather than three.
     assert_eq!(body["delivered"], json!(0));
 }
 

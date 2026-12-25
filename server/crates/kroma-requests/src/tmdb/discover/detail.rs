@@ -12,11 +12,8 @@ const MAX_CAST: usize = 12;
 const MAX_CREW: usize = 6;
 const MAX_SIMILAR: usize = 12;
 
-// `recommendations` is TMDB's editorially-tuned "more like this" (better than the
-// raw `similar` genre overlap); `credits` carries cast + crew. `release_dates`
-// holds a movie's typed home-availability windows (digital / physical /
-// theatrical) and its age ratings, `content_ratings` a show's. `translations`
-// stands in for an overview or tagline the asked language lacks.
+// `recommendations` is better than `similar`, which only counts shared genres. `translations`
+// stands in for a text the asked language lacks.
 const MOVIE_BLOCKS: &str = "external_ids,credits,recommendations,release_dates,translations";
 const SHOW_BLOCKS: &str = "external_ids,credits,recommendations,content_ratings,translations";
 

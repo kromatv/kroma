@@ -4,7 +4,6 @@ function keyFor(address: string): string {
   return `kroma.tv-key.${address}`;
 }
 
-// A browser that refuses storage keeps nothing, and the television asks again.
 const keys: WakeKeys = {
   get: async (address) => {
     try {

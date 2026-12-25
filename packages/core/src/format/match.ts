@@ -1,6 +1,3 @@
-// A tiny, typed pattern-matcher replacing `if/else-if` and ternary ladders with
-// a flat chain.
-
 type Predicate<T> = (value: T) => boolean;
 type Produce<T, R> = R | ((value: T) => R);
 

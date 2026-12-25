@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { lines, tokenize } from './code-tokens';
 
-// The tokens of one kind, in order - the readable form of "what got painted".
 const of = (code: string, kind: string) =>
   tokenize(code)
     .filter((t) => t.kind === kind)
     .map((t) => t.text);
 
-// Tokenizing must never lose or reorder a character.
 const roundTrips = (code: string) =>
   tokenize(code)
     .map((t) => t.text)
@@ -29,7 +27,6 @@ describe('tokenize', () => {
 
   it('paints keywords, but only whole words', () => {
     expect(of('const x = 1', 'keyword')).toEqual(['const']);
-    // `constant` merely starts with one.
     expect(of('constant = 1', 'keyword')).toEqual([]);
   });
 
@@ -40,7 +37,6 @@ describe('tokenize', () => {
 
   it('paints all three string forms, escapes included', () => {
     expect(of('"a" + \'b\' + `c`', 'string')).toEqual(['"a"', "'b'", '`c`']);
-    // The escaped quote does not end the string.
     expect(of('const s = "he said \\"hi\\"";', 'string')).toEqual(['"he said \\"hi\\""']);
   });
 

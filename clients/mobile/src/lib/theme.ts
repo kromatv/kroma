@@ -14,13 +14,8 @@ import {
   type ThemeOverrides,
 } from '@kromatv/ui/kit';
 
-// The mobile app's design vocabulary, sourced entirely from @kromatv/ui: this
-// file only maps the design system's tokens onto the names the mobile screens
-// already use, so a colour never drifts between phone, TV and web.
-//
-// One rename to know: this app's `textDim`/`textFaint` are the design
-// system's `textMuted`/`textDim` swapped; the mapping below keeps the app's
-// names but takes the system's values.
+// This app's `textDim` is the design system's `textMuted`, and its `textFaint` the system's
+// `textDim`.
 
 const FORM_FACTOR: ThemeOverrides = {
   typeSpec: { body: mobileTypeSpec.body, title: mobileTypeSpec.title },
@@ -68,8 +63,6 @@ export function mobileTheme(ground: Theme, session?: Readonly<{ kids?: boolean }
   return paper ? MOBILE_LIGHT : MOBILE;
 }
 
-// Straight pass-throughs: re-exported rather than rebound, so no local name
-// stands between the screens and the token they are actually using.
 export {
   absoluteFill,
   groundShade,
@@ -104,9 +97,7 @@ export const colors = {
   borderStrong: kit.borderStrong,
   overlay: kit.overlay,
   text: kit.text,
-  // 62% ink; the design system calls this `textMuted`.
   textDim: kit.textMuted,
-  // 45% ink; the design system calls this `textDim`.
   textFaint: kit.textDim,
   accent: kit.accent,
   accentBright: kit.accentBright,
@@ -115,20 +106,12 @@ export const colors = {
   success: kit.success,
   info: kit.info,
   danger: kit.danger,
-  // Reused by the notification centre as category tints, so its glyphs read
-  // the same on the phone as in the browser.
   hdr: kit.hdr,
   h265: kit.h265,
 } as const;
 
-// React Native's silent default text colour is black, invisible on this app's
-// near-black surfaces; this ramp bakes in ink so no role needs it spelled
-// out, though a colour after `...type.x` in a spread still overrides it. The
-// ink is the token NAME, so a role re-resolves when the ground swaps.
-//
-// Prefer `<Text variant="caption">` in new code: the role then carries its own
-// line height and tracking, and this spread is only still here for the styles()
-// declarations that predate the theme.
+// React Native's default text is black, which nobody sees here, so every role carries ink. The ink
+// is the token's name, so it follows the ground.
 export const type = {
   display: { ...mobileType.display, color: 'text' },
   title: { ...mobileType.title, color: 'text' },

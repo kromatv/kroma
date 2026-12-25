@@ -62,7 +62,6 @@ export function createAuth({ client, browser, store, passkey }: AuthOptions) {
   }
 
   return {
-    /** The ways in this server offers, in the order to draw them. */
     methods: async (): Promise<SignInMethods> =>
       (await client.accounts.config()).signIn ?? DEFAULT_SIGN_IN_METHODS,
 
@@ -80,8 +79,8 @@ export function createAuth({ client, browser, store, passkey }: AuthOptions) {
         return client.accounts.passkeys.authFinish({ ceremonyId, credential });
       },
 
-      /** Signs in through `provider`. `null` when the browser closed with no
-       * return. Read `result.status`: only `signedIn` carries a session. */
+      /** `null` when the browser closed with no return. Read `result.status`: only `signedIn`
+       * carries a session. */
       with: (provider: ProviderId, options: ProviderFlowOptions = {}) =>
         through(
           'signIn',
@@ -91,11 +90,9 @@ export function createAuth({ client, browser, store, passkey }: AuthOptions) {
         ),
     },
 
-    /** Adds `provider` to the signed-in account. */
     link: (provider: ProviderId, options: ProviderFlowOptions = {}) =>
       through('link', provider, () => client.sso.link(provider, browser.from), options),
 
-    /** Runs an admin's test sign-in at a saved provider. */
     test: (provider: ProviderId, options: ProviderFlowOptions = {}) =>
       through('test', provider, () => client.sso.test(provider, browser.from), options),
 

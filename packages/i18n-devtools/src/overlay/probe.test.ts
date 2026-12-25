@@ -21,8 +21,7 @@ function page(html: string): void {
   stop = installProbe('all', null);
 }
 
-// The pointer is answered by the caret, which jsdom lays out nothing for: the
-// node under it is named by the test instead.
+// jsdom lays nothing out for the caret, so the test names the node under it.
 function pointAt(selector: string | null): void {
   const node = selector ? document.querySelector(selector)?.firstChild : null;
   vi.stubGlobal('document', document);

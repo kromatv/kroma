@@ -111,7 +111,6 @@ pub fn serve_bytes(route: impl Fn(&str) -> (u16, Vec<u8>) + Send + 'static) -> (
             let Some(full) = read_request_target(&stream) else {
                 continue;
             };
-            // "/movie/603?api_key=x" -> "/movie/603"
             let path = full.split('?').next().unwrap_or("").to_string();
             log.lock().unwrap().push(full);
 
@@ -129,8 +128,6 @@ pub fn serve_bytes(route: impl Fn(&str) -> (u16, Vec<u8>) + Send + 'static) -> (
     (format!("http://127.0.0.1:{port}"), seen)
 }
 
-// Reads one HTTP request and returns its target (`"/movie/603?api_key=x"`).
-// `None` when the peer sent nothing.
 fn read_request_target(stream: &std::net::TcpStream) -> Option<String> {
     use std::io::{BufRead, BufReader};
 
@@ -139,13 +136,11 @@ fn read_request_target(stream: &std::net::TcpStream) -> Option<String> {
     if reader.read_line(&mut request).unwrap_or(0) == 0 {
         return None;
     }
-    // Drain the headers so the client sees a clean close.
     loop {
         let mut header = String::new();
         if reader.read_line(&mut header).unwrap_or(0) == 0 || header == "\r\n" {
             break;
         }
     }
-    // "GET /movie/603?api_key=x HTTP/1.1" -> "/movie/603?api_key=x"
     Some(request.split_whitespace().nth(1).unwrap_or("").to_string())
 }

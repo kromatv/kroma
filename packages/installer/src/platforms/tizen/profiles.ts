@@ -93,11 +93,8 @@ async function opened({ key, password }: RawKey): Promise<ProfileKey> {
   return { archive: key, password: await secret(password) };
 }
 
-/**
- * A password as the Tizen tools store it: inline, in a file beside the
- * certificate, or, on macOS, in the login keychain under the name of a file
- * that was never written.
- */
+/** On macOS the tools keep it in the login keychain, under the name of a file that was never
+ * written. */
 async function secret(value: string): Promise<string> {
   if (!value.endsWith('.pwd')) {
     return value;

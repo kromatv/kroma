@@ -177,7 +177,6 @@ describe('loadCatalog', () => {
     const canary = catalog.entries.find((e) => e.channel === 'canary');
     const stable = catalog.entries.find((e) => e.channel === 'stable');
     expect(canary?.publishedAt).toBe('2026-08-10T11:27:55Z');
-    // A tagged release keeps the release date; only the rolling tag is special.
     expect(stable?.publishedAt).toBe('2026-07-31T00:00:00Z');
   });
 

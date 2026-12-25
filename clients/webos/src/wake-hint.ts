@@ -1,14 +1,9 @@
-// What an LG television says about reaching itself.
-//
-// The app is a browser, which can read neither its hardware address nor its
-// address on the network, so both are asked of the JS Service packaged beside
-// it (src/network-service.ts). The id the app is installed under is the one
-// its control service launches it by.
+// A browser reads neither its hardware address nor its network one, so the JS Service answers
+// (src/network-service.ts).
 
 import { z } from 'zod';
 
 const SERVICE = 'luna://tv.kroma.webos.service/network';
-// Longer than any answer to this question, and read before the JSON is.
 const MAX_REPLY = 1024;
 
 interface Bridge {
@@ -19,8 +14,7 @@ interface Bridge {
 declare const PalmServiceBridge: (new () => Bridge) | undefined;
 declare const PalmSystem: { identifier?: string } | undefined;
 
-// A browser has neither global, and reading a name that was never declared
-// throws there.
+// Reading a global that was never declared throws.
 function platform<T>(read: () => T | undefined): T | undefined {
   try {
     return read();
@@ -43,9 +37,7 @@ function readLink(message: string): z.infer<typeof Link> | null {
   }
 }
 
-// The bus holds no reference this side of the boundary, so a bridge left in a
-// local can be collected before its reply lands. The answer's own continuation
-// names the bridge, which keeps it for as long as somebody waits.
+// The bus holds no reference to a bridge: the answer's continuation names it, and keeps it.
 function askLink(): Promise<z.infer<typeof Link> | null> {
   const Bus = platform(() => PalmServiceBridge);
   if (!Bus) {
@@ -62,8 +54,7 @@ function askLink(): Promise<z.infer<typeof Link> | null> {
   });
 }
 
-// The platform writes the id alone on one firmware and follows it with the
-// process number on another.
+// One firmware writes the id alone, another follows it with the process number.
 function appId(): string | undefined {
   return platform(() => PalmSystem?.identifier)?.split(' ')[0] || undefined;
 }

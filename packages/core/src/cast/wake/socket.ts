@@ -7,9 +7,8 @@ interface Waiter {
   reject: (reason: Error) => void;
 }
 
-/** Frames and whoever waits for them. A frame that arrives before anybody
- * asked waits in `frames`; whoever asks before one arrives waits in
- * `waiters`. Only one of the two holds anything at a time. */
+/** A frame nobody asked for yet waits in `frames`, and who asks before one arrives waits in
+ * `waiters`: only one of the two holds anything. */
 class Inbox {
   private readonly frames: string[] = [];
   private readonly waiters: Waiter[] = [];

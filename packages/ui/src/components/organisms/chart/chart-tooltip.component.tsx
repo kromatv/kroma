@@ -44,10 +44,8 @@ function Readout({ state, at }: Readonly<{ state: ChartState; at: number }>) {
   );
 }
 
-// The rule is drawn AT the pointer, so taking events it becomes their target and
-// the plot reads `offsetX` from a box one pixel wide: the readout jumps to the
-// first sample, the rule follows it away from the pointer, and the pair
-// flickers. Every part of the plot is decoration and none of it takes the pointer.
+// Under the pointer, the rule would become the event's target and `offsetX` would be read from a
+// box one pixel wide.
 function Rule({ x, height }: Readonly<{ x: number; height: number }>) {
   return <Box absolute top={0} start={x} w={1} h={height} bg="tint/14" pointerEvents="none" />;
 }

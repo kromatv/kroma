@@ -1,8 +1,4 @@
-// The Vite plugin that serves the workbench's history. The reading itself is in
-// git-history-read.ts, and the cache it is served through in virtual-cache.ts.
-
-// Spelled with its extension: this module is loaded by Node itself, as a
-// dependency of a vite config, and Node's ESM resolver does not guess one.
+// With its extension: Node itself loads this module and does not guess one.
 import {
   type GitHistoryOptions,
   historyFingerprint,

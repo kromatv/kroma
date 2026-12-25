@@ -29,7 +29,6 @@ describe('useReducedMotion', () => {
   it('follows a reader who changes their mind while the app is open', async () => {
     let announce: ((on: boolean) => void) | undefined;
     vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-    // Overloaded on the event name, so the mock is cast rather than inferred.
     vi.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation(((
       _event: string,
       handler: (on: boolean) => void,

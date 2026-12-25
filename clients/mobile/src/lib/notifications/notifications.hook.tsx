@@ -1,8 +1,3 @@
-// The phone's notification centre, in data form: the inbox and the archive, the
-// counts, and the socket that keeps them live. The server addresses each event
-// to its recipient, so anything arriving on this socket is ours and needs no
-// filtering; its counts are authoritative, while the list is only marked stale.
-
 import { KromaEvents } from '@kromatv/client/events';
 import type { NotificationsView } from '@kromatv/client/notifications';
 import { inboxListener, type QueryClient } from '@kromatv/client/query';

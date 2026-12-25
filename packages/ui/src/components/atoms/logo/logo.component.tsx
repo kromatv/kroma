@@ -1,6 +1,3 @@
-// The KROMA lockup drawn from outlines, not a webfont, so it renders identically
-// offline and on a TV that has never seen a Google Font.
-
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { Wheel } from '#ui/components/atoms/wheel';

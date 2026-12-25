@@ -17,7 +17,6 @@ export const GRADE_PAINT = {
   unreviewed: 'rgb(255 122 196)',
 } as const satisfies Record<Grade, string>;
 
-/** How much of that colour washes the text behind it. */
 const ALPHA: Record<Grade, number> = {
   missing: 0.28,
   vars: 0.28,
@@ -41,10 +40,8 @@ export function shows(outline: Outline, grade: Grade): boolean {
   return outline === 'all' || grade !== 'catalog';
 }
 
-// `::highlight(name)` matches nothing while nothing is registered under that
-// name, so the rules cost nothing when the overlay is down - and adding or
-// removing a stylesheet dirties style for the whole document, which is a price
-// worth paying once rather than on every change of mode.
+// Added once: a stylesheet dirties the style of the whole document, and the rules match nothing
+// until a name is registered.
 let rules: HTMLStyleElement | null = null;
 
 function installRules(): void {
@@ -75,13 +72,8 @@ function rangeOver(node: Text): StaticRange {
   });
 }
 
-// An unmarked string reads as `raw` - text no catalog ever answered - and
-// that is only true once the engine is marking at all. An engine whose
-// messages repaint through the dev server is a round trip away from its first
-// mark, and painting the whole page uncatalogued until it lands says
-// something false about every string on it. So the verdict waits for the
-// evidence: one marked string anywhere is enough to trust the rest, and until
-// it lands the page keeps the marks it had.
+// An engine that repaints through the dev server marks its first string a round trip later, so
+// nothing is called uncatalogued before one mark is seen.
 function markPage(marks: Marks, outline: Outline): void {
   const found: Array<[Grade, Text]> = [];
   walkGraded((grade, node) => found.push([grade, node]));

@@ -1,15 +1,10 @@
-// What <OtpField>'s parts share: the code the Root holds, and which character
-// of it each slot stands for.
-
 import { createContext, useContext } from 'react';
 import { partContext } from '#ui/lib/parts/part-context';
 import type { OtpSize } from './otp-field-variants';
 
 interface OtpPosition {
   char: string | null;
-  /** True for the slot the next character lands in. */
   active: boolean;
-  /** True for the one slot drawing the blinking caret. */
   caret: boolean;
 }
 

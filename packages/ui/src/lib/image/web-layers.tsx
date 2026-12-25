@@ -7,8 +7,8 @@ import { classes } from '#ui/lib/style/classed';
 
 type Layer = Parameters<typeof classes>;
 
-// Chrome doesn't reliably clip a border-radius on a composited descendant, and
-// an <img> is exactly that, so the image rounds itself too.
+// Chrome does not reliably clip a composited <img> to its parent's radius, so the image rounds
+// itself too.
 const sDefinition = styles({
   layer: { fill: true, width: '100%', height: '100%' },
   cover: { objectFit: 'cover' },

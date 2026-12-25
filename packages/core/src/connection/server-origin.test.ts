@@ -24,8 +24,6 @@ describe('resolveServerOrigin', () => {
     });
   });
 
-  // A plain-http probe SUCCEEDS against a server that redirects, so only the
-  // final URL can be trusted for the padlock.
   it('reports https when http redirects to it', async () => {
     const fetch = fakeFetch({
       [`http://media.example.net${H}`]: { url: `https://media.example.net${H}` },

@@ -1,9 +1,5 @@
-// What happens when someone taps a push.
-//
-// A body tap opens the app at the linked screen; an action-button tap may not
-// (`opensAppToForeground: false`). Approving a request from the lock screen
-// must not launch the app. APNs only shows pre-registered button labels, so
-// the payload names the action each button stands for.
+// APNs only shows labels registered up front, so the payload names the action each button stands
+// for.
 
 import { type KromaClient, KromaApiError } from '@kromatv/client';
 import {
@@ -28,9 +24,7 @@ export const PushAction = z.object({
 });
 export type PushAction = z.infer<typeof PushAction>;
 
-// Every FCM `data` value must be a string, so Android sends actions as an
-// encoded string while iOS sends an array; a malformed button is dropped
-// rather than failing the whole payload.
+// An FCM `data` value is a string, so Android sends the actions encoded and iOS as an array.
 const PushActions = z
   .union([z.string().transform(jsonOrNull), z.unknown()])
   .pipe(z.array(z.unknown()).catch([]))
@@ -57,8 +51,7 @@ export type PushData = z.infer<typeof PushData>;
 /** Read our payload off a notification, whatever shape the platform wrapped it in. */
 export function pushData(notification: Notifications.Notification): PushData {
   const parsed = PushData.safeParse(notification.request.content.data ?? {});
-  // A push that does not parse is still a tap the reader made: fall back to an
-  // empty payload, which opens the app, rather than dropping the tap entirely.
+  // A push that does not parse is still a tap: it opens the app.
   return parsed.success ? parsed.data : { actions: [] };
 }
 

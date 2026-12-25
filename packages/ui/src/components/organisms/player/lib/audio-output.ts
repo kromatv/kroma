@@ -33,8 +33,8 @@ export function createAudioOutput() {
     if (!ctx && hasAudioContext()) {
       // oxlint-disable-next-line no-restricted-globals -- audited - guarded by hasAudioContext(); the native engines level audio themselves.
       ctx = new AudioContext();
-      // Hydrating a persisted filter isn't a user gesture, so the context can be
-      // born suspended (a suspended context MUTES routed audio); any interaction un-sticks it.
+      // Restored settings are not a user gesture: the context can start suspended, which mutes the
+      // audio, until any interaction.
       unlisten = onGesture(resume);
     }
     resume();

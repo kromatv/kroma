@@ -112,12 +112,10 @@ mod tests {
                 )
                 .unwrap();
             }
-            // m1: one probed + one unprobed (not fully probed).
             p.sql(
                 "INSERT INTO files (id,item_id,abs_path,container,probed,mtime,size) VALUES ('f1','m1','/a',' ',1,100,2000);
                  INSERT INTO files (id,item_id,abs_path,container,probed) VALUES ('f2','m1','/b','',0)",
             );
-            // m2: a single probed file (fully probed).
             p.sql(
                 "INSERT INTO files (id,item_id,abs_path,container,probed) VALUES ('f3','m2','/c','',1)",
             );

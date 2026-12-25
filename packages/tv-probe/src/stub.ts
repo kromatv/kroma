@@ -100,6 +100,5 @@ export function deviceEntries(serverUrl: string, locale: string): Record<string,
   };
 }
 
-// The brand intro is an overlay over an app tree that is already mounted, so a
-// run that does not skip it drives the D-pad against a splash screen.
+// The intro covers an app that is already mounted, so the D-pad would drive a splash screen.
 export const SESSION_ENTRIES: Record<string, string> = { 'kroma:intro-seen': '1' };

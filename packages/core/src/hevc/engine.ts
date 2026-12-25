@@ -10,8 +10,7 @@ export interface PlayEnv {
   platform: 'web' | 'tizen' | 'webos' | 'desktop';
   safari: boolean;
   runtimeCaps?: PlaybackCapabilities;
-  // Legacy webOS (Chromium < 99) cannot decode HEVC through MSE but plays the
-  // master natively; prefer the platform's HLS pipeline over MSE/hls.js there.
+  // webOS before Chromium 99 cannot decode HEVC through MSE, but plays the master natively.
   nativeHls?: boolean;
   /** Whether each question to the server takes long. A browser asks a file
    * several before its first picture, and the server's stream one. */
@@ -39,8 +38,7 @@ function streamsAsItIs({ video }: MediaItem, caps: PlaybackCapabilities): boolea
   return video != null && decodableVideoCodecs(caps).includes(video.codec);
 }
 
-// Containers Samsung AVPlay demuxes natively from a plain HTTP(S) URL with
-// Range support.
+// What Samsung's AVPlay opens from an address with ranges.
 const AVPLAY_CONTAINERS = new Set(['mp4', 'mov', 'm4v', 'mkv', 'webm', 'ts', 'm2ts']);
 
 /** Whether this television opens AV1 files, which no table can say for every
@@ -62,12 +60,10 @@ export function avplayDirectPlayable(item: MediaItem, set?: Av1Files): boolean {
   );
 }
 
-// AVFoundation demuxes the QuickTime/MP4 family and nothing else: no Matroska,
-// no WebM, no MPEG-TS, and no framework flag turns one on.
+// AVFoundation opens nothing else.
 const APPLE_CONTAINERS = new Set(['mp4', 'mov', 'm4v']);
 
-// LG's AV format tables for webOS TV name the QuickTime family, Matroska and
-// MPEG-TS; WebM and M2TS are in none of them, so those take the remux.
+// From LG's format tables for webOS TV: WebM and M2TS are in none of them.
 const LG_CONTAINERS = new Set(['mp4', 'mov', 'm4v', 'mkv', 'ts']);
 
 const NATIVE_CONTAINERS = {
@@ -96,8 +92,8 @@ export function nativeDirectPlayable(
 
 function webEngine(item: MediaItem, env: PlayEnv): EngineDecision {
   const caps = env.safari ? SAFARI_CAPS : MSE_CAPS;
-  // Prefer the probed runtime over the static table: modern Chromium
-  // hardware-decodes HEVC in a bare `<video>` where available.
+  // The probe before the table: a recent Chromium decodes HEVC in a bare `<video>` where the
+  // hardware does.
   const probed = env.runtimeCaps ?? caps;
   const streamed = env.far && !env.safari && streamsAsItIs(item, probed);
   if (!streamed && plainCompatibleMp4(item, probed)) {
@@ -122,7 +118,7 @@ export function selectEngine(item: MediaItem, env: PlayEnv): EngineDecision {
     if (plainCompatibleMp4(item, NATIVE_TV_CAPS)) {
       return { kind: 'direct', aacMaster: false };
     }
-    // The webOS MSE/hls.js path cannot decode AC3/EAC3; the TV's native pipeline can.
+    // webOS cannot decode AC3 or EAC3 through MSE; its native pipeline can.
     return { kind: 'webos', aacMaster: !env.nativeHls };
   }
   return webEngine(item, env);

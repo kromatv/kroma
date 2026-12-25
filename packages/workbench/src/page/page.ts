@@ -1,16 +1,5 @@
-// A whole `.page.mdx` file shown as an article of its own.
-//
-// A story's `.docs.mdx` answers "what is this component"; a page answers the
-// questions that belong to no component - how to install the kit, how the theme
-// is put together, how to write a story. Those are documents, so they are
-// written as documents and the workbench shows them whole, beside the stories
-// rather than inside one.
-//
-// What a page IS comes from the file: `guides/02-making-a-theme.page.mdx` is
-// the second page of the Guides section, called "Making a theme". A file that
-// wants to say otherwise exports it (see `PageMeta`), which MDX carries as
-// ordinary ESM - so this works under Vite and Metro alike, with no frontmatter
-// plugin on either side.
+// `guides/02-making-a-theme.page.mdx` is the second page of Guides, "Making a theme". A file that
+// wants something else exports it (see `PageMeta`), which works in Vite and Metro alike.
 
 import { byText, slug } from '../story/registry';
 import type { DocComponent } from '../story/story';
@@ -56,8 +45,7 @@ const PAGE = '.page.mdx';
 
 const RESERVED_ID = 'story';
 
-// `02-making-a-theme` - the number orders the file and is not part of its name.
-// The same prefix on the folder orders the section.
+// The number orders the file, and on a folder the section.
 const NUMBERED = /^(\d{1,3})[-_.](.+)$/;
 
 function numbered(segment: string): { order?: number; name: string } {
@@ -68,13 +56,11 @@ function numbered(segment: string): { order?: number; name: string } {
   return { order: Number(at[1]), name: at[2] };
 }
 
-// Sentence case, which is the voice the rest of the workbench is written in.
 function titleOf(name: string, untitled: string): string {
   const words = name.replace(/[-_]+/g, ' ').trim();
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : untitled;
 }
 
-// Where a page with no folder over it goes.
 const UNFILED = 'Pages';
 
 function baseOf(file: string): string {
@@ -95,8 +81,7 @@ function contentOf(file: string, module: PageModule): DocComponent {
   return module.default;
 }
 
-// An article is addressed at the root, so `story` is the one id the router
-// reads as something else and could never reach.
+// `story` is a word of the router, so a page with that id could not be reached.
 function reachable(id: string, file: string): string {
   if (id === RESERVED_ID) {
     throw new Error(
@@ -131,8 +116,7 @@ const LAST = Number.MAX_SAFE_INTEGER;
 
 /** Reading order: sections first, then the pages inside one. */
 function orderPages(pages: readonly Page[]): Page[] {
-  // A section ranks by the earliest number any of its pages carries, so it
-  // stays in one piece even where a page exports a group its folder never named.
+  // By the earliest number of its pages, so a section stays in one piece.
   const rank = new Map<string, number>();
   for (const page of pages) {
     rank.set(page.group, Math.min(rank.get(page.group) ?? LAST, page.groupOrder ?? LAST));
@@ -161,8 +145,7 @@ function assemble(found: readonly Page[]): readonly Page[] {
   return orderPages(found);
 }
 
-// Sorted before anything reads them, so a bundler's enumeration order cannot
-// change what a section looks like.
+// Sorted first: a bundler's own order must not matter.
 function pagePaths(paths: readonly string[]): string[] {
   return paths.filter((path) => path.endsWith(PAGE)).sort(byText);
 }

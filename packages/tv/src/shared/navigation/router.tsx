@@ -34,8 +34,6 @@ import {
 } from './nav-stack';
 import { groupsOf, ScreenScope } from './screen-scope.component';
 
-// The screen registry of the in-memory router: a TV has no address bar, so
-// history is a stack. Adding a key here type-checks `go` / `reset` / `<TvOutlet>`.
 export interface TvRoutes {
   connect: undefined;
   profiles: undefined;
@@ -227,8 +225,8 @@ export function TvOutlet() {
   );
   return (
     <PageMain>
-      {/* First, so they paint behind, and outside the scope, so the remote can
-          never land on one and a route change never remounts it. */}
+      {/* Behind, and outside the scope: the remote never lands on one and a change of route never
+          remounts it. */}
       {under.map((layer) => (
         <layer.render key={layer.routes[0]} />
       ))}
@@ -246,7 +244,7 @@ export function TvOutlet() {
           />
         ))}
       </Suspense>
-      {/* Outside the scope on purpose: the remote must not be able to land on it. */}
+      {/* Outside the scope: the remote must not land on it. */}
       <PerfHud
         enabled={usePerfHud()}
         artworkScale={ARTWORK_SCALE[useStoredPref(useArtworkPref())[0]]}

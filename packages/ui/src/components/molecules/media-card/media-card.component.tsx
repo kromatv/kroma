@@ -13,8 +13,7 @@ const frameOf = (width: number | string, scope: StyleScope) =>
   sharedStyle(`media-card:${width}`, { width, flexShrink: 0, radius: 'xl' }, scope);
 /** The fill behind artwork, so a tile is never blank while the art loads. */
 function tintGradient(tint: readonly [string, string]): string {
-  // `to bottom`, not a tilt: a tilted gradient's iso-lines run diagonally, so it
-  // reads as a wedge across the card's width rather than as a fade.
+  // `to bottom` and not a tilt, which reads as a wedge across the card and not as a fade.
   return `linear-gradient(to bottom, ${tint[0]} 0%, ${tint[1]} 72%)`;
 }
 

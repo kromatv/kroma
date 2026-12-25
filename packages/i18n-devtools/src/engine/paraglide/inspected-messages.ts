@@ -20,8 +20,7 @@ function watched(inputs: Inputs, read: Set<string>): Inputs {
   });
 }
 
-// An input is whatever the app passed, and `String(x)` on an object reads
-// `[object Object]`, which says nothing about what was rendered.
+// `String(x)` on an object reads `[object Object]`.
 function text(value: unknown): string {
   return typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value);
 }

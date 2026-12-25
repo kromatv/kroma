@@ -1,21 +1,3 @@
-// Where the native TV client keeps its session.
-//
-// React Native has no localStorage, so the shared session store had nowhere to
-// write and every save was a silent no-op: the profile you paired was gone on
-// the next launch. This is the store it asks for - and the interesting part is
-// not the reading and writing, it is WHERE.
-//
-// tvOS is far stricter than iOS about app storage, and on a real Apple TV the
-// documents directory stayed empty while the same code filled it in the
-// simulator. `exists` and the directory flags both reported success. So the
-// location is resolved by WRITING and checking the bytes landed, and falling
-// back to caches when they did not - purgeable, a real downgrade, and still the
-// difference between "signs in once" and "signs in every single launch".
-//
-// That is the failure this file exists to keep fixed, and it is invisible to any
-// test that trusts what the file system reports. So the fake below can lie the
-// way tvOS lies: accept the write, report success, and keep nothing.
-
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 interface FakeFile {
@@ -26,9 +8,7 @@ interface FakeFile {
 }
 
 const fs = vi.hoisted(() => ({
-  // Directories whose writes never land, however they report.
   lying: new Set<string>(),
-  // Directories that throw on any access at all.
   refusing: new Set<string>(),
   failing: new Set<string>(),
   unreadable: new Set<string>(),
@@ -74,7 +54,7 @@ vi.mock('expo-file-system', () => {
         throw new Error(`cannot write to ${this.dir}`);
       }
       fs.writes.push({ dir: this.dir, data });
-      // The tvOS lie: the call succeeds and nothing is kept.
+      // What tvOS does: the call succeeds and nothing is kept.
       if (fs.lying.has(this.dir)) {
         return;
       }
@@ -103,8 +83,7 @@ vi.mock('expo-file-system', () => {
 const ownedStores: Array<Awaited<ReturnType<typeof import('./storage').hydrateSessionStorage>>> =
   [];
 
-// A new launch boots its own store; module reload also resets the mocked
-// platform installation used by these filesystem scenarios.
+// Each launch boots its own store, so the modules load again.
 async function launch(): Promise<void> {
   vi.resetModules();
   const { hydrateSessionStorage } = await import('./storage');
@@ -164,7 +143,6 @@ describe('choosing where to write', () => {
   });
 
   it('FALLS BACK to caches when a write reports success and keeps nothing', async () => {
-    // Exactly what a real Apple TV did while the simulator worked.
     fs.lying.add(DOC);
     await launch();
     store().setItem('session', 'abc');
@@ -182,8 +160,6 @@ describe('choosing where to write', () => {
 
   it('probes by WRITING, not by asking', async () => {
     await launch();
-    // `exists` and the directory flags both report success on tvOS in cases
-    // where nothing lands, so a round trip is the only trustworthy answer.
     expect(fs.writes.some((w) => w.dir === DOC && w.data === '{}')).toBe(true);
   });
 
@@ -195,8 +171,6 @@ describe('choosing where to write', () => {
       text: async () => '{"session":"kept"}',
     });
     await launch();
-    // The probe writes `{}` only when there is no file; writing it regardless
-    // signs the user out on every launch, which is the bug it was added to fix.
     expect(store().getItem('session')).toBe('kept');
   });
 });
@@ -206,8 +180,6 @@ describe('a device that accepts nothing', () => {
     fs.refusing.add('/documents');
     fs.refusing.add('/caches');
     await launch();
-    // The old behaviour: in memory only. Signing in every launch beats not
-    // starting.
     expect(ownedStores).toHaveLength(1);
     expect(() => store().setItem('session', 'abc')).not.toThrow();
     expect(store().getItem('session')).toBe('abc');
@@ -234,8 +206,6 @@ describe('reading what was there', () => {
     });
     await launch();
 
-    // `loadSession()` is synchronous - it seeds React state during the first
-    // render - so everything has to be in memory before the app mounts.
     expect(store().getItem('session')).toBe('abc');
     expect(store().getItem('server')).toBe('https://attic');
   });
@@ -248,8 +218,6 @@ describe('reading what was there', () => {
       text: async () => '{"session":"ab',
     });
     await launch();
-    // The worst case is signing in again; refusing to start is not a worse
-    // case, it is a different product.
     expect(store().getItem('session')).toBeNull();
     expect(ownedStores).toHaveLength(1);
   });
@@ -285,7 +253,6 @@ describe('reading what was there', () => {
 
   it('reports nothing for a key it does not hold', async () => {
     await launch();
-    // null, not undefined: the shared session store checks for null.
     expect(store().getItem('nope')).toBeNull();
   });
 });
@@ -309,7 +276,6 @@ describe('writing', () => {
   it('does not throw when the write fails, and does not do it silently', async () => {
     await launch();
     fs.failing.add(DOC);
-    // A failed write costs the NEXT launch's session, never this one, so it must
     expect(() => store().setItem('session', 'abc')).not.toThrow();
     expect(store().getItem('session')).toBe('abc');
     expect(console.warn).toHaveBeenCalledWith(

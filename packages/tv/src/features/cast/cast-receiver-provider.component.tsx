@@ -1,7 +1,3 @@
-// Registers this TV as a cast receiver: announces itself over the event
-// socket and applies remote commands, with an HTTP polling fallback for
-// when the socket won't come up. Renders nothing.
-
 import type { KromaClient } from '@kromatv/client';
 import type { LanDiscoveryBridge } from '@kromatv/core';
 import { useForeground } from '@kromatv/ui';

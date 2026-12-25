@@ -18,8 +18,7 @@ function resume({ player, core }: EngineRig): void {
   }
 }
 
-// iOS often has a download's tracks ready here without ever firing the event
-// that says they changed.
+// iOS often has a download's tracks ready here without the event that says so.
 function onReady(rig: EngineRig): void {
   const { player, core, localUri, show } = rig;
   show({ ready: true, waiting: false, failed: false, failure: null });
@@ -68,8 +67,7 @@ function onEnd({ player, core, show }: EngineRig): void {
   }
 }
 
-// Keeps the chosen ordinal honest whichever side switched: the app, the lock
-// screen, or the platform's default pick.
+// The lock screen and the platform's default pick switch tracks too.
 function onTrack({ player, core, show }: EngineRig, chosen: AudioTrack): void {
   const audioIndex = player.availableAudioTracks.findIndex(
     (track) => nativeTrackKey(track) === nativeTrackKey(chosen),
@@ -80,7 +78,6 @@ function onTrack({ player, core, show }: EngineRig, chosen: AudioTrack): void {
   }
 }
 
-// A stream ignores its native tracks: the server chooses what it plays.
 function trackListeners(rig: EngineRig) {
   const { player, core, localUri, show } = rig;
   const downloaded = () => isLive(core) && Boolean(localUri);

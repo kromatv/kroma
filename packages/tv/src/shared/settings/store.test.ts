@@ -13,8 +13,7 @@ import {
   useStoredPref,
 } from './store';
 
-// jsdom ships no Storage implementation, so this test provides one rather than
-// skipping the assertion that the store actually persists to it.
+// jsdom has no Storage here.
 class MemoryStorage {
   private readonly data = new Map<string, string>();
   getItem = (k: string) => this.data.get(k) ?? null;
@@ -103,9 +102,6 @@ describe('reactivePref', () => {
 });
 
 describe('the artwork quality row', () => {
-  // The row and `applyArtworkScale` have to be looking at ONE store: the scale
-  // is read when a URL is minted, so a row writing somewhere else would move
-  // the setting and change no artwork.
   it('reads and writes the store the scale is applied from', () => {
     const use = (
       artworkSetting as unknown as { useValue: () => readonly [string, (v: string) => void] }

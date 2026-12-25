@@ -8,9 +8,8 @@ const maintainedAt = (home: string) => ({
   distributor_url: home,
 });
 
-// No `beta` field: DSM's package-center list silently HIDES a `beta:true`
-// package served from a dynamic source. The channel is gated server-side by
-// WHICH entry we serve (see `FEEDS`), not by a per-package flag.
+// No `beta` field: DSM silently hides a `beta:true` package of a dynamic source. `FEEDS` picks the
+// channel.
 const QUIET_INSTALL = {
   qinst: true,
   qstart: true,

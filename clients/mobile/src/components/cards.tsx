@@ -63,8 +63,6 @@ export function sectionCard(entry: HomeEntry, client: KromaClient, width: number
  * without drift. */
 export const posterHeight = (width: number): number => Math.round(width * 1.5);
 
-// The fold keeps its share of the poster, so a phone's tile wears the same
-// silhouette as a desktop's.
 const badgeSize = (width: number | '100%') =>
   typeof width === 'number' ? Math.round(Math.min(40, Math.max(24, width * 0.27))) : 32;
 
@@ -141,8 +139,6 @@ export function MediaRail({ cards }: Readonly<{ cards: CardModel[] }>) {
       data={cards}
       itemWidth={width + GAP}
       gap={GAP}
-      // The pitch only ever tightens on the phone, so the authored poster
-      // height is the rail's ceiling.
       style={{ height: Math.ceil(width * 1.5) }}
       contentStyle={gutters.style}
       renderItem={(card) => <PosterCard card={card} width="100%" />}

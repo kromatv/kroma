@@ -42,8 +42,6 @@ async fn a_receiver_announces_and_a_sender_drives_it() {
     assert_eq!(list[0]["name"], "Salon");
     assert_eq!(list[0]["username"], "owner");
     assert!(list[0]["nowPlaying"].is_null());
-    // The roster carries nothing privileged - no address, no account id, and no
-    // per-reader flag (everything a caller is shown is its own).
     assert!(list[0].get("ip").is_none());
     assert!(list[0].get("userId").is_none());
     assert!(list[0].get("mine").is_none());
@@ -58,7 +56,6 @@ async fn a_receiver_announces_and_a_sender_drives_it() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(sent["seq"], 1);
 
-    // The TV collects it on its next beat, and reports it is now playing.
     let (_, reply) = t
         .owner()
         .post("/api/cast/announce", beat("tv-salon-01", None))
@@ -73,10 +70,8 @@ async fn a_receiver_announces_and_a_sender_drives_it() {
     let mut acked = beat("tv-salon-01", Some(playing));
     acked["lastAppliedSeq"] = json!(1);
     let (_, reply) = t.owner().post("/api/cast/announce", acked).await;
-    // Acked → the inbox is empty; nothing is replayed a second time.
     assert_eq!(reply["commands"].as_array().map(Vec::len), Some(0));
 
-    // ...and the sender now sees the title, resolved server-side.
     let (_, list) = t.owner().get("/api/cast/receivers").await;
     assert_eq!(list[0]["nowPlaying"]["item"]["title"], "The Matrix");
     assert_eq!(list[0]["nowPlaying"]["state"], "playing");
@@ -95,8 +90,6 @@ async fn a_receiver_leaves_the_roster_when_it_says_so() {
     let (_, list) = t.owner().get("/api/cast/receivers").await;
     assert_eq!(list.as_array().map(Vec::len), Some(0));
 
-    // Unregistering what is already gone is a no-op, not an error - it must not
-    // become a way to probe which receiver ids exist.
     let (status, _) = t.owner().delete("/api/cast/receivers/tv-salon-01").await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 }
@@ -109,15 +102,12 @@ async fn another_account_cannot_see_take_over_or_drive_a_receiver() {
         .post("/api/cast/announce", beat("tv-salon-01", None))
         .await;
 
-    // Bob claiming the owner's receiver id is refused: otherwise he'd collect the
-    // commands meant for that TV.
     let (status, _) = t
         .signed_in(&bob)
         .post("/api/cast/announce", beat("tv-salon-01", None))
         .await;
     assert_eq!(status, StatusCode::CONFLICT);
 
-    // Nor can he evict it.
     let (status, _) = t
         .signed_in(&bob)
         .delete("/api/cast/receivers/tv-salon-01")
@@ -126,13 +116,9 @@ async fn another_account_cannot_see_take_over_or_drive_a_receiver() {
     let (_, list) = t.owner().get("/api/cast/receivers").await;
     assert_eq!(list.as_array().map(Vec::len), Some(1));
 
-    // He cannot even see it: casting is scoped to the account a receiver is
-    // signed into, so a stranger's session on the same server offers nothing.
     let (_, list) = t.signed_in(&bob).get("/api/cast/receivers").await;
     assert_eq!(list.as_array().map(Vec::len), Some(0));
 
-    // And driving it answers exactly like a receiver that does not exist, so the
-    // roster cannot be probed by id.
     let (status, _) = t
         .signed_in(&bob)
         .post(
@@ -142,7 +128,6 @@ async fn another_account_cannot_see_take_over_or_drive_a_receiver() {
         .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
-    // The owner still drives it.
     let (status, _) = t
         .owner()
         .post(
@@ -156,7 +141,6 @@ async fn another_account_cannot_see_take_over_or_drive_a_receiver() {
 #[tokio::test]
 async fn casting_needs_the_playback_capability() {
     let t = test_app();
-    // An account with no capabilities at all (invited, not yet allowed to watch).
     let (_, nobody) = t.account("nobody", &[]);
 
     for (method, uri, body) in [
@@ -237,7 +221,6 @@ async fn a_play_for_a_title_outside_the_catalog_names_the_title() {
 #[tokio::test]
 async fn malformed_receiver_ids_and_bodies_are_rejected() {
     let t = test_app();
-    // Too short, and shapes that have no business being a map key.
     for id in ["short", "tv salon 01", "../../etc/passwd"] {
         let (status, _) = t.owner().post("/api/cast/announce", beat(id, None)).await;
         assert_eq!(
@@ -246,8 +229,6 @@ async fn malformed_receiver_ids_and_bodies_are_rejected() {
             "receiver id {id:?} must be refused"
         );
     }
-    // An unknown command type is a 422 from the deserializer, never a queued
-    // order the TV would have to interpret.
     t.owner()
         .post("/api/cast/announce", beat("tv-salon-01", None))
         .await;

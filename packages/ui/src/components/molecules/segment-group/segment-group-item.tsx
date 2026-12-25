@@ -1,6 +1,5 @@
 import { type StyleDecl, sharedStyle, style, svFor, useStyleScope } from '#ui/core';
 import { typeSpec as textRoles } from '#ui/core/tokens';
-// One segment: a radio in the group's row, and the shell it is drawn in.
 
 import type { ReactNode } from 'react';
 import type { LayoutChangeEvent, View } from 'react-native';
@@ -13,9 +12,6 @@ import { nameOf } from '#ui/lib/a11y/name-of';
 import { partContext } from '#ui/lib/parts/part-context';
 import { GROUP_PAD, segmentRadius, useSegmentGroup } from './segment-group-context';
 
-// A segment is a control in the same family as an entry: the shell's own
-// padding and type, with the corner stepped in so the pill's inner radius
-// nests inside the group's (see lib/field-shell).
 const segmentGroupVariants = svFor<{ root: StyleDecl; label: StyleDecl; hint: StyleDecl }>()({
   slots: {
     root: {
@@ -84,8 +80,7 @@ function Item({ value, label, icon, disabled, children }: Readonly<ItemProps>) {
         disabled={disabled}
         onPress={() => select(value)}
         onLayout={(event: LayoutChangeEvent) => {
-          // Copied, never kept: React Native pools the layout event, so a stored
-          // reference is one object shared by every segment.
+          // Copied, never kept: React Native pools the layout event.
           const { x, width } = event.nativeEvent.layout;
           report(value, { x, width });
         }}
@@ -112,8 +107,6 @@ function Hint({ children }: Readonly<{ children: ReactNode }>) {
   return <Text style={slots.hint}>{children}</Text>;
 }
 
-// An equal share of the row, with the label centred in it. Frozen rather than
-// built per render: it never varies.
 const SEGMENT_GROW = style({ flex: true, alignItems: 'center' });
 
 export { Hint, Item, Label, segmentGroupVariants };

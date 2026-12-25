@@ -5,9 +5,7 @@ import { snippet } from '../story/snippet';
 import type { Story } from '../story/story';
 import { fullyInlined, inlineArgs } from './story-code-inline';
 
-// A story that names its component is drawn from the args, so the generated call
-// is what drew it. One whose render the build could not read shows nothing
-// rather than a guess.
+// Nothing for a render the build could not read, not a guess.
 function written(code: string | undefined, story: Story, args: Args): string | null {
   return inlineArgs(code, args) ?? (story.named ? snippet(story, args) : null);
 }

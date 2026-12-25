@@ -13,7 +13,6 @@ fn has_video_extension_matches_known_containers_case_insensitively() {
     assert!(has_video_extension(Path::new("/movies/Film.MP4"))); // case-insensitive
     assert!(has_video_extension(Path::new("clip.MOV")));
     assert!(has_video_extension(Path::new("a.ts")));
-    // Non-video and edge cases.
     assert!(!has_video_extension(Path::new("/movies/poster.jpg")));
     assert!(!has_video_extension(Path::new("/movies/subs.srt")));
     assert!(!has_video_extension(Path::new("/movies/noext")));
@@ -31,18 +30,15 @@ fn is_pruned_dir_skips_synology_and_hidden() {
 
 #[test]
 fn walk_threads_default_range_and_env_override() {
-    // Default (no env): clamped into [8, 32].
     std::env::remove_var("KROMA_WALK_THREADS");
     let n = walk_threads();
     assert!((8..=32).contains(&n), "default {n} out of clamp range");
 
-    // Explicit override is honored verbatim (not re-clamped).
     std::env::set_var("KROMA_WALK_THREADS", "3");
     assert_eq!(walk_threads(), 3);
     std::env::set_var("KROMA_WALK_THREADS", "100");
     assert_eq!(walk_threads(), 100);
 
-    // A non-numeric value falls back to the computed default.
     std::env::set_var("KROMA_WALK_THREADS", "not-a-number");
     assert!((8..=32).contains(&walk_threads()));
 
@@ -97,8 +93,6 @@ fn scan_library(lib_id: &str, kind: &str, root: &Path) -> ScanOutcome {
 fn scan_root_groups_movies_and_episodes_and_skips_noise() {
     let root_dir = temp_scan_dir();
     let root = root_dir.path();
-    // One movie (year in filename), a show with two episodes in its own folder,
-    // a non-video file, and a hidden dir that must be pruned from the descent.
     std::fs::write(root.join("The Matrix (1999).mkv"), b"x").unwrap();
     let show_dir = root.join("Breaking Bad");
     std::fs::create_dir_all(&show_dir).unwrap();
@@ -113,7 +107,6 @@ fn scan_root_groups_movies_and_episodes_and_skips_noise() {
 
     assert!(scan.movie_seen);
     assert!(scan.episode_seen);
-    // 1 movie + 2 episodes = 3 logical items; jpg and hidden dir ignored.
     assert_eq!(scan.items.len(), 3, "movie + 2 episodes, noise excluded");
     assert_eq!(scan.shows.len(), 1, "both episodes grouped under one show");
     assert_eq!(scan.item_ids.len(), 3);

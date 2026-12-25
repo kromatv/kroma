@@ -23,8 +23,7 @@ export function CastRemotes() {
   const [open, setOpen] = useState(false);
   const count = controllers.length;
 
-  // With the last remote gone the chip that opened this dialog is gone too, so
-  // there would be nothing left to return focus to.
+  // The chip that opened this dialog went with the last remote.
   if (count === 0 && open) {
     setOpen(false);
   }
@@ -55,8 +54,7 @@ export function CastRemotes() {
         description={t('cast.remotesHint')}
         width="lg"
       >
-        {/* A column: <FocusRegion> is horizontal and lays several rows out side
-            by side, the second landing outside the panel. */}
+        {/* A column: <FocusRegion> is horizontal. */}
         <FocusColumn style={s.list}>
           {controllers.map((remote, i) => (
             <ListRow.Root

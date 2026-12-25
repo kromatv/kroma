@@ -25,8 +25,6 @@ interface StripBox extends Pick<GridStripProps<unknown>, 'gap' | 'px' | 'pt'> {
   height: number;
 }
 
-// Every row is placed at its own offset down the strip, so only the mounted
-// ones have to exist and they still land where the whole list would put them.
 const boxes = styles({
   row: { position: 'absolute', start: 0 },
 });

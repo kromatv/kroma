@@ -2,9 +2,7 @@ import { matching } from './matching';
 
 interface Head {
   names: string[];
-  /** The parameter that IS the whole args bag, when there is one. */
   bag: string | null;
-  /** Whether the arrow genuinely took nothing, as against a list unread. */
   empty: boolean;
   end: number;
 }
@@ -15,7 +13,6 @@ const ARROW_HEAD = /^\s*=>\s*/;
 const SINGLE_PARAM = /^([A-Za-z_$][\w$]*)\s*=>\s*/;
 const LEADING_NAME = /^[A-Za-z_$][\w$]*/;
 
-// A parameter without its type: everything before the first `:` or `=`.
 function bare(part: string): string {
   let cut = part.length;
   for (let at = 0; at < part.length; at += 1) {
@@ -28,8 +25,6 @@ function bare(part: string): string {
   return part.slice(0, cut).trim();
 }
 
-// The parameter list, when the source opens with an arrow that takes one. Only
-// the two shapes a story can be written in: a destructured bag, or one name.
 function head(code: string): Head | null {
   if (code.startsWith('(')) {
     const close = matching(code, 0, '(');
@@ -55,8 +50,6 @@ function head(code: string): Head | null {
   return { names: [single[1]], bag: single[1], empty: false, end: single[0].length };
 }
 
-// The parameter without its type, since a story may write `(args: Args) =>` and
-// what is bound is the part before the colon.
 function binding(params: string): string {
   const text = params.trim();
   if (text.startsWith('{')) {
@@ -80,9 +73,8 @@ function destructured(params: string): string[] {
     .filter((name) => NAME.test(name));
 }
 
-// `(props) => ... {...props}` spreads the whole bag, so the attributes it stands
-// for are the args themselves. A REST of a destructured bag is not this: what it
-// holds is whatever was not named, which the source alone does not say.
+// Only the whole bag: the rest of a destructured one holds what was not named, which the source
+// does not say.
 function whole(params: string): string | null {
   return NAME.test(params.trim()) ? params.trim() : null;
 }

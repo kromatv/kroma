@@ -102,7 +102,6 @@ fn list_sorts_newest_started_first() {
     let reg = Registry::new();
     beat(&reg, ping("old", 0, "playing"), None);
     beat(&reg, ping("new", 0, "playing"), None);
-    // Same-second inserts would tie.
     {
         let mut map = reg.inner.write().unwrap();
         map.get_mut("old").unwrap().started_at = 100;

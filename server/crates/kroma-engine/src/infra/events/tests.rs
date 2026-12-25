@@ -125,8 +125,6 @@ fn addressed_events_are_visible_only_to_their_user() {
     let mut rx = bus.subscribe();
     bus.publish_to("alice", item("x"));
     let env = rx.try_recv().expect("published");
-    // Every socket still RECEIVES it (one broadcast channel), but only
-    // alice's pump is allowed to forward it.
     assert!(env.visible_to("alice"));
     assert!(!env.visible_to("bob"));
     assert_eq!(env.audience, Audience::User("alice".into()));
@@ -245,7 +243,6 @@ fn publishing_without_subscribers_is_a_noop() {
     let bus = Bus::new();
     bus.publish(item("x"));
     bus.publish_to("alice", item("x"));
-    // Subscribing afterwards sees nothing: nothing was ever serialized.
     let mut rx = bus.subscribe();
     assert!(rx.try_recv().is_err());
 }

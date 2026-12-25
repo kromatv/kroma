@@ -1,12 +1,3 @@
-// <VirtualGrid>: the browse screens' poster grid, mounting only the rows near
-// the viewport out of a library of thousands.
-//
-// The columns are auto-filled from the grid's own measured box, in <Grid>'s
-// vocabulary (`min` / `columns` / `gap`), rather than computed by the caller
-// against a fixed stage: a television is 1920 wide, a desktop window is
-// whatever the user dragged it to, and a fixed column count on the second one
-// runs the last tiles off the right edge.
-
 import { useRef } from 'react';
 import { View } from 'react-native';
 import { clipStyles } from '#ui/components/organisms/virtual/clip';
@@ -48,9 +39,7 @@ function VirtualGrid<T>({
 
   return (
     <View style={style ?? boxes.viewport} ref={viewport} onLayout={onLayout}>
-      {/* Inert on the inner clip, not the viewport: the wheel listener lives on
-          the viewport's node, and pointer-events none there would drop the pan
-          events too. */}
+      {/* Inert on the inner clip: on the viewport, the wheel listener would hear nothing. */}
       <View style={[clipStyles.column, wheeling ? boxes.noPointer : null]}>
         {cell > 0 ? (
           <GridStrip {...props} {...{ geometry, metrics, focus, travel, gap, px, pt }} />

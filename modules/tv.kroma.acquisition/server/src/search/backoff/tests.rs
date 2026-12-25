@@ -19,8 +19,6 @@ fn the_delay_widens_with_the_age_of_the_air_date() {
 
 #[test]
 fn an_unaired_episode_sits_in_the_freshest_bucket() {
-    // The caller gates unaired rows out of the pass entirely; if one gets
-    // through it must not be treated as ancient.
     assert_eq!(base_delay_ms(Some("2026-08-01"), TODAY), 15 * MINUTE);
 }
 

@@ -1,8 +1,3 @@
-// The server list of the onboarding screens, on the kit's <ListRow.Group>:
-// the card, its glass, its hairlines and each row's shape are the design
-// system's, so a phone's server list is the same object as the TV's and the
-// console's. What stays here is the section header and hint that frame it.
-
 import { Box, ListRow, Spinner, styles, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { spacing, type } from '#mobile/lib/theme';
@@ -57,7 +52,6 @@ export function ServerSectionHint({ children }: Readonly<{ children: string }>) 
 }
 
 const s = styles({
-  // A row the list shows but cannot be used yet (an offline server).
   dimmed: { opacity: 0.5 },
   sectionHeader: { row: true, align: 'center', gap: 10, px: spacing.xs },
   sectionTitle: { ...type.small, textTransform: 'uppercase', letterSpacing: 1.2 },

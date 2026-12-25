@@ -14,13 +14,11 @@ describe('langKey', () => {
   });
 
   it('keeps a dub variant the catalog names, and only that one', () => {
-    // fr-CA is offered (VFQ is a different dub from VFF, with a different cast),
-    // so it keeps its own name rather than collapsing to French.
+    // VFQ is a dub of its own, so fr-CA keeps its name.
     expect(langKey('fr-CA')).toBe('lang.fr-CA');
     expect(langKey('fr-ca')).toBe('lang.fr-CA'); // the server stores it lower-cased
     expect(langKey('fre-CA')).toBe('lang.fr-CA');
     expect(langKey('es-419')).toBe('lang.es-419');
-    // A region nobody offers falls back to the base rather than to nothing.
     expect(langKey('fr-BE')).toBe('lang.fr');
     expect(langKey('pt-AO')).toBe('lang.pt');
   });
@@ -29,10 +27,10 @@ describe('langKey', () => {
     expect(langKey('swe')).toBe('lang.sv');
     expect(langKey('pol')).toBe('lang.pl');
     expect(langKey('tha')).toBe('lang.th');
-    // Deprecated tags still written by old encoders.
+    // Deprecated tags that old encoders still write.
     expect(langKey('iw')).toBe('lang.he');
     expect(langKey('in')).toBe('lang.id');
-    // Filipino has no 639-1 code; "tl" is the tag files actually carry.
+    // Filipino has no 639-1 code: files carry "tl".
     expect(langKey('tl')).toBe('lang.fil');
   });
 
@@ -51,7 +49,6 @@ describe('PREF_LANGS / langOptions', () => {
   };
 
   it('offers the whole ISO 639-1 set, plus the codes that never got one', () => {
-    // The count is not the point; "no longer a curated handful" is.
     expect(PREF_LANGS.length).toBeGreaterThan(150);
     for (const code of ['sv', 'pl', 'th', 'ar', 'hi', 'tr', 'uk', 'vi', 'fil', 'yue']) {
       expect(PREF_LANGS).toContain(code);

@@ -11,8 +11,6 @@ import { act as call, screenText, snapshot } from '#ui/lib/inspect';
 import { declared, onScreen } from '#ui/testing';
 import { Field } from './field.component';
 
-// The browser half of the kit: a shell with a real keyboard says so once.
-
 const render = (ui: ReactElement) =>
   renderRaw(
     onScreen(<KitProvider config={{ entry: { physicalKeyboard: true } }}>{ui}</KitProvider>),
@@ -113,7 +111,6 @@ describe('Field.Textarea', () => {
     );
     const entry = screen.getByLabelText('Message');
     expect(entry.tagName).toBe('TEXTAREA');
-    // `rows` is a floor in the kit's own line box, not a DOM rows attribute.
     expect(getComputedStyle(entry).minHeight).toBe('72px');
   });
 });

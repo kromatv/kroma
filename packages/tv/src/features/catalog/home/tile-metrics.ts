@@ -2,12 +2,9 @@ import { numeralColumn, RAIL_GAP } from '@kromatv/ui/kit';
 
 export const RAIL_LIMIT = 20;
 
-// A rail tile is drawn 330pt wide, but the server's next rendition bucket above
-// 320 is 480: those pixels cost more than the 3% upscale shows.
+// Drawn at 330, but the next size up is 480: those pixels cost more than a 3% upscale shows.
 export const TILE_ART_W = 320;
 
-// What one home tile occupies, so the row can be virtualised: a <MediaCard>
-// at its default 328 width, 16:9, plus the gap after it.
 export const ROW_TILE = { pitch: 328 + RAIL_GAP, height: Math.round((328 * 9) / 16) };
 
 const RANKED_POSTER_W = 170;

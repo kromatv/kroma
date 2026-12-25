@@ -24,9 +24,7 @@ export function flags(argv: readonly string[]): Flags {
     minFps: Number(value('min-fps', '20')),
     shot: value('shot', ''),
     tall: argv.includes('--tall'),
-    // A television's browser is roughly six times slower than a developer
-    // laptop, and a race the remote can win on a laptop is a race it loses on
-    // the set.
+    // A television's browser is about six times slower than a laptop's.
     throttle: Number(value('throttle', '6')),
   };
 }

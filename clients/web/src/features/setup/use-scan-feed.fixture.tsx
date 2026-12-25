@@ -27,8 +27,6 @@ interface Holdings {
 
 export const streams: Stream[] = [];
 
-/** Stands in for `KromaEvents`: it opens no socket and records each stream the
- * hook asks for in `streams`. */
 class FakeEvents {
   private readonly opened: Stream;
 

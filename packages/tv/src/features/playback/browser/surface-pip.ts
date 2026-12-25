@@ -1,7 +1,5 @@
-// Picture-in-picture on the browser targets. A `<video>` floats through the
-// browser's own API; the desktop shell's mpv picture has no element, so the
-// shell floats its GL view in the system window and says when that window
-// opens and closes.
+// mpv's picture has no element, so the desktop shell floats its own window and says when it opens
+// and closes.
 
 import { webDocument } from '@kromatv/ui/kit';
 import { useEffect } from 'react';

@@ -1,6 +1,4 @@
-// `VITE_KROMA_SERVER` is inlined by Vite at transform time, so under the test
-// runner it is always empty and no `stubEnv`/`resetModules` changes that: the
-// appliance-seeding path is exercised by building an appliance instead.
+// Vite inlines `VITE_KROMA_SERVER`, so it is empty under the runner.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -31,8 +29,7 @@ vi.mock('@kromatv/client/accounts', () => ({
 
 type Mod = typeof import('./server');
 
-// The module reads its baked-in default once, at module scope, so each case
-// needs its own fresh instance the way each real launch does.
+// The module reads its default once, as it loads.
 async function launch(): Promise<Mod> {
   vi.resetModules();
   return await import('./server');
@@ -48,15 +45,12 @@ describe('the one-time migration', () => {
   it('runs on every launch', async () => {
     const { initialServers } = await launch();
     initialServers();
-    // It is idempotent; what matters is that an upgrading device gets it.
     expect(migrateStorage).toHaveBeenCalledOnce();
   });
 
   it('runs BEFORE the list is read', async () => {
     const { initialServers } = await launch();
     initialServers();
-    // Reading first finds an empty list on exactly the installs that have a
-    // server saved - every device upgrading from the single-server build.
     expect(calls.order.indexOf('migrate')).toBeLessThan(calls.order.indexOf('load'));
   });
 });
@@ -71,8 +65,6 @@ describe('a device with servers already saved', () => {
   it('adds nothing on top of them', async () => {
     saved.list = [{ url: 'https://attic' }];
     const { initialServers } = await launch();
-    // The seeding path is guarded on the list being EMPTY, which is what stops
-    // an appliance's own address coming back for someone who removed it.
     expect(saveServer).not.toHaveBeenCalled();
     expect(initialServers()).toEqual([{ url: 'https://attic' }]);
   });
@@ -81,7 +73,6 @@ describe('a device with servers already saved', () => {
 describe('a fresh install', () => {
   it('starts empty on a build with no default', async () => {
     const { initialServers } = await launch();
-    // A general-purpose shell: the picker opens and the user adds a server.
     expect(initialServers()).toEqual([]);
     expect(saveServer).not.toHaveBeenCalled();
   });

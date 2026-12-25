@@ -1,14 +1,5 @@
-// A story as the INDEX knows it, which is not the same thing as the story.
-//
-// Listing a design system and drawing one component of it need different
-// amounts of it: the tree, the palette and the source link want a name, a group
-// and a file, while only the canvas wants the module that renders. Splitting the
-// two is what lets a workbench show its whole library before it has fetched any
-// of it.
-//
-// An eagerly discovered registry is this same shape with the fetching already
-// done, so one shell serves Metro - where every module is in the bundle whatever
-// anyone does about it - and Vite alike.
+// The list needs a name, a group and a file, and only the canvas needs the module: the library
+// shows before any of it is fetched.
 
 import { useEffect, useSyncExternalStore } from 'react';
 import type { Story } from '../story/story';
@@ -39,7 +30,6 @@ function isEntry(item: Story | StoryEntry): item is StoryEntry {
   return 'load' in item;
 }
 
-// An entry for a story that is already compiled: `ready` from the first render.
 function held(story: Story): StoryEntry {
   return {
     id: story.id,

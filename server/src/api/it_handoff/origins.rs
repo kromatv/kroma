@@ -5,9 +5,7 @@ use crate::api::test_support::{TestApp, raw, test_app};
 
 use super::{PHONE_IP, TV_IP, announce, approval, grant, listed, poll_status, secret};
 
-// What a page on the web presents, and can only present. `null` is not here: a
-// packaged Samsung or LG shell reports it too, so it announces and confirms
-// instead of being refused (see `crate::api::origin`).
+// `null` is not here: a packaged Samsung or LG shell reports it too.
 const A_PAGE: &[&str] = &["https://evil.example", "http://evil.example:8080"];
 
 // What a client presents: a shell loaded off the device it runs on, or a dev
@@ -39,7 +37,6 @@ async fn allowed_to_read(t: &TestApp, origin: &str) -> Option<String> {
     named(&answered, "access-control-allow-origin")
 }
 
-// What a browser asks before a `POST` of its own to `uri`.
 async fn preflight(t: &TestApp, uri: &str, origin: &str) -> HeaderMap {
     let headers = [
         ("origin", origin),
@@ -75,8 +72,6 @@ async fn a_preflight_names_the_method_and_headers_it_allows() {
 
 #[tokio::test]
 async fn a_page_on_the_web_cannot_raise_a_beacon_of_its_own() {
-    // The whole approval is a tap, so a beacon a stranger's page raised on this
-    // network is a row in every phone's list that anybody may hand an account.
     let t = test_app();
     for origin in A_PAGE {
         assert_eq!(
@@ -92,7 +87,6 @@ async fn a_page_on_the_web_cannot_raise_a_beacon_of_its_own() {
 
 #[tokio::test]
 async fn a_shell_on_the_device_or_on_this_network_raises_one() {
-    // One device id per origin: a television re-announcing replaces its own row.
     let t = test_app();
     for (n, origin) in A_CLIENT.iter().enumerate() {
         assert_eq!(
@@ -108,7 +102,6 @@ async fn a_shell_on_the_device_or_on_this_network_raises_one() {
 
 #[tokio::test]
 async fn a_page_on_the_web_cannot_collect_a_grant_left_for_a_television() {
-    // The television sends no origin at all, which is what a native client is.
     let t = test_app();
     let beacon = announce(&t, "tv-salon-01", "Salon", TV_IP).await;
     let status = grant(&t, approval(&beacon), PHONE_IP).await;
@@ -133,8 +126,6 @@ async fn a_page_on_the_web_cannot_collect_a_grant_left_for_a_television() {
 
 #[tokio::test]
 async fn the_preflight_a_browser_sends_first_already_refuses_a_page() {
-    // A JSON body is not a simple request, so this is the round trip that
-    // decides whether the announce is ever sent.
     let t = test_app();
 
     let page = preflight(&t, "/api/handoff/announce", "https://evil.example").await;
@@ -148,8 +139,7 @@ async fn the_preflight_a_browser_sends_first_already_refuses_a_page() {
 #[tokio::test]
 async fn a_page_on_the_web_may_ask_but_may_not_read() {
     let t = test_app();
-    // A packaged television shell reports `null` and has nothing else to report,
-    // so it reads its own answers even though it may not raise a beacon.
+    // A packaged television shell has no other origin to report.
     for origin in ["null", "file://", "http://localhost:5174"] {
         assert_eq!(
             allowed_to_read(&t, origin).await.as_deref(),

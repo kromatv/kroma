@@ -180,8 +180,6 @@ mod tests {
 
     #[test]
     fn the_credits_window_seeks_from_the_end_instead_of_bounding_the_duration() {
-        // `-t 30` after a `-sseof -30` would cut the window at the file's own
-        // end anyway, but the seek is what makes it the LAST thirty seconds.
         let a = args(30, true);
         let s = at(&a, "-sseof").expect("seeks from the end");
         assert_eq!(a[s + 1], "-30");
@@ -193,9 +191,6 @@ mod tests {
 
     #[test]
     fn the_seek_precedes_the_input() {
-        // `-sseof` is an INPUT option. After `-i` ffmpeg applies it to the
-        // output and reads the file from the start - the credits fingerprint
-        // would then be of the intro, and every credits marker would be wrong.
         let a = args(30, true);
         assert!(
             at(&a, "-sseof").unwrap() < at(&a, "/media/ep.mkv").unwrap(),
@@ -205,9 +200,6 @@ mod tests {
 
     #[test]
     fn the_decode_matches_what_chromaprint_was_configured_for() {
-        // Mono, and at the configuration's own sample rate. A mismatch does not
-        // error: it produces fingerprints that never align with each other, so
-        // the detector silently finds no intro in any show.
         let a = args(30, false);
         let ac = at(&a, "-ac").unwrap();
         assert_eq!(a[ac + 1], "1");
@@ -227,8 +219,6 @@ mod tests {
 
     #[test]
     fn the_file_is_passed_through_untouched() {
-        // Paths with spaces or non-UTF-8 bytes reach ffmpeg as-is; building the
-        // argv as strings would mangle them.
         let a = decode_args(Path::new("/media/Le Fabuleux Destin.mkv"), 30, false, 11025);
         assert!(
             a.iter().any(|x| x == "/media/Le Fabuleux Destin.mkv"),
@@ -278,8 +268,6 @@ mod tests {
 
     #[test]
     fn samples_are_read_little_endian() {
-        // ffmpeg writes s16le; reading it big-endian yields plausible-looking
-        // noise that fingerprints to nothing in common.
         assert_eq!(samples_from_pcm(&[0x01, 0x00, 0x00, 0x80]), [1, -32768]);
     }
 
@@ -315,9 +303,6 @@ mod tests {
 
     #[test]
     fn the_chromaprint_config_is_the_fpcalc_preset() {
-        // The stored fingerprints are only comparable to each other under the
-        // SAME configuration; changing this silently invalidates every marker
-        // already computed.
         let cfg = config();
         assert_eq!(
             cfg.sample_rate(),

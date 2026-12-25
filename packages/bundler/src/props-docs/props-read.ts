@@ -1,26 +1,6 @@
-// Prop documentation, read from the components at BUILD time.
-//
-// The workbench's Props tab shows every prop a component takes, its type and
-// the JSDoc line explaining what it is for, read here against a real type
-// checker rather than a regex over source text - which cannot follow
-// `extends`, so a <Button> would document ten props and take eighteen.
-//
-// The checker is TypeScript 7's own, which is the version this repo already
-// builds with - no second toolchain, and no react-docgen-typescript, whose
-// classic-API requirement would have meant pinning TypeScript 5 beside it.
-//
-// The ASYNC half of that API, deliberately: the sync one reaches for
-// `stdout._handle.fd` to run its RPC channel over a raw file descriptor, which
-// is a Node internal Bun does not implement - and every build in this repo is
-// run by Bun. A Vite plugin's `load` may return a promise, so nothing is lost.
-//
-// The one subtlety worth keeping: a prop's type is read from the AST as WRITTEN,
-// not from `checker.typeToString`. The checker resolves an alias to its
-// definition, which turns the honest `icon?: IconName` into a 6215-member union
-// of every Tabler glyph, truncated by the compiler and useless to a reader. The
-// declaration's own source text is what the author wrote and what a reader wants
-// to see; the checker is used only to enumerate WHICH props exist, which is the
-// part it is uniquely good at.
+// Read by TypeScript 7's checker, as a pattern over the source cannot follow `extends`. By its
+// async API: the sync one needs a Node internal Bun does not have. A type is shown as written: the
+// checker would turn `IconName` into a union of 6215 names.
 
 import type { Statement } from 'typescript/ast';
 import { API, SignatureKind } from 'typescript/async';
@@ -45,7 +25,6 @@ export type PropDocs = Record<string, PropDoc[]>;
 
 type Entry = [name: string, props: PropDoc[]];
 
-// Props every React component has and nobody needs told about.
 const NOISE = new Set(['key']);
 
 /**
@@ -63,8 +42,7 @@ export function ownDeclaration(path: string): boolean {
   return !path.includes('/node_modules/');
 }
 
-// The JSDoc block immediately above a member, as one paragraph. `@tag` lines are dropped: they
-// document the author's intent, not the prop.
+// `@tag` lines are dropped.
 function docsFrom(memberText: string): string {
   const block = /^\s*\/\*\*((?:(?!\*\/)[\s\S])*)\*\//.exec(memberText);
   if (!block?.[1]) {
@@ -85,8 +63,6 @@ type Checker = Project['checker'];
 type PropSymbol = Awaited<ReturnType<Checker['getPropertiesOfType']>>[number];
 type Type = Parameters<Checker['getPropertiesOfType']>[0];
 
-// A declaring file, memoised by the caller. An inherited prop is declared in the file its own
-// interface lives in, so this is keyed by the DECLARATION's path rather than the component's.
 type FileOf = (path: string) => ReturnType<Project['program']['getSourceFile']>;
 
 interface Member {
@@ -94,9 +70,8 @@ interface Member {
   type: string;
 }
 
-// A re-declared prop carries both declarations; ours is the one to read. `pos`
-// starts at the end of the previous token, so the span carries the member's
-// leading trivia, which is where its JSDoc is.
+// `pos` starts where the previous token ends, so the span has the member's JSDoc. A prop declared
+// twice is read from ours.
 async function memberOf(symbol: PropSymbol, fileOf: FileOf): Promise<Member | null> {
   const handle = symbol.declarations?.find((declaration) => ownDeclaration(declaration.path));
   const node = (await handle?.resolve()) as
@@ -113,8 +88,7 @@ async function memberOf(symbol: PropSymbol, fileOf: FileOf): Promise<Member | nu
   };
 }
 
-// One property, as the panel shows it - or null when it is noise, or has no declaration to read
-// a written type and a doc comment out of.
+// Null when it is noise or has no declaration.
 async function propDocOf(symbol: PropSymbol, fileOf: FileOf): Promise<PropDoc | null> {
   const member = NOISE.has(symbol.name) ? null : await memberOf(symbol, fileOf);
   if (!member) {
@@ -124,16 +98,14 @@ async function propDocOf(symbol: PropSymbol, fileOf: FileOf): Promise<PropDoc | 
   return {
     name: symbol.name,
     type: member.type,
-    // Read off the declaration text: TS 7's node proxies do not surface
-    // `questionToken`, and `name?:` is unambiguous in a member.
+    // Read off the text: TypeScript 7's nodes do not show `questionToken`.
     optional: new RegExp(String.raw`\b${symbol.name}\s*\?\s*:`).test(member.text),
     ...(docs ? { docs } : null),
   };
 }
 
 async function propsOfType(type: Type, checker: Checker, fileOf: FileOf): Promise<PropDoc[]> {
-  // Every prop in flight at once: the checker is an RPC channel, and awaiting
-  // one round-trip per prop is what made this plugin show up in build timings.
+  // All at once: the checker answers over a channel, and one trip per prop was slow.
   const symbols = await checker.getPropertiesOfType(type);
   const docs = await Promise.all(symbols.map((symbol) => propDocOf(symbol, fileOf)));
   return docs.filter((doc): doc is PropDoc => doc !== null);
@@ -144,8 +116,8 @@ function componentOf(statement: Statement): string | undefined {
   return declared?.endsWith('Props') ? declared.slice(0, -'Props'.length) : undefined;
 }
 
-// `interface FooProps { ... }` -> `Foo` and its documented props. Empty for any other statement,
-// for a `*Props` that turns out to document nothing, and for one a namespace already claims.
+// Empty for a statement that is no `*Props`, for one that documents nothing, and for one a
+// namespace claims.
 async function componentEntries(
   statement: Statement,
   checker: Checker,
@@ -161,8 +133,7 @@ async function componentEntries(
   return props?.length ? [[component, props]] : [];
 }
 
-// The parameter the part's component takes, whatever the interface behind it is
-// called: `ListRow.Group` is a <ListGroup>, which no rule over names could find.
+// The type its component takes, whatever it is called: `ListRow.Group` is a <ListGroup>.
 async function partProps(
   part: Part,
   checker: Checker,
@@ -211,10 +182,8 @@ export async function readPropDocs(
     }
     const { program, checker } = project;
 
-    // Each declaring file, fetched once. An inherited prop is declared in the
-    // file its interface lives in, not in the component's, so this is keyed by
-    // the DECLARATION's path rather than by the component's. The map holds
-    // PROMISES so concurrent lookups of one path share a single fetch.
+    // Keyed by the file of the declaration, as an inherited prop lives elsewhere. Holds promises,
+    // so two lookups share one read.
     const sources = new Map<string, ReturnType<FileOf>>();
     const fileOf: FileOf = (path) => {
       let hit = sources.get(path);
@@ -225,15 +194,13 @@ export async function readPropDocs(
       return hit;
     };
 
-    // Everything in flight at once: the checker is an RPC channel, so the cost
-    // model is round-trips, not work.
+    // All at once: the checker answers over a channel, so the trips are the cost.
     const names = (await program.getSourceFileNames()).filter(include);
     const files = await Promise.all(names.map((name) => program.getSourceFile(name)));
     const statements = files
       .filter((file) => file !== undefined)
       .flatMap((file) => file.statements);
-    // The namespaces first, because what they claim decides which flat entries
-    // are duplicates of a part.
+    // Namespaces first: they decide which flat entries repeat a part.
     const namespaces = statements
       .map(namespaceOf)
       .filter((namespace): namespace is Namespace => namespace !== null);

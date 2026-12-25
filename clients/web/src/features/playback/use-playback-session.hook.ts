@@ -5,16 +5,10 @@ import type { MovieView } from '#web/shared/lib/connection/api';
 import { apiBase } from '#web/shared/lib/connection/api';
 import { useAuth } from '#web/shared/lib/providers/auth';
 
-// Web adapter over the shared playback heartbeat (@kromatv/ui): supplies the signed-in
-// client, browser-UA labels, the offset-aware position, and drives the prompt ping
-// off the player's React `playing` state. See `usePlaybackHeartbeat` for the loop.
-
 interface Params {
   item: MovieView;
   getPosition: () => number;
   videoRef: RefObject<HTMLVideoElement | null>;
-  /** Where the element's clock sits on the title's, so a buffered range reads as
-   *  an absolute position on a re-anchored stream. */
   baseSec: number;
   playing: boolean;
   waiting: boolean;
@@ -67,8 +61,6 @@ export function usePlaybackSession(params: Params): void {
     device,
     eventsBaseUrl: apiBase(),
     idPrefix: 'web',
-    // Ping promptly on any of these (not just the 10s beat) so buffering + a
-    // track switch surface on the dashboard near-instantly.
     pingSignal: `${params.playing}|${params.waiting}|${params.audioLabel ?? ''}|${params.subtitleLabel ?? ''}`,
     onTerminated: (message) => params.onTerminated?.(message),
   });

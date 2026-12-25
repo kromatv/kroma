@@ -109,10 +109,6 @@ describe('<Player> as a compound', () => {
     quiet.mockRestore();
   });
 
-  // A setting is never rendered while it is a child of the Root: `sortSlots`
-  // takes its props and the Root draws that region itself. Outside one it IS
-  // rendered, which is the only time its guard can fire, and the only way to
-  // find out it was written somewhere it does nothing.
   it.each([
     ['Title', <Player.Title key="t">x</Player.Title>],
     ['Subtitle', <Player.Subtitle key="s">x</Player.Subtitle>],
@@ -143,10 +139,6 @@ describe('<Player> as a compound', () => {
     quiet.mockRestore();
   });
 
-  // Only a DIRECT child takes its slot. A setting wrapped in anything is missed
-  // by `sortSlots`, so React renders it where it was written, where it draws
-  // nothing: the region it was meant to configure never appears, and the misuse
-  // is silent rather than loud.
   it('draws nothing for a setting that is not a direct child', () => {
     render(
       player(

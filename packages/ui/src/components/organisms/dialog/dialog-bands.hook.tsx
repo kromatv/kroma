@@ -55,8 +55,6 @@ function useShell({
   return useMemo<Shell>(() => ({ pad, hasHeader, hasFooter }), [pad, hasHeader, hasFooter]);
 }
 
-/** The footer the caller wrote, or one around its `<Dialog.Actions>`. Actions
- *  beside a footer of the caller's own are not drawn, and count as unplaced. */
 function footed(own: ReactNode, actions: readonly ReactNode[]) {
   if (own || actions.length === 0) {
     return { footer: own, dropped: actions.length };

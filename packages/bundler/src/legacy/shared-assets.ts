@@ -1,8 +1,7 @@
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// Size first: it rejects any genuine mismatch for the price of a stat, and the
-// pairs here include an 8 MB video that would otherwise be read twice.
+// Size first: a pair here is an 8 MB video that would be read twice.
 function isSameFile(one: string, other: string): boolean {
   return (
     existsSync(other) &&

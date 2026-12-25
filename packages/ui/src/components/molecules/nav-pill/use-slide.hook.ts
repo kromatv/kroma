@@ -77,10 +77,8 @@ function useSteps({ aim, finger, owner }: Readonly<Steps>): SlideSteps {
       return;
     }
     targets.current.get(rested)?.select();
-    // The preview holds while the host navigates so the lens never dips back
-    // toward the old owner; the timer is the safety net for a host that
-    // declines the switch. Effects flush before timers, so a claim that was
-    // coming has already landed by the time this fires.
+    // The timer is the safety net for a host that declines the switch. Effects flush before
+    // timers, so a claim that was coming has landed.
     settle();
   });
   return { grab, drag, drop, cancel };

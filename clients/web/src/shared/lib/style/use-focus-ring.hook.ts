@@ -18,10 +18,7 @@ export function useFocusRing(rest: object, token: RingToken = 'focus') {
   useThemeVersion();
 
   const [focused, setFocused] = useState(false);
-  // Asked of the kit rather than of `focused`: a ring answers the keyboard, and
-  // an anchored menu keeps DOM focus on the trigger it opened from, so raw focus
-  // would leave a pointer-only interaction wearing one. Every direct consumer of
-  // a ring token has to ask here (see @kromatv/ui lib/focus-visible).
+  // A press that opens a menu leaves DOM focus on its trigger, so a ring asks `useFocusVisible`.
   const visible = useFocusVisible(focused);
   return {
     className: classes(rest, visible ? sharedStyle(`ring:${token}`, { ring: token }, scope) : null),

@@ -19,9 +19,7 @@ const SETTLE_MS = 10;
 export const OWNER = { ...person('ana', ['users.manage', 'settings.manage']), username: 'Ana' };
 
 interface Stage {
-  /** The domains of the client the test answers for. */
   server?: object;
-  /** The calls of the module store the test answers for. */
   modules?: object;
   auth?: Partial<AuthValue>;
   locale?: 'en' | 'fr';

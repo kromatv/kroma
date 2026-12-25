@@ -78,14 +78,11 @@ fn caps_are_fetched_with_the_api_key() {
 
     let asked = &jackett.queries()[0];
     assert!(asked.contains("t=caps"), "{asked}");
-    // A private Jackett rejects an unauthenticated call outright.
     assert!(asked.contains("apikey=secret-key"), "{asked}");
 }
 
 #[test]
 fn a_search_stops_at_the_first_attempt_that_returns_anything() {
-    // The strongest parameter set the indexer supports comes first; once it
-    // answers there is no reason to spend the weaker calls.
     let jackett = FakeJackett::always(ONE_ITEM);
     let caps = Caps {
         search_tmdb: true,
@@ -100,8 +97,6 @@ fn a_search_stops_at_the_first_attempt_that_returns_anything() {
     let queries = jackett.queries();
     assert_eq!(queries.len(), 1, "extra attempts were spent: {queries:?}");
     assert!(queries[0].contains("tmdbid=603"), "{}", queries[0]);
-    // The configured categories ride along, or the tracker returns its whole
-    // catalogue.
     let cats = queries[0].to_ascii_lowercase();
     assert!(
         cats.contains("cat=2000%2c2040") || cats.contains("cat=2000,2040"),
@@ -112,8 +107,6 @@ fn a_search_stops_at_the_first_attempt_that_returns_anything() {
 
 #[test]
 fn an_id_that_finds_nothing_falls_through_to_the_next_attempt() {
-    // Not every tracker behind Jackett resolves external ids, and an id miss
-    // must not hide releases a text query would find.
     let jackett = FakeJackett::routed(|q| {
         if q.contains("t=search") {
             (200, ONE_ITEM.to_string())
@@ -133,15 +126,12 @@ fn an_id_that_finds_nothing_falls_through_to_the_next_attempt() {
     let queries = jackett.queries();
     assert_eq!(queries.len(), 3, "{queries:?}");
     assert!(queries[0].contains("tmdbid=603"));
-    // Torznab wants the bare number, without the tt prefix.
     assert!(queries[1].contains("imdbid=0133093"), "{}", queries[1]);
     assert!(queries[2].contains("t=search"), "{}", queries[2]);
 }
 
 #[test]
 fn an_indexer_that_supports_no_ids_is_only_asked_for_text() {
-    // Spending an id call on an indexer whose caps say it cannot answer one
-    // is a wasted round trip against a tracker that is already slow.
     let jackett = FakeJackett::always(ONE_ITEM);
     let caps = Caps::default();
     search(&jackett.endpoint(), &movie_query(), &caps).unwrap();
@@ -149,14 +139,11 @@ fn an_indexer_that_supports_no_ids_is_only_asked_for_text() {
     let queries = jackett.queries();
     assert_eq!(queries.len(), 1);
     assert!(queries[0].contains("t=search"), "{}", queries[0]);
-    // The year is folded into the free-text query to disambiguate remakes.
     assert!(queries[0].contains("1999"), "{}", queries[0]);
 }
 
 #[test]
 fn a_genuinely_empty_indexer_is_not_an_error() {
-    // "No releases" is a normal answer; erroring would mark a healthy
-    // indexer as broken in the admin list.
     let jackett = FakeJackett::always(NO_ITEMS);
     let caps = Caps {
         search_tmdb: true,
@@ -169,8 +156,6 @@ fn a_genuinely_empty_indexer_is_not_an_error() {
 
 #[test]
 fn an_indexer_that_fails_every_attempt_surfaces_the_failure() {
-    // Auth and network problems must NOT read as "no releases found" - that
-    // is how a misconfigured tracker sits silently broken for weeks.
     let jackett = FakeJackett::routed(|_| {
         (
             200,
@@ -247,8 +232,6 @@ fn an_endpoint_routed_through_a_proxy_never_goes_out_directly() {
 
 #[test]
 fn an_endpoint_without_a_key_sends_none() {
-    // Public Jackett instances take no key, and sending an empty apikey= is
-    // rejected by some of them.
     let jackett = FakeJackett::always(CAPS_XML);
     let endpoint = Endpoint {
         url: jackett.url.clone(),

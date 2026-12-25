@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Catalog } from './catalog.ts';
 import { catalogDay, needsOf, ordered, spoken, toSiteCatalog } from './modules.ts';
 
-// Through the real schema, so a fixture the published catalog could not produce
-// fails here rather than passing on a shape only this test believes in.
+// Through the real schema, so a fixture the catalog could not produce fails here.
 const raw = (modules: unknown[], generatedAt?: string | null) =>
   Catalog.parse({ generatedAt, modules });
 

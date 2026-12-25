@@ -33,7 +33,6 @@ type TagStyle = CSSProperties & Record<`--${string}`, string>;
 
 const percent = (number: number) => `${number.toFixed(1)}%`;
 
-/** Its place in both of the still pictures, for the style sheet to choose. */
 function atRest(name: HouseName): TagStyle {
   const { wide, tall } = AT_REST[name];
   return {

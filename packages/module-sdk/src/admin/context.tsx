@@ -1,9 +1,5 @@
-// The bridge between the host app and an admin page. The web app mounts
-// `AdminHostProvider` (inside the admin shell) with the live authed client,
-// the current user, and the resolved API origin; the SDK's hooks (`useCap`,
-// `usePoll`) and any admin page - built-in AND module-contributed - read them
-// through `useAdminHost()`. This is what lets a module page use the same data
-// access as a built-in page without importing app internals.
+// The host mounts `AdminHostProvider`, and every page, a module's own included, reads it with
+// `useAdminHost()`. So a module needs nothing from the app itself.
 
 import type { KromaClient } from '@kromatv/client';
 import type { User } from '@kromatv/client/accounts';

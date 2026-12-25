@@ -19,7 +19,6 @@ async fn metrics_snapshot_is_admin_only() {
 #[tokio::test]
 async fn terminate_session_is_idempotent_for_an_unknown_id() {
     let t = test_app();
-    // No such live session -> still a clean ack (the client should stop anyway).
     let (status, body) = t
         .owner()
         .post(

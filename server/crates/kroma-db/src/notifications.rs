@@ -295,7 +295,6 @@ mod tests {
         assert_eq!(n.actions[0].id, "view");
         assert_eq!(n.actions[0].kind, ActionKind::Link);
         assert_eq!(n.push_category, Some(PushCategory::MediaAvailable));
-        // The category column is derived from the event, not passed in.
         assert_eq!(n.category, NotificationCategory::Requests);
         assert!(!n.read);
     }
@@ -547,7 +546,6 @@ mod tests {
         let conn = p.get().unwrap();
         conn.execute("DELETE FROM users WHERE id = ?1", params![u1])
             .unwrap();
-        // ON DELETE CASCADE, so no orphan inbox survives the account.
         assert_eq!(unread_count(&conn, &u1).unwrap(), 0);
     }
 

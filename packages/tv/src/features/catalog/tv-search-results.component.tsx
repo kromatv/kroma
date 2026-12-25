@@ -52,8 +52,8 @@ export function TvSearchResults({
   header,
 }: Readonly<TvSearchResultsProps>) {
   const t = useT();
-  // Read out here, not in the branch below: inside it `query` joins the grid's
-  // own cache guard, and then every keystroke rebuilds every poster.
+  // Out here: in the branch below, `query` would join the grid's cache and every keystroke would
+  // rebuild every poster.
   const emptyMessage = query.trim() ? t('search.noResults') : t('search.empty');
   const found = sections.filter((section) => section.hits.length > 0);
   return (

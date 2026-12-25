@@ -71,8 +71,6 @@ describe('AboutPanel hardware rows', () => {
   });
 
   it('reads an injected source in preference to the Web APIs', () => {
-    // The native shell has the numbers but no `navigator` fields: the source
-    // wins, and memory arrives in bytes to be shown as coarse GB.
     withNavigator({});
     vi.stubGlobal('performance', {});
     hardwareSource({
@@ -90,8 +88,6 @@ describe('AboutPanel hardware rows', () => {
     hardwareSource({
       cpuCores: () => 4,
       memoryBytes: () => 8 * GB,
-      // The reading that explains a struggling television, and the one the
-      // browser shells can never answer.
       freeMemoryBytes: () => 1.25 * GB,
     });
     mount('AndroidTV');
@@ -106,8 +102,6 @@ describe('AboutPanel hardware rows', () => {
       freeMemoryBytes: () => 0.4 * GB,
     });
     mount('AndroidTV');
-    // Rounded to a whole gigabyte this reads "0 GB free", which is both wrong
-    // and the exact case the row exists for.
     expect(screen.getByText('0.4 GB free of 2 GB')).toBeTruthy();
   });
 
@@ -139,7 +133,6 @@ describe('AboutPanel hardware rows', () => {
     mount();
     expect(screen.queryByText('CPU')).toBeNull();
     expect(screen.queryByText('Memory')).toBeNull();
-    // The platform row never depends on a Web API, so it still stands.
     expect(screen.getByText('Platform')).toBeTruthy();
   });
 });

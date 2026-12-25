@@ -18,15 +18,11 @@ function useFocusNews({ probe, source, holder }: FocusServices, box: Box) {
   const reveal = useRevealOnFocusBy(box, source.pointerDriving);
   const report = useFocusReport();
   const taken = () => {
-    // Everything between this control and the screen rises with it; a control
-    // lifted inside a row is still under the NEXT row without this.
+    // Without this a control lifted inside a row is still under the next row.
     lift?.(true);
-    // Where the ring landed, for the reading-order walk Tab does.
     probe.noteFocus(box.current);
     holder.hold(box.current);
     perf?.markFocus();
-    // The screen now has a focus owner, so a control that mounts later must not
-    // take it away.
     markFocusSettled();
     reveal();
     report?.();

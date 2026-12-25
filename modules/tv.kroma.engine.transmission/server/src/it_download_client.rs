@@ -72,15 +72,12 @@ fn status_asks_for_every_field_it_reads() {
 
 #[test]
 fn status_is_none_for_a_hash_the_server_does_not_know() {
-    // A torrent removed out of band is a normal state, not an error.
     let fake = FakeTransmission::start(|_, _, _| Reply::ok(json!({ "torrents": [] })));
     assert!(fake.client().status("gone").unwrap().is_none());
 }
 
 #[test]
 fn a_sparse_torrent_falls_back_to_zeroes_rather_than_failing() {
-    // Older servers omit fields they have no value for; the row still has to
-    // render.
     let fake = FakeTransmission::start(|_, _, _| {
         Reply::ok(json!({ "torrents": [{ "hashString": "abc123" }] }))
     });
@@ -126,8 +123,6 @@ fn state_follows_the_transmission_status_codes() {
 
 #[test]
 fn an_errored_torrent_carries_its_state_as_the_error() {
-    // The error outranks the status code: a tracker failure on a torrent
-    // still marked "seeding" must not read as healthy.
     let fake = FakeTransmission::start(|_, _, _| {
         Reply::ok(json!({
             "torrents": [{
@@ -163,9 +158,6 @@ fn add_returns_the_hash_the_server_assigned() {
 
 #[test]
 fn adding_a_torrent_the_server_already_has_succeeds() {
-    // Transmission answers `torrent-duplicate` instead of `torrent-added`.
-    // Treating that as a failure would break every re-grab of a download the
-    // user still has seeding.
     let fake = FakeTransmission::start(|_, _, _| {
         Reply::ok(json!({ "torrent-duplicate": { "hashString": "deadbeef" } }))
     });
@@ -178,7 +170,6 @@ fn adding_a_torrent_the_server_already_has_succeeds() {
 
 #[test]
 fn add_retries_without_labels_when_the_server_rejects_them() {
-    // Transmission < 4 has no `labels` argument and refuses the whole call.
     let fake = FakeTransmission::start(|_, _, n| match n {
         1 => Reply::refuses("labels: unsupported argument"),
         _ => Reply::ok(json!({ "torrent-added": { "hashString": "deadbeef" } })),
@@ -215,8 +206,6 @@ fn a_label_free_request_never_sends_the_argument() {
 
 #[test]
 fn add_fails_loudly_when_the_reply_carries_no_hash() {
-    // Without a hash there is nothing to track the download by, so returning
-    // Ok would leave the ledger pointing at a torrent nobody can find again.
     let fake = FakeTransmission::start(|_, _, _| Reply::ok(json!({ "torrent-added": {} })));
     let err = fake
         .client()
@@ -224,8 +213,6 @@ fn add_fails_loudly_when_the_reply_carries_no_hash() {
         .unwrap_err()
         .to_string();
     assert!(err.contains("no hash"), "{err}");
-    // The call itself succeeded, so the labels retry is not involved: the
-    // reply is well-formed and simply useless.
     assert_eq!(fake.calls().len(), 1);
 }
 
@@ -259,15 +246,12 @@ fn the_lifecycle_verbs_hit_their_methods() {
             call.method
         );
     }
-    // The flag is the difference between freeing disk and losing the file.
     assert_eq!(calls[3].args["delete-local-data"], json!(false));
     assert_eq!(calls[4].args["delete-local-data"], json!(true));
 }
 
 #[test]
 fn a_failing_verb_is_not_swallowed() {
-    // Each verb maps its result to `()`, which is exactly where an error can
-    // get lost.
     let fake = FakeTransmission::start(|_, _, _| Reply::refuses("torrent-stop: no such torrent"));
     let client = fake.client();
     assert!(client.pause("gone").is_err());

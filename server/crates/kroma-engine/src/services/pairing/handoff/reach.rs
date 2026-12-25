@@ -25,10 +25,8 @@ pub fn same_network(a: &str, b: &str) -> bool {
     matches!((network_of(a), network_of(b)), (Some(a), Some(b)) if a == b)
 }
 
-// The rule above as a value, so the store can also GROUP beacons by network
-// (which one holds the most) and not only compare two of them. None is an
-// address that places its device nowhere: it is nobody's neighbour, and the
-// store holds the lot of them on one share.
+// As a value, so the store can also group beacons by network. None is nobody's neighbour, and all
+// of those share one share.
 #[derive(PartialEq, Eq, Hash)]
 pub(in crate::services::pairing) enum Network {
     Subnet([u8; 3]),
@@ -68,30 +66,23 @@ mod tests {
 
     #[test]
     fn same_network_is_the_subnet_when_the_server_sees_them_directly() {
-        // Private addresses: one home spans .20 on ethernet and .50 on wifi.
         assert!(same_network("192.168.1.20", "192.168.1.50"));
         assert!(same_network("127.0.0.1", "127.0.0.1"));
         assert!(!same_network("192.168.1.20", "192.168.2.50"));
         assert!(!same_network("192.168.1.20", "10.0.0.7"));
-        // A dual-stack socket reports the same host two ways.
         assert!(same_network("::ffff:192.168.1.20", "192.168.1.50"));
     }
 
     #[test]
     fn same_network_is_the_very_address_when_the_server_is_elsewhere() {
-        // Public IPv4: a household leaves through one address, so that address
-        // IS the network. A /24 here would span strangers.
         assert!(same_network("203.0.113.7", "203.0.113.7"));
         assert!(!same_network("203.0.113.7", "203.0.113.9"));
-        // A private address and a public one are never the same place, whichever
-        // way round they come.
         assert!(!same_network("192.168.1.20", "203.0.113.7"));
         assert!(!same_network("203.0.113.7", "192.168.1.20"));
     }
 
     #[test]
     fn same_network_is_the_prefix_delegation_over_ipv6() {
-        // One /64 is one LAN, unique-local or global alike.
         assert!(same_network(
             "fd00:1234:5678:9abc::1",
             "fd00:1234:5678:9abc::2"
@@ -106,7 +97,6 @@ mod tests {
 
     #[test]
     fn an_address_that_is_not_one_is_nowhere() {
-        // Families never match across, and an unparseable address matches nothing.
         assert!(!same_network("192.168.1.20", "fd00::1"));
         assert!(!same_network("not-an-ip", "192.168.1.50"));
         assert!(!same_network("192.168.1.20", ""));

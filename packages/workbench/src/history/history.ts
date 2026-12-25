@@ -1,9 +1,4 @@
-// What git says about a component or an article, as the workbench reads it.
-//
-// There is no git here: this is the data `@kromatv/bundler`'s `gitHistory` plugin
-// extracted at build time, plus the rules for turning it into something a reader
-// can act on. Empty on Metro, which has no build-time reader - the same shape as
-// the prop docs.
+// Extracted by the `gitHistory` plugin of @kromatv/bundler at build time; empty on Metro.
 
 import { permalink } from '../link';
 import { repoPath } from './repo-path';
@@ -139,8 +134,7 @@ function bucketOf(entry: HistoryEntry, now: number = Date.now()): Bucket {
   return 'Earlier';
 }
 
-// Something with no commits at all is newer than anything with one, which is
-// exactly where a reader looking for what just moved expects to find it.
+// Nothing committed yet is the newest.
 const changedAt = (entry: HistoryEntry): number =>
   entry.changed ? new Date(entry.changed).getTime() : Number.MAX_SAFE_INTEGER;
 

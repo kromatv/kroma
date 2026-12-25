@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-//
-// The two persisted lists behind a mobile session. `hydrate` seeds from device
-// storage and must not write straight back; account identity is the pair
-// (server, user), not the user alone.
 
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -53,7 +49,6 @@ describe('useAccountStore', () => {
     act(() => result.current.persist(next));
 
     expect(result.current.accounts).toEqual(next);
-    // The ref is what async handlers read, and it must not lag the state.
     expect(result.current.ref.current).toEqual(next);
     expect(saveAccounts).toHaveBeenCalledWith(next);
   });
@@ -78,7 +73,6 @@ describe('useAccountStore', () => {
     );
     act(() => result.current.forget('https://one', 'u1'));
 
-    // Keyed on the pair, so the same user id on another server survives.
     expect(result.current.accounts.map((a) => `${a.serverUrl}|${a.user.id}`)).toEqual([
       'https://one|u2',
       'https://two|u1',
@@ -119,7 +113,6 @@ describe('useServerStore', () => {
     act(() => result.current.touch('https://b'));
 
     expect(result.current.servers.map((s) => s.url)).toEqual(['https://b', 'https://a']);
-    // Touching one must not erase another's label.
     expect(result.current.servers.find((s) => s.url === 'https://a')?.name).toBe('Attic');
   });
 

@@ -10,9 +10,6 @@ import {
   useTheme,
 } from '#ui/core';
 
-// The pulse comes from `useLoop`: a native-driven opacity on a television, a CSS
-// keyframe in a browser, never a per-frame JS callback per skeleton.
-
 import { Animated, type StyleProp, View, type ViewStyle } from 'react-native';
 
 import { motion, type TypeRole, type TypeSpec } from '#ui/core/tokens';
@@ -36,10 +33,8 @@ interface SkeletonProps extends BoxStyleProps {
 
 const PULSE_MS = motion.duration.slow * 4;
 
-// A line of text reads as its x-height, not as the whole em box.
 const GLYPH = 0.7;
 
-// The last line of a paragraph rarely runs to the margin.
 const LAST_LINE = '60%';
 
 const LAST = style({ width: LAST_LINE });
@@ -53,7 +48,6 @@ const rhythmOf = (leading: number, scope: StyleScope) =>
 const barOf = (height: number, scope: StyleScope) =>
   sharedStyle(`skeleton:bar:${height}`, { height }, scope);
 
-// An avatar, which is what a circular placeholder almost always stands in for.
 const CIRCLE = 40;
 
 const s = styles({
@@ -80,8 +74,6 @@ function Skeleton({
   if (shape === 'text') {
     const { bar, leading } = textRhythm(theme.typeSpec[variant]);
     return (
-      // Half a leading top and bottom, so `lines` lines occupy exactly the
-      // height the real text will and nothing shifts when it arrives.
       <Animated.View style={[rhythmOf(leading, scope), boxOf(box, scope), placement, pulse]}>
         {Array.from({ length: lines }, (_, i) => (
           <View

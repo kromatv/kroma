@@ -16,11 +16,7 @@ interface Visit extends Asked {
   ctx: ExecCtx;
 }
 
-// `/favicon.svg` is a static asset, which the platform answers before this
-// worker runs. `.ico` is only ever requested by a client that ignored the
-// `<link rel="icon">` in the page, so point it at the real file rather than
-// keeping a second copy of the mark inlined here to serve under a name that
-// is not its format.
+// Only a client that ignored `<link rel="icon">` asks for `.ico`.
 const favicon = ({ url }: Visit) => Response.redirect(new URL('/favicon.svg', url), 301);
 
 const ASSETS = new Map<string, (visit: Visit) => Response | Promise<Response>>([
@@ -29,8 +25,7 @@ const ASSETS = new Map<string, (visit: Visit) => Response | Promise<Response>>([
   ['/favicon.ico', favicon],
 ]);
 
-// DSM's add-source probe sends a browser-like Accept with no arch/unique params,
-// and answering it with HTML makes DSM parse the page as JSON and fail silently.
+// DSM's probe sends a browser's Accept with no arch or unique, and fails silently on HTML.
 const isBrowser = ({ request, url }: Asked): boolean =>
   request.method === 'GET' &&
   wantsPage(request.headers) &&

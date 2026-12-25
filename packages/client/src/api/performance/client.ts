@@ -12,7 +12,7 @@ export default function performanceApi(ctx: RequestContext) {
     overview: (window: PerfWindow) =>
       ctx.get('/admin/performance', PerfOverview, { query: { window } }),
 
-    /** Newest first, waterfalls left out. */
+    /** Newest first, without the waterfalls. */
     slow: (window: PerfWindow) =>
       ctx.get('/admin/performance/slow', SlowList, { query: { window } }),
 
@@ -23,7 +23,7 @@ export default function performanceApi(ctx: RequestContext) {
     plan: (key: string) =>
       ctx.get('/admin/performance/segments/:key/plan', PerfPlan, { params: { key } }),
 
-    /** One JSON record per line, opened by a `meta` record that explains them. */
+    /** One JSON record a line; the first explains the others. */
     export: (window: PerfWindow) => ctx.blob('/admin/performance/export', { query: { window } }),
 
     setEnabled: (enabled: boolean) =>

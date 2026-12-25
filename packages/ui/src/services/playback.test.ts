@@ -1,12 +1,4 @@
 // @vitest-environment jsdom
-//
-// The playback heartbeat: what puts a stream in the admin "En cours de lecture"
-// panel and what takes it back out.
-//
-// Two things have to hold. The session must STOP on unmount, or the panel keeps
-// showing a film nobody is watching until the reaper notices. And a termination
-// must fire exactly once - it shows the viewer a message and halts playback, so
-// a second firing on the next ping would talk over itself.
 
 import { KromaApiError, type KromaClient } from '@kromatv/client';
 import { ItemId } from '@kromatv/client/media';
@@ -162,10 +154,6 @@ describe('opening a session', () => {
     expect(stop).not.toHaveBeenCalled();
   });
 
-  // A hidden tab's timer is clamped to one wake-up a minute, so the beat lands
-  // after the server's 30s TTL has already closed and logged the session. Pinging
-  // the same id then opens another, and the reaper writes another row a minute
-  // later, forever.
   it('opens no new session when a late beat finds the playhead where it left it', async () => {
     const { client, ping } = heartbeatClient();
     let state: 'playing' | 'paused' = 'playing';
@@ -233,8 +221,6 @@ describe('another title in the same player', () => {
 });
 
 describe('stopping', () => {
-  // Without this the admin panel shows a film nobody is watching until the
-  // reaper eventually times it out.
   it('signals stop on unmount', async () => {
     const { client, ping, stop } = heartbeatClient();
     const { unmount } = renderHook(() => usePlaybackHeartbeat(params({ client })));
@@ -245,8 +231,6 @@ describe('stopping', () => {
     expect(stop).toHaveBeenCalledWith(sid);
   });
 
-  // A stop that overtakes its own ping ends nothing, and the ping behind it
-  // registers a session no one will ever close.
   it('holds the stop back until its last ping has landed', async () => {
     const { client, stop } = heartbeatClient(() => new Promise<void>(() => undefined));
     const { unmount } = renderHook(() => usePlaybackHeartbeat(params({ client })));
@@ -319,8 +303,6 @@ describe('termination', () => {
     expect(onTerminated).not.toHaveBeenCalled();
   });
 
-  // It shows the viewer a message and halts playback, so a repeat would talk
-  // over itself.
   it('fires only once, and stops pinging afterwards', async () => {
     const onTerminated = vi.fn();
     const { client, ping } = heartbeatClient();

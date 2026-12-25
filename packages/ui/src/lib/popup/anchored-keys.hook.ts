@@ -1,6 +1,3 @@
-// The roving highlight an anchored panel runs on: which row is active, and
-// keeping that row in sight.
-
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import type {
   LayoutChangeEvent,

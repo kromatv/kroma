@@ -35,7 +35,6 @@ search:
 
 #[test]
 fn parse_json_single_object_row_and_case() {
-    // A rows selector resolving to a single object yields one row.
     let obj_def = build_def(
         r#"
 id: t
@@ -58,7 +57,6 @@ search:
     assert_eq!(rels.len(), 1);
     assert_eq!(rels[0].title, "Solo 1080p");
 
-    // JSON `case`: a truthy sub-path hits, else the `*` default.
     let case_def = build_def(
         r#"
 id: t
@@ -156,8 +154,6 @@ search:
 
 #[test]
 fn rows_attribute_expands_sub_arrays_with_parent_traversal() {
-    // Mirrors YTS: `data.movies` → each movie's `torrents` array expanded,
-    // `..year` and `..title` traverse up to the parent movie.
     let def = build_def(
         r#"
 id: t

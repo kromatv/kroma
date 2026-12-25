@@ -26,7 +26,6 @@ export function kidsApi(ctx: RequestContext) {
         })
       ).profiles,
 
-    /** A session of the Kids profile, bound to this device. */
     open: (memberAccess: string, profile: UserId) =>
       adoptMediaTicket(
         ctx,

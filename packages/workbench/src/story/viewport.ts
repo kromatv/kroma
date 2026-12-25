@@ -1,7 +1,3 @@
-// The frames a story can be viewed in, and the arithmetic behind the stage:
-// how wide a story is drawn, how far a frame is scaled, and how thick a border
-// has to be asked for to come out one pixel after that. `canvas.component.tsx` draws it.
-
 import type { IconName } from '@kromatv/ui/kit';
 import { CANVAS, type ColorToken } from '@kromatv/ui/tokens';
 import type { StoryWidth } from './story';
@@ -14,13 +10,11 @@ interface Size {
 interface Viewport {
   label: string;
   glyph: IconName;
-  // `null` on `fit`: the component at its authored size.
+  // `null` on `fit`: the component at its own size.
   size: Size | null;
   rotatable: boolean;
 }
 
-// The frames a story can be viewed in; the toolbar menu, the frame and its
-// caption all read from here.
 const VIEWPORTS: Record<string, Viewport> = {
   fit: { label: 'Fit', glyph: 'frame', size: null, rotatable: false },
   tv: {
@@ -47,7 +41,6 @@ type ViewportName = 'fit' | 'tv' | 'phone' | 'tablet';
 
 const SURFACES = ['bg', 'surface1', 'surface2'] as const satisfies readonly ColorToken[];
 
-// How much casing is drawn around a device frame.
 const BEZEL = 10;
 
 function frameSize(viewport: ViewportName, rotate: boolean): Size | null {
@@ -62,8 +55,7 @@ function canRotate(viewport: ViewportName): boolean {
   return VIEWPORTS[viewport]?.rotatable === true;
 }
 
-// A border width that comes out one real pixel after the stage's scale transform, clamped so a
-// very small stage does not ask for a 6px border.
+// One real pixel once the stage has scaled it.
 function hairline(scale: number): number {
   return Math.min(3, 1 / Math.max(scale, 0.2));
 }
@@ -100,15 +92,13 @@ interface WidthBounds {
 
 const UNMEASURED = Number.POSITIVE_INFINITY;
 
-// `min` wins over the room there is, and the overflow becomes a scroll.
+// `min` wins over the room there is, and the rest scrolls.
 function widthWithin({ min, max }: WidthBounds, room: number): number | undefined {
   return room === UNMEASURED ? min : Math.max(Math.min(room, max ?? room), min ?? 0);
 }
 
-// The width to give a story and whether the stage has to scroll to fit it. A story that
-// declares a width is never scaled: react-native-web implements `onLayout` with
-// `getBoundingClientRect`, which is post-transform, so a self-measuring component inside a
-// `scale(0.8)` reads 0.8 of its real width while its children lay out against the full one.
+// A story with a width is never scaled: react-native-web's `onLayout` reads the size after the
+// transform.
 function stageWidth(
   spec: StoryWidth | undefined,
   available: number,

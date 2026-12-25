@@ -15,8 +15,6 @@ const client = fakeClient({
   },
 });
 
-/** Index 1 is a PICTURE sub (PGS): French, but not renderable as text - the
- * preference must skip it and land on the text track at index 2. */
 const item = {
   id: 'ep1',
   subtitles: [
@@ -26,12 +24,7 @@ const item = {
   ],
 } as unknown as MediaItem;
 
-// The hook fetches generated subtitles in an effect, and the re-render that
-// promise triggers is queued as a macrotask: after vitest tears jsdom down,
-// react-dom reaches for `window`, finds nothing, and throws into an already-
-// passed test (an uncaught exception, not a failure, but it still fails CI).
-// Unmounting cancels the work; the tick lets anything already queued run
-// while `window` still exists.
+// The render a promise asks for is a macrotask, which must run before jsdom is gone.
 afterEach(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
 const serving = (tracks: SubtitleTrack[]) =>

@@ -8,7 +8,7 @@ import {
 
 export const ANDROID_PACKAGE: PackageKind = {
   globs: ['out/*.apk', 'clients/tv-native/android/app/build/outputs/apk/release/*.apk'],
-  // The phone build sits in the same release and is not this app.
+  // The phone's build sits in the same release.
   pattern: 'KROMA-androidtv-*.apk',
   runArtifact: 'kroma-androidtv-apk',
 };

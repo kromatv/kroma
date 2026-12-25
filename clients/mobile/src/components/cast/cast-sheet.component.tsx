@@ -1,8 +1,5 @@
 import { styles } from '@kromatv/ui/kit';
 
-// The device picker, as the app's chrome shows it: a sheet, sized to its
-// content: a household has a handful of TVs, not a hundred languages.
-
 import type { Ref } from 'react';
 import {
   CastDeviceList,
@@ -21,16 +18,11 @@ export function CastSheet({
     <SheetModal
       ref={ref}
       title={t('cast.title')}
-      // The list can become a code prompt, and this sheet sits exactly where
-      // the keyboard comes up. `interactive`, not `extend`: the field is at
-      // the bottom of the content, so the sheet has to RIDE above the
-      // keyboard rather than grow into it. `restore` puts it back down
-      // afterwards instead of leaving it floating over the backdrop.
+      // `interactive` rides above the keyboard, for the code field at the bottom of the sheet;
+      // `extend` would grow into it.
       keyboard="interactive"
     >
       <SheetBody style={s.body}>
-        {/* Passed through rather than re-defaulted: the list owns what its own
-            props mean, and a second default here can only drift from it. */}
         <CastDeviceList {...props} />
       </SheetBody>
     </SheetModal>

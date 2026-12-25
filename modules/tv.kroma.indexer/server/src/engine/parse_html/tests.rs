@@ -87,10 +87,8 @@ search:
           </table>
         "#;
     let rels = parse_html(&def, &cfg, body).unwrap();
-    // Second row misses the required (non-optional, no-default) `grabs`: dropped.
     assert_eq!(rels.len(), 1);
     assert_eq!(rels[0].title, "Good");
-    // `size` fell back to its default; `seeders` was optional -> empty -> None.
     assert_eq!(rels[0].size_bytes, Some(2 * 1024 * 1024 * 1024));
     assert_eq!(rels[0].seeders, None);
     assert_eq!(rels[0].grabs, Some(7));
@@ -125,9 +123,7 @@ search:
           </table>
         "#;
     let rels = parse_html(&def, &cfg, body).unwrap();
-    // Row A hits the `td.hd` case -> id 1 -> Movies/HD (2040).
     assert_eq!(rels[0].categories, vec![2040]);
-    // Row B hits `*` -> id 9999, unmapped -> no categories.
     assert!(rels[1].categories.is_empty());
 }
 

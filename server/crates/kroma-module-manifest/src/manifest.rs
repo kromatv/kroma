@@ -352,8 +352,6 @@ mod tests {
             .get("storage")
             .is_none());
 
-        // An empty object is NOT the same as an absent one: it is the module's
-        // own file, with no reach into the core database.
         let private: ModuleManifest = serde_json::from_str(
             r#"{ "id": "a", "name": "A", "version": "1.0.0", "storage": {} }"#,
         )
@@ -461,8 +459,6 @@ mod tests {
 
     #[test]
     fn depends_on_null_means_empty() {
-        // Some generators emit `null` for the empty case; it must load as empty,
-        // not error the whole manifest.
         let m: ModuleManifest = serde_json::from_str(
             r#"{ "id": "a", "name": "A", "version": "1.0.0", "dependencies": null }"#,
         )

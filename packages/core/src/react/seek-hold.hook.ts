@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-// A remux cuts on a source keyframe, so a player opens a fraction off what was
-// asked for and an exact match would never come.
+// A remux starts on a keyframe, so an exact match would never come.
 const REACHED_WITHIN_SEC = 1.5;
 
-// A seek re-anchors the remux, and this is what hls.js gives a manifest before
-// it abandons one.
+// What hls.js gives a manifest before it gives up.
 const GIVE_UP_MS = 20_000;
 
 const DRIFT_SEC = 2;

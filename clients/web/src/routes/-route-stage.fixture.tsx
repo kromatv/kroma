@@ -15,7 +15,6 @@ import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixt
 import { type RouteAddress, routerAt } from './-route-router.fixture';
 
 interface RouteVisit extends RouteAddress {
-  /** The domains of the client the test answers for. */
   client?: object;
   runtime?: WebRuntime;
   auth?: Partial<AuthValue>;

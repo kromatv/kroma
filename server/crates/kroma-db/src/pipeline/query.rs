@@ -144,7 +144,6 @@ mod tests {
         assert_eq!(map["f3"], ("failed".to_string(), Some("boom".to_string())));
         assert_eq!(map["f1"].0, "done");
 
-        // worst_status ranks failed > running > pending > done.
         assert_eq!(
             worst_status(&p, "st", &["f1".into(), "f2".into(), "f3".into()])
                 .unwrap()
@@ -204,7 +203,6 @@ mod tests {
             task(&conn, "st", "ok", "done", None, Some(500));
         }
         let failed = failed_tasks(&p, "st", 10).unwrap();
-        // Only failed rows, newest finished_at first.
         assert_eq!(failed.len(), 2);
         assert_eq!(failed[0].subject_id, "new");
         assert_eq!(failed[0].title, "new"); // title defaults to the raw id

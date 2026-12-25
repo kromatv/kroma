@@ -38,8 +38,7 @@ async fn exchange(t: &TestApp, access: &str, pin: &str) -> (StatusCode, Value) {
         .await
 }
 
-// The record a process that has since exited would have left behind: this one
-// has counted no guesses at all.
+// As a process that has since exited leaves it.
 fn lockout_on_record(t: &TestApp, uid: &str, fails: i64, secs: i64) {
     let until = time::OffsetDateTime::now_utc().unix_timestamp() + secs;
     t.state

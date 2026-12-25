@@ -11,9 +11,8 @@ const inherited = process.env[VARIABLE];
 
 const made: string[] = [];
 
-// Metro forwards none of its own config to a babel transformer, so the one this
-// one wraps arrives through the environment its workers inherit. A stand-in per
-// test rather than one for all of them: node's require cache is keyed on path.
+// Metro hands a babel transformer none of its config, so the wrapped one comes through the
+// environment.
 function wraps(source: string): void {
   const dir = mkdtempSync(join(tmpdir(), 'kroma-mdx-transformer-'));
   made.push(dir);

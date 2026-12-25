@@ -13,11 +13,8 @@ import type { A11yAction, A11yProps, AdjustableValue } from '#ui/lib/a11y/a11y';
 import type { KeyProps } from '#ui/lib/keys/key-press.hook';
 import type { RingPlacement } from '#ui/lib/focus-ring/ring-scope';
 
-// `option`, `gridcell`, `menuitemcheckbox` and `menuitemradio` are not in React
-// Native's union: react-native-web passes them through to the ARIA role a
-// listbox row, a grid's cell or a menu's choice needs, but Android's
-// accessibility delegate THROWS on them, so the native forms swap them for the
-// nearest legal role and keep the selected state (see `platformRole`).
+// `option`, `gridcell`, `menuitemcheckbox` and `menuitemradio` are for the browser. Android THROWS
+// on them, so `platformRole` swaps them there.
 type FocusRole = AccessibilityRole | 'option' | 'gridcell' | 'menuitemcheckbox' | 'menuitemradio';
 
 /** What the control claims about itself, in whichever shape the platform reads

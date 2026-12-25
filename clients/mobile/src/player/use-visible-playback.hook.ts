@@ -8,7 +8,7 @@ function pause(player: VideoPlayer) {
   try {
     player.pause();
   } catch {
-    // Expo can release the native player before React's cleanup.
+    // Expo may release the native player before React's cleanup.
   }
 }
 
@@ -20,7 +20,7 @@ export function useVisiblePlayback(player: VideoPlayer, elsewhere: boolean): voi
       if (state !== 'background' || elsewhere) {
         return;
       }
-      // Automatic PiP enters during the same app-background transition.
+      // Automatic PiP enters during the same transition to the background.
       timeout = setTimeout(() => pause(player), PIP_TRANSITION_MS);
     };
     const subscription = AppState.addEventListener('change', changed);

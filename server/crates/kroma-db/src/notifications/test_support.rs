@@ -9,7 +9,7 @@ use kroma_domain::{
     PushCategory,
 };
 
-// Real accounts: notifications.user_id FKs users (and cascades).
+// `notifications.user_id` is a foreign key.
 pub(super) fn pool() -> (TempPool, String, String) {
     let p = crate::testing::temp_pool("notif");
     let u1 = crate::create_user(&p, "ana@test.dev", "Ana", "h", &[])

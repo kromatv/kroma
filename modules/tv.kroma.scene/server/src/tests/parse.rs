@@ -133,7 +133,6 @@ fn an_air_date_travels_as_the_day_it_names() {
 fn proper_repack_flags_and_group_edge_cases() {
     let r = p("Movie.2021.PROPER.1080p.WEB-DL.x264");
     assert!(r.proper);
-    // Trailing token is "x264": known, so no group is invented.
     assert_eq!(r.group, None);
 
     let r = p("Spider-Man.2002.REPACK.1080p.BluRay.x264");
@@ -143,37 +142,28 @@ fn proper_repack_flags_and_group_edge_cases() {
 
 #[test]
 fn source_codec_and_group_edge_branches() {
-    // "WEB" then "RIP" split across tokens resolves to WEBRip.
     assert_eq!(p("Show.S01E01.WEB.RIP.x264").source, Some(Source::WebRip));
-    // A bare "WEB" (weaker) must not downgrade an explicit WEBRip already seen.
     assert_eq!(
         p("Movie.2020.WEBRip.WEB.1080p.x264").source,
         Some(Source::WebRip)
     );
-    // Remux overrides a co-present BluRay tag.
     assert_eq!(
         p("Movie.2019.2160p.BluRay.REMUX.HEVC").source,
         Some(Source::Remux)
     );
-    // AV1 codec + single-token WEB-DL + a real -GROUP tag.
     let r = p("Movie.2020.1080p.WEB-DL.AV1-GRP");
     assert_eq!(r.codec, Some(Codec::Av1));
     assert_eq!(r.source, Some(Source::WebDl));
     assert_eq!(r.group.as_deref(), Some("GRP"));
-    // The known trailing token "DL" of WEB-DL is not mistaken for a group.
     assert_eq!(p("Movie.2021.1080p.WEB-DL").group, None);
-    // Concatenated multi-episode span ("S01E01E02").
     let e = p("Show.S01E01E02.1080p.WEB.x265");
     assert_eq!(
         (e.season, e.episode, e.episode_end),
         (Some(1), Some(1), Some(2))
     );
-    // A spelled-out season over 100 is ignored.
     assert_eq!(p("Show Season 200 1080p WEB").season, None);
-    // A 3-digit "SxxxEyy" code is not a valid episode marker.
     let x = p("Thing.S100E01.1080p.WEB");
     assert_eq!((x.season, x.episode), (None, None));
-    // Dimensions stay a resolution, never an episode.
     let d = p("Film.2020.1920x1080.WEBRip.x264");
     assert_eq!(d.resolution, Some(Res::R1080));
     assert_eq!((d.season, d.episode), (None, None));

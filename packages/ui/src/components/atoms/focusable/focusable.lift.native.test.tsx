@@ -9,7 +9,7 @@ vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
   return {
     ...actual,
-    // Absent from react-native-web, which is what the runner resolves.
+    // react-native-web, which the runner resolves, has none.
     useTVEventHandler: undefined,
     Platform: { ...actual.Platform, OS: 'ios', isTV: true },
   };

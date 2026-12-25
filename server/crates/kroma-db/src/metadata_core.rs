@@ -172,7 +172,6 @@ mod tests {
         assert_eq!(got.tvdb_id, Some(42));
         assert_eq!(got.rating, Some(8.7));
         assert_eq!(got.poster_url.as_deref(), Some("/api/images/p.webp"));
-        // People are kept, but their (localized) character is stripped from core.
         assert_eq!(got.cast.len(), 1);
         assert_eq!(got.cast[0].name, "Keanu");
         assert!(got.cast[0].character.is_none());
@@ -183,7 +182,6 @@ mod tests {
         assert_eq!(got.crew.len(), 1);
         assert_eq!(got.crew[0].job, "Director");
 
-        // Upsert overwrites in place.
         let mut updated = sample_core();
         updated.tmdb_id = Some(999);
         updated.rating = None;
@@ -255,7 +253,6 @@ mod tests {
         show.tmdb_id = Some(1396);
         write_core(&p.get().unwrap(), ITEM, "x", &sample_core()).unwrap();
         write_core(&p.get().unwrap(), SHOW, "x", &show).unwrap();
-        // Same id, different kind: no collision.
         assert_eq!(get_core(&p, ITEM, "x").unwrap().unwrap().tmdb_id, Some(603));
         assert_eq!(
             get_core(&p, SHOW, "x").unwrap().unwrap().tmdb_id,
@@ -275,7 +272,6 @@ mod tests {
         delete_core(&conn, ITEM, "m1").unwrap();
         assert!(get_core(&p, ITEM, "m1").unwrap().is_none());
         assert!(get_core(&p, ITEM, "m2").unwrap().is_some());
-        // Deleting a missing row is a no-op (no error).
         delete_core(&conn, ITEM, "m1").unwrap();
     }
 

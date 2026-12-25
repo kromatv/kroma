@@ -1,5 +1,3 @@
-// The interactions panel: a story's play function as it runs, one row per step.
-
 import { Box, Chip, Icon, type IconName, Spinner, styles, Text } from '@kromatv/ui/kit';
 import type { ColorToken } from '@kromatv/ui/tokens';
 import { RULE } from '../chrome';
@@ -71,7 +69,7 @@ function Failure({ message, indent }: Readonly<{ message: string; indent: number
 interface InteractionsProps {
   steps: readonly PlayStep[];
   status: PlayStatus;
-  /** The failure no step claimed: a throw between steps, or a play with none. */
+  /** A failure no step claimed: thrown between two, or in a play with none. */
   error?: string;
   onReplay: () => void;
 }

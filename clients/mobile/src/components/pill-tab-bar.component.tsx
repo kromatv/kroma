@@ -7,7 +7,6 @@ export function PillTabBar(props: Readonly<TabBarTabs>) {
   const insets = useSafeAreaInsets();
   return (
     <Box pointerEvents="box-none" style={[s.dock, { bottom: insets.bottom + 8 }]}>
-      {/* Renders nothing when not casting. */}
       <CastMiniBar />
       <TabPill {...props} />
     </Box>

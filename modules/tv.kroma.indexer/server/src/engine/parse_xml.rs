@@ -111,7 +111,6 @@ search:
 "#,
         );
         let rels = parse_xml(&def, &cfg("https://x/"), XML_FEED).unwrap();
-        // Both items carry a seeders attr -> the case hit fires (constant 100).
         assert_eq!(rels[0].seeders, Some(100));
         assert_eq!(rels[1].seeders, Some(100));
     }

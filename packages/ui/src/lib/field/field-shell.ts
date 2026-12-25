@@ -11,20 +11,6 @@ import {
 } from '#ui/core';
 import { DEFAULT_STYLE_SCOPE } from '#ui/core/style-scope';
 import { useKitSettings } from '../kit-settings';
-// THE control shell: the one well every input wears.
-//
-// A form puts a text entry, a select trigger, a segmented control and a search
-// box on the same row, and they have to read as one family: the same corner,
-// the same edge, the same fill, the same height. So the metrics are declared
-// ONCE here and every control derives from them, rather than each component
-// carrying its own padding and radius that drift apart the moment one is
-// tuned. A one-line TextArea being exactly a TextField tall is the same rule
-// applied twice.
-//
-// Three sizes, because three form factors read at three distances: `sm` is the
-// density a console page wants, `md` a phone held in the hand, `tv` a screen
-// read across a room. A shell that knows which it is states it once with
-// `KitProvider` rather than at every call site.
 
 import type { TextStyle } from 'react-native';
 
@@ -85,11 +71,6 @@ export const CONTROL: Record<ControlSize, ControlMetrics> = {
     fontSize: 16,
     gap: 14,
   },
-  /** The ten-foot one. A television screen is read across a room and driven by
-   *  a D-pad, so the well is taller and the ink larger than anything a pointer
-   *  needs - the same step <Button> and <OtpField> already take with their own
-   *  `tv` size. The corner is a keyboard key's, so a field and the grid under
-   *  it read as one family rather than two. */
   tv: {
     bg: CONTROL_FILL,
     radius: '2xl',
@@ -139,19 +120,11 @@ export function bySize<T>(build: (metrics: ControlMetrics) => T): Record<Control
 export const keyFace = {
   root: {
     center: true,
-    // The same well a field sits in, opaque: a key is a control, not a wash.
-    // Over artwork a translucent tint let every key sample whatever was behind
-    // it, so one keyboard arrived in six colours. The hairline edge is what
-    // keeps a key off the artwork at all.
+    // Opaque: over artwork, a translucent key takes the color of what is behind it.
     bg: CONTROL.md.bg,
     border: 'border',
-    // A key under the cursor lifts its own wash rather than borrowing the
-    // amber, which is reserved for where focus is. Focus is the kit's ring,
-    // the same one a tile and a row wear, over a wash that says which key it
-    // is from across the room; the edge stays a hairline, since an amber one
-    // under an amber ring reads as two rings around one key. Going down takes
-    // the lit step of that amber, so a press reads as a press and not as focus
-    // arriving again.
+    // The cursor lifts a wash: amber is kept for the focus. The edge stays a hairline, as an amber
+    // one under the ring reads as two rings.
     ':hover': { bg: 'surface3' },
     ':focus': { bg: 'accentSoft' },
     ':press': { bg: 'accentSoftHover', border: 'accentHover' },
@@ -173,9 +146,6 @@ export function edgeColor(
   return invalid ? colors.danger : colors.borderStrong;
 }
 
-/** A focused field wears the same amber ring as every other control, rather
- *  than a 1px edge recolour: a field is a focus target like any other and has
- *  to read as one from three metres. */
 const shellDefinition = styles({ ring: { ring: 'focusLift' } });
 
 export function fieldRing(scope: StyleScope = DEFAULT_STYLE_SCOPE): TextStyle {

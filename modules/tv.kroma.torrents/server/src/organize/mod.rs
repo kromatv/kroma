@@ -8,9 +8,7 @@ mod expected;
 mod files;
 mod sample;
 
-// The naming engine is the `kroma-naming` library, shared
-// with acquisition's import; re-exported here so this crate's own callers keep
-// using crate::organize::naming.
+// Shared with acquisition's import.
 pub use kroma_naming as naming;
 
 pub use sample::sample;
@@ -30,8 +28,6 @@ use expected::show_info;
 use files::{current_abs, library_root, move_file, prune_empty_dirs};
 use naming::NamingTemplates;
 
-// Everything both walks below read: templates, library roots, show titles and
-// the item list.
 struct OrganizeInputs {
     tpl: NamingTemplates,
     folders: HashMap<String, Vec<PathBuf>>,
@@ -53,7 +49,6 @@ fn inputs<S: HostStorage>(state: &S) -> Result<OrganizeInputs> {
     })
 }
 
-// Where one library file is, and where the templates put it.
 struct Placed {
     title: String,
     kind: &'static str,
@@ -63,7 +58,6 @@ struct Placed {
 }
 
 impl OrganizeInputs {
-    // Every file the templates have a name for.
     fn placed(&self) -> impl Iterator<Item = Placed> + '_ {
         self.items.iter().flat_map(|item| {
             let place = |file| self.place(item, file);
@@ -110,7 +104,6 @@ pub fn plan<S: HostStorage>(state: &S) -> Result<OrganizePlan> {
     let (in_place, misplaced): (Vec<Placed>, Vec<Placed>) =
         inputs(state)?.placed().partition(Placed::is_in_place);
     let mut moves: Vec<OrganizeMove> = misplaced.iter().map(Placed::planned).collect();
-    // Stable, readable order.
     moves.sort_by(|a, b| a.to.cmp(&b.to));
     Ok(OrganizePlan {
         total_files: (in_place.len() + moves.len()) as u32,

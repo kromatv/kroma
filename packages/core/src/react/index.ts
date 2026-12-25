@@ -1,9 +1,3 @@
-// React bindings for the shared domain logic - `@kromatv/core/react`. The
-// domain layer (`@kromatv/core`) is deliberately React-free, so headless React
-// logic that every client drives the same way lives here instead, parameterized
-// over a HOST adapter for the pieces that differ per app (session, client
-// instance). No components or styles - that is @kromatv/ui's floor.
-
 export type { AskedTitle, TitleAsk } from './ask-for-title.hook';
 export { useAskForTitle } from './ask-for-title.hook';
 export type { CreateKidsHost } from './create-kids.hook';

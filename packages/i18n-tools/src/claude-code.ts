@@ -5,16 +5,13 @@ import type { Translator } from './translate.ts';
 
 const TIMEOUT_MS = 10 * 60 * 1000;
 
-// What `claude --print --output-format json` writes: one result object. With
-// `--json-schema` the answer is in `structured_output`, already validated.
 const Result = z.looseObject({
   is_error: z.boolean(),
   result: z.string().optional(),
   structured_output: Answer.optional(),
 });
 
-// The CLI validates the schema itself and knows no dialect by URL, so the
-// `$schema` pointer zod writes has to go.
+// The CLI knows no JSON Schema dialect by URL, so zod's `$schema` goes.
 function answerSchema(): object {
   const { $schema: _dialect, ...schema } = z.toJSONSchema(Answer);
   return schema;

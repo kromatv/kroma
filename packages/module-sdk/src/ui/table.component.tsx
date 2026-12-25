@@ -1,6 +1,4 @@
-// The admin tables, on the kit's own <Table>: one column list every row aligns
-// on, and a column that leaves below `md` says so there, once, rather than on
-// each of its cells.
+// A column that leaves below `md` says so once, in the list of columns.
 
 import {
   Box,

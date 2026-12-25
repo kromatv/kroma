@@ -30,7 +30,6 @@ describe('Manifest', () => {
         },
       ],
     });
-    // Stripping these would silently break the "add engine" picker.
     expect(parsed.contributes?.[0]).toMatchObject({ label: 'qBittorrent', fields: [] });
   });
 
@@ -47,8 +46,6 @@ const bad = (read: string[]) => () => Manifest.parse({ ...base, storage: { core:
 
 describe('storage', () => {
   it('is absent for a module that declares none, which is most of them', () => {
-    // Absent is not the same as empty: it means no database at all, and a
-    // module built for it does not link SQLite.
     expect(Manifest.parse(base).storage).toBeUndefined();
   });
 
@@ -66,7 +63,6 @@ describe('storage', () => {
         adopt: ['indexers'],
       },
     });
-    // Dropping any of this would widen or silently void a module's grant.
     expect(parsed.storage).toEqual({
       core: { read: ['requests', 'users.username'], write: ['wanted'] },
       adopt: ['indexers'],
@@ -78,13 +74,10 @@ describe('storage', () => {
     expect(bad(['requests; DROP TABLE users'])).toThrow();
     expect(bad(['*'])).toThrow();
     expect(bad([''])).toThrow();
-    // ...and an adopted table is a bare name, never a column.
     expect(() => Manifest.parse({ ...base, storage: { adopt: ['users.id'] } })).toThrow();
   });
 
   it('is additive: a manifest that predates it still parses', () => {
-    // Which is why it did not cost a schemaVersion. A reader that does not know
-    // the field sees a module with no database, and that is what it had.
     expect(speaksCurrentSchema({ schemaVersion: 2 })).toBe(true);
     expect(Manifest.parse({ ...base, schemaVersion: 2 }).storage).toBeUndefined();
   });
@@ -116,7 +109,6 @@ describe('settings', () => {
     expect(badSettings([''])).toThrow();
     expect(badSettings(['vpnWgConfig; DROP TABLE users'])).toThrow();
     expect(badSettings(['.leading'])).toThrow();
-    // ...and the dotted namespaced keys are fine.
     expect(
       Manifest.parse({ ...base, settings: { read: ['notifications.vapid.publicKey'] } }).settings
         ?.read,
@@ -130,9 +122,6 @@ describe('settings', () => {
 });
 
 describe('the shape a real manifest declares', () => {
-  // Every property a manifest may carry. zod STRIPS what it does not declare,
-  // so a field missing here is a field the published catalog would lose without
-  // anything failing - which is how `ports` went missing once.
   const full = {
     schemaVersion: 2,
     id: 'tv.kroma.torrents',
@@ -193,8 +182,6 @@ describe('dependenciesOf / optionalDependenciesOf', () => {
   });
 
   it('does not read the pre-rename spelling', () => {
-    // `dependsOn` was renamed, not aliased: a manifest that still uses it
-    // declares nothing, which the schema validation at publish catches.
     const stale = Manifest.parse({ ...base, dependsOn: { 'tv.kroma.y': '^1.0.0' } });
     expect(dependenciesOf(stale)).toEqual({});
   });

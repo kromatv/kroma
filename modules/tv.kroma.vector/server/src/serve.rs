@@ -53,8 +53,7 @@ mod tests {
 
     use super::*;
 
-    // An embedder whose output encodes its input, so a test can tell which
-    // text produced which vector - and therefore whether the ORDER survived.
+    // Its output encodes its input, so a test sees whether the order survived.
     struct Marking;
 
     impl Embedder for Marking {
@@ -98,10 +97,7 @@ mod tests {
 
     #[kroma::test]
     async fn a_batch_comes_back_in_the_order_it_was_sent() {
-        // This is the whole reason `embed_batch` exists: a catalog-wide reembed
-        // sends every document in ONE request and zips the answers back onto the
-        // ids by POSITION. Reordering here silently attaches every vector to the
-        // wrong title.
+        // A reembed zips the answers back onto the ids by position.
         let body = post(
             "/_port/embedder/embed_batch",
             json!({ "texts": ["a", "bb", "ccc"] }),
@@ -117,8 +113,6 @@ mod tests {
 
     #[kroma::test]
     async fn an_empty_batch_is_an_empty_answer_not_an_error() {
-        // The caller filters out titles that need no work, so an empty list is a
-        // normal request rather than a bug.
         let body = post("/_port/embedder/embed_batch", json!({ "texts": [] })).await;
 
         assert_eq!(body, json!([]));
@@ -126,9 +120,6 @@ mod tests {
 
     #[kroma::test]
     async fn the_meta_endpoint_reports_what_the_caller_needs_to_decide_with() {
-        // `dim` is what the reembed job compares against to decide whether a
-        // stored vector is stale, and the floor is backend-specific - a module
-        // that misreported either would leave recommendations quietly wrong.
         let meta = post("/_port/embedder/meta", json!({})).await;
 
         assert_eq!(meta, json!({ "dim": 3, "relevance_floor": 0.25 }));

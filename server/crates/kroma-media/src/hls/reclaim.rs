@@ -24,10 +24,8 @@ const REAP_INTERVAL: Duration = Duration::from_secs(30);
 pub(super) const BUDGET_GRACE: Duration = Duration::from_secs(45);
 
 impl Sessions {
-    // The cap takes the oldest session that has gone quiet, and nothing else. The
-    // HLS routes are anonymous, so a session someone is reading cannot be told
-    // from one they have left, and a cap that guessed wrong would end one
-    // viewer's film to start another's.
+    // The routes are anonymous, so a session being read looks like one that was left: only one
+    // that has gone quiet is taken.
     pub(super) async fn make_room(&self, map: &mut HashMap<String, Arc<Session>>) -> bool {
         let mut freed = 0;
         while map.len() >= self.cap {
@@ -52,10 +50,8 @@ impl Sessions {
         self.budget.load(Ordering::Relaxed)
     }
 
-    // A sibling `opener` opened themselves is the anchor they just left, and a
-    // player cannot read two anchors of one program at once, so it goes now. A
-    // sibling anyone else opened goes only once it has gone quiet; one still
-    // being read is marked, and the next request for it clears the mark.
+    // One that `opener` opened is the anchor they just left, so it goes now. Anyone else's goes
+    // once quiet; one still read is marked, and its next request clears the mark.
     pub(super) async fn reap_superseded(
         &self,
         map: &mut HashMap<String, Arc<Session>>,
@@ -116,10 +112,7 @@ impl Sessions {
         held
     }
 
-    // The idle list is drawn up, the lock is released for the slow work, and by
-    // the time it is taken back a viewer may have pressed play again. Killing
-    // them then is worse than a 404: a `master()` racing this would poll a
-    // directory that no longer exists for the whole of FILE_WAIT.
+    // The lock was free during the slow work, and a viewer may have pressed play since.
     async fn evict_if_still_idle(&self, map: &mut HashMap<String, Arc<Session>>, key: &str) -> u64 {
         let idle = match map.get(key) {
             Some(s) => s.idle_past_its_limit(Instant::now()).await,
@@ -132,10 +125,8 @@ impl Sessions {
         }
     }
 
-    // Deleting segments and walking the cache are the two slow things here, and
-    // every in-flight segment request needs the same lock: neither runs under it,
-    // which on a network mount is the difference between a pause and a stall for
-    // everyone on the box.
+    // Every segment request needs this lock, and deleting or walking a network mount is slow:
+    // neither runs under it.
     async fn reap_once(&self) {
         let now = Instant::now();
         let (dead, plans) = {
@@ -237,10 +228,8 @@ async fn lru<'a>(
     victim
 }
 
-// Renaming is one metadata operation; the recursive delete behind it is a walk,
-// so that runs on a blocking thread. The session's own name is free the moment
-// this returns, so a key played again gets a clean directory rather than one the
-// pending delete is about to empty.
+// A rename is one operation, so the name is free at once; the recursive delete goes to a blocking
+// thread.
 pub(super) fn discard_dir(dir: &Path) {
     let Some(name) = dir.file_name().and_then(OsStr::to_str) else {
         return;

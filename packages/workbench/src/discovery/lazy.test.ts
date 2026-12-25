@@ -33,12 +33,8 @@ const modules = (): Loaders => ({
 
 const tone: PropDoc = { name: 'tone', type: 'Tone', optional: true };
 
-// The index is ordered exactly as `discoverVite` orders a registry: by
-// functional section, and GROUP_ORDER puts Layout ahead of Actions. So ListRow
-// leads and Button follows, whatever the paths say.
 const AT_BUTTON = 1;
 
-// The index is ordered, so a test naming a position means it.
 function entryAt(index: readonly StoryEntry[], at: number): StoryEntry {
   const entry = index[at];
   if (!entry) {
@@ -87,9 +83,6 @@ describe('the index, before anything is fetched', () => {
     expect(entryAt(index, AT_BUTTON).ready()).toBeUndefined();
   });
 
-  // A build whose reader failed ships an empty map rather than failing the
-  // build, and a workbench with no sections at all would be worse than one with
-  // the wrong sections.
   it('falls back to the file name, so every deep link survives an unread build', () => {
     const index = indexVite({ modules: modules() });
     expect(index.map((entry) => `${entry.id} ${entry.name} ${entry.group}`)).toEqual([

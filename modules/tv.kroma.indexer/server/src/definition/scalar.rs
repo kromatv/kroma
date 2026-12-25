@@ -124,8 +124,6 @@ search:
         assert_eq!(by_name("pagesize").default.as_deref(), Some("50"));
         assert_eq!(by_name("ratio").default.as_deref(), Some("1.5"));
         assert_eq!(by_name("note").default, None);
-        // The option *key* is what `.Config.pagesize` yields, so it must survive
-        // as written even though YAML would read it as an int.
         let options = by_name("pagesize").options;
         assert_eq!(options.keys().collect::<Vec<_>>(), ["50", "100"]);
         assert_eq!(options["50"], "fifty");
@@ -181,8 +179,6 @@ search:
 
     #[test]
     fn a_non_scalar_where_a_scalar_belongs_is_stringified_rather_than_fatal() {
-        // Deliberate leniency: one malformed input must not cost the whole
-        // definition, since the value is only ever templated in as text.
         let d = parse_ok(&format!(
             "{MINIMAL}\
 search2: ignored

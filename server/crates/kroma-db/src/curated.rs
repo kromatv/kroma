@@ -64,10 +64,8 @@ pub fn set_curated(pool: &Pool, rows: &[CuratedRow]) -> Result<()> {
         [],
     )?;
     let now = kroma_primitives::now_ms();
-    // Skip duplicate keys: the director + LLM producers can independently emit the
-    // same slug (e.g. two spellings of a director's name normalize alike). `key`
-    // is the PRIMARY KEY, so a plain INSERT of a dup would abort the whole
-    // transaction and wipe out every curated row keep the first, drop the rest.
+    // Two producers can emit the same slug, and a duplicate `key` would abort the whole insert:
+    // the first one stays.
     let mut seen = HashSet::new();
     for row in rows.iter().filter(|row| seen.insert(row.key.as_str())) {
         insert_curated(&tx, row, now)?;
@@ -132,7 +130,6 @@ mod tests {
                 titles: map(&[("en", "Best Horror")]),
                 reasons: HashMap::new(),
             },
-            // Duplicate key: skipped (kept the first).
             CuratedRow {
                 key: "spielberg".into(),
                 rank: 2,
@@ -144,7 +141,6 @@ mod tests {
 
         let got = get_curated(&p).unwrap();
         assert_eq!(got.len(), 2, "duplicate key dropped");
-        // Ordered by rank ascending.
         assert_eq!(got[0].key, "spielberg");
         assert_eq!(got[0].source, "director");
         assert_eq!(got[0].item_ids, vec!["m1".to_string(), "m2".to_string()]);
@@ -163,7 +159,6 @@ mod tests {
         assert!(!got[0].reasons.contains_key("en"));
         assert_eq!(got[1].key, "horror");
 
-        // Replace-all: a fresh set supersedes the previous one entirely.
         set_curated(
             &p,
             &[CuratedRow {

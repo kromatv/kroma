@@ -1,19 +1,5 @@
-// Where the list of waiting TVs comes from, and the one shape every way of
-// finding them answers in.
-//
-// There are two levels here on purpose:
-//
-// - `TvDiscoverySource` is the universal port. Anything that can produce rows
-//   implements it: the server broker, a DNS-SD browse, and later a vendor TV
-//   stack whose shape is nothing like DNS-SD (Samsung's multiscreen channel,
-//   LG's Connect SDK). One list, several ways of filling it.
-// - `LanDiscoveryBridge` is the narrower shape the DNS-SD family shares. Apple's
-//   `NWListener`/`NWBrowser`, Android's `NsdManager` and Rust's `mdns-sd` all
-//   publish a named record with a text dictionary and browse for one, so those
-//   three platforms share `lanSource` instead of writing it three times.
-//
-// Nothing here imports a native module. Each shell hands its own bridge in, the
-// way `discoverServer` already takes a `browse` hook.
+// `TvDiscoverySource` is anything that gives rows. `LanDiscoveryBridge` is what the DNS-SD family
+// shares, so Apple, Android and Rust use one `lanSource`. Each shell hands its own bridge in.
 
 import type { KromaClient } from '@kromatv/client';
 import { BeaconTxt, type HandoffDevice, HandoffHandle } from '@kromatv/client/handoff';
@@ -98,8 +84,7 @@ export interface NearbyReceiver {
   platform: string;
 }
 
-// Bumped if the keys below ever change meaning, so a newer phone can tell an
-// older TV's record from one it should ignore.
+// Raised when the keys below change meaning.
 const RECORD_VERSION = '1';
 
 /** A name from off-device, stripped and optionally capped, for the same reason
@@ -160,8 +145,6 @@ export function parseBeaconTxt(txt: Record<string, string>): BeaconRecord | null
     : { state: 'ready', name, platform, receiver: record.receiver };
 }
 
-// One browse, projected through `read`. Both callers below want the same
-// records and different halves of them.
 function watchRecords<T>(
   bridge: LanDiscoveryBridge,
   read: (record: BeaconRecord, service: LanService) => T | null,
@@ -206,8 +189,6 @@ export function watchLanBeacons(
 ): () => void {
   return watchRecords(
     bridge,
-    // A record with no name of its own still has the one the network published
-    // it under.
     (record, service) => ({ record, name: record.name || service.name }),
     (rows) => {
       const beacons: LanBeacons = { pairable: [], receivers: [] };
@@ -218,12 +199,8 @@ export function watchLanBeacons(
             name,
             platform: record.platform,
             check: record.check,
-            // Not in the record and never taken from one: whether a beacon
-            // wants its check typed is the server's word, and a row heard here
-            // has not been near it. So it does not guess. The grant is where
-            // that word arrives: sent without a check, a beacon that wants one
-            // is refused with `checkRequired` and the picker asks then. Assuming
-            // one cost a code on every television that needed none.
+            // Only the server knows. A grant sent without the check is refused with
+            // `checkRequired`, and the picker asks then.
             confirmRequired: false,
             via: 'lan',
             proof: record.proof,

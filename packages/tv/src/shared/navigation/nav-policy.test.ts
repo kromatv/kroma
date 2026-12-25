@@ -1,6 +1,3 @@
-// A screen missing from a session's list still mounts and is then replaced by the
-// home page on the same tick, so the feature "opens and closes immediately".
-
 import { describe, expect, it } from 'vitest';
 import { resolveRedirect } from './guard';
 import {
@@ -50,7 +47,6 @@ describe('navigation policy', () => {
   });
 
   it('leaves no screen out of both lists, so nothing is unreachable in every session', () => {
-    // Classifying a new route is compiler-enforced; this checks the derivation.
     const reachable = new Set([...AUTH_SCREENS, ...APP_SCREENS]);
     expect([...ALL_SCREENS].sort()).toEqual([...reachable].sort());
   });

@@ -5,7 +5,6 @@ export const TURN = MathUtils.degToRad(36);
 
 const FIRST = { x: -0.42, z: 0.55 };
 
-/** Metres from one row to the next, and between the two seats of a row. */
 const ROW = 1.16;
 const APART = 0.83;
 

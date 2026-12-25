@@ -2,7 +2,7 @@ import { cpSync } from 'node:fs';
 import { join } from 'node:path';
 import { $ } from 'bun';
 
-/** The one thing the CLI cannot carry: Vite's bundler is a native binary. */
+/** Vite's bundler is a native binary. */
 const CLI_EXTERNAL = ['vite'];
 
 /** The `kroma` CLI as one file, every dependency but Vite bundled in. */

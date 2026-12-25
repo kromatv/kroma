@@ -4,11 +4,8 @@ import { space } from '#ui/core/tokens';
 import type { GroupOrientation } from '#ui/lib/parts/group-shape';
 import { gripBox, HANDLE_THICKNESS, type SeamVariant, stripBox } from './resizable-seam-shape';
 
-// The washed strip leaves the smallest step either side of it: wider, the seam
-// reads as two panels floating apart.
 const WASH = HANDLE_THICKNESS - space[1] * 2;
 
-// One point is a hairline between two surfaces; this one is a control.
 const RULE = 2;
 
 interface SeamFaceProps {

@@ -1,6 +1,3 @@
-// Nearby handoff, headless: the television's half, the telephone's half, and
-// the port every way of finding a television answers through.
-
 export type { HandoffBeaconHandle, HandoffBeaconView, HandoffLoopOptions } from './beacon';
 export { startHandoff } from './beacon';
 export type { FinalRefusal, GrantRefusal, GrantResult } from './grant';

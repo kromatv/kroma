@@ -21,7 +21,7 @@ type Output = Pick<EngineListeners, 'onAudioFilterUnavailable' | 'onAspect' | 'o
 function clockListeners(set: EngineStateSetters, { startSec, startedRef }: EngineRun): Clock {
   return {
     onTime: (sec) => {
-      // The engine can briefly report 0 during the initial open.
+      // The engine can report 0 while it opens.
       const early = !startedRef.current && sec < startSec - START_SLACK_SEC;
       if (!early) {
         set.setCur(sec);
@@ -54,8 +54,7 @@ function transportListeners(set: EngineStateSetters, run: EngineRun): Transport 
     onError: giveUp,
     onReady: () => {
       set.setReady(true);
-      // Ready means it works: clear a premature watchdog error, whose "codec not
-      // supported" toast would otherwise linger over a playing video.
+      // Clears a watchdog's error, or its message stays over a video that plays.
       set.setError(null);
       if (!startedRef.current) {
         play();

@@ -134,11 +134,8 @@ fn wanted_by<S: HostStorage>(state: &S, req: &MediaRequest) -> Result<Vec<db::Wa
     Ok(db::wanted_for_request(&conn, &req.id)?)
 }
 
-// Additive only: inserts missing (season, episode) rows and backfills air dates.
-// Never deletes a row and never changes a row's status. Answers with the rows
-// that became searchable in the process. An empty ledger is never seeded, only
-// extended: a pending request must stay empty or the search pass would grab
-// before a moderator green-lit it.
+// Adds rows and air dates, never deletes or changes a status. Answers the rows that became
+// searchable. An empty ledger stays empty, or a search would grab before the request is approved.
 fn refresh_wanted<S: HostStorage>(
     state: &S,
     req: &MediaRequest,

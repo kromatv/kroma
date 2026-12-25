@@ -15,7 +15,7 @@ export default function llmApi(ctx: RequestContext) {
 
     models: (probe: LlmProbe) => ctx.post('/admin/llm/models', Models, { body: probe }),
 
-    /** Never rejects on a bad endpoint: failures come back as `{ ok: false }`. */
+    /** Never rejects for a bad endpoint: it answers `{ ok: false }`. */
     test: (probe: LlmProbe) => ctx.post('/admin/llm/test', Probe, { body: probe }),
   };
 }

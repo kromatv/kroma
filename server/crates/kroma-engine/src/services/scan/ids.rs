@@ -40,13 +40,10 @@ mod tests {
     #[test]
     fn movie_logical_id_normalizes_and_is_field_sensitive() {
         let a = movie_logical_id("lib1", "The Matrix", Some(1999));
-        // Case + inner whitespace are normalized, so the same movie collapses.
         assert_eq!(a, movie_logical_id("lib1", "the   MATRIX", Some(1999)));
-        // Year, title and library all participate in the identity.
         assert_ne!(a, movie_logical_id("lib1", "The Matrix", Some(2003)));
         assert_ne!(a, movie_logical_id("lib2", "The Matrix", Some(1999)));
         assert_ne!(a, movie_logical_id("lib1", "The Matrix", None));
-        // short_hash yields a stable 16-hex-char id.
         assert_eq!(a.len(), 16);
         assert!(a.bytes().all(|b| b.is_ascii_hexdigit()));
     }
@@ -82,7 +79,6 @@ mod tests {
 
     #[test]
     fn detect_edition_prefers_cut_labels_then_quality() {
-        // Cut/edition labels win when both a cut label and a quality token appear.
         assert_eq!(
             detect_edition("Aliens Extended Edition 2160p.mkv").as_deref(),
             Some("Extended")
@@ -91,7 +87,6 @@ mod tests {
             detect_edition("Blade Runner Director's Cut 1080p.mkv").as_deref(),
             Some("Director's Cut")
         );
-        // Quality tokens map to their canonical labels.
         assert_eq!(
             detect_edition("Film 2160p BluRay.mkv").as_deref(),
             Some("4K")
@@ -105,7 +100,6 @@ mod tests {
             detect_edition("Movie Unrated.mkv").as_deref(),
             Some("Unrated")
         );
-        // Nothing notable -> None.
         assert_eq!(detect_edition("Plain Movie.mkv"), None);
     }
 }

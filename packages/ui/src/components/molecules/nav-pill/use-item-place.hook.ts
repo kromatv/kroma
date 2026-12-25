@@ -32,7 +32,6 @@ export function useItemPlace({ label, active, disabled, onPress }: PlacedItem) {
     }
   }, [active, claim, release, id]);
 
-  // An effect event, so the slide never fires a stale closure.
   const select = useEffectEvent(() => onPress());
   useEffect(() => {
     if (disabled) {

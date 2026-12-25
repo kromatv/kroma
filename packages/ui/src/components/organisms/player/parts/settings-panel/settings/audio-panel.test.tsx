@@ -77,8 +77,6 @@ describe('AudioPanel', () => {
         onBack={onBack}
       />,
     );
-    // Second row, track index 7: passing the row would hand over the wrong
-    // language.
     fireEvent.click(screen.getByText('French'));
     expect(onSelect).toHaveBeenCalledWith(7);
     expect(onBack).toHaveBeenCalledTimes(1);
