@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   askOpeningProgress,
   openingProgress,
+  renewOpeningProgress,
 } from '#web/features/playback/stream/opening-progress';
 
 const FILM = { itemId: ItemId.parse('m1'), viewer: UserId.parse('ana') };
@@ -55,6 +56,29 @@ it('asks again once the answer is a minute old', async () => {
   await openingProgress(client, FILM);
 
   expect(answers).toHaveBeenCalledTimes(2);
+});
+
+it('has the answer at hand after minutes on a page that renews it', async () => {
+  vi.useFakeTimers();
+  await askOpeningProgress(client, FILM);
+  vi.advanceTimersByTime(45_000);
+  await renewOpeningProgress(client, FILM);
+  vi.advanceTimersByTime(45_000);
+
+  await openingProgress(client, FILM);
+
+  expect(answers).toHaveBeenCalledTimes(2);
+});
+
+it('never hands an opening what was renewed before the film was played', async () => {
+  void askOpeningProgress(client, FILM);
+  const renewed = renewOpeningProgress(client, FILM);
+  await openingProgress(client, FILM);
+  await renewed;
+
+  await openingProgress(client, FILM);
+
+  expect(answers).toHaveBeenCalledTimes(3);
 });
 
 it('keeps a newer answer that was asked for while the first was in use', async () => {
