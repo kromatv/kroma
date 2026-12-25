@@ -20,18 +20,6 @@ function samePerson(a: string, b: string): boolean {
   return slug !== '' && slug === slugify(b);
 }
 
-/** Does `meta` credit `name` in its cast OR key crew? `name` is a display name
- * or a URL slug. */
-export function creditsPerson(meta: Metadata | null | undefined, name: string): boolean {
-  if (!meta || !name.trim()) {
-    return false;
-  }
-  return (
-    (meta.cast ?? []).some((c) => samePerson(c.name, name)) ||
-    (meta.crew ?? []).some((c) => samePerson(c.name, name))
-  );
-}
-
 /** One person's involvement aggregated across a set of titles' metadata: whether
  * they appear in any cast, the distinct crew jobs they held (e.g. `Director`), and
  * the best profile photo found among the matching credits. */
@@ -84,28 +72,6 @@ export function personInvolvement(
     scanCrew(acc, meta.crew ?? [], name);
   }
   return acc;
-}
-
-function spelledIn(
-  credits: ReadonlyArray<{ name: string }> | null | undefined,
-  name: string,
-): string | undefined {
-  return credits?.find((credit) => samePerson(credit.name, name))?.name;
-}
-
-/** The spelling titles' metadata holds for a person, recovered from the slug or
- * the differently-cased name a URL carried. Falls back to `name`. */
-export function personDisplayName(
-  metas: ReadonlyArray<Metadata | null | undefined>,
-  name: string,
-): string {
-  for (const meta of metas) {
-    const spelled = spelledIn(meta?.cast, name) ?? spelledIn(meta?.crew, name);
-    if (spelled !== undefined) {
-      return spelled;
-    }
-  }
-  return name;
 }
 
 /** Localized role chips for a person: "Acteur" for any cast credit, then each

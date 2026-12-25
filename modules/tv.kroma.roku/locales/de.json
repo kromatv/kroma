@@ -23,7 +23,6 @@
   "roku.failedPassword": "Das Gerät hat das Entwicklerpasswort abgelehnt.",
   "roku.launch": "Kanal öffnen",
   "roku.needPassword": "Speichere zuerst das Entwicklerpasswort.",
-  "roku.lastSeen": "Zuletzt gesehen {when}",
   "roku.pairHint": "Sobald der Kanal auf dem Gerät startet, zeigt er einen Code. Bestätige ihn wie bei jedem Fernseher auf einem Smartphone oder im Browser, angemeldet bei diesem Server.",
   "roku.address": "Adresse",
   "roku.addressHint": "Für ein Netzwerk, in dem der Scan nichts findet: Das Gerät zeigt seine Adresse unter Einstellungen → Netzwerk → Info. Es muss eine Adresse in diesem Netzwerk sein, kein Name.",

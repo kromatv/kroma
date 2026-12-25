@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   findGenre,
   GENRES,
-  genreGlyph,
   genreLabel,
   genreLabels,
   genreOfSegment,
@@ -168,17 +167,6 @@ describe('genreLabel', () => {
 
   it('falls back to the stored spelling for a genre it does not know', () => {
     expect(genreLabel(createTranslator('fr'), ' K-Drama ')).toBe('K-Drama');
-  });
-});
-
-describe('genreGlyph', () => {
-  it('gives both localizations of a genre the same glyph', () => {
-    expect(genreGlyph('Horror')).toBe('ghost');
-    expect(genreGlyph('Horreur')).toBe('ghost');
-  });
-
-  it('has no glyph for a genre it does not know', () => {
-    expect(genreGlyph('K-Drama')).toBeUndefined();
   });
 });
 

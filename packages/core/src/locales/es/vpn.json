@@ -63,6 +63,5 @@
   "vpn.savedSwitch": "Servidor en uso",
   "vpn.sealed": "Túnel sin fugas · IP de salida {ip}",
   "vpn.test": "Probar",
-  "vpn.testFailed": "La prueba ha fallado",
   "vpn.title": "VPN (WireGuard)"
 }

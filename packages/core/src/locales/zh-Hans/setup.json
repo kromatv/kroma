@@ -93,7 +93,6 @@
   "setup.languageTitle": "你好。",
   "setup.mediaAddMore": "添加其他文件夹",
   "setup.mediaFailed": "无法添加此文件夹。请确认服务器可以读取它，然后重试。",
-  "setup.mediaFolders": "{count} 个文件",
   "setup.mediaHint": "每个文件夹都会成为一个媒体库。KROMA 会自动判断其中是电影还是剧集。",
   "setup.mediaLiveSub": "扫描在后台进行。你可以继续，扫描不会中断。",
   "setup.mediaLiveTitle": "媒体库正在建立",

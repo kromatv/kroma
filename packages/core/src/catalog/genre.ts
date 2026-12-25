@@ -138,7 +138,3 @@ export function genreEntries(
 export function genreLabels(t: Translate, title: TitleGenres | null | undefined): string[] {
   return rowsOf(title).map(({ row, name }) => (row ? t(labelKey(row.slug)) : name.trim()));
 }
-
-export function genreGlyph(nameOrSlug: string): string | undefined {
-  return rowOf(nameOrSlug)?.glyph;
-}

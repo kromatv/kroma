@@ -94,7 +94,6 @@
   "setup.languageTitle": "Bienvenue",
   "setup.mediaAddMore": "Ajouter un dossier",
   "setup.mediaFailed": "Impossible d'ajouter ce dossier. Vérifiez que le serveur peut y accéder, puis réessayez.",
-  "setup.mediaFolders": "{count} fichiers",
   "setup.mediaHint": "Chaque dossier devient une bibliothèque. KROMA reconnaît tout seul les films et les séries.",
   "setup.mediaLiveSub": "L'analyse se poursuit en arrière-plan : inutile d'attendre, vous pouvez continuer.",
   "setup.mediaLiveTitle": "Votre bibliothèque prend forme",

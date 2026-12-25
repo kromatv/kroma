@@ -23,7 +23,6 @@
   "roku.failedPassword": "Rokuで開発者パスワードが拒否されました。",
   "roku.launch": "チャンネルを開く",
   "roku.needPassword": "先に開発者パスワードを保存してください。",
-  "roku.lastSeen": "最終確認：{when}",
   "roku.pairHint": "Rokuでチャンネルを開くと、コードが表示されます。ほかのテレビと同じように、このサーバーにログインしているスマートフォンやブラウザーで承認してください。",
   "roku.address": "アドレス",
   "roku.addressHint": "スキャンで何も見つからないネットワーク向けです。Rokuのアドレスは「Settings」>「Network」>「About」で確認できます。名前ではなく、このネットワーク上のアドレスを入力してください。",
