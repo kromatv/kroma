@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 
-import { ItemId } from '@kromatv/client/media';
-import { act, cleanup, screen } from '@testing-library/react';
+import type { ItemId } from '@kromatv/client/media';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { HomeAhead } from '#web/features/playback/ahead/home-ahead.component';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { person, showOnStage } from '#web/shared/lib/providers/page-stage.fixture';
-import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 
 vi.mock('#web/features/playback/ahead/film-ahead.component', () => ({
@@ -22,15 +21,22 @@ const started = (id: string) => ({
 
 const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
-function pointAt({ queries, queryClient }: WebRuntime, id: string) {
-  queryClient.setQueryData(queries.catalogQueries.pointedAt().queryKey, ItemId.parse(id));
+async function point(link: HTMLElement) {
+  fireEvent.mouseMove(link);
+  await pass(200);
 }
 
-async function openHome(runtime = createWebTestRuntime({})) {
+async function openHome() {
   vi.stubGlobal('fetch', async () => Response.json([started('left-last'), started('left-before')]));
-  await showOnStage(<HomeAhead />, { runtime, auth: { user: person('ana') } });
+  const page = (
+    <>
+      <a href="/movies/another">Another</a>
+      <p>Nothing to open</p>
+      <HomeAhead />
+    </>
+  );
+  await showOnStage(page, { runtime: createWebTestRuntime({}), auth: { user: person('ana') } });
   await pass(100);
-  return runtime;
 }
 
 beforeEach(() => {
@@ -51,22 +57,13 @@ it('gets ready what the viewer left last, once the page has settled', async () =
   expect(screen.getByText('left-last ahead')).toBeTruthy();
 });
 
-it('gets ready at once the title whose Play is pointed at', async () => {
-  const runtime = await openHome();
-
-  pointAt(runtime, 'pointed');
-  await pass(100);
-
-  expect(screen.getByText('pointed ahead')).toBeTruthy();
-});
-
-it('forgets what was pointed at before the page opened', async () => {
-  const runtime = createWebTestRuntime({});
-  pointAt(runtime, 'earlier');
-  await pass(1000);
-
-  await openHome(runtime);
+it('leaves the line to the title the viewer points at, as long as they do', async () => {
+  await openHome();
   await pass(4000);
+
+  await point(screen.getByText('Another'));
+  expect(screen.queryByText(/ahead/)).toBeNull();
+  await point(screen.getByText('Nothing to open'));
 
   expect(screen.getByText('left-last ahead')).toBeTruthy();
 });

@@ -8,6 +8,7 @@ import { usePagesAtHand } from '#web/app/use-pages-at-hand.hook';
 import { NotificationPresses } from '#web/features/notifications/notification-presses.component';
 import { SealPush } from '#web/features/notifications/seal-push.component';
 import { useNotificationStream } from '#web/features/notifications/use-notifications.hook';
+import { PointedAhead } from '#web/features/playback/ahead/pointed-ahead.component';
 import { CastBar } from '#web/features/playback/cast/cast-bar.component';
 import { ResumeSetup } from '#web/features/setup/resume-setup.component';
 import { isAuthed } from '#web/shared/lib/connection/api';
@@ -79,6 +80,7 @@ function AppLayout() {
         <ResumeSetup />
         <NotificationPresses />
         <SealPush />
+        <PointedAhead />
       </AppSidebar>
       <Box z={CAST_PICKER_Z}>
         <CastPicker />

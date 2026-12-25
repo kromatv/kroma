@@ -17,13 +17,16 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.runAllTimers();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
+const opening = () => new Response(beginningOf('/hls/copy/0/0/parts.m3u8', '#EXTM3U'));
+
 function serving(answers: Record<string, () => Response> = {}) {
   const { asked, fetch } = streamServer({
-    [urls.ahead]: () => new Response(beginningOf('/hls/copy/0/0/parts.m3u8', '#EXTM3U')),
+    [urls.ahead]: opening,
     ...answers,
   });
   const fetched = vi.fn(fetch);
@@ -32,6 +35,31 @@ function serving(answers: Record<string, () => Response> = {}) {
 }
 
 const { signal } = new AbortController();
+
+const settle = () => vi.advanceTimersByTimeAsync(0);
+
+const another = (name: string) => ({
+  ...urls,
+  beginning: `${urls.beginning}&${name}`,
+  ahead: `${urls.ahead}&${name}`,
+});
+
+function onALine() {
+  const waiting: ReturnType<typeof pendingAnswer<Response>>[] = [];
+  const { fetched } = serving();
+  fetched.mockImplementation((_url, init) => {
+    const next = pendingAnswer<Response>();
+    waiting.push(next);
+    const givenUpOn = new Promise<never>((_, reject) => {
+      init?.signal?.addEventListener('abort', reject);
+    });
+    return Promise.race([next.promise, givenUpOn]);
+  });
+  const asked = () => fetched.mock.calls.map(([url]) => url);
+  const givenUp = () => fetched.mock.calls.map(([, init]) => init?.signal?.aborted);
+  const answer = (place: number) => waiting[place]?.answer(opening());
+  return { asked, givenUp, answer };
+}
 
 it('gives the film asked for ahead to the player, once', async () => {
   serving();
@@ -56,6 +84,7 @@ it('holds what comes after the beginning until the server knows', async () => {
   const { promise, answer } = pendingAnswer<Response>();
   const { fetched } = serving();
   askAhead(urls);
+  await settle();
   fetched.mockReturnValueOnce(promise);
   const taken = await takeAhead(urls.beginning, signal);
   const settled = vi.fn();
@@ -112,23 +141,118 @@ it('keeps the film while the player replaces the page', async () => {
   expect(await takeAhead(urls.beginning, signal)).not.toBeNull();
 });
 
-it('lets go of a film whose page was left for another', async () => {
-  const { fetched } = serving();
+it('keeps a film that was read once its page is left', async () => {
+  const next = another('next');
+  const { asked } = serving({ [next.ahead]: opening });
   const leave = askAhead(urls);
+  askAhead(next);
+  await vi.waitFor(() => expect(asked).toContain(next.ahead));
+
   leave();
+  await vi.advanceTimersByTimeAsync(60_000);
+
+  expect(await takeAhead(urls.beginning, signal)).not.toBeNull();
+});
+
+it('gives up a film on its way three seconds after its page was left', async () => {
+  const { givenUp } = onALine();
+  const leave = askAhead(urls);
+  await settle();
+  leave();
+  leave();
+  await vi.advanceTimersByTimeAsync(2999);
+  expect(givenUp()).toEqual([false]);
+
+  await vi.advanceTimersByTimeAsync(1);
+
+  expect(givenUp()).toEqual([true]);
+  expect(await takeAhead(urls.beginning, signal)).toBeNull();
+});
+
+it('goes on with a film that one of two still asks for', async () => {
+  const { asked, givenUp } = onALine();
+  const leave = askAhead(urls);
+  askAhead(urls);
   leave();
   await vi.advanceTimersByTimeAsync(3000);
 
-  expect(await takeAhead(urls.beginning, signal)).toBeNull();
-  expect(fetched.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+  expect(asked()).toEqual([urls.ahead]);
+  expect(givenUp()).toEqual([false]);
 });
 
-it('stops reading one film once the next is asked for', () => {
-  const { fetched } = serving();
-  askAhead(urls);
-  askAhead({ ...urls, beginning: `${urls.beginning}&next`, ahead: `${urls.ahead}&next` });
+it('gives up a film that was left as soon as the next is asked for', async () => {
+  const { asked, givenUp } = onALine();
+  const next = another('next');
+  const leave = askAhead(urls);
+  await settle();
+  leave();
+  askAhead(next);
+  await settle();
 
-  expect(fetched.mock.calls.map(([, init]) => init?.signal?.aborted)).toEqual([true, false]);
+  expect(asked()).toEqual([urls.ahead, next.ahead]);
+  expect(givenUp()).toEqual([true, false]);
+});
+
+it('asks for the next film once the one still asked for is in', async () => {
+  const { asked, answer } = onALine();
+  const next = another('next');
+  askAhead(urls);
+  askAhead(next);
+  await settle();
+  expect(asked()).toEqual([urls.ahead]);
+
+  answer(0);
+
+  await vi.waitFor(() => expect(asked()).toEqual([urls.ahead, next.ahead]));
+});
+
+it('gives the line to the film that is played', async () => {
+  const { asked, givenUp } = onALine();
+  const next = another('next');
+  askAhead(urls);
+  askAhead(next);
+  await settle();
+
+  void takeAhead(next.beginning, signal);
+  await settle();
+
+  expect(asked()).toEqual([urls.ahead, next.ahead]);
+  expect(givenUp()).toEqual([true, false]);
+});
+
+it('holds the three films asked for last', async () => {
+  const [first, second, third, fourth] = [another('1'), another('2'), another('3'), another('4')];
+  const { asked } = serving({
+    [first.ahead]: opening,
+    [second.ahead]: opening,
+    [third.ahead]: opening,
+    [fourth.ahead]: opening,
+  });
+  const leaves = [askAhead(first), askAhead(second)];
+  askAhead(third);
+  await vi.waitFor(() => expect(asked).toHaveLength(3));
+  leaves.forEach((leave) => leave());
+  askAhead(fourth);
+  await vi.waitFor(() => expect(asked).toHaveLength(4));
+
+  const kept = [fourth, third, second, first].map(({ beginning }) => takeAhead(beginning, signal));
+
+  expect((await Promise.all(kept)).map((ahead) => ahead !== null)).toEqual([
+    true,
+    true,
+    true,
+    false,
+  ]);
+});
+
+it('asks again for a film the server refused', async () => {
+  const { asked } = serving({ [urls.ahead]: () => new Response(null, { status: 503 }) });
+  askAhead(urls);
+  await settle();
+  askAhead(urls);
+  await settle();
+
+  expect(asked).toEqual([urls.ahead, urls.ahead]);
 });
 
 it('leaves a film alone that the player has taken', async () => {
