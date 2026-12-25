@@ -1,10 +1,3 @@
-// An article's own provenance, under the article: when it was written, when it
-// was last edited, its source, and the commits behind it.
-//
-// It is attached to the DOCUMENT rather than drawn beside it, so every page
-// carries it at every window width - the list of sections beside a guide is a
-// wide-window luxury, and when a page was written is not.
-
 import { Box, Button, styles, Text } from '@kromatv/ui/kit';
 import { space } from '@kromatv/ui/tokens';
 import { useState } from 'react';

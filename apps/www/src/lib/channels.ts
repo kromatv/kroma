@@ -13,22 +13,11 @@ export interface ChannelBuild {
   downloads: SiteDownload[];
 }
 
-// A rolling tag is a bag of assets, not a list of versions: the canary fleet,
-// every per-push .spk and every per-push desktop installer land on the same two
-// releases. What separates one build from the next is the version its files
-// carry - two .spk uploads forty minutes apart are two pushes, not one build,
-// and only the version says so.
-//
-// The window is for the one case a version cannot settle: a canary writes the
-// dated version into every file whose name carries the candidate's, and a file
-// named otherwise (LG's web .ipk did) keeps the bare `0.1.39`. A bucket whose
-// version is the stem of another's, uploaded around the same time, is the same
-// build.
+// Two pushes land on the same rolling release, and the version their files carry tells them apart.
+// The window is for a file with the bare `0.1.39` beside a canary's.
 const RUN_WINDOW_MS = 45 * 60 * 1000;
 
-// Every quantifier is bounded. Unanchored, an unbounded `\d+` before a literal
-// makes the search super-linear on a long run of digits, and a version segment
-// is never near these limits anyway.
+// Bounded: an open `\d+` makes the search super-linear on a long run of digits.
 const VERSION = /\d{1,10}\.\d{1,10}\.\d{1,10}(?:[-.][0-9A-Za-z][0-9A-Za-z.]{0,63})?/;
 const EXTENSION = /\.[A-Za-z][A-Za-z0-9]*$/;
 
@@ -38,8 +27,7 @@ export function versionOf(assetName: string): string | null {
   if (found === undefined) {
     return null;
   }
-  // The suffix run takes any trailing dot with it. Trimmed here rather than in
-  // the pattern, where the alternative backtracks.
+  // Trimmed here: the pattern that does it backtracks.
   let end = found.length;
   while (end > 0 && found[end - 1] === '.') {
     end--;
@@ -53,17 +41,14 @@ interface Bucket {
   downloads: SiteDownload[];
 }
 
-// `0.1.39` is the stem of `0.1.39-canary.20260821`, and `0.1.38.3488516` is not
-// the stem of `0.1.38.3488548`: the boundary has to be a separator, or every
-// version would be the stem of the next one that shares a prefix.
+// `0.1.38.3488516` is no stem of `0.1.38.3488548`: the boundary is a separator.
 const isStemOf = (stem: string | null, version: string | null) =>
   stem !== null &&
   version !== null &&
   (version.startsWith(`${stem}-`) || version.startsWith(`${stem}.`));
 
 function fold(buckets: Bucket[]): Bucket[] {
-  // Longest version first, so a bucket is only ever folded into a more specific
-  // one and a host is settled before anything asks to join it.
+  // Longest version first, so a bucket is folded into a more specific one.
   const bySpecificity = [...buckets].sort(
     (a, b) => (b.version?.length ?? 0) - (a.version?.length ?? 0),
   );
@@ -103,8 +88,6 @@ export function toChannelBuilds(raw: Release | undefined): ChannelBuild[] {
     }
 
     const version = versionOf(asset.name);
-    // A file naming no version stands alone, keyed by when it arrived: there is
-    // nothing else to tell it apart from the build before it.
     const key = version ?? `at:${at}`;
     const bucket = buckets.get(key) ?? { version, at, downloads: [] };
     bucket.at = Math.max(bucket.at, at);

@@ -1,8 +1,3 @@
-// Turning git's own output into a component's history: the parsing, the rename
-// following and the grouping, with no process to spawn. `git-history-read.ts`
-// runs git; everything below is pure, so it is read and tested without a
-// repository.
-
 /** One commit, as the workbench lists it. */
 export interface HistoryCommit {
   sha: string;
@@ -45,18 +40,16 @@ export interface LogCommit {
   changes: LogChange[];
 }
 
-/** What the working tree adds to what HEAD says: which paths carry edits that
- * are not committed, and which ones the index has already renamed - the second
- * is what keeps a moved component's history attached to it before the move is
- * committed. */
+/** Edits not committed, and moves the index already knows: a moved component keeps its history
+ * before the move is committed. */
 interface WorkingTree {
   renamedFrom: Map<string, string>;
   dirty: Set<string>;
   untracked: string[];
 }
 
-// Starts a commit's header in the log format below; `\x1f` separates its fields.
-// Both are bytes git never writes in a path, a subject or a date.
+// Starts a commit's header, and `\x1f` separates its fields: git never writes either in a path, a
+// subject or a date.
 const COMMIT_MARK = '\x01';
 const FIELD_MARK = '\x1f';
 
@@ -64,8 +57,7 @@ const FIELD_MARK = '\x1f';
  * reads them back. */
 export const LOG_FORMAT = `--format=${COMMIT_MARK}%h${FIELD_MARK}%aI${FIELD_MARK}%s`;
 
-// `-z` separates records with NUL, and the header that precedes a commit's
-// first status record leaves the format's own newline on its front.
+// `-z` separates records with NUL, and leaves the format's own newline before the first one.
 const token = (raw: string): string => raw.replace(/^\n+/, '');
 
 /** The paths in a NUL-separated list (`git ls-files -z`). */

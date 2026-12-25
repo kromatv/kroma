@@ -1,12 +1,4 @@
 // @vitest-environment jsdom
-//
-// A translucent glyph, and where its alpha ends up.
-//
-// The bug this guards: a glyph is several stroked paths, so a translucent STROKE
-// composites once per path and every crossing (`volume-off`'s slash over its
-// speaker) comes out brighter than the rest of the icon. The fix is that the
-// paths draw opaque and the finished glyph is faded once, so what the tests
-// below check is not a colour but WHERE the alpha is.
 
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -16,8 +8,6 @@ import { splitAlpha } from '#ui/core/tokens/colors';
 import { declared } from '#ui/testing';
 import { DEFAULT_ICON_SIZE, resolveIcon } from './glyph';
 
-/** The rendered glyph, or a failure that names what is missing rather than a
- *  `null` dereference three lines later. */
 function svgIn(container: HTMLElement): SVGElement {
   const svg = container.querySelector('svg');
   if (!svg) {
@@ -62,8 +52,6 @@ describe('splitAlpha', () => {
   });
 
   it('hands back anything it does not recognise, rather than guessing', () => {
-    // A caller's own string has to keep working: an unparsed colour is passed
-    // through to the glyph, which is where the platform parses it anyway.
     expect(splitAlpha('white')).toEqual({ color: 'white', opacity: 1 });
     expect(splitAlpha('rgba(1, 2, 3, nope)')).toEqual({ color: 'rgba(1, 2, 3, nope)', opacity: 1 });
   });
@@ -126,10 +114,6 @@ describe('<Icon>', () => {
     const { container } = render(<Icon name="volume-off" color="textDim" />);
     const svg = svgIn(container);
     expect(svg.getAttribute('stroke')).toBe('var(--kroma-text-dim-opaque)');
-    // The alpha is on the svg ITSELF, above its paths, which is what makes the
-    // crossings inside the glyph invisible. On this target that is the element
-    // the glyph already had; the native file needs a wrapper for it, because
-    // Tabler's React Native build would hand the alpha to every path.
     expect(declared(svg, 'opacity')).toBe('var(--kroma-text-dim-alpha)');
   });
 

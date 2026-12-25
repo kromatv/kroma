@@ -7,8 +7,6 @@ pub(super) const PHONE: &str = "192.168.1.50";
 
 pub(super) const ELSEWHERE: &str = "10.0.0.7";
 
-// What one household looks like to a server that is not in it: both devices
-// leave through the same NAT, so both arrive wearing the same address.
 pub(super) const HOUSEHOLD: &str = "203.0.113.7";
 
 pub(super) const OTHER_HOUSEHOLD: &str = "203.0.113.9";
@@ -31,8 +29,6 @@ pub(super) fn try_announce(h: &Handoff, device_id: &str, name: &str, ip: &str) -
     h.announce(request(device_id, name, ip)).0
 }
 
-// The beacon behind an admitted announce, said once rather than at each of
-// the places that only ever expects one.
 pub(super) fn admitted(announcement: Announcement) -> Option<Announced> {
     match announcement {
         Announcement::Ok(announced) => Some(announced),
@@ -44,9 +40,6 @@ pub(super) fn announce(h: &Handoff, device_id: &str, name: &str, ip: &str) -> An
     admitted(try_announce(h, device_id, name, ip)).expect("this network had room")
 }
 
-// A packaged Samsung or LG shell: it presents the `null` a sandboxed page
-// presents, so the server admits its beacon and holds the grant to the check
-// string on the television's own screen.
 pub(super) fn announce_unplaceable(
     h: &Handoff,
     device_id: &str,

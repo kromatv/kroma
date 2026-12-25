@@ -174,7 +174,6 @@ mod tests {
                 room_id: None,
             }
         );
-        // Subtitles off is an explicit null, not an omission.
         assert_eq!(
             serde_json::to_string(&CastCommand::SetSubtitle { index: None }).unwrap(),
             r#"{"type":"setSubtitle","index":null}"#

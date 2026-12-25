@@ -1,5 +1,4 @@
-// Cache Storage rather than localStorage: the service worker has to read these
-// while no tab is open, and it has no localStorage.
+// The service worker reads these, and it has no localStorage.
 const CACHE = 'kroma-push';
 const RECORD = '/push-keys';
 

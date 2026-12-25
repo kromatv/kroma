@@ -58,10 +58,8 @@ describe('edgeScrollOffset', () => {
 
 describe('fitPitch', () => {
   it('fits whole tiles into the row', () => {
-    // A 10-foot tile in a phone: two of 195 rather than two and a slice.
     expect(fitPitch(196, 390)).toBe(195);
     expect(390 / fitPitch(196, 390)).toBe(2);
-    // And a viewport just past a whole count tightens up to include it.
     expect(fitPitch(196, 700)).toBeCloseTo(175, 6);
     expect(700 / fitPitch(196, 700)).toBe(4);
   });
@@ -81,8 +79,7 @@ describe('fitPitch', () => {
 
 describe('whole pixels', () => {
   it('never returns a fractional offset, whatever the strip', () => {
-    // 683 over three columns is 227.667; a fractional pitch would put every
-    // tile boundary on a sub-pixel, rounded independently into hairline seams.
+    // 683 over three is 227.667, and a fraction of a pixel draws a seam.
     const pitch = fitPitch(196, 683);
     expect(pitch).toBe(227);
     const row = { itemSize: pitch, viewport: 683, count: 400, margin: pitch };
@@ -94,28 +91,16 @@ describe('whole pixels', () => {
 });
 
 describe('the pitch grid', () => {
-  // The row's offset is counted in pitches, and `edgeScrollOffset` returns an
-  // offset unchanged while it sits inside the margin window, so an offset
-  // that has fallen off the pitch grid is never corrected by it; only the
-  // rail's own snapping can put it back.
-
   it('fits a whole number of pitches into the row, so the ends land flush', () => {
-    // 1400 wide, tiles authored at 196: seven of them at 200 rather than seven at
-    // 196 with 28px spare, which would be a sliced eighth.
     const pitch = fitPitch(196, 1400);
     expect(pitch).toBe(200);
     expect(1400 % pitch).toBe(0);
-    // And always a whole number of pixels, whatever the strip: a fractional pitch
-    // puts every tile boundary on a sub-pixel, and Chrome rounds each on its own.
     for (const width of [683, 691, 1237, 999, 561]) {
       expect(Number.isInteger(fitPitch(196, width))).toBe(true);
     }
   });
 
   it('keeps every offset it produces on that grid', () => {
-    // Given a viewport that is a whole number of pitches, both bounds are whole
-    // pitches too - which is why an off-grid offset can only have come from a
-    // pitch that changed, never from this function.
     const pitch = fitPitch(196, 1400);
     const row = { itemSize: pitch, viewport: 1400, count: 400, margin: pitch };
     for (let index = 0; index < 40; index += 1) {
@@ -128,18 +113,12 @@ describe('the pitch grid', () => {
   it('leaves an off-grid offset off the grid, which is why the rail snaps it', () => {
     const pitch = fitPitch(196, 1400);
     const row = { itemSize: pitch, viewport: 1400, count: 400, margin: pitch };
-    // 43 pitches plus a fraction, with the selection comfortably in the middle:
-    // nothing here pulls it back into line.
     const stale = 43 * pitch + 37;
     expect(edgeScrollOffset({ ...row, offset: stale, index: 46 })).toBe(stale);
   });
 });
 
 describe('horizontalInset', () => {
-  // The rail measures its outer view but lays tiles out inside
-  // `contentStyle`'s padding; the two numbers have to describe one box, or
-  // every offset sits half a padding out of step.
-
   it('is nothing when the content has no padding to spend', () => {
     expect(horizontalInset(undefined)).toBe(0);
     expect(horizontalInset({})).toBe(0);
@@ -157,14 +136,11 @@ describe('horizontalInset', () => {
   });
 
   it('ignores a length it cannot turn into a number rather than guessing', () => {
-    // Being wrong by an unknown amount is worse than being wrong by a padding
-    // nobody used.
     expect(horizontalInset({ paddingHorizontal: '5%' })).toBe(0);
   });
 
   it('leaves the tiles a strip the pitch divides exactly', () => {
-    // 1400 wide with 4px of content padding is a 1392 strip; the pitch has to
-    // fit that, not the 1400 nobody lays out in.
+    // 1400 less 4 px of padding on each side.
     const strip = 1400 - horizontalInset({ paddingHorizontal: 4 });
     expect(strip).toBe(1392);
     const pitch = fitPitch(196, strip);

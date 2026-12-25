@@ -1,9 +1,5 @@
-// How a determinate bar and ring reach a new value, web (Tizen / webOS /
-// desktop / browser).
-//
-// CSS transitions rather than Animated: react-native-web drops
-// `useNativeDriver`, leaving a JS timer that writes an inline style every frame.
-// See progress-motion.component.tsx for the native half.
+// CSS transitions: react-native-web drops `useNativeDriver`, which leaves a JS timer writing a
+// style every frame.
 
 import { View } from 'react-native';
 import { style } from '#ui/core';

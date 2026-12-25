@@ -122,24 +122,19 @@ mod tests {
         seed_show(&pool, "s2", "f", 2); // f1..f2 (untouched)
         seed_show(&pool, "s3", "g", 2); // g1..g2 (fully watched)
 
-        // s1: two watched + one in-progress at 0.4 -> (2 + 0.4)/4 = 60%.
         mark_watched(&pool, &uid, "e1").unwrap();
         mark_watched(&pool, &uid, "e2").unwrap();
         upsert_progress(&pool, &uid, "e3", 24_000, Some(60_000)).unwrap();
 
-        // s3: both episodes watched -> 100%.
         mark_watched(&pool, &uid, "g1").unwrap();
         mark_watched(&pool, &uid, "g2").unwrap();
 
         let map = show_progress(&pool, &uid, WatchThresholds::default()).unwrap();
         assert_eq!(map.get("s1"), Some(&60));
         assert_eq!(map.get("s3"), Some(&100));
-        // s2 has no progress -> excluded (0% rows are dropped).
         assert_eq!(map.get("s2"), None);
-        // Movies are never series-progress rows.
         assert_eq!(map.get("m1"), None);
 
-        // Single-show variant agrees, and is None for no-progress / unknown shows.
         assert_eq!(
             show_progress_one(&pool, (&uid, "s1"), WatchThresholds::default()).unwrap(),
             Some(60)

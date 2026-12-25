@@ -28,8 +28,6 @@ describe('ten-foot keyboard blur', () => {
   });
 });
 
-// space / delete / close, in that order. A glyph key draws no words, so its
-// label is its accessible name alone - which is how a test finds it.
 function tailKeys(): Element[] {
   return ['Space', 'Delete', 'Close'].map((name) => screen.getByLabelText(name));
 }
@@ -41,7 +39,6 @@ describe('SearchKeyboard', () => {
         <SearchKeyboard value="" onValueChange={vi.fn()} letters="qwerty" />
       </FocusScope>,
     );
-    // A key wears no ring (see ./key), so the entry is the one the focus scales.
     expect(declared(screen.getByLabelText('Q'), 'transform') ?? '').toContain('scale(1.08)');
     expect(declared(screen.getByLabelText('1'), 'transform') ?? '').not.toContain('scale(1.08)');
   });
@@ -86,7 +83,6 @@ describe('SearchKeyboard', () => {
 });
 
 describe('UrlKeyboard', () => {
-  // The editing keys carry the default locale's labels; the rest are their glyph.
   it.each([
     ['deletes the last character', 'kroma', 'Delete', 'krom'],
     ['appends the key that was pressed, URL specials included', 'kroma', ':', 'kroma:'],

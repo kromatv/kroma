@@ -1,7 +1,4 @@
-// The interaction worklist: every story view pressed once, worst first.
-//
-// Not a gate. The absolute rules live in audit.test.tsx; this is read and worked
-// down. Inert unless `bun run kit:perf` asks for it.
+// Not a gate: `bun run kit:perf` presses every story view once and lists the worst first.
 
 import { it } from 'vitest';
 import { sweepKit } from './sweep';
@@ -35,8 +32,6 @@ it.skipIf(!wanted)(
     }
     console.log(`    ${fibers} fibers across ${churning.length} views\n`);
 
-    // Once churn is rare this is the column that names the next thing to fix: a
-    // press that re-runs a whole grid rather than the one control it touched.
     const busiest = [...pressed]
       .sort((a, b) => b.rerendered - a.rerendered)
       .filter((view) => view.rerendered > 0);

@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { IconCatalog } from '../src/lib/icons/icon-catalog.ts';
 import { kromaIconCatalog } from './icon-catalog.ts';
 
-// Tabler's own file, unless a test stands one of its own in its place.
 const written = vi.hoisted(() => ({ json: null as string | null }));
 
 vi.mock('node:fs', async (importOriginal) => {
@@ -18,8 +17,6 @@ afterEach(() => {
   written.json = null;
 });
 
-// Imported as a module rather than read as text: what a workbench gets is the
-// module this code EVALUATES to, dictionary expansion and all.
 async function catalog(): Promise<IconCatalog> {
   const plugin = kromaIconCatalog();
   const id = plugin.resolveId('virtual:kroma-icon-catalog');
@@ -62,8 +59,6 @@ describe('kromaIconCatalog', () => {
   });
 
   it('costs one malformed glyph its own metadata and nothing else', async () => {
-    // A search nicety: a build that died over one unreadable entry would be a
-    // worse trade than a glyph with no tags.
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     written.json = JSON.stringify({
       trash: { category: 'System', tags: ['delete'] },

@@ -1,6 +1,3 @@
-// The control model: a component's `sv` and a story's args become the editors
-// in the panel and the rows in the matrix. Nothing here knows about a story.
-
 import type { VariantSource } from '@kromatv/ui/kit';
 
 type Args = Record<string, unknown>;
@@ -31,9 +28,7 @@ interface MatrixRow {
   options: unknown[];
 }
 
-// A group of these is the `sv` spelling of a boolean prop, so it is surfaced as
-// a boolean rather than a dropdown of strings. Usually just `true`: a recipe
-// only declares the option that paints something, and off is the base look.
+// How `sv` spells a boolean prop. Usually only `true`, as off is the base look.
 const BOOLEAN_OPTIONS = new Set(['true', 'false']);
 
 function isBooleanGroup(options: readonly string[]): boolean {
@@ -50,8 +45,7 @@ function resolveSpec(spec: ControlSpec): Control {
   if (spec === 'number') {
     return { kind: 'number', min: 0, max: 100, step: 1 };
   }
-  // Thousands of Tabler names resolve, so this is a field you type, not a list
-  // you step through. An unknown name draws the fallback glyph.
+  // Typed, not listed: Tabler has thousands. An unknown name draws the fallback.
   if (spec === 'icon') {
     return { kind: 'text' };
   }
@@ -132,7 +126,7 @@ function argControls(
 ): ResolvedControl[] {
   const out: ResolvedControl[] = [];
   for (const [key, value] of Object.entries(args)) {
-    // A prop that is also a variant already has its control from the `sv`.
+    // The `sv` already gave it a control.
     if (variantKeys.has(key)) {
       continue;
     }

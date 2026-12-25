@@ -1,9 +1,6 @@
 /// <reference path="../locales/messages.d.ts" />
 
-// KROMA's whole i18n configuration: which languages the product speaks, what
-// they say, and the instance every client and the workbench translate through.
-// A folder under `locales/` is a language and `locales/i18n.json` is its
-// policy: the source language, the fallback, and how far each one has come.
+// A folder under `locales/` is a language, and `locales/i18n.json` its policy.
 
 import { loadLocalePref, type SessionStorage } from '@kromatv/client';
 import { defineI18n, type Locale } from '@kromatv/i18n';

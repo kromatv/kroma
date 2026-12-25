@@ -1,7 +1,5 @@
-// A box nothing measures, presses or refers to, drawn as the <div> react-native-web
-// would have drawn, without the View around it: no layout observer, no responder,
-// no platform methods, no merged refs. The same reset class and the same compiled
-// classes, so the element paints identically.
+// The <div> react-native-web would draw, without the View around it: no layout observer, no
+// responder, no merged refs.
 
 import type { ReactElement, ReactNode } from 'react';
 import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';

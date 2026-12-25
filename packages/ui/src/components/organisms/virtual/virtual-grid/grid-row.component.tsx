@@ -40,11 +40,9 @@ function GridRowImpl<T>({
       break;
     }
     cells.push(
-      // The column a vertical press keeps, DECLARED rather than counted among
-      // the tiles that happen to be here: the last row of a library is short,
-      // and a column read off its own tiles would drift on the way into it.
+      // Declared, not counted among the tiles here: the last row is short, and the column would
+      // drift.
       <NavigatorNode key={column} index={column}>
-        {/* Back to a vertical box: the row itself lays out sideways. */}
         <NativeView>{renderCell(item, index)}</NativeView>
       </NavigatorNode>,
     );

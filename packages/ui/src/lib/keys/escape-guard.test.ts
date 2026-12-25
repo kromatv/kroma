@@ -4,16 +4,12 @@ import { armEscapeGuard } from './escape-guard';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
-  // A guard armed by a test that never pressed Escape is still on `document`;
-  // its own disarm timeout is what takes it off, so run that before handing
-  // the next test a clean one.
+  // A guard left armed is only taken off by its own timeout.
   vi.runOnlyPendingTimers();
   vi.useRealTimers();
 });
 
-// The listener the guard is protecting: react-native-web's <Modal> closes on a
-// document Escape keyup in the BUBBLE phase, so a capture-phase
-// stopImmediatePropagation is what keeps the press from reaching it.
+// react-native-web's <Modal> closes on the keyup of Escape, in the bubble phase.
 function modalCloseSpy() {
   const closed = vi.fn();
   const onKeyUp = (event: KeyboardEvent) => {
@@ -59,8 +55,6 @@ describe('the escape guard', () => {
   });
 
   it('disarms itself after a second, so an abandoned press eats nothing later', () => {
-    // The window can lose focus between keydown and keyup; the keyup never
-    // arrives, and a guard left armed would swallow an unrelated Escape.
     const modal = modalCloseSpy();
     armEscapeGuard();
     vi.advanceTimersByTime(1000);

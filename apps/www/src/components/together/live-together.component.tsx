@@ -17,7 +17,6 @@ import { TV } from '#site/lib/devices/plan';
 import { type Shape, shapeOf } from '#site/lib/scene/stage-view';
 import { APART, FRAMINGS, HOMES, TELEVISION } from '#site/lib/together/plan';
 
-/** What everyone feels at a film of the reel, at the same moment. */
 const MOODS: Partial<Record<string, Mood>> = {
   spring: 'wow',
   'sprite-fright': 'laugh',
@@ -38,19 +37,16 @@ const WHO: readonly ((mood: Mood) => ReactNode)[] = [
   ),
 ];
 
-/** Metres from the middle of its television to a Kromie. */
 const SITS = { wide: 0.52, tall: 0.3 } as const;
 
 interface HomeProps {
   home: (typeof HOMES)[number];
   shape: Shape;
   picture: ShaderMaterial;
-  /** The mean colour of the film. Asked at every frame. */
   light: () => Color;
   children: ReactNode;
 }
 
-/** A television in its own light, and who sits before it. */
 function Home({ home: { side, color }, shape, picture, light, children }: Readonly<HomeProps>) {
   const size = TELEVISION[shape];
   const before = useMemo(

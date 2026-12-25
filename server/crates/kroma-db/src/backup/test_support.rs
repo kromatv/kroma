@@ -10,8 +10,6 @@ pub(super) fn fresh_pool(tag: &str) -> TempPool {
     crate::testing::temp_pool(&format!("bkp-{tag}"))
 }
 
-// The data directory the pool's database sits in, which is also where a
-// module's own store lives.
 pub(super) fn data_dir(pool: &Pool) -> std::path::PathBuf {
     pool.path()
         .parent()
@@ -19,8 +17,7 @@ pub(super) fn data_dir(pool: &Pool) -> std::path::PathBuf {
         .to_path_buf()
 }
 
-// Stand up one module's own database the way a running module would: the
-// indexer's table, holding an API key nobody wants to lose in a restore.
+// As a running module leaves it, an API key included.
 pub(super) fn seed_indexer_store(dir: &std::path::Path, rows: &str) -> std::path::PathBuf {
     let store = kroma_sqlite::module_databases_dir(dir, "tv.kroma.indexer").join("module.sqlite");
     std::fs::create_dir_all(store.parent().unwrap()).unwrap();

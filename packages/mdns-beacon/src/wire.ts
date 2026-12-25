@@ -1,14 +1,6 @@
-// DNS-SD on the wire, as much of it as a television needs to be found.
-//
-// Enough of RFC 1035 to WRITE a multicast answer and READ a question, and no
-// more: this exists so a shell with a Node runtime but no DNS-SD API of its own
-// (webOS's JS service, a Tizen service) can raise the same `_kroma-tv._tcp`
-// beacon that Apple's NWListener and Android's NsdManager raise natively.
-//
-// Names are the fiddly part: a name is a sequence of length-prefixed labels
-// ending in a zero byte, and a reader must also follow the 0xC0 compression
-// pointers that other responders use. Nothing here WRITES a pointer - an
-// uncompressed answer is a few dozen bytes larger and every resolver reads it.
+// Enough of RFC 1035 to write a multicast answer and read a question. A name is a run of
+// length-prefixed labels, and a reader follows other responders' 0xC0 pointers; nothing here
+// writes one.
 
 export const MDNS_ADDRESS = '224.0.0.251';
 export const MDNS_PORT = 5353;
@@ -16,8 +8,7 @@ export const MDNS_PORT = 5353;
 /** Record types, by the numbers the wire uses. */
 export const TYPE = { A: 1, PTR: 12, TXT: 16, SRV: 33, ANY: 255 } as const;
 const CLASS_IN = 1;
-// Bit 15 of the class field: "this record is authoritative for this name, other
-// caches should drop what they have".
+// Bit 15 of the class: other caches drop what they have for this name.
 const FLUSH = 0x8000;
 
 export interface Question {
@@ -58,14 +49,11 @@ const isPointer = (length: number) => (length & 0xc0) === 0xc0;
 const pointerTarget = (buf: Buffer, at: number) =>
   ((buf.readUInt8(at) & 0x3f) << 8) | (buf[at + 1] ?? 0);
 
-/** Reads a name at `offset`, following compression pointers; returns the name
- *  and where the reader should carry on in the ORIGINAL buffer. */
 function decodeName(buf: Buffer, offset: number): { name: string; next: number } {
   const parts: string[] = [];
   let at = offset;
   let next: number | null = null;
-  // A malformed packet must not become an infinite loop: every jump has to move
-  // backwards, and there are only so many bytes to jump into.
+  // Bounded: a malformed packet must not become an endless loop.
   for (let guard = 0; guard < 128 && at < buf.length; guard += 1) {
     const length = buf.readUInt8(at);
     if (length === 0) {
@@ -154,8 +142,7 @@ export function answerPacket(service: ServiceRecord): Buffer {
     ),
   ];
   const header = Buffer.alloc(12);
-  // A response, authoritative. Query id 0: multicast DNS matches on the
-  // question, not on an id.
+  // Id 0: multicast DNS matches on the question.
   header.writeUInt16BE(0, 0);
   header.writeUInt16BE(0x8400, 2);
   header.writeUInt16BE(0, 4); // questions

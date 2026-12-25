@@ -117,8 +117,6 @@ mod tests {
         assert!((p.speed - 1.98).abs() < 1e-3);
     }
 
-    // The tail read starts at a byte offset, so the first block it sees is
-    // usually cut in half.
     #[test]
     fn a_block_the_tail_read_cut_in_half_does_not_corrupt_the_answer() {
         let cut = format!("_us=999\nspeed=0.10x\nprogress=continue\n{BLOCK}");

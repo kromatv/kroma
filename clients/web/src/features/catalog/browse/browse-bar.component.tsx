@@ -27,12 +27,10 @@ const SORT_LABEL_KEY: Record<SortMode, MessageKey> = {
   rating: 'browse.sort.rating',
 };
 
-// Matches the mobile topbar's height, so the pinned bar docks under it below lg
-// and flush with the window at lg, where that topbar is not rendered.
+// The phone top bar's height.
 const DOCK_TOP = 'calc(max(0.625rem, env(safe-area-inset-top)) + 2.75rem)';
 
-// `position: sticky` and `env()` have no React Native spelling, so the bar's own
-// box stays CSS; everything it contains is the kit's.
+// `position: sticky` and `env()` have no React Native spelling.
 const barStyle = styles({
   root: {
     position: 'sticky',

@@ -15,16 +15,12 @@ const chip = () =>
     scenes: [{ name: 'A row' }, { name: 'Alone' }],
   });
 
-// The same story with nothing for the controls to describe, which is where the
-// generated call site stops being the better answer.
 const plain = () =>
   story({ name: 'Chip', group: 'Actions', render: () => null, scenes: [{ name: 'A row' }] });
 
 const withCode = (scene: Scene | undefined, code: string): Scene[] =>
   scene ? [{ ...scene, code }] : [];
 
-// The shape a compiled `.story.mdx` arrives in: the compiler embedded the
-// story's own source and each scene's, an args-only scene carrying the story's.
 const written = (): Story => {
   const base = chip();
   const [row, alone] = base.scenes;

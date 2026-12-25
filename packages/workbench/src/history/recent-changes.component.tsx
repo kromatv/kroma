@@ -1,10 +1,3 @@
-// Everything in the kit, most recently changed first.
-//
-// A page rather than a panel: "what moved this week" is a question about the
-// whole design system, not about the component that happens to be open, and an
-// article is the one place in the workbench wide enough to answer it. A host
-// puts it wherever it likes by rendering this in a `.page.mdx`.
-
 import { Box, ListRow, styles, Text } from '@kromatv/ui/kit';
 import { space } from '@kromatv/ui/tokens';
 import { useState } from 'react';

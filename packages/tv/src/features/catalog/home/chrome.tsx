@@ -1,18 +1,13 @@
-// The browse chrome: which routes wear the top bar, and which section it
-// lights. One <TvTopNav> for all of browse, rendered by the outlet instead of
-// by each screen: that's what lets the nav pill's lens travel between
-// sections instead of arriving with no previous box to animate from.
+// One bar for all of browse, drawn by the outlet, so the lens travels between sections.
 
 import type { TvChrome } from '#tv/shared/navigation/router';
 import { useNav } from '#tv/shared/navigation/router';
 import { type NavKey, TvTopNav } from '#tv/features/catalog/home/top-nav.component';
 
-// These routes also share one focus scope, so keep this to screens that
-// genuinely wear the same chrome.
+// These routes share one focus scope: only screens with the same chrome.
 const ROUTES = ['home', 'grid', 'genres', 'genre', 'person', 'movie', 'show', 'discover'] as const;
 
-// The deep screens (a title, a person, one genre) light nothing: they are not
-// a section, and lighting the one you arrived from would claim you're still there.
+// A title, a person or a genre lights nothing: it is not a section.
 function activeSection(route: ReturnType<typeof useNav>['route']): NavKey | undefined {
   if (route.name === 'home') {
     return 'home';

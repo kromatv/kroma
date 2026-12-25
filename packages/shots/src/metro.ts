@@ -1,7 +1,5 @@
-// A native shell built for development carries no JS bundle: without Metro it
-// launches straight into a redbox ("No script URL provided"), which simctl and
-// adb will photograph as cheerfully as they would the real screen. Checking
-// first is what keeps a redbox out of a pull request.
+// A development build carries no bundle: without Metro it draws a redbox, which photographs like
+// any screen.
 
 const DEFAULT_METRO_PORT = 8081;
 const PROBE_TIMEOUT_MS = 2000;

@@ -1,15 +1,4 @@
-// The arithmetic behind a resizable group: what each panel is allowed to be,
-// and where the panels land once a seam between two of them has moved.
-//
-// The layout is a list of PERCENTAGES that sums to 100, for the reason a
-// dragged panel has to survive a window: a share of the group is still the
-// same wish on a laptop, where the same number of points would have been
-// trimmed to fit and never grow back. Points are accepted at the edges
-// (`'280px'`) and resolved against the group's measured length on the way in,
-// so a caller states the minimum its contents actually need.
-//
-// Every function here is pure, so the whole of a group's behaviour is testable
-// without a renderer and identical on a television and in a browser.
+// Percentages that sum to 100, so a dragged panel keeps its share in another window.
 
 /** A panel measurement: a share of the group (`25`) or points (`'280px'`). */
 type ResizableSize = number | `${number}px`;
@@ -33,9 +22,7 @@ interface PanelLimit {
 
 const FULL = 100;
 
-// Percentages carry three decimals, which is a tenth of a point on a 4K stage
-// and far below anything Yoga can lay out. Rounding at every step is what keeps
-// a hundred small drags from drifting the sum away from 100.
+// Three decimals: rounding at every step keeps the sum from drifting off 100.
 const PLACES = 1000;
 const EPSILON = 0.001;
 
@@ -96,9 +83,7 @@ function collapsedAt(size: number, limit: PanelLimit): boolean {
   return limit.collapsible && size <= limit.collapsedSize + EPSILON;
 }
 
-// A collapsible panel has a dead zone between shut and its floor that no layout
-// may rest in: a drag through it settles to whichever end it is nearer, which
-// is what makes the panel snap shut rather than dissolve.
+// No layout may rest between shut and the floor: a drag settles at the nearer end.
 function settle(size: number, limit: PanelLimit): number {
   const capped = Math.min(size, limit.max);
   if (!limit.collapsible) {
@@ -110,25 +95,16 @@ function settle(size: number, limit: PanelLimit): number {
   return capped <= (limit.collapsedSize + limit.min) / 2 ? limit.collapsedSize : limit.min;
 }
 
-// The room a panel offers to REDISTRIBUTION rather than to a drag. A
-// collapsible panel is shut by a gesture and never by arithmetic: a shut one is
-// frozen, and an open one gives no more than its own floor, so re-clamping the
-// group to a new window can neither open a panel behind the reader nor leave
-// one resting in a dead zone the same pass has just lifted it out of.
+// Only a gesture shuts a panel: a new window size neither opens nor shuts one.
 const growRoom = (size: number, limit: PanelLimit): number =>
   collapsedAt(size, limit) ? 0 : Math.max(0, limit.max - size);
 
 const shrinkRoom = (size: number, limit: PanelLimit): number =>
   collapsedAt(size, limit) ? 0 : Math.max(0, size - limit.min);
 
-// What a drag may take, which is the whole of it: this is the one way a panel
-// gets shut, and the one way a shut one comes back.
 const dragRoom = (size: number, limit: PanelLimit, way: 'grow' | 'shrink'): number =>
   way === 'grow' ? Math.max(0, limit.max - size) : Math.max(0, size - floorOf(limit));
 
-// Whatever the clamping left over, spread across the panels in proportion to
-// the room each still has. Proportional rather than nearest-first so a window
-// narrowing takes a little from every panel instead of flattening the first.
 function normalise(sizes: readonly number[], limits: readonly PanelLimit[]): number[] {
   const drift = FULL - total(sizes);
   if (Math.abs(drift) < EPSILON) {

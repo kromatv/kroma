@@ -1,8 +1,3 @@
-// The TV's binding of the kit's two remote keyboards: everything the keyboards
-// themselves do lives in @kromatv/ui/kit, and this supplies the two things that
-// are this app's, not the design system's: the device's persisted letter
-// order and whether a real keyboard is attached.
-
 import {
   SearchKeyboard as KitSearchKeyboard,
   UrlKeyboard as KitUrlKeyboard,
@@ -15,15 +10,12 @@ import { useEnv } from '#tv/shared/providers/env';
 
 type TvKeyboardProps<P> = Omit<P, 'letters' | 'physicalKeyboard' | 'size'>;
 
-// Read once per mount, not per render: both keyboards re-render on every
-// keystroke, and the read is a blocking cross-process hop on old TV
-// webviews. The layout picker is a separate screen, so a changed value
-// still lands on the keyboard's next mount.
+// Read once per mount: the keyboards render on every keystroke, and on an old webview the read
+// blocks.
 function useTvKeyboard() {
   const { physicalKeyboard } = useEnv();
   const { keyboard } = useDevicePreferences();
   const [letters] = useState(() => keyboard.get());
-  // `tv`: these keys are read and aimed at from across a room.
   return { letters, physicalKeyboard, size: 'tv' } as const;
 }
 

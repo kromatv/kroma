@@ -79,7 +79,6 @@ export interface Decisions {
 }
 
 interface Outcome {
-  /** What the catalog says of the module from now on, when it says anything. */
   listed?: Entry;
   publish?: PlannedRelease;
   unchanged?: string;

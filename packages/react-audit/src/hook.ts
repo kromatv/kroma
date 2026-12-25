@@ -1,16 +1,5 @@
-// React hands its fiber tree to whatever sits on `__REACT_DEVTOOLS_GLOBAL_HOOK__`
-// when the renderer initialises. That is the whole mechanism this library rests
-// on, and it is the same one React DevTools uses.
-//
-// TIMING MATTERS: the renderer reads that global ONCE, at module init. Importing
-// this file installs the hook as a side effect, so importing the library before
-// react-dom is enough. In a test runner, the reliable way to guarantee that is a
-// setup file:
-//
-//   setupFiles: ['@kromatv/react-audit']
-//
-// Installing is idempotent and never replaces an existing hook, so having React
-// DevTools open does not break it and vice versa.
+// The renderer reads this global once, at module init, so import this before react-dom: in a test
+// runner, `setupFiles: ['@kromatv/react-audit']`. An existing hook is kept, React DevTools' too.
 
 import type { Fiber, Root } from './fiber';
 
@@ -58,8 +47,6 @@ function installHook(): Hook {
         listener(root);
       }
     },
-    // The one unambiguous signal in the whole library: React is deleting this
-    // fiber. Everything else has to be inferred.
     onCommitFiberUnmount(_id, fiber) {
       for (const listener of hook.unmounts) {
         listener(fiber);

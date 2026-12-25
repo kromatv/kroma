@@ -2,7 +2,7 @@ import { type GenreCount, genreLabel, genreOfSegment, genreSegment } from '@krom
 import { useT } from '@kromatv/ui';
 import { genreIcon, Select, styles } from '@kromatv/ui/kit';
 
-// The "no genre picked" sentinel: Select treats '' as nothing-picked.
+// Select reads '' as nothing picked.
 const ALL_GENRES = '*';
 
 const s = styles({

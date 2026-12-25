@@ -201,8 +201,7 @@ describe('selectEngine', () => {
         track({ index: 1, codec: 'eac3', language: 'fr', channels: 6 }),
       ],
     });
-    // Chromium < 99 can't decode HEVC via MSE, but the TV pipeline decodes the
-    // HLS master (surround included) itself, so no AAC transcode.
+    // Chromium under 99 has no HEVC in MSE, but the TV pipeline decodes the HLS master itself.
     expect(selectEngine(item, { ...WEBOS, nativeHls: true })).toEqual({
       kind: 'webos',
       aacMaster: false,

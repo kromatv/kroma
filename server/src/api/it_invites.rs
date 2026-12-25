@@ -30,7 +30,6 @@ async fn invite_create_list_check_and_delete() {
         .iter()
         .any(|i| i["token"] == json!(token)));
 
-    // The public check validates it without a session (the invitee isn't a user).
     let (status, chk) = t.signed_out().get(&format!("/api/invites/{token}")).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(chk["valid"], json!(true));
@@ -68,7 +67,6 @@ async fn register_consumes_an_invite_and_inherits_its_permissions() {
     );
     assert!(body["token"].is_string() && body["accessToken"].is_string());
 
-    // The invite is single-use: a second attempt with the same token is refused.
     let (status, _) = t
         .signed_out()
         .post(
@@ -88,7 +86,6 @@ async fn register_consumes_an_invite_and_inherits_its_permissions() {
 async fn register_requires_a_valid_invite_after_the_owner_exists() {
     let t = test_app();
 
-    // No invite token -> registration is closed (invite-only) -> 403.
     let (status, _) = t
         .signed_out()
         .post(
@@ -117,7 +114,6 @@ async fn register_requires_a_valid_invite_after_the_owner_exists() {
 async fn register_rejects_a_malformed_body_and_a_duplicate_email() {
     let t = test_app();
 
-    // Invalid email (no '@') -> 400, before any invite is consulted.
     let (status, _) = t
         .signed_out()
         .post(
@@ -127,8 +123,6 @@ async fn register_rejects_a_malformed_body_and_a_duplicate_email() {
         .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 
-    // The seeded owner already owns owner@test.dev; a fresh invite + that email
-    // is a 409 (the email pre-check fires before the invite is burned).
     let token = mint_invite(&t, json!(["playback"])).await;
     let (status, _) = t
         .signed_out()
@@ -148,8 +142,6 @@ async fn register_rejects_a_malformed_body_and_a_duplicate_email() {
 #[tokio::test]
 async fn register_rejects_a_taken_username_before_burning_the_invite() {
     let t = test_app();
-    // The seeded owner already holds the username "owner"; a fresh invite + that
-    // username is a 409 (the username pre-check fires before the invite is spent).
     let token = mint_invite(&t, json!(["playback"])).await;
     let (status, _) = t
         .signed_out()
@@ -165,7 +157,6 @@ async fn register_rejects_a_taken_username_before_burning_the_invite() {
         .await;
     assert_eq!(status, StatusCode::CONFLICT);
 
-    // The invite survived the rejected attempt and still validates.
     let (_, chk) = t.signed_out().get(&format!("/api/invites/{token}")).await;
     assert_eq!(chk["valid"], json!(true));
 }

@@ -2,11 +2,7 @@ import { type ComponentType, createElement, type ReactElement } from 'react';
 import { groupByName, pickLocale } from '#site/lib/content-locale';
 import type { Lang } from '#site/lib/i18n';
 
-// The legal documents (today: the privacy policy) are MDX files, one per
-// locale (content/legal/privacy.en.mdx, privacy.fr.mdx). Prose, not UI
-// strings, so they are not in the Paraglide catalogs. The naming convention
-// and fallback rule are lib/content-locale's; a policy has no frontmatter,
-// date or draft state, so this stays its own tiny loader over an eager glob.
+// Prose, not interface strings, so not in the Paraglide catalogs.
 
 interface LegalModule {
   default: ComponentType;

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
-// A table (`downloads`) or one of its columns (`users.username`). Anything not
-// listed is denied, so the spelling has to be exact.
+// A table (`downloads`) or one of its columns (`users.username`). Anything not listed is denied.
 const TableOrColumn = z.string().regex(/^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?$/);
 
 /** The slice of the SHARED core database a module may reach. */

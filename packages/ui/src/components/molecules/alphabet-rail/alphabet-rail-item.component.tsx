@@ -4,8 +4,6 @@ import { Text } from '#ui/components/atoms/text';
 import { type StyleDecl, type StyleScope, sharedStyle, svFor, useStyleScope } from '#ui/core';
 import { ROW_W, useAlphabetRail } from './alphabet-rail-context';
 
-// The lens is the solid accent fill, so a dimmed letter under it keeps its
-// ink but drops presence.
 const INK_DIM = 'rgba(10, 10, 12, 0.4)';
 
 const letterVariantsScoped = svFor<{ root: StyleDecl; label: StyleDecl }>()({

@@ -11,9 +11,8 @@ import type { ControlAt } from './use-control.hook';
 
 const IGNORE = () => {};
 
-// Lit by `visible`, never by `controlled`: an uncontrolled control on a browser
-// target reports its own DOM focus, and with no coat of its own the page
-// sheet's `:focus-visible` rule draws a square outline in its place.
+// `visible` and not `controlled`: with no coat, the page sheet draws a square `:focus-visible`
+// outline instead.
 const liftOf = ({ look }: ControlAt) => (look.visible ? LIFTED : GROUNDED);
 
 function useTouch(at: ControlAt, base: StyleProp<ViewStyle>, lift: StyleProp<ViewStyle>) {

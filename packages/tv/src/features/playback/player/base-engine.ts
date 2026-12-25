@@ -1,7 +1,5 @@
-// Shared base for the native video-plane backends (Samsung AVPlay, Android
-// ExoPlayer, desktop mpv): a `direct` mode on the original file's absolute
-// timeline, and a `master` mode on the server's HLS remux anchored at `baseSec`
-// (its clock restarts at 0, so the absolute position is `baseSec + elSec`).
+// `direct` runs on the file's own timeline. A `master` starts at 0 from its anchor, so the
+// position is `baseSec + elSec`.
 
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
@@ -85,9 +83,8 @@ export abstract class BaseTvEngine implements TvEngine {
     return this.mode === 'direct'
       ? this.client.media.streamUrl(this.item.id)
       : this.client.media.hlsMasterUrl(this.item.id, false, this.baseSec, this.rendition, {
-          // Declared on every master, not just the fallback one: the server copies
-          // audio unless it is told what this device decodes, so a master that says
-          // nothing is served a codec it may only be able to play as silence.
+          // Always declared: a server that is told nothing copies a codec this device may play as
+          // silence.
           copyCodecs: this.declaredAudioCodecs(),
           videoCodecs: this.declaredVideoCodecs(),
           maxFrame: decoderMaxFrame(this.item, this.capabilities),
@@ -183,7 +180,7 @@ export abstract class BaseTvEngine implements TvEngine {
     return true;
   }
 
-  // A remux the server can't produce must cost the filter, not the title.
+  // A remux the server cannot make costs the filter, not the title.
   private dropFilter(): void {
     this.filterMaster = false;
     this.filter = 'off';

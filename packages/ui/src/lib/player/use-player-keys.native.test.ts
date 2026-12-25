@@ -1,9 +1,4 @@
 // @vitest-environment jsdom
-//
-// The Apple TV / Android TV remote, routed into the player (see usePlayerKeys.ts
-// for why the player reads the remote directly instead of the OS focus engine).
-// Routing itself belongs to lib/player-keys; what is pinned here is the
-// vocabulary, the key-up filter and the Menu claim.
 
 import { act, renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
@@ -50,8 +45,6 @@ vi.mock('react-native', () => ({
 const routeRemoteKey = vi.hoisted(() => vi.fn());
 vi.mock('#ui/components/organisms/player/lib/player-keys', () => ({ routeRemoteKey }));
 
-// The Android key host, mocked to the one surface the player uses: it captures
-// the d-pad subscriber so a press can be posted through it (see focus-remote).
 const host = vi.hoisted(() => ({ onKey: null as ((key: RemoteKey) => void) | null }));
 vi.mock('#ui/lib/focus/focus-remote.hook', () => ({
   useRemoteKeys: (handle: (key: RemoteKey) => void) => {
@@ -81,15 +74,14 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  // The Menu claim is counted at module scope; a player left mounted leaks it.
+  // The claim is counted at module scope, so a player left mounted leaks it.
   vi.restoreAllMocks();
 });
 
 describe('the remote’s vocabulary', () => {
   it('speaks both halves of the Siri remote as the same directions', () => {
     const { unmount } = renderHook(() => usePlayerKeys(params('a')));
-    // The clickpad and the touch surface are different gesture recognisers and
-    // never both fire for one gesture, so both spellings have to be mapped.
+    // The clickpad and the touch surface are two gesture recognisers.
     for (const event of ['up', 'down', 'left', 'right']) {
       press(event);
     }
@@ -102,7 +94,7 @@ describe('the remote’s vocabulary', () => {
 
   it('takes Menu and Back as the same intent', () => {
     const { unmount } = renderHook(() => usePlayerKeys(params('a')));
-    // tvOS reports `menu` once the key is claimed; Android TV sends `back`.
+    // tvOS sends `menu` once it is claimed, Android TV `back`.
     press('menu');
     press('back');
     expect(routed()).toEqual(['Back', 'Back']);
@@ -131,8 +123,6 @@ describe('the remote’s vocabulary', () => {
 
   it('ignores everything the map does not name', () => {
     const { unmount } = renderHook(() => usePlayerKeys(params('a')));
-    // focus/blur/pan and the long-press variants all land here; an explicit map
-    // rather than a fallthrough is what keeps them out.
     for (const event of ['focus', 'blur', 'pan', 'longSelect', 'longUp']) {
       press(event);
     }
@@ -145,8 +135,7 @@ describe('the key-up filter', () => {
   it('acts on a tvOS event even though it is stamped as a key up', () => {
     rn.os = 'ios';
     const { unmount } = renderHook(() => usePlayerKeys(params('a')));
-    // tvOS reports ONE event per press and stamps it `1` anyway; filtering on
-    // that stamp leaves the player's transport dead on Apple TV.
+    // tvOS sends one event per press, stamped `1`.
     press('playPause', 1);
     expect(routed()).toEqual(['PlayPause']);
     unmount();
@@ -157,7 +146,6 @@ describe('the key-up filter', () => {
     const { unmount } = renderHook(() => usePlayerKeys(params('a')));
     press('playPause', 0);
     press('playPause', 1);
-    // Acting on both toggles play twice, so the film never actually pauses.
     expect(routed()).toEqual(['PlayPause']);
     unmount();
   });
@@ -166,8 +154,6 @@ describe('the key-up filter', () => {
 describe('the Android key host', () => {
   it('routes the d-pad in where useTVEventHandler never fires', () => {
     const { unmount } = renderHook(() => usePlayerKeys(params('a')));
-    // On the new architecture the remote arrives through the focus root's key
-    // host, not the event handler, so the player subscribes to both.
     act(() => {
       for (const key of ['Up', 'Down', 'Left', 'Right', 'Enter'] as RemoteKey[]) {
         host.onKey?.(key);
@@ -180,9 +166,6 @@ describe('the Android key host', () => {
   it('counts one press once when both sources hear it', () => {
     rn.os = 'android';
     const { unmount } = renderHook(() => usePlayerKeys(params('a')));
-    // Which of the two is live depends on the architecture, not on anything
-    // this hook can read. A build where both fire routes one press twice, and
-    // the player's focus then steps two controls for one press of the d-pad.
     act(() => {
       rn.remote?.({ eventType: 'right', eventKeyAction: 0 });
       host.onKey?.('Right');
@@ -235,12 +218,9 @@ describe('the Menu claim', () => {
     }
     const screen = renderHook(() => usePlayerKeys(params('screen')), { wrapper: Wrapper });
     const player = renderHook(() => usePlayerKeys(params('player')), { wrapper: Wrapper });
-    // One switch, two claimants.
     expect(rn.enableTVMenuKey).toHaveBeenCalledOnce();
 
     player.unmount();
-    // Whichever unmounts first must not drop the claim for both - that is the
-    // press that quit the app mid-film.
     expect(rn.disableTVMenuKey).not.toHaveBeenCalled();
 
     screen.unmount();
@@ -262,8 +242,7 @@ describe('the Back button', () => {
   it('routes Android hardware Back into the player and swallows the press', () => {
     rn.os = 'android';
     const { unmount } = renderHook(() => usePlayerKeys(params('a')));
-    // Back never reaches the TV event stream on Android; consuming it here is
-    // what keeps the press from finishing the activity and quitting the app.
+    // Back is never in Android's TV event stream.
     let consumed: boolean | undefined;
     act(() => {
       consumed = rn.back?.();
@@ -303,8 +282,7 @@ describe('the Back button', () => {
 
   it('leaves the OS back button alone on tvOS, where Menu already carries Back', () => {
     const { unmount } = renderHook(() => usePlayerKeys(params('a')));
-    // This fork builds BackHandler on top of the very `menu` event the
-    // vocabulary maps to Back, so a claim here would route one press twice.
+    // tvOS builds BackHandler on `menu`.
     expect(rn.back).toBeNull();
     press('menu');
     expect(routed()).toEqual(['Back']);
@@ -327,8 +305,6 @@ describe('the params the router is handed', () => {
     });
     rerender({ tag: 'second' });
     press('select');
-    // A player re-renders constantly (the progress bar alone), so the handler
-    // reads a ref rather than being rebuilt and re-attached each time.
     expect(routeRemoteKey).toHaveBeenCalledWith({ tag: 'second' }, 'Enter');
     unmount();
   });
@@ -344,8 +320,6 @@ describe('on mainline React Native, where the remote surface does not exist', ()
     }));
 
     const { usePlayerKeys: usePhoneKeys } = await import('./use-player-keys.hook');
-    // The phone player renders the same component tree; the hook count must not
-    // change between builds, and the missing menu switch must not throw.
     const { unmount } = renderHook(() => usePhoneKeys(params('phone')));
     expect(() => unmount()).not.toThrow();
 

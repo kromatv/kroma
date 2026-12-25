@@ -125,9 +125,6 @@ mod tests {
     use super::*;
     use tracing_subscriber::layer::SubscriberExt;
 
-    // A scoped subscriber carrying only the layer under test, so the assertions
-    // are about what IT recorded rather than about whatever the process global
-    // happens to be.
     fn with_layer(emit: impl FnOnce()) {
         let subscriber = tracing_subscriber::registry().with(LogBufferLayer);
         tracing::subscriber::with_default(subscriber, emit);
@@ -139,8 +136,7 @@ mod tests {
             .pop()
     }
 
-    // Emitted through the real filter, so what is asserted is what a server with
-    // no RUST_LOG would actually have written.
+    // Through the real filter, so this is what a server with no RUST_LOG writes.
     fn under_default_filter(emit: impl FnOnce()) {
         let subscriber = tracing_subscriber::registry()
             .with(EnvFilter::new(DEFAULT_FILTER))
@@ -215,8 +211,7 @@ mod tests {
 
     #[test]
     fn structured_fields_are_appended_to_the_message_the_console_shows() {
-        // The ring holds one string per line, so a field that only existed as
-        // structured data would vanish from the admin console entirely.
+        // The console shows one string a line, so a structured field has to be in it.
         with_layer(|| {
             tracing::info!(
                 module = "tv.kroma.acq",
@@ -243,7 +238,6 @@ mod tests {
         with_layer(|| tracing::error!(reason = "boot-tracing-fieldsonly-marker"));
         let entry = latest("boot-tracing-fieldsonly-marker").expect("buffered");
         assert_eq!(entry.level, "error");
-        // No leading space: there was no message to separate the fields from.
         assert_eq!(entry.message, "reason=\"boot-tracing-fieldsonly-marker\"");
     }
 }

@@ -1,8 +1,5 @@
 import { RING_ROOM, type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 
-// The panel's three bands, and what the surface tells them: only the middle one
-// scrolls, the other two stay put.
-
 import { createContext, type ReactNode, useContext } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
@@ -27,11 +24,7 @@ const useShell = () => useContext(ShellContext);
 
 const GAP = 24;
 
-// What a pinned band spends towards the gap to the panel: the rest of it is the
-// panel's, as room for a focus ring, and the two always sum to GAP.
 const band = (pad: number) => (pad > 0 ? GAP - RING_ROOM : 0);
-
-/** The pinned top of the panel: it stays put while the content scrolls under it. */
 
 const bandOf = (pad: number, top: number, bottom: number, gap: number, scope: StyleScope) =>
   sharedStyle(
@@ -61,9 +54,8 @@ function Panel({ children }: Readonly<{ children: ReactNode }>) {
 
   const { pad, hasHeader, hasFooter } = useShell();
   const gap = pad > 0 ? GAP : 0;
-  // Against a pinned neighbour the panel spends only the room a focus ring
-  // needs, and the band gives back exactly that much: the panel CLIPS, so a
-  // control flush with its edge loses the side of its ring that stands outside.
+  // The panel clips, so it keeps the room a focus ring needs and the band gives back exactly that
+  // much.
   const room = pad > 0 ? RING_ROOM : 0;
   return (
     <SurfaceBand part="Dialog.Panel">

@@ -24,8 +24,6 @@ function shown(): PageSlot[] {
   );
 }
 
-// The control itself carries the mark: `aria-current` is a claim about the page
-// control, not about a box around it.
 function current(): string | null {
   const at = screen.getByLabelText('Releases').querySelector('[aria-current="page"]');
   return at?.getAttribute('aria-label') ?? null;

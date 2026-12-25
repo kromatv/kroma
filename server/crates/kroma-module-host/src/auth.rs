@@ -152,7 +152,6 @@ mod tests {
     async fn a_token_the_host_does_not_know_is_a_401_and_not_a_500() {
         let host = testing::StubHost::new().with_session("live", someone());
 
-        // `AuthUser` is not Debug, so map the Ok side away before unwrapping.
         let status = |r: Result<AuthUser, Response>| r.map(|_| ()).unwrap_err().status();
         assert_eq!(
             status(AuthUser::from_request_parts(&mut bearer("stale"), &host).await),
@@ -203,8 +202,6 @@ mod tests {
 
     #[test]
     fn anything_that_is_not_a_bearer_token_is_no_token() {
-        // An empty token must not read as valid, or `Authorization: Bearer `
-        // would look authenticated to the session lookup.
         let header = |v: &str| {
             let mut h = axum::http::HeaderMap::new();
             h.insert(axum::http::header::AUTHORIZATION, v.parse().unwrap());

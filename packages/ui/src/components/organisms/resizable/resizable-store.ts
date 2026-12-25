@@ -1,8 +1,4 @@
-// Where a dragged layout is kept between visits.
-//
-// Keyed by the ARRANGEMENT as well as by the group, because a window crossing a
-// breakpoint hands the same group a different number of panels, and a layout
-// written for three of them says nothing about two.
+// Keyed by the arrangement too: a layout for three panels says nothing about two.
 
 import { z } from 'zod';
 
@@ -24,7 +20,7 @@ function browserStorage(): ResizableStorage | null {
     // oxlint-disable-next-line no-restricted-globals -- audited - this IS the capability probe, and it returns null on every native target, where a host passes its own device store instead.
     return typeof localStorage === 'undefined' ? null : localStorage;
   } catch {
-    // Reading it can throw outright (privacy mode, a sandboxed iframe).
+    // Reading it can throw (privacy mode, a sandboxed iframe).
     return null;
   }
 }

@@ -149,8 +149,6 @@ fn a_modules_grant_comes_off_disk_even_when_the_listing_cache_is_stale() {
         .and_then(|m| m.storage)
         .is_none());
 
-    // The cache is deliberately NOT invalidated here: this is the window
-    // `install` spawns in.
     write(&format!(
         r#"{{ "schemaVersion": {v}, "id": "com.example.demo", "name": "D", "version": "2.0.0",
               "storage": {{ "core": {{ "read": ["requests"], "write": ["wanted"] }} }} }}"#

@@ -1,7 +1,4 @@
-// Generic settings renderer: fetches a settings view (general / network / vpn /
-// acquisition / ...) and renders its groups of toggle/select/text/value rows.
-// Changes persist immediately (optimistic) via PUT /api/admin/settings. Shared
-// by the built-in settings pages AND the VPN / Acquisition module pages.
+// Each change is saved at once, with PUT /api/admin/settings.
 
 import type { SettingGroup } from '@kromatv/client/admin';
 import type { MessageKey } from '@kromatv/i18n';
@@ -22,8 +19,6 @@ interface SettingsViewProps {
 }
 
 export function SettingsView(props: Readonly<SettingsViewProps>) {
-  // Settings views require the `settings.manage` capability (server enforces it
-  // too); deny cleanly instead of rendering a page that would 403 on every call.
   if (!useCap('settings.manage')) {
     return <Denied />;
   }
@@ -96,8 +91,7 @@ function SettingsViewInner({ view, titleKey, subtitleKey, embedded }: Readonly<S
   const { saved, markSaved } = useSavedNotice();
   const { groups, failure, refusal, set, retry } = useSettingGroups(view, markSaved);
 
-  // Before the first answer there is nothing to show and nothing to claim: an
-  // empty page would read as a settings view with no settings in it.
+  // An empty page would read as a view with no settings.
   if (!groups) {
     if (failure) {
       return <ModuleFailed error={failure.error} retry={retry} />;

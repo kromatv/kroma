@@ -23,8 +23,7 @@ export function isChord(event: KeyboardEvent, code: string): boolean {
   if (!event.ctrlKey || !event.altKey) {
     return false;
   }
-  // Windows and Linux report AltGr as ctrl+alt, so every AltGr character on a
-  // Swiss, German or French layout would otherwise land here as a chord.
+  // Windows and Linux report AltGr as ctrl+alt, so its characters would land here as a chord.
   if (event.getModifierState('AltGraph')) {
     return false;
   }

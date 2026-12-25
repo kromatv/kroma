@@ -1,7 +1,5 @@
-// Publishes KROMA's rows OUT to the television's home screen (Android TV Watch
-// Next and preview channels, tvOS Top Shelf). With no backend registered (Tizen,
-// webOS, desktop, web), both calls are silent no-ops. Payloads stay JSON strings
-// so a provider's `lastPushed` guard can compare two of them with `===`.
+// JSON strings, so a provider can compare two payloads with `===`. Without a backend both calls do
+// nothing.
 
 import { createContext, useContext } from 'react';
 

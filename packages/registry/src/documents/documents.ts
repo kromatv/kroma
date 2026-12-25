@@ -1,6 +1,4 @@
-// The registry documents, by version. Versioned for the same reason the manifest
-// is: `/schemas/1/registry.json` is a URL a publisher pins against, so v1 keeps
-// its definition when v2 arrives beside it.
+// By version: a publisher pins `/schemas/1/registry.json`, so v1 stays when v2 comes beside it.
 
 import type { z } from 'zod';
 import {

@@ -7,10 +7,8 @@ type ReportState = 'idle' | 'busy' | 'done' | 'failed';
 export function useReport(onReport: (category: PlayerReportCategory) => Promise<void>) {
   const [state, setState] = useState<ReportState>('idle');
 
-  // In-flight is a ref, not `state`: a press reads it at press time, whereas
-  // `state` is whatever the last committed render closed over. After a failure
-  // that difference drops the viewer's retry if they press before React has
-  // re-rendered.
+  // A ref: a press reads it when it happens, where `state` is from the last render and would drop
+  // a quick retry.
   const sending = useRef(false);
 
   const send = (category: PlayerReportCategory) => {

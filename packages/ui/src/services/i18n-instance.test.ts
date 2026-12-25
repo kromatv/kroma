@@ -5,12 +5,9 @@ const shouting = {
   translator: () => (key: string) => key.toUpperCase(),
 } as unknown as KitI18n;
 
-// Each standalone fallback is tested separately from explicit instance injection.
 beforeEach(() => vi.resetModules());
 
-// A fresh module here re-imports KROMA's whole catalog set, and under the
-// coverage run's instrumentation that alone outruns the 5s default. The code
-// being measured is four lines; the wait is the catalogs loading.
+// A fresh module loads the whole catalog again, over 5 s under coverage.
 const CATALOGS_LOAD = 30_000;
 
 const load = () => import('./i18n-instance');

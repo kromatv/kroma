@@ -1,7 +1,3 @@
-// Best-effort extras fetched alongside a downloaded title: subtitle tracks and
-// the storyboard sprite, so the offline player keeps subtitles and scrub
-// previews. Every failure here costs the extra, never the download.
-
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import { isTextSubtitle } from '@kromatv/core';
@@ -16,8 +12,7 @@ export interface Sidecars {
 async function fetchSubs(client: KromaClient, item: MediaItem): Promise<OfflineSub[]> {
   const subs: OfflineSub[] = [];
   for (const [index, sub] of item.subtitles.entries()) {
-    // Image subtitle codecs (PGS, DVD) can't be converted to text, so they
-    // have nothing to take offline.
+    // Image subtitles (PGS, DVD) have no text to take offline.
     if (!isTextSubtitle(sub.codec)) {
       continue;
     }
@@ -34,8 +29,7 @@ async function fetchSubs(client: KromaClient, item: MediaItem): Promise<OfflineS
     for (const [i, gen] of generated.entries()) {
       const path = mediaPath(item.id, `g${i}.vtt`);
       await FileSystem.downloadAsync(client.media.artwork.resolve(gen.url) ?? gen.url, path);
-      // Offset well past the embedded track indices so the two namespaces
-      // can't collide in the offline picker.
+      // Past the embedded tracks, so the two sets of indices never collide.
       subs.push({ index: 1000 + i, language: gen.language, label: gen.label, ai: true, path });
     }
   } catch {

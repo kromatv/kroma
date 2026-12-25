@@ -1,7 +1,4 @@
-// Bundling for the scripts that live OUTSIDE a client's module graph: a
-// service worker the browser fetches by URL, a Tizen background service the
-// platform launches from a path in config.xml. Nothing imports them, so Vite
-// never sees them and they'd otherwise ship uncompiled and untypechecked.
+// For scripts outside the module graph: a service worker, a Tizen background service.
 
 import { type BuildOptions, build } from 'esbuild';
 import type { Plugin } from 'vite';
@@ -23,8 +20,7 @@ export function standaloneOptions({ entry, outfile, esbuild = {} }: StandaloneSc
     bundle: true,
     format: 'iife',
     minify: true,
-    // Nothing here is served with a sourcemap, and one would be the only file in
-    // the output handing out its own source.
+    // It would be the only file in the output that gives its source away.
     sourcemap: false,
     legalComments: 'none',
     ...esbuild,
@@ -45,15 +41,13 @@ export function standaloneScript(options: StandaloneScriptOptions): Plugin {
 
   return {
     name: `kroma:standalone-script:${options.outfile.split(/[/\\]/).pop()}`,
-    // These scripts are client artefacts, and `buildStart` fires once per Vite
-    // environment: without this the worker is bundled again for the SSR pass.
+    // `buildStart` runs once per environment, and the server's pass would bundle it again.
     applyToEnvironment: (env) => env.name === 'client',
     async buildStart() {
       await run();
     },
     configureServer(server) {
-      // An entry inside the Vite root is watched already; one outside it is not,
-      // and this plugin does not get to assume which it was handed.
+      // Vite does not watch a file outside its root.
       server.watcher.add(options.entry);
       server.watcher.on('change', (file) => {
         if (file !== options.entry) {

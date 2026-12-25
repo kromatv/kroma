@@ -11,7 +11,6 @@ export interface ComparisonProps {
 }
 
 interface Shared {
-  /** How much of the width shows the picture before, in percent. */
   share: number;
 }
 

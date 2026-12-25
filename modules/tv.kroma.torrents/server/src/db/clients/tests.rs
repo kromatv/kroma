@@ -6,7 +6,6 @@ fn download_clients_crud_and_ordering() {
     let pool = test_db();
     {
         let conn = pool.get().unwrap();
-        // Empty DB: nothing to list / find / prefer.
         assert!(list_download_clients(&conn).unwrap().is_empty());
         assert!(get_download_client(&conn, "c1").unwrap().is_none());
         assert!(enabled_download_clients(&conn).unwrap().is_empty());
@@ -18,7 +17,6 @@ fn download_clients_crud_and_ordering() {
 
     {
         let conn = pool.get().unwrap();
-        // ORDER BY priority DESC, created_at ASC: c3 (20,150), c2 (20,200), c1 (10).
         let ids: Vec<String> = list_download_clients(&conn)
             .unwrap()
             .into_iter()
@@ -34,7 +32,6 @@ fn download_clients_crud_and_ordering() {
         assert_eq!(c2.password, "secret");
         assert!(get_download_client(&conn, "missing").unwrap().is_none());
 
-        // Enabled, by priority (disabled c3 is skipped).
         let enabled: Vec<String> = enabled_download_clients(&conn)
             .unwrap()
             .into_iter()
@@ -43,7 +40,6 @@ fn download_clients_crud_and_ordering() {
         assert_eq!(enabled, vec!["c2".to_string(), "c1".to_string()]);
     }
 
-    // INSERT OR IGNORE: re-inserting an existing id keeps the original row.
     insert_download_client(&pool, &client("c1", 99, false, 999)).unwrap();
     {
         let conn = pool.get().unwrap();
@@ -52,7 +48,6 @@ fn download_clients_crud_and_ordering() {
         assert_eq!(c1.name, "Client c1");
     }
 
-    // Partial update: name/enabled/priority change; password None keeps the secret.
     assert!(update_download_client(
         &pool,
         "c1",
@@ -73,7 +68,6 @@ fn download_clients_crud_and_ordering() {
         assert_eq!(c1.password, "secret"); // unchanged
         assert_eq!(c1.url, "http://host"); // unchanged
     }
-    // Password can be updated when Some is passed.
     assert!(update_download_client(
         &pool,
         "c1",
@@ -90,7 +84,6 @@ fn download_clients_crud_and_ordering() {
             "newpass"
         );
     }
-    // Updating an unknown id affects no rows.
     assert!(!update_download_client(
         &pool,
         "missing",

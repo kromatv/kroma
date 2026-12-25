@@ -3,9 +3,6 @@ import type { ComponentType } from 'react';
 import { CONTENT_FALLBACK_LANG, groupByName, pickLocale } from '#site/lib/content-locale';
 import type { Lang } from '#site/lib/i18n';
 
-// Posts are keyed by slug (`content/blog/my-post.mdx`, `my-post.fr.mdx`); see
-// lib/content-locale for the fallback rule.
-
 interface RawFrontmatter {
   title?: string;
   date?: string;
@@ -40,7 +37,7 @@ export interface Post extends PostMeta {
   Component: MdxModule['default'];
 }
 
-// Memoized: a formatter is not cheap to build and every post in a list asks for one.
+// A formatter is slow to build, and every post of a list asks for one.
 const formatters = new Map<Lang, Intl.DateTimeFormat>();
 function formatDate(date: string, lang: Lang): string {
   let fmt = formatters.get(lang);

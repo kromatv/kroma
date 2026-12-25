@@ -1,6 +1,3 @@
-// The paths where the server says no: a poll that never answered, an announce
-// it refused, and an origin it will not raise a beacon for.
-
 import type { PairingStatus } from '@kromatv/client/accounts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BEACON, refusing, run, stubClient, tick, USER } from './beacon.fixture';
@@ -129,7 +126,6 @@ describe('a server this television may never raise a beacon on', () => {
     expect(client.handoff.poll).toHaveBeenCalledTimes(1);
     expect(client.handoff.announce).toHaveBeenCalledTimes(1);
 
-    // The beacon lapses on its own: taking it down asks the same refused route.
     stop();
     expect(client.handoff.leave).not.toHaveBeenCalled();
   });
@@ -137,12 +133,7 @@ describe('a server this television may never raise a beacon on', () => {
 
 describe('a television whose origin the server cannot place', () => {
   it('announces once and settles into its poll cadence, rather than giving up', async () => {
-    // A packaged Tizen or webOS app presents `Origin: null`, which is what a
-    // sandboxed iframe presents too. That used to be refused outright, and the
-    // loop stops for good on a refusal it cannot outlive. It is answered now,
-    // with a beacon that will cost the person the check string on screen - so
-    // the giving-up path must not fire, and the loop has to be RUNNING rather
-    // than merely not stopped.
+    // A packaged Tizen or webOS app presents `Origin: null`.
     const announce = vi.fn(async () => ({ ...BEACON, confirmRequired: true }));
     const unpublish = vi.fn();
     const { client } = stubClient({ announce });
@@ -157,8 +148,6 @@ describe('a television whose origin the server cannot place', () => {
       expect(client.handoff.poll).toHaveBeenCalledTimes(polls);
     }
 
-    // One beacon, still the current one: no retry loop, no re-announce, and
-    // nothing took the record off the link or blanked the screen.
     expect(announce).toHaveBeenCalledTimes(1);
     expect(beacons).not.toContain(null);
     expect(unpublish).not.toHaveBeenCalled();

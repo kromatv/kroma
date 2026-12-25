@@ -22,13 +22,10 @@ export interface GlobeProps {
   label: string;
 }
 
-// Far enough back that the ball spans 86% of the canvas, which leaves room for
-// a label above a pin near the top.
+// The ball spans 86% of the canvas, with room for a label above a pin near the top.
 const CAMERA = { position: [0, 0, 3.7] as [number, number, number], fov: 35 };
 
-// Every country gets a pill with its flag; only the heaviest also carry their
-// name, or a full map reads as a wall of names. The collector sorts them
-// heaviest first.
+// A full map of names reads as a wall. The collector sorts them heaviest first.
 const MAX_NAMES = 12;
 
 function place(pins: readonly GlobePin[]): PlacedPin[] {

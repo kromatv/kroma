@@ -1,7 +1,3 @@
-// Device persistence for the phone client. Most of this is JSON in and out of
-// SecureStore; the exception is the pair of biometric gates, which must both
-// fail closed when a keychain read cannot say whether a profile is locked.
-
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const store = new Map<string, string>();
@@ -90,7 +86,6 @@ describe('accounts', () => {
       account({ user: { id: 'u1', username: 'max', secret: 'do-not-persist' } as never }),
     ]);
     const raw = store.get(ACCOUNTS_KEY) ?? '';
-    // A token in the keychain is one thing; the caller's full user object is another.
     expect(raw).not.toContain('do-not-persist');
     expect(raw).toContain('max');
   });
@@ -227,7 +222,6 @@ describe('the PIN vault', () => {
   it('sanitizes the server url into a keychain-safe key', async () => {
     await savePinBehindBiometrics('https://kroma.local:4040/', 'u1', '1234');
     const key = [...store.keys()].find((k) => k.startsWith('kroma.mobile.pin.'));
-    // Everything outside [A-Za-z0-9._-] becomes an underscore.
     expect(key).toBeDefined();
     expect(key).toMatch(/^[A-Za-z0-9._-]+$/);
   });
@@ -257,7 +251,6 @@ describe('the biometric profile lock', () => {
   it('reads as LOCKED when the keychain cannot be read', async () => {
     await setBiometricLockEnabled('https://a', 'u1', true);
     unreadable.add('kroma.mobile.pref.biolock.https___a.u1');
-    // An unreadable keychain must read as locked, never as unlocked.
     await expect(isBiometricLockEnabled('https://a', 'u1')).resolves.toBe(true);
   });
 
@@ -271,7 +264,6 @@ describe('the biometric profile lock', () => {
   it('refuses to turn on when the sentinel cannot be stored', async () => {
     unwritable.add('kroma.mobile.biolock.https___a.u1');
     await expect(setBiometricLockEnabled('https://a', 'u1', true)).resolves.toBe(false);
-    // A lock the device cannot enforce must not be recorded either.
     await expect(isBiometricLockEnabled('https://a', 'u1')).resolves.toBe(false);
   });
 

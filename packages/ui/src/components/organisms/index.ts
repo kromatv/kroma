@@ -1,6 +1,3 @@
-// Organisms: a region of an interface, composing molecules and atoms and owning
-// behaviour of its own.
-
 export type {
   AvatarPickerGroupProps,
   AvatarPickerItemProps,

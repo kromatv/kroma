@@ -1,10 +1,4 @@
-// The sign-in gate's corner gear, the phone's answer to the TV's "Paramètres"
-// chip and the web gate's corner panel: the few things that have to be
-// reachable BEFORE anyone can sign in.
-//
-// Interface language only sets THIS DEVICE's language here. Every other client
-// syncs the choice to the account, but there is no account yet at the gate,
-// and a viewer who cannot read the sign-in screen cannot get to one.
+// Before anyone signs in: who cannot read the gate cannot get to the account's own language.
 
 import { LOCALES } from '@kromatv/core';
 import { IconButton, LanguagePicker } from '@kromatv/ui/kit';
@@ -27,8 +21,6 @@ export function GateSettings() {
       onOpenChange={setOpen}
       preferred={device}
     >
-      {/* The same disc as <BackButton> in the opposite corner: same size, same
-          scrim, so the gate's two corner controls read as a pair. */}
       <IconButton
         icon="settings"
         diameter={44}

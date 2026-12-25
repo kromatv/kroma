@@ -99,8 +99,7 @@ function dotEdge(filled: boolean, invalid: boolean): ColorValue {
   return invalid ? 'danger' : 'tint/25';
 }
 
-// Digits are not remote keys, so this cannot collide with D-pad navigation.
-// An effect event reads the live buffer, so the listener subscribes once.
+// Digits are not remote keys, so this cannot collide with the D-pad.
 function useDigitKeys(enabled: boolean, pin: ControlOf<typeof pinFieldControl>): void {
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.key === 'Delete' || event.key === 'Backspace') {

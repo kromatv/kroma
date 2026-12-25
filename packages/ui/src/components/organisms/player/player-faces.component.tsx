@@ -1,7 +1,5 @@
-// The parts that render their children where the Root puts them. A wrapper here
-// would put an element between the stage and the <video> the injected stylesheet
-// sizes (lib/styles), so each one renders its children bare. Elsewhere is the
-// exception: it lies over the picture, so it brings the box that covers it.
+// A wrapper would sit between the stage and the <video> the injected stylesheet sizes, so each
+// part renders its children bare.
 
 import type { ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';

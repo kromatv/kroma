@@ -12,8 +12,7 @@
     "apps/kit/src/stories.smoke.test.tsx": 1
   },
   "typescript/consistent-type-assertions": {
-    "apps/kit/src/build-info.native.test.ts": 3,
-    "apps/kit/src/build-info.ts": 1,
+    "apps/kit/src/build-info.native.test.ts": 1,
     "apps/kit/src/guides/token-figures.component.tsx": 1,
     "apps/kit/src/kit.test.tsx": 3,
     "apps/kit/src/stories.smoke.test.tsx": 1
@@ -22,7 +21,6 @@
     "apps/kit/src/stories.ts": 1
   },
   "typescript/no-unsafe-type-assertion": {
-    "apps/kit/src/build-info.ts": 1,
     "apps/kit/src/guides/token-figures.component.tsx": 1,
     "apps/kit/src/kit.test.tsx": 3,
     "apps/kit/src/stories.smoke.test.tsx": 1

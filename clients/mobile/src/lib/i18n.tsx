@@ -1,7 +1,3 @@
-// React bindings for the shared @kromatv/core i18n catalogs. Locale precedence:
-// the language picked on this device, in the app or in the system's settings
-// for it, then the system's language for the app, then the account preference.
-
 import { createTranslator, DEFAULT_LOCALE, normalizeLocale } from '@kromatv/core';
 import type { Locale, Translate } from '@kromatv/i18n';
 import { getLocales } from 'expo-localization';
@@ -59,7 +55,6 @@ export function I18nProvider({ children }: Readonly<{ children: ReactNode }>) {
 
   const locale = chosen ?? system ?? normalizeLocale(user?.language) ?? DEFAULT_LOCALE;
 
-  // Publish request language to the session root and its current client.
   useEffect(() => {
     setRequestLocale(locale);
     client?.setLocale(locale);

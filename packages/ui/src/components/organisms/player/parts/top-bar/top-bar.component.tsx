@@ -71,8 +71,6 @@ export const TopBar = memo(function TopBar(props: Readonly<TopBarProps>) {
 
 type Part<Name extends keyof TopBarProps> = Readonly<Pick<TopBarProps, Name> & { scale: number }>;
 
-// `shrink`: a long film title truncates rather than pushing the warning pill and
-// the host's own actions off the right edge of a narrow window.
 function Titles({ title, subtitle, scale }: Part<'title' | 'subtitle'>) {
   const sized = useChromeText(scale);
   return (
@@ -89,9 +87,6 @@ function Titles({ title, subtitle, scale }: Part<'title' | 'subtitle'>) {
   );
 }
 
-// The pill is the one thing here that may lose width before the title does: a
-// codec notice is a sentence, and it wraps to two lines sooner than it crowds
-// out what is playing.
 function RightEdge({ warn, actions, scale }: Part<'warn' | 'actions'>) {
   const sized = useChromeText(scale);
   const px = scaler(scale);

@@ -1,11 +1,5 @@
 // @vitest-environment jsdom
 
-// The browser app mounts no spatial navigator, so a kit control is reached the
-// way every other control on a web page is reached: with Tab, and operated
-// with Enter or Space. react-native-web only gives a tabindex to the roles it
-// recognises as interactive, which silently left `combobox`, `menuitem` and
-// `option` out of the tab order entirely.
-
 import { fireEvent, screen } from '@testing-library/react';
 import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -21,14 +15,12 @@ import { Select, type SelectSingleRootProps } from './select.component';
 
 const { clearPressGuard, render } = inputHost();
 
-// A row's ring is painted rather than focused, so it arrives as a class and is
-// only there to compute.
+// A row's ring is painted, so it is a class.
 function ringed(row: HTMLElement) {
   return getComputedStyle(row).outlineWidth === `${activeTheme().ring.focusInside.outlineWidth}px`;
 }
 
-// react-native-web's press responder fires on the keyUP that follows a
-// keyDown, so a keyboard press is both halves.
+// react-native-web's press fires on the keyUp after a keyDown.
 function press(el: HTMLElement, key = 'Enter') {
   el.focus();
   fireEvent.keyDown(el, { key });
@@ -80,9 +72,6 @@ describe('a kit control on a web page', () => {
     const trigger = screen.getByRole('combobox');
     press(trigger);
 
-    // The combobox pattern proper: the trigger keeps the focus and points at
-    // the list and at the active row, so the panel can be portalled out
-    // without fighting a <Modal>'s focus trap for it.
     expect(document.activeElement).toBe(trigger);
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     const list = screen.getByRole('listbox');
@@ -92,8 +81,6 @@ describe('a kit control on a web page', () => {
     expect(active).toBeTruthy();
     expect(document.getElementById(active as string)).toBeTruthy();
 
-    // The pointer names the row it hovers, and the trigger has to follow it:
-    // a stale activedescendant is a screen reader reading the wrong option.
     fireEvent.keyDown(trigger, { key: 'ArrowDown' });
     expect(trigger.getAttribute('aria-activedescendant')).not.toBe(active);
   });
@@ -106,8 +93,6 @@ describe('a kit control on a web page', () => {
     );
     const trigger = screen.getByRole('combobox');
     press(trigger);
-    // `position: fixed` escapes overflow but not stacking: the panel has to
-    // leave the row's stacking context altogether.
     expect(screen.getByTestId('row').contains(screen.getByRole('listbox'))).toBe(false);
   });
 
@@ -127,8 +112,6 @@ describe('a kit control on a web page', () => {
     const trigger = screen.getByRole('combobox');
     press(trigger);
     const panel = screen.getByRole('listbox');
-    // A row is the trigger's own label plus a tick and its padding, so a panel
-    // held to the trigger's width truncates what the trigger shows in full.
     expect(panel.style.width).toBe('');
     expect(panel.style.minWidth).not.toBe('');
     expect(Number.parseInt(panel.style.maxWidth, 10)).toBeGreaterThan(0);
@@ -151,9 +134,6 @@ describe('a kit control on a web page', () => {
   });
 
   it('does not reopen on the keyup of the press that picked', () => {
-    // The panel answers Enter on keyDown; the responder underneath would
-    // answer the keyUp as a press of the trigger and open the panel straight
-    // back up, so a key the panel takes must not reach it at all.
     const onValueChange = vi.fn();
     render(<Source onValueChange={onValueChange} />);
     const trigger = screen.getByRole('combobox');
@@ -169,11 +149,7 @@ describe('a kit control on a web page', () => {
     expect(screen.getByRole('combobox').getAttribute('tabindex')).not.toBe('0');
   });
 
-  // The roles react-native-web renders as a plain <div>, and so leaves out of
-  // the tab order. Enter is the library's own doing - its press responder
-  // answers it on anything it wraps - so the kit must NOT answer it as well:
-  // two presses per Enter is open-then-shut on a <Select>. Space is the key
-  // the responder reserves for `role="button"`, and the kit fills it in.
+  // react-native-web renders these roles as a plain <div>, out of the tab order.
   const PLAIN = ['menuitem', 'option', 'combobox'] as const;
 
   it.each(PLAIN)('puts a %s in the tab order', (role) => {
@@ -199,10 +175,7 @@ describe('a kit control on a web page', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  // `role="button"` is the one that needs nothing from the kit: it renders a
-  // real <button>, which the browser itself activates from the keyboard.
-  // (jsdom does not synthesise that click, so the press cannot be asserted
-  // here - only the element it lands on.)
+  // `role="button"` is a real <button>, which a browser presses itself.
   it('leaves a button to the browser', () => {
     render(<Focusable label="Ouvrir" role="button" onPress={() => {}} />);
     expect(screen.getByLabelText('Ouvrir').tagName).toBe('BUTTON');
@@ -374,8 +347,6 @@ describe('the parts', () => {
 
     press(screen.getByRole('combobox'));
     expect(screen.getByText('kroma')).toBeTruthy();
-    // The row draws one thing and is named another, so the listbox announces
-    // the option rather than whatever the caller's markup happened to expose.
     expect(screen.getByRole('option', { name: 'kroma_server' }).getAttribute('aria-selected')).toBe(
       'true',
     );
@@ -491,9 +462,7 @@ describe('the anchored listbox', () => {
 
     const scroller = screen.getByRole('listbox').firstElementChild as HTMLElement;
     let scrollTop = 0;
-    // jsdom lays nothing out and scrolls nothing, so the panel is told the box it
-    // shows and the boxes the rows fill, and the offset it asks for is read back
-    // here.
+    // jsdom lays nothing out, so the panel is told its box and the rows'.
     Object.defineProperty(scroller, 'scrollTop', {
       configurable: true,
       get: () => scrollTop,

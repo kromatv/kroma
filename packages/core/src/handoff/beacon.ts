@@ -1,10 +1,5 @@
-// The TV's half of the nearby handoff: publish a beacon while signed out, poll
-// it, and sign in the moment a phone next to it grants an account.
-//
-// The beacon goes up in two places at once where the platform allows it: at the
-// server, which any phone can list, and on the link itself as a DNS-SD record,
-// which only a phone in the same room can hear. The second is optional and the
-// first is not, because the grant travels through the server either way.
+// The beacon goes up at the server, which any phone can list, and where the platform can also on
+// the network, which only a phone nearby can hear. The grant always goes through the server.
 
 import { type DeviceId, KromaApiError, type KromaClient } from '@kromatv/client';
 import type { AuthResult, PairingStatus } from '@kromatv/client/accounts';
@@ -37,14 +32,10 @@ export interface HandoffLoopOptions {
   onAuthenticated: (result: AuthResult) => void;
 }
 
-// How long to wait before announcing again after the server did not answer, or
-// answered something a later try could still turn into a beacon.
 const RETRY_MS = 15_000;
 
-// What a server answers a television that will never raise a beacon on it: this
-// origin may not announce (403), the route wants a session (401), or the server
-// predates handoff (404). A full network (429), a 5xx and a dropped request are
-// all worth waiting out instead.
+// This origin may not announce (403), a session is wanted (401) or the server predates handoff
+// (404). Everything else is worth another try.
 const FINAL_REFUSALS = new Set([401, 403, 404]);
 
 const refusedForGood = (error: unknown) =>
@@ -69,9 +60,8 @@ class HandoffLoop {
   private stopped = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private secret = '';
-  // Which announce is the current one. A reply to a superseded round (a rename
-  // landed while it was in flight) is taken down rather than left running a
-  // second loop against a beacon nothing shows.
+  // An answer to an older round is taken down, or a second loop would run on a beacon nothing
+  // shows.
   private round = 0;
 
   constructor(opts: HandoffLoopOptions) {
@@ -118,8 +108,7 @@ class HandoffLoop {
     return this.stopped || mine !== this.round;
   }
 
-  // Passing the outgoing secret retires that beacon up front, so a phone
-  // looking at the list never sees this TV twice.
+  // The old secret retires its beacon at once, so a phone never lists this television twice.
   private announce(): Promise<HandoffBeacon> {
     const { client, deviceId, platform } = this.opts;
     return client.handoff.announce({

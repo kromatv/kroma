@@ -92,7 +92,6 @@ export const MetricsSnapshot = z.object({
   range: MetricRange.default('live'),
   /** Unix seconds of the first sample in `series`. */
   startedAt: z.number().default(0),
-  /** Seconds between two samples in `series`. */
   stepSecs: z.number().default(3),
   means: MetricMeans.nullish(),
   complete: z.boolean().default(true),
@@ -146,7 +145,7 @@ export const LiveTranscode = z.object({
   showTitle: z.string().nullish(),
   season: z.number().nullish(),
   episode: z.number().nullish(),
-  /** Percent of the whole box this one ffmpeg is spending. */
+  /** Percent of the whole machine. */
   cpu: z.number().nullish(),
 });
 export type LiveTranscode = z.infer<typeof LiveTranscode>;

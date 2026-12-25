@@ -6,10 +6,8 @@ import type { FocusServices } from './focus-services';
 
 type Remote = FocusServices['remote'];
 
-// The d-pad keys, in the navigator's words and in the player's own. The player
-// chrome drives a virtual focus of its own instead of the spatial navigator (see
-// player/lib/virtual-focus), so on Android it needs these presses from this
-// host too - the tvOS half reads them straight off `useTVEventHandler`.
+// In the navigator's words and in the player's own: the player has a virtual focus of its own
+// (player/lib/virtual-focus) and needs these presses on Android.
 const PAD: Record<string, { direction: Direction; key: RemoteKey }> = {
   ArrowUp: { direction: Directions.UP, key: 'Up' },
   ArrowDown: { direction: Directions.DOWN, key: 'Down' },
@@ -18,7 +16,6 @@ const PAD: Record<string, { direction: Direction; key: RemoteKey }> = {
   Enter: { direction: Directions.ENTER, key: 'Enter' },
 };
 
-// A hardware keyboard's keystroke, for whoever is collecting text.
 function isTyped({ key, altKey, ctrlKey, metaKey }: TVKeyEvent): boolean {
   const modified = altKey || ctrlKey || metaKey;
   return !modified && (key === 'Backspace' || key.length === 1);
@@ -39,16 +36,12 @@ export function hostKeyDown(remote: Remote, event: TVKeyEvent, perf: PerfSampler
     type(remote, event);
     return;
   }
-  // Auto-repeat from a held direction is how a TV scrolls a long rail; a held
-  // OK is one press.
+  // A held direction repeats, which scrolls a long rail; a held OK is one press.
   if (pad.direction !== Directions.ENTER || !remote.okRepeats()) {
     remote.stepRing(pad.direction, 'host', perf);
   }
-  // Fanned to the player chrome as well, the same way `useTVEventHandler` feeds
-  // both the navigator bridge and the player on tvOS. Sent whatever `stepRing`
-  // decided: the chrome keeps its own virtual focus and counts its own presses
-  // (see player/hooks/use-player-keys), so suppressing this to match the ring
-  // would leave the player deaf instead of steady.
+  // Sent whatever `stepRing` decided: the player counts its own presses
+  // (player/hooks/use-player-keys), and holding these back would leave it deaf.
   for (const sub of remote.remoteKeys) {
     sub(pad.key);
   }

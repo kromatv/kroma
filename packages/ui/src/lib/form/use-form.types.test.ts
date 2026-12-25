@@ -1,5 +1,4 @@
-// The assertions that matter here are checked by `tsc`, not by the runner: the
-// `it()` below only keeps the file honest as a test.
+// `tsc` checks the assertions that matter here.
 
 import { describe, expectTypeOf, it } from 'vitest';
 import { z } from 'zod';
@@ -10,7 +9,6 @@ const Account = z.object({
   email: z.string(),
   password: z.string(),
   remember: z.boolean(),
-  // Input and output differ: the entry stays text, `onSubmit` gets a number.
   port: z.string().transform(Number),
 });
 

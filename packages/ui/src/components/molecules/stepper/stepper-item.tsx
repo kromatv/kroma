@@ -128,8 +128,7 @@ interface StepperItemProps {
 function Item({ value, icon, label, disabled, children }: Readonly<StepperItemProps>) {
   const { flow, size, orientation, stepLabel, join, mark } = useStepperPart('Item');
   const step = useStepperItem(value);
-  // Layout effects, not passive ones: they run before the first paint, so the
-  // flow is whole by the time anything is drawn.
+  // Layout effects, so the flow is whole before the first paint.
   useLayoutEffect(() => join(value), [join, value]);
   useLayoutEffect(() => mark(value, disabled === true), [mark, value, disabled]);
 
@@ -180,8 +179,6 @@ function Item({ value, icon, label, disabled, children }: Readonly<StepperItemPr
   );
 }
 
-// Drawn by the step rather than the list, which cannot see which of its
-// children are steps once they are one component deep.
 function Connector({
   vertical,
   thickness,

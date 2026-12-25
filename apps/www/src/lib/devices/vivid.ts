@@ -1,9 +1,7 @@
 import type { Color } from 'three';
 
-/** A film looks dull in its mean colour. */
 const VIVID = 1.45;
 
-/** How much an eye closes before something bright. */
 const CLOSES = 1.6;
 
 /** The light that a picture of this mean colour seems to give. */

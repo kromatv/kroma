@@ -53,11 +53,8 @@ const HARD_TOKENS: &[&str] = &[
     "vostfr",
 ];
 
-// "Soft" tokens: real dictionary words that also appear as release tags
-// (`FRENCH` dub, `EXTENDED`/`UNCUT` cut, `IMAX`…). They end the title **only**
-// when they sit directly inside the trailing release run (adjacent to a hard
-// marker), so legitimate titles like "The French Dispatch" and "Uncut Gems"
-// survive intact.
+// Real words that are also release tags. They end a title only right before a hard marker, so "The
+// French Dispatch" and "Uncut Gems" survive.
 const SOFT_TOKENS: &[&str] = &[
     "french",
     "truefrench",
@@ -78,12 +75,8 @@ const SOFT_TOKENS: &[&str] = &[
     "integrale",
 ];
 
-// Byte index where the trailing release run begins, or `None`.
-//
-// A hard marker (`1080p`, `BluRay`, `x265`, …) opens the run; soft dictionary
-// words (`FRENCH`, `EXTENDED`, `UNCUT`, …) are absorbed only when they sit
-// directly before it. So "Movie FRENCH 1080p" drops both words, while "The
-// French Dispatch" and "Uncut Gems" (no adjacent hard marker) keep theirs.
+// A hard marker (`1080p`, `BluRay`) opens the run, and soft words count only right before one:
+// "Movie FRENCH 1080p" loses both, "The French Dispatch" keeps its own.
 pub(super) fn release_cut_index(s: &str) -> Option<usize> {
     let words: Vec<&str> = s.split(' ').collect();
     let hard = words.iter().position(|word| is_hard_word(word))?;

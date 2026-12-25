@@ -6,7 +6,6 @@ import { Text } from '#ui/components/atoms/text';
 import { onScreen } from '#ui/testing';
 import { Rail } from './rail.component';
 
-// More children than one chunk (RAIL_CHUNK = 8).
 const CHIPS = Array.from({ length: 14 }, (_, at) => `Chip ${at + 1}`).map((label) => (
   <Text key={label}>{label}</Text>
 ));
@@ -82,15 +81,12 @@ describe('<Rail> parts', () => {
 describe('<Rail> mounting', () => {
   it('grows from one chunk by default, so a long row costs a screenful', () => {
     render(onScreen(<Rail.Root>{CHIPS}</Rail.Root>));
-    // getAllByText, not getByText: react-native-web renders a Text as nested
-    // nodes that each carry the string.
+    // react-native-web nests the nodes of a Text, each with the string.
     expect(screen.getAllByText('Chip 8').length).toBeGreaterThan(0);
     expect(screen.queryAllByText('Chip 9')).toHaveLength(0);
   });
 
   it('is a plain scrolled row, whole, where no navigator is mounted', () => {
-    // No onScreen(): the browser app is a mouse-and-keyboard page, and there is
-    // no focus for a window to grow towards.
     render(<Rail.Root>{CHIPS}</Rail.Root>);
     for (const at of [1, 8, 9, 14]) {
       expect(screen.getAllByText(`Chip ${at}`).length).toBeGreaterThan(0);
@@ -98,8 +94,6 @@ describe('<Rail> mounting', () => {
   });
 
   it('mounts every child under grow={false}, for a strip of controls', () => {
-    // The browse screens' sort + genre filters are one Rail: growing it would
-    // open the strip on its first eight chips and read as missing filters.
     render(onScreen(<Rail.Root grow={false}>{CHIPS}</Rail.Root>));
     for (const at of [1, 8, 9, 14]) {
       expect(screen.getAllByText(`Chip ${at}`).length).toBeGreaterThan(0);
@@ -108,8 +102,6 @@ describe('<Rail> mounting', () => {
 });
 
 describe('<Rail> focus stops', () => {
-  // Counted by NAME: a rail's own paging arrows are pointer affordances the
-  // D-pad never visits, so what has to hold is one stop per tile.
   const names = ['Un', 'Deux', 'Trois'];
   const tiles = names.map((label) => <Chip key={label} label={label} onPress={vi.fn()} />);
   const stops = (container: HTMLElement) =>

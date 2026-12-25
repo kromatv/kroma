@@ -20,10 +20,9 @@ export const MOST_HAIRS = 60_000;
 
 const TUFTS = 260;
 
-/** How far a hair at the edge of a tuft is from its middle, on a ball of one metre. */
 const TUFT_REACH = 0.16;
 
-/** The steps of a row of points that is even however many of them are taken. */
+/** The steps of a row of points that stays even however many are taken. */
 const [STEP_UP, STEP_AROUND] = [0.7548776662466927, 0.5698402909980532];
 
 export interface Groomed {
@@ -43,13 +42,12 @@ function onTheBall(at: number): Vector3 {
   return new Vector3(out * Math.cos(angle), up, out * Math.sin(angle));
 }
 
-/** Numbers from 0 to 1 that look like chance, and are the same every time. */
+/** The same numbers every time. */
 function chance(at: number): number {
   const wave = 43758.5453 * Math.sin(12.9898 * (at + 1));
   return wave - Math.floor(wave);
 }
 
-/** The one of these that is nearest, on the ball. */
 function nearest(root: Vector3, middles: readonly Vector3[]): Vector3 {
   let [best, most] = [root, -1];
   for (const middle of middles) {
@@ -69,13 +67,11 @@ function strand(): BufferGeometry {
   return hair;
 }
 
-/** How it leans of its own, on three axes, and how long it is, from 0 to 1. */
 function wildOf(hair: number): number[] {
   const own = (axis: number) => chance(4 * hair + axis);
   return [2 * own(0) - 1, 2 * own(1) - 1, 2 * own(2) - 1, own(3)];
 }
 
-/** The way to the middle of its tuft, and how near that is, from 0 to 1. */
 function tuftOf(hair: number, middles: readonly Vector3[]): number[] {
   const root = onTheBall(hair);
   const way = nearest(root, middles).clone().sub(root).divideScalar(TUFT_REACH);

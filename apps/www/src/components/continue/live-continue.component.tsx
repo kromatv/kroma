@@ -19,10 +19,8 @@ const LYING = { wide: PHONE.tall, tall: PHONE.wide, round: PHONE.round };
 
 const AT_HAND = { at: [0.74, 0.272, 0.85], turn: -11, lean: 9, larger: 2.157 } as const;
 
-/** The phone, as a ball that keeps the light of the television from the floor. */
 const BEFORE = [new Vector4(0.96, -0.6, 1.05, 0.38)];
 
-/** The film on both screens, at the same second, and the light of each. */
 function useBoth(film: HTMLVideoElement) {
   const shot = useShot(film);
   const television = usePlayer(shot, TV);

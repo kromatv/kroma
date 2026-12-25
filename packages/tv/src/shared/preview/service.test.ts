@@ -16,7 +16,7 @@ function runtime(
 
   const file = {
     resolve: (name: string) => {
-      // A file that is not there yet throws, which is the ONLY way to find out.
+      // A file that is not there throws: there is no other way to ask.
       if (over.noFile) {
         throw new Error('not found');
       }
@@ -61,8 +61,7 @@ function runtime(
         onSuccess: (dir: unknown) => void,
         onError: (e: unknown) => void,
       ) => {
-        // The platform answers on a later turn, which is the whole reason a
-        // throw inside this callback cannot reach the promise's executor.
+        // The platform answers on a later turn, out of the promise's executor.
         queueMicrotask(() => {
           if (over.resolveFails) {
             onError(new Error(`no ${location}`));
@@ -104,8 +103,7 @@ const client = fakeClient({
 
 const movies = [{ id: 'itm_1' }] as MediaItem[];
 
-// A fresh copy of the module: the republish throttle is module scope, so a
-// nudge in one test would otherwise suppress the next test's.
+// The throttle is module state.
 async function load() {
   vi.resetModules();
   const { createPreviewPublisher } = await import('./service');
@@ -127,7 +125,6 @@ afterEach(() => {
 
 describe('off Tizen', () => {
   it('does nothing at all', async () => {
-    // webOS, the desktop shell and the dev server all land here.
     vi.stubGlobal('tizen', undefined);
     const { publishPreview } = await load();
     await publishPreview(client, movies);
@@ -135,7 +132,6 @@ describe('off Tizen', () => {
   });
 
   it('does nothing on a half-present tizen global', async () => {
-    // The feature-detect requires both surfaces this module uses.
     vi.stubGlobal('tizen', { application: {} });
     const { publishPreview } = await load();
     await expect(publishPreview(client, movies)).resolves.toBeUndefined();
@@ -166,7 +162,6 @@ describe('building the carousel', () => {
     const tv = runtime();
     const { publishPreview } = await load();
     await publishPreview(client, movies);
-    // Continue-watching is per-user and best-effort; the carousel is not.
     expect(buildPreviewData).toHaveBeenCalledWith(client, movies, []);
     expect(tv.writes).toHaveLength(1);
   });
@@ -176,7 +171,6 @@ describe('building the carousel', () => {
     const tv = runtime();
     const { publishPreview } = await load();
     await publishPreview(client, movies);
-    // Better a stale carousel than an empty one.
     expect(tv.writes).toEqual([]);
     expect(tv.launched).toEqual([]);
   });
@@ -195,21 +189,16 @@ describe('the private file', () => {
     const tv = runtime();
     const { publishPreview } = await load();
     await publishPreview(client, movies);
-    // A leaked handle on a television is not reclaimed until the app restarts.
     expect(tv.closed).toBe(1);
   });
 
   it('survives a directory it cannot resolve', async () => {
     runtime({ resolveFails: true });
     const { publishPreview } = await load();
-    // Best-effort: the carousel keeps its previous contents, and the app that
-    // called this keeps running.
     await expect(publishPreview(client, movies)).resolves.toBeUndefined();
   });
 
   it('survives a firmware that creates no file, rather than hanging', async () => {
-    // The throw lands in the platform's callback, not the executor: unguarded it
-    // escapes and the promise never settles.
     runtime({ noFile: true, nullFile: true });
     const { publishPreview } = await load();
     await expect(publishPreview(client, movies)).resolves.toBeUndefined();
@@ -228,7 +217,6 @@ describe('nudging the background service', () => {
     const tv = runtime();
     const { publishPreview } = await load();
     await publishPreview(client, movies);
-    // Must match the <tizen:service id>; anything else launches nothing.
     expect(tv.launched).toEqual(['KromaTV001.PreviewSvc']);
   });
 
@@ -253,8 +241,6 @@ describe('nudging the background service', () => {
     await publishPreview(client, movies);
     vi.setSystemTime(new Date('2026-01-01T00:01:00Z'));
     await publishPreview(client, movies);
-    // The TV polls the service on its own schedule, so an up-to-date file is
-    // what makes the throttle harmless.
     expect(tv.writes).toHaveLength(2);
     expect(tv.launched).toHaveLength(1);
   });
@@ -263,8 +249,6 @@ describe('nudging the background service', () => {
     const tv = runtime({ resolveFails: true });
     const { publishPreview } = await load();
     await publishPreview(client, movies);
-    // Republishing a file that did not change asks the TV to redraw yesterday's
-    // carousel.
     expect(tv.launched).toEqual([]);
   });
 });

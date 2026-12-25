@@ -1,6 +1,3 @@
-// Running a story's `play` against what is on the stage, and recording what
-// happened as it happens.
-
 import { useEffect, useMemo, useState } from 'react';
 import { actions, DEFAULT_TIMEOUT } from './play-context';
 import { fiberFor } from './play-tree';
@@ -40,14 +37,12 @@ function stepper(record: Recorder): PlayContext['step'] {
 
 interface RunPlay {
   play: PlayFunction;
-  /** The host node the story is rendered into: whatever a `ref` handed back. */
   stage: object;
   onProgress?: (transcript: PlayTranscript) => void;
   timeout?: number;
 }
 
-// A failure is described once, by the innermost step that saw it; the ones it
-// unwinds through are failed without repeating the message.
+// Told once, by the innermost step that saw it.
 function firstTelling(): Recorder['claim'] {
   const told = new WeakSet();
   return (error) => {

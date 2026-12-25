@@ -75,8 +75,6 @@ mod tests {
             .execute("CREATE TABLE IF NOT EXISTS mine (id TEXT PRIMARY KEY)", [])
             .unwrap();
 
-        // The private store is the module's own file, so a table created there
-        // is not visible in the core database.
         let in_core: i64 = via_arc
             .db()
             .query_row(

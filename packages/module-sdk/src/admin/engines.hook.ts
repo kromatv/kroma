@@ -1,8 +1,5 @@
-// Data-driven engine add-flows for the admin console. `GET /api/modules`
-// reports each module's enabled flag and the points it answers; a contribution
-// carries an add-form schema (`fields`) or a custom `flow` (e.g. the Cardigann
-// definition picker). A host page lists one add-flow per enabled contributor to
-// its point and obtains the add function through useAddEngine().
+// `GET /api/modules` gives each module's enabled flag and the points it answers, with a form
+// (`fields`) or a `flow` of its own.
 
 import type { EngineContribution, ModuleInfo } from '@kromatv/client/modules';
 import { useQuery } from '@tanstack/react-query';

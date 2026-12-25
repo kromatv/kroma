@@ -32,7 +32,6 @@ const NAV_BOTTOM = 116;
 
 const s = styles({
   pageScroll: { flex: true, minH: 0 },
-  // Padding belongs on the content, not the scroller box.
   pageContent: { pb: 40 },
 });
 
@@ -49,8 +48,7 @@ export function TvHome() {
   const client = useClient();
   useEffect(() => refreshContinue(), [refreshContinue]);
   useEffect(() => refreshRows(), [refreshRows]);
-  // Re-pull the watched + my-list sets on entry so a title finished in the player
-  // (auto-marked) or added on another device shows up the moment we land on Home.
+  // A title finished in the player or added on another device shows on the way back to Home.
   useEffect(() => refreshWatched(), [refreshWatched]);
   useEffect(() => refreshMyList(), [refreshMyList]);
   const titleMenu = useTitleMenu(useRootBack());
@@ -83,7 +81,6 @@ export function TvHome() {
     return drawn;
   }, [continueItems, sections, hold]);
 
-  // the rest arrive as the focus comes down (see <FocusSlot onActive>).
   const {
     count: rowCount,
     isNearEnd: nearLastRow,
@@ -94,9 +91,8 @@ export function TvHome() {
     <Box fill overflow="hidden">
       <TopFade inset={NAV_BOTTOM} masked style={s.pageScroll}>
         <FocusScroll style={s.pageScroll} contentStyle={s.pageContent} offsetFromStart={FOCUS_REST}>
-          {/* A permanent slot for the hero row: it arrives from the server after
-            the first rails have already mounted, and the navigator orders rows
-            by the order they mount. */}
+          {/* The hero comes after the first rails, and the navigator orders rows by when they
+              mount. */}
           <FocusSlot>
             <Hero
               slides={slides}
@@ -110,9 +106,8 @@ export function TvHome() {
             <FocusSlot>
               <RoomsRail onHold={hold} />
             </FocusSlot>
-            {/* Rails below the fold mount only once focus comes near them. Bench
-              (clients/tv-build/perf-bench.ts, TV-throttled CPU): 480 mounted
-              controls run at 46fps/73ms frames, 128 runs clean. */}
+            {/* Rails mount as the focus comes near: 480 controls run at 46 fps on a throttled CPU,
+                128 run clean (clients/tv-build/perf-bench.ts). */}
             {rows.slice(0, rowCount).map((row, index) => (
               // oxlint-disable-next-line react/no-array-index-key -- the index IS the slot - see <FocusSlot>.
               <FocusSlot key={index} onActive={nearLastRow(index) ? growRows : undefined}>

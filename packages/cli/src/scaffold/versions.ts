@@ -12,7 +12,6 @@ export interface Versions {
   rustChannel: string;
 }
 
-/** The workspace package here, or the published one it is bundled into. */
 const OWN_NAMES = new Set(['@kromatv/cli', PUBLIC_NAME]);
 
 function packageRoot(from: string): string {

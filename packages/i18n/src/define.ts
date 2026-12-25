@@ -87,9 +87,8 @@ export function defineI18n(config: DefineI18nConfig): DefinedI18n {
     }
     return known;
   };
-  // The casts are the same claim: the registry types are what the plugin
-  // declared from the folder, and these values are what the folder holds. The
-  // project's catalog check keeps the two equal; nothing here can.
+  // The plugin declared the types from the folder these values come from, and the catalog check
+  // keeps the two equal.
   const set = createLocales(endonyms(config, offered), project.source, beta) as LocaleSet<Locale>;
   const i18n = createI18n({
     catalogs,

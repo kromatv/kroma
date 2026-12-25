@@ -1,5 +1,4 @@
 import { useSession } from '#mobile/lib/session';
-// Data hooks backing the sign-in screen.
 
 import type { KromaClient } from '@kromatv/client';
 import type { PublicUser } from '@kromatv/client/accounts';
@@ -63,7 +62,7 @@ export function useDiscoveryLoop(active: boolean): DiscoveredServer[] {
         }
         setFound(hits);
       } catch {
-        // Transient network error; the next sweep retries.
+        // The next sweep retries.
       }
       if (alive) {
         timer = setTimeout(() => void sweep(), 4000);
@@ -124,7 +123,7 @@ export function useServerRoster(serverUrl: string | null): PublicUser[] {
           setLoaded({ serverUrl, users });
         }
       } catch {
-        // No roster; saved accounts + the form still work.
+        // Saved accounts and the form still work.
       }
     })();
     return () => {

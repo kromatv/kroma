@@ -1,11 +1,5 @@
-// A story's identity, read out of its `.story.mdx` at BUILD time.
-//
-// The workbench's lazy index lists every component before executing any of
-// them, and a story names itself inside `defineStory({ ... })`, in an ESM block
-// the TypeScript project never sees. The two literals the index needs are read
-// off the compiled module with acorn (the compile has already turned the JSX
-// into calls), and a file that cannot be read ships nothing rather than failing
-// the build - which is also what every Metro build sees.
+// The workbench lists every story before it runs one, and a story names itself in MDX. Read off
+// the compiled module; a file that cannot be read is left out.
 
 import { relative, sep } from 'node:path';
 
@@ -28,7 +22,6 @@ const keyOf = (repo: string, fileName: string): string =>
 
 type Node = { type: string; [key: string]: unknown };
 
-// Past the export wrapper, to the declaration itself.
 function declarationOf(statement: Node): Node | null {
   const declared = (
     statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement
@@ -36,8 +29,6 @@ function declarationOf(statement: Node): Node | null {
   return declared?.type === 'VariableDeclaration' ? declared : null;
 }
 
-// `const story = ...`, and the object it is: handed to `defineStory` or written
-// out on its own.
 function definitionIn(declaration: Node): Node | null {
   for (const declared of declaration.declarations as Node[]) {
     const id = declared.id as Node;

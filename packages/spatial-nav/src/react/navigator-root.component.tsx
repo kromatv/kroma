@@ -61,11 +61,8 @@ function NavigatorRoot({ children, active = true, onEdge }: Readonly<NavigatorRo
     return () => navigator.unlock();
   }, [active, navigator]);
 
-  // A branch that mounts whole under a root that does not re-render is the
-  // shape the queue exists for: the tile registers and asks before its own
-  // parent has registered, and no render of this component follows to go back
-  // for it. So the retry hangs off registration, which is where the tree
-  // becomes whole, and the effect below stays only as the backstop.
+  // A tile may ask before its parent has registered, with no render to come back for it, so the
+  // queue is read again on each registration.
   useEffect(() => navigator.watchRegistrations(queue.flush), [navigator, queue]);
 
   useEffect(queue.flush);

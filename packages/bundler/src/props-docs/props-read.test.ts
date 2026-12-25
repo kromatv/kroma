@@ -45,8 +45,6 @@ describe('claimedByParts', () => {
   });
 
   it('claims nothing for a part whose component has a name of its own', () => {
-    // `ListRow.Group` renders a <ListGroup>, so the flat `ListGroup` entry is a
-    // component in its own right and is left alone.
     const claimed = claimedByParts([{ name: 'ListRow', parts: [{ name: 'Group' }] }]);
     expect(claimed.has('ListGroup')).toBe(false);
     expect(claimed.has('ListRowGroup')).toBe(true);
@@ -69,8 +67,6 @@ const TSCONFIG = JSON.stringify({
   include: ['src'],
 });
 
-// A dependency, so its props are reached by extending a declaration that is not
-// ours - which is the whole rule `ownDeclaration` exists for.
 const PLATFORM = `
 export interface PlatformProps {
   onPointerEnterCapture?: () => void;
@@ -115,8 +111,6 @@ export interface NothingProps {}
 export const Nothing = (props: NothingProps) => props;
 `;
 
-// Everything a scan meets that is capitalised, or ends in Props, and is still
-// not a component.
 const NOT_COMPONENTS = `
 const SURFACE_LABEL = { bg: 'Page', surface1: 'Card' };
 const Sizes = { Small: 12, Large: 20 };
@@ -126,8 +120,6 @@ export interface Props { anonymous: string }
 export const tables = [SURFACE_LABEL, Sizes, Pair, Other, Spread];
 `;
 
-// Two members a panel has nothing to say about: one React owns, and one written
-// without a type at all.
 const ODD = `
 export interface OddProps {
   key?: string;
@@ -170,9 +162,6 @@ describe('readPropDocs', () => {
   });
 
   it('reads a prop as it was WRITTEN, not as the checker resolves it', () => {
-    // `tone?: Tone` must not come back as `'plain' | 'accent'`: the alias is what
-    // the author wrote, and on <Button icon> the resolved form is a 6215-member
-    // union of every glyph.
     const tone = docs.Chip?.find((prop) => prop.name === 'tone');
     expect(tone).toMatchObject({ type: 'Tone', optional: true });
   });
@@ -199,8 +188,6 @@ describe('readPropDocs', () => {
   });
 
   it('drops the flat entry a part already claims', () => {
-    // `FieldRootProps` and `Field.Root` are the same component twice, and the
-    // panel only ever reads the part.
     expect(docs).not.toHaveProperty('FieldRoot');
     expect(docs).not.toHaveProperty('FieldInput');
   });
@@ -210,12 +197,8 @@ describe('readPropDocs', () => {
   });
 
   it('reads a lookup table as the lookup table it is', () => {
-    // Capitalised object literals are everywhere in a design system; only one
-    // whose every value is a component is a namespace.
     expect(Object.keys(docs)).not.toContain('SURFACE_LABEL');
     expect(Object.keys(docs)).not.toContain('Sizes');
-    // Two declarations in one statement is not the shape a namespace is written
-    // in either.
     expect(Object.keys(docs)).not.toContain('Pair');
     expect(Object.keys(docs)).not.toContain('Other');
   });
@@ -225,8 +208,6 @@ describe('readPropDocs', () => {
   });
 
   it('reads an object that spreads another as a lookup table too', () => {
-    // A namespace is written out part by part; a member that is not one at all
-    // says this object is something else.
     expect(Object.keys(docs)).not.toContain('Spread');
   });
 

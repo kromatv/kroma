@@ -18,7 +18,6 @@ fn a_kicked_remote_stops_being_obeyed_until_it_picks_the_set_up_again() {
         .expect("attached");
     assert_eq!(reg.may_command("tv-salon-01", "u1"), Some(true));
 
-    // Not a 403: the caller answers 404, so this cannot probe which ids exist.
     assert_eq!(reg.may_command("tv-ghost-01", "u1"), None);
 }
 
@@ -91,7 +90,6 @@ fn a_phone_that_reconnects_replaces_itself_instead_of_doubling() {
     assert_eq!(row.controllers.len(), 1, "one device, one row");
     assert_eq!(row.controllers[0].id, "sock-new");
 
-    // A different device of the same account is a second remote, not a replay.
     let row = reg
         .attach_controller("tv-salon-01", "sock-ipad", "iPad", "u1", "alice", None)
         .expect("attached");
@@ -102,7 +100,6 @@ fn a_phone_that_reconnects_replaces_itself_instead_of_doubling() {
 fn the_remote_list_is_bounded() {
     let reg = Registry::new();
     announce_ok(&reg, beat("tv-salon-01", 0, None), "u1", None);
-    // Two sockets naming the same phone are one remote, so these must differ.
     for n in 0..MAX_CONTROLLERS {
         assert!(reg
             .attach_controller(

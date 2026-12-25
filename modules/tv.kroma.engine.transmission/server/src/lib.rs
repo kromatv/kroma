@@ -225,12 +225,10 @@ mod tests {
             Transmission::new(&def("http://nas:9091/transmission/rpc")).url,
             "http://nas:9091/transmission/rpc"
         );
-        // A trailing slash is trimmed before the rpc path is appended.
         assert_eq!(
             Transmission::new(&def("http://nas:9091/")).url,
             "http://nas:9091/transmission/rpc"
         );
-        // ...and an already-suffixed URL with a trailing slash is left as the path.
         assert_eq!(
             Transmission::new(&def("http://nas:9091/transmission/rpc/")).url,
             "http://nas:9091/transmission/rpc"
@@ -247,7 +245,6 @@ mod tests {
         });
         assert_eq!(t.username, "admin");
         assert_eq!(t.password, "secret");
-        // The session id starts empty (populated by the 409 handshake).
         assert!(t.session_id.lock().unwrap().is_empty());
     }
 }

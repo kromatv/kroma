@@ -1,7 +1,6 @@
 use crate::testing::TempPool;
 use rusqlite::params;
 
-// A fresh temp-file DB seeded with a small movies+shows catalog.
 pub(super) fn seeded_pool() -> TempPool {
     let pool = crate::testing::temp_pool("catq");
     let conn = pool.get().unwrap();
@@ -69,7 +68,6 @@ pub(super) fn seeded_pool() -> TempPool {
         "{\"tmdbId\":2,\"tmdbUrl\":\"x\",\"genres\":[\"Drama\"]}".to_string(),
     );
 
-    // A show + an episode (the episode must be excluded from the catalog).
     conn.execute(
         "INSERT INTO shows (id,library,title,year,added_at,metadata) VALUES ('s1','lib','Severance',2022,'t',?1)",
         params![meta(&["Science Fiction", "Drama"], 8.7, "Ben Stiller", "Adam Scott")],

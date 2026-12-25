@@ -18,7 +18,6 @@ pub fn interpolate(template: &str, vars: &[(&str, &str)]) -> String {
     out
 }
 
-// The text before the next `{name}`, the name, and the text after it.
 fn next_token(text: &str) -> Option<(&str, &str, &str)> {
     let (before, opened) = text.split_once('{')?;
     let (name, after) = opened.split_once('}')?;
@@ -48,8 +47,6 @@ mod tests {
 
     #[test]
     fn an_unclosed_placeholder_is_left_alone_rather_than_eating_the_rest() {
-        // A translator typo must not truncate the sentence: whatever follows the
-        // stray `{` is still shown.
         assert_eq!(
             interpolate("Salut {name", &[("name", "Ana")]),
             "Salut {name"
@@ -59,8 +56,6 @@ mod tests {
 
     #[test]
     fn an_unknown_placeholder_is_left_visible_so_it_gets_noticed() {
-        // Substituting an empty string would silently drop a word; leaving the
-        // token shows a translator exactly what is missing.
         assert_eq!(interpolate("Salut {name}", &[]), "Salut {name}");
         assert_eq!(interpolate("{a} et {b}", &[("a", "x")]), "x et {b}");
     }

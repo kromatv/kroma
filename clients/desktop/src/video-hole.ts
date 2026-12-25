@@ -1,25 +1,14 @@
-// WebKitGTK paints an opaque background whatever alpha the page or the window
-// asks for (measured on SteamOS 3.8: an rgba(0,0,255,0.5) body came back as solid
-// rgb(0,0,250) over magenta), so no alpha ever lets the picture through. What
-// does is a shape: the mpv plane is an X11 child window of the app window, and
-// the X SHAPE extension limits it to the picture's box, with no alpha and no
-// compositing manager involved.
-//
-// A pixel inside the plane belongs to mpv's window, so the page cannot draw there
-// at all. The chrome is therefore measured and handed over as COVERS, and the
-// shell takes those rectangles out of the plane's shape: video everywhere in the
-// picture's box except where the chrome actually paints, chrome everywhere else.
-// What is measured is a layer's painted leaves, not its box - the chrome is laid
-// out as full-stage containers, and shaping around those would hide the picture
-// behind transparent air.
+// WebKitGTK paints an opaque background whatever alpha it is asked for (measured on SteamOS 3.8).
+// The mpv plane is an X11 child window, so the X SHAPE extension cuts it to the picture's box less
+// the chrome. The page draws nothing inside that shape, so each painted leaf is measured: the
+// layers are full-stage containers, and would hide the picture behind air.
 
 import { PLAYER_PICTURE_ID, PLAYER_ROOT_ID, PLAYER_STAGE_ID } from '@kromatv/ui';
 import { boxOf, chromeLayers, coversOver, type Layer } from './chrome-covers';
 import { type HoleRect, type HoleShape, holeShape, moved } from './hole-shape';
 import { type Invoke, tauriInvoke } from './tauri-invoke';
 
-// Measuring every painted leaf of the chrome forces layout; ten times a second
-// follows a fade closely enough and costs a sixth of every frame.
+// Measuring forces layout: ten times a second follows a fade, for a sixth of every frame.
 const MEASURE_EVERY_MS = 100;
 
 const WHOLE_WINDOW: HoleRect = { x: 0, y: 0, w: 1, h: 1 };
@@ -49,7 +38,6 @@ export function nativePlane(): boolean {
   return /Linux/i.test(ua) && !/Android/i.test(ua);
 }
 
-// The picture's own box: the card while the settings shrink it.
 const pictureOn = (stage: Element): Element => document.getElementById(PLAYER_PICTURE_ID) ?? stage;
 
 function measured(stage: Element, layers: readonly Layer[]): HoleShape | null {
@@ -57,8 +45,7 @@ function measured(stage: Element, layers: readonly Layer[]): HoleShape | null {
   return holeShape(boxOf(pictureOn(stage)), coversOver(layers), size);
 }
 
-// A resize keeps the fractions but moves their pixels, so an expired shape has to
-// be re-cut even though nothing in the page moved.
+// A resize keeps the fractions but moves their pixels, so the same shape is cut again.
 function createHole(cut: (shape: HoleShape | null) => void) {
   let last: HoleShape | null = null;
   let expired = true;

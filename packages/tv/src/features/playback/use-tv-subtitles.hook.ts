@@ -39,9 +39,8 @@ export function useTvSubtitles(
 
   const subtitles = rendered.map((track) => playerSub(track, item.subtitles));
 
-  // A pick is also a preference. Turning subtitles OFF is a real choice, so it
-  // is remembered as such; picking a track whose language the file never
-  // declared leaves the stored preference alone (there is nothing to store).
+  // Off is a choice and is remembered. A track that declares no language leaves the preference
+  // alone.
   const setActive = useCallback(
     (index: number | null) => {
       pick(index);

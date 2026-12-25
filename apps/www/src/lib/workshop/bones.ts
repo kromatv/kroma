@@ -11,10 +11,8 @@ import {
 
 const UP = new Vector3(0, 1, 0);
 
-/** Drawn last, so that nothing of the body hides them. */
 const LAST = 10;
 
-/** One metre long, with four sides: widest near its joint, and a point at its end. */
 const SHAPE = new LatheGeometry([new Vector2(0, 0), new Vector2(0.13, 0.18), new Vector2(0, 1)], 4);
 const JOINT = new SphereGeometry(0.011, 16, 12);
 

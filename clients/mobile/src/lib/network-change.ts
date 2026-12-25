@@ -1,7 +1,6 @@
 import type { DirectPlatform } from '@kromatv/ui';
 
-// expo-network is a native module; binaries built before it exists must not
-// crash at import time, hence the guarded lazy require (as in ./localIp).
+// expo-network is a native module, and a binary from before it must not crash at import.
 function onNetworkChange(listener: () => void): () => void {
   try {
     const net: typeof import('expo-network') = require('expo-network');

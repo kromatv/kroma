@@ -12,7 +12,6 @@ describe('versionFromSpkName', () => {
 
   it('falls back to the name minus .spk when the pattern does not match', () => {
     expect(versionFromSpkName('weird.spk')).toBe('weird');
-    // Uppercase prefix does not match [a-z]+, so it falls back too.
     expect(versionFromSpkName('KROMA-1.0-x64.spk')).toBe('KROMA-1.0-x64');
   });
 });
@@ -47,10 +46,6 @@ describe('dsmVersion', () => {
     expect(dsmVersion('0.1.31-3447024')).toBe('0.1.31-3447024');
   });
 
-  // The bug this shape exists to prevent: build.sh stamped INFO one way while
-  // the catalog advertised another, so the installed version outranked
-  // everything on offer and no Update button ever appeared. What build.sh
-  // writes has to reach the catalog untouched.
   it('hands back what build.sh stamps, so INFO and the catalog agree', () => {
     for (const stamped of ['0.1.38.3482844', '0.1.38.3482771', '1.0.0.1']) {
       expect(dsmVersion(stamped)).toBe(stamped);

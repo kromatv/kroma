@@ -7,8 +7,6 @@ import { browserStorage, layoutsOf, readLayout, writeLayout } from './resizable-
 const memory = mapStore();
 const { held } = memory;
 
-// Restored after any test that gives the runner a store, takes it away, or
-// makes reading it throw.
 const own = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 
 afterEach(() => {
@@ -27,15 +25,13 @@ describe('browserStorage', () => {
   });
 
   it('is nothing on a target that has none', () => {
-    // React Native has no localStorage at all; a host that wants a layout to
-    // survive a reload passes its own device store in.
+    // React Native has no localStorage.
     Reflect.deleteProperty(globalThis, 'localStorage');
     expect(browserStorage()).toBeNull();
   });
 
   it('is nothing where the property itself refuses to be read', () => {
-    // Privacy mode and a sandboxed iframe both throw on the access, before any
-    // read: a group that cannot remember a layout still has to open.
+    // Privacy mode and a sandboxed iframe throw on the access.
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
       get() {

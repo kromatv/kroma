@@ -5,7 +5,6 @@ import { DialogError } from '#admin/shared/dialogs/dialog-error.component';
 
 interface DraftDialogProps {
   title: string;
-  /** Whether the page holds something the server does not. */
   changed: boolean;
   busy: boolean;
   saved: boolean;

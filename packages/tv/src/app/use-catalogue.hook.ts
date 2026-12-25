@@ -29,8 +29,6 @@ export interface Catalogue {
   openLink: (link: AppLink) => void;
 }
 
-/** A client with no bearer: the auth provider sets one once the session belongs
- * to this server. */
 function useServerClient(url: string | null, shell: string, artworkScale?: () => number) {
   const storage = useDeviceStore();
   return useMemo<KromaClient | null>(

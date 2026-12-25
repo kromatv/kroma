@@ -1,12 +1,6 @@
 import { sharedStyle, useStyleScope } from '#ui/core';
-// The splash backdrop's slow drift, web (Tizen / webOS / desktop / browser).
-//
-// react-native-web silently drops `useNativeDriver` (its TurboModuleRegistry
-// returns null), so the native half's pan degrades to a JS timer writing an
-// inline transform every frame. Behind a full-screen still on a television that
-// is the whole frame budget: it measured 3fps on a 4K panel. `animationKeyframes`
-// compiles to a real @keyframes rule instead, so the compositor owns the drift
-// and the main thread is free for the cross-fade riding on top of it.
+// react-native-web drops `useNativeDriver`, and a JS timer behind a full-screen still ran at 3 fps
+// on a 4K panel. A real @keyframes rule lets the compositor own the drift.
 
 import { useMemo } from 'react';
 import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
@@ -23,41 +17,35 @@ export type CssDrift = ViewStyle & {
   willChange?: string;
 };
 
-// How often the pan is allowed to advance. At a few pixels per second, ten
-// steps a second stays sub-pixel and leaves five frames in six with no
-// full-screen work at all.
+// At a few pixels a second, ten steps stay below a pixel and leave most frames with no full-screen
+// work.
 const STEP_HZ = 10;
 
-/** Steps per keyframe leg: the leg's duration at `STEP_HZ`, never fewer than
- *  one (a leg shorter than a step still has to move). */
 function steps(spec: Readonly<DriftSpec>): number {
   return Math.max(1, Math.round((spec.ms / 1000) * STEP_HZ));
 }
 
 function frames(spec: Readonly<DriftSpec>): CssDrift {
   const { x, y, zoom } = spec;
-  // The scale is CONSTANT across the keyframes: a compositor moves an existing
-  // texture for free, but re-rasterises a layer whose scale is changing.
+  // The scale is constant: a compositor moves a texture for free and draws it again when its scale
+  // changes.
   const out = `translate(${x * 100}%, ${y * 100}%) scale(${zoom})`;
   const back = `translate(${-x * 100}%, ${-y * 100}%) scale(${zoom})`;
   return {
     animationKeyframes: [{ '0%': { transform: out }, '100%': { transform: back } }],
-    // Stepped, not continuous: a full-screen layer in motion is re-composited
-    // under every overlay above it, and a 60Hz pan at single-digit px/s pays
-    // that sixty times a second to move less than a pixel (40fps against 60).
+    // Stepped: a full-screen layer in motion is composited again under every overlay (40 fps
+    // against 60).
     animationTimingFunction: `steps(${steps(spec)}, end)`,
     animationIterationCount: '1',
     animationFillMode: 'forwards',
-    // The compositor is asked for its own layer up front, so the first frame of
-    // the drift is not also the frame that promotes it.
+    // So the first frame of the drift does not also promote the layer.
     willChange: 'transform',
     backfaceVisibility: 'hidden',
   };
 }
 
-// `StyleSheet.create` is what turns `animationKeyframes` into a real @keyframes
-// rule, and its results are registry keys: spread one into a new object and the
-// animation is silently lost. Hence the array returned below, not a spread.
+// `StyleSheet.create` gives back registry keys: spread one into a new object and the animation is
+// lost.
 const sheets = new Map<string, ViewStyle>();
 function sheet(spec: Readonly<DriftSpec>): ViewStyle {
   const key = `${spec.x}|${spec.y}|${spec.zoom}|${steps(spec)}`;
@@ -80,8 +68,7 @@ export function useDrift(spec: Readonly<DriftSpec>): StyleProp<ViewStyle> {
 
   const { x, y, zoom, ms, width, height } = spec;
   return useMemo(() => {
-    // A zero-height box is the frame before layout: there is nothing to pan yet,
-    // and starting the rule now only means restarting it on the next frame.
+    // A zero-height box is the frame before layout.
     if (!width || !height) {
       return null;
     }

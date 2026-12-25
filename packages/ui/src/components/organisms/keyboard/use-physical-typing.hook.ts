@@ -40,8 +40,8 @@ function usePhysicalTyping(
     return () => w.removeEventListener('keydown', onKey);
   }, [physicalKeyboard]);
 
-  // A television has no document to listen to: a Bluetooth keyboard's characters
-  // come from the remote bridge, which is silent in a browser.
+  // A television has no document: a Bluetooth keyboard's characters come from the remote bridge,
+  // which is silent in a browser.
   useHardwareKeys(type);
 }
 

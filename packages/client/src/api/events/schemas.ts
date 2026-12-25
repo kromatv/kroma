@@ -60,8 +60,7 @@ export const ServerEvent = z.discriminatedUnion('type', [
   frame('pipeline.stats', { stages: z.array(StageStat) }),
   frame('request.updated', { id: RequestId, status: z.string() }),
   frame('report.updated', { id: ReportId, status: z.string() }),
-  // Addressed: the server sends these only to sockets signed in as the
-  // recipient, so receiving one always means "this is yours".
+  // Sent only to the recipient's own sockets.
   frame('notification.created', {
     id: NotificationId,
     unread: z.number(),

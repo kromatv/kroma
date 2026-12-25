@@ -83,9 +83,8 @@ function translatedIn(message: Message | undefined): message is Message {
   return message !== undefined && Boolean(generalForm(message));
 }
 
-// What a regional locale does not have to write: the messages of the language
-// its tag belongs to, `fr` for `fr-CH`. Another language it falls back to is
-// not that: a German reader of an English sentence is missing a translation.
+// Only from the language of its own tag, `fr` for `fr-CH`: a German reader of an English sentence
+// is missing a translation.
 function inheritedBy(set: CatalogSet, source: Source, locale: string): Set<string> {
   const known = new Set(localesOf(set));
   const inherited = new Set<string>();
@@ -103,10 +102,7 @@ function inheritedBy(set: CatalogSet, source: Source, locale: string): Set<strin
   return inherited;
 }
 
-// What the lock should say of one translation, given what it said. The source
-// moving while the translation stands still is what outdated means; anything
-// else is recorded as it now reads, and stays a machine's only while nobody
-// has touched it.
+// Outdated means the source moved while the translation stood still.
 function reconciled(
   from: string,
   said: string,
@@ -134,8 +130,6 @@ interface Measured {
   readonly nextLock: Lock;
 }
 
-// Where one message stands in a locale, recording what its lock entry should
-// now say on the way.
 function standingOf(message: Message, measured: Measured): Standing {
   const translation = measured.messages.get(message.key);
   if (!translatedIn(translation)) {

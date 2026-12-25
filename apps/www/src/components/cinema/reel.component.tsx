@@ -7,7 +7,7 @@ const LARGE = {
   media: '(min-width: 701px)',
 };
 
-/** For a browser that has no H.264. The others have it in their hardware, and not always this. */
+/** For a browser with no H.264. The others have it in hardware, and not always this. */
 const FREE = { name: 'films-960-av1.mp4', type: 'video/mp4; codecs="av01.0.04M.08"' };
 
 const FILES = { small: [SMALL, FREE], large: [LARGE, SMALL, FREE] };

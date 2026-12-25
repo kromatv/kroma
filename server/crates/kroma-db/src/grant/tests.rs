@@ -32,9 +32,7 @@ fn a_granted_table_reads_and_an_ungranted_one_does_not() {
         .unwrap();
     assert_eq!(title, "The Matrix");
 
-    // The session tokens and account rows a VPN module used to be able to
-    // read for free are exactly what an undeclared table now costs, and the
-    // refusal names what it refused.
+    // The refusal names what it refused.
     let err = conn
         .query_row("SELECT email FROM users WHERE id='u1'", [], |r| {
             r.get::<_, String>(0)
@@ -58,12 +56,9 @@ fn a_column_grant_stops_at_the_column() {
         .query_row("SELECT email FROM users WHERE id='u1'", [], |r| r
             .get::<_, String>(0))
         .is_err());
-    // A column is reached by a WHERE as much as by a projection, so a
-    // predicate on an ungranted one is refused too.
     assert!(conn
         .prepare("SELECT username FROM users WHERE email = 'a@b.c'")
         .is_err());
-    // `SELECT *` reaches every column, so it fails on the first ungranted one.
     assert!(conn.prepare("SELECT * FROM users").is_err());
 }
 
@@ -98,11 +93,8 @@ fn a_write_grant_covers_the_three_verbs() {
 
 #[test]
 fn a_foreign_key_pulls_its_other_table_into_the_grant() {
-    // `PRAGMA foreign_keys = ON` makes a constraint check a real read of the
-    // parent, and a cascade a real delete from the child -- so neither side
-    // of a foreign key is reachable on a grant that names only one table.
-    // Pinned because it is the one rule the manifest does not show: a module
-    // writing `wanted` must also declare that it reads `requests`.
+    // `PRAGMA foreign_keys = ON` makes a constraint check read the parent and a cascade write the
+    // child, so a module that writes `wanted` must also declare that it reads `requests`.
     let (_keep, path) = core("grant-fk");
     let insert = "INSERT INTO wanted (id,request_id,kind,tmdb_id,title,status,updated_at) \
                   VALUES ('wt1','rq1','movie',603,'The Matrix','wanted',1)";
@@ -113,7 +105,6 @@ fn a_foreign_key_pulls_its_other_table_into_the_grant() {
     let with_parent = init_scoped(&path, "m", &grant(&["requests.id"], &["wanted"])).unwrap();
     with_parent.execute(insert, []).unwrap();
 
-    // ON DELETE CASCADE: removing the parent writes the child.
     let parent_only = init_scoped(&path, "m", &grant(&["requests"], &["requests"])).unwrap();
     assert!(parent_only
         .execute("DELETE FROM requests WHERE id='rq1'", [])
@@ -155,8 +146,6 @@ fn an_empty_grant_answers_nothing() {
 
 #[test]
 fn the_schema_is_not_the_core_database() {
-    // ATTACH would re-open the same file under a name the per-table rules
-    // never see, and DDL would let a module reshape tables it cannot read.
     let (_keep, path) = core("grant-escape");
     let pool = init_scoped(&path, "m", &grant(&["requests"], &["requests"])).unwrap();
     let conn = pool.get().unwrap();
@@ -173,8 +162,6 @@ fn the_schema_is_not_the_core_database() {
 
 #[test]
 fn an_aggregate_over_a_granted_table_still_runs() {
-    // `count(*)` raises a table-level READ with an empty column plus a
-    // FUNCTION action; both have to pass or every module query breaks.
     let (_keep, path) = core("grant-aggregate");
     let pool = init_scoped(&path, "m", &grant(&["requests.id"], &[])).unwrap();
     let conn = pool.get().unwrap();

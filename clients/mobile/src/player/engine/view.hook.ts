@@ -1,7 +1,5 @@
 import { useState } from 'react';
 
-// `view` itself when the patch says nothing new, so a player that repeats itself
-// draws nothing.
 function patched<View extends object>(view: View, patch: Partial<View>): View {
   const next = { ...view, ...patch };
   const same = Object.entries(view).every(([name, value]) =>

@@ -284,7 +284,6 @@ mod tests {
         assert_eq!(clean_label("  Salon  ", 48), "Salon");
         assert_eq!(clean_label("Salon\nAdmin", 48), "SalonAdmin");
         assert_eq!(clean_label(&"a".repeat(80), 10), "a".repeat(10));
-        // Truncation counts characters, not bytes: a multi-byte label survives.
         assert_eq!(clean_label("téléviseur", 4), "télé");
     }
 }

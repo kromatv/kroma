@@ -55,7 +55,7 @@ function useTransportState(item: MediaItem) {
 
 function useOutputState() {
   const [decodedAspect, setDecodedAspect] = useState<number | undefined>(undefined);
-  // Optimistic: an engine can only learn it has no DSP on the first real attempt.
+  // An engine only learns that it has no DSP when it tries.
   const [audioFilterSupported, setAudioFilterSupported] = useState(true);
   const [rateSupported, setRateSupported] = useState(false);
   const [loadBeat, setLoadBeat] = useState(0);

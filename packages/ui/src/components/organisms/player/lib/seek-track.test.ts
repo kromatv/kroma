@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { msAtOffset, offsetAt, SEGMENT_GAP, segmentWidths, shareBefore } from './seek-track';
 
-/** A film with chapters of wildly different lengths, which is the case that
- * broke: equal-width segments put the playhead nowhere near its own fill. */
 const CHAPTERS = [
   { startMs: 0, endMs: 96_000 }, // cold open, 96s
   { startMs: 96_000, endMs: 2_760_000 }, // act one
@@ -18,7 +16,6 @@ describe('segmentWidths', () => {
     const widths = segmentWidths(CHAPTERS, WIDTH);
     const content = WIDTH - SEGMENT_GAP * (CHAPTERS.length - 1);
     expect(widths.reduce((sum, width) => sum + width, 0)).toBeCloseTo(content, 6);
-    // The 96s cold open is a sliver; act two is a third of the film.
     expect(widths[0]).toBeCloseTo((content * 96) / 9840, 4);
     expect(widths[2]).toBeCloseTo((content * 3180) / 9840, 4);
   });
@@ -65,8 +62,7 @@ describe('offsetAt', () => {
   });
 
   it('lands inside the segment that holds the moment, not at cur/dur', () => {
-    // 49:00 is 180s into act two. The naive percentage would put it at 29.9% of
-    // the track; the segment it belongs to does not start until ~28%.
+    // 49:00 is 180 s into act two.
     const x = offsetAt(2_940_000, CHAPTERS, WIDTH);
     const [coldOpen = 0, actOne = 0, actTwo = 0] = segmentWidths(CHAPTERS, WIDTH);
     const actTwoLeft = coldOpen + actOne + SEGMENT_GAP * 2;

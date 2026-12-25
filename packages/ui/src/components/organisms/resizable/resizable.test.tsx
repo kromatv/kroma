@@ -20,8 +20,7 @@ interface Sizes {
   collapsible?: boolean;
 }
 
-// react-native-web measures a view a task after the observer fires, so a group
-// is zero points long until the queue has been let run once.
+// react-native-web measures a view a task after the observer fires.
 async function show(
   props: Parameters<typeof Resizable.Root>[0] = {},
   panels: Readonly<Sizes> = {},
@@ -52,14 +51,8 @@ const lastLayout = (changed: ReturnType<typeof vi.fn>): number[] =>
 const lastDetails = (changed: ReturnType<typeof vi.fn>): ResizableLayoutDetails =>
   changed.mock.calls.at(-1)?.[1] as ResizableLayoutDetails;
 
-// PanResponder ignores a move it has already accounted for, and it tells them
-// apart by timestamp - which jsdom hands out in whole milliseconds, so events
-// fired back to back share one. Each gets its own here.
+// PanResponder tells moves apart by their timestamp, whole milliseconds in jsdom.
 
-// The strip carrying the gesture, one level out from the control that carries
-// the focus. The responder is claimed on the first move, which is why that one
-// is aimed at the strip and the rest are not: past the claim the gesture
-// follows the pointer wherever it goes.
 function drag(by: number, upTo = true) {
   const strip = screen.getByLabelText('Resize').parentElement as HTMLElement;
   const claimed = Math.sign(by) * 6;
@@ -73,8 +66,7 @@ function drag(by: number, upTo = true) {
 
 const grab = () => fireEvent.click(screen.getByLabelText('Resize'));
 
-// `false` back from fireEvent means the seam called preventDefault, which is
-// how the spatial navigator is kept from moving focus out from under it.
+// `false` from fireEvent means that preventDefault was called.
 const key = (name: string) => fireEvent.keyDown(document, { key: name });
 
 const rule = () => document.querySelector('style[data-kroma-resize]')?.textContent ?? '';
@@ -117,9 +109,7 @@ describe('Resizable', () => {
     expect(screen.getByLabelText('Resize').getAttribute('aria-valuenow')).toBe('30');
   });
 
-  // The first two points of a gesture are still a press, so a drag is measured
-  // from where the responder was granted rather than from where the finger
-  // landed: 100 across the group moves the seam by the 94 past the slop.
+  // A drag is measured from where the responder was granted.
   it('moves the seam with the pointer', async () => {
     const changed = await show();
     drag(100);
@@ -147,8 +137,6 @@ describe('Resizable', () => {
     expect(lastLayout(changed)).toEqual([40, 60]);
   });
 
-  // The cursor has to survive the pointer crossing a button or a run of prose,
-  // each of which carries its own; an inline cursor on the body loses to both.
   it('holds the resize cursor over every element for the length of a drag', async () => {
     await show();
     expect(rule()).toBe('');
@@ -243,8 +231,6 @@ describe('Resizable', () => {
     drag(100);
     expect(lastDetails(changed).user).toBe(true);
     expect(lastLayout(changed)).toEqual([89.4, 10.6]);
-    // Controlled: the group still says what it would be, and stays where its
-    // caller put it until the caller says otherwise.
     expect(screen.getByLabelText('Resize')).toBeTruthy();
   });
 

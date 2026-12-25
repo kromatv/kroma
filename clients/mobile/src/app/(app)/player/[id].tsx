@@ -1,7 +1,3 @@
-// The player screen: portrait-first expo-video surface + Kroma chrome. Keeps
-// the screen awake, resumes from saved progress,
-// reports the playback heartbeat, and autoplays the next episode on end.
-
 import { ItemId, type MediaItem } from '@kromatv/client/media';
 import type { Room, RoomId } from '@kromatv/client/together';
 import { resumeSeconds, roomPositionMs } from '@kromatv/core';
@@ -163,8 +159,6 @@ function RoomPlayerScreen({ id, roomId }: Readonly<{ id: ItemId; roomId: RoomId 
 }
 
 function PlayerScreen({ id }: Readonly<{ id: ItemId }>) {
-  // `start` (seconds) is set when playback is handed BACK from a TV: the remote
-  // knows the exact position, which is better than the last persisted beat.
   const { start } = useLocalSearchParams<{ start?: string }>();
   const handedBack = start ? Number(start) : null;
   const t = useT();
@@ -195,7 +189,6 @@ function PlayerScreen({ id }: Readonly<{ id: ItemId }>) {
     return null;
   }
 
-  // A downloaded title plays from its on-device snapshot, network or not.
   if (offline) {
     return (
       <PlayerBody

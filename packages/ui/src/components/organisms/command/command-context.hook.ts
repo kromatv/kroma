@@ -1,9 +1,3 @@
-// What a palette publishes to its parts.
-//
-// The Root owns the query, the cursor and the list, because all three are one
-// piece of state: typing resets the cursor, the cursor decides what Enter
-// opens, and where the cursor is decides where the list has scrolled to.
-
 import { partContext } from '#ui/lib/parts/part-context';
 import type { CommandAction, CommandItem, CommandSection } from './command-list';
 import type { useActionPanel } from './use-action-panel.hook';

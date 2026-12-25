@@ -39,8 +39,7 @@ function placementOf({ rect, fit }: Readonly<NativeLayersArgs>): Placement {
     : { layer: absoluteFill, fit };
 }
 
-// A backend that fades itself (expo-image) is left alone; one that doesn't
-// (React Native's <Image>) is cross-faded here instead.
+// expo-image fades itself; React Native's <Image> does not.
 function fadeOver(at: Readonly<NativeLayersArgs>, uri: string, duration: number): void {
   const covered = () => at.onCovered?.(uri);
   if (!at.backend.fades) {
@@ -74,10 +73,8 @@ function artLayer(at: Readonly<NativeLayersArgs>, uri: string, { layer, fit }: P
       at.onLoad?.();
     },
     onError: at.onError,
-    // ALWAYS the driven value, never a bare number: swapping between
-    // `{ opacity: 0 }` and `{ opacity: <value> }` changes the style's shape,
-    // and under Fabric a native-driven animation on a prop JS just rewrote
-    // does not run at all.
+    // Always the driven value: swapping it with a plain number changes the style's shape, and
+    // under Fabric the animation then never runs.
     style: [layer, at.backend.fades ? null : { opacity: at.opacity }],
   });
 }

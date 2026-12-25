@@ -7,8 +7,6 @@ function urlOf(input: RequestInfo | URL): string {
   return input instanceof URL ? input.href : input.url;
 }
 
-// A fetch stub driven by a URL -> health-body map; a URL absent from the map is
-// a dead host.
 export type Health = {
   ok?: boolean;
   status?: string;

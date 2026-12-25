@@ -557,7 +557,6 @@ mod tests {
         put(&p, "show", "s1", "en", TMDB, &td("A en")).unwrap();
         put(&p, "show", "s1", "fr", TMDB, &td("A fr")).unwrap();
         put(&p, "show", "s2", "ja", TMDB, &td("B ja")).unwrap();
-        // A different kind must not leak into the show queries.
         put(&p, "item", "s1", "en", TMDB, &td("other kind")).unwrap();
 
         let conn = p.get().unwrap();

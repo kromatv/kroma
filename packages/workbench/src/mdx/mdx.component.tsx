@@ -1,16 +1,5 @@
-// The element map: what MDX's HTML element names render as in the kit.
-//
-// MDX compiles markdown to `<p>`, `<ul>`, `<code>`... and React Native has NONE
-// of those. Every element MDX can emit therefore needs a component here, or a
-// television crashes at render time on an element a browser would have shrugged
-// off - which is why `mdx.test.tsx` derives the list from a real compile rather
-// than trusting this file to be complete.
-//
-// The same map serves the inline `docs:` strings (see `docs.tsx`), so there is
-// one set of components behind both spellings of a story's prose. The components
-// themselves are split by what they are: blocks and the rhythm between them in
-// `mdx-blocks.tsx`, marks and the rule that decides what a line is in
-// `mdx-marks.tsx`.
+// React Native has no `<p>` or `<ul>`, so an element without a component here crashes a
+// television: `mdx.test.tsx` takes the list from a real compile.
 
 import { Box, Table } from '@kromatv/ui/kit';
 import {

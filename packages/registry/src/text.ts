@@ -1,5 +1,4 @@
-// Two small string operations the contract needs in more than one place, kept
-// linear on purpose: both read input someone else supplied.
+// Linear, not a regex: both read input someone else supplied.
 
 /** Bytes as base64. `fromCodePoint` over `fromCharCode`: both are exact for the
  *  0..255 range these carry, and only one of them is the one to reach for. */

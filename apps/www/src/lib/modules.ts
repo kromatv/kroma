@@ -27,8 +27,6 @@ export interface SiteCatalog {
   modules: SiteModule[];
 }
 
-// The local half of each point, deduped: `tv.kroma.torrents/client` reads as
-// `client` on a marketing page, where the defining module's id is noise.
 const points = (xs: { point: string }[] | null | undefined) => [
   ...new Set((xs ?? []).map((x) => x.point?.split('/').pop()).filter(Boolean) as string[]),
 ];
@@ -64,7 +62,6 @@ export function toSiteCatalog(raw: Catalog): SiteCatalog {
   };
 }
 
-/** How much has to be installed before a module is useful: its own prerequisites. */
 const depth = (mod: SiteModule): number => mod.needs.length + mod.dependencies.length;
 
 /**

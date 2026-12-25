@@ -65,8 +65,6 @@ impl FakeService {
         Self::listening("abc", move |stream, _| answer(stream, status, &body))
     }
 
-    // A service that answers by quoting the request back, which APNs and FCM
-    // both do in their own words when they refuse a token.
     fn quoting_the_address(status: u16) -> Self {
         Self::listening(ADDRESS, move |stream, endpoint| {
             let body = format!("BadDeviceToken: {endpoint} is not registered");
@@ -105,8 +103,6 @@ impl FakeService {
     }
 }
 
-// Long enough to be an address and distinctive enough that finding it in a
-// stored row means it came from the endpoint.
 const ADDRESS: &str = "gAAAAABk7Qd3rL9device-token";
 
 fn state_with_endpoint(
@@ -115,13 +111,10 @@ fn state_with_endpoint(
     keys: bool,
 ) -> (crate::state::SharedState, String) {
     let state = crate::test_support::test_state();
-    // Mint a real key: `deliver` refuses to send without one.
     public_key(&state).unwrap();
     let user = kroma_db::create_user(&state.db, "ana@t.dev", "Ana", "h", &[])
         .unwrap()
         .id;
-    // A subscriber's p256dh is a P-256 public point, the same shape as a
-    // VAPID public key, so one can stand in for the other.
     let (p256dh, auth) = if keys {
         (
             Some(VapidKey::generate().public_base64url()),
@@ -205,8 +198,6 @@ fn a_service_having_a_bad_night_never_costs_the_reader_their_registration() {
 
 #[test]
 fn a_rate_limited_push_is_not_the_devices_fault_either() {
-    // `digest::run` announces every followed show in one pass, so a big scan
-    // earns the relay's 429s in bulk.
     let service = FakeService::answering(429);
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, true);
     let note = notification(NotificationCategory::Media);
@@ -219,8 +210,6 @@ fn a_rate_limited_push_is_not_the_devices_fault_either() {
 
 #[test]
 fn an_endpoint_that_keeps_being_refused_is_still_retired() {
-    // A 400 is about THIS request reaching THIS endpoint, so an endpoint
-    // that answers it forever is dead in every way except saying so.
     let service = FakeService::answering(400);
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, true);
 
@@ -282,7 +271,6 @@ fn a_success_forgives_the_failures_before_it() {
 
 #[test]
 fn a_transport_we_cannot_speak_yet_is_left_alone() {
-    // APNs/FCM rows are stored but not deliverable without credentials.
     let service = FakeService::answering(201);
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::Apns, true);
     assert_eq!(push(&state, &user), 0);
@@ -296,7 +284,6 @@ fn a_transport_we_cannot_speak_yet_is_left_alone() {
 
 #[test]
 fn a_web_push_row_without_its_keys_fails_that_endpoint_only() {
-    // Without p256dh/auth there is nothing to encrypt to.
     let service = FakeService::answering(201);
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, false);
     assert_eq!(push(&state, &user), 0);
@@ -331,7 +318,6 @@ fn no_endpoints_means_no_work_at_all() {
 
 #[test]
 fn endpoints_without_a_usable_key_are_skipped_rather_than_re_keyed() {
-    // A fresh keypair would not match what those browsers subscribed with.
     let service = FakeService::answering(201);
     let (state, user) = state_with_endpoint(&service.endpoint, PushTransport::WebPush, true);
     assert!(is_subscribed(&state, &user));

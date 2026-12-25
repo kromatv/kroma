@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-//
-// The finger half of the rail: on a phone the scrub is a PanResponder, which
-// react-native-web never drives, so the gesture is exercised through the
-// config the responder was built with.
 
 import { act, renderHook } from '@testing-library/react';
 import type { RefObject } from 'react';
@@ -112,8 +108,7 @@ describe('scrubbing with a finger', () => {
   });
 
   it('adds no page scroll on a surface that has none', () => {
-    // A React Native global carries no `scrollY` at all; the rail's own box is
-    // the whole origin there.
+    // React Native has no `scrollY`.
     Object.defineProperty(window, 'scrollY', { value: undefined, configurable: true });
     const { gesture: pan, onJump } = scrub(domRail());
     act(() => pan.onPanResponderGrant());

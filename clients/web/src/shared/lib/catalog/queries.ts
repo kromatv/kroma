@@ -1,6 +1,3 @@
-// Central query-options factory: one place for every query key + fetcher, so
-// route loaders (`ensureQueryData`) and components (`useSuspenseQuery`/`useQuery`)
-// share the exact same cache entry.
 import type { DiscoverDetail, DiscoverType } from '@kromatv/client/discovery';
 import type {
   BandAsk,
@@ -48,7 +45,6 @@ export function createQueries(client: QueryClient) {
   const asFilm = (item: MediaItem) => toMovieView(client, item);
 
   const catalogQueries = {
-    /** All movies as a grid draws them, art pre-resolved. */
     moviesView: () =>
       queryOptions({
         queryKey: ['movies', 'view'] as const,
@@ -58,7 +54,6 @@ export function createQueries(client: QueryClient) {
         },
       }),
 
-    /** All shows, art pre-resolved. */
     showsView: () =>
       queryOptions({
         queryKey: ['shows', 'view'] as const,
@@ -68,9 +63,7 @@ export function createQueries(client: QueryClient) {
         },
       }),
 
-    /** Today's server-picked "En vedette" title, a film or a show. Resolves to
-     * null on an empty catalogue or an older server without the endpoint the
-     * home falls back to the first movie. */
+    /** Null on an empty catalogue or an older server. */
     featured: () =>
       queryOptions({
         queryKey: ['featured'] as const,
@@ -83,8 +76,6 @@ export function createQueries(client: QueryClient) {
 
     show: (id: ShowId) => client.query.media.show(id),
 
-    /** The full show-detail bundle (detail + similar + up-next + discover overlay),
-     * keyed under its show so one invalidate drops both. */
     showBundle: (id: ShowId) =>
       queryOptions({
         queryKey: [...client.query.media.show(id).queryKey, 'bundle'],
@@ -93,9 +84,7 @@ export function createQueries(client: QueryClient) {
           const [detail, shows] = await Promise.all([c.media.show(id), c.media.showCards()]);
           const show = detail.show;
           const tmdbId = tmdbIdOf(show.metadata?.tmdbId);
-          // The discover overlay (season availability + request state) is fetched
-          // only for an enriched show and degrades to null for viewers without
-          // `requests.create` (a 403 the server returns before any TMDB call).
+          // A viewer without `requests.create` gets a 403.
           const [upNext, discover] = await Promise.all([
             c.playback.upNext(show.id).catch(() => null),
             tmdbId != null
@@ -113,16 +102,13 @@ export function createQueries(client: QueryClient) {
     similar: (id: ItemId) =>
       queryOptions({
         queryKey: ['similar', id] as const,
-        // A title page renders without its "more like this" rail, so a failure
-        // resolves to an empty one rather than to the route's error boundary.
+        // A title page renders without its "more like this" rail.
         queryFn: () => client.media.similarCards(id).catch(() => []),
       }),
 
     personCredits: (person: string) => client.query.media.people(person),
 
-    /** The provider profile behind a credit (biography, birth, birthplace). A
-     * page renders fine without it, so a failed lookup resolves to an empty
-     * envelope rather than throwing the route into its error boundary. */
+    /** A person's page renders without it. */
     personDetails: (person: string) =>
       queryOptions({
         queryKey: ['person-details', person] as const,
@@ -133,10 +119,8 @@ export function createQueries(client: QueryClient) {
 
     upNext: (showId: ShowId) => client.query.playback.upNext(showId),
 
-    /** The title a player opens, off the entry its page reads. */
     film: (id: ItemId) => queryOptions({ ...client.query.media.item(id), select: asFilm }),
 
-    /** The episodes after a title, for the player to roll on to. */
     following: (id: ItemId) => client.query.playback.following(id),
 
     /** The title whose Play the viewer last pointed at, which the player's page
@@ -153,66 +137,44 @@ export function createQueries(client: QueryClient) {
   const userQueries = {
     home: () => client.query.media.homeCards({ layouts: HOME_LAYOUTS }),
 
-    /** The sections laid across the films or the series grid. */
     bands: (browse: BandPage, ask: BandAsk) => client.query.media.bandCards(browse, ask),
 
-    /** The key the sections of `browse` share whatever the order and the day. */
     bandsOf: (browse: BandPage) => client.query.media.bandCards(browse).queryKey,
 
     continueWatching: () => client.query.playback.continueWatching(),
 
-    /** What the account said of each title it rated, newest first. */
     reactions: () => client.query.playback.reactions(),
 
-    /** Resume progress for every item, keyed for cheap lookup. */
     progress: () => client.query.playback.progress(),
 
     myRequests: () => client.query.requests.list({ mine: true }),
 
-    /** The "missing / wanted" list: own aired/released items not yet on disk. */
     missing: () => client.query.requests.missing({ mine: true }),
 
-    /** The account's signed-in devices (for the /account security section). */
     sessions: () => client.query.accounts.sessions(),
 
-    /** The account's registered passkeys (for the /account security section). */
     passkeys: () => client.query.accounts.passkeys.list(),
 
-    /** The account's provider identities (for the /account security section). */
     identities: () => client.query.sso.identities(),
 
-    /** The notification centre. No poll: the server pushes `notification.created`
-     * over the (addressed) event stream, so the bell invalidates on demand. */
     notifications: () => client.query.notifications.list(),
 
-    /** The rows the reader put away, fetched only while the panel shows them. */
     archivedNotifications: () => client.query.notifications.list({ archived: true }),
 
-    /** The per-category delivery matrix (for the /account settings section). */
     notificationPrefs: () => client.query.notifications.prefs(),
 
-    /** What became of this account's own pushes (for the /account settings
-     * section), so a device that never rang can say why. */
     deliveries: () => client.query.notifications.deliveries(),
 
-    /** The server's VAPID key + whether this account has a push endpoint. */
     pushKey: () => client.query.notifications.push.key(),
 
     releases: () => client.query.releases.list(),
 
-    /** What the running modules add to the app's menus for this viewer. The
-     * list moves only when a module is installed or switched, so it is kept for
-     * the visit and a failed read leaves the menus as the core draws them. */
     moduleActions: () => ({ ...client.query.ui.actions(), staleTime: 10 * 60_000, retry: false }),
   } as const;
 
   const serverQueries = {
-    /** Public `GET /api/health`: server version + basic counts (no auth). Used by
-     * the sidebar to show the server version; cached generously as it rarely moves. */
     health: () => ({ ...client.query.media.health(), staleTime: 5 * 60_000 }),
 
-    /** Public `GET /api/splash`: the sign-in screen's random art sample (no
-     * auth). Cached for the visit so the slideshow rotates a stable set. */
     splash: () => ({ ...client.query.media.splash(), staleTime: 10 * 60_000 }),
   } as const;
 

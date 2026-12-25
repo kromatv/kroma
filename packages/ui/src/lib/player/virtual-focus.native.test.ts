@@ -1,8 +1,3 @@
-// The player chrome's opt-out from platform focus, on each platform (see
-// virtual-focus.ts for why it exists). react-native-tvos gates a Pressable on
-// exactly `focusable !== false && isTVSelectable !== false`, so BOTH keys must
-// be false. The web half is empty: there's no OS focus engine to opt out of.
-
 import { describe, expect, it } from 'vitest';
 import { UNFOCUSABLE } from '#ui/lib/focus/focus-types';
 import { VIRTUAL_FOCUS as NATIVE } from './virtual-focus';
@@ -10,20 +5,16 @@ import { VIRTUAL_FOCUS as WEB } from './virtual-focus.web';
 
 describe('VIRTUAL_FOCUS on native', () => {
   it('sets BOTH keys react-native-tvos gates on, and sets them false', () => {
-    // Either one alone leaves the control focusable, which is the bug.
     expect(NATIVE).toEqual({ focusable: false, isTVSelectable: false });
   });
 
   it('is the shared UNFOCUSABLE, not a second copy of it', () => {
-    // The gate is a fact about react-native-tvos, and it is stated once.
     expect(NATIVE).toBe(UNFOCUSABLE);
   });
 });
 
 describe('VIRTUAL_FOCUS on the web', () => {
   it('is empty, so the DOM is left exactly as it was', () => {
-    // No OS focus engine to opt out of; the controls stay clickable and stay
-    // where they were in the tab order.
     expect(WEB).toEqual({});
   });
 
@@ -35,8 +26,6 @@ describe('VIRTUAL_FOCUS on the web', () => {
 
 describe('both halves', () => {
   it('are spreadable onto a Pressable', () => {
-    // Every call site is `{...VIRTUAL_FOCUS}`, so each half has to be a plain
-    // object - the platform difference lives entirely in what is inside it.
     expect({ accessible: true, ...NATIVE }).toMatchObject({ accessible: true });
     expect({ accessible: true, ...WEB }).toEqual({ accessible: true });
   });

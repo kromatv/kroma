@@ -1,15 +1,11 @@
-// devicePixelRatio, rounded and capped at 2: a 3x phone gains nothing visible
-// and a fractional ratio would defeat the server's bucketing.
+// Capped at 2: a phone at 3 gains nothing visible, and a fraction would defeat the server's sizes.
 function artworkRatio(): number {
   const dpr = (globalThis as { devicePixelRatio?: number }).devicePixelRatio;
   return Math.min(2, Math.max(1, Math.round(dpr ?? 1)));
 }
 
-// The server's rendition ladder (`IMAGE_WIDTHS` in api/images.rs). The ask is
-// snapped to it HERE rather than only server-side, because the URL is the cache
-// key: a fluid grid whose cell is 203px on one window and 219px on the next
-// would otherwise mint two keys - and two decodes - for the one rendition the
-// server hands back for both.
+// The server's sizes (`IMAGE_WIDTHS` in api/images.rs). Rounded here because the URL is the
+// cache's key: cells of 203 and 219 px would decode the same picture twice.
 const ARTWORK_WIDTHS = [160, 240, 320, 480, 780, 960, 1280];
 const WIDEST_ARTWORK = Math.max(...ARTWORK_WIDTHS);
 

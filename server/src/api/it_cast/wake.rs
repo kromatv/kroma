@@ -60,7 +60,6 @@ async fn roster(app: &Router, token: &str) -> Vec<Value> {
     list.as_array().cloned().unwrap_or_default()
 }
 
-// The hint is stored off the request, so the roster is read until it shows.
 async fn roster_once(app: &Router, token: &str, wanted: usize) -> Vec<Value> {
     for _ in 0..200 {
         let list = roster(app, token).await;

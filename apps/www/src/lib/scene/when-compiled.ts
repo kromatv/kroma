@@ -24,7 +24,7 @@ function isDone(renderer: WebGLRenderer): boolean {
   );
 }
 
-/** What stands on a mirror is drawn once more, and that takes programs of its own. */
+/** What stands on a mirror is drawn once more, with programs of its own. */
 function compile({ gl, scene, camera }: Drawn): void {
   gl.compile(scene, camera);
   if (scene.children.some((part) => part instanceof MirrorFloor)) {

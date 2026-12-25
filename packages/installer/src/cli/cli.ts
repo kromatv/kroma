@@ -169,7 +169,7 @@ function asSource(value: string | undefined): Source | undefined {
   return value as Source;
 }
 
-// citty keeps only the last --host, so every repeat is read from argv instead.
+// citty keeps the last --host only.
 function hostList(): string[] | undefined {
   const argv = process.argv.slice(2);
   const hosts = argv.flatMap((arg, index) => {

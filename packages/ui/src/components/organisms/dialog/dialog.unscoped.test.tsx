@@ -1,10 +1,5 @@
 // @vitest-environment jsdom
 
-// The browser app mounts no spatial navigator at all: it is a mouse-and-
-// keyboard page, not a 10-foot screen. Every kit overlay still has to render
-// there, so the focus GROUP a dialog carries (Dialog.Actions) degrades to a
-// plain view instead of asking a navigator that does not exist.
-
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
@@ -15,8 +10,7 @@ import { Dialog } from './dialog.component';
 
 const { clearPressGuard, render } = createInputTestHost();
 
-// Opening a dialog arms the guard that stops the press which opened it from
-// firing the control underneath; a test clicking straight away is past it.
+// Opening it arms the press guard.
 function settled() {
   clearPressGuard();
 }

@@ -76,8 +76,6 @@ fn no_air_date_is_treated_as_aired_complete() {
 
 #[test]
 fn pack_budget_counts_the_whole_season_not_the_open_rows() {
-    // Eight already on disk, two still wanted: a real ten-episode pack must
-    // be budgeted for ten, or the scorer rejects every one as too-big.
     let mut rows: Vec<WantedRow> = (1..=8)
         .map(|e| row(3, e, Some("2025-01-01"), "available"))
         .collect();

@@ -26,9 +26,7 @@ interface PosterGridProps {
   onRefresh?: () => void;
   gutters?: Gutters;
   ref?: Ref<PosterGridHandle>;
-  /** Told how far the grid has scrolled, for what stands over it. */
   scrollY?: SharedValue<number>;
-  /** The items whose rows are on screen, each time that changes. */
   onVisibleItems?: (items: ItemRange | null) => void;
 }
 

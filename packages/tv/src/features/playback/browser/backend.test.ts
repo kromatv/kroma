@@ -73,8 +73,7 @@ function desktopShell() {
   vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Tauri' });
 }
 
-// jsdom's <video> answers '' to every canPlayType, which would read as "this
-// webview demuxes nothing"; real browsers answer 'probably' for MP4.
+// jsdom's <video> answers '' to every canPlayType.
 function webviewPlays(types: Record<string, string>) {
   vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockImplementation(
     (type: string) => (types[type] ?? '') as '' | 'maybe' | 'probably',
@@ -122,8 +121,7 @@ describe('planEngine', () => {
     expect(plan.playbackMode).not.toBe('direct');
   });
 
-  // A forced direct-play on a container the webview cannot demux does not fail,
-  // it hangs at HAVE_NOTHING with no error.
+  // Forced, it would hang at HAVE_NOTHING with no error.
   it('overrides a forced direct-play when the webview cannot demux the container', () => {
     webviewPlays({}); // demuxes nothing
     expect(planEngine(PLAIN_MP4, env(), 'webview').eng).toBe('video-remux');
@@ -162,7 +160,6 @@ describe('planEngine', () => {
       expect(planEngine(PLAIN_MP4, env({ platform: 'tizen' }), 'remux').eng).toBe('video-remux');
     });
 
-    // Tizen offers auto / avplay / remux; `webview` is a webOS and desktop engine.
     it('degrades an engine Tizen does not offer to the automatic choice', () => {
       tizen();
       webviewPlays({ 'video/mp4': 'probably' });

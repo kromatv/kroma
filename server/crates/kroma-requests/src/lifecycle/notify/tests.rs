@@ -48,7 +48,6 @@ fn only_the_four_outcomes_worth_interrupting_someone_for_notify() {
             NotificationEvent::RequestApproved,
             NotificationEvent::RequestDenied,
             NotificationEvent::RequestAvailable,
-            // Partially available still means "there is something to watch now".
             NotificationEvent::RequestAvailable,
         ]
     );

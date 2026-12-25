@@ -164,8 +164,7 @@ describe('a grid whose first row is its header', () => {
   });
 });
 
-// The strip is translated rather than scrolled, so how far the list has
-// travelled is readable only off its transform.
+// The strip is translated, not scrolled.
 function strip(): number {
   for (const node of document.querySelectorAll<HTMLElement>('div')) {
     const match = /translateY\((-?[\d.]+)px\)/.exec(node.style.transform);

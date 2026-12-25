@@ -8,9 +8,7 @@ import { useNavPill } from './nav-pill-context';
  *  solid ones. */
 export function Backdrop({ amount = 16 }: Readonly<{ amount?: number }>) {
   useNavPill('Backdrop');
-  // The clip belongs to the backdrop, which is the only thing that has to stop
-  // at the capsule's corner. On the capsule it also cropped the rings of the
-  // items inside it.
+  // The clip is the backdrop's: on the capsule it also cropped the rings of the items.
   return (
     <Frost amount={amount} kind="bar">
       <Box

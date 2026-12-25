@@ -1,6 +1,3 @@
-// A confirmation queue belongs to the app root that draws its dialogs. Screens
-// ask through useConfirm(), so two roots never send questions to each other.
-
 import {
   createContext,
   type ReactNode,

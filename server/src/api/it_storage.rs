@@ -6,7 +6,6 @@ use crate::api::test_support::test_app;
 #[tokio::test]
 async fn cache_clear_requires_settings_manage() {
     let t = test_app();
-    // Guard fires before any filesystem/job work, so this never wipes a cache.
     let m = t.member("cache-member").1;
     let (status, _) = t.signed_in(&m).post("/api/admin/cache/clear", None).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
@@ -16,8 +15,7 @@ async fn cache_clear_requires_settings_manage() {
 async fn cache_clear_wipes_the_transcode_and_image_dirs() {
     let t = test_app();
     let data = t.state.config.data_dir.clone();
-    // Seed a file + a nested sub-directory in the caches so clear_dir exercises
-    // both the file-remove and recursive-dir-remove branches.
+    // A file and a folder: each is removed its own way.
     let hls = data.join("hls");
     std::fs::create_dir_all(hls.join("sub")).unwrap();
     std::fs::write(hls.join("seg.ts"), b"abcd").unwrap();
@@ -31,7 +29,6 @@ async fn cache_clear_wipes_the_transcode_and_image_dirs() {
         body["freedBytes"].as_u64().unwrap_or(0) >= 6,
         "freed the seeded bytes"
     );
-    // The dirs are emptied (kept) rather than removed.
     assert!(!hls.join("seg.ts").exists());
     assert!(!hls.join("sub").exists());
     assert!(!images.join("a.webp").exists());
@@ -76,7 +73,6 @@ async fn cache_clear_deletes_nothing_when_the_uploads_cannot_be_told_apart() {
 async fn reset_metadata_reports_cleared_counts_and_is_gated() {
     let t = test_app();
 
-    // A settings-only member is refused before any DB work.
     let m = t.member("reset-member").1;
     let (status, _) = t
         .signed_in(&m)
@@ -84,7 +80,6 @@ async fn reset_metadata_reports_cleared_counts_and_is_gated() {
         .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 
-    // The owner clears all resolved metadata; the demo has none, so counts are 0.
     let (status, body) = t
         .owner()
         .post("/api/admin/cache/reset-metadata", None)
@@ -114,7 +109,6 @@ async fn settings_read_and_write_require_settings_manage() {
 async fn settings_put_persists_live_reconfig_keys() {
     let t = test_app();
 
-    // transcodeCacheLimit takes the HLS-budget refresh branch.
     let (status, body) = t
         .owner()
         .put(
@@ -129,7 +123,6 @@ async fn settings_put_persists_live_reconfig_keys() {
         .iter()
         .any(|k| k == "transcodeCacheLimit"));
 
-    // mediaConcurrency takes the ffmpeg-gate capacity branch.
     let (status, body) = t
         .owner()
         .put("/api/admin/settings", json!({ "mediaConcurrency": "3" }))
@@ -141,7 +134,6 @@ async fn settings_put_persists_live_reconfig_keys() {
         .iter()
         .any(|k| k == "mediaConcurrency"));
 
-    // A view we didn't touch still renders (network view groups + values).
     let (status, view) = t.owner().get("/api/admin/settings?view=transcoder").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(view["view"], json!("transcoder"));

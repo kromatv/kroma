@@ -13,13 +13,9 @@ const surfaceVariants = sv({
   base: { radius: SURFACE_RADIUS },
   variants: {
     tone: {
-      /** The default card: one step up from the page. */
       plain: { bg: 'surface1' },
-      /** Two steps up, for a panel sitting ON a card. */
       raised: { bg: 'surface2' },
-      /** No fill, just an edge. For grouping without adding weight. */
       outline: { bg: 'transparent', border: 'border' },
-      /** Over artwork, where a solid fill would hide the image. */
       glass: { bg: 'tint/6', border: 'borderStrong' },
     },
     pad: {
@@ -62,8 +58,6 @@ function Surface({
   ...box
 }: Readonly<SurfaceProps>) {
   const { root } = surfaceVariants({ tone, pad: members ? 'none' : pad, elevated });
-  // Asked for here, so the layers land in the order a reader expects: recipe,
-  // then the caller's shorthands, then the one-off `style`.
   const { rest, asked } = useAskedStyle(box);
   const panel = (
     <Box {...rest} style={[root, members ? MEMBERS : null, asked, style]}>

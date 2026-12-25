@@ -1,8 +1,5 @@
-// Free pixel wheel-scrolling with snap-on-stop for the virtualised grid, which
-// cannot be a scroll container (its strip is translated and its focused row owns
-// that position). The fraction this returns is a fractional row index the strip
-// renders at without a transition; null hands the transform back to the row
-// transition, and that glide is the snap.
+// The grid's strip is translated, so it cannot be a scroll container: this returns a fractional
+// row, and null hands the strip back to the row transition.
 
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import type { View } from 'react-native';
@@ -10,7 +7,7 @@ import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { useWheelTravel } from '#ui/lib/pointer/wheel-pan.hook';
 import type { GridRows } from './grid-rows';
 
-// Long enough that an inertia tail's sparse final events don't each snap.
+// So an inertia tail's sparse events do not each snap.
 const SNAP_AFTER_MS = 160;
 
 /**
@@ -25,7 +22,7 @@ export function useWheelScroll(
   rowPitch: number,
 ): number | null {
   const [fraction, setFraction] = useState<number | null>(null);
-  // A wheel delivers faster than React re-renders, so the maths never reads state.
+  // A wheel is faster than React, so the maths never reads state.
   const frac = useRef(0);
   const active = useRef(false);
   const committed = useRef(0);

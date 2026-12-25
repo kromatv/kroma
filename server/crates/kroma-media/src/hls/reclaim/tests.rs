@@ -189,8 +189,6 @@ async fn the_budget_still_trims_when_the_survivors_alone_exceed_it() {
     );
 }
 
-// The idle list is drawn up, the lock is released for the pruning, and the
-// viewer presses play in that window.
 #[tokio::test]
 async fn a_session_revived_before_the_eviction_lands_is_spared() {
     let (s, _dir) = registry("revived", 8, &[("itA:copy:0:a0", DEAD)]).await;

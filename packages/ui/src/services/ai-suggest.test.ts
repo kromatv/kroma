@@ -1,11 +1,4 @@
 // @vitest-environment jsdom
-//
-// The "Suggestions IA" poll loop.
-//
-// The server generates the section lazily behind an LLM, so `null` means "still
-// working" rather than "nothing" - and the difference decides whether the
-// detail screen shows a spinner or gives up. The ceiling matters too: a model
-// that never answers must stop the loop rather than poll a television forever.
 
 import { ItemId, type Section } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
@@ -18,7 +11,6 @@ const OTHER_ITEM = ItemId.parse('item-2');
 
 const section = (items: unknown[] = [{ id: 'a' }]) => ({ title: 'For you', items }) as Section;
 
-/** A client answering a scripted sequence, repeating the last entry. */
 function clientServing(...pages: (Section | null)[]) {
   let at = 0;
   const aiSuggest = vi.fn(async () => pages[Math.min(at++, pages.length - 1)] ?? null);
@@ -45,8 +37,6 @@ describe('useAiSuggest', () => {
     expect(result.current.pending).toBe(false);
   });
 
-  // An empty section is a real answer - the model ran and found nothing - so
-  // the caller renders nothing instead of spinning forever.
   it('treats an empty section as a real answer, not as still-working', async () => {
     const { client } = clientServing(section([]));
     const { result } = renderHook(() => useAiSuggest(client, ITEM));
@@ -98,7 +88,6 @@ describe('useAiSuggest', () => {
     expect(result.current.pending).toBe(false);
   });
 
-  // A model that never answers must not keep a television polling all evening.
   it('gives up after the ceiling', async () => {
     const { client, aiSuggest } = clientServing(null);
     const { result } = renderHook(() => useAiSuggest(client, ITEM));
@@ -110,7 +99,6 @@ describe('useAiSuggest', () => {
     }
     expect(result.current.pending).toBe(false);
     expect(result.current.section).toBeNull();
-    // 1 immediate + 12 retries, and then it stops asking.
     expect(aiSuggest).toHaveBeenCalledTimes(13);
   });
 

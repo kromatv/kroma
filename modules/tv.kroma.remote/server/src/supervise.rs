@@ -80,8 +80,6 @@ impl RemoteAccess {
         });
     }
 
-    // Wires the child's stdout/stderr into the log ring. Does not touch shared
-    // start/running state (the caller does).
     pub(crate) async fn spawn_child(self: &Arc<Self>, token: String) -> Result<Child, String> {
         let bin = self.ensure_binary().await?;
         let child = spawn_tunnel(&bin, &token)

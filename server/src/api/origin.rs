@@ -147,12 +147,9 @@ fn may_read(origin: &str, named: &[String]) -> bool {
     !refused(origin, named)
 }
 
-// `null` is what a current engine reports for a document loaded off the device,
-// which is every packaged television shell, AND what any page on the web gets by
-// sandboxing an iframe. Nothing in the request tells the two apart, so it is
-// admitted and flagged rather than believed or refused; an operator who names it
-// in `KROMA_ALLOWED_ORIGINS` has taken that risk back and it is placed like any
-// other name.
+// `null` is what a packaged television shell reports, and what any page gets by sandboxing an
+// iframe. Nothing tells them apart, so it is admitted and flagged, unless the operator names it in
+// `KROMA_ALLOWED_ORIGINS`.
 fn may_announce(origin: &str, named: &[String]) -> Placement {
     let placed =
         named_by_operator(origin, named) || from_a_device(origin) || on_this_network(origin);
@@ -244,8 +241,6 @@ mod tests {
             read("null"),
             "a Samsung or LG set could not read its own answers"
         );
-        // Admitted, and flagged: nothing in the request separates the two, so
-        // the grant asks for what only a real screen can show.
         assert!(matches!(
             may_announce("null", NOBODY_NAMED),
             Placement::Unplaceable
@@ -298,14 +293,10 @@ mod tests {
 
     #[test]
     fn naming_null_is_how_an_operator_takes_the_risk_back() {
-        // Named, so it is placed outright and the grant asks for no check.
         let named = vec!["null".to_string()];
         assert!(matches!(may_announce("null", &named), Placement::Placed));
     }
 
-    // An `Origin` header is whatever the caller wrote. One that names no host at
-    // all must place nobody rather than fall through as "not an address I can
-    // rule out", which is how a permissive default gets written by accident.
     #[test]
     fn an_origin_with_no_host_is_on_nobodys_network() {
         assert!(!on_this_network("http://"));

@@ -25,14 +25,11 @@ export interface Bench {
 
 const ROUNDS = 5;
 
-/** Enough of a small component for the clock to read, and the same number for
- *  every one, since the first copy costs more than the next. */
+/** The first copy costs more than the next, so every scene draws the same number. */
 const COPIES = 4;
 
-/** Takes the place of a scene, so the next one appears on an empty page. */
 const BLANK: Scene = { id: '', render: () => null };
 
-/** How long `wanted` took to draw and to lay out, in milliseconds. */
 async function timed(bench: Bench, wanted: Pick<Draw, 'scene' | 'copies' | 'turn'>) {
   let started = 0;
   const begin = () => {

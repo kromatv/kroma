@@ -1,11 +1,5 @@
-// The markdown a story's documentation is written in, parsed into blocks and
-// inline spans. One pass, no dependency: remark and marked emit a DOM, and the
-// native workbench has none - everything here is rendered through <Text>/<Box>
-// by `docs.tsx`, so it works on every target the kit does, television included.
-//
-// The subset is what a component's documentation actually uses: paragraphs,
-// `#`/`##` headings, `-` lists, fenced code, links, **bold** and `code`.
-// Anything unclosed stays literal rather than eating the rest of the file.
+// No dependency: remark and marked emit a DOM, which a television does not have. What is not
+// closed stays literal.
 
 /** An inline span's kind. `link` is the only one carrying a `href`. */
 type Mark = 'plain' | 'bold' | 'code' | 'link';
@@ -23,35 +17,23 @@ type Block =
   | { kind: 'list'; items: string[] }
   | { kind: 'code'; code: string; lang?: string };
 
-// Scanned by hand rather than split on one alternation. A regex that looks for
-// a closing delimiter rescans from every position that could open one, which is
-// quadratic on a line of unclosed `[`, and no bound on the run expresses that to
-// the engine - it only caps how far each rescan goes. The scanner below reads
-// each character once and looks ahead a fixed window for the close, so the work
-// is bounded by construction.
-//
-// The window doubles as the real limit: an inline span longer than this is prose
-// that wanted a paragraph.
+// Scanned by hand, with a window for the closing mark: a pattern would scan again from every `[`.
 const SPAN = 400;
 
 const WHITESPACE = /\s/;
 
-// -1 when `needle` is not within a span's reach of `from`. The slice is what
-// bounds the search: `indexOf` alone would walk to the end of the line before
-// answering that it is not there.
+// Sliced, as `indexOf` alone would walk to the end of the line.
 function within(text: string, needle: string, from: number): number {
   const at = text.slice(from, from + SPAN + needle.length).indexOf(needle);
   return at === -1 ? -1 : from + at;
 }
 
-// The index just past a `` `code` `` opening at `at`, or -1.
 function codeSpan(text: string, at: number): number {
   const close = within(text, '`', at + 1);
   return close === -1 || close === at + 1 ? -1 : close + 1;
 }
 
-// The index just past a `**bold**` opening at `at`, or -1. A lone `*` inside is
-// not bold: `**a*b**` is three stars and a word, the way markdown reads it.
+// A lone `*` inside is not bold.
 function boldSpan(text: string, at: number): number {
   if (!text.startsWith('**', at)) {
     return -1;
@@ -156,8 +138,7 @@ function fencedBlock(line: string, lines: readonly string[], from: number): Fenc
     return null;
   }
   const end = closingFence(lines, from);
-  // An unclosed fence falls through and stays literal, so a stray ``` cannot
-  // swallow the rest of the page.
+  // So a stray ``` cannot swallow the rest of the page.
   if (end === -1) {
     return null;
   }

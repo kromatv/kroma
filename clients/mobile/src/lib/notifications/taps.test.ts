@@ -1,7 +1,3 @@
-// Tapping a push. The payload parsing is the part worth pinning: the two
-// services wrap our fields differently, and getting it wrong turns every action
-// button into a dead tap that looks like a server problem.
-
 import { BEARER, recordingClient } from '@kromatv/client/test';
 import { describe, expect, it } from 'vitest';
 import { handleTap, pushData } from './taps';
@@ -38,7 +34,7 @@ describe('pushData', () => {
   });
 
   it('reads actions that arrived as an encoded string (Android)', () => {
-    // Every FCM `data` value must be a string, so the list travels encoded.
+    // An FCM `data` value is a string.
     const d = pushData(notification({ id: 'n1', actions: JSON.stringify([APPROVE]) }));
     expect(d.actions).toEqual([APPROVE]);
   });

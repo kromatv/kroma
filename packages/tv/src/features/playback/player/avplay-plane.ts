@@ -1,4 +1,4 @@
-// AVPlay's coordinate space is the app's fixed 1920x1080 canvas.
+// AVPlay's coordinates are the app's 1920x1080 canvas.
 
 import type { PlaneRect } from '@kromatv/ui';
 import { bestEffort } from '#tv/features/playback/player/avplay-calls';

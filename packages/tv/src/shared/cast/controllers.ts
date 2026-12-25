@@ -8,12 +8,10 @@ import {
   useSyncExternalStore,
 } from 'react';
 
-// Shared and frozen, so `useSyncExternalStore` doesn't see a new array every
-// read and loop.
+// Shared, or `useSyncExternalStore` sees a new array on every read and loops.
 const NOBODY: readonly CastController[] = Object.freeze([]);
 
-// Not the controller id: that belongs to a socket, so a phone that reconnects
-// arrives under a new one and would be announced again.
+// Not the controller's id: a phone that reconnects has a new one and would be announced again.
 function who(controller: CastController): string {
   return `${controller.username}\u0000${controller.name}`;
 }

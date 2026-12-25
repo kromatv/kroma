@@ -18,7 +18,6 @@ import { useAuth } from '#web/shared/lib/providers/auth';
 interface SetupProps {
   step: SetupStep;
   start: SetupStart;
-  /** The furthest step the owner has been to. */
   reached: SetupStep;
   onStep: (step: SetupStep) => void;
   onStart: (start: SetupStart) => void;

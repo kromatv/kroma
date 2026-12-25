@@ -11,9 +11,7 @@ import { render } from '@testing-library/react';
 const blank = () => null;
 
 interface Visit {
-  /** The address the visitor opens, `/` when left out. */
   at?: string;
-  /** What every page is drawn in. */
   frame?: RouteComponent;
 }
 

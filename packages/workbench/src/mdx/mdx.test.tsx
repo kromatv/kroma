@@ -13,14 +13,9 @@ import { MDX_COMPONENTS, MdxDoc } from './mdx.component';
 
 afterEach(cleanup);
 
-// From the runner's root: under jsdom `import.meta.url` is an http URL, not a
-// file one.
+// Under jsdom `import.meta.url` is an http URL.
 const FIXTURE = join(process.cwd(), 'packages/workbench/src/mdx/kitchen-sink.fixture.mdx');
 
-// Which elements MDX decided to emit, read off a real compile of the fixture
-// rather than typed out here: MDX writes them as an object of `name: "name"`
-// pairs it then spreads the caller's `components` over, and that object IS the
-// list of intrinsics this document reaches for.
 async function elementsOf(path: string): Promise<string[]> {
   const compiled = await compileMdx(readFileSync(path, 'utf8'), path);
   const table = /const _components = \{([\s\S]{0,4000}?)\.\.\.props\.components/.exec(
@@ -32,9 +27,6 @@ async function elementsOf(path: string): Promise<string[]> {
   return [...table.matchAll(/(\w{1,64}): "\w{1,64}"/g)].map((pair) => pair[1] as string);
 }
 
-// Everything mdast-util-to-hast plus GFM can produce. The derived list above is
-// the real gate; this one is the floor, so an element the fixture stops
-// exercising is still caught.
 const EMITTABLE = [
   'a',
   'blockquote',
@@ -70,8 +62,6 @@ const EMITTABLE = [
 describe('the element map', () => {
   it('covers every element the fixture actually compiles to', async () => {
     const emitted = await elementsOf(FIXTURE);
-    // The fixture is the input to the gate: a document that exercised three
-    // constructs would pass vacuously.
     expect(emitted.length).toBeGreaterThanOrEqual(EMITTABLE.length);
     expect(emitted.filter((name) => !(name in MDX_COMPONENTS))).toEqual([]);
   });
@@ -85,15 +75,6 @@ describe('the element map', () => {
   });
 });
 
-// The elements above are the ones React Native has no renderer for: any of them
-// reaching the tree is a crash on a television, and silently fine in a browser.
-// So the assertion is made where a browser would have let it through.
-// Three elements are not in the sweep, because the KIT paints them itself on
-// the web and something else entirely on a television: <Img> is a real <img>
-// there and a React Native <Image> here, and <List> asks for the list roles,
-// which react-native-web answers with a real <ul> and <li>. Finding one of the
-// three says nothing about whether MDX's element was mapped; the two tests
-// above are what gate that.
 const PAINTED_BY_THE_KIT = new Set(['img', 'ul', 'li']);
 
 const htmlSweep = () => EMITTABLE.filter((name) => !PAINTED_BY_THE_KIT.has(name)).join(',');
@@ -113,14 +94,9 @@ describe('rendering a compiled document', () => {
     expect(text).toContain('<Box gap={8} />');
   });
 
-  // Every newline hast keeps is a bug waiting on a television: between blocks a
-  // string child of a view is an outright error, and inside a paragraph a soft
-  // wrap is a hard line break rather than the space a browser collapses it to.
-  // The rehype pass in @kromatv/bundler's mdx.mjs is what settles both.
   it('carries no newline outside a code block', async () => {
     const compiled = await compileMdx(readFileSync(FIXTURE, 'utf8'), FIXTURE);
-    // The lazy run is bounded: unbounded, a fixture that never closes the child
-    // makes every start position rescan the rest of the file.
+    // Bounded, or every start position rescans the file.
     const outsideCode = compiled.replace(
       /className: "language-\w{1,32}",\s{0,64}children: "[\s\S]{0,8000}?"\n/g,
       '',
@@ -134,8 +110,6 @@ describe('rendering a compiled document', () => {
   });
 });
 
-// The other spelling: the 71 stories that say what they are for in a string.
-// It goes through the same components, so it has the same guarantee.
 describe('an inline docs string', () => {
   const SOURCE = [
     '## A heading',

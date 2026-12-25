@@ -42,10 +42,9 @@ function sessionClient(accounts: Partial<KromaClient['accounts']> = {}) {
   return Object.assign(client, { setAuthToken: vi.fn(), setRefreshHandler: vi.fn() });
 }
 
-/** An API failure shaped the way the server sends it. */
 const apiError = (status: number, body?: unknown) => new KromaApiError(status, 'nope', body);
 
-/** In-memory device store: this runner has no localStorage. */
+/** No localStorage here. */
 const deviceStore = mapStore();
 const map = deviceStore.held;
 const testHost = createStyleTestHost({ deviceStore });
@@ -153,8 +152,6 @@ describe('boot', () => {
     expect(result.current.user?.id).toBe('u1');
   });
 
-  // The account stays REMEMBERED: a PIN profile, or a token that needs a fresh
-  // login, should land on the picker rather than be forgotten.
   it('drops to the picker when the boot exchange fails', async () => {
     saveSession(stored());
     const client = sessionClient({
@@ -513,8 +510,6 @@ describe('activate', () => {
     expect(out).toMatchObject({ needsPin: true });
   });
 
-  // A PIN added on another device leaves our cached `hasPin` stale, so the
-  // server's flag has to win - but the cached one is the fallback.
   it('asks for a PIN from the cached flag when the server sends none', async () => {
     const client = sessionClient({
       exchangeToken: vi.fn(async () => {
@@ -527,8 +522,6 @@ describe('activate', () => {
     expect(out).toMatchObject({ needsPin: true });
   });
 
-  // A dead token is NOT a PIN problem: asking for a PIN would loop the viewer
-  // through a prompt that can never succeed.
   it('does not ask for a PIN when the token itself is invalid', async () => {
     const client = sessionClient({
       exchangeToken: vi.fn(async () => {
@@ -577,8 +570,6 @@ describe('activate', () => {
     expect(out).toMatchObject({ retryAfter: 30 });
   });
 
-  // A server that never answered says nothing about the token: routing to a
-  // full re-login here strands a viewer whose wifi dropped for a second.
   it('reports a transport failure as unreachable rather than a dead token', async () => {
     const client = sessionClient({
       exchangeToken: vi.fn(async () => {
@@ -661,7 +652,6 @@ describe('apply', () => {
 });
 
 describe('switchProfile', () => {
-  // Re-LOCK, not forget: the next switch-in must ask for the PIN again.
   it('re-locks the access token and returns to the picker', async () => {
     saveSession(stored());
     const client = sessionClient();
@@ -815,8 +805,6 @@ describe('logout', () => {
     expect(loadSession()).toBeNull();
   });
 
-  // Best-effort: the server may be unreachable, and the viewer still expects
-  // to end up signed out locally.
   it('signs out even when the server revocation fails', async () => {
     saveSession(stored());
     const client = sessionClient({

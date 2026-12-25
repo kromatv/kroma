@@ -14,7 +14,6 @@ vi.mock('#tv/shared/providers/auth', () => ({
 vi.mock('#tv/shared/providers/connection', () => ({
   useConnection: () => ({ client: null, online: true }),
 }));
-// Late-mounting in its own right, and not what this file is about.
 vi.mock('#tv/shared/cast/cast-remotes.component', () => ({ CastRemotes: () => null }));
 
 const { TvTopNav } = await import('#tv/features/catalog/home/top-nav.component');
@@ -38,8 +37,6 @@ afterEach(cleanup);
 
 const LABELS = ['Back', 'Home', 'Max', 'Content'];
 
-// A focused control paints itself: the amber ring is a box-shadow, and the ones
-// that wear none over artwork answer with their focus scale.
 const lit = (): string[] => LABELS.filter((label) => wearsRing(screen.queryByLabelText(label)));
 
 async function press(key: string) {
@@ -59,7 +56,6 @@ function Capture() {
 
 describe('the browse top bar', () => {
   it('reaches Back before the pill, however late the button arrives', async () => {
-    // The bar as the outlet mounts it: once, above whichever screen is current.
     render(
       onScreen(
         <TvNavProvider screens={NO_SCREENS}>
@@ -71,8 +67,6 @@ describe('the browse top bar', () => {
     );
     expect(lit()).toEqual(['Content']);
 
-    // Home first, then a title: the bar does not remount, so this is where the
-    // Back button arrives.
     await act(async () => nav.go('movie', { item: { id: 'm1' } as never }));
 
     await press('ArrowUp');

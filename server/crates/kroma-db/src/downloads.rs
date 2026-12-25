@@ -108,9 +108,7 @@ mod tests {
         crate::testing::temp_pool("dl")
     }
 
-    // Insert a movie item with one file at `abs_path`, so the hint join has
-    // something to resolve against. `foreign_keys` is ON, so the parent library
-    // must exist first.
+    // The foreign keys are on, so the library comes first.
     fn seed_movie(pool: &TempPool, item_id: &str, abs_path: &str) {
         let conn = pool.get().unwrap();
         pool.sql(
@@ -147,7 +145,6 @@ mod tests {
         }
         assert!(acquired_file_present(&p.get().unwrap(), 1273221).unwrap());
         assert!(!acquired_file_present(&p.get().unwrap(), 949).unwrap());
-        // Upsert replaces the pinned id in place.
         set_file_tmdb(&p, path, 999).unwrap();
         let conn = p.get().unwrap();
         assert_eq!(acq_tmdb_for_item(&conn, "item-1").unwrap(), Some(999));
@@ -160,7 +157,6 @@ mod tests {
         seed_movie(&p, "item-a", "/lib/A/A.mkv");
         seed_movie(&p, "item-b", "/lib/B/B.mkv");
         set_file_tmdb(&p, "/lib/A/A.mkv", 111).unwrap();
-        // item-b has no hint -> absent from the map.
         let map = acq_tmdb_by_item(&p).unwrap();
         assert_eq!(map.get("item-a"), Some(&111));
         assert_eq!(map.get("item-b"), None);
@@ -216,9 +212,6 @@ mod tests {
 
     #[test]
     fn a_hint_for_a_path_no_file_scanned_yet_resolves_nothing() {
-        // The import may write the hint before the scan has indexed the file.
-        // Until a `files` row exists at that path, the join yields nothing (and
-        // must not error): the next scan lands the file and the id is adopted.
         let p = pool();
         set_file_tmdb(&p, "/lib/Pending/Pending.mkv", 42).unwrap();
         assert!(acq_tmdb_by_item(&p).unwrap().is_empty());

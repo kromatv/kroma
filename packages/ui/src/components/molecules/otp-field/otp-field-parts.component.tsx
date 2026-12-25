@@ -27,8 +27,7 @@ function Group({ children, ...box }: Readonly<OtpGroupProps>) {
   useOtpField('Group');
   const start = useContext(OtpGroupStartContext);
   return (
-    // The row is one control: the entry that owns the text lies under the
-    // slots, so nothing here may take the tap that belongs to it.
+    // Nothing here may take the tap: it belongs to the entry under the slots.
     <Box row align="center" gap={SLOT_GAP} pointerEvents="none" {...box}>
       {Children.map(children, (child, at) => (
         <OtpSlotIndexContext value={start + at}>{child}</OtpSlotIndexContext>
@@ -37,8 +36,6 @@ function Group({ children, ...box }: Readonly<OtpGroupProps>) {
   );
 }
 
-// A filled slot reads as filled even while it is also the active one: the
-// character is the stronger signal.
 function slotState(slot: OtpSlotState): 'filled' | 'active' | 'empty' {
   if (slot.char != null) {
     return 'filled';

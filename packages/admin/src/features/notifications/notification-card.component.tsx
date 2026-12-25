@@ -49,16 +49,11 @@ interface NotificationCardProps {
   event: NotificationEvent;
   src: string | null;
   unread: boolean;
-  /** The strongest line: what this notification says that no other does. */
   news: ReactNode;
-  /** Quietens the news for a row already read, or for a composer preview with
-   *  nothing typed into it yet. */
   newsTone?: ColorToken;
   detail?: ReactNode;
   detailTone?: ColorToken;
-  /** The quiet line under them: the kind of news and when it came. */
   about: ReactNode;
-  /** One more quiet line, for who settled it or how long it repeated. */
   note?: ReactNode;
 }
 

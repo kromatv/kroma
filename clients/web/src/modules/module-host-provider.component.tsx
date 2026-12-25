@@ -34,9 +34,7 @@ export function ModuleHostProvider({ children }: Readonly<{ children: ReactNode 
     [moduleRegistry, remotes],
   );
 
-  // A module is visible only when the backend lists it AND it is enabled: a
-  // compile-time-bundled UI may have no installed backend at all. The same
-  // cache entry the runtime read the remotes from, so the list is fetched once.
+  // A bundled interface may have no server half installed.
   const { data: manifest } = useQuery({ ...modulesQuery(client), enabled: host != null });
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- revision re-reads the registry ids after an install/uninstall
   const disabledIds = useMemo(
@@ -44,8 +42,7 @@ export function ModuleHostProvider({ children }: Readonly<{ children: ReactNode 
     [manifest, revision, moduleRegistry],
   );
 
-  // The arrays hold stable lazy component refs, so panels don't retry into a
-  // Suspense loop under the compiler.
+  // A new lazy component on each render would suspend for ever.
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentional re-run key; revision re-snapshots contributions after an install/uninstall
   const contrib = useMemo(
     () => (host ? moduleContributions(moduleRegistry) : NO_CONTRIBUTIONS),

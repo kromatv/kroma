@@ -1,13 +1,4 @@
 // @vitest-environment jsdom
-//
-// The native half of the splash drift. Two things are pinned, both of them the
-// reason this half is written the way it is rather than the obvious way:
-//
-// the transform array is MEMOISED, because handing <Animated.View> a fresh one
-// re-attaches the whole node graph across the bridge, mid-animation, on every
-// render of whatever holds the backdrop; and the scale is a plain number rather
-// than a third interpolation, because a scale in flight makes the compositor
-// re-rasterise a full-screen still on every frame it moves.
 
 import { renderHook } from '@testing-library/react';
 import { Animated } from 'react-native';
@@ -29,8 +20,7 @@ describe('useDrift (native)', () => {
         { scale: number },
       ];
     };
-    // React Native cannot interpret a percentage inside a transform, so the
-    // fractions are multiplied out here where the web half leaves them to CSS.
+    // React Native reads no percentage in a transform.
     expect(style.transform[0].translateX._config.outputRange).toEqual([40, -40]);
     expect(style.transform[1].translateY._config.outputRange).toEqual([15, -15]);
     expect(style.transform[2].scale).toBe(1.12);
@@ -38,7 +28,6 @@ describe('useDrift (native)', () => {
 
   it('holds the scale still rather than animating it', () => {
     const style = drift().result.current as unknown as { transform: [unknown, unknown, unknown] };
-    // A number, not an interpolation: an animated scale re-rasterises the layer.
     expect(typeof (style.transform[2] as { scale: unknown }).scale).toBe('number');
   });
 

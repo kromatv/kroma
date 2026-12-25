@@ -22,8 +22,7 @@ interface CatalogFile {
   readonly catalog: Catalog;
 }
 
-// Written out in full and cast in place: Vite finds `import.meta.glob(...)` by
-// matching the literal text, and this package keeps `vite/client` types out.
+// In full: Vite finds `import.meta.glob(...)` by its text.
 const ON_DISK = (import.meta as unknown as GlobHost).glob('./*/**/*.json', {
   eager: true,
   import: 'default',

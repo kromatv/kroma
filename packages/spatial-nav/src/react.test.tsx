@@ -40,7 +40,6 @@ function press(direction: Direction) {
   });
 }
 
-/** Each tile is its own testID until it takes the focus, when it becomes `lit`. */
 function Tile({ id, autoFocus = false }: Readonly<{ id: string; autoFocus?: boolean }>) {
   const item = (
     <NavigatorItem>{({ focused }) => <View testID={focused ? 'lit' : id} />}</NavigatorItem>

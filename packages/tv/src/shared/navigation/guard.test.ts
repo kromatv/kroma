@@ -22,13 +22,11 @@ describe('resolveRedirect', () => {
   });
 
   it('lets the first matching rule win over later ones', () => {
-    // Both rules match (no server AND not authed) but the server rule comes first.
     expect(resolveRedirect(RULES, { hasServer: false, authed: false }, 'login')).toBe('setup');
   });
 
   it('falls through to a later rule when earlier rules do not apply', () => {
     expect(resolveRedirect(RULES, { hasServer: true, authed: false }, 'home')).toBe('login');
-    // 'setup' is allowed by the login rule, so staying is fine.
     expect(resolveRedirect(RULES, { hasServer: true, authed: false }, 'setup')).toBeNull();
   });
 

@@ -1,9 +1,5 @@
-// The end screen's entrance, web (Tizen / webOS / desktop / browser).
-//
-// A CSS transition rather than Animated: react-native-web has no native driver,
-// so an Animated value there is a rAF loop writing an inline style every frame.
-// The rest state is painted for one frame first, since a transition needs
-// somewhere to come from.
+// A CSS transition: react-native-web has no native driver. The rest state is drawn for one frame
+// first, so the transition has somewhere to come from.
 
 import { useEffect, useState } from 'react';
 import { ease } from '#ui/lib/motion/ease';

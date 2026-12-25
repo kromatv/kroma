@@ -55,9 +55,6 @@ fn movie_scope_ignores_the_air_date_gate() {
 
 #[test]
 fn a_season_still_airing_scopes_to_its_aired_episodes() {
-    // No pack exists mid-airing and an unaired episode is on no indexer, so
-    // neither is worth a round trip. Without this a 24-episode season
-    // narrowed into 25 serial sweeps, more than the whole request costs.
     let rows = vec![
         ep(1, 1, Some("2026-07-01")),
         ep(1, 2, Some("2026-07-22")),
@@ -96,8 +93,6 @@ fn a_finished_season_scopes_to_the_pack_then_every_episode() {
 
 #[test]
 fn a_scope_the_request_kind_cannot_take_searches_nothing() {
-    // `?scope=movie` on a show used to take an episode row as its sample and
-    // file the result into the movie library with an empty ledger.
     let rows = vec![ep(1, 1, None)];
     assert!(
         targets_for_scope(RequestKind::Show, &rows, "2026-07-16", SearchScope::Movie)

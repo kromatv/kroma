@@ -10,8 +10,7 @@ interface NumberEntryOptions extends NumberBounds {
 
 function useFollowedText(value: number) {
   const [text, setText] = useState(() => String(value));
-  // Adjusted during render, not in an effect, so an outside change (a reset
-  // button, a poll) lands without a frame of the stale number.
+  // While drawing and not in an effect, so an outside change shows no frame of the old number.
   const [seen, setSeen] = useState(value);
   if (value !== seen) {
     setSeen(value);
@@ -51,8 +50,7 @@ export function useNumberEntry({ value, onValueChange, step = 1, ...bounds }: Nu
 
   const settle = () => show(readNumber(text) ?? value);
 
-  // Stable: it is both steppers' `onPress`, and a fresh one per value
-  // re-rendered the two buttons that had not changed.
+  // Stable, or both steppers draw again on every value.
   const nudge = useStableCallback((direction: -1 | 1) =>
     show(snapTo(value + direction * step, step)),
   );

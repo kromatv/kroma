@@ -1,11 +1,4 @@
-/**
- * Shared style atoms for the settings sub-panels. A row is a <Focusable>, so its
- * ring and lift are the kit's; its `':focus'` is the wash it adds.
- *
- * One live set rather than a constant per name: `styles()` re-resolves against
- * the active theme, so the focus ring and the inks follow a swap. A bag of
- * module constants would keep the palette of module-load time.
- */
+/** A live set, not constants: `styles()` resolves against the active theme. */
 
 import { styles } from '#ui/core';
 

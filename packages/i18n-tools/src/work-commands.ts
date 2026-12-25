@@ -31,8 +31,6 @@ function todoFor(
   return work;
 }
 
-// The first `limit` messages across the sets, so a translator can take a
-// language a sitting at a time.
 function firstOf(
   work: Readonly<Record<string, Record<string, TodoEntry>>>,
   limit: number,

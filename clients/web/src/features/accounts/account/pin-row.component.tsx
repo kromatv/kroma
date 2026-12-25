@@ -1,6 +1,3 @@
-// The account's profile-lock PIN, which gates switching into this profile on a
-// shared device. It is not the login credential.
-
 import { useT } from '@kromatv/ui';
 import { Button, Row, Switch } from '@kromatv/ui/kit';
 import { useState } from 'react';

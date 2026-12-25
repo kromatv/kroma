@@ -96,7 +96,6 @@ describe('edgeWidth', () => {
   it('is a fraction of the row, so one number is not wrong at both sizes', () => {
     expect(edgeWidth(1920)).toBe(288);
     expect(edgeWidth(560)).toBe(88);
-    // The share, not a constant: a wider row gets a wider fade.
     expect(edgeWidth(1200)).toBeGreaterThan(edgeWidth(700));
   });
 
@@ -104,7 +103,6 @@ describe('edgeWidth', () => {
     expect(edgeWidth(200)).toBe(88);
     expect(edgeWidth(0)).toBe(88);
     expect(edgeWidth(4000)).toBe(300);
-    // And never more than a fifth of the row it is fading.
     for (const row of [560, 700, 1000, 1400, 1920]) {
       expect(edgeWidth(row) / row).toBeLessThan(0.2);
     }

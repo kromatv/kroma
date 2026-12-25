@@ -1,26 +1,19 @@
-// How much an MSE engine buffers, and how much of that the playhead can reach.
-// One module because the two answers share a number: the readout bridges exactly
-// the holes the engines are configured to skip, so neither can drift from the other.
+// One module: the readout bridges exactly the holes the engines skip.
 
 import type { MediaItem } from '@kromatv/client/media';
 
-// A remux is segmented at real keyframes while its AAC frames are a fixed
-// 21.33 ms, so ffmpeg's fMP4 output leaves sub-frame holes at segment boundaries
-// that no player can append over. Holes up to this wide are skipped rather than
-// waited on.
+// Segments are cut on keyframes and AAC frames last 21.33 ms, so ffmpeg leaves small holes no
+// player can append over.
 const SKIPPABLE_GAP_SEC = 0.5;
 
-// A SourceBuffer's real ceiling belongs to the user agent, not to us, and a goal
-// that does not fit costs the whole film in evict-and-re-append. So the goal is a
-// byte budget converted to seconds per title, and the budget is hls.js's own
-// default: the figure it ships as safe on every device it runs on, which here
-// includes televisions with far less to spare than a desktop.
+// A goal that does not fit makes the browser drop and load the film again, so it is a number of
+// bytes: hls.js's own default, safe on televisions too.
 const BUDGET_BYTES = 60 * 1000 * 1000;
 const MIN_FORWARD_SEC = 20;
 const MAX_FORWARD_SEC = 120;
 const MIN_BACK_SEC = 10;
 const MAX_BACK_SEC = 60;
-// What a title runs at when the catalogue has no size to divide: a 1080p web-dl.
+// A 1080p web download, for a title with no size.
 const ASSUMED_BITRATE_BPS = 8_000_000;
 
 /** The film (s) Shaka holds before it plays on, at the start and after a wait. */
@@ -57,8 +50,7 @@ export function bufferPlan(bitrateBps?: number | null): BufferPlan {
   };
 }
 
-// The file the master is remuxed from is the item's own default, which is what
-// the server picks when the URL names none.
+// What the server picks when the URL names no file.
 function remuxedFile({ files, defaultFileId }: MediaItem) {
   return files?.find((file) => file.id === defaultFileId) ?? files?.[0];
 }
@@ -102,9 +94,8 @@ export function reachableBufferEnd(ranges: TimeRanges, t: number): number {
   return Number.isNaN(end) ? 0 : end;
 }
 
-// A seek target may sit a hair before a range (rounding on a keyframe cut), but
-// must sit well inside its far edge: landing on the end leaves nothing to play
-// on from, which on a growing playlist is a stall at the production edge.
+// A target may sit just before a range, but well inside its end: landing there leaves nothing to
+// play.
 const SEEK_HEAD_SEC = 0.1;
 const SEEK_TAIL_SEC = 0.3;
 

@@ -23,9 +23,8 @@ export interface AudioOption {
 type Translate = ReturnType<typeof useT>;
 type NativeAudio = Engine['localAudio'][number];
 
-// The language refined by the variant in the track's title ('fre' + "VFF …" ->
-// 'fr-FR'), so picking the France dub never auto-picks the Quebec one on the
-// next title.
+// Refined by the track's title ("VFF"), so the France dub never picks the Quebec one on the next
+// title.
 function streamedOption(t: Translate, track: AudioTrack, position: number): AudioOption {
   return {
     index: track.index,
@@ -35,9 +34,6 @@ function streamedOption(t: Translate, track: AudioTrack, position: number): Audi
   };
 }
 
-// What the server knows of a track of the file: the one track of its language,
-// or the one at its place when the language says nothing more. A place whose
-// language contradicts the file's is no match.
 function knownTrack(
   native: NativeAudio,
   position: number,
@@ -132,7 +128,6 @@ function subtitleName(t: Translate, { label, language, index }: SubView): string
   return label?.trim() || langName(t, language) || `#${index + 1}`;
 }
 
-/** The title the file gives a track, unless it only repeats the name. */
 function ownSubtitleTitle({ title }: SubView, name: string): string | undefined {
   const own = title?.trim();
   return own?.toLocaleLowerCase() === name.toLocaleLowerCase() ? undefined : own;

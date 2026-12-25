@@ -1,6 +1,4 @@
-// The device picker as the PLAYER shows it: the same list in the player's own
-// shell, which is a plain <Modal>, because this screen is a native
-// fullScreenModal and @gorhom's sheet renders behind it.
+// A plain <Modal>: the player is a native fullScreenModal, and @gorhom's sheet renders behind it.
 
 import { usePlayOn } from '@kromatv/app';
 import type { DeviceId } from '@kromatv/client';
@@ -19,7 +17,6 @@ interface CastPanelProps {
   onClose(): void;
   item: MediaItem;
   positionMs(): number;
-  /** Whether an AirPlay screen has the picture now. */
   airPlay: boolean;
   onHanded(): void;
 }
@@ -38,7 +35,6 @@ export function CastPanel(props: Readonly<CastPanelProps>) {
   };
   return (
     <PlayerPanel visible={visible} onClose={onClose}>
-      {/* Never "this device": the player IS this device. */}
       <CastDeviceList onPick={(id) => void pick(id)} offerLocal={false} more={airPlayRow(props)} />
     </PlayerPanel>
   );

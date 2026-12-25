@@ -80,9 +80,6 @@ mod tests {
 
     #[test]
     fn splash_captions_a_title_in_the_asked_for_locale() {
-        // The one catalogue read served without a session, so the caption has
-        // to be localised from the stored translation rather than from whatever
-        // the scan happened to name the file.
         let p = pool();
         {
             let conn = p.get().unwrap();
@@ -153,7 +150,6 @@ mod tests {
 
     #[test]
     fn splash_only_offers_titles_that_have_a_backdrop() {
-        // The splash IS the backdrop; a title without one would be a blank slide.
         let p = pool();
         {
             let conn = p.get().unwrap();

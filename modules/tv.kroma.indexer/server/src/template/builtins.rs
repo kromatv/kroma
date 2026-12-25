@@ -115,12 +115,10 @@ mod tests {
 
     #[test]
     fn replace_not_and_or() {
-        // Cardigann funcs are input-first: replace <input> <old> <new>.
         assert_eq!(
             render(r#"{{ replace "hello" "l" "L" }}"#, &Context::default()),
             "heLLo"
         );
-        // not inverts truthiness of a bool config.
         assert_eq!(
             render(
                 "{{ if not .Config.freeleech }}Y{{ else }}N{{ end }}",
@@ -128,19 +126,16 @@ mod tests {
             ),
             "Y"
         );
-        // or returns the first truthy arg (fallback for a missing field).
         assert_eq!(
             render(r#"{{ or .Config.missing "fb" }}"#, &Context::default()),
             "fb"
         );
-        // and returns the first falsy arg.
         assert_eq!(render(r#"{{ and "a" "" }}"#, &Context::default()), "");
     }
 
     #[test]
     fn comparisons_numeric_and_lexicographic() {
         let d = Context::default();
-        // Both parse as numbers -> numeric comparison.
         assert_eq!(
             render(r#"{{ if lt "5" "10" }}Y{{ else }}N{{ end }}"#, &d),
             "Y"
@@ -157,7 +152,6 @@ mod tests {
             render(r#"{{ if ge "5" "6" }}Y{{ else }}N{{ end }}"#, &d),
             "N"
         );
-        // Non-numeric -> lexicographic comparison.
         assert_eq!(
             render(r#"{{ if lt "apple" "banana" }}Y{{ else }}N{{ end }}"#, &d),
             "Y"

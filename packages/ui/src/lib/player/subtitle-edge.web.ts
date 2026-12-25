@@ -1,7 +1,3 @@
-// The CEA-708 subtitle edge treatments, web: drawn as the standard describes,
-// via comma-separated text shadows. The background is a separate CEA-708 layer
-// (subtitle-appearance.ts), not an edge treatment.
-
 import type { TextStyle } from 'react-native';
 import type { SubEdge } from '#ui/components/organisms/player/lib/subtitle-appearance';
 

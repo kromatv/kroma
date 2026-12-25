@@ -1,6 +1,3 @@
-// Offline download affordance: idle arrow, live progress ring, done check.
-// Long-press (or tap when done) removes the download.
-
 import type { MediaItem } from '@kromatv/client/media';
 import { Box, Icon, IconButton, styles } from '@kromatv/ui/kit';
 import type { DownloadState } from '#mobile/lib/downloads';

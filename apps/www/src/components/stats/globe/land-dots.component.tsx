@@ -4,8 +4,7 @@ import { useEffect, useState } from 'react';
 import { Color } from 'three';
 import { decodeLand } from '#site/lib/geo';
 
-// CSS pixels for a dot facing the camera, on a globe this tall; a smaller globe
-// gets proportionally smaller dots so the lattice keeps its spacing.
+// CSS pixels, on a globe this tall; a smaller one gets smaller dots.
 const DOT_PX = 3.4;
 const REFERENCE_HEIGHT = 560;
 
@@ -20,8 +19,8 @@ void main() {
   gl_PointSize = uSize * mix(0.6, 1.0, vFacing);
 }`;
 
-// The colorspace include is what every built-in material ends with; without it
-// a raw shader writes linear values into an sRGB canvas and the ink goes dark.
+// Without the colorspace include, a raw shader writes linear values into an sRGB canvas, and the
+// ink goes dark.
 const FRAGMENT = /* glsl */ `
 uniform vec3 uColor;
 varying float vFacing;

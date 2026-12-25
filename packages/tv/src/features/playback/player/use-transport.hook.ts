@@ -32,9 +32,8 @@ export function useTransport({ engineRef, durationSec, setCur }: TransportParts)
   const seekTo = useCallback(
     (absSec: number) => {
       const target = seekTarget(runtime(), absSec);
-      // The gesture drops its preview on commit, so without this the bar snaps back to
-      // the old `cur` for a whole HLS re-anchor. Safe: a replaced player's timeUpdates
-      // are dropped.
+      // The gesture drops its preview on commit, and the bar would snap back while the stream
+      // loads.
       setCur(target);
       engineRef.current?.seekTo(target);
       setSeekNonce((n) => n + 1);

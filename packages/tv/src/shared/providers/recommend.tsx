@@ -97,8 +97,7 @@ export function RecommendProvider({ children }: Readonly<{ children: ReactNode }
   const value = useHomeRows();
   const { sections } = value;
 
-  // Mirror the rows into the Android TV / Google TV launcher home, guarded on the
-  // serialized payload so render churn does not re-push. No-op without a backend.
+  // The same payload is not pushed again.
   const lastPushed = useRef<{ backend: typeof launcher; json: string } | null>(null);
   useEffect(() => {
     if (!launcher || !client) {
@@ -108,7 +107,7 @@ export function RecommendProvider({ children }: Readonly<{ children: ReactNode }
     if (lastPushed.current?.backend === launcher && json === lastPushed.current.json) {
       return;
     }
-    // An empty push is only meaningful as a clear after something was published.
+    // An empty push only clears what was published before.
     if (json === '[]' && lastPushed.current === null) {
       return;
     }

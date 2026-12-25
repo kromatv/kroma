@@ -14,7 +14,7 @@ export interface SubView {
   ai?: boolean;
 }
 
-// High enough that a generated track never collides with one of the film's.
+// High enough never to meet one of the film's tracks.
 const FIRST_GENERATED = 1000;
 
 /** The tracks of the film the player can draw: the text ones, under the index the

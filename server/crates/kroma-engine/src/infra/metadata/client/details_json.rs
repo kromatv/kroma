@@ -223,19 +223,16 @@ mod tests {
         cast.sort_by_key(|m| m.order.unwrap_or(u32::MAX));
         assert_eq!(cast[0].name, "Alpha");
         assert_eq!(cast[0].character.as_deref(), Some("A"));
-        // Empty character strings are dropped during the Metadata mapping.
         assert_eq!(cast[2].character.as_deref(), Some(""));
     }
 
     #[test]
     fn collects_movie_and_tv_keywords() {
-        // Movies nest under `keywords`.
         let movie: Keywords = serde_json::from_str(
             r#"{"keywords":[{"id":1,"name":"road movie"},{"id":2,"name":"summer"}]}"#,
         )
         .unwrap();
         assert_eq!(collect_keywords(movie), vec!["road movie", "summer"]);
-        // Shows nest under `results`.
         let tv: Keywords =
             serde_json::from_str(r#"{"results":[{"id":3,"name":"dystopia"}]}"#).unwrap();
         assert_eq!(collect_keywords(tv), vec!["dystopia"]);

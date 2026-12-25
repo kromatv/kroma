@@ -1,8 +1,5 @@
 import type { SessionStorage } from '@kromatv/client';
-// Reactive layer over devicePref: ONE shared, subscribable value per stored
-// preference, so every mounted consumer (a menu row, the on-screen keyboard,
-// the player) sees a change the moment any of them writes it. localStorage has
-// no same-tab change events, so writes notify the in-process listeners here.
+// localStorage tells the same tab nothing, so a write tells every reader here.
 
 import { createContext, useSyncExternalStore } from 'react';
 import { clientHardware } from '#tv/shared/device/client-hardware';
@@ -86,8 +83,7 @@ export type ArtworkQuality = keyof typeof ARTWORK_SCALE;
 
 const LOW_MEMORY_GB = 2;
 
-// Hardware adapters are selected by the bundler, before this module loads.
-// Total RAM is immutable, so probe once without a late-registration latch.
+// The total never changes, so it is read once.
 const MEMORY_GB = clientHardware().memoryGb;
 function defaultArtworkQuality(): ArtworkQuality {
   return MEMORY_GB !== null && MEMORY_GB > LOW_MEMORY_GB ? 'full' : 'high';

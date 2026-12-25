@@ -60,8 +60,7 @@ export function ProfileTile({
   );
 }
 
-// Solid surface, never a translucent one: an alpha background lets the avatar
-// gradient bleed through and muddies the icon.
+// Solid: an alpha background lets the avatar's gradient through.
 function LockBadge({ label }: Readonly<{ label: string }>) {
   return (
     <Box

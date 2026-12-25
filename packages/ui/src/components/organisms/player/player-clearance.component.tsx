@@ -27,9 +27,6 @@ function PlayerClearance({ top, bottom, children }: Readonly<PlayerClearanceProp
   return <ClearanceContext value={clearance}>{children}</ClearanceContext>;
 }
 
-/** What the player drew over the picture: whether its controls are `shown`, how
- *  high they reach from the `bottom`, and the skip pill of an `intro`, `lift`
- *  above it. */
 interface ControlsClearanceProps {
   shown: boolean;
   bottom: number;

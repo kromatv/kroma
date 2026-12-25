@@ -16,8 +16,7 @@ const QUALITY_LABEL: Record<GenQuality, MessageKey> = {
   accurate: 'player.subQualityAccurate',
 };
 
-// The language named in the reader's own language. `label` is not for
-// reading: it is the track name the server resolves back to a language.
+// `label` is not for reading: the server resolves it back to a language.
 function spoken(t: Translate, lang: SpokenLang): string {
   const key = langKey(lang.code);
   return key ? t(key) : lang.label;

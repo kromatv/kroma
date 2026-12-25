@@ -34,9 +34,6 @@ export function transferMetaOf(task: Pick<DownloadTask, 'metadata'>): TransferMe
   return meta.success ? { ...meta.data, fileUri: currentPath(meta.data.fileUri) } : null;
 }
 
-// Raw original only when everything in it plays offline on this device and
-// every track is kept; otherwise the server remuxes, narrowing codecs to what
-// this device decodes and tracks to the ones asked for.
 const takesRaw = ({ item, audio, size }: TransferOrder) =>
   audio === null && size === undefined && canRawDownload(item);
 
@@ -49,15 +46,13 @@ function buildMeta(order: TransferOrder): TransferMeta {
   return {
     item,
     raw,
-    // The remux stream is chunked (no Content-Length); the source file size is a
-    // solid estimate since video bytes are copied verbatim.
+    // The remux is chunked, with no Content-Length; the video is copied, so the source's size is
+    // close.
     estimatedTotal: small ? null : sourceBytes(item),
     fileUri: mediaPath(item.id, raw ? extensionOf(item) : 'mp4'),
   };
 }
 
-// The file the server makes holds only the audio tracks it says it kept, and
-// once made ahead its size is exact.
 function settledMeta(meta: TransferMeta, settled: SettledDownload): TransferMeta {
   const item = withKeptAudio(meta.item, settled.audio ?? null);
   return settled.status === 'ready'

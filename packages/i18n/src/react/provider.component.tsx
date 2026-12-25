@@ -27,9 +27,7 @@ export function I18nProvider({
   onLocaleChange,
   children,
 }: Readonly<I18nProviderProps>) {
-  // One subscription for the whole tree. `useT` is called from hundreds of
-  // components, and a store watch in each of them would mean a set insert per
-  // mount for something that changes only when a module registers a catalog.
+  // One subscription for the tree: `useT` is called from hundreds of components.
   const version = useSyncExternalStore(i18n.subscribe, i18n.version, i18n.version);
   const override = useSyncExternalStore(
     onOverridesChange,
@@ -37,18 +35,13 @@ export function I18nProvider({
     localeOverrideOnServer,
   );
   const active = (override as Locale | null) ?? locale;
-  // During render, not in an effect: the children render right after this and
-  // suspend on what is in flight, so the fetches have to be started first.
+  // During render: the children suspend on what is in flight, so the fetches start first.
   i18n.warm(active);
-  // A shell that passes an inline handler would otherwise rebuild the
-  // translator on every render of this provider, and a caller holding it in a
-  // dependency list would re-run with it.
+  // An inline handler would rebuild the translator on every render.
   const change = useRef(onLocaleChange);
   useEffect(() => {
     change.current = onLocaleChange;
   });
-  // The dev tools reach an engine they were never handed, so the engine says
-  // what it can render rather than being read out of the app's own table.
   useEffect(() => {
     const app = { codes: i18n.locales(), resolved: locale };
     installAppLocales(app);

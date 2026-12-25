@@ -3,9 +3,6 @@
 use kroma_module_manifest::CoreSchema;
 use kroma_module_supervisor::{Accept, Source, Supervisor, SupervisorConfig};
 
-// The contract THIS build speaks, so a bump to it does not read as four broken
-// tests: only the two that are deliberately about an older bundle spell a
-// version of their own.
 pub fn current(body: &str) -> String {
     format!(
         r#"{{ "schemaVersion": {}, {body} }}"#,

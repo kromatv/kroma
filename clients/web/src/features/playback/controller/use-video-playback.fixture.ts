@@ -17,8 +17,7 @@ export const H = {
   mseCaps: { caps: 'mse' },
   safariCaps: { caps: 'safari' },
   frame: { current: null as HTMLDivElement | null },
-  // A STABLE client reference: the resume effect keys on client identity, so a
-  // fresh object each render would loop and clobber `anchor`.
+  // A stable client: the resume effect keys on it, and would loop on a new one.
   client: { playback: { itemProgress } },
   route: createRoute('https://home.kroma.example'),
 };
@@ -67,9 +66,7 @@ export async function settle() {
   await act(() => ticks(8));
 }
 
-// The engine override is persisted per device, so without a fresh store each
-// test inherits whatever the last `setEnginePref` left behind - which decides
-// `decision.kind`, and with it half of what this suite asserts.
+// The override is stored per device, so each test gets a store of its own.
 function memoryStorage(): Storage {
   const map = new Map<string, string>();
   return {

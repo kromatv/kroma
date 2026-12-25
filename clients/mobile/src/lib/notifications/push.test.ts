@@ -76,16 +76,11 @@ describe('why push might be unavailable', () => {
   });
 
   it('reports a permission the app can no longer ask about', async () => {
-    // Terminal from inside the app: iOS prompts once, so the reader has to
-    // change it in Settings - which is what the copy for this blocker says.
     notifications.getPermissionsAsync.mockResolvedValue({ status: 'denied' });
     expect(await nativePush.blocker()).toBe('denied');
   });
 
   it('does NOT refuse a simulator up front', async () => {
-    // A simulator shows the dialog perfectly well and on iOS 16+ registers for
-    // real. Only minting may fail, which `subscribe` reports once it has tried;
-    // refusing here would hide the prompt from the devices most testing uses.
     expect(await nativePush.blocker()).toBeNull();
   });
 });
@@ -117,9 +112,6 @@ describe('turning push on', () => {
   });
 
   it('reports a real device that cannot mint a token as unsupported', async () => {
-    // `expo-device` says this is real hardware, so "use a real phone" would be
-    // the wrong thing to tell the reader - the blocker names the device, not the
-    // simulator. Both paths fail to mint; only the message differs.
     notifications.getDevicePushTokenAsync.mockRejectedValue(new Error('no APNs'));
     await expect(nativePush.subscribe({ applicationServerKey: '' })).rejects.toThrow('unsupported');
     expect(relay.grantFor).not.toHaveBeenCalled();
@@ -230,8 +222,6 @@ describe('the labels handed to the OS', () => {
 
 describe('turning push off', () => {
   it('names the grant the server actually stored', async () => {
-    // Minting a fresh one here would return a different blob, the server would
-    // delete nothing, and a phone the reader believes is silent keeps buzzing.
     expect(await nativePush.endpoint()).toBe('v1.sealed');
     expect(relay.grantFor).not.toHaveBeenCalled();
   });

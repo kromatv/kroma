@@ -1,9 +1,5 @@
-// How a container learns WHICH of its items took the focus.
-//
-// A navigator node answers a coarser question - the focus is somewhere inside
-// me - so a row that has to know which tile would need a node per tile. A
-// virtualised row's tiles are already the nodes, and this saves it a second
-// registration each.
+// A navigator node only says that the focus is somewhere inside it. The tiles of a virtual row are
+// nodes already, so this spares them a second registration.
 
 import { createContext, type ReactNode, useContext, useMemo } from 'react';
 
@@ -28,7 +24,6 @@ type ReporterProps = Readonly<
  *  so the context value stays put across re-renders of the row. */
 function FocusReporter(props: ReporterProps) {
   const { onFocus, index, children } = props;
-  // Stable per item, or every focus change re-renders every tile in the window.
   const value = useMemo<Report>(
     () => (index === undefined ? onFocus : () => onFocus(index)),
     [onFocus, index],

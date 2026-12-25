@@ -1,5 +1,5 @@
 import { SettingsSection } from '@kromatv/app';
-import { formatBuildDate, LOCALES, localeLabel } from '@kromatv/core';
+import { commitLabel, formatBuildDate, localeLabel, LOCALES, repoLabel } from '@kromatv/core';
 import { SettingLine } from '@kromatv/module-sdk';
 import { useFormat } from '@kromatv/ui';
 import { type IconName, ListRow, styles, Switch, ThemeSwitch } from '@kromatv/ui/kit';
@@ -9,7 +9,7 @@ import { Alert, Linking, ScrollView } from 'react-native';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { ValueRow } from '#mobile/components/settings/value-row.component';
 import { Screen } from '#mobile/components/ui';
-import { buildInfo, commitLabel, repoLabel } from '#mobile/lib/build-info';
+import { buildInfo } from '#mobile/lib/build-info';
 import { useLeftBehind } from '#mobile/lib/downloads/left-behind.hook';
 import { useOnlyMyAudio } from '#mobile/lib/downloads/only-my-audio.hook';
 import { useI18n, useT } from '#mobile/lib/i18n';
@@ -175,15 +175,15 @@ const visit = (url: string) => () => void Linking.openURL(url).catch(() => undef
 function useBuildFacts(): Fact[] {
   const t = useT();
   const { locale } = useI18n();
-  const { version, branch, buildDate, repository } = buildInfo;
+  const { version, commit, dirty, branch, buildDate, repository } = buildInfo;
   return [
     { label: t('about.appVersion'), value: `v${version}` },
-    { label: t('about.commit'), value: commitLabel(), mono: true },
+    { label: t('about.commit'), value: commitLabel(commit, dirty), mono: true },
     { label: t('about.branch'), value: branch, mono: true },
     { label: t('about.buildDate'), value: formatBuildDate(buildDate, locale) },
     {
       label: t('about.repository'),
-      value: repoLabel(),
+      value: repoLabel(repository),
       ...(repository ? { chevron: 'external-link', onPress: visit(repository) } : {}),
     },
   ];

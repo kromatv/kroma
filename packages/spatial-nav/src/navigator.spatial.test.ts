@@ -3,11 +3,6 @@ import { describe, expect, it } from 'vitest';
 
 const TILE = 100;
 
-/**
- * A page of rails, each scrolled by its own amount: tile `n` of a rail shows at
- * `n * 100 - scroll`. `spatial` is what the page declares; a tile named in
- * `blind` cannot say where it is.
- */
 function page(
   scrolls: readonly number[],
   { spatial = true, blind = [] }: { spatial?: boolean; blind?: readonly string[] } = {},

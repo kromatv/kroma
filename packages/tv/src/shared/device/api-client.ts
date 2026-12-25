@@ -6,9 +6,8 @@ import {
   type KromaClient,
   type SessionStorage,
 } from '@kromatv/client';
-// The API client, and the identity it presents. Native shells send a
-// User-Agent that names nothing (`KROMA/1 CFNetwork/…`, `okhttp/4.12.0`), so a
-// television would otherwise list itself as an unknown desktop.
+// A native shell's User-Agent names nothing, and the television would be listed as an unknown
+// desktop.
 
 import { deviceLocale } from '@kromatv/core';
 import { mediaFollowsDirectRoute, withLocalAddressSpace } from '@kromatv/ui';

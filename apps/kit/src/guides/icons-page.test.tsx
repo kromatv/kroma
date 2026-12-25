@@ -6,8 +6,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createIconLibrary, type IconLibrary, IconLibraryProvider } from '#ui/lib/icons/library';
 import IconsPage, { summary, title } from './07-icons.page.mdx';
 
-// The runner already resolves every Tabler name, so the glyph half of the
-// library has nothing to add here and the page's wait is the catalogue's.
 vi.mock('#ui/lib/icons/every-glyph', () => ({ everyGlyph: null }));
 
 afterEach(() => {
@@ -63,7 +61,6 @@ describe('the icons page', () => {
     expect(screen.getByText(/on their way/)).toBeTruthy();
 
     expect(await screen.findByPlaceholderText('chevrn, playpause, delete…')).toBeTruthy();
-    // The category picker appears only where the catalogue did.
     expect(screen.getAllByText('Category').length).toBeGreaterThan(0);
   });
 });

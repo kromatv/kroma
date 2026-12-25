@@ -1,7 +1,5 @@
 import { type MethodDef, type PointContract, PointsFile, type SlotContract } from './file.ts';
 
-/** A small contract with one point of each kind of method, read fresh each call
- *  so a test can change it freely. */
 function client(): unknown {
   return {
     version: 1,

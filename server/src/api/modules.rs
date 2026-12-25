@@ -184,7 +184,6 @@ mod tests {
         assert!(unmet_of(&wanting(POINT, None), &answers(POINT, "qbittorrent")).is_empty());
     }
 
-    // The module runs without it, which is the whole reason it said `optional`.
     #[test]
     fn an_optional_need_is_never_reported_as_leaving_a_module_inert() {
         let mut m = wanting(POINT, None);
@@ -193,8 +192,6 @@ mod tests {
         assert!(unmet_of(&m, &[]).is_empty());
     }
 
-    // A requirement naming an id wants THAT engine; another one answering the same
-    // kind does not satisfy it.
     #[test]
     fn a_need_naming_an_id_is_not_satisfied_by_a_different_one() {
         let answered = answers(POINT, "transmission");
@@ -212,8 +209,6 @@ mod tests {
         assert!(unmet_of(&m, &[]).is_empty());
     }
 
-    // The field is skipped when empty, so the common case adds nothing to the
-    // response the frontend registry reconciles against.
     #[test]
     fn nothing_unmet_is_absent_from_the_json_rather_than_an_empty_list() {
         let listed = ListedModule {
@@ -247,8 +242,6 @@ mod tests {
         assert_eq!(json["unmet"][0], "tv.kroma.indexer/search");
     }
 
-    // A disabled module answers nothing, so switching off the last engine makes
-    // its consumers report themselves inert.
     #[test]
     fn a_contributor_only_counts_while_it_is_enabled() {
         let contribution = Contribution::instance(POINT, "qbittorrent");

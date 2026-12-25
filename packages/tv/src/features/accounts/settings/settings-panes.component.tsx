@@ -13,9 +13,7 @@ import { usePaneFocus } from './use-pane-focus.hook';
 const CALM = `linear-gradient(90deg, ${shade(0.97)} 0%, ${shade(0.93)} 38%, ${shade(0.88)} 100%)`;
 
 interface SettingsPanesProps {
-  /** Above the left pane's list: the profile, or the device's mark and title. */
   header: ReactNode;
-  /** The left pane, section by section, with a gap between sections. */
   sections: readonly (readonly SettingsPane[])[];
 }
 

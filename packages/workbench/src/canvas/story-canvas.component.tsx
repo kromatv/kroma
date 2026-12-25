@@ -28,8 +28,7 @@ function StoryCanvas({ lenses, onMenu, ...shown }: Readonly<StoryCanvasProps>) {
   const { story, view, onView, args, stage, layout } = shown;
   const tabs = <CanvasTabs story={story} view={view} onView={onView} layout={layout} />;
   return (
-    // `minW={0}` stops a wide story from pushing the column past the window
-    // instead of scrolling inside it.
+    // Without it a wide story pushes the column past the window.
     <Box flex minW={0} minH={0}>
       <Toolbar stage={stage} lenses={lenses} onMenu={onMenu} layout={layout} />
       {view === 'docs' && typeof story.docs === 'function' ? (
@@ -87,8 +86,7 @@ function Framed({ story, view, args, run, stage, layout }: Readonly<StageProps>)
       rotate={stage.rotate}
       inset={layout.stagePad}
     >
-      {/* Fills the frame rather than hugging its content: a story written as
-          `flex` resolves to no height at all against a parent with none. */}
+      {/* Fills the frame: a story written as `flex` has no height in a parent with none. */}
       <Box ref={host} flex minH={0}>
         {renderBody(story, view, args)}
       </Box>

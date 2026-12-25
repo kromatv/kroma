@@ -1,8 +1,3 @@
-// Full-page error / not-found screens, wired into the router as
-// `defaultErrorComponent` (thrown errors → 401 / 403 / 500) and
-// `defaultNotFoundComponent` (unmatched routes → 404). Styled to the KROMA
-// design: deep charcoal, a single amber accent, a big cinematic status number.
-
 import { apiErrorText, KromaApiError } from '@kromatv/client';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
@@ -118,8 +113,7 @@ function ErrorScreen({
   );
 }
 
-// A line height is px here as it is in React Native, so a bare ratio would
-// collapse the glyph box to a 1px band and clip the gradient to nothing.
+// A line height is in px, as in React Native: a bare ratio collapses the glyph.
 const NUMERAL = 104;
 
 const s = styles({
@@ -144,10 +138,7 @@ const s = styles({
   },
 });
 
-// The status numeral is a gradient clipped to its own glyphs, which is a
-// browser text effect with no React Native spelling, so it stays CSS rather
-// than becoming a type role: the ramp tops out at `hero` 66 and a step this
-// far above it would open a gap wider than the ramp allows.
+// A gradient clipped to its glyphs has no React Native spelling.
 
 /** Router `defaultErrorComponent`: a thrown error (loader/component). Picks the
  * variant from the error's status and offers a retry that re-runs the route. */
@@ -156,7 +147,6 @@ export function RouteError({ error, reset }: Readonly<ErrorComponentProps>) {
   const href = useRouterState({ select: (state) => state.location.href });
   const kind = kindOf(error);
 
-  // Server errors are often transient → offer a retry that re-runs the route.
   const onRetry =
     kind === 'server'
       ? () => {
@@ -165,13 +155,10 @@ export function RouteError({ error, reset }: Readonly<ErrorComponentProps>) {
         }
       : undefined;
 
-  // 401: the session is gone but `user` may still be cached locally, so the
-  // ambient gate won't show. Send them to /login instead, which returns here.
+  // After a 401 the account may still be cached, so the gate would not show.
   const signIn =
     kind === 'unauthorized' ? <RouteLink to="/login" search={{ redirect: href }} /> : undefined;
 
-  // Only surface the raw message for server errors (404/401/403 are self-evident
-  // and the message would just be noise).
   const detail = kind === 'server' ? apiErrorText(error, '') || null : null;
   const trace = kind === 'server' ? traceOf(error) : null;
   return (
@@ -179,8 +166,6 @@ export function RouteError({ error, reset }: Readonly<ErrorComponentProps>) {
   );
 }
 
-// The stack when the throw carries one (a client-side crash), the composed
-// status line when it does not (an API 500 has no client stack worth reading).
 function traceOf(error: unknown): string | null {
   if (error instanceof Error && error.stack) {
     return error.stack;

@@ -33,8 +33,7 @@ function DeviceFrame(props: Readonly<DeviceFrameProps>) {
       <Box row align="center" px={Math.round(inset * 0.75)} pt={12}>
         <StageCaption parts={captionOf({ viewport, device, scale })} />
       </Box>
-      {/* Measured here and not on the column above: the caption has a height,
-          and counting it as room for the frame oversizes the frame. */}
+      {/* Measured here: the caption above has a height that is no room for the frame. */}
       <Box flex center overflow="hidden" onLayout={onLayout}>
         <Casing {...props} scale={scale} />
       </Box>
@@ -44,8 +43,6 @@ function DeviceFrame(props: Readonly<DeviceFrameProps>) {
 
 type CasingProps = Omit<DeviceFrameProps, 'viewport'> & { scale: number };
 
-// The casing marks where the viewport starts even when the stage is set to the
-// same surface as the page behind it.
 function Casing({ device, scale, surface, pad, children }: Readonly<CasingProps>) {
   const theme = useTheme();
   const borderWidth = hairline(scale);

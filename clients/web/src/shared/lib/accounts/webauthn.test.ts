@@ -4,7 +4,7 @@ import type { WebAuthnOptions } from '@kromatv/client/accounts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPasskey, getPasskey, passkeysSupported } from './webauthn';
 
-// Bytes whose base64 spelling contains both characters base64url replaces.
+// Bytes whose base64 has both characters that base64url replaces.
 const TRICKY = new Uint8Array([0xfb, 0xff, 0xbf, 0x00, 0x10, 0x83]);
 const TRICKY_B64URL = '-_-_ABCD';
 
@@ -102,7 +102,6 @@ describe('passkeysSupported', () => {
 
   it('is false outside a secure context', () => {
     support({ isSecureContext: false });
-    // WebAuthn is HTTPS-or-localhost only; a LAN server on plain http reaches this.
     expect(passkeysSupported()).toBe(false);
   });
 
@@ -127,8 +126,7 @@ describe('converting the server’s options for the browser', () => {
 
   it('decodes an unpadded string, which is what webauthn-rs sends', async () => {
     authenticator(attestation(), 'create');
-    // `atob` refuses a length that is not a multiple of four, so the padding
-    // webauthn-rs strips has to be restored first.
+    // `atob` refuses a length that is no multiple of four.
     await createPasskey(options({ challenge: 'AQIDBAUG' }));
     expect(bytes(sent().challenge as ArrayBuffer)).toEqual([1, 2, 3, 4, 5, 6]);
   });
@@ -191,7 +189,7 @@ describe('converting the server’s options for the browser', () => {
   it('leaves the credential lists absent when the server omits them', async () => {
     authenticator(attestation(), 'create');
     await createPasskey(options({ challenge: TRICKY_B64URL }));
-    // Not an empty array: an empty allowCredentials means "no key may be used".
+    // An empty allowCredentials means that no key may be used.
     expect(received?.publicKey).not.toHaveProperty('excludeCredentials');
     expect(received?.publicKey).not.toHaveProperty('allowCredentials');
     expect(received?.publicKey).not.toHaveProperty('user');
@@ -230,7 +228,7 @@ describe('the registration ceremony', () => {
   });
 
   it('reports no transports where the browser cannot say', async () => {
-    // getTransports is not universal across browsers.
+    // Not every browser has getTransports.
     authenticator({ ...attestation(), getTransports: undefined }, 'create');
     const credential = await created(creationOptions());
     expect(credential.response.transports).toEqual([]);
@@ -238,7 +236,7 @@ describe('the registration ceremony', () => {
 
   it('throws when the user cancels', async () => {
     authenticator(null, 'create');
-    // The browser resolves with null rather than rejecting on cancel.
+    // The browser resolves with null on a cancel.
     await expect(createPasskey(creationOptions())).rejects.toThrow('cancelled');
   });
 });

@@ -128,10 +128,8 @@ impl Storyboard {
         let Some(source) = playable(item) else {
             return Status::Unavailable;
         };
-        // `key` derivation does a blocking `fs::metadata`; run it off the async
-        // worker so a stalled mount can't wedge the runtime. The same stat also
-        // answers "does the source even exist" an offline mount must not spawn
-        // a doomed ffmpeg (let alone one per poll).
+        // A stalled mount must not hold a runtime thread. An offline one must not start an ffmpeg
+        // either, let alone one a poll.
         let abs_key = source.path.clone();
         let tiles = tile_path(item);
         let Ok((key, exists)) = tokio::task::spawn_blocking(move || {

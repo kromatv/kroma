@@ -19,9 +19,7 @@ export interface Namespace {
   parts: Part[];
 }
 
-/** A compound component's name and the names of its parts. `Namespace` is one;
- * the rule below takes the shape rather than the AST so it can be read - and
- * tested - without a checker. */
+/** A shape and not the syntax tree, so the rule is tested without a checker. */
 interface NamespaceShape {
   name: string;
   parts: readonly { name: string }[];

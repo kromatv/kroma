@@ -44,9 +44,6 @@ export interface PostPlayProps {
 export const POST_PLAY_ART_W = 1920;
 
 const ART_FILL = 'linear-gradient(135deg, rgba(244,182,66,0.14), rgba(12,12,16,0.98))';
-// The copy sits at the foot of the left half, so the art is darkened from that
-// corner outwards rather than evenly: a flat scrim over a whole frame reads as
-// a dimmed picture instead of a picture with something written on it.
 const s = styles({
   art: { fill: true },
   inert: { pointerEvents: 'none' },
@@ -73,9 +70,7 @@ export function PostPlay({ item, finished, stageWidth, onPlay, onHome }: Readonl
   return (
     <Box fill z={50} bg="playerBlack">
       <Animated.View style={[s.art, rise.veil]}>
-        {/* Heroes favour the upper third: a backdrop wider than the stage is
-            cropped, and what it is cropped towards should be the faces rather
-            than the floor the copy is written on. */}
+        {/* A wide backdrop is cropped, and heroes keep the faces in the upper third. */}
         <Img src={item.artUrl ?? null} background={ART_FILL} position="50% 30%" fill priority />
         <Box fill style={[s.inert, s.scrim]} />
         <Box fill style={[s.inert, s.floor]} />

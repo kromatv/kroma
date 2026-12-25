@@ -25,8 +25,7 @@ export function SettingsRows({
   return (
     <>
       {visible.map((item, index) => {
-        // First rendered row is the focus entry point: tvOS picks by geometry,
-        // the web engine by DOM order.
+        // tvOS picks an entry point by geometry and the web by DOM order, so it is stated.
         const first = entry && index === 0;
         const handle = index === 0 ? firstHandle : undefined;
         if (item.kind === 'choice') {
@@ -57,8 +56,6 @@ function ChoiceRow({
   const [value, set] = item.useValue();
   const [picking, setPicking] = useState(false);
   useSettingsPopup(picking);
-  // A language row's options are ~190 names through a collator, and this list
-  // re-renders whenever any pref on the menu changes.
   const options = useMemo(() => item.options(t, locale), [item, t, locale]);
   if (options.length < 2) {
     return null;

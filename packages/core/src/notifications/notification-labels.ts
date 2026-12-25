@@ -1,8 +1,4 @@
-// How a notification list reads, once: what each preference bucket is called,
-// and which day heading a row falls under. A reader should get the same words
-// and grouping whichever KROMA client they're looking at; the exhaustive
-// `Record`s below make a new category or day heading impossible to add
-// without writing its copy.
+// The `Record`s name every case, so a new category without its words does not compile.
 
 import type {
   DeliveryStatus,

@@ -3,7 +3,6 @@ import { listenToPlayback, removeAll } from '#mobile/player/engine/listeners';
 import { isAtEnd, playedOn, STARTED_AFTER_SEC } from '#mobile/player/engine/native-clock';
 import { type ClipRig, failClip, patchClip } from './clip-rig';
 
-// The first one plays; a later one finds the viewer's pause and leaves it.
 function onReady({ player, core, show }: ClipRig): void {
   show({ waiting: false });
   if (player.duration > 0) {

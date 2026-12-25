@@ -6,8 +6,6 @@ use super::*;
 use crate::test_support;
 use kroma_domain::{LibraryScope, MaturityLevel, ParamValue};
 
-// A state with one account and one library, so digest runs have somewhere to
-// read from and someone to tell.
 fn seeded() -> (crate::state::SharedState, String) {
     let state = test_support::test_state();
     let user = kroma_db::create_user(&state.db, "ana@test.dev", "Ana", "h", &[])
@@ -20,8 +18,7 @@ fn seeded() -> (crate::state::SharedState, String) {
     (state, user)
 }
 
-// `rusqlite` isn't a dependency of this crate, so this interpolates raw SQL;
-// the literals are test constants, never external input.
+// No `rusqlite` in this crate to bind with; the values are the tests' own.
 fn add_movie(state: &crate::state::SharedState, id: &str, title: &str, added_at: &str) {
     state.sql(&format!(
         "INSERT INTO items (id,kind,title,container,library,added_at) \
@@ -50,9 +47,7 @@ fn the_first_run_adopts_the_library_and_notifies_nobody() {
     let summary = run(&state).unwrap();
     assert!(summary.seeded);
     assert_eq!(summary.sent, 0);
-    // Adopting a 4000-film library must not produce 4000 notifications.
     assert_eq!(unread(&state, &user), 0);
-    // The watermark is the newest title present.
     assert_eq!(state.setting_str(WATERMARK_KEY, ""), "2026-01-02T00:00:00Z");
 }
 
@@ -69,7 +64,6 @@ fn a_title_added_after_the_watermark_is_announced_once() {
     assert_eq!(summary.sent, 1);
     assert_eq!(unread(&state, &user), 1);
 
-    // A second run with nothing new stays silent, and does not re-announce.
     let again = run(&state).unwrap();
     assert_eq!(again.movies, 0);
     assert_eq!(again.sent, 0);
@@ -92,7 +86,6 @@ fn a_single_new_film_links_straight_to_it() {
         rows[0].params.get("title"),
         Some(&ParamValue::Text("Arrival".into()))
     );
-    // A lone arrival is worth a Watch button.
     assert_eq!(rows[0].actions.len(), 1);
 }
 
@@ -165,7 +158,6 @@ fn a_batch_becomes_one_notification_that_counts_them() {
 
     let summary = run(&state).unwrap();
     assert_eq!(summary.movies, 3);
-    // THREE new films, ONE notification.
     assert_eq!(summary.sent, 1);
     assert_eq!(unread(&state, &user), 1);
 
@@ -197,7 +189,6 @@ fn muting_the_media_category_silences_the_digest_for_that_user() {
 
     add_movie(&state, "m2", "Arrival", "2026-01-03T00:00:00Z");
     let summary = run(&state).unwrap();
-    // The digest still ran and still advanced; it just reached nobody.
     assert_eq!(summary.movies, 1);
     assert_eq!(summary.sent, 0);
     assert_eq!(unread(&state, &user), 0);
@@ -248,7 +239,6 @@ fn split_separates_films_from_episodes_grouped_by_show() {
 
 #[test]
 fn an_episode_without_a_show_id_is_treated_as_a_standalone_title() {
-    // Defensive: an orphan episode row must still be reported, not dropped.
     let mut orphan = episode("e1", "showA", 1, 1);
     orphan.show_id = None;
     let (movies, shows) = split(vec![orphan]);
@@ -258,7 +248,6 @@ fn an_episode_without_a_show_id_is_treated_as_a_standalone_title() {
 
 #[test]
 fn a_non_episode_row_carrying_a_show_id_stays_a_standalone_title() {
-    // `kind` is the discriminator, not the mere presence of `show_id`.
     let mut odd = movie("m1", "Special", "2026-01-02T00:00:00Z");
     odd.show_id = Some("showA".into());
     let (movies, shows) = split(vec![odd]);
@@ -266,7 +255,6 @@ fn a_non_episode_row_carrying_a_show_id_stays_a_standalone_title() {
     assert!(shows.is_empty());
 }
 
-// A show plus a follower, so an episode announcement has an audience.
 fn add_show(state: &crate::state::SharedState, show_id: &str, title: &str, follower: &str) {
     state.sql(&format!(
         "INSERT INTO libraries (id,name,kind,path,added_at) \
@@ -293,7 +281,6 @@ fn add_episode(
     );
 }
 
-// The notification bodies a user was sent, newest first.
 fn bodies(state: &crate::state::SharedState, user: &str) -> Vec<String> {
     let conn = state.db.get().unwrap();
     db::notifications::list_notifications(&conn, user, 20, false)
@@ -303,8 +290,6 @@ fn bodies(state: &crate::state::SharedState, user: &str) -> Vec<String> {
         .collect()
 }
 
-// Needs a title present: the watermark is the newest `added_at`, so adopting
-// an EMPTY library leaves it empty and the next run seeds again.
 fn adopt(state: &crate::state::SharedState) {
     add_movie(state, "baseline", "Baseline", "2020-01-01T00:00:00Z");
     let seeded = run(state).unwrap();
@@ -313,9 +298,6 @@ fn adopt(state: &crate::state::SharedState) {
 
 #[test]
 fn an_empty_library_keeps_seeding_until_it_has_something() {
-    // The watermark is the newest `added_at`, so an empty library adopts ""
-    // and the next run adopts again; the first film is therefore silent by
-    // design, not a bug - a fresh install should not notify about its own import.
     let (state, user) = seeded();
     assert!(run(&state).unwrap().seeded);
     assert_eq!(state.setting_str(WATERMARK_KEY, ""), "");
@@ -343,8 +325,6 @@ fn a_single_new_episode_is_announced_by_its_number() {
 
 #[test]
 fn a_new_episode_carries_the_shows_poster() {
-    // The episode's own art is a still; the show's poster is what a
-    // notification should show.
     let (state, user) = seeded();
     add_show(&state, "shw", "Severance", &user);
     add_poster(&state, "show", "shw", "/api/images/severance.webp");
@@ -363,9 +343,6 @@ fn a_new_episode_carries_the_shows_poster() {
 
 #[test]
 fn a_season_drop_reads_as_one_arrival_not_four() {
-    // The whole reason the batch branch exists: ten episodes landing at once
-    // is one thing that happened, and ten notifications would be a reason to
-    // turn the feature off.
     let (state, user) = seeded();
     add_show(&state, "shw", "Severance", &user);
     adopt(&state);
@@ -383,7 +360,6 @@ fn a_season_drop_reads_as_one_arrival_not_four() {
     let summary = run(&state).unwrap();
     assert_eq!(summary.sent, 1, "one notification, not four");
     assert_eq!(unread(&state, &user), 1);
-    // ...and it uses the plural body, which carries the count.
     assert_eq!(
         bodies(&state, &user),
         ["notifications.media.episodeMany.body"]
@@ -392,8 +368,6 @@ fn a_season_drop_reads_as_one_arrival_not_four() {
 
 #[test]
 fn each_show_is_announced_separately() {
-    // Two shows updating on the same night are two arrivals, addressed to
-    // each show's own followers.
     let (state, ana) = seeded();
     let bo = kroma_db::create_user(&state.db, "bo@test.dev", "Bo", "h", &[])
         .unwrap()
@@ -416,15 +390,12 @@ fn each_show_is_announced_separately() {
     add_episode(&state, "b1", "shw-b", 1, 1, "2026-02-01T00:00:00Z");
     let summary = run(&state).unwrap();
     assert_eq!(summary.sent, 2);
-    // Each follower hears about their own show only.
     assert_eq!(unread(&state, &ana), 1);
     assert_eq!(unread(&state, &bo), 1);
 }
 
 #[test]
 fn an_episode_nobody_follows_notifies_nobody() {
-    // The audience is the show's followers, so a series no account has
-    // touched is silent - it is not news to anyone.
     let (state, user) = seeded();
     state.sql(
         "INSERT INTO libraries (id,name,kind,path,added_at) \
@@ -442,8 +413,6 @@ fn an_episode_nobody_follows_notifies_nobody() {
 
 #[test]
 fn movies_and_episodes_in_one_night_are_announced_separately() {
-    // Films go to Everyone; episodes go to each show's followers. Merging
-    // them would tell the whole household about a series they do not watch.
     let (state, user) = seeded();
     add_show(&state, "shw", "Severance", &user);
     adopt(&state);

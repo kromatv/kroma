@@ -3,13 +3,10 @@ import { useEffect, useState } from 'react';
 
 const INTERVAL_MS = 12000;
 const FIRST_RETRY_MS = 1000;
-// A probe unanswered by now counts as unreachable: a dead host never refuses.
+// A dead server never refuses, so silence counts as unreachable.
 const TIMEOUT_MS = 4000;
 
-// What one `/api/health` answer says about a server. Everything but `online` is
-// optional: a server can answer with a body this build can't read (older or
-// newer wire shape), and `name` is LAN-only by design, so it is absent through
-// a tunnel.
+// `name` is for the home network only, so it is absent through a tunnel.
 export interface ServerProbe {
   online: boolean;
   latencyMs?: number;
@@ -26,8 +23,7 @@ export interface ServerProbe {
  * servers: the active one already has a live heartbeat driving `connection.online`. */
 export function useServersHealth(urls: string[]): Record<string, ServerProbe> {
   const [map, setMap] = useState<Record<string, ServerProbe>>({});
-  // Collapse to a stable primitive so the effect restarts only when the SET of
-  // urls changes, not on every render's fresh array identity.
+  // A string, so the effect starts again only when the set of urls changes.
   const key = urls.join('|');
 
   const [prevKey, setPrevKey] = useState(key);
@@ -87,8 +83,7 @@ async function probeServer(url: string): Promise<[string, ServerProbe]> {
     }
     const parsed = Health.safeParse(await res.json());
     const latencyMs = Date.now() - started;
-    // It answered, so it IS up even when the body is one we can't read (a much
-    // older server, a captive portal): report reachable, just anonymous.
+    // It answered, so it is up, even when this build cannot read the body.
     if (!parsed.success) {
       return [url, { online: true, latencyMs }];
     }

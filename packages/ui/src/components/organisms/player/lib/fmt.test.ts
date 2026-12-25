@@ -20,9 +20,7 @@ describe('endsAtClock', () => {
     const d = new Date(Date.now() + remainingMs);
     const expected = `${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}`;
     expect(endsAtClock(remainingMs)).toBe(expected);
-    // The fr branch is also the default when no locale is given.
     expect(endsAtClock(remainingMs, 'fr')).toBe(expected);
-    // Minutes below 10 are zero-padded.
     expect(/h\d{2}$/.test(endsAtClock(remainingMs))).toBe(true);
   });
 

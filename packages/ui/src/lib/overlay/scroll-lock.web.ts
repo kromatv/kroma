@@ -1,14 +1,6 @@
-// Body scroll lock for an open overlay: the page behind a dialog or drawer must
-// not move. The half for targets with no page at all is ./scroll-lock.
-//
-// Three things a bare `overflow: hidden` gets wrong, and this does not. Hiding
-// the page's scrollbar hands its width back to the layout and everything jumps
-// sideways, so the width is MEASURED and returned as padding - it is 0 under
-// the overlay scrollbars macOS draws, which is why it cannot be a constant.
-// iOS Safari scrolls the document regardless, so a touch no scroller under it
-// can answer is cancelled outright. And the panel's own body still scrolls,
-// because the walk up from the touch stops at the first element that can move
-// the way the finger asked.
+// More than `overflow: hidden`: the scrollbar's width comes back as padding so the page does not
+// jump, and iOS Safari scrolls the document anyway, so a touch that no scroller under it can
+// answer is cancelled.
 
 import { useEffect, useState } from 'react';
 import { style } from '#ui/core';
@@ -47,12 +39,10 @@ function lockPage(): () => void {
   }
   const root = doc.documentElement;
   const { body } = doc;
-  // Both, because which of the two owns the viewport's scrollbar is the page's
-  // decision: the root's overflow wins unless it is `visible`, and a shell that
-  // states one of them leaves the other free to keep scrolling.
+  // Both: the root's overflow wins unless it is `visible`.
   const lock = classes(LOCK) ?? '';
-  // A shell that wrote its own overflow inline would beat the class: it is
-  // stashed for the lock's duration and handed back with the page.
+  // A shell's own inline overflow would beat the class, so it is put aside for the lock's
+  // duration.
   const held = { root: root.style.overflow, body: body.style.overflow };
   const padding = body.style.paddingRight;
   const gap = win.innerWidth - root.clientWidth;
@@ -81,8 +71,7 @@ function guardTouch(doc: Document, win: Window): () => void {
     from = event.touches[0]?.clientY ?? 0;
   };
   const move = (event: TouchEvent) => {
-    // Two fingers are a zoom, which the page is welcome to, and an event
-    // already committed to elsewhere cannot be taken back.
+    // Two fingers are a zoom, and an event already committed cannot be cancelled.
     if (event.touches.length > 1 || !event.cancelable) {
       return;
     }
@@ -99,7 +88,7 @@ function guardTouch(doc: Document, win: Window): () => void {
   };
 }
 
-// `asked` is how far the CONTENT was told to travel: positive is downwards.
+// `asked` is how far the content was told to travel, downwards when positive.
 function scrollerUnder(target: EventTarget | null, asked: number, win: Window): boolean {
   let node = asElement(target);
   while (node) {
@@ -111,9 +100,8 @@ function scrollerUnder(target: EventTarget | null, asked: number, win: Window): 
   return false;
 }
 
-// By node type rather than `instanceof Element`: the constructor to compare
-// against belongs to the document the event came from, and a touch that landed
-// on the document itself is not an element at all.
+// By node type: `instanceof Element` compares with this document's constructor, and a touch on the
+// document is no element.
 function asElement(target: EventTarget | null): Element | null {
   const node = target as Node | null;
   return node?.nodeType === ELEMENT_NODE ? (node as Element) : null;

@@ -23,7 +23,6 @@ fn a_query_crosses_under_the_variant_name_the_provider_reads() {
     assert_eq!(json["Episode"]["title"], "Severance");
 }
 
-// The provider sends only what a sweep needs, and may add a field later.
 #[test]
 fn a_ref_deserializes_from_the_four_fields_a_sweep_orders_on() {
     let json = serde_json::json!({
@@ -107,7 +106,6 @@ fn fake_indexer() -> Router<()> {
     }
 
     async fn search(Json(req): Json<Value>) -> Json<Result<Value, String>> {
-        // The consumer names the indexer by id; the row never crosses.
         assert_eq!(req["indexer_id"], "a");
         assert!(req["query"]["Episode"].is_object(), "{:?}", req["query"]);
         Json(Ok(serde_json::json!({

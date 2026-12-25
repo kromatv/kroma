@@ -1,7 +1,3 @@
-// Onboarding building blocks shared by the sign-in and connect screens: the
-// profile tile of the "Who's watching?" gate. Code and PIN entry is the kit's
-// <OtpField>, and the trailing "add" tile its <AddTile>.
-
 import { Box, Focusable, KidsMark, Spinner, StatusDot, styles, Text } from '@kromatv/ui/kit';
 import { type } from '#mobile/lib/theme';
 import { Avatar } from './avatar.component';

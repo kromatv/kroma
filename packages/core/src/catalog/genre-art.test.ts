@@ -59,7 +59,6 @@ describe('genreShowcases', () => {
       title({ title: 'other', rating: 5, genres: ['Drame'], backdropUrl: '/api/images/b.webp' }),
     ];
     const picks = genreShowcases(items);
-    // War (scarcer) claims the shared hit; Drama falls back to its unused title.
     expect(picks.get('war')?.title).toBe('hit');
     expect(picks.get('drama')?.title).toBe('other');
   });

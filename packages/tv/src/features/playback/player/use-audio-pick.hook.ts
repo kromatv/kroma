@@ -23,8 +23,8 @@ function openingAudioIndex(item: MediaItem, audioLanguage?: string | null): numb
 /** The soundtrack of a title: the one it opens on, then the viewer's picks, which
  * hold until another title plays. */
 export function useAudioPick(item: MediaItem, audioLanguage?: string | null): AudioPick {
-  // Picked in the INITIALISER: the engine muxes the rendition into its source, so a
-  // late switch would re-anchor the stream.
+  // In the initialiser: the engine muxes the track into its source, so a late switch would load it
+  // again.
   const [index, setIndex] = useState(() => openingAudioIndex(item, audioLanguage));
   const [nonce, setNonce] = useState(0);
   const indexRef = useRef(index);
@@ -32,7 +32,7 @@ export function useAudioPick(item: MediaItem, audioLanguage?: string | null): Au
     indexRef.current = index;
   });
 
-  // Keyed by id so a manual switch during playback is never undone.
+  // Keyed by id, so a switch by hand is never undone.
   const pickedForRef = useRef(item.id);
   useEffect(() => {
     if (pickedForRef.current === item.id) {

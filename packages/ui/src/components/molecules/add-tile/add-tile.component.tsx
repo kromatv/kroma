@@ -10,9 +10,6 @@ import { CONTROL } from '#ui/lib/field/field-shell';
 
 type AddTileSize = 'md' | 'tv';
 
-// The well is exactly an <Avatar>'s box, because that is what it sits beside:
-// same side, and the same corner RATIO, so the dashed square and the profile
-// pictures either side of it round identically at either scale.
 const WELL = { md: 104, tv: 146 } as const;
 
 function corner(size: AddTileSize): number {
@@ -26,24 +23,15 @@ const addTileVariants = svFor<{
   label: StyleDecl;
 }>()({
   slots: {
-    // The whole column is the control: one focus stop, and a hit area that
-    // includes the caption rather than only the square above it.
     root: { align: 'center' },
     well: {
       center: true,
       borderStyle: 'dashed',
       borderWidth: 2,
       border: 'tint/35',
-      // The same glass every other control wears (lib/field-shell): the
-      // translucent well, the hairline lift, and a <Frost> under it. Over
-      // artwork the dashes need something behind them to read against, and
-      // borrowing the control fill is what keeps this tile in the same family
-      // as the field and the keys rather than inventing a third surface.
       bg: CONTROL.md.bg,
     },
-    // A SOLID ink, never an alpha: the plus is two crossing strokes, and a
-    // translucent colour double-paints where they overlap into a brighter knot
-    // at the centre.
+    // Solid, never an alpha: a translucent colour paints twice where the two strokes cross.
     glyph: {
       color: 'chromeMuted',
       ':hover': { color: 'accentText' },

@@ -34,9 +34,6 @@ export function seo({
   markdown,
   type = 'website',
 }: SeoInput) {
-  // Straight from the catalog for the locale being rendered: a per-language
-  // ternary here would silently serve English to a third language, in the
-  // two strings a search result actually shows.
   const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${m.site_tagline()}`;
   const desc = description ?? m.site_description();
   const url = `${site.url}${localizePath(path, lang)}`;
@@ -53,8 +50,6 @@ export function seo({
       { property: 'og:description', content: desc },
       { property: 'og:url', content: url },
       { property: 'og:image', content: cardUrl },
-      // The card is an image of text, so a screen reader gets nothing from it
-      // without this; the page's own description is the card's meaning.
       { property: 'og:image:alt', content: desc },
       { name: 'twitter:card', content: 'summary_large_image' },
       { name: 'twitter:title', content: fullTitle },
@@ -63,9 +58,8 @@ export function seo({
     ],
     links: [
       { rel: 'canonical', href: url },
-      // Every locale points at every locale (Google needs the reciprocal set),
-      // plus x-default on the BASE locale's URL, served to a reader whose
-      // language we do not publish.
+      // Google needs every locale to point at every other; x-default is for a language we do not
+      // publish.
       ...locales.map((l) => ({
         rel: 'alternate',
         hrefLang: l,

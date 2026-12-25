@@ -1,20 +1,13 @@
-// Shared vocabulary of the mobile playback engine: what the UI sees, and the
-// mutable core the engine drives behind it.
-
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import type { AudioTrack, VideoPlayer } from 'expo-video';
 import type { PlaybackFailure } from '../playback-failure';
 
-// Deliberately NOT the kit's `AudioFilterMode`, and narrower than it: the phone
-// applies the filter through the server's remux, so it can only offer the modes the
-// server has. The kit's `boost` is client-side gain and has no server token. Adding
-// a mode to the kit therefore does NOT reach here - wire it explicitly, or it is
-// silently absent on the phone.
+// The server's remux applies the filter, so the kit's `boost`, a gain on the client, is absent
+// here.
 export type AudioFilterMode = 'off' | 'standard' | 'night';
 
-// In master mode, a native seek beyond this many seconds ahead is assumed
-// past the remux's production edge, so it re-anchors instead of stalling.
+// Further ahead, a master may not be written yet, so the seek opens it again there.
 export const NATIVE_SEEK_AHEAD = 60;
 
 export interface EngineState {
@@ -48,7 +41,7 @@ export interface Engine extends EngineState {
   setRate(rate: number): void;
   rate: number;
   positionSec(): number;
-  // Idempotent; called from every exit path rather than trusting unmount timing.
+  // Safe to call twice.
   shutdown(): void;
 }
 
@@ -79,7 +72,7 @@ export interface EngineCore {
   filter: AudioFilterMode;
   loadId: number;
   subtitle: string | null;
-  // Guards the end-of-playback path against ExoPlayer's spurious ENDED.
+  // ExoPlayer sends a spurious ENDED before the start.
   started: boolean;
   endedNonce: number;
 }

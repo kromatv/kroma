@@ -66,8 +66,7 @@ class GrowingMultiSelect<TValue> extends MultiSelectPrompt<LiveOption<TValue>> {
     this.redraw();
   }
 
-  // clack toggles whatever the cursor sits on, and the cursor has nowhere to go
-  // when every row is disabled, so a row that takes no app is dropped here.
+  // clack toggles the row under the cursor, a disabled one too when every row is.
   async ticked(): Promise<TValue[] | null> {
     const answered = await this.prompt();
     if (isCancel(answered)) {

@@ -31,8 +31,6 @@ fn applied(scanned: Scanned) -> ScanData {
 
 #[test]
 fn a_server_with_nothing_configured_gets_the_demo_catalogue() {
-    // True demo mode: no libraries at all. Showing an empty app on first run
-    // makes it look broken, so the demo content stands in.
     let state = test_state();
     let data = applied(rescan_sync(&WalkTurn::wait(), &state, &mut uninterrupted).unwrap());
     assert!(
@@ -44,11 +42,6 @@ fn a_server_with_nothing_configured_gets_the_demo_catalogue() {
 
 #[test]
 fn a_configured_library_that_reads_empty_is_never_replaced_with_demo_content() {
-    // The case this guard exists for: an NAS/SMB share that is unmounted, or
-    // slow to mount, or briefly unreadable, scans as ZERO items. Seeding on
-    // an empty RESULT rather than an empty CONFIG would replace the user's
-    // real library with demo movies - and the next scan would have nothing
-    // to restore it from.
     let state = test_state();
     let empty = tmp_root("unmounted");
     set_library_defs(
@@ -68,9 +61,6 @@ fn a_configured_library_that_reads_empty_is_never_replaced_with_demo_content() {
     );
 }
 
-// The one that matters: the guard above only proved demo content was not
-// seeded, because the database was empty either way. This starts from a
-// library that is really there, then takes the mount away.
 #[test]
 fn an_unmounted_share_never_deletes_the_library_it_already_scanned() {
     let state = test_state();
@@ -87,7 +77,6 @@ fn an_unmounted_share_never_deletes_the_library_it_already_scanned() {
     assert_eq!(scanned.items.len(), 1);
     assert_eq!(item_count(&state), 1, "the real library is indexed");
 
-    // The share drops: the folder is still configured, and reads as empty.
     std::fs::remove_file(&movie).unwrap();
 
     assert!(matches!(
@@ -103,7 +92,6 @@ fn an_unmounted_share_never_deletes_the_library_it_already_scanned() {
 
 #[test]
 fn a_library_pointed_at_a_folder_that_is_not_there_is_also_left_alone() {
-    // Same failure, harsher: the mount point does not exist at all.
     let state = test_state();
     let gone = tmp_root("mount-point");
     let missing = gone.path().join("no-such-mount-point-ever");
@@ -118,8 +106,6 @@ fn a_library_pointed_at_a_folder_that_is_not_there_is_also_left_alone() {
 
 #[test]
 fn a_scan_announces_its_start_and_its_counts() {
-    // The UI shows a progress state off these, so a scan that never
-    // announces completion leaves a spinner running forever.
     let state = test_state();
     let data = applied(scan_and_publish(&WalkTurn::wait(), &state, &|| false).unwrap());
     assert!(

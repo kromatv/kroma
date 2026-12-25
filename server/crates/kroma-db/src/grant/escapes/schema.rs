@@ -100,13 +100,8 @@ fn the_schema_is_readable_and_the_rows_behind_it_are_not() {
 
 #[test]
 fn loading_an_extension_is_refused_before_the_authorizer_even_sees_it() {
-    // An extension runs native code inside the process with the connection in
-    // hand, which would make every rule above advisory. This one is refused by
-    // a second mechanism entirely -- extension loading is off at the connection
-    // level, so the function does not resolve -- which is why it does not come
-    // back as an authorizer denial like everything else here.
-    // It is also the one refusal that lands at RUN time rather than at prepare:
-    // the function resolves, and calling it is what fails.
+    // Extension loading is off at the connection, so this one is refused as it runs, not as it is
+    // prepared.
     let f = fixture();
     let call = "SELECT load_extension('/tmp/evil.dylib')";
     for (which, pool) in [("scoped", &f.scoped), ("core", &f.core)] {

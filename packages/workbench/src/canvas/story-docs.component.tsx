@@ -1,10 +1,3 @@
-// A story's document, read at full measure.
-//
-// The inspector's column is a caption's width; a document written to
-// `MEASURE.prose` wants the canvas. This is `PageView`'s reading column for a
-// story: the same centred cap, the same outline rail on a desk - plus the story
-// scope, so the `<Scene>` specimens in the prose draw with the live args.
-
 import { Box, styles } from '@kromatv/ui/kit';
 import { space } from '@kromatv/ui/tokens';
 import { memo, useMemo, useState } from 'react';
@@ -22,7 +15,6 @@ const SCROLL_HZ = 48;
 
 interface StoryDocsProps {
   story: Story;
-  /** The live args, so a scene in the prose is the scene on the canvas. */
   args: Record<string, unknown>;
   content: DocComponent;
   layout: WorkbenchLayout;
@@ -48,13 +40,7 @@ function StoryDocs({ story, args, content, layout }: Readonly<StoryDocsProps>) {
     scroller?.scrollTo({ y: Math.max(0, top + at.y - JUMP_PAD), animated: true });
   };
 
-  // The column is held open whether or not this story fills it, so moving
-  // between two documents does not move the text - and neither does the
-  // outline arriving, one layout pass after the view opens.
-  //
-  // One section is enough to list, unlike a guide's three: a component's
-  // document is short, and its two or three sections ARE the anatomy a reader
-  // came to jump between.
+  // Held open whether or not a story fills it, so the text never moves.
   const rail = layout.mode === 'wide';
 
   return (
@@ -106,8 +92,7 @@ const Document = memo(function Document({
 
 const s = styles({
   scroll: { flex: true },
-  // Centred by the scroller rather than by a margin: a margin would leave the
-  // scroll bar hugging the text instead of the region.
+  // Centred by the scroller: a margin would leave its bar beside the text.
   body: { align: 'center', grow: 1 },
 });
 

@@ -65,7 +65,6 @@ fn parses_json_rows() {
 
     let first = &releases[0];
     assert_eq!(first.title, "Dune Part Two 2024 2160p");
-    // `details`/`download` text templates reference the `_id` field.
     assert_eq!(
         first.details_url.as_deref(),
         Some("https://json.example/torrent/501")

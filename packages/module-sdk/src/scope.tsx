@@ -1,10 +1,4 @@
-// A module page's own identity, supplied by the host that mounts it.
-//
-// A module must never name itself: its id lives in `module.json`, and a copy in
-// TypeScript is one more thing to keep in sync. The host already resolves which
-// module a route belongs to, so it provides that id here and the module reads
-// its API through `useModuleApi()` without ever spelling the id out. Naming a
-// module is then reserved for what it should mean: addressing a DIFFERENT one.
+// Given by the host, so a module never spells out its own id: `useModuleApi()` reads it here.
 
 import { type ModuleApi, ModuleId } from '@kromatv/client/modules';
 import type { MessageKey, Messages, ScopedTranslate, TVars, VarsOf } from '@kromatv/i18n';
@@ -76,16 +70,14 @@ type WithApp<Own> = {
       : never;
 };
 
-// `string`, or a template with a hole in it like `flag.${string}`: a type that
-// names no finite set of keys. A key written out, or a union of them, is not.
+// A `string`, or a template such as `flag.${string}`: a type that names no finite set of keys.
 type OpenEnded<S extends string> = Record<never, never> extends Record<S, unknown> ? S : never;
 
 /** A translator checked against `M`, which maps each key to what it takes. */
 export interface CheckedTranslate<M> {
   <K extends keyof M & string>(key: K, ...vars: VarsOf<M, K>): string;
-  /** A key only runtime can name: one held in a `string`, or built from a
-   *  template. A key written out never lands here, so a typo in one still
-   *  fails to compile. */
+  /** For a key known only at runtime. A key written out never gets here, so a typo in one still
+   * fails to compile. */
   <S extends string>(key: OpenEnded<S>, vars?: TVars): string;
 }
 

@@ -5,11 +5,10 @@ import { Avatar, Box, Chip, DataField, FocusColumn, styles, Text } from '@kromat
 import { useState } from 'react';
 import { UNDER_TOP_NAV } from '#tv/features/catalog/screen-style';
 
-// Clamped so the biography can't push the filmography's poster grid off screen.
+// So the biography cannot push the filmography off the screen.
 const CLAMP_LINES = 4;
 const EXPANDED_LINES = 12;
-// Character-counted rather than measured: measuring text costs a layout pass
-// on every target.
+// Counted in characters: measuring text costs a layout pass.
 const EXPANDABLE_CHARS = 340;
 const MEASURE = 880;
 

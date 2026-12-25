@@ -19,9 +19,8 @@ export type Queries<T> = {
     : Queries<T[K]>;
 };
 
-// `queryOptions` types `queryFn` as optional so `skipToken` can stand in for it,
-// which is what `useSuspenseQuery` refuses. Every option here has one, so say so
-// and both hooks take it; the key keeps the tag that types `getQueryData`.
+// `queryOptions` types `queryFn` as optional, which `useSuspenseQuery` refuses. The key keeps the
+// tag that types `getQueryData`.
 type QueryFor<R> = ReturnType<typeof queryOptions<R, Error, R, readonly unknown[]>> & {
   queryFn: (context: { signal: AbortSignal }) => Promise<R>;
 };

@@ -60,8 +60,7 @@ function open(
 const entry = (name: string) => screen.getByLabelText<HTMLInputElement>(name);
 const fill = (name: string, value: string) => fireEvent.change(entry(name), { target: { value } });
 
-// The panel re-arms the press guard on every render, so a press that follows a
-// keystroke has to clear it first.
+// The panel arms the press guard again on every render.
 function click(el: HTMLElement) {
   clearPressGuard();
   fireEvent.click(el);
@@ -150,8 +149,6 @@ describe('addEngine', () => {
     );
   });
 
-  // Fields typed for one engine must not ride along in the other's submit, and
-  // switching back must not lose what was typed.
   it('keeps each engine’s draft to itself', async () => {
     const onSubmit = vi.fn(async () => {});
     void open({

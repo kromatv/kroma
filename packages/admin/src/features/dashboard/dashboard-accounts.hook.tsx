@@ -7,7 +7,6 @@ import { Avatar } from '@kromatv/ui/kit';
 import { EVERYONE, type FilterOption } from '#admin/features/dashboard/dashboard-filters';
 
 const POLL_MS = 60000;
-// The well a Select row gives its media slot.
 const MARK = 18;
 
 /** The authenticated roster, empty for an admin without `users.manage`. The

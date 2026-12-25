@@ -2,8 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import type { CardSection, MediaCard } from '@kromatv/client/media';
 import { entryBackdrop, entryId, type HomeEntry, qualityBadgeForVideo } from '@kromatv/core';
 
-// The hero fills the 1920 stage, but a backdrop master is a TMDB w1280, so
-// there is nothing sharper to ask for.
+// A backdrop master is a TMDB w1280, so nothing sharper exists.
 const HERO_W = 1280;
 
 export interface HeroSlide {

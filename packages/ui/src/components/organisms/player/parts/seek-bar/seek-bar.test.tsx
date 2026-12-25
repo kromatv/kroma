@@ -7,9 +7,6 @@ import { press } from '#ui/input-host.fixture';
 import { onScreen } from '#ui/testing';
 import { SeekBar, type SeekBarProps } from './seek-bar.component';
 
-// The one face this pins: an engine's forward buffer, drawn between the
-// playhead and where it reaches. It is a percentage inset, so it survives the
-// track being laid out at any width, which is what a jsdom render never gives.
 function draw(over: Partial<SeekBarProps> = {}, { remote }: { remote?: boolean } = {}) {
   return render(
     onScreen(
@@ -53,8 +50,7 @@ describe('the forward buffer on the track', () => {
   });
 
   it('draws nothing where the engine has no buffered range to report', () => {
-    // libVLC and AVPlay answer null: a zero-length fill would read as measured.
-    // The one inset left is the PLAYED fill, which every track has.
+    // libVLC and AVPlay answer null.
     expect(bar(null)).toEqual(['100%']);
     expect(bar(40)).toEqual(['60%', '100%']);
   });

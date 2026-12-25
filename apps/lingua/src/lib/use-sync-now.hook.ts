@@ -14,7 +14,6 @@ export interface SyncDrive {
   run: () => Promise<void>;
 }
 
-/** What one call to the sync route came to, for the loop that keeps a sync going. */
 type Round =
   | { kind: 'answered'; repository: Repository }
   | { kind: 'busy' }

@@ -19,8 +19,7 @@ function rewritten(path: string, next: (text: string) => string): number {
   return after.length - before.length;
 }
 
-/** `css` with every font found beside it as a `data:` URI, each one handed to
- *  `onInlined`, and unchanged when it names none. */
+/** Each font found beside the sheet becomes a `data:` URI. */
 function withFonts(css: string, dir: string, onInlined: (font: string) => void): string {
   const inlined = css.replace(WOFF2_URL, (whole, _quote, ref: string) => {
     const font = join(dir, ref);
@@ -38,9 +37,7 @@ function isFontPreload(line: string): boolean {
   return tag.startsWith('<link ') && tag.includes('as="font"');
 }
 
-// By line rather than by pattern: vite emits each preload on its own, and any
-// regex for a tag is a star before a literal, which backtracks across the
-// document on every near miss.
+// By line: a pattern for a tag would backtrack across the document on each near miss.
 function withoutFontPreloads(html: string): string {
   return html
     .split('\n')

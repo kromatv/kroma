@@ -20,8 +20,6 @@ const NOTHING = new Set(['null', 'undefined']);
 const written = (text: string | null): Pass | null =>
   text === null ? null : { text, whole: true };
 
-// `{flag ? <Thing /> : null}` is the one conditional a story writes, and the
-// canvas has already decided which way it went.
 function branch(expression: string, call: Call): Pass | null {
   const choice = conditional(expression);
   if (!choice || !call.names.includes(choice.name)) {

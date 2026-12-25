@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
-// A core settings key: camelCase, or dotted for the namespaced ones
-// (`notifications.vapid.publicKey`). Matched exactly, so the spelling has to be.
+// camelCase, or dotted for a namespace (`notifications.vapid.publicKey`). Matched exactly.
 const SettingKey = z.string().regex(/^[A-Za-z]\w*(?:\.[A-Za-z]\w*)*$/);
 
 /** The CORE settings keys a module reads and writes. */

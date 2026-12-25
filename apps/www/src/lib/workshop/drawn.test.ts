@@ -9,7 +9,6 @@ function kromie(geometry: BufferGeometry = new InstancedBufferGeometry()): Group
   return new Group().add(hairs);
 }
 
-/** Some of the plush under the hairs, with so many of its corners drawn. */
 function plush(name: string, corners: number): Mesh {
   const part = new Mesh(new BufferGeometry());
   part.geometry.setDrawRange(0, corners);

@@ -46,8 +46,6 @@ export function MenuRow({ entry, autoFocus, style: placement }: Readonly<MenuRow
         <Text style={text.strong}>{label}</Text>
         {value === undefined ? null : <Text style={text.value}>{value}</Text>}
       </Box>
-      {/* The KIT's switch face, not a lookalike: the row is the control, so it
-          renders the atom's visuals without its `Focusable`. */}
       {on === undefined ? (
         <Icon name="chevron-right" size={23} thickness={2.2} />
       ) : (

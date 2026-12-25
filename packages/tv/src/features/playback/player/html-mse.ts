@@ -55,10 +55,7 @@ export function attachMseMaster(opts: Readonly<MseMasterOptions>): void {
 }
 
 function attachShaka(opts: Readonly<MseMasterOptions>): void {
-  // Spelled inline (not shakaAvailable()) so the legacy IIFE build, which
-  // defines the global and inlines dynamic imports, folds this to `if (true)`
-  // and drops the unreachable import below: Shaka never reaches a bundle
-  // whose engines cannot run it.
+  // Written inline so the legacy build drops the import: its engines cannot run Shaka.
   if ((globalThis as { __KROMA_LEGACY_TIER__?: boolean }).__KROMA_LEGACY_TIER__) {
     attachHls(opts);
     return;
@@ -69,7 +66,7 @@ function attachShaka(opts: Readonly<MseMasterOptions>): void {
     }
     const shaka = (mod as unknown as { default: ShakaStatic }).default;
     shaka.polyfill.installAll();
-    // A TV Chromium Shaka rejects still plays the same master through hls.js.
+    // A television Shaka refuses plays the same master through hls.js.
     if (!shaka.Player.isBrowserSupported()) {
       attachHls(opts);
       return;

@@ -1,10 +1,3 @@
-// <Drawer>: the edge-anchored slide-in sheet (a detail inspector, an edit form,
-// the phone nav), on all four targets. The same overlay contract as <Dialog> -
-// portalled, scroll-locked, focus-locked behind, Esc/Back and outside-press
-// dismiss - but anchored to a side, with its own enter/exit slide. The panel
-// stays mounted while `open` is false until the exit has played, so callers
-// just flip `open`.
-
 import { useModalSurface } from '#ui/lib/overlay/modal-surface.hook';
 import { Close, Footer, Handle, Header, PAD, Panel } from './drawer-parts.component';
 import type { DrawerRootProps } from './drawer-props';

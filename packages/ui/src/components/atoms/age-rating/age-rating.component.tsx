@@ -19,8 +19,7 @@ const ageRatingVariants = sv({
     country: { font: 'ui', fontWeight: '600', color: 'text/60' },
   },
   variants: {
-    /** `art` is painted over artwork, in white whatever the theme: a native
-     *  surface has no ground to scope the theme's inks to. */
+    /** Painted over artwork, so white whatever the theme. */
     tone: {
       page: {},
       art: {

@@ -1,10 +1,5 @@
-// The Vite plugin that serves the workbench's story index. The reading itself
-// is in story-code-read.ts, and the cache it is served through in
-// virtual-cache.ts.
-
 import { dirname, join } from 'node:path';
-// Spelled with its extension: this module is loaded by Node itself, as a
-// dependency of a vite config, and Node's ESM resolver does not guess one.
+// With its extension: Node itself loads this module and does not guess one.
 import { scanSources, statLine } from '../cache/source-fingerprint.ts';
 import { readStoryMdxCode } from './story-code-read.ts';
 import { cachedVirtualModule } from '../cache/virtual-cache.ts';
@@ -14,14 +9,11 @@ export { readStoryMdxCode };
 
 export interface StoryCodeOptions {
   tsconfig: string;
-  // The checkout the keys are relative to. A bundler globs a story under
-  // whatever path it wants; a repository-relative one is what both spellings
-  // end with.
+  // The checkout the keys are relative to.
   repo: string;
-  // Which files are stories. Defaults to the kit's own.
+  // Defaults to the kit's own.
   include?: (fileName: string) => boolean;
-  // Files whose changes should refresh the index during `vite dev`. Defaults
-  // to anything the `include` filter accepts.
+  // Defaults to what `include` accepts.
   watch?: (fileName: string) => boolean;
 }
 

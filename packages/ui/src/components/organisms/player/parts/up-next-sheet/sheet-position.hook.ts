@@ -23,8 +23,7 @@ interface SheetPlace {
  * cursor. `live` follows `open` a render later, so the slide starts before the
  * grid is drawn. */
 export function useSheetPosition({ open, peek }: SheetPlace) {
-  // Seeded from the stage so the first frame is already parked: a height that
-  // starts at 0 and corrects on layout flashes full-screen over the film.
+  // Starts from the stage: a height that starts at 0 flashes the sheet over the film.
   const { height: stageHeight } = useWindowDimensions();
   const [sheetHeight, setSheetHeight] = useState(() => Math.round(stageHeight * SHEET_FRACTION));
   const live = useDeferredValue(open);
@@ -34,9 +33,8 @@ export function useSheetPosition({ open, peek }: SheetPlace) {
   }
   const lift = hovered && !live ? PEEK_LIFT : 0;
 
-  // In pixels, never a percentage string: react-native-web resolves a percentage
-  // transform against the element's own box and native React Native cannot
-  // interpret one at all, so the sheet would never park on Apple TV.
+  // In pixels: react-native-web reads a percentage against the element's own box, and native
+  // cannot read one at all.
   const parked = Math.max(0, sheetHeight - peek);
   return {
     live,

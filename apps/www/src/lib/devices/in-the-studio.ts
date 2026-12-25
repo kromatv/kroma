@@ -1,6 +1,5 @@
 import { FrontSide, Mesh, MeshStandardMaterial, type Object3D } from 'three';
 
-/** Metal lives from what it reflects, a plastic hardly does. */
 const PLASTIC = 1.1;
 const METAL = 2.4;
 

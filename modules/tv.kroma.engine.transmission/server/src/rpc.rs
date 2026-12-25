@@ -64,17 +64,12 @@ mod tests {
 
     #[test]
     fn a_server_that_hides_its_version_still_counts_as_reachable() {
-        // The point of `test` is "can I talk to it", so a missing version field
-        // is not a failure - reporting reachability matters more than the number.
         let fake = FakeTransmission::start(|_, _, _| Reply::ok(json!({})));
         assert_eq!(fake.client().test().unwrap(), "Transmission ?");
     }
 
     #[test]
     fn the_409_handshake_is_replayed_once_and_then_remembered() {
-        // Transmission answers the FIRST request of a session with 409 + a fresh
-        // session id. Failing to cache it would mean every call costs two round
-        // trips; failing to replay would surface a 409 as a user-visible error.
         let fake = FakeTransmission::start(|method, _, n| match (method, n) {
             ("session-get", 1) => Reply::challenge("Zx9-token"),
             ("session-get", _) => Reply::ok(json!({ "version": "4.0.5" })),
@@ -104,7 +99,6 @@ mod tests {
 
     #[test]
     fn a_409_without_the_session_header_is_an_error() {
-        // Nothing to replay with, so retrying would just loop.
         let fake = FakeTransmission::start(|_, _, _| Reply::raw(409, "Conflict"));
         let err = fake.client().test().unwrap_err().to_string();
         assert!(err.contains(SESSION_HEADER), "{err}");
@@ -115,8 +109,7 @@ mod tests {
         let fake = FakeTransmission::start(|_, _, _| Reply::raw(401, "Unauthorized"));
         let err = fake.client().test().unwrap_err().to_string();
         assert!(err.contains("username/password"), "{err}");
-        // base64("admin:secret") - the header has to be right for the 401 to mean
-        // what the message says it means.
+        // base64("admin:secret")
         assert_eq!(
             fake.calls()[0].auth.as_deref(),
             Some("Basic YWRtaW46c2VjcmV0")
@@ -125,7 +118,6 @@ mod tests {
 
     #[test]
     fn a_client_without_credentials_sends_no_authorization_header() {
-        // Sending `Basic Og==` (":") to an open server is a needless 401 risk.
         let fake = FakeTransmission::start(|_, _, _| Reply::ok(json!({ "version": "3.0" })));
         fake.anonymous().test().unwrap();
         assert_eq!(fake.calls()[0].auth, None);
@@ -143,7 +135,6 @@ mod tests {
 
     #[test]
     fn a_reply_without_a_result_field_is_malformed() {
-        // Typically a reverse proxy's own JSON, not Transmission's.
         let fake = FakeTransmission::start(|_, _, _| Reply::raw(200, r#"{"ok":true}"#));
         let err = fake.client().test().unwrap_err().to_string();
         assert!(err.contains("malformed"), "{err}");

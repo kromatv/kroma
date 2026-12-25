@@ -29,7 +29,6 @@ fn real_sync_downloads_and_loads() {
     );
 
     let metas = store.list().unwrap();
-    // A stray non-definition yaml or two is fine.
     assert!(
         metas.len() >= report.count - 5,
         "listed {} of {}",
@@ -45,8 +44,6 @@ fn real_sync_downloads_and_loads() {
     assert_eq!(def.id, "thepiratebay");
     assert!(!def.search.fields.is_empty());
 
-    // Printed, not just counted: a schema gap upstream is only actionable if you
-    // can see WHICH definitions stopped parsing.
     let (mut ok, mut fail) = (0u32, 0u32);
     for m in &metas {
         match store.load(&m.id) {

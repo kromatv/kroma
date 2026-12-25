@@ -37,8 +37,7 @@ function show(store: ReturnType<typeof createCastControllerStore>) {
 
 function openPanel() {
   fireEvent.click(screen.getByLabelText(/^Remotes/));
-  // The dialog arms the press guard as it mounts, and would otherwise swallow
-  // the test's next press.
+  // The dialog arms the press guard as it mounts.
   inputHost.clearPressGuard();
 }
 
@@ -68,9 +67,6 @@ describe('CastRemotes', () => {
     show(store);
 
     expect(screen.getByText('2')).toBeTruthy();
-    // The count is drawn INSIDE the chip, which is one control with one name,
-    // so the name has to carry it too - as something meant to be heard rather
-    // than a bracket a screen reader announces as punctuation.
     expect(screen.getByLabelText('Remotes, 2').getAttribute('aria-expanded')).toBe('false');
     openPanel();
     expect(screen.getByText('iPhone')).toBeTruthy();
@@ -110,8 +106,6 @@ describe('CastRemotes', () => {
     expect(screen.queryByText('iPhone')).toBeNull();
   });
 
-  // The chip that opened the panel goes with the last remote, so an open panel
-  // would have nothing left to hand focus back to.
   it('closes itself when the last remote leaves', () => {
     const store = createCastControllerStore();
     store.setCastUplink(uplink);

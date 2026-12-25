@@ -1,8 +1,3 @@
-// Mount point for user-facing module pages: /<path> resolves to the enabled
-// module route registered under that path, rendered in the main app shell.
-// This catch-all sits below every concrete app route, so only an unmatched
-// path reaches it.
-
 import { ModuleRouteOutlet } from '@kromatv/module-sdk';
 import { createFileRoute } from '@tanstack/react-router';
 import { NotFound } from '#web/features/errors/error-page.component';

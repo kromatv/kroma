@@ -6,7 +6,7 @@ import { Pace } from '#site/lib/pace';
 import { sharpnessOf } from '#site/lib/scene/sharpness';
 import { TIME } from '#site/lib/scene/time';
 
-/** The scene does not jump ahead after a frame that took longer, in seconds. */
+/** Seconds: the scene does not jump ahead after a slow frame. */
 const LONGEST = 0.1;
 
 const BEFORE_ALL = -3;
@@ -27,7 +27,7 @@ function useOwnTime(): void {
   }, BEFORE_ALL);
 }
 
-/** A canvas that gets another size is empty until it is drawn, so it is drawn at once. */
+/** A canvas that gets another size is empty until it is drawn. */
 function useNewSize({ isOpen }: Pick<PulseProps, 'isOpen'>): void {
   const sharpness = useThree((state) => state.viewport.dpr);
   const size = useThree((state) => state.size);

@@ -183,7 +183,6 @@ mod tests {
             Some("m1")
         );
         assert_eq!(movie_item_by_tmdb(&conn, 604).unwrap(), None);
-        // An item with no metadata_core row has no tmdb_id to seek.
         p.sql(
             "INSERT INTO items (id, kind, title, container, library, added_at) \
              VALUES ('m2','movie','U','mkv','lib1','now')",

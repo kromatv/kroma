@@ -1,12 +1,5 @@
-// "The code is complete" - fired exactly once per fill.
-//
-// Every fixed-length field in the kit submits the moment the last character
-// lands, and every one of them has to solve the same problem: a re-render with
-// the same full buffer (the parent flipping `busy`, a surface change, a theme
-// swap) must not resubmit. The rule is "arm on falling below the length, fire on
-// first reaching it", and it was written out in both <OtpField> and <PinField>
-// with a ref of the same name - so a fix to one would have left the other
-// double-submitting an emailed code.
+// A render with the same full buffer must not submit again: it arms below the length and fires on
+// first reaching it.
 
 import { useLayoutEffect, useRef } from 'react';
 

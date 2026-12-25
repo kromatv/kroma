@@ -75,7 +75,6 @@ export interface CallPeer<T> {
   close(): void;
 }
 
-/** What a call sends in one kind of track. */
 type Sent = CallSending['voice'] | CallSending['camera'];
 
 const Described = z.object({ sdp: z.string().optional() });
@@ -185,13 +184,12 @@ export abstract class PeerCallConnection<
     this.peer.close();
   }
 
-  /** The track of a recording this platform made, or null for none. */
+  /** Null when there is none. */
   protected abstract trackOf(sent: Sent): T | null;
 
-  /** Plays the voice `track` brings until the connection closes. */
+  /** Until the connection closes. */
   protected abstract play(track: T): void;
 
-  /** What this platform draws the face `track` brings from. */
   protected abstract picture(track: T): CallPicture;
 
   /** What sends the sound or the picture, once the listener's offer named

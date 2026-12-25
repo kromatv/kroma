@@ -20,13 +20,10 @@ const known = new Map<string, Origin | null>();
 const asked = new Map<string, Promise<Origin | null>>();
 const listeners = new Set<() => void>();
 
-// Thrown by nobody: the stack is the answer, and the message only says so to a
-// reader who finds one in a log.
 const STACK_PROBE = 'kroma i18n devtools: where a string is written';
 
 function servedAt(url: string): string {
-  // Found rather than matched: a pattern for the query would scan the whole URL
-  // to decide there is none, on every text node the overlay grades.
+  // Found, not matched: a pattern would scan the whole URL of every text node.
   const query = url.indexOf('?');
   const path = query === -1 ? url : url.slice(0, query);
   return path.replace(/^https?:\/\/[^/]+/, '');
@@ -37,10 +34,8 @@ function fileOf(url: string): string {
   return path.startsWith('/@fs') ? path.slice(4) : path;
 }
 
-// A frame ends in `:line:column`, and everything before it is the URL. Read
-// from the end rather than matching the whole line at once: a URL may hold any
-// number of colons, so one pattern over the lot backtracks through every one of
-// them on a line that turns out not to be a frame.
+// Read from the end: a URL holds any number of colons, and one pattern would backtrack through
+// them all.
 function frameOf(line: string): { url: string; line: number; column: number } | null {
   const text = line.trim().replace(/\)$/, '');
   const start = text.search(URL_AT);

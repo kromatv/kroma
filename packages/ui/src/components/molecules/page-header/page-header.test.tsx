@@ -113,8 +113,6 @@ describe('PageHeader.Actions', () => {
   });
 
   it('puts the way back before the heading, not among the actions', () => {
-    // Reading order is the point: a reader looks to the start of the page to
-    // leave it, and the far end is where this page's own controls live.
     const back = vi.fn();
     render(
       <PageHeader.Root>

@@ -1,13 +1,10 @@
-// Android TV only: tvOS exposes no audio input to third-party code (the Siri
-// Remote's mic is the system's, usable only as dictation into a focused field).
+// Android TV only: tvOS gives an app no audio input.
 
 import type { VoiceSearchBackend, VoiceSessionProps } from '@kromatv/tv';
 import { useEffect, useRef } from 'react';
 import { PermissionsAndroid, Platform } from 'react-native';
 import { VoiceSearch } from '../../modules/voice-search';
 
-// The native module is fixed for this build; probe Android once rather than
-// keeping a mutable render-time cache shared between app mounts.
 function recogniserAvailable(): boolean {
   try {
     return VoiceSearch?.isAvailable() ?? false;
@@ -19,8 +16,8 @@ function recogniserAvailable(): boolean {
 const RECOGNISER_READY = Platform.OS === 'android' && recogniserAvailable();
 
 function ListenSession({ onText, onDone, locale }: Readonly<VoiceSessionProps>) {
-  // The screen re-renders on every partial result, which would otherwise tear
-  // the session down and start a new one on each word.
+  // The screen draws again on every partial result, which must not start a new session on each
+  // word.
   const handlers = useRef({ onText, onDone });
   useEffect(() => {
     handlers.current = { onText, onDone };
@@ -48,8 +45,7 @@ function ListenSession({ onText, onDone, locale }: Readonly<VoiceSessionProps>) 
         }
         finish();
       }),
-      // Nothing heard, no network, no permission: end rather than leave a panel
-      // that pulses forever.
+      // Nothing heard, no network or no permission: a panel must not pulse for ever.
       mod.addListener('error', finish),
     ];
 

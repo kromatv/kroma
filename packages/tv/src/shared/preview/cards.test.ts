@@ -3,7 +3,6 @@ import { fakeClient } from '@kromatv/client/test';
 import { describe, expect, it } from 'vitest';
 import { buildPreviewData } from './cards';
 
-// buildPreviewData reads only `client.baseUrl`.
 const client = fakeClient();
 
 function mov(
@@ -21,7 +20,6 @@ function mov(
   } as unknown as MediaItem;
 }
 
-/** Written out rather than `any`, so a card-payload change is a type error here. */
 interface Tile {
   title: string;
   subtitle?: string;

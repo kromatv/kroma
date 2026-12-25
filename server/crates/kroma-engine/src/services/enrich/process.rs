@@ -67,10 +67,8 @@ fn fill_stale_langs(eng: &Engine, job: &Job, tmdb_id: u64) {
         warn!(id = %job.id, "metadata unreachable; keeping the language it already has");
         return;
     };
-    // Only the languages TMDB actually answered for. One whose request failed
-    // says nothing about the title, and recording "there is nothing here" for it
-    // would overwrite what is stored and stamp it current, so nothing would ever
-    // ask again.
+    // A language whose request failed says nothing about the title: marked as empty, it would
+    // never be asked for again.
     let asked: Vec<String> = stale
         .iter()
         .filter(|lang| !resolved.unreachable.contains(*lang))

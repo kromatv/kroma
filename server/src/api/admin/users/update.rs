@@ -78,10 +78,8 @@ impl MemberEdit<'_> {
             return Ok(());
         };
         let name = name.trim().to_string();
-        // Enforce the same uniqueness the self-service rename does: without this an
-        // admin could rename account B to another account's email/username and
-        // reintroduce the `find_user_by_login` ambiguity `username_taken` exists to
-        // prevent (email and username share one login namespace).
+        // Email and username share one login namespace, so an admin's rename keeps to the same
+        // rule as one's own.
         let (asked, own) = (name.clone(), self.id.clone());
         let is_taken = query(&self.state.db, move |pool| {
             db::username_taken(&pool, &asked, Some(&own))

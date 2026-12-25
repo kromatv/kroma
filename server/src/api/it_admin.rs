@@ -65,7 +65,6 @@ async fn stats_overview_counts_the_demo_catalogue() {
     let t = test_app();
     let (status, body) = t.owner().get("/api/admin/stats/overview").await;
     assert_eq!(status, StatusCode::OK);
-    // Demo seed: 2 libraries, 2 shows, 10 items (6 movies + 4 episodes).
     assert_eq!(body["items"], json!(10));
     assert_eq!(body["shows"], json!(2));
     assert_eq!(body["libraries"], json!(2));
@@ -132,7 +131,6 @@ async fn settings_put_persists_a_known_key() {
     let updated = body["updated"].as_array().expect("updated array");
     assert!(updated.iter().any(|k| k == &json!("serverName")));
 
-    // The new value is reflected in the server identity card.
     let (_, info) = t.owner().get("/api/admin/server").await;
     assert_eq!(info["name"], json!("Ma Kroma"));
 }
@@ -181,14 +179,12 @@ async fn settings_put_ignores_an_unknown_key() {
         .put("/api/admin/settings", json!({ "totallyMadeUp": 1 }))
         .await;
     assert_eq!(status, StatusCode::OK);
-    // Unknown keys are dropped (not persisted), so nothing is reported written.
     assert_eq!(body["updated"], json!([]));
 }
 
 #[tokio::test]
 async fn admin_libraries_lists_a_seeded_definition() {
     let t = test_app();
-    // No library defs configured -> empty list.
     let (status, body) = t.owner().get("/api/admin/libraries").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["libraries"].as_array().map(Vec::len), Some(0));
@@ -236,7 +232,6 @@ async fn the_demo_libraries_go_when_somebody_adds_a_library_of_their_own() {
 async fn admin_library_patch_toggles_auto_scan() {
     let t = test_app();
     let id = seed_library(&t.state, "Séries");
-    // A metadata-only patch (no `folders`) takes the no-rescan path -> 204.
     let (status, _) = t
         .owner()
         .patch(
@@ -250,7 +245,6 @@ async fn admin_library_patch_toggles_auto_scan() {
     let lib = &body["libraries"].as_array().unwrap()[0];
     assert_eq!(lib["autoScan"], json!(false));
 
-    // An unknown library id is a clean 404.
     let (status, _) = t
         .owner()
         .patch("/api/admin/libraries/ghost", json!({ "autoScan": true }))
@@ -285,8 +279,6 @@ async fn admin_user_patch_renames_a_member() {
 #[tokio::test]
 async fn admin_user_delete_rejects_removing_the_last_owner() {
     let t = test_app();
-    // The seeded owner is the only `users.manage` holder; deleting self is barred
-    // and it is also the last owner -- the handler returns 400 either way.
     let (status, _) = t
         .owner()
         .delete(&format!("/api/admin/users/{}", t.user_id))

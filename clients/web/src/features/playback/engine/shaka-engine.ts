@@ -88,7 +88,7 @@ async function startShaka(
   if (master) {
     answerFrom(player, master);
   }
-  // Shaka reports the same relative clock as hls.js, so it starts from 0 too.
+  // Relative to the anchored stream, as for hls.js.
   const started = startShakaMaster(player, {
     ...attachment,
     url: master?.from ?? url,

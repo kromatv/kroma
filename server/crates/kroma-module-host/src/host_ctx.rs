@@ -58,11 +58,8 @@ pub trait HostCtx: Send + Sync + 'static {
         false
     }
 
-    // Raise a durable notification: it lands in the recipients' notification
-    // centre and, once they've subscribed a device, is pushed to them. Returns
-    // how many accounts were notified. A module supplies its own words through
-    // `NotificationSpec::custom`; the core resolves the audience and honours
-    // each recipient's per-category preferences.
+    // Reaches the recipients' notification centre and the devices they subscribed. Answers how
+    // many accounts were told. A module brings its own words with `NotificationSpec::custom`.
     fn notify(&self, audience: &Audience, spec: &NotificationSpec) -> usize;
     // Say that a subject no longer needs anyone: every row about it raised by
     // `event` loses its actions and names who settled it, for every holder or
@@ -127,22 +124,15 @@ pub trait HostCtx: Send + Sync + 'static {
         None
     }
 
-    // A credential the operator configured, by name (`"tmdb"`). `None` when that
-    // one is not set up.
-    //
-    // Named rather than one method per provider: the host contract must not grow
-    // a method every time something needs an API key, and a module asking for a
-    // vendor by name is a module naming its own dependency rather than the core
-    // naming it for everyone.
+    // A credential the operator configured, by name (`"tmdb"`); `None` when it is not set up. By
+    // name, so the contract does not grow with each provider.
     fn secret(&self, name: &str) -> Option<String>;
 
     // The metadata language tag (e.g. `"fr-FR"`) for TMDB lookups.
     fn metadata_language(&self) -> String;
 
-    // Provider titles matching `query`, ranked most-likely-first against
-    // `(query, year)` by the same scoring the automatic path uses. `kind` is
-    // `movie` | `show`. Empty when no provider is configured, so a caller
-    // degrades to "nothing matched" rather than failing.
+    // The provider's titles for `query`, best first, by the scoring the automatic path uses.
+    // `kind` is `movie` or `show`. Empty with no provider.
     fn metadata_candidates(&self, query: &str, kind: &str, year: Option<u32>)
         -> Vec<MatchCandidate>;
 

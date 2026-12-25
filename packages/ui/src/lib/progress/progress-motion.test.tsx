@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-//
-// The web half of the pair, where the whole point is WHICH property carries the
-// motion: a transitioned inset and dash offset, and a compiled keyframe for the
-// indeterminate sweep, never a per-frame JS write.
 
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -23,7 +19,6 @@ function only(container: HTMLElement, selector: string): HTMLElement & SVGElemen
 }
 
 const barIn = (container: HTMLElement) => only(container, '[role=progressbar] > div');
-// The track is drawn first, the arc over it.
 const arcIn = (container: HTMLElement) => only(container, 'circle + circle');
 
 describe('ProgressFill', () => {
@@ -95,8 +90,6 @@ describe('the bar', () => {
 
   it('sweeps a segment of its own width when indeterminate', () => {
     const bar = barIn(render(<Progress indeterminate />).container);
-    // The keyframes and the segment's width are compiled rules, so they arrive
-    // as classes; only the duration is written inline.
     expect(declared(bar, 'animation-name')).toBeTruthy();
     expect(declared(bar, 'width')).toBeTruthy();
     expect(declared(bar, 'animation-duration')).toBe('1200ms');

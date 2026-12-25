@@ -25,8 +25,6 @@ describe('permalink', () => {
   });
 
   it('links nothing without a revision it can pin to', () => {
-    // An unpinned link points at whatever the default branch has drifted to,
-    // which is not the code being read.
     for (const rev of [null, '', 'main', 'HEAD', 'v0.1.3', 'nothexadecimal']) {
       expect(permalink(REPO, { target: 'tree', rev, path: 'packages/ui/src' })).toBeNull();
     }
@@ -42,8 +40,6 @@ describe('permalink', () => {
   });
 
   it('refuses a remote that is not a web address', () => {
-    // The link is handed to `openWebLink`, which opens http(s) alone; a `file:`
-    // or an ssh remote would be a button that does nothing.
     expect(permalink('git@github.com:kromatv/kroma', { target: 'commit', rev: SHA })).toBeNull();
     expect(permalink('file:///Users/someone/kroma', { target: 'commit', rev: SHA })).toBeNull();
   });
@@ -64,8 +60,6 @@ describe('openWebLink', () => {
   });
 
   it('opens nothing at all for any other scheme', () => {
-    // `openURL` hands whatever it is given to the platform, and this is the only
-    // guard between a document's links and it.
     const openURL = opener();
     for (const href of ['javascript:alert(1)', 'file:///etc/passwd', 'kroma://show/1', '']) {
       openWebLink(href);
@@ -83,8 +77,7 @@ describe('WEB_LINK', () => {
   it('is the pair of schemes the workbench ever opens', () => {
     expect(WEB_LINK.test('https://kroma.tv')).toBe(true);
     expect(WEB_LINK.test('http://localhost:3000')).toBe(true);
-    // `openURL` hands any scheme to the platform: `javascript:` runs on a
-    // webview, `file:` reads the disk.
+    // `openURL` hands any scheme to the platform.
     expect(WEB_LINK.test('javascript:alert(1)')).toBe(false);
     expect(WEB_LINK.test('file:///etc/passwd')).toBe(false);
   });

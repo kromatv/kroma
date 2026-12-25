@@ -115,8 +115,6 @@ mod tests {
 
     #[test]
     fn an_empty_torrent_file_counts_as_no_metadata() {
-        // The exact shape librqbit leaves behind for a magnet it never
-        // resolved, and the one that hangs the restore.
         let dir = kroma::testing::temp_dir("session-prune");
         metadata(dir.path(), "aa", b"");
         store(dir.path(), &format!("{{\"0\":{}}}", entry("aa")));

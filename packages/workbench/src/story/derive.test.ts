@@ -115,9 +115,6 @@ describe('explicit controls', () => {
     const byKey = Object.fromEntries(built.controls.map((c) => [c.key, c.control]));
     expect(byKey.value).toEqual({ kind: 'number', min: 0, max: 1, step: 0.05 });
     expect(byKey.tone).toEqual({ kind: 'select', options: ['info', 'danger'] });
-    // An icon control is a field you TYPE, not a list you step through: every
-    // Tabler name resolves now (thousands of them), and an unknown one draws the
-    // fallback glyph rather than failing. See resolveSpec.
     expect(byKey.icon).toEqual({ kind: 'text' });
   });
 

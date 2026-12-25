@@ -27,7 +27,6 @@ describe('the web half', () => {
     const c = counting(useRepairWeb);
     const before = c.renders();
     c.rerender({ mounted: true });
-    // The open itself, plus the repair render.
     expect(c.renders()).toBe(before + 2);
   });
 
@@ -63,7 +62,6 @@ describe('the native half', () => {
     c.rerender({ mounted: true });
     c.rerender({ mounted: false });
     c.rerender({ mounted: true });
-    // Three rerenders on top of the mount, and not one extra.
     expect(c.renders()).toBe(4);
   });
 

@@ -1,10 +1,6 @@
 // @vitest-environment jsdom
 
-// react-native-web does NOT read React Native's `accessibilityState` object:
-// it reads flat `aria-*` props. Every control that says what it IS (a switch,
-// a radio, a tab, a disclosure) went out with its role and WITHOUT its state
-// until <Focusable> emitted the shape the platform actually reads, and nothing
-// but a DOM assertion catches that - the props all look right in the tree.
+// react-native-web reads `aria-*` props, not React Native's `accessibilityState`.
 
 import { screen } from '@testing-library/react';
 import { act } from 'react';

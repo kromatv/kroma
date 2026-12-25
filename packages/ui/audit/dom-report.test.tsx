@@ -1,9 +1,4 @@
-// The DOM worklist, written to packages/ui/.dom for `bun run kit:dom` to print.
-//
-// Not a gate. The absolute rules live in audit.test.tsx; this is the structure
-// worklist, and structure is the one measurement that still carries real faults
-// across the kit, so it is read and worked down rather than failed on. It is
-// inert unless the CLI asks for it, so `bun run test` never pays for it.
+// Not a gate: writes packages/ui/.dom, which `bun run kit:dom` prints.
 
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -45,7 +40,7 @@ it.skipIf(!wanted)(
         try {
           trees.push(`${story.id}/${view}\n${tree(mount(story, view))}`);
         } catch {
-          // A view that no longer renders is already named in the report.
+          // The report already names a view that no longer renders.
         }
         cleanup();
       }

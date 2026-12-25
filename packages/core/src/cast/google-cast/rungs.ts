@@ -13,8 +13,8 @@ export interface GoogleCastRung {
   maxFrame?: FrameSize;
 }
 
-// Cast hands AC-3 and E-AC-3 to the HDMI sink undecoded and plays nothing when
-// the sink cannot take them (https://developers.google.com/cast/docs/media).
+// Cast hands AC-3 and E-AC-3 to the HDMI sink undecoded and plays nothing when the sink cannot
+// take them (https://developers.google.com/cast/docs/media).
 const CAST_AUDIO: AudioCapabilities = {
   aac: true,
   mp3: true,

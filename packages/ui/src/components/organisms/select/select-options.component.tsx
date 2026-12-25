@@ -1,7 +1,3 @@
-// <Select>'s two presentations of its options, and the one thing that picks
-// between them: the dialog a D-pad drives, and the anchored listbox popover a
-// pointer drives.
-
 import { useId, useState } from 'react';
 import { useListKeys, useRowInView } from '#ui/lib/popup/anchored-keys.hook';
 import {
