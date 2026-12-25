@@ -27,7 +27,8 @@ impl Value {
     pub fn render(&self) -> String {
         match self {
             Value::Str(s) => s.clone(),
-            Value::Bool(b) => b.to_string(),
+            Value::Bool(true) => "True".to_string(),
+            Value::Bool(false) => String::new(),
             Value::List(l) => l.join(" "),
             Value::Nil => String::new(),
         }
@@ -136,6 +137,14 @@ mod tests {
         assert_eq!(ctx.resolve(&["Settings", "sitelink"]), Value::Nil);
         assert_eq!(ctx.resolve(&["Whatever"]), Value::Nil);
         assert_eq!(ctx.resolve(&[]), Value::Nil);
+    }
+
+    #[test]
+    fn a_boolean_is_written_so_that_only_true_reads_back_as_true() {
+        let written = [true, false].map(|b| Value::Str(Value::Bool(b).render()));
+
+        assert_eq!(written.clone().map(|value| value.truthy()), [true, false]);
+        assert_eq!(written[0].render(), "True");
     }
 
     #[test]
