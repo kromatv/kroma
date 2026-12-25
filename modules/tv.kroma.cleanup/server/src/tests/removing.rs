@@ -1,5 +1,7 @@
-use kroma::db;
+use kroma::db::{self, testing::TempPool};
+use kroma::testing::{temp_dir, StubHost};
 use kroma_module_sdk::domain::{MinAvailability, MonitoredTitle, RequestKind};
+use kroma_module_sdk::requests::monitoring;
 
 use super::*;
 
@@ -21,6 +23,22 @@ fn wanted_of_lost(house: &House) -> Vec<(Option<u32>, Option<u32>)> {
     rows.into_iter()
         .map(|row| (row.season, row.episode))
         .collect()
+}
+
+/// What monitoring searches for once a file has been gone long enough.
+fn missing_after_the_grace(house: &House) -> Vec<String> {
+    let core = TempPool::over(house.catalog.clone(), temp_dir("monitoring"));
+    let server = StubHost::with_core(core);
+    monitoring::reconcile_pass(&server).unwrap();
+    house.core("UPDATE wanted SET vanished_at = 0");
+    monitoring::reconcile_pass(&server).unwrap();
+
+    let conn = house.catalog.get().unwrap();
+    let mut wanted = conn
+        .prepare("SELECT id FROM wanted WHERE status = 'wanted'")
+        .unwrap();
+    let ids = wanted.query_map([], |row| row.get(0)).unwrap();
+    ids.map(Result::unwrap).collect()
 }
 
 const MONITORED: &str = "
@@ -152,6 +170,20 @@ async fn a_removed_film_is_not_searched_for_again() {
     house.remove(&[ALIEN]).await;
 
     assert_eq!(monitored(&house, (RequestKind::Movie, 348)), None);
+}
+
+#[kroma::test]
+async fn monitoring_searches_for_a_file_deleted_by_hand_and_for_none_that_was_removed() {
+    let house = alien_watched().await;
+    house.rule("shows", 30).await;
+    house.watched("ana", PILOT, 100);
+    house.core(MONITORED);
+
+    house.remove(&[ALIEN, PILOT]).await;
+    house.core("UPDATE items SET absent_since = 1 WHERE id IN ('alien','lost-1-1','lost-1-2')");
+    let missing = missing_after_the_grace(&house);
+
+    assert_eq!(missing, ["w2"]);
 }
 
 #[kroma::test]
