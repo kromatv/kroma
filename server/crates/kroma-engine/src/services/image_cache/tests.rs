@@ -38,15 +38,17 @@ async fn the_first_ask_answers_nothing_rather_than_wait() {
 }
 
 #[tokio::test]
-async fn an_ask_with_nothing_held_starts_one_measure_only() {
+async fn an_ask_while_a_measure_runs_starts_no_other() {
     let dir = kroma_testing::temp_dir("image-cache-one");
     let cache = Arc::new(ImageCache::new(dir.path()));
 
-    cache
-        .measuring
-        .store(true, std::sync::atomic::Ordering::Release);
+    let unfinished = cache.last();
+    let running = cache.measure_behind();
+    let second = cache.measure_behind();
+    drop(unfinished);
 
-    assert!(cache.measure_behind().is_none());
+    assert!(running.is_some());
+    assert!(second.is_none());
 }
 
 #[tokio::test]
