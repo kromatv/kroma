@@ -10,19 +10,11 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import type { SubtitleSelection } from '#tv/features/playback/player/use-subtitle-selection.hook';
 import { generationOf } from '#tv/features/playback/subtitle-generation';
+import { whenAnswered } from '@kromatv/core/react';
 
 function useSubtitleCapabilities(client: KromaClient, itemId: ItemId): SubCapabilities | null {
   const [caps, setCaps] = useState<SubCapabilities | null>(null);
-  useEffect(() => {
-    let live = true;
-    client.subtitles
-      .capabilities(itemId)
-      .then((read) => live && setCaps(read))
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [client, itemId]);
+  useEffect(() => whenAnswered(client.subtitles.capabilities(itemId), setCaps), [client, itemId]);
   return caps;
 }
 

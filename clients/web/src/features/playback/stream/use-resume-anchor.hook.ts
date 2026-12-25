@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { openingProgress } from '#web/features/playback/stream/opening-progress';
 import type { HeldStart } from '#web/features/playback/engine/video-engine';
 import type { MovieView } from '#web/shared/lib/connection/api';
+import { whenAnswered } from '@kromatv/core/react';
 
 export interface ResumeAnchor {
   anchor: number;
@@ -63,19 +64,15 @@ export function useResumeAnchor(
     if (!viewer) {
       return undefined;
     }
-    let cancelled = false;
-    void openingProgress(client, { itemId: item.id, viewer })
-      .then((progress) => resumeSeconds(progress, item.durationMs))
-      .catch(() => 0)
-      .then((value) => {
-        if (!cancelled) {
-          setAnchor(value);
-          setResumed({ id: item.id, viewer, value });
-        }
-      });
-    return () => {
-      cancelled = true;
+    const settle = (value: number) => {
+      setAnchor(value);
+      setResumed({ id: item.id, viewer, value });
     };
+    return whenAnswered(
+      openingProgress(client, { itemId: item.id, viewer }),
+      (progress) => settle(resumeSeconds(progress, item.durationMs)),
+      () => settle(0),
+    );
   }, [client, viewer, item.id, item.durationMs]);
 
   if (!viewer) {

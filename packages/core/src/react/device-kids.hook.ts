@@ -8,6 +8,7 @@ import {
   type RememberedAccount,
   type ServerKids,
 } from '../auth/kids';
+import { whenAnswered } from './when-answered';
 
 /** What a client lends {@link useDeviceKids}: the Kids calls of one server,
  *  and what it does with a session one of them opened. */
@@ -56,16 +57,8 @@ function useFoundKids(
 ): readonly ServerKids[] {
   const [found, setFound] = useState<readonly ServerKids[]>([]);
   useEffect(() => {
-    let cancelled = false;
     const list = (url: string, access: string) => lent.current.kidsOf(url).list(access);
-    void kidsOnDevice(accounts, list).then((kids) => {
-      if (!cancelled) {
-        setFound(kids);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
+    return whenAnswered(kidsOnDevice(accounts, list), setFound);
   }, [accounts, lent]);
   return found;
 }

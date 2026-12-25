@@ -10,6 +10,7 @@ import {
   type UpNextData,
   type UpNextItem,
 } from '#ui/components/organisms/player';
+import { whenAnswered } from '@kromatv/core/react';
 
 function toCard(client: KromaClient, t: Translate, item: MediaItem): UpNextItem {
   const isEp = item.season != null && item.episode != null;
@@ -63,16 +64,10 @@ export function useUpNext(
   const [similar, setSimilar] = useState<MediaItem[]>([]);
   // Episodes carry no embedding of their own, so recommend against the show.
   const recoId = item.showId ?? item.id;
-  useEffect(() => {
-    let cancelled = false;
-    client.media
-      .similar(ItemId.parse(recoId))
-      .then((list) => !cancelled && setSimilar(list))
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [client, recoId]);
+  useEffect(
+    () => whenAnswered(client.media.similar(ItemId.parse(recoId)), setSimilar),
+    [client, recoId],
+  );
 
   return useMemo(() => {
     const recos = similar.slice(0, 18);

@@ -2,6 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import type { SearchHit } from '@kromatv/client/media';
 import { useEffect, useState } from 'react';
 import { useClient } from '#tv/shared/navigation/router';
+import { whenAnswered } from '@kromatv/core/react';
 
 /** One person's library credits, as far as the server has answered. `titles`
  *  is null until it answers and after a failed lookup; `retry` asks again,
@@ -34,19 +35,12 @@ export function usePersonCredits(name: string): PersonCredits {
   const [settled, setSettled] = useState<Settled | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    const settle = (titles: SearchHit[] | null) => {
-      if (!cancelled) {
-        setSettled({ client, name, attempt, titles });
-      }
-    };
-    client.media.people(name).then(
+    const settle = (titles: SearchHit[] | null) => setSettled({ client, name, attempt, titles });
+    return whenAnswered(
+      client.media.people(name),
       (res) => settle(res.results),
       () => settle(null),
     );
-    return () => {
-      cancelled = true;
-    };
   }, [client, name, attempt]);
 
   const current = answerFor(client, name, settled);

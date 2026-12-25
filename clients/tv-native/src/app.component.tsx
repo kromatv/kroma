@@ -34,6 +34,7 @@ import { startSiriSearch } from './lib/siri-search';
 import { hydrateSessionStorage } from './lib/storage';
 import { nativeVoiceSearch, useVoiceKey } from './lib/voice-search.hook';
 import { nativeWakeHint } from './wake-hint';
+import { whenAnswered } from '@kromatv/core/react';
 
 // On tvOS this is the model ("Apple TV") until Apple grants the user-assigned-device-name
 // entitlement.
@@ -62,17 +63,7 @@ export function App() {
   useKeepAwake();
   // The session seeds the first render: one that arrives later shows a profile picker first.
   const [deviceStore, setDeviceStore] = useState<DeviceStore | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void hydrateSessionStorage().then((store) => {
-      if (alive) {
-        setDeviceStore(store);
-      }
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
+  useEffect(() => whenAnswered(hydrateSessionStorage(), setDeviceStore), []);
   // No app may open the Siri Remote's microphone, so Siri is the voice input.
   useEffect(() => startSiriSearch(searchRequests.requestSearch), [searchRequests]);
   useEffect(() => startLauncherLinks(deepLinks.requestDeepLink), [deepLinks]);

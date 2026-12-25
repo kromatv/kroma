@@ -1,4 +1,5 @@
 import type { AdminFsList } from '@kromatv/client/admin';
+import { whenAnswered } from '@kromatv/core/react';
 import { useAdminHost } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import {
@@ -31,19 +32,8 @@ function useFolder(path: string): Browsed {
   const { library } = useAdminHost().client;
   const [loaded, setLoaded] = useState<{ path: string; list: AdminFsList | null } | null>(null);
   useEffect(() => {
-    let active = true;
-    const keep = (list: AdminFsList | null) => {
-      if (active) {
-        setLoaded({ path, list });
-      }
-    };
-    library
-      .browse(path)
-      .then(keep)
-      .catch(() => keep(null));
-    return () => {
-      active = false;
-    };
+    const keep = (list: AdminFsList | null) => setLoaded({ path, list });
+    return whenAnswered(library.browse(path), keep, () => keep(null));
   }, [path, library]);
   return { path, list: loaded?.list ?? null, loading: loaded?.path !== path };
 }

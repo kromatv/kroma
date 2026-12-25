@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ServerBrowse } from '#tv/app/server-browse';
 import { useWhenChanged } from '#tv/app/use-when-changed.hook';
 import type { Connection } from '#tv/shared/providers/connection';
+import { whenAnswered } from '@kromatv/core/react';
 
 type KnownServers = Pick<Connection, 'servers' | 'addServer'>;
 type Heard = (found: string | null) => void;
@@ -12,18 +13,10 @@ interface Discovery extends Pick<Connection, 'discovering' | 'discovered'> {
 }
 
 function useSweep(heard: Heard, browse?: ServerBrowse) {
-  return useCallback(() => {
-    let live = true;
-    const settle = (found: string | null) => {
-      if (live) {
-        heard(found);
-      }
-    };
-    void discoverServer({ browse }).then(settle, () => settle(null));
-    return () => {
-      live = false;
-    };
-  }, [heard, browse]);
+  return useCallback(
+    () => whenAnswered(discoverServer({ browse }), heard, () => heard(null)),
+    [heard, browse],
+  );
 }
 
 function useDiscovered({ servers, addServer }: KnownServers) {
