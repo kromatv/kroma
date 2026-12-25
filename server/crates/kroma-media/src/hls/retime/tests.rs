@@ -54,6 +54,33 @@ fn the_shift_reads_as_the_seconds_the_earliest_track_began_at() {
 }
 
 #[test]
+fn a_track_that_begins_after_the_first_one_leaves_the_shift_alone() {
+    let raw = segment(&[(VIDEO, 16_000), (AUDIO, 96_000)]);
+
+    let shift = shift(&init(&[VIDEO, AUDIO]), &raw).expect("a shift");
+
+    assert_eq!(shift.seconds(), 1.0);
+}
+
+#[test]
+fn tracks_that_begin_together_are_timed_by_the_first() {
+    let raw = segment(&[(VIDEO, 16_000), (AUDIO, 48_000)]);
+
+    let shift = shift(&init(&[VIDEO, AUDIO]), &raw).expect("a shift");
+
+    assert_eq!((shift.ticks, shift.timescale), (16_000, 16_000));
+}
+
+#[test]
+fn a_track_whose_clock_never_ticks_has_no_timescale() {
+    let clocks = init(&[(1, 0), (2, 1)]);
+
+    let timescales = timescales(&clocks);
+
+    assert_eq!(timescales, vec![(2, 1)]);
+}
+
+#[test]
 fn a_32_bit_decode_time_moves_back_like_a_64_bit_one() {
     let shift = a_cut_at_sixty_seconds();
     let narrow = traf(VIDEO.0, &full(b"tfdt", 0, &1_000_000u32.to_be_bytes()));

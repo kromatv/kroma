@@ -123,17 +123,19 @@ fn a_segment_holding_two_fragments_is_served_as_it_came() {
 }
 
 #[test]
-fn a_fragment_addressed_from_a_base_of_its_own_is_served_as_it_came() {
-    let mut based = opening();
-    let tfhd = based
-        .windows(4)
-        .position(|kind| kind == b"tfhd")
-        .expect("a track header");
-    based[tfhd + 7] |= 0x01;
+fn a_fragment_not_addressed_from_its_moof_alone_is_served_as_it_came() {
+    for (flags, value) in [(7, 0x01), (5, 0x00)] {
+        let mut based = opening();
+        let tfhd = based
+            .windows(4)
+            .position(|kind| kind == b"tfhd")
+            .expect("a track header");
+        based[tfhd + flags] = value;
 
-    let served = without_leading_pictures(based.clone());
+        let served = without_leading_pictures(based.clone());
 
-    assert_eq!(served, based);
+        assert_eq!(served, based);
+    }
 }
 
 #[test]

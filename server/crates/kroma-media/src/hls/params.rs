@@ -218,11 +218,8 @@ fn nals(sample: &[u8], length: usize) -> impl Iterator<Item = (usize, &[u8])> {
 }
 
 fn trimmed(nal: &[u8]) -> Vec<u8> {
-    let end = nal
-        .iter()
-        .rposition(|byte| *byte != 0)
-        .map_or(0, |last| last + 1);
-    nal[..end].to_vec()
+    let padding = nal.iter().rev().take_while(|byte| **byte == 0).count();
+    nal[..nal.len() - padding].to_vec()
 }
 
 fn key_of(nal: &[u8]) -> Option<Key> {
