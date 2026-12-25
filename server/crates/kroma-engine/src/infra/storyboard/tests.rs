@@ -106,7 +106,7 @@ async fn a_film_asked_for_twice_is_drawn_once_and_its_sheet_holds_every_tile() {
     let (sheet, _) = bench.storyboard.sheet(&film).await.unwrap();
     let drawn = bench.dir.path().join("drawn");
     std::fs::write(&drawn, sheet).unwrap();
-    let probed = Command::new("ffprobe")
+    let probed = tokio::process::Command::new("ffprobe")
         .args([
             "-v",
             "error",
@@ -117,6 +117,7 @@ async fn a_film_asked_for_twice_is_drawn_once_and_its_sheet_holds_every_tile() {
         ])
         .args(input::file(&drawn))
         .output()
+        .await
         .unwrap();
     assert_eq!(
         String::from_utf8_lossy(&probed.stdout).trim(),

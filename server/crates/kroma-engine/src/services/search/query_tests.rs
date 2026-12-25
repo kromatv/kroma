@@ -24,12 +24,7 @@ fn holding(field: FieldOf, texts: &[&str]) -> (Searcher, Fields) {
 }
 
 fn asked(words: &[&str]) -> Parsed {
-    literal(
-        &words
-            .iter()
-            .map(|word| word.to_string())
-            .collect::<Vec<_>>(),
-    )
+    literal(&words.iter().copied().map(String::from).collect::<Vec<_>>())
 }
 
 fn worth((field, text): (FieldOf, &str), parsed: &Parsed, common: &[bool]) -> f32 {
