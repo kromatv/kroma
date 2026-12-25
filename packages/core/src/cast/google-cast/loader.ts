@@ -23,6 +23,20 @@ export interface LoadIntent {
   paused: boolean;
 }
 
+const LOAD_MS = 30_000;
+
+async function answered(load: Promise<void>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const silence = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error('the TV never answered the load')), LOAD_MS);
+  });
+  try {
+    await Promise.race([load, silence]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function castingOf(intent: LoadIntent, planned: PlannedLoad): Casting {
   const rendition = planned.stream.kind === 'remux' ? intent.choice.subtitleIndex : null;
   return {
@@ -38,9 +52,9 @@ function castingOf(intent: LoadIntent, planned: PlannedLoad): Casting {
   };
 }
 
-/** Loads `intent` on its rung and, while the TV refuses, on each rung below.
- *  Resolves what played, or null once every rung was refused or a newer load
- *  took over. */
+/** Loads `intent` on its rung and, while the TV refuses or never answers, on
+ *  each rung below. Resolves what the TV took, or null once every rung was
+ *  refused or a newer load took over. */
 export async function loadDown(
   loader: GoogleCastLoader,
   intent: LoadIntent,
@@ -55,7 +69,7 @@ export async function loadDown(
     return null;
   }
   try {
-    await loader.bridge.load(planned.load);
+    await answered(loader.bridge.load(planned.load));
   } catch {
     return loadDown(loader, { ...intent, rung: rungBelow(item, intent.rung) });
   }
