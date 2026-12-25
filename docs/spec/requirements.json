@@ -8497,7 +8497,7 @@
     "status": "SHIPPED",
     "text": "A title is **watched** at a credits or end marker where the media has",
     "file": "docs/spec/playback/README.md",
-    "line": 258
+    "line": 262
   },
   {
     "id": "PLAY-38",
@@ -8507,7 +8507,7 @@
     "status": "SHIPPED",
     "text": "At the watched threshold, continue-watching drops the title and, for",
     "file": "docs/spec/playback/README.md",
-    "line": 267
+    "line": 271
   },
   {
     "id": "PLAY-39",
@@ -8517,7 +8517,7 @@
     "status": "AGREED",
     "text": "Between the resume threshold and the watched threshold, progress is",
     "file": "docs/spec/playback/README.md",
-    "line": 270
+    "line": 274
   },
   {
     "id": "PLAY-40",
@@ -8527,7 +8527,7 @@
     "status": "AGREED",
     "text": "Starting a watched title again resets it to unwatched and clears the",
     "file": "docs/spec/playback/README.md",
-    "line": 285
+    "line": 289
   },
   {
     "id": "PLAY-41",
@@ -8537,7 +8537,7 @@
     "status": "SHIPPED",
     "text": "A device watching offline queues its unsent progress reports and, on",
     "file": "docs/spec/playback/README.md",
-    "line": 288
+    "line": 292
   },
   {
     "id": "PLAY-42",
@@ -8547,7 +8547,7 @@
     "status": "AGREED",
     "text": "When queued reports from two offline sessions land for the same person",
     "file": "docs/spec/playback/README.md",
-    "line": 297
+    "line": 301
   },
   {
     "id": "PLAY-43",
@@ -8557,7 +8557,7 @@
     "status": "AGREED",
     "text": "An explicit **reset to start**, from finishing a title or choosing",
     "file": "docs/spec/playback/README.md",
-    "line": 303
+    "line": 307
   },
   {
     "id": "PLAY-44",
@@ -8567,7 +8567,7 @@
     "status": "AGREED",
     "text": "If either device crossed the watched threshold, the title is watched.",
     "file": "docs/spec/playback/README.md",
-    "line": 307
+    "line": 311
   },
   {
     "id": "PLAY-45",
@@ -8577,7 +8577,7 @@
     "status": "AGREED",
     "text": "One account may play on several clients at once. KROMA enforces no",
     "file": "docs/spec/playback/README.md",
-    "line": 313
+    "line": 317
   },
   {
     "id": "PLAY-46",
@@ -8587,7 +8587,7 @@
     "status": "AGREED",
     "text": "Each playing client is an independent session with its own fallback",
     "file": "docs/spec/playback/README.md",
-    "line": 317
+    "line": 321
   },
   {
     "id": "PLAY-47",
@@ -8597,7 +8597,7 @@
     "status": "AGREED",
     "text": "Sessions interleave into one continue-watching state under the",
     "file": "docs/spec/playback/README.md",
-    "line": 321
+    "line": 325
   },
   {
     "id": "PLAY-48",
@@ -8607,7 +8607,7 @@
     "status": "AGREED",
     "text": "Outside watching together (PLAY-137), KROMA does not hand off an active",
     "file": "docs/spec/playback/README.md",
-    "line": 324
+    "line": 328
   },
   {
     "id": "PLAY-49",
@@ -8617,7 +8617,7 @@
     "status": "AGREED",
     "text": "When a stream dies mid-playback, whether the network drops, a transcode",
     "file": "docs/spec/playback/README.md",
-    "line": 335
+    "line": 339
   },
   {
     "id": "PLAY-50",
@@ -8627,7 +8627,7 @@
     "status": "AGREED",
     "text": "A **transient** failure, a network drop or a brief server hiccup, is",
     "file": "docs/spec/playback/README.md",
-    "line": 340
+    "line": 344
   },
   {
     "id": "PLAY-51",
@@ -8637,7 +8637,7 @@
     "status": "SHIPPED",
     "text": "A **fatal** failure, a source gone, a transcode that cannot start, or",
     "file": "docs/spec/playback/README.md",
-    "line": 343
+    "line": 347
   },
   {
     "id": "PLAY-52",
@@ -8647,7 +8647,7 @@
     "status": "SHIPPED",
     "text": "When a television's older decoder cannot play a file a modern phone",
     "file": "docs/spec/playback/README.md",
-    "line": 351
+    "line": 355
   },
   {
     "id": "PLAY-53",
@@ -8667,7 +8667,7 @@
     "status": "SHIPPED",
     "text": "A detail page offers a trailer button only when the server can play the",
     "file": "docs/spec/playback/README.md",
-    "line": 369
+    "line": 373
   },
   {
     "id": "PLAY-55",
@@ -8677,7 +8677,7 @@
     "status": "SHIPPED",
     "text": "The trailer offered is the best one for the viewer's language: spoken in",
     "file": "docs/spec/playback/README.md",
-    "line": 373
+    "line": 377
   },
   {
     "id": "PLAY-56",
@@ -8687,7 +8687,7 @@
     "status": "SHIPPED",
     "text": "The button says when the trailer is not spoken in the viewer's language:",
     "file": "docs/spec/playback/README.md",
-    "line": 377
+    "line": 381
   },
   {
     "id": "PLAY-57",
@@ -8697,7 +8697,7 @@
     "status": "SHIPPED",
     "text": "A trailer never plays an AI-dubbed audio track. It plays the track its",
     "file": "docs/spec/playback/README.md",
-    "line": 380
+    "line": 384
   },
   {
     "id": "PLAY-58",
@@ -8707,7 +8707,7 @@
     "status": "SHIPPED",
     "text": "The first play of a trailer may wait while the server fetches it, and the",
     "file": "docs/spec/playback/README.md",
-    "line": 383
+    "line": 387
   },
   {
     "id": "PLAY-59",
@@ -8717,7 +8717,7 @@
     "status": "SHIPPED",
     "text": "A trailer saves no progress, marks nothing watched and offers no next",
     "file": "docs/spec/playback/README.md",
-    "line": 387
+    "line": 391
   },
   {
     "id": "PLAY-60",
@@ -8727,7 +8727,7 @@
     "status": "SHIPPED",
     "text": "When a trailer cannot be fetched, the player says so plainly. Where the",
     "file": "docs/spec/playback/README.md",
-    "line": 390
+    "line": 394
   },
   {
     "id": "PLAY-61",
@@ -8737,7 +8737,7 @@
     "status": "SHIPPED",
     "text": "A position short of the **resume threshold** does not resume: the title",
     "file": "docs/spec/playback/README.md",
-    "line": 273
+    "line": 277
   },
   {
     "id": "PLAY-62",
@@ -8747,7 +8747,7 @@
     "status": "SHIPPED",
     "text": "Both thresholds judge the stored position each time it is read, so",
     "file": "docs/spec/playback/README.md",
-    "line": 281
+    "line": 285
   },
   {
     "id": "PLAY-63",
@@ -9788,6 +9788,16 @@
     "text": "Where the picture is too narrow for its title and every button of the",
     "file": "docs/spec/playback/together.md",
     "line": 206
+  },
+  {
+    "id": "PLAY-169",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 169,
+    "status": "SHIPPED",
+    "text": "On a phone, a title opens on the audio track and the subtitle the person",
+    "file": "docs/spec/playback/README.md",
+    "line": 258
   },
   {
     "id": "SURF-1",
