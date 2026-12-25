@@ -26,11 +26,11 @@ interface Show {
  *  hang. Here it draws half as many, and then none. */
 export function play({ draw, drawn, giveUp }: Show): () => void {
   let [frame, last, step] = [0, 0, WHOLE];
-  let [asked, waiting] = [false, BETWEEN - 1];
+  let [asked, waiting] = [false, BETWEEN];
 
   const answer = () => {
     const late = waiting >= MOST_WAITING;
-    [asked, waiting] = [false, late ? BETWEEN - 1 : 0];
+    [asked, waiting] = [false, late ? BETWEEN : 0];
     if (late && step === HALF) {
       giveUp(new Error('this phone is too slow to draw it'));
     }
