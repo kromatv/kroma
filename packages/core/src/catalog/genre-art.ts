@@ -6,12 +6,14 @@ import { compareTitles, type Sortable } from './browse';
 import { hueFromString } from '../format/format';
 import { genreSlug, genreSlugs } from './genre';
 
-const byRating = compareTitles('rating');
-
 // A linear scan, not a sort: only one title per genre is ever read. Ties keep
 // the earliest candidate, so the pick stays deterministic on engines with an
 // unstable Array.sort (legacy webOS).
-function bestUnused<T extends Sortable>(list: readonly T[], used: ReadonlySet<T>): T | undefined {
+function bestUnused<T extends Sortable>(
+  list: readonly T[],
+  used: ReadonlySet<T>,
+  byRating: (a: T, b: T) => number,
+): T | undefined {
   let best: T | undefined;
   let free: T | undefined;
   for (const it of list) {
@@ -48,10 +50,11 @@ export function genreShowcases<T extends Sortable>(items: readonly T[]): Map<str
   const scarcestFirst = [...byGenre(illustrated)].sort(
     ([aSlug, a], [bSlug, b]) => a.length - b.length || aSlug.localeCompare(bSlug),
   );
+  const byRating = compareTitles('rating');
   const used = new Set<T>();
   const picks = new Map<string, T>();
   for (const [slug, list] of scarcestFirst) {
-    const pick = bestUnused(list, used);
+    const pick = bestUnused(list, used, byRating);
     if (pick) {
       picks.set(slug, pick);
       used.add(pick);

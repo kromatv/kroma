@@ -60,32 +60,30 @@ function highestFirst(a: number | null | undefined, b: number | null | undefined
   return b == null ? -1 : b - a;
 }
 
+type Compare = (a: Sortable, b: Sortable) => number;
+
 // Every comparator falls through to a deterministic tiebreak: legacy webOS
 // (Chromium 53) predates guaranteed stable sort. Missing values sort last.
-const byTitle = (a: Sortable, b: Sortable): number => sortName(a).localeCompare(sortName(b));
-
-const byRelease = (a: Sortable, b: Sortable): number =>
-  highestFirst(releaseValue(a), releaseValue(b)) || byTitle(a, b);
-
-const byRating = (a: Sortable, b: Sortable): number =>
-  highestFirst(a.metadata?.rating, b.metadata?.rating) ||
-  highestFirst(a.year ?? 0, b.year ?? 0) ||
-  byTitle(a, b);
-
-const COMPARATORS: Record<SortMode, (a: Sortable, b: Sortable) => number> = {
+const comparators = (byTitle: Compare): Record<SortMode, Compare> => ({
   added: (a, b) => cmp(b.addedAt, a.addedAt) || byTitle(a, b),
-  release: byRelease,
+  release: (a, b) => highestFirst(releaseValue(a), releaseValue(b)) || byTitle(a, b),
   title: (a, b) => byTitle(a, b) || cmp(b.addedAt, a.addedAt),
-  rating: byRating,
-};
+  rating: (a, b) =>
+    highestFirst(a.metadata?.rating, b.metadata?.rating) ||
+    highestFirst(a.year ?? 0, b.year ?? 0) ||
+    byTitle(a, b),
+});
 
-export function compareTitles(mode: SortMode): (a: Sortable, b: Sortable) => number {
-  return COMPARATORS[mode];
+/** Compares two titles in the order of `mode`. Made once for a sort and not for
+ *  each pair: it holds the collator their names are compared with. */
+export function compareTitles(mode: SortMode): Compare {
+  const names = new Intl.Collator();
+  return comparators((a, b) => names.compare(sortName(a), sortName(b)))[mode];
 }
 
 /** Returns a new array; never mutates the input. */
 export function sortTitles<T extends Sortable>(items: readonly T[], mode: SortMode): T[] {
-  return [...items].sort(COMPARATORS[mode]);
+  return [...items].sort(compareTitles(mode));
 }
 
 export interface GenreCount {
@@ -129,11 +127,10 @@ export const TITLE_LETTERS: readonly string[] = ['#', ...Array.from('ABCDEFGHIJK
 
 // The combining-marks range, not `\p{M}`: this module ships to the legacy
 // webOS tier, whose engine cannot parse unicode property escapes.
-const foldChar = (ch: string): string =>
-  ch
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toUpperCase();
+const unmarked = (ch: string): string =>
+  ch <= '~' ? ch : ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+const foldChar = (ch: string): string => unmarked(ch).toUpperCase();
 
 /** The fast-scroll bucket a title files under: its first letter or digit,
  * uppercased with diacritics folded ('É' → 'E'). Digit-led and symbol-only
