@@ -218,6 +218,31 @@ async fn splash_is_public_and_serves_only_backdrop_captions() {
 }
 
 #[tokio::test]
+async fn splash_draws_from_the_listings_a_viewer_already_had_read() {
+    let t = test_app();
+    let library = movies_library_id(&t).await;
+    for number in 0..12 {
+        t.state
+            .db
+            .execute(
+                "INSERT INTO items (id,kind,title,container,library,added_at,metadata) \
+                 VALUES (?1,'movie',?1,'mkv',?2,'t',json_object('tmdbId',1,'tmdbUrl','x', \
+                     'genres',json_array(),'backdropUrl','/api/images/b.webp'))",
+                (format!("film-{number}"), &library),
+            )
+            .unwrap();
+    }
+
+    let (_, before) = t.signed_out().get("/api/splash").await;
+    t.owner().get("/api/movies?view=card").await;
+    t.owner().get("/api/shows").await;
+    let (_, after) = t.signed_out().get("/api/splash").await;
+
+    assert_eq!(before, json!([]));
+    assert_eq!(after.as_array().unwrap().len(), 12);
+}
+
+#[tokio::test]
 async fn a_cached_theme_is_served_with_a_week_of_cache() {
     let t = test_app();
     enable_theme_songs(&t);
