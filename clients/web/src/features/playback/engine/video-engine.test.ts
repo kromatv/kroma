@@ -86,7 +86,14 @@ const H = vi.hoisted(() => {
     }
   }
   const installAll = vi.fn();
-  const FakeShaka = { Player: FakeShakaPlayer, polyfill: { installAll } };
+  const FakeShaka = {
+    Player: FakeShakaPlayer,
+    polyfill: { installAll },
+    net: {
+      HttpFetchPlugin: { parse: vi.fn() },
+      NetworkingEngine: { PluginPriority: { APPLICATION: 3 }, registerScheme: vi.fn() },
+    },
+  };
   return { hlsMasterUrl, instances, FakeHls, shakaInstances, FakeShaka, installAll };
 });
 

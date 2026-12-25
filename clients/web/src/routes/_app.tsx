@@ -12,6 +12,7 @@ import { PointedAhead } from '#web/features/playback/ahead/pointed-ahead.compone
 import { CastBar } from '#web/features/playback/cast/cast-bar.component';
 import { ResumeSetup } from '#web/features/setup/resume-setup.component';
 import { isAuthed } from '#web/shared/lib/connection/api';
+import { openApart } from '#web/shared/lib/connection/apart';
 import { deviceInfo, isFarAway } from '@kromatv/core';
 import { useRequireAuth } from '#web/shared/lib/navigation/require-auth.hook';
 import { useKidsRoutes } from '#web/shared/lib/navigation/use-kids-routes.hook';
@@ -30,7 +31,9 @@ export const Route = createFileRoute('/_app')({
   },
   loader: ({ context: { runtime: webRuntime, queryClient } }) => {
     if (isAuthed()) {
-      void isFarAway(webRuntime.client.route.media());
+      const server = webRuntime.client.route.media();
+      void isFarAway(server);
+      void openApart(server);
       void queryClient.prefetchQuery(webRuntime.queries.userQueries.notifications());
     }
   },

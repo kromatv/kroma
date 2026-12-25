@@ -2,6 +2,7 @@ import { readBeginning } from '@kromatv/core';
 import type { ReadMaster } from '#web/features/playback/engine/read-master';
 import { takeAhead } from '#web/features/playback/stream/stream-ahead';
 import type { StreamUrls } from '#web/features/playback/stream/stream-urls';
+import { fetchApart } from '#web/shared/lib/connection/apart';
 
 export interface StreamAnswer {
   response: Response;
@@ -22,7 +23,7 @@ export async function askStream(
     if (ahead) {
       return { response: ahead.response, read: () => Promise.resolve(ahead.film) };
     }
-    const response = await fetch(beginning, { signal });
+    const response = await fetchApart(beginning, { signal });
     if (response.status !== NOT_FOUND) {
       return {
         response,
@@ -30,7 +31,7 @@ export async function askStream(
       };
     }
   }
-  const response = await fetch(master, { signal });
+  const response = await fetchApart(master, { signal });
   return {
     response,
     read: async () => (response.ok ? { from: response.url, text: await response.text() } : null),
