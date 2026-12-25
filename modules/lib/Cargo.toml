@@ -12,7 +12,7 @@
 # its own root.
 [workspace]
 resolver = "2"
-members = ["lan-probe", "naming", "weights"]
+members = ["lan-probe", "naming", "recycle", "weights"]
 
 [workspace.package]
 version = "0.1.0"
