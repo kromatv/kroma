@@ -7,6 +7,8 @@ import { openApart } from '#web/shared/lib/connection/apart';
 const HOME = 'https://home.test';
 const ELSEWHERE = 'https://elsewhere.test';
 const PART = '/api/items/w1/hls/copy/0/0/seg_00000.m4s';
+const NEXT = '/api/items/w1/hls/copy/0/0/seg_00001.m4s';
+const MANIFEST = 0;
 const SEGMENT = 1;
 const HEALTHY = {
   status: 'ok',
@@ -33,6 +35,8 @@ const answered = (body: BodyInit | null, init?: ResponseInit) =>
 const waysAsked = () =>
   asked.mock.calls.map(([, init]) => (init?.credentials === 'omit' ? 'apart' : 'usual'));
 
+const whatWasAsked = () => asked.mock.calls.map(([uri]) => uri);
+
 const loadShaka = async () => (await import('shaka-player/dist/shaka-player.compiled.js')).default;
 
 beforeAll(async () => {
@@ -50,14 +54,17 @@ beforeEach(() => {
 
 async function piece(
   uri: string,
-  change: { method?: string; headers?: Record<string, string> } = {},
+  {
+    type = SEGMENT,
+    ...change
+  }: { type?: number; method?: string; headers?: Record<string, string> } = {},
 ) {
   const { net } = await loadShaka();
   const engine = new net.NetworkingEngine(progressed);
   engine.configure(AS_IT_IS);
   const once = { ...net.NetworkingEngine.defaultRetryParameters(), maxAttempts: 1 };
   const request = net.NetworkingEngine.makeRequest([uri], once);
-  return engine.request(SEGMENT, Object.assign(request, change));
+  return engine.request(type, Object.assign(request, change));
 }
 
 const downloaded = async (...what: Parameters<typeof piece>) => (await piece(...what)).promise;
@@ -122,11 +129,29 @@ it('asks for nothing more once Shaka has given the piece up', async () => {
   expect(signals.map((signal) => signal?.aborted)).toEqual([true]);
 });
 
+it('asks for a piece once the one asked for before it is in', async () => {
+  const answers: ((film: Response) => void)[] = [];
+  asked.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+  const first = await piece(HOME + PART);
+  const second = await piece(HOME + NEXT);
+  await vi.waitFor(() => expect(asked).toHaveBeenCalled());
+  const meanwhile = whatWasAsked();
+
+  answers[0]?.(answered('one'));
+  await first.promise;
+  await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(2));
+  answers[1]?.(answered('two'));
+  await second.promise;
+
+  expect([meanwhile, whatWasAsked()]).toEqual([[HOME + PART], [HOME + PART, HOME + NEXT]]);
+});
+
 it.each([
-  ['a server not known to answer apart', ELSEWHERE + PART, 'GET'],
-  ['anything but a download', HOME + PART, 'HEAD'],
-])('leaves %s to Shaka', async (_what, uri, method) => {
-  await downloaded(uri, { method });
+  ['a server not known to answer apart', ELSEWHERE + PART, {}],
+  ['anything but a download', HOME + PART, { method: 'HEAD' }],
+  ['a playlist', HOME + PART, { type: MANIFEST }],
+])('leaves %s to Shaka', async (_what, uri, change) => {
+  await downloaded(uri, change);
 
   expect(waysAsked()).toEqual(['usual']);
 });
