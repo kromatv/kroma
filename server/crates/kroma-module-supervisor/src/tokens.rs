@@ -5,8 +5,8 @@ use std::collections::HashMap;
 use std::sync::RwLock;
 
 use kroma_module_host::host_token::ct_eq;
-use kroma_module_manifest::ModuleManifest;
 
+use super::points::declares;
 use super::Supervisor;
 
 const PORT_PREFIX: &str = "_port/";
@@ -72,23 +72,6 @@ impl Supervisor {
             || minted_for(&self.port_tokens, module_id, bearer)
     }
 
-    /// The answers to `point` that `caller` may reach: none unless its manifest
-    /// consumes or defines the point. A refused ask is said on the caller's log.
-    pub fn contributions_for(
-        &self,
-        caller: &str,
-        point: &str,
-    ) -> Vec<kroma_module_host::Contribution> {
-        if !declares(&self.installed_manifests(), caller, point) {
-            self.say(
-                caller,
-                &format!("WARN asked for {point}, which its manifest neither consumes nor defines; not resolved"),
-            );
-            return Vec::new();
-        }
-        self.answers(point, true)
-    }
-
     /// The bearer a call from the holder of `bearer` to `peer` at `tail` goes on
     /// with: `peer`'s port token, when `bearer` names a module whose manifest
     /// consumes or defines a point `peer` answers and `tail` is
@@ -115,16 +98,6 @@ impl Supervisor {
         }
         Some(self.port_token(peer))
     }
-}
-
-fn declares(installed: &[ModuleManifest], caller: &str, point: &str) -> bool {
-    installed.iter().any(|m| {
-        m.id == caller
-            && (m.consumes.iter().any(|need| need.point == point)
-                || m.defines_points
-                    .iter()
-                    .any(|def| format!("{caller}/{}", def.name) == point))
-    })
 }
 
 fn is_method_of(tail: &str, point: &str) -> bool {

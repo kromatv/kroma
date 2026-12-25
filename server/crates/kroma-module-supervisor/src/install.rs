@@ -205,15 +205,31 @@ fn remove_if_present(dir: &std::path::Path) -> std::io::Result<()> {
     }
 }
 
-// A module id must be a safe directory name: it becomes `<modules>/<id>/`.
+// A module id must be a safe directory name: it becomes `<modules>/<id>/`, and a
+// name with a dot in front is one the host keeps for itself.
 pub(crate) fn validate_id(id: &str) -> anyhow::Result<()> {
-    let ok = !id.is_empty()
-        && id.len() <= 128
-        && id != "."
-        && id != ".."
+    let ok = (1..=128).contains(&id.len())
+        && !id.starts_with('.')
         && id
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'));
     anyhow::ensure!(ok, "invalid module id {id:?}");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_id_is_one_plain_folder_name_that_none_of_the_hosts_own_folders_has() {
+        let longest = "m".repeat(128);
+        let past = "m".repeat(129);
+
+        let taken = ["tv.kroma.x-ray_2", "a", &longest].map(|id| validate_id(id).is_ok());
+        let refused = ["", ".", "..", ".staging-1", "a/b", "a\\b", "é", "a b", &past].map(|id| validate_id(id).is_err());
+
+        assert_eq!(taken, [true; 3]);
+        assert_eq!(refused, [true; 9]);
+    }
 }

@@ -81,6 +81,7 @@ fn a_database_name_is_one_plain_file_name() {
     assert!(!is_database_name("module.sqlite-wal"));
     assert!(!is_database_name("module.sqlite-shm"));
     assert!(!is_database_name("module.sqlite-journal"));
+    assert!(is_database_name(&"a".repeat(MAX_NAME)));
     assert!(!is_database_name(&"a".repeat(MAX_NAME + 1)));
 }
 
