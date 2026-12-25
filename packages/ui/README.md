@@ -135,8 +135,8 @@ theme's accent. Declarations, though not `<Box>`, which is a View, also take
 win) and `font: 'ui' | 'display'`.
 
 `<Text>` speaks the half of that vocabulary a React Native `Text` honours (the
-spacing, sizing and position rows, plus `textAlign`), so a string is laid out
-without a style object either:
+spacing, sizing and position rows, plus `textAlign`, and `tabular` for digits that
+line up), so a string is laid out without a style object either:
 
 ```tsx
 <Text variant="leadTv" textAlign="center" maxW={640} mt={24} color="textDim">
@@ -176,22 +176,49 @@ The whole vocabulary is one rule table in `core/shorthands.ts`. Adding a shortha
 is adding a row, and the `satisfies` link to `BoxStyleProps` makes forgetting one a
 compile error.
 
-### Responsive values
+### Conditions
 
-Any style can be stated per breakpoint instead of flat, a short name or one of
-React Native's, so a screen that changes shape needs neither a raw `style` object
-nor a `useWindowDimensions()` branch at the call site:
+An entry of `styles()` states its styles first, then one block for each condition
+that changes them. The sign a block starts with says which kind it is:
 
 ```tsx
-<Box px={{ base: 16, md: 40, lg: 64 }} row={{ base: false, md: true }} gap={{ base: 12, md: 24 }} />
+const s = styles({
+  card: {
+    p: 12,
+    bg: 'surface1',
+    ':hover': { bg: 'surface2' },
+    '@md': { p: 16, ':hover': { bg: 'surface3' } },
+  },
+  title: { color: 'text', 'group:hover': { color: 'accent' } },
+});
 
-styles({ title: { fontSize: { base: 20, md: 24 }, display: { base: 'none', md: 'flex' } } })
-
-sv({ base: { p: { base: 12, lg: 24, hover: 16 } } })
+<Focusable style={s.card} onPress={open}>
+  <Text style={s.title}>Dune</Text>
+</Focusable>
 ```
 
-What no style can say, a number of columns or which layout to draw, reads the same
-object through a hook:
+| Block | When it applies |
+| --- | --- |
+| `'@md'` `'@lg'` `'@tv'` | from that screen size up |
+| `':hover'` `':focus'` `':press'` `':disabled'` | while the control that wears the entry is in that state |
+| `'group:hover'` `'group:focus'` `'group:press'` | while the control around is in that state, however deep the part sits |
+
+To mix a screen size and a state, put the state inside the screen size. The other
+way round is an error, so there is one place to look. `kroma/styles-before-conditions`
+keeps the plain styles above the blocks.
+
+**A block restates what it names and nothing else.** `'@md': { p: 16 }` replaces every
+side `p` covers and keeps the rest. A flag turned off, `'@md': { row: false }`, takes
+back what it turned on.
+
+**The control around needs no marker.** Every `<Focusable>`, and every component built
+on one, tells its parts what state it is in. A `<Box>`, a `<Text>` and an `<Icon>` follow
+it as soon as their entry names a `group:` state, and only those parts draw again.
+
+**When a prop will do, use the prop.** `<Box row gap={12}>` is the short way to lay out
+one box. A prop takes one value: what changes with a condition is an entry of `styles()`.
+
+What no style can say, a number of columns or which layout to draw, goes through a hook:
 
 ```tsx
 const columns = useResponsive({ base: 1, md: 3 });
@@ -205,15 +232,14 @@ const columns = useResponsive({ base: 1, md: 3 });
 | `tv` | 1920 | the 10-foot stage, which IS `CANVAS.width`, and the widest desktop |
 
 Four steps, named once in `core/tokens/layout.ts` and closed on purpose. An
-augmentable set would make `{ base: 16, xl: 40 }` legal instead of a compile error.
+augmentable set would make `'@xl'` legal instead of a compile error.
 
-**Mobile-first.** `base` is mandatory and means "no minimum". A step holds until the
-next one the value itself names, and a missing middle step inherits from below,
-never from above: `{ base: 12, tv: 48 }` is still 12 at `md` and at `lg`.
+**Mobile-first.** What stands outside a block holds at every width, and a block holds
+until a wider one restates the same style: with `'@md': { p: 16 }` alone, `p` is still
+16 at `lg` and at `tv`.
 
-**The values are still values.** `bg={{ base: 'surface1', lg: 'surface2' }}` resolves
-tokens exactly as the flat form does, through the same rule table, so nothing is
-written raw to get it responsive.
+**The values are still values.** `'@lg': { bg: 'surface2' }` resolves tokens through the
+same rule table as everything else, so nothing is written raw to make it responsive.
 
 **Where the width comes from.** React Native has no media query, so the active
 breakpoint is a store fed by `Dimensions` at the app level, and it is NOT always the
@@ -226,9 +252,8 @@ split view, wraps its content in `<BreakpointScope>`: it measures itself, and
 everything inside it resolves at the step of that width, keeping the window's
 step until the first measure.
 
-**Who re-renders.** `<Box>` and `<Text>` follow a crossing by themselves, and only
-when they hold a breakpoint object, and a component follows one through the styles it
-reads and `useResponsive`, again only for the steps the declaration names.
+**Who re-renders.** A component follows a crossing through the styles it reads and
+`useResponsive`, and only for the steps the declaration names.
 `useBreakpoint()` names the step itself, for a component that draws a different tree.
 
 **A declaration naming no breakpoint pays nothing.** No subscription, no rebuild,
@@ -243,7 +268,7 @@ style objects.
 
 ```tsx
 const chipVariants = sv({
-  base: { row: true, center: true, radius: 'pill', _hover: { bg: 'white/16' } },
+  base: { row: true, center: true, radius: 'pill', ':hover': { bg: 'white/16' } },
   variants: {
     tone: { neutral: { bg: 'white/10' }, accent: { bg: 'accentSoft' } },
     size: { sm: { py: 6, px: 12 }, tv: { py: 9, px: 18 } },
@@ -254,10 +279,10 @@ const chipVariants = sv({
 });
 ```
 
-- **Interaction states live inside the layer they change**, beside the value
-  (`bg: { base: 'accent', hover: 'accentHover' }`) or together under a `_` prefix:
-  `_hover`, `_focus`, `_press`, `_disabled`. A variant's `_hover` beats the base's,
-  so a variant cannot be given a rest fill and forgotten in the state tables.
+- **Conditions live inside the layer they change**, in the blocks an entry of
+  `styles()` takes: `':hover'`, `':focus'`, `':press'`, `':disabled'` and the screen
+  sizes. A variant's `':hover'` beats the base's, so a variant cannot be given a rest
+  fill and forgotten in the state tables.
   `<Focusable sv={...} vars={...}>` owns the live state and resolves the recipe
   against it.
 - **Slots** name the parts of a multi-part component. `slots: { root, label, icon }`
@@ -281,7 +306,7 @@ is worn.
 
 ```tsx
 const s = styles({
-  row: { row: true, align: 'center', gap: 6, px: { base: 8, md: 12 }, radius: 'sm' },
+  row: { row: true, align: 'center', gap: 6, px: 8, radius: 'sm', '@md': { px: 12 } },
   label: { text: 'meta', color: 'textMuted' },
 });
 
@@ -289,6 +314,14 @@ function LabelRow() {
   return <Box style={s.row}><Text style={s.label}>Label</Text></Box>;
 }
 ```
+
+The blocks are the ones above, and where two states hold at once the focus covers the
+hover, the press covers the focus, and disabled covers them all.
+
+A `<Box>` and a `<Text>` have no state of their own, so a `':hover'` block on one never
+shows: what follows the control around is `'group:hover'`.
+`kroma/stated-style-on-a-control` reports an entry worn where one of its blocks cannot
+apply.
 
 The style follows the theme and the breakpoint of the root the component is shown in.
 Every KROMA bundler (the browser build, Metro, the test runner, `kroma build`) writes
@@ -311,15 +344,19 @@ component.
 kit does not know is a type error there and never a style that paints nothing:
 
 ```
-'gpa' does not exist in type 'StyleDecl'
-'mdd' does not exist in type 'Breakpoints<ColorValue>'
-'hver' does not exist in type 'Conditions<ColorValue>'
+'gpa' does not exist in type 'EntryDecl'
+'':hovered'' does not exist in type 'EntryDecl'
+'hover' does not exist in type 'EntryDecl'. Did you mean to write ':hover'?
 'rot' does not exist in type '{ readonly root?: StatefulDecl }'. Did you mean to write 'root'?
-Type '"surfce1"' is not assignable to type 'Responsive<ColorValue>'. Did you mean '"surface1"'?
+Type '"surfce1"' is not assignable to type 'ColorValue | undefined'. Did you mean '"surface1"'?
 ```
 
-A set of styles has no interaction state, because nothing hands it one: `_hover` and
-`{ base, hover }` belong to a recipe.
+A declaration built from a variable gets past the types, and the engine throws the same
+answer when it reads it:
+
+```
+'@md' goes around ':hover', not inside it: '@md': { ':hover': { … } }.
+```
 
 ### Compiled ahead of time
 
@@ -327,8 +364,8 @@ On the browser targets a build compiles the static declarations above, the way
 StyleX does: one atomic class per property in the token stylesheet, the resolved
 longhands at the call site, and a per-property merge at render with no rule
 inserted at runtime. What a declaration means does not change, only who
-resolves it. A value stated per breakpoint compiles too, as a custom property
-the step restates. A declaration the build cannot read (a call, anything bound
+resolves it. A screen size compiles too, as a custom property the step
+restates. A declaration the build cannot read (a call, anything bound
 at render time) stays on the runtime beside the compiled ones, and React Native
 resolves everything at runtime as before. A style is always
 declared, never written as a plain object: a plain object is registered by

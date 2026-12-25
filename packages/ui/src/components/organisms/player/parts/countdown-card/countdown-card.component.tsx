@@ -39,13 +39,11 @@ const TV_CARD = { width: 460, button: 'tv' } as const;
 
 const useCard = () => (useEntryDefaults().size === 'tv' ? TV_CARD : CARD);
 
-const SECONDARY_FOCUS = { focus: { bg: 'tint/16' } } as const;
-const PRIMARY_FOCUS = { focus: { bg: 'accentHover' } } as const;
-
 const s = styles({
   card: { maxW: '100%', borderWidth: 1, border: 'white/12', bg: 'playerSurface/90' },
   actions: { row: true },
-  primary: { flex: 1 },
+  secondary: { ':focus': { bg: 'tint/16' } },
+  primary: { flex: 1, ':focus': { bg: 'accentHover' } },
 });
 
 const FULL = { Head: PictureHead, pad: 20, gap: 12 };
@@ -93,15 +91,8 @@ function Actions({
   return (
     <FocusScope bridge={false} active={active} entryKey={active ? 'up' : 'down'}>
       <FocusRegion style={[s.actions, { gap, marginTop: gap }]}>
-        <Button variant="ghost" size={size} states={SECONDARY_FOCUS} {...secondary} />
-        <Button
-          variant="primary"
-          size={size}
-          autoFocus
-          states={PRIMARY_FOCUS}
-          style={s.primary}
-          {...primary}
-        />
+        <Button variant="ghost" size={size} style={s.secondary} {...secondary} />
+        <Button variant="primary" size={size} autoFocus style={s.primary} {...primary} />
       </FocusRegion>
     </FocusScope>
   );

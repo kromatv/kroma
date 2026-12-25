@@ -13,7 +13,7 @@ const radioVariants = sv({
       radius: 'circle',
       border: 'borderStrong',
       bg: 'tint/6',
-      _disabled: { opacity: 0.5 },
+      ':disabled': { opacity: 0.5 },
     },
     // The dot is a layer rather than a glyph: a circle inside a circle stays
     // concentric at any size, where a check mark has to be optically nudged.
@@ -29,12 +29,12 @@ const radioVariants = sv({
         root: {
           bg: 'accent',
           border: 'accent',
-          _hover: { bg: 'accentHover', border: 'accentHover' },
+          ':hover': { bg: 'accentHover', border: 'accentHover' },
         },
       },
-      false: { root: { _hover: { bg: 'tint/12', border: 'tint/32' } } },
+      false: { root: { ':hover': { bg: 'tint/12', border: 'tint/32' } } },
     },
-    invalid: { true: { root: { border: 'danger', _hover: { border: 'danger' } } } },
+    invalid: { true: { root: { border: 'danger', ':hover': { border: 'danger' } } } },
   },
   defaults: { size: 'sm', checked: false, invalid: false },
 });

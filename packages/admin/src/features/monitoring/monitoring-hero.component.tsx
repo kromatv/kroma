@@ -16,19 +16,19 @@ import {
   Tooltip,
   useBreakpoint,
   useConfirm,
+  useResponsive,
 } from '@kromatv/ui/kit';
 import { AdminLink } from '#admin/shared/platform/admin-platform';
 import { KindPill } from '#admin/shared/pills/kind-pill.component';
 import { airStatusKey, showTotals } from '#admin/features/monitoring/monitoring-model';
 import { PosterArt } from '#admin/shared/titles/poster-art.component';
 
-const POSTER_W = { base: 88, md: 132 } as const;
-const PAD_X = { base: 18, md: 28 } as const;
-const PAD_Y = { base: 20, md: 26 } as const;
+const POSTER_W = { base: 88, md: 132 };
 
 const SURFACE = 'var(--kroma-surface-2)';
 
 const s = styles({
+  body: { px: 18, py: 20, gap: 16, '@md': { px: 28, py: 26 } },
   art: { fill: true, opacity: 0.42 },
   sideFade: {
     backgroundImage: [
@@ -41,6 +41,7 @@ const s = styles({
   bottomFade: {
     backgroundImage: `linear-gradient(0deg, ${SURFACE} 0%, color-mix(in srgb, ${SURFACE} 55%, transparent) 78%)`,
   },
+  head: { gap: 16, align: 'flex-start', wrap: false, '@md': { gap: 24 } },
 });
 
 interface HeroProps {
@@ -79,12 +80,12 @@ export function MonitoringHero({ monitored, ...acts }: Readonly<HeroProps>) {
   return (
     <Surface tone="raised" radius="xl" pad="none" overflow="hidden">
       <Backdrop url={ledger.backdropUrl} />
-      <Box px={PAD_X} py={PAD_Y} gap={16}>
-        <Row gap={{ base: 16, md: 24 }} align="flex-start" wrap={false}>
+      <Box style={s.body}>
+        <Row style={s.head}>
           <PosterArt
             url={sizedImageUrl(ledger.posterUrl, 264)}
             title={ledger.title}
-            w={POSTER_W}
+            w={useResponsive(POSTER_W)}
             aspect={2 / 3}
             radius="md"
           />

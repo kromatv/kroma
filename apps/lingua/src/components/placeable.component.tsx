@@ -16,11 +16,11 @@ const token = svFor<{ root: StyleDecl; label: StyleDecl; glyph: { color: string 
   variants: {
     tone: {
       placeholder: {
-        root: { bg: 'accentSoft', border: 'accent/35', _hover: { bg: 'accentSoftHover' } },
+        root: { bg: 'accentSoft', border: 'accent/35', ':hover': { bg: 'accentSoftHover' } },
         label: { color: 'accentText' },
       },
       ref: {
-        root: { bg: 'info/12', border: 'info/35', _hover: { bg: 'info/22' } },
+        root: { bg: 'info/12', border: 'info/35', ':hover': { bg: 'info/22' } },
         label: { color: 'info' },
       },
       present: {
@@ -29,7 +29,7 @@ const token = svFor<{ root: StyleDecl; label: StyleDecl; glyph: { color: string 
         glyph: { color: 'success' },
       },
       missing: {
-        root: { bg: 'accentSoft', border: 'accent/50', _hover: { bg: 'accentSoftHover' } },
+        root: { bg: 'accentSoft', border: 'accent/50', ':hover': { bg: 'accentSoftHover' } },
         label: { color: 'accentText' },
         glyph: { color: 'accentText' },
       },

@@ -9,7 +9,7 @@ import { clientStamp, serverStamp, stampLabel } from '#web/shared/lib/device/ver
 const UNKNOWN = '…';
 
 const s = styles({
-  value: { fontVariant: ['tabular-nums'], fontWeight: '600' },
+  value: { tabular: true, fontWeight: '600' },
 });
 
 function SectionHead({ title, children }: Readonly<{ title: string; children?: ReactNode }>) {

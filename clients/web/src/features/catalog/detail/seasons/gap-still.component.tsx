@@ -1,5 +1,5 @@
 import { Box, Text } from '@kromatv/ui/kit';
-import { episodeRowStyles, STILL_W } from '#web/features/catalog/detail/episode-row-styles';
+import { episodeRowStyles } from '#web/features/catalog/detail/episode-row-styles';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { Image } from '#web/shared/ui';
 
@@ -8,7 +8,7 @@ export function GapStill({ episode, still }: Readonly<{ episode: number; still: 
   const { client } = useWebRuntime();
   const src = client.media.artwork.resolve(still);
   return (
-    <Box w={STILL_W} aspect={16 / 9} shrink={0} center overflow="hidden" radius="md" bg="white/4">
+    <Box bg="white/4" style={episodeRowStyles.still}>
       {src ? (
         <>
           <Image src={src} fit="cover" fill style={episodeRowStyles.dimmed} />

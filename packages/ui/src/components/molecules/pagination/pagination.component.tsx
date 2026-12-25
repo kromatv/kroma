@@ -19,9 +19,14 @@ const paginationVariants = svFor<{
   icon: Pick<IconProps, 'color' | 'size'>;
 }>()({
   slots: {
-    root: { center: true, bg: 'transparent', _hover: { bg: 'tint/10' }, _press: { bg: 'tint/18' } },
-    label: { font: 'ui', fontWeight: '600', color: 'text/75', _disabled: { color: 'text/25' } },
-    icon: { color: 'text/75', _disabled: { color: 'text/25' } },
+    root: {
+      center: true,
+      bg: 'transparent',
+      ':hover': { bg: 'tint/10' },
+      ':press': { bg: 'tint/18' },
+    },
+    label: { font: 'ui', fontWeight: '600', color: 'text/75', ':disabled': { color: 'text/25' } },
+    icon: { color: 'text/75', ':disabled': { color: 'text/25' } },
   },
   variants: {
     size: bySize((m) => ({
@@ -31,7 +36,7 @@ const paginationVariants = svFor<{
     })),
     current: {
       true: {
-        root: { bg: 'accent', _hover: { bg: 'accentHover' }, _press: { bg: 'accentPress' } },
+        root: { bg: 'accent', ':hover': { bg: 'accentHover' }, ':press': { bg: 'accentPress' } },
         label: { color: 'accentInk', fontWeight: '700' },
       },
     },

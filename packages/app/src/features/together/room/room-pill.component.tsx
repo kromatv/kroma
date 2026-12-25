@@ -35,8 +35,8 @@ const pill = sv({
     radius: 'pill',
     bg: 'black/46',
     border: 'tint/12',
-    _hover: { bg: 'black/60' },
-    _press: { bg: 'black/70' },
+    ':hover': { bg: 'black/60' },
+    ':press': { bg: 'black/70' },
   },
   variants: {
     narrow: { true: { gap: 4, ps: 4, pe: 8 } },
@@ -44,16 +44,16 @@ const pill = sv({
       true: {
         bg: 'transparent',
         border: 'transparent',
-        _hover: { bg: 'tint/6' },
-        _press: { bg: 'tint/8' },
+        ':hover': { bg: 'tint/6' },
+        ':press': { bg: 'tint/8' },
       },
     },
     open: {
       true: {
         bg: 'white/95',
         border: 'white/70',
-        _hover: { bg: 'white' },
-        _press: { bg: 'white' },
+        ':hover': { bg: 'white' },
+        ':press': { bg: 'white' },
       },
     },
   },
@@ -63,8 +63,8 @@ const pill = sv({
       style: {
         bg: 'accentSoft',
         border: 'accentWash/45',
-        _hover: { bg: 'accentSoftHover' },
-        _press: { bg: 'accentSoftHover' },
+        ':hover': { bg: 'accentSoftHover' },
+        ':press': { bg: 'accentSoftHover' },
       },
     },
   ],

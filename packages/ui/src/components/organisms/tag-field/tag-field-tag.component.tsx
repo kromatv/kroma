@@ -29,7 +29,7 @@ const tagVariants = sv({
     label: { color: 'text', fontWeight: '600', shrink: 1 },
   },
   variants: {
-    stop: { true: { root: { _hover: { bg: 'tint/16' }, _focus: { bg: 'accentSoft' } } } },
+    stop: { true: { root: { ':hover': { bg: 'tint/16' }, ':focus': { bg: 'accentSoft' } } } },
   },
   defaults: { stop: false },
 });

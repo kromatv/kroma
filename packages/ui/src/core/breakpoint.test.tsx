@@ -17,11 +17,12 @@ import {
 import { breakpoint, CANVAS } from '#ui/core/tokens';
 import { createStyleTestHost } from '#ui/testing-style';
 import { stepsReached } from './breakpoint-cascade';
+import type { BoxStyleProps, TextLayoutProps } from './shorthands';
 
 const stillRow = kitStyles({ row: { gap: 6 } });
-const fluidRow = kitStyles({ row: { gap: { base: 6, md: 12 } } });
+const fluidRow = kitStyles({ row: { gap: 6, '@md': { gap: 12 } } });
 const stillChip = kitSv({ base: { gap: 6 } });
-const fluidChip = kitSv({ base: { gap: { base: 6, md: 12 } } });
+const fluidChip = kitSv({ base: { gap: 6, '@md': { gap: 12 } } });
 
 const drawn = vi.fn();
 
@@ -47,6 +48,9 @@ const at = (width: number) => {
   pinDesignWidth(width);
   return width;
 };
+
+/** Props as a module built on an earlier kit hands them over. */
+const perStep = (props: object): TextLayoutProps & BoxStyleProps => props;
 
 const flat = (s: StyleProp<ViewStyle & TextStyle>) => StyleSheet.flatten(s);
 
@@ -102,56 +106,59 @@ describe('the step a browser reads off the root', () => {
 });
 
 describe('the mobile-first cascade', () => {
-  const px = { base: 16, md: 40, lg: 64 };
+  const paged = perStep({ px: { base: 16, md: 40, lg: 64 } });
 
   it('holds `base` until the next breakpoint the value names', () => {
-    expect(boxStyle({ px }, 0).paddingStart).toBe(16);
-    expect(boxStyle({ px }, 1).paddingStart).toBe(40);
-    expect(boxStyle({ px }, 2).paddingStart).toBe(64);
+    expect(boxStyle(paged, 0).paddingStart).toBe(16);
+    expect(boxStyle(paged, 1).paddingStart).toBe(40);
+    expect(boxStyle(paged, 2).paddingStart).toBe(64);
   });
 
   it('inherits a missing middle step from below, never from above', () => {
-    const gap = { base: 12, tv: 48 };
-    expect(boxStyle({ gap }, 1).gap).toBe(12);
-    expect(boxStyle({ gap }, 2).gap).toBe(12);
-    expect(boxStyle({ gap }, 3).gap).toBe(48);
+    const spaced = perStep({ gap: { base: 12, tv: 48 } });
+    expect(boxStyle(spaced, 1).gap).toBe(12);
+    expect(boxStyle(spaced, 2).gap).toBe(12);
+    expect(boxStyle(spaced, 3).gap).toBe(48);
   });
 
   it('drops a value whose narrowest step is not reached yet', () => {
-    expect(boxStyle({ mt: { md: 24 } as never }, 0).marginTop).toBeUndefined();
-    expect(boxStyle({ mt: { md: 24 } as never }, 1).marginTop).toBe(24);
+    expect(boxStyle(perStep({ mt: { md: 24 } }), 0).marginTop).toBeUndefined();
+    expect(boxStyle(perStep({ mt: { md: 24 } }), 1).marginTop).toBe(24);
   });
 
   it('expands and flags per breakpoint, like any other value', () => {
-    expect(boxStyle({ p: { base: 4, lg: 8 } }, 2).paddingTop).toBe(8);
-    expect(boxStyle({ row: { base: false, md: true } }, 0).flexDirection).toBeUndefined();
-    expect(boxStyle({ row: { base: false, md: true } }, 1).flexDirection).toBe('row');
+    expect(boxStyle(perStep({ p: { base: 4, lg: 8 } }), 2).paddingTop).toBe(8);
+    expect(boxStyle(perStep({ row: { base: false, md: true } }), 0).flexDirection).toBeUndefined();
+    expect(boxStyle(perStep({ row: { base: false, md: true } }), 1).flexDirection).toBe('row');
   });
 
   it('leaves an object that names no breakpoint alone', () => {
     const opaque = { __brand: 'an Animated node' };
-    expect(boxStyle({ w: opaque as never }, 3).width).toBe(opaque);
+    expect(boxStyle(perStep({ w: opaque }), 3).width).toBe(opaque);
   });
 });
 
 describe('a token inside a breakpoint object', () => {
   it('resolves exactly as the flat form does', () => {
     const asked = boxStyle({ bg: 'surface2', radius: 'lg' }, 0);
-    const fluid = boxStyle({ bg: { base: 'surface1', lg: 'surface2' }, radius: { base: 'lg' } }, 2);
+    const fluid = boxStyle(
+      perStep({ bg: { base: 'surface1', lg: 'surface2' }, radius: { base: 'lg' } }),
+      2,
+    );
     expect(fluid.backgroundColor).toBe(asked.backgroundColor);
     expect(fluid.borderRadius).toBe(asked.borderRadius);
   });
 
   it('follows a theme swap at every step', () => {
-    const corner = { base: 'sm', lg: 'lg' } as const;
-    expect(boxStyle({ radius: corner }, 2).borderRadius).toBe('var(--radius-lg)');
+    const cornered = perStep({ radius: { base: 'sm', lg: 'lg' } });
+    expect(boxStyle(cornered, 2).borderRadius).toBe('var(--radius-lg)');
     setTheme(createTheme({ radius: { lg: 18 } }));
-    expect(boxStyle({ radius: corner }, 2).borderRadius).toBe(18);
-    expect(boxStyle({ radius: corner }, 0).borderRadius).toBe('var(--radius-sm)');
+    expect(boxStyle(cornered, 2).borderRadius).toBe(18);
+    expect(boxStyle(cornered, 0).borderRadius).toBe('var(--radius-sm)');
   });
 
   it('clamps a circle stated per breakpoint against the side stated with it', () => {
-    const disc = boxStyle({ radius: 'circle', w: { base: 40, lg: 80 } }, 2);
+    const disc = boxStyle(perStep({ radius: 'circle', w: { base: 40, lg: 80 } }), 2);
     expect(disc.borderRadius).toBe(40);
   });
 });
@@ -178,7 +185,7 @@ describe('the zero-cost path', () => {
   });
 
   it('recompiles a responsive recipe once per step it names, and only there', () => {
-    const rail = sv({ base: { px: { base: 16, lg: 64 } } });
+    const rail = sv({ base: { px: 16, '@lg': { px: 64 } } });
     at(0);
     const narrow = rail().root;
     at(breakpoint.md);
@@ -200,7 +207,7 @@ describe('the zero-cost path', () => {
   });
 
   it('re-resolves a responsive `styles()` set at the step it names', () => {
-    const fluid = styles({ page: { px: { base: 20, lg: 56 } } });
+    const fluid = styles({ page: { px: 20, '@lg': { px: 56 } } });
     at(0);
     expect(flat(fluid.page).paddingStart).toBe(20);
     at(breakpoint.lg);
@@ -211,13 +218,13 @@ describe('the zero-cost path', () => {
 describe('<Box> and <Text> follow the width', () => {
   it('paints the step the surface is on', () => {
     at(0);
-    const { container } = render(<Box px={{ base: 16, md: 40 }} />);
+    const { container } = render(<Box {...perStep({ px: { base: 16, md: 40 } })} />);
     expect(css(box(container)).paddingLeft).toBe('16px');
   });
 
   it('repaints when the surface crosses a breakpoint it names', () => {
     at(0);
-    const { container } = render(<Box px={{ base: 16, md: 40 }} />);
+    const { container } = render(<Box {...perStep({ px: { base: 16, md: 40 } })} />);
     act(() => {
       at(breakpoint.md);
     });
@@ -244,7 +251,7 @@ describe('<Box> and <Text> follow the width', () => {
 
   it('lays a string out per breakpoint too', () => {
     at(breakpoint.lg);
-    const { container } = render(<Text maxW={{ base: 320, lg: 640 }}>hello</Text>);
+    const { container } = render(<Text {...perStep({ maxW: { base: 320, lg: 640 } })}>hello</Text>);
     expect(css(box(container)).maxWidth).toBe('640px');
   });
 });
@@ -266,19 +273,19 @@ describe('what a crossing draws again', () => {
   });
 
   it('draws a string, a set and a recipe that name one', () => {
-    expect(across(<Text maxW={{ base: 320, md: 640 }}>hello</Text>).maxWidth).toBe('640px');
+    expect(across(<Text {...perStep({ maxW: { base: 320, md: 640 } })}>hello</Text>).maxWidth).toBe(
+      '640px',
+    );
     expect(across(<Fluid />).gap).toBe('12px');
     expect(across(<FluidChip />).gap).toBe('12px');
   });
 });
 
 describe('the type surface', () => {
-  it('rejects an unknown breakpoint and a nonsense value inside the object', () => {
-    // @ts-expect-error `xl` is not a breakpoint
-    expect(boxStyle({ px: { base: 16, xl: 40 } }, 0).paddingStart).toBe(16);
+  it('takes one value per prop, and the right one', () => {
+    // @ts-expect-error a prop takes one value; a screen size is a block of styles()
+    expect(boxStyle({ px: { base: 16, md: 40 } }, 0).paddingStart).toBe(16);
     // @ts-expect-error a padding is not a boolean
-    expect(boxStyle({ px: { base: true } }, 0).paddingStart).toBe(true);
-    // @ts-expect-error `base` is mandatory
-    expect(boxStyle({ gap: { md: 8 } }, 1).gap).toBe(8);
+    expect(boxStyle({ px: true }, 0).paddingStart).toBe(true);
   });
 });

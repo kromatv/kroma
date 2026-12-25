@@ -1,6 +1,5 @@
 import type { PerfFlag, PerfSegmentName } from '@kromatv/client/performance';
 import type { MessageKey } from '@kromatv/i18n';
-import { TABULAR } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Box, Drawer, Focusable, Grid, Row, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
@@ -42,7 +41,7 @@ export function PerfStats({ stats }: Readonly<{ stats: readonly PerfStat[] }>) {
               <Text variant="meta" color="textDim">
                 {label}
               </Text>
-              <Text variant="label" style={TABULAR}>
+              <Text variant="label" tabular>
                 {stat.value}
               </Text>
             </Box>
@@ -99,7 +98,7 @@ export function PerfSegmentLine({
               {segment.origin ?? segment.kind}
             </Text>
           </Box>
-          <Text variant="meta" style={TABULAR}>
+          <Text variant="meta" tabular>
             {figure}
           </Text>
         </Row>

@@ -35,5 +35,5 @@ export function RemoteScrub({ durationMs, bufferedMs, onSeek }: Readonly<RemoteS
 const s = styles({
   scrub: { gap: 6 },
   times: { row: true, between: true },
-  time: { ...type.small, color: 'textMuted', fontVariant: ['tabular-nums'] },
+  time: { ...type.small, color: 'textMuted', tabular: true },
 });

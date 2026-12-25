@@ -8,11 +8,10 @@ import {
 } from '@kromatv/module-sdk/shared';
 import { type Export, init, parse } from 'es-module-lexer';
 import type { Plugin, Rolldown } from 'vite';
+import { KIT_FOR_BLOCKS, KIT_FOR_BLOCKS_SOURCE } from './earlier-kit';
 import { modulePath, posix } from './module-path';
 import { entryReads, type Reads } from './shared-reads';
-import { HELPER, HELPER_FN, rewriteShared } from './shared-rewrite';
-
-const RESOLVED_HELPER = `\0${HELPER}`;
+import { HELPER, HELPER_FN, KIT_HELPER, KIT_HELPER_FN, rewriteShared } from './shared-rewrite';
 
 const HELPER_SOURCE = [
   `export function ${HELPER_FN}(key) {`,
@@ -22,6 +21,17 @@ const HELPER_SOURCE = [
   '  return mod;',
   '}',
 ].join('\n');
+
+const KIT_HELPER_SOURCE = [
+  KIT_FOR_BLOCKS_SOURCE,
+  'let known;',
+  `export const ${KIT_HELPER_FN} = (kit) => (known ??= ${KIT_FOR_BLOCKS}(kit));`,
+].join('\n');
+
+const HELPERS: Readonly<Record<string, string>> = {
+  [HELPER]: HELPER_SOURCE,
+  [KIT_HELPER]: KIT_HELPER_SOURCE,
+};
 
 const STYLES_HREF = JSON.stringify(`./${REMOTE_STYLES}`);
 
@@ -54,8 +64,8 @@ function notProvided(id: string, importer = 'a module file'): string {
 }
 
 function resolveShared(this: Rolldown.PluginContext, id: string, importer: string | undefined) {
-  if (id === HELPER) {
-    return RESOLVED_HELPER;
+  if (id in HELPERS) {
+    return `\0${id}`;
   }
   const key = sharedKey(id);
   if (!key && id.startsWith('@kromatv/')) {
@@ -83,7 +93,7 @@ export function sharedPlugin(entry: string): Plugin {
     name: 'kroma-remote:shared',
     enforce: 'post',
     resolveId: resolveShared,
-    load: (id) => (id === RESOLVED_HELPER ? HELPER_SOURCE : null),
+    load: (id) => (id.startsWith('\0') ? (HELPERS[id.slice(1)] ?? null) : null),
     async transform(code, id) {
       if (!mayImport(code, id)) {
         return null;

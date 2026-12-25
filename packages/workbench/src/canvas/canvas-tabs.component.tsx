@@ -106,7 +106,7 @@ const s = styles({
   tabLabel: { fontSize: 13.5, fontWeight: '600' },
 });
 const canvasTab = sv({
-  base: { ...TAB, _focus: { bg: 'white/6' } },
+  base: { ...TAB, ':focus': { bg: 'white/6' } },
   variants: { active: { true: { borderBottomColor: 'accent' } } },
   defaults: { active: false },
 });

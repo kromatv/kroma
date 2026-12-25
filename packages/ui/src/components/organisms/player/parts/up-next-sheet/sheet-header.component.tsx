@@ -12,7 +12,7 @@ import { useT } from '#ui/services/i18n';
 const s = styles({
   sheetTitle: { font: 'display', fontWeight: '700' },
   headerRow: { row: true },
-  headerBox: { flex: true, pt: { base: 16, md: 28 }, pb: { base: 4, md: 18 } },
+  headerBox: { flex: true, pt: 16, pb: 4, '@md': { pt: 28, pb: 18 } },
   chevronOpen: { transform: [{ rotate: '0deg' }] },
   chevronClosed: { transform: [{ rotate: '180deg' }] },
 });

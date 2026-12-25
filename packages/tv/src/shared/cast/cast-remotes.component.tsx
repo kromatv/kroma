@@ -43,7 +43,7 @@ export function CastRemotes() {
         sv={chip}
       >
         <Icon name="cast" size={26} thickness={2} color="accentText" />
-        <Text variant="strongTv" style={s.count}>
+        <Text variant="strongTv" tabular>
           {count}
         </Text>
       </Focusable>
@@ -108,6 +108,5 @@ const chip = sv({
 });
 
 const s = styles({
-  count: { fontVariant: ['tabular-nums'] },
   list: { gap: 8 },
 });

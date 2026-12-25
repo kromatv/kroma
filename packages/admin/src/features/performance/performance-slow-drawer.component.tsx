@@ -1,6 +1,6 @@
 import type { PerfSlowRequest, PerfStep } from '@kromatv/client/performance';
 import type { Translate } from '@kromatv/i18n';
-import { TABULAR, useAdminHost, usePoll } from '@kromatv/module-sdk';
+import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Box, Drawer, Focusable, Row, Text } from '@kromatv/ui/kit';
 import {
@@ -56,7 +56,7 @@ function Step({ step, totalMs }: Readonly<{ step: PerfStep; totalMs: number }>) 
             <Text variant="meta" font="mono" lines={1} flex={1} minW={0}>
               {shortLabel(step.label)}
             </Text>
-            <Text variant="meta" color="textMuted" style={TABULAR}>
+            <Text variant="meta" color="textMuted" tabular>
               {formatMs(step.durationMs)}
             </Text>
           </Row>

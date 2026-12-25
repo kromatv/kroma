@@ -1,4 +1,4 @@
-import { BreakpointScope, Box, Row, Spacer, useBreakpoint } from '@kromatv/ui/kit';
+import { BreakpointScope, Box, Row, Spacer, useBreakpoint, styles } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { ToolbarRoomContext } from '#admin/shared/console/toolbar-room';
 
@@ -17,12 +17,14 @@ function Grown({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
+const s = styles({ bar: { gap: 8, align: 'center', '@md': { gap: 12 } } });
+
 function SharedLine({ search, filters, actions }: Readonly<ConsoleToolbarProps>) {
   const pushed = !search && Boolean(filters);
   const tight = useBreakpoint() === 'base' && Boolean(search);
   return (
     <ToolbarRoomContext value={tight ? 'tight' : 'roomy'}>
-      <Row gap={{ base: 8, md: 12 }} align="center">
+      <Row style={s.bar}>
         {search ? <Grown>{search}</Grown> : null}
         {filters}
         {pushed ? <Spacer /> : null}

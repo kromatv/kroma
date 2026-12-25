@@ -1,5 +1,4 @@
 import type { Flow } from '@kromatv/client/network';
-import { TABULAR } from '@kromatv/module-sdk';
 import { useFormat } from '@kromatv/ui';
 import { Box, ListRow, Text } from '@kromatv/ui/kit';
 import { useCallerName } from '#admin/shared/network/network-callers.hook';
@@ -29,7 +28,7 @@ function FlowListRow({ flow, clock, callerName }: Readonly<FlowListRowProps>) {
       ) : null}
       <ListRow.Trailing>
         <Box align="flex-end" gap={6}>
-          <Text variant="meta" color="textDim" lines={1} style={TABULAR}>
+          <Text variant="meta" color="textDim" lines={1} tabular>
             {clock.format(flow.at)}
           </Text>
           <RouteBadge route={flow.route} />

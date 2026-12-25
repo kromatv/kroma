@@ -1,11 +1,9 @@
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Row, styles, Text } from '@kromatv/ui/kit';
+import { Row, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { ResultsBand } from '#web/features/requests/search/results-band.component';
 import { TileGrid } from '#web/shared/ui/posters/tile-grid.component';
-
-const s = styles({ count: { fontVariant: ['tabular-nums'] } });
 
 interface TitleBandProps<T> {
   title: MessageKey;
@@ -24,7 +22,7 @@ export function TitleBand<T>({ title, found, children }: Readonly<TitleBandProps
       heading={
         <Row align="baseline" gap={10} mb={16}>
           <Text variant="title">{t(title)}</Text>
-          <Text variant="meta" color="textDim" style={s.count}>
+          <Text variant="meta" color="textDim" tabular>
             {found.length}
           </Text>
         </Row>

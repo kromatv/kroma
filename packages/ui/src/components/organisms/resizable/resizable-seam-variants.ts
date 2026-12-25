@@ -6,9 +6,9 @@ import { sv } from '#ui/core';
 export const seam = sv({
   slots: {
     root: { flex: true, align: 'center', justify: 'center' },
-    seam: { bg: 'transparent', _hover: { bg: 'white/6' }, _focus: { bg: 'white/6' } },
-    rule: { bg: 'borderStrong', _hover: { bg: 'textDim' }, _focus: { bg: 'textDim' } },
-    grip: { bg: 'textDim', _hover: { bg: 'textMuted' }, _focus: { bg: 'textMuted' } },
+    seam: { bg: 'transparent', ':hover': { bg: 'white/6' }, ':focus': { bg: 'white/6' } },
+    rule: { bg: 'borderStrong', ':hover': { bg: 'textDim' }, ':focus': { bg: 'textDim' } },
+    grip: { bg: 'textDim', ':hover': { bg: 'textMuted' }, ':focus': { bg: 'textMuted' } },
   },
   variants: {
     variant: {
@@ -17,9 +17,9 @@ export const seam = sv({
     },
     held: {
       true: {
-        seam: { bg: 'accentSoft', _hover: { bg: 'accentSoft' }, _focus: { bg: 'accentSoft' } },
-        rule: { bg: 'accent', _hover: { bg: 'accent' }, _focus: { bg: 'accent' } },
-        grip: { bg: 'accent', _hover: { bg: 'accent' }, _focus: { bg: 'accent' } },
+        seam: { bg: 'accentSoft', ':hover': { bg: 'accentSoft' }, ':focus': { bg: 'accentSoft' } },
+        rule: { bg: 'accent', ':hover': { bg: 'accent' }, ':focus': { bg: 'accent' } },
+        grip: { bg: 'accent', ':hover': { bg: 'accent' }, ':focus': { bg: 'accent' } },
       },
     },
   },

@@ -36,7 +36,7 @@ function Trigger({ label }: Readonly<CommandTriggerProps>) {
       ring={false}
       expanded={actions.open}
       onPress={actions.open ? actions.hide : actions.show}
-      sv={trigger}
+      style={s.trigger}
     >
       <Text variant="meta" color="textMuted">
         {label}
@@ -60,7 +60,7 @@ function Primary() {
       label={action.label}
       ring={false}
       onPress={() => (actions.open ? chooseAction(action) : choose(current))}
-      sv={trigger}
+      style={s.trigger}
     >
       <Text variant="meta" color="textMuted" lines={1}>
         {action.label}
@@ -225,20 +225,6 @@ function PanelField({ label }: Readonly<{ label: string }>) {
   );
 }
 
-const trigger = sv({
-  base: {
-    row: true,
-    align: 'center',
-    gap: 8,
-    h: 34,
-    ps: 10,
-    pe: 6,
-    radius: 'sm',
-    _hover: { bg: 'tint/7' },
-    _focus: { bg: 'tint/7' },
-  },
-});
-
 const actionRow = sv({
   slots: {
     root: {
@@ -259,6 +245,17 @@ const actionRow = sv({
 });
 
 const s = styles({
+  trigger: {
+    row: true,
+    align: 'center',
+    gap: 8,
+    h: 34,
+    ps: 10,
+    pe: 6,
+    radius: 'sm',
+    ':hover': { bg: 'tint/7' },
+    ':focus': { bg: 'tint/7' },
+  },
   catcher: { position: 'absolute', top: 0, end: 0, bottom: 0, start: 0, zIndex: 1 },
   title: { fontWeight: '600' },
   panelBody: { p: ACTION_METRICS.pad },

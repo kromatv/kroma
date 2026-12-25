@@ -3,7 +3,7 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
-import { ROW_INSET, VALUE_ROW_FOCUS } from './panel-style';
+import { ROW_INSET } from './panel-style';
 import { usePanelText } from './panel-text.hook';
 import { StepArrow } from './step-arrow.component';
 import { type Step, stepKeys } from './step-keys';
@@ -27,22 +27,16 @@ export function CycleField({ label, value, onStep }: Readonly<CycleFieldProps>) 
       role="adjustable"
       label={`${label}: ${value}`}
       onKey={stepKeys(onStep)}
-      states={VALUE_ROW_FOCUS}
       style={s.row}
     >
-      {({ focused }) => (
-        <>
-          <Text style={[text.label, s.label]}>{label}</Text>
-          <Stepper label={label} value={value} lit={focused} onStep={onStep} />
-        </>
-      )}
+      <Text style={[text.label, s.label]}>{label}</Text>
+      <Stepper label={label} value={value} onStep={onStep} />
     </Focusable>
   );
 }
 
-function Stepper({ label, value, lit, onStep }: Readonly<CycleFieldProps & { lit: boolean }>) {
+function Stepper({ label, value, onStep }: Readonly<CycleFieldProps>) {
   const text = usePanelText();
-  const face = (icon: IconName) => <ArrowFace icon={icon} lit={lit} />;
 
   return (
     <Box row align="center" gap={16}>
@@ -60,17 +54,17 @@ function Stepper({ label, value, lit, onStep }: Readonly<CycleFieldProps & { lit
 // A drawn glyph, not a typed one: `◀` is a character the platform's font may
 // not carry, and on a television it landed at whatever weight and baseline that
 // font decided.
-function ArrowFace({ icon, lit }: Readonly<{ icon: IconName; lit: boolean }>) {
+function ArrowFace({ icon }: Readonly<{ icon: IconName }>) {
   return (
-    <Box style={[s.arrow, lit ? s.lit : s.dim]}>
+    <Box style={s.arrow}>
       <Icon name={icon} size={ARROW_SIZE} color="accentText" />
     </Box>
   );
 }
 
+const face = (icon: IconName) => <ArrowFace icon={icon} />;
+
 const s = styles({
-  dim: { opacity: 0.45 },
-  lit: { opacity: 1 },
   row: {
     row: true,
     align: 'center',
@@ -80,8 +74,9 @@ const s = styles({
     px: ROW_INSET,
     py: 18,
     bg: 'tint/4',
+    ':focus': { bg: 'tint/8' },
   },
   label: { color: 'textMuted' },
   value: { minW: 180, textAlign: 'center' },
-  arrow: { px: 4 },
+  arrow: { px: 4, opacity: 0.45, 'group:focus': { opacity: 1 } },
 });

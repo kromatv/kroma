@@ -19,7 +19,7 @@ const s = styles({
   copyBeside: { basis: '30%', shrink: 0, minW: 260, maxW: 420 },
   rail: { minW: 0, marginEnd: 'calc(var(--gutter-web) * -1)' },
   railBeside: { grow: 1, basis: 0 },
-  railInset: { me: { base: -20, lg: -40 } },
+  railInset: { me: -20, '@lg': { me: -40 } },
 });
 
 function CollectionCopy({

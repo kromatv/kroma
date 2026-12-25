@@ -112,5 +112,5 @@ const s = styles({
   copy: { gap: 8, pb: spacing.sm },
   context: { ...type.caption, color: 'accentText', fontWeight: '700' },
   title: { ...type.display },
-  logo: { w: '78%', maxW: 360, h: { base: 84, md: 112 } },
+  logo: { w: '78%', maxW: 360, h: 84, '@md': { h: 112 } },
 });

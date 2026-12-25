@@ -120,6 +120,23 @@ it off a phone screen. Add `shrink={1}`, or `flex` where the child takes the
 room the row leaves. A child given its props by a spread is skipped.
 Run `bun run --cwd packages/lint-rules rules row-child-shrinks` for repair steps.
 
+### stated-style-on-a-control
+
+Reject an entry of `styles()` worn where one of its conditions never shows. An
+own state (`':hover'`, `':focus'`, `':press'`, `':disabled'`) belongs to a
+control, `<Focusable style={s.card}>`, and not to a `<Box>`, a `<Text>`, an
+`<Icon>` or a React Native view. The state of the control around (`'group:hover'`,
+`'group:focus'`, `'group:press'`) is followed by a `<Box>`, `<Row>`, `<Column>`,
+`<Text>` or `<Icon>` and by nothing else.
+Run `bun run --cwd packages/lint-rules rules stated-style-on-a-control` for repair steps.
+
+### styles-before-conditions
+
+Reject a style written after a condition: an entry says what it is, then what
+changes it. `bun run check:fix` moves the property up, except in an object that
+holds a comment or a spread.
+Run `bun run --cwd packages/lint-rules rules styles-before-conditions` for repair steps.
+
 ### styles-read-in-component
 
 Reject a set of `styles()` read, or an `sv()` / `svFor()` recipe called, where the

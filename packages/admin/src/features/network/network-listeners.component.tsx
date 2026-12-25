@@ -1,5 +1,5 @@
 import type { Listener, ListenerExposure } from '@kromatv/client/network';
-import { TABULAR, useAdminHost, usePoll } from '@kromatv/module-sdk';
+import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { Table } from '@kromatv/ui/kit';
 import { useCallerName } from '#admin/shared/network/network-callers.hook';
 import { type BadgeFace, FaceBadge } from '#admin/shared/network/network-face-badge.component';
@@ -51,7 +51,7 @@ function ListenerRow({ listener, callerName }: Readonly<ListenerRowProps>) {
       <TextCell color="textMuted" lines={1}>
         {listener.purpose}
       </TextCell>
-      <TextCell style={TABULAR} lines={1}>
+      <TextCell tabular lines={1}>
         {where(listener)}
       </TextCell>
       <TextCell color="textMuted">{listener.protocol.toUpperCase()}</TextCell>

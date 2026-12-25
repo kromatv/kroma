@@ -21,20 +21,20 @@ export const iconButtonVariants = svFor<{ root: StyleDecl; icon: Pick<IconProps,
         root: {
           bg: 'tint/12',
           border: 'tint/20',
-          _hover: { bg: 'tint/18' },
-          _press: { bg: 'tint/22' },
+          ':hover': { bg: 'tint/18' },
+          ':press': { bg: 'tint/22' },
         },
       },
       ghost: {
         root: {
           bg: 'transparent',
-          _hover: { bg: 'tint/6' },
-          _focus: { bg: 'tint/6' },
-          _press: { bg: 'tint/8' },
+          ':hover': { bg: 'tint/6' },
+          ':focus': { bg: 'tint/6' },
+          ':press': { bg: 'tint/8' },
         },
       },
       primary: {
-        root: { bg: 'accent', _hover: { bg: 'accentHover' }, _press: { bg: 'accentHover' } },
+        root: { bg: 'accent', ':hover': { bg: 'accentHover' }, ':press': { bg: 'accentHover' } },
         icon: { color: 'accentInk' },
       },
       /** The destructive control (a row's delete): a red-tinted wash that
@@ -43,8 +43,8 @@ export const iconButtonVariants = svFor<{ root: StyleDecl; icon: Pick<IconProps,
         root: {
           bg: 'danger/10',
           border: 'danger/25',
-          _hover: { bg: 'danger/20' },
-          _press: { bg: 'danger/26' },
+          ':hover': { bg: 'danger/20' },
+          ':press': { bg: 'danger/26' },
         },
         icon: { color: 'danger' },
       },
@@ -55,8 +55,8 @@ export const iconButtonVariants = svFor<{ root: StyleDecl; icon: Pick<IconProps,
         root: {
           bg: 'bg/55',
           border: 'tint/12',
-          _hover: { bg: 'surface3/60' },
-          _press: { bg: 'playerRaised/65' },
+          ':hover': { bg: 'surface3/60' },
+          ':press': { bg: 'playerRaised/65' },
         },
       },
     },
@@ -64,7 +64,11 @@ export const iconButtonVariants = svFor<{ root: StyleDecl; icon: Pick<IconProps,
      *  <Button variant="outline" active>. */
     active: {
       true: {
-        root: { bg: 'accentSoft', borderColor: 'accentWash/45', _hover: { bg: 'accentSoftHover' } },
+        root: {
+          bg: 'accentSoft',
+          borderColor: 'accentWash/45',
+          ':hover': { bg: 'accentSoftHover' },
+        },
         icon: { color: 'accentText' },
       },
     },
@@ -73,8 +77,8 @@ export const iconButtonVariants = svFor<{ root: StyleDecl; icon: Pick<IconProps,
      *  glyph to ink. */
     focusFill: {
       true: {
-        root: { _focus: { bg: 'accent', border: 'accent' } },
-        icon: { _focus: { color: 'accentInk' } },
+        root: { ':focus': { bg: 'accent', border: 'accent' } },
+        icon: { ':focus': { color: 'accentInk' } },
       },
     },
   },
@@ -85,7 +89,7 @@ export const iconButtonVariants = svFor<{ root: StyleDecl; icon: Pick<IconProps,
        *  poster. */
       when: { variant: 'scrim', active: true },
       style: {
-        root: { bg: 'accent', borderColor: 'accent', _hover: { bg: 'accentHover' } },
+        root: { bg: 'accent', borderColor: 'accent', ':hover': { bg: 'accentHover' } },
         icon: { color: 'accentInk' },
       },
     },

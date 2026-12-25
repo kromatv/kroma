@@ -10,12 +10,12 @@ import { type DayLook, useCalendarDays } from './calendar-context';
 
 const calendarDayVariants = svFor<{ root: StyleDecl; label: StyleDecl; hint: StyleDecl }>()({
   slots: {
-    root: { center: true, _hover: { bg: 'tint/10' }, _press: { bg: 'tint/18' } },
+    root: { center: true, ':hover': { bg: 'tint/10' }, ':press': { bg: 'tint/18' } },
     label: {
       font: 'ui',
       fontWeight: '500',
       color: 'text',
-      _disabled: { color: 'text/30', textDecorationLine: 'line-through' },
+      ':disabled': { color: 'text/30', textDecorationLine: 'line-through' },
     },
     hint: { font: 'ui', fontSize: typeSpec.overline.size, color: 'textDim' },
   },
@@ -28,12 +28,12 @@ const calendarDayVariants = svFor<{ root: StyleDecl; label: StyleDecl; hint: Sty
       plain: {},
       today: { root: { bg: 'tint/8' }, label: { color: 'accentText', fontWeight: '700' } },
       selected: {
-        root: { bg: 'accent', _hover: { bg: 'accentHover' }, _press: { bg: 'accentPress' } },
+        root: { bg: 'accent', ':hover': { bg: 'accentHover' }, ':press': { bg: 'accentPress' } },
         label: { color: 'accentInk', fontWeight: '700' },
         hint: { color: 'accentInk' },
       },
       middle: {
-        root: { bg: 'accentSoft', radius: 0, _hover: { bg: 'accentSoftHover' } },
+        root: { bg: 'accentSoft', radius: 0, ':hover': { bg: 'accentSoftHover' } },
         label: { color: 'accentText' },
       },
       outside: { label: { color: 'textDim' } },

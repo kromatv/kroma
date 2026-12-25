@@ -6,6 +6,8 @@ import type { ReactNode, Ref } from 'react';
 import { type StyleProp, View, type ViewProps, type ViewStyle } from 'react-native';
 import { type BoxStyleProps, splitShorthand, styles, useBreakpointStep } from '#ui/core';
 import { sharedBoxStyle } from '#ui/lib/style/box-style';
+import { followsGroup } from '#ui/lib/style/coat-of';
+import { useGroupCoats } from '#ui/lib/style/group-coats.hook';
 import { directionStyle, inDirection } from '#ui/lib/language/direction';
 import { Slot, slotted } from '#ui/lib/parts/slot.component';
 import { type HostPlace, useHostPlace } from '#ui/lib/host/host-place.hook';
@@ -50,15 +52,15 @@ function Box({ children, asChild, style, ref, pointerEvents, ...props }: Readonl
   const host = hostOf({ asChild, held: ref != null, rest: split.rest, place });
   const Host = HOSTS[host];
   const tail = [pointerEvents ? HIT[pointerEvents] : null, directionStyle(props.dir), style];
-  // A box holding a breakpoint object is a different component, not a branch:
-  // it is the only one that has to follow the design width, and a hook here
-  // would tax every box in the app with a subscription it never reads.
-  if (split.breakpoints !== 0) {
+  // A box that follows the design width or the control around is a different
+  // component, not a branch: a hook here would tax every box in the app with a
+  // subscription it never reads.
+  if (split.breakpoints !== 0 || followsGroup(style)) {
     return inDirection(
       props.dir,
-      <FluidBox host={Host} split={split} style={tail} ref={ref}>
+      <LiveBox host={Host} split={split} style={tail} ref={ref}>
         {children}
-      </FluidBox>,
+      </LiveBox>,
     );
   }
   const hostStyle = [layoutOf(split, 0, scope), ...tail];
@@ -95,19 +97,20 @@ function hostOf({ asChild, held, rest, place }: HostNeeds): keyof typeof HOSTS {
   return (!held || HOLDS_REF) && isStaticHost(rest, place) ? 'static' : 'view';
 }
 
-interface FluidBoxProps {
+interface LiveBoxProps {
   host: (typeof HOSTS)[keyof typeof HOSTS];
   split: Split;
-  style?: readonly StyleProp<ViewStyle>[];
+  style: readonly StyleProp<ViewStyle>[];
   ref?: Ref<View>;
   children?: ReactNode;
 }
 
-function FluidBox({ host: Host, split, style, ref, children }: Readonly<FluidBoxProps>) {
+function LiveBox({ host: Host, split, style, ref, children }: Readonly<LiveBoxProps>) {
   const scope = useStyleScope();
   const step = useBreakpointStep(split.breakpoints);
+  const coats = useGroupCoats(style);
   return (
-    <Host {...split.rest} ref={ref} style={[layoutOf(split, step, scope), ...(style ?? [])]}>
+    <Host {...split.rest} ref={ref} style={[layoutOf(split, step, scope), ...style, coats]}>
       {children}
     </Host>
   );

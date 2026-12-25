@@ -3,7 +3,6 @@ import {
   type StyleScope,
   sharedStyle,
   styles,
-  sv,
   type TypeRole,
   useStyleScope,
 } from '#ui/core';
@@ -157,8 +156,7 @@ function Item({
           ring="inside"
           focusScale={1}
           onPress={onPress}
-          sv={timelineEntry}
-          style={bodyOf(shape.gap, scope)}
+          style={[s.entry, bodyOf(shape.gap, scope)]}
         >
           {body}
         </Focusable>
@@ -199,17 +197,16 @@ function Node({ tone, size }: Readonly<{ tone: TimelineTone; size: number }>) {
   return <Box w={size} h={size} radius="pill" bg={INK[tone]} />;
 }
 
-const s = styles({ title: { fontWeight: '600' } });
-
-const timelineEntry = sv({
-  base: {
+const s = styles({
+  entry: {
     gap: 2,
     px: WASH,
     py: 4,
     radius: 'sm',
-    _hover: { bg: 'tint/5' },
-    _focus: { bg: 'tint/8' },
+    ':hover': { bg: 'tint/5' },
+    ':focus': { bg: 'tint/8' },
   },
+  title: { fontWeight: '600' },
 });
 
 /**

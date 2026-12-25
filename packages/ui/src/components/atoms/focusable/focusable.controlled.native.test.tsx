@@ -2,6 +2,7 @@
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { styles } from '#ui/core';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared } from '#ui/testing';
 import { Focusable } from './focusable.component';
@@ -23,6 +24,8 @@ vi.mock('react-native', async (importOriginal) => {
   };
 });
 
+const s = styles({ faded: { ':focus': { opacity: 0.5 } } });
+
 const control = (label: string) => screen.getByLabelText(label);
 
 const boxLift = (label: string) => {
@@ -43,8 +46,7 @@ function player({ focused }: { focused: boolean }) {
         focused={focused}
         onPress={onPress}
         onLongPress={onPress}
-        style={{ margin: 4, borderRadius: 12, backgroundColor: 'red' }}
-        states={{ focus: { opacity: 0.5 } }}
+        style={[{ margin: 4, borderRadius: 12, backgroundColor: 'red' }, s.faded]}
       />
     </FocusScope>,
   );

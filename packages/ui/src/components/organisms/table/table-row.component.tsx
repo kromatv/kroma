@@ -62,16 +62,14 @@ function Row({ asChild = false, selected, onPress, children }: Readonly<TableRow
     );
   }
   return (
-    <Focusable asChild states={ROW_STATES} style={paint} onPress={onPress}>
+    <Focusable asChild style={paint} onPress={onPress}>
       {cloneElement(host, { role: 'row', children: face })}
     </Focusable>
   );
 }
 
-const ROW_STATES = { hover: { bg: 'tint/7' }, press: { bg: 'tint/12' } } as const;
-
 const s = styles({
-  row: { row: true, position: 'relative' },
+  row: { row: true, position: 'relative', ':hover': { bg: 'tint/7' }, ':press': { bg: 'tint/12' } },
   selected: { bg: 'accent/10' },
   rule: { position: 'absolute', top: 0, h: 1, bg: 'border' },
 });

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Profiler, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
-import { activeTheme } from '#ui/core';
+import { activeTheme, styles } from '#ui/core';
 
 import { FocusRegion, FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { RingScope } from '#ui/lib/focus-ring/ring-scope.component';
@@ -16,6 +16,8 @@ afterEach(() => {
   cleanup();
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 });
+
+const s = styles({ ringed: { ':focus': { ring: 'focus' } } });
 
 const painted = (label: string) => screen.getByLabelText(label);
 
@@ -38,7 +40,7 @@ describe('the ring a control draws', () => {
   });
 
   it('keeps the ring a control paints itself after opting out of the kit ring', () => {
-    render(<Focusable label="Propre" ring={false} focused states={{ focus: { ring: 'focus' } }} />);
+    render(<Focusable label="Propre" ring={false} focused style={s.ringed} />);
 
     expect(declared(painted('Propre'), 'outlineStyle')).toBe('solid');
   });

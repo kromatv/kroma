@@ -1,4 +1,3 @@
-import { TABULAR } from '@kromatv/module-sdk';
 import type { PerfScopeRow } from '@kromatv/client/performance';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
@@ -45,7 +44,7 @@ function ScopeRow({ row }: Readonly<{ row: PerfScopeRow }>) {
         <PerfName name={row.name} flags={row.flags} />
       </Table.Cell>
       {figuresOf(row, SCOPE_FIGURES).map(([column, value]) => (
-        <TextCell key={column} style={TABULAR} lines={1}>
+        <TextCell key={column} tabular lines={1}>
           {value}
         </TextCell>
       ))}

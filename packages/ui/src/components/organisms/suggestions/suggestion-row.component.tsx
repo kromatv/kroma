@@ -31,7 +31,7 @@ const rowVariants = sv({
       py: 6,
       minH: 44,
       radius: CONTROL.sm.radius,
-      _hover: { bg: 'tint/8' },
+      ':hover': { bg: 'tint/8' },
     },
     label: { color: 'text', fontWeight: '500' },
   },

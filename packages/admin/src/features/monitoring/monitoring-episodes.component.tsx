@@ -37,7 +37,6 @@ const COLUMNS: readonly HeadedColumn[] = [
 ];
 
 const s = styles({
-  tag: { fontVariant: ['tabular-nums'] },
   unnamed: { fontStyle: 'italic' },
 });
 
@@ -129,7 +128,7 @@ function NameCell({ episode }: Readonly<{ episode: LedgerEpisode }>) {
 
 function TagCell({ episode }: Readonly<{ episode: LedgerEpisode }>) {
   return (
-    <TextCell font="mono" color="textDim" style={s.tag}>
+    <TextCell font="mono" color="textDim" tabular>
       {episodeTag(episode)}
     </TextCell>
   );

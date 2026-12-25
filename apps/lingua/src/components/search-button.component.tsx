@@ -21,7 +21,7 @@ const field = svFor<{ root: StyleDecl; label: StyleDecl; glyph: { color: string 
       radius: CONTROL.sm.radius,
       bg: 'bg',
       border: 'border',
-      _hover: { border: 'borderStrong' },
+      ':hover': { border: 'borderStrong' },
     },
     label: { color: 'textDim', flex: 1 },
     glyph: { color: 'textDim' },

@@ -1,5 +1,5 @@
 import type { Volume } from '@kromatv/client/admin';
-import { SettingHint, TABULAR } from '@kromatv/module-sdk';
+import { SettingHint } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
 import { Box, ListRow, Progress, Row, Section, Text, useControlMetrics } from '@kromatv/ui/kit';
 import { percentUsed } from '#admin/features/storage/storage-usage';
@@ -23,10 +23,10 @@ function VolumeFigures({ volume, color }: Readonly<{ volume: Volume; color: Fill
   const fmt = useFormat();
   return (
     <Box shrink={0} align="flex-end" gap={2}>
-      <Text color="textMuted" style={TABULAR}>
+      <Text color="textMuted" tabular>
         {`${fmt.bytes(volume.usedBytes)} / ${fmt.bytes(volume.totalBytes)}`}
       </Text>
-      <Text variant="meta" color={color} style={TABULAR}>
+      <Text variant="meta" color={color} tabular>
         {t('admin.pctUsed', { pct: percentUsed(volume) })}
       </Text>
     </Box>

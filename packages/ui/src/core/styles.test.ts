@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { type StyleProp, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import { describe, expect, it } from 'vitest';
+import { staticStates } from './atomic/static-style';
 import { bindRecipe, sv } from './recipe';
 import { createStyleRuntime } from './style-runtime';
 import { registered, resolveStyles, sharedStyle, style, styles } from './styles';
@@ -60,6 +61,20 @@ describe('styles', () => {
     // instead of bytes re-serialised onto every element.
     const flattened = StyleSheet.flatten(s.wash);
     expect(flattened).toEqual({ backgroundColor: 'rgba(255, 255, 255, 0.06)' });
+  });
+
+  it('keeps what a state changes out of the style at rest', () => {
+    const card = styles({ card: { p: 4, bg: 'surface1', ':hover': { bg: 'surface2' } } }).card;
+
+    expect(flat(card)).toEqual({
+      backgroundColor: 'var(--kroma-surface-1)',
+      paddingTop: 4,
+      paddingEnd: 4,
+      paddingBottom: 4,
+      paddingStart: 4,
+    });
+    expect(Object.keys(staticStates(card))).toEqual(['hover']);
+    expect(Object.isFrozen(staticStates(card).hover)).toBe(true);
   });
 
   it('deduplicates identical declarations across separate sets', () => {

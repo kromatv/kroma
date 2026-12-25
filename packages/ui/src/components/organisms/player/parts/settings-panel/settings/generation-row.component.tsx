@@ -67,7 +67,7 @@ function Advance({ generation: { mode, stage, progress, etaSec } }: Readonly<Gen
             {`${engine} · ${t(subtitleStageKey(stage))}`}
           </Text>
         </Box>
-        <Text style={[text.note, s.percent]} color="aiText">
+        <Text tabular style={text.note} color="aiText">
           {`${Math.round(progress * 100)} %`}
         </Text>
       </Box>
@@ -85,6 +85,5 @@ function Advance({ generation: { mode, stage, progress, etaSec } }: Readonly<Gen
 
 const s = styles({
   lang: { flex: 1 },
-  percent: { fontVariant: ['tabular-nums'] },
   eta: { mt: 6 },
 });

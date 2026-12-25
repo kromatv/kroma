@@ -31,7 +31,7 @@ const categoryTileVariants = sv({
       font: 'ui',
       fontWeight: '600',
       color: 'white/72',
-      fontVariant: ['tabular-nums'],
+      tabular: true,
     },
   },
   variants: {

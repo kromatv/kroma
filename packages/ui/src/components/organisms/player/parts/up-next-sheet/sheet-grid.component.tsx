@@ -25,8 +25,8 @@ const GROUP_GAP = 26;
 
 const s = styles({
   list: { flex: true, minH: 0 },
-  grid: { gap: { base: 24, md: 32 } },
-  group: { gap: { base: 14, md: GROUP_GAP } },
+  grid: { gap: 24, '@md': { gap: 32 } },
+  group: { gap: 14, '@md': { gap: GROUP_GAP } },
   row: { row: true, align: 'flex-start', gap: UP_NEXT_GAP },
 });
 

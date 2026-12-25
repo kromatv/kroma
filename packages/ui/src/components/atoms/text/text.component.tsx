@@ -29,6 +29,8 @@ import type { StyleScope } from '#ui/core/style-scope';
 import { languageProps } from '#ui/lib/language/language-props';
 import { type HostPlace, useHostPlace } from '#ui/lib/host/host-place.hook';
 import { isStaticText, staticText } from '#ui/lib/host/static-text';
+import { followsGroup } from '#ui/lib/style/coat-of';
+import { useGroupCoats } from '#ui/lib/style/group-coats.hook';
 import { sizeFix } from './text-size-fix';
 
 interface TextProps extends Omit<RNTextProps, 'style' | 'role'>, TextLayoutProps {
@@ -74,12 +76,12 @@ function Text({
   );
   const grow = maxFontSizeMultiplier ?? undefined;
   const paint = { variant, color, font, style, lines, onArt, grow, split };
-  // Only a string stating a value per breakpoint follows the design width, and
-  // only it pays for a subscription; see <Box>.
-  return split.breakpoints === 0 ? (
-    paintedText(paint, { step: 0, scope, host })
+  // Only a string that follows the design width or the control around pays for a
+  // subscription; see <Box>.
+  return split.breakpoints !== 0 || followsGroup(style) ? (
+    <LiveText {...paint} />
   ) : (
-    <FluidText {...paint} />
+    paintedText(paint, { step: 0, scope, host })
   );
 }
 
@@ -90,11 +92,12 @@ interface TextPaint extends Pick<TextProps, 'font' | 'style' | 'lines' | 'onArt'
   split: ReturnType<typeof splitShorthand>;
 }
 
-function FluidText(paint: Readonly<TextPaint>) {
+function LiveText(paint: Readonly<TextPaint>) {
   const scope = useStyleScope();
   const host = useHostPlace();
   const step = useBreakpointStep(paint.split.breakpoints);
-  return paintedText(paint, { step, scope, host });
+  const style = [paint.style, useGroupCoats(paint.style)];
+  return paintedText({ ...paint, style }, { step, scope, host });
 }
 
 interface TextPlace {

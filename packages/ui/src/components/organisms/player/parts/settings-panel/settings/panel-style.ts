@@ -1,6 +1,6 @@
 /**
  * Shared style atoms for the settings sub-panels. A row is a <Focusable>, so its
- * ring and lift are the kit's; {@link ROW_FOCUS} is the wash it adds.
+ * ring and lift are the kit's; its `':focus'` is the wash it adds.
  *
  * One live set rather than a constant per name: `styles()` re-resolves against
  * the active theme, so the focus ring and the inks follow a swap. A bag of
@@ -8,12 +8,6 @@
  */
 
 import { styles } from '#ui/core';
-
-/** The wash a focused panel row wears under the kit's ring. */
-export const ROW_FOCUS = { focus: { bg: 'tint/10' } } as const;
-
-/** The wash a focused value row wears under the kit's ring. */
-export const VALUE_ROW_FOCUS = { focus: { bg: 'tint/8' } } as const;
 
 /** How far inside its row a label starts. The rows reach out of the title's column by
  * as much, so the two begin on one line. */
@@ -26,6 +20,7 @@ const ROW_BASE = {
   radius: 'xl',
   px: ROW_INSET,
   py: 18,
+  ':focus': { bg: 'tint/10' },
 } as const;
 
 export const panel = styles({
@@ -37,7 +32,7 @@ export const panel = styles({
 
   menuRow: { ...ROW_BASE, gap: 18 },
 
-  valueRow: { radius: 'xl', px: ROW_INSET, py: 16 },
+  valueRow: { radius: 'xl', px: ROW_INSET, py: 16, ':focus': { bg: 'tint/8' } },
 
   pill: { radius: 'sm', py: 9, bg: 'tint/6' },
 });

@@ -23,7 +23,6 @@ function RevealButton({
         ring="inside"
         onPress={onToggle}
         style={s.reveal}
-        states={REVEAL_STATES}
       >
         <Icon
           name={revealed ? 'eye-off' : 'eye'}
@@ -37,11 +36,10 @@ function RevealButton({
 }
 
 const REVEAL_SIZE = 20;
-const REVEAL_STATES = { hover: { bg: 'tint/10' } } as const;
 
 const s = styles({
   revealSlot: { top: 0, bottom: 0, justify: 'center' },
-  reveal: { p: 4, m: -4, radius: 'md' },
+  reveal: { p: 4, m: -4, radius: 'md', ':hover': { bg: 'tint/10' } },
 });
 
 export { REVEAL_SIZE, RevealButton };

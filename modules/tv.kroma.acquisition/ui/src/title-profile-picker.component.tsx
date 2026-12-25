@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/module-sdk';
-import { Box, Row, Select, Text } from '@kromatv/ui/kit';
+import { Box, Row, Select, Text, styles } from '@kromatv/ui/kit';
 import type { TitleRulesView } from './judgement-schemas';
 import { NOT_LISTED } from './not-listed';
 import type { RulesView } from './rules-schemas';
@@ -11,15 +11,20 @@ interface TitleProfilePickerProps {
   onPick: (profileId: string | null) => void;
 }
 
+const s = styles({
+  row: { gap: 10, align: 'center', w: '100%', '@md': { w: 'auto' } },
+  picker: { grow: 1, w: 'auto', '@md': { grow: 0, w: 240 } },
+});
+
 export function TitleProfilePicker(props: Readonly<TitleProfilePickerProps>) {
   const { view, rules, busy, onPick } = props;
   const t = useT();
   return (
-    <Row gap={10} align="center" w={{ base: '100%', md: 'auto' }}>
+    <Row style={s.row}>
       <Text variant="meta" color="textMuted" shrink={0}>
         {t('acq.colProfile')}
       </Text>
-      <Box grow={{ base: 1, md: 0 }} w={{ base: 'auto', md: 240 }}>
+      <Box style={s.picker}>
         <Select.Root
           label={t('acq.colProfile')}
           value={view.customProfile ? view.profileId : NOT_LISTED}

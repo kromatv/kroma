@@ -12,15 +12,15 @@ const candidateCard = sv({
     radius: 'xl',
     border: 'white/8',
     bg: 'surface1',
-    _hover: { border: 'white/20', bg: 'surface2' },
-    _disabled: { opacity: 0.6 },
+    ':hover': { border: 'white/20', bg: 'surface2' },
+    ':disabled': { opacity: 0.6 },
   },
   variants: {
     current: {
       true: {
         border: 'accent/50',
         bg: 'accent/8',
-        _hover: { border: 'accent/50', bg: 'accent/8' },
+        ':hover': { border: 'accent/50', bg: 'accent/8' },
       },
       false: {},
     },
