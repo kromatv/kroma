@@ -8,8 +8,8 @@ export type { Action, Notification, Subject, Urgency } from './schemas';
 /** The Apple payload. `mutable-content` lets the app's Notification Service
  * Extension open a sealed notification and attach a picture. iOS shows a sealed
  * one as it came when the extension could not run, so it says that something is
- * new, in the phone's language: `loc-key` names a text the app holds, and a build
- * from before that text shows the key. */
+ * new, in the phone's language. `loc-key` names a text the app holds, and reads
+ * well by itself for a build that does not hold it yet. */
 export function apnsPayload(n: Notification): Record<string, unknown> {
   return 'sealed' in n ? sealedApnsPayload(n) : clearApnsPayload(n);
 }
