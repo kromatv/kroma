@@ -72,7 +72,6 @@ export interface SdkSession {
 export interface SdkContext {
   setOptions(options: { receiverApplicationId: string; autoJoinPolicy: string }): void;
   addEventListener(type: string, handler: () => void): void;
-  getCastState(): unknown;
   getCurrentSession(): unknown;
   requestSession(): Promise<unknown>;
   endCurrentSession(stopCasting: unknown): void;
@@ -98,7 +97,6 @@ export const SdkContext = z.custom<SdkContext>(
   withMethods([
     'setOptions',
     'addEventListener',
-    'getCastState',
     'getCurrentSession',
     'requestSession',
     'endCurrentSession',
@@ -191,11 +189,9 @@ const Media = z.object({
 const Framework = z.object({
   CastContext: z.custom<{ getInstance(): unknown }>(withMethods(['getInstance'])),
   CastContextEventType: z.object({
-    CAST_STATE_CHANGED: z.string(),
     SESSION_STATE_CHANGED: z.string(),
   }),
   SessionEventType: z.object({ MEDIA_SESSION: z.string() }),
-  CastState: z.object({ NO_DEVICES_AVAILABLE: z.string() }),
 });
 
 const Globals = z.object({

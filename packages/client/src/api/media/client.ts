@@ -44,6 +44,9 @@ export interface HlsMasterDeclaration {
   maxFrame?: { width: number; height: number };
   /** Asks before anyone pressed Play, which the server may refuse. */
   ahead?: boolean;
+  /** Asks for the Google Cast TV that will play it, a player of its own beside
+   * the one on this device. */
+  cast?: boolean;
 }
 
 const frame = (maxFrame?: { width: number; height: number }) =>
@@ -80,6 +83,11 @@ export function streamQuery({ copyCodecs, videoCodecs, maxFrame }: HlsMasterDecl
 const forMode = (mode: string, declaration: HlsMasterDeclaration) =>
   mode === 'copy' ? declaration : { ...declaration, copyCodecs: undefined };
 
+const flags = ({ ahead, cast }: HlsMasterDeclaration): Query => ({
+  ahead: ahead ? 1 : undefined,
+  cast: cast ? 1 : undefined,
+});
+
 const ticket = (ctx: RequestContext): Query => ({ t: ctx.mediaTicket() });
 
 const sessionUrl =
@@ -104,7 +112,7 @@ const sessionUrl =
         ...streamQuery(forMode(mode, declaration)),
         ...ticket(ctx),
         subtitle: declaration.subtitle,
-        ahead: declaration.ahead ? 1 : undefined,
+        ...flags(declaration),
       },
     });
   };

@@ -3,14 +3,13 @@ import type { GoogleCastBridge } from './bridge';
 import type { Casting } from './casting';
 import { type GoogleCastLoadDeps, type PlannedLoad, planLoad } from './load';
 import type { GoogleCastChoice } from './plan';
-import { GOOGLE_CAST_RUNGS } from './rungs';
+import { GOOGLE_CAST_RUNGS, rungBelow } from './rungs';
 
-/** What loading needs: the bridge, what a LOAD is built from, a clock, and
- *  whether the load under way is still the one wanted. */
+/** What loading needs: the bridge, what a LOAD is built from, and whether the
+ *  load under way is still the one wanted. */
 export interface GoogleCastLoader {
   bridge: GoogleCastBridge;
   deps: GoogleCastLoadDeps;
-  now: () => number;
   current: () => boolean;
 }
 
@@ -24,7 +23,7 @@ export interface LoadIntent {
   paused: boolean;
 }
 
-function castingOf(intent: LoadIntent, planned: PlannedLoad, loadedAt: number): Casting {
+function castingOf(intent: LoadIntent, planned: PlannedLoad): Casting {
   const rendition = planned.stream.kind === 'remux' ? intent.choice.subtitleIndex : null;
   return {
     item: intent.item,
@@ -34,7 +33,7 @@ function castingOf(intent: LoadIntent, planned: PlannedLoad, loadedAt: number): 
     textPending: rendition !== null,
     rung: intent.rung,
     originSec: planned.originSec,
-    loadedAt,
+    playedAt: null,
     pausedAt: null,
   };
 }
@@ -58,7 +57,7 @@ export async function loadDown(
   try {
     await loader.bridge.load(planned.load);
   } catch {
-    return loadDown(loader, { ...intent, rung: intent.rung + 1 });
+    return loadDown(loader, { ...intent, rung: rungBelow(item, intent.rung) });
   }
-  return castingOf(intent, planned, loader.now());
+  return castingOf(intent, planned);
 }

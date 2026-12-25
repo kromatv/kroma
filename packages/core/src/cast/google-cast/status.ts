@@ -35,6 +35,12 @@ export function hear(snapshot: GoogleCastSnapshot, itemId: string): GoogleCastHe
   return media.state === 'idle' ? idle(media) : { kind: 'report', media };
 }
 
+/** Whether the TV still has to show the next picture of what it was sent. It
+ *  answers a LOAD idle, and stays so until the film starts to come in. */
+export function isOnItsWay({ state }: GoogleCastMediaStatus): boolean {
+  return state === 'idle' || state === 'buffering';
+}
+
 /** The playhead a report gives, in ms of the title: the TV counts from the
  *  start of what it loaded, which on a remux is `originSec` into the title. */
 export function reportedPlayhead(
@@ -72,13 +78,21 @@ export interface Report {
   now: number;
 }
 
+function momentsOf({ casting, media, now }: Report): Pick<Casting, 'pausedAt' | 'playedAt'> {
+  return {
+    pausedAt: media.state === 'paused' ? (casting.pausedAt ?? now) : null,
+    playedAt: casting.playedAt ?? (media.state === 'playing' ? now : null),
+  };
+}
+
 /** What a report changes about the title being cast. */
-export function afterReport({ casting, was, media, now }: Report): Reported {
+export function afterReport(report: Report): Reported {
+  const { casting, was, media, now } = report;
   const playhead = reportedPlayhead(casting, media, now);
   const showTrack = casting.textPending ? renditionTrack(media) : null;
-  const pausedAt = media.state === 'paused' ? (casting.pausedAt ?? now) : null;
+  const textPending = casting.textPending && showTrack === null;
   return {
-    casting: { ...casting, pausedAt, textPending: casting.textPending && showTrack === null },
+    casting: { ...casting, ...momentsOf(report), textPending },
     playhead,
     saveAt: was?.playing && !playhead.playing ? playhead.positionMs : null,
     showTrack,
