@@ -73,6 +73,11 @@ pub(super) fn work(root: &Path, key: &str) -> PathBuf {
     root.join(format!("{key}.{WORK}"))
 }
 
+/// Where what leaves the shelf for `key` waits to be deleted.
+pub(super) fn leaving(root: &Path, key: &str) -> PathBuf {
+    root.join(format!("{key}-leaving.{WORK}"))
+}
+
 /// Marks `path` as asked for now. Whether it is there.
 pub(super) fn touch(path: &Path) -> bool {
     let now = SystemTime::now();
@@ -143,6 +148,19 @@ pub(super) fn doomed(mut kept: Vec<Kept>, room: u64, budget: u64) -> Vec<PathBuf
         }
     }
     out
+}
+
+/// Moves `paths` into the folder `aside`, off the shelf at once: a film of many
+/// gigabytes takes a slow disk seconds to delete, and no time to rename.
+pub(super) fn set_aside(paths: Vec<PathBuf>, aside: &Path) {
+    if paths.is_empty() || fs::create_dir_all(aside).is_err() {
+        return;
+    }
+    for path in paths {
+        if let Some(name) = path.file_name() {
+            let _ = fs::rename(&path, aside.join(name));
+        }
+    }
 }
 
 pub(super) fn remove(path: &Path) {

@@ -29,6 +29,15 @@ fn idle_for(path: &Path, idle: Duration) {
         .unwrap();
 }
 
+fn files_in(folder: &Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(folder)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    names
+}
+
 fn on_the_cpu() -> Video {
     let chosen = Pipeline::choose(Some((64, 48)), None);
     Video::Reencode(chosen.in_software().unwrap_or(chosen))
@@ -282,12 +291,12 @@ fn what_a_run_left_half_made_is_cleared_when_the_store_opens() {
     let dir = kroma_testing::temp_dir("offline-open");
     let root = dir.path().join("offline");
     std::fs::create_dir_all(root.join("abc.work")).unwrap();
+    std::fs::create_dir_all(shelf::leaving(&root, "ghi")).unwrap();
     std::fs::write(root.join("def.mp4"), b"kept").unwrap();
 
     let _prepared = Prepared::open(root.clone());
 
-    assert!(!root.join("abc.work").exists());
-    assert!(root.join("def.mp4").exists());
+    assert_eq!(files_in(&root), ["def.mp4"]);
 }
 
 #[tokio::test]
@@ -320,13 +329,43 @@ async fn a_new_download_clears_what_nobody_asked_for_in_too_long() {
     idle_for(&root.join("old.mp4"), 4 * 24 * HOUR);
     idle_for(&root.join("small.picture"), 4 * 24 * HOUR);
 
-    let _ = prepared
-        .prepare(recipe(&source, Video::Copy { hevc: false }), 0)
-        .await;
+    let wanted = recipe(&source, Video::Copy { hevc: false });
+    let _ = prepared.prepare(wanted.clone(), 0).await;
 
     assert!(!root.join("abandoned.pieces").exists());
     assert!(!root.join("old.mp4").exists());
     assert!(root.join("small.picture").exists());
+
+    let _ = settled(&prepared, &wanted).await;
+
+    assert_eq!(files_in(&root), ["small.picture"]);
+}
+
+#[test]
+fn what_leaves_the_shelf_waits_aside_until_it_is_deleted() {
+    let dir = kroma_testing::temp_dir("offline-aside");
+    let root = dir.path();
+    std::fs::create_dir(root.join("abandoned.pieces")).unwrap();
+    std::fs::write(root.join("old.mp4"), b"a film").unwrap();
+    let leaving = shelf::leaving(root, "new");
+
+    shelf::set_aside(
+        vec![root.join("abandoned.pieces"), root.join("old.mp4")],
+        &leaving,
+    );
+
+    assert_eq!(files_in(root), ["new-leaving.work"]);
+    assert_eq!(files_in(&leaving), ["abandoned.pieces", "old.mp4"]);
+    assert!(shelf::kept(root, &HashMap::new()).is_empty());
+}
+
+#[test]
+fn nothing_is_set_aside_when_nothing_leaves_the_shelf() {
+    let dir = kroma_testing::temp_dir("offline-aside-nothing");
+
+    shelf::set_aside(Vec::new(), &shelf::leaving(dir.path(), "new"));
+
+    assert!(files_in(dir.path()).is_empty());
 }
 
 #[tokio::test]
