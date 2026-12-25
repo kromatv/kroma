@@ -4,8 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const SHELL = fileURLToPath(new URL('../../../clients/tv-web', import.meta.url));
 const READY_TIMEOUT_MS = 90_000;
-// The running bun, by absolute path: what serves the shell must not be whatever
-// a writable PATH resolves `bunx` to.
+// By absolute path: a writable PATH must not decide what serves the shell.
 const BUN = process.execPath;
 
 interface Serving {
@@ -41,9 +40,8 @@ async function answering(url: string): Promise<boolean> {
  */
 export async function serveTvShell(): Promise<Serving> {
   const port = await freePort();
-  // Its own process GROUP, and killed as one: `bun x` hands off to a node vite
-  // that outlives its wrapper, so killing the child alone leaves a dev server
-  // holding a port for the rest of the session.
+  // A process group of its own: `bun x` hands off to a node that outlives it, and would hold the
+  // port.
   const vite = spawn(BUN, ['x', 'vite', '--port', String(port), '--strictPort'], {
     cwd: SHELL,
     stdio: 'ignore',

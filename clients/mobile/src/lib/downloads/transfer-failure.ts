@@ -1,9 +1,8 @@
 import { TransferInterrupted } from './transfer-hooks';
 
-// iOS NSURLError codes for "the network went away mid-transfer"; background
-// sessions absorb most of these on their own, this catches the rest.
+// NSURLError codes for a network that went away mid-transfer.
 const RETRYABLE_IOS = [-1001, -1003, -1004, -1005, -1009, -1020];
-// Android DownloadManager codes: unknown, HTTP data error, cannot resume.
+// DownloadManager codes: unknown, HTTP data error, cannot resume.
 const RETRYABLE_ANDROID = [1000, 1004, 1008];
 const BUSY = 503;
 

@@ -26,9 +26,8 @@ function numberedStep(t: Translate) {
   };
 }
 
-// Deliberately not the direct-children walk every other compound here uses: a
-// caller's own <Steps /> holding the items is the first thing anyone writes,
-// and no walk of the JSX can see through one.
+// Not the walk of direct children the other compounds use: a caller's own <Steps /> would hide its
+// items from it.
 interface Member {
   value: string;
   disabled: boolean;
@@ -48,8 +47,8 @@ function useStepRegistry() {
     return () => setMembers((current) => current.filter((member) => member.value !== value));
   });
 
-  // Its own channel rather than part of the membership, so a step that turns
-  // disabled keeps its place instead of leaving and rejoining at the end.
+  // Its own channel, so a step that turns disabled keeps its place instead of joining again at the
+  // end.
   const mark = useStableCallback((value: string, disabled: boolean) => {
     setMembers((current) => {
       const at = current.findIndex((member) => member.value === value);
@@ -125,8 +124,7 @@ function Root({
     disabled: off,
   });
 
-  // The Root's own layout effect runs after every step's, so an empty flow here
-  // is a flow nothing joined rather than one that has not settled yet.
+  // Runs after every step's own layout effect, so an empty flow here is one nothing joined.
   const [settled, setSettled] = useState(false);
   // oxlint-disable-next-line react-compiler/set-state-in-effect -- the commit after the steps' layout effects is what tells a flow nothing joined from one still settling.
   useLayoutEffect(() => setSettled(true), []);

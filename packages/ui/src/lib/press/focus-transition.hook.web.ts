@@ -1,11 +1,6 @@
 import { type StyleScope, sharedStyle, useStyleScope } from '#ui/core';
-// Focus transition, web (Tizen / webOS / desktop / browser).
-//
-// A CSS transition rather than Animated: on a TV's weak CPU a JS interpolation
-// of 20 visible rail tiles is a frame-rate cliff, while `transition: transform`
-// stays on the compositor. Only `transform` is transitioned - transitioning
-// `box-shadow` (the focus ring: blurred and drawn outside the element's box)
-// cost a third of the frame rate on a Samsung LS03D, so the ring does not fade.
+// A CSS transition: a JS animation of 20 tiles is too much for a television. The ring does not
+// fade, as animating `box-shadow` cost a third of the frame rate on a Samsung LS03D.
 
 import { useCallback, useState } from 'react';
 
@@ -17,12 +12,10 @@ import { useScaledOnce } from './scaled-once.hook';
 const DURATION = `${motion.duration.base}ms`;
 const TIMING = ease.out.css;
 
-// No `transform` at all: it would promote every tile in a browse grid to its own
-// compositing layer, which a TV GPU pays for even at scale 1.
+// No `transform`: even at scale 1 it gives every tile its own layer.
 const RING_ONLY = {} as const;
 
-// Registered per scale, so the transition paints as a class shared by every
-// control at that size rather than inline on each.
+// Registered per scale, so every control of that size shares a class.
 const scaled = (
   key: string,
   scale: number,

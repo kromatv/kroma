@@ -1,6 +1,3 @@
-// The story format: one plain object per component describing how to render it,
-// what about it is worth changing, and which of its views actually read that.
-
 import type { VariantSource } from '@kromatv/ui/kit';
 import { type ComponentType, createElement, type ReactNode } from 'react';
 import {
@@ -66,12 +63,10 @@ interface DemoDef {
 interface StoryCommon<A extends Args> {
   name: string;
   group: string;
-  /** Other names the component is known by, so a search finds it by them. */
+  /** Other names a search finds it by. */
   aka?: readonly string[];
   variants?: VariantSource;
-  /** Variant groups to leave out of the derived controls, for a recipe that
-   *  belongs to a PART while the story renders the Root: the Root cannot take
-   *  them, so a control for one moves nothing and reads as broken. */
+  /** For a recipe of a part while the story draws the Root: a control for it would move nothing. */
   omit?: readonly string[];
   controls?: { [K in keyof A]?: ControlSpec };
   scenes?: readonly SceneDef<A>[];
@@ -91,26 +86,22 @@ type StoryDef<A extends Args, P extends object = A> =
   | (StoryCommon<A> & {
       component: ComponentType<P>;
       render?: (args: A) => ReactNode;
-      // `A` is inferred FROM `args`, so `A & Partial<P>` alone accepts any key
-      // at all: a misspelt prop simply widens `A`. Naming the keys `P` does not
-      // have and giving them `never` is what makes the component the authority.
+      // `A` is inferred from `args`, so a misspelt prop would only widen it: a key `P` does not
+      // have is `never`.
       args?: A & Partial<P> & { [K in Exclude<keyof A, keyof P>]: never };
     });
 
 interface StoryMdxCommon<A extends Args> {
-  /** Overrides the name derived from the file (`otp-field.story.mdx` ->
-   * `OtpField`); write it only where the derivation is wrong. */
+  /** Overrides the name of the file (`otp-field.story.mdx` is `OtpField`). */
   name?: string;
   group: string;
-  /** Other names the component is known by (`Sheet` for a `Drawer`), so
-   * the palette finds it by them before its module is fetched. Written as
-   * literals: the build reads them without running the story. */
+  /** Written as literals: the build reads them without running the story. */
   aka?: readonly string[];
   variants?: VariantSource;
-  /** Variant groups to leave out of the derived controls; see StoryCommon. */
+  /** See StoryCommon. */
   omit?: readonly string[];
   controls?: { [K in keyof A]?: ControlSpec };
-  /** Opt-in: the matrix earns its tab only where the variants cross. */
+  /** Only where the variants cross. */
   matrix?: boolean;
   pad?: number;
   width?: StoryWidth;
@@ -201,13 +192,10 @@ interface Story {
 interface OwnView<A extends Args> {
   render: (args: A) => ReactNode;
   live: boolean;
-  /** The story named a component rather than composing a render. */
   named: boolean;
 }
 
-// The author's own arity, read BEFORE anything wraps it: a compiled render
-// always takes the args, so this is the last point at which "reads them" and
-// "ignores them" are still two different functions.
+// Read before anything wraps the render, as a compiled one always takes the args.
 function ownView<A extends Args, P extends object>(def: StoryDef<A, P>): OwnView<A> {
   if (def.render) {
     return { render: def.render, live: def.render.length > 0, named: false };
@@ -250,8 +238,7 @@ function resolveScenes<A extends Args>(scenes: readonly SceneDef<A>[], own: OwnV
   }));
 }
 
-// `const A`: without it `args: { icon: 'volume' }` infers `string` and every
-// story feeding a union-typed prop stops compiling.
+// `const A`, or `args: { icon: 'volume' }` would infer `string`.
 function story<const A extends Args = Record<string, never>, P extends object = A>(
   def: StoryDef<A, P>,
 ): Story {
@@ -270,7 +257,7 @@ function story<const A extends Args = Record<string, never>, P extends object = 
     name: def.name,
     group: def.group,
     aka: def.aka,
-    // Overwritten by the registry, the only thing that knows the file path.
+    // The registry sets it: only it knows the path.
     tier: 'Other',
     args,
     controls: [

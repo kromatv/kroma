@@ -12,8 +12,6 @@ import { getLocale } from '#site/lib/i18n';
 import { seo } from '#site/lib/seo';
 import { m } from '#site/paraglide/messages';
 
-// The meta description reads the same message the page renders, so the two
-// cannot drift apart.
 export const Route = createFileRoute('/')({
   staticData: { stage: true },
   head: () => seo({ lang: getLocale(), path: '/', description: m.home_hero_intro() }),

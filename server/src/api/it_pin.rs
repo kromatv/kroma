@@ -15,14 +15,12 @@ async fn pin_set_verify_and_clear_flow() {
     let t = test_app();
     let (_uid, token) = seed_session(&t.state, "pin@test.dev", "pinner", &[Permission::Playback]);
 
-    // A non-4-digit PIN is rejected.
     let (status, _) = t
         .signed_in(&token)
         .patch("/api/auth/me/pin", json!({ "pin": "12" }))
         .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 
-    // Setting a fresh PIN needs no `current`.
     let (status, body) = t
         .signed_in(&token)
         .patch("/api/auth/me/pin", json!({ "pin": "1234" }))
@@ -30,7 +28,6 @@ async fn pin_set_verify_and_clear_flow() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["user"]["hasPin"], json!(true));
 
-    // Verify: correct -> 204, wrong -> 401.
     let (status, _) = t
         .signed_in(&token)
         .post("/api/auth/pin/verify", json!({ "pin": "1234" }))
@@ -42,13 +39,11 @@ async fn pin_set_verify_and_clear_flow() {
         .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 
-    // Rotating a set PIN without the current one is rejected.
     let (status, _) = t
         .signed_in(&token)
         .patch("/api/auth/me/pin", json!({ "pin": "5678" }))
         .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
-    // With the correct current it rotates.
     let (status, _) = t
         .signed_in(&token)
         .patch(
@@ -58,7 +53,6 @@ async fn pin_set_verify_and_clear_flow() {
         .await;
     assert_eq!(status, StatusCode::OK);
 
-    // Clearing needs the current PIN; then hasPin flips off.
     let (status, body) = t
         .signed_in(&token)
         .send("DELETE", "/api/auth/me/pin", json!({ "current": "5678" }))
@@ -66,7 +60,6 @@ async fn pin_set_verify_and_clear_flow() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["user"]["hasPin"], json!(false));
 
-    // With no PIN set, verify is a permissive 204 (nothing to gate).
     let (status, _) = t
         .signed_in(&token)
         .post("/api/auth/pin/verify", json!({ "pin": "9999" }))

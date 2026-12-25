@@ -152,30 +152,23 @@ mod tests {
 
     #[test]
     fn html_decode_hex_and_unknown_entities() {
-        // Hex numeric entity decodes.
         assert_eq!(run("&#x41;&#x42;", &[f("htmldecode", &[])]), "AB");
-        // An unknown entity is left verbatim (never dropped).
         assert_eq!(run("&foo;bar", &[f("htmldecode", &[])]), "&foo;bar");
-        // A bare ampersand with no terminating `;` stays literal.
         assert_eq!(run("Tom & Jerry", &[f("htmldecode", &[])]), "Tom & Jerry");
     }
 
     #[test]
     fn url_decode_plus_and_malformed_escapes() {
-        // `+` decodes to a space.
         assert_eq!(run("a+b+c", &[f("urldecode", &[])]), "a b c");
-        // A malformed `%zz` escape is passed through byte-for-byte.
         assert_eq!(run("a%zzb", &[f("urldecode", &[])]), "a%zzb");
     }
 
     #[test]
     fn querystring_no_match_and_no_question_mark() {
-        // A missing key yields empty.
         assert_eq!(
             run("https://x/dl?id=99", &[f("querystring", &["missing"])]),
             ""
         );
-        // A bare `k=v&...` (no `?`) is treated as the query itself.
         assert_eq!(run("id=5&k=v", &[f("querystring", &["k"])]), "v");
     }
 

@@ -2,8 +2,7 @@ import { z } from 'zod';
 import type { Engine } from './engine/engine';
 import type { Channel } from './server/host';
 
-// The panel reads the locales through React, which polls for them and spins
-// forever on an answer that is equal but never the same.
+// React polls for these, and spins for ever on an array that is equal but never the same.
 const LOCALES: readonly string[] = ['fr', 'en'];
 
 /** An engine for a test to inspect: the smallest one that answers. */

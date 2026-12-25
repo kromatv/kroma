@@ -1,9 +1,3 @@
-// The workbench's ⌘K.
-//
-// Searching, the cursor, the overlay and the scroll arithmetic all live in the
-// kit's <Command>; what is left here is the mapping from a story or an article
-// to a row, and the two keys that open and close a palette.
-
 import {
   Command,
   type CommandItem,
@@ -26,11 +20,7 @@ function entriesOf(stories: readonly StoryEntry[], pages: readonly Page[] = []):
       id: page.id,
       label: page.title,
       group: page.group,
-      // An article carries one glyph of its own: the section glyphs name
-      // component families, and a guide belongs to none of them.
       icon: 'book' as const,
-      // Searched as well as the title: an article's one-line summary is the
-      // only thing about it that says what is inside.
       keywords: page.summary,
       meta: page.group,
     })),
@@ -50,8 +40,7 @@ function isPage(pages: readonly Page[] | undefined, id: string): boolean {
   return (pages ?? []).some((page) => page.id === id);
 }
 
-// Capture phase: react-native-web's TextInput stops propagation on keydown, so a
-// bubbling listener is deaf while a field is focused.
+// In the capture phase: react-native-web's TextInput stops every keydown.
 function useCaptureKey(match: (event: KeyboardEvent) => boolean, onKey: () => void): void {
   useEffect(() => {
     const document = webDocument();
@@ -81,8 +70,6 @@ interface CommandPaletteProps {
   stories: readonly StoryEntry[];
   pages?: readonly Page[];
   selected: string;
-  /** `page` says which of the two lists the id belongs to, which only the
-   *  palette is in a position to answer. */
   onSelect: (id: string, page: boolean) => void;
   onClose: () => void;
 }
@@ -101,8 +88,7 @@ function CommandPalette({
       onSelect={(item) => onSelect(item.id, isPage(pages, item.id))}
       onClose={onClose}
     >
-      {/* Not "Search components": that is the sidebar button's accessible name,
-          and two controls sharing one is ambiguous to assistive tech. */}
+      {/* Not "Search components", which is the name of the sidebar's button. */}
       <Command.Input label="Search the component list" placeholder="Search components…" />
       <Command.List />
       <Command.Empty>No components found.</Command.Empty>

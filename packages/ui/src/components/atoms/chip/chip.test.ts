@@ -18,8 +18,6 @@ describe('chip design', () => {
   });
 
   it("paints an active chip's dot in ink, whatever colour the caller asked for", () => {
-    // The status hues ARE the accent and its neighbours, so a dot that kept
-    // its own colour would vanish into the active fill. Every variant flips.
     for (const variant of VARIANTS) {
       expect(chipVariants({ variant, active: true }).dot.backgroundColor).toBe(
         'var(--kroma-accent-ink)',
@@ -74,8 +72,6 @@ describe('chip design', () => {
     });
 
     it('leaves the idle wash alone when off, needing no compound rule', () => {
-      // `active` is declared after `variant`, so an empty `false` option cannot
-      // stomp the fill each variant chose.
       expect(chipVariants({ variant: 'surface', active: false }).root.backgroundColor).toBe(
         'var(--kroma-surface-2)',
       );
@@ -112,8 +108,6 @@ describe('chip design', () => {
   });
 
   it('declares no press, focus or disabled state, so those cost nothing', () => {
-    // Focus is the ring alone on a chip. States outside the recipe's mask must
-    // not split its cache.
     const rest = chipVariants();
     expect(chipVariants({}, { press: true })).toBe(rest);
     expect(chipVariants({}, { focus: true })).toBe(rest);

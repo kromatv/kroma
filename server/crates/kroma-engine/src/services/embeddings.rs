@@ -67,8 +67,6 @@ impl Default for Meta {
 mod tests {
     use super::*;
 
-    // The state this module exists for: no vector module installed, so nothing
-    // resolves and every call has to answer with something harmless.
     fn absent() -> Point {
         Point::absent("embedder")
     }
@@ -109,8 +107,6 @@ mod tests {
 
     #[test]
     fn a_module_that_stops_sending_a_field_falls_back_rather_than_failing() {
-        // Additive evolution both ways: the two ends were built at different
-        // times, so a missing field is the absent answer and not an error.
         let point = Point::stub("embedder", |_, _| Some(json!({ "dim": 512 })));
 
         assert_eq!(dim(&point), 512);

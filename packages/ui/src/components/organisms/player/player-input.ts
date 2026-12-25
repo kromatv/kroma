@@ -11,8 +11,8 @@ interface InputTarget {
 function playerInputHandlers({ nav, controller, flags, locked }: InputTarget) {
   return {
     onPointerMove: (e: { nativeEvent?: { pointerType?: string } }) => {
-      // On a TV (flags.pointer false) a magic-remote cursor emits phantom
-      // pointer moves that would keep the chrome pinned open.
+      // On a television, a magic remote's cursor sends phantom moves that would keep the chrome
+      // open.
       if (flags.pointer && e.nativeEvent?.pointerType !== 'touch') {
         nav.poke();
       }
@@ -23,7 +23,6 @@ function playerInputHandlers({ nav, controller, flags, locked }: InputTarget) {
         controller.togglePlay();
       }
     },
-    // A long press is the cross-platform spelling of double-click-to-fullscreen.
     onStageLongPress: () => {
       if (flags.fullscreen) {
         controller.toggleFullscreen();

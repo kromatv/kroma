@@ -135,10 +135,7 @@ struct PreviewBody {
     url: String,
 }
 
-// Fetch + parse a candidate registry BEFORE it is added, so the add flow can
-// show what the catalog serves (or why it can't be read) instead of saving
-// blind. Same https gate as `registries::considered`; the fetch itself is
-// bounded by the supervisor's catalog timeout + size cap.
+// Read before it is added, so the form shows what the catalog serves, or why it cannot be read.
 async fn registry_preview(
     Extension(sup): Extension<Arc<Supervisor>>,
     _: SettingsManager,
@@ -169,10 +166,8 @@ async fn registry_preview(
     .into_response())
 }
 
-// Fetched server-side (no CORS) across every configured registry and enriched
-// per module with this server's verdict. An unreachable registry is NOT an HTTP
-// error: its failure is reported on its own row in `registries`, so one dead
-// host leaves the rest of the catalog usable.
+// A registry that is out of reach fails on its own row in `registries`, so the rest of the catalog
+// stays usable.
 async fn catalog_view(
     State(state): State<SharedState>,
     Extension(sup): Extension<Arc<Supervisor>>,

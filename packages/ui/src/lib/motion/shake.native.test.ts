@@ -12,8 +12,7 @@ function legsOf(sequence: ReturnType<typeof vi.spyOn>, call = 0): Legs {
   return (sequence.mock.calls[call]?.[0] ?? []) as Legs;
 }
 
-// react-native-web reports "reduce motion" where there is no `matchMedia` to
-// ask, which jsdom is, so every test states the preference it is testing under.
+// jsdom has no `matchMedia`, which react-native-web takes for "reduce motion".
 function prefers(reduced: boolean): void {
   vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(reduced);
 }
@@ -150,8 +149,7 @@ describe('the web half', () => {
 
     const { result } = renderHook(() => useShakeWeb(1));
 
-    // `ease-in-out` is `Easing.inOut(Easing.ease)` in the other dialect, the
-    // same pair lib/loop spells for its breathing kinds.
+    // `ease-in-out` is `Easing.inOut(Easing.ease)`.
     expect(result.current).toMatchObject({
       transitionProperty: 'transform',
       transitionDuration: `${LEG_MS}ms`,

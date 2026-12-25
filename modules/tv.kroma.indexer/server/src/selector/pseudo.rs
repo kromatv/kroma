@@ -1,5 +1,5 @@
-// Splits `:contains("term")` (or `:contains(term)`) pseudo-classes out of a
-// selector, returning the cleaned selector and the required substrings.
+// `:contains("term")` is jQuery's, which no CSS engine has: it leaves the selector and becomes a
+// text filter.
 pub(super) fn strip_contains(selector: &str) -> (String, Vec<String>) {
     let mut clean = String::new();
     let mut terms = Vec::new();
@@ -51,8 +51,6 @@ mod tests {
 
     #[test]
     fn strip_contains_is_utf8_safe() {
-        // Non-ASCII text inside :contains, and NOT the final token, must not
-        // panic or corrupt the cleaned selector (byte vs char index).
         let (clean, terms) = strip_contains("tr:contains(\"Téléchargé\") td.name");
         assert_eq!(clean, "tr td.name");
         assert_eq!(terms, vec!["Téléchargé".to_string()]);
@@ -60,14 +58,10 @@ mod tests {
 
     #[test]
     fn contains_terms_are_split_out_of_the_selector() {
-        // `:contains()` is a jQuery extension no CSS engine implements, so it is
-        // lifted out and applied as a text filter afterwards. Leaving it in the
-        // selector makes the whole thing fail to parse and the row match nothing.
         let (clean, terms) = strip_contains(r#"tr:contains("Download")"#);
         assert_eq!(clean, "tr");
         assert_eq!(terms, ["Download"]);
 
-        // Unquoted is the same thing.
         let (clean, terms) = strip_contains("tr:contains(Download)");
         assert_eq!(clean, "tr");
         assert_eq!(terms, ["Download"]);
@@ -82,9 +76,6 @@ mod tests {
 
     #[test]
     fn a_contains_term_with_parentheses_inside_it_is_read_whole() {
-        // The argument is read by balancing parens, not by finding the first
-        // `)`, or a release named "Movie (2020)" would truncate to "Movie (2020"
-        // and match nothing.
         let (clean, terms) = strip_contains(r#"tr:contains("Movie (2020) 1080p")"#);
         assert_eq!(clean, "tr");
         assert_eq!(terms, ["Movie (2020) 1080p"]);
@@ -92,9 +83,6 @@ mod tests {
 
     #[test]
     fn a_non_ascii_contains_term_does_not_corrupt_the_selector() {
-        // FR/DE trackers really do this. The scanner is byte-offset based, so a
-        // multi-byte char must not desync the slice - it would panic on a
-        // non-char-boundary or silently mangle the cleaned selector.
         let (clean, terms) = strip_contains(r#"tr:contains("Téléchargé")"#);
         assert_eq!(clean, "tr");
         assert_eq!(terms, ["Téléchargé"]);
@@ -113,8 +101,6 @@ mod tests {
 
     #[test]
     fn has_groups_are_dropped_whole_for_engines_that_cannot_parse_them() {
-        // The last-resort fallback: better to match a superset of rows and
-        // filter later than to fail the selector outright and return nothing.
         assert_eq!(strip_has("tr:has(a.download)"), "tr");
         assert_eq!(
             strip_has("table tr:has(td.seeds) td.name"),
@@ -124,8 +110,6 @@ mod tests {
 
     #[test]
     fn a_nested_has_group_is_dropped_whole() {
-        // Balanced-paren scanning again: stopping at the first `)` would leave
-        // a dangling `)` behind and produce an unparseable selector.
         assert_eq!(strip_has("tr:has(td:nth-child(2)) a"), "tr a");
     }
 
@@ -142,7 +126,6 @@ mod tests {
 
     #[test]
     fn an_unterminated_has_group_does_not_hang_or_panic() {
-        // A malformed definition should degrade, not spin.
         let out = strip_has("tr:has(a.download");
         assert!(out.len() <= "tr:has(a.download".len(), "{out}");
     }

@@ -27,10 +27,6 @@ const checkboxVariants = sv({
       sm: { w: BOX.sm, h: BOX.sm },
       tv: { w: BOX.tv, h: BOX.tv, radius: 'sm' },
     },
-    /** Checked and mixed both paint the amber fill: a parent row of a partly
-     *  selected group is as much "acted on" as a fully selected one. The hover
-     *  lives per state so a filled box hovers up the amber ladder rather than
-     *  back down to the white wash under its near-black mark (see <Chip>). */
     checked: {
       true: {
         bg: 'accent',

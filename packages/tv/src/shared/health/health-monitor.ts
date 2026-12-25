@@ -1,7 +1,3 @@
-// Framework-agnostic heartbeat loop behind `useServerHealth`. Kept free of React
-// so the state machine (cadence, offline/online edges, reconnect firing, probe
-// coalescing) is unit-testable with fake timers see health-monitor.test.ts.
-
 export interface HealthMonitorOptions {
   probe: () => Promise<boolean>;
   onChange: (online: boolean) => void;

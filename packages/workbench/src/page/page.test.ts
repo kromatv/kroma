@@ -84,7 +84,6 @@ describe('orderPages', () => {
       'Start/What it is',
       'Guides/Installing',
       'Guides/Making a theme',
-      // Unnumbered, so it follows the pages that said where they go.
       'Guides/Writing a story',
     ]);
   });
@@ -157,15 +156,11 @@ describe('discoverPagesMetro', () => {
   });
 });
 
-// The one thing no unit test of the parser can show: that MDX really does carry
-// a document's own `export const` through to the module, on the same compiler
-// options both bundlers run.
 describe('a compiled .page.mdx', () => {
   it('arrives with the metadata the document declared', () => {
     const page = pageAt('/src/fixtures/02-making-a-theme.page.mdx', themePage);
     expect(page.title).toBe('Making a theme, end to end');
     expect(page.summary).toBe('Three tokens, one function, and the shells that read them.');
-    // Neither is exported: the file name and its folder answer for them.
     expect([page.id, page.group, page.order]).toEqual(['making-a-theme', 'Fixtures', 2]);
     expect(typeof page.content).toBe('function');
   });

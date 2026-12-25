@@ -20,7 +20,6 @@ import { PosterGrid } from './poster-grid.component';
 
 const TITLE_GONE = 160;
 
-// Under this the grid is a couple of flicks tall and the rail is noise.
 const RAIL_MIN_ITEMS = 24;
 
 interface Page {
@@ -65,7 +64,6 @@ function useRailRoom({ titles, letters }: CatalogueView) {
   const { height } = useWindowDimensions();
   const width = usePageWidth();
   const { left, right } = useGutters();
-  // A landscape phone is too short for the alphabet, and flicks a wide grid.
   const railed = height > width && titles.length >= RAIL_MIN_ITEMS && letters.size > 1;
   const reserve = railed ? RAIL_RESERVE : 0;
   const gutters = { left, right: right + reserve };

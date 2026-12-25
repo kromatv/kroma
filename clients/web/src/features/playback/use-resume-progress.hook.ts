@@ -41,10 +41,8 @@ function lengthSec(v: HTMLVideoElement, durationMs: number | null | undefined): 
 
 interface Progress {
   videoRef: RefObject<HTMLVideoElement | null>;
-  /** Names the `<video>` on screen: a new value is a new element to listen to. */
   mounted: string;
   item: MovieView;
-  /** Absolute: the element's own clock starts at the anchor. */
   getPosition: () => number;
 }
 

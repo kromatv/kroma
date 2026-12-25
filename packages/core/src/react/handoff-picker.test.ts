@@ -21,8 +21,6 @@ const SALON: DiscoveredTv = {
   via: 'server',
 };
 
-// A packaged Samsung or LG shell: the server could not place its origin, so the
-// code on its screen is the only thing that stands for being in the room.
 const UNPLACEABLE: DiscoveredTv = {
   ...SALON,
   handle: HandoffHandle.parse('h-tizen'),
@@ -53,8 +51,6 @@ describe('tapping a row', () => {
     expect(onSettled).toHaveBeenCalledWith('granted');
   });
 
-  // The whole approval is a tap, so a beacon nobody could place must not be
-  // granted by one.
   it('asks for the check string first when it could not be placed, sending nothing', () => {
     const { result, connect } = picker('granted', [UNPLACEABLE]);
     act(() => result.current.start(UNPLACEABLE));
@@ -86,16 +82,12 @@ describe('how a grant ends', () => {
     expect(onSettled).toHaveBeenCalledWith('refused');
   });
 
-  // The beacon is still standing, so the row is still a row and the next code
-  // may be the right one.
   it('leaves the row alone when the code was simply wrong', async () => {
     const { result } = picker('checkWrong', [UNPLACEABLE]);
     await act(async () => result.current.grant(UNPLACEABLE, 'WRONG'));
     expect(result.current.outcomeFor(UNPLACEABLE)).toBeNull();
   });
 
-  // This shell believed no code was needed and the server says otherwise: ask
-  // rather than leave a tap that did nothing.
   it('opens the prompt when the server asks for a code the row did not advertise', async () => {
     const { result } = picker('checkRequired');
     await act(async () => result.current.start(SALON));
@@ -120,8 +112,6 @@ describe('the order of the rows', () => {
     expect(result.current.rows.map((d) => d.handle)).toEqual(['h-salon', 'h-tizen']);
   });
 
-  // Both endings remove the row (a granted beacon is spent, a lapsed one leaves
-  // on the next poll), and a row that vanishes has told nobody anything.
   it('holds the tapped row, first, once the list has dropped it', async () => {
     const connect = vi.fn(async (): Promise<GrantResult> => 'granted');
     const { result, rerender } = renderHook(
@@ -141,8 +131,6 @@ function prompt(result: GrantResult) {
 }
 
 describe('the code, typed', () => {
-  // A desktop browser capitalizes nothing by itself and what a phone keyboard
-  // does is a habit rather than a guarantee, so the case is the picker's to fix.
   it('uppercases what is typed and what is sent', async () => {
     const { result, onGrant } = prompt('granted');
     act(() => result.current.setCode('k7qmr'));
@@ -215,8 +203,6 @@ describe('handoffRowHint', () => {
     expect(handoffRowHint(SALON, false, null, t)).toBe('tvOS');
   });
 
-  // A television with no name of its own publishes its platform as one, so this
-  // would print the same word twice.
   it('says nothing when the platform IS the name', () => {
     expect(handoffRowHint({ ...SALON, name: 'tvOS' }, false, null, t)).toBe('');
   });

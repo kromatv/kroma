@@ -89,10 +89,8 @@ mod tests {
 
     #[test]
     fn malformed_templates_degrade_to_literal() {
-        // Missing {{ end }} -> parse error -> literal source returned.
         let t = "{{ if .Keywords }}open";
         assert_eq!(render(t, &ctx()), t);
-        // Unterminated action -> literal.
         assert_eq!(render("a {{ b", &ctx()), "a {{ b");
     }
 

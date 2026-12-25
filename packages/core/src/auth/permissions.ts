@@ -1,7 +1,4 @@
-// The single source of truth for the capability picker: every grantable
-// permission with its i18n label + hint. Clients render from this array, so
-// adding a permission is a one-line change here (plus its two i18n keys and
-// the server-side enum) rather than editing every invite / user-edit screen.
+// A new permission is a row here, its two messages and the server's enum.
 
 import type { Permission } from '@kromatv/client/accounts';
 import type { MessageKey } from '@kromatv/i18n';

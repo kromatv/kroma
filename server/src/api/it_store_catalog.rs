@@ -14,9 +14,7 @@ async fn store_catalog_requires_settings_manage() {
 #[tokio::test]
 async fn store_catalog_reports_an_unreachable_registry_cleanly() {
     let t = test_app();
-    // Point the store at a local port that refuses instantly: the fetch fails,
-    // the handler returns 200 with the failure in `error` + an empty module list
-    // (never the network). Exercises registry_url + fetch(error) + unreachable().
+    // Port 9 on loopback refuses at once.
     point_store_at(&t, "http://127.0.0.1:9/none.json");
     let (status, body) = t.owner().get("/api/admin/store/catalog").await;
     assert_eq!(status, StatusCode::OK);
@@ -29,15 +27,12 @@ async fn store_catalog_reports_an_unreachable_registry_cleanly() {
 async fn store_catalog_enriches_a_reachable_registry() {
     let t = test_app();
     let url = registry_serving(json!([
-            // A library bundle, which names no target -> compatible.
             { "schemaVersion": 3, "id": "tv.kroma.lib", "name": "Lib", "version": "1.0.0", "library": true,
               "dependencies": { "tv.kroma.dep": "^0.1.0" },
               "artifacts": [{ "target": null, "url": "https://x/lib.kmod", "size": 10, "sha256": "aa" }] },
-            // An engine range no server satisfies -> incompatible with a reason.
             { "schemaVersion": 3, "id": "tv.kroma.future", "name": "Future", "version": "2.0.0",
               "engines": { "server": ">=999.0.0" },
               "artifacts": [{ "target": null, "url": "https://x/future.kmod" }] },
-            // Only a native build -> refused as one.
             { "schemaVersion": 3, "id": "tv.kroma.alien", "name": "Alien", "version": "1.0.0",
               "artifacts": [{ "target": "x86_64-unknown-linux-musl", "url": "https://x/alien.kmod" }] }
         ]), &[])
@@ -64,7 +59,6 @@ async fn store_catalog_enriches_a_reachable_registry() {
     );
     assert!(lib["installedVersion"].is_null());
     assert_eq!(lib["updateAvailable"], json!(false));
-    // The `{ id: range }` map, the one shape a dependency has anywhere.
     assert_eq!(lib["dependencies"], json!({ "tv.kroma.dep": "^0.1.0" }));
 
     let future = by_id("tv.kroma.future");

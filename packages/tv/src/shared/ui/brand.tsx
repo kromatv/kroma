@@ -1,5 +1,3 @@
-// The KROMA brand mark and the 10-foot wall clock.
-
 import { formatClock } from '@kromatv/ui/intl';
 import { Logo } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';

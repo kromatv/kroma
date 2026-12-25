@@ -1,5 +1,4 @@
-// Live server events for module pages: one socket per mount, torn down with
-// the component, handler always the latest render's.
+// One socket per mount, and always the latest render's handler.
 
 import { KromaEvents, type ServerEvent } from '@kromatv/client/events';
 import { useEffect, useRef } from 'react';

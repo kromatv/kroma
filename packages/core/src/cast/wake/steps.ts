@@ -5,7 +5,7 @@ import { samsung } from './samsung';
 
 type KnockStep = Extract<CastWakeStep, { type: 'knock' }>;
 
-// A request is the knock: the television wakes for it, whatever it answers.
+// Any request wakes the television, whatever it answers.
 async function knock(step: KnockStep, reach: WakeReach): Promise<WakeResult> {
   await reach.http('GET', `http://${step.address}:${step.port}/`);
   return 'asked';

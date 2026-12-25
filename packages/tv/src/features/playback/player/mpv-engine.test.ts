@@ -6,11 +6,6 @@ import { echoClient, optionsFor } from './engine-options.fixture';
 import { mediaItem } from '#tv/shared/media.fixtures';
 import { MpvEngine } from './mpv-engine';
 
-// The desktop mpv backend, driven against a fake Tauri bridge that records every
-// IPC command and lets the test push the observed-property / lifecycle events the
-// shell would forward. Asserts the IPC the REAL transport emits (load / seek /
-// set_property aid) and the event -> listener mapping, not a native process.
-
 interface FakeTauri {
   bridge: unknown;
   cmds(): unknown[][]; // mpv_command arg arrays
@@ -63,7 +58,6 @@ function fakeTauri(status: string = 'ok', refuses: (cmd: string) => boolean = ()
 const declared: HlsMasterDeclaration[] = [];
 const opts = optionsFor(echoClient(declared), mediaItem({ id: 'v9' }));
 
-/** The `set_property af <chain>` values sent so far, in order. */
 function afValues(t: FakeTauri): string[] {
   return t
     .cmds()

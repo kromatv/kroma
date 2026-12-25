@@ -13,7 +13,6 @@ const QUICK_VIEWS = ['audio', 'subtitles', 'chapters'] as const;
 interface ChromeNow {
   nav: Pick<PlayerNav, 'revealed' | 'overlay'>;
   upNext: UpNextData;
-  /** The film ended and the end screen has the stage. */
   over: boolean;
   nextCard: boolean;
   layout: Pick<StageLayout, 'stageSize' | 'metrics' | 'panel' | 'transportHeight'>;
@@ -36,8 +35,6 @@ const showsControls = ({ nav, over }: ChromeNow): boolean => !over && nav.reveal
 const showsPeek = (now: ChromeNow): boolean =>
   showsControls(now) && !now.nextCard && hasUpNext(now.upNext);
 
-/** Whether the controls and the up-next peek show, and how far up from the foot of the
- *  stage the controls stand, the skip pill floats and the cues keep clear. */
 function controlEdges(now: ChromeNow) {
   const { layout } = now;
   const { scale } = layout.metrics;
@@ -57,7 +54,6 @@ function controlEdges(now: ChromeNow) {
   };
 }
 
-/** Which panel is open, and whether the picture gives it room by shrinking to a card. */
 function openPanel({ nav, layout }: ChromeNow) {
   const quickView = QUICK_VIEWS.find((view) => view === nav.overlay);
   const settingsOpen = nav.overlay === 'settings' || quickView !== undefined;

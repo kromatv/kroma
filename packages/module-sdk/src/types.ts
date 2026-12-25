@@ -1,10 +1,5 @@
-// The wire shape published by the backend at GET /api/modules. Mirrors the Rust
-// `kroma_module_sdk::ModuleManifest` (serialized camelCase). The frontend reads
-// this to learn which backend modules are active and to reconcile them against
-// the frontend modules registered in the host.
-//
-// The manifest half comes from `@kromatv/registry`, which is where the contract is
-// defined; what is added here is the runtime state only this endpoint reports.
+// `ModuleManifest` as the server sends it, from `@kromatv/registry`, with the state only this
+// endpoint reports.
 
 import type { ConfigField, Manifest } from '@kromatv/registry';
 

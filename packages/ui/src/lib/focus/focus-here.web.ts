@@ -12,20 +12,16 @@ export function createFocusProbe() {
     return typeof (view as Measurable | null)?.getBoundingClientRect === 'function';
   }
 
-  /** Called by `<Focusable>` as it takes the focus. */
   function noteFocus(view: unknown): void {
     held = measurable(view) ? view : null;
     seq += 1;
   }
 
-  /** Bumped by every focus, so a caller can tell a move from a refusal. */
   function focusSeq(): number {
     return seq;
   }
 
-  // Measured on demand rather than stored: between the focus and the question the
-  // list it sits in may have scrolled, and a remembered box would be the answer to
-  // where the control WAS.
+  // Measured when asked: the list it sits in may have scrolled since the focus.
   function focusBox(): FocusBox | null {
     if (!held) {
       return null;

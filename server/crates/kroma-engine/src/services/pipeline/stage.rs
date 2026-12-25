@@ -31,10 +31,8 @@ pub struct Stage {
     // Yield entirely to live playback (heavy disk/CPU stages pause while anyone
     // is streaming, exactly like the old markers/storyboards jobs did).
     pub pause_for_playback: bool,
-    // Every subject this stage currently applies to, each with a cheap signature
-    // of its inputs. Dependencies are encoded *here* (e.g. storyboard only
-    // enumerates items whose file is already probed), so there is no separate DAG
-    // gate to maintain. Should be one set-based query, not N point lookups.
+    // Each subject with a cheap signature of its inputs. A stage's dependencies are filters here
+    // (storyboard lists only probed files). One query for the whole set.
     pub enumerate: EnumerateFn,
     // Process ONE subject, addressed by its id. Wraps existing code and may write
     // the DB with that code's established pattern. Returning `Err` records the

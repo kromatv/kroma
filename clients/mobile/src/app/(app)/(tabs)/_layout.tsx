@@ -19,8 +19,7 @@ function TabBar(props: Readonly<BottomTabBarProps>) {
 
 const renderTabBar = (props: BottomTabBarProps) => <TabBar {...props} />;
 
-// Built once at module level so React sees the same component identity on every
-// render of the layout.
+// Built once, so React sees the same component on every render.
 const SCREENS = TABS.map((tab) => ({
   ...tab,
   tabBarIcon: ({ color, size }: { color: ColorValue; size: number }) => (

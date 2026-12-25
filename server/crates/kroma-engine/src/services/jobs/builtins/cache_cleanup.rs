@@ -133,8 +133,6 @@ mod tests {
         let f = std::fs::File::create(path).unwrap();
         f.set_len(len).unwrap();
         drop(f);
-        // Explicit mtimes make "oldest first" deterministic instead of whatever
-        // the filesystem recorded.
         let when = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(mtime_rank);
         let f = std::fs::File::options().write(true).open(path).unwrap();
         f.set_times(std::fs::FileTimes::new().set_modified(when))
@@ -168,8 +166,6 @@ mod tests {
         sparse(&images.join("a.jpg"), 5 * GB, 1);
 
         enforce_image_limit(&JobContext::for_test(state.clone()), &images);
-        // Unparseable = no budget, not zero budget - the reverse would wipe the
-        // cache on a typo.
         assert_eq!(names(&images), vec!["a.jpg"]);
     }
 
@@ -215,7 +211,6 @@ mod tests {
         sparse(&images.join("new.jpg"), 1500 * 1_000_000, 9);
 
         enforce_image_limit(&JobContext::for_test(state.clone()), &images);
-        // 3 Go total - 1.5 Go is under the 2 Go budget, so exactly one is evicted.
         assert_eq!(names(&images), vec!["new.jpg"]);
     }
 
@@ -242,8 +237,6 @@ mod tests {
         let state = test_state();
         set_limit(&state, "1 Go");
         let images = images_dir(&state);
-        // Avatar is the OLDEST file here, so a naive mtime-only trim would evict
-        // it first.
         sparse(&images.join("avatar.png"), 1500 * 1_000_000, 1);
         sparse(&images.join("poster.jpg"), 1500 * 1_000_000, 9);
 
@@ -251,8 +244,6 @@ mod tests {
         crate::db::set_user_avatar(&state.db, &user.id, Some("/images/avatar.png")).unwrap();
 
         enforce_image_limit(&JobContext::for_test(state.clone()), &images);
-        // Avatars aren't regenerable, so the poster is evicted instead despite
-        // being newer.
         assert_eq!(names(&images), vec!["avatar.png"]);
     }
 

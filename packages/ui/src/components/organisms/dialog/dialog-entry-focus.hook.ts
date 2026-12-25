@@ -11,9 +11,8 @@ function enter(panel: HTMLElement): void {
   (entry ?? panel).focus();
 }
 
-// Chrome lets a scroll container take the focus, and react-native-web's modal
-// trap focuses the first node it can each time it runs: both land on a stop that
-// draws no ring and reads as nothing.
+// Chrome gives a scroll container the focus, and react-native-web's modal trap focuses the first
+// node it can: both land on a stop that draws no ring.
 function keepOnControls(page: Document, panel: HTMLElement): () => void {
   const onFocus = ({ target }: FocusEvent) => {
     if (target instanceof HTMLElement && panel.contains(target) && !claimsFocus(target)) {

@@ -10,13 +10,8 @@ use kroma_module_wire::{Audience, NotificationSettle, NotificationSpec};
 /// broadcast) and the event's topic.
 pub type Published = (Option<String>, String);
 
-// The three calls both hosts RECORD rather than answer, written once.
-//
-// `Recording` wraps a real host and forwards everything else to it, and
-// `StubHost` has nothing behind it to forward to - but these three are the
-// traffic a test asserts on, so both must intercept them and both must do it
-// the same way. A test reading `log.published` should not have to know which
-// host it happens to be holding.
+// Both hosts record these three, so a test reads `log.published` without knowing which host it
+// holds.
 macro_rules! records_into_log {
     () => {
         fn publish(&self, event: Event) {
@@ -114,9 +109,6 @@ mod tests {
 
     #[test]
     fn a_clone_sees_the_same_traffic_as_the_original() {
-        // axum takes router state BY VALUE, so a handler always works on a clone.
-        // If the log were not shared, every assertion after a request would read
-        // an empty vec.
         let host = StubHost::new();
         let clone = host.clone();
         clone.publish(Event::new("download.progress", json!({})));
@@ -135,10 +127,7 @@ mod tests {
 
     #[test]
     fn an_addressed_send_does_not_leak_into_the_broadcast_channel() {
-        // `publish_to` carries personal content ("your request was denied" names
-        // its recipient), so it must never reach the channel every client reads.
-        // The trait makes implementing it mandatory; this is the other half -
-        // that an implementation keeps the two buses apart.
+        // `publish_to` names its recipient, so it must never reach the channel every client reads.
         let host = StubHost::new();
         host.publish_to("ana", Event::new("notification.created", json!({})));
         assert_eq!(

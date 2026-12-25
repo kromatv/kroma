@@ -10,7 +10,6 @@ import { placeOf } from '#site/lib/house/names';
 import { LANTERN } from '#site/lib/house/plan';
 import { FIELD_OF_VIEW, type Shape, shapeOf, viewOf } from '#site/lib/house/view';
 
-/** Keeps every name next to what it names. */
 function useTags(tags: Tags, shape: Shape) {
   useEffect(() => {
     const written = tags.current;

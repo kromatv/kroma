@@ -1,13 +1,9 @@
-// The design system's workbench on the phone. Not linked from any screen: reach
-// it at `/workbench` (deep link `kroma://workbench`).
-// `memoryRouter` is explicit: Expo Router already owns navigation history, and
-// two routers writing one history send Back somewhere neither of them meant.
+// `memoryRouter`: Expo Router owns the history, and two routers writing one send Back nowhere.
 
 import { KROMA_WORKBENCH } from '@kromatv/ui/workbench-config';
 import { type Context, defineWorkbench, discoverMetro, memoryRouter } from '@kromatv/workbench';
 
-// Metro's build-time directory require, declared locally: it exists in the
-// bundler, not in the runtime.
+// Metro's `require.context` exists in the bundler only.
 declare const require: {
   context(directory: string, useSubdirectories: boolean, regExp: RegExp): Context;
 };

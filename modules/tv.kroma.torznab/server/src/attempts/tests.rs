@@ -22,7 +22,6 @@ fn attempts_order_ids_first_then_text_fallback() {
     );
     assert!(a[2].contains(&("q", "The Matrix 1999".to_string())));
 
-    // Without id caps only the text attempt remains.
     let a = attempts(&q, &Caps::default());
     assert_eq!(a.len(), 1);
 }
@@ -56,7 +55,6 @@ fn episode_and_season_attempts() {
 
 #[test]
 fn movie_without_ids_only_text_attempt() {
-    // Caps advertise id search, but the query carries no ids: text only.
     let caps = Caps {
         search_tmdb: true,
         search_imdb: true,
@@ -131,10 +129,6 @@ fn a_tracker_that_advertises_no_tv_id_search_is_only_ever_asked_in_words() {
 
 #[test]
 fn a_tracker_that_takes_a_season_gets_a_structured_tvsearch() {
-    // The common shape by far: `tv-search: [q, season, ep]` and no external
-    // ids at all. Skipping tvsearch there left free text as the only tv query
-    // an indexer was ever asked, and a tracker whose titles do not literally
-    // contain "S03E08" answered nothing.
     let caps = Caps {
         tv_search_season: true,
         ..Caps::default()
@@ -165,7 +159,6 @@ fn a_tracker_that_takes_a_season_gets_a_structured_tvsearch() {
     let a = attempts(&season, &caps);
     assert_eq!(a.len(), 2);
     assert!(a[0].contains(&("season", "3".to_string())));
-    // A season pack is not episode 0, so no `ep` is invented for one.
     assert!(!a[0].iter().any(|(k, _)| *k == "ep"));
 }
 
@@ -191,7 +184,6 @@ fn an_id_capable_tracker_still_tries_the_id_first() {
 
 #[test]
 fn movie_tmdb_only_when_imdb_cap_absent() {
-    // tmdb cap on, imdb cap off: only the tmdb id attempt precedes the text.
     let caps = Caps {
         search_tmdb: true,
         search_imdb: false,

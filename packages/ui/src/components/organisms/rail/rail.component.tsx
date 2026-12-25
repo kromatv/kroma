@@ -1,11 +1,4 @@
 import { type StyleScope, sharedStyle, useStyleScope } from '#ui/core';
-// <Rail>: a titled horizontal row of tiles, the backbone of the 10-foot home.
-// A rail IS a row: the spatial navigator moves between rows vertically and
-// inside one horizontally, so nothing needs measuring for that to hold.
-//
-// Yoga has no `order`, so the Root sorts its direct children once - the same
-// shape <PageHeader> and <ListRow> take - and publishes the two measurements a
-// heading and a row have to agree on through context.
 
 import { type ReactNode, useMemo } from 'react';
 import type { StyleProp, TextStyle } from 'react-native';
@@ -33,8 +26,6 @@ interface RailTitleProps {
   style?: StyleProp<TextStyle>;
   children: ReactNode;
 }
-
-/** The row's heading, inset to the same gutter its first tile starts at. */
 
 const insetOf = (paddingStart: number, scope: StyleScope) =>
   sharedStyle(`rail:inset:${paddingStart}`, { paddingStart }, scope);

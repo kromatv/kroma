@@ -1,7 +1,3 @@
-// Anchored popover menu (iOS-menu style): an elevated card that springs open
-// from the trigger's position, with a press-through backdrop. Pure RN Animated,
-// reusable for any small option list (seasons, sort, ...).
-
 import { Box, Icon, Modal, styles, Text, useWindowZoom, WindowZoom } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import { Animated, Pressable, ScrollView, useWindowDimensions, type View } from 'react-native';

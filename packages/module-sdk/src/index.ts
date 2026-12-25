@@ -1,11 +1,7 @@
-// The frontend module contract. A module package imports its manifest types,
-// host context, admin data hooks and event bus from here; the COMPONENTS it
-// renders with come from `@kromatv/ui/kit`, the one design system every KROMA
-// surface shares.
+// The components a module draws with come from `@kromatv/ui/kit`.
 
 export { apiErrorText, brandedId, type KromaClient } from '@kromatv/client';
-// The SSE client is renamed to avoid colliding with the SDK's own `KromaEvents`
-// event-map interface.
+// Renamed: `KromaEvents` is this package's own map of events.
 export { KromaEvents as KromaEventStream, type ServerEvent } from '@kromatv/client/events';
 export { ItemId } from '@kromatv/client/media';
 export { type EngineContribution, type ModuleApi, ModuleId } from '@kromatv/client/modules';

@@ -1,10 +1,6 @@
 import { WHEEL_COLORS } from '@kromatv/ui/tokens';
 
-// The chromatic wheel, the "O" of the KROMA lockup, lifted from the official
-// mark (.github/assets/logo.svg) and recentred to a 100×100 box so it stands on
-// its own. Six donut segments, coloured from the WHEEL_COLORS token so the mark
-// can never drift from the app's. The paths are authored around centre (209,50);
-// the group shifts that to (50,50).
+// From the official mark (.github/assets/logo.svg), recentred to a 100×100 box.
 const SEGMENTS = [
   'M209 32.96 L209 0 A50 50 0 0 1 252.3 25 L223.76 41.48 A17.045 17.045 0 0 0 209 32.96 Z',
   'M223.76 41.48 L252.3 25 A50 50 0 0 1 252.3 75 L223.76 58.52 A17.045 17.045 0 0 0 223.76 41.48 Z',

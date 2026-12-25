@@ -129,7 +129,6 @@ mod tests {
         for info in state.jobs.list(&state) {
             assert!(!info.running);
             assert!(info.run_id.is_none());
-            // None rather than 0/0: the console renders a bar whenever it has numbers.
             assert!(info.progress_done.is_none());
             assert!(info.progress_total.is_none());
         }
@@ -177,7 +176,6 @@ mod tests {
     fn an_unparseable_schedule_yields_no_next_run_rather_than_an_error() {
         let state = test_state();
         let job = state.jobs.resolve(KNOWN).unwrap();
-        // `update_schedule` rejects invalid cron, so the only holdable value is None.
         state
             .jobs
             .update_schedule(&state.db, job, Some(None), None)

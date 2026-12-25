@@ -110,7 +110,7 @@ mod tests {
         assert_eq!(header("Urgency"), "normal");
         assert!(header("Authorization").starts_with("vapid t="));
         assert!(header("Authorization").contains(&key.public_base64url()));
-        // Header block (21) + our public key (65) + payload + tag/delimiter.
+        // The header block, our public key, the payload, then the tag and the delimiter.
         assert_eq!(req.body.len(), 21 + 65 + 5 + 17);
     }
 
@@ -147,7 +147,6 @@ mod tests {
     fn gone_statuses_are_the_permanent_ones_only() {
         assert!(is_gone(404));
         assert!(is_gone(410));
-        // Transient / retryable: a full queue, a rate limit, a service blip.
         for status in [201, 429, 500, 502, 503] {
             assert!(!is_gone(status), "{status} must not drop the subscription");
         }

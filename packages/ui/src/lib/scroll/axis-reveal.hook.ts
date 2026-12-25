@@ -38,9 +38,8 @@ export function useAxisReveal(resting: Resting) {
   const { axis } = resting;
   const pointerDriving = usePointerDriving();
   const scroller = useRef<ScrollView>(null);
-  // Must be the view itself: on the new architecture `getInnerViewNode()` answers
-  // with a legacy numeric tag that `measureLayout` accepts and silently ignores.
-  // react-native-web has no `innerViewRef`, hence the fallback.
+  // The view itself: on the new architecture `getInnerViewNode()` gives a numeric tag that
+  // `measureLayout` accepts and ignores. react-native-web has no `innerViewRef`.
   const inner = useRef<View>(null);
   const extent = useRef<ScrollExtent>({ offset: 0, viewport: 0, content: 0 });
   const showing = useRef<Anchor | null>(null);

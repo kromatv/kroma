@@ -1,13 +1,6 @@
-// Captures one screen across the shells a change touches, and hands back the
-// markdown block a PR or issue carries.
-//
-//   bun run shots:pr about-hardware --route about --targets web,tizen,webos
-//   bun run shots:pr about-hardware --route about --targets appletv,androidtv --keys ArrowDown,Enter
-//
-// The DOM targets need their dev server up (`bun run dev:tizen`, …); the native
-// targets need the app already installed on the simulator or emulator. Neither
-// is built here: a capture tool that also builds is a build tool that sometimes
-// takes pictures.
+// `bun run shots:pr about-hardware --route about --targets web,tizen,webos`, or `--targets
+// appletv,androidtv --keys ArrowDown,Enter`. The browser targets need their dev server up, the
+// native ones the app installed.
 
 import { join } from 'node:path';
 import { captureAndroid } from './android';

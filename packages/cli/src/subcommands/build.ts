@@ -1,6 +1,6 @@
 import { defineCommand } from 'citty';
 import { exitAfter } from '../exit-after';
-import { dirsArg, list, text } from './args';
+import { bundlesOutArg, dirsArg, list, text } from './args';
 
 export const build = defineCommand({
   meta: {
@@ -9,11 +9,7 @@ export const build = defineCommand({
   },
   args: {
     dirs: dirsArg,
-    out: {
-      type: 'string',
-      valueHint: 'dir',
-      description: 'Output directory (default: dist/modules)',
-    },
+    out: bundlesOutArg,
     debug: { type: 'boolean', default: false, description: 'A dev-profile component' },
   },
   run: ({ args }) =>

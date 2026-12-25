@@ -1,18 +1,12 @@
 // @vitest-environment jsdom
-//
-// `./shake.hook` under the project that picks the `.web` twin, which is the only
-// resolution its one caller ever gets.
 
 import { cleanup, render } from '@testing-library/react';
 import { AccessibilityInfo, Animated } from 'react-native';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { useShake } from './shake.hook';
 
-// Two react-native-web facts this file is built on: it picks a mock Animated
-// that never touches the driver when NODE_ENV is `test`, and it warns about the
-// missing driver ONCE per module registry. So the env is put back to what a
-// browser bundle sees before anything imports it, and nothing else in this file
-// renders first.
+// react-native-web mocks Animated when NODE_ENV is `test`, and warns about the missing driver once
+// per module registry, so nothing else in this file renders first.
 vi.hoisted(() => {
   vi.stubEnv('NODE_ENV', 'development');
 });

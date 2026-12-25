@@ -1,4 +1,3 @@
-/** The six colours of the ring, around the ball. */
 const COLORS = /* glsl */ `
 uniform vec3 uColors[6];
 

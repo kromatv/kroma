@@ -109,13 +109,8 @@ pub(crate) fn trusted(ip: IpAddr, list: &[String]) -> bool {
         })
 }
 
-// The first entry from the right that is not itself a proxy we trust. Every
-// common proxy (nginx's `$proxy_add_x_forwarded_for`, Caddy, Traefik) APPENDS
-// the peer it saw to what the client sent, so only the entries a trusted hop
-// wrote are worth anything and the leftmost is the caller's to invent. Walking
-// left past the hops we do know is what makes a real chain (a tunnel or a CDN in
-// front of nginx, both named) report the client rather than the outermost proxy,
-// which is identical on every request. Nothing but proxies leaves the leftmost.
+// The first entry from the right that no trusted proxy owns: each proxy appends the peer it saw,
+// so the leftmost is the caller's to invent. With nothing but proxies, the leftmost.
 fn forwarded_client<'a>(xff: &'a str, list: &[String]) -> Option<&'a str> {
     let hops: Vec<&str> = xff
         .split(',')
@@ -256,9 +251,6 @@ mod tests {
 
     #[test]
     fn the_forwarded_entry_taken_is_the_one_the_proxy_added() {
-        // The shape nginx produces: what the caller sent, then the peer it saw.
-        // Believing the caller's half is how a stranger claims to be on your
-        // subnet, so the rightmost entry is the only one worth anything.
         assert_eq!(
             ip_for(
                 LOOPBACK,
@@ -270,7 +262,6 @@ mod tests {
             ip_for(LOOPBACK, &[("x-forwarded-for", "203.0.113.7")]),
             "203.0.113.7"
         );
-        // Several proxies deep, it is still the nearest one that saw a peer.
         assert_eq!(
             ip_for(
                 LOOPBACK,
@@ -304,10 +295,7 @@ mod tests {
 
     #[test]
     fn a_proxy_that_is_not_on_loopback_is_believed_only_once_it_is_named() {
-        // The shape that made this setting necessary: the proxy runs in another
-        // container, so its peer address is a bridge address and nothing else.
-        // Unnamed, its header is discarded and EVERY client arrives wearing the
-        // proxy's address, which is how one network came to hold everyone.
+        // The proxy in another container: unnamed, every client arrives with its bridge address.
         const PROXY: [u8; 4] = [172, 18, 0, 2];
         let forwarded = [("x-forwarded-for", "192.168.1.20, 172.18.0.2")];
 
@@ -325,10 +313,8 @@ mod tests {
 
     #[test]
     fn a_proxy_arriving_over_a_dual_stack_socket_is_the_same_proxy() {
-        // `KROMA_HOST=::` accepts IPv4 through the v6 socket, so the container's
-        // proxy shows up as `::ffff:172.18.0.2`. Compared as it arrives it
-        // matches neither the address nor the range the operator named, and the
-        // whole setting silently does nothing.
+        // `KROMA_HOST=::` takes IPv4 through the v6 socket, so the proxy shows up as
+        // `::ffff:172.18.0.2`.
         let mapped: IpAddr = "::ffff:172.18.0.2".parse().unwrap();
         let forwarded = [("x-forwarded-for", "192.168.1.20, 172.18.0.2")];
 
@@ -340,7 +326,6 @@ mod tests {
             seen_from(mapped, &forwarded, &["172.18.0.0/16".to_string()]),
             "192.168.1.20"
         );
-        // Loopback likewise: it is trusted for being loopback, not for parsing.
         let mapped_loopback: IpAddr = "::ffff:127.0.0.1".parse().unwrap();
         assert_eq!(
             seen_from(mapped_loopback, &[("x-forwarded-for", "203.0.113.7")], &[]),
@@ -350,9 +335,6 @@ mod tests {
 
     #[test]
     fn a_chain_of_named_proxies_is_walked_past_to_the_client() {
-        // A tunnel or CDN in front of nginx, both named: the entry nearest the
-        // server is the outer proxy on every single request, so stopping there
-        // is the same as having no header at all.
         const OUTER: [u8; 4] = [10, 8, 0, 4];
         let named = ["10.8.0.4".to_string(), "10.9.0.1/32".to_string()];
 
@@ -364,8 +346,6 @@ mod tests {
             ),
             "203.0.113.7"
         );
-        // A hop the operator never named ends the walk, because from there on
-        // the entries are whatever the caller wrote.
         assert_eq!(
             ip_for_trusting(
                 OUTER,
@@ -374,8 +354,6 @@ mod tests {
             ),
             "198.51.100.9"
         );
-        // Nothing but proxies: the leftmost is the closest to a client anyone
-        // recorded.
         assert_eq!(
             ip_for_trusting(OUTER, &[("x-forwarded-for", "10.9.0.1, 10.8.0.4")], &named),
             "10.9.0.1"
@@ -399,7 +377,6 @@ mod tests {
             ip_for_trusting(PROXY, &forwarded, &["10.8.".to_string()]),
             "203.0.113.7"
         );
-        // Some other proxy's address buys nothing.
         assert_eq!(
             ip_for_trusting(PROXY, &forwarded, &["10.9.0.4".to_string()]),
             "10.8.0.4"
@@ -427,8 +404,6 @@ mod tests {
 
     #[test]
     fn loopback_is_believed_without_being_named() {
-        // A proxy on the same host is the ordinary case, and naming it would be
-        // a step every single-box install had to take for nothing.
         assert_eq!(
             ip_for(LOOPBACK, &[("x-forwarded-for", "203.0.113.7")]),
             "203.0.113.7"

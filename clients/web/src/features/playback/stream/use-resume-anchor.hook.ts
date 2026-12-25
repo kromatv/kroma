@@ -47,9 +47,7 @@ export function useResumeAnchor(
   client: KromaClient,
   { viewer, startSec }: ResumeFrom,
 ): ResumeAnchor {
-  // The HLS master starts at `?t=anchor`; a resume/far/backward seek changes it,
-  // remounting the <video>. `bootAnchor === null` means resume hasn't resolved
-  // yet, so the source effect waits rather than attaching at 0 and re-anchoring.
+  // `null` until the resume point is known, and the source waits for it.
   const [anchor, setAnchor] = useState(startSec);
   const [resumed, setResumed] = useState<Resumed | null>(null);
   const opening = { id: item.id, viewer };

@@ -41,8 +41,6 @@ fn the_grant_covers_both_ends_of_the_progress_channel() {
     conn.execute("DELETE FROM whisper_jobs WHERE id = ?1", ["wj-1"])
         .unwrap();
 
-    // ...and nothing else. A transcriber has no business in the catalogue, let
-    // alone in the accounts.
     for sql in [
         "SELECT token FROM sessions",
         "SELECT title FROM items",

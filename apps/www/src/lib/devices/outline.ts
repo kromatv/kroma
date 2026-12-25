@@ -9,7 +9,6 @@ export interface Outline {
   below?: number;
 }
 
-/** Draws an outline around 0. */
 function draw<Line extends Path>(line: Line, { wide, tall, round }: Outline): Line {
   const [x, y] = [wide / 2, tall / 2];
   line.moveTo(round - x, -y);

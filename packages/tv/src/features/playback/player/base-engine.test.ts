@@ -8,10 +8,6 @@ import { fakeListeners } from '#tv/shared/playback/engine.fixture';
 import { echoClient, optionsFor } from './engine-options.fixture';
 import { mediaItem } from '#tv/shared/media.fixtures';
 
-// BaseTvEngine is the platform-free transport shared by the three native
-// backends (AVPlay / mpv / ExoPlayer). This suite drives that shared logic
-// through a tiny concrete subclass that only records its `reanchor` hand-offs.
-
 const opts = optionsFor(echoClient(), mediaItem({ id: 'm1' }));
 
 class TestEngine extends BaseTvEngine {
@@ -130,7 +126,6 @@ describe('BaseTvEngine fail / direct->master fallback', () => {
     expect(e.modeNow).toBe('master');
     expect(listeners.onWaiting).toHaveBeenCalledTimes(1);
     expect(listeners.onError).not.toHaveBeenCalled();
-    // Re-anchored the master at the direct position (baseSec 0 + elSec 55).
     expect(e.reanchorCalls).toEqual([55]);
   });
 

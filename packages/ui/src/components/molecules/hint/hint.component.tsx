@@ -32,8 +32,7 @@ const sizeOf = (fontSize: number, scope: StyleScope) =>
 function partsOf(text: string): string[] {
   const parts: string[] = [];
   let at = 0;
-  // `TOKEN` is global and shared: without the reset it keeps its lastIndex and
-  // starts mid-string on the next call.
+  // `TOKEN` is global: without the reset the next call starts mid-string.
   TOKEN.lastIndex = 0;
   let match = TOKEN.exec(text);
   while (match) {

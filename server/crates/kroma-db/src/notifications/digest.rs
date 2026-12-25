@@ -146,9 +146,7 @@ mod tests {
                 .clone()
         };
         assert_eq!(poster("m1").as_deref(), Some("/core/m1.webp"));
-        // Not yet re-enriched into `metadata_core`: the stored blob still answers.
         assert_eq!(poster("m2").as_deref(), Some("/blob/m2.webp"));
-        // An episode has a still of its own, never a poster: the show's answers.
         assert_eq!(poster("e1").as_deref(), Some("/blob/shw.webp"));
         assert_eq!(
             added.iter().map(|a| a.kind.as_str()).collect::<Vec<_>>(),

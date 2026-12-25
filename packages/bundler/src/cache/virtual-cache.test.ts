@@ -6,8 +6,6 @@ import { cachedVirtualModule } from './virtual-cache';
 
 const CACHE_DIR = join(process.cwd(), 'node_modules', '.cache', 'kroma');
 
-// A fresh id per test, so one test's cache can never serve another's and the
-// files are recognisable when they are swept up below.
 let ids: string[] = [];
 const freshId = (): string => {
   const id = `virtual-cache-test-${Math.random().toString(36).slice(2)}`;
@@ -68,8 +66,7 @@ describe('the plugin', () => {
 
 describe('resolving the virtual id', () => {
   it('claims the specifier a host imports, prefixed with a NUL', () => {
-    // Rollup's convention for "this id is mine": without it, another plugin or
-    // Rollup's own file resolution tries to read it from disk.
+    // Rollup's convention for an id of this plugin's own.
     expect(plugin({ id: freshId(), read: async () => ({}) }).resolveId(VIRTUAL)).toBe(RESOLVED);
   });
 
@@ -88,8 +85,6 @@ describe('serving the module', () => {
   });
 
   it('answers for the resolved id alone', async () => {
-    // Answering for the raw specifier would serve the module before any other
-    // plugin has had a chance to resolve it.
     const hooks = plugin({ id: freshId(), read: async () => ({}) });
     for (const id of [VIRTUAL, '\0virtual:other', '/src/main.tsx', '']) {
       expect(await hooks.load(id)).toBeNull();
@@ -114,7 +109,6 @@ describe('the cache', () => {
     const id = freshId();
     const read = counted();
     expect(await plugin({ id, read }).load(RESOLVED)).toBe('export const FIXTURE = {"reads":1};');
-    // A second plugin instance is a second build: same id, same fingerprint.
     expect(await plugin({ id, read }).load(RESOLVED)).toBe('export const FIXTURE = {"reads":1};');
     expect(read).toHaveBeenCalledTimes(1);
   });
@@ -136,8 +130,6 @@ describe('the cache', () => {
   });
 
   it('serves without one when the fingerprint cannot be taken', async () => {
-    // A cache failure must never fail a build: no hash means recompute, exactly
-    // as if the cache did not exist.
     const id = freshId();
     const read = counted();
     expect(await plugin({ id, read, fingerprint }).load(RESOLVED)).toBe(
@@ -165,7 +157,6 @@ describe('refreshing during dev', () => {
   });
 
   it('invalidates nothing where the module was never in the graph', () => {
-    // A watched file can change before anything has imported the module.
     const hooks = plugin({ id: freshId(), read: async () => ({}), watch: () => true });
     const empty = {
       moduleGraph: {

@@ -396,7 +396,6 @@ mod tests {
         let _c = r.start("itemA", "translate", Some("French".into()));
         let views = r.views_for("itemA");
         assert_eq!(views.len(), 2);
-        // creation order preserved (gen0 then gen2).
         assert_eq!(views[0].id, "gen0");
         assert_eq!(views[1].id, "gen2");
         assert_eq!(views[0].status, Status::Running);
@@ -412,7 +411,6 @@ mod tests {
         assert_eq!(v.stage, "transcribe");
         assert!((v.progress - (0.10 + 0.88 * 0.5)).abs() < 1e-6);
         assert_eq!(v.status, Status::Running);
-        // eta is Some while progress is inside (0.04, 0.999).
         assert!(v.eta_sec.is_some());
     }
 
@@ -450,7 +448,6 @@ mod tests {
         assert!(r.cancel(h.id()));
         assert!(h.cancelled());
         assert!(h.cancel_flag().load(Ordering::Relaxed));
-        // Unknown id -> false.
         assert!(!r.cancel("nope"));
     }
 
@@ -554,7 +551,6 @@ mod tests {
         let r = reg();
         let h = r.start("item1", "transcribe", None);
         h.done("x");
-        // Age the finished timestamp beyond LINGER.
         {
             let mut map = r.inner.lock().unwrap();
             let e = map.get_mut("gen0").unwrap();

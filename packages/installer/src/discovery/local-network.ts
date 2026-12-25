@@ -9,9 +9,8 @@ export const PRIVACY_PANE =
 
 const DISCARD_PORT = 9;
 const PROBE_TIMEOUT_MS = 600;
-// An address nobody answers at cannot refuse a connection: the packet goes out
-// and nothing comes back, which is a timeout. A refusal that fast is the system
-// answering on its behalf, which is what a denied Local Network permission does.
+// Nobody there means a timeout. A refusal this fast is the system's own: a denied Local Network
+// permission.
 const TOO_FAST_TO_BE_THE_NETWORK_MS = 100;
 const NOBODY_HOME = [253, 252, 251];
 

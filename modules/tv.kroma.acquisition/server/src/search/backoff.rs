@@ -18,8 +18,7 @@ fn days_since(air_date: Option<&str>, today: &str) -> Option<i64> {
     Some(civil_days(today)? - air)
 }
 
-// Days since the epoch for a `YYYY-MM-DD` date, via Howard Hinnant's civil
-// algorithm. Only the difference of two of these is ever used.
+// Howard Hinnant's civil algorithm. Only the difference of two of these is ever used.
 fn civil_days(ymd: &str) -> Option<i64> {
     let (year, month, day) = ymd_of(ymd)?;
     let year = if month <= 2 { year - 1 } else { year };

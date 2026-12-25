@@ -20,9 +20,8 @@ export interface GridCard {
   onFocus?: () => void;
 }
 
-// The design's column: 1792px of content is 8 x 203px tiles plus 7 x 24px gaps.
-// As a MINIMUM rather than a count, so the exact design lands on a 1920 panel
-// and a window of any other width fits whole tiles instead of clipping them.
+// A minimum, not a count: 1920 gives the design's 8 tiles of 203 px, and any other width whole
+// tiles.
 const TILE_MIN = 203;
 const POSTER_RATIO = 3 / 2;
 const GAP = 24;
@@ -48,8 +47,7 @@ function GridTile({ card, width, autoFocus, caption = 'fallback' }: Readonly<Gri
       tint={card.colors}
       watched={card.watched}
       width={width}
-      // GridCard carries a percentage (the server's series-completion
-      // figure); <PosterCard> takes a 0..1 ratio.
+      // The card has a percentage, <PosterCard> takes 0 to 1.
       progress={card.progress == null ? null : card.progress / 100}
       onPress={card.onClick}
       onLongPress={card.onLongPress}
@@ -59,13 +57,10 @@ function GridTile({ card, width, autoFocus, caption = 'fallback' }: Readonly<Gri
 }
 
 function renderTile(c: GridCard, index: number, width: number) {
-  // The grid's entry point. tvOS picks by geometry and the web engine by
-  // DOM order without one, so neither lands where the design says.
+  // tvOS picks an entry point by geometry and the web by DOM order, so it is stated.
   return <GridTile card={c} width={width} autoFocus={index === 0} />;
 }
 
-/** The 2:3 poster grid for the Films / Séries browse views. Virtualised: only the rows near the
- * viewport are mounted, so a 2000-title library costs the same as a 40-title one. */
 function PosterGridImpl({ cards }: Readonly<{ cards: GridCard[] }>) {
   return (
     <VirtualGrid
@@ -83,8 +78,7 @@ function PosterGridImpl({ cards }: Readonly<{ cards: GridCard[] }>) {
   );
 }
 
-// memo: the browse screens re-render on every focus move (the ambient header
-// tracks the focused tile); an unchanged `cards` array must skip this subtree.
+// Browse renders on every focus move, and the same `cards` must skip this subtree.
 export const PosterGrid = memo(PosterGridImpl);
 
 /** The same grid laid out whole, for a page that scrolls as one around it.

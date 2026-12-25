@@ -14,8 +14,7 @@ import { Menu } from './menu.component';
 
 const { clearPressGuard, render } = inputHost();
 
-// A row's ring is painted rather than focused, so it arrives as a class and is
-// only there to compute.
+// A row's ring is painted, so it is a class.
 function ringed(row: HTMLElement) {
   return getComputedStyle(row).outlineWidth === `${activeTheme().ring.focusInside.outlineWidth}px`;
 }
@@ -169,8 +168,6 @@ describe('<Menu>', () => {
     render(<Actions onRemove={onRemove} />);
     const trigger = screen.getByLabelText('Row actions');
     fireEvent.click(trigger);
-    // The panel keeps DOM focus on the trigger, so the hovered row is named
-    // rather than focused.
     fireEvent.pointerEnter(screen.getByLabelText('Supprimer'));
     expect(trigger.getAttribute('aria-activedescendant')).toBe(
       screen.getByLabelText('Supprimer').getAttribute('id'),
@@ -229,7 +226,6 @@ describe('<Menu>', () => {
     );
     fireEvent.click(screen.getByLabelText('Piste'));
     const row = screen.getByRole('menuitem');
-    // An empty name would hide the words the row does draw.
     expect(row.getAttribute('aria-label')).toBeNull();
     expect(row.textContent).toBe('Max · 4K');
   });
@@ -277,8 +273,6 @@ function Account({ onNavigate }: Readonly<{ onNavigate?: () => void }>) {
   );
 }
 
-// A router's link composes the click it is handed with its own, the caller's
-// first, which is the order the menu leans on to close before it navigates.
 function Anchor({ to, onNavigate, onClick, ...host }: Readonly<Record<string, unknown>>) {
   const click = (event: { preventDefault: () => void }) => {
     (onClick as ((event: unknown) => void) | undefined)?.(event);

@@ -201,10 +201,8 @@ fn found(src: &Path, width: u32) -> Option<SizedRendition> {
         return Some(made);
     }
 
-    // `cwebp -resize` has no shrink-only mode, so a master already narrower than
-    // the ask would come back UPSCALED: more bytes than the original, for fewer
-    // pixels of detail. Posters arrive from TMDB at w500 and the widest bucket is
-    // wider than that. A failed probe falls through and resizes as before.
+    // `cwebp -resize` would blow a narrower master up: more bytes, no more detail. A failed probe
+    // resizes anyway.
     if width_of(Picture::at(src)).is_some_and(|w| w <= width) {
         return Some(SizedRendition::Master);
     }

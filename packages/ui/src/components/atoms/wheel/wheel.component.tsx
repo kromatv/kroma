@@ -17,11 +17,7 @@ interface WheelProps {
 
 /** The KROMA chromatic wheel, on every target. */
 function Wheel({ size = 24, spin }: Readonly<WheelProps>) {
-  // A native-driven transform on a television, a CSS keyframe in a browser, and
-  // never `fill: both`, which leaves the wheel stranded mid-turn in an occluded
-  // window.
-  // `idle` is the resting speed, so an unspun wheel still has to name a duration
-  // for the hook; `active` is what actually decides whether anything turns.
+  // Never `fill: both`, which leaves the wheel stranded mid-turn in an occluded window.
   const rotation = useLoop('spin', WHEEL_SPIN_MS[spin ?? 'idle'], Boolean(spin));
 
   const svg = (

@@ -9,8 +9,6 @@ import { CategoryRows, SubjectRow } from '#tv/features/reports/parts.component';
 
 const inputHost = createInputTestHost();
 
-// Every kit control is a node of the spatial navigator, and a node needs a
-// navigator scope.
 const show = (ui: ReactElement) =>
   inputHost.render(onScreen(<I18nProvider locale="en">{ui}</I18nProvider>));
 

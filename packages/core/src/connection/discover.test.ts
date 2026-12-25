@@ -94,7 +94,7 @@ describe('discoverServer', () => {
 
   it('resolves null when no candidate answers and the subnet scan finds no local IP', async () => {
     const fetch = fakeFetch({});
-    // scanSubnet defaults to true, but node has no local-IP API so it is skipped.
+    // node has no local-IP API, so the subnet is not scanned.
     await expect(discoverServer({ candidates: ['http://dead:4040'], fetch })).resolves.toBeNull();
   });
 
@@ -169,8 +169,7 @@ describe('discoverServers', () => {
     const identity = { instanceId: 'abc', name: 'Salon', version: '1', libraries: 2 };
     const fetch = fakeFetch({
       'http://kroma.local:4040/api/health': { body: identity },
-      // The same install by IP, answering with a different NAME: the server only
-      // labels LAN callers.
+      // The server only names itself to a caller on the LAN.
       'http://10.0.0.7:4040/api/health': { body: { ...identity, name: undefined } },
     });
     const found = await discoverServers({

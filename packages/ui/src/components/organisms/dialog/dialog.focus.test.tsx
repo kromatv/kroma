@@ -73,8 +73,7 @@ describe('a dialog over a navigated screen', () => {
       </FocusScope>,
     );
 
-    // The dialog arms the press guard on open so the OK that summoned it cannot
-    // carry into the action it auto-focuses; this is the press after.
+    // The dialog arms the press guard as it opens.
     clearPressGuard();
     press('Enter');
     expect(confirm).toHaveBeenCalledTimes(1);
@@ -82,9 +81,8 @@ describe('a dialog over a navigated screen', () => {
   });
 
   it('renders through an <OverlayHost> instead of a modal when there is one', () => {
-    // RN's <Modal> is a separate view controller whose remote handler never
-    // receives a press here: this app's focus is virtual, so the system focus
-    // engine has no reason to move into it.
+    // React Native's <Modal> is another view controller, whose remote handler receives nothing
+    // here.
     const { container } = render(
       <OverlayHost>
         <FocusScope>
@@ -158,11 +156,9 @@ describe('a dialog over a navigated screen', () => {
   it('gives the remote back, where it left it, when it closes', () => {
     const view = render(<Screen open />);
     expect(lit('Confirmer')).toBe(true);
-    // The navigator behind is locked, not blurred, so its ring stays parked.
     expect(lit('Derriere')).toBe(true);
 
     view.rerender(<Screen open={false} />);
-    // The screen's two controls are stacked: Down landing is the lock released.
     press('ArrowDown');
     expect(lit('Voisin')).toBe(true);
     expect(lit('Derriere')).toBe(false);

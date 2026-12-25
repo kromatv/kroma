@@ -13,10 +13,8 @@ pub(super) const DAY_MS: i64 = 86_400_000;
 // Freshness half-life, in days: a title keeps half its freshness this long.
 const HALF_LIFE_DAYS: f64 = 14.0;
 
-// Signal weights (sum to 1.0). Taste is the one signal a title can simply not
-// *have* (nothing embedded it yet), so its weight joins the denominator per
-// candidate rather than pool-wide; the others always count, because their zero
-// is a real reading (unrated, ancient, never played, not 4K).
+// They sum to 1.0. Taste is the one signal a title can lack (nothing embedded it yet), so its
+// weight counts per candidate.
 const W_TASTE: f32 = 0.35;
 const W_QUALITY: f32 = 0.20;
 const W_FRESH: f32 = 0.25;
@@ -44,11 +42,8 @@ pub(super) fn rank<'a>(
     scored.into_iter().map(|(e, _)| e).take(top).collect()
 }
 
-// One candidate's blended score. The weights are summed **per candidate**: a
-// signal this entry has no datum for leaves both sides of the ratio, instead of
-// scoring a zero that every other candidate is compared against (a title with
-// no embedding yet must not eat a flat `W_TASTE` haircut). `taste_norm` is the
-// pool's `(lo, spread)`, `None` when the pool has no usable spread to stretch.
+// A signal this entry has no reading for leaves both sides of the ratio, instead of scoring a
+// zero. `taste_norm` is the pool's `(lo, spread)`, `None` when it has no spread to stretch.
 fn blend(
     e: &HeroCandidate,
     taste: &HashMap<String, f32>,
@@ -112,7 +107,6 @@ mod tests {
     use super::super::fixtures::{candidate, iso, shown, NOW_MS};
     use super::*;
 
-    // Rank the whole pool (the tests assert on full orderings).
     fn ranked_ids(
         refs: &[&HeroCandidate],
         taste: &HashMap<String, f32>,
@@ -124,7 +118,6 @@ mod tests {
             .collect()
     }
 
-    // Two interchangeable titles: same rating, same age, no video, no trend.
     fn twin(id: &str) -> HeroCandidate {
         HeroCandidate {
             rating: Some(7.0),
@@ -141,7 +134,6 @@ mod tests {
         assert!(now > 0.99);
         assert!((two_weeks - 0.5).abs() < 0.01);
         assert!(stale < 0.01);
-        // Clock skew (future stamp) clamps to 1, garbage reads as ancient.
         assert_eq!(freshness(&iso(-DAY_MS), NOW_MS), 1.0);
         assert_eq!(freshness("t", NOW_MS), 0.0);
     }
@@ -187,9 +179,7 @@ mod tests {
         let a = rotation_index(100, "user-1", k);
         assert_eq!(a, rotation_index(100, "user-1", k));
         assert!(a < k);
-        // The next day advances the slot by exactly one.
         assert_eq!(rotation_index(101, "user-1", k), (a + 1) % k);
-        // k = 0 is guarded (empty pools never reach here, but stay safe).
         assert_eq!(rotation_index(100, "user-1", 0), 0);
     }
 
@@ -220,19 +210,14 @@ mod tests {
         let refs: Vec<&HeroCandidate> = vec![&a, &b];
         let taste: HashMap<String, f32> = [("a".to_string(), 0.31), ("b".to_string(), 0.62)].into();
         assert_eq!(ranked_ids(&refs, &taste, &HashMap::new())[0], "b");
-        // Without taste the tie breaks on id instead.
         assert_eq!(ranked_ids(&refs, &HashMap::new(), &HashMap::new())[0], "a");
     }
 
     #[test]
     fn rank_renormalizes_taste_per_candidate() {
-        // Same title three times over; only a and c have been embedded.
         let (a, b, c) = (twin("a"), twin("b"), twin("c"));
         let refs: Vec<&HeroCandidate> = vec![&a, &b, &c];
         let taste: HashMap<String, f32> = [("a".to_string(), 0.1), ("c".to_string(), 0.9)].into();
-        // c wins on taste; b, which the embedder has no vector for, is judged on
-        // the signals it *does* have rather than taking a flat W_TASTE haircut,
-        // so it lands above a (whose taste normalizes to the pool floor, 0).
         assert_eq!(ranked_ids(&refs, &taste, &HashMap::new()), ["c", "b", "a"]);
     }
 
@@ -248,10 +233,8 @@ mod tests {
     fn rank_returns_only_the_requested_head() {
         let (a, b, c) = (twin("a"), twin("b"), twin("c"));
         let refs: Vec<&HeroCandidate> = vec![&c, &b, &a];
-        // The partial sort keeps the same winners the full sort would, in order.
         let head = rank(&refs, &HashMap::new(), &HashMap::new(), NOW_MS, 2);
         assert_eq!(head.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(), ["a", "b"]);
-        // Asking for more than the pool holds is capped, asking for none is empty.
         assert_eq!(
             rank(&refs, &HashMap::new(), &HashMap::new(), NOW_MS, 99).len(),
             3

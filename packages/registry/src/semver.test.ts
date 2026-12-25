@@ -12,7 +12,6 @@ describe('parse', () => {
       patch: 3,
       prerelease: ['nightly', 4],
     });
-    // Build metadata does not participate in ordering, per semver.
     expect(parse('1.0.0+abc')?.prerelease).toEqual([]);
   });
 
@@ -38,8 +37,7 @@ describe('compareRaw', () => {
   });
 
   it('orders numeric prerelease parts numerically, not as text', () => {
-    // The reason this is not a string compare: "10" < "9" alphabetically, so a
-    // nightly train would stop being able to publish after its ninth build.
+    // "10" comes before "9" in a string compare.
     expect(sorted('1.0.0-nightly.9', '1.0.0-nightly.10')).toEqual([
       '1.0.0-nightly.9',
       '1.0.0-nightly.10',

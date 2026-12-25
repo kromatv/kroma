@@ -9,7 +9,6 @@ const WIDE = 0.5;
 const TILE = tileOf(WIDE);
 const NAME = new PlaneGeometry(WIDE * 1.12, (WIDE * 1.12) / 4);
 
-/** The faces are above the names in the one picture of all seven. */
 const FACES = { from: 0.2, tall: 0.8 };
 const NAMES = { from: 0, tall: 0.2 };
 

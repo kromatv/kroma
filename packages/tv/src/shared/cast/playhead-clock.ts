@@ -22,8 +22,7 @@ function expected(last: Last, now: number): number {
 export function createPlayheadClock() {
   let last: Last | null = null;
   return {
-    /** Whether `reading` is a jump from the one before. `null` is no player,
-     * and forgets: the first reading of the next player is never a jump. */
+    /** `null` is no player: the first reading of the next one is never a jump. */
     jumped(reading: Reading | null, now = Date.now()): boolean {
       const before = last;
       last = reading ? { ...reading, at: now } : null;

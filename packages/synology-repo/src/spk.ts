@@ -1,5 +1,3 @@
-// Metadata read straight out of a built .spk (a ustar tar), so a catalog can
-// never disagree with the package it describes.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';

@@ -1,8 +1,6 @@
 #!/usr/bin/env bun
-// Reference consumer. Subcommands:
-//   affected --since <range>   list the projects a change affects (transitively)
-//   verify                     check every dependency edge + engine range resolves
-// The analysis lives in the tested core; this only loads the repo and prints.
+// `affected --since <range>` lists the projects a change affects; `verify` checks every dependency
+// and engine range.
 
 import { affected } from './core/affected';
 import { verify } from './core/verify';

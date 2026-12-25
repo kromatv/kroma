@@ -11,7 +11,7 @@ import type {
 } from '#tv/features/catalog/tv-search-results.component';
 import type { LibraryHit, SearchAnswers } from '#tv/features/catalog/use-search-answers.hook';
 
-// The results grid draws 254pt posters, served from the server's 320 bucket.
+// Drawn at 254, served from the 320 size.
 const RESULT_W = 320;
 const FACE_W = 96;
 

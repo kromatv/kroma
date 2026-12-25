@@ -183,8 +183,6 @@ mod tests {
 
         let (status, attempts, _) = row(&p, "probe", "a");
         assert_eq!((status.as_str(), attempts), ("failed", 1));
-        // The backoff is computed from the attempt this failure completes, so the
-        // first failure waits 5 minutes rather than 0.
         assert_eq!(
             next_retry_at(&p, "probe", "a"),
             Some(1_000 + retry_backoff_ms(1))
@@ -193,8 +191,6 @@ mod tests {
         retry(&p, "probe", Some("a")).unwrap();
         claim_batch(&p, "probe", 10, 2_000).unwrap();
         finish_batch(&p, "probe", &[failed("a", "again")], 2_000).unwrap();
-        // `retry` resets attempts: the counter tracks consecutive automatic
-        // failures, not lifetime ones.
         assert_eq!(row(&p, "probe", "a").1, 1);
     }
 

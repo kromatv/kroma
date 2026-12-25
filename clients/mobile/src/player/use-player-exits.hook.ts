@@ -6,8 +6,7 @@ import { useClient } from '#mobile/lib/session';
 import type { Engine } from './engine';
 import { usePlayerNext } from './room/use-player-next.hook';
 
-// The screen leaving the stack for ANY reason (pop, replace, gesture) must
-// kill audio before the native dismissal even starts.
+// Audio must stop before the native dismissal starts.
 function useSilentDismissal(engine: Engine): void {
   const [guarded, setGuarded] = useState(true);
   usePreventRemove(guarded, ({ repeat }) => {
@@ -24,8 +23,6 @@ interface Ending {
   play: (itemId: ItemId) => void;
 }
 
-// At its end the title gives way to the next episode, or to the page the player
-// was opened from, unless the viewer already asked for something else.
 function useEnd({ item, engine, navigatedRef, play }: Ending): void {
   const client = useClient();
   const router = useRouter();

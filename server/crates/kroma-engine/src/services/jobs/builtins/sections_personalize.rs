@@ -178,12 +178,10 @@ mod tests {
         seed_movie, seed_play, test_state, test_state_with_embedder, FakeLlm,
     };
 
-    // Enough watched, embedded titles for `taste::cluster` to produce groups.
     fn seed_history(state: &SharedState, user: &str) {
         for n in 0..8 {
             let id = format!("itm-{n}");
             seed_movie(state, &id);
-            // Two loose blobs so the clustering has something to separate.
             let v = if n < 4 { [1.0f32, 0.0] } else { [0.0f32, 1.0] };
             crate::db::set_item_vector(&state.db, &id, &v).unwrap();
             seed_play(state, user, &id, crate::test_support::now_secs() - n);
@@ -206,8 +204,6 @@ mod tests {
 
     #[test]
     fn without_an_llm_the_pass_is_skipped_rather_than_failed() {
-        // Most self-hosted installs never configure one; a nightly job that
-        // errors would show up red forever.
         let state = test_state();
         let user = user_of(&state);
         seed_history(&state, &user);
@@ -236,7 +232,6 @@ mod tests {
         );
         assert!(sections.contains("Slow Burn Thrillers"), "{sections}");
         assert!(sections.contains("90s Comfort Comedies"), "{sections}");
-        // One request per user with enough history - not one per cluster.
         assert_eq!(llm.requests().len(), 1);
     }
 
@@ -282,7 +277,6 @@ mod tests {
 
     #[test]
     fn a_user_with_no_history_is_skipped_without_asking_the_model() {
-        // Asking would spend a request to name clusters that do not exist.
         let state = test_state();
         let user = user_of(&state);
         let llm = FakeLlm::always(GOOD_REPLY);
@@ -300,8 +294,6 @@ mod tests {
 
     #[test]
     fn a_reply_the_model_mangled_leaves_the_previous_profile_alone() {
-        // Overwriting a good profile with nothing would empty someone's home
-        // screen because of one bad night from the provider.
         let state = test_state();
         let user = user_of(&state);
         seed_history(&state, &user);
@@ -383,8 +375,6 @@ mod tests {
 
     #[test]
     fn the_previous_profile_is_offered_back_to_the_model() {
-        // The profile is meant to be refined over time, not re-derived nightly
-        // from scratch.
         let state = test_state();
         let user = user_of(&state);
         seed_history(&state, &user);
@@ -417,7 +407,6 @@ mod tests {
 
     #[test]
     fn short_id_truncates_to_eight_bytes() {
-        // It slices by bytes, so a short id must not panic the log line.
         assert_eq!(short_id("0123456789abcdef"), "01234567");
         assert_eq!(short_id("abc"), "abc");
         assert_eq!(short_id("01234567"), "01234567");

@@ -170,12 +170,8 @@ impl Served<'_> {
     }
 }
 
-// `extra`'s `/_port/*` routes are ALSO reachable through the core reverse proxy,
-// which sits outside the session gate: without this guard an unauthenticated
-// client could invoke privileged port actions. The caller adds `/_health` after
-// it, so the liveness probe stays unauthenticated. The `_ready` route anchors the
-// layer: axum panics on `route_layer` over an empty router, and a module without
-// port routes hands one in (`serve_one`).
+// The core's reverse proxy also reaches `/_port/*`, and it sits outside the session gate. `_ready`
+// anchors the layer: axum panics on `route_layer` over an empty router.
 #[cfg(any(target_family = "wasm", test))]
 fn guarded(extra: axum::Router<RemoteHost>, env: &Env) -> axum::Router<RemoteHost> {
     extra

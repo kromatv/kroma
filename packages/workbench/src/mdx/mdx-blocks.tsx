@@ -13,13 +13,6 @@ import {
   useStyleScope,
   useThemeVersion,
 } from '@kromatv/ui/kit';
-// The block half of the element map: the paragraphs, headings, lists, tables
-// and rules a document is built out of, and the rhythm between them. The blocks
-// themselves are the kit's - <List>, <Table>, <CodeBlock> - and what lives here
-// is what a DOCUMENT adds to them: the measure it is read at and the space
-// between one block and the next. The inline half - the marks, and the rule that
-// decides what a line is - lives in `mdx-marks.tsx`, and `mdx.component.tsx` is the map
-// that names both.
 
 import { space } from '@kromatv/ui/tokens';
 import { Children, createContext, isValidElement, type ReactNode, useContext } from 'react';
@@ -38,17 +31,13 @@ import { SectionAnchor } from './section-anchor.component';
  */
 const MEASURE = { prose: 760, figure: 1100 } as const;
 
-// The vertical rhythm, phone first. One rule runs through it: the space ABOVE a
-// heading is several times the space below it, so a heading binds to the text it
-// introduces rather than floating between two blocks.
+// More space above a heading than below, so it belongs to the text it opens.
 const BLOCK = { mb: space[3], '@md': { mb: space[4] } };
 const SECTION_ABOVE = space[6];
 const SECTION_ABOVE_MD = space[10];
 
 const s = styles({
   block: { maxW: MEASURE.prose, ...BLOCK },
-  // A section opens on a rule the width of the column it heads, with the
-  // heading hung under it.
   h1: {
     maxW: MEASURE.prose,
     mt: SECTION_ABOVE,
@@ -122,10 +111,7 @@ function Paragraph({ children }: Readonly<{ children?: ReactNode }>) {
   );
 }
 
-// Sizes rather than weights carry the levels apart: the display face is what a
-// heading is set in and it is bold at every step, so a second bold step would
-// have said nothing. Read at render, not captured here, so a theme swap reaches
-// them.
+// Read at render, so a change of theme reaches them.
 function frameFor(level: number, scope: StyleScope) {
   if (level <= 1) {
     return resolveStyles(s, scope).h1;
@@ -136,8 +122,6 @@ function frameFor(level: number, scope: StyleScope) {
   return level === 3 ? resolveStyles(s, scope).h3 : resolveStyles(s, scope).h4;
 }
 
-// A heading reports itself to the article's outline as it lays out, which is
-// what the table of contents beside a guide page is built from.
 function heading(level: number, variant: TextProps['variant'], color: TextProps['color']) {
   return function Heading({ children }: Readonly<{ children?: ReactNode }>) {
     const scope = useStyleScope();
@@ -165,9 +149,7 @@ function heading(level: number, variant: TextProps['variant'], color: TextProps[
 }
 
 function BulletList({ children }: Readonly<{ children?: ReactNode }>) {
-  // Inside a guidance card the items draw their own markers and the card owns
-  // the rhythm, so the list is a plain column: <List.Root>'s bullets and its
-  // block margin would both be a second opinion.
+  // The items draw their own marks in a guidance card, so the list is a plain column.
   const tone = useContext(GuidelineToneContext);
   if (tone) {
     return <Box gap={space[2]}>{children}</Box>;
@@ -187,10 +169,8 @@ function OrderedList({ children }: Readonly<{ children?: ReactNode }>) {
   );
 }
 
-// A GFM task item arrives as a checkbox followed by its text. The box IS the
-// item's marker, so the item hands the state to <List.Item> and drops the box it
-// was given: left in the run it draws under a bullet the item does not want, and
-// inside the <Text> that gathers a run it sits off the baseline.
+// A GFM task arrives as a checkbox and its text: the item takes the state and drops the box, or it
+// would draw under a bullet.
 function splitTask(children: ReactNode): { checked?: boolean; rest: ReactNode[] } {
   const all = Children.toArray(children);
   const at = all.findIndex((child) => isValidElement(child) && child.type === TaskBox);
@@ -208,8 +188,6 @@ function splitTask(children: ReactNode): { checked?: boolean; rest: ReactNode[] 
  * everywhere else, which is every other list in a document. */
 const GuidelineToneContext = createContext<'do' | 'dont' | null>(null);
 
-// A line of guidance. The card's header already says do or don't, so the marker
-// is a bullet in the card's own ink rather than a tick repeating it.
 function GuidelineItem({ good, children }: Readonly<{ good: boolean; children?: ReactNode }>) {
   return (
     <Box row gap={9} align="flex-start">
@@ -245,8 +223,7 @@ function Rule() {
   );
 }
 
-// MDX emits `<pre><code className="language-tsx">…</code></pre>`, so the code
-// and its language are one level down.
+// MDX emits `<pre><code className="language-tsx">`, so both are one level down.
 function codeOf(children: ReactNode): string {
   const only = Children.toArray(children)[0];
   if (typeof only === 'string') {
@@ -282,8 +259,6 @@ function DocTable({ children }: Readonly<{ children?: ReactNode }>) {
   );
 }
 
-// A cell's text is a run of marks rather than a string, so the ink is set here
-// rather than left to the kit's own plain-string case.
 function Cell({ children }: Readonly<{ children?: ReactNode }>) {
   return <Table.Cell>{runs(children)}</Table.Cell>;
 }
@@ -298,7 +273,7 @@ function HeadCell({ children }: Readonly<{ children?: ReactNode }>) {
   );
 }
 
-// GFM puts the footnote list in a <section>.
+// GFM puts the footnotes in a <section>.
 function Aside({ children }: Readonly<{ children?: ReactNode }>) {
   return <Box style={s.footnotes}>{children}</Box>;
 }

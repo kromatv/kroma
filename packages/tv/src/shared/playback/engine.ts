@@ -7,14 +7,6 @@ import {
 } from '@kromatv/core';
 import type { AudioFilterMode, PlaneRect } from '@kromatv/ui';
 
-// A thin playback-engine abstraction for the TV player so the same hook/UI can
-// drive either a plain HTML `<video>` (+ hls.js) or Samsung's native AVPlay.
-//
-// AVPlay decodes AC3/EAC3/DTS in hardware and renders to a video plane behind the
-// page, which `<video>`/MSE on Tizen cannot do, so it is the right backend for
-// surround passthrough + seamless in-place audio switching. webOS and plain
-// compatible MP4 stay on the HTML engine.
-
 /** Why a title stopped, as the player renders it: a direct-play verdict without
  * the verdict, because the reasons are the same reasons. */
 export type PlayerFailure = Omit<DirectPlayVerdict, 'canDirectPlay'>;
@@ -32,15 +24,11 @@ export interface EngineListeners {
   onError: () => void;
   onReady: () => void;
   onAudioFilterUnavailable?: () => void;
-  // The picture's display ratio, from whatever the backend can actually read of
-  // the decoded stream. Optional twice over: an engine that cannot ask its
-  // decoder never fires it, and the hook falls back to the catalog's declared
-  // dimensions, which are only wrong for anamorphic sources.
+  // The picture's display ratio, as the decoder gives it. Without it the catalogue's dimensions
+  // count, which are wrong only for an anamorphic source.
   onAspect?: (aspect: number) => void;
-  // Only the native backend fires this: expo-video's player is a value the engine replaces (on
-  // the direct→remux fallback, and on every anchored-master seek), unlike the browser engines'
-  // stable DOM elements. Without it the `<VideoView>` kept rendering a released player: a
-  // black, unscrubbable screen.
+  // Only the native backend fires this: its player is a value it replaces, and the view would keep
+  // drawing a released one.
   onSurfaceChange?: () => void;
 }
 
@@ -58,13 +46,9 @@ export interface TvEngine {
    *  up as one. */
   bufferedEnd(): number | null;
   seekTo(absSec: number): void;
-  // Move the playhead a hair to unstick a decoder. Never a seek: a seek carries
-  // policy (the HTML engine re-anchors a target it cannot reach), and the point
-  // of this rung is that it is the cheap one.
+  // Moves the playhead a little to free a decoder. Not a seek, which may load the stream again.
   nudge(): void;
-  // Unstick a playhead that has stopped with buffer still ahead of it, without
-  // rebuilding the source. `false` where the backend has no such recovery and
-  // the caller should reach for `restart` instead.
+  // Frees a playhead that stopped with buffer ahead. `false` where the caller should `restart`.
   recoverStall?(): boolean;
   /** Whether the open stream moves by itself to the address in use when the
    *  client's route changes. Left out by an engine whose player holds on to the
@@ -73,15 +57,11 @@ export interface TvEngine {
   // Rebuild the source at `absSec`, discarding whatever the backend still holds.
   restart(absSec: number): void;
   setAudioRendition(rendition: number): void;
-  // Resize the native video plane to a fraction-rect, or `null` for fullscreen. Only AVPlay/mpv
-  // implement it; the HTML `<video>` engine CSS-transforms its element instead.
+  // `null` for fullscreen. Only AVPlay and mpv have a plane to resize.
   setRect?(rect: PlaneRect | null): void;
-  // Apply the shared audio filter in place. Only the native engines implement it, each with its
-  // own DSP; the HTML engine's chrome taps its in-page element with Web Audio instead.
+  // Only the native engines have a DSP; the page filters its own element with Web Audio.
   setAudioFilter?(mode: AudioFilterMode): void;
-  // Whether {@link setAudioFilter} actually reaches a DSP here. A backend that can't know
-  // upfront answers optimistically and corrects itself later through
-  // `onAudioFilterUnavailable`.
+  // An engine that cannot know says yes, and corrects itself with `onAudioFilterUnavailable`.
   audioFilterSupported?(): boolean;
   /** Whether this backend, on this device, plays at 0.95x to 1.05x with the pitch
    *  kept and no seek or rebuffer (`docs/reference/tv-playback-rate.md`). */
@@ -91,8 +71,7 @@ export interface TvEngine {
   /** How loud the film plays against what the set is turned up to, from 0 to 1.
    *  Left out by an engine whose platform has no volume of its own for it. */
   setGain?(gain: number): void;
-  // Rows for the stats panel that only this engine can answer, already
-  // localized. The panel shows what it is given and asks for nothing.
+  // Rows for the stats panel that only this engine can answer, already translated.
   debugRows?(): { label: string; value: string }[];
   destroy(): void;
 }
@@ -113,8 +92,6 @@ export function renditionFor(item: MediaItem, audioIndex: number): number {
   }
   return resolveAudioRelativeIndex(tracks, audioTrackId(want));
 }
-
-// Tizen AVPlay typings: not in the TS lib, declared loosely.
 
 /** One track from `getTotalTrackInfo()`. `extra_info` is a JSON string. */
 export interface AvplayTrack {
@@ -167,11 +144,8 @@ export function avplayAvailable(): boolean {
   return getAvplay() != null;
 }
 
-// Desktop mpv bridge (Tauri): the @kromatv/desktop shell runs a native mpv
-// process for video and exposes a command surface + event stream to the
-// webview, reached through Tauri's injected `window.__TAURI__` globals, so
-// @kromatv/tv needs no Tauri dependency, and this path stays inert in a plain
-// browser (getTauri() → null → the HTML/AVPlay engines are used instead).
+// Reached through Tauri's `window.__TAURI__`, so nothing here depends on Tauri and a plain browser
+// has none.
 
 /** The slice of Tauri's global API the mpv engine uses. */
 export interface TauriBridge {

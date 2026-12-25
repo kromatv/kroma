@@ -1,8 +1,7 @@
 use super::*;
 use crate::{TORRENT, USENET};
 
-// Shape captured from a Jackett Torznab response: CDATA title, escaped
-// entities in URLs, enclosure + torznab:attr extensions.
+// Captured from a Jackett answer.
 const RSS: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:torznab="http://torznab.com/schemas/2015/feed">
  <channel>
@@ -55,17 +54,14 @@ fn parses_jackett_rss_items() {
     assert_eq!(r.imdb_id.as_deref(), Some("tt0133093"));
     assert_eq!(r.tmdb_id, Some(603));
     assert!(r.published_at.as_deref().unwrap().contains("2026"));
-    // <comments> is the tracker's torrent page and wins over the guid URL.
     assert_eq!(
         r.details_url.as_deref(),
         Some("https://tracker.example/torrent/42")
     );
 
-    // Magnet-only item: the magnet landed in `magnet`, not `link`.
     let r2 = &items[1];
     assert_eq!(r2.magnet.as_deref(), Some("magnet:?xt=urn:btih:FEED"));
     assert_eq!(r2.link, None);
-    // No comments + non-URL guid: no details link.
     assert_eq!(r2.details_url, None);
 }
 
@@ -91,8 +87,6 @@ fn parses_caps_supported_params() {
     assert_eq!(caps.server_title.as_deref(), Some("Jackett"));
     assert!(caps.search_tmdb && caps.search_imdb);
     assert!(!caps.tv_search_tmdb);
-    // No external ids, but it does take a season - the shape most trackers
-    // behind Jackett advertise, and the one worth a structured tvsearch.
     assert!(caps.tv_search_season);
 }
 
@@ -133,7 +127,6 @@ fn peers_without_seeders_saturates_to_zero() {
       <torznab:attr name="peers" value="5" />
     </item></channel></rss>"#;
     let items = parse_items(xml.as_bytes()).unwrap();
-    // No seeders attr: leechers = peers - 0 = 5.
     assert_eq!(items[0].leechers, Some(5));
     assert_eq!(items[0].seeders, Some(0));
 }

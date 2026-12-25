@@ -26,8 +26,7 @@ import {
 import { wash } from '#web/shared/lib/style/art-styles';
 import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
-// A CSS transition, not Animated: react-native-web has no native driver, so an
-// Animated value here is a rAF loop competing with React for the main thread.
+// react-native-web has no native driver, so an Animated value here would run on the main thread.
 const ZOOM_TRANSITION = {
   transitionProperty: 'transform',
   transitionDuration: `${motion.duration.slow}ms`,

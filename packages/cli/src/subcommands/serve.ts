@@ -1,15 +1,11 @@
 import { defineCommand } from 'citty';
 import { exitAfter } from '../exit-after';
-import { text } from './args';
+import { fromArg, text } from './args';
 
 export const serve = defineCommand({
   meta: { name: 'serve', description: 'Serve the packed bundles as a live registry to browse.' },
   args: {
-    from: {
-      type: 'string',
-      valueHint: 'dir',
-      description: 'Where the bundles are (default: dist/modules)',
-    },
+    from: fromArg,
     port: { type: 'string', valueHint: 'port', description: 'Port (default: 4173)' },
   },
   run: ({ args }) =>

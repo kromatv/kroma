@@ -78,7 +78,7 @@ describe('useWebController audio preference', () => {
 
     result.current.controller.setAudio(1);
     expect(H.pb?.setAudio).toHaveBeenCalledWith(1);
-    // Not plain 'fr': VFQ and VFF are two different dubs.
+    // VFQ and VFF are two different dubs.
     expect(H.rememberAudio).toHaveBeenCalledWith('fr-CA');
 
     result.current.controller.setAudio(2);

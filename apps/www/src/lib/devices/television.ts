@@ -2,7 +2,6 @@ import { ShaderMaterial, type Texture, Uniform } from 'three';
 import { CrossFade } from '#site/lib/devices/cross-fade';
 import { FLAT_VERTEX } from '#site/lib/scene/shaders';
 
-/** The film fills the top of the picture, as wide as the screen, and the menu lies over it. */
 const FRAGMENT = /* glsl */ `
 uniform sampler2D uFilm;
 uniform sampler2D uBefore;

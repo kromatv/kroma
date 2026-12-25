@@ -226,7 +226,6 @@ mod tests {
                 t.rel
             );
         }
-        // An episode is only parsed as one when its name carries the numbers.
         let episodes: Vec<&Title> = plan
             .iter()
             .filter(|t| t.rel.starts_with("shows/"))
@@ -262,7 +261,6 @@ mod tests {
         let (movies, shows) = roots(Path::new("/data"));
         assert_eq!(movies, Path::new("/data/demo-media/movies"));
         assert_eq!(shows, Path::new("/data/demo-media/shows"));
-        // Every planned title lives under one of them.
         for t in plan() {
             let abs = Path::new("/data/demo-media").join(t.rel);
             assert!(
@@ -275,8 +273,7 @@ mod tests {
 
     #[test]
     fn the_partial_name_keeps_the_extension_ffmpeg_reads_the_muxer_from() {
-        // `with_extension("part")` would have replaced `.mkv`, and ffmpeg cannot
-        // infer a container from `.part`: every write failed that way once.
+        // ffmpeg cannot tell a container from `.part`, so the extension stays last.
         let tmp = partial(Path::new(
             "/data/demo-media/movies/A (2001)/A (2001) 1080p.mkv",
         ));
@@ -290,8 +287,6 @@ mod tests {
 
     #[test]
     fn a_library_already_on_disk_is_not_written_again() {
-        // `ensure` reports true without ffmpeg when the files are there, which is
-        // what makes it cheap to call on every boot.
         let dir = kroma_testing::temp_dir("demo-media");
         let base = dir.path().join("demo-media");
         for t in plan() {

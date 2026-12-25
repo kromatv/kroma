@@ -1,7 +1,4 @@
 import type { SessionStorage } from '@kromatv/client';
-// Recent search queries, persisted per device (localStorage, like the other
-// kroma:* device prefs, through the same never-throwing accessors). Most-recent-
-// first, deduped case-insensitively, capped.
 
 import { readDeviceValue, writeDeviceValue } from '#tv/shared/settings/device-pref';
 

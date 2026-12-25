@@ -19,8 +19,6 @@ describe('epKey', () => {
   });
 
   it('falls back to the tmdb id for a scan gap nobody requested', () => {
-    // Two different shows can both be at season 1 episode 2, so the id has to
-    // be in the key or their rows would share a selection.
     expect(epKey(entry())).toBe('tmdb:1399:1:2');
     expect(epKey(entry({ tmdbId: 66732 }))).toBe('tmdb:66732:1:2');
   });
@@ -63,7 +61,6 @@ describe('groupByTitle', () => {
   });
 
   it('keeps the order the server sent rather than sorting', () => {
-    // The server already ranks these; re-sorting here would silently override it.
     const groups = groupByTitle([
       entry({ tmdbId: 3, title: 'Zoulou' }),
       entry({ tmdbId: 1, title: 'Alpha' }),
@@ -81,7 +78,6 @@ describe('groupByTitle', () => {
   });
 
   it('keeps a requested and an unrequested row of the same show apart', () => {
-    // They are different rows to the page: one can be retried, the other cannot.
     const groups = groupByTitle([entry({ requestId: req('req_1') }), entry({ requestId: null })]);
     expect(groups).toHaveLength(2);
     expect(groups[0]?.requestId).toBe('req_1');

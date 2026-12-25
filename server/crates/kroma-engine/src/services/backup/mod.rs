@@ -233,7 +233,6 @@ mod tests {
         let bytes = export(&src, src_dir.path(), None).unwrap();
 
         let (dst, dst_dir) = fresh("rdst");
-        // A pre-existing account on the target that's NOT in the backup.
         dst.get().unwrap().execute(
             "INSERT INTO users (id,email,username,password_hash,created_at) VALUES ('keep','k@b.c','K','ph','t')", []).unwrap();
 

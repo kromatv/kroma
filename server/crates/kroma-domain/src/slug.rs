@@ -1,10 +1,6 @@
-// Every Latin letter whose NFD form is an ASCII letter plus combining marks,
-// which is the set the TypeScript side folds by decomposing. Generated over
-// Latin-1, Extended-A/B and Extended Additional, so the Vietnamese vowels and
-// the dotted-below transliteration letters fold here too rather than becoming
-// separators on this side only. A letter with no
-// such decomposition (`ß`, `æ`, `ø`, `ð`, `ł`) is NOT here: both sides turn it
-// into a separator, and `slug.fixture.json` holds them to that.
+// Every Latin letter whose NFD form is an ASCII letter and marks, over Latin-1, Extended-A,
+// Extended-B and Extended Additional. A letter with no such form (`ß`, `æ`, `ø`) is a separator on
+// both sides; `slug.fixture.json` holds them to it.
 const LATIN_FOLD: [(&str, char); 25] = [
     ("àáâãäåāăąǎǟǡǻȁȃȧḁạảấầẩẫậắằẳẵặ", 'a'),
     ("ḃḅḇ", 'b'),

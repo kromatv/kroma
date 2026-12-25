@@ -1,8 +1,5 @@
-// Custom properties resolved to literals, for the deep legacy tier (see
-// `deep-tier.ts`). They are M49, and no down-level pass emits a fallback for
-// them, so on a 2017 set every declaration reading one is dropped and the app
-// paints unstyled. The shell pins a theme on <html>, so the values are static:
-// one flattened stylesheet replaces the cascade that carried them.
+// Custom properties are Chromium 49 and nothing lowers them, so a 2017 set would draw no style at
+// all. The shell pins one theme, so their values are written out.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import postcss, { list, type Result, type Root, parse as parseCss } from 'postcss';
@@ -13,10 +10,8 @@ const STEP_ATTR = /\[data-kroma-bp~=["']?[\w-]+["']?\]/g;
 const READ = /var\((--[\w-]+)(?:,([^()]*))?\)/g;
 const COLOR_SCHEME = /prefers-color-scheme\s*:\s*([\w-]+)/;
 
-// Rewrites one selector for the pinned theme: parts naming another theme drop
-// out, parts naming this one lose the attribute, and so does a breakpoint step,
-// since a television reaches them all. Returns null when nothing is left, i.e.
-// the whole rule belonged to a theme this build does not ship.
+// Parts of another theme drop out, and so does a breakpoint's step, as a television reaches them
+// all. Null when nothing is left.
 function pinSelector(selector: string, theme: string): string | null {
   const kept = list.comma(selector).flatMap((part) => {
     const named = [...part.matchAll(THEME_ATTR)].map((m) => m[1]);
@@ -64,9 +59,8 @@ function resolveGapMarkers(root: Root): void {
   });
 }
 
-// Substitution leaves the definitions behind, including the ones whose value
-// is itself a var(). An engine below M49 parses none of them, so they are
-// weight at best; dropping them also makes the guard on what is unresolved exact.
+// An engine below 49 reads none of them, and without them the guard on what is unresolved is
+// exact.
 function dropDefinitions(root: Result['root']): void {
   root.walkDecls(/^--/, (decl) => {
     decl.remove();

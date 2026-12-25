@@ -27,12 +27,10 @@ interface Compression {
 const LIMITER: Compression = { threshold: -3, knee: 0, ratio: 20, attack: 0.001, release: 0.08 };
 
 const TUNING: Record<Exclude<AudioFilterMode, 'off'>, Compression & { makeUp: number }> = {
-  // Gain, not compression: the track is quiet rather than uneven, so the
-  // compressor is left wide open and only the make-up moves.
+  // Gain, not compression: the track is quiet, not uneven.
   boost: { threshold: 0, knee: 0, ratio: 1, attack: 0.01, release: 0.25, makeUp: 1.75 },
   standard: { threshold: -24, knee: 30, ratio: 4, attack: 0.01, release: 0.25, makeUp: 1.4 },
-  // Below-unity make-up guarantees night is never louder than off/standard: it is
-  // the quietest mode by design.
+  // Below one, so night is never louder than the other modes.
   night: { threshold: -28, knee: 20, ratio: 8, attack: 0.004, release: 0.25, makeUp: 0.9 },
 };
 

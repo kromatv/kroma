@@ -46,8 +46,6 @@ export async function scan(options: ScanOptions = {}): Promise<Television[]> {
   }
   await probe(targets, options, sightings);
 
-  // A set that answered a port was identified before its description arrived,
-  // so it is asked again once there is a name and a model to give it.
   const described = await describedHosts(await announced);
   const advertised = byAdvertiser(await advertising);
   for (const host of new Set([...described.keys(), ...advertised.keys()])) {
@@ -64,7 +62,6 @@ function targetsOf(hosts: readonly string[] = []): Promise<string[]> {
   return hosts.length > 0 ? Promise.resolve([...hosts]) : sweepTargets();
 }
 
-/** Naming nothing in particular asks for everything. */
 function isAskedFor(value: string, asked: readonly string[] = []): boolean {
   return asked.length === 0 || asked.includes(value);
 }

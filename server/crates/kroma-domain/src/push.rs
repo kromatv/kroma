@@ -24,12 +24,9 @@ pub enum PushTransport {
     Apns,
     // Raw FCM registration token (Android). Same restriction as `Apns`.
     Fcm,
-    // A grant from the KROMA push relay, for iOS and Android alike: the normal
-    // case for a self-hosted server. Apple and Google only accept credentials
-    // issued to the account that publishes the app, so the app instead trades
-    // its device token with the relay for a sealed grant registered here — a
-    // capability to notify one device, not a token, and the server never learns
-    // which device it is.
+    // Apple and Google accept only the credentials of who publishes the app, so the app trades its
+    // device token with the relay for a sealed grant: it notifies one device, and the server never
+    // learns which.
     Relay,
 }
 

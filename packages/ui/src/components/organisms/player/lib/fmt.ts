@@ -1,5 +1,3 @@
-/** Player-chrome formatting helpers shared by web + TV. */
-
 import { intlLocale } from '@kromatv/i18n';
 import { clamp01 } from '#ui/components/atoms/progress';
 

@@ -47,10 +47,8 @@ describe('the player settings panel, holding what the row shed', () => {
 
   it('grows a row for every control a phone-width window could not fit', () => {
     render(panel(PHONE.overflow));
-    // Not a fixture list: whatever the fitter shed has to be reachable.
     expect(PHONE.overflow.length).toBeGreaterThan(0);
     for (const id of PHONE.overflow) {
-      // Audio and subtitles are the two the menu already lists.
       const label = MOVED_LABELS.get(id);
       if (label) {
         expect(screen.getByLabelText(label)).toBeTruthy();
@@ -65,7 +63,6 @@ describe('the player settings panel, holding what the row shed', () => {
     const stats = screen.getByLabelText('Statistics');
     expect(stats.getAttribute('role')).toBe('switch');
     expect(stats.getAttribute('aria-checked')).toBe('false');
-    // A row that opens a sub-view is not a switch and claims no state.
     expect(screen.getByLabelText('Quality').getAttribute('aria-checked')).toBeNull();
   });
 

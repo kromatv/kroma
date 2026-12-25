@@ -1,7 +1,3 @@
-// Probes each saved server's public /health on mount: reachability for the
-// profile gate's offline badges plus the admin-configured server name, which
-// is persisted back onto the saved-server entry.
-
 import { useEffect, useState } from 'react';
 import { makeClient } from '#mobile/lib/device';
 import { useSession } from './session';

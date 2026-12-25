@@ -19,67 +19,58 @@ import {
 /** Signing in through an OpenID Connect provider, and the admin's side of it. */
 export default function ssoApi(ctx: RequestContext) {
   return {
-    /** Begin a sign-in at `provider`. Pass `invite` when the person arrived on
-     * an invitation link. Public. */
+    /** Public. `invite` for a person who arrived on an invitation. */
     start: (provider: ProviderId, options: { invite?: InviteToken; from?: FlowReturn } = {}) =>
       ctx.post('/auth/sso/start', FlowStarted, {
         auth: 'public',
         body: { provider, invite: options.invite, ...options.from },
       }),
 
-    /** Collect how a flow ended. A sign-in answers with what a password login
-     * returns, under `status: 'signedIn'`. Rejects 404 for a flow that lapsed,
-     * was already collected, or whose keys are wrong. Public. */
+    /** Public. A sign-in answers what a password login does, under `status: 'signedIn'`. Rejects
+     * with a 404 for a flow that lapsed or was collected, and for wrong keys. */
     finish: (keys: FlowKeys) =>
       adoptMediaTicket(
         ctx,
         ctx.post('/auth/sso/finish', FlowResult, { auth: 'public', body: keys }),
       ),
 
-    /** Link the identity of a flow that ended without an account to the
-     * signed-in account. (Bearer.) */
+    /** For a flow that ended without an account. */
     claim: (keys: FlowKeys) => ctx.post('/auth/sso/claim', { body: keys }),
 
-    /** The account's provider identities, newest first. (Bearer.) */
     identities: () => ctx.get('/auth/me/identities', IdentityInfo.array()),
 
-    /** Begin a flow that ends with the identity on the signed-in account. (Bearer.) */
     link: (provider: ProviderId, from?: FlowReturn) =>
       ctx.post('/auth/me/identities', FlowStarted, { body: { provider, ...from } }),
 
-    /** Rejects 409 when it is the account's last way to sign in. (Bearer.) */
+    /** Rejects with a 409 when it is the account's last way to sign in. */
     unlink: (id: IdentityId) => ctx.delete('/auth/me/identities/:id', { params: { id } }),
 
-    /** The sign-in configuration. Secrets are never returned. */
+    /** Secrets are never returned. */
     config: () => ctx.get('/admin/sign-in', SignInAdmin),
 
-    /** Rejects 409 when passwords would go off with no live provider. */
+    /** Rejects with a 409 when passwords would go off with no live provider. */
     save: (body: SignInSave) => ctx.put('/admin/sign-in', { body }),
 
-    /** Read a provider's address before saving it. Never rejects on a bad
-     * address: failures come back as `{ ok: false, reason }`. */
+    /** Never rejects for a bad address: it answers `{ ok: false, reason }`. */
     discover: (issuer: string) =>
       ctx.post('/admin/sign-in/discover', Discovered, { body: { issuer } }),
 
-    /** Begin a test sign-in at a saved provider, live once it comes back
-     * verified. An app says where the flow comes back to with `from`. */
+    /** The provider goes live once the test comes back verified. */
     test: (provider: ProviderId, from?: FlowReturn) =>
       ctx.post('/admin/sign-in/test', FlowStarted, { body: { provider, ...from } }),
 
     joinRequests: () => ctx.get('/admin/join-requests', JoinRequests),
 
-    /** Create the account a waiting request asked for. */
     approve: (id: JoinRequestId, approval: JoinApproval) =>
       ctx.post('/admin/join-requests/:id/approve', JoinApproved, {
         params: { id },
         body: approval,
       }),
 
-    /** Decline a request: its identity cannot ask again until it is forgotten. */
+    /** Its identity cannot ask again until it is forgotten. */
     decline: (id: JoinRequestId) =>
       ctx.post('/admin/join-requests/:id/decline', { params: { id } }),
 
-    /** Forget a request, waiting or declined. */
     forget: (id: JoinRequestId) => ctx.delete('/admin/join-requests/:id', { params: { id } }),
   };
 }

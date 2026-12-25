@@ -1,5 +1,3 @@
-// The amber restated as sea blue; everything else stays KROMA.
-
 import { createTheme } from '@kromatv/ui/kit';
 
 export const ocean = createTheme({

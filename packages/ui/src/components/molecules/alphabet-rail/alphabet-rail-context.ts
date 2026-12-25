@@ -1,6 +1,3 @@
-// What <AlphabetRail>'s parts share: the row box the Root sized to the
-// viewport, where each letter sits in the rail, and the jump the Root reports.
-
 import { partContext } from '#ui/lib/parts/part-context';
 
 /** The letters whose sections are on screen right now, first to last: the

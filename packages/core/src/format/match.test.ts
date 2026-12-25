@@ -40,7 +40,6 @@ describe('match', () => {
       .otherwise(() => 'fallback');
     expect(result).toBe('W');
     expect(winner).toHaveBeenCalledTimes(1);
-    // Later branches must not run once a winner is found.
     expect(loser).not.toHaveBeenCalled();
   });
 

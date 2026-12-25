@@ -23,9 +23,7 @@ async function fresh(storage: unknown) {
 }
 
 describe('getKeyboardLayoutPref / setKeyboardLayoutPref', () => {
-  // The pref is a reactive store (settings/store.ts) that reads storage ONCE at
-  // module creation and is the in-process source of truth afterwards, so each
-  // test imports a fresh module instance with its storage stub already up.
+  // The store reads storage once, as the module loads.
   it('defaults to abc when nothing is stored', async () => {
     const m = await fresh(fakeStorage());
     expect(m.getKeyboardLayoutPref()).toBe('abc');

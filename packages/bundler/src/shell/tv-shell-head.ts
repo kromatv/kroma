@@ -1,8 +1,4 @@
-// The ground every TV shell's document states before its bundle loads.
-//
-// The rules live in `tv-shell-head.html` beside this file, not in a string here:
-// a shell's document is HTML, and the one thing this module does is put the same
-// HTML in every shell rather than each keeping its own copy of it.
+// Real HTML in `tv-shell-head.html`, so every shell states the same.
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

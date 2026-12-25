@@ -1,11 +1,3 @@
-// Where the ring landed, for Tab's reading-order walk.
-//
-// Two things are pinned. The box is MEASURED on demand and never remembered:
-// between taking the focus and being asked, the list the control sits in may
-// have scrolled, and a stored box would answer where the control WAS, which is
-// how a walk ends up stepping to the wrong line. And the sequence bumps on
-// every focus, which is the only way the walk tells a move from a refusal.
-
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createFocusProbe } from './focus-here';
 

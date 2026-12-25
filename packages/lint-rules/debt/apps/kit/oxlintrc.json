@@ -27,7 +27,6 @@
     {
       "files": [
         "apps/kit/src/build-info.native.test.ts",
-        "apps/kit/src/build-info.ts",
         "apps/kit/src/guides/token-figures.component.tsx",
         "apps/kit/src/kit.test.tsx",
         "apps/kit/src/stories.smoke.test.tsx"
@@ -44,7 +43,6 @@
     },
     {
       "files": [
-        "apps/kit/src/build-info.ts",
         "apps/kit/src/guides/token-figures.component.tsx",
         "apps/kit/src/kit.test.tsx",
         "apps/kit/src/stories.smoke.test.tsx"

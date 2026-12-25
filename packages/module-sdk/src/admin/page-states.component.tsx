@@ -1,9 +1,3 @@
-// What a module page shows before it has anything to show. A console page
-// arrives in two steps - the module's code, then its data - and both used to
-// render as a bare line of text (or, worse, as nothing at all). These are the
-// shared answers, so a module page is never a black screen and every one of
-// them waits the same way.
-
 import { apiErrorText, KromaApiError } from '@kromatv/client';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
@@ -56,13 +50,12 @@ export function ModuleUnavailable() {
 }
 
 interface ModuleFailedProps {
-  /** Offered as a Retry button; a page that cannot ask again omits it. */
+  /** Draws a Retry button. */
   retry?: () => void;
-  /** The thrown cause, which chooses the explanation: a request that never
-   *  reached a server reads as the server being down, an HTTP answer as the
-   *  module's. Without one the state falls back to the generic wording. */
+  /** Chooses the explanation: a request that never reached the server reads as the server being
+   * down, an HTTP answer as the module's fault. */
   error?: unknown;
-  /** The raw text under that explanation. Defaults to what `error` carries. */
+  /** Defaults to what `error` carries. */
   detail?: string;
 }
 
@@ -180,7 +173,6 @@ function messageOf(error: unknown): string | undefined {
   return code ? `${error.message} (${code})` : error.message;
 }
 
-// The console's main region does not stretch its children, so a state that
-// should centre in the viewport has to bring its own height. The unit is the
-// browser's; RN's types do not know it, and these pages render only there.
+// The console does not stretch its children, so this brings its own height, in a unit React
+// Native's types do not know.
 const PAGE = { minHeight: '62vh' } as unknown as ViewStyle;

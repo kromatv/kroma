@@ -188,7 +188,6 @@ fn a_batch_the_model_mangled_keeps_its_original_text() {
     let llm = FakeEndpoint::always("I cannot help with that request.");
     configure(&settings, &pool, llm.base(), 4096);
 
-    // A single-batch document that fails entirely surfaces as a hard error.
     let err = translate_vtt(&settings, &vtt_with(3), "French", &handle()).unwrap_err();
     assert!(err.contains("numbered format"), "{err}");
     assert!(

@@ -84,8 +84,6 @@ type FaceProps = Readonly<
   }
 >;
 
-// The initials stand in whenever the photo is not on screen: no src at all,
-// still loading, or a stored URL that 404s - a profile is never a blank disc.
 function AvatarFace({
   name,
   src = null,
@@ -130,9 +128,8 @@ function Avatar({
   const size = asked ?? stack?.size ?? 64;
   const { corner, badgeInset } = shapeOf({ size, roundness, circle: circle || stack !== null });
   return (
-    // No `overflow="hidden"`: `Img` already clips the art to `corner` itself, and
-    // clipping HERE cropped the padlock badge against the disc's own corner - the
-    // rounder the avatar, the more of the badge the arc cut away.
+    // Not clipped here: `Img` clips the art to `corner`, and a clip on this box would cut into the
+    // badge.
     <Box w={size} h={size} radius={corner} center>
       <AvatarFace {...face} name={name} size={size} corner={corner} />
       <AvatarCorner size={size} inset={badgeInset} badge={locked ? 'lock' : badge} dot={dot} />

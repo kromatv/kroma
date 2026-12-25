@@ -2,9 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import type { MessageKey } from '@kromatv/i18n';
 import type { useT } from '@kromatv/ui';
 
-// An `action` row's server call and strings, keyed by the row's `key`. Core
-// actions live here; a module page renders its own buttons rather than
-// registering here.
+// For the core's own actions: a module's page draws its own buttons.
 type T = ReturnType<typeof useT>;
 export interface ActionSpec {
   label: MessageKey;

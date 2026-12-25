@@ -11,26 +11,21 @@ export interface Guess {
 }
 
 const GUESSES: readonly (readonly [RegExp, Guess])[] = [
-  // The two televisions that name themselves come first. A Tizen set also says
-  // SMART-TV and an LG set also says Linux, so anything matching on a generic
-  // token would take them from the package they can actually install.
+  // Before the rest: a Tizen set also says SMART-TV, and an LG set Linux.
   [/\btizen\b/i, { family: 'tv', targets: ['tizen'], label: 'Samsung' }],
   [/\bweb0s\b|\bwebos\b/i, { family: 'tv', targets: ['webos'], label: 'LG' }],
 
-  // Then Android TV, before the phones: a television reports Android as well,
-  // and one of these device tokens is all that separates them.
+  // Before the phones: a television reports Android too.
   [
     /\b(googletv|android tv|bravia|aft[mbtks]|crkey)\b/i,
     { family: 'tv', targets: [], label: 'Android TV' },
   ],
 
-  // The iPad reports itself as a Mac on iPadOS 13+, so touch is what tells them
-  // apart. Both go to the same TestFlight, so a wrong guess costs nothing.
+  // iPadOS 13+ reports a Mac, so touch tells an iPad.
   [/\b(iphone|ipad|ipod)\b/i, { family: 'mobile', targets: [], label: 'iPhone / iPad' }],
   [/\bandroid\b/i, { family: 'mobile', targets: [], label: 'Android' }],
 
-  // Every Mac browser says "Intel Mac OS X", Apple silicon included, so an
-  // Intel Mac lands here too: the page says the build needs Apple silicon.
+  // Every Mac browser says "Intel Mac OS X", Apple silicon included.
   [/\bmac os x\b|\bmacintosh\b/i, { family: 'desktop', targets: ['macos'], label: 'macOS' }],
   [
     /\bwindows\b/i,

@@ -55,10 +55,8 @@ impl Descent {
             && !self.first_descent(&e.path())
     }
 
-    // jwalk's own guard compares a symlink's raw target against the ancestor paths,
-    // so `link -> /abs/ancestor` is caught and `link -> .` is not: the kernel's
-    // 32-symlink ceiling then bounds the depth, which two such links in one
-    // directory turn into 2^32 paths.
+    // jwalk compares a link's raw target with its ancestors, so it misses `link -> .`: two of
+    // those in one directory make 2^32 paths before the kernel's limit of 32 links.
     fn first_descent(&self, dir: &Path) -> bool {
         let Ok(resolved) = dir.canonicalize() else {
             return false;

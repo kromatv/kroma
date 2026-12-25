@@ -1,6 +1,3 @@
-// The rule pinned here: a figure the engine has not measured yet reads as ABSENT
-// (row omitted), never as a confident zero.
-
 import { describe, expect, it, vi } from 'vitest';
 import { makeFpsSampler, readEngineStats } from './engine-stats';
 
@@ -39,7 +36,7 @@ describe('readEngineStats', () => {
     });
   });
 
-  // Shaka reports zeros and NaNs until its first sample.
+  // Shaka reports zeros and NaN until its first sample.
   it('drops the zeros and NaNs an unmeasured engine reports', () => {
     const stats = readEngineStats(
       null,
@@ -62,7 +59,7 @@ describe('readEngineStats', () => {
     });
   });
 
-  // Shaka throws from getStats() until its first load resolves.
+  // Shaka throws from getStats() until its first load.
   it('survives a Shaka that throws before its first load', () => {
     const shaka = {
       getStats: () => {

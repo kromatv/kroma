@@ -51,9 +51,7 @@ function Stepper({ label, value, onStep }: Readonly<CycleFieldProps>) {
   );
 }
 
-// A drawn glyph, not a typed one: `◀` is a character the platform's font may
-// not carry, and on a television it landed at whatever weight and baseline that
-// font decided.
+// A drawn glyph: a television's font may not carry `◀`.
 function ArrowFace({ icon }: Readonly<{ icon: IconName }>) {
   return (
     <Box style={s.arrow}>

@@ -267,7 +267,6 @@ mod tests {
         );
         assert!(HostCtx::session_user(&*state, "not-a-token").is_none());
 
-        // An expired session is not a session; the extractors depend on this.
         kroma_db::create_session(&state.db, "stale", &ana.id, 1, None).unwrap();
         assert!(HostCtx::session_user(&*state, "stale").is_none());
     }
@@ -390,7 +389,6 @@ mod tests {
             HostCtx::secret(&*crate::test_support::test_state_with_tmdb("k"), "tmdb"),
             Some("k".to_string())
         );
-        // A name the host does not know is absent, never a different secret.
         assert_eq!(
             HostCtx::secret(&*crate::test_support::test_state_with_tmdb("k"), "invented"),
             None

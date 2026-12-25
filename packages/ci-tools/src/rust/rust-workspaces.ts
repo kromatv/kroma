@@ -22,8 +22,7 @@ const KmodFeatures = z.object({
     .optional(),
 });
 
-// What a bundle ships with, checked in a second pass so the default one stays
-// cheap. Not `--all-features`, which would ask for builds nobody publishes.
+// Not `--all-features`, which asks for builds nobody publishes.
 function shippedFeatures(ws: Workspace): string[] {
   if (ws.id === SERVER.id) {
     return [];

@@ -11,8 +11,7 @@ import type { Radius } from '#ui/core/tokens/layout';
 import { controlRadius } from '#ui/lib/field/field-shell';
 import { INSET, type InputGroupContext, useAddonSlot, useInputGroup } from './input-group-context';
 
-// The shell's metrics, as the defaults the entry draws itself with. Written
-// BEFORE the caller's props, so a call site can still override one.
+// Written before the caller's props, so a call site can still override one.
 function shellProps(group: InputGroupContext) {
   return {
     size: group.size,
@@ -31,9 +30,8 @@ interface EntryOwn {
   onBlur?: () => void;
 }
 
-// The name and the focus reporting the shell owns. Written AFTER the caller's
-// props: the shell has to hear every focus, so an entry with its own handler
-// gets both rather than replacing this one.
+// Written after the caller's props: the shell has to hear every focus, so an entry with its own
+// handler gets both.
 function shellWiring(group: InputGroupContext, own: Readonly<EntryOwn>) {
   return {
     label: own.label ?? group.label,
@@ -67,8 +65,6 @@ function GroupTextarea(props: Readonly<Omit<TextAreaProps, 'size'>>) {
   return <TextArea {...shellProps(group)} {...props} {...shellWiring(group, props)} />;
 }
 
-/** What a control inside the shell measures: the shell's height minus its
- *  inset, the concentric corner, and the pull-in an inline addon needs. */
 function useInShell(part: string): { box: number; radius: Radius; pull: ViewStyle } {
   const scope = useStyleScope();
 

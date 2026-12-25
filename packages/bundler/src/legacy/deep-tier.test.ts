@@ -12,8 +12,6 @@ function script(js: string): string {
 
 describe('syntaxAboveDeepFloor', () => {
   it('passes the ES5 and M47-era syntax Babel leaves alone', () => {
-    // A template literal and for-of are M41 and M38: Babel leaves both alone,
-    // and the walk must not mistake them for something a 2017 set cannot parse.
     const code = 'var a = function (x) { return `plain`; };for (var k of []) a(k);';
     expect(syntaxAboveDeepFloor(code)).toEqual([]);
   });
@@ -37,9 +35,6 @@ describe('syntaxAboveDeepFloor', () => {
 });
 
 describe('lowerJs', () => {
-  // The bundle is a sloppy-mode IIFE, so the round trip is the assertion that
-  // matters: whatever Babel leaves behind has to satisfy the same walk that
-  // guards the build.
   const BUNDLE = `(function () {
     class Player { constructor(a = 1) { this.a = a; } }
     let { x, y } = { x: 1, y: 2 };

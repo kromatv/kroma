@@ -1,7 +1,3 @@
-// Streaming guesses optimistically because a rejected direct attempt falls back
-// to the HLS master; downloading cannot, so `canRawDownload` is strictly
-// stronger than `decideSource`.
-
 import type { MediaItem } from '@kromatv/client/media';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -35,8 +31,6 @@ interface Over {
   audio?: Track[];
 }
 
-// `container` is read by PRESENCE so a case can hand over a file whose
-// container the server never reported; a `?? 'mp4'` default would hide that.
 const item = (over: Over = {}): MediaItem =>
   ({
     id: 'itm_1',
@@ -65,7 +59,7 @@ describe('the capability tables', () => {
   });
 
   it('gives Dolby to AVPlayer and not to ExoPlayer', () => {
-    // AC3/EAC3 decoders are TV licences an Android phone usually lacks.
+    // AC3 and EAC3 decoders are licences an Android phone usually lacks.
     expect(IOS_CAPS.audio.ac3 && IOS_CAPS.audio.eac3).toBe(true);
     expect(ANDROID_CAPS.audio.ac3 || ANDROID_CAPS.audio.eac3).toBe(false);
   });
@@ -170,15 +164,13 @@ describe('deciding the streaming source', () => {
   it('remuxes a MULTI-AUDIO file on iOS even when everything decodes', () => {
     rn.os = 'ios';
     const multi = item({ audio: [{ codec: 'aac', default: true }, { codec: 'ac3' }] });
-    // AVFoundation exposes local audio selection only for alternate-grouped
-    // tracks, so played direct the track picker would do nothing.
+    // AVFoundation selects audio only among alternate-grouped tracks.
     expect(decideSource(multi).direct).toBe(false);
   });
 
   it('goes direct for the same file on Android', () => {
     rn.os = 'android';
     const multi = item({ audio: [{ codec: 'aac', default: true }, { codec: 'ac3' }] });
-    // ExoPlayer selects tracks in place, and an undecodable one falls back.
     expect(decideSource(multi).direct).toBe(true);
   });
 
@@ -208,7 +200,7 @@ describe('deciding the streaming source', () => {
 
   it('is case-insensitive about the container', () => {
     rn.os = 'ios';
-    // ffprobe reports `MOV` on some files and `mov` on others.
+    // ffprobe says `MOV` on some files and `mov` on others.
     expect(decideSource(item({ container: 'MP4' })).direct).toBe(true);
   });
 

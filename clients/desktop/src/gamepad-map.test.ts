@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { activeKeys, freshPadState, type PadState, updateCalibration } from './gamepad-map';
 
-// Pure-logic tests for the gamepad -> key translation: the standard W3C layout,
-// the raw evdev layout WebKitGTK can expose (D-pad as hat axes, triggers as axes
-// resting at -1), and the rest-calibration that keeps both from emitting garbage.
-
 type ButtonSpec = number | { pressed: boolean; value: number };
 
 function makePad(opts: { mapping?: string; buttons?: ButtonSpec[]; axes?: number[] }): Gamepad {
@@ -52,7 +48,7 @@ describe('standard mapping', () => {
   it('ignores a feather-touched trigger but honors a real pull', () => {
     const state = freshPadState('test-pad');
     frame(makePad({ buttons: zeros(16) }), state);
-    // Some backends flip `pressed` at a feather touch: must NOT seek.
+    // Some backends flip `pressed` at a feather touch.
     const feather = zeros(16) as ButtonSpec[];
     feather[7] = { pressed: true, value: 0.2 };
     expect(frame(makePad({ buttons: feather }), state)).toEqual([]);
@@ -77,8 +73,7 @@ describe('standard mapping', () => {
 });
 
 describe('raw (non-standard) layout', () => {
-  // evdev order: axes 0/1 left stick, 2 LT, 3/4 right stick, 5 RT, 6/7 hat D-pad;
-  // triggers REST at -1.
+  // evdev: axes 0/1 left stick, 2 LT, 3/4 right stick, 5 RT, 6/7 hat; triggers rest at -1.
   const restAxes = [0, 0, -1, 0, 0, -1, 0, 0];
 
   it('emits nothing at rest despite trigger axes stuck at -1', () => {
@@ -124,7 +119,6 @@ describe('rest calibration', () => {
     const state = freshPadState('test-pad');
     const stuck = [0, 0, 0, 0, 0, 0, -1, 0]; // hat X stuck at -1 since connect
     expect(frame(makePad({ mapping: '', buttons: zeros(11), axes: stuck }), state)).toEqual([]);
-    // Once it has been observed neutral, it becomes a live D-pad axis.
     frame(makePad({ mapping: '', buttons: zeros(11), axes: zeros(8) }), state);
     expect(frame(makePad({ mapping: '', buttons: zeros(11), axes: stuck }), state)).toEqual([
       'Left',

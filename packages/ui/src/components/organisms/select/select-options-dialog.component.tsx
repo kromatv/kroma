@@ -1,6 +1,4 @@
-// The D-pad presentation of <Select>'s options: a <Dialog>, which on tvOS is
-// its own view controller - the remote is confined to the options, and a
-// popover anchored to the trigger would be clipped inside a ScrollView.
+// On tvOS a popover anchored to the trigger would be clipped inside a ScrollView.
 
 import { Dialog } from '#ui/components/organisms/dialog';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
@@ -15,9 +13,6 @@ import {
 import { SelectEntries } from './select-entries.component';
 import type { SelectSurfaceProps } from './select-surface';
 
-// The dialog's two ways out, and it is handed neither: the backdrop belongs to
-// a pointer, and everything else here is Back - a remote's button, a phone's
-// system gesture, the key a browser TV shell sends.
 function dismissReason(pointerDriving: () => boolean): SelectDismissReason {
   return pointerDriving() ? 'outside' : 'back';
 }

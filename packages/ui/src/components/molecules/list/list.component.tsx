@@ -1,10 +1,3 @@
-// <List>: the bulleted, numbered or ticked list a piece of prose is written in.
-//
-// It is the list a DOCUMENT has, not the list a screen has: a run of settings is
-// <ListRow>, and a collection long enough to scroll is <VirtualGrid>. What it
-// owns is the marker column - the dot, the number, the box - and the fact that a
-// number is a position the item cannot know about itself.
-
 import { Children, isValidElement, type ReactNode, useMemo } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { CheckboxFace } from '#ui/components/atoms/checkbox';
@@ -14,7 +7,6 @@ import { space } from '#ui/core/tokens';
 import { partContext } from '#ui/lib/parts/part-context';
 
 interface Context {
-  /** The item's number in an ordered list; null in a bulleted one. */
   marker: number | null;
 }
 
@@ -32,8 +24,6 @@ interface ListRootProps {
 
 function Root({ ordered = false, label, children }: Readonly<ListRootProps>) {
   const items = Children.toArray(children).filter((child) => isValidElement(child));
-  // One value per position rather than one per render: a fresh object in the
-  // provider re-renders every item whenever the list does.
   const places = useMemo(
     () => items.map((_, at) => ({ marker: ordered ? at + 1 : null })),
     [ordered, items],
@@ -94,16 +84,11 @@ function Marker({ marker, checked }: Readonly<{ marker: number | null; checked?:
   );
 }
 
-// Half the difference between the body role's line and the 20pt checkbox face,
-// which lands the box on the optical centre of the first line rather than on
-// its top edge.
 const TASK_LIFT = 2;
 
 const s = styles({
   list: { gap: space[2] },
   bullet: { w: 3, h: 3, mt: 10 },
-  // Wide enough for a two-digit number, so the text column does not step
-  // sideways at the tenth item.
   marker: { minW: 18, mt: 1 },
   task: { mt: TASK_LIFT },
 });

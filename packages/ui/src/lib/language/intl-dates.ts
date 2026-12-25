@@ -15,17 +15,15 @@ const LADDER = [
   { unit: 'day', minutes: DAY, below: 30 * DAY },
 ] as const;
 
-// `Intl.RelativeTimeFormat` is Chromium 71 and the legacy television tier
-// floors at 53, so an absent one falls through to the absolute date rather
-// than taking the app down.
+// `Intl.RelativeTimeFormat` is Chromium 71 and the oldest televisions are 53: without it the
+// absolute date is shown.
 const relativeFormat = builtOnce(
   (locale: Locale) =>
     new Intl.RelativeTimeFormat(intlLocale(locale), { numeric: 'auto', style: 'short' }),
 );
 
-// `dateStyle` is Chromium 76, and the legacy television tier runs engines older
-// than that; Hermes without full ICU refuses it too. Both throw at construction
-// rather than ignoring it, so a plain numeric bag stands in.
+// `dateStyle` is Chromium 76, and Hermes without full ICU refuses it: both throw when the
+// formatter is built.
 const shortDate = builtOnce(
   (locale: Locale) => new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: 'short' }),
 );

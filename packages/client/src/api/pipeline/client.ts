@@ -20,7 +20,6 @@ export default function pipelineApi(ctx: RequestContext) {
   return {
     overview: () => ctx.get('/admin/pipeline', PipelineView),
 
-    /** Newest first. */
     failed: (stage: string) =>
       ctx.get('/admin/pipeline/:stage/failed', FailedTasks, { params: { stage } }),
 
@@ -30,15 +29,12 @@ export default function pipelineApi(ctx: RequestContext) {
     cancel: (stage: string) =>
       ctx.post('/admin/pipeline/:stage/cancel', JobCancelled, { params: { stage } }),
 
-    /** Holds or releases every stage at once. */
     pause: (paused: boolean) =>
       ctx.post('/admin/pipeline/pause', z.object({ paused: z.boolean() }), { body: { paused } }),
 
-    /** Resets a stage's failed tasks to pending. */
     retry: (stage: string) =>
       ctx.post('/admin/pipeline/:stage/retry', Requeued, { params: { stage } }),
 
-    /** Puts every non-running task of a stage back to pending. */
     reprocess: (stage: string) =>
       ctx.post('/admin/pipeline/:stage/reprocess', Requeued, { params: { stage } }),
 
@@ -48,7 +44,7 @@ export default function pipelineApi(ctx: RequestContext) {
         body: { subjectId },
       }),
 
-    /** Filtered, paginated elements with per-treatment status + full counts. */
+    /** With each treatment's status and the full counts. */
     elements: (
       params: { status?: string; kind?: string; q?: string; page?: number; limit?: number } = {},
     ) => ctx.get('/admin/pipeline/elements', PipelineElements, { query: params }),
@@ -59,11 +55,11 @@ export default function pipelineApi(ctx: RequestContext) {
     item: (id: SubjectId) =>
       ctx.get('/admin/pipeline/item/:id', ElementProcessing, { params: { id } }),
 
-    /** Aggregated across the series' episodes. */
+    /** Over all of the series' episodes. */
     show: (id: SubjectId) =>
       ctx.get('/admin/pipeline/show/:id', ElementProcessing, { params: { id } }),
 
-    /** Clears the element's artifacts, requeues its tasks and kicks every stage. */
+    /** Clears what was made for it and runs every stage again. */
     reprocessSubject: (kind: SubjectKind, id: SubjectId) =>
       ctx.post('/admin/pipeline/subject/reprocess', Reprocessed, { body: { kind, id } }),
   };

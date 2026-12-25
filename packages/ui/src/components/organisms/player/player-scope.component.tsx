@@ -1,6 +1,3 @@
-// The context a part checks it sits in, so a part written anywhere but under
-// <Player.Root> fails loudly instead of drawing nothing.
-
 import { createContext, type ReactNode, useContext } from 'react';
 import { ControlledFocusMirror } from '#ui/lib/focus/controlled-focus-mirror.component';
 

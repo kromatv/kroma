@@ -46,9 +46,6 @@ describe('which branch the tree opens to', () => {
     expect(tree.open('Foundations')).toBe(false);
   });
 
-  // An article is selected by the same id as a story. Searching only the
-  // component tree found nothing, fell through to "open the first section", and
-  // left Foundations expanded behind whichever guide was actually on screen.
   it('opens the articles when an article is what is open', () => {
     const tree = show('installing-the-kit');
     expect(tree.open('Guides')).toBe(true);

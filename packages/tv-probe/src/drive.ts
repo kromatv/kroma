@@ -14,10 +14,7 @@ async function press(page: Page, key: string, settleMs = SETTLE_MS): Promise<voi
   await page.waitForTimeout(settleMs);
 }
 
-// A dev server compiles on demand, so how long a screen takes to arrive is a
-// property of the machine and not of the app. Every wait here is a condition
-// with a deadline rather than a duration, or a cold run measures a half-mounted
-// tree and calls it a reading.
+// A dev server compiles on demand, so every wait is a condition with a deadline, never a duration.
 async function until(page: Page, ready: (seen: Reading) => boolean, what: string): Promise<void> {
   const deadline = Date.now() + READY_MS;
   while (Date.now() < deadline) {

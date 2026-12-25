@@ -4,7 +4,6 @@ import type { KromaModule } from './module';
 import { ModuleRegistry } from './registry';
 import type { ModuleManifest } from './types';
 
-// A tiny module builder; only the fields a given test needs are set.
 function mod(id: string, extra: Partial<KromaModule> = {}): KromaModule {
   return { id, version: '1.0.0', ...extra };
 }
@@ -79,7 +78,6 @@ describe('ModuleRegistry.order (topological)', () => {
 
     const r2 = new ModuleRegistry();
     r2.register(mod('b', { optionalDependencies: { ghost: '*' } }));
-    // Missing optional dep is fine (no throw), just no edge.
     expect(r2.order().map((m) => m.id)).toEqual(['b']);
   });
 
@@ -136,7 +134,6 @@ describe('ModuleRegistry.start', () => {
     expect(calls).toEqual(['a', 'b']); // c skipped
     expect(typeof host.getModuleApi).toBe('function');
 
-    // Second start does NOT re-run setup (setupDone guard).
     await r.start(baseHost);
     expect(calls).toEqual(['a', 'b', 'c']); // only the previously-skipped c runs now
   });
@@ -145,8 +142,7 @@ describe('ModuleRegistry.start', () => {
     const r = new ModuleRegistry();
     r.register(mod('a', { exports: () => ({ answer: 42 }) }));
     const host = await r.start(baseHost);
-    // The registry is empty by design, so `getModuleApi`'s key is `never`; call
-    // it through a string-keyed view to exercise it with runtime ids.
+    // The registry is empty, so `getModuleApi`'s key is `never`.
     const getModuleApi = host.getModuleApi as (id: string) => unknown;
     expect(getModuleApi('a')).toEqual({ answer: 42 });
     expect(getModuleApi('missing')).toBeUndefined();

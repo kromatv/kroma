@@ -29,8 +29,6 @@ const [ItemContext, useItem] = partContext<{ first: boolean }>('Accordion.Item')
 
 interface AccordionRootBase {
   style?: StyleProp<ViewStyle>;
-  /** The `<Accordion.Item>`s. Only DIRECT children are counted, which is how the
-   *  first one knows to draw no rule above itself. */
   children?: ReactNode;
 }
 

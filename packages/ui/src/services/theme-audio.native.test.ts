@@ -1,9 +1,4 @@
 // @vitest-environment jsdom
-//
-// expo-video releases the native object when the screen goes, and a READ after
-// that throws NotFoundException out of the Swift bridge, which React Native turns
-// into SIGABRT. The hook must therefore never read the player's level back; the
-// mock below makes reading throw, exactly like the real thing.
 
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -49,8 +44,7 @@ function build(setup?: (player: unknown) => void) {
 }
 
 const useVideoPlayer = vi.hoisted(() => {
-  // One player per source, as the real hook does: a fresh object per render would
-  // restart the theme on every render.
+  // One player per source, as the real hook gives.
   const cache = new Map<string | null, unknown>();
 
   const hook = vi.fn((source: string | null, setup?: (player: unknown) => void) => {
@@ -88,8 +82,6 @@ function player(): FakePlayer {
   return last;
 }
 
-// Not `player().volume`: reading that would count against the assertion that the
-// hook never reads the level back.
 function level(): number {
   return player().written;
 }

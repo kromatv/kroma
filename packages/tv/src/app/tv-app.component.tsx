@@ -97,21 +97,12 @@ export interface TvAppProps {
   homeRequest?: HomeRequest | null;
 }
 
-// Module scope, so the remote is wired before the first screen renders.
-
-// This app's form factor, stated once instead of at every control: a television
-// is read across a room and driven by a D-pad, so its entries take the shell's
-// ten-foot size and never the physical-keyboard spelling (see lib/field-shell).
 const TV_KIT = configureKit({ formFactor: 'tv', remote: true });
 
-// The layers the outlet keeps mounted across a route set: the browse top bar,
-// and the gate's artwork beneath every sign-in screen.
 const LAYERS = [BROWSE_CHROME, AUTH_BACKDROP] as const;
 
 const TOAST_INSET = { x: 64, y: 132 } as const;
 
-// Rendered inside <ConnectionProvider>, which TvApp mounts, so TvApp cannot
-// read the verdict itself.
 function CompatGate({ children }: Readonly<{ children: ReactNode }>) {
   const { compat } = useConnection();
   return compat === 'client-outdated' ? <ClientOutdatedScreen /> : children;
@@ -191,8 +182,8 @@ export function TvApp({
                                         <ContinueProvider>
                                           <RecommendProvider>
                                             <TitleMarksProvider>
-                                              {/* Above the router: a TV must be castable from its home
-                            screen, not only from the player. */}
+                                              {/* Above the router: a television is castable from
+                                                  its home screen too. */}
                                               <CastReceiverProvider
                                                 client={client}
                                                 lan={lan}
@@ -200,17 +191,17 @@ export function TvApp({
                                                 name={name}
                                                 identity={identity}
                                               >
-                                                {/* Also above the router: the beacon has to be up on
-                              whichever gate screen the TV is showing. */}
+                                                {/* Above the router: the beacon is up on every gate
+                                                    screen. */}
                                                 <HandoffBeaconProvider
                                                   client={client}
                                                   lan={lan}
                                                   name={name}
                                                   identity={identity}
                                                 >
-                                                  {/* A television cannot use React Native's <Modal>: its
-                              view controller never receives a press from a remote
-                              (see @kromatv/ui lib/overlay-host). */}
+                                                  {/* A television's remote never reaches React
+                                                      Native's <Modal> (see @kromatv/ui
+                                                      lib/overlay-host). */}
                                                   <OverlayHost>
                                                     <ServerOwnerProvider client={client}>
                                                       <HomeConsentProvider value={homeConsent}>
@@ -221,8 +212,6 @@ export function TvApp({
                                                         </UrgentNoticesProvider>
                                                       </HomeConsentProvider>
                                                     </ServerOwnerProvider>
-                                                    {/* Above the router so notices survive a screen
-                                change; they never take focus. */}
                                                     <Toaster
                                                       size="tv"
                                                       position="top-end"

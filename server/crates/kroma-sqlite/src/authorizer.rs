@@ -121,10 +121,8 @@ fn granted(grant: &Compiled, action: &AuthAction<'_>) -> bool {
             column_name,
         } => allows(&grant.write, table_name, column_name),
 
-        // Everything else -- DDL, ATTACH, PRAGMA, extension loading, REINDEX --
-        // is denied outright. A module's own schema belongs in its own file, and
-        // ATTACH would otherwise re-open the core database under a name the
-        // per-table rules above never see.
+        // DDL, ATTACH, PRAGMA, extensions, REINDEX. ATTACH would open the core database again
+        // under a name the rules above never see.
         _ => false,
     }
 }

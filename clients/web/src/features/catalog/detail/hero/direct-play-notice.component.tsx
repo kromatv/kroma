@@ -9,8 +9,7 @@ const subscribeNever = () => () => {};
 /** Why this browser cannot play `item` as it is on disk, when it cannot. */
 export function DirectPlayNotice({ item }: Readonly<{ item: MediaItem }>) {
   const t = useT();
-  // Direct-play depends on the runtime's codecs (navigator/MediaSource), so it
-  // must stay client-only, or SSR would compute a mismatched hydration value.
+  // Client only: the codecs are the browser's, and a server render would not match.
   const unsupported = useSyncExternalStore(
     subscribeNever,
     () => {

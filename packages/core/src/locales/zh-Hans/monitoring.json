@@ -83,6 +83,7 @@
   "monitoring.noSeasons": "暂无季信息",
   "monitoring.noTmdbMatch": "未在 TMDB 上识别，因此无法追踪",
   "monitoring.notMonitored": "此作品未被追踪",
+  "monitoring.notOut": "尚未上映",
   "monitoring.onDiskCount": "磁盘上有 {count} 个",
   "monitoring.openInLibrary": "在媒体库中打开",
   "monitoring.preset": "追踪的分集",

@@ -77,10 +77,8 @@ fn registry_keys(m: &mut Declared) {
     // Empty = the built-in catalog (modules.json on this repo's GitHub Releases).
     // This is the OFFICIAL slot: it stays pinned first and wins on an id clash.
     m.core_only("moduleRegistryUrl", json!(""));
-    // Operator-added registries beyond the official one, as
-    // `[{ "name": str, "url": str, "enabled": bool }]`. Validated on read (see
-    // api/admin/store/registries.rs): the list is operator input pointing at
-    // third-party catalogs of native code.
+    // `[{ "name": str, "url": str, "enabled": bool }]`, checked on every read: it is the
+    // operator's own input.
     m.core_only("moduleRegistries", json!([]));
     m.core_only("moduleCommunityRegistry", json!(false));
 }
@@ -112,10 +110,8 @@ fn declared() -> Declared {
     // emit no FS events). `-1` = `KROMA_WATCH_INTERVAL` or 300s, `0` = FS events only.
     m.module_declared("watchAutoScan", json!(true));
     m.module_declared("watchIntervalSecs", json!(-1));
-    // On, and an operator turns it off in Admin -> General -> Privacy. What it
-    // sends, and why this is legitimate interest rather than consent, is
-    // docs/anonymous-stats-gdpr.md. The two below are the detail blocks the base
-    // switch carries, each droppable on its own and each silent without it.
+    // On until the operator turns it off in Admin, General, Privacy. What it sends and why:
+    // docs/anonymous-stats-gdpr.md. The two below drop a block of detail each.
     privacy_keys(&mut m);
     backup_keys(&mut m);
     m.minted("update.status");
@@ -243,10 +239,8 @@ fn declared() -> Declared {
     // then left alone: rotating it invalidates every subscribed browser.
     m.module_declared("notifications.vapid.publicKey", json!(""));
     m.core_only("notifications.vapid.privateKey", json!(""));
-    // Apple/Google only accept keys they issued to whoever PUBLISHES the app, so
-    // these normally arrive with the build (`KROMA_APNS_*` /
-    // `KROMA_FCM_SERVICE_ACCOUNT`); the rows are the fallback for a fork shipping
-    // its own app. Empty = that platform's push stays off.
+    // Apple and Google accept only the keys of who publishes the app, so they come with the build.
+    // The rows are for a fork that ships its own.
     m.core_only("notifications.apns.keyP8", json!(""));
     m.core_only("notifications.apns.keyId", json!(""));
     m.core_only("notifications.apns.teamId", json!(""));

@@ -1,10 +1,3 @@
-// The native playback backend (Apple TV, Android TV, Samsung Tizen): expo-video
-// is the platform player (AVPlayer on tvOS, Media3/ExoPlayer on Android TV,
-// capi-media-player on Tizen), so this backend is one engine and the decision
-// collapses to "direct-play the original file, or ask the server to remux it".
-// See backend.web.ts for the browser half; the hook that drives playback never
-// learns which it got.
-
 import type { MediaItem } from '@kromatv/client/media';
 import {
   beyondDecoder,
@@ -20,9 +13,6 @@ import { ExpoVideoEngine } from '#tv/features/playback/player/expo-video-engine'
 import { VlcEngine } from '#tv/features/playback/player/vlc-engine';
 import { vlcAvailable } from '#tv/shared/playback/vlc-plane';
 
-// The video surface an engine renders to. Natively there is only one: a
-// <VideoView> that sits in the tree like any other view, which is why the chrome
-// can transform it into the settings card exactly as it does an in-page video.
 export type { Surface };
 
 export type Engine = 'expo-direct' | 'expo-remux' | 'vlc';
@@ -57,15 +47,10 @@ export function planEngine(
   playbackCapabilities?: PlaybackCapabilities,
 ): EnginePlan {
   const os = nativePlayerOs();
-  // A picture over this device's decoder ceiling can only arrive smaller than it
-  // left, so it takes the server path whatever else was asked for. This outranks
-  // the engine preference, VLC included: carrying your own decoders answers a
-  // codec the platform lacks, never a frame its hardware refuses, and libVLC's
-  // software fallback on a set that HAS a ceiling drops every frame it decodes.
+  // Before any preference, VLC included: decoders of its own answer a codec the platform lacks,
+  // not a frame its hardware refuses.
   const oversized = beyondDecoder(item, playbackCapabilities) != null;
-  // VLC is asked for by name only. It carries its own decoders, so it otherwise
-  // takes the original file: routing it through the remux would spend the
-  // server's CPU working around a limit this engine does not have.
+  // VLC carries its own decoders, so it takes the original file, by name only.
   if (!oversized && pref === 'vlc' && vlcAvailable()) {
     return {
       eng: 'vlc',
@@ -81,13 +66,10 @@ export function planEngine(
   return {
     eng,
     surface: 'video',
-    // The native players decode AC-3 / E-AC-3, so the server's master is
-    // stream-copied and the audio is never re-encoded (never 'transcode').
+    // The native players decode AC-3 and E-AC-3, so the master's audio is never encoded again.
     playbackMode: direct ? 'direct' : 'remux',
-    // A native build knows what it is running on; there is no user-agent to
-    // sniff (and no `navigator` at all).
+    // No user agent on native.
     deviceLabel: nativePlayerDevice(),
-    // `direct` is the only decision here, and `eng` already encodes it.
     rebuildKey: eng,
   };
 }

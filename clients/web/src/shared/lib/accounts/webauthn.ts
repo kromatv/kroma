@@ -1,6 +1,5 @@
-// Browser-side WebAuthn plumbing: the server speaks the webauthn-rs JSON shape
-// (binary fields as base64url), `navigator.credentials` speaks ArrayBuffers.
-// WebAuthn needs a secure context, so callers gate on `passkeysSupported()`.
+// The server speaks the webauthn-rs JSON shape, in base64url; `navigator.credentials` speaks
+// ArrayBuffers, in a secure context only.
 
 import type { WebAuthnCredential, WebAuthnOptions } from '@kromatv/client/accounts';
 import { z } from 'zod';

@@ -100,11 +100,8 @@ impl<M> Entry<M> {
 
 pub struct Grants<M> {
     map: Mutex<HashMap<String, Entry<M>>>,
-    // Tokens belonging to entries that left without anyone asking: swept by the
-    // TTL, or evicted. Every OTHER removal path hands its `Orphaned` back to the
-    // caller directly; these two have no caller to hand them to, and the tokens
-    // are real rows in SQLite that nothing else will ever delete. Drained by
-    // `take_orphans` from the HTTP layer, which knows how to delete them.
+    // Tokens of entries that left with nobody asking: they are rows in SQLite that nothing else
+    // deletes. `take_orphans` hands them to the HTTP layer.
     orphanage: Mutex<Vec<Orphaned>>,
     ttl_secs: i64,
     capacity: usize,
@@ -201,9 +198,6 @@ mod tests {
 
     #[test]
     fn a_request_swept_after_it_was_approved_surrenders_its_tokens() {
-        // The device was approved and then never came back: unplugged, or its
-        // wifi went. The tokens minted for it are real rows in SQLite, and
-        // losing the entry must not lose them.
         let g = grants();
         let (handle, _) = file(&g, "tv", seq_mint());
         assert!(g.authorize(&handle, |_| true, granted()));

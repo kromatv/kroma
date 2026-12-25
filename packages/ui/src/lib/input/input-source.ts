@@ -1,15 +1,6 @@
-// Which input is driving right now: a pointer sweeping the page, or keys
-// walking it.
-//
-// The reveal scrollers (lib/focus-scroll) ask at focus time. A control the
-// pointer just entered is already under the viewer's eyes, so scrolling it to
-// the pin line yanks the page out from under a cursor that has not moved - at
-// the screen's bottom edge this CASCADES, since the scroll parks a new control
-// under the pointer, which focuses and scrolls in turn. So the wheel counts as
-// the pointer too, and any key press re-arms the reveal.
-//
-// Host-owned listeners, web only: on a television there is no pointer and
-// this stays permanently false, which is the D-pad behaviour unchanged.
+// A control the pointer just entered is already in view: scrolling to it parks another one under
+// the cursor, which scrolls in turn. The wheel counts as the pointer, and any key arms the reveal
+// again.
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import { sharedLease } from '#ui/core/shared-lease';

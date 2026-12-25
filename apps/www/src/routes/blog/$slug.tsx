@@ -8,8 +8,7 @@ import { seo } from '#site/lib/seo';
 import { m } from '#site/paraglide/messages';
 
 export const Route = createFileRoute('/blog/$slug')({
-  // Returns only serializable metadata: the compiled MDX component is a
-  // function and cannot cross the SSR→client boundary.
+  // The compiled MDX component is a function, which cannot cross from the server to the browser.
   loader: ({ params }) => {
     const post = getPost(params.slug, getLocale());
     if (!post) {

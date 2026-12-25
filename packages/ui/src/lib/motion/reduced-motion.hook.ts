@@ -1,6 +1,3 @@
-// The OS setting natively, and `prefers-reduced-motion` in a browser, which is
-// what react-native-web answers this from.
-
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
@@ -20,8 +17,7 @@ export function useReducedMotion(): boolean {
         setReduced(on);
       }
     });
-    // react-native-web hands back nothing at all where there is no `matchMedia`
-    // to listen to, so the subscription is optional however it is typed.
+    // react-native-web gives nothing back where there is no `matchMedia`, whatever the type says.
     const listener = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
     return () => {
       live = false;

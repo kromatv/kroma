@@ -149,8 +149,6 @@ mod tests {
 
     #[test]
     fn a_matching_year_lifts_a_partial_title_over_the_bar() {
-        // Filenames drop or mangle subtitles constantly; the year is what makes
-        // the remainder trustworthy enough to accept.
         let q = Query {
             title: "Blade Runner",
             year: Some(2017),
@@ -161,10 +159,6 @@ mod tests {
 
     #[test]
     fn an_unrecognizable_title_is_rejected_even_on_an_exact_year() {
-        // TMDB sometimes answers through an alternative title we never see, so
-        // neither `title` nor `original_title` resembles the query. We choose to
-        // record a miss: a wrong poster is invisible and nothing downstream
-        // re-questions it, whereas a miss is visible and manually fixable.
         let q = Query {
             title: "Les Evades",
             year: Some(1994),
@@ -183,7 +177,6 @@ mod tests {
 
     #[test]
     fn pick_best_prefers_the_right_year_over_tmdb_ordering() {
-        // What TMDB returns first for "It" is not what the file is.
         let q = Query {
             title: "It",
             year: Some(1990),

@@ -1,5 +1,4 @@
-// The Metro mirror of `config.component.web.tsx`: a phone or TV has no address bar for
-// the router to write to.
+// Metro's half of `config.component.web.tsx`: a phone has no address bar to write to.
 
 import { KROMA_WORKBENCH } from '@kromatv/ui/workbench-config';
 import { defineWorkbench, memoryRouter } from '@kromatv/workbench';

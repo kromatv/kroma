@@ -9,10 +9,9 @@ use async_trait::async_trait;
 /// executes inside the module, which serves the `/_job/run/{key}` endpoint the
 /// core scheduler calls.
 pub struct ModuleJob<S> {
-    // `key` is dotted (`"acquisition.import"`) and doubles as DB key, URL segment
-    // and i18n base. `category` is one of `maintenance`, `library`,
-    // `recommendations`, `pipeline`, `acquisition`. `schedule` is cron,
-    // admin-overridable, `None` for manual-only.
+    // `key` is dotted (`"acquisition.import"`): the database key, the URL segment and the i18n
+    // base. `category` is `maintenance`, `library`, `recommendations`, `pipeline` or
+    // `acquisition`. `schedule` is cron, `None` for manual only.
     pub key: &'static str,
     pub category: &'static str,
     pub schedule: Option<&'static str>,
@@ -79,31 +78,18 @@ where
         job.run_with(host).await
     }
 
-    // Event topics this module wants delivered, as they appear in an event's
-    // `type`. Opt-in one topic at a time rather than by wildcard, because the bus
-    // carries high-rate traffic (playback progress) a module has no use for and
-    // each delivery is an HTTP call to its process.
-    //
-    // Without this a module could publish onto the bus and never hear it, so it
-    // could be called BY another module but never react to one.
+    // The topics this module wants, as they appear in an event's `type`. One by one: the bus
+    // carries playback progress, and each delivery is an HTTP call.
     fn events(&self) -> Vec<&'static str> {
         Vec::new()
     }
 
-    // One event this module subscribed to. `payload` is the whole event object
-    // including its `type`, because a module that subscribed to several topics
-    // dispatches on it.
-    //
-    // Delivery is best-effort and unordered: it is an HTTP call to this process,
-    // and a module that was restarting missed whatever fired meanwhile. Anything
-    // that must not be missed belongs in a job that reconciles state, not here.
+    // `payload` is the whole event, its `type` included. Best effort and in no order: a module
+    // that was restarting missed it, so what must not be missed belongs in a job.
     async fn on_event(&self, _host: S, _topic: String, _payload: serde_json::Value) {}
 
-    // Called when the module is enabled at runtime AND at boot for an
-    // already-enabled module. Awaited, not detached, so a slow start completes
-    // before a following disable can race it. Takes the state itself rather than
-    // an `Arc<dyn HostCtx>`, which would erase whatever the module declared
-    // beyond the base seam.
+    // Also called at boot for a module already enabled. Awaited, so a slow start ends before a
+    // disable that follows.
     async fn on_enable(&self, _host: S) {}
 
     // Called when the module is disabled at runtime AND at boot for a disabled

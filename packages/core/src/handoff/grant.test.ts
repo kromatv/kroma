@@ -1,6 +1,3 @@
-// Reading a refused grant. What matters here: the four endings stay four, and
-// the two a person can act on stay apart from the two they cannot.
-
 import { KromaApiError } from '@kromatv/client';
 import { describe, expect, it } from 'vitest';
 import { checkRetryable, grantRefusal } from './grant';
@@ -20,8 +17,6 @@ describe('reading a refusal', () => {
   });
 
   it('reads the status and never the message', () => {
-    // The server localizes before it answers, so the text is French on a French
-    // phone and matching on it would work in exactly one language.
     const french = new KromaApiError(403, 'POST /handoff/grant failed (403)', {
       error: 'Code incorrect',
     });
@@ -42,8 +37,6 @@ describe('what is worth another code', () => {
   });
 
   it('does not offer a retry once the beacon is spent', () => {
-    // A wrong code that burned the beacon and a television that stopped waiting
-    // are both final: another code cannot reach either.
     expect(checkRetryable('checkTooMany')).toBe(false);
     expect(checkRetryable('gone')).toBe(false);
   });

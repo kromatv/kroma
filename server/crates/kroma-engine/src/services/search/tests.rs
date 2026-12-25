@@ -151,8 +151,6 @@ fn a_show_title_returns_the_show_and_not_its_season_list() {
 
 #[test]
 fn an_episode_still_wins_when_the_query_names_it() {
-    // `show_title` is indexed so the show's name can narrow an episode search;
-    // the episode must still be the answer when its own title carries the query.
     let got = ids(
         &series_engine(),
         "house of the dragon a dance of dragons",
@@ -167,7 +165,6 @@ fn episodes_of_a_show_that_did_not_match_are_capped() {
     let episodes: Vec<MediaItem> = (1..=10)
         .map(|n| episode(&format!("e{n}"), "s1", "Breaking Bad", "Ozymandias"))
         .collect();
-    // No show document at all: the episodes are the only thing that can match.
     e.rebuild(&[], &[], &episodes).unwrap();
 
     assert_eq!(e.search("ozymandias", 24).len(), MAX_EPISODES_PER_SHOW);
@@ -262,7 +259,6 @@ fn blank_query_is_empty() {
 
 use crate::test_support::{seed_movie, test_state};
 
-// Store a localized row for `subject_id`, as the enrichment pass would.
 fn put_translation(
     state: &crate::state::SharedState,
     kind: &str,
@@ -283,11 +279,8 @@ fn put_translation(
         .unwrap();
 }
 
-// Give a movie its file title and the core metadata the indexer reads.
 fn seed_titled_movie(state: &crate::state::SharedState, id: &str, file_title: &str) {
     seed_movie(state, id);
-    // Titles here carry apostrophes on purpose (a French title is the point),
-    // so escape them the SQL way - in the literal as well as inside the JSON.
     let sql_title = file_title.replace('\'', "''");
     let meta = serde_json::json!({
         "tmdbId": 1,
@@ -310,14 +303,8 @@ fn seed_titled_movie(state: &crate::state::SharedState, id: &str, file_title: &s
 
 #[test]
 fn a_title_is_findable_in_a_language_the_household_did_not_enrich_in() {
-    // The whole point of indexing every stored language: a household enriching
-    // in French must still find a film by its English title, and vice versa.
-    // Without it, search silently depends on an admin's metadata-language
-    // setting.
-    // The two titles share NO word: an earlier version used "Le Fabuleux
-    // Destin d'Amélie Poulain" against "Amelie", and the search matched through
-    // the FILENAME (accent folding), so the test passed even with translations
-    // switched off entirely.
+    // The two titles share no word: with one in common, the search would match through the file's
+    // name.
     let state = test_state();
     seed_titled_movie(&state, "itm-1", "Le Fabuleux Destin de Poulain");
     put_translation(
@@ -334,14 +321,11 @@ fn a_title_is_findable_in_a_language_the_household_did_not_enrich_in() {
         Some("itm-1"),
         "the English title was not indexed",
     );
-    // ...and the filename title still matches.
     assert_eq!(top_id(&state.search, "Fabuleux").as_deref(), Some("itm-1"));
 }
 
 #[test]
 fn a_localized_overview_and_genre_are_searchable_too() {
-    // Not just titles: someone searching a genre or a phrase from the synopsis
-    // in their own language should land on the title.
     let state = test_state();
     seed_titled_movie(&state, "itm-1", "Amélie");
     put_translation(
@@ -369,8 +353,6 @@ fn a_localized_overview_and_genre_are_searchable_too() {
 
 #[test]
 fn a_translation_that_matches_the_filename_does_not_become_an_alt_title() {
-    // Storing the same string twice would double its weight and let a title
-    // outrank a better match purely for having been enriched.
     let state = test_state();
     seed_titled_movie(&state, "itm-1", "Amelie");
     put_translation(
@@ -382,13 +364,11 @@ fn a_translation_that_matches_the_filename_does_not_become_an_alt_title() {
     );
 
     state.search.reindex_from_db(&state.db).unwrap();
-    // Still findable - the point is only that it was not indexed twice.
     assert_eq!(top_id(&state.search, "Amelie").as_deref(), Some("itm-1"));
 }
 
 #[test]
 fn a_catalogue_with_no_translations_still_indexes() {
-    // The common case before any enrichment has run.
     let state = test_state();
     seed_titled_movie(&state, "itm-1", "Amelie");
     state.search.reindex_from_db(&state.db).unwrap();

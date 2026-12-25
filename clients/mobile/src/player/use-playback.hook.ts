@@ -16,9 +16,7 @@ export interface PlayedSource {
   offline?: DownloadEntry;
 }
 
-// The account's language decides the track a stream opens on (as on the
-// television). A download keeps the file's own: its ordinals are the native
-// player's business.
+// A download's ordinals are the native player's business.
 function openingAudio({ item, localUri }: PlayedSource, language: string | null | undefined) {
   return localUri ? 0 : (preferredAudioIndex(audioTracksOf(item), language) ?? 0);
 }

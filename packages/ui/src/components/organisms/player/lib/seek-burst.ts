@@ -1,16 +1,14 @@
 import type { SeekPress } from '../hooks/use-seek-nudge.hook';
 
 const TAP_STEP = 10;
-// Sized so the first repeat of a hold covers about as much ground as a tap;
-// any less and holding would be slower than tapping repeatedly.
+// So the first repeat of a hold moves about as far as a tap.
 const HOLD_BASE = 120;
 const HOLD_GROWTH = 4;
-// So even a long hold on a long film stays steerable.
+// Keeps a long hold on a long film steerable.
 const HOLD_MAX = 1800;
-// Well above a remote's repeat interval (~100 ms) and well below the pace of
-// deliberate presses, which must stay exactly TAP_STEP apiece.
+// Above a remote's repeat interval (about 100 ms), below the pace of deliberate presses.
 const REPEAT_MS = 300;
-// Clamp on the gap between two repeats, so a stalled frame cannot jump.
+// A stalled frame must not jump.
 const MAX_TICK_S = 0.25;
 
 /** A run of presses that will land as one seek, from `origin` to `target`. */
@@ -34,8 +32,6 @@ interface Press {
 
 type Step = Pick<Burst, 'target' | 'startedAt' | 'rate'>;
 
-// A gap, or a change of direction, is a new gesture: the ramp restarts so
-// reversing out of a fast scrub is immediately precise again.
 function isRepeat(run: Burst, { dir, press, now }: Press): boolean {
   return press === 'hold' && run.dir === dir && now - run.lastAt <= REPEAT_MS;
 }

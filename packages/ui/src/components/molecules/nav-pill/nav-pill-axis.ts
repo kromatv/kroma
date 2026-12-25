@@ -1,7 +1,6 @@
 import { PanResponder, type PanResponderInstance } from 'react-native';
 import type { LensRect, NavPillOrientation, SlideTarget } from './nav-pill-context';
 
-// Inside the slop a touch is a tap and belongs to the item's own pressable.
 const SLIDE_SLOP = 8;
 
 /** The part of a pan gesture a capsule's slide reads. */

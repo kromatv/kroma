@@ -1,5 +1,3 @@
-// Presentation only; auth calls and phase switching stay in sign-in.
-
 import {
   DEFAULT_SIGN_IN_METHODS,
   type SignInButton,
@@ -47,9 +45,6 @@ export function PinPhase({
   return (
     <OnboardingBox>
       <IdentityHeader identity={identity} subtitle={t('auth.pinRequired')} />
-      {/* The column stretches its children (the phases below hand it
-          full-width fields), so the code row has to size to its slots and
-          centre itself under the avatar rather than sit against the margin. */}
       <OtpField.Root
         self="center"
         maxLength={4}

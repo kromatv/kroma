@@ -1,7 +1,5 @@
-// The headings carry the direction read off the QUERY rather than off
-// `column.getIsSorted()`. A table instance keeps one identity for its whole
-// life, so a heading read through it is a heading the React Compiler caches at
-// mount and never recomputes, which is a frozen sort indicator on screen.
+// The direction is read off the query: a table keeps one identity, so the React Compiler would
+// keep a heading read from it as it was at first.
 
 import {
   type ColumnDef,

@@ -21,8 +21,8 @@ export function nativePositionSec(core: EngineCore, player: VideoPlayer): number
   }
 }
 
-// A file seeks natively anywhere; a master only from its anchor to a little past
-// the playhead, further than which the server may not have written it yet.
+// A master seeks from its anchor to a little past the playhead: the server may not have written
+// more.
 function seeksNatively(core: EngineCore, absSec: number): boolean {
   return (
     core.mode === 'direct' ||
@@ -47,7 +47,6 @@ export function seekTo(rig: EngineRig, durSec: number, absSec: number): void {
   show({ cur: target });
 }
 
-// A download carries every track, so the native player switches in place.
 function setNativeAudio({ player, core, show }: EngineRig, audioIndex: number): void {
   const audioTrack = player.availableAudioTracks[audioIndex];
   if (audioTrack) {

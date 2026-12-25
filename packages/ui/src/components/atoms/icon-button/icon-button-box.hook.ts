@@ -11,7 +11,6 @@ const FROSTED: ReadonlySet<IconButtonVariant> = new Set(['glass', 'scrim', 'dang
 
 const boxes = new Map<string, ViewStyle>();
 
-// One object per box, shared by every button that asks for the same one.
 function boxOf(side: number, radius?: Radius): ViewStyle {
   const key = `${side}:${radius ?? ''}`;
   const known = boxes.get(key);

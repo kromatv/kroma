@@ -1,14 +1,4 @@
 // @vitest-environment jsdom
-//
-// The gamepad -> TV key bridge.
-//
-// The whole design is that nothing downstream knows a gamepad exists: the nav
-// and the player already listen for `keydown`/`keyup` on `window`, so this
-// polls the pad and dispatches the matching synthetic events. What is worth
-// pinning is the HOLD behaviour, because both halves of it are felt rather than
-// seen. A d-pad held down has to auto-repeat or a long list cannot be walked;
-// Enter held down must NOT, or one press selects several times. And every press
-// needs its `keyup`, because that is what commits a seek when the user lets go.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startGamepadBridge } from './gamepad';
@@ -49,8 +39,7 @@ function livePad() {
   };
 }
 
-// A button is only decoded once it has been seen at rest, so every press test
-// has to calibrate first.
+// A button is decoded only once it has been seen at rest.
 function calibrate() {
   tick();
   keys = [];
@@ -73,9 +62,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  // Removed, not merely re-added: window outlives the test, so a listener left
-  // behind records every later test's events too and each assertion sees the
-  // right key followed by a growing tail of duplicates.
+  // `window` outlives the test, and so does a listener left on it.
   window.removeEventListener('keydown', record);
   window.removeEventListener('keyup', record);
   vi.unstubAllGlobals();
@@ -87,14 +74,11 @@ describe('startGamepadBridge', () => {
   it('is a no-op where the Gamepad API does not exist', () => {
     vi.stubGlobal('navigator', {});
     const stop = startGamepadBridge();
-    // A stopper is still returned, so the caller needs no capability check.
     expect(typeof stop).toBe('function');
     expect(() => stop()).not.toThrow();
   });
 
   it('ignores a button already held when the pad connects', () => {
-    // A pad that reports a stuck button at connect must not walk the menu. The
-    // button is decoded only after it has been seen released at least once.
     setPads(pad([DPAD_UP]));
     startGamepadBridge();
     tick();
@@ -108,8 +92,6 @@ describe('startGamepadBridge', () => {
     calibrate();
     live.set(pad([DPAD_UP]));
     tick();
-    // ArrowUp, not some gamepad-shaped event: nothing downstream knows a pad
-    // was involved.
     expect(names()).toContain('keydown:ArrowUp');
   });
 
@@ -136,8 +118,6 @@ describe('startGamepadBridge', () => {
     tick(REPEAT_DELAY_MS - 50);
     expect(names()).toEqual([]);
 
-    // Past the delay the repeats start, and they are marked as repeats so a
-    // listener can tell them from a deliberate second press.
     tick(100);
     expect(names()).toEqual(['keydown:ArrowUp*']);
 
@@ -153,8 +133,6 @@ describe('startGamepadBridge', () => {
     live.set(pad([A]));
     tick();
     keys = [];
-    // Enter is not repeatable: one press must select once, not once per frame
-    // for as long as a thumb rests on the button.
     tick(REPEAT_DELAY_MS + REPEAT_EVERY_MS * 5);
     expect(names()).toEqual([]);
   });
@@ -180,8 +158,6 @@ describe('startGamepadBridge', () => {
     keys = [];
     live.set(null);
     tick();
-    // Unplugging mid-press must not leave the nav believing a direction is
-    // still down.
     expect(names()).toEqual(['keyup:ArrowUp']);
   });
 
@@ -281,7 +257,6 @@ describe('startGamepadBridge', () => {
     tick();
     keys = [];
     stop();
-    // The loop is cancelled: no further frame was scheduled.
     expect(frame).toBeNull();
   });
 

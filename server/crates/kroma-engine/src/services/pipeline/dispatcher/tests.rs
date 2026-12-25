@@ -7,13 +7,10 @@ use crate::test_support::test_state;
 #[test]
 fn pending_count_sums_pending_and_running() {
     let pool = test_pool();
-    // An empty ledger for a stage counts zero.
     assert_eq!(pending_count(&pool, "probe").unwrap(), 0);
-    // Freshly-enqueued tasks are pending, so they are counted.
     db::pipeline::enqueue(&pool, "probe", "file", "f1", 100, now_ms()).unwrap();
     db::pipeline::enqueue(&pool, "probe", "file", "f2", 100, now_ms()).unwrap();
     assert_eq!(pending_count(&pool, "probe").unwrap(), 2);
-    // A different stage's queue is independent.
     assert_eq!(pending_count(&pool, "metadata").unwrap(), 0);
 }
 
@@ -86,12 +83,10 @@ fn a_drain_cancelled_while_parked_stops_rather_than_waiting_for_the_hold() {
     );
 }
 
-// Subjects the synthetic stage reports, and the ids it was asked to
-// process. Statics because `Stage` holds plain `fn` pointers, not closures.
+// Statics, because `Stage` holds plain `fn` pointers.
 static SUBJECTS: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
 static PROCESSED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 static FAIL_ON: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
-// One drain at a time: the statics above are shared state.
 static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn enumerate_static(_state: &SharedState) -> Result<Vec<(String, String)>> {
@@ -116,7 +111,6 @@ const TEST_STAGE: Stage = Stage {
     process: process_static,
 };
 
-// Set the subject set, drain once, and return the ids that were processed.
 fn drain(state: &SharedState, subjects: &[(&str, &str)]) -> Vec<String> {
     *SUBJECTS.lock().unwrap() = subjects
         .iter()
@@ -147,18 +141,12 @@ fn a_drain_processes_every_subject_once_and_then_stops() {
     *FAIL_ON.lock().unwrap() = None;
 
     assert_eq!(drain(&state, &[("a", "v1"), ("b", "v1")]), ["a", "b"]);
-    // A second drain with the same signatures has nothing to do - that is
-    // what makes the pipeline cheap to re-run on a schedule.
     assert!(drain(&state, &[("a", "v1"), ("b", "v1")]).is_empty());
-    // A changed signature re-queues only that subject.
     assert_eq!(drain(&state, &[("a", "v2"), ("b", "v1")]), ["a"]);
 }
 
 #[test]
 fn a_task_left_running_by_a_dead_drain_is_reclaimed() {
-    // One-run-per-key means a `running` row here was stranded by a drain that
-    // died mid-batch; `reconcile` never touches those, so without this reclaim
-    // the subject would silently never reprocess.
     let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let state = test_state();
     *FAIL_ON.lock().unwrap() = None;
@@ -172,8 +160,6 @@ fn a_task_left_running_by_a_dead_drain_is_reclaimed() {
 
 #[test]
 fn a_subject_that_left_the_set_is_dropped_from_the_ledger() {
-    // Otherwise a deleted title's task sits pending forever and every drain
-    // re-attempts a subject that no longer exists.
     let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let state = test_state();
     *FAIL_ON.lock().unwrap() = None;
@@ -191,8 +177,6 @@ fn a_subject_that_left_the_set_is_dropped_from_the_ledger() {
 
 #[test]
 fn a_failing_subject_is_recorded_and_does_not_stop_the_others() {
-    // One bad file must not abandon the rest of the batch, and the failure
-    // has to be visible in the ledger rather than just retried forever.
     let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let state = test_state();
     *FAIL_ON.lock().unwrap() = Some("bad".to_string());

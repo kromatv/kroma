@@ -11,14 +11,12 @@ import { useTrackGesture } from '../track-gesture.hook';
 interface SeekPointerOptions {
   segs: readonly TrackSegment[];
   dur: number;
-  /** The second the bar stands on while it has the focus, null without it. */
   focusedAt: number | null;
   onScrub: (sec: number) => void;
   onScrubCommit: () => void;
 }
 
 interface SeekPointer {
-  /** The second a finger, a cursor or the remote points at, null while none does. */
   sec: number | null;
   track: DragTrack;
   handlers: ViewProps;

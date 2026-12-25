@@ -1,6 +1,4 @@
-// This device's LAN IPv4 for subnet-scan discovery. expo-network is a native
-// module; binaries built before it exists must not crash at import time
-// (expo-router loads every route at boot), hence the guarded lazy require.
+// expo-network is a native module, and a binary from before it must not crash at import.
 
 function localIpProvider(): (() => Promise<string | null>) | null {
   try {

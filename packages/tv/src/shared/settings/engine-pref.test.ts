@@ -43,8 +43,7 @@ async function fresh(storage: unknown) {
 }
 
 describe('getEnginePref / setEnginePref', () => {
-  // The pref reads storage on every get until this session picks an engine, so
-  // each test imports a fresh module instance to reset that choice.
+  // The preference reads storage until an engine is picked, so each test loads it afresh.
   it('defaults to auto when nothing is stored', async () => {
     const m = await fresh(fakeStorage());
     expect(m.getEnginePref()).toBe('auto');

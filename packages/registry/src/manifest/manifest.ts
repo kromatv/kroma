@@ -1,13 +1,5 @@
-// The manifest contract, by version.
-//
-// Each published version keeps its definition here rather than being edited in
-// place, because its JSON Schema stays served at a pinned URL forever: a third
-// party that validated against `/schemas/2/manifest.json` must keep getting the
-// schema it pinned, not whatever the contract became. Adding v3 is a new file
-// beside this one, a line in `MANIFEST_SCHEMAS`, and a bump below -- for a
-// change that BREAKS a reader. A new optional field is not one: a reader that
-// predates it sees the same manifest minus a capability, which is what an
-// optional field is for.
+// A published version is never edited: its JSON Schema stays served at a pinned URL. v3 was a new
+// file, a line in `MANIFEST_SCHEMAS` and a bump below. A new optional field needs none of it.
 
 import type { z } from 'zod';
 import { Manifest as V2 } from './v2.ts';

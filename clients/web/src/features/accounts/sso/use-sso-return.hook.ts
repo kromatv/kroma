@@ -22,8 +22,6 @@ function flowBegunHere({ flow, code }: SsoAddress) {
   return flow && code && tabFlowStore.load(flow) ? { flow, code } : null;
 }
 
-/** Where the end of a flow takes the person: into their session, back to the
- * page that asked for it, or nowhere, with the ending to tell them. */
 function useArrival() {
   const { enter } = useAuth();
   const navigate = useNavigate();

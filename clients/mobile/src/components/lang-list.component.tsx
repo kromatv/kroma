@@ -76,7 +76,7 @@ function LangRow({ choice, active, ruled, height, onPress }: Readonly<LangRowPro
 }
 
 const s = styles({
-  // @gorhom applies its own flex on Android only; on iOS the list overflows the sheet without it.
+  // @gorhom flexes on Android only; on iOS the list overflows the sheet.
   box: { flex: true },
   list: { px: spacing.sm },
   row: {

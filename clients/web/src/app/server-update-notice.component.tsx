@@ -5,10 +5,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
-/** Reads cached server discovery; this never starts a check or an install.
- * The Updates page requires settings.manage, so only those admins see it.
- * Use the same query as Admin to share refreshes and immediate post-update state.
- */
 function useServerUpdateNotice() {
   const { user, client } = useAuth();
   const allowed = !!user && hasPermission(user, 'settings.manage');

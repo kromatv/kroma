@@ -47,9 +47,7 @@ pub fn beat_for(
     )
 }
 
-// The log only takes a session that played, so a fixture has to beat twice
-// with time between: one beat opens the session, the rewind and the second
-// fold that interval into its playing time.
+// The log takes a session that played: the second beat, some time after the first, counts it.
 pub fn played_for(reg: &Registry, id: &str, secs: u64, item: Option<&MediaItem>) {
     beat_apart(reg, id, secs, item, |pos| ping(id, pos, "playing"));
 }

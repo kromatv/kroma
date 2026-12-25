@@ -19,10 +19,8 @@ describe('the remotes driving this TV', () => {
   it('reports only the ones that just arrived', () => {
     const store = createCastControllerStore();
     expect(store.setCastControllers([remote('a')])).toEqual([remote('a')]);
-    // The row came again because something else about the set changed.
     expect(store.setCastControllers([remote('a'), remote('b')])).toEqual([remote('b')]);
     expect(store.setCastControllers([remote('a'), remote('b')])).toEqual([]);
-    // One left; the other is not news.
     expect(store.setCastControllers([remote('b')])).toEqual([]);
   });
 
@@ -62,8 +60,6 @@ describe('the remotes driving this TV', () => {
     store.setCastUplink(null);
     store.kickCastController(ControllerId.parse('a'));
     expect(send).not.toHaveBeenCalled();
-    // The server dropped this receiver with its socket, so the same remote
-    // coming back is a fresh arrival - and worth announcing again.
     expect(store.setCastControllers([remote('a')])).toEqual([remote('a')]);
   });
 });

@@ -1,7 +1,5 @@
 import type { SessionStorage } from '@kromatv/client';
 import { createContext } from 'react';
-// User-selectable playback engine: a manual override of the automatic
-// `selectEngine` decision, persisted per device.
 
 import { isTizenRuntime } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';

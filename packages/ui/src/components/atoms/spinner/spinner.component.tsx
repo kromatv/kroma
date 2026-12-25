@@ -51,7 +51,6 @@ const arcOf = (arc: number, paint: string, scope: StyleScope) =>
 function Spinner({ size = 28, thickness, color, label }: Readonly<SpinnerProps>) {
   const scope = useStyleScope();
 
-  // Off the JS thread on every platform.
   const spin = useLoop('spin', SPIN_MS);
   const arc = thickness ?? Math.max(MIN_THICKNESS, Math.round(size / 10));
   const paint = color ?? 'accent';

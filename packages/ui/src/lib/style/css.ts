@@ -1,5 +1,5 @@
-// CSS features React Native supports under an `experimental_` prefix (native)
-// but that react-native-web exposes under their plain CSS name. See css.web.ts.
+// React Native has these under an `experimental_` prefix, react-native-web under their CSS name
+// (css.web.ts).
 
 import type { ViewStyle } from 'react-native';
 

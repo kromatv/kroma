@@ -68,7 +68,7 @@ export const NotificationAction = z.object({
   href: z.string(),
   method: z.string().optional(),
   style: ActionStyle.default('default'),
-  /** What the button says it does, when it is one of the common verbs. */
+  /** What the button does, when it is one of the common verbs. */
   verb: z.string().optional(),
 });
 export type NotificationAction = z.infer<typeof NotificationAction>;
@@ -107,27 +107,22 @@ export const Notification = z.object({
   body: z.string(),
   subject: NotificationSubject.optional(),
   actor: NotificationActor.optional(),
-  /** The event's own facts, parsed per event by `notificationData`: an event
-   * this client does not know keeps its object unread. */
+  /** Read per event by `notificationData`: an event this client does not know keeps it unread. */
   data: z.record(z.string(), z.unknown()).optional(),
   link: z.string().optional(),
   imageUrl: z.string().optional(),
   actions: z.array(NotificationAction).default([]),
   read: z.boolean(),
-  /** Set once the subject no longer needs anyone. A settled row carries no
-   * actions and says who settled it. */
+  /** Nobody is needed any more: no actions, and it says who settled it. */
   resolved: z.boolean().default(false),
   resolvedBy: NotificationActor.optional(),
-  /** When the row stops asking anything, in epoch milliseconds. Past it the
-   * server reads the row settled and refuses a press. */
+  /** In epoch milliseconds. Past it the server refuses a press. */
   expiresAt: z.number().optional(),
   interruption: Interruption.optional().catch(undefined),
-  /** Emissions this row stands for. A server built before folding sends none,
-   * which reads as the `1` an unfolded row has. */
+  /** How many emissions this row stands for. */
   count: z.number().default(1),
   createdAt: z.number(),
-  /** The latest emission. With `createdAt` it gives the span a folded row
-   * reads as; absent, it is `createdAt`. */
+  /** The latest emission. Absent, it is `createdAt`. */
   updatedAt: z.number().optional(),
   /** What a repeat of this row collapses onto on a device. */
   groupKey: z.string().optional(),

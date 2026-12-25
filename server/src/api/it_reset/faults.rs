@@ -13,7 +13,6 @@ const FUTURE: i64 = 9_999_999_999;
 
 const CODE: &str = "CODE1234";
 
-// The link `tok`, good for whoever types `CODE` with it.
 fn mint(t: &TestApp, user_id: &str) {
     let code = auth::hash_password(CODE);
     db::create_reset(&t.state.db, "tok", user_id, &code, user_id, FUTURE).expect("mint a reset");
@@ -32,7 +31,6 @@ async fn a_good_link_whose_account_cannot_be_read_greets_nobody() {
     assert_eq!(body["username"], json!(null));
 }
 
-// What a good link and its code are answered while `trigger` is in the way.
 async fn redeemed_under(trigger: &str) -> StatusCode {
     let t = test_app();
     let (uid, _) = t.member_with("bea", "old-password");

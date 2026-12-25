@@ -1,14 +1,4 @@
 // @vitest-environment jsdom
-//
-// Theme playback on the web half.
-//
-// What makes this worth pinning is that every failure mode here is SILENT and
-// long-lived. The element loops, so a fade-out that never reaches `pause()`
-// leaves a series theme playing under the next page forever - the cleanup path
-// deliberately uses its own interval for exactly that reason, and nothing but a
-// test proves it still does. The mute preference is read from device storage
-// rather than from React state, so a hook that trusted its own state would keep
-// playing for a user who muted it on another page.
 
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,7 +6,6 @@ import { FADE_IN_MS, FADE_OUT_MS, TARGET_VOLUME } from '#ui/lib/theme-audio';
 import { memoryStorage } from '#ui/map-store.fixture';
 import { useThemeAudio } from './theme-audio.hook';
 
-/** The slice of HTMLAudioElement the hook drives. */
 interface FakeAudio {
   src: string;
   loop: boolean;
@@ -29,10 +18,7 @@ interface FakeAudio {
 
 let created: FakeAudio[] = [];
 
-/** `new Audio(src)` as a plain FUNCTION: `new` on a function that returns an
- *  object yields that object, which is what lets each construction be captured.
- *  A class returning from its constructor does the same thing while reading as
- *  a mistake, and an arrow cannot be `new`ed at all. */
+/** A function: `new` on one that returns an object gives that object. */
 function stubAudio(playImpl: () => unknown = () => Promise.resolve()) {
   vi.stubGlobal('Audio', function AudioStub(src: string) {
     const a: FakeAudio = {
@@ -54,9 +40,6 @@ function stubAudio(playImpl: () => unknown = () => Promise.resolve()) {
   });
 }
 
-/** The element from the nth `new Audio()`. Asserted rather than indexed:
- *  `noUncheckedIndexedAccess` types a bare index as possibly-undefined, and a
- *  test that quietly skipped its assertions would be worse than one that fails. */
 function audioAt(i = 0): FakeAudio {
   const a = created[i];
   if (!a) {
@@ -69,8 +52,7 @@ const MUTE_KEY = 'kroma.theme.muted';
 
 beforeEach(() => {
   created = [];
-  // shouldAdvanceTime, because the hook's effects settle on real microtasks
-  // while its fades run on interval ticks; plain fake timers deadlock waitFor.
+  // `waitFor` polls on timers that plain fake ones freeze.
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
 
@@ -97,8 +79,6 @@ describe('useThemeAudio', () => {
     const a = audioAt();
     expect(a.src).toBe('http://x/theme.mp3');
     expect(a.loop).toBe(true);
-    // Starts SILENT: the fade is the feature, and a theme that begins at full
-    // volume is the bug it exists to prevent.
     expect(a.volume).toBe(0);
     expect(a.play).toHaveBeenCalled();
 
@@ -138,8 +118,6 @@ describe('useThemeAudio', () => {
     const { result } = renderHook(() => useThemeAudio('http://x/theme.mp3'));
 
     expect(result.current.muted).toBe(true);
-    // The element still exists - the toggle has to be able to start it - but
-    // nothing was played.
     expect(audioAt().play).not.toHaveBeenCalled();
   });
 
@@ -148,8 +126,7 @@ describe('useThemeAudio', () => {
     stubAudio(() => Promise.reject(new Error('NotAllowedError')));
     renderHook(() => useThemeAudio('http://x/theme.mp3'));
 
-    // A rejected play() must not surface: autoplay-with-sound is blocked by
-    // default in every browser and is expected, not exceptional.
+    // Every browser blocks autoplay with sound.
     await act(async () => {
       await Promise.resolve();
       vi.advanceTimersByTime(FADE_IN_MS);
@@ -163,7 +140,6 @@ describe('useThemeAudio', () => {
     renderHook(() => useThemeAudio('http://x/theme.mp3'));
     const a = audioAt();
 
-    // Simulate the browser having refused: the element is paused again.
     a.paused = true;
     a.play.mockClear();
     await act(async () => {
@@ -192,8 +168,6 @@ describe('useThemeAudio', () => {
     stubAudio();
     const { result } = renderHook(() => useThemeAudio('http://x/theme.mp3'));
 
-    // Let the fade-in finish first, so the mute below starts from a settled
-    // volume rather than from wherever the ramp happened to be.
     await act(async () => {
       await Promise.resolve();
       vi.advanceTimersByTime(FADE_IN_MS);
@@ -205,9 +179,6 @@ describe('useThemeAudio', () => {
     expect(result.current.muted).toBe(true);
     expect(store.get(MUTE_KEY)).toBe('1');
 
-    // Muting fades to silence and PAUSES - a loop left running at volume 0 is
-    // still a decoded audio stream. Advanced past the fade rather than exactly
-    // to it: the assertion is about the resting state, not the tick count.
     await act(async () => {
       vi.advanceTimersByTime(1000);
     });
@@ -247,7 +218,6 @@ describe('useThemeAudio', () => {
     });
     unmount();
 
-    // The element loops. Reaching pause() is the entire point of the cleanup.
     await act(async () => {
       vi.advanceTimersByTime(FADE_OUT_MS);
     });
@@ -263,9 +233,6 @@ describe('useThemeAudio', () => {
     });
     const first = audioAt(0);
 
-    // Swap themes PART WAY through the first fade-in. The cleanup owns a private
-    // interval precisely so the new theme's fade cannot cancel it: sharing one
-    // ref left the old <audio loop> playing forever.
     await act(async () => {
       vi.advanceTimersByTime(FADE_IN_MS / 3);
       rerender({ url: 'http://x/two.mp3' });

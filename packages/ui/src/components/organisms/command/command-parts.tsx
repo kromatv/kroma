@@ -1,6 +1,4 @@
 import { typeSpec as textRoles } from '#ui/core/tokens';
-// The palette's parts: the field, the list, the face when nothing matches, and
-// the row of hints under it.
 
 import type { ReactNode } from 'react';
 import { ScrollView, useWindowDimensions } from 'react-native';
@@ -51,9 +49,7 @@ function Input({ placeholder, listPlaceholder, label = 'Search' }: Readonly<Comm
             physicalKeyboard
             autoFocus
             icon={page ? undefined : 'search'}
-            // The sheet is the shell here: the palette opens focused, and a
-            // fill, an edge or a ring on this row would outline a box the
-            // dialog's own corners clip.
+            // No fill, edge or ring: the dialog's own corners would clip them.
             flat
             ps={6}
             pe={0}

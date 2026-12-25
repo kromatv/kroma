@@ -49,11 +49,8 @@ export function createFocusMirror(pointerDriving: () => boolean) {
     }
   }
 
-  /**
-   * Hands the document's focus to the control the navigator just focused, so a
-   * screen reader announces what the ring is on. A move the pointer drove gives
-   * the focus back to the page instead, and a field holding the caret keeps it.
-   */
+  /** Moves the document's focus to the control under the ring, so a screen reader announces it. A
+   * move the pointer drove gives it back to the page, and a field with the caret keeps it. */
   function mirrorFocus(view: unknown): void {
     if (!isElement(view)) {
       return;
@@ -75,17 +72,12 @@ export function createFocusMirror(pointerDriving: () => boolean) {
     mirrored = view;
   }
 
-  /** Whether `element` is the control the navigator handed the document's focus to. */
   function isMirrored(element: unknown): boolean {
     return element != null && element === mirrored;
   }
 
-  /**
-   * Delivers `event`, a key pressed on the control the document's focus was handed
-   * to, from the page instead, where it arrived before the focus moved. For a
-   * surface that routes every key itself: the control's own key handling never
-   * runs, and the routing stays the one it was.
-   */
+  /** For a surface that routes every key itself: the key arrives from the page, as it did before
+   * the document's focus moved, and the control's own handling never runs. */
   function redeliverKey(event: KeyboardEvent): void {
     const target = event.target;
     if (!isElement(target) || target !== mirrored) {

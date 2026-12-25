@@ -52,8 +52,7 @@ export class CatalogStore<L extends string> {
       this.waiting.set(locale, read);
     }
     const expanded = expandRefs(withoutSchema(catalogs as Record<string, Catalog>), defaultLocale);
-    // Own copies, so a namespace landing later can be merged in place without
-    // writing into the objects the caller handed over.
+    // Copies, so a namespace that lands later never writes into the caller's objects.
     for (const [locale, catalog] of Object.entries(expanded)) {
       this.base[locale] = { ...catalog };
     }
@@ -69,9 +68,6 @@ export class CatalogStore<L extends string> {
     return this.chains.get(key) ?? this.build(key, locale, scope);
   }
 
-  // A catalog that is in the bundle but has not been read yet is read the
-  // first time a chain reaches its locale, the default locale's before it
-  // since a `$t()` reference may fall back there.
   private read(locale: string): void {
     const waiting = this.waiting.get(locale);
     if (!waiting) {

@@ -93,8 +93,7 @@ export const NAV_GROUPS: AdminNavGroup[] = [
     ],
   },
   {
-    // Section anchor: the acquisition module pages (Indexers, Downloads, ...)
-    // target `section: "acquisition"` and render here; no built-in items of its own.
+    // Empty here: the acquisition module's pages name this section.
     labelKey: 'admin.groupAcquisition',
     section: 'acquisition',
     items: [],
@@ -185,11 +184,6 @@ export interface AdminNavSection {
 
 const sectionOf = (item: ModuleNav): string => item.section ?? 'library';
 
-/**
- * The console's navigation for one viewer: the groups with something left in
- * them, and the module pages whose section names no group at all, which the
- * caller draws under a heading of its own.
- */
 function permitted(
   cap: AdminNavItem['cap'],
   allowed: (cap: Permission | null) => boolean,

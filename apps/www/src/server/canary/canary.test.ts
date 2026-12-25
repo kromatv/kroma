@@ -20,7 +20,6 @@ const artifact = (name: string, over: Partial<Artifact> = {}): Artifact => ({
   ...over,
 });
 
-// Every artifact a green push to main leaves behind, spelled as CI names them.
 const PUSH_ARTIFACTS = [
   artifact('kroma-tizen-tpk'),
   artifact('kroma-tizen-wgt'),

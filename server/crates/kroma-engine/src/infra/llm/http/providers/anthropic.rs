@@ -154,7 +154,6 @@ mod tests {
         assert_eq!(turn.tool_calls.len(), 1);
         assert_eq!(turn.tool_calls[0].id, "toolu_1");
         assert_eq!(turn.tool_calls[0].args["genre"], "Horror");
-        // Echoed assistant content preserves all blocks (text + tool_use).
         assert_eq!(turn.assistant_msg["role"], "assistant");
         assert_eq!(turn.assistant_msg["content"][1]["type"], "tool_use");
 

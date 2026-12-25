@@ -78,12 +78,7 @@ export function tsconfigPreset(
   return `${JSON.stringify(preset, null, 2)}\n`;
 }
 
-/** What the package installs: Vite, which the CLI drives and cannot bundle
- *  (its bundler is a native binary). Everything else the CLI runs on is
- *  bundled into `dist/cli.js`. The declarations name types from a few more
- *  packages (zod, TanStack's query and table); a module that has not
- *  installed one reads those as `any` under `skipLibCheck`, and the scaffold
- *  installs zod itself because every wire schema is one. */
+/** Vite's bundler is a native binary, so it cannot be bundled into `dist/cli.js`. */
 const RUNTIME = ['vite'];
 const TYPED: string[] = [];
 

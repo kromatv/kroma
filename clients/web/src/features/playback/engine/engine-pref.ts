@@ -1,8 +1,5 @@
-// The web player's manual engine override, persisted per device. `auto` lets
-// `selectEngine` decide (direct-play when it can, else the HLS master through
-// Shaka Player by default); `direct` forces the bare `<video src>`; `remux`
-// forces the master through hls.js instead of Shaka; `shaka` forces the master
-// through Shaka even for a direct-play-able file.
+// `remux` plays the HLS master through hls.js, `shaka` through Shaka, even for a file the browser
+// plays directly.
 
 export type WebEnginePref = 'auto' | 'direct' | 'remux' | 'shaka';
 

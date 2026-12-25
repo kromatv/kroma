@@ -31,7 +31,6 @@ fn builds_search_request_from_query() {
     let reqs = engine::build_requests(&def, &cfg, &query, &[2000, 5000]);
     assert_eq!(reqs.len(), 1);
     let r = &reqs[0];
-    // Keywords templated in, sort from config, freeleech off -> no &fl=1.
     assert_eq!(
         r.url,
         "https://tracker.example/browse.php?q=The%20Matrix%201999&sort=seeders"
@@ -61,8 +60,6 @@ fn freeleech_toggle_changes_path() {
 fn parses_rows_into_releases() {
     let def = definition::parse(HTML_DEF.as_bytes()).unwrap();
     let cfg = config();
-    // A crafted response body matching the fixture's selectors. The first row
-    // carries a freeleech badge (case switch -> downloadvolumefactor 0).
     let body = r#"
       <html><body>
       <table class="results">
@@ -107,17 +104,13 @@ fn parses_rows_into_releases() {
     );
     assert_eq!(first.seeders, Some(120));
     assert_eq!(first.leechers, Some(4));
-    // Category cell href -> regexp cat=(\d+) -> tracker id "1" -> Movies/HD 2040.
     assert_eq!(first.categories, vec![2040]);
-    // Freeleech badge present -> download volume factor 0.
     assert_eq!(first.download_volume_factor, Some(0.0));
     assert_eq!(first.upload_volume_factor, Some(1.0));
-    // Relative date parsed to a timestamp.
     assert!(first.published_at.as_deref().unwrap().contains('T'));
 
     let second = &releases[1];
     assert_eq!(second.title, "Some Show S01 720p");
     assert_eq!(second.categories, vec![5040]);
-    // No freeleech badge -> case default 1.
     assert_eq!(second.download_volume_factor, Some(1.0));
 }

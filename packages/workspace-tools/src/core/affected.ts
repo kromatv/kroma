@@ -1,7 +1,6 @@
 import { dependents, type Graph } from './graph';
 
-// The projects a changed path sits inside: the deepest owning directory wins, so
-// a change under clients/tizen/ is the tizen project, not a parent.
+// The deepest owning directory wins.
 export function directlyChanged(changedPaths: string[], graph: Graph): Set<string> {
   const hit = new Set<string>();
   for (const path of changedPaths) {
@@ -21,10 +20,6 @@ export function directlyChanged(changedPaths: string[], graph: Graph): Set<strin
   return hit;
 }
 
-// Every project that must be rebuilt/re-released for a set of changed paths: the
-// directly-changed ones, plus everything that (transitively) depends on them. A
-// dependency bump is a change to the dependency's project, so its dependents fall
-// out of this walk automatically.
 export function affected(changedPaths: string[], graph: Graph): Set<string> {
   const result = directlyChanged(changedPaths, graph);
   const reverse = dependents(graph);

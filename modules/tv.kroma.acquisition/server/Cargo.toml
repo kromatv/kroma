@@ -11,11 +11,12 @@ license = "AGPL-3.0-or-later"
 [dependencies]
 kroma = { path = "../../../server/crates/kroma", features = ["storage"] }
 kroma-module-sdk = { path = "../../../server/crates/kroma-module-sdk", features = ["requests"] }
-# The two shared libraries, linked rather than reached over a point: naming
-# renders one path per imported file and the release parser scores every release
-# of every search, so a localhost round trip per call would be slower than the
-# code it replaced.
+# The shared libraries, linked rather than reached over a point: naming renders
+# one path per imported file and the release parser scores every release of every
+# search, so a localhost round trip per call would be slower than the code it
+# replaced.
 kroma-naming = { path = "../../lib/naming" }
+kroma-recycle = { path = "../../lib/recycle" }
 kroma-scene = { path = "../../tv.kroma.scene/server" }
 anyhow = "1"
 serde = { version = "1", features = ["derive"] }

@@ -1,26 +1,13 @@
-// Legacy-engine CSS compat (old webOS: Chromium 53-94). A PostCSS plugin that
-// rewrites the modern CSS the design system emits into equivalents those
-// engines execute:
-//
-//  - flex `gap` (Chrome 84) -> a one-class rule keeps its gap and gains a
-//    marker the runtime shim (flex-gaps.ts) lays out by flex direction, which
-//    a stylesheet cannot know. Any other selector gets the negative-margin
-//    technique: the container pulls -gap/2 per axis, every child pushes +gap/2.
-//  - `aspect-ratio` (Chrome 88) -> a `::before` strut with percentage
-//    padding-bottom (resolves against width), which also centres in-flow
-//    children of flex tiles the way aspect-ratio does.
-//  - bare `display: grid` is dropped, since Chromium 53 ignores it anyway.
-//  - an absolutely positioned `<button>` pinned by opposite zero insets gets an
-//    explicit 100% size: before Chromium 88 a button's auto width fits its
-//    content even with `left` and `right` both set, so a pressable laid over a
-//    picture (the player stage, an up-next card) came out zero wide.
+// For webOS sets with Chromium 53 to 94. A flex `gap` (84) on one class is marked for the runtime
+// shim (flex-gaps.ts), which knows the direction; elsewhere it becomes margins. `aspect-ratio`
+// (88) becomes a strut. A <button> pinned by opposite zero insets gets a size of 100%, as before
+// 88 its auto width fits its content.
 
 import { type Declaration, type Plugin, type Root, type Rule, rule as cssRule } from 'postcss';
 import { GAP_MARKER } from '../gaps/gap-marker.ts';
 
 const RATIO = /(?=(\d+(?:\.\d+)?))\1\s*\/\s*(\d+(?:\.\d+)?)/;
 
-// Split a CSS value on top-level whitespace (never inside parentheses).
 function splitSpace(value: string): string[] {
   const parts: string[] = [];
   let depth = 0;
@@ -47,13 +34,11 @@ function splitSpace(value: string): string[] {
   return parts;
 }
 
-// Half of a CSS length as a calc(), sign '' (positive) or '-' (negative).
 function half(value: string, sign: '' | '-'): string {
   const inner = value.startsWith('calc(') && value.endsWith(')') ? value.slice(5, -1) : value;
   return `calc((${inner}) * ${sign}.5)`;
 }
 
-// All `--aspect-*`-style custom properties whose value is a `W / H` ratio.
 function collectRatioVars(root: Root): Map<string, string> {
   const map = new Map<string, string>();
   root.walkDecls(/^--/, (d) => {
@@ -83,8 +68,7 @@ function strutPercent(value: string, ratios: ReadonlyMap<string, string>): numbe
   return width === undefined ? null : Math.round((Number(height) / Number(width)) * 10000) / 100;
 }
 
-// `aspect-ratio: W/H` -> `S::before { padding-bottom: H/W% }` strut. A ratio
-// nothing resolves is left as written, and the compat check flags it.
+// A ratio nothing resolves is left as it is, and the compat check reports it.
 function shimAspect(root: Root, ratios: ReadonlyMap<string, string>): void {
   for (const decl of declsOf(root, 'aspect-ratio')) {
     const rule = decl.parent;
@@ -118,8 +102,7 @@ function gapsOf({ prop, value }: Declaration): Gaps {
   return [prop === 'column-gap' ? null : first, prop === 'row-gap' ? null : column];
 }
 
-// The marker matches nothing, and its one declaration keeps a minifier from
-// dropping it.
+// Matches nothing; its one declaration keeps a minifier from dropping it.
 function markGap(rule: Rule, [row, column]: Gaps): void {
   const marker = rule.cloneAfter({
     selectors: [`${rule.selector}[${GAP_MARKER}="${row ?? ''}|${column ?? ''}"]`],
@@ -135,8 +118,6 @@ function marginsFor([row, column]: Gaps, sign: '' | '-'): Array<{ prop: string; 
   );
 }
 
-// flex `gap` on any other selector -> container -gap/2 margins + a `S > *`
-// child rule with +gap/2.
 function marginGap(rule: Rule, decl: Declaration, gaps: Gaps): void {
   const childRule = rule.cloneAfter({
     selectors: rule.selectors.map((s) => `${s} > *`),
@@ -160,10 +141,8 @@ function shimGap(root: Root): void {
   }
 }
 
-// Drop bare `display: grid|inline-grid`. Chromium 53 ignores the declaration
-// anyway (the element stays block), so removing it just makes the 87/94 legacy
-// engines behave identically. Real grid LAYOUTS (grid-template*, grid-column,
-// ...) are not silently fixed - the compat check fails the build.
+// Chromium 53 ignores it, so without it 87 and 94 behave the same. A real grid layout fails the
+// compat check.
 function stripGridDisplay(root: Root): void {
   const grids = declsOf(root, 'display').filter(({ value }) =>
     /^(inline-)?grid$/.test(value.trim()),

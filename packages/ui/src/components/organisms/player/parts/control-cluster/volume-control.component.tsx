@@ -8,8 +8,6 @@ import { sv } from '#ui/core';
 import { NO_OUTLINE } from '#ui/lib/field/field-shell';
 import { VolumeRail } from './volume-rail.component';
 
-// The volume pill's wrapper isn't a kit atom (it holds a button AND a slider),
-// so its focus visuals live on the wrapper itself.
 const volumePill = sv({
   base: {
     bg: 'tint/12',
@@ -67,8 +65,7 @@ function Pill(props: Readonly<VolumeControlProps & { focused: boolean }>) {
   return (
     <Frost>
       <Box row align="center" shrink={0} h={size} radius="pill" overflow="hidden" style={pill}>
-        {/* Controlled at `false`: the PILL carries the focus visuals for the whole
-          control, but the button must still opt out of platform focus. */}
+        {/* `false`: the pill shows the focus, and the button stays out of the platform's. */}
         <IconButton
           variant="ghost"
           diameter={size}

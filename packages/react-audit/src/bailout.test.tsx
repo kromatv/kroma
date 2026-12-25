@@ -6,11 +6,7 @@ import { measure } from './react';
 
 afterEach(cleanup);
 
-// The case a small tree cannot show. React only clones the fibers it walks, so
-// a subtree it bails out of keeps the `alternate` and the `flags` it was born
-// with - for the whole life of the tree. Any reading that takes "no alternate"
-// for "mounted this commit" reports every one of these leaves as churn on every
-// commit, and the deeper the tree the louder it is.
+// React only clones the fibers it walks: a subtree it leaves keeps the flags it was born with.
 
 function Leaf({ label }: Readonly<{ label: string }>) {
   return <span>{label}</span>;

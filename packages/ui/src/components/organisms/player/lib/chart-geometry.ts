@@ -1,7 +1,3 @@
-// Geometry for the stats panel's live charts: pure maths, no React/SVG. The
-// window is RIGHT-ANCHORED with a fixed step, so the newest sample always sits
-// at the right edge instead of the axis drifting as history accumulates.
-
 export const CHART_WINDOW = 80;
 
 export interface ChartBox {
@@ -28,8 +24,7 @@ export interface Extent {
  */
 export function extentOf(series: readonly (readonly number[])[], reference?: number): Extent {
   let { min, max } = spanOf(series);
-  // The reference line (the buffer's low-water mark) has to fit inside the
-  // scale, or it draws off the chart at exactly the moment it matters.
+  // The reference line must fit the scale, or it leaves the chart when it matters most.
   if (reference != null && Number.isFinite(reference)) {
     min = Math.min(min, reference);
     max = Math.max(max, reference);

@@ -1,11 +1,5 @@
-// The sections of the article being read: which headings the document drew,
-// where each one sits, and which one the reader is inside.
-//
-// MDX hands over rendered elements, never a table of contents, so the DOCUMENT
-// is the source: a heading reports itself as it lays out. That report is the
-// same measurement the jump and the scroll spy need, and it is taken at run time
-// rather than at compile time, so Vite and Metro cannot disagree about it and a
-// television needs no IntersectionObserver it does not have.
+// MDX gives no table of contents, so each heading reports itself as it lays out. At run time, so
+// Vite and Metro agree and no IntersectionObserver is needed.
 
 import {
   createContext,
@@ -32,23 +26,19 @@ interface Section {
 }
 
 interface OutlineSink {
-  /** The id this heading owns, given the ones already claimed above it.
-   *  Idempotent per `key`, so a second render never renames a section. */
+  /** Always the same for a `key`, so a second render never renames a section. */
   claim: (key: string, base: string) => string;
   reportSection: (section: Section) => void;
   reportTop: (y: number) => void;
 }
 
-// Absent outside an article: a story's prose renders through the same element
-// map inside the inspector, where there is no outline to report to.
+// Absent outside an article: a story's prose has no outline to report to.
 const OutlineContext = createContext<OutlineSink | null>(null);
 
-// What a heading with no words of its own is addressed as.
 const UNNAMED = 'section';
 
 interface SectionHandle {
-  /** Absent outside an article: a story's prose has no address of its own to
-   *  give a heading, so it is offered no link to one either. */
+  /** Absent outside an article. */
   id?: string;
   onLayout?: (event: LayoutChangeEvent) => void;
 }
@@ -108,9 +98,7 @@ function useOutline(article: string): Outline {
     setClaimed({ article, claims: { byKey: new Map(), byBase: new Map() } });
   }
 
-  // Two headings of the same words are two addresses, so the second takes `-2`.
-  // Keyed by instance, which is what makes a re-render return the same id
-  // instead of numbering the document again.
+  // The same words twice are two addresses, and the second takes `-2`.
   const claim = useCallback(
     (key: string, base: string) => {
       const { byKey, byBase } = claimed.claims;
@@ -148,8 +136,7 @@ function useOutline(article: string): Outline {
   };
 
   const sink = { claim, reportSection, reportTop };
-  // Sorted by position rather than by arrival: layout order is the document's
-  // order, and nothing else here knows it.
+  // By position: the order of arrival is not the document's.
   const sections = useMemo(
     () => (seen.article === article ? [...seen.sections].sort((a, b) => a.y - b.y) : []),
     [seen, article],
@@ -157,7 +144,6 @@ function useOutline(article: string): Outline {
   return { sections, top: seen.article === article ? seen.top : 0, sink };
 }
 
-// How far above the top of the window a heading is still the one being read.
 const ACTIVE_BAND = 96;
 
 /** The section the reader is inside: the last heading to have passed the top of
@@ -185,7 +171,7 @@ function activeSection(
   return active;
 }
 
-// A scroll is at the end a hair before the arithmetic says so.
+// A scroll ends a little before the arithmetic says so.
 const END_SLACK = 2;
 
 /** Which section a scroll position is in, read straight off a scroll event.

@@ -39,9 +39,6 @@ export function createSharedGate(onFailed: (error: unknown) => void) {
   const full = createFullSet();
   let settled: Promise<void> | null = null;
 
-  /** Settles once every shared module is on the global, loading them on the
-   *  first call, and returns the same promise every call after. It never
-   *  rejects: a module page that still cannot load fails on its own import. */
   function ready(loaders: RemoteLoaders): Promise<void> {
     settled ??= full.provide(loaders).catch(onFailed);
     return settled;
@@ -55,7 +52,6 @@ export function createSharedGate(onFailed: (error: unknown) => void) {
     installStandIns(await loaders.provideEntryShared(declared));
   }
 
-  /** Whether everything `specs` read is on the global now. */
   async function provideFor(
     specs: readonly RemoteSpec[],
     loaders: RemoteLoaders,

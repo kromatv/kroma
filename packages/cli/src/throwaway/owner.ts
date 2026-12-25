@@ -14,8 +14,7 @@ export interface Owner {
   token: string;
 }
 
-/** The password of every throwaway server's owner on this computer, made once
- *  and kept beside the logins, so that a browser that saved it stays right. */
+/** Made once and kept, so a browser that saved it stays right. */
 function devPassword(): string {
   const config = readConfig();
   if (config.devPassword) {

@@ -9,10 +9,6 @@ export interface Violation {
   detail: string;
 }
 
-// Check that every declared dependency actually resolves against the versions in
-// the graph: each `dependencies` range is satisfied by the current version of the
-// depended project, and each `engines.server` range is met by the server. Returns the list
-// of violations (empty = the dependency graph is coherent). Pure.
 export function verify(graph: Graph): Violation[] {
   const projects = byName(graph);
   const violations: Violation[] = [];

@@ -1,8 +1,6 @@
-// `expo-notifications` calls `requireNativeModule()` at module scope and
-// throws when the native module isn't in the binary, taking the app down at
-// launch, hence the guarded require. It must be `require`, not `await
-// import(...)`: Metro compiles a dynamic import in a dev build into a
-// split-bundle fetch that throws `Expected HMRClient.setup() call at startup`.
+// `expo-notifications` throws at import when the binary lacks its native module, hence the guard.
+// `require`, not `import()`: Metro makes a dynamic import a fetch that throws `Expected
+// HMRClient.setup() call at startup` in a dev build.
 
 type NotificationsModule = typeof import('expo-notifications');
 

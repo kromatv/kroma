@@ -1,9 +1,16 @@
 import { useT } from '@kromatv/ui';
-import { Box, Callout, Dialog, Field, Focusable, Icon, sv, Text } from '@kromatv/ui/kit';
 import {
-  CATEGORIES,
-  type CategoryChoice,
-} from '#web/features/catalog/detail/report/report-categories';
+  Box,
+  Callout,
+  Dialog,
+  Field,
+  Focusable,
+  Icon,
+  REPORT_CATEGORIES,
+  type ReportCategoryMeta,
+  sv,
+  Text,
+} from '@kromatv/ui/kit';
 import { ReportHeading } from '#web/features/catalog/detail/report/report-heading.component';
 import { ReportSent } from '#web/features/catalog/detail/report/report-sent.component';
 import {
@@ -34,7 +41,7 @@ const categoryRow = sv({
   defaults: { on: false },
 });
 
-type Choice = Readonly<{ choice: CategoryChoice; on: boolean }>;
+type Choice = Readonly<{ choice: ReportCategoryMeta; on: boolean }>;
 
 function CategoryFace({ choice, on }: Choice) {
   const t = useT();
@@ -79,7 +86,7 @@ function Categories({ draft }: Readonly<{ draft: ReportDraft }>) {
         {t('report.category')}
       </Text>
       <Box gap={8}>
-        {CATEGORIES.map((choice) => (
+        {REPORT_CATEGORIES.map((choice) => (
           <CategoryRow
             key={choice.key}
             choice={choice}

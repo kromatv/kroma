@@ -1,6 +1,3 @@
-// The D-pad presentation of <Menu>'s items: a <Dialog>, for the same reason
-// <Select> uses one (the remote is confined to the options).
-
 import { type ReactNode, useState } from 'react';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
@@ -16,9 +13,6 @@ import { choiceState, MenuEntries, type MenuSurfaceProps } from './menu-entries.
 import { menuItemVariants, ROW_GLYPH, useDialogRowSize } from './menu-row.component';
 import { firstEnabled, type MenuLevel, type MenuRowSpec, pickRow } from './menu-tree';
 
-// The dialog's two ways out, and it is handed neither: the backdrop belongs to
-// a pointer, and everything else here is Back - a remote's button, a phone's
-// system gesture, the key a browser TV shell sends.
 function dismissReason(pointerDriving: () => boolean): MenuDismissReason {
   return pointerDriving() ? 'outside' : 'back';
 }

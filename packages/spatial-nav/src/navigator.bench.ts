@@ -33,7 +33,6 @@ function grid(rows: number, columns: number): SpatialNavigator {
   return nav;
 }
 
-// The home screen the app actually draws, and a browse grid's mounted window.
 const HOME = { rows: 12, tiles: 20 };
 const WINDOW = { rows: 9, columns: 8 };
 
@@ -46,9 +45,8 @@ test('registration', async ({ bench }) => {
     grid(WINDOW.rows, WINDOW.columns);
   });
 
-  // Nothing in the app is this wide. It is here to show the shape of the cost:
-  // a container's children are kept sorted, so registration is quadratic in the
-  // width of ONE container and this is where that would show.
+  // Nothing in the app is this wide: registration is quadratic in the width of one container, and
+  // this shows it.
   const wide = bench('one container of 1000 children', () => {
     const nav = new SpatialNavigator();
     nav.registerNode('root', { orientation: 'horizontal' });

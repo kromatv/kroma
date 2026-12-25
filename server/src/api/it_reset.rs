@@ -26,7 +26,6 @@ fn mint(t: &TestApp, token: &str, user_id: &str, code: &str, expires_at: i64) {
     .expect("mint a reset");
 }
 
-// The request throttle is process-wide, so every test claims its own source.
 async fn request(t: &TestApp, ip: &str, identifier: &str) -> StatusCode {
     let (status, _h, _b) = raw(
         &t.app,

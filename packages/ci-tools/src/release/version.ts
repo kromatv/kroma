@@ -8,14 +8,12 @@ import { root } from '../root';
 type Channel = 'stable' | 'candidate' | 'none';
 
 interface Resolved {
-  /** What every artifact is stamped with: `0.1.39`, or `0.1.39-rc1` from a dispatch. */
   version: string;
-  /** The `X.Y.Z` the TV manifests and Apple take: `0.1.39-rc1` is `0.1.39`. */
+  /** What the TV manifests and Apple take: `0.1.39` for `0.1.39-rc1`. */
   triplet: string;
   channel: Channel;
-  /** Minutes since 2020, the monotonic build number the stores compare. */
+  /** Minutes since 2020: the stores compare it, so it only goes up. */
   build: number;
-  /** The name a canary file carries: `0.1.39-canary.3488516`. */
   canary: string;
 }
 

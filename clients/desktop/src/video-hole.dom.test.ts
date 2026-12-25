@@ -33,7 +33,7 @@ function div(parent: HTMLElement, id?: string): HTMLElement {
   return el;
 }
 
-// jsdom's requestAnimationFrame needs a visual mode; a timer is enough here.
+// jsdom's requestAnimationFrame needs a visual mode.
 function frames(): void {
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) =>
     setTimeout(() => cb(performance.now()), 1),

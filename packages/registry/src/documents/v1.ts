@@ -1,6 +1,5 @@
-// The RFC-110 wire format, as zod schemas. A registry is hosted by anyone, so
-// every document a client reads is untrusted input: these schemas are the trust
-// boundary, and the inferred types are the only shape the rest of the code sees.
+// Anyone hosts a registry, so every document read is untrusted: these schemas are the trust
+// boundary.
 
 import { z } from 'zod';
 import { Permissions } from '../manifest/permissions.ts';
@@ -14,11 +13,8 @@ import { ArtifactSignature } from '../signature.ts';
 /** Subresource-Integrity form of a sha256 digest: `sha256-<base64>`. */
 export const Integrity = z.string().regex(/^sha256-[A-Za-z0-9+/]{43}=$/, 'not an sha256 SRI');
 
-// Loose, not stripped: a provider entry carries admin UI metadata beyond
-// `kind`/`id` (`label`, `flow`, `fields`) that drives the "add engine" picker,
-// and parsing must carry it through rather than quietly drop it.
-// A point a module defines: the local name, the major it serves, and the methods
-// a contributor is expected to answer.
+// Loose, not stripped: a provider entry carries what the "add engine" picker draws (`label`,
+// `flow`, `fields`).
 export const PointDef = z
   .object({
     name: z.string(),
@@ -26,9 +22,7 @@ export const PointDef = z
     methods: z.array(z.string()).nullish(),
   })
   .catchall(z.json());
-// A contribution carries the UI metadata beyond `point`/`id` (`label`, `flow`,
-// `fields`) that drives the "add engine" picker, and parsing must carry it
-// through rather than quietly drop it.
+// Loose, not stripped: `label`, `flow` and `fields` drive the "add engine" picker.
 export const Contribution = z
   .object({
     point: z.string(),
@@ -46,13 +40,13 @@ export const PointReq = z
   .catchall(z.json());
 
 export const RegistryArtifact = z.object({
-  // `null` for a bundle that carries no native binary, so it runs anywhere.
+  // `null` for a bundle with no native binary.
   target: z.string().nullish(),
   url: z.string(),
   size: z.number().int().nonnegative(),
   integrity: Integrity,
-  // sha256 of the uncompressed tar: the publisher's "did the bundle change?"
-  // key, not something an installer verifies.
+  // sha256 of the uncompressed tar: tells the publisher whether the bundle changed. No installer
+  // checks it.
   contentHash: Integrity.nullish(),
   signature: ArtifactSignature.nullish(),
 });
@@ -62,9 +56,7 @@ const DependencyMap = z.record(z.string(), z.string());
 
 /** Everything that is true of one *version* of a module. */
 export const RegistryVersion = z.object({
-  // The MANIFEST schema the bundle was built against, per version: a module
-  // published v1 bundles before it published v2 ones, and a client judges each
-  // on its own. Not to be confused with the document's own `apiVersion`.
+  // The manifest schema the bundle was built against, not the document's own `apiVersion`.
   schemaVersion: z.number().int().nullish(),
   engines: z.record(z.string(), z.string()).nullish(),
   library: z.boolean().nullish(),
@@ -73,8 +65,6 @@ export const RegistryVersion = z.object({
   definesPoints: z.array(PointDef).nullish(),
   contributes: z.array(Contribution).nullish(),
   consumes: z.array(PointReq).nullish(),
-  // What this version may do and reach, as its manifest declares it, so an
-  // install screen can show it before anything is downloaded.
   permissions: Permissions.nullish(),
   storage: Storage.nullish(),
   settings: SettingsScope.nullish(),
@@ -88,8 +78,6 @@ export const RegistryVersion = z.object({
 });
 export type RegistryVersion = z.infer<typeof RegistryVersion>;
 
-// Everything that is true of the module regardless of version: identity and
-// the metadata a store page renders.
 const ModuleMeta = z.object({
   id: z.string(),
   name: z.string(),

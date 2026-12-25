@@ -9,7 +9,6 @@ import { getLocale } from '#site/lib/i18n';
 import { seo } from '#site/lib/seo';
 import { m } from '#site/paraglide/messages';
 
-/** The colour of the one that juggles, counted from the top of the ring. */
 const AMBER = 1;
 
 export const Route = createFileRoute('/modules')({

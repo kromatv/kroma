@@ -8,9 +8,6 @@ export interface GlobePalette {
   pin: string;
 }
 
-// How far past the deepest surface the light ball goes: a touch of ink, so it
-// reads as an object against the page while staying a light grey; the drop
-// shadow does the rest of the separating.
 const PAPER_SHADE = 0.04;
 
 function channel(hex: string, at: number): number {

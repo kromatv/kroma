@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-//
-// The shared row list. What is worth pinning is the state each row shows,
-// because the two shells that draw it used to decide this separately and a
-// person holding both devices sees both.
 
 import { HandoffHandle } from '@kromatv/client/handoff';
 import type { DiscoveredTv } from '@kromatv/core';
@@ -51,8 +47,6 @@ describe('the rows', () => {
     expect(screen.getByLabelText('Chambre')).toBeTruthy();
   });
 
-  // There so a television that named itself after yours can be told from yours,
-  // not because anyone is usually asked to type it.
   it('carries the check string each set is printing', () => {
     list();
     expect(screen.getByText('K7QMR')).toBeTruthy();
@@ -71,8 +65,6 @@ describe('a row that is doing something', () => {
     list({ connectingHandle: SALON_HANDLE });
     expect(screen.getByText('handoff.connecting')).toBeTruthy();
     expect(screen.queryByText('K7QMR')).toBeNull();
-    // The spinner is inside the row's own name, so the row is what has to
-    // announce that it is working.
     expect(screen.getByLabelText('Salon').getAttribute('aria-busy')).toBe('true');
   });
 
@@ -94,7 +86,6 @@ describe('a row that has finished', () => {
     expect(screen.getByText('handoff.gone')).toBeTruthy();
   });
 
-  // The beacon behind it is spent; the row is only still here to be read.
   it('stops being pressable', () => {
     const { onSelect } = list({ outcomeFor: (d) => (d.handle === SALON_HANDLE ? 'done' : null) });
     screen.getByLabelText('Salon').click();
@@ -108,8 +99,6 @@ describe('the platform under the name', () => {
     expect(screen.getAllByText('tvOS').length).toBeGreaterThan(0);
   });
 
-  // A television with no name of its own publishes its platform as one, so this
-  // would print the same word twice.
   it('is dropped when it IS the name', () => {
     render(
       <NearbyTvList

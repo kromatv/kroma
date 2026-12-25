@@ -12,10 +12,8 @@ use crate::services::stats::{self, Report};
 pub(super) const SPEC: Builtin = Builtin {
     key: JobKey("stats.report"),
     category: Category::Maintenance,
-    // Hourly, and the handler decides whether this is the install's hour. A
-    // fixed daily cron would put every server in the world on the same minute,
-    // which is both a spike at the far end and a crowd the collector's own
-    // fleet detection would have to tell apart from a fake one.
+    // The handler decides whether this is the install's own hour: one daily minute for every
+    // server would be a spike at the collector.
     schedule: Some("11 * * * *"),
     triggers: &[],
     run,

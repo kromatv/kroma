@@ -8,8 +8,7 @@ interface Rule {
 
 const RULES: readonly Rule[] = [
   {
-    // Only a LITERAL pattern: `replace(/[^\x20-\x7E]/g, '')` has no string
-    // form and Sonar leaves it alone.
+    // Only a literal pattern: a character range has no string form.
     id: 'typescript:S7781',
     what: 'prefer String#replaceAll() over a global String#replace() with a literal pattern',
     test: /\.replace\(\/(?:[^\\/[\]().*+?{}|^$\n]|\\[^sSdDwWbBnrtu\n])+\/g\s*,/,
@@ -33,12 +32,10 @@ const RULES: readonly Rule[] = [
 
 const EXTS = new Set(['.ts', '.tsx', '.mts', '.cts']);
 
-// Sonar analyses tests under a different profile and does not raise these
-// rules there.
+// Sonar raises none of these on tests.
 const IS_TEST = /\.(test|spec)\.[cm]?tsx?$/;
 
-// This file necessarily contains every pattern it hunts for, so it cannot
-// scan itself.
+// This file holds every pattern it hunts for.
 const SELF = 'packages/sonar-tools/src/sonar-patterns.ts';
 
 /** Whether Sonar holds `file` to these rules: a hand-written TypeScript source that is no test. */

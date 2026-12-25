@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deviceInfo } from './device-info';
 
-// A miss here reads as "Unknown device" next to a working sign-in.
 describe('deviceInfo', () => {
   it('names a browser by browser and platform', () => {
     const chrome =
@@ -33,7 +32,7 @@ describe('deviceInfo', () => {
   it('names the television platforms ahead of the systems they run on', () => {
     const tizen =
       'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) Version/6.0 TV Safari/537.36';
-    // Tizen 6's browser reports no Chrome token, only Safari's.
+    // Tizen 6's browser says Safari, never Chrome.
     expect(deviceInfo(tizen, '?')).toEqual({ label: 'Safari · Tizen', kind: 'tv' });
     const webos =
       'Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/79.0.3945.79 Safari/537.36 WebAppManager';
@@ -49,7 +48,7 @@ describe('deviceInfo', () => {
   });
 
   it('still names the app when a native build sends the platform default', () => {
-    // What iOS sends when nobody sets a User-Agent - no browser, no OS token.
+    // What iOS sends when nobody sets a User-Agent.
     expect(deviceInfo('KROMA/1 CFNetwork/3860.600.12 Darwin/27.0.0', '?').label).toBe('Kroma');
   });
 

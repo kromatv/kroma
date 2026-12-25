@@ -39,9 +39,7 @@ function NumberField({
       trailing={
         <NumberFieldSteps value={value} min={min} max={max} size={field.size} onNudge={nudge} />
       }
-      // A physical keyboard steps with the arrows, the way a native number
-      // input does. On the container, where react-native-web delivers the
-      // bubbled event from the focused entry.
+      // On the container, where react-native-web delivers the event that bubbles from the entry.
       onKeyDown={({ nativeEvent: { key } }) => {
         if (key === 'ArrowUp') {
           nudge(1);
@@ -53,7 +51,6 @@ function NumberField({
   );
 }
 
-// Digits that keep their width, so 99 -> 100 does not make the box breathe.
 const TABULAR = style({ tabular: true });
 
 export type { NumberFieldProps };

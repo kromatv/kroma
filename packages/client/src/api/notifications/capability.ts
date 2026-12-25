@@ -58,8 +58,8 @@ export interface PushCapability {
 /** Turn push on for this device. Throws with a {@link PushBlocker} as the
  * message, so a caller can look the reason up in its own translations. */
 export async function enablePush(capability: PushCapability, client: KromaClient): Promise<void> {
-  // Check before prompting: iOS grants one permission dialog per install, so
-  // prompting on a device that cannot receive push burns it for good.
+  // Asked first: iOS shows one permission dialog per install, and a device that cannot receive
+  // would waste it.
   const blocker = await capability.blocker();
   if (blocker) {
     throw new Error(blocker);
@@ -101,8 +101,7 @@ export async function sealPush(capability: PushCapability, client: KromaClient):
     return;
   }
   const { push } = client.notifications;
-  // Making a key is slow on a phone. A server that cannot seal, or does not know
-  // this registration, refuses here first.
+  // Making a key is slow on a phone, so a server that cannot seal refuses first.
   await push.seal({ endpoint });
   const half = await sealing.offer();
   const { sealAnswer } = await push.seal({ endpoint, sealOffer: half.sealOffer });
@@ -116,8 +115,8 @@ const registrationOf = (client: KromaClient, { endpoint }: { endpoint: string })
   endpoint,
 });
 
-// The server seals with a key from the moment it answers, so one this device
-// could not keep has to be given up, or every push would arrive unreadable.
+// The server seals from the moment it answers, so a key this device could not keep is given up, or
+// every push would be unreadable.
 async function keepOrUnseal(
   keeping: Promise<void>,
   { client, endpoint }: { client: KromaClient; endpoint: string },

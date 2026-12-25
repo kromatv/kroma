@@ -1,5 +1,4 @@
 import type { StyleScope } from '#ui/core';
-// What the group tells its segments, and the geometry both sides measure against.
 
 import type { View } from 'react-native';
 import { nestedRadius } from '#ui/core/tokens';

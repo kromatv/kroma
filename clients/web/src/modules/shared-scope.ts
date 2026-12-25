@@ -2,12 +2,8 @@ import { domainModules } from '@kromatv/client';
 import type { EntryReads } from '@kromatv/client/modules';
 import { SHARED_GLOBAL, type SharedModule, WHOLE_NAMESPACE } from '@kromatv/module-sdk';
 
-/** What the host hands a runtime-loaded module, by the specifier its source
- *  imported. Loaded on demand: a page with no module installed pays nothing.
- *  A barrel goes through a one-line re-export in `scope/`: the app imports
- *  these barrels statically, and a namespace `import()` of a module the app
- *  also imports keeps every export of it alive in the app's own chunk, which
- *  put the whole kit and the player on first paint. */
+/** A barrel goes through a one-line re-export in `scope/`: a namespace `import()` of a module the
+ * app also imports keeps every export of it in the app's own chunk. */
 const PROVIDERS: Record<SharedModule, () => Promise<unknown>> = {
   react: () => import('react'),
   'react/jsx-runtime': () => import('react/jsx-runtime'),

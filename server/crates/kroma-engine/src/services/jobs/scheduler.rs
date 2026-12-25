@@ -116,7 +116,6 @@ mod tests {
     #[test]
     fn fires_once_across_the_boundary() {
         let jm = with_job(Some("0 4 * * *"));
-        // 04:00 falls in (03:59:50, 04:00:10] → fires.
         assert_eq!(
             due(
                 &jm,
@@ -125,7 +124,6 @@ mod tests {
             ),
             [CACHE_CLEANUP]
         );
-        // The immediately-following window must NOT re-fire it.
         assert!(due(
             &jm,
             datetime!(2026-06-29 04:00:10 UTC),
@@ -137,7 +135,6 @@ mod tests {
     #[test]
     fn fire_exactly_at_now_is_included_once() {
         let jm = with_job(Some("0 4 * * *"));
-        // A window ENDING exactly at the fire time includes it…
         assert_eq!(
             due(
                 &jm,
@@ -146,7 +143,6 @@ mod tests {
             ),
             [CACHE_CLEANUP]
         );
-        // …and the next window STARTING at it excludes it (no double-fire).
         assert!(due(
             &jm,
             datetime!(2026-06-29 04:00:00 UTC),
@@ -157,7 +153,6 @@ mod tests {
 
     #[test]
     fn manual_only_and_disabled_never_fire() {
-        // No schedule (manual-only) → never due.
         let jm = with_job(None);
         assert!(due(
             &jm,
@@ -166,7 +161,6 @@ mod tests {
         )
         .is_empty());
 
-        // Disabled job → never due even inside its window.
         let jm = with_job(Some("0 4 * * *"));
         jm.schedules
             .write()

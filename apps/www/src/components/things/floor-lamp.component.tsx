@@ -11,7 +11,6 @@ export interface FloorLampProps {
   light: Readonly<RefObject<number>>;
 }
 
-/** The globe of milky glass, and the light it gives. */
 function Globe({ color, light }: Readonly<Omit<FloorLampProps, 'tall'>>) {
   const globe = useRef<MeshStandardMaterial>(null);
   const lamp = useRef<PointLight>(null);

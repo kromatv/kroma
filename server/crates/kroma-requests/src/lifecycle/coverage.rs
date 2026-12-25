@@ -109,8 +109,6 @@ mod tests {
 
     #[test]
     fn coverage_on_a_pending_request_only_records_the_target() {
-        // Nothing to reconcile: approving is what builds the ledger, and it will
-        // build it from the coverage just set.
         let host = host_with_tmdb(Some("k"));
         insert_req(&host, "r1", RequestKind::Show, 42, RequestStatus::Pending);
         let req = set_coverage(&host, "r1", Some(vec![3, 1, 1]), None).unwrap();
@@ -157,8 +155,6 @@ mod tests {
         )
         .unwrap();
 
-        // The ids the rebuild mints are deterministic, so a row that stays in
-        // scope is recognised and keeps its state rather than being re-created.
         let rows = {
             let conn = host.db().get().unwrap();
             db::wanted_for_request(&conn, "r1").unwrap()

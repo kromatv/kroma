@@ -71,8 +71,7 @@ describe('snippet', () => {
     expect(snippet(s, {})).toBe('<ProgressRing />');
   });
 
-  // A JSX attribute is not a JS string literal: it does not process backslash
-  // escapes, so `\"` ends the attribute and the paste is a syntax error.
+  // A JSX attribute reads no escape: `\"` ends it.
   it('escapes a quote as an entity, not as a backslash', () => {
     const s = make({ controls: [{ key: 'label', control: { kind: 'text' }, variant: false }] });
     const out = snippet(s, { label: 'Say "hello"' });

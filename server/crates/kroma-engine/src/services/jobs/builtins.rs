@@ -66,10 +66,7 @@ const JOBS: &[Builtin] = &[
     update_check::SPEC,
     update_install::SPEC,
     crate::services::offline::small::SPEC,
-    // Acquisition jobs (search/import/match) moved to the tv.kroma.torrents
-    // crate; the binary registers them separately via `AppState::new`.
-    // Per-element pipeline stages: each drains its `pipeline_tasks` queue via
-    // the shared dispatcher, incrementally and per-item.
+    // One stage each: it drains its `pipeline_tasks` queue, one element at a time.
     crate::services::pipeline::stages::probe::SPEC,
     crate::services::pipeline::stages::loudness::SPEC,
     crate::services::pipeline::stages::metadata::SPEC,
@@ -157,8 +154,6 @@ mod tests {
         }
     }
 
-    // Keys are unique (also a compile-time guard, see NO_DUPLICATE_KEYS) and
-    // shaped like the dotted `group.action` the DB/URL/i18n expect.
     #[test]
     fn job_keys_are_unique_and_well_formed() {
         let mut seen = HashSet::new();

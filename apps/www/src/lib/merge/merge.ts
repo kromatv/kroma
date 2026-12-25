@@ -3,7 +3,6 @@ import type { Framings } from '#site/lib/scene/stage-view';
 
 export const APPS = 7;
 
-/** When the seven start to come together, and when the one that they became lets them go. */
 const TOGETHER = 2.4;
 const APART = 12;
 const PERIOD = 13.4;
@@ -24,7 +23,6 @@ function smooth(share: number): number {
   return MathUtils.smootherstep(share, 0, 1);
 }
 
-/** Those at the ends go first and come back last. */
 function turnOf(app: number): number {
   return (APPS - 1) / 2 - Math.abs(app - (APPS - 1) / 2);
 }

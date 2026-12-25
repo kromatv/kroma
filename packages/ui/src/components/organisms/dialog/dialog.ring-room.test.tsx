@@ -6,7 +6,6 @@ import { Text } from '#ui/components/atoms/text';
 import { RING_ROOM } from '#ui/core';
 import { Dialog } from './dialog.component';
 
-// The gap between a pinned band and the panel's content, which the two split.
 const GAP = 24;
 
 const pad = (el: Element, side: 'Top' | 'Bottom') =>
@@ -36,7 +35,6 @@ describe("the panel's room for a focus ring", () => {
 
     expect(pad(content, 'Top')).toBe(RING_ROOM);
     expect(pad(content, 'Bottom')).toBe(RING_ROOM);
-    // What a reader sees is unchanged: the band and the panel sum to the gap.
     expect(pad(header, 'Bottom') + pad(content, 'Top')).toBe(GAP);
     expect(pad(footer, 'Top') + pad(content, 'Bottom')).toBe(GAP);
   });

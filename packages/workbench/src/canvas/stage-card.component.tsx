@@ -64,10 +64,8 @@ function Staged({ width, room, children }: Readonly<StagedProps>) {
   );
 }
 
-// Must not be used on a component that measures itself: react-native-web's
-// `onLayout` is `getBoundingClientRect`, which is post-transform, so inside a
-// `scale(0.8)` it reads 0.8 of its real width while its children lay out
-// against the full one. Those stories declare `width`.
+// Not for a component that measures itself: react-native-web's `onLayout` reads the size after the
+// transform, while its children lay out before it. Those stories declare `width`.
 function Fit({ room, children }: Readonly<Omit<StagedProps, 'width'>>) {
   const [natural, measure] = useMeasuredSize();
   const shrunk = shrunkTo(natural, room);
@@ -76,8 +74,7 @@ function Fit({ room, children }: Readonly<Omit<StagedProps, 'width'>>) {
     <Box gap={10} align="flex-start">
       {shrunk ? <StageCaption parts={captionOf(natural, shrunk.scale)} /> : null}
       <Box w={shrunk?.width} h={shrunk?.height} style={s.scaledBox}>
-        {/* Measured here, transformed one level in: measuring the transformed
-            node loops. Unstretched so it reports the natural width. */}
+        {/* Measured here and transformed one level in: measuring the transformed node loops. */}
         <Box onLayout={measure} style={s.measure}>
           <Box style={transform}>{children}</Box>
         </Box>
@@ -92,8 +89,7 @@ function captionOf({ width, height }: Size, scale: number): string[] {
 
 const s = styles({
   scroll: { flex: true },
-  // `self: stretch` so the scroller takes the stage's width and scrolls within
-  // it; hugging its content it would grow and overflow the card.
+  // Takes the stage's width and scrolls in it; fitted to its content it would overflow the card.
   scrollX: { grow: 0, shrink: 1, self: 'stretch' },
   stageArea: { align: 'stretch' },
   stage: { border: 'borderStrong', minH: 220, self: 'stretch' },

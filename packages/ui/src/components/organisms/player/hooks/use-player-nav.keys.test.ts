@@ -107,7 +107,6 @@ describe('usePlayerNav activate() maps every control', () => {
     act(() => result.current.activate('cast'));
     expect(actions.onCast).toHaveBeenCalled();
 
-    // No receiver on the network: no button, no focus stop to walk into.
     const { result: none } = nav();
     expect(none.current.controls).not.toContain('cast');
   });

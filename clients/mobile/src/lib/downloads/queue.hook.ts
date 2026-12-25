@@ -29,8 +29,6 @@ export interface TransferQueue {
   drop: (itemIds: readonly string[]) => Promise<void>;
 }
 
-// The server remuxes what the phone cannot play, so only a title with no file
-// at all is out.
 const canDownload = (item: MediaItem) => item.files.length > 0 || Boolean(item.container);
 
 function useControls(board: QueueBoard) {

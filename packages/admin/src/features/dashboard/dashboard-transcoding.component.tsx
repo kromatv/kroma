@@ -1,10 +1,4 @@
-// What the box is re-encoding right now. The rest of the dashboard shows what a
-// viewer asked for; this shows what the server had to spend to answer, which
-// until now was invisible: a remux is a child ffmpeg, so the CPU chart read as
-// idle while the machine sat at 100%.
-// Below this the encoder is producing less than a second of film per second and
-// the player will run dry; `-readrate` caps a healthy session at 2.0x, so the
-// warning band is the stretch where it has stopped keeping its lead.
+// Under 1.0x the player runs dry; `-readrate` caps a healthy session at 2.0x.
 
 import type { LiveTranscode, Transcodes } from '@kromatv/client/admin';
 import { TABULAR } from '@kromatv/module-sdk';
@@ -49,8 +43,6 @@ function frame(w?: number | null, h?: number | null) {
   return w && h ? `${w}×${h}` : null;
 }
 
-// `h264-1080` is the wire token; what an operator wants to read is the box the
-// picture is being fitted into.
 function pictureLabel(s: LiveTranscode, t: ReturnType<typeof useT>) {
   if (!s.transcodesVideo) {
     return t('admin.tcVideoCopy');
@@ -89,9 +81,7 @@ function producedSpan(s: LiveTranscode, t: ReturnType<typeof useT>, fmt: Format)
   return t('admin.tcProducedSpan', { from: fmt.timecode(fromMs), to: fmt.timecode(s.outTimeMs) });
 }
 
-/** The line that says which silicon the host settled on, and why. A device that
- *  is present, listed and unusable looks exactly like no device at all, so the
- *  reason is the half an operator can act on. */
+/** A device that is listed and unusable looks like none at all, so the reason is said. */
 function HardwareLine({ hardware }: Readonly<Pick<Transcodes, 'hardware'>>) {
   const t = useT();
   return (

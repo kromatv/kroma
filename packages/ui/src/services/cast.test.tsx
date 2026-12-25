@@ -1,12 +1,4 @@
 // @vitest-environment jsdom
-//
-// The sender session: what a phone shows and what it sends.
-//
-// Three things have to hold. A TV that disappears must stop being "the TV I am
-// driving" - otherwise the remote sits there sending orders into the void. A
-// 404 (the set was switched off between listing and pressing) must surface as a
-// message rather than a silent no-op. And the position has to advance between
-// heartbeats, because a bar that steps once every ten seconds reads as broken.
 
 import { DeviceId, KromaApiError, type KromaClient } from '@kromatv/client';
 import type { CastReceiver } from '@kromatv/client/cast';
@@ -111,11 +103,8 @@ describe('the roster', () => {
 
     act(() => events.onEvent?.({ type: 'cast.receiver', receiver: playing(1000) }));
     await waitFor(() => expect(result.current.receivers[0]?.nowPlaying?.state).toBe('playing'));
-    // The whole point of carrying the row: one pause on one TV costs every
-    // sender a patch, not an HTTP round trip.
     expect(client.cast.receivers).toHaveBeenCalledTimes(1);
 
-    // A TV nobody had yet simply joins the list, in the server's own order.
     act(() =>
       events.onEvent?.({
         type: 'cast.receiver',
@@ -261,7 +250,6 @@ describe('sending', () => {
       positionMs: 60_000,
     });
     expect(result.current.active?.id).toBe(SALON_ID);
-    // Held where the film will start until the TV says the picture moves.
     expect(result.current.position()).toBeGreaterThanOrEqual(60_000);
   });
 
@@ -334,7 +322,6 @@ describe('sending', () => {
       await result.current.send({ type: 'pause' });
     });
     expect(result.current.error).toBe('cast.failed');
-    // A 500 is this server having a bad moment, not the TV leaving.
     expect(result.current.active?.id).toBe(SALON_ID);
   });
 
@@ -362,10 +349,8 @@ describe('the position', () => {
     await act(async () => {
       vi.advanceTimersByTime(3000);
     });
-    // A bar that only moved every 10 s would still read 30 s here.
     expect(result.current.position()).toBeGreaterThanOrEqual(start + 2500);
 
-    // The TV's own beat is authoritative again.
     act(() =>
       events.onEvent?.({
         type: 'cast.position',

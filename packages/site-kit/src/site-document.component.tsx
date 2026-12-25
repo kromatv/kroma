@@ -53,9 +53,7 @@ export function siteHead({
       ...sharedLink({ title, description, card }),
     ],
     links: [
-      // The faces are preloaded from <SiteDocument> instead, which is the only
-      // way they land ahead of the stylesheet; stated here as well they emit a
-      // second, duplicate pair of tags.
+      // <SiteDocument> preloads the faces: stated here too, they emit a second pair of tags.
       { rel: 'stylesheet', href: appCss },
       { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
       ...links,
@@ -65,12 +63,8 @@ export function siteHead({
 
 /** The `<html>` shell every KROMA site renders into. */
 export function SiteDocument({ children }: Readonly<{ children: ReactNode }>) {
-  // React hoists a `data-precedence` stylesheet to the top of the head, and a
-  // <link rel="preload"> rendered through <HeadContent> is not hoisted at all,
-  // so `siteHead`'s links land after the stylesheet and every modulepreload.
-  // `preload()` puts the face in React's font bucket, which is emitted first.
-  // `font-display: optional` has no swap period, so arriving late is the same
-  // as never arriving.
+  // React hoists a `data-precedence` stylesheet above the route's own links, so `preload()` puts
+  // the face first. `font-display: optional` has no swap period: a late face never shows.
   for (const href of [hankenLatin, schibstedLatin]) {
     preload(href, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
   }

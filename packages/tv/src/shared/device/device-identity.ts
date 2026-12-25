@@ -1,21 +1,14 @@
-// This TV's identity on the network: the id it is known by. Minted once and
-// persisted with the other device preferences, so a relaunch is the same TV
-// rather than a second ghost in everyone's picker.
-//
-// Not a credential: the cast roster binds the id to the account that first
-// announced it, and a handoff beacon only ever reveals it on its own subnet.
-// Must be unique; `DeviceId` carries the shape rule the server enforces.
+// Kept, so a television that starts again is the same one in every picker. Not a credential: the
+// roster ties the id to the account that first announced it.
 
 import { DeviceId, type SessionStorage } from '@kromatv/client';
 import { readDeviceValue, writeDeviceValue } from '#tv/shared/settings/device-pref';
 
-// Named for the cast roster, which is where a device id was first needed. Kept
-// as-is so an installed TV keeps the identity it already announced.
+// Named for the cast roster and kept, so an installed television keeps its identity.
 const KEY = 'kroma:cast-receiver-id';
 
 function mint(): DeviceId {
-  // This is a public roster id, never a credential. Prefer a platform UUID;
-  // older TV webviews and Hermes can still mint a 128-bit random identifier.
+  // Older webviews and Hermes have no `randomUUID`.
   const suffix =
     globalThis.crypto?.randomUUID?.() ??
     Array.from({ length: 4 }, () =>

@@ -1,7 +1,3 @@
-// Player settings, phone-sized: mirrors the TV SettingsPanel's structure and
-// visual language (icon rows, sub-views, same glyphs and shapes), but stays
-// touch-driven: a modal or bottom sheet, no focus engine.
-
 import type { ComponentType } from 'react';
 import { Animated } from 'react-native';
 import { useLangPrefs } from '#mobile/lib/lang-prefs.hook';
@@ -46,8 +42,6 @@ export function TrackSheet({
     <PlayerPanel
       visible={visible}
       onClose={subject.onClose}
-      // Back walks to the menu first when a sub-view is open; only the menu
-      // itself closes the panel.
       onRequestClose={view === 'menu' ? subject.onClose : backToMenu}
     >
       <Animated.View style={slide}>

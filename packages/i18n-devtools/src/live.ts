@@ -15,10 +15,8 @@ export interface Live {
 
 const OFF: Live = { keys: false, outline: 'off', locale: null };
 
-// Held on the page, for the reasons `pageRecord` gives. Not in
-// `sessionStorage`, which is the other half of the split: these come back off
-// on a fresh page, because React hydrates by comparing the server's text with
-// the client's and all three change what a message renders as.
+// Not in `sessionStorage`: React hydrates against the server's text, so a fresh page starts
+// without them.
 const held = pageRecord('__kromaI18nDevtoolsLive', () => ({
   live: OFF,
   listeners: new Set<() => void>(),

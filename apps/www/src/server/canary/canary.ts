@@ -81,8 +81,7 @@ export function artifactFor(
   return artifacts.find((a) => a.name === TARGETS[target].artifact);
 }
 
-// Compared against the list, not `in TARGETS`: `in` walks the prototype chain,
-// so `/dl/constructor` would pass the guard and index the table with a function.
+// Not `in TARGETS`: `/dl/constructor` would pass, up the prototype chain.
 export const isTargetId = (value: string): value is TargetId =>
   (TARGET_IDS as readonly string[]).includes(value);
 

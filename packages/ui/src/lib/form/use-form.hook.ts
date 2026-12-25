@@ -62,7 +62,6 @@ function sortIssues<Values, Output>(
       form ??= resolveMessage(issue.message, t);
       continue;
     }
-    // A field shows its first failure only; anything after it is a follow-on.
     fields[name] ??= resolveMessage(issue.message, t);
   }
   return { fields: fields as FieldErrors<Values>, form };
@@ -76,8 +75,7 @@ function thrownMessage(cause: unknown, t?: MessageLookup): string {
   return resolveMessage(raw, t);
 }
 
-// Module-level: the try/finally is a construct the React Compiler cannot lower
-// inside a hook, and it would skip the whole form over it.
+// Out of the hook: the React Compiler gives up on a try/finally and would skip the whole form.
 async function runSubmit<Output>(
   value: Output,
   onSubmit: ((values: Output) => void | Promise<void>) | undefined,
@@ -122,7 +120,6 @@ function useForm<Values extends Record<string, unknown>, Output>({
 
   const live = useRef(false);
   const latest = useRef(0);
-  // `Translate` is keyed to the app's catalog; a schema's message is any string.
   const lookup = t as MessageLookup | undefined;
 
   const check = useCallback(
@@ -136,8 +133,7 @@ function useForm<Values extends Record<string, unknown>, Output>({
     [schema, lookup],
   );
 
-  // Validates, shows what it found, and reports the parsed value back - unless a
-  // later keystroke started its own run in the meantime, whose answer wins.
+  // The answer of a later keystroke's run wins.
   const settle = async (
     candidate: Values,
   ): Promise<{ ok: true; value: Output } | { ok: false }> => {
@@ -153,8 +149,7 @@ function useForm<Values extends Record<string, unknown>, Output>({
   };
 
   const setValue = <K extends keyof Values & string>(name: K, next: Values[K]) => {
-    // Updater form, so two writes dispatched in one batch (a browser autofill
-    // filling e-mail and password together) do not lose the first.
+    // An updater, so two writes in one batch (a browser's autofill) both land.
     setValues((current) => ({ ...current, [name]: next }));
     setSubmitted(false);
     if (live.current) {

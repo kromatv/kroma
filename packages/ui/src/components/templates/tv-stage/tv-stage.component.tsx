@@ -1,9 +1,7 @@
 import { KitProvider } from '#ui/configure';
 import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 
-// The 10-foot stage: every TV screen is authored against a fixed 1920x1080 canvas
-// and scaled here to what the platform reports. Android TV reports 960x540 dp at
-// density 2.0, so without this the whole design renders at double size there.
+// Android TV reports 960x540 dp at density 2: unscaled, the design renders at double size.
 
 import type { ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
@@ -20,7 +18,7 @@ function TvStage({ children }: Readonly<TvStageProps>) {
   const scope = useStyleScope();
 
   const { width, height } = useWindowDimensions();
-  // Contain, never cover: a cropped stage loses the overscan-safe gutters.
+  // Contain, never cover: a cropped stage loses its overscan-safe margins.
   const scale = Math.min(width / CANVAS.width, height / CANVAS.height);
 
   return (

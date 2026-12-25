@@ -45,10 +45,8 @@ pub(super) fn scan_root<S>(
     // without a per-file `canonicalize()` (which is very slow over SMB).
     let abs_root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
 
-    // Phase-1 walk: jwalk traverses directories on a large thread pool and stats
-    // files *in that pool*, so the readdir/stat network round-trips over SMB run
-    // concurrently instead of serially (minutes → seconds). Synology `@eaDir`
-    // and hidden dirs are pruned from the descent.
+    // jwalk reads the directories and stats the files on its own pool, so the round trips of a
+    // network share overlap.
     let descent = Descent::new(root, &abs_root, lib.found.beside.clone());
     let walk = WalkDirGeneric::<((), FileMeta)>::new(root)
         .follow_links(true)
@@ -170,11 +168,8 @@ fn prepare_children(descent: &Descent, children: &mut Vec<jwalk::Result<WalkEntr
 // Per-file metadata carried through the parallel jwalk: (size, mtime-secs).
 type FileMeta = Option<(u64, i64)>;
 
-// Concurrency for the directory walk. Metadata ops are latency-bound (not CPU),
-// so more threads than cores overlap the round-trips but a NAS serving its
-// own local disks gains nothing past a handful, and 64 idle-blocked threads
-// still cost stacks + scheduler churn on a 2-4 core box. `KROMA_WALK_THREADS`
-// overrides for genuinely remote mounts.
+// Metadata waits on the disk, not on the CPU, so more threads than cores help; past a handful a
+// NAS reading its own disks gains nothing.
 fn walk_threads() -> usize {
     machine::allowed("KROMA_WALK_THREADS").unwrap_or_else(|| (machine::cores() * 4).clamp(8, 32))
 }

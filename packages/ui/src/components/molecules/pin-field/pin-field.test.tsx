@@ -5,7 +5,6 @@ import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { PinField } from './pin-field.component';
 
-// A dot is a leaf: the row and the group both hold children, nothing else does.
 const dots = (container: HTMLElement) =>
   Array.from(container.querySelectorAll('div')).filter((el) => el.children.length === 0);
 

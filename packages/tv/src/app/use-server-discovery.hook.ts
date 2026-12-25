@@ -8,7 +8,6 @@ type KnownServers = Pick<Connection, 'servers' | 'addServer'>;
 type Heard = (found: string | null) => void;
 
 interface Discovery extends Pick<Connection, 'discovering' | 'discovered'> {
-  /** Looks again, and gives back what stops it. */
   discover: () => () => void;
 }
 

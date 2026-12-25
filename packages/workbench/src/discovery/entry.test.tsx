@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-//
-// What a reader sees between naming a story and having it: the shell keeps the
-// chrome the index already knows about, says it is busy, and swaps the component
-// in when its module lands.
 
 import { Text } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
@@ -24,14 +20,11 @@ const BUTTON_STORY = story({
   render: () => <Text>Press me</Text>,
 });
 
-// What a compiled `.story.mdx` module carries: a document and a declaration.
 const BUTTON_MODULE = {
   default: () => null,
   story: { group: 'Actions', render: () => <Text>Press me</Text> },
 };
 
-// A module that arrives when the test says so, which is the only way to look at
-// the frame between the two states.
 function heldBack() {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
@@ -76,8 +69,6 @@ describe('a story whose module is still on its way', () => {
     expect(screen.queryByText('Press me')).toBeNull();
   });
 
-  // A story has views and an inspector; both describe the module, and neither
-  // has anything to describe yet.
   it('offers no views and no inspector until there is something to show', () => {
     show();
     expect(screen.queryAllByText('Preview')).toHaveLength(0);

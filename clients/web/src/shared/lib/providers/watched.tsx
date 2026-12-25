@@ -9,8 +9,6 @@ interface WatchedValue {
   isWatched: (id: SubjectId) => boolean;
   setWatched: (id: SubjectId, watched: boolean) => void;
   toggleWatched: (id: SubjectId) => void;
-  /** Adopt a watched flag the server already set (a progress save that crossed
-   * the line), so the set agrees without a round trip. */
   noteWatched: (id: SubjectId) => void;
 }
 

@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-//
-// The phone's picker as a hook: what it lists, what it does when a tap grants
-// the account, and what it does when that tap arrives a moment too late or
-// carries the wrong code.
 
 import { KromaApiError } from '@kromatv/client';
 import { HandoffHandle } from '@kromatv/client/handoff';
@@ -62,7 +58,6 @@ function refused(status: number) {
   return new KromaApiError(status, `POST /handoff/grant failed (${status})`);
 }
 
-// A phone that can hear its own link, publishing one television's record.
 function stubLan(services: LanService[]) {
   return {
     browse(onFound: (found: LanService[]) => void) {
@@ -102,8 +97,6 @@ describe('while the picker is open', () => {
   it('lists the TVs waiting on this network', async () => {
     const { result } = renderHook(() => useNearbyTvs({ client: stubClient() }));
     await waitFor(() => expect(result.current.devices).toHaveLength(2));
-    // Sorted, not in the order a source happened to answer in: the list sits
-    // under a thumb and must not reshuffle when the next poll lands.
     expect(result.current.devices.map((d) => d.name)).toEqual(['Chambre', 'Salon']);
     expect(result.current.connecting).toBeNull();
   });
@@ -113,17 +106,12 @@ describe('while the picker is open', () => {
     expect(result.current.devices).toEqual([]);
   });
 
-  // An older server answers /health without an instanceId at all. Nothing can be
-  // dropped for belonging elsewhere then, so every row it found is listed.
   it('lists everything when the server names no install', async () => {
     const client = stubClient({ health: async () => serverHealth() });
     const { result } = renderHook(() => useNearbyTvs({ client }));
     await waitFor(() => expect(result.current.devices).toHaveLength(2));
   });
 
-  // The picker is closed before /health lands. Writing state into a hook nobody
-  // is rendering any more is the classic React warning, and the guard is why it
-  // does not happen here.
   it('drops the answer that arrives after the picker has gone', async () => {
     let release!: (h: Health) => void;
     const held = new Promise<Health>((resolve) => {
@@ -137,9 +125,6 @@ describe('while the picker is open', () => {
     await expect(held).resolves.toEqual(serverHealth({ instanceId: 'srv-1' }));
   });
 
-  // Which install this phone belongs to is only used to DROP rows minted by
-  // another one. A server that will not say must therefore cost nothing: the
-  // picker still lists what it found rather than going empty.
   it('still lists the TVs when the server will not say which install it is', async () => {
     const client = stubClient({
       health: async () => {
@@ -156,9 +141,6 @@ describe('a phone that can hear its own link', () => {
     const client = stubClient({ rows: [SALON] });
     const lan = stubLan([heard('Salon')]);
     const { result } = renderHook(() => useNearbyTvs({ client, lan }));
-    // The link answers on the spot and the server a request later, so waiting
-    // for one row would be waiting for the heard copy alone. The server's word
-    // on the confirmation is what only the merged row carries.
     await waitFor(() => expect(result.current.devices[0]?.confirmRequired).toBe(false));
 
     expect(result.current.devices).toHaveLength(1);
@@ -172,19 +154,10 @@ describe('a phone that can hear its own link', () => {
     const { result } = renderHook(() => useNearbyTvs({ client, lan }));
     await waitFor(() => expect(result.current.devices).toHaveLength(1));
 
-    // Nothing here knows, so nothing here guesses: the grant asks, and a beacon
-    // that wants its check is refused without one.
     expect(result.current.devices[0]?.confirmRequired).toBe(false);
   });
 
   it('does not offer a television belonging to a different server', async () => {
-    // A household can have two servers, or a laptop can be running one. The
-    // handle in that television's record means nothing to THIS server, so
-    // granting it answers "no longer waiting" every single time. A row that
-    // cannot work should not be a row.
-    // Two televisions on the link, one belonging to this server and one not.
-    // Waiting for the ours-only list is a positive assertion: an empty list
-    // would pass before the filter had done anything at all.
     const client = stubClient({ rows: [] });
     const lan = stubLan([
       heard('Salon', { server: 'some-other-server', handle: 'h-theirs' }),
@@ -196,10 +169,6 @@ describe('a phone that can hear its own link', () => {
   });
 
   it('starts each source once, however late the server names itself', async () => {
-    // Learning our own install id is what tells a foreign row from one of ours,
-    // and it lands a beat after mount. It must not restart the watchers: that
-    // costs a second `/handoff/devices` inside a second, and a link browse that
-    // stops and starts can report one empty list on the way back up.
     const client = stubClient({ rows: [SALON] });
     let browses = 0;
     const lan = {
@@ -213,8 +182,6 @@ describe('a phone that can hear its own link', () => {
     };
     const { result } = renderHook(() => useNearbyTvs({ client, lan }));
 
-    // The foreign row leaves only once the health answer has landed, so this
-    // waits for exactly the state change that used to restart everything.
     await waitFor(() => expect(result.current.devices.map((d) => d.handle)).toEqual(['h-salon']));
     expect(browses).toBe(1);
     expect(client.handoff.devices).toHaveBeenCalledTimes(1);
@@ -284,14 +251,10 @@ describe('tapping a TV', () => {
 
     expect(outcome).toBe('gone');
     expect(result.current.connecting).toBeNull();
-    // Nothing was dropped: the row is still there to try again, or to pick the
-    // other TV instead.
     expect(result.current.devices).toHaveLength(2);
   });
 
   it('tells a wrong code from a spent beacon, and from a success', async () => {
-    // The whole point of answering per call: a wrong code that read as anything
-    // else would either lose the retry or claim a sign-in nobody got.
     const client = stubClient();
     const result = await opened(client);
 
@@ -306,8 +269,6 @@ describe('tapping a TV', () => {
         outcome = await result.current.connect(CHAMBRE, 'WRONG');
       });
       expect(outcome).toBe(expected);
-      // A refusal leaves the beacon standing as far as this hook is concerned:
-      // the row is only dropped by a grant that went through.
       expect(result.current.devices).toHaveLength(2);
     }
   });
@@ -328,7 +289,6 @@ describe('tapping a TV', () => {
   });
 
   it('drops a second grant sent while one is in flight, and says it dropped it', async () => {
-    // Reading that as a success would sign in a television nobody granted.
     const client = stubClient();
     let release: (() => void) | undefined;
     vi.mocked(client.handoff.grant).mockImplementation(

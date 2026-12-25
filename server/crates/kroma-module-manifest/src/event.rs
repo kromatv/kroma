@@ -58,7 +58,6 @@ mod tests {
 
     #[test]
     fn payload_defaults_to_null_when_absent() {
-        // The `#[serde(default)]` on `payload` lets a producer omit it entirely.
         let ev: ModuleEvent = serde_json::from_value(json!({ "module": "m", "tag": "t" })).unwrap();
         assert_eq!(ev.module, "m");
         assert_eq!(ev.tag, "t");

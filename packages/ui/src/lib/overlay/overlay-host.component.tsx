@@ -1,14 +1,6 @@
-// <OverlayHost>: where a surface that must float over a whole SCREEN renders.
-//
-// A television cannot use React Native's <Modal>: on tvOS it is presented as its
-// own UIViewController whose remote handler only fires once the system focus
-// engine moves into that window, and this app's focus is VIRTUAL (nothing is
-// natively focusable), so the modal never receives a press. Dialogs therefore
-// render inside the app, above everything, through the mount function this host
-// publishes by context.
-//
-// NOT lib/portal.tsx, which is a WINDOW portal out of <TvStage>'s transform;
-// this stays inside the stage, in the same 1920 coordinates as the screen.
+// tvOS presents a <Modal> as its own controller, whose remote handler fires only once the system's
+// focus enters it, and the focus here is virtual. So dialogs render inside the app, in the stage's
+// coordinates; lib/portal leaves the stage for the window.
 
 import {
   createContext,
@@ -27,8 +19,7 @@ type Mount = (id: string, node: ReactNode | null) => void;
 
 const OverlayMount = createContext<Mount | null>(null);
 
-/** Above the player (60) and the toaster (90): a dialog is modal, so it is over
- * everything the app can otherwise draw. */
+/** Above the player (60) and the toaster (90): a dialog is over everything. */
 const LAYER = 95;
 
 export function OverlayHost({ children }: Readonly<{ children: ReactNode }>) {
@@ -36,8 +27,7 @@ export function OverlayHost({ children }: Readonly<{ children: ReactNode }>) {
 
   const mount = useCallback<Mount>((id, node) => {
     setSlots((prev) => {
-      // Same element as last time (a caller re-rendered without changing it):
-      // returning `prev` is what keeps this from re-rendering the host forever.
+      // The same element as last time: returning `prev` keeps the host from rendering for ever.
       if (prev.get(id) === node) {
         return prev;
       }
@@ -58,9 +48,7 @@ export function OverlayHost({ children }: Readonly<{ children: ReactNode }>) {
     <OverlayMount value={mount}>
       {children}
       {slots.size > 0 ? (
-        // `box-none`: the layer itself catches nothing, so a dialog's own scrim
-        // decides what is clickable and the screen underneath is not blocked by
-        // an empty full-screen box.
+        // The layer catches nothing itself, so the screen underneath stays pressable.
         <Box fill z={LAYER} style={PASS_THROUGH}>
           {[...slots].map(([id, node]) => (
             <Box key={id} fill style={PASS_THROUGH}>
@@ -106,9 +94,8 @@ export function useOverlay(node: ReactNode | null): boolean {
     mount?.(id, node);
   }, [mount, id, node]);
 
-  // Separate, and empty on purpose: the effect above re-runs whenever the node
-  // changes, and a cleanup there would take the panel out and put it back on
-  // every render of the caller. This one runs once, when the caller leaves.
+  // Apart from the effect above, which runs whenever the node changes: a cleanup there would take
+  // the panel out on every render.
   useEffect(() => () => mount?.(id, null), [mount, id]);
 
   return mount != null;

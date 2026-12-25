@@ -1,26 +1,11 @@
+import { resolveBuildInfo } from '@kromatv/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 type Mod = typeof import('./client-build');
 
-const STAMPED = {
-  version: '1.4.0',
-  commit: 'a1b2c3d',
-  commitFull: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678',
-  branch: 'main',
-  dirty: false,
-  buildDate: '2026-02-03T10:00:00Z',
-  repository: 'https://github.com/kroma/kroma',
-};
+const STAMPED = resolveBuildInfo({ commit: 'a1b2c3d', branch: 'main' }, '1.4.0');
 
-const UNSTAMPED = {
-  version: 'dev',
-  commit: null,
-  commitFull: null,
-  branch: null,
-  dirty: false,
-  buildDate: null,
-  repository: null,
-};
+const UNSTAMPED = resolveBuildInfo(null, 'dev');
 
 async function launch(): Promise<Mod> {
   vi.resetModules();
@@ -63,21 +48,5 @@ describe('a build the bundler stamped', () => {
     vi.stubGlobal('__KROMA_BUILD__', null);
     const { buildInfo } = await launch();
     expect(buildInfo()).toEqual(UNSTAMPED);
-  });
-});
-
-describe('immutable build metadata', () => {
-  it('fills missing fields for an unstamped native build', async () => {
-    const { resolveBuildInfo } = await import('./build-metadata');
-    expect(resolveBuildInfo()).toEqual(UNSTAMPED);
-  });
-  it('keeps different shell stamps independent and frozen', async () => {
-    const { resolveBuildInfo, clientBuildFor } = await import('./build-metadata');
-    const a = resolveBuildInfo({ version: '3.1.4', commit: 'deadbee' });
-    const b = resolveBuildInfo({ version: '2.0.0' });
-    expect(a).toEqual({ ...UNSTAMPED, version: '3.1.4', commit: 'deadbee' });
-    expect(b).toEqual({ ...UNSTAMPED, version: '2.0.0' });
-    expect(Object.isFrozen(a)).toBe(true);
-    expect(clientBuildFor(a).version).toBe('3.1.4');
   });
 });

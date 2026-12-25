@@ -17,14 +17,10 @@ interface Fade {
   src: string | null;
   loaded: boolean;
   errored: boolean;
-  /** The image that leaves, kept under the one that comes until it covers it. */
   under: string | null;
-  /** The last image that was seen to load. */
   loadedSrc: string | null;
 }
 
-/** The fade once `src` replaces the image on show: from nothing, unless the
- *  image before it is there to be faded from. */
 function fadeTo(src: string | null, { loadedSrc }: Fade, { crossFade }: CrossFadeOptions): Fade {
   const covers = crossFade && Boolean(src) && loadedSrc !== src;
   return { src, loaded: false, errored: false, under: covers ? loadedSrc : null, loadedSrc };
@@ -38,9 +34,7 @@ function useCrossFade(src: string | null, duration: number, options: CrossFadeOp
     under: null,
     loadedSrc: null,
   });
-  // Adjusted during render, not in an effect: a post-commit update would paint
-  // one frame of the new (transparent) image over nothing, which reads as a
-  // flicker.
+  // While drawing and not in an effect, which would paint one frame of the new image over nothing.
   if (fade.src !== src) {
     setFade(fadeTo(src, fade, options));
   }

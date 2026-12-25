@@ -82,9 +82,6 @@ function copySlugs(catalogue: Readonly<Record<string, string>>): string[] {
 }
 
 describe('the genre table', () => {
-  // The other direction needs no test: `labelKey` returns `genre.${GenreSlug}`
-  // and hands it to a `MessageKey` parameter, so a row with no copy cannot
-  // compile.
   it('has a row for every genre the copy catalogue names', () => {
     const tabled = new Set<string>(GENRES.map((genre) => genre.slug));
     const orphans = [...copySlugs(fr), ...copySlugs(en)].filter((slug) => !tabled.has(slug));

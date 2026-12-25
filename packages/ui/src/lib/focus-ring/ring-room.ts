@@ -1,7 +1,3 @@
-// The room a focus ring needs beside a control, as the properties a SCROLLING
-// element states. See RING_ROOM for the number, and lib/focus-scroll for the
-// same trick spelled in React Native, which the kit's own scrollers use.
-
 import { RING_ROOM } from '#ui/core/tokens';
 
 interface RingRoom {

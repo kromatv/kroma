@@ -12,8 +12,7 @@ use tokio::sync::Barrier;
 use crate::api::test_support::{raw, raw_from, send, test_app, TestApp, PASSWORD};
 use crate::model::Permission;
 
-// A fresh server: no accounts at all. `test_app` seeds an owner, so the very
-// first-registration path is otherwise unreachable.
+// `test_app` seeds an owner.
 fn empty_of_accounts(t: &TestApp) {
     t.state.db.execute("DELETE FROM users", []).unwrap();
 }
@@ -31,10 +30,6 @@ async fn register(app: &Router, email: &str, username: &str) -> (StatusCode, ser
 
 #[tokio::test]
 async fn the_first_account_on_a_fresh_server_is_the_owner() {
-    // Nobody can mint an invite before the first account exists, so if this
-    // path required one a fresh install would be permanently unusable - and if
-    // it granted the default permissions instead, the owner could not reach the
-    // admin console to grant themselves any.
     let t = test_app();
     empty_of_accounts(&t);
 
@@ -52,8 +47,6 @@ async fn the_first_account_on_a_fresh_server_is_the_owner() {
 
 #[tokio::test]
 async fn only_the_very_first_account_skips_the_invite() {
-    // The second registration is invite-gated even though the first was not -
-    // otherwise the server is open to anyone who finds it.
     let t = test_app();
     empty_of_accounts(&t);
 

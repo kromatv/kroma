@@ -3,9 +3,8 @@ import { run } from './sh';
 import type { Capture } from './shot';
 import type { Target } from './targets';
 
-// The tvOS simulator maps the Mac keyboard onto the Siri remote, but only
-// through the Simulator app's own key handling - there is no simctl verb for a
-// remote press - so keys go via System Events with Simulator frontmost.
+// simctl has no verb for a remote press: keys go through System Events, with the Simulator in
+// front.
 const REMOTE_KEYS: Record<string, number> = {
   ArrowUp: 126,
   ArrowDown: 125,
@@ -40,8 +39,7 @@ export async function captureApple({ target, screen, file, metroPort }: Capture)
   }
   await sleep(screen.settleMs);
 
-  // simctl writes where it is told and has no stdout mode: handed `-` it
-  // creates a file called "-" in the working directory and reports success.
+  // simctl has no stdout mode: handed `-`, it writes a file of that name.
   run('xcrun', ['simctl', 'io', udid, 'screenshot', '--type=png', file]);
 }
 
@@ -50,9 +48,8 @@ const UDID = /\(([0-9A-F-]{36})\)/i;
 function deviceUdid(target: Target): string {
   const wanted = target.device ?? '';
   const listed = run('xcrun', ['simctl', 'list', 'devices', 'available']);
-  // "    Apple TV 4K (3rd generation) (at 1080p) (B6C6…) (Shutdown)" - the name
-  // carries parentheses of its own, so it is whatever precedes the UDID rather
-  // than anything a single pattern can capture without backtracking over it.
+  // The name has parentheses of its own ("Apple TV 4K (3rd generation) (at 1080p)"), so it is what
+  // comes before the UDID.
   for (const line of listed.split('\n')) {
     const found = UDID.exec(line);
     const udid = found?.[1];

@@ -29,11 +29,9 @@ pub(super) fn seeded() -> TempPool {
     movie("seed", "2019", "\"Horror\"");
     movie("c1", "2020", "\"Horror\",\"Thriller\"");
     movie("c2", "2021", "\"Comedy\"");
-    // A movie with no metadata (no genres to guard on).
     pool.sql(
         "INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('nogen','movie','N','mkv','lib','2022')",
     );
-    // An episode (excluded from recently-added).
     pool.sql(
         "INSERT INTO shows (id,library,title,added_at,metadata) VALUES ('sh1','lib','Show','t','{\"tmdbId\":9,\"tmdbUrl\":\"x\",\"genres\":[\"Horror\"]}');
          INSERT INTO items (id,kind,title,container,library,show_id,season,episode,added_at) \

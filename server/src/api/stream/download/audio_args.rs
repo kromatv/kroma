@@ -107,7 +107,6 @@ mod tests {
         assert!(download_copies_audio(Some("aac"), Some("aac")));
         assert!(!download_copies_audio(Some("eac3"), Some("aac")));
         assert!(download_copies_audio(Some("ac3"), Some("aac, AC3")));
-        // `?copy=` (present, empty) means the device decodes none of them.
         assert!(!download_copies_audio(Some("aac"), Some("")));
         assert!(!download_copies_audio(Some("eac3"), Some("")));
     }

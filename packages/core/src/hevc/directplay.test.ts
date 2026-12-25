@@ -187,8 +187,7 @@ describe('frameLabel', () => {
 
 describe('ceilingLabel', () => {
   it('names a decoder by the largest picture that fits inside it', () => {
-    // The Chromecast HD declares a square limit: 1440p is 2560 wide and does
-    // not fit in 1920 columns, so this is a 1080p decoder.
+    // The Chromecast HD declares a square limit, and 2560 does not fit in 1920.
     expect(ceilingLabel({ width: 1920, height: 1920 })).toBe('1080p');
     expect(ceilingLabel({ width: 4096, height: 4096 })).toBe('4K');
     expect(ceilingLabel({ width: 1280, height: 720 })).toBe('720p');
@@ -235,8 +234,7 @@ describe('overrunLabels', () => {
   });
 
   it('gives the frame its own size rather than saying 1080p twice', () => {
-    // A 2048x858 scope print overruns a 1920x1920 decoder on width, and both
-    // sides of the sentence would otherwise read 1080p.
+    // A 2048x858 scope print overruns a 1920x1920 decoder on its width.
     expect(
       overrunLabels({ frame: { width: 2048, height: 858 }, limit: { width: 1920, height: 1920 } }),
     ).toEqual({ source: '2048x858', ceiling: '1080p' });

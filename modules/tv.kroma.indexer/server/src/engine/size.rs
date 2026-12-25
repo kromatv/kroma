@@ -72,10 +72,8 @@ mod tests {
     fn size_parsing_units_and_edge_cases() {
         assert_eq!(parse_size("1 TB"), Some(1_099_511_627_776));
         assert_eq!(parse_size("512 MiB"), Some(536_870_912));
-        // Bare single-letter unit.
         assert_eq!(parse_size("3G"), Some(3_221_225_472));
         assert_eq!(parse_size("0"), Some(0));
-        // Unknown unit and a value with no leading number are rejected.
         assert_eq!(parse_size("1.5 XB"), None);
         assert_eq!(parse_size("abc"), None);
     }

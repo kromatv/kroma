@@ -11,7 +11,6 @@ function tile(nav: SpatialNavigator, id: string, index?: number) {
   nav.registerNode(id, { parent: 'row', focusable: true, index });
 }
 
-/** The ids the row resolves to, left to right, from wherever focus opens. */
 function order(nav: SpatialNavigator): string[] {
   nav.focus('row');
   const walked: string[] = [];

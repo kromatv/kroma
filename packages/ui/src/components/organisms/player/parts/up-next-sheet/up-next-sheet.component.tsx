@@ -64,13 +64,11 @@ function useSections(data: UpNextData) {
   return upNextSections(data, columns);
 }
 
-/** One sliding sheet with two positions: parked as a non-focusable peek, or
- * risen over a scrim into a scrollable grid the D-pad walks as one flat list. */
 function UpNextSheetBase({ ref, ...props }: Readonly<UpNextSheetProps>) {
   const { open, gutter = GUTTER, peek = PEEK_HEIGHT, onOpen, onClose } = props;
   const { live, slide, onLayout, onHover } = useSheetPosition({ open, peek });
   const [rowWidth, setRowWidth] = useState(0);
-  // Called out here so it locks the scope the sheet sits IN, not the one it opens.
+  // Called here so it locks the scope the sheet sits in, not the one it opens.
   useLockFocusBehind(open);
 
   const sections = useSections(props.data);
@@ -99,7 +97,7 @@ function UpNextSheetBase({ ref, ...props }: Readonly<UpNextSheetProps>) {
   );
 }
 
-// Memoized so the parked sheet skips the chrome's ~4 Hz playback re-renders.
+// Skips the chrome's re-renders, about four a second, while parked.
 export const UpNextSheet = memo(UpNextSheetBase);
 
 function Scrim({ open, onClose }: Readonly<{ open: boolean; onClose: () => void }>) {
@@ -143,13 +141,8 @@ interface SheetScopeProps extends SheetKeysProps {
   children: ReactNode;
 }
 
-/** The sheet's own navigator, with its keys and its title over the grid.
- *
- * Mounted whether the sheet is open or parked: swapping it in on open would
- * remount everything under it, and every card's artwork would be downloaded
- * again. `entryKey` re-decides where focus opens as the sheet rises. No bridge:
- * the screen's own is already listening, and a second would fire every press
- * twice. */
+/** Mounted open or parked: swapping it in would download every card's artwork again. No bridge: the
+ * screen's own already listens, and a second would fire every press twice. */
 function SheetScope({ gutter, onOpen, children, ...keys }: Readonly<SheetScopeProps>) {
   const { open, onClose } = keys;
   return (

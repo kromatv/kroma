@@ -5,8 +5,6 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { usePhysicalTyping } from './use-physical-typing.hook';
 
-// The native half never touches a document: characters arrive from the remote
-// bridge, whose own delivery is pinned in `lib/focus-remote`.
 const bridge = vi.hoisted(() => ({ send: null as ((key: string) => void) | null }));
 
 vi.mock('#ui/lib/focus/focus-remote.hook', () => ({

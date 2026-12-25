@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-// Mounting native push at the app root: keeping the grant alive, and routing a
-// tap exactly once. The hooks run unconditionally on every launch, so what
-// matters is what they do NOT do: re-register a grant the server never took,
-// or replay the launch tap when the reader switches profile.
 
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -69,8 +65,6 @@ const { usePushTaps } = await import('./use-push-taps.hook');
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
-// A fresh hook module stands in for a cold launch. The native response is
-// consumed by the notification API, independently of the hook lifetime.
 async function freshLaunch(): Promise<typeof usePushTaps> {
   vi.resetModules();
   return (await import('./use-push-taps.hook')).usePushTaps;
@@ -126,9 +120,6 @@ describe('keeping the grant alive', () => {
   });
 
   it('registers the replacement, then adopts it, then retires the old row', async () => {
-    // Adopting before the server accepts would leave the phone holding a grant
-    // the server never saw; leaving the old row alive delivers every
-    // notification twice, since it has weeks left before it expires.
     const commit = vi.fn(async () => undefined);
     refreshGrant.mockResolvedValue({ grant: 'v1.new', previous: 'v1.old', commit });
 
@@ -153,14 +144,11 @@ describe('keeping the grant alive', () => {
     renderHook(() => usePushUpkeep());
     await settle();
 
-    // Still the old grant on file, which is the only one the server can be told
-    // to forget.
     expect(commit).not.toHaveBeenCalled();
     expect(session.client.notifications.push.unsubscribe).not.toHaveBeenCalled();
   });
 
   it('keeps the new grant even when retiring the old row fails', async () => {
-    // A duplicate is better than a lost registration.
     const commit = vi.fn(async () => undefined);
     refreshGrant.mockResolvedValue({ grant: 'v1.new', previous: 'v1.old', commit });
     session.client.notifications.push.unsubscribe.mockRejectedValue(new Error('offline'));
@@ -217,9 +205,7 @@ describe('routing a tap', () => {
   });
 
   it('does NOT act on it again when the hook re-runs', async () => {
-    // `getLastNotificationResponse` is sticky for the life of the JS context,
-    // and this effect re-runs on a profile switch; replaying would re-POST the
-    // tap's action under the new account, or navigate unprompted.
+    // `getLastNotificationResponse` keeps its answer for the life of the JavaScript context.
     notifications.getLastNotificationResponse.mockReturnValue({ id: 'cold' });
     const taps = await freshLaunch();
 
@@ -228,7 +214,6 @@ describe('routing a tap', () => {
     expect(handleTap).toHaveBeenCalledTimes(1);
     first.unmount();
 
-    // Same launch, new client identity - which is what switching profile does.
     session.client = { ...session.client };
     renderHook(() => taps());
     await settle();

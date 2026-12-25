@@ -21,8 +21,6 @@ export function useGridCell<T>({
 
   const onCellFocus = useStableCallback((index: number) => {
     const row = Math.floor(index / count);
-    // Which cell took focus, for the on-screen read-out: a remote bug on a
-    // television has no inspector to ask.
     perf?.markGridFocus(row, index % count);
     onRing(row + headerRows);
   });

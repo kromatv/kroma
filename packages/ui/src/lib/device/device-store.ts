@@ -1,8 +1,5 @@
 import { useKitSettings } from '../kit-settings';
 
-// Native roots supply hydrated storage through KitProvider. Pure callers take
-// the store explicitly; browsers may use their platform's localStorage.
-
 /**
  * The three calls the kit needs from a key/value store. `localStorage`
  * satisfies it, and so does a native app's own device store.

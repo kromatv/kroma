@@ -9,16 +9,15 @@ export function StoryboardFrame({ tile }: Readonly<{ tile: StoryboardTile }>) {
   return (
     <Image
       source={{ uri: tile.sheet }}
-      // `stretch`: the sheet is drawn at exactly the size asked for. Any
-      // fitting mode would letterbox it and every frame would land off-window.
+      // `stretch`: any fitting mode would letterbox the sheet and every frame would land beside
+      // its window.
       resizeMode="stretch"
       style={{
         position: 'absolute',
         start: tile.offsetX,
         top: tile.offsetY,
-        // The sheet's OWN size, scaled as a layer: asking the image view for
-        // `sheetWidth * scale` pixels instead can exceed the GPU's texture
-        // limit on a television, drawing nothing with no error.
+        // Scaled as a layer: a view of `sheetWidth * scale` pixels can pass a television's texture
+        // limit and draw nothing, with no error.
         width: tile.sheetWidth,
         height: tile.sheetHeight,
         transformOrigin: '0 0',

@@ -65,9 +65,7 @@ export function generalForm(message: Message): string | undefined {
 
 const OTHER: PluralCategory = 'other';
 
-// A plural written without a base key: `item_one` and `item_other` with no
-// `item` beside them. The stem is still the key a caller names. A lone
-// `kind_other` is not one: nothing says it is a plural at all.
+// `item_one` and `item_other` with no `item` beside them. A lone `kind_other` is not a plural.
 function baselessStems(keys: ReadonlySet<string>): Set<string> {
   const categories = new Map<string, Set<string>>();
   for (const key of keys) {

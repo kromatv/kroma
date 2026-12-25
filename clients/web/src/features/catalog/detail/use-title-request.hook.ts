@@ -77,8 +77,6 @@ export function useTitleRequest(initial: TitleView): TitleRequestState {
       }
     },
     onRequestClick: () => {
-      // With no season list there is no section to scroll to and nothing to pick,
-      // so the button asks for the whole show rather than doing nothing at all.
       if (filed.view.kind !== 'show' || filed.view.seasons.length === 0) {
         requestAllSeasons();
         return;

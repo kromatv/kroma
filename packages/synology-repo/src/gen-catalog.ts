@@ -1,6 +1,5 @@
 #!/usr/bin/env bun
-// Generate a Synology "package source" repository (catalog.json + icon + landing page) for
-// static hosting. Env-driven; see `.env.example`.
+// Reads its settings from the environment; see `.env.example`.
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { channelSubs, renderLanding, type Subs } from './render-landing';
@@ -17,7 +16,7 @@ function env(key: string, fallback?: string): string {
   throw new Error(`Missing required env var ${key} (see packages/synology-repo/.env.example)`);
 }
 
-// Linear pass on purpose: a `/\/+$/` regex backtracks the run at every position.
+// Linear: a `/\/+$/` regex backtracks the run at every position.
 function stripTrailingSlash(s: string): string {
   let end = s.length;
   while (end > 0 && s[end - 1] === '/') {
@@ -72,11 +71,8 @@ const {
   md5,
 } = readSpkInfo(spk);
 
-// Advertise exactly what the .spk stamps. Mirrors dsmVersion() in apps/packages
-// lib/catalog.ts: a build already inside the feature version (`X.Y.Z.BUILD`)
-// passes through untouched, and only the older doubly-stamped
-// `X.Y.Z.BUILD-BUILD` loses its redundant suffix. Rewriting the shape is what
-// stopped DSM ever seeing an update.
+// Exactly what the .spk stamps, as dsmVersion() does in apps/packages: DSM sees no update in a
+// rewritten version. Only the older `X.Y.Z.BUILD-BUILD` loses its suffix.
 const [feat = '', build] = rawVersion.split('-');
 const version = feat.split('.').length > 3 || !build ? feat : `${feat}-${build}`;
 
@@ -106,9 +102,8 @@ const catalog = {
       distributor_url: meta.distributorUrl,
       changelog: meta.changelogUrl,
       firmware,
-      // No `model`/`beta` fields: DSM reads `model: []` as an empty supported-model
-      // whitelist, and `beta: true` from a dynamic source, as reasons to hide the
-      // row. The channel is gated by which .spk this catalog points at.
+      // No `model` or `beta`: DSM reads an empty `model` as no model at all, and hides a `beta:
+      // true` of a dynamic source.
       qinst: true,
       qstart: true,
       qupgrade: true,

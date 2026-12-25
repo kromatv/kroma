@@ -50,7 +50,6 @@ fn general_view_overlays_stored_value_and_version() {
 
     assert_eq!(console.view("general").len(), 3);
     assert_eq!(console.row("serverName").value, json!("MyBox"));
-    // Build info is unset in tests, so the row falls back to the crate version.
     let version = console.row("version");
     assert_eq!(version.kind, "value");
     assert_eq!(

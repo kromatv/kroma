@@ -2,9 +2,8 @@ import type { NavigatorViewProps } from '@kromatv/spatial-nav/react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { registered } from '#ui/core';
 
-// The navigator's `style` type follows whichever react-native copy the app
-// resolves (the tvos fork on a TV, mainline on the phone), and the two are not
-// assignable to each other.
+// The navigator's `style` type follows the react-native copy the app resolves, and the
+// television's and the phone's are not assignable to each other.
 type NavigatorStyle = NavigatorViewProps['style'];
 
 export const flat = (style: StyleProp<ViewStyle>[] | StyleProp<ViewStyle>): NavigatorStyle =>

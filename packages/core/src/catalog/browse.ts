@@ -1,6 +1,3 @@
-// Sort and genre-filter helpers for the catalogue screens, working over the wire
-// types already held in memory so browsing needs no extra request.
-
 import type { Metadata } from '@kromatv/client/media';
 
 import { genreEntries, genreSlug, genreSlugs } from './genre';
@@ -77,8 +74,7 @@ const beforeTheName: Record<SortMode, Compare> = {
 export function compareTitles(mode: SortMode): Compare {
   const names = new Intl.Collator();
   const first = beforeTheName[mode];
-  // Falls through to a deterministic tiebreak: legacy webOS (Chromium 53)
-  // predates guaranteed stable sort. Missing values sort last.
+  // The last tiebreak is fixed, as Chromium 53 has no stable sort. Missing values sort last.
   return (a, b) => first(a, b) || names.compare(sortName(a), sortName(b)) || latestAdded(a, b);
 }
 
@@ -126,8 +122,7 @@ export function hasGenre(item: Sortable, genre: string): boolean {
  * where `localeCompare` files them. */
 export const TITLE_LETTERS: readonly string[] = ['#', ...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ')];
 
-// The combining-marks range, not `\p{M}`: this module ships to the legacy
-// webOS tier, whose engine cannot parse unicode property escapes.
+// Not `\p{M}`: the legacy webOS engine cannot parse unicode property escapes.
 const unmarked = (ch: string): string =>
   ch <= '~' ? ch : ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 

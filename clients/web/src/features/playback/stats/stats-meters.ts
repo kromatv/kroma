@@ -3,8 +3,7 @@ import type { Language } from '@kromatv/ui/intl';
 import { bitRate } from '#web/features/playback/stats/stats-format';
 import type { WebStatsInput } from '#web/features/playback/stats/stats-input';
 
-// A low-water mark, not the goal: the goal is per-title (see `itemBufferPlan`),
-// and 10 s is Shaka's own default `bufferingGoal`.
+// Shaka's own default `bufferingGoal`; the goal itself is per title.
 const LOW_BUFFER_SEC = 10;
 
 type RateFace = Pick<PlayerMeter, 'key' | 'label' | 'chartLabel' | 'band'>;

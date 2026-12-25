@@ -17,8 +17,7 @@ const onIos = () => Platform.OS === 'ios';
 
 type Dock = 'side' | 'bottom';
 
-// iOS blur needs a uniform native corner mask. Extending the docked edges
-// beyond a rectangular clip leaves only the exposed corners rounded.
+// iOS blur needs one corner mask, so the docked edges reach past a rectangular clip.
 function PanelGlass({ dock }: Readonly<{ dock: Dock }>) {
   const ios = onIos();
   return (

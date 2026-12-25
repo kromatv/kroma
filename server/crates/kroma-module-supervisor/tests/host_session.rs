@@ -59,8 +59,6 @@ async fn post(host: StubHost, token: Option<&str>, body: &str) -> (StatusCode, S
 
 #[tokio::test]
 async fn a_live_token_comes_back_as_the_whole_account() {
-    // The whole `User`, because the module gates on its permissions and
-    // localizes for it; a bare id would cost a second round-trip per request.
     let host = StubHost::new().with_session("sess-1", ana());
     let (status, body) = post(host, Some(FABRIC), r#"{"token":"sess-1"}"#).await;
 
@@ -72,7 +70,6 @@ async fn a_live_token_comes_back_as_the_whole_account() {
 
 #[tokio::test]
 async fn an_unknown_token_is_null_rather_than_an_error() {
-    // `OptionalAuthUser` never rejects, so "no session" has to be a value.
     let host = StubHost::new().with_session("sess-1", ana());
     let (status, body) = post(host, Some(FABRIC), r#"{"token":"not-a-session"}"#).await;
 
@@ -82,8 +79,6 @@ async fn an_unknown_token_is_null_rather_than_an_error() {
 
 #[tokio::test]
 async fn the_callback_is_behind_the_host_token_like_every_other() {
-    // Without this, anything on the box could turn a stolen session token into
-    // the account behind it.
     let host = StubHost::new().with_session("sess-1", ana());
     let (status, _) = post(host.clone(), None, r#"{"token":"sess-1"}"#).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);

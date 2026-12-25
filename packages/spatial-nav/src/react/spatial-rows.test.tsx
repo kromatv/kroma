@@ -33,12 +33,11 @@ interface FabricView {
   measureInWindow: (done: Measured) => void;
 }
 
-/** Puts the tile `id` at `x` of the window, as a browser reports an element. */
 function showAt(id: string, x: number, y: number) {
   screen.getByTestId(id).getBoundingClientRect = () => new DOMRect(x, y, 90, 150);
 }
 
-/** Puts the tile `id` at `x` of the window as Fabric reports a view: no element to ask, and `measureInWindow` answered at once. */
+/** As Fabric reports a view: no element, and `measureInWindow` answers at once. */
 function showOnFabric(id: string, x: number, y: number) {
   const tile = screen.getByTestId(id) as unknown as FabricView;
   tile.getBoundingClientRect = undefined;

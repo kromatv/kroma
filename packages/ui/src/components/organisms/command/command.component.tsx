@@ -1,11 +1,3 @@
-// <Command>: the search-and-jump overlay, driven by a keyboard cursor on the
-// web and by the spatial navigator on a television.
-//
-// The rows arrive as DATA rather than as children (DESIGN.md §3, tests T2 and
-// T5): the cursor is arithmetic over one flat order - which row is nth, where
-// the nth row sits in the scroller - and there is no arrangement of nested
-// children that keeps that true, nor any DOM to ask the way cmdk does.
-
 import { type ReactNode, useMemo } from 'react';
 import { type ChangeDetails, defineControl, useControl } from '#ui/lib/control';
 import { useDeliberateHover } from '#ui/lib/pointer/deliberate-hover.hook';
@@ -30,9 +22,6 @@ import { useTDefault } from '#ui/services/i18n';
 import { useQueryCursor } from './use-query-cursor.hook';
 
 const commandControl = defineControl('command', { state: { query: '' } });
-
-// A television moves the spatial navigator's own focus, and a second highlight
-// following a keyboard it does not have would be a lie there.
 
 interface CommandRootProps {
   /** Every row the palette can reach, in the order they should be listed with
@@ -107,9 +96,6 @@ function Root({
     onClose,
   });
 
-  // Stable, because it is a prop on every row: rebuilt with the rest of the
-  // context it would re-render the whole list on a keystroke that only moved
-  // the cursor.
   const point = useDeliberateHover((item: CommandItem) => {
     const row = flat.indexOf(item);
     if (row >= 0) {

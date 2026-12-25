@@ -12,8 +12,7 @@ const RELEASES = [
   }),
 ];
 
-// The in-memory catalog cache is keyed on the env object, which is the same one
-// for the whole process: a fresh module graph per test keeps them independent.
+// The catalog's cache is keyed on the env object, the same one for the whole process.
 async function payload(source: string) {
   vi.resetModules();
   const { catalogPayload } = await import('./get-catalog');

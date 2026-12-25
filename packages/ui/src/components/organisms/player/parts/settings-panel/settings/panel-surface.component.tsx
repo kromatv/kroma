@@ -103,9 +103,6 @@ interface ScrimProps {
   onPress: () => void;
 }
 
-/** Press-to-close scrim (mirrors Back for a pointer, §15). `end` matches exactly
- *  what the panel leaves behind, not a 56% that only agreed with the panel at its
- *  design width. */
 function Scrim({ end, live, onPress }: Readonly<ScrimProps>) {
   const scope = useStyleScope();
   const t = useT();

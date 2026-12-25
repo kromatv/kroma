@@ -1,6 +1,3 @@
-// One normalized "title" model that both the library fiche (owned) and the
-// discover fiche (TMDB / request flow) render through.
-
 import type { KromaClient } from '@kromatv/client';
 import { hasPermission, type User } from '@kromatv/client/accounts';
 import type { DiscoverDetail, DiscoverEntry } from '@kromatv/client/discovery';

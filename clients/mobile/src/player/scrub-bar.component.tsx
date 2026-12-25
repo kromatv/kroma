@@ -73,6 +73,6 @@ export function ScrubBar({
 const s = styles({
   touch: { justify: 'center', h: 40 },
   slimTouch: { h: 28 },
-  // The border stands in for a box-shadow ring, which native cannot spread.
+  // A border for a ring: native cannot spread a shadow.
   knob: { absolute: true, bg: 'white', borderWidth: 3 },
 });
