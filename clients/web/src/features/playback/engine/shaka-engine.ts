@@ -6,6 +6,7 @@ import {
   type StreamAddresses,
 } from '@kromatv/core';
 import { z } from 'zod';
+import { lookAhead, type ShakaTold } from '#web/features/playback/engine/look-ahead';
 import { type ShakaCushioned, startSooner } from '#web/features/playback/engine/start-sooner';
 import { clearSource } from '#web/features/playback/engine/media-source';
 import { askApart, type ShakaLibrary } from '#web/features/playback/engine/shaka-apart';
@@ -30,13 +31,13 @@ export interface ShakaStatsLike {
 
 /** The slice of the Shaka Player API this engine touches, typed structurally
  * rather than pulling Shaka's generated namespace types into the hook. */
-export interface ShakaPlayerLike extends ShakaPlayable, ShakaCushioned {
+export interface ShakaPlayerLike extends ShakaPlayable, ShakaCushioned, ShakaTold {
   getNetworkingEngine(): ShakaNetworking | null;
   destroy(): Promise<void>;
   getStats(): ShakaStatsLike;
   retryStreaming(retryDelaySeconds?: number): boolean;
   addEventListener(
-    type: 'error' | 'buffering',
+    type: 'error' | 'buffering' | 'manifestparsed' | 'manifestupdated',
     listener: (event: { detail?: unknown }) => void,
   ): void;
 }
@@ -89,10 +90,10 @@ async function startShaka(
   shakaRef.current = player;
   v.addEventListener('error', onMediaError);
   if (master) {
-    answerFrom(player, master);
+    playFrom(player, master, stale);
   }
   // Relative to the anchored stream, as for hls.js.
-  const started = startShakaMaster(player, {
+  await startShakaMaster(player, {
     ...attachment,
     url: master?.from ?? url,
     media: v,
@@ -100,10 +101,14 @@ async function startShaka(
     route: attachment,
     stale,
   });
-  if (master?.startable) {
+}
+
+function playFrom(player: ShakaPlayerLike, master: ReadMaster, stale: () => boolean): void {
+  answerFrom(player, master);
+  if (master.startable) {
     startSooner(player, master.startable, stale);
+    lookAhead(player, stale);
   }
-  await started;
 }
 
 /** Plays an anchored master through Shaka, or through the element in a browser

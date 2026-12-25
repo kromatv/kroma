@@ -1,5 +1,7 @@
+import { oneAfterTheOther, type Turn } from '#web/features/playback/engine/one-after-the-other';
 import { fetchApart, isApart } from '#web/shared/lib/connection/apart';
 
+const MANIFEST = 0;
 const TOLD_EVERY_MS = 100;
 
 interface Request {
@@ -51,16 +53,16 @@ export interface ShakaLibrary {
 /** Has Shaka ask for a film with `fetchApart` where that is possible. Whatever goes
  * wrong there is asked for again by Shaka itself, which knows what to make of it. */
 export function askApart({ net, util }: ShakaLibrary): void {
+  const nextTurn = oneAfterTheOther();
   const usual: SchemePlugin = (...ask) => net.HttpFetchPlugin.parse(...ask);
   const apart: SchemePlugin = (...ask) => {
-    const [uri, { method }] = ask;
-    if (method !== 'GET' || !isApart(uri)) {
+    const [uri, { method }, type] = ask;
+    if (method !== 'GET' || type === MANIFEST || !isApart(uri)) {
       return usual(...ask);
     }
     const asking = new AbortController();
-    const operation = new util.AbortableOperation(download(ask, asking.signal), () =>
-      Promise.resolve(asking.abort()),
-    );
+    const download = nextTurn((turn) => downloaded(ask, turn, asking.signal));
+    const operation = new util.AbortableOperation(download, () => Promise.resolve(asking.abort()));
     return operation.chain(undefined, () =>
       asking.signal.aborted ? util.AbortableOperation.aborted() : usual(...ask),
     );
@@ -76,7 +78,8 @@ export function askApart({ net, util }: ShakaLibrary): void {
   }
 }
 
-async function download(ask: Ask, signal: AbortSignal) {
+async function downloaded(ask: Ask, turn: Turn, signal: AbortSignal) {
+  signal.throwIfAborted();
   const [uri, request, , onProgress, onHeaders] = ask;
   const response = await fetchApart(uri, { signal, headers: request.headers });
   if (!(response.ok && response.body)) {
@@ -84,7 +87,13 @@ async function download(ask: Ask, signal: AbortSignal) {
   }
   const headers = Object.fromEntries(response.headers);
   onHeaders(headers);
-  const body = response.body.pipeThrough(telling(onProgress, Number(headers['content-length'])));
+  const size = Number(headers['content-length']);
+  turn.answered(size);
+  const tell: OnProgress = (ms, bytes, left) => {
+    onProgress(ms, bytes, left);
+    turn.took(bytes);
+  };
+  const body = response.body.pipeThrough(telling(tell, size));
   return {
     uri: response.url,
     originalUri: uri,
