@@ -11,6 +11,7 @@ import { CHOSEN_TRACKS } from '#mobile/lib/chosen-tracks';
 import type { OfflineOwner } from './account-folder';
 import { QueryVault } from './query-vault';
 import { vaultStore } from './vault-store';
+import { whenAnswered } from '@kromatv/core/react';
 
 /** One account's query cache, and whether what the phone kept for it is back
  *  in it yet. */
@@ -76,15 +77,8 @@ export function useAccountQueries(owner: OfflineOwner | null): AccountQueries {
     if (!held.kept || held.ready) {
       return undefined;
     }
-    let live = true;
-    void restore(held.queryClient, held.kept.vault).finally(() => {
-      if (live) {
-        setHeld((was) => (was === held ? { ...held, ready: true } : was));
-      }
-    });
-    return () => {
-      live = false;
-    };
+    const restored = () => setHeld((was) => (was === held ? { ...held, ready: true } : was));
+    return whenAnswered(restore(held.queryClient, held.kept.vault), restored, restored);
   }, [held]);
 
   const { queryClient, ready, kept } = held;

@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { generationRequest } from '#web/features/playback/subtitles/subtitle-tracks';
 import type { SubtitleView } from '#web/shared/lib/connection/api';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
+import { whenAnswered } from '@kromatv/core/react';
 
 export interface SubtitleGenerationOptions {
   itemId: ItemId;
@@ -21,16 +22,7 @@ export interface SubtitleGenerationOptions {
 function useCapabilities(itemId: ItemId): SubCapabilities | null {
   const { client } = useWebRuntime();
   const [caps, setCaps] = useState<SubCapabilities | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    client.subtitles
-      .capabilities(itemId)
-      .then((answer) => !cancelled && setCaps(answer))
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [client, itemId]);
+  useEffect(() => whenAnswered(client.subtitles.capabilities(itemId), setCaps), [client, itemId]);
   return caps;
 }
 

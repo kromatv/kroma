@@ -2,6 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DiscoveredTv, GrantResult, LanDiscoveryBridge } from '../handoff';
 import { grantRefusal, lanSource, serverSource, watchNearbyTvs } from '../handoff';
+import { whenAnswered } from './when-answered';
 
 export interface NearbyTvsOptions {
   /** Null stands the watcher down: no session yet, or the screen is not up. */
@@ -45,18 +46,9 @@ function useServerId(client: KromaClient | null): string | null {
     if (!client) {
       return undefined;
     }
-    let cancelled = false;
-    client.media
-      .health()
-      .then((health) => {
-        if (!cancelled) {
-          setKnown({ client, id: health.instanceId ?? null });
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
+    return whenAnswered(client.media.health(), (health) =>
+      setKnown({ client, id: health.instanceId ?? null }),
+    );
   }, [client]);
 
   return known.client === client ? known.id : null;

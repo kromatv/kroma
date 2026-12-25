@@ -6,6 +6,7 @@ import { useT } from '@kromatv/ui';
 import { hasGlyph, type IconName, toast } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import { useClient } from '#tv/shared/navigation/router';
+import { whenAnswered } from '@kromatv/core/react';
 
 type Actions = readonly ContributedAction[];
 
@@ -27,17 +28,10 @@ function actionsOf(client: KromaClient): Promise<Actions> {
 
 function useActions(client: KromaClient): Actions {
   const [held, setHeld] = useState<{ client: KromaClient; actions: Actions } | null>(null);
-  useEffect(() => {
-    let live = true;
-    void actionsOf(client).then((actions) => {
-      if (live) {
-        setHeld({ client, actions });
-      }
-    });
-    return () => {
-      live = false;
-    };
-  }, [client]);
+  useEffect(
+    () => whenAnswered(actionsOf(client), (actions) => setHeld({ client, actions })),
+    [client],
+  );
   return held?.client === client ? held.actions : [];
 }
 

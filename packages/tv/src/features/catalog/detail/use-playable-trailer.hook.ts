@@ -4,6 +4,7 @@ import type { Trailer } from '@kromatv/client/trailers';
 import { playableTrailer } from '@kromatv/core';
 import { useEffect, useState } from 'react';
 import { useClient } from '#tv/shared/navigation/router';
+import { whenAnswered } from '@kromatv/core/react';
 
 interface Settled {
   client: KromaClient;
@@ -26,18 +27,9 @@ export function usePlayableTrailer(
     if (tmdbId == null) {
       return undefined;
     }
-    let live = true;
-    client.trailers.list(kind, tmdbId).then(
-      (list) => {
-        if (live) {
-          setSettled({ client, kind, tmdbId, trailer: playableTrailer(list) });
-        }
-      },
-      () => undefined,
+    return whenAnswered(client.trailers.list(kind, tmdbId), (list) =>
+      setSettled({ client, kind, tmdbId, trailer: playableTrailer(list) }),
     );
-    return () => {
-      live = false;
-    };
   }, [client, kind, tmdbId]);
 
   return settled?.client === client && settled.kind === kind && settled.tmdbId === tmdbId

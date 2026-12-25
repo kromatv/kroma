@@ -1,5 +1,4 @@
 import type { KromaClient } from '@kromatv/client';
-import type { LlmAdminConfig } from '@kromatv/client/llm';
 import { useAdminHost } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -13,26 +12,15 @@ import {
   withProvider,
 } from '#admin/features/ai/ai-config';
 import type { ProviderForm } from '#admin/features/ai/ai-provider-spec';
+import { whenAnswered } from '@kromatv/core/react';
 
 function useLoadedConfig({ client, load }: Readonly<{ client: KromaClient; load: boolean }>) {
   const [config, setConfig] = useState<AiConfig | null>(null);
-  useEffect(() => {
-    let active = true;
-    const keep = (loaded: LlmAdminConfig) => {
-      if (active) {
-        setConfig(toConfig(loaded));
-      }
-    };
-    if (load) {
-      client.llm
-        .config()
-        .then(keep)
-        .catch(() => undefined);
-    }
-    return () => {
-      active = false;
-    };
-  }, [client, load]);
+  useEffect(
+    () =>
+      load ? whenAnswered(client.llm.config(), (loaded) => setConfig(toConfig(loaded))) : undefined,
+    [client, load],
+  );
   return { config, setConfig };
 }
 

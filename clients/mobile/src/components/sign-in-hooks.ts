@@ -5,7 +5,7 @@ import type { PublicUser } from '@kromatv/client/accounts';
 import type { SplashEntry } from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
 import { type DiscoveredServer, discoverServers, sizedImageUrl } from '@kromatv/core';
-import { type DeviceKids, useDeviceKids as useKidsOn } from '@kromatv/core/react';
+import { type DeviceKids, useDeviceKids as useKidsOn, whenAnswered } from '@kromatv/core/react';
 import type { SplashCover } from '@kromatv/ui/kit';
 import { useEffect, useRef, useState } from 'react';
 import { makeClient } from '#mobile/lib/device';
@@ -82,24 +82,24 @@ export function useDiscoveryLoop(active: boolean): DiscoveredServer[] {
 export function useBiometricLockedKeys(accounts: MobileAccount[]): Set<string> {
   const [locked, setLocked] = useState<Set<string>>(new Set());
   useEffect(() => {
-    let cancelled = false;
-    void Promise.all(
+    const lockedKeys = Promise.all(
       accounts.map(async (a) =>
         (await isBiometricLockEnabled(a.serverUrl, a.user.id)) ? keyOf(a) : null,
       ),
-    ).then((keys) => {
-      if (!cancelled) {
-        setLocked(new Set(keys.filter((k): k is string => k !== null)));
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
+    );
+    return whenAnswered(lockedKeys, (keys) =>
+      setLocked(new Set(keys.filter((k): k is string => k !== null))),
+    );
   }, [accounts]);
   return locked;
 }
 
 const EMPTY_ROSTER: PublicUser[] = [];
+
+async function publicRoster({ accounts }: KromaClient): Promise<PublicUser[]> {
+  const { publicUserList, hasAccounts } = await accounts.config();
+  return publicUserList && hasAccounts ? accounts.users() : EMPTY_ROSTER;
+}
 
 /** Public profile roster of the selected server, when it exposes one; empty on
  * failure. */
@@ -110,25 +110,8 @@ export function useServerRoster(serverUrl: string | null): PublicUser[] {
     if (!serverUrl) {
       return undefined;
     }
-    let cancelled = false;
-    void (async () => {
-      try {
-        const probe = makeClient(serverUrl, requestLocale());
-        const config = await probe.accounts.config();
-        if (cancelled || !config.publicUserList || !config.hasAccounts) {
-          return;
-        }
-        const users = await probe.accounts.users();
-        if (!cancelled) {
-          setLoaded({ serverUrl, users });
-        }
-      } catch {
-        // Saved accounts and the form still work.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+    const roster = publicRoster(makeClient(serverUrl, requestLocale()));
+    return whenAnswered(roster, (users) => setLoaded({ serverUrl, users }));
   }, [serverUrl, requestLocale]);
   return loaded?.serverUrl === serverUrl ? loaded.users : EMPTY_ROSTER;
 }
@@ -146,19 +129,9 @@ export function useSplashCovers(
     if (!serverUrl) {
       return undefined;
     }
-    let cancelled = false;
-    clientFor(serverUrl)
-      .media.splash()
-      .then((entries) => {
-        if (cancelled) {
-          return;
-        }
-        setCovers(entries.map((entry) => coverOf(entry, t)));
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
+    return whenAnswered(clientFor(serverUrl).media.splash(), (entries) =>
+      setCovers(entries.map((entry) => coverOf(entry, t))),
+    );
   }, [serverUrl, clientFor, t]);
   return covers;
 }

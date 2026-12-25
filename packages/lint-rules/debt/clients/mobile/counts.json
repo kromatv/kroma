@@ -43,7 +43,6 @@
     "clients/mobile/src/player/track-sheet-rows.component.tsx": 2,
     "clients/mobile/src/player/trailer-player.component.tsx": 1,
     "clients/mobile/src/player/use-chrome-reveal.hook.ts": 1,
-    "clients/mobile/src/player/use-sub-appearance.hook.ts": 1,
     "clients/mobile/src/player/video-surface.component.tsx": 1,
     "clients/mobile/src/screens/settings-screen.component.tsx": 1
   },

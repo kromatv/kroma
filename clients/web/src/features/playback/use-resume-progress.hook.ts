@@ -5,6 +5,7 @@ import { openingProgress } from '#web/features/playback/stream/opening-progress'
 import type { MovieView } from '#web/shared/lib/connection/api';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { useWatched } from '#web/shared/lib/providers/watched';
+import { whenAnswered } from '@kromatv/core/react';
 
 const SAVE_EVERY_MS = 10_000;
 
@@ -18,18 +19,12 @@ function useResumeAt(item: MovieView): number | null {
     if (!viewer) {
       return undefined;
     }
-    let cancelled = false;
-    openingProgress(client, { itemId: item.id, viewer })
-      .then((progress) => {
-        const at = resumeSeconds(progress, item.durationMs);
-        if (!cancelled && at > 0) {
-          setResumeAt(at);
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
+    return whenAnswered(openingProgress(client, { itemId: item.id, viewer }), (progress) => {
+      const at = resumeSeconds(progress, item.durationMs);
+      if (at > 0) {
+        setResumeAt(at);
+      }
+    });
   }, [client, viewer, item.id, item.durationMs]);
   return resumeAt;
 }

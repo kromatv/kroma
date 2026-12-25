@@ -1,3 +1,4 @@
+import { whenAnswered } from '@kromatv/core/react';
 import { useEffect, useEffectEvent, useState } from 'react';
 
 export type TokenStatus = 'checking' | 'invalid' | 'ok' | 'done';
@@ -21,21 +22,11 @@ export function useTokenCheck<Token extends string>(
     if (!token) {
       return undefined;
     }
-    let cancelled = false;
     const settle = ({ valid, username: named }: TokenCheck) => {
-      if (!cancelled) {
-        setUsername(named ?? null);
-        setStatus(valid ? 'ok' : 'invalid');
-      }
+      setUsername(named ?? null);
+      setStatus(valid ? 'ok' : 'invalid');
     };
-    ask(token).then(settle, () => {
-      if (!cancelled) {
-        setStatus('invalid');
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
+    return whenAnswered(ask(token), settle, () => setStatus('invalid'));
   }, [token]);
 
   return { status, username, setStatus };

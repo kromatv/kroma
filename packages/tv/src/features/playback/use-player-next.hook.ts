@@ -1,7 +1,7 @@
 import { apiErrorText, type KromaClient } from '@kromatv/client';
 import type { ItemId, MediaItem } from '@kromatv/client/media';
 import type { Room } from '@kromatv/client/together';
-import { type RoomNext, useRoomNext } from '@kromatv/core/react';
+import { type RoomNext, useRoomNext, whenAnswered } from '@kromatv/core/react';
 import { type CreditsCardItem, UP_NEXT_ART_W, type UpNext, useT, useUpNext } from '@kromatv/ui';
 import { toast } from '@kromatv/ui/kit';
 import { useEffect, useRef, useState } from 'react';
@@ -35,16 +35,7 @@ function cardOf(client: KromaClient, next: MediaItem): CreditsCardItem {
 
 function useFollowing(client: KromaClient, itemId: ItemId): MediaItem[] {
   const [following, setFollowing] = useState<MediaItem[]>([]);
-  useEffect(() => {
-    let cancelled = false;
-    client.playback
-      .following(itemId)
-      .then((list) => !cancelled && setFollowing(list))
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [client, itemId]);
+  useEffect(() => whenAnswered(client.playback.following(itemId), setFollowing), [client, itemId]);
   return following;
 }
 

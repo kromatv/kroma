@@ -2,6 +2,7 @@ import type { ItemId } from '@kromatv/client/media';
 import { type DownloadedSub, SubtitleId } from '@kromatv/client/subtitles';
 import { useEffect, useState } from 'react';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
+import { whenAnswered } from '@kromatv/core/react';
 
 export interface DownloadedSubtitles {
   downloaded: DownloadedSub[];
@@ -15,16 +16,10 @@ function useDownloadedList(itemId: ItemId) {
   const { client } = useWebRuntime();
   const [downloaded, setDownloaded] = useState<DownloadedSub[]>([]);
 
-  useEffect(() => {
-    let cancelled = false;
-    client.subtitles
-      .downloaded(itemId)
-      .then((list) => !cancelled && setDownloaded(list))
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [client, itemId]);
+  useEffect(
+    () => whenAnswered(client.subtitles.downloaded(itemId), setDownloaded),
+    [client, itemId],
+  );
   return [downloaded, setDownloaded] as const;
 }
 

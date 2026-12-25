@@ -1,6 +1,7 @@
 import type { RatingsCountry } from '@kromatv/client/accounts';
 import { useEffect, useRef, useState } from 'react';
 import { kidsCountry } from '../auth/kids';
+import { whenAnswered } from './when-answered';
 
 /** The ratings country a Kids form shows, the countries it may be, and the
  *  pick that changes it. */
@@ -17,20 +18,7 @@ export function useKidsCountry(load: () => Promise<RatingsCountry>): KidsCountry
   const [ratings, setRatings] = useState<RatingsCountry | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const loader = useRef(load);
-  useEffect(() => {
-    let live = true;
-    void loader.current().then(
-      (read) => {
-        if (live) {
-          setRatings(read);
-        }
-      },
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
+  useEffect(() => whenAnswered(loader.current(), setRatings), []);
   return {
     country: picked ?? (ratings ? kidsCountry(ratings) : null),
     countries: ratings?.countries ?? [],
