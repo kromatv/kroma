@@ -39,8 +39,11 @@ export type Reasons<A, R extends string = AnyReason> =
   | R;
 
 /** What a setter is told beside the value: a reason, or the details of the
- *  change it passes on, whose reason it keeps. */
-export type Why<R extends string = AnyReason> = R | { readonly reason: R };
+ *  change it passes on, whose reason it keeps. `isShown` is for a change the
+ *  component shows already: it is kept and told, and nothing is drawn again. */
+export type Why<R extends string = AnyReason> =
+  | R
+  | { readonly reason?: R; readonly isShown?: boolean };
 
 /** The three props of each state key: `value`, `defaultValue`, `onValueChange`. */
 export type StateProps<S, Reason extends string = string> = {

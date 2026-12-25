@@ -6,7 +6,7 @@ import { Text } from '#ui/components/atoms/text';
 import { FOCUS_BLEED } from '#ui/components/organisms/virtual/clip';
 import { RING_ROOM } from '#ui/core/tokens';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
-import { declared } from '#ui/testing';
+import { declared, layout, measuring } from '#ui/testing';
 import { VirtualRail } from './virtual-rail.component';
 
 beforeEach(() => {
@@ -22,6 +22,8 @@ afterEach(() => {
 });
 
 const DATA = Array.from({ length: 24 }, (_, i) => `Tile ${i}`);
+
+const MORE = Array.from({ length: 24 }, (_, i) => `More ${i}`);
 
 const rail = (data: readonly string[]) => (
   <VirtualRail
@@ -59,6 +61,23 @@ describe('a rail whose rows arrive after it does', () => {
     rerender(rail(DATA));
 
     expect(container.textContent).toContain('Tile 0');
+  });
+});
+
+describe('a rail under a remote', () => {
+  it('starts as wide as the row before it', () => {
+    const { container, rerender } = render(<FocusScope>{rail(DATA)}</FocusScope>);
+    layout(measuring(container), { width: 1000, height: 300 });
+
+    rerender(
+      <FocusScope>
+        {rail(DATA)}
+        {rail(MORE)}
+      </FocusScope>,
+    );
+
+    expect(container.textContent).toContain('More 5');
+    expect(container.textContent).not.toContain('More 8');
   });
 });
 

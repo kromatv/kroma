@@ -54,6 +54,9 @@ const railControl = defineControl('rail', {
   reasons: [],
 });
 
+// The row moved to the tile itself, and draws nothing from its number.
+const ON_SHOW = { isShown: true };
+
 interface RailRootProps {
   /** The index of the tile the row is on: the focused one under a D-pad, and
    *  on a `<Rail.List>` the first in view under a pointer. Given, a
@@ -92,7 +95,7 @@ function Root({
   ...props
 }: Readonly<RailRootProps>) {
   const [{ value, setValue }] = useControl(railControl, props);
-  const report = useStableCallback((index: number) => setValue(index));
+  const report = useStableCallback((index: number) => setValue(index, ON_SHOW));
   const ctx = useMemo(
     () => ({ gap, inset, orientation, value, report }),
     [gap, inset, orientation, value, report],
