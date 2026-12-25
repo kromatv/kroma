@@ -231,6 +231,9 @@ reconciliation cost is not worth paying five times.
 - **SURF-32** (SHIPPED) - Progress reports that could not be sent queue on the device and
   flush under the furthest-position rule once the server is reachable
   ([`playback/`](../playback/)).
+- **SURF-69** (SHIPPED) - With its server out of reach, the app says that it is offline, never
+  that something failed, and leads to the downloads. It says so over the screen once per
+  outage, and takes that down by itself when the server answers.
 
 ### OS-managed download rows
 
