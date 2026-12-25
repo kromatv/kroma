@@ -183,6 +183,7 @@ describe('a report on its way', () => {
     await openReport(app);
 
     send();
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
     await act(async () => void (await vi.advanceTimersByTimeAsync(1799)));
     const reading = app.nav().route.name;
     await act(async () => void (await vi.advanceTimersByTimeAsync(1)));
@@ -200,6 +201,28 @@ describe('a report on its way', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' });
     act(() => app.nav().go('search'));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1800)));
+
+    expect(app.nav().route.name).toBe('search');
+  });
+
+  it('leaves the next screen alone when Back is quicker than the server', async () => {
+    vi.useFakeTimers();
+    const filed: (() => void)[] = [];
+    const app = mountApp(
+      vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            filed.push(resolve);
+          }),
+      ),
+    );
+    await openReport(app);
+    send();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    act(() => app.nav().go('search'));
+    filed[0]?.();
     await act(async () => void (await vi.advanceTimersByTimeAsync(1800)));
 
     expect(app.nav().route.name).toBe('search');
