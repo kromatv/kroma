@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createBuilder, type Plugin, type ViteBuilder } from 'vite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { bootParts } from './boot-parts';
+import { bootParts, type BootPartsOptions } from './boot-parts';
 
 const calls = (count: number, name: string) => `
   export const ${name} = [${'Object.freeze({}),'.repeat(count)}];
@@ -15,6 +15,7 @@ const FILES = {
   'node_modules/react/index.js': calls(700, 'react'),
   'src/kit.js': `import '../node_modules/react/index.js'; ${calls(700, 'kit')}`,
   'src/screen.js': calls(700, 'screen'),
+  'src/opening.js': 'globalThis.opened = PAGE_FILES;',
   'src/main.js': [
     "import { kit } from './kit.js';",
     "globalThis.boot = [kit, () => import('./screen.js')];",
@@ -37,6 +38,8 @@ afterEach(() => {
 
 const pageOf = (entry: string) =>
   `<html><body><script type="module" async="" src="/${entry}"></script></body></html>`;
+
+const pageWithHead = (entry: string) => `<head></head>${pageOf(entry)}`;
 
 /** Writes the page a prerender would, once every environment is built. */
 function prerender(started: (entry: string) => string): Plugin {
@@ -63,12 +66,12 @@ async function buildClient(builder: ViteBuilder): Promise<void> {
   }
 }
 
-async function build(started = pageOf) {
+async function build(started = pageOf, options?: BootPartsOptions) {
   const builder = await createBuilder({
     configFile: false,
     logLevel: 'silent',
     root,
-    plugins: [prerender(started), bootParts()],
+    plugins: [prerender(started), bootParts(options)],
     builder: { buildApp: buildClient },
     build: { rolldownOptions: { input: join(root, 'src/main.js') } },
   });
@@ -99,6 +102,20 @@ describe('bootParts', () => {
     expect(
       code.map((text) => /"(react|kit|screen)"|`(react|kit|screen)`/.exec(text)?.[0].slice(1, -1)),
     ).toEqual(['react', 'kit', undefined]);
+  });
+
+  it('has the page run the script that opens it, which knows what the client starts from', async () => {
+    const ahead = { page: 'src/screen.js', script: 'src/opening.js' };
+
+    const page = await build(pageWithHead, { ahead });
+
+    const known = /const PAGE_FILES=(\{.*?\});/.exec(page)?.[1] ?? '';
+    expect(JSON.parse(known)).toEqual({
+      boot: partsOf(page),
+      later: [],
+      ahead: { scripts: [], words: {} },
+    });
+    expect(page).toContain('globalThis.opened=PAGE_FILES');
   });
 
   it('fails a build none of whose pages starts from its entry', async () => {

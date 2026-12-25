@@ -1,7 +1,11 @@
 import { raisePreloads } from '../prerender/entry-preload.ts';
+import type { PageFiles } from './page-files.ts';
 
 const ENTRY = /<script type="module" async="" src="([^"]+)"><\/script>/;
 const STYLES = /<link rel="stylesheet"[^>]*>/g;
+const FONTS = /<link rel="preload"[^>]* as="font"[^>]*>/g;
+const SCRIPTS = /<link rel="modulepreload"[^>]* href="([^"]+)"[^>]*>/g;
+const HEAD = /<head>(?:<meta charset=[^>]*>)?/i;
 
 const NEXT_TASK =
   'globalThis.scheduler?.yield?()=>scheduler.yield():()=>new Promise((done)=>setTimeout(done))';
@@ -9,20 +13,57 @@ const NEXT_TASK =
 const stepThrough = (parts: readonly string[]) =>
   `<script type="module">const next=${NEXT_TASK};for(const part of ${JSON.stringify(parts)}){await import(part);await next()}</script>`;
 
+/** The files a page can ask for, which the script it opens with finds in
+ *  `PAGE_FILES`: a page that has one preloads no script by itself. */
+export interface OpeningFiles {
+  /** What the client starts from, in the order it runs. */
+  boot: readonly string[];
+  /** What the page as it was built preloads beside that. */
+  later: readonly string[];
+  /** What the page opened ahead loads. */
+  ahead: PageFiles;
+}
+
+interface Opening {
+  /** The script to run before anything is drawn. */
+  script: string;
+  ahead: PageFiles;
+}
+
+export interface PageStart {
+  /** The addresses of the parts in the order they run, the entry last. */
+  parts: readonly string[];
+  opening?: Opening;
+}
+
+function openedBy(html: string, { script, ahead }: Opening, boot: readonly string[]): string {
+  const preloaded = [...html.matchAll(SCRIPTS)].flatMap(([, href]) => href ?? []);
+  const files: OpeningFiles = {
+    boot,
+    later: preloaded.filter((href) => !boot.includes(href)),
+    ahead,
+  };
+  const known = JSON.stringify(files).replaceAll('<', String.raw`\u003c`);
+  return html
+    .replace(SCRIPTS, '')
+    .replace(HEAD, (head) => `${head}<script>{const PAGE_FILES=${known};${script}}</script>`);
+}
+
 /** A built page that runs its script a part at a time, with a frame or a press
  *  let through between two, and that draws what it holds before its style sheets
- *  arrive: only the script waits for them. `parts` are the addresses of the
- *  parts in the order they run, the entry last. A page that starts from another
- *  script comes back unchanged. */
-export function steppedPage(html: string, parts: readonly string[]): string {
+ *  and its fonts arrive: only the script waits for the sheets. With an `opening`,
+ *  the script of that name says what the page asks for, and in which order. A
+ *  page that starts from another script comes back unchanged. */
+export function steppedPage(html: string, { parts, opening }: PageStart): string {
   const [script, entry] = ENTRY.exec(html) ?? [];
   if (!script || entry !== parts.at(-1)) {
     return html;
   }
-  const styles = html.match(STYLES) ?? [];
-  const started = [...styles, stepThrough(parts)].join('');
-  return raisePreloads(
-    html.replace(STYLES, '').replace(script, () => started),
-    parts,
-  );
+  const drawnLater = [...(html.match(FONTS) ?? []), ...(html.match(STYLES) ?? [])];
+  const started = [...drawnLater, stepThrough(parts)].join('');
+  const stepped = html
+    .replace(FONTS, '')
+    .replace(STYLES, '')
+    .replace(script, () => started);
+  return opening ? openedBy(stepped, opening, parts) : raisePreloads(stepped, parts);
 }

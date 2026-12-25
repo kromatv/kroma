@@ -5,6 +5,7 @@ import { sharedStyle, useStyleScope } from '#ui/core';
 import { useMemo } from 'react';
 import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 
+import { COVER_FILTER } from '#ui/lib/brand/splash-look';
 import type { DriftSpec } from './splash-motion.hook';
 
 /** react-native-web's keyframe extension, absent from React Native's style types. */
@@ -86,5 +87,5 @@ export function useDrift(spec: Readonly<DriftSpec>): StyleProp<ViewStyle> {
  * full-screen still every frame it moved. Held on something that never moves,
  * it is rasterised once and the drift transforms the result. */
 export const GRADE: StyleProp<ViewStyle> = StyleSheet.create({
-  grade: { filter: 'brightness(0.86) saturate(1.02)' },
+  grade: { filter: COVER_FILTER },
 }).grade;

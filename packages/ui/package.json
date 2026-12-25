@@ -44,6 +44,7 @@
     "./mount-root": "./src/lib/dom/mount-root.tsx",
     "./native-film": "./src/native-film.ts",
     "./lockup": "./src/lib/brand/lockup-paths.ts",
+    "./splash-look": "./src/lib/brand/splash-look.ts",
     "./css": "./src/styles/css.ts",
     "./css/*": "./src/styles/css.ts",
     "./tokens": "./src/core/tokens/index.ts",

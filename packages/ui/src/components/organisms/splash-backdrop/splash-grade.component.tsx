@@ -2,15 +2,12 @@ import { Box } from '#ui/components/atoms/box';
 import { Veil } from '#ui/components/atoms/veil';
 import { styles, WHEEL_COLORS } from '#ui/core';
 import { gradient, promote } from '#ui/lib/style/css';
+import { SPLASH_VEIL, SPLASH_VIGNETTE } from '#ui/lib/brand/splash-look';
 
 // Two layers: React Native cannot stack two gradients in one background.
-const VEIL =
-  'linear-gradient(180deg, rgba(8, 8, 10, 0.86) 0%, rgba(8, 8, 10, 0.5) 20%, rgba(8, 8, 10, 0.3) 38%, rgba(8, 8, 10, 0.72) 62%, rgba(8, 8, 10, 0.97) 88%)';
 const layers = styles({
   vignette: {
-    ...gradient(
-      'radial-gradient(58% 46% at 50% 50%, rgba(8, 8, 10, 0.72) 0%, rgba(8, 8, 10, 0.34) 58%, rgba(8, 8, 10, 0) 100%)',
-    ),
+    ...gradient(SPLASH_VIGNETTE),
     ...promote(),
   },
   foot: gradient(
@@ -25,7 +22,7 @@ const RULE_H = 3;
 export function SplashGrade() {
   return (
     <>
-      <Veil ramp={VEIL} />
+      <Veil ramp={SPLASH_VEIL} />
       <Box fill style={layers.vignette} />
       <Box absolute start={0} end={0} bottom={0} h={FOOT_H} style={layers.foot} />
       <Box absolute start={0} end={0} bottom={0} h={RULE_H} row>

@@ -19,7 +19,7 @@ use super::{
     accounts, admin, avatars, cast, chapters, chosen_art, diagnostics, direct, discover, handoff, home,
     images, inbound, invites, mail, media, metadata, modules, monitoring, notifications,
     online_subs, origin, passkeys, people, pin, playback, plugin, presence, profiling, recommend,
-    releases, rematch, remote_art, reports, requests, search, server_status, sso, stream, suggest,
+    releases, rematch, remote_art, reports, requests, search, server_status, splash, sso, stream, suggest,
     themes, title_edits, together, trailers, ui_actions, ws,
 };
 use crate::api::error::json_error;
@@ -136,7 +136,7 @@ fn public_routes(state: &SharedState) -> Router<SharedState> {
         .merge(avatars::routes())
         .merge(presence::browsed(state, images::routes()))
         .merge(presence::browsed(state, remote_art::routes()))
-        .merge(media::public_routes())
+        .merge(splash::routes())
         .merge(server_status::public_routes())
         .merge(direct::public_routes())
         .merge(stream::routes())

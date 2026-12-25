@@ -3,7 +3,7 @@
 use anyhow::Result;
 use rusqlite::Row;
 
-use super::{SplashEntry, present_show};
+use super::{SplashEntry, SplashSample, present_show};
 use crate::{Pool, localize};
 
 // The scan only knows a year when the file name carried one (shows rarely do);
@@ -25,18 +25,19 @@ const SPLASH_SQL: &str = concat!(
             ON mc.subject_kind='show' AND mc.subject_id=s.id \
          WHERE mc.backdrop_url IS NOT NULL AND ",
     present_show!(),
-    ") ORDER BY RANDOM() LIMIT ?1"
+    ")"
 );
 
-/// A random sample of backdrop-carrying titles for the anonymous sign-in
-/// splash, captions overlaid in `locale`. A fixed-size random sample, never a
-/// listing: the one catalogue read served without a session.
-pub fn splash_entries(pool: &Pool, limit: u32, locale: &str) -> Result<Vec<SplashEntry>> {
+/// A sample of backdrop-carrying titles for the anonymous sign-in splash,
+/// captions overlaid in `locale`. A fixed-size sample, never a listing: the one
+/// catalogue read served without a session.
+pub fn splash_entries(pool: &Pool, sample: SplashSample, locale: &str) -> Result<Vec<SplashEntry>> {
     let conn = pool.get()?;
-    let mut entries: Vec<(String, SplashEntry)> = conn
+    let titles: Vec<(String, SplashEntry)> = conn
         .prepare(SPLASH_SQL)?
-        .query_map([limit], splash_row)?
+        .query_map([], splash_row)?
         .collect::<rusqlite::Result<_>>()?;
+    let mut entries = sample.of(titles, |(id, _)| id);
     localize::overlay_splash(&conn, &mut entries, locale)?;
     Ok(entries.into_iter().map(|(_, e)| e).collect())
 }
@@ -76,6 +77,10 @@ mod tests {
             params![kind, id, backdrop],
         )
         .unwrap();
+    }
+
+    fn at_most(count: usize) -> SplashSample {
+        SplashSample { draw: 7, count }
     }
 
     #[test]
@@ -118,7 +123,7 @@ mod tests {
         )
         .unwrap();
 
-        let mut titles: Vec<String> = splash_entries(&p, 10, "fr")
+        let mut titles: Vec<String> = splash_entries(&p, at_most(10), "fr")
             .unwrap()
             .into_iter()
             .map(|e| e.title)
@@ -138,7 +143,7 @@ mod tests {
             seed_movie(&conn, "m1", "Dune", "lib");
             seed_backdrop(&conn, metadata_core::ITEM, "m1", "/b/m1.jpg");
         }
-        let entries = splash_entries(&p, 10, "de").unwrap();
+        let entries = splash_entries(&p, at_most(10), "de").unwrap();
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].title, "Dune");
         assert_eq!(entries[0].backdrop_url, "/b/m1.jpg");
@@ -160,7 +165,7 @@ mod tests {
             seed_movie(&conn, "m2", "Arrival", "lib");
             seed_backdrop(&conn, metadata_core::ITEM, "m1", "/b/m1.jpg");
         }
-        let entries = splash_entries(&p, 10, "fr").unwrap();
+        let entries = splash_entries(&p, at_most(10), "fr").unwrap();
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].title, "Dune");
     }
@@ -179,8 +184,8 @@ mod tests {
                 seed_backdrop(&conn, metadata_core::ITEM, &id, "/b/x.jpg");
             }
         }
-        assert_eq!(splash_entries(&p, 2, "fr").unwrap().len(), 2);
-        assert!(splash_entries(&p, 0, "fr").unwrap().is_empty());
+        assert_eq!(splash_entries(&p, at_most(2), "fr").unwrap().len(), 2);
+        assert!(splash_entries(&p, at_most(0), "fr").unwrap().is_empty());
     }
 
     #[test]
@@ -224,7 +229,7 @@ mod tests {
             ],
         );
 
-        let entries = splash_entries(&p, 10, "fr").unwrap();
+        let entries = splash_entries(&p, at_most(10), "fr").unwrap();
 
         assert_eq!(entries[0].title, "Dune, version longue");
         assert_eq!(entries[0].year, Some(2022));
