@@ -187,6 +187,9 @@ web is where the pointer model lives.
 - **SURF-67** (SHIPPED) - On a phone and a tablet, a long press on the app's icon offers to
   go on with the title last watched, and opens search, the viewer's list or the downloads,
   each in one press. A device no one is signed in on offers none of them.
+- **SURF-68** (SHIPPED) - On a phone, the player fills the screen when the phone is turned on
+  its side and leaves it when the phone stands up again. While the person keeps the phone's
+  rotation locked, only the player's own button does either.
 - **SURF-25** (SHIPPED) - **Directional, 10-foot**, on every television and on desktop, is a
   focus ring rather than a cursor: everything reachable by up, down, left, right and OK,
   legible across a room, and no interaction that assumes text entry the input cannot supply.
