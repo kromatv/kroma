@@ -61,7 +61,13 @@ jobs:
           cd android
           ./gradlew assembleRelease --no-daemon --build-cache -PreactNativeArchitectures=x86_64 > /tmp/build.log 2>&1 || { tail -60 /tmp/build.log; exit 1; }
           ls -la app/build/outputs/apk/release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: kromie-apk
+          path: clients/mobile/android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 3
       - name: Run the scenes
+        timeout-minutes: 20
         run: |
           pip3 install --break-system-packages --quiet pillow
           python3 .github/lag/art.py > /dev/null
