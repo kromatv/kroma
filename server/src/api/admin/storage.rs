@@ -1,6 +1,7 @@
 //! Storage + cache management: volume totals, media/cache usage, and a
 //! cache-clear action.
 
+use std::collections::HashSet;
 use std::path::Path;
 
 use axum::extract::State;
@@ -14,6 +15,7 @@ use crate::api::util::{blocking, query};
 use crate::db::{self, Pool};
 use crate::infra::folder_usage::FolderUsage;
 use crate::model::Permission;
+use crate::services::image_cache::uploaded_pictures;
 use crate::state::{AppState, SharedState};
 use axum::routing::{get, post};
 use axum::Router;
@@ -71,24 +73,46 @@ fn cache_info(state: &AppState, pool: &Pool) -> CacheInfo {
     }
 }
 
-/// `POST /api/admin/cache/clear` → wipe transcode + image caches.
+/// `POST /api/admin/cache/clear` → wipe transcode + image caches, all but the
+/// pictures somebody uploaded.
 pub async fn clear_cache(
     State(state): State<SharedState>,
     AuthUser(user): AuthUser,
 ) -> Result<Response, Response> {
     super::require(&user, Permission::SettingsManage)?;
     let me = state.clone();
-    let freed = blocking(move || Ok(wipe_caches(&me))).await?;
+    let freed = blocking(move || wipe_caches(&me)).await?;
     remake_outputs(&state).await;
     Ok(Json(json!({ "freedBytes": freed })).into_response())
 }
 
-fn wipe_caches(state: &AppState) -> u64 {
-    let caches = ["hls", "images", "storyboards"].map(|name| state.config.data_dir.join(name));
-    let freed = caches.iter().map(|cache| FolderUsage::of(cache).bytes).sum();
-    caches.iter().for_each(|cache| clear_dir(cache));
+fn wipe_caches(state: &AppState) -> anyhow::Result<u64> {
+    let kept = uploaded_pictures(&state.db)?;
+    let freed = ["hls", "images", "storyboards"]
+        .map(|cache| state.config.data_dir.join(cache))
+        .iter()
+        .map(|cache| empty(cache, &kept))
+        .sum();
     state.image_cache.measure();
-    freed
+    Ok(freed)
+}
+
+fn empty(cache: &Path, kept: &HashSet<String>) -> u64 {
+    let entries = std::fs::read_dir(cache).into_iter().flatten().flatten();
+    entries
+        .filter(|entry| !kept.contains(&*entry.file_name().to_string_lossy()))
+        .map(|entry| remove(&entry.path()))
+        .sum()
+}
+
+fn remove(path: &Path) -> u64 {
+    let held = FolderUsage::of(path).bytes;
+    let removed = if path.is_dir() {
+        std::fs::remove_dir_all(path)
+    } else {
+        std::fs::remove_file(path)
+    };
+    removed.map_or(0, |()| held)
 }
 
 async fn remake_outputs(state: &SharedState) {
@@ -135,17 +159,4 @@ pub async fn reset_metadata(
         "reset-metadata",
     );
     Ok(Json(json!({ "items": items, "shows": shows })).into_response())
-}
-
-fn clear_dir(path: &Path) {
-    if let Ok(entries) = std::fs::read_dir(path) {
-        for entry in entries.flatten() {
-            let p = entry.path();
-            if p.is_dir() {
-                let _ = std::fs::remove_dir_all(&p);
-            } else {
-                let _ = std::fs::remove_file(&p);
-            }
-        }
-    }
 }

@@ -40,6 +40,39 @@ async fn cache_clear_wipes_the_transcode_and_image_dirs() {
 }
 
 #[tokio::test]
+async fn cache_clear_keeps_the_pictures_only_the_cache_holds() {
+    let t = test_app();
+    let (owner, _) = t.member("cache-portrait");
+    kroma_db::set_user_avatar(&t.state.db, &owner, Some("/api/images/me.webp?v=2")).unwrap();
+    let images = t.state.config.data_dir.join("images");
+    std::fs::create_dir_all(&images).unwrap();
+    std::fs::write(images.join("me.webp"), b"portrait").unwrap();
+    std::fs::write(images.join("poster.webp"), b"xy").unwrap();
+
+    let (status, body) = t.owner().post("/api/admin/cache/clear", None).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["freedBytes"], json!(2));
+    assert!(images.join("me.webp").exists());
+    assert!(!images.join("poster.webp").exists());
+}
+
+#[tokio::test]
+async fn cache_clear_deletes_nothing_when_the_uploads_cannot_be_told_apart() {
+    let t = test_app();
+    let images = t.state.config.data_dir.join("images");
+    std::fs::create_dir_all(&images).unwrap();
+    std::fs::write(images.join("me.webp"), b"portrait").unwrap();
+    let owner = t.owner();
+    t.state.db.execute("DROP TABLE art_chosen", []).unwrap();
+
+    let (status, _) = owner.post("/api/admin/cache/clear", None).await;
+
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert!(images.join("me.webp").exists());
+}
+
+#[tokio::test]
 async fn reset_metadata_reports_cleared_counts_and_is_gated() {
     let t = test_app();
 

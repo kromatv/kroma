@@ -2,11 +2,11 @@
 //! elsewhere) and enforces the `cacheLimit` budget on the poster/backdrop
 //! image cache, evicting oldest-first.
 
-use std::collections::HashSet;
 use std::path::Path;
 
 use super::prelude::*;
 use crate::infra::folder_usage::FolderUsage;
+use crate::services::image_cache::uploaded_pictures;
 
 pub(super) const SPEC: Builtin = Builtin {
     key: JobKey("cache.cleanup"),
@@ -35,20 +35,6 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
     Ok(())
 }
 
-fn basename(url: &str) -> Option<String> {
-    let path = url.split('?').next()?;
-    path.rsplit('/').next().map(str::to_owned)
-}
-
-fn protected(pool: &crate::db::Pool) -> Result<HashSet<String>> {
-    let conn = pool.get()?;
-    let avatars = crate::db::avatar_urls(pool)?;
-    let attached = crate::db::notifications::referenced_images(&conn)?;
-    let chosen = crate::db::art_chosen::urls(&conn)?;
-    let urls = avatars.iter().chain(&attached).chain(&chosen);
-    Ok(urls.filter_map(|u| basename(u)).collect())
-}
-
 fn enforce_image_limit(ctx: &JobContext, images: &Path) {
     let label = ctx.state.settings.get_str("cacheLimit", "80 Go");
     let Some(limit) = parse_limit_bytes(&label) else {
@@ -65,7 +51,7 @@ fn enforce_image_limit(ctx: &JobContext, images: &Path) {
         return;
     }
 
-    let Ok(protected) = protected(&ctx.state.db) else {
+    let Ok(protected) = uploaded_pictures(&ctx.state.db) else {
         ctx.info(
             "image cache: could not read the referenced images, skipping the trim".to_string(),
         );
