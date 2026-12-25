@@ -1,7 +1,7 @@
 #![allow(dead_code)]
 
 use kroma_module_manifest::CoreSchema;
-use kroma_module_supervisor::{Accept, Source, Supervisor, SupervisorConfig};
+use kroma_module_supervisor::{Source, Supervisor, SupervisorConfig};
 
 pub fn current(body: &str) -> String {
     format!(
@@ -55,15 +55,7 @@ pub fn supervisor_on_core(
 }
 
 pub fn uploaded() -> Source<'static> {
-    Source {
-        kind: "upload",
-        url: None,
-        official: false,
-        registry: None,
-        signer: None,
-        accept: Accept::Anything,
-        dev: false,
-    }
+    Source::by_hand(None)
 }
 
 pub fn uploaded_by_dev() -> Source<'static> {

@@ -178,13 +178,9 @@ fn the_refusal_the_module_reports_is_journaled_with_the_permission() {
         host: "tracker.example".to_string(),
         port: 443,
         route: NetworkRoute::Blocked,
-        status: None,
-        bytes_in: 0,
-        bytes_out: 0,
-        duration_ms: 1,
         error: answer.reason.clone(),
         rule: answer.rule.clone(),
-        carried: false,
+        ..NetworkFlow::default()
     };
 
     network.record_flows(MODULE, vec![reported]);

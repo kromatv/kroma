@@ -150,10 +150,7 @@ fn a_challenge_page_through_flaresolverr_is_still_a_refusal() {
 #[test]
 #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_search_whose_request_fails_reports_the_failure_and_no_release() {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let dead = format!("http://{}", listener.local_addr().unwrap());
-    drop(listener);
-    let (session, _dir) = json_tracker_behind(dead, "idx-fs-dead");
+    let (session, _dir) = json_tracker_behind("http://127.0.0.1:1".into(), "idx-fs-dead");
 
     let out = session.search(
         &crate::Query::Text {

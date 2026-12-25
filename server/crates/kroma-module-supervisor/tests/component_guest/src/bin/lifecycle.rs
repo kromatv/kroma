@@ -23,6 +23,7 @@ fn routes() -> Router<RemoteHost> {
     Router::new()
         .route("/state", get(state))
         .route("/hold", get(hold))
+        .route("/crash", get(crash_the_primary))
 }
 
 fn name() -> String {
@@ -32,7 +33,7 @@ fn name() -> String {
 }
 
 async fn state() -> String {
-    let role = std::env::var("KROMA_MODULE_ROLE").unwrap_or_default();
+    let role = role();
     let enabled = if ENABLED.load(Ordering::SeqCst) {
         "enabled"
     } else {
@@ -40,6 +41,15 @@ async fn state() -> String {
     };
     let calls = CALLS.fetch_add(1, Ordering::SeqCst) + 1;
     format!("{role} {enabled} {calls}")
+}
+
+fn role() -> String {
+    std::env::var("KROMA_MODULE_ROLE").unwrap_or_default()
+}
+
+async fn crash_the_primary() -> &'static str {
+    assert_ne!(role(), "primary", "a bug in the module");
+    "a worker goes on"
 }
 
 async fn hold() -> String {

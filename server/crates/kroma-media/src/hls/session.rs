@@ -26,8 +26,8 @@ use super::ffmpeg::{detect_burst, Remux};
 use super::hwaccel::Pipeline;
 use super::live::Plan;
 use super::listing::{listed, Detail};
-use super::naming::{content_type, is_safe_name, seg_span, session_dir};
-use super::part::Part;
+use super::naming::session_dir;
+use super::prelude::Prelude;
 use super::rest::Rest;
 use super::start::{entry_before, likely_seek, Start};
 use super::window::Window;
@@ -49,6 +49,7 @@ pub(super) struct Session {
     pub(super) opener: Option<String>,
     pub(super) superseded: AtomicBool,
     pub(super) carried: Carried,
+    pub(super) prelude: Option<Prelude>,
     // Held only where the picture is re-encoded on the CPU, and dropped with the
     // session: for as long as it lives, background media passes are held to one
     // at a time (see [`crate::ffmpeg_gate`]).
@@ -65,7 +66,7 @@ struct Begun<'a> {
 impl Session {
     fn of(asked: &Asked<'_>, begun: Begun<'_>) -> Self {
         let Begun { remux, start, child, dir } = begun;
-        let Remux { input, audio, mode, pipeline, .. } = remux;
+        let Remux { input, audio, mode, pipeline, prelude, .. } = remux;
         let (key, anchor, opened_at) = (asked.key(), asked.anchor as f64, Instant::now());
         info!(session = %key, audio, mode = ?mode, anchor, start, accel = pipeline.accel.label(), effort = pipeline.effort.label(), "started HLS remux");
         // The one case worth taking the box away from background work: no device,
@@ -74,6 +75,8 @@ impl Session {
         Session {
             plan: Plan::new(&key, audio, mode, pipeline, asked.source, child.id(), anchor),
             input: input.to_path_buf(),
+            carried: Carried::in_dir(dir.clone()),
+            prelude: prelude.then(|| Prelude::beside(&dir)),
             dir,
             child: Mutex::new(child),
             opened_at,
@@ -81,11 +84,15 @@ impl Session {
             rest: Rest::default(),
             window: Window::new(),
             start: Start::for_anchor(anchor, start),
-            carried: Carried::default(),
             opener: asked.opener.map(str::to_owned),
             superseded: AtomicBool::default(),
             _cpu: on_the_cpu.then(ffmpeg_gate::reserve),
         }
+    }
+
+    /// The folder its first segment is written in first.
+    async fn begins_in(&self) -> &Path {
+        self.prelude().await.map_or(&self.dir, |prelude| &prelude.written.dir)
     }
 
     pub(super) async fn finished(&self) -> bool {
@@ -146,45 +153,31 @@ impl Sessions {
         super::reclaim::dir_bytes(&self.root)
     }
 
-    /// Returns the media playlist bytes plus the real stream start (s) for `baseSec`.
+    /// Returns the media playlist plus the real stream start (s) for `baseSec`.
     pub async fn master(
         self: &Arc<Self>,
         asked: &Asked<'_>,
         detail: Detail,
-    ) -> Result<(Vec<u8>, f64), Refusal> {
+    ) -> Result<(String, f64), Refusal> {
         let key = &asked.key();
         let start_secs = asked.anchor as f64;
         if let Some(reused) = self.reuse(key, start_secs).await {
             reused.session.touch().await;
             self.serving.note(key, reused.answer.clone()).await;
             debug!(session = %key, serving = %reused.answer.key, "answered a re-anchor out of a running session");
-            return Ok((listing(&reused.session, reused.playlist, detail).await, reused.start));
+            let written = reused.session.closed(reused.playlist).await;
+            return Ok((listed(&written, detail), reused.start));
         }
         self.serving.forget(key).await;
-        let session = self.ensure(key, asked).await?;
-        let written = match detail {
-            Detail::Stocked => session.stocked(start_secs).await,
-            Detail::Pieces | Detail::Parts => session.opening().await,
-        }
-        .ok_or(Refusal::Unavailable)?;
-        let start = session.start.settle(key, &session.dir).await;
-        Ok((listing(&session, written.into_bytes(), detail).await, start))
-    }
-
-    /// A finished playlist gains `#EXT-X-ENDLIST` so it becomes seekable VOD; a
-    /// not-yet-produced segment is polled for until ffmpeg flushes it.
-    pub async fn file(&self, key: &str, name: &str) -> Option<(Vec<u8>, &'static str)> {
-        if !is_safe_name(name) {
-            return None;
-        }
-        let (session, answer) = self.serving_session(key).await?;
-        session.touch().await;
-        let bytes = session.bytes_of(name, answer.as_ref()).await?;
-        Some((bytes, content_type(name)))
+        let session = self.ensure(asked, detail).await?;
+        let written = session.written(detail, start_secs).await.ok_or(Refusal::Unavailable)?;
+        let start = session.start.settle(key, session.begins_in().await).await;
+        Ok((session.listing(written, detail).await, start))
     }
 
     // The anchor is part of the key, so a session found under it is always the right one.
-    async fn ensure(self: &Arc<Self>, key: &str, asked: &Asked<'_>) -> Result<Arc<Session>, Refusal> {
+    async fn ensure(self: &Arc<Self>, asked: &Asked<'_>, detail: Detail) -> Result<Arc<Session>, Refusal> {
+        let key = &asked.key();
         if let Some(open) = self.inner.lock().await.get(key) {
             open.touch().await;
             return Ok(open.clone());
@@ -195,6 +188,7 @@ impl Sessions {
         // Shell out on their first call: must not run under the lock.
         let (input, anchor) = (Path::new(asked.input), asked.anchor as f64);
         let mut remux = self.remux(asked, likely_seek(input, anchor)).await;
+        remux.prelude = detail.is_in_parts() && remux.copies_the_picture();
         let dir = self.root.join(session_dir(key));
         let (entry, early) = tokio::join!(entry_before(input, anchor), Early::start(&remux, &dir));
         remux.start_secs = entry.seek;
@@ -224,6 +218,7 @@ impl Sessions {
             start_secs,
             burst: self.burst,
             pipeline: Pipeline::choose_off_the_reactor(asked.source, mode.video.box_size()).await,
+            prelude: false,
         }
     }
 
@@ -265,33 +260,6 @@ async fn launch(key: &str, remux: &Remux<'_>, dir: &Path) -> Result<Child, Refus
         warn!(error = %e, session = %key, "failed to start HLS remux");
         Refusal::Unavailable
     })
-}
-
-impl Session {
-    async fn bytes_of(&self, name: &str, answer: Option<&Answer>) -> Option<Vec<u8>> {
-        if let Some(part) = Part::of_name(name) {
-            let whole = self.joined(part.segment..=part.segment, answer).await?;
-            return Some(part.out_of(&whole));
-        }
-        if let Some(span) = seg_span(name) {
-            return self.joined(span, answer).await;
-        }
-        let bytes = self.produced(name, None).await?;
-        Some(match name.ends_with(".m3u8") {
-            true => listing(self, bytes, Detail::Pieces).await,
-            false => self.served(bytes, None, answer).await,
-        })
-    }
-}
-
-// A finished remux writes no `#EXT-X-ENDLIST` of its own under an EVENT
-// playlist, and without one the playlist is never seekable VOD to a player.
-async fn listing(session: &Session, written: Vec<u8>, detail: Detail) -> Vec<u8> {
-    let mut written = String::from_utf8_lossy(&written).into_owned();
-    if session.finished().await {
-        written.push_str("#EXT-X-ENDLIST\n");
-    }
-    listed(&written, detail).into_bytes()
 }
 
 #[cfg(test)]

@@ -7,13 +7,11 @@
 //! phone on cellular) and what makes [`super::handoff`] the nicer road when both
 //! devices sit on the same network.
 
-use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
-use kroma_primitives::now_secs;
-
-use super::grants::{Filed, Granted, Grants, Orphaned, PollState, ScopedInsert};
-use super::handoff::network_of;
+use super::grants::{Filed, Filing, Granted, Grants, Orphaned, PollState};
+use super::handoff::{Network, network_of};
+use super::throttle::Throttle;
 use crate::model::User;
 use crate::services::auth::random_u32;
 
@@ -30,13 +28,19 @@ const MAX_WRONG_PER_USER: u32 = 10;
 const WRONG_WINDOW_SECS: i64 = 300;
 
 pub struct QuickConnectInner {
-    grants: Grants<String>,
-    wrong: Mutex<HashMap<String, WrongStreak>>,
+    grants: Grants<AskedFrom>,
+    wrong: Throttle,
 }
 
-struct WrongStreak {
-    count: u32,
-    first: i64,
+// The address of the device that shows the code.
+struct AskedFrom(String);
+
+impl Filing for AskedFrom {
+    type Scope = Option<Network>;
+
+    fn scope(&self) -> Option<Network> {
+        network_of(&self.0)
+    }
 }
 
 pub type QuickConnect = Arc<QuickConnectInner>;
@@ -49,8 +53,8 @@ pub struct Initiated {
 
 pub fn new() -> QuickConnect {
     Arc::new(QuickConnectInner {
-        grants: Grants::new(CODE_TTL_SECS, MAX_PENDING),
-        wrong: Mutex::new(HashMap::new()),
+        grants: Grants::new(CODE_TTL_SECS, MAX_PENDING, MAX_PER_NETWORK),
+        wrong: Throttle::new(MAX_WRONG_PER_USER, WRONG_WINDOW_SECS),
     })
 }
 
@@ -72,17 +76,10 @@ impl QuickConnectInner {
                 width = CODE_DIGITS as usize
             )
         };
-        let ScopedInsert { filed, .. } = self.grants.replace_scoped(
-            |_| false,
-            |asked_from: &String| network_of(asked_from),
-            MAX_PER_NETWORK,
-            ip.to_string(),
-            mint,
-        );
         let Filed {
             handle: code,
             secret,
-        } = filed?;
+        } = self.grants.insert(AskedFrom(ip.to_string()), mint).filed?;
         Some(Initiated {
             code,
             secret,
@@ -98,28 +95,12 @@ impl QuickConnectInner {
     /// Whether `user_id` may try another code now, i.e. has not burned through
     /// [`MAX_WRONG_PER_USER`] wrong guesses inside the window.
     pub fn may_try(&self, user_id: &str) -> bool {
-        let now = now_secs();
-        let map = self.wrong.lock().unwrap();
-        match map.get(user_id) {
-            Some(w) if now - w.first < WRONG_WINDOW_SECS => w.count < MAX_WRONG_PER_USER,
-            _ => true,
-        }
+        !self.wrong.spent(user_id)
     }
 
     /// Record a wrong guess by `user_id`, starting or extending its window.
     pub fn record_wrong(&self, user_id: &str) {
-        let now = now_secs();
-        let mut map = self.wrong.lock().unwrap();
-        map.retain(|_, w| now - w.first < WRONG_WINDOW_SECS);
-        let w = map.entry(user_id.to_string()).or_insert(WrongStreak {
-            count: 0,
-            first: now,
-        });
-        if now - w.first >= WRONG_WINDOW_SECS {
-            w.count = 0;
-            w.first = now;
-        }
-        w.count += 1;
+        self.wrong.admit(user_id);
     }
 
     /// Approve a code for `user`, attaching a freshly-minted session `token` and
@@ -127,7 +108,6 @@ impl QuickConnectInner {
     pub fn authorize(&self, code: &str, user: User, token: String, access_token: String) -> bool {
         self.grants.authorize(
             code,
-            |_| true,
             Granted {
                 token,
                 access_token,
@@ -190,10 +170,12 @@ mod tests {
         assert!(matches!(qc.poll(&init.secret), PollState::Pending));
         assert!(qc.authorize(&init.code, user(), "tok".into(), "acc".into()));
 
-        let (token, access_token, user) =
-            approved(qc.poll(&init.secret)).expect("the approved session");
-        assert_eq!((token.as_str(), access_token.as_str()), ("tok", "acc"));
-        assert_eq!(user.id, "u1");
+        let granted = approved(qc.poll(&init.secret)).expect("the approved session");
+        assert_eq!(
+            (granted.token.as_str(), granted.access_token.as_str()),
+            ("tok", "acc")
+        );
+        assert_eq!(granted.user.id, "u1");
     }
 
     #[test]

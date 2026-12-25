@@ -269,8 +269,27 @@ mod tests {
     }
 
     #[test]
+    fn a_module_gets_the_local_network_only_when_it_declares_a_way_to_search_it() {
+        let declaring = |discovery: serde_json::Value| -> ModuleManifest {
+            serde_json::from_value(serde_json::json!({
+                "schemaVersion": kroma_module_manifest::MODULE_SCHEMA_VERSION,
+                "id": "tv.example",
+                "name": "Example",
+                "version": "1.0.0",
+                "permissions": { "net": { "discovery": discovery } }
+            }))
+            .unwrap()
+        };
+
+        let held = [serde_json::json!([]), serde_json::json!(["mdns"])]
+            .map(|discovery| ModuleLan::declared("tv.example", &declaring(discovery)).is_some());
+
+        assert_eq!(held, [false, true]);
+    }
+
+    #[test]
     fn a_reply_reads_as_lowercase_names_without_its_status_line() {
-        let headers = headers_of("HTTP/1.1 200 OK\r\nUSN: uuid:roku:ecp:ABC\r\nST: roku:ecp\r\n\r\n");
+        let headers = headers_of("HTTP/1.1 200 OK: found\r\nUSN: uuid:roku:ecp:ABC\r\nST: roku:ecp\r\n\r\n");
 
         assert_eq!(
             headers,

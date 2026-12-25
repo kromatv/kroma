@@ -10,7 +10,8 @@ use crate::db::CuratedRow;
 use crate::model::Layout;
 use crate::services::reco::genre::{COMEDY, FAMILY};
 use crate::services::reco::Viewer;
-use crate::test_support::{self, now_secs};
+use crate::test_support;
+use kroma_primitives::now_secs;
 
 fn in_english(text: &str) -> HashMap<String, String> {
     HashMap::from([("en".to_string(), text.to_string())])

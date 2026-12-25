@@ -17,6 +17,7 @@ interface State {
   room: Lookup;
   item: Lookup;
   watched: Mock;
+  reachable: boolean;
 }
 
 const unread = vi.hoisted(() => (): Lookup => ({
@@ -32,6 +33,7 @@ const state = vi.hoisted((): State => ({
   room: unread(),
   item: unread(),
   watched: vi.fn(),
+  reachable: true,
 }));
 
 vi.mock('expo-router', () => ({
@@ -42,17 +44,18 @@ vi.mock('expo-router', () => ({
 }));
 vi.mock('expo-keep-awake', () => ({ useKeepAwake: () => undefined }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
-vi.mock('#mobile/lib/offline/offline', () => ({ useServerReachable: () => true }));
+vi.mock('#mobile/lib/offline/offline', () => ({
+  useServerReachable: () => state.reachable,
+  useRecheckServer: () => vi.fn(),
+}));
 vi.mock('#mobile/lib/downloads', () => ({
   useDownloads: () => ({ stateFor: () => ({ status: 'none' }) }),
 }));
 vi.mock('#mobile/lib/session', () => ({
-  useClient: () => ({
-    query: {
-      media: { item: () => ({ kind: 'item' }) },
-      playback: { itemProgress: () => ({ kind: 'progress' }) },
-    },
-  }),
+  useClient: () => ({ query: { media: { item: () => ({}) } } }),
+}));
+vi.mock('#mobile/lib/progress', () => ({
+  useOpeningPosition: () => ({ data: null, isPending: false }),
 }));
 vi.mock('@tanstack/react-query', () => ({ useQuery: () => state.item }));
 vi.mock('#mobile/player/room/use-room-watched.hook', () => ({
@@ -89,6 +92,7 @@ beforeEach(() => {
   state.params = { id: 'm1', room: 'room-1' };
   state.room = unread();
   state.item = unread();
+  state.reachable = true;
 });
 
 describe('the player of a room', () => {
@@ -125,6 +129,14 @@ describe('the player of a room', () => {
     render(<PlayerRoute />);
 
     expect(screen.getByText('common.loading')).toBeTruthy();
+  });
+
+  it('leads to the downloads when the server drops before the room is read', () => {
+    state.reachable = false;
+
+    render(<PlayerRoute />);
+
+    expect(screen.getByRole('button', { name: 'offline.downloads' })).toBeTruthy();
   });
 
   it('says the room could not be read, with a retry', () => {

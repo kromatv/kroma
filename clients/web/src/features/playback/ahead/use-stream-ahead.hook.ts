@@ -1,6 +1,6 @@
-import { averageBitrateBps } from '@kromatv/core';
 import { useEffect } from 'react';
 import { usePlaceLeft } from '#web/features/playback/ahead/use-place-left.hook';
+import { isWorthAsking } from '#web/features/playback/ahead/worth-asking';
 import { useEngineDecision } from '#web/features/playback/engine/use-engine-decision.hook';
 import { askAhead } from '#web/features/playback/stream/stream-ahead';
 import { type StreamChoice, streamUrls } from '#web/features/playback/stream/stream-urls';
@@ -8,16 +8,13 @@ import { useAudioChoice } from '#web/features/playback/stream/use-audio-choice.h
 import type { MovieView } from '#web/shared/lib/connection/api';
 import { useAuth } from '#web/shared/lib/providers/auth';
 
-// Four seconds of anything heavier is a download nobody asked for.
-const MOST_BPS = 25_000_000;
-
 /** Asks for the beginning of `item` while its page is read. */
 export function useStreamAhead(item: MovieView): void {
   const { client, user } = useAuth();
   const { decision, throughShaka } = useEngineDecision(item);
   const { audioIndex } = useAudioChoice(item);
   const anchor = usePlaceLeft(item, user?.id);
-  const wanted = decision.kind !== 'direct' && (averageBitrateBps(item) ?? 0) <= MOST_BPS;
+  const wanted = isWorthAsking(item, decision);
 
   useEffect(() => {
     if (!wanted || anchor === null) {

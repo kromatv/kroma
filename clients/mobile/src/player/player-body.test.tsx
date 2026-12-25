@@ -28,12 +28,58 @@ describe('what the player opens', () => {
     expect(stage.asked).toMatchObject({ item: FILM, startSec: 30, audioIndex: 1, subtitle: 's4' });
   });
 
-  it('leaves a download on its own first track', () => {
+  it('puts a download on the account’s audio language once its file says what it holds', () => {
     stage.prefs.audio = 'en';
+    const { again } = openPlayer({ localUri: FILE });
+    const before = trail.splice(0);
+
+    stage.engine = {
+      ...stage.engine,
+      offline: true,
+      localAudio: [{ language: 'fr' }, { language: 'en' }],
+    };
+    again();
+    again();
+
+    expect(stage.asked).toMatchObject({ localUri: FILE, audioIndex: 0, subtitle: null });
+    expect(before).toEqual([]);
+    expect(trail).toEqual(['audio 1']);
+  });
+
+  it('leaves a download on its own track when the account asks for no language', () => {
+    Object.assign(stage.engine, { offline: true, localAudio: [{ language: 'fr' }] });
 
     openPlayer({ localUri: FILE });
 
-    expect(stage.asked).toMatchObject({ localUri: FILE, audioIndex: 0, subtitle: null });
+    expect(trail).toEqual([]);
+  });
+
+  it('opens again on the tracks picked the last time, over the languages of the account', () => {
+    stage.prefs = { audio: 'fr', subtitle: 'en' };
+    stage.subs.tracks = [{ index: 4, language: 'fr' }];
+    const { unmount } = openPlayer();
+
+    act(() => part('sheet').engine.setAudio(1));
+    act(() => part('sheet').subs.pick(4));
+    unmount();
+    openPlayer();
+
+    expect(trail).toEqual(['audio 1', 'subtitle 4', 'position 60']);
+    expect(stage.asked.audioIndex).toBe(1);
+    expect(stage.opensOn).toMatchObject({
+      chosen: { itemId: FILM.id, index: 4, language: 'fr' },
+      preferredLanguage: 'en',
+    });
+  });
+
+  it('opens again without subtitles once they were turned off', () => {
+    const { unmount } = openPlayer();
+
+    act(() => part('sheet').subs.pick(null));
+    unmount();
+    openPlayer();
+
+    expect(stage.opensOn.chosen).toBe('off');
   });
 
   it.each([
@@ -134,7 +180,38 @@ describe('a player that stops', () => {
 
     expect(screen.getByText('player.streamMissing')).toBeTruthy();
     expect(screen.getByText('gone')).toBeTruthy();
-    expect(trail).toEqual(['retry at 60']);
+    expect(trail).toEqual(['recheck', 'retry at 60']);
+  });
+
+  it('says a stream cut from its server is offline, leads to the downloads and tries again', () => {
+    Object.assign(stage.engine, { failed: true, failure: { kind: 'network', detail: '-1009' } });
+    openPlayer();
+
+    fireEvent.click(screen.getByRole('button', { name: 'offline.downloads' }));
+    fireEvent.click(screen.getByRole('button', { name: 'error.retry' }));
+
+    expect(screen.getByText('offline.noticeTitle')).toBeTruthy();
+    expect(screen.queryByText('-1009')).toBeNull();
+    expect(trail).toEqual(['recheck', 'replace /downloads', 'recheck', 'retry at 60']);
+  });
+
+  it('says a stream is offline, whatever stopped it, with the server out of reach', () => {
+    stage.reachable = false;
+    Object.assign(stage.engine, { failed: true, failure: { kind: 'server' } });
+
+    openPlayer();
+
+    expect(screen.getByText('offline.playHint')).toBeTruthy();
+  });
+
+  it('says why a download failed, server or not', () => {
+    stage.reachable = false;
+    Object.assign(stage.engine, { failed: true, failure: { kind: 'unsupported' } });
+
+    openPlayer({ localUri: FILE });
+
+    expect(screen.getByText('player.fileUnreadable')).toBeTruthy();
+    expect(trail).toEqual([]);
   });
 });
 

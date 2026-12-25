@@ -196,6 +196,7 @@ kroma-module-host = { workspace = true }
 # Aliased in main.rs so api's `crate::config` / `crate::db` keep resolving; the
 # `crate::model` wire types come through `kroma-engine`.
 kroma-config = { workspace = true }
+kroma-primitives = { workspace = true }
 kroma-db = { workspace = true }
 kroma-pass = { workspace = true }
 kroma-tunnel = { workspace = true }

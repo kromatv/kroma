@@ -15,6 +15,7 @@ function inOneList([movies, shows]: Lists): GenreCatalogue {
   return {
     data: movies.data && shows.data && [...movies.data, ...shows.data],
     isError: movies.isError || shows.isError,
+    error: movies.error ?? shows.error,
     fetchStatus: missing.fetchStatus,
     refetch: () => Promise.all([movies.refetch(), shows.refetch()]),
   };

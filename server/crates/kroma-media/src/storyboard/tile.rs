@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::process::Command;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use tracing::info;
@@ -61,15 +61,22 @@ fn measure(input: &str, dur_s: f64, need: Footprint) -> Decode {
         return Decode::Keyframes;
     };
     let frame = scratch.path().join("frame.png");
+    let by = |decode| {
+        let grabber = Grabber {
+            input,
+            decode,
+            need,
+            cancel: &|| false,
+        };
+        let started = Instant::now();
+        grabber.tile(at, &frame).ok()?;
+        Some(started.elapsed())
+    };
     // Warm the GOP into cache, and confirm software decode works at all.
-    if extract_one(input, at, &frame, Decode::Keyframes, need, &|| false).is_err() {
+    if by(Decode::Keyframes).is_none() {
         return Decode::Keyframes;
     }
-    quicker(|decode| {
-        let started = Instant::now();
-        extract_one(input, at, &frame, decode, need, &|| false).ok()?;
-        Some(started.elapsed())
-    })
+    quicker(by)
 }
 
 // Interleaved and best of two, so scheduling noise and any residual warming do
@@ -98,55 +105,70 @@ fn quicker(mut timed: impl FnMut(Decode) -> Option<Duration>) -> Decode {
     }
 }
 
-/// Grab the tiles `wanted` names with a fast keyframe seek, several in
-/// parallel as far as the budget admits passes holding `need` each, writing
-/// `px_<NNNN>.png` into `scratch`. Answers which of them
-/// landed: one failed seek is tolerated (it becomes black padding through
-/// [`fill_gaps`]), and nothing landing at all is an error carrying the first
-/// cause captured. Blocking; run it on a blocking thread.
-pub fn grab_tiles(
-    input: &str,
-    scratch: &Path,
-    plan: &Plan,
-    wanted: &[u32],
-    decode: Decode,
-    need: Footprint,
-    cancel: Cancel,
-) -> Result<Vec<u32>, String> {
-    if wanted.is_empty() {
-        return Ok(Vec::new());
-    }
-    let next = AtomicUsize::new(0);
-    let landed: Mutex<Vec<u32>> = Mutex::new(Vec::new());
-    let first_err: Mutex<Option<String>> = Mutex::new(None);
-    std::thread::scope(|threads| {
-        for _ in 0..workers().min(wanted.len()) {
-            threads.spawn(|| {
-                while let Some(&index) = wanted.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    if cancel() {
-                        break;
-                    }
-                    let out = scratch.join(name_of(index));
-                    match extract_one(input, plan.at(index), &out, decode, need, cancel) {
-                        Ok(()) => landed.lock().unwrap().push(index),
-                        Err(why) => {
-                            let mut held = first_err.lock().unwrap();
-                            held.get_or_insert(why);
-                        }
-                    }
+/// How the frames of one film are read for its tiles.
+pub struct Grabber<'a> {
+    pub input: &'a str,
+    pub decode: Decode,
+    /// What each pass draws from the budget.
+    pub need: Footprint,
+    pub cancel: Cancel<'a>,
+}
+
+impl Grabber<'_> {
+    /// Grab every tile of `plan` with a fast keyframe seek, several in parallel
+    /// as far as the budget admits passes, writing `px_<NNNN>.png` into
+    /// `scratch`. One failed seek is tolerated (it becomes black padding through
+    /// [`fill_gaps`]), and nothing landing at all is an error carrying the first
+    /// cause captured. Blocking; run it on a blocking thread.
+    pub fn grab(&self, plan: &Plan, scratch: &Path) -> Result<(), String> {
+        let (next, landed) = (AtomicU32::new(0), AtomicBool::new(false));
+        let failed = OnceLock::new();
+        let take = || Some(next.fetch_add(1, Ordering::Relaxed)).filter(|tile| *tile < plan.count);
+        let work = || {
+            while let Some(tile) = take().filter(|_| !(self.cancel)()) {
+                match self.tile(plan.at(tile), &scratch.join(name_of(tile))) {
+                    Ok(()) => landed.store(true, Ordering::Relaxed),
+                    Err(why) => drop(failed.set(why)),
                 }
-            });
+            }
+        };
+        std::thread::scope(|threads| {
+            for _ in 0..workers() {
+                threads.spawn(work);
+            }
+        });
+        if landed.into_inner() {
+            return Ok(());
         }
-    });
-    let mut landed = landed.into_inner().unwrap();
-    if landed.is_empty() {
-        return Err(first_err
+        Err(failed
             .into_inner()
-            .unwrap()
-            .unwrap_or_else(|| "no tiles produced".to_string()));
+            .unwrap_or_else(|| "no tiles produced".to_string()))
     }
-    landed.sort_unstable();
-    Ok(landed)
+
+    // `-ss` before `-i` is a fast input seek: ffmpeg jumps to the GOP at `at_s`
+    // without decoding up to it.
+    pub(super) fn tile(&self, at_s: u32, out: &Path) -> Result<(), String> {
+        let filter = format!(
+            "scale={TILE_W}:{TILE_H}:force_original_aspect_ratio=increase,crop={TILE_W}:{TILE_H}"
+        );
+        let mut cmd = Command::new("ffmpeg");
+        cmd.args(["-v", "error", "-nostdin", "-threads", "1"]);
+        cmd.args(self.decode.args());
+        cmd.args(["-ss", &at_s.to_string()])
+            .arg("-noaccurate_seek")
+            .args(input::file(self.input))
+            .args(["-an", "-sn", "-dn", "-frames:v", "1"])
+            .args(["-vf", &filter])
+            // A ten bit source writes 16 bits a channel, and ffmpeg 8.1 laid a
+            // grid of those out as a black sheet.
+            .args(["-pix_fmt", "rgb24", "-y"])
+            .arg(out);
+        run_capturing_cancellable(cmd, TILE_TIMEOUT, self.need, self.cancel)?;
+        match out.exists() {
+            true => Ok(()),
+            false => Err("ffmpeg reported success but produced no frame".to_string()),
+        }
+    }
 }
 
 /// Backfill every `px_<NNNN>.png` a seek did not produce with a black tile, so
@@ -184,38 +206,6 @@ pub(super) fn name_of(index: u32) -> String {
 // thrash shared storage.
 fn workers() -> usize {
     machine::cores().clamp(2, MAX_WORKERS)
-}
-
-// `-ss` before `-i` is a fast input seek: ffmpeg jumps to the GOP at `at_s`
-// without decoding up to it.
-fn extract_one(
-    input: &str,
-    at_s: u32,
-    out: &Path,
-    decode: Decode,
-    need: Footprint,
-    cancel: Cancel,
-) -> Result<(), String> {
-    let filter = format!(
-        "scale={TILE_W}:{TILE_H}:force_original_aspect_ratio=increase,crop={TILE_W}:{TILE_H}"
-    );
-    let mut cmd = Command::new("ffmpeg");
-    cmd.args(["-v", "error", "-nostdin", "-threads", "1"]);
-    cmd.args(decode.args());
-    cmd.args(["-ss", &at_s.to_string()])
-        .arg("-noaccurate_seek")
-        .args(input::file(input))
-        .args(["-an", "-sn", "-dn", "-frames:v", "1"])
-        .args(["-vf", &filter])
-        // A ten bit source writes 16 bits a channel, and ffmpeg 8.1 laid a
-        // grid of those out as a black sheet.
-        .args(["-pix_fmt", "rgb24", "-y"])
-        .arg(out);
-    run_capturing_cancellable(cmd, TILE_TIMEOUT, need, cancel)?;
-    match out.exists() {
-        true => Ok(()),
-        false => Err("ffmpeg reported success but produced no frame".to_string()),
-    }
 }
 
 #[cfg(test)]

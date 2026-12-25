@@ -15,8 +15,8 @@ use std::path::{Path, PathBuf};
 
 use kroma_primitives::language::language_code;
 
-use crate::db::{self, DownloadedSub, Pool};
-use crate::services::settings::Settings;
+use crate::db::{self, DownloadedSub};
+use crate::state::AppState;
 
 pub use progress::{Admission, GenRegistry, GenRequest, Handle};
 pub use vtt::to_vtt;
@@ -93,6 +93,9 @@ impl Quality {
 /// A generation request, resolved server-side: the client never uploads audio or
 /// subtitle text.
 pub struct GenSpec {
+    pub item_id: String,
+    /// The film's own file.
+    pub input: PathBuf,
     pub mode: GenMode,
     // Display label, e.g. "Français" - not a language code.
     pub target_lang: String,
@@ -125,73 +128,90 @@ pub struct TranscribeJob<'a> {
 /// than writing an empty subtitle.
 pub type Transcribe<'a> = &'a dyn Fn(TranscribeJob<'_>) -> Option<String>;
 
-/// Run a generation to completion, caching and recording the WebVTT. `Err` carries
-/// why it failed so the caller can show it instead of a blank "generation failed".
-/// Blocking - call off the async runtime.
-#[allow(clippy::too_many_arguments)]
-pub fn generate(
-    settings: &Settings,
-    data_dir: &Path,
-    pool: &Pool,
-    item_id: &str,
-    input: &Path,
-    spec: &GenSpec,
-    handle: &Handle,
-    transcribe: Transcribe<'_>,
-) -> Result<DownloadedSub, String> {
-    let vtt = match spec.mode {
-        GenMode::Transcribe => transcribe(TranscribeJob {
-            data_dir,
-            model_spec: spec.quality.model(),
-            input,
-            track: spec.audio_track,
-            lang: spec.spoken_lang.as_deref().and_then(iso_code),
-            on_stage: &|stage| handle.stage(stage),
-            on_progress: &|done, total| handle.progress(done, total),
-            cancel: &handle.cancel_flag(),
-        })
-        .ok_or(NOTHING_HEARD)?,
-        GenMode::Translate => translated(settings, spec, handle)?,
-    };
-    if vtt.len() < SHORTEST_VTT {
-        return Err("the generated subtitle came out empty".to_string());
+/// A generation ready to run: what to write, how to hear it, and where its
+/// progress is told.
+pub struct Generation<'a> {
+    pub state: &'a AppState,
+    pub spec: GenSpec,
+    pub handle: &'a Handle,
+    pub transcribe: Transcribe<'a>,
+}
+
+impl Generation<'_> {
+    /// Run it to completion, caching and recording the WebVTT. `Err` carries why
+    /// it failed so the caller can show it instead of a blank "generation
+    /// failed". Blocking - call off the async runtime.
+    pub fn run(&self) -> Result<DownloadedSub, String> {
+        let vtt = match self.spec.mode {
+            GenMode::Transcribe => self.transcribed()?,
+            GenMode::Translate => self.translated()?,
+        };
+        if vtt.len() < SHORTEST_VTT {
+            return Err("the generated subtitle came out empty".to_string());
+        }
+        let sub = self.cached(&vtt)?;
+        db::insert_downloaded_sub(&self.state.db, &sub)
+            .map_err(|e| format!("could not record the subtitle in the database: {e}"))?;
+        Ok(sub)
     }
-    let id = spec.mode.track_id(item_id, &spec.target_lang);
-    let path = cache(data_dir, &id, &vtt)?;
-    let sub = DownloadedSub {
-        id,
-        item_id: item_id.to_string(),
-        language: iso_code(&spec.target_lang).map(str::to_string),
-        label: spec.target_lang.clone(),
-        provider: spec.mode.provider().to_string(),
-        path: path.to_string_lossy().into_owned(),
-    };
-    db::insert_downloaded_sub(pool, &sub)
-        .map_err(|e| format!("could not record the subtitle in the database: {e}"))?;
-    Ok(sub)
+
+    fn transcribed(&self) -> Result<String, String> {
+        let heard = (self.transcribe)(TranscribeJob {
+            data_dir: &self.state.config.data_dir,
+            model_spec: self.spec.quality.model(),
+            input: &self.spec.input,
+            track: self.spec.audio_track,
+            lang: self.spec.spoken_lang.as_deref().and_then(iso_code),
+            on_stage: &|stage| self.handle.stage(stage),
+            on_progress: &|done, total| self.handle.progress(done, total),
+            cancel: &self.handle.cancel_flag(),
+        });
+        heard.ok_or_else(|| NOTHING_HEARD.to_string())
+    }
+
+    fn translated(&self) -> Result<String, String> {
+        self.handle.stage("translate");
+        let source = self
+            .spec
+            .source_vtt
+            .as_deref()
+            .ok_or("no source subtitle track to translate from")?;
+        translate::translate_vtt(
+            &self.state.settings,
+            source,
+            &self.spec.target_lang,
+            self.handle,
+        )
+    }
+
+    fn cached(&self, vtt: &str) -> Result<DownloadedSub, String> {
+        let GenSpec {
+            mode,
+            item_id,
+            target_lang,
+            ..
+        } = &self.spec;
+        let id = mode.track_id(item_id, target_lang);
+        let dir = downloaded_dir(&self.state.config.data_dir);
+        std::fs::create_dir_all(&dir)
+            .map_err(|e| format!("could not create the subtitle cache dir: {e}"))?;
+        let path = dir.join(format!("{id}.vtt"));
+        std::fs::write(&path, vtt)
+            .map_err(|e| format!("could not write the subtitle file: {e}"))?;
+        Ok(DownloadedSub {
+            id,
+            item_id: item_id.clone(),
+            language: iso_code(target_lang).map(str::to_string),
+            label: target_lang.clone(),
+            provider: mode.provider().to_string(),
+            path: path.to_string_lossy().into_owned(),
+        })
+    }
 }
 
 /// Where the WebVTT of a generated or downloaded subtitle is kept.
 pub fn downloaded_dir(data_dir: &Path) -> PathBuf {
     data_dir.join("subs").join("downloaded")
-}
-
-fn translated(settings: &Settings, spec: &GenSpec, handle: &Handle) -> Result<String, String> {
-    handle.stage("translate");
-    let source = spec
-        .source_vtt
-        .as_deref()
-        .ok_or("no source subtitle track to translate from")?;
-    translate::translate_vtt(settings, source, &spec.target_lang, handle)
-}
-
-fn cache(data_dir: &Path, id: &str, vtt: &str) -> Result<PathBuf, String> {
-    let dir = downloaded_dir(data_dir);
-    std::fs::create_dir_all(&dir)
-        .map_err(|e| format!("could not create the subtitle cache dir: {e}"))?;
-    let path = dir.join(format!("{id}.vtt"));
-    std::fs::write(&path, vtt).map_err(|e| format!("could not write the subtitle file: {e}"))?;
-    Ok(path)
 }
 
 // Deterministic, so re-generating the same language replaces rather than duplicates.

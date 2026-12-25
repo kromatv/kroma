@@ -90,15 +90,15 @@ impl Programs {
     }
 
     pub(super) fn check_allowed(&self, program: &str) -> Result<(), String> {
-        let granted = self.may_run && self.allowed.iter().any(|allowed| allowed == program);
-        self.watch.program(program, granted);
+        let named = self.allowed.iter().any(|allowed| allowed == program);
+        self.watch.program(program, self.may_run && named);
         if !self.may_run {
             return Err(format!(
                 "{} may not start programs: a third-party module stays contained",
                 self.module
             ));
         }
-        if !self.allowed.iter().any(|allowed| allowed == program) {
+        if !named {
             return Err(format!("{} does not declare {program} under permissions.run", self.module));
         }
         Ok(())

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { useT } from '#mobile/lib/i18n';
 import type { Engine } from './engine';
 import {
+  audioCandidates,
   audioOptions,
   qualityBadge,
   subNote,
@@ -151,6 +152,38 @@ describe('the audio picker over an offline download', () => {
     const options = audioOptions(engine({ offline: true, localAudio: local }), item([]), t);
 
     expect(options[0].label).toBe('#1');
+  });
+});
+
+describe('the audio tracks a pick is told apart by', () => {
+  const local = [
+    { ...VAGUE, id: 'a', language: 'fr', label: 'French' },
+    { ...VAGUE, id: 'b', name: 'Commentary' },
+  ];
+
+  it('are the server’s own while the title streams', () => {
+    const known = [track({ index: 0, language: 'fre', title: 'VFF' })];
+
+    expect(audioCandidates(engine({}), item(known))).toEqual(known);
+  });
+
+  it('are named by the server where the download holds every track', () => {
+    const known = [
+      track({ index: 0, language: 'fre', title: 'VFF' }),
+      track({ index: 1, language: 'eng', title: null }),
+    ];
+
+    expect(audioCandidates(engine({ offline: true, localAudio: local }), item(known))).toEqual([
+      { index: 0, language: 'fr', title: 'VFF' },
+      { index: 1, language: 'eng', title: 'Commentary' },
+    ]);
+  });
+
+  it('are named by the file where the download holds only some of them', () => {
+    expect(audioCandidates(engine({ offline: true, localAudio: local }), item([]))).toEqual([
+      { index: 0, language: 'fr', title: 'French' },
+      { index: 1, language: undefined, title: 'Commentary' },
+    ]);
   });
 });
 

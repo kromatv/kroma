@@ -63,9 +63,12 @@ async function arriving(film: readonly Part[]) {
   };
 }
 
-async function hasStarted({ startable }: FilmBeginning): Promise<boolean> {
-  return Promise.race([startable.then(() => true), Promise.resolve().then(() => false)]);
-}
+const isSettled = (promise: Promise<void>): Promise<boolean> =>
+  Promise.race([promise.then(() => true), Promise.resolve().then(() => false)]);
+
+const hasStarted = ({ startable }: FilmBeginning) => isSettled(startable);
+
+const isNearlyIn = ({ last }: FilmBeginning) => isSettled(last.nearlyIn);
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -152,6 +155,26 @@ it('starts a film whose beginning is all in, however slowly it came', async () =
   await send('part 1', 60_000);
 
   expect(await hasStarted(beginning)).toBe(true);
+});
+
+it('says when what is missing of it comes within a journey', async () => {
+  const { beginning, send } = await arriving([part(0), part(1), part(2), part(3)]);
+  await send('part 0', 200);
+  await send('part 1', 200);
+  const before = await isNearlyIn(beginning);
+
+  await send('part 2', 200);
+
+  expect([before, await isNearlyIn(beginning)]).toEqual([false, true]);
+  expect(beginning.last.uri).toBe(`${FOLDER}/seg_00000.3of8.m4s`);
+});
+
+it('never says so where the answer was cut short', async () => {
+  const { beginning, cut } = await arriving([part(0)]);
+
+  cut();
+
+  await expect(beginning.last.nearlyIn).rejects.toThrow('cut short');
 });
 
 it('reads a list as long as any film has', async () => {

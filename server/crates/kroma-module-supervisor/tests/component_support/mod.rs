@@ -295,7 +295,15 @@ pub fn place_component(module: &Path, component: &[u8], origin: &str) {
     std::fs::write(module.join(MODULE_COMPONENT), component).unwrap();
 }
 
-pub fn http_server(body: &'static str) -> (u16, Arc<AtomicUsize>) {
+pub fn http_server(body: &str) -> (u16, Arc<AtomicUsize>) {
+    http_answering(
+        "200 OK",
+        &format!("content-length: {}\r\n\r\n{body}", body.len()),
+    )
+}
+
+pub fn http_answering(status: &str, rest: &str) -> (u16, Arc<AtomicUsize>) {
+    let answer = format!("HTTP/1.1 {status}\r\nconnection: close\r\n{rest}");
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port();
     let hits = Arc::new(AtomicUsize::new(0));
@@ -306,10 +314,6 @@ pub fn http_server(body: &'static str) -> (u16, Arc<AtomicUsize>) {
             counted.fetch_add(1, Ordering::SeqCst);
             let mut asked = [0u8; 4096];
             let _ = stream.read(&mut asked);
-            let answer = format!(
-                "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
-                body.len()
-            );
             let _ = stream.write_all(answer.as_bytes());
         }
     });

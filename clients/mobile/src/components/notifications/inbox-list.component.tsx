@@ -4,8 +4,8 @@ import { color, ListRow, styles, Text, useTheme } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
 import { RefreshControl, SectionList } from 'react-native';
 import { EmptyPage } from '#mobile/components/empty-page.component';
+import { NoAnswer } from '#mobile/components/no-answer.component';
 import { NotificationRow } from '#mobile/components/notification-row.component';
-import { ErrorView, Loading } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
 import { spacing, type } from '#mobile/lib/theme';
@@ -23,23 +23,14 @@ interface InboxListProps {
 }
 
 /** The rows of the inbox, those that wait for an answer first and the rest by
- *  day, or what stands in for them while it loads, failed or holds none. */
+ *  day, or what stands in for them while it has no answer or holds none. */
 export function InboxList({ inbox, onError }: Readonly<InboxListProps>) {
   const t = useT();
   const { filter, lookup } = inbox;
   const sections = useSections(inbox);
 
-  if (lookup.isPending) {
-    return <Loading />;
-  }
-  if (lookup.isError && !lookup.data) {
-    return (
-      <ErrorView
-        message={t('error.serverBody')}
-        retryLabel={t('error.retry')}
-        onRetry={() => void lookup.refetch()}
-      />
-    );
+  if (lookup.data === undefined) {
+    return <NoAnswer lookups={[lookup]} />;
   }
   if (sections.length === 0) {
     const [icon, title, hint] = EMPTY[filter];

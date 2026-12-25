@@ -1,16 +1,22 @@
 use super::test_support::{beat, ping, played_for, rewind, test_pool};
 use super::*;
 
+fn from(name: &str, ip: &str, network: &str) -> Watcher {
+    Watcher {
+        user_id: name.to_lowercase(),
+        username: name.into(),
+        network: network.into(),
+        ip: ip.into(),
+    }
+}
+
 #[test]
 fn upsert_creates_then_refreshes() {
     let reg = Registry::default();
     assert_eq!(
         reg.upsert(
             ping("s1", 1000, "playing"),
-            Some("u1".into()),
-            "Alice".into(),
-            "1.2.3.4".into(),
-            "WAN".into(),
+            from("Alice", "1.2.3.4", "WAN"),
             None
         ),
         Beat::Opened
@@ -18,10 +24,7 @@ fn upsert_creates_then_refreshes() {
     assert_eq!(
         reg.upsert(
             ping("s1", 5000, "paused"),
-            Some("u1".into()),
-            "Alice".into(),
-            "1.2.3.4".into(),
-            "LAN".into(),
+            from("Alice", "1.2.3.4", "LAN"),
             None
         ),
         Beat::Refreshed
@@ -30,7 +33,7 @@ fn upsert_creates_then_refreshes() {
     assert_eq!(list.len(), 1);
     assert_eq!(list[0].position_ms, 5000);
     assert_eq!(list[0].state, "paused");
-    assert_eq!(list[0].network, "LAN");
+    assert_eq!(list[0].watcher.network, "LAN");
     assert!(reg.contains("s1"));
     assert!(!reg.contains("nope"));
 }
@@ -38,15 +41,15 @@ fn upsert_creates_then_refreshes() {
 #[test]
 fn upsert_updates_audio_and_subtitle_labels() {
     let reg = Registry::new();
-    beat(&reg, ping("s1", 0, "playing"), None);
+    beat(&reg, ping("s1", 0, "playing"), "u1");
     let mut p = ping("s1", 10, "playing");
     p.audio = Some("English 5.1".into());
     p.subtitle = Some("French".into());
 
-    beat(&reg, p, None);
+    beat(&reg, p, "u1");
 
     let s = &reg.list()[0];
-    assert_eq!(s.audio_label, "English 5.1");
+    assert_eq!(s.shown.audio_label, "English 5.1");
     assert_eq!(s.subtitle, "French");
 }
 
@@ -54,7 +57,7 @@ fn upsert_updates_audio_and_subtitle_labels() {
 fn a_session_names_no_subtitle_until_its_player_does() {
     let reg = Registry::new();
 
-    beat(&reg, ping("s1", 0, "playing"), None);
+    beat(&reg, ping("s1", 0, "playing"), "u1");
 
     assert_eq!(reg.list()[0].subtitle, "");
 }
@@ -62,7 +65,7 @@ fn a_session_names_no_subtitle_until_its_player_does() {
 #[test]
 fn remove_returns_session() {
     let reg = Registry::new();
-    beat(&reg, ping("s1", 0, "playing"), None);
+    beat(&reg, ping("s1", 0, "playing"), "u1");
 
     let removed = reg.remove("s1");
 
@@ -75,7 +78,7 @@ fn remove_returns_session() {
 #[test]
 fn terminate_removes_and_blocks_regrace() {
     let reg = Registry::new();
-    beat(&reg, ping("s1", 0, "playing"), None);
+    beat(&reg, ping("s1", 0, "playing"), "u1");
 
     let ended = reg.terminate("s1");
 
@@ -91,7 +94,7 @@ fn user_online_reflects_live_sessions() {
     let reg = Registry::new();
     assert!(!reg.user_online("u1"));
 
-    beat(&reg, ping("s1", 0, "playing"), Some("u1"));
+    beat(&reg, ping("s1", 0, "playing"), "u1");
 
     assert!(reg.user_online("u1"));
     assert!(!reg.user_online("u2"));
@@ -100,8 +103,8 @@ fn user_online_reflects_live_sessions() {
 #[test]
 fn list_sorts_newest_started_first() {
     let reg = Registry::new();
-    beat(&reg, ping("old", 0, "playing"), None);
-    beat(&reg, ping("new", 0, "playing"), None);
+    beat(&reg, ping("old", 0, "playing"), "u1");
+    beat(&reg, ping("new", 0, "playing"), "u1");
     {
         let mut map = reg.inner.write().unwrap();
         map.get_mut("old").unwrap().started_at = 100;
@@ -117,8 +120,8 @@ fn list_sorts_newest_started_first() {
 #[test]
 fn stale_sessions_are_filtered_and_drained() {
     let reg = Registry::new();
-    beat(&reg, ping("live", 0, "playing"), None);
-    beat(&reg, ping("dead", 0, "playing"), Some("u9"));
+    beat(&reg, ping("live", 0, "playing"), "u1");
+    beat(&reg, ping("dead", 0, "playing"), "u9");
     rewind(&reg, "dead", 120);
 
     assert_eq!(reg.list().len(), 1);
@@ -134,9 +137,9 @@ fn stale_sessions_are_filtered_and_drained() {
 fn a_paused_stretch_is_not_counted_as_watching() {
     let reg = Registry::new();
 
-    beat(&reg, ping("s1", 0, "paused"), None);
+    beat(&reg, ping("s1", 0, "paused"), "u1");
     rewind(&reg, "s1", 20);
-    beat(&reg, ping("s1", 0, "paused"), None);
+    beat(&reg, ping("s1", 0, "paused"), "u1");
 
     assert_eq!(reg.inner.read().unwrap()["s1"].played_ms, 0);
 }
@@ -144,8 +147,7 @@ fn a_paused_stretch_is_not_counted_as_watching() {
 #[test]
 fn only_the_viewer_of_a_session_can_end_it() {
     let reg = Registry::new();
-    beat(&reg, ping("s1", 0, "playing"), Some("u1"));
-    beat(&reg, ping("anon", 0, "playing"), None);
+    beat(&reg, ping("s1", 0, "playing"), "u1");
 
     assert!(
         reg.remove_owned("s1", "u2").is_none(),
@@ -155,16 +157,11 @@ fn only_the_viewer_of_a_session_can_end_it() {
         reg.remove_owned("ghost", "u1").is_none(),
         "and an unknown id is indistinguishable"
     );
-    assert!(
-        reg.remove_owned("anon", "u1").is_none(),
-        "nor can anyone claim a signed-out session"
-    );
     assert_eq!(
         reg.remove_owned("s1", "u1").map(|s| s.id),
         Some("s1".to_string())
     );
     assert!(reg.remove_owned("s1", "u1").is_none());
-    assert!(reg.contains("anon"));
 }
 
 #[test]
@@ -172,41 +169,24 @@ fn only_the_viewer_of_a_session_can_refresh_it() {
     let reg = Registry::new();
     reg.upsert(
         ping("s1", 1000, "playing"),
-        Some("u1".into()),
-        "Alice".into(),
-        "10.0.0.1".into(),
-        "LAN".into(),
+        from("Alice", "10.0.0.1", "LAN"),
         None,
     );
-    beat(&reg, ping("anon", 0, "playing"), None);
 
     let stolen = reg.upsert(
         ping("s1", 9000, "paused"),
-        Some("u2".into()),
-        "Bob".into(),
-        "8.8.8.8".into(),
-        "WAN".into(),
-        None,
-    );
-    let claimed = reg.upsert(
-        ping("anon", 9000, "paused"),
-        Some("u1".into()),
-        "Alice".into(),
-        "8.8.8.8".into(),
-        "WAN".into(),
+        from("Bob", "8.8.8.8", "WAN"),
         None,
     );
 
     assert_eq!(stolen, Beat::Refused, "another account wrote it");
-    assert_eq!(claimed, Beat::Refused, "a signed-out session was claimed");
     let live = reg.inner.read().unwrap();
     let mine = &live["s1"];
-    assert_eq!(mine.username, "Alice");
+    assert_eq!(mine.watcher.username, "Alice");
     assert_eq!(mine.position_ms, 1000);
     assert_eq!(mine.state, "playing");
-    assert_eq!(mine.ip, "10.0.0.1");
-    assert_eq!(mine.network, "LAN");
-    assert_eq!(live["anon"].position_ms, 0);
+    assert_eq!(mine.watcher.ip, "10.0.0.1");
+    assert_eq!(mine.watcher.network, "LAN");
 }
 
 async fn let_the_reaper_sweep() {
@@ -221,7 +201,7 @@ async fn the_reaper_ends_stale_sessions_and_writes_them_to_history() {
     let events = Bus::new();
     let mut seen = events.subscribe();
     let reg = Registry::new();
-    beat(&reg, ping("live", 0, "playing"), None);
+    beat(&reg, ping("live", 0, "playing"), "u1");
     played_for(&reg, "dead", 5, None);
     rewind(&reg, "dead", 120);
 

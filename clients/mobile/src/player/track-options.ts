@@ -1,5 +1,6 @@
 import type { AudioTrack, MediaItem } from '@kromatv/client/media';
 import {
+  type AudioCandidate,
   audioTrackBrief,
   audioTrackLabel,
   audioTracksOf,
@@ -60,11 +61,24 @@ function nativeLabel(t: Translate, native: NativeAudio, position: number): strin
   );
 }
 
-function localOption(
-  t: Translate,
-  native: NativeAudio,
-  { index, metadata }: { index: number; metadata: AudioTrack | undefined },
-): AudioOption {
+type AudioTracks = Pick<Engine, 'offline' | 'localAudio'>;
+
+interface LocalAudio {
+  native: NativeAudio;
+  index: number;
+  metadata: AudioTrack | undefined;
+}
+
+function localTracks({ localAudio }: AudioTracks, known: readonly AudioTrack[]): LocalAudio[] {
+  const aligned = localAudio.length === known.length;
+  return localAudio.map((native, index) => ({
+    native,
+    index,
+    metadata: aligned ? knownTrack(native, index, known) : undefined,
+  }));
+}
+
+function localOption(t: Translate, { native, index, metadata }: LocalAudio): AudioOption {
   return {
     index,
     prefCode: refineTrackLang(native.language, native.name || metadata?.title || native.label),
@@ -73,29 +87,29 @@ function localOption(
   };
 }
 
-/** The audio tracks to pick from: the server's while the title streams, the
- * file's own once it is downloaded. */
-export function audioOptions(
-  engine: Pick<Engine, 'offline' | 'localAudio'>,
-  item: MediaItem,
-  t: Translate,
-): AudioOption[] {
+/** The audio tracks of a title by language and title: the server's while it
+ *  streams, the file's own once it is downloaded. */
+export function audioCandidates(engine: AudioTracks, item: MediaItem): AudioCandidate[] {
   const known = audioTracksOf(item);
   if (!engine.offline) {
-    return distinguishOptions(
-      t,
-      known.map((track, position) => streamedOption(t, track, position)),
-    );
+    return known;
   }
-  const aligned = engine.localAudio.length === known.length;
+  return localTracks(engine, known).map(({ native, index, metadata }) => ({
+    index,
+    language: native.language || metadata?.language,
+    title: metadata?.title || native.name || native.label,
+  }));
+}
+
+/** The audio tracks to pick from: the server's while the title streams, the
+ * file's own once it is downloaded. */
+export function audioOptions(engine: AudioTracks, item: MediaItem, t: Translate): AudioOption[] {
+  const known = audioTracksOf(item);
   return distinguishOptions(
     t,
-    engine.localAudio.map((native, index) =>
-      localOption(t, native, {
-        index,
-        metadata: aligned ? knownTrack(native, index, known) : undefined,
-      }),
-    ),
+    engine.offline
+      ? localTracks(engine, known).map((track) => localOption(t, track))
+      : known.map((track, position) => streamedOption(t, track, position)),
   );
 }
 

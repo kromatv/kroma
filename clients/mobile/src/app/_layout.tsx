@@ -53,6 +53,7 @@ import { SessionProvider, useSession } from '#mobile/lib/session';
 import { useSystemLook } from '#mobile/lib/system-look.hook';
 import { MOBILE, mobileTheme } from '#mobile/lib/theme';
 import { tvReach } from '#mobile/lib/tv-reach';
+import { useUnsentLanguages } from '#mobile/lib/unsent-languages.hook';
 import { PlaybackOwnerProvider } from '#mobile/player/playback-owner';
 import { useKeyboardEscape } from '../../modules/escape-key';
 
@@ -82,6 +83,11 @@ function NotificationStream() {
   usePushLabels();
   // A server's grant from the relay expires, and only this app can replace one.
   usePushUpkeep();
+  return null;
+}
+
+function UnsentLanguages() {
+  useUnsentLanguages();
   return null;
 }
 
@@ -135,6 +141,7 @@ function Shell() {
                   <NotificationStream />
                   <DirectRoute />
                   <WarmReads />
+                  <UnsentLanguages />
                   <BottomSheetModalProvider>
                     {/* Innermost: a theme swap remounts what is under it. */}
                     <RootStack theme={theme} orientation={upright} />

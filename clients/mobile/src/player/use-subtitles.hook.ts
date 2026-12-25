@@ -1,9 +1,10 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import type { DownloadedSub } from '@kromatv/client/subtitles';
-import { type Cue, cueTextAt, preferredSubIndex } from '@kromatv/core';
+import { type Cue, cueTextAt, LANG_OFF } from '@kromatv/core';
 import { useEffect, useState } from 'react';
 import type { DownloadEntry } from '#mobile/lib/downloads';
+import { type ChosenTracks, openingSubtitle } from '#mobile/lib/chosen-tracks';
 import { readCues } from './subtitle-cues';
 import { downloadedTracks, streamedTracks, type SubView } from './subtitle-tracks';
 
@@ -56,8 +57,13 @@ function readTrack({ index, url }: SubView, take: (step: Step) => void): () => v
   };
 }
 
-function useSubtitleTracks({ client, item, offline }: SubtitledTitle): SubView[] {
-  const [generated, setGenerated] = useState<DownloadedSub[]>([]);
+interface Listed {
+  tracks: SubView[];
+  complete: boolean;
+}
+
+function useSubtitleTracks({ client, item, offline }: SubtitledTitle): Listed {
+  const [generated, setGenerated] = useState<DownloadedSub[] | null>(null);
   useEffect(() => {
     if (offline) {
       return undefined;
@@ -66,28 +72,46 @@ function useSubtitleTracks({ client, item, offline }: SubtitledTitle): SubView[]
     client.subtitles
       .downloaded(item.id)
       .then((found) => !cancelled && setGenerated(found))
-      .catch(() => undefined);
+      .catch(() => !cancelled && setGenerated([]));
     return () => {
       cancelled = true;
     };
   }, [client, item.id, offline]);
 
-  return offline ? downloadedTracks(offline) : streamedTracks(client, item, generated);
+  return offline
+    ? { tracks: downloadedTracks(offline), complete: true }
+    : { tracks: streamedTracks(client, item, generated ?? []), complete: generated !== null };
 }
 
-/** The subtitles of a title and the one on screen. A title opens on the track
- * of `preferredLanguage`, once; `pick` decides from then on. A track that
- * cannot be read goes to `failed` and off the screen. */
+/** What a title is opened with: the subtitle the viewer picked in it, and the
+ *  language of their account. */
+interface OpensOn {
+  chosen?: ChosenTracks['subtitle'];
+  preferredLanguage?: string | null;
+}
+
+const isGenerated = (chosen: OpensOn['chosen']): boolean =>
+  chosen !== undefined && chosen !== LANG_OFF && chosen.generated;
+
+const mayOpen = ({ tracks, complete }: Listed, chosen: OpensOn['chosen']): boolean =>
+  tracks.length > 0 && (complete || !isGenerated(chosen));
+
+/** The subtitles of a title and the one on screen. A title opens on the one
+ * `openingSubtitle` finds, once the server listed the generated ones if the
+ * viewer picked one of those; `pick` decides from then on. A track that cannot
+ * be read goes to `failed` and off the screen. */
 export function useSubtitles({
+  chosen,
   preferredLanguage,
   ...title
-}: SubtitledTitle & { preferredLanguage?: string | null }): Subtitles {
-  const tracks = useSubtitleTracks(title);
+}: SubtitledTitle & OpensOn): Subtitles {
+  const listed = useSubtitleTracks(title);
+  const { tracks } = listed;
   const [selection, setSelection] = useState(UNOPENED);
-  const titleId = title.item.id;
-  if (selection.title !== titleId && tracks.length > 0) {
-    const active = preferredSubIndex(tracks, preferredLanguage);
-    setSelection({ ...UNOPENED, title: titleId, active });
+  const { item } = title;
+  if (selection.title !== item.id && mayOpen(listed, chosen)) {
+    const active = openingSubtitle(tracks, { item, chosen, language: preferredLanguage });
+    setSelection({ ...UNOPENED, title: item.id, active });
   }
   const { active, loaded, failed } = selection;
   const track = tracks.find(({ index }) => index === active);

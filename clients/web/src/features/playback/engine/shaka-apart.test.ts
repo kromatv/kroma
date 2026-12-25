@@ -8,6 +8,7 @@ const HOME = 'https://home.test';
 const ELSEWHERE = 'https://elsewhere.test';
 const PART = '/api/items/w1/hls/copy/0/0/seg_00000.m4s';
 const NEXT = '/api/items/w1/hls/copy/0/0/seg_00001.m4s';
+const LIST = '/api/items/w1/hls/copy/0/0/parts.m3u8';
 const MANIFEST = 0;
 const SEGMENT = 1;
 const HEALTHY = {
@@ -70,18 +71,16 @@ async function piece(
 const downloaded = async (...what: Parameters<typeof piece>) => (await piece(...what)).promise;
 
 it('asks for a piece of the film apart, and hands it to Shaka', async () => {
-  const range = { Range: 'bytes=0-3' };
-
-  const answer = await downloaded(HOME + PART, { headers: range });
+  const answer = await downloaded(HOME + PART);
 
   expect(new TextDecoder().decode(answer.data)).toBe('film');
   expect(answer).toMatchObject({ uri: `${HOME}/final`, originalUri: HOME + PART, status: 200 });
   expect(answer.headers).toMatchObject({ 'content-type': 'text/plain;charset=UTF-8' });
-  expect(asked.mock.calls).toMatchObject([[HOME + PART, { headers: range, credentials: 'omit' }]]);
+  expect(asked.mock.calls).toMatchObject([[HOME + PART, { credentials: 'omit' }]]);
 });
 
 it('tells Shaka how fast the film comes, while it comes', async () => {
-  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.useFakeTimers({ toFake: ['performance'] });
   let left = 5;
   const film = new ReadableStream<Uint8Array>({
     pull: (body) => {
@@ -129,26 +128,27 @@ it('asks for nothing more once Shaka has given the piece up', async () => {
   expect(signals.map((signal) => signal?.aborted)).toEqual([true]);
 });
 
-it('asks for a piece once the one asked for before it is in', async () => {
-  const answers: ((film: Response) => void)[] = [];
-  asked.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
-  const first = await piece(HOME + PART);
-  const second = await piece(HOME + NEXT);
-  await vi.waitFor(() => expect(asked).toHaveBeenCalled());
-  const meanwhile = whatWasAsked();
+it('asks for a piece the list names ahead, and tells Shaka of it once it asks', async () => {
+  const names = '#EXTM3U\n#EXTINF:4,\nseg_00000.m4s\n\n#EXTINF:4,\nseg_00001.m4s\n';
+  asked.mockResolvedValueOnce(answered(names));
+  await downloaded(HOME + LIST, { type: MANIFEST });
+  await downloaded(HOME + PART);
+  await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(3));
+  const ahead = whatWasAsked();
+  progressed.mockReset();
 
-  answers[0]?.(answered('one'));
-  await first.promise;
-  await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(2));
-  answers[1]?.(answered('two'));
-  await second.promise;
+  const next = await downloaded(HOME + NEXT);
 
-  expect([meanwhile, whatWasAsked()]).toEqual([[HOME + PART], [HOME + PART, HOME + NEXT]]);
+  expect(ahead).toEqual([HOME + LIST, HOME + PART, HOME + NEXT]);
+  expect(asked).toHaveBeenCalledTimes(3);
+  expect(next).toMatchObject({ originalUri: HOME + NEXT, status: 200 });
+  expect(progressed.mock.calls.map(([, bytes]) => bytes)).toContain('film'.length);
 });
 
 it.each([
   ['a server not known to answer apart', ELSEWHERE + PART, {}],
   ['anything but a download', HOME + PART, { method: 'HEAD' }],
+  ['a part of a file', HOME + PART, { headers: { Range: 'bytes=0-3' } }],
   ['a playlist', HOME + PART, { type: MANIFEST }],
 ])('leaves %s to Shaka', async (_what, uri, change) => {
   await downloaded(uri, change);

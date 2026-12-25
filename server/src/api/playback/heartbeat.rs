@@ -13,8 +13,8 @@ use crate::api::util::{client_ip, query};
 use crate::api::visibility::{self, AuthViewer, Title, Viewer};
 use crate::db;
 use crate::infra::events::ServerEvent;
-use crate::model::MediaItem;
-use crate::services::playback::{self, Beat, Ping};
+use crate::model::{MediaItem, User};
+use crate::services::playback::{self, Beat, Ping, Watcher};
 use crate::services::settings;
 use crate::state::SharedState;
 
@@ -59,20 +59,12 @@ pub async fn ping(
     admitted(&state, &viewer, &body).await?;
 
     let ip = client_ip(&headers, &addr, &state.config.trusted_proxies);
-    let network = playback::classify_network(&ip, &settings::local_networks(&state.settings));
-    let watcher = viewing::Watcher::new(&viewer.user.id, &ip);
+    let watcher = watcher_of(&state, &viewer.user, ip);
     let (item, opening) = first_sight(&state, &body, &watcher).await;
     let (session_id, playhead) = (body.session_id.clone(), viewing::playhead(&body));
     let ping = ping_of(body);
     ping.hold_back_background_work();
-    let beat = state.playback.upsert(
-        ping,
-        Some(viewer.user.id.clone()),
-        viewer.user.username.clone(),
-        ip,
-        network,
-        item.as_ref(),
-    );
+    let beat = state.playback.upsert(ping, watcher, item.as_ref());
     // A session another account owns answers 204, as `/playback/stop` does: the
     // endpoint must not double as a way to discover which sessions exist.
     if beat == Beat::Refused {
@@ -84,6 +76,15 @@ pub async fn ping(
     state.viewings.beat(&session_id, playhead);
     announce(&state, beat);
     Ok(StatusCode::NO_CONTENT)
+}
+
+fn watcher_of(state: &SharedState, user: &User, ip: String) -> Watcher {
+    Watcher {
+        user_id: user.id.clone(),
+        username: user.username.clone(),
+        network: playback::classify_network(&ip, &settings::local_networks(&state.settings)),
+        ip,
+    }
 }
 
 async fn admitted(state: &SharedState, viewer: &Viewer, body: &PingBody) -> Result<(), Response> {
@@ -98,7 +99,7 @@ async fn admitted(state: &SharedState, viewer: &Viewer, body: &PingBody) -> Resu
 async fn first_sight(
     state: &SharedState,
     body: &PingBody,
-    watcher: &viewing::Watcher<'_>,
+    watcher: &Watcher,
 ) -> (Option<MediaItem>, Option<viewing::Opening>) {
     if state.playback.contains(&body.session_id) {
         return (None, None);

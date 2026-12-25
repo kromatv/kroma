@@ -1007,6 +1007,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **PLAY-166** (AGREED) - While someone on a television talks through their phone, the others' <sub>[together.md](playback/together.md)</sub>
 - **PLAY-167** (AGREED) - Beside a television that cannot play voices (PLAY-154), the phone that <sub>[together.md](playback/together.md)</sub>
 - **PLAY-168** (AGREED) - Where the picture is too narrow for its title and every button of the <sub>[together.md](playback/together.md)</sub>
+- **PLAY-169** (SHIPPED) - On a phone, a title opens on the audio track and the subtitle the person <sub>[README.md](playback/README.md)</sub>
 
 ## SURF - [surfaces](surfaces/)
 
@@ -1078,3 +1079,5 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-66** (SHIPPED) - The server makes smaller downloads only while nobody watches or
 - **SURF-67** (SHIPPED) - On a phone and a tablet, a long press on the app's icon offers to
 - **SURF-68** (SHIPPED) - On a phone, the player fills the screen when the phone is turned on
+- **SURF-69** (SHIPPED) - With its server out of reach, the app says that it is offline, never
+- **SURF-70** (SHIPPED) - A downloaded title opens where the person left it, on this device or

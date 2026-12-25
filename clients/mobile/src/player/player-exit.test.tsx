@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   progress: { isPending: true },
   router: { canGoBack: vi.fn(() => true), back: vi.fn(), replace: vi.fn() },
   retry: vi.fn(),
+  recheck: vi.fn(),
   focused: true,
   reachable: true,
   stopped: vi.fn(),
@@ -51,21 +52,18 @@ vi.mock('react-native-safe-area-context', () => ({
 vi.mock('#mobile/lib/i18n', () => ({
   useT: () => (key: string) => ({ 'player.back': 'Back', 'error.retry': 'Retry' })[key] ?? key,
 }));
-vi.mock('#mobile/lib/offline/offline', () => ({ useServerReachable: () => useNow('reachable') }));
+vi.mock('#mobile/lib/offline/offline', () => ({
+  useServerReachable: () => useNow('reachable'),
+  useRecheckServer: () => state.recheck,
+}));
 vi.mock('#mobile/lib/downloads', () => ({
   useDownloads: () => ({ stateFor: () => ({ status: 'none' }) }),
 }));
 vi.mock('#mobile/lib/session', () => ({
-  useClient: () => ({
-    query: {
-      media: { item: () => ({ kind: 'item' }) },
-      playback: { itemProgress: () => ({ kind: 'progress' }) },
-    },
-  }),
+  useClient: () => ({ query: { media: { item: () => ({}) } } }),
 }));
-vi.mock('@tanstack/react-query', () => ({
-  useQuery: ({ kind }: { kind: string }) => (kind === 'item' ? state.item : state.progress),
-}));
+vi.mock('#mobile/lib/progress', () => ({ useOpeningPosition: () => state.progress }));
+vi.mock('@tanstack/react-query', () => ({ useQuery: () => state.item }));
 vi.mock('#mobile/player/player-body.component', () => ({
   PlayerBody: () => {
     useEffect(() => state.stopped, []);
@@ -80,6 +78,7 @@ beforeEach(() => {
   state.router.canGoBack.mockReturnValue(true);
   state.item.isPending = false;
   state.item.isError = true;
+  state.item.error = new Error('server unavailable');
   state.progress.isPending = true;
   state.focused = true;
   state.reachable = true;
@@ -133,9 +132,28 @@ describe('opening a title that is not downloaded with the server out of reach', 
     render(<PlayerRoute />);
     fireEvent.click(screen.getByRole('button', { name: 'offline.downloads' }));
 
-    expect(screen.getByText('offline.unkeptTitle')).toBeTruthy();
+    expect(screen.getByText('offline.noticeTitle')).toBeTruthy();
     expect(screen.getByText('offline.playHint')).toBeTruthy();
     expect(state.router.replace).toHaveBeenCalledWith('/downloads');
+  });
+
+  it('asks the server again on a press', () => {
+    state.reachable = false;
+
+    render(<PlayerRoute />);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(state.recheck).toHaveBeenCalledOnce();
+    expect(state.item.refetch).toHaveBeenCalledOnce();
+  });
+
+  it('says so, not that it failed, when nothing answered its read', () => {
+    state.item.error = new TypeError('Network request failed');
+
+    render(<PlayerRoute />);
+
+    expect(screen.getByText('offline.playHint')).toBeTruthy();
+    expect(screen.queryByText('Network request failed')).toBeNull();
   });
 
   it('says so when the server drops before the title starts', () => {

@@ -45,11 +45,7 @@ class ReachWatch implements ServerReach {
       platform.onNetwork((connected) => (connected ? this.recheck() : this.unplugged())),
       platform.onForeground(() => this.backInFront()),
     ];
-    void platform.connected().then((connected) => {
-      if (!connected && !this.stopped) {
-        this.unplugged();
-      }
-    });
+    void platform.connected().then((connected) => (connected ? this.recheck() : this.unplugged()));
     return this;
   }
 
@@ -115,8 +111,10 @@ class ReachWatch implements ServerReach {
   }
 
   private unplugged(): void {
-    this.wait();
-    onlineManager.setOnline(false);
+    if (!this.stopped) {
+      this.wait();
+      onlineManager.setOnline(false);
+    }
   }
 
   private wait(): void {
@@ -128,8 +126,9 @@ class ReachWatch implements ServerReach {
 /** Drives TanStack Query's online flag from the server itself, not from the
  *  phone's radio: a plane's Wi-Fi is a network that reaches nothing. While the
  *  flag is down, reads pause instead of failing and the screens draw what the
- *  phone kept. It comes back up when the server answers a probe, asked again on
- *  a network change, on coming back to the foreground, and on a backoff. */
+ *  phone kept. The server is asked as the watch starts. The flag comes back up
+ *  when it answers a probe, asked again on a network change, on coming back to
+ *  the foreground, and on a backoff. */
 export function watchServerReach(platform: ReachPlatform): ServerReach {
   return new ReachWatch(platform).listen();
 }

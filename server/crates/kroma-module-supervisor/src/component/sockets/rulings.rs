@@ -20,8 +20,8 @@ fn key(call: &SocketCall<'_>) -> Key {
     )
 }
 
-fn fresh(at: Instant) -> bool {
-    at.elapsed() < RULED_FOR
+fn fresh(at: Instant, now: Instant) -> bool {
+    now.duration_since(at) < RULED_FOR
 }
 
 #[derive(Default)]
@@ -31,49 +31,50 @@ pub(super) struct Rulings {
 }
 
 impl Rulings {
-    pub(super) fn remembered(&self, call: &SocketCall<'_>) -> Option<Option<String>> {
-        if let Some((purpose, _)) = self.kept.get(&key(call)).filter(|(_, at)| fresh(*at)) {
+    pub(super) fn remembered(&self, call: &SocketCall<'_>, now: Instant) -> Option<Option<String>> {
+        if let Some((purpose, _)) = self.kept.get(&key(call)).filter(|(_, at)| fresh(*at, now)) {
             return Some(purpose.clone());
         }
         let ip = call.address.ip().to_canonical();
         let flooded = self
             .refused_ports
             .get(&ip)
-            .is_some_and(|(count, at)| *count >= REFUSED_PORTS_PER_ADDRESS && fresh(*at));
+            .is_some_and(|(count, at)| *count >= REFUSED_PORTS_PER_ADDRESS && fresh(*at, now));
         (call.using == SocketUse::Receive && flooded).then_some(None)
     }
 
-    pub(super) fn remember(&mut self, call: &SocketCall<'_>, purpose: Option<String>) {
+    pub(super) fn remember(
+        &mut self,
+        call: &SocketCall<'_>,
+        purpose: Option<String>,
+        now: Instant,
+    ) {
         if self.kept.len() >= RULINGS_KEPT {
-            self.kept.retain(|_, (_, at)| fresh(*at));
+            self.kept.retain(|_, (_, at)| fresh(*at, now));
         }
         if self.kept.len() >= RULINGS_KEPT {
             self.kept.clear();
         }
         if purpose.is_none() && call.using == SocketUse::Receive {
-            self.refused_port(call.address);
+            self.refused_port(call.address, now);
         }
-        self.kept.insert(key(call), (purpose, Instant::now()));
+        self.kept.insert(key(call), (purpose, now));
     }
 
-    fn refused_port(&mut self, address: SocketAddr) {
+    fn refused_port(&mut self, address: SocketAddr, now: Instant) {
         if self.refused_ports.len() >= RULINGS_KEPT {
             self.refused_ports.clear();
         }
         let counted = self
             .refused_ports
             .entry(address.ip().to_canonical())
-            .or_insert((0, Instant::now()));
-        if !fresh(counted.1) {
-            *counted = (0, Instant::now());
+            .or_insert((0, now));
+        if !fresh(counted.1, now) {
+            *counted = (0, now);
         }
         counted.0 += 1;
     }
 }
 
 #[cfg(test)]
-impl Rulings {
-    pub(super) fn kept(&self) -> usize {
-        self.kept.len()
-    }
-}
+mod tests;

@@ -1,5 +1,8 @@
+import { mediaItem } from '@kromatv/client/test';
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { chooseTracks, chosenTracks } from '#mobile/lib/chosen-tracks';
+import { UNSENT_LANGUAGES, unsentLanguages } from '#mobile/lib/unsent-languages';
 import type { OfflineOwner } from './account-folder';
 
 vi.mock(
@@ -84,5 +87,22 @@ describe('one query cache per signed-in account', () => {
     vi.useRealTimers();
 
     expect(disk.files.get(ANNAS_LOG)).toMatch(/myList"\]\t\d+\t\["m1"\]$/);
+  });
+
+  it('keeps the tracks the viewer picked, and the languages the account was not sent', async () => {
+    const { result, unmount } = renderHook(() => useAccountQueries(ANNA));
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    const { queryClient } = result.current;
+
+    chooseTracks(queryClient, mediaItem('heat'), { subtitle: 'off' });
+    queryClient.setQueryData(UNSENT_LANGUAGES, { audioLanguage: 'fr' });
+    unmount();
+    await waitFor(() => expect(disk.files.get(ANNAS_LOG)).toContain('audioLanguage'));
+    const again = renderHook(() => useAccountQueries(ANNA));
+    await waitFor(() => expect(again.result.current.ready).toBe(true));
+
+    const kept = again.result.current.queryClient;
+    expect(chosenTracks(kept, mediaItem('heat'))).toEqual({ subtitle: 'off' });
+    expect(unsentLanguages(kept)).toEqual({ audioLanguage: 'fr' });
   });
 });

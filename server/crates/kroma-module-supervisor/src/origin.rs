@@ -12,7 +12,7 @@ use super::{Supervisor, MODULE_COMPONENT};
 pub(crate) const ORIGIN_FILE: &str = "origin.json";
 
 /// Where an installed module came from.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Origin {
     /// `registry` | `upload` | `url` | `unknown`.
@@ -21,7 +21,7 @@ pub struct Origin {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
     /// Unix seconds.
-    pub installed_at: u64,
+    pub installed_at: i64,
     /// The component's size and mtime AS INSTALLED. Compared against what is on
     /// disk to spot a local build; recorded rather than inferred from
     /// `installed_at` so restoring a backup (which rewrites mtimes wholesale)
@@ -58,7 +58,7 @@ pub struct Origin {
 }
 
 /// Where a module being installed came from, as the caller knows it.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Default)]
 pub struct Source<'a> {
     /// `registry` | `upload` | `url`.
     pub kind: &'a str,
@@ -84,10 +84,8 @@ impl<'a> Source<'a> {
             kind: "registry",
             url: Some(url),
             official,
-            registry: None,
-            signer: None,
             accept,
-            dev: false,
+            ..Self::default()
         }
     }
 
@@ -97,19 +95,16 @@ impl<'a> Source<'a> {
         Self {
             kind: if url.is_some() { "url" } else { "upload" },
             url,
-            official: false,
-            registry: None,
-            signer: None,
-            accept: Accept::Anything,
-            dev: false,
+            ..Self::default()
         }
     }
 }
 
 /// What an operator accepted, which a bundle's declaration is held to.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Default)]
 pub enum Accept<'a> {
     /// They read the bundle's own declaration, or it comes from no catalog.
+    #[default]
     Anything,
     /// They read this declaration on its catalog row, so the bundle must say the
     /// same: its `permissions`, the core tables of its `storage`, its `settings`,
@@ -150,30 +145,16 @@ impl std::error::Error for AsksForMore {}
 pub struct BinStamp {
     pub size: u64,
     /// Unix seconds.
-    pub mtime: u64,
+    pub mtime: i64,
 }
 
 impl Origin {
     pub(crate) fn unknown() -> Self {
         Self {
             kind: "unknown".into(),
-            url: None,
-            installed_at: 0,
-            bin: None,
-            local_build: false,
-            official: false,
-            registry: None,
-            component_sha256: None,
-            signer: None,
-            dev: false,
+            ..Self::default()
         }
     }
-}
-
-fn unix_secs(t: std::time::SystemTime) -> u64 {
-    t.duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
 }
 
 pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
@@ -184,7 +165,7 @@ fn stamp_of(path: &Path) -> Option<BinStamp> {
     let meta = std::fs::metadata(path).ok()?;
     Some(BinStamp {
         size: meta.len(),
-        mtime: meta.modified().map(unix_secs).unwrap_or(0),
+        mtime: kroma_primitives::changed_secs(&meta),
     })
 }
 
@@ -212,7 +193,7 @@ impl Supervisor {
         let origin = Origin {
             kind: source.kind.to_string(),
             url: source.url.map(str::to_string),
-            installed_at: unix_secs(std::time::SystemTime::now()),
+            installed_at: kroma_primitives::now_secs(),
             bin: stamp_of(&component),
             local_build: false,
             official: source.official,

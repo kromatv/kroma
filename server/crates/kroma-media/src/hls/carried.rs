@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 
 use super::covered::Answer;
@@ -8,18 +9,28 @@ use super::naming::seg_name;
 use super::params::{Config, Sets};
 use super::restate::{carried, restated};
 use super::retime::retimed;
-use super::session::Session;
 
 const LOOK_BACK: u64 = 9;
 
-#[derive(Default)]
+/// The files ffmpeg writes in one folder, and what each of its segments leaves
+/// for the next.
 pub(super) struct Carried {
+    pub(super) dir: PathBuf,
     config: OnceLock<Option<Config>>,
     delays: OnceLock<Delays>,
     after: Mutex<BTreeMap<u64, Sets>>,
 }
 
 impl Carried {
+    pub(super) fn in_dir(dir: PathBuf) -> Self {
+        Self {
+            dir,
+            config: OnceLock::new(),
+            delays: OnceLock::new(),
+            after: Mutex::default(),
+        }
+    }
+
     fn remember(&self, idx: u64, sets: Sets) {
         if let Ok(mut after) = self.after.lock() {
             after.insert(idx, sets);
@@ -36,9 +47,7 @@ impl Carried {
                 (seen + 1, sets.clone())
             })
     }
-}
 
-impl Session {
     pub(super) async fn served(
         &self,
         segment: Vec<u8>,
@@ -55,16 +64,13 @@ impl Session {
     }
 
     async fn delays(&self) -> Delays {
-        if let Some(delays) = self.carried.delays.get() {
+        if let Some(delays) = self.delays.get() {
             return delays.clone();
         }
         let Ok(init) = tokio::fs::read(self.dir.join("init.mp4")).await else {
             return Delays::default();
         };
-        self.carried
-            .delays
-            .get_or_init(|| Delays::read(&init))
-            .clone()
+        self.delays.get_or_init(|| Delays::read(&init)).clone()
     }
 
     async fn restated(&self, segment: Vec<u8>, idx: u64) -> Vec<u8> {
@@ -73,29 +79,26 @@ impl Session {
         };
         let before = self.carried_into(idx, config).await;
         let (segment, after) = restated(segment, config, &before);
-        self.carried.remember(idx, after);
+        self.remember(idx, after);
         segment
     }
 
     async fn config(&self) -> Option<&Config> {
-        if let Some(config) = self.carried.config.get() {
+        if let Some(config) = self.config.get() {
             return config.as_ref();
         }
         let init = tokio::fs::read(self.dir.join("init.mp4")).await.ok()?;
-        self.carried
-            .config
-            .get_or_init(|| Config::read(&init))
-            .as_ref()
+        self.config.get_or_init(|| Config::read(&init)).as_ref()
     }
 
     async fn carried_into(&self, idx: u64, config: &Config) -> Sets {
-        let (from, mut sets) = self.carried.nearest(idx);
+        let (from, mut sets) = self.nearest(idx);
         for seen in from..idx {
             let Ok(segment) = tokio::fs::read(self.dir.join(seg_name(seen))).await else {
                 break;
             };
             sets = carried(&segment, config, sets);
-            self.carried.remember(seen, sets.clone());
+            self.remember(seen, sets.clone());
         }
         sets
     }

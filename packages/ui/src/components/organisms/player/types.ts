@@ -236,6 +236,8 @@ export interface PlayerController {
   // Scrub gesture, in absolute seconds, for the pointer and the D-pad.
   scrubPreview: (abs: number | null) => void;
   scrubCommit: () => void;
+  /** Where a cursor over the seek bar points before it presses, `null` once it leaves. */
+  scrubAim?: (abs: number | null) => void;
 
   /** [0, volumeMax]. Above 1 the platform boosts the track past the element's
    *  own ceiling (web: a Web Audio gain behind the <video>). */

@@ -77,12 +77,7 @@ pub fn converted(data_dir: &Path, source: &Path) -> Option<PathBuf> {
 /// `<data>/subs/<hash>.vtt`, keyed by file path + mtime + track index so a replaced
 /// file re-extracts and each track caches independently.
 pub fn cache_path(data_dir: &Path, abs: &str, index: usize) -> PathBuf {
-    let mtime = std::fs::metadata(abs)
-        .ok()
-        .and_then(|m| m.modified().ok())
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
+    let mtime = std::fs::metadata(abs).map_or(0, |meta| kroma_primitives::changed_secs(&meta));
     // `short_hash` (sha256) is STABLE across std/toolchain versions, unlike
     // `DefaultHasher` whose seed can shift and silently orphan every cached VTT.
     let key = kroma_primitives::short_hash(&format!("{abs}:{mtime}:{index}"));

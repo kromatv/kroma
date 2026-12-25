@@ -68,7 +68,7 @@ fn polling_keeps_a_beacon_listed_and_leaving_takes_it_down() {
 #[test]
 fn a_beacon_nobody_polls_lapses_out_of_the_list() {
     let h = Arc::new(HandoffInner {
-        grants: Grants::new(0, MAX_BEACONS),
+        grants: Grants::new(0, MAX_BEACONS, MAX_PER_NETWORK),
         announces: Throttle::new(MAX_ANNOUNCES_PER_MINUTE, ANNOUNCE_WINDOW_SECS),
         home: RwLock::default(),
     });

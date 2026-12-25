@@ -6,6 +6,8 @@ import {
 } from '@kromatv/client/query';
 import { QueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { UNSENT_LANGUAGES } from '#mobile/lib/unsent-languages';
+import { CHOSEN_TRACKS } from '#mobile/lib/chosen-tracks';
 import type { OfflineOwner } from './account-folder';
 import { QueryVault } from './query-vault';
 import { vaultStore } from './vault-store';
@@ -26,7 +28,7 @@ const RESTORE_WAIT_MS = 2500;
 
 const keptScope = ({ serverUrl }: OfflineOwner): KeptScope => ({
   baseUrl: serverUrl,
-  also: [['myListItems']],
+  also: [['myListItems'], CHOSEN_TRACKS, UNSENT_LANGUAGES],
 });
 
 function makeQueryClient(owner: OfflineOwner | null): QueryClient {

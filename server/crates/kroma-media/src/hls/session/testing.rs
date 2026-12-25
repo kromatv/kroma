@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 use tokio::process::{Child, Command};
 use tokio::sync::Mutex;
 
+use super::super::carried::Carried;
 use super::super::hwaccel::devices::SOFTWARE;
 use super::super::hwaccel::Pipeline;
 use super::super::live::Plan;
@@ -74,6 +75,8 @@ pub(in crate::hls) fn fake_session(
     let plan = Plan::new(key, 0, mode_of(key), ON_THE_CPU, None, child.id(), 0.0);
     Arc::new(Session {
         input: film_of(key),
+        carried: Carried::in_dir(dir.clone()),
+        prelude: None,
         dir,
         child: Mutex::new(child),
         opened_at: last,
@@ -82,7 +85,6 @@ pub(in crate::hls) fn fake_session(
         window: Window::new(),
         plan,
         start: crate::hls::start::Start::settled(0.0),
-        carried: Default::default(),
         opener: opener.map(str::to_owned),
         superseded: std::sync::atomic::AtomicBool::new(false),
         _cpu: None,

@@ -74,14 +74,13 @@ fn what_a_component_leaves_running_advances_between_calls() {
     let server = Server::new("component-tick", NetworkAction::Direct);
     let endpoint = server.started(GUEST, guest_component(), DECLARES);
     server.get(&endpoint, "/background");
+    let count = || -> u32 { server.get(&endpoint, "/background/count").text().parse().unwrap() };
+    let mut before = count();
 
     let advanced = wait_until(|| {
-        server
-            .get(&endpoint, "/background/count")
-            .text()
-            .parse::<u32>()
-            .unwrap_or(0)
-            > 3
+        std::thread::sleep(Duration::from_secs(1));
+        let now = count();
+        now - std::mem::replace(&mut before, now) > 3
     });
 
     assert!(advanced);

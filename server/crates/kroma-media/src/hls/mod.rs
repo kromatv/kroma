@@ -18,7 +18,9 @@ mod covered;
 mod cut;
 mod delay;
 mod early;
+mod excerpt;
 mod ffmpeg;
+mod files;
 mod fit;
 mod fragment;
 mod hwaccel;
@@ -30,6 +32,7 @@ mod mode;
 mod naming;
 mod params;
 mod part;
+mod prelude;
 mod produced;
 pub(crate) mod progress;
 mod reclaim;
@@ -163,7 +166,7 @@ impl HlsEngine {
 
     /// What [`Self::parts`] lists, along with the first seconds of film in it.
     pub async fn beginning(&self, asked: Asked<'_>) -> Result<Beginning, Refusal> {
-        let (playlist, start) = self.playlist(&asked, Detail::Parts).await?;
+        let (playlist, start) = self.playlist(&asked, Detail::Begun).await?;
         let files = self
             .sessions
             .beginning(&asked.key(), &playlist)
@@ -192,8 +195,7 @@ impl HlsEngine {
     }
 
     async fn playlist(&self, asked: &Asked<'_>, detail: Detail) -> Result<(String, f64), Refusal> {
-        let (bytes, start) = self.sessions.master(asked, detail).await?;
-        let playlist = String::from_utf8(bytes).map_err(|_| Refusal::Unavailable)?;
+        let (playlist, start) = self.sessions.master(asked, detail).await?;
         Ok((cut::from_its_first_segment(playlist), start))
     }
 

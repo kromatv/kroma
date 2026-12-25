@@ -9,7 +9,7 @@ use crate::bindings::kroma::module::{files, host_api, lan, net, process, setting
 use crate::capabilities::{Databases, Files, Lan, Media, Processes, SqlConnection};
 use crate::fan_out;
 use crate::limits::Ceiling;
-use crate::policy::{FetchCall, FetchRecord, NetPolicy, Outcome, Verdict};
+use crate::policy::{FetchCall, FetchRecord, NetPolicy, Outcome};
 use crate::sockets::{tcp_check, Held, SocketsView, TcpView};
 use crate::{Grant, HostError, Request, Response, Settings};
 
@@ -137,24 +137,17 @@ impl WasiView for State {
 
 impl types::Host for State {}
 
-fn verdict_answer(verdict: Verdict) -> Result<Response, String> {
-    match verdict {
-        Verdict::Allow(response) => Ok(response),
-        Verdict::Block(reason) => Err(reason),
-    }
-}
-
 impl net::Host for State {
     fn fetch(&mut self, request: net::FetchRequest) -> Result<Response, String> {
         let policy = Arc::clone(&self.policy);
-        let answer = verdict_answer(policy.fetch(&request));
+        let answer = policy.fetch(&request);
         self.record(&request, &answer);
         answer
     }
 
     fn fetch_all(&mut self, requests: Vec<net::FetchRequest>) -> Vec<Result<Response, String>> {
         let policy = Arc::clone(&self.policy);
-        let answers = fan_out::fetches(&requests, |request| verdict_answer(policy.fetch(request)));
+        let answers = fan_out::fetches(&requests, |request| policy.fetch(request));
         for (request, answer) in requests.iter().zip(&answers) {
             self.record(request, answer);
         }
@@ -163,14 +156,14 @@ impl net::Host for State {
 
     fn download(&mut self, request: net::FetchRequest, destination: String) -> Result<Response, String> {
         let policy = Arc::clone(&self.policy);
-        let answer = verdict_answer(policy.download(&request, &destination));
+        let answer = policy.download(&request, &destination);
         self.record(&request, &answer);
         answer
     }
 
     fn fetch_pinned(&mut self, request: net::FetchRequest, key: String) -> Result<Response, String> {
         let policy = Arc::clone(&self.policy);
-        let answer = verdict_answer(policy.fetch_pinned(&request, &key));
+        let answer = policy.fetch_pinned(&request, &key);
         self.record(&request, &answer);
         answer
     }
@@ -323,3 +316,6 @@ impl lan::Host for State {
         self.lan().map(|lan| lan.addresses()).unwrap_or_default()
     }
 }
+
+#[cfg(test)]
+mod tests;

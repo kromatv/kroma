@@ -102,17 +102,28 @@ async function ask(url: string, signal: AbortSignal): Promise<Ahead | null> {
 }
 
 /** The server gives up a film nobody plays in less than a minute, so whatever
- * comes after the beginning waits until it was told that this one is played. */
+ * comes after the beginning waits until it was told that this one is played. It
+ * answers with the list of what it has of the film by now, which is the next thing
+ * the player asks for. */
 function openedAgain(film: FilmBeginning, signal: AbortSignal): FilmBeginning {
-  const opened = fetchApart(film.from, { signal }).catch(nothing);
+  const opened = fetch(film.from, { signal })
+    .then((answer) => (answer.ok ? answer.blob() : null))
+    .catch(() => null);
+  const lists = new Map([[film.from, opened]]);
+  const nearlyIn = Promise.all([film.last.nearlyIn, opened]).then(nothing);
+  nearlyIn.catch(nothing);
   return {
     ...film,
+    last: { ...film.last, nearlyIn },
     take: async (uri) => {
       const file = await film.take(uri);
-      if (!file) {
-        await opened;
+      if (file) {
+        return file;
       }
-      return file;
+      const list = lists.get(uri);
+      lists.delete(uri);
+      await opened;
+      return list ?? null;
     },
   };
 }

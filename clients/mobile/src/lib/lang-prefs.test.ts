@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
+import { createElement, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const useSharedLangPrefs = vi.hoisted(() =>
@@ -31,9 +33,12 @@ vi.mock('#mobile/lib/session', () => ({
 }));
 
 import { useLangPrefs } from './lang-prefs.hook';
+import { unsentLanguages } from './unsent-languages';
 
-function host(): Host {
-  renderHook(() => useLangPrefs());
+function host(queryClient = new QueryClient()): Host {
+  const wrapper = ({ children }: { children?: ReactNode }) =>
+    createElement(QueryClientProvider, { client: queryClient }, children);
+  renderHook(() => useLangPrefs(), { wrapper });
   if (!shared.host) {
     throw new Error('the shared hook was never called');
   }
@@ -88,9 +93,13 @@ describe('writing the choice to the account', () => {
     expect(session.updateAccount).toHaveBeenCalledWith({ subtitleLang: 'de' });
   });
 
-  it('hands the result back, so the caller can await the write', async () => {
-    session.updateAccount.mockResolvedValue({ ok: true });
-    await expect(host().updateAccount({ subtitleLang: 'de' })).resolves.toEqual({ ok: true });
+  it('keeps it on the phone while the server is out of reach', async () => {
+    const queryClient = new QueryClient();
+    session.updateAccount.mockRejectedValueOnce(new TypeError('Network request failed'));
+
+    await host(queryClient).updateAccount({ subtitleLanguage: 'de' });
+
+    expect(unsentLanguages(queryClient)).toEqual({ subtitleLanguage: 'de' });
   });
 
   it('is separate from the mirror, so one cannot stand in for the other', () => {

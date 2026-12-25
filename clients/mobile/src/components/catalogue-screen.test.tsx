@@ -72,6 +72,7 @@ const film = (id: string, title: string, metadata: object = {}): MediaCard =>
 const lookup = (over: Partial<Lookup> = {}): Lookup => ({
   data: undefined,
   isError: false,
+  error: null,
   fetchStatus: 'fetching',
   refetch: vi.fn(),
   ...over,

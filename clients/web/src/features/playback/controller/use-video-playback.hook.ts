@@ -1,6 +1,7 @@
 import type { PlaybackMode } from '@kromatv/client/playback';
 import { type EngineDecision, restartBudget, type WaitReason } from '@kromatv/core';
 import { useCallback, useRef, useState } from 'react';
+import { useJumpAhead } from '#web/features/playback/ahead/use-jump-ahead.hook';
 import type { WebEnginePref } from '#web/features/playback/engine/engine-pref';
 import { useFullscreenFrame } from '#web/features/playback/fullscreen-frame.component';
 import type { StreamFailure } from '#web/features/playback/engine/stream-failure';
@@ -121,6 +122,8 @@ export function useVideoPlayback(latest: MovieView, held?: HeldStart): VideoPlay
   useDirectRescue(videoRef, stream);
   useLostRoute(source, stream.reopenAt, getPosition);
 
+  const aimAt = useJumpAhead({ videoRef, item, stream, cur: element.cur, bufEnd: element.bufEnd });
+
   const mode = modeOf(decision);
   return {
     videoRef,
@@ -130,6 +133,7 @@ export function useVideoPlayback(latest: MovieView, held?: HeldStart): VideoPlay
     ...useStreamPicks(stream, getPosition),
     ...progressOf({ playing, reason, failure }),
     failure,
+    aimAt,
     mode,
     aac: mode === 'transcode',
     fs,

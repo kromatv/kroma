@@ -17,6 +17,7 @@ export function PlayerStatusScreen({
   message,
   title,
   detail,
+  icon = 'alert-circle',
   loading = false,
   action,
   onBack,
@@ -25,6 +26,7 @@ export function PlayerStatusScreen({
   message: string;
   title?: string;
   detail?: string;
+  icon?: IconName;
   loading?: boolean;
   action?: { icon: IconName; label: string; onPress: () => void };
   onBack(): void;
@@ -49,7 +51,7 @@ export function PlayerStatusScreen({
         <BackButton variant="scrim" diameter={44} label={t('player.back')} onPress={onBack} />
       </Box>
       <ScrollView style={s.body} contentContainerStyle={s.content}>
-        {loading ? <Spinner size={36} /> : <Icon name="alert-circle" size={36} color="textMuted" />}
+        {loading ? <Spinner size={36} /> : <Icon name={icon} size={36} color="textMuted" />}
         {title ? <Text style={s.title}>{title}</Text> : null}
         <Text style={s.message}>{message}</Text>
         {detail ? (

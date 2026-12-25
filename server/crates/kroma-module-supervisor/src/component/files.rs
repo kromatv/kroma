@@ -201,6 +201,32 @@ mod tests {
     }
 
     #[test]
+    fn a_folder_held_to_read_is_copied_from_and_named_but_never_written() {
+        let dir = kroma_testing::temp_dir("files-held-to-read");
+        let folder = std::fs::canonicalize(dir.path()).unwrap();
+        for name in ["library", "own", "elsewhere"] {
+            std::fs::create_dir(folder.join(name)).unwrap();
+            std::fs::write(folder.join(name).join("film"), name).unwrap();
+        }
+        let at = |path: &str| folder.join(path).to_string_lossy().into_owned();
+        let files = ModuleFiles::new(vec![
+            root(&folder.join("library"), false),
+            root(&folder.join("own"), true),
+        ]);
+
+        let copied = files.copy(&at("library/film"), &at("own/copy"));
+        let written = files.copy(&at("own/film"), &at("library/copy"));
+        let taken = files.copy(&at("elsewhere/film"), &at("own/copy"));
+        let named = files.canonical(&at("library/film"));
+        let hidden = files.canonical(&at("elsewhere/film"));
+
+        assert_eq!(copied, Ok(7));
+        assert!(written.unwrap_err().ends_with("is not in a folder this module may write"));
+        assert!(taken.unwrap_err().ends_with("is not in a folder this module holds"));
+        assert_eq!((named, hidden), (Some(at("library/film")), None));
+    }
+
+    #[test]
     fn a_dangling_link_in_a_root_is_not_written_through() {
         let dir = kroma_testing::temp_dir("files-dangling");
         let (inside, outside) = (dir.path().join("in"), dir.path().join("out"));

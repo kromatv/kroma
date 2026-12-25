@@ -8,7 +8,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
 
 use kroma_media::hls::{Refusal, StreamMode};
-use kroma_media::program::{self, Opening, Session, Wanted};
+use kroma_media::program::{self, Child, Opening, Session};
 
 use crate::api::error::json_error;
 use crate::api::media_ticket::MediaViewer;
@@ -36,23 +36,21 @@ pub async fn hls_master(
         return Ok(redirect(&wanted, MASTER));
     }
     let file = mounted_file(&wanted.item).await?;
-    let (program, over, sink) = (wanted.program(), wanted.over(file), wanted.sink.clone());
-    let Wanted {
-        input,
-        session,
-        opener,
-        credential,
-    } = over;
+    let (program, asked, sink) = (wanted.program(), wanted.over(file), wanted.sink.clone());
     let playlist = if wanted.query.cast {
-        program.stocked(&state.hls, &over, sink).await
+        program.stocked(&state.hls, &asked, sink).await
     } else {
-        program
-            .master(&state.hls, input, session, opener, credential, sink)
-            .await
+        program.master(&state.hls, &asked, sink).await
     }
     .map_err(refused)?;
     Ok(match wanted.query.subtitle.as_deref() {
-        Some(source) => native_subtitles::master(playlist, program.id, source, session, credential),
+        Some(source) => native_subtitles::master(
+            playlist,
+            program.id,
+            source,
+            asked.session,
+            asked.credential,
+        ),
         None => playlist,
     })
 }
@@ -149,19 +147,16 @@ pub async fn hls_file(
     if let Err(resp) = visibility::gate(&state, &viewer, Title::Item(&id)).await {
         return resp;
     }
-    let session = Session {
-        mode,
-        anchor,
-        audio,
+    let child = Child {
+        id: &id,
+        session: Session {
+            mode,
+            anchor,
+            audio,
+        },
+        name: &file,
     };
-    program::file(
-        &state.hls,
-        &id,
-        session,
-        &file,
-        byte_sink(&state, &headers, &addr),
-    )
-    .await
+    program::file(&state.hls, child, byte_sink(&state, &headers, &addr)).await
 }
 
 // Item ids are hex `short_hash`es (optionally joined by a colon), so they need no
