@@ -85,7 +85,8 @@ pub struct Setting {
 }
 
 pub fn parse(bytes: &[u8]) -> anyhow::Result<Definition> {
-    Ok(serde_yaml::from_slice(bytes)?)
+    let unmarked = bytes.strip_prefix("\u{feff}".as_bytes());
+    Ok(serde_yaml::from_slice(unmarked.unwrap_or(bytes))?)
 }
 
 #[cfg(test)]
@@ -112,6 +113,13 @@ mod tests {
         assert!(d.download.is_none());
         assert_eq!(d.search.rows.after, 0);
         assert!(d.search.rows.selector.is_none());
+    }
+
+    #[test]
+    fn a_definition_saved_with_a_byte_order_mark_is_read_past_it() {
+        let marked = format!("\u{feff}---\n{MINIMAL}");
+
+        assert_eq!(parse_ok(&marked).id, "demo");
     }
 
     #[test]

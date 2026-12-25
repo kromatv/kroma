@@ -2,7 +2,8 @@
 /// characters a definition template can emit (space, `"`, `<`, `>`, backtick,
 /// `{}`, `|`, `\`, `^`, controls) while leaving structural characters and
 /// existing `%`-escapes untouched, so self-escaping definitions are not
-/// double-encoded. Absolute URLs are sanitized too; `magnet:` URIs pass through.
+/// double-encoded. Absolute URLs are sanitized too, one that starts with `//`
+/// takes the scheme of the base, and `magnet:` URIs pass through.
 pub fn join_url(base: &str, path: &str) -> String {
     let p = path.trim();
     if p.starts_with("magnet:") {
@@ -10,6 +11,9 @@ pub fn join_url(base: &str, path: &str) -> String {
     }
     if p.starts_with("http://") || p.starts_with("https://") {
         return sanitize_url_path(p);
+    }
+    if let (Some(host), Some((scheme, _))) = (p.strip_prefix("//"), base.split_once("://")) {
+        return format!("{scheme}://{}", sanitize_url_path(host));
     }
     let base = base.trim_end_matches('/');
     let p = sanitize_url_path(p.trim_start_matches('/'));
@@ -45,6 +49,15 @@ mod tests {
         assert_eq!(join_url("https://x.to", "dl/1"), "https://x.to/dl/1");
         assert_eq!(join_url("https://x.to/", "https://cdn/z"), "https://cdn/z");
         assert_eq!(join_url("https://x.to/", "magnet:?xt=1"), "magnet:?xt=1");
+    }
+
+    #[test]
+    fn a_link_that_names_its_host_alone_takes_the_scheme_of_the_base() {
+        assert_eq!(
+            join_url("https://x.to/", "//d.x.to/download/1 2"),
+            "https://d.x.to/download/1%202"
+        );
+        assert_eq!(join_url("http://x.to", "//cdn/z"), "http://cdn/z");
     }
 
     #[test]
