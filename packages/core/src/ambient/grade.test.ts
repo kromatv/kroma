@@ -24,4 +24,11 @@ describe('gradeColor', () => {
     expect(graded[1]).toBeLessThan(0.5);
     expect(luminance(graded)).toBeGreaterThan(0);
   });
+
+  it('holds every channel back by the same share', () => {
+    const [r, g, b] = gradeColor([1, 0.8, 0.9]);
+
+    expect(r).toBe(1);
+    expect((1 - b) / (1 - g)).toBeCloseTo(0.5);
+  });
 });

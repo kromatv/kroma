@@ -15,8 +15,9 @@ vi.mock('#mobile/lib/session', () => ({
 
 const { useProblemReport } = await import('./problem-report.hook');
 
-const written = () =>
-  renderHook(() => useProblemReport({ subjectKind: 'show', subjectId: 's1' })).result;
+const opened = () => renderHook(() => useProblemReport({ subjectKind: 'show', subjectId: 's1' }));
+
+const written = () => opened().result;
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -91,6 +92,17 @@ describe('a report on a title', () => {
     expect(report.current.stage).toBe('sent');
     expect(early).toBe(0);
     expect(app.router.back).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the next page alone when the viewer went back first', async () => {
+    const { result, unmount } = opened();
+    act(() => result.current.setCategory('video'));
+    await act(() => result.current.send());
+
+    unmount();
+    vi.advanceTimersByTime(1400);
+
+    expect(app.router.back).not.toHaveBeenCalled();
   });
 
   it('stays on the page when the server refused it', async () => {

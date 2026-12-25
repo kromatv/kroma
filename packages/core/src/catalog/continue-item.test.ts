@@ -63,8 +63,17 @@ describe('the entries a resume row outside the app may carry', () => {
     expect(kept.map((entry) => entry.item.id)).toEqual(['itm_long', 'itm_short']);
   });
 
+  it('counts a film as started at two minutes, and at 3%', () => {
+    const atTwoMinutes = resume(120_000, 9_000_000, film({ id: ItemId.parse('itm_long') }));
+    const atThreePercent = resume(30_000, 1_000_000, film({ id: ItemId.parse('itm_short') }));
+
+    expect(watchNextEntries([atTwoMinutes, atThreePercent])).toHaveLength(2);
+  });
+
   it('leaves out a film and an episode the viewer has barely started', () => {
     const glanced = [
+      resume(1, 4_000_000),
+      resume(60_000, null),
       resume(5_000, 4_000_000),
       resume(90_000, 1_200_000, episode({ showId: ShowId.parse('sh_1') })),
     ];

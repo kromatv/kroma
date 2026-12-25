@@ -1,5 +1,6 @@
 import { type User, UserId } from '@kromatv/client/accounts';
 import { recordingClient } from '@kromatv/client/test';
+import { onScreen } from '@kromatv/ui/testing';
 import { renderHook } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
 import { AuthContext } from './auth-context';
@@ -46,11 +47,12 @@ export function openForViewer<T>(
   const owned = createWebTestClient(client);
   let value = sessionOf(owned, session);
   const { result, rerender, unmount } = renderHook(hook, {
-    wrapper: ({ children }) => (
-      <AuthContext.Provider value={value}>
-        <Provider>{children}</Provider>
-      </AuthContext.Provider>
-    ),
+    wrapper: ({ children }) =>
+      onScreen(
+        <AuthContext.Provider value={value}>
+          <Provider>{children}</Provider>
+        </AuthContext.Provider>,
+      ),
   });
   return {
     result,

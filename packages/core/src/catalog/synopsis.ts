@@ -3,129 +3,50 @@ import { SUPPORTED_LOCALES, translate } from '../i18n/i18n';
 const ABBREVIATIONS = 'vocab.abbreviations';
 
 function abbreviations(): Set<string> {
-  const known = new Set<string>();
-  for (const locale of SUPPORTED_LOCALES) {
-    const copy = translate(locale, ABBREVIATIONS);
-    if (copy === ABBREVIATIONS) {
-      continue;
-    }
-    for (const word of copy.split(',')) {
-      known.add(word.trim().toLowerCase());
-    }
-  }
-  return known;
+  const written = [...SUPPORTED_LOCALES]
+    .map((locale) => translate(locale, ABBREVIATIONS))
+    .filter((copy) => copy !== ABBREVIATIONS);
+  return new Set(
+    written.flatMap((copy) => copy.split(',').map((word) => word.trim().toLowerCase())),
+  );
 }
 
-const COMBINING_MARK = /[\u0300-\u036f]/;
+const isLetter = (char: string): boolean => char.toLowerCase() !== char.toUpperCase();
 
-function isLetter(char: string): boolean {
-  return char.toLowerCase() !== char.toUpperCase() || COMBINING_MARK.test(char);
-}
-
-function lastWord(text: string): string {
-  const letters = Array.from(text);
-  let from = letters.length;
-  while (from > 0 && isLetter(letters[from - 1] ?? '')) {
+function lastLetters(text: string): string {
+  let from = text.length;
+  while (isLetter(text.charAt(from - 1))) {
     from -= 1;
   }
-  return letters.slice(from).join('');
+  return text.slice(from);
 }
 
-function endsOnAbbreviation(sentence: string, known: Set<string>): boolean {
-  const word = lastWord(sentence);
-  if (!word) {
-    return false;
-  }
-  return (word.length === 1 && word === word.toUpperCase()) || known.has(word.toLowerCase());
+function isAbbreviation(word: string, known: Set<string>): boolean {
+  const name = word.endsWith('.') ? lastLetters(word.slice(0, -1)) : '';
+  const initial = name.length === 1 && name !== name.toLowerCase();
+  return initial || known.has(name.toLowerCase());
 }
 
-const LATIN_STOPS = '.!?…';
-const WIDE_STOPS = '。！？';
-const CLOSERS = '"\'”»)]」』';
-const SPACE = /\s/;
+const STOPPED = /[.!?…؟।。！？]["'”»)\]」』]*$/;
+// No space follows a full-width stop.
+const FULL_WIDTH_STOP = /[。！？]+["'”»)\]」』]*/g;
 
-function skipOver(text: string, from: number, chars: string): number {
-  let end = from;
-  while (end < text.length && chars.includes(text[end] ?? '')) {
-    end += 1;
-  }
-  return end;
-}
+const startsLower = ([first = '']: string): boolean => first !== first.toUpperCase();
 
-function endOfSentence(text: string, at: number): number {
-  const wide = WIDE_STOPS.includes(text[at] ?? '');
-  const stopped = skipOver(text, at, wide ? WIDE_STOPS : LATIN_STOPS);
-  const end = skipOver(text, stopped, CLOSERS);
-  const followed = end < text.length && SPACE.test(text[end] ?? '');
-  return wide || followed ? end : -1;
-}
-
-interface Scan {
-  text: string;
-  known: Set<string>;
-}
-
-function sentenceEndAt({ text, known }: Scan, at: number, from: number): number {
-  const stop = text[at] ?? '';
-  if (!LATIN_STOPS.includes(stop) && !WIDE_STOPS.includes(stop)) {
-    return -1;
-  }
-  if (stop === '.' && endsOnAbbreviation(text.slice(from, at), known)) {
-    return -1;
-  }
-  return endOfSentence(text, at);
-}
-
-function byPunctuation(text: string): string[] {
-  const scan: Scan = { text, known: abbreviations() };
+function sentencesOf(text: string): string[] {
+  const known = abbreviations();
   const sentences: string[] = [];
-  let from = 0;
-  let at = 0;
-  while (at < text.length) {
-    const end = sentenceEndAt(scan, at, from);
-    if (end === -1) {
-      at += 1;
-      continue;
-    }
-    sentences.push(text.slice(from, end).trim());
-    from = end;
-    at = end;
-  }
-  const rest = text.slice(from).trim();
-  if (rest) {
-    sentences.push(rest);
-  }
-  return sentences;
-}
-
-interface SentenceSegmenter {
-  segment(text: string): Iterable<{ segment: string }>;
-}
-
-interface SegmenterHost {
-  Segmenter: new (
-    locale: string | undefined,
-    options: { granularity: 'sentence' },
-  ) => SentenceSegmenter;
-}
-
-function hasSegmenter(host: object): host is SegmenterHost {
-  return 'Segmenter' in host && typeof host.Segmenter === 'function';
-}
-
-function sentencesOf(text: string, locale?: string): string[] {
-  if (!hasSegmenter(Intl)) {
-    return byPunctuation(text);
-  }
-  const { Segmenter } = Intl;
-  const sentences: string[] = [];
-  for (const { segment } of new Segmenter(locale, { granularity: 'sentence' }).segment(text)) {
-    const sentence = segment.trim();
-    if (sentence) {
-      sentences.push(sentence);
+  let open: string[] = [];
+  const words = text.replace(FULL_WIDTH_STOP, '$& ').split(/\s+/);
+  for (const [at, word] of words.entries()) {
+    open.push(word);
+    const goesOn = isAbbreviation(word, known) || startsLower(words[at + 1] ?? '');
+    if (STOPPED.test(word) && !goesOn) {
+      sentences.push(open.join(' '));
+      open = [];
     }
   }
-  return sentences;
+  return [...sentences, open.join(' ')].filter(Boolean);
 }
 
 const WIDE = /[ᄀ-ᅟ⺀-〾ぁ-㏿㐀-䶿一-鿿가-힣豈-﫿＀-｠]/gu;
@@ -137,19 +58,15 @@ function widthOf(text: string): number {
 /**
  * The opening of `synopsis` in whole sentences: as many as fit in `budget`
  * Latin characters, and always the first one, however long it is. Never cut
- * inside a sentence, so it needs no ellipsis and no line clamp. `locale` is the
- * language the synopsis is written in; empty for no synopsis.
+ * inside a sentence, so it needs no ellipsis and no line clamp. Empty for no
+ * synopsis.
  */
-export function synopsisLead(
-  synopsis: string | null | undefined,
-  budget: number,
-  locale?: string,
-): string {
+export function synopsisLead(synopsis: string | null | undefined, budget: number): string {
   const text = (synopsis ?? '').replace(/\s+/g, ' ').trim();
   if (widthOf(text) <= budget) {
     return text;
   }
-  const [first = '', ...more] = sentencesOf(text, locale);
+  const [first = '', ...more] = sentencesOf(text);
   let lead = first;
   for (const sentence of more) {
     const joined = `${lead} ${sentence}`;

@@ -47,6 +47,10 @@ describe('checkCompat', () => {
     );
   });
 
+  it('takes a server that is just new enough', () => {
+    expect(checkCompat(client({ minServerVersion: '0.2.0' }), { version: '0.2.0' })).toBe('ok');
+  });
+
   it('flags the client as outdated when the server no longer serves its version', () => {
     expect(checkCompat(client(), { version: '0.1.39', minClient: '0.1.39' })).toBe(
       'client-outdated',

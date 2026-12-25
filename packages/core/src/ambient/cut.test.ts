@@ -21,4 +21,9 @@ describe('isCut', () => {
   it('sees no cut when the zones themselves change', () => {
     expect(isCut([RED], [BLUE, BLUE])).toBe(false);
   });
+
+  it('adds up what every channel moved', () => {
+    expect(isCut([[0, 0, 0]], [[1, 1, 0]])).toBe(true);
+    expect(isCut([[0, 0, 0]], [[0, 1, 1]])).toBe(true);
+  });
 });

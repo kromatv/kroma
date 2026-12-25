@@ -106,12 +106,13 @@ const RECORD_VERSION = '1';
  * the server strips what a device tells it: these are drawn in someone else's
  * picker, where a raw newline could forge a line. */
 export function safeLabel(value: string | null | undefined, max?: number): string {
-  const text = (value ?? '')
+  return (value ?? '')
     .split('')
     .filter((c) => c >= ' ' && c !== '\u007f')
     .join('')
+    .trim()
+    .slice(0, max)
     .trim();
-  return max === undefined ? text : text.slice(0, max).trim();
 }
 
 /** The text dictionary a TV publishes. Keys are short, as DNS-SD prefers. */

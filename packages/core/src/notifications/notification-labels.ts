@@ -52,21 +52,19 @@ export const INBOX_HEADING_LABEL: Record<InboxHeading, MessageKey> = {
   earlier: 'notifications.groupEarlier',
 };
 
-function startOfDay(ms: number): number {
+function startOfDay(ms: number, daysBefore = 0): number {
   const d = new Date(ms);
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - daysBefore).getTime();
 }
 
 /** Calendar days, not elapsed hours: "yesterday" has to mean yesterday at
- * 23:50 too. Stepping back a day through `startOfDay` keeps it right across a
- * DST boundary, where "now minus 24h" is off by an hour. */
+ * 23:50 too, and on the days the clocks change, which last 23 or 25 hours. */
 export function notificationDayOf(at: number, now: number): NotificationDay {
   const day = startOfDay(at);
   if (day >= startOfDay(now)) {
     return 'today';
   }
-  if (day >= startOfDay(now - 86_400_000)) {
+  if (day >= startOfDay(now, 1)) {
     return 'yesterday';
   }
   return 'earlier';

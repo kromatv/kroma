@@ -107,7 +107,9 @@ describe('how a grant ends', () => {
     const { result } = picker('granted');
     await act(async () => result.current.start(SALON));
     expect(result.current.outcomeFor(SALON)).toBe('done');
-    act(() => void vi.advanceTimersByTime(HANDOFF_OUTCOME_MS));
+    act(() => {
+      vi.advanceTimersByTime(HANDOFF_OUTCOME_MS);
+    });
     await waitFor(() => expect(result.current.outcomeFor(SALON)).toBeNull());
   });
 });
@@ -147,6 +149,25 @@ describe('the code, typed', () => {
     expect(result.current.code).toBe('K7QMR');
     await act(async () => result.current.submit('k7qmr'));
     expect(onGrant).toHaveBeenCalledWith(UNPLACEABLE, 'K7QMR');
+  });
+
+  it('is busy from the press to the answer', async () => {
+    const answers: ((result: GrantResult) => void)[] = [];
+    const onGrant = () => new Promise<GrantResult>((resolve) => answers.push(resolve));
+    const { result } = renderHook(() => useCheckPrompt({ device: UNPLACEABLE, onGrant }));
+    expect(result.current.busy).toBe(false);
+
+    let sent: Promise<void> | undefined;
+    act(() => {
+      sent = result.current.submit('K7QMR');
+    });
+    expect(result.current.busy).toBe(true);
+
+    await act(async () => {
+      answers[0]?.('granted');
+      await sent;
+    });
+    expect(result.current.busy).toBe(false);
   });
 
   it('clears the field and marks it refused so another code can be tried', async () => {

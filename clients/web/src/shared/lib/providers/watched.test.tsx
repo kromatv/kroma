@@ -3,9 +3,13 @@
 import type { User } from '@kromatv/client/accounts';
 import { ItemId, ShowId } from '@kromatv/client/media';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openForViewer, type TitleServer, viewer } from './viewer-ids.fixture';
 import { useWatched, WatchedProvider } from './watched';
+
+const refused = vi.hoisted(() => vi.fn());
+
+vi.mock('#web/shared/lib/use-refused.hook', () => ({ useRefused: () => refused }));
 
 const SEEN = ItemId.parse('seen');
 const NEW = ItemId.parse('new');
@@ -26,7 +30,10 @@ async function loaded(server: TitleServer) {
   return page;
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  refused.mockClear();
+});
 
 describe('the titles the viewer watched', () => {
   it('are what the server holds, asked once', async () => {
@@ -152,7 +159,7 @@ describe('marking a title', () => {
     expect(page.sent()).toHaveLength(2);
   });
 
-  it('is undone when the server refuses it', async () => {
+  it('is undone when the server refuses it, which says why', async () => {
     const page = await loaded({ held: ['seen'], refuses: true });
 
     act(() => page.watched.current.toggleWatched(NEW));
@@ -160,6 +167,7 @@ describe('marking a title', () => {
 
     await waitFor(() => expect(page.watched.current.isWatched(NEW)).toBe(false));
     expect(page.watched.current.isWatched(SEEN)).toBe(true);
+    expect(refused).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ status: 500 }));
   });
 
   it('is undone for whoever pressed it, not for the next viewer', async () => {

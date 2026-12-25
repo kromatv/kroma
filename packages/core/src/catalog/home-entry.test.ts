@@ -146,4 +146,12 @@ describe('how far into an entry the viewer is', () => {
 
     expect(entryProgress(entry, [resume('itm_1', 2_655_000, null)])).toBeCloseTo(0.25, 6);
   });
+
+  it('has nothing to report for a film whose length nobody knows', () => {
+    expect(entryProgress(movie(), [resume('itm_1', 60_000, null)])).toBeNull();
+  });
+
+  it('counts the first percent of a show', () => {
+    expect(entryProgress(show(null, { progress: 1 }), [])).toBeCloseTo(0.01, 6);
+  });
 });

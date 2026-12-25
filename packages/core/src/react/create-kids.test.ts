@@ -40,6 +40,27 @@ describe('sending a Kids form', () => {
     expect(createKids).not.toHaveBeenCalled();
   });
 
+  it('sends one form at a time, and is busy meanwhile', async () => {
+    const made: (() => void)[] = [];
+    const lent = host(() => new Promise<void>((resolve) => made.push(resolve)));
+    const createKids = vi.spyOn(lent, 'createKids');
+    const { result } = renderHook(() => useCreateKids(lent));
+
+    let sent: Promise<void> | undefined;
+    act(() => {
+      sent = result.current.create({ name: 'Léo', level: 7 });
+    });
+    expect(result.current.busy).toBe(true);
+    await act(() => result.current.create({ name: 'Léo', level: 7 }));
+    await act(async () => {
+      made[0]?.();
+      await sent;
+    });
+
+    expect(createKids).toHaveBeenCalledOnce();
+    expect(result.current.busy).toBe(false);
+  });
+
   it('shows the refusal and stays on the form', async () => {
     const lent = host(() => Promise.reject(new Error('taken')));
     const { result } = renderHook(() => useCreateKids(lent));

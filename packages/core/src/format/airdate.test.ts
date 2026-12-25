@@ -43,6 +43,12 @@ describe('relativeAirDate', () => {
     expect(relativeAirDate('2028-07-15', 'en', NOW)).toBe('in 2 years');
   });
 
+  it('moves to months at 31 days, and to years at twelve months', () => {
+    expect(relativeAirDate('2026-08-14', 'en', NOW)).toBe('in 30 days');
+    expect(relativeAirDate('2026-08-15', 'en', NOW)).toBe('next month');
+    expect(relativeAirDate('2027-07-10', 'en', NOW)).toBe('next year');
+  });
+
   it('localizes (french)', () => {
     expect(relativeAirDate('2026-07-16', 'fr', NOW)).toBe('demain');
     expect(relativeAirDate('2026-05-15', 'fr', NOW)).toBe('il y a 2 mois');

@@ -12,6 +12,10 @@ describe('the length of a title', () => {
     expect(titleLengthMs({ durationMs: 12_000, metadata: withRuntime(166) })).toBe(9_960_000);
   });
 
+  it('believes a file that runs exactly a minute', () => {
+    expect(titleLengthMs({ durationMs: 60_000, metadata: withRuntime(166) })).toBe(60_000);
+  });
+
   it('takes the runtime its provider gave when the file has no length', () => {
     expect(titleLengthMs({ durationMs: null, metadata: withRuntime(90) })).toBe(5_400_000);
   });

@@ -2,6 +2,7 @@ import type { UserId } from '@kromatv/client/accounts';
 import type { SubjectId } from '@kromatv/client/media';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type AuthValue, useAuth } from '#web/shared/lib/providers/auth';
+import { useRefused } from '#web/shared/lib/use-refused.hook';
 
 type Ids = readonly SubjectId[];
 type Client = AuthValue['client'];
@@ -72,11 +73,13 @@ function useLoadedIds(load: Marks['load']) {
 }
 
 /** The titles the signed-in viewer marked, asked once a sign-in; none for a visitor,
- * who can mark nothing. A press shows at once and is undone if the server refuses it.
+ * who can mark nothing. A press shows at once. One the server refuses is undone, and
+ * the viewer told why.
  * `holds` counts the presses the page has not drawn yet, and `note` takes in a mark
  * the server already made. */
 export function useViewerIds({ load, add, remove, joined }: Marks) {
   const { client, user, ready, ids, heldNow, change } = useLoadedIds(load);
+  const refused = useRefused();
 
   const presses = useMemo(() => {
     const including = (id: SubjectId): Change => {
@@ -85,7 +88,10 @@ export function useViewerIds({ load, add, remove, joined }: Marks) {
     const press = (shown: Change, send: () => Promise<unknown>, undone: Change) => {
       if (user) {
         change(shown);
-        send().catch(() => change(undone));
+        send().catch((error: unknown) => {
+          change(undone);
+          refused(error);
+        });
       }
     };
     return {
@@ -94,7 +100,7 @@ export function useViewerIds({ load, add, remove, joined }: Marks) {
       note: (id: SubjectId) => change(including(id)),
       holds: (id: SubjectId) => heldNow().includes(id),
     };
-  }, [client, user, add, remove, joined, heldNow, change]);
+  }, [client, user, add, remove, joined, heldNow, change, refused]);
 
   return { ready, ids, ...presses };
 }
