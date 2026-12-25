@@ -1,28 +1,40 @@
-const ASKED_TOGETHER = 2;
+const SOON_SEC = 2;
+const SOON_FOR = 5;
+const AS_IT_SAYS_ITSELF = -1;
 
 /** The slice of a Shaka player `lookAhead` drives. */
 export interface ShakaTold {
   configure(config: Record<string, unknown>): boolean;
-  addEventListener(type: 'manifestparsed' | 'manifestupdated', listener: () => void): void;
+  addEventListener(type: 'segmentappended' | 'manifestupdated', listener: () => void): void;
 }
 
-/** Has Shaka ask what follows the beginning of a film as soon as it has read that
- * beginning, rather than once it has been played, and from the answer on ask for
- * each piece while the one before it comes. Shaka loses its place in a list that
- * ends before it has asked for two pieces of it, so it asks for one until then. */
+/** Has Shaka ask what follows the beginning of a film as soon as the first piece of
+ * it is in, and again every `SOON_SEC` while the server is still writing the first
+ * minute. Left to itself, Shaka asks for the list no sooner than its last entry
+ * takes to play, and by then what it listed is long in. Not before that piece: Shaka
+ * reads it to know the film, and forgets it when the list changes. */
 export function lookAhead(player: ShakaTold, stale: () => boolean): void {
-  const once = (config: Record<string, unknown>) => {
-    let done = false;
-    return () => {
-      if (!(done || stale())) {
-        done = true;
-        player.configure(config);
-      }
-    };
+  const askEvery = (updatePeriod: number) => {
+    if (!stale()) {
+      player.configure({ manifest: { updatePeriod } });
+    }
   };
-  player.addEventListener('manifestparsed', once({ manifest: { updatePeriod: 0 } }));
+  player.addEventListener(
+    'segmentappended',
+    onTheNth(1, () => askEvery(SOON_SEC)),
+  );
   player.addEventListener(
     'manifestupdated',
-    once({ streaming: { segmentPrefetchLimit: ASKED_TOGETHER } }),
+    onTheNth(SOON_FOR, () => askEvery(AS_IT_SAYS_ITSELF)),
   );
+}
+
+function onTheNth(nth: number, then: () => void): () => void {
+  let times = 0;
+  return () => {
+    times += 1;
+    if (times === nth) {
+      then();
+    }
+  };
 }
