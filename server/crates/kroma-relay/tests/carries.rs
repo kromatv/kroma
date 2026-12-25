@@ -4,7 +4,6 @@
 
 mod world;
 
-use kroma_tunnel::Standing;
 use serde_json::json;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
@@ -129,24 +128,4 @@ async fn a_licence_goes_no_faster_than_its_pass_says() {
 
     let took = started.elapsed().as_secs_f64();
     assert!(took > 0.9, "10 MB at 5 MB/s, 5 ahead: {took}");
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_relay_that_stops_sends_servers_away_and_lets_a_film_go_on() {
-    let mut old = relay(|_| {}).await;
-    let key = identity(3);
-    let mut server = server(old.at, key.clone(), pass(&key, json!({}))).await;
-    let mut session = server.visited(old.at).await.unwrap();
-
-    old.stop();
-    let away = |standing: &Standing| matches!(standing, Standing::Unreachable(_));
-    timeout(SOON, server.standing.wait_for(away))
-        .await
-        .unwrap()
-        .unwrap();
-
-    assert_eq!(echoed(&mut session, b"still here").await, b"still here");
-    assert!(!old.serving.is_finished());
-    drop(session);
-    timeout(SOON, old.serving).await.unwrap().unwrap();
 }

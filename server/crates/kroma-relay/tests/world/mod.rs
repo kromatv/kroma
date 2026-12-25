@@ -9,7 +9,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use kroma_pass::{Identity, Purpose};
-use kroma_relay::{Config, Relay};
+use kroma_relay::{Config, Patience, Relay};
 use kroma_tunnel::{Connector, Dial, ServerName, Standing};
 use rustls::crypto::{aws_lc_rs, CryptoProvider};
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
@@ -26,6 +26,10 @@ use tokio_rustls::{TlsAcceptor, TlsConnector};
 pub const NAME: &str = "eu1.example.net";
 pub const ZONE: &str = "example.net";
 pub const SOON: Duration = Duration::from_secs(8);
+pub const PATIENCE: Patience = Patience {
+    relieved: Duration::from_secs(60),
+    alone: Duration::from_millis(100),
+};
 
 pub fn issuer() -> Identity {
     Identity::from_seed(&[1; 32]).unwrap()
@@ -97,8 +101,17 @@ impl Running {
     }
 }
 
+/// Listens at `at`, beside whoever else does the same.
+pub fn listener(at: SocketAddr) -> TcpListener {
+    let socket = TcpSocket::new_v4().unwrap();
+    socket.set_reuseaddr(true).unwrap();
+    socket.set_reuseport(true).unwrap();
+    socket.bind(at).unwrap();
+    socket.listen(1024).unwrap()
+}
+
 pub async fn relay(change: impl FnOnce(&mut Config)) -> Running {
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let listener = listener(([127, 0, 0, 1], 0).into());
     let at = listener.local_addr().unwrap();
     let mut config = Config {
         listen: at,
@@ -122,7 +135,7 @@ pub async fn relay(change: impl FnOnce(&mut Config)) -> Running {
     Running {
         at,
         stop: Some(stop),
-        serving: tokio::spawn(relay.serve(listener, (until, SOON))),
+        serving: tokio::spawn(relay.serve(listener, (until, PATIENCE))),
     }
 }
 
