@@ -1,5 +1,5 @@
 import { confirm, log, note } from '@clack/prompts';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type WatchOptions, watch } from '../discovery/scan';
 import { diagnoseEmptyScan } from '../discovery/hints';
 import { askForLocalNetwork, openPrivacySettings } from '../discovery/local-network';
@@ -66,14 +66,9 @@ function macosRefusesTheNetwork(): void {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
   picker = fakePicker();
   vi.mocked(liveMultiselect<string>).mockReturnValue(picker);
   vi.mocked(diagnoseEmptyScan).mockResolvedValue({ blocked: false, hints: ['nothing was on'] });
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('discover', () => {

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { AppPlatformContext } from '@kromatv/app';
 import { testPlatform } from '@kromatv/app/test';
 import { heldRoom, roomServer } from '@kromatv/core/test';
@@ -9,7 +8,7 @@ import type { CallMedia, RoomFrameListener } from '@kromatv/core';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { stillEngine } from '#mobile/player/room/room.fixture';
 
 const wire = vi.hoisted((): { heard: RoomFrameListener | null } => ({ heard: null }));
@@ -68,11 +67,6 @@ function drawn(hook: ReturnType<typeof opened>['hook'], over: Parameters<typeof 
 beforeEach(() => {
   vi.useFakeTimers();
   app('visible');
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  Reflect.deleteProperty(document, 'visibilityState');
 });
 
 describe('useRoomPlayer', () => {

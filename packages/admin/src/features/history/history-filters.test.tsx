@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import { UserId } from '@kromatv/client/accounts';
 import type { AdminUser } from '@kromatv/client/admin';
 import { LibraryId } from '@kromatv/client/media';
 import { windowWidth } from '@kromatv/ui/testing';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { HistoryFilters } from '#admin/features/history/history-filters.component';
 import type { HistorySearch } from '#admin/features/history/history-query';
@@ -51,10 +49,6 @@ function mount(search: HistorySearch, pinnedTitle: string | null = null) {
 describe("the watch history's filters", () => {
   beforeEach(() => {
     windowWidth(1200);
-  });
-
-  afterEach(() => {
-    windowWidth(0);
   });
 
   it('says it is showing every library before one is picked', () => {
@@ -124,10 +118,6 @@ describe("the watch history's filters", () => {
 });
 
 describe("the watch history's filters on a phone", () => {
-  afterEach(() => {
-    windowWidth(0);
-  });
-
   it('fold into one button that counts the filters in use', () => {
     windowWidth(390);
 

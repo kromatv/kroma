@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { usePagesAtHand } from '#web/app/use-pages-at-hand.hook';
 import { memoryRouter } from '#web/shared/lib/navigation/memory-router.fixture';
 
@@ -31,8 +29,6 @@ beforeEach(() => {
   vi.useFakeTimers();
   prepareShaka.mockClear();
 });
-
-afterEach(cleanup);
 
 it('fetches the pages of a title and the player once the first page has settled', async () => {
   const fetchCode = await open();

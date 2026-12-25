@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
 import {
   createMemoryHistory,
@@ -7,11 +6,9 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { RoomGone } from '#web/features/together/room-gone.component';
-
-afterEach(cleanup);
 
 async function open() {
   const root = createRootRoute();

@@ -1,17 +1,10 @@
-// @vitest-environment jsdom
-
 import { act, fireEvent, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { declared, layout, measuring } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
 import { SelectionBar } from './selection-bar.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  clearPressGuard();
-  vi.useRealTimers();
-});
+const { render } = createInputTestHost();
 
 function Bar({
   count,
@@ -112,7 +105,6 @@ describe('<SelectionBar>', () => {
   it('clears the selection from the clear control', () => {
     const onClear = vi.fn();
     render(<Bar count={2} onClear={onClear} />);
-    clearPressGuard();
 
     fireEvent.click(screen.getByRole('button', { name: 'Tout désélectionner' }));
 
@@ -226,9 +218,7 @@ describe('<SelectionBar>', () => {
     const onUnfollow = vi.fn();
     const { container } = render(<Bar count={2} onUnfollow={onUnfollow} />);
     layout(measuring(container), { width: 390 });
-    clearPressGuard();
     fireEvent.click(screen.getByRole('button', { name: 'Autres actions' }));
-    clearPressGuard();
 
     fireEvent.click(screen.getByText('Ne plus suivre'));
 

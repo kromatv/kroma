@@ -24,10 +24,13 @@ interface RowsProps<T> extends Omit<FlatListProps<T>, 'data' | 'renderItem'> {
   ListEmptyComponent?: never;
 }
 
+// Stands in for `@gorhom/bottom-sheet` in every test: a drawer is drawn in
+// place once presented, with every row of its list.
+
 /** The row each drawer's list was scrolled to, oldest first; its top is 0. */
 export const scrolledTo: number[] = [];
 
-function Drawer({ ref, children, onChange, onDismiss }: Readonly<DrawerProps>) {
+export function BottomSheetModal({ ref, children, onChange, onDismiss }: Readonly<DrawerProps>) {
   const [open, setOpen] = useState(false);
   const risen = useEffectEvent(() => onChange?.(0));
   useEffect(() => {
@@ -42,10 +45,10 @@ function Drawer({ ref, children, onChange, onDismiss }: Readonly<DrawerProps>) {
       onDismiss?.();
     },
   }));
-  return open ? <section>{children}</section> : null;
+  return open ? <dialog open>{children}</dialog> : null;
 }
 
-function Rows<T>({
+export function BottomSheetFlatList<T>({
   ref,
   data,
   renderItem,
@@ -66,12 +69,6 @@ function Rows<T>({
   );
 }
 
-/** `@gorhom/bottom-sheet`, its drawers drawn in place once presented, every
- *  row of their lists included. */
-export const drawerStub = {
-  BottomSheetModal: Drawer,
-  BottomSheetBackdrop: () => null,
-  BottomSheetView: ({ children }: Readonly<{ children: ReactNode }>) => children,
-  BottomSheetFlatList: Rows,
-  BottomSheetTextInput: (props: Readonly<TextInputProps>) => <TextInput {...props} />,
-};
+export const BottomSheetBackdrop = () => null;
+export const BottomSheetView = ({ children }: Readonly<{ children: ReactNode }>) => children;
+export const BottomSheetTextInput = (props: Readonly<TextInputProps>) => <TextInput {...props} />;

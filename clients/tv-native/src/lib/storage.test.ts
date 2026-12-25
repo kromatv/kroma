@@ -120,7 +120,6 @@ beforeEach(() => {
   fs.files.clear();
   fs.created = [];
   fs.writes = [];
-  vi.clearAllMocks();
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 

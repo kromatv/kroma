@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { declared, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -16,7 +14,6 @@ import { EnvProvider } from '#tv/shared/providers/env';
 import { SearchKeyboard, UrlKeyboard } from '#tv/shared/ui/keyboard.component';
 
 afterEach(() => {
-  cleanup();
   setKeyboardLayoutPref('abc');
 });
 

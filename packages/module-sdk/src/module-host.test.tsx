@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { addCatalogs } from '@kromatv/core';
 import { onScreen } from '@kromatv/ui/testing';
 import { renderHook } from '@testing-library/react';

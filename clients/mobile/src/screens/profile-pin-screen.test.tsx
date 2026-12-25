@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import { type User, UserId } from '@kromatv/client/accounts';
 import { fakeClient } from '@kromatv/client/test';
@@ -37,9 +35,6 @@ vi.mock(
   'expo-secure-store',
   async () => (await import('#mobile/lib/keychain.fixture')).secureStore,
 );
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/session', async () => {
   const { useSyncExternalStore } = await import('react');

@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import { ImporterList } from '@kromatv/client/importers';
 import { ModuleId } from '@kromatv/client/modules';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const importers = vi.hoisted(() => ({ list: vi.fn() }));
 
@@ -63,10 +61,6 @@ async function answered() {
 beforeEach(() => {
   importers.list.mockReset();
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('whether the list is asked again', () => {

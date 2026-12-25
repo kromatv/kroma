@@ -1,18 +1,10 @@
-// @vitest-environment jsdom
-
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { rowHolding, windowWidth } from '#ui/testing';
 import { type PageBar, PageBarContext, PageHeader } from './page-header.component';
 
 const repeats: PageBar = { name: vi.fn(), title: 'page', hold: vi.fn() };
 const holds: PageBar = { name: vi.fn(), title: 'bar', hold: vi.fn() };
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-  windowWidth(0);
-});
 
 const users = (count: number) => (
   <PageHeader.Root>

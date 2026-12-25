@@ -187,6 +187,5 @@ describe('makeFpsSampler', () => {
     vi.stubGlobal('performance', { now: () => 5000 });
     const sample = makeFpsSampler();
     expect(sample(video(0))).toBeUndefined();
-    vi.unstubAllGlobals();
   });
 });

@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
-import { cleanup, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type LauncherBackend, LauncherProvider, useLauncherBackend } from './launcher';
 
 const fake = (): LauncherBackend => ({ setContinueWatching: vi.fn(), setHomeChannel: vi.fn() });
@@ -9,7 +8,6 @@ const scope = (backend: LauncherBackend) =>
   function Provider({ children }: { children: ReactNode }) {
     return <LauncherProvider value={backend}>{children}</LauncherProvider>;
   };
-afterEach(cleanup);
 
 describe('app-owned launcher integration', () => {
   it('is absent without a host capability', () => {

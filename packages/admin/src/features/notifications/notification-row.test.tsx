@@ -1,13 +1,9 @@
-// @vitest-environment jsdom
-
 import { Notification } from '@kromatv/client/notifications';
 import { I18nProvider } from '@kromatv/ui';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { NotificationRow } from '#admin/features/notifications/notification-row.component';
-
-afterEach(cleanup);
 
 const watch = { id: 'watch', label: 'Watch', kind: 'link', href: '/shows/s1', verb: 'watch' };
 const approve = { id: 'approve', label: 'Approve', kind: 'api', href: '/api/requests/r1/approve' };

@@ -4,7 +4,7 @@ import type { KromaClient } from '@kromatv/client';
 import { ItemId, type StoryboardManifest } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStoryboard } from './storyboard.hook';
 
 const prefetch = vi.hoisted(() => vi.fn(async () => true));
@@ -44,13 +44,7 @@ const settle = () => act(async () => undefined);
 beforeEach(() => {
   // `waitFor` polls on timers that plain fake ones freeze.
   vi.useFakeTimers({ shouldAdvanceTime: true });
-  prefetch.mockClear();
   prefetch.mockResolvedValue(true);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
 });
 
 describe('loading', () => {

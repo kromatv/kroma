@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import type { ScoredReleaseView } from '@kromatv/client/requests';
 import { windowWidth } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
 import { Linking } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { scoredRelease } from './release.fixture';
 import { ReleaseCard } from './release-card.component';
 import { isHeld, onStage, pressButton } from './stage.fixture';
@@ -28,8 +27,6 @@ function show(
   );
   return { release, onGrab };
 }
-
-afterEach(() => windowWidth(0));
 
 describe.each([
   ['wide', 1200],

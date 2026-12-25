@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
 import type { Answers } from '@kromatv/module-sdk/testing';
 import { windowWidth } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import AcquisitionPage from './acquisition-page.component';
 import { rules } from './rules.fixtures';
 import { onStage, pick, pressButton, pressSegment } from './stage.fixture';
@@ -13,8 +12,6 @@ const openPage = (answers: Answers = {}, permissions: readonly string[] = ['sett
   onStage(<AcquisitionPage />, { [RULES]: rules(), ...answers }, permissions);
 
 beforeEach(() => windowWidth(1200));
-
-afterEach(() => windowWidth(0));
 
 describe('the acquisition page', () => {
   it('is closed to an account that does not manage the settings', () => {

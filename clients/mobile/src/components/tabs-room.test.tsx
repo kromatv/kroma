@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { Text, useSidebar } from '@kromatv/ui/kit';
 import { declared, layout, onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { createElement, type ReactNode, use } from 'react';
 import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -66,7 +64,6 @@ function onDuo() {
 }
 
 afterEach(() => {
-  cleanup();
   Object.assign(device.insets, { top: 24, right: 0, bottom: 20, left: 44 });
   Reflect.set(Platform, 'OS', 'web');
   Reflect.deleteProperty(document.documentElement, 'clientWidth');

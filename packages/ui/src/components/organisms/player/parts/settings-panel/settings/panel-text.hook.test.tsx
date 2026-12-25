@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { type KitConfig, KitProvider } from '#ui/configure';
 import { I18nProvider } from '#ui/services/i18n';
 import { writtenSize } from '#ui/testing';
@@ -15,12 +13,7 @@ import { MenuRow } from './menu-row.component';
 import { ModeTabs } from './mode-tabs.component';
 import { PickList } from './pick-list.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = createInputTestHost();
 
 const noop = vi.fn();
 

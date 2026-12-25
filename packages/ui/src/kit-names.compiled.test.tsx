@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { record } from '@kromatv/react-audit';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';

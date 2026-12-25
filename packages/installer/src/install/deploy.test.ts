@@ -40,8 +40,6 @@ const remembered = (fields: Record<string, unknown>) => ({
 
 beforeEach(() => {
   steps.length = 0;
-  resolve.mockClear();
-  install.mockClear();
   rememberSet.mockReset();
   rememberSet.mockResolvedValue(undefined);
   rememberedSets.mockResolvedValue([]);

@@ -1,12 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { dropDevEntry, registerDevEntry } from './dev-entry';
 
 const server = { url: 'http://localhost:4040', token: 'tok' };
 const ENTRY = 'http://127.0.0.1:5199/src/module.tsx';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 function answering(status: number) {
   const fetch = vi.fn(async (_url: string, _init: RequestInit) => new Response(null, { status }));

@@ -2,7 +2,7 @@
 
 import { fakeClient } from '@kromatv/client/test';
 import { renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TvEngine } from '#tv/shared/playback/engine';
 import { StubEngine } from '#tv/shared/playback/stub-engine.fixture';
 import { useLostRoute } from './use-lost-route.hook';
@@ -11,7 +11,6 @@ const DIRECT = 'https://81.2.69.160';
 const asked = vi.fn();
 
 beforeEach(() => {
-  asked.mockClear();
   vi.stubGlobal('fetch', async (url: string) => {
     asked(url);
     if (url.startsWith(DIRECT)) {
@@ -20,7 +19,6 @@ beforeEach(() => {
     return { ok: true, url, json: async () => ({ status: 'ok' }) };
   });
 });
-afterEach(() => vi.unstubAllGlobals());
 
 type Watched = Pick<TvEngine, 'followsRoute'> & { isActive?: boolean };
 

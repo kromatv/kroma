@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { RoomMessage } from '@kromatv/core';
 import { describe, expect, it } from 'vitest';
 import { drawn, watcher } from '#app/features/together/room/room-chrome.fixture';

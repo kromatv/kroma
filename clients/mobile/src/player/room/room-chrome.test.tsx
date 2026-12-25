@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { AppPlatformContext, RoomPanelProvider } from '@kromatv/app';
 import type { FacePictureProps } from '@kromatv/core';
 import { testPlatform } from '@kromatv/app/test';
@@ -8,7 +7,7 @@ import { FakeCall, heldRoom } from '@kromatv/core/test';
 import { RoomMember } from '@kromatv/client/together';
 import { layout, onScreen, windowWidth } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HEADER_BUTTON } from '#mobile/player/player-buttons';
@@ -95,7 +94,6 @@ afterEach(() => {
   for (const { session } of opened.splice(0)) {
     session.stop();
   }
-  cleanup();
 });
 
 describe('the banners over a phone player in a room', () => {

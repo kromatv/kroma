@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { MullvadRouterButton } from './mullvad-router.component';
 import { isHeld, open, press } from './stage.fixture';
 
@@ -11,11 +9,6 @@ const onRouted = vi.fn();
 const button = (country = 'se') => (
   <MullvadRouterButton place={{ country, city: null, ownedOnly: true }} onRouted={onRouted} />
 );
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('keeping a place for the network rules', () => {
   it('waits for a country', async () => {

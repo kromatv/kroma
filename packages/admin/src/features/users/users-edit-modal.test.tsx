@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { AvatarServer, layAvatarsOut } from '@kromatv/app/test';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { EditUserModal } from './users-edit-modal.component';
@@ -51,7 +49,6 @@ const pictures = () =>
   [...document.querySelectorAll('img')].map(({ src }) => new URL(src).pathname);
 
 afterEach(() => {
-  cleanup();
   vi.resetAllMocks();
 });
 

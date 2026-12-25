@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { DownloadEntry, DownloadState } from '#mobile/lib/downloads';
 import { movie } from '#mobile/lib/downloads/media-item.fixture';
 import type { DownloadAction } from './download-action.hook';
@@ -37,8 +35,6 @@ function drawn(state: DownloadState): string {
   const { container } = render(<DownloadButton item={movie([])} />);
   return container.innerHTML;
 }
-
-afterEach(cleanup);
 
 describe('the download button of a title', () => {
   it('wears a face of its own for a title that waits for its smaller version', () => {

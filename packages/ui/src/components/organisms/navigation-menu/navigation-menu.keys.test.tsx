@@ -1,12 +1,11 @@
-// @vitest-environment jsdom
-
 import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { inputHost, press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { onScreen, wearsRing } from '#ui/testing';
 import { NavigationMenu, type NavigationMenuRootProps } from './navigation-menu.component';
 
-const { clearPressGuard, render } = inputHost();
+const { render } = createInputTestHost();
 
 function Docs(props: Readonly<Omit<NavigationMenuRootProps, 'children'>>) {
   return (
@@ -99,7 +98,6 @@ describe('a navigation menu under a remote', () => {
     );
     press('ArrowDown');
     press('ArrowDown');
-    clearPressGuard();
 
     press('Enter');
 

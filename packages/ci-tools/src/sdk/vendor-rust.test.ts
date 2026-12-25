@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { CLOSURE } from './crate-closure';
 import { vendorRust } from './vendor-rust';
 
@@ -42,8 +42,6 @@ serde = { version = "1", features = ["derive"] }
 const SERVER = seedServer(join(ROOT, 'server'), CLOSURE);
 mkdirSync(join(SERVER, 'crates', 'kroma-sqlite', 'tests'));
 writeFileSync(join(SERVER, 'crates', 'kroma-sqlite', 'tests', 'round_trip.rs'), '');
-
-afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
 
 describe('vendorRust', () => {
   const out = join(ROOT, 'rust');

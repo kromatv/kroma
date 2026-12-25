@@ -1,8 +1,8 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'fflate';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { ipkAppId } from './ipk';
 import { controlArchive, ipkBytes } from './ipk.fixture';
 
@@ -16,10 +16,6 @@ const written = async (bytes: Buffer) => {
 
 beforeEach(async () => {
   scratch = await mkdtemp(join(tmpdir(), 'kroma-ipk-'));
-});
-
-afterEach(async () => {
-  await rm(scratch, { recursive: true, force: true });
 });
 
 describe('ipkAppId', () => {

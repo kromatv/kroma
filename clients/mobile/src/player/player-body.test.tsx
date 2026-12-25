@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   EPISODE,
   FILM,
@@ -16,10 +14,6 @@ import {
 const FILE = 'file:///heat.mp4';
 
 beforeEach(resetStage);
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
 
 const settle = () => act(() => Promise.resolve());
 

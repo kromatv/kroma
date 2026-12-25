@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { open, pick, press, pressOn } from './stage.fixture';
 import { MULLVAD, PLACES, saved, vpnView } from './vpn.fixture';
 import { VpnCard } from './vpn-card.component';
@@ -12,8 +11,6 @@ async function runTest(answer: unknown) {
   await press('vpn.test');
   return host;
 }
-
-afterEach(cleanup);
 
 describe('VpnCard', () => {
   it('shows the exit a sealed test went out through', async () => {

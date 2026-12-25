@@ -1,13 +1,11 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { KitProvider } from '#ui/configure';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { onScreen } from '#ui/testing';
 import { Combobox, type ComboboxRootProps } from './combobox.component';
 
-const { clearPressGuard, render } = inputHost();
+const { render } = createInputTestHost();
 
 function Actor(props: Readonly<Omit<ComboboxRootProps, 'label'>>) {
   return (
@@ -21,7 +19,6 @@ function Actor(props: Readonly<Omit<ComboboxRootProps, 'label'>>) {
 }
 
 function press(element: HTMLElement) {
-  clearPressGuard();
   fireEvent.click(element);
 }
 

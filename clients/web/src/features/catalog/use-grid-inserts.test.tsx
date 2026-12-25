@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type GridInsert, useGridInserts } from '#web/features/catalog/use-grid-inserts.hook';
 
 const PITCH = 300;
@@ -24,10 +22,6 @@ beforeEach(() => {
   height = 500;
   vi.stubGlobal('ResizeObserver', FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => height);
-});
-
-afterEach(() => {
-  cleanup();
 });
 
 function Grid({ inserts }: Readonly<{ inserts: readonly GridInsert[] }>) {

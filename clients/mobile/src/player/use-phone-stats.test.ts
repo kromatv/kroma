@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import type { MediaItem } from '@kromatv/client/media';
-import { cleanup, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Engine } from './engine';
 
 vi.mock('@kromatv/ui', () => ({
@@ -40,10 +40,6 @@ function engine(overrides: Partial<Engine> = {}): Engine {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(1000);
-});
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
 });
 
 describe('phone playback statistics', () => {

@@ -1,15 +1,11 @@
-// @vitest-environment jsdom
-
 import { UserId } from '@kromatv/client/accounts';
 import type { PlaybackSession } from '@kromatv/client/admin';
 import { ItemId } from '@kromatv/client/media';
 import { PlaybackSessionId } from '@kromatv/client/playback';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { NowPlayingCard } from '#admin/features/dashboard/dashboard-now-playing.component';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
-
-afterEach(cleanup);
 
 const LONG_SHOW = 'A Remarkably Long Anthology Series Name That Runs Past Every Dashboard Column';
 

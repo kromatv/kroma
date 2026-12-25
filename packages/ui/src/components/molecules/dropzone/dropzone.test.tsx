@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { fireEvent, isInaccessible, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Dropzone } from './dropzone.component';

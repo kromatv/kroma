@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { armEscapeGuard } from '#ui/lib/keys/escape-guard';
 import { findTyped, LIST_KEYS, type ListKeysAt, moveActive, typedWith } from './list-keys';
 
@@ -17,10 +17,6 @@ function list(over: Pick<ListKeysAt, 'disabledAt' | 'labelAt'> = {}) {
     ...over,
   };
 }
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 describe('moveActive', () => {
   it('lands on the next row that takes it', () => {

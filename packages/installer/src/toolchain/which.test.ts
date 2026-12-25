@@ -1,7 +1,7 @@
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { which } from './which';
 
 const base = mkdtempSync(join(tmpdir(), 'kroma-which-'));
@@ -13,10 +13,6 @@ function tool(directory: string, name: string, mode: number): string {
   chmodSync(path, mode);
   return path;
 }
-
-afterEach(() => vi.unstubAllEnvs());
-
-afterAll(() => rmSync(base, { recursive: true, force: true }));
 
 describe('which', () => {
   it('answers the first entry on PATH that holds the binary', () => {

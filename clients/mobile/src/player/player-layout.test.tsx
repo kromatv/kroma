@@ -1,16 +1,12 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { useEffect, useState } from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 44, right: 0, bottom: 34, left: 0 }),
 }));
 
 import { PlayerLayout } from './player-layout.component';
-
-afterEach(cleanup);
 
 const mounted = vi.fn();
 const released = vi.fn();

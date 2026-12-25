@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import type { MediaItem } from '@kromatv/client/media';
 import { useFocusEntry } from '@kromatv/ui/testing';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { useEffect, useRef } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   type TvChrome,
   type TvNav,
@@ -12,11 +11,6 @@ import {
   useNav,
 } from '#tv/shared/navigation/router';
 import { inFront, stubScreens } from '#tv/shared/navigation/router.fixtures';
-
-afterEach(() => {
-  cleanup();
-  sessionStorage.clear();
-});
 
 let entry: ReturnType<typeof useFocusEntry>;
 function Entry() {

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { settle, watch } from './direct-connection.fixture';
 import { OFFER } from './direct.fixture';
 
@@ -6,10 +6,6 @@ const MINUTE = 60_000;
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('when startDirectConnection asks the server again', () => {

@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { renderHook } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';

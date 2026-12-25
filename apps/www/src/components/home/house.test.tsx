@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { watchByHand } from '#site/lib/watcher.fixture';
 import { m } from '#site/paraglide/messages';
 import { House } from './house.component';
@@ -13,11 +11,6 @@ const headings = (level: number) =>
 
 beforeEach(() => {
   watchByHand();
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
 });
 
 describe('House', () => {

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import server from './server';
 import { requestUrl } from './lib/request-url.fixture';
 
@@ -41,10 +41,6 @@ function ghServing() {
 
 beforeEach(() => {
   rendered.length = 0;
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe('the worker entry', () => {

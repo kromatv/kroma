@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Trend, type TrendSeries } from './trend.component.tsx';
 
 const DAYS = ['2026-09-16', '2026-09-17', '2026-09-18', '2026-09-19', '2026-09-20'];
@@ -15,8 +14,6 @@ function strokes(): string[] {
   );
   return (line?.getAttribute('d') ?? '').split('M').filter(Boolean);
 }
-
-afterEach(cleanup);
 
 describe('Trend', () => {
   it('draws one unbroken line when every day has a value', () => {

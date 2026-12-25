@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import type { KromieRootProps } from '@kromatv/kromies';
 import type { ComponentType, ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { perform, propsByHand } from '#site/components/scene/theatre.fixture';
 import { SCENES } from '#site/lib/reel';
 import { APART } from '#site/lib/together/plan';
@@ -31,11 +30,6 @@ function show(film: string, size = WIDE) {
 }
 
 beforeEach(() => propsByHand());
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
 
 describe('LiveTogether', () => {
   it('starts the film once both homes are there', async () => {

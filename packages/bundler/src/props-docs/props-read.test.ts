@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { claimedByParts } from './namespace';
 import { ownDeclaration, type PropDocs, readPropDocs } from './props-read';
 
@@ -128,11 +128,10 @@ export interface OddProps {
 export const Odd = (props: OddProps) => props.label;
 `;
 
-let project = '';
 let docs: PropDocs = {};
 
 beforeAll(async () => {
-  project = mkdtempSync(join(tmpdir(), 'kroma-props-read-'));
+  const project = mkdtempSync(join(tmpdir(), 'kroma-props-read-'));
   const dependency = join(project, 'node_modules', 'fake-native');
   mkdirSync(join(project, 'src'));
   mkdirSync(dependency, { recursive: true });
@@ -149,12 +148,6 @@ beforeAll(async () => {
   writeFileSync(join(project, 'src', 'odd.ts'), ODD);
   docs = await readPropDocs(join(project, 'tsconfig.json'), (file) => file.includes('/src/'));
 }, 60_000);
-
-afterAll(() => {
-  if (project) {
-    rmSync(project, { recursive: true, force: true });
-  }
-});
 
 describe('readPropDocs', () => {
   it('names a component after its `*Props` interface', () => {
@@ -221,12 +214,8 @@ describe('readPropDocs', () => {
 
   it('names the project it could not open rather than reporting no props at all', async () => {
     const empty = mkdtempSync(join(tmpdir(), 'kroma-props-none-'));
-    try {
-      await expect(readPropDocs(join(empty, 'tsconfig.json'), () => true)).rejects.toThrow(
-        'could not open',
-      );
-    } finally {
-      rmSync(empty, { recursive: true, force: true });
-    }
+    await expect(readPropDocs(join(empty, 'tsconfig.json'), () => true)).rejects.toThrow(
+      'could not open',
+    );
   });
 });

@@ -1,11 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { fetchJson } from './fetch-json';
 
 const URL = 'https://stats.kroma.tv/v1/stats';
 const schema = z.object({ n: z.number() });
-
-afterEach(() => vi.unstubAllGlobals());
 
 function answering(body: string, status = 200) {
   const fetched = vi.fn<typeof fetch>(async () => new Response(body, { status }));

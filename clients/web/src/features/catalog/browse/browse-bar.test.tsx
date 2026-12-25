@@ -1,14 +1,12 @@
-// @vitest-environment jsdom
-
 import type { GenreCount } from '@kromatv/core';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost, rowHolding, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrowseBar } from './browse-bar.component';
 import { LanguageSelect } from './language-select.component';
 
-const { clearPressGuard, render } = createInputTestHost();
+const { render } = createInputTestHost();
 
 const GENRES: GenreCount[] = [{ slug: 'drama', name: 'Drama', count: 7 }];
 
@@ -20,9 +18,6 @@ beforeEach(() => {
 
 afterEach(() => {
   Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
-  cleanup();
-  clearPressGuard();
-  windowWidth(0);
 });
 
 function bar(genres: GenreCount[] = GENRES) {

@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { act } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   downloading,
   flush,
@@ -13,9 +11,6 @@ import {
 } from './downloads.fixture';
 
 beforeEach(resetDownloads);
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('pausing', () => {
   it('parks the transfer without freeing the running slot', async () => {

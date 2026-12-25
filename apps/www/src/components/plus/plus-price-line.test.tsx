@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { CIRCLE_PLAN, HOME_PLAN, HOME_PLAN_BY_MONTH, selling } from '#site/lib/price-list.fixture';

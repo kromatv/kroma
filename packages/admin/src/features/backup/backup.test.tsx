@@ -1,17 +1,13 @@
-// @vitest-environment jsdom
-
 import { type Permission, User } from '@kromatv/client/accounts';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { PickedFile } from '#admin/shared/platform/admin-platform';
 import { backupJob } from '#admin/features/backup/backup-job.fixture';
 import { BackupScreen } from '#admin/features/backup/backup.component';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { ConsoleModalHosts } from '#admin/app/console-provider.component';
-
-afterEach(cleanup);
 
 const inputHost = createInputTestHost();
 
@@ -65,7 +61,6 @@ function console({ answers = {}, permissions = OWNER, file, saved }: Stage = {})
 }
 
 function tap(element: Element | undefined) {
-  inputHost.clearPressGuard();
   if (element) {
     fireEvent.click(element);
   }

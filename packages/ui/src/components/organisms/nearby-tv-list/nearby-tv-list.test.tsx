@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { HandoffHandle } from '@kromatv/client/handoff';
 import type { DiscoveredTv } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';

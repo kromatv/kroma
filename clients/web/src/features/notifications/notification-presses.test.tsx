@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { NotificationId } from '@kromatv/client/notifications';
 import { I18nProvider } from '@kromatv/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { addressPress, messagePress, NotificationPresses } from './notification-presses.component';
@@ -21,12 +19,6 @@ const worker = new EventTarget();
 
 beforeEach(() => {
   Object.defineProperty(navigator, 'serviceWorker', { value: worker, configurable: true });
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-  window.history.replaceState(null, '', '/');
 });
 
 function mount() {

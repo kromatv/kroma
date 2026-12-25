@@ -1,16 +1,11 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { put } from './module-files.fixture';
 import { resolveServer, type Server, uploadBundle } from './server';
 
 const work = mkdtempSync(join(tmpdir(), 'kroma-server-'));
-afterAll(() => rmSync(work, { recursive: true, force: true }));
-afterEach(() => {
-  vi.unstubAllEnvs();
-  vi.unstubAllGlobals();
-});
 
 describe('resolveServer', () => {
   let written = 0;

@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CandidateRow } from './candidate-row.component';
 import { aCandidate } from './manual-grab.fixture';
 import { mount, press } from './module-stage.fixture';
@@ -19,8 +17,6 @@ function row(candidate: Partial<MatchCandidateView> = {}, { current = false, bus
   );
   return onPick;
 }
-
-afterEach(cleanup);
 
 describe('a title a download could be for', () => {
   it('shows what the provider knows of it', () => {

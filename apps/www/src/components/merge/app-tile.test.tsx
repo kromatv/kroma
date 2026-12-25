@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import { MeshBasicMaterial, MeshPhysicalMaterial, Texture } from 'three';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { materials, perform } from '#site/components/scene/theatre.fixture';
 import { APPS, goingAt, HIGH } from '#site/lib/merge/merge';
 import { AppTile } from './app-tile.component';
@@ -27,8 +26,6 @@ const arrival = (app: number) => {
     expect.unreachable('it never arrives')
   );
 };
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('AppTile', () => {
   it('waits at its place under its own name', async () => {

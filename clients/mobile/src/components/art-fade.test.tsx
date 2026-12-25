@@ -1,13 +1,9 @@
-// @vitest-environment jsdom
-
 import { shade } from '@kromatv/ui/kit';
 import { declared } from '@kromatv/ui/testing';
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ArtFade } from './art-fade.component';
-
-afterEach(cleanup);
 
 function fade(props: Partial<ComponentProps<typeof ArtFade>> = {}) {
   render(

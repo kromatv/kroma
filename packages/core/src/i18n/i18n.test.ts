@@ -1,5 +1,5 @@
 import type { AnyI18n, Catalogs } from '@kromatv/i18n';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   addCatalogs,
   createTranslator,
@@ -50,8 +50,6 @@ describe('normalizeLocale', () => {
 });
 
 describe('detectLocale', () => {
-  afterEach(() => vi.unstubAllGlobals());
-
   it('prefers an explicit valid preference', () => {
     expect(detectLocale('en')).toBe('en');
     expect(detectLocale('fr-CH')).toBe('fr');

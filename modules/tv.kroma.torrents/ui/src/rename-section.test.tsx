@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { OrganizePlan } from './api.gen';
 import { open, press } from './module-stage.fixture';
 import NamingPage from './naming-page.component';
@@ -37,8 +35,6 @@ function section(answers = {}) {
     answers: { 'GET /organize/naming': NAMING, ...answers },
   });
 }
-
-afterEach(cleanup);
 
 describe('the rename section', () => {
   it('lists every move of the plan, and what already matches', async () => {

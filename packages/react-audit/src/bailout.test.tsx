@@ -1,10 +1,6 @@
-// @vitest-environment jsdom
-import { cleanup } from '@testing-library/react';
 import { type ReactNode, useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { measure } from './react';
-
-afterEach(cleanup);
 
 // React only clones the fibers it walks: a subtree it leaves keeps the flags it was born with.
 

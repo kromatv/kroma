@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import { Color, ImageLoader, MeshPhysicalMaterial } from 'three';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { materials, perform } from '#site/components/scene/theatre.fixture';
 import { acrossAt, HANGS, SHAFTS } from '#site/lib/scene/shafts';
 import { ModuleTile } from './module-tile.component';
@@ -26,11 +25,6 @@ beforeEach(() => {
     onLoad?.(icon);
     return icon;
   });
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
 });
 
 describe('ModuleTile', () => {

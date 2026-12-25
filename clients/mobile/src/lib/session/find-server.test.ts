@@ -16,7 +16,6 @@ const calls = () => asked.map(({ call }) => call);
 
 afterEach(() => {
   resetServers();
-  vi.useRealTimers();
 });
 
 describe('finding the server behind a typed address', () => {

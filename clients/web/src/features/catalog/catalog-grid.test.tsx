@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { sizedBy } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

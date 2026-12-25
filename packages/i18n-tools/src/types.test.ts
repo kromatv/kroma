@@ -1,10 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { has, moduleOf, removeSets, setOf } from './fixture.ts';
+import { describe, expect, it } from 'vitest';
+import { has, moduleOf, setOf } from './fixture.ts';
 import { writeTypes } from './types.ts';
-
-afterEach(removeSets);
 
 describe('writeTypes', () => {
   it('declares the keys of a module that keeps one folder per language beside its front end', () => {

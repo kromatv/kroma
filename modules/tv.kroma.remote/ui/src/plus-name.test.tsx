@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { PlusOutcome } from './api.gen';
 import { FREE, LICENCE, LICENSED, mount, outcome, press } from './plus.fixture';
 import { PlusName } from './plus-name.component';
@@ -8,8 +7,6 @@ import { PlusSection } from './plus-section.component';
 
 const FIRST = 'https://nmdsavnjfdzmkqwya3bx.example.org';
 const CHOSEN = 'https://max.example.org';
-
-afterEach(cleanup);
 
 async function open(name: string | null, answer: PlusOutcome | Error = outcome()) {
   const { requests } = await mount(<PlusName name={name} address={name ? CHOSEN : FIRST} />, {

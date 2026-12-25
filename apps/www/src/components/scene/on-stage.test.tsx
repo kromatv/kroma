@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Framings } from '#site/lib/scene/stage-view';
 import { onStage } from './on-stage';
 
@@ -15,8 +14,6 @@ const FRAMINGS: Framings = {
   wide: { across: 6, tall: 3, middle: 1 },
   tall: { across: 3, tall: 4, middle: 1 },
 };
-
-afterEach(() => cleanup());
 
 describe('onStage', () => {
   it('puts the things of a scene on a stage, with what the scene was given', () => {

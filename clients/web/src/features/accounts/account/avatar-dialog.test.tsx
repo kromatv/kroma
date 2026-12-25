@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AvatarDialog } from './avatar-dialog.component';
 
 const auth = vi.hoisted(() => ({ uploadAvatar: vi.fn(), updateUser: vi.fn() }));
@@ -30,7 +28,6 @@ const PICKED = new File(['original'], 'me.jpg', { type: 'image/jpeg' });
 const PHOTO_URL = 'blob:http://localhost/picked';
 
 function press(name: string) {
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name }));
 }
 
@@ -66,12 +63,6 @@ function canvasDraws(draws = true) {
 }
 
 beforeEach(photoDecodes);
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-  vi.clearAllMocks();
-});
 
 describe('framing a picked photo', () => {
   it('uploads the crop as a 512 px WebP, shows the new avatar and closes', async () => {

@@ -1,13 +1,10 @@
-// @vitest-environment jsdom
 import { Mesh } from 'three';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { materials, perform } from '#site/components/scene/theatre.fixture';
 import { LightAround } from '#site/lib/scene/light-around';
 import { TheOne } from './the-one.component';
 
 vi.mock('./ring.component', () => ({ Ring: () => null, TURNS: 0 }));
-
-afterEach(() => vi.unstubAllGlobals());
 
 const strengthsOf = (lights: readonly LightAround[]) =>
   lights.map(({ uniforms }) => uniforms.uStrength?.value);

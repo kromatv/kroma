@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import { DEFAULT_SUB_APPEARANCE } from '@kromatv/ui';
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ITEM, cleanupEngineFixture, open, resetEngineFixture } from './engine/engine.fixture';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ITEM, open, resetEngineFixture } from './engine/engine.fixture';
 
 interface Pip {
   external: boolean;
@@ -28,7 +27,6 @@ vi.mock('./room/room-chrome.component', () => ({
 const { PlayerVideo } = await import('./player-video.component');
 
 beforeEach(resetEngineFixture);
-afterEach(cleanupEngineFixture);
 
 describe('the picture of a phone player', () => {
   it('draws the compact chrome while the picture is not fullscreen', () => {

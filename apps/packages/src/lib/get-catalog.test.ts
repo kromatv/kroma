@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_REPO } from './catalog';
 import { asset, ghServing, releaseOf } from './github-releases.fixture';
 
@@ -18,11 +18,6 @@ async function payload(source: string) {
   const { catalogPayload } = await import('./get-catalog');
   return catalogPayload(source);
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
 
 describe('catalogPayload', () => {
   it('turns the release on offer into a row DSM and the page agree on', async () => {

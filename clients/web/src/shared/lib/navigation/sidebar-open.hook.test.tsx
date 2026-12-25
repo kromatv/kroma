@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { act, cleanup } from '@testing-library/react';
 import { useEffect } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NOWHERE, showPages } from '#web/shared/lib/navigation/memory-router.fixture';
 import { useSidebarOpen } from '#web/shared/lib/navigation/sidebar-open.hook';
 
@@ -33,9 +32,7 @@ const stage = () => showPages(NOWHERE, { frame: Probe });
 beforeEach(() => {
   hold.step = 'lg';
   probe.state = null;
-  localStorage.clear();
 });
-afterEach(cleanup);
 
 describe('the column beside the page', () => {
   it('stands open on a desktop until told otherwise', async () => {

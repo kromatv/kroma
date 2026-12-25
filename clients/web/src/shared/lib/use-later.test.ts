@@ -1,12 +1,8 @@
 // @vitest-environment jsdom
 
 import { renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useLater } from './use-later.hook';
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('useLater', () => {
   it('runs a callback once its time is up', () => {

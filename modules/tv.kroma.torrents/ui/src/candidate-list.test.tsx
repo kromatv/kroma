@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CandidateList } from './candidate-list.component';
 import { aCandidate } from './manual-grab.fixture';
 import { mount, press } from './module-stage.fixture';
@@ -23,8 +21,6 @@ function list(candidates: MatchCandidateView[] | null, { searching = false } = {
   );
   return onPick;
 }
-
-afterEach(cleanup);
 
 describe('the titles a search found', () => {
   it('marks the one the download has', () => {

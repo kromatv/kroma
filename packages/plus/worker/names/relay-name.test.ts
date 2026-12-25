@@ -1,13 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import worker from '../plus-worker';
 import { NOW, RELAY_IP, type Service, service } from '../test-support';
 import { cloudflare, ZONE } from './test-support';
 
 const HOST = `relay.${ZONE}`;
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 async function watched() {
   const plus = await service();

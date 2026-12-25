@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { MediaItem } from '@kromatv/client/media';
 import { mediaItem } from '@kromatv/client/test';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode, Ref } from 'react';
-import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 interface Held {
   rating: { reaction: string | null; choose: Mock };
@@ -102,11 +100,7 @@ beforeEach(() => {
   held.trailer = null;
   held.modules.mockReset().mockReturnValue([]);
   list.inList = false;
-  list.toggle.mockClear();
-  router.dismissTo.mockClear();
 });
-
-afterEach(cleanup);
 
 describe('the rounds under a title', () => {
   it('rate a film with the reaction chosen', () => {

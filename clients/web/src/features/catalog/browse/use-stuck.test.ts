@@ -1,14 +1,10 @@
 // @vitest-environment jsdom
 
 import { renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { useStuck } from '#web/features/catalog/browse/use-stuck.hook';
 
 const DOCK = 44;
-
-afterEach(() => {
-  document.body.replaceChildren();
-});
 
 function barAt(y: number) {
   const bar = document.createElement('div');

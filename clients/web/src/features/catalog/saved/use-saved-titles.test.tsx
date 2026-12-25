@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { DiscoverDetail } from '@kromatv/client/discovery';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
@@ -86,7 +84,6 @@ const keysOf = (result: { current: { titles: readonly { key: string }[] } }) =>
   result.current.titles.map((one) => one.key);
 
 beforeEach(() => {
-  vi.clearAllMocks();
   api.discoverDetail.mockResolvedValue(detail({ tmdbId: 42 }));
 });
 

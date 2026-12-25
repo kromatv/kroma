@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { PlayerNav } from '#ui/components/organisms/player/hooks/use-player-nav.hook';
@@ -7,7 +5,7 @@ import { chromeMetrics } from '#ui/components/organisms/player/lib/metrics';
 import { controlOrder } from '#ui/components/organisms/player/lib/nav';
 import { fakeController } from '#ui/components/organisms/player/player.fixture';
 import { type PlayerController, TV_FLAGS } from '#ui/components/organisms/player/types';
-import { press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
 import { onScreen } from '#ui/testing';
 import { Transport } from './transport.component';
 

@@ -1,16 +1,15 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import { act, createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { activeTheme, styles } from '#ui/core';
-import { inputHost, press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 
 import { FocusRegion, FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared, wearsRing } from '#ui/testing';
 import { Focusable, type FocusHandle } from './focusable.component';
 
-const { armPressGuard, clearPressGuard, render } = inputHost();
+const { armPressGuard, clearPressGuard, render } = createInputTestHost({ guarded: true });
 
 const s = styles({
   focused: { ':focus': { bg: 'accentSoft' } },

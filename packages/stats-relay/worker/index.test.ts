@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { BURST_LIMIT } from './integrity';
 import { get, post, send } from './relay.fixture';
@@ -9,10 +9,6 @@ const DAY = 86_400;
 const NOW = 1_800_000_000;
 const OTHER_ID = 'b'.repeat(64);
 const SOME = 5;
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('POST /v1/ping', () => {
   it('refuses a body larger than a heartbeat could ever be', async () => {

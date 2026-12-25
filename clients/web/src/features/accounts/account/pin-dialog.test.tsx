@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PinDialog } from './pin-dialog.component';
 import type { PinTask } from './pin-task';
 
@@ -40,13 +38,14 @@ const inputHost = createInputTestHost();
 const onClose = vi.fn();
 
 function press(name: string) {
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name }));
 }
 
 function open(task: PinTask) {
   inputHost.render(<PinDialog task={task} onClose={onClose} />, { wrapper: Providers });
 }
+
+const marked = () => document.querySelector('input')?.getAttribute('aria-invalid');
 
 function enter(code: string) {
   const input = document.querySelector('input');
@@ -56,11 +55,6 @@ function enter(code: string) {
   fireEvent.change(input, { target: { value: code } });
 }
 
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
-
 describe('setting a PIN', () => {
   it('asks for the code, then once more, and saves it when both match', async () => {
     auth.setPin.mockResolvedValue({ user: { hasPin: true } });
@@ -69,6 +63,7 @@ describe('setting a PIN', () => {
     expect(screen.getByText('Choose a 4-digit PIN')).toBeTruthy();
     enter('1234');
     expect(await screen.findByText('Enter it once more')).toBeTruthy();
+    expect(marked()).not.toBe('true');
     enter('1234');
 
     await waitFor(() => expect(auth.setPin).toHaveBeenCalledWith('1234', undefined));
@@ -85,6 +80,7 @@ describe('setting a PIN', () => {
 
     expect(await screen.findByText("PINs don't match")).toBeTruthy();
     expect(screen.getByText('Choose a 4-digit PIN')).toBeTruthy();
+    expect(marked()).toBe('true');
     expect(auth.setPin).not.toHaveBeenCalled();
   });
 });
@@ -162,15 +158,21 @@ describe('a forgotten PIN', () => {
 });
 
 const step = (name: string) => screen.queryByText(name);
+const share = () => {
+  const bar = screen.getByRole('progressbar');
+  return Number(bar.getAttribute('aria-valuenow')) / Number(bar.getAttribute('aria-valuemax'));
+};
 
 describe('the steps of a PIN', () => {
   it('counts the codes still to enter', async () => {
     open('change');
     expect(step('Step 1 of 3')).not.toBeNull();
+    expect(share()).toBeCloseTo(1 / 3, 2);
 
     enter('1111');
 
     expect(await screen.findByText('Step 2 of 3')).toBeTruthy();
+    expect(share()).toBeCloseTo(2 / 3, 2);
   });
 
   it('counts nothing when there is one code to enter', () => {

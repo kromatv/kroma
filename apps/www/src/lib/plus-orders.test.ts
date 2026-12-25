@@ -1,14 +1,9 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { activationPage, forgetOrder, keptOrder, orderPage, takeOrder } from './plus-orders';
 
 const ORDER = `cs_live_${'a'.repeat(58)}`;
 const KEY = 'KROMA-AAAAA-BBBBB-CCCCC-DDDDD-EEEEE';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  history.replaceState(null, '', '/');
-});
 
 describe('a purchase', () => {
   it('starts on the page of the payment provider', async () => {

@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import {
   drawer,
   openDrawer,
@@ -17,12 +15,6 @@ const isOff = (name: string) =>
   screen.getByRole('button', { name }).getAttribute('aria-disabled') === 'true';
 const row = (name: string | RegExp) => screen.findByRole('button', { name });
 const filterBy = (name: RegExp) => press(name, 'radio');
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
 
 describe('the bell', () => {
   it('says how many arrived since the drawer was last open', async () => {

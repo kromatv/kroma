@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { Text } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
 import { render, screen } from '@testing-library/react';

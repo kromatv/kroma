@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { Answers } from '@kromatv/module-sdk/testing';
-import { act, cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { aClient, anExternalClient, ONE_ENGINE } from './download-client.fixture';
 import { DownloadClientModal } from './download-client-modals.component';
 import { back, fill, open, press, settle } from './module-stage.fixture';
@@ -32,8 +30,6 @@ const field = (name: string) =>
 
 const isHeld = (name: string) =>
   screen.getByRole('button', { name }).getAttribute('aria-disabled') === 'true';
-
-afterEach(cleanup);
 
 describe('the editor of a download client', () => {
   it('opens on the fields its engine asks for', async () => {

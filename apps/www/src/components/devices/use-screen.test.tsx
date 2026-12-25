@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import { useFrame } from '@react-three/fiber';
-import { cleanup, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { Texture } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSlides } from '#site/components/scene/use-picture.hook';
@@ -30,9 +29,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   vi.resetAllMocks();
-  vi.restoreAllMocks();
 });
 
 describe('useScreen', () => {

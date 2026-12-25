@@ -1,12 +1,8 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { expect, it } from 'vitest';
 import { TreatmentsCue } from './treatments-status.component';
-
-afterEach(cleanup);
 
 it.each([
   ['nothing once every treatment is settled', ['done', 'missing'], 0],

@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { act } from 'react';
 import { View } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { CONTROL } from '#ui/lib/field/field-shell';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
@@ -13,8 +11,6 @@ import { ListRow } from './list-row.component';
 function Anchor({ to, ...host }: Readonly<Record<string, unknown>>) {
   return <View {...host} {...({ href: to } as object)} />;
 }
-
-afterEach(cleanup);
 
 const rowOf = (container: HTMLElement, name: string) =>
   container.querySelector(`[aria-label="${name}"]`) as HTMLElement;

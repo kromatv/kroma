@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { Kbd } from '#ui/components/atoms/kbd';
 import { DirectionRoot } from '#ui/lib/language/direction-root.component';
@@ -72,12 +71,6 @@ function showBeside(side: AnchorSide, wrap: (node: ReactNode) => ReactNode = (no
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  vi.restoreAllMocks();
 });
 
 describe('Tooltip', () => {

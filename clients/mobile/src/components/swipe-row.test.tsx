@@ -1,15 +1,9 @@
-// @vitest-environment jsdom
-
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 const finger = vi.hoisted(() => ({ swiped: 0 }));
 
-vi.mock(
-  'react-native-reanimated',
-  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
-);
 vi.mock('react-native-gesture-handler/ReanimatedSwipeable', () => ({
   default: ({
     renderRightActions,
@@ -18,8 +12,6 @@ vi.mock('react-native-gesture-handler/ReanimatedSwipeable', () => ({
 }));
 
 const { SwipeRow } = await import('./swipe-row.component');
-
-afterEach(cleanup);
 
 it.each([
   ['stand past the end of a row at rest', 0, 'translateX(100%)'],

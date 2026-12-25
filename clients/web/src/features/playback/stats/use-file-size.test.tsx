@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { ItemId } from '@kromatv/client/media';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';

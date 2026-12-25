@@ -54,13 +54,11 @@ export function onStage(
     <ConsoleHost lent={{ openMediaInfo, user: viewer(permissions) }}>{ui}</ConsoleHost>,
     { wrapper: host.wrapper },
   );
-  inputHost.clearPressGuard();
   return { ...host, shownFiles };
 }
 
 /** Presses `element`, past the guard against a second press in one frame. */
 export function press(element: Element): void {
-  inputHost.clearPressGuard();
   fireEvent.click(element);
 }
 

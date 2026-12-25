@@ -1,18 +1,11 @@
-// @vitest-environment jsdom
-
 import type { LanguageCount } from '@kromatv/core';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { LanguageChip } from '#tv/features/catalog/browse/language-chip.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = createInputTestHost();
 
 const LANGUAGES: LanguageCount[] = [
   { code: 'fr', count: 12 },
@@ -36,7 +29,6 @@ function chip(value: string | undefined) {
 
 function open(name: string) {
   fireEvent.click(screen.getByText(name));
-  clearPressGuard();
 }
 
 describe('the language chip', () => {

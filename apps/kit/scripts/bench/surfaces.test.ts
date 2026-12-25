@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { BenchReport } from '../../src/bench/report';
 import { Stand } from './stand';
 import { closeSurfaces, type Surface, SURFACES } from './surfaces';
@@ -33,8 +33,6 @@ function fakeBrowser() {
   launch.mockResolvedValue(browser);
   return { browser, page };
 }
-
-afterEach(() => vi.clearAllMocks());
 
 describe('a screen this computer stands in for', () => {
   it('has the size of the device', async () => {

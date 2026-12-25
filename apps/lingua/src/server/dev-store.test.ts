@@ -1,27 +1,17 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { devStore } from './dev-store';
-
-const made: string[] = [];
 
 function checkout(files: Record<string, string>): string {
   const dir = mkdtempSync(join(tmpdir(), 'lingua-dev-'));
-  made.push(dir);
   for (const [path, body] of Object.entries(files)) {
     mkdirSync(join(dir, path, '..'), { recursive: true });
     writeFileSync(join(dir, path), body);
   }
   return dir;
 }
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  for (const dir of made.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
 
 describe('devStore', () => {
   it('reads the project of the checkout it runs in, from a folder below the root', async () => {

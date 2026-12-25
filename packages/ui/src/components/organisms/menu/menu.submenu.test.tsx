@@ -1,13 +1,12 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { inputHost, press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { wearsRing } from '#ui/testing';
 import { Menu } from './menu.component';
 
-const { clearPressGuard, render } = inputHost();
+const { render } = createInputTestHost();
 
 const noop = () => {};
 
@@ -109,7 +108,6 @@ function dpad() {
       <Team open />
     </FocusScope>,
   );
-  clearPressGuard();
   press('ArrowDown');
   press('Enter');
 }
@@ -134,7 +132,6 @@ describe('a <Menu.Submenu> under a D-pad', () => {
 
   it('goes back a level from its Back row', () => {
     dpad();
-    clearPressGuard();
 
     fireEvent.click(screen.getByLabelText('Back'));
 

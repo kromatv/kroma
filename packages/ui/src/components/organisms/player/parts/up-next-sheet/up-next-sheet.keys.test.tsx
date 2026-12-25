@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { act, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PanelHandle } from '#ui/components/organisms/player/lib/nav';
 import type { RemoteKey } from '#ui/lib/keys/remote-keys';
 import { onScreen, wearsRing, windowWidth } from '#ui/testing';
@@ -13,16 +11,8 @@ vi.hoisted(() => {
   vi.stubEnv('NODE_ENV', 'development');
 });
 
-afterAll(() => {
-  vi.unstubAllEnvs();
-});
-
 beforeEach(() => {
   windowWidth(1920);
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
 });
 
 function sheet(

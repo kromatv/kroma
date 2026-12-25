@@ -1,18 +1,15 @@
 import { randomInt } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { profilesXml } from './profile';
 
 const author = { archive: '/home/max/.kroma/certificates/kroma/author.p12', password: 'kroma-dev' };
 
-const bases: string[] = [];
-
 function tizenData(): string {
   const base = mkdtempSync(join(tmpdir(), 'kroma-profile-'));
-  bases.push(base);
   return join(base, `tizen-studio-data-${randomInt(1000, 9999)}`);
 }
 
@@ -23,14 +20,6 @@ async function writerUnder(data: string | undefined) {
   vi.resetModules();
   return await import('./profile');
 }
-
-afterEach(() => vi.unstubAllEnvs());
-
-afterAll(() => {
-  for (const base of bases) {
-    rmSync(base, { recursive: true, force: true });
-  }
-});
 
 describe('profilesXml', () => {
   it('makes the profile it writes the active one', () => {

@@ -3,7 +3,7 @@
 import { renderHook } from '@testing-library/react';
 import type { RefObject } from 'react';
 import type { View } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GridRows } from './grid-rows';
 import { useWheelScroll } from './use-wheel-rows.hook';
 
@@ -35,10 +35,6 @@ function wheel(delta: number) {
 beforeEach(() => {
   pan = null;
   vi.useFakeTimers({ shouldAdvanceTime: true });
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('useWheelScroll', () => {

@@ -1,11 +1,7 @@
-// @vitest-environment jsdom
-
 import { Button } from '@kromatv/ui/kit';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { SettingsSection } from './settings-section.component';
-
-afterEach(cleanup);
 
 describe('SettingsSection', () => {
   it('names the section, then says what it is for under its content', () => {

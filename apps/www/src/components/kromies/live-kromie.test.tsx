@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act, fireEvent, render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LiveKromie } from './live-kromie.component';
@@ -22,7 +21,6 @@ function later(ms: number) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  root.mockClear();
 });
 
 describe('LiveKromie', () => {

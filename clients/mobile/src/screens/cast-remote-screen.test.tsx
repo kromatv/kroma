@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { CastReceiver } from '@kromatv/client/cast';
 import { DeviceId } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
@@ -22,14 +20,6 @@ vi.mock('expo-router', () => ({ useRouter: () => signedInPhone.router }));
 vi.mock('expo-image', () => ({
   Image: ({ source }: { source: { uri: string } }) => <img src={source.uri} alt="artwork" />,
 }));
-vi.mock(
-  'react-native-safe-area-context',
-  async () => (await import('./signed-in-phone.fixture')).safeAreaStub,
-);
-vi.mock(
-  '@gorhom/bottom-sheet',
-  async () => (await import('./signed-in-phone.fixture')).bottomSheetStub,
-);
 vi.mock('#mobile/lib/i18n', async () => (await import('./signed-in-phone.fixture')).i18nStub);
 vi.mock('#mobile/lib/session', () => ({
   useClient: () => signedInPhone.client,
@@ -76,8 +66,6 @@ const press = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 beforeEach(() => {
   resetSignedInPhone();
   cast.active.current = null;
-  cast.send.mockClear();
-  cast.select.mockClear();
 });
 
 describe('the remote with no television', () => {

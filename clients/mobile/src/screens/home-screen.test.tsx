@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { HeroCarouselProps } from '@kromatv/app';
 import type { ContinueItem } from '@kromatv/client/media';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { film } from '#mobile/components/cast/television.fixture';
@@ -41,13 +39,6 @@ vi.mock('@kromatv/app', async (importOriginal) => ({
   HeroCarousel: ({ entries }: Readonly<Pick<HeroCarouselProps, 'entries'>>) => (
     <p>{`featured ${entries.length}`}</p>
   ),
-}));
-vi.mock(
-  'react-native-reanimated',
-  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
-);
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 vi.mock('#mobile/components/home-filter-chips.component', () => ({
   HomeFilterChips: ({ onFilter }: Readonly<{ onFilter: (filter: TitleFilter) => void }>) => (
@@ -115,9 +106,7 @@ function served(home: object[], rest: Record<string, unknown> = {}) {
 const shown = () => screen.getAllByRole('paragraph').map((line) => line.textContent);
 
 afterEach(() => {
-  cleanup();
   resetPhone();
-  recheck.mockClear();
 });
 
 describe('Home', () => {

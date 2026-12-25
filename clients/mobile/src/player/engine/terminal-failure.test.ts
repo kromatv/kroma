@@ -1,15 +1,11 @@
 // @vitest-environment jsdom
 
 import { act, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as failures from '../playback-failure';
-import { cleanupEngineFixture, open, player, resetEngineFixture } from './engine.fixture';
+import { open, player, resetEngineFixture } from './engine.fixture';
 
 beforeEach(resetEngineFixture);
-afterEach(() => {
-  cleanupEngineFixture();
-  vi.restoreAllMocks();
-});
 
 describe('terminal stream failure diagnosis', () => {
   it('retains the native error immediately and then reports the server reason', async () => {

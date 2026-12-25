@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ACCOUNT, askName, holder } from '../names/test-support';
 import { addRelay, NOW, RELAY, RELAY_IP, VECTORS } from '../test-support';
 import { nearest } from './places';
@@ -11,10 +11,6 @@ const OPEN = [
   { id: 'de', country: 'DE', city: null },
   { id: 'au', country: 'AU', city: null },
 ];
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 /** A server with a name, relays in Germany and in Australia, and what each request is answered. */
 async function twoPlaces() {

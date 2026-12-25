@@ -47,6 +47,7 @@ describe('readLimit', () => {
 describe('readRunId', () => {
   it('takes a run id as GitHub numbers them', () => {
     expect(readRunId('3490258')).toBe(3490258);
+    expect(readRunId('1')).toBe(1);
   });
 
   it('refuses anything a path segment could otherwise smuggle in', () => {

@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { MediaItem } from '@kromatv/client/media';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { mediaItem, metadata } from '#tv/shared/media.fixtures';
 import { openCatalog, pick } from '#tv/features/catalog/catalog-stage.fixture';
 import { EpisodeRow } from '#tv/features/catalog/detail/episode-row.component';
@@ -31,15 +29,6 @@ const open = ({ episode = PILOT, watched = false, progress = null }: Row = {}) =
   );
   return openCatalog({ screens: { home: Screen } }, (nav) => nav.go('home'));
 };
-
-beforeEach(() => {
-  sessionStorage.clear();
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('what an episode’s row says', () => {
   it('shows the recap next to the still, with the number and runtime as chips on it', async () => {

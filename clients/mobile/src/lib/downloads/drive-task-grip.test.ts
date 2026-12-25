@@ -1,12 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { drive, type Fake, fakeTask, settle } from './drive-task.fixture';
 import { type TransferHandle, TransferInterrupted } from './transfer-hooks';
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('the grip on a task', () => {

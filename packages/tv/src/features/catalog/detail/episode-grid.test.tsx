@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { mediaItem } from '#tv/shared/media.fixtures';
 import { openCatalog, pick, remote, walk } from '#tv/features/catalog/catalog-stage.fixture';
 import { EpisodeGrid } from '#tv/features/catalog/detail/episode-grid.component';
@@ -29,15 +27,6 @@ const open = () => openCatalog({ screens: { home: SeasonScreen } }, (nav) => nav
 
 const PLAY_DISCS = '.tabler-icon-player-play-filled[fill*="accent-ink"]';
 const litDiscs = () => document.querySelectorAll(PLAY_DISCS).length;
-
-beforeEach(() => {
-  sessionStorage.clear();
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('the episodes of a season', () => {
   it('are walked button by button across and line by line down', async () => {

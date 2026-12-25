@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { capabilities } from '@kromatv/core';
 import { render } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';

@@ -16,7 +16,6 @@ vi.mock('expo-router', () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock('#mobile/lib/session', () => ({ useSession: () => ({ user: mocks.user }) }));
 
 afterEach(() => {
-  vi.clearAllMocks();
   mocks.user = null;
   dropKidsProfileAsk();
 });

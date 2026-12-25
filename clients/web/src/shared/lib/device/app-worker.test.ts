@@ -4,7 +4,7 @@ import { keepAppHere, registerWorker, startNewest } from './app-worker';
 import { memoryCaches } from './cache-storage.fixture';
 
 const reload = vi.fn();
-const listen = vi.spyOn(globalThis, 'addEventListener');
+let listen = vi.spyOn(globalThis, 'addEventListener');
 
 interface Browser {
   readyState?: DocumentReadyState;
@@ -28,6 +28,7 @@ function failToLoadPart(): Event {
 }
 
 beforeEach(() => {
+  listen = vi.spyOn(globalThis, 'addEventListener');
   vi.stubGlobal('caches', memoryCaches());
   vi.stubGlobal('location', { reload });
 });
@@ -36,9 +37,6 @@ afterEach(() => {
   for (const [type, listener] of listen.mock.calls) {
     globalThis.removeEventListener(type, listener);
   }
-  listen.mockClear();
-  reload.mockClear();
-  sessionStorage.clear();
 });
 
 describe('registerWorker', () => {

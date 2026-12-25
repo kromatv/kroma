@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { layout, windowWidth } from '@kromatv/ui/testing';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { touch } from '#mobile/player/gestures.fixture';
 import type { ChromeFrame } from './chrome-surface.component';
 
@@ -22,11 +20,6 @@ const NOTE_MS = 1100;
 
 beforeEach(() => {
   vi.useFakeTimers();
-  haptics.impactAsync.mockClear();
-});
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
 });
 
 const pass = (ms: number) => {

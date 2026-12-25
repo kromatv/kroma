@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import { ModuleId } from '@kromatv/client/modules';
 import type { ActionOutcome, ContributedAction } from '@kromatv/client/ui';
@@ -7,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { Alert } from 'react-native';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 
 const server = vi.hoisted(() => ({
   actions: vi.fn<() => Promise<{ actions: ContributedAction[] }>>(),
@@ -60,14 +58,9 @@ async function pick(outcome: () => Promise<ActionOutcome>) {
   return shown;
 }
 
-const alert = vi.spyOn(Alert, 'alert');
-
 beforeEach(() => {
+  vi.spyOn(Alert, 'alert');
   server.actions.mockResolvedValue({ actions: [PIN, SCENE] });
-});
-
-afterEach(() => {
-  vi.clearAllMocks();
 });
 
 it('offers a series the actions of the title menu once the list lands', async () => {
@@ -85,20 +78,20 @@ it('offers an episode the actions of the episode menu', async () => {
 it('shows what the module said', async () => {
   await pick(async () => ({ kind: 'notice', text: 'Pinned' }));
 
-  await waitFor(() => expect(alert).toHaveBeenCalledWith('Pinned'));
+  await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('Pinned'));
 });
 
 it('says the action is done when it asks for a page only the web app has', async () => {
   await pick(async () => ({ kind: 'open', to: '/m/tv.kroma.notes/pins' }));
 
-  await waitFor(() => expect(alert).toHaveBeenCalledWith('content.moduleActionDone Pin'));
+  await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('content.moduleActionDone Pin'));
 });
 
 it('reloads the series the module changed', async () => {
   const { asked } = await pick(async () => ({ kind: 'refresh' }));
 
   await waitFor(() => expect(asked).toHaveBeenCalledWith({ queryKey: ['media', 'show', 'sh1'] }));
-  expect(alert).not.toHaveBeenCalled();
+  expect(Alert.alert).not.toHaveBeenCalled();
 });
 
 it('says what the server answered when the action failed', async () => {
@@ -106,5 +99,5 @@ it('says what the server answered when the action failed', async () => {
 
   await pick(() => Promise.reject(refused));
 
-  await waitFor(() => expect(alert).toHaveBeenCalledWith('This feature did not answer.'));
+  await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('This feature did not answer.'));
 });

@@ -1,12 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import worker from '../index';
 import { DAY, NOW, type Party, party, type Service } from '../test-support';
 import { ACCOUNT, askName, type Holder, holder, recordsFor, ZONE } from './test-support';
 
 const HOST = `max.${ZONE}`;
 const YEAR = 365 * DAY;
-
-afterEach(() => vi.useRealTimers());
 
 type Asker = Pick<Holder, 'plus' | 'server'>;
 

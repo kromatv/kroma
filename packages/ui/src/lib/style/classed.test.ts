@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { StyleSheet } from 'react-native';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { declared } from '#ui/testing';
 import { classes } from './classed';
 
@@ -12,11 +12,6 @@ const painted = (className: string | undefined) => {
   document.body.append(el);
   return el;
 };
-
-afterEach(() => {
-  document.documentElement.removeAttribute('dir');
-  document.body.replaceChildren();
-});
 
 describe('classes', () => {
   it('lays a start on the left of a page written left to right', () => {

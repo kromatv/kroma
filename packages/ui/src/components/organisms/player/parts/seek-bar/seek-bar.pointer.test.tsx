@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { layout, measuring, onScreen } from '#ui/testing';
 import { handOn } from '../track-hand.fixture';
 import { SeekBar, type SeekBarProps } from './seek-bar.component';
@@ -45,10 +43,6 @@ function laidOut(over: Partial<SeekBarProps> = {}) {
 }
 
 const selectable = () => document.documentElement.style.userSelect !== 'none';
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('a drag along the seek bar', () => {
   it('previews the moment under the finger as it lands and as it moves', () => {

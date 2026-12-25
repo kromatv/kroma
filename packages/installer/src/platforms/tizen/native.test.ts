@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SALON } from '../../shared/television.fixture';
 import type { InstallContext } from '../platform';
 import { installOverSdb } from './native';
@@ -47,10 +47,6 @@ beforeEach(() => {
     close: vi.fn(),
   };
   vi.mocked(connect).mockResolvedValue(device);
-});
-
-afterEach(() => {
-  vi.clearAllMocks();
 });
 
 describe('installOverSdb', () => {

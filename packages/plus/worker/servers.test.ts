@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { nextMonth } from './calendar';
 import {
   addRelay,
@@ -17,8 +17,6 @@ import {
 
 const YEAR_END = NOW + 365 * DAY;
 const PASS = /^v1\.[\w-]+\.[\w-]{86}$/;
-
-afterEach(() => vi.useRealTimers());
 
 async function payloadOf(response: Response) {
   const { relay } = await response.clone().json();

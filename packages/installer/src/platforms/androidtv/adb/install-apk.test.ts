@@ -1,7 +1,7 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { AdbConnection } from './connection';
 import { answers, type FakeAdbd, fakeAdbd, type Service, takes } from './fake-adbd.fixture';
 import { installApk, shell } from './install-apk';
@@ -49,8 +49,6 @@ afterEach(async () => {
   connection?.close();
   await fake?.close();
 });
-
-afterAll(() => rmSync(base, { recursive: true, force: true }));
 
 describe('shell', () => {
   it('answers what the command printed', async () => {

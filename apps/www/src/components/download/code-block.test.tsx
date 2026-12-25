@@ -1,9 +1,6 @@
-// @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { CodeBlock } from './code-block.component';
-
-afterEach(cleanup);
 
 const promptsIn = (container: HTMLElement) =>
   container.querySelectorAll('.code-line-prompted').length;

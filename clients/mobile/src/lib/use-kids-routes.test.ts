@@ -19,7 +19,6 @@ vi.mock('expo-router', () => ({
 vi.mock('#mobile/lib/session', () => ({ useSession: () => ({ user: mocks.user }) }));
 
 afterEach(() => {
-  vi.clearAllMocks();
   mocks.pathname = '/';
   mocks.user = null;
 });

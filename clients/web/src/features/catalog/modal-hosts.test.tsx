@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { ItemId } from '@kromatv/client/media';
 import { act, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it } from 'vitest';

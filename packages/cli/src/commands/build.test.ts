@@ -1,7 +1,7 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { manifestOf, put } from '../module-files.fixture';
 import { tarNames, toTar } from '../bundle/tar';
 import { buildCommand, feOutDir } from './build';
@@ -18,11 +18,6 @@ function libraryModule(root: string, id: string): string {
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'kroma-build-'));
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  rmSync(dir, { recursive: true, force: true });
 });
 
 describe('buildCommand', () => {

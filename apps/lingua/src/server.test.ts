@@ -16,7 +16,6 @@ vi.mock('@tanstack/react-start/server-entry', () => ({
 
 afterEach(() => {
   rendered.length = 0;
-  vi.unstubAllGlobals();
 });
 
 describe('the worker entry', () => {

@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 // react-native-web reads `aria-*` props, not React Native's `accessibilityState`.
 
 import { screen } from '@testing-library/react';
@@ -8,14 +6,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { Checkbox } from '#ui/components/atoms/checkbox';
 import { Radio } from '#ui/components/atoms/radio';
 import { Switch } from '#ui/components/atoms/switch';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { ControlledFocusMirror } from '#ui/lib/focus/controlled-focus-mirror.component';
 
 import { FocusRegion, FocusScope } from '#ui/lib/focus/focus-scope.component';
 
 import { Focusable } from './focusable.component';
 
-const { render } = inputHost();
+const { render } = createInputTestHost();
 
 function press(key: string) {
   act(() => {

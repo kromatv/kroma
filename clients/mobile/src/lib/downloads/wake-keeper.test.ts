@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const downloader = vi.hoisted(() => ({ completeHandler: vi.fn(async (_id: string) => undefined) }));
 vi.mock('@kesha-antonov/react-native-background-downloader', () => downloader);
@@ -7,11 +7,6 @@ import { WakeKeeper } from './wake-keeper';
 
 beforeEach(() => {
   vi.useFakeTimers();
-  downloader.completeHandler.mockClear();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('the wake iOS gives a finished transfer', () => {

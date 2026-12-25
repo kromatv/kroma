@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 import { Mesh, PMREMGenerator, type Scene, WebGLRenderTarget } from 'three';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { rendererByHand } from './renderer.fixture';
 import { BOXES, studio } from './studio';
-
-afterEach(() => vi.restoreAllMocks());
 
 describe('studio', () => {
   it('is a dark room with lamps that all look at the middle', () => {

@@ -1,8 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { deny, haveRoom, NOW, type Party, party, service } from '../test-support';
 import { MONTHLY, PRICES, selling, subscription, YEAR } from './test-support';
-
-afterEach(() => vi.useRealTimers());
 
 const ORDER = `cs_live_${'a'.repeat(58)}`;
 const PAID = {

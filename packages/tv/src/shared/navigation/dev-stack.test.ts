@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { loadDevStack, useDevStackMirror } from '#tv/shared/navigation/dev-stack';
 import { stackOf } from '#tv/shared/navigation/nav-stack';
 import type { TvRoute } from '#tv/shared/navigation/router';
@@ -10,9 +10,6 @@ import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 const KEY = 'kroma:dev-nav';
 const SCREENS = stubScreens();
 const HOME: TvRoute = { name: 'home', params: undefined };
-
-beforeEach(() => sessionStorage.clear());
-afterEach(() => vi.restoreAllMocks());
 
 describe('the stack a development reload left behind', () => {
   it('comes back as it was', () => {

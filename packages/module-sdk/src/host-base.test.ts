@@ -22,7 +22,6 @@ function answering(body: unknown, status = 200) {
 }
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   navigate.mockReset();
 });
 

@@ -1,20 +1,11 @@
-// @vitest-environment jsdom
-
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { answering, hasFocus, openStage, press, remembered } from './account-stage.fixture';
 import { TvProfiles } from './tv-profiles.component';
 
 beforeEach(() => {
   vi.useFakeTimers();
   answering({});
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  localStorage.clear();
-  sessionStorage.clear();
 });
 
 describe('the public demo with nobody signed in', () => {

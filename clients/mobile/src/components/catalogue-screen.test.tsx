@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { MediaCard, ShowCard } from '@kromatv/client/media';
 import type { LetterRange } from '@kromatv/ui/kit';
-import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PhoneTitleMenuProps } from '#mobile/components/title-menu/title-menu-props';
 import { filmCard, seriesCard } from '#mobile/lib/offline/catalogue.fixture';
@@ -34,17 +32,9 @@ vi.mock('@kromatv/app', () => ({
     );
   },
 }));
-vi.mock('@gorhom/bottom-sheet', () => ({}));
 vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
   TitleMenu: ({ children }: Readonly<PhoneTitleMenuProps>) => children(undefined),
 }));
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
-vi.mock(
-  'react-native-reanimated',
-  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
-);
 vi.mock(
   'expo-router',
   async () => (await import('#mobile/screens/title-screen.fixture')).routerStub,
@@ -141,9 +131,7 @@ const posters = () => screen.getAllByText(/film$/).map((poster) => poster.textCo
 beforeEach(() => windowOf({ width: 390, height: 844 }));
 
 afterEach(() => {
-  cleanup();
   resetPhone();
-  recheck.mockClear();
   list.scrolledTo.length = 0;
   windowOf(null);
 });
@@ -336,7 +324,7 @@ describe('the alphabet beside a catalogue', () => {
   });
 
   it('is drawn again only where the letters on screen change', async () => {
-    films(ALPHABET.flatMap((letter) => manyFilms(letter, 30)));
+    films(ALPHABET.flatMap((letter) => manyFilms(letter, letter === 'A' ? 30 : 3)));
     fireEvent.click(within(screen.getByRole('navigation')).getByText('A'));
     scrollList(0, 500);
     await waitFor(() => expect(rail()?.getAttribute('data-range')).toBe('A-A'));

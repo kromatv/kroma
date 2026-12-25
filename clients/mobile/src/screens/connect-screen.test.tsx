@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { KitProvider } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -16,9 +14,6 @@ const router = vi.hoisted(() => ({
 const session = vi.hoisted(() => ({ connect: vi.fn((_url: string) => Promise.resolve()) }));
 
 vi.mock('expo-router', () => ({ useRouter: () => router }));
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/session', () => ({ useSession: () => session }));
 vi.mock('#mobile/components/gate-settings.component', () => ({ GateSettings: () => null }));
@@ -40,7 +35,6 @@ const type = (address: string) =>
 const enter = () => fireEvent.keyDown(screen.getByPlaceholderText(ADDRESS), { key: 'Enter' });
 
 beforeEach(() => {
-  vi.clearAllMocks();
   router.canGoBack.mockReturnValue(true);
   session.connect.mockResolvedValue(undefined);
 });

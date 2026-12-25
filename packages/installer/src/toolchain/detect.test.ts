@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { locate, requireTool, type Tool } from './detect';
 
 const which = vi.hoisted(() => vi.fn<(binary: string) => string | null>());
@@ -14,10 +14,6 @@ const adb: Tool = {
   source: 'dl.google.com platform-tools',
   candidates: () => ['/opt/android/platform-tools/adb', '/usr/local/bin/adb'],
 };
-
-afterEach(() => {
-  vi.clearAllMocks();
-});
 
 describe('locate', () => {
   it('takes the binary PATH already answers with', () => {

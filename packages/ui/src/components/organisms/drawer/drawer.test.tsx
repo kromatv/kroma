@@ -1,14 +1,12 @@
-// @vitest-environment jsdom
-
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Text } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { declared } from '#ui/testing';
 
 import { Drawer } from './drawer.component';
 
-const { clearPressGuard, render } = inputHost();
+const { render } = createInputTestHost();
 
 function scrollerOver(label: string): HTMLElement | null {
   let node = screen.getByText(label).parentElement;
@@ -47,7 +45,6 @@ describe('the default header', () => {
       </Drawer.Root>,
     );
     // Opening it arms the press guard.
-    clearPressGuard();
     fireEvent.click(within(screen.getByLabelText('Notifications')).getByLabelText('Close'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -122,7 +119,6 @@ describe('the parts', () => {
         </Drawer.Panel>
       </Drawer.Root>,
     );
-    clearPressGuard();
     fireEvent.click(within(screen.getByLabelText('Signalement')).getByLabelText('Close'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -179,20 +175,16 @@ describe('the exit', () => {
 
   it('keeps the sheet mounted while the slide plays, then takes it down', () => {
     vi.useFakeTimers();
-    try {
-      const view = render(<Notifications open />);
-      expect(screen.getByText('Rien')).toBeTruthy();
+    const view = render(<Notifications open />);
+    expect(screen.getByText('Rien')).toBeTruthy();
 
-      view.rerender(<Notifications open={false} />);
-      expect(screen.getByText('Rien')).toBeTruthy();
+    view.rerender(<Notifications open={false} />);
+    expect(screen.getByText('Rien')).toBeTruthy();
 
-      act(() => {
-        vi.advanceTimersByTime(500);
-      });
-      expect(screen.queryByText('Rien')).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.queryByText('Rien')).toBeNull();
   });
 });
 

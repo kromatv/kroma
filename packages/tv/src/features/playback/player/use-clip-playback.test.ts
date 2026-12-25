@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { ClipBackend } from '#tv/features/playback/player/clip-backend';
 import {
   CLIP_LENGTH_SEC,
@@ -21,8 +21,6 @@ function play(url: string | null = TRAILER) {
     act(() => built.slice(-1).forEach(({ listeners }) => tell(listeners)));
   return { ...hook, built, hear, state: () => hook.result.current };
 }
-
-afterEach(cleanup);
 
 describe('a clip that plays', () => {
   it('waits at the start until its engine says more', () => {

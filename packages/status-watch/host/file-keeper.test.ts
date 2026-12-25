@@ -1,7 +1,7 @@
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { firstFeed } from '../src/advance';
 import { fileKeeper } from './file-keeper';
 
@@ -11,10 +11,6 @@ let folder = '';
 
 beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), 'kroma-status-'));
-});
-
-afterEach(async () => {
-  await rm(folder, { recursive: true });
 });
 
 describe('a feed kept in a file', () => {

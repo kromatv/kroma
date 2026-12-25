@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { NavigationMenu, type NavigationMenuRootProps } from './navigation-menu.component';
 
-const { clearPressGuard, render } = inputHost();
+const { render } = createInputTestHost();
 
 function Docs({
   onIntroduction,
@@ -56,7 +54,6 @@ describe('<NavigationMenu> under a pointer', () => {
     const onValueChange = vi.fn();
     render(<Docs onValueChange={onValueChange} />);
     fireEvent.click(trigger('Getting started'));
-    clearPressGuard();
 
     fireEvent.click(trigger('Getting started'));
 
@@ -95,7 +92,6 @@ describe('<NavigationMenu> under a pointer', () => {
     const onValueChange = vi.fn();
     render(<Docs onIntroduction={onIntroduction} onValueChange={onValueChange} />);
     fireEvent.click(trigger('Getting started'));
-    clearPressGuard();
 
     fireEvent.click(screen.getByRole('link', { name: 'Introduction' }));
 
@@ -109,7 +105,6 @@ describe('<NavigationMenu> under a pointer', () => {
     render(<Docs onValueChange={onValueChange} />);
     fireEvent.click(trigger('Getting started'));
     fireEvent.keyDown(screen.getByRole('link', { name: 'Introduction' }), { key: 'Escape' });
-    clearPressGuard();
     fireEvent.click(trigger('Getting started'));
 
     fireEvent.pointerDown(document.body);

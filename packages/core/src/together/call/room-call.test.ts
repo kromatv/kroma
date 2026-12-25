@@ -1,5 +1,5 @@
 import { UserId } from '@kromatv/client/accounts';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { settle } from '../together.fixture';
 import type { CallRefusal } from './call-media';
 import { RoomCall } from './room-call';
@@ -58,10 +58,6 @@ async function pressedOpening(setup?: Parameters<typeof callIn>[1]) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('hearing the others', () => {

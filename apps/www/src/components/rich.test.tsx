@@ -1,15 +1,11 @@
-// @vitest-environment jsdom
-
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Rich } from './rich.component';
 
 vi.mock('#site/components/localized-link', () => ({
   L: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
 }));
-
-afterEach(cleanup);
 
 describe('Rich', () => {
   it('links the words in brackets to where the caller says', () => {

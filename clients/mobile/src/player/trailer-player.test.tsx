@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { Trailer } from '@kromatv/client/trailers';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -13,9 +11,6 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('expo-router', () => ({ usePreventRemove: () => undefined }));
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
 vi.mock('#mobile/lib/i18n', () => ({
   useT: () => (key: string) =>
     ({
@@ -84,7 +79,6 @@ function renderTrailer(onClose = vi.fn()) {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
   state.preparation = 'preparing';
   state.uri = undefined;
   state.clip.failed = false;

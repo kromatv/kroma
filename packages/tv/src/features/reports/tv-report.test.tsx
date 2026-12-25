@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { fakeClient } from '@kromatv/client/test';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
 
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { useEffect } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { resolveRedirect } from '#tv/shared/navigation/guard';
 import { GUARD } from '#tv/shared/navigation/nav-policy';
 import { EnvProvider } from '#tv/shared/providers/env';
@@ -22,14 +20,6 @@ import { inFront, stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { TvReport } from '#tv/features/reports/tv-report.component';
 
 const inputHost = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  inputHost.clearPressGuard();
-  // The router keeps its stack in sessionStorage in development, so a mount resumes the last one.
-  sessionStorage.clear();
-});
 
 function Guard({ signedIn }: Readonly<{ signedIn: boolean }>) {
   const nav = useNav();
@@ -92,7 +82,6 @@ describe('TvReport in the app', () => {
     const app = mountApp();
     await openReport(app);
 
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByText('Audio problem'));
     fireEvent.click(screen.getByText('Send report'));
 
@@ -109,7 +98,6 @@ describe('TvReport in the app', () => {
     const app = mountApp();
     await openReport(app);
 
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByText('Send report'));
     expect(app.createReport).not.toHaveBeenCalled();
   });
@@ -118,7 +106,6 @@ describe('TvReport in the app', () => {
     const app = mountApp(vi.fn().mockRejectedValue(new Error('offline')));
     await openReport(app);
 
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByText('Audio problem'));
     fireEvent.click(screen.getByText('Send report'));
 
@@ -135,7 +122,6 @@ const SILO = {
 };
 
 const send = () => {
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByText('Audio problem'));
   fireEvent.click(screen.getByText('Send report'));
 };
@@ -148,7 +134,6 @@ describe('a report on a series', () => {
     const app = mountApp();
     await openReport(app, SILO);
 
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByText(label));
     send();
 
@@ -222,9 +207,7 @@ describe('a report on its way', () => {
 
 async function openTyping(app: ReturnType<typeof mountApp>) {
   await openReport(app);
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByText('Add details'));
-  inputHost.clearPressGuard();
 }
 
 describe('the details step', () => {
@@ -282,7 +265,6 @@ describe('the details step', () => {
     });
     fireEvent.click(screen.getByLabelText('Done'));
 
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByText('Audio problem'));
     fireEvent.click(screen.getByText('Send report'));
 

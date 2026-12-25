@@ -1,5 +1,5 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -19,7 +19,6 @@ const PATIENT_MS = 200;
 
 const televisions: FakeDevice[] = [];
 const connections: SdbConnection[] = [];
-const directories: string[] = [];
 
 const idOf = (message: Buffer): string => message.subarray(0, 4).toString('ascii');
 const messageOf = (heard: readonly Buffer[], id: string): Buffer =>
@@ -31,7 +30,6 @@ const dataOf = (heard: readonly Buffer[]): Buffer =>
 
 const localFile = (bytes: number) => {
   const directory = mkdtempSync(join(tmpdir(), 'kroma-sdb-'));
-  directories.push(directory);
   const path = join(directory, `KROMA-${randomInt(1000)}.wgt`);
   const content = randomBytes(bytes);
   writeFileSync(path, content);
@@ -61,9 +59,6 @@ const accepts = (session: ServiceSession) => session.write(syncRequest('OKAY', 0
 afterEach(async () => {
   for (const connection of connections.splice(0)) {
     connection.close();
-  }
-  for (const directory of directories.splice(0)) {
-    rmSync(directory, { recursive: true, force: true });
   }
   await Promise.all(televisions.splice(0).map((set) => set.close()));
 });

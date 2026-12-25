@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   button,
   doubleTapPicture,
@@ -17,10 +15,6 @@ import {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
 });
 
 describe('the controls of a film', () => {

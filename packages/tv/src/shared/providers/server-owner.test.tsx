@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { KromaClient } from '@kromatv/client';
 import { fakeClient } from '@kromatv/client/test';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OWNER_RECHECK_MS } from '#tv/shared/providers/owner-watch';
@@ -67,9 +65,6 @@ const settle = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
 beforeEach(() => vi.useFakeTimers());
 
 afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  localStorage.clear();
   auth = null;
 });
 

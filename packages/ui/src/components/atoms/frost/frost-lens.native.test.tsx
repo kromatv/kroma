@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { render } from '@testing-library/react';
 import { act } from 'react';
 import { Animated } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { KitProvider } from '#ui/configure';
 import type { GlassBackdropProps } from './frost.component';
 import { FrostLens, type FrostLensProps } from './frost-lens.component';
@@ -15,11 +13,6 @@ const TRAVEL_MS = 260;
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
 });
 
 type Glass = (props: GlassBackdropProps) => null;

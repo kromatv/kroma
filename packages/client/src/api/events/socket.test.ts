@@ -1,13 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { KromaEvents, type ServerEvent } from '.';
 import { FakeWS, WSImpl } from './socket.fixture';
 
 beforeEach(() => {
   FakeWS.reset();
   vi.useFakeTimers();
-});
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('KromaEvents URL', () => {

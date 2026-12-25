@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Commit } from '../release/commits';
 import { brief, subject } from './pull-request-brief';
 
@@ -16,8 +16,6 @@ const refused = () => {
   throw new Error('no login');
 };
 const answering = (pr: unknown) => () => JSON.stringify(pr);
-
-afterEach(() => vi.restoreAllMocks());
 
 describe('subject', () => {
   it('writes the squash title back', () => {

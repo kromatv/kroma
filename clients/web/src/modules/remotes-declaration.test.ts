@@ -1,7 +1,7 @@
 import { modulesQuery } from '@kromatv/app';
 import { createKromaClient } from '@kromatv/client';
 import { QueryClient } from '@tanstack/react-query';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createModuleRuntime } from './registry';
 import { readDeclaration } from './read-declaration';
 import { prefetchModules } from './remotes';
@@ -12,10 +12,6 @@ const answer = (body: string, status = 200) => vi.fn(async () => new Response(bo
 
 beforeEach(() => {
   vi.stubGlobal('window', { location: { origin: 'http://localhost:3000' } });
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe('readDeclaration', () => {

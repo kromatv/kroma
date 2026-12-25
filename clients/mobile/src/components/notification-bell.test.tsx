@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 const app = vi.hoisted(() => ({ unseen: 0, push: vi.fn() }));
 
@@ -18,8 +16,6 @@ function bell(unseen: number) {
   app.unseen = unseen;
   render(<NotificationBell />);
 }
-
-afterEach(cleanup);
 
 describe('NotificationBell', () => {
   it('is bare with nothing new, and opens the notifications', () => {

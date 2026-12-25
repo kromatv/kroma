@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { signedInUser } from '@kromatv/client/test';
 import type { PickedFile } from '@kromatv/admin';
 import { KitProvider } from '@kromatv/ui/kit';
 import { windowWidth } from '@kromatv/ui/testing';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   answeringClient,
   ConsoleStage,
@@ -14,8 +12,6 @@ import {
 } from '#admin/shared/platform/console.fixture';
 import { PerformanceScreen } from '#admin/features/performance/performance.component';
 import type { PerfSearch } from '#admin/features/performance/performance-tabs';
-
-afterEach(cleanup);
 
 const inputHost = createInputTestHost();
 
@@ -108,7 +104,6 @@ function performance({ answers = {}, search, onSearch, saved }: Stage = {}) {
 }
 
 function press(element: Element) {
-  inputHost.clearPressGuard();
   fireEvent.click(element);
 }
 

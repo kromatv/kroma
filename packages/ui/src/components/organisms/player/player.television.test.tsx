@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { KitProvider } from '#ui/configure';
 import { declared, windowWidth, writtenSize } from '#ui/testing';
 import { Player } from './player.component';
@@ -42,8 +40,6 @@ function dimmed(el: Element | null): string[] {
 }
 
 beforeEach(() => windowWidth(1920));
-
-afterEach(cleanup);
 
 describe('the player on a television', () => {
   it('sets every word of its controls at a size read across a room', () => {

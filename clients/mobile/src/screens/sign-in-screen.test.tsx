@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { AppPlatformContext } from '@kromatv/app';
 import { testPlatform } from '@kromatv/app/test';
 import { KromaApiError } from '@kromatv/client';
@@ -45,9 +43,6 @@ vi.mock(
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: 'file:///docs/' }));
 vi.mock('expo-localization', () => ({ getLocales: () => [] }));
 vi.mock('expo-web-browser', () => ({ openAuthSessionAsync: vi.fn() }));
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
 vi.mock('@kromatv/core', async (original) => ({
   ...(await original<typeof import('@kromatv/core')>()),
   discoverServers: () => Promise.resolve(phone.onLan),
@@ -181,7 +176,6 @@ function typePin(pin: string) {
 const entered = () => waitFor(() => expect(router.replace).toHaveBeenCalledWith(APP));
 
 beforeEach(() => {
-  vi.clearAllMocks();
   resetKeychain();
   dropKidsProfileAsk();
   router.params = {};

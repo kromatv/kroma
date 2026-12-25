@@ -1,14 +1,10 @@
-// @vitest-environment jsdom
-
 import { ItemId } from '@kromatv/client/media';
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { Text } from 'react-native';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { showOnStage } from '#web/shared/lib/providers/page-stage.fixture';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { BrowserTitleMenu, openTitle, TitleLink } from './title-link.component';
-
-afterEach(cleanup);
 
 it("is a real link to a film's page or to a show's", async () => {
   await showOnStage(

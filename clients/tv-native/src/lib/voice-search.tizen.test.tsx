@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, render, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const speech = vi.hoisted(() => {
   const handlers = new Map<string, (event: unknown) => void>();
@@ -52,12 +50,9 @@ function press(event: 'pressIn' | 'pressOut') {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
   speech.handlers.clear();
   mic.handlers.clear();
 });
-
-afterEach(cleanup);
 
 describe('Tizen voice search', () => {
   it('starts listening when the mic button goes down and stops when it comes up', async () => {

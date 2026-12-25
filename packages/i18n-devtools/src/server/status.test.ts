@@ -28,7 +28,6 @@ afterEach(() => {
   openChannel(null);
   setEngine(null);
   wantStatus(null);
-  vi.restoreAllMocks();
 });
 
 describe('asking how a locale stands', () => {

@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { cleanup, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { Chip } from '#ui/components/atoms/chip';
 import { Text } from '#ui/components/atoms/text';
@@ -18,8 +16,6 @@ const markup = (ui: ReactElement): string => {
   cleanup();
   return html;
 };
-
-afterEach(cleanup);
 
 describe('the header', () => {
   it('is lifted out of the content whatever order it was written in', () => {

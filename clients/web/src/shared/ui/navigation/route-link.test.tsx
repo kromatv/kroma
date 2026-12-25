@@ -1,11 +1,8 @@
-// @vitest-environment jsdom
 import { Focusable } from '@kromatv/ui/kit';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { showPages } from '#web/shared/lib/navigation/memory-router.fixture';
 import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
-
-afterEach(cleanup);
 
 function Nav() {
   return (

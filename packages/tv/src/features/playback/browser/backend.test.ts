@@ -3,7 +3,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { AudioTrack, MediaItem } from '@kromatv/client/media';
 import { NATIVE_TV_CAPS, type PlayEnv } from '@kromatv/core';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const E = vi.hoisted(() => ({ mpv: vi.fn(), start: vi.fn(), avplay: vi.fn(), html: vi.fn() }));
 
@@ -79,11 +79,6 @@ function webviewPlays(types: Record<string, string>) {
     (type: string) => (types[type] ?? '') as '' | 'maybe' | 'probably',
   );
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
 
 const enginePlan = (over: Partial<EnginePlan>): EnginePlan => ({
   eng: 'video-direct',
@@ -286,13 +281,6 @@ describe('createTvEngine', () => {
     audioFilter: 'off' as const,
     dom: { video, nativeHls: true },
     listeners,
-  });
-
-  beforeEach(() => {
-    E.mpv.mockClear();
-    E.start.mockClear();
-    E.avplay.mockClear();
-    E.html.mockClear();
   });
 
   it('opens the original file with mpv, starting it outside the constructor', () => {

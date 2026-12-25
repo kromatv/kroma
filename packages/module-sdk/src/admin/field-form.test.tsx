@@ -1,19 +1,12 @@
-// @vitest-environment jsdom
-
 import type { EngineField } from '@kromatv/client/modules';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { FieldForm } from './field-form.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = createInputTestHost();
 
 function drawn(fields: EngineField[], values: Record<string, string>) {
   const onChange = vi.fn();
@@ -24,7 +17,6 @@ function drawn(fields: EngineField[], values: Record<string, string>) {
       </I18nProvider>
     </KitProvider>,
   );
-  clearPressGuard();
   return onChange;
 }
 

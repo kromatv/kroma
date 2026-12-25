@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { StyleSheet } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { styles, sv, useStyles } from '#ui/core';
 import { KitProvider } from '#ui/configure';
 import { Box } from '#ui/components/atoms/box';
@@ -14,11 +13,6 @@ function repaint() {
 }
 
 beforeEach(() => vi.useFakeTimers());
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
 
 describe('a style kept across a save', () => {
   it('repaints the component that holds it, on the element it already has', () => {

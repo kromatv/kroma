@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { communityDocument } from './community-document';
 import { background, stubEdgeCache } from './edge-cache.fixture';
@@ -19,10 +19,6 @@ function host(answer: () => Response) {
   );
   return requests;
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('communityDocument', () => {
   it('reads a document through its schema, naming itself and bounding the wait', async () => {

@@ -1,13 +1,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Context } from './context.ts';
-import { has, read, removeSets, setOf, write } from './fixture.ts';
+import { has, read, setOf, write } from './fixture.ts';
 import { readLock } from './lock.ts';
 import { run } from './run.ts';
 import { lockPath } from './set.ts';
-
-afterEach(removeSets);
 
 function workspace() {
   const app = setOf(

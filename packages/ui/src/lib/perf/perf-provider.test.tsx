@@ -1,13 +1,7 @@
-// @vitest-environment jsdom
-import { cleanup, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PerfProvider, usePerfSampler } from './perf-provider.component';
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
 
 function Debug({ children }: { children: ReactNode }) {
   return <PerfProvider debug>{children}</PerfProvider>;

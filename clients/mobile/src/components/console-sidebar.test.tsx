@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const app = vi.hoisted(() => ({
@@ -18,9 +16,6 @@ vi.mock('expo-router', () => ({
   useRouter: () => ({ replace: app.replace, push: app.push, dismissTo: app.dismissTo }),
 }));
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: vi.fn() }));
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/modules/app-module-panels.component', () => ({ AppModulePanels: () => null }));
 vi.mock('@kromatv/admin', async (importOriginal) => {
@@ -52,8 +47,6 @@ function Console() {
 }
 
 afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
   app.canGoBack = true;
 });
 

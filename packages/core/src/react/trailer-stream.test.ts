@@ -2,7 +2,7 @@
 import { fakeClient } from '@kromatv/client/test';
 import type { Trailer, TrailerPreparation } from '@kromatv/client/trailers';
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTrailerStream } from './trailer-stream.hook';
 
 const answers = (...statuses: TrailerPreparation['status'][]) => {
@@ -34,7 +34,6 @@ function follow(prepare: () => Promise<TrailerPreparation>) {
 }
 
 beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
 
 describe('following a trailer until it plays', () => {
   it('asks again every second while the server prepares it', async () => {

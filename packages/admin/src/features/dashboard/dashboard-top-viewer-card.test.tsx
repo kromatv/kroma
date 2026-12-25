@@ -1,13 +1,9 @@
-// @vitest-environment jsdom
-
 import { UserId } from '@kromatv/client/accounts';
 import type { TopUser } from '@kromatv/client/admin';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { TopViewerCard } from '#admin/features/dashboard/dashboard-top-viewer-card.component';
-
-afterEach(cleanup);
 
 const viewer = (fields: Partial<TopUser> = {}): TopUser => ({
   username: 'maxime',

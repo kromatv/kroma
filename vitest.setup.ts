@@ -1,9 +1,6 @@
-// Unmount whatever a test rendered, after every test.
-//
-// @testing-library installs this itself when the runner exposes globals; this
-// project does not, so without this every `render`/`renderHook` in a file
-// stays mounted for the whole file, with its effects still running - quietly
-// inflating the call counts of later, unrelated tests in the same file.
+// Every test starts clean, whatever the one before it left: nothing mounted, no
+// calls counted, the real globals, environment and clock, an empty page and
+// empty storage. A test file undoes none of these itself.
 
 import * as timers from 'node:timers';
 import { cleanup, configure } from '@testing-library/react';
@@ -80,31 +77,48 @@ for (const name of hasDom ? (['localStorage', 'sessionStorage'] as const) : []) 
   }
 }
 
-afterEach(() => {
-  cleanup();
-});
-
-vi.useRealTimers();
-vi.restoreAllMocks();
-vi.unstubAllGlobals();
-vi.unstubAllEnvs();
-Object.assign(globalThis, {
+const clock = {
   setTimeout: timers.setTimeout,
   clearTimeout: timers.clearTimeout,
   setInterval: timers.setInterval,
   clearInterval: timers.clearInterval,
   setImmediate: timers.setImmediate,
   clearImmediate: timers.clearImmediate,
-});
-if (hasDom) {
+};
+
+function emptyPage() {
   document.body.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+  document.body.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', bubbles: true }));
   document.body.replaceChildren();
   for (const link of document.head.querySelectorAll('link')) {
     link.remove();
   }
+  document.documentElement.removeAttribute('lang');
+  document.documentElement.removeAttribute('dir');
   Reflect.deleteProperty(document.documentElement, 'clientWidth');
   Reflect.deleteProperty(document.documentElement, 'clientHeight');
+  Reflect.deleteProperty(document, 'visibilityState');
+  for (const name of Object.getOwnPropertyNames(navigator)) {
+    Reflect.deleteProperty(navigator, name);
+  }
+  history.replaceState(null, '', '/');
   window.dispatchEvent(new Event('resize'));
   localStorage.clear();
   sessionStorage.clear();
 }
+
+function startClean() {
+  cleanup();
+  vi.clearAllMocks();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+  Object.assign(globalThis, clock);
+  if (hasDom) {
+    emptyPage();
+  }
+}
+
+startClean();
+afterEach(startClean);

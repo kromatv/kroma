@@ -1,6 +1,6 @@
 import { ModuleInfo } from '@kromatv/client/modules';
 import { ModuleRegistry } from '@kromatv/module-sdk';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import type { RemoteLoaders } from './remote-loaders';
 import { createRuntimeRemotes } from './remotes';
 
@@ -24,10 +24,6 @@ function loaders(importRemote: RemoteLoaders['importRemote']) {
 }
 
 const notes = vi.fn(async () => ({ default: { id: 'tv.kroma.notes', version: '1.0.0' } }));
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 it('loads a module from the entry kroma dev serves, handing it every shared module', async () => {
   vi.stubGlobal('window', { location: { origin: 'http://localhost:3000' } });

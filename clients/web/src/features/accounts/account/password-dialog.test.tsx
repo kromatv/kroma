@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PasswordDialog } from './password-dialog.component';
 
@@ -31,7 +29,6 @@ function fill(current: string, next: string, confirm = next) {
 }
 
 afterEach(() => {
-  cleanup();
   changePassword.mockReset();
   onClose.mockReset();
 });

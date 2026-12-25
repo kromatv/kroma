@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { devServer } from '../dev-server.fixture';
 import { propDocs } from './props-docs';
 
@@ -42,13 +42,6 @@ const plugin = (tsconfig: string, include?: (file: string) => boolean): Hooks =>
   propDocs({ tsconfig, include }) as unknown as Hooks;
 
 const scanned = (file: string) => file.includes('/src/');
-
-afterEach(() => {
-  if (project) {
-    rmSync(project, { recursive: true, force: true });
-  }
-  project = '';
-});
 
 describe('propDocs', () => {
   it('serves the components as `PROPS`', async () => {

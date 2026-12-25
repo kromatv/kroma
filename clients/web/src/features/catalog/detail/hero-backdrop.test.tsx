@@ -1,14 +1,7 @@
-// @vitest-environment jsdom
-
 import { windowWidth } from '@kromatv/ui/testing';
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { expect, it } from 'vitest';
 import { HeroBackdrop } from './hero-backdrop.component';
-
-afterEach(() => {
-  cleanup();
-  windowWidth(0);
-});
 
 function artHeight() {
   const { container } = render(<HeroBackdrop backdrop="/dune.jpg" gradient="black" />);

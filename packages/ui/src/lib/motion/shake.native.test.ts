@@ -2,7 +2,7 @@
 
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { AccessibilityInfo, Animated } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useShake } from './shake.hook';
 import { useShake as useShakeWeb } from './shake.hook.web';
 
@@ -16,11 +16,6 @@ function legsOf(sequence: ReturnType<typeof vi.spyOn>, call = 0): Legs {
 function prefers(reduced: boolean): void {
   vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(reduced);
 }
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.useRealTimers();
-});
 
 const LEG_MS = 80;
 

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 
 const H = vi.hoisted(() => ({ authed: true }));
@@ -42,11 +42,6 @@ const requestedPaths = () =>
 beforeEach(() => {
   H.authed = true;
   vi.stubGlobal('fetch', fetched);
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.clearAllMocks();
 });
 
 it('starts the notification bell beside the page rather than after it', async () => {

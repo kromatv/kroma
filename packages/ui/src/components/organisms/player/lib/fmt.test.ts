@@ -1,7 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { clamp01, endsAtClock, pct, sliderToVolume, volumeStep, volumeToSlider } from './fmt';
-
-afterEach(() => vi.useRealTimers());
 
 describe('endsAtClock', () => {
   it('returns an empty string for missing / non-positive runtimes', () => {

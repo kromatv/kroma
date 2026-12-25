@@ -1,16 +1,10 @@
-// @vitest-environment jsdom
-
 import { MDX_COMPONENTS } from '@kromatv/workbench';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { createIconLibrary, type IconLibrary, IconLibraryProvider } from '#ui/lib/icons/library';
 import IconsPage, { summary, title } from './07-icons.page.mdx';
 
 vi.mock('#ui/lib/icons/every-glyph', () => ({ everyGlyph: null }));
-
-afterEach(() => {
-  cleanup();
-});
 
 function page(library: IconLibrary = createIconLibrary()) {
   render(

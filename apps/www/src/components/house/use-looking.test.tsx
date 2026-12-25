@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { useEffect } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Looking } from '#site/lib/house/look';
 import { useLooking } from './use-looking.hook';
 
@@ -43,8 +42,6 @@ function point(house: HTMLElement, type: 'pointermove' | 'pointerdown', about: P
   }
   fireEvent(house, event);
 }
-
-afterEach(cleanup);
 
 describe('useLooking', () => {
   it('leans after the mouse, from one corner of the house to the other', () => {

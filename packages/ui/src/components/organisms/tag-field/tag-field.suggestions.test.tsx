@@ -1,14 +1,12 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { I18nProvider } from '#ui/services/i18n';
 import { entry, key, tags, type } from '#ui/components/organisms/suggestions/suggestions.fixture';
 import { TagField, type TagFieldRootProps } from './tag-field.component';
 
-const { render } = inputHost();
+const { render } = createInputTestHost();
 
 function inEnglish(ui: ReactElement) {
   return render(<I18nProvider locale="en">{ui}</I18nProvider>);

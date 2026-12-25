@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { windowWidth } from '@kromatv/ui/testing';
 import { act, cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { episodeOf, titleServer } from '#web/features/catalog/detail/title-stage.fixture';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { announce, openedSockets } from '#web/shared/lib/events/event-socket.fixture';
@@ -84,11 +82,6 @@ const announceAll = (sockets: ReturnType<typeof openedSockets>, frame: object) =
 beforeEach(() => {
   windowWidth(1280);
   session.signedIn = true;
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
 });
 
 describe('the page of a film', () => {

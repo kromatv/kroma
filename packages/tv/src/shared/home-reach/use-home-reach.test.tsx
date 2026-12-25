@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import type { ClientMessage } from '@kromatv/client/events';
 import { LanRequestId } from '@kromatv/client/lan';
 import { ModuleId } from '@kromatv/client/modules';

@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import { DeviceId } from '@kromatv/client';
 import type { CastReceiver } from '@kromatv/client/cast';
 import { type Cast, I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { castSession, mediaItem, nowPlaying, receiver } from '#web/shared/lib/cast/cast.fixture';
 import { CastBar } from './cast-bar.component';
 
@@ -62,12 +60,10 @@ function show(inset?: number) {
 }
 
 beforeEach(() => {
-  inputHost.clearPressGuard();
   hold.poster = null;
   picker.mockReset();
   hold.width = 1280;
 });
-afterEach(cleanup);
 
 describe('the docked bar', () => {
   it('renders nothing while this browser plays locally', () => {

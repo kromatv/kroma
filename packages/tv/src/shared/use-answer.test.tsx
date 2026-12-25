@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { KromaClient } from '@kromatv/client';
 import { fakeClient } from '@kromatv/client/test';
 import { act, renderHook } from '@testing-library/react';

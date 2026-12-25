@@ -1,10 +1,8 @@
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { fill, syncSet } from './edit.ts';
-import { has, moduleOf, read, removeSets, setOf } from './fixture.ts';
+import { has, moduleOf, read, setOf } from './fixture.ts';
 import { lockPath, readCatalogs, readFiles, writeCatalog } from './set.ts';
-
-afterEach(removeSets);
 
 describe('writeCatalog', () => {
   it('keeps the schema pointer a file already has', () => {

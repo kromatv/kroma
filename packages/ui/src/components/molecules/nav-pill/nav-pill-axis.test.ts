@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { axisOf, measureStart, nearestTarget, slideConfig, slideTarget } from './nav-pill-axis';
 import type { LensRect, SlideTarget } from './nav-pill-context';
 
@@ -77,10 +77,6 @@ const box = () => ({ left: 10, top: 20 });
 const steps = () => ({ grab: vi.fn(), drag: vi.fn(), drop: vi.fn(), cancel: vi.fn() });
 
 describe('measureStart', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('starts a column at the top of its box on the page, scroll included', () => {
     vi.stubGlobal('scrollY', 30);
     const found = vi.fn();

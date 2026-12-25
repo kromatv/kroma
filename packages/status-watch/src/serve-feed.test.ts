@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { firstFeed } from './advance';
 import { ServedFeed } from './feed';
 import { serveFeed } from './serve-feed';
@@ -8,10 +8,6 @@ const NOW = 1_800_000_000;
 
 const get = (path: string, init?: RequestInit) =>
   new Request(`https://status-edge.kroma.tv${path}`, init);
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('the feed as it is served', () => {
   it('goes to a page on any host, with the time of day', async () => {

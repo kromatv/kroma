@@ -1,17 +1,10 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { CacheLimitSelect } from './cache-limit-select.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = createInputTestHost();
 
 const SIZES = ['40 Go', '80 Go'];
 
@@ -23,7 +16,6 @@ function limit(locale: 'en' | 'fr', value: string) {
     </I18nProvider>,
   );
   fireEvent.click(screen.getByRole('combobox'));
-  clearPressGuard();
   return onChange;
 }
 

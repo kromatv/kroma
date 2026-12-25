@@ -215,7 +215,6 @@ describe('driveStallRecovery', () => {
     expect(t.calls.nudge).toHaveBeenCalledTimes(2);
     expect(t.calls.recover).toHaveBeenCalledTimes(1);
     expect(t.calls.restart).toHaveBeenCalledTimes(1);
-    vi.useRealTimers();
   });
 
   it('falls through to a fresh source when the recovery declines', () => {
@@ -227,7 +226,6 @@ describe('driveStallRecovery', () => {
 
     expect(t.calls.recover).toHaveBeenCalledTimes(1);
     expect(t.calls.restart).toHaveBeenCalledTimes(1);
-    vi.useRealTimers();
   });
 
   it('reports the stuck state, and clears it on the way out', () => {
@@ -242,7 +240,6 @@ describe('driveStallRecovery', () => {
 
     expect(whileStuck).toBe(true);
     expect(onStalled).toHaveBeenLastCalledWith(false);
-    vi.useRealTimers();
   });
 
   it('polls nothing into the watch while the target has no sample', () => {
@@ -254,7 +251,6 @@ describe('driveStallRecovery', () => {
 
     expect(t.calls.nudge).not.toHaveBeenCalled();
     expect(t.calls.restart).not.toHaveBeenCalled();
-    vi.useRealTimers();
   });
 
   it('holds a restart to one per cooldown', () => {
@@ -270,6 +266,5 @@ describe('driveStallRecovery', () => {
     vi.advanceTimersByTime(STALL_POLL_MS * 18);
 
     expect(t.calls.restart).toHaveBeenCalledTimes(1);
-    vi.useRealTimers();
   });
 });

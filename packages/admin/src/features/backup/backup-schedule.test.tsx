@@ -1,14 +1,10 @@
-// @vitest-environment jsdom
-
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, rowHolding, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { backupJob } from '#admin/features/backup/backup-job.fixture';
 import { BackupScheduleSection } from '#admin/features/backup/backup-schedule.component';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
-
-afterEach(cleanup);
 
 const inputHost = createInputTestHost();
 
@@ -95,10 +91,6 @@ describe('the scheduled backups section', () => {
 });
 
 describe('on a phone', () => {
-  afterEach(() => {
-    windowWidth(0);
-  });
-
   it('keeps the nightly switch on the line of its label', async () => {
     windowWidth(390);
     showSection();

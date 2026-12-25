@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useRatingsCountry } from './use-ratings-country.hook';
 
 const STORED = { country: null, household: 'CH', countries: ['DE', 'FR'] };
@@ -22,11 +21,6 @@ function mount(options?: { enabled?: boolean }) {
   );
   return renderHook(() => useRatingsCountry(options), { wrapper }).result;
 }
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('useRatingsCountry', () => {
   it('reads whose ratings the account shows', async () => {

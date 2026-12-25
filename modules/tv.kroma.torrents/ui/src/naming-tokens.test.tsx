@@ -1,8 +1,5 @@
-// @vitest-environment jsdom
-
-import { windowWidth } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { back, fill, measure, open, press, pressOn } from './module-stage.fixture';
 import { NamingTokenModal } from './naming-tokens.component';
 
@@ -38,11 +35,6 @@ async function separate(by: string) {
   await pressOn(screen.getByRole('combobox'));
   await pressOn(screen.getByRole('option', { name: by }));
 }
-
-afterEach(() => {
-  cleanup();
-  windowWidth(0);
-});
 
 describe('the naming token picker', () => {
   it('names the field it edits and holds its pattern', async () => {

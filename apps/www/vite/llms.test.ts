@@ -1,8 +1,8 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { BASE_LOCALE, LOCALES } from '../src/lib/locales.ts';
 import { llmsPlugin } from './llms';
 
@@ -115,10 +115,6 @@ beforeAll(async () => {
   await write(join(root, 'messages/en.json'), messages('Get started', 'A media server.'));
   await write(join(root, 'messages/fr.json'), messages('Bien démarrer', 'Un serveur.'));
   await otherCatalogs(root);
-});
-
-afterAll(async () => {
-  await rm(repo, { recursive: true, force: true });
 });
 
 describe('llmsPlugin', () => {

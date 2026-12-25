@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { publishedVersions, withDescriptions } from './version-history';
 import { requestUrl } from './request-url.fixture';
 
@@ -25,11 +25,6 @@ function serving(body: unknown, status = 200) {
 }
 
 const bg = () => vi.fn();
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
 
 describe('publishedVersions', () => {
   it('reads what each version of a module needs', async () => {

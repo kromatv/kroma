@@ -38,7 +38,6 @@ function pending() {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
   client.current = { media: { person: personDetails } };
   personDetails.mockResolvedValue(answer(null));
 });

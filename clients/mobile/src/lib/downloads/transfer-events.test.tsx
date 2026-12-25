@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { act } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   downloader,
   downloading,
@@ -14,9 +12,6 @@ import {
 } from './downloads.fixture';
 
 beforeEach(resetDownloads);
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('a title that ends while iOS has the app in the background', () => {
   it('keeps the wake until the next title moves bytes', async () => {

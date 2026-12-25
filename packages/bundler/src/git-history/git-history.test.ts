@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { gitHistory } from './git-history';
 
 const RESOLVED = '\0virtual:kroma-history';
@@ -39,13 +39,6 @@ function checkout(): string {
 }
 
 const plugin = (at: string): Hooks => gitHistory({ repo: at, root: ROOT }) as unknown as Hooks;
-
-afterEach(() => {
-  if (repo) {
-    rmSync(repo, { recursive: true, force: true });
-  }
-  repo = '';
-});
 
 describe('gitHistory', { timeout: 30_000 }, () => {
   it('serves what git said as `HISTORY`', async () => {

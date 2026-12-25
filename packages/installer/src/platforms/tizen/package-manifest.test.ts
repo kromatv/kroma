@@ -1,7 +1,7 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { readTizenPackage } from './package-manifest';
 
 const TIZEN_MANIFEST = `<?xml version="1.0" encoding="utf-8"?>
@@ -23,10 +23,6 @@ let stage: string;
 
 beforeEach(async () => {
   stage = await mkdtemp(join(tmpdir(), 'kroma-manifest-'));
-});
-
-afterEach(async () => {
-  await rm(stage, { recursive: true, force: true });
 });
 
 describe('readTizenPackage', () => {

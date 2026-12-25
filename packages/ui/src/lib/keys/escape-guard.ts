@@ -12,7 +12,7 @@ export function armEscapeGuard(): void {
     if (event.key !== 'Escape') {
       return;
     }
-    event.stopImmediatePropagation();
+    event.stopPropagation();
     doc.removeEventListener('keyup', swallow, true);
   };
   doc.addEventListener('keyup', swallow, true);

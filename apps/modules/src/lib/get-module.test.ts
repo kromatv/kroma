@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { moduleIdInput, moduleVersions } from './get-module';
 import { requestUrl } from './request-url.fixture';
 
@@ -33,11 +33,6 @@ function upstream() {
   );
   return calls;
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
 
 describe('moduleVersions', () => {
   it('reads back every version the module has released', async () => {

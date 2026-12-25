@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { KitProvider } from '@kromatv/ui/kit';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -53,7 +51,6 @@ const page = () => (
 );
 
 afterEach(() => {
-  cleanup();
   app.user = { id: 'u1', kids: false };
   storage.left = { entries: [], bytes: 0, drop: vi.fn(() => Promise.resolve()) };
 });

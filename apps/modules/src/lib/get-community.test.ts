@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { communityForRequest, communityPayload } from './get-community';
 
 vi.mock('@tanstack/react-start/server', () => ({
@@ -15,11 +15,6 @@ function offline() {
   );
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
 
 describe('communityPayload', () => {
   it('names the community registry under the origin, with the registries the list names', async () => {

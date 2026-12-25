@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { MediaItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import { act, renderHook } from '@testing-library/react';
@@ -99,9 +97,7 @@ beforeEach(() => {
   complaints = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 afterEach(() => {
-  localStorage.clear();
   complaints.mockRestore();
-  vi.useRealTimers();
 });
 
 describe('useEngineLifecycle building an engine', () => {

@@ -1,18 +1,12 @@
-// @vitest-environment jsdom
-
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { AccessibilityInfo, Animated } from 'react-native';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useShake } from './shake.hook';
 
 // react-native-web mocks Animated when NODE_ENV is `test`, and warns about the missing driver once
 // per module registry, so nothing else in this file renders first.
 vi.hoisted(() => {
   vi.stubEnv('NODE_ENV', 'development');
-});
-
-afterAll(() => {
-  vi.unstubAllEnvs();
 });
 
 function Row({ at }: Readonly<{ at: number }>) {
@@ -28,11 +22,6 @@ function refuse() {
   rendered.rerender(<Row at={1} />);
   return rendered;
 }
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
 
 describe('a refused PIN on the browser targets', () => {
   it('never asks a browser for the native driver it does not have', () => {

@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { onScreen } from '@kromatv/ui/testing';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -23,11 +21,7 @@ const auth = vi.hoisted(() => {
 vi.mock('#tv/shared/providers/auth', () => ({ useAuthMaybe: () => auth.current }));
 
 afterEach(() => {
-  cleanup();
   auth.current = null;
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-  sessionStorage.clear();
 });
 
 const GB = 1024 ** 3;

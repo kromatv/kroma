@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import type { User } from '@kromatv/client/accounts';
 import { ItemId, ShowId } from '@kromatv/client/media';
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { openForViewer, type TitleServer, viewer } from './viewer-ids.fixture';
 import { useWatched, WatchedProvider } from './watched';
 
@@ -29,11 +27,6 @@ async function loaded(server: TitleServer) {
   await waitFor(() => expect(page.watched.current.ready).toBe(true));
   return page;
 }
-
-afterEach(() => {
-  cleanup();
-  refused.mockClear();
-});
 
 describe('the titles the viewer watched', () => {
   it('are what the server holds, asked once', async () => {

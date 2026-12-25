@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Catalog } from '#site/lib/catalog';
 import { toSiteCatalog } from '#site/lib/modules';
 import { m } from '#site/paraglide/messages';
@@ -9,8 +7,6 @@ import { CatalogList } from './catalog-list.component';
 
 const catalog = (modules: unknown[], generatedAt: string | null = null) =>
   toSiteCatalog(Catalog.parse({ generatedAt, modules }));
-
-afterEach(cleanup);
 
 describe('CatalogList', () => {
   it('lists each module with what it needs, and leaves the libraries out', () => {

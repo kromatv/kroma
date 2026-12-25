@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount } from './mount';
 import { writeSession } from './session';
@@ -15,8 +13,6 @@ function hosts(): number {
 afterEach(async () => {
   stop();
   await Promise.resolve();
-  vi.useRealTimers();
-  sessionStorage.clear();
 });
 
 describe('putting the tools on the page', () => {

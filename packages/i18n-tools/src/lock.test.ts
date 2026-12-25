@@ -1,7 +1,7 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   digest,
   type Lock,
@@ -85,10 +85,6 @@ describe('a lock on disk', () => {
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'kroma-i18n-lock-'));
     path = join(dir, 'fr.lock.json');
-  });
-
-  afterEach(() => {
-    rmSync(dir, { recursive: true, force: true });
   });
 
   const lock: Lock = new Map([

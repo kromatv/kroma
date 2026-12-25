@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { onScreen } from '#ui/testing';

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from 'vitest';
 import { press, showStep } from './setup-screen.fixture';
 import type { SetupStep } from './setup-steps';

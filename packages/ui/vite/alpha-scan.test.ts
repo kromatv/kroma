@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { foldAlphas, scanAlphas } from './alpha-scan';
 
 const KNOWN = new Set(['accent', 'text', 'tint', 'bg']);
@@ -27,8 +27,6 @@ beforeAll(() => {
   writeFileSync(join(root, 'noise.ts'), `fetch('kroma/api'); const r = 'rgb(255 0 0 / 50%)';`);
   symlinkSync(join(root, 'gone.ts'), join(root, 'dangling.ts'));
 });
-
-afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 describe('scanAlphas', () => {
   it('finds every alpha step the source writes, at any depth', () => {

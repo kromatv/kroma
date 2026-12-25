@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { KromaClient } from '@kromatv/client';
 import { fakeClient } from '@kromatv/client/test';
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useResolvedStart } from '#tv/features/playback/player/use-resolved-start.hook';
 import { type PlayerRoom, PlayerRoomContext } from '#tv/features/playback/room/player-room';
 import { movie } from '#tv/shared/playback/engine.fixture';
@@ -29,11 +27,6 @@ function start(client: KromaClient, room: PlayerRoom | null = null) {
   );
   return renderHook(() => useResolvedStart(client, ITEM), { wrapper });
 }
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
 
 describe('useResolvedStart', () => {
   it('opens where the person left off, and says so', async () => {

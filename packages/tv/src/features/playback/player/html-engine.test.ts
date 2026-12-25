@@ -134,7 +134,6 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
-  vi.unstubAllGlobals();
   Reflect.deleteProperty(globalThis, '__KROMA_LEGACY_TIER__');
 });
 
@@ -241,13 +240,7 @@ describe('HtmlEngine joining a master the remux ran ahead of', () => {
 describe('HtmlEngine Shaka master', () => {
   beforeEach(() => {
     shakaMock.supported = true;
-    shakaMock.installAll.mockClear();
-    shakaMock.attach.mockClear();
-    shakaMock.load.mockClear();
-    shakaMock.destroy.mockClear();
     hlsMock.supported = false;
-    hlsMock.loadSource.mockClear();
-    hlsMock.attachMedia.mockClear();
   });
 
   it('drives the MSE master through Shaka with the anchored URL', async () => {
@@ -709,11 +702,7 @@ describe('HtmlEngine destroy', () => {
 describe('HtmlEngine stall recovery', () => {
   beforeEach(() => {
     shakaMock.supported = true;
-    shakaMock.retryStreaming.mockClear();
     hlsMock.supported = true;
-    hlsMock.on.mockClear();
-    hlsMock.recoverMediaError.mockClear();
-    hlsMock.startLoad.mockClear();
   });
 
   it('nudges the element itself, never through the seek policy', async () => {

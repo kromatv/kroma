@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { fakeClient } from '@kromatv/client/test';
 import { ServerEvent } from '@kromatv/client/events';
 import type { Room } from '@kromatv/client/together';
 import { heldRoom } from '@kromatv/core/test';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { createEventTap, type EventTapFeed } from '#tv/shared/events/event-tap';
 import { TvClientProvider, TvNavProvider, TvOutlet } from '#tv/shared/navigation/router';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
@@ -53,16 +51,9 @@ async function home(rooms: () => Room[]) {
       { remote: true },
     ),
   );
-  host.clearPressGuard();
   await act(async () => events.opened());
   return { events, onHold };
 }
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  sessionStorage.clear();
-});
 
 describe('RoomsRail', () => {
   it('shows a room with its title and who watches in it', async () => {

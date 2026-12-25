@@ -1,5 +1,5 @@
 import type { PlayerToggle } from '@kromatv/core/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TvRoomPlayer } from '#tv/features/playback/room/tv-room-player';
 import type { EngineListeners } from '#tv/shared/playback/engine';
 import { fakeListeners } from '#tv/shared/playback/engine.fixture';
@@ -11,10 +11,6 @@ const GIVE_UP_MS = 20_000;
 
 beforeEach(() => {
   vi.useFakeTimers({ now: 0 });
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 function opened(startSec = 30) {

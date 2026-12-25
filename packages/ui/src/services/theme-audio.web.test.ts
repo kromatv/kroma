@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FADE_IN_MS, FADE_OUT_MS, TARGET_VOLUME } from '#ui/lib/theme-audio';
 import { memoryStorage } from '#ui/map-store.fixture';
 import { useThemeAudio } from './theme-audio.hook';
@@ -54,11 +54,6 @@ beforeEach(() => {
   created = [];
   // `waitFor` polls on timers that plain fake ones freeze.
   vi.useFakeTimers({ shouldAdvanceTime: true });
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
 });
 
 describe('useThemeAudio', () => {

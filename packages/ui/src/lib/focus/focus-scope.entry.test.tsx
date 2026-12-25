@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { render } from '@testing-library/react';
 import { useEffect } from 'react';
 import { describe, expect, it } from 'vitest';

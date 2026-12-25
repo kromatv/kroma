@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { Toaster } from '@kromatv/ui/kit';
 import { windowWidth } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   Chip,
   ConsoleSearch,
@@ -14,11 +12,6 @@ import {
 } from '#admin/shared/console/table-console';
 
 const show = (ui: ReactElement) => render(<I18nProvider locale="fr">{ui}</I18nProvider>);
-
-afterEach(() => {
-  cleanup();
-  windowWidth(0);
-});
 
 describe('a console notice', () => {
   it('is drawn by the shell toaster, which reads it out', async () => {

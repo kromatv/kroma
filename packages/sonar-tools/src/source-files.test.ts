@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { sourceFiles } from './source-files';
 
 let dir: string;
@@ -9,8 +9,6 @@ let dir: string;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'source-files-'));
 });
-
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('sourceFiles', () => {
   it('walks what a person wrote and skips what was hidden, installed or built', () => {

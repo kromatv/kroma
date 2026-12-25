@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { KromaClient } from '@kromatv/client';
 import type { ItemId, ProgressEntry } from '@kromatv/client/media';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const disk = vi.hoisted(() => ({ held: '[]' }));
 vi.mock('expo-file-system/legacy', () => ({
@@ -61,11 +59,6 @@ function queued(): unknown[] {
 beforeEach(() => {
   disk.held = '[]';
   network.listener = null;
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.useRealTimers();
 });
 
 describe('a position the server refused', () => {

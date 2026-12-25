@@ -72,7 +72,6 @@ beforeEach(() => {
   unreadable.clear();
   unwritable.clear();
   undeletable.clear();
-  vi.clearAllMocks();
 });
 
 describe('accounts', () => {

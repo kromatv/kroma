@@ -20,7 +20,6 @@ export function installHarness(): void {
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
     setSessionToken();
   });
 }

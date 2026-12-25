@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { fakeClient } from '@kromatv/client/test';
 import { act } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   alert,
   downloading,
@@ -19,9 +17,6 @@ import {
 import { TransferInterrupted } from './transfer-hooks';
 
 beforeEach(resetDownloads);
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('an interrupted transfer', () => {
   it('goes back to the head of the queue without alerting', async () => {

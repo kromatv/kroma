@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { TvAddKids } from './tv-add-kids.component';
 
@@ -32,15 +30,13 @@ vi.mock('#tv/shared/navigation/router', () => ({
 }));
 vi.mock('./settings/pin-panel.component', () => ({ PinPanel: () => <div>pin panel</div> }));
 
-const { render, clearPressGuard } = createInputTestHost();
+const { render } = createInputTestHost();
 
 function press(name: RegExp) {
-  clearPressGuard();
   fireEvent.click(screen.getAllByRole('button', { name }).at(-1) ?? document.body);
 }
 
 function pick(name: RegExp) {
-  clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name }));
 }
 
@@ -51,8 +47,6 @@ function nameLeo() {
 }
 
 afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
   mocks.user = { hasPin: true };
 });
 
@@ -89,7 +83,6 @@ describe('a Kids profile made from the television’s picker', () => {
     await waitFor(() => expect(screen.getByText('Switzerland')).toBeTruthy());
 
     press(/^Ratings country/);
-    clearPressGuard();
     fireEvent.click(screen.getByRole('radio', { name: 'Germany' }));
     nameLeo();
     pick(/10\+/);

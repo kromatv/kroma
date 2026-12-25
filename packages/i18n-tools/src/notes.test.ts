@@ -1,11 +1,9 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { moduleOf, read, removeSets, setOf } from './fixture.ts';
+import { describe, expect, it } from 'vitest';
+import { moduleOf, read, setOf } from './fixture.ts';
 import { noteFor, readNotes, strayNotes, writeNote } from './notes.ts';
 import { localesOf } from './set.ts';
 import { readSource } from './status.ts';
 import { todo } from './todo.ts';
-
-afterEach(removeSets);
 
 const FILES = {
   'fr/player.json': { 'player.play': 'Lecture', 'player.pause': 'Pause' },

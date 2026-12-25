@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { useEffect, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Badge } from '#ui/components/atoms/badge';
@@ -13,11 +11,9 @@ import { isRule } from './table-rules.fixture';
 const styleHost = createStyleTestHost();
 const { pinDesignWidth } = styleHost;
 
-const { clearPressGuard, render } = createInputTestHost({ wrapper: styleHost.Host });
+const { render } = createInputTestHost({ wrapper: styleHost.Host });
 
 afterEach(() => {
-  cleanup();
-  clearPressGuard();
   pinDesignWidth();
 });
 

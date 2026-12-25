@@ -1,21 +1,13 @@
-// @vitest-environment jsdom
-
 import { type Permission, User } from '@kromatv/client/accounts';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { ConsoleModalHosts } from '#admin/app/console-provider.component';
 import { JobsScreen } from '#admin/features/jobs/jobs.component';
 
 beforeEach(() => windowWidth(1280));
-
-afterEach(() => {
-  cleanup();
-  windowWidth(0);
-  vi.unstubAllGlobals();
-});
 
 const inputHost = createInputTestHost();
 
@@ -122,7 +114,6 @@ function tasks({ jobs = [SCAN, CLEANUP, PROBE], answers = {}, permissions, sessi
 }
 
 function tap(element: Element | undefined) {
-  inputHost.clearPressGuard();
   if (element) {
     fireEvent.click(element);
   }

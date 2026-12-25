@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../cargo', async (importActual) => ({
   ...(await importActual<typeof import('../cargo')>()),
@@ -53,15 +53,6 @@ beforeEach(() => {
   vi.stubEnv('KMOD_TARGET_DIR', '');
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllEnvs();
-  if (dir) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-  dir = '';
 });
 
 describe('checkCommand', () => {

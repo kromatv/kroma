@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const saveAccounts = vi.hoisted(() =>
   vi.fn<(accounts: unknown[]) => Promise<undefined>>(async () => undefined),
@@ -21,10 +21,6 @@ const server = (url: string, over: Partial<ServerEntry> = {}): ServerEntry => ({
   url,
   lastUsedAt: 1,
   ...over,
-});
-
-beforeEach(() => {
-  vi.clearAllMocks();
 });
 
 describe('sameAccount', () => {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { commandKeyLabel, isCommandKey, onAppleHardware, useCommandKey } from './command-key';
 
 const APPLE = true;
@@ -18,11 +18,6 @@ const press = (init: Partial<KeyboardEventInit>) => new KeyboardEvent('keydown',
 function pretendToBe(userAgent: string): void {
   vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(userAgent);
 }
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
 
 describe('commandKeyLabel', () => {
   it('spells the chord as an Apple keyboard prints it', () => {

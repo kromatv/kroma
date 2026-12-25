@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { person } from '#web/shared/lib/providers/page-stage.fixture';
 import { visitRoute } from './-route-stage.fixture';
 import { Route } from './admin';
@@ -20,11 +19,6 @@ const openAs = (permissions: string[]) =>
     at: '/admin',
     auth: { user: person('ana', permissions) },
   });
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
 
 it.each(['users.manage', 'library.manage', 'settings.manage', 'requests.manage'])(
   'opens the console to an account that holds %s',

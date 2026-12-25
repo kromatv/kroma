@@ -1,10 +1,9 @@
-// @vitest-environment jsdom
 import { useRoomPanel } from '@kromatv/app';
 import { film } from '@kromatv/app/test';
 import { heldRoom } from '@kromatv/core/test';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PlayerRoomContext } from '#mobile/player/room/player-room';
 import { EngineRoomPlayer } from '#mobile/player/room/engine-room-player';
 
@@ -30,10 +29,6 @@ const IN_ROOM = { player: new EngineRoomPlayer(), session: null, call: null, see
 function inRoom({ children }: Readonly<{ children: ReactNode }>) {
   return <PlayerRoomContext value={IN_ROOM}>{alone({ children })}</PlayerRoomContext>;
 }
-
-beforeEach(() => {
-  router.replace.mockClear();
-});
 
 describe('OfferRoom', () => {
   it('offers the title playing alone from where the player is, in milliseconds', () => {

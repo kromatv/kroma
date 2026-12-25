@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 
 import { Select, type SelectValueDetails } from './select.component';
 
-const { clearPressGuard, render } = inputHost();
+const { render } = createInputTestHost();
 
 function Statuses({
   picked = ['active'],
@@ -43,7 +41,6 @@ function option(name: string): HTMLElement {
 describe('a <Select> that takes several values', () => {
   it('adds a value to the picks and stays open for the next one', () => {
     render(<Statuses />);
-    clearPressGuard();
 
     fireEvent.click(option('Terminés'));
 
@@ -53,7 +50,6 @@ describe('a <Select> that takes several values', () => {
 
   it('drops a value that is picked a second time', () => {
     render(<Statuses />);
-    clearPressGuard();
 
     fireEvent.click(option('En cours'));
 
@@ -63,7 +59,6 @@ describe('a <Select> that takes several values', () => {
   it('hands its handler the whole list, not only the value that moved', () => {
     const onValueChange = vi.fn();
     render(<Statuses onValueChange={onValueChange} />);
-    clearPressGuard();
 
     fireEvent.click(option('Terminés'));
 
@@ -78,7 +73,6 @@ describe('a <Select> that takes several values', () => {
 
   it('takes the keyboard back from a row a pointer pressed, since the list outlives it', () => {
     render(<Statuses />);
-    clearPressGuard();
     const row = option('Terminés');
 
     row.focus();
@@ -114,7 +108,6 @@ describe('a <Select> that takes several values', () => {
         <Select.Item value="done">Terminés</Select.Item>
       </Select.Root>,
     );
-    clearPressGuard();
 
     fireEvent.click(option('Terminés'));
 
@@ -130,7 +123,6 @@ describe('a <Select> that takes several values', () => {
         <Select.Item value="done">Terminés</Select.Item>
       </Select.Root>,
     );
-    clearPressGuard();
 
     fireEvent.click(option('Terminés'));
 

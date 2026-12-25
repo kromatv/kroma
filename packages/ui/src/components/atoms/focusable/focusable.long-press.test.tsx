@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createInputTestHost } from '#ui/testing-input';
 
@@ -12,11 +10,6 @@ const { render } = createInputTestHost();
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
 });
 
 function hold(ms: number) {

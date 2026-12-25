@@ -1,11 +1,7 @@
-// @vitest-environment jsdom
-
 import { declared } from '@kromatv/ui/testing';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { expect, it } from 'vitest';
 import { EdgeDock } from './edge-dock.component';
-
-afterEach(cleanup);
 
 it('holds what it is given still while the page scrolls under it', () => {
   render(

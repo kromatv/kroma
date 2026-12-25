@@ -9,8 +9,8 @@ import {
 } from '@kromatv/client/subtitles';
 import { fakeClient } from '@kromatv/client/test';
 import type { SubtitleGenRequest } from '@kromatv/ui';
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { useTvSubtitles } from '#tv/features/playback/use-tv-subtitles.hook';
 import { mediaItem } from '#tv/shared/media.fixtures';
 
@@ -71,8 +71,6 @@ async function watch({ caps = async () => ALL, generations = [] }: Server = {}) 
   downloaded.mockClear();
   return { result, downloaded, generate, remove, cancel, setSubtitle };
 }
-
-afterEach(cleanup);
 
 describe('the subtitles a television offers', () => {
   it('are the ones of the film, then the ones made here', async () => {

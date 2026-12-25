@@ -5,7 +5,7 @@ import type { Locale, Translate } from '@kromatv/i18n';
 import { I18nProvider } from '@kromatv/ui';
 import { act, renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const H = vi.hoisted(() => ({
   user: {} as Record<string, string | null> | null,
@@ -151,11 +151,9 @@ const wrapper = ({ children }: { children: ReactNode }) =>
   );
 
 beforeEach(() => {
-  vi.clearAllMocks();
   H.user = {};
   H.updateAccount.mockResolvedValue(undefined);
 });
-afterEach(() => vi.unstubAllGlobals());
 
 describe('what each row is bound to', () => {
   it('locale shows the running one and hands a change back to the app', () => {

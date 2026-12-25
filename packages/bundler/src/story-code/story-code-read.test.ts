@@ -1,26 +1,17 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { readStoryMdxCode, type StoryCodes } from './story-code-read';
 
-let repo = '';
-
 function open(files: Record<string, string>): string {
-  repo = mkdtempSync(join(tmpdir(), 'kroma-story-code-'));
+  const repo = mkdtempSync(join(tmpdir(), 'kroma-story-code-'));
   mkdirSync(join(repo, 'src'), { recursive: true });
   for (const [name, text] of Object.entries(files)) {
     writeFileSync(join(repo, 'src', name), text);
   }
   return repo;
 }
-
-afterEach(() => {
-  if (repo) {
-    rmSync(repo, { recursive: true, force: true });
-  }
-  repo = '';
-});
 
 async function read(files: Record<string, string>): Promise<StoryCodes> {
   const at = open(files);

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -55,8 +54,6 @@ function TwoLinks() {
 }
 
 afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
   vi.resetAllMocks();
 });
 

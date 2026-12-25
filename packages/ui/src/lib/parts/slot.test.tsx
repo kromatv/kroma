@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { fireEvent, render } from '@testing-library/react';
 import { createRef } from 'react';
 import { Pressable, Text, View } from 'react-native';

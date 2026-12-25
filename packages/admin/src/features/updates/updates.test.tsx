@@ -1,10 +1,9 @@
-// @vitest-environment jsdom
 import { KromaApiError } from '@kromatv/client';
 import type { UpdateStatus } from '@kromatv/client/admin';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, type Mock, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, expect, it, type Mock, vi } from 'vitest';
 import { AdminPlatformContext } from '#admin/shared/platform/admin-platform';
 import { stagePlatform } from '#admin/shared/platform/console.fixture';
 import { UpdatesScreen } from '#admin/features/updates/updates.component';
@@ -64,10 +63,7 @@ vi.mock('#admin/features/updates/server-restart-dialog.component', () => ({
 }));
 const inputHost = createInputTestHost();
 const PLATFORM = stagePlatform({});
-afterEach(cleanup);
 beforeEach(() => {
-  vi.clearAllMocks();
-  inputHost.clearPressGuard();
   mocks.allowed = true;
   mocks.failed = false;
   mocks.data = {
@@ -111,7 +107,6 @@ it('requires a restart confirmation before requesting the exact reviewed build',
   expect(mocks.install).not.toHaveBeenCalled();
   const dialog = await screen.findByRole('dialog');
   expect(dialog.textContent).toContain('every active stream will be interrupted');
-  inputHost.clearPressGuard();
   const buttons = screen.getAllByRole('button', { name: 'Update server' });
   const confirm = buttons.at(-1);
   if (!confirm) {

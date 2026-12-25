@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { exitAfter } from './exit-after';
 
 let exit: ReturnType<typeof vi.spyOn>;
@@ -9,8 +9,6 @@ beforeEach(() => {
   exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as () => never);
   vi.spyOn(console, 'error').mockImplementation((...parts) => errors.push(parts.join(' ')));
 });
-
-afterEach(() => vi.restoreAllMocks());
 
 describe('exitAfter', () => {
   it('exits with the code the work answered', async () => {

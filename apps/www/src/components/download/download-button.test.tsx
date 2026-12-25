@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { BuildFile } from '#site/lib/build-file';
 import { DownloadButton } from './download-button.component.tsx';
 
@@ -13,8 +12,6 @@ const file = (over: Partial<BuildFile> = {}): BuildFile => ({
   name: 'KROMA_0.1.38_aarch64.dmg',
   ...over,
 });
-
-afterEach(cleanup);
 
 describe('DownloadButton', () => {
   it('names the real file for a reader who cannot see the pill', () => {

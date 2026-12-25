@@ -1,18 +1,12 @@
-// @vitest-environment jsdom
 import type { Reaction } from '@kromatv/client/playback';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Poster } from './poster.component';
 
 const inputHost = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
-});
 
 function poster(props: { poster?: string | null; caption?: boolean }) {
   return render(
@@ -109,7 +103,6 @@ async function rateable(reaction: Reaction | null) {
 
 async function choose(trigger: string, reaction: string) {
   fireEvent.click(await screen.findByRole('button', { name: trigger }));
-  inputHost.clearPressGuard();
   fireEvent.click(await screen.findByRole('button', { name: reaction }));
 }
 

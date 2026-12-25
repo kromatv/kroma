@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFeaturedTitle } from '#web/features/catalog/browse/use-featured-title.hook';
 import { metadataOf } from '#web/features/catalog/catalog-stage.fixture';
 
@@ -17,10 +17,6 @@ const FILMS = [film('good', 7), film('best', 9), film('fair', 5)];
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 function nextSlide() {

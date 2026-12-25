@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { use, useEffect } from 'react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { deviceByHand } from '#site/lib/device.fixture';
 import { watchByHand } from '#site/lib/watcher.fixture';
 import { SceneRoomContext } from './scene-room.context';
@@ -44,11 +43,6 @@ function comeNear() {
   act(() => watcher.enter());
   return watcher;
 }
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
 
 describe('SceneView', () => {
   it('is a picture on the page the server sends', () => {

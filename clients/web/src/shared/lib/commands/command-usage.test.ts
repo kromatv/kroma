@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { type CommandUsage, readCommandUsage, recordCommandUse, usageBoost } from './command-usage';
 
 const VIEWER = 'viewer';
@@ -8,10 +8,6 @@ const DAY = 24 * 60 * 60 * 1000;
 
 const used = (uses: number, ago: number, queries: Record<string, number> = {}): CommandUsage => ({
   row: { uses, last: NOW - ago, queries },
-});
-
-beforeEach(() => {
-  localStorage.clear();
 });
 
 describe('recordCommandUse', () => {

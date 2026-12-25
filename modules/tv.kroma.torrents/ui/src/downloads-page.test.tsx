@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { Answers } from '@kromatv/module-sdk/testing';
-import { act, cleanup, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { aDownload, IDLE } from './download.fixture';
 import DownloadsPage from './downloads-page.component';
 import { fill, mount, open, press, pressOn } from './module-stage.fixture';
@@ -45,8 +43,6 @@ async function rowAction(name: string) {
 beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
-
-afterEach(cleanup);
 
 describe('the downloads page', () => {
   it('turns away a user who may manage neither requests nor settings', async () => {

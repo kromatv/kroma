@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { MediaItem } from '@kromatv/client/media';
 import { act, render } from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
@@ -194,9 +192,6 @@ vi.doMock('#mobile/player/portrait-playback-strip.component', () => ({
 }));
 vi.doMock('#mobile/player/room/room-offer.component', () => ({
   OfferRoom: ({ children }: { children: ReactNode }) => children,
-}));
-vi.doMock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 
 const { PlayerBody } = await import('./player-body.component');

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 
 vi.mock('#web/shared/lib/connection/api', async (importOriginal) => ({
@@ -34,11 +34,6 @@ const requestedPaths = () =>
 
 beforeEach(() => {
   vi.stubGlobal('fetch', fetched);
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.clearAllMocks();
 });
 
 it('starts the home and the continue row without waiting for either', async () => {

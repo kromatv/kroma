@@ -1,18 +1,12 @@
-// @vitest-environment jsdom
 import { ModuleId, type ModuleConfigForm as Form } from '@kromatv/client/modules';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
 import { ModuleConfigForm } from '#admin/features/modules/module-config-form.component';
 import { ConsoleStage, offlineClient } from '#admin/shared/platform/console.fixture';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = createInputTestHost();
 
 const NOTES = ModuleId.parse('com.example.notes');
 
@@ -40,7 +34,6 @@ function drawn() {
 }
 
 function press(label: string) {
-  clearPressGuard();
   fireEvent.click(screen.getByLabelText(label));
 }
 

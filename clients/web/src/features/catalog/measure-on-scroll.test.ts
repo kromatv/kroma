@@ -17,7 +17,6 @@ beforeEach(() => {
 afterEach(() => {
   stop();
   measure.mockReset();
-  vi.useRealTimers();
 });
 
 describe('measureOnScroll', () => {

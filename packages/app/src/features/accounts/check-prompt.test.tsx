@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { HandoffHandle } from '@kromatv/client/handoff';
 import type { DiscoveredTv, GrantResult } from '@kromatv/core';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CheckPrompt } from './check-prompt.component';
 
 const SALON: DiscoveredTv = {
@@ -24,15 +22,12 @@ function English({ children }: Readonly<{ children?: ReactNode }>) {
 
 const input = createInputTestHost({ wrapper: English });
 
-afterEach(cleanup);
-
 function show(answer: GrantResult = 'granted') {
   const onGrant = vi.fn(async () => answer);
   const onCancel = vi.fn();
   const { container } = input.render(
     <CheckPrompt device={SALON} onGrant={onGrant} onCancel={onCancel} />,
   );
-  input.clearPressGuard();
   return { container, onGrant, onCancel };
 }
 

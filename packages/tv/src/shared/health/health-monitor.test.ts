@@ -1,10 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { startHealthMonitor } from './health-monitor';
 
 const noop = () => undefined;
 
 beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
 
 describe('startHealthMonitor', () => {
   it('flips offline then back online, firing onReconnect once on recovery', async () => {

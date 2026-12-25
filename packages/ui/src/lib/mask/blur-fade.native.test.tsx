@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { FrostBackdropProps } from '#ui/components/atoms/frost';
 import { type KitConfig, KitProvider } from '#ui/configure';
 import { BlurFade, useBlurFades } from './blur-fade.component';
@@ -9,8 +7,6 @@ import { BlurFade, useBlurFades } from './blur-fade.component';
 vi.mock('#ui/lib/mask/gpu-masks', () => ({ GPU_MASKS: true, PAGE_MASKS: true }));
 vi.mock('#ui/lib/mask/stable-masked-view.component', () => import('./native-mask.fixture'));
 vi.mock('react-native-svg', () => import('./native-mask.fixture'));
-
-afterEach(cleanup);
 
 const Blur = ({ tint }: FrostBackdropProps) => <i>{tint}</i>;
 

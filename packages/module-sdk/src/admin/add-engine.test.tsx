@@ -1,22 +1,15 @@
-// @vitest-environment jsdom
-
 import type { EngineField } from '@kromatv/client/modules';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AddEngineHost, useAddEngine } from './add-engine';
 import type { AddEngineOptions } from './add-engine-dialog.component';
 import type { EngineChoice } from './engines.hook';
 
-const { clearPressGuard, renderHook } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { renderHook } = createInputTestHost();
 
 const field = (over: Partial<EngineField> & { key: string }): EngineField => ({
   label: 'field.url',
@@ -53,7 +46,6 @@ function open(
   act(() => {
     answer = root.result.current(options);
   });
-  clearPressGuard();
   return answer;
 }
 
@@ -62,7 +54,6 @@ const fill = (name: string, value: string) => fireEvent.change(entry(name), { ta
 
 // The panel arms the press guard again on every render.
 function click(el: HTMLElement) {
-  clearPressGuard();
   fireEvent.click(el);
 }
 

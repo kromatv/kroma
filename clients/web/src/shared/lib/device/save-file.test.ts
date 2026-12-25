@@ -1,12 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { saveFile } from './save-file';
 
 describe('saveFile', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   it('clicks a link to the blob under the name it was given, then lets the blob go', () => {
     const revoke = vi.fn();
     URL.createObjectURL = vi.fn(() => 'blob:report');

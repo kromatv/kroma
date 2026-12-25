@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { isLinuxDesktopShell } from '#tv/shared/playback/engine';
 import { getGpuRendering, setGpuRendering } from './desktop-gpu';
 
@@ -12,8 +12,6 @@ function desktop(invoke: Invoke = async () => undefined) {
   vi.stubGlobal('__TAURI__', shell(invoke));
   vi.stubGlobal('navigator', { userAgent: LINUX });
 }
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('isLinuxDesktopShell', () => {
   it('is offered on the Linux desktop shell, the only one with the knob', () => {

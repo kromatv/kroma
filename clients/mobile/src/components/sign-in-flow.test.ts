@@ -80,7 +80,6 @@ const revoked = async () => {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
   passProfileBiometricGate.mockResolvedValue(true);
   isBiometricUnlockEnabled.mockResolvedValue(true);
   readPinBehindBiometrics.mockResolvedValue(null);

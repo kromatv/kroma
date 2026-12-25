@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { act, render } from '@testing-library/react';
 import { Activity } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { KitProvider } from '#ui/configure';
 import type { ImageBackend, ImageBackendProps } from '#ui/lib/image/image-backend.hook';
 import { markImageReady, resetImageReady } from '#ui/lib/image/image-ready';
@@ -14,7 +12,6 @@ beforeEach(() => {
   vi.useFakeTimers();
   resetImageReady();
 });
-afterEach(() => vi.useRealTimers());
 
 function mount(props: ImgProps, own: Partial<ImageBackend> = {}) {
   const leaves: ImageBackendProps[] = [];

@@ -1,11 +1,10 @@
-// @vitest-environment jsdom
 import { type ModuleHost, moduleHost } from '@kromatv/module-sdk/testing';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Suspense } from 'react';
 import { Linking } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { RemoteAccessView } from './api.gen';
 import { LICENSED, VIEW } from './plus.fixture';
 import RemotePage from './remote-page.component';
@@ -39,15 +38,6 @@ const save = (section: 'address' | 'tunnel') => {
   const buttons = screen.getAllByRole('button', { name: 'common.save' });
   fireEvent.click(buttons.at(section === 'address' ? 0 : 1) ?? document.body);
 };
-
-beforeEach(() => {
-  inputHost.clearPressGuard();
-});
-
-afterEach(() => {
-  cleanup();
-  history.replaceState(null, '', '/');
-});
 
 function isBefore(first: string, second: string) {
   const order = screen.getByText(first).compareDocumentPosition(screen.getByText(second));

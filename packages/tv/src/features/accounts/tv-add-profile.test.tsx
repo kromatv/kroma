@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Connection } from '#tv/shared/providers/connection';
 import { answering, hasFocus, NAS, openStage, press, remote } from './account-stage.fixture';
 import { TvAddProfile } from './tv-add-profile.component';
@@ -18,13 +16,6 @@ const open = (connection: Partial<Connection> = {}) =>
 beforeEach(() => {
   vi.useFakeTimers();
   answering({});
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  localStorage.clear();
-  sessionStorage.clear();
 });
 
 describe('choosing the server of a new profile', () => {

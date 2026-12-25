@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { echoT } from '@kromatv/module-sdk/testing';
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { Linking } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { aDownload } from './download.fixture';
 import { RowProgressCell, RowSpeedCell, RowTitleCell } from './download-cells.component';
 import { open, pressOn } from './module-stage.fixture';
@@ -18,8 +16,6 @@ const speed = (over: Partial<DownloadView>, { active = false, stat = MOVING } = 
   open(<RowSpeedCell dl={aDownload(over)} active={active} stat={stat} />);
 
 const shown = () => document.body.textContent;
-
-afterEach(cleanup);
 
 describe('the title of a download', () => {
   it('names its release, where it was found and opens the page of the tracker', async () => {

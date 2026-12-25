@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { BuildFile } from '#site/lib/build-file';
 import { BuildRow } from './build-row.component.tsx';
 
@@ -13,8 +12,6 @@ const file = (over: Partial<BuildFile> = {}): BuildFile => ({
   name: 'KROMA-tizen-0.1.39.wgt',
   ...over,
 });
-
-afterEach(cleanup);
 
 describe('BuildRow', () => {
   it('is a native details, so the history is in the prerendered HTML', () => {

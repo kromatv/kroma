@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { seriesCard, showPage } from '#mobile/lib/offline/catalogue.fixture';
 
@@ -40,7 +38,6 @@ function saved(...ids: string[]) {
 }
 
 afterEach(() => {
-  cleanup();
   resetPhone();
 });
 

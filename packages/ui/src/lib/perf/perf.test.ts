@@ -44,7 +44,6 @@ beforeEach(() => {
 afterEach(() => {
   stopPerf();
   resetPerf();
-  vi.unstubAllGlobals();
 });
 
 describe('start / stop', () => {

@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import type { MediaItem, Show, UpNext } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TvClientProvider, TvNavProvider, TvOutlet, useNav } from '#tv/shared/navigation/router';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
@@ -70,13 +68,9 @@ const NEXT = {
 } as unknown as MediaItem;
 
 afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
-  sessionStorage.clear();
   state.listed.clear();
   state.seen.clear();
   state.refused.clear();
-  vi.clearAllMocks();
 });
 
 function Screen({
@@ -98,6 +92,10 @@ function Screen({
       {menu.menu}
     </>
   );
+}
+
+function hold() {
+  fireEvent.click(screen.getByText('hold'));
 }
 
 function mount(title: HeldTitle, unbound = false) {
@@ -127,11 +125,7 @@ function mount(title: HeldTitle, unbound = false) {
       </TvClientProvider>,
     ),
   );
-  const hold = () => {
-    fireEvent.click(screen.getByText('hold'));
-    inputHost.clearPressGuard();
-  };
-  return { hold, forget, upNext, onBack, menu: () => menu, nav: () => nav };
+  return { forget, upNext, onBack, menu: () => menu, nav: () => nav };
 }
 
 const rows = (name: string) =>
@@ -141,7 +135,7 @@ const rows = (name: string) =>
 
 describe('the title menu', () => {
   it('offers a film its play, list, watched, refusal and report rows, named for the film', () => {
-    const { hold } = mount({ kind: 'movie', item: DUNE });
+    mount({ kind: 'movie', item: DUNE });
 
     hold();
 
@@ -159,7 +153,7 @@ describe('the title menu', () => {
     state.listed.add('s1');
     state.seen.add('s1');
     state.refused.add('s1');
-    const { hold } = mount({ kind: 'show', item: SILO });
+    mount({ kind: 'show', item: SILO });
 
     hold();
 
@@ -173,7 +167,7 @@ describe('the title menu', () => {
   });
 
   it('names the episode a series continues with, and starts it', async () => {
-    const { hold, upNext } = mount({ kind: 'show', item: SILO });
+    const { upNext } = mount({ kind: 'show', item: SILO });
     hold();
 
     fireEvent.click(await screen.findByText('Resume S1E2'));
@@ -183,7 +177,7 @@ describe('the title menu', () => {
   });
 
   it('starts a series pressed before the server said where it stands', async () => {
-    const { hold, upNext } = mount({ kind: 'show', item: SILO });
+    const { upNext } = mount({ kind: 'show', item: SILO });
     const answers: ((next: UpNext) => void)[] = [];
     upNext.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
     hold();
@@ -198,7 +192,7 @@ describe('the title menu', () => {
     ['has nothing left to play', async () => null],
     ['does not answer', () => Promise.reject(new Error('unreachable'))],
   ])('starts nothing when the server %s', async (_when, answer) => {
-    const { hold, upNext } = mount({ kind: 'show', item: SILO });
+    const { upNext } = mount({ kind: 'show', item: SILO });
     upNext.mockImplementation(answer);
     hold();
 
@@ -209,7 +203,7 @@ describe('the title menu', () => {
 
   it('starts the film it was opened on', async () => {
     const whole = { ...DUNE, files: [] };
-    const { hold } = mount({ kind: 'movie', item: whole });
+    mount({ kind: 'movie', item: whole });
     hold();
 
     await act(async () => fireEvent.click(screen.getByText('Play')));
@@ -226,7 +220,7 @@ describe('the title menu', () => {
       { kind: 'episode', id: 'e1', title: 'Le Pacte' },
     ],
   ])('reports %s for what it is', (_what, title, params) => {
-    const { hold, nav } = mount(title);
+    const { nav } = mount(title);
     hold();
 
     fireEvent.click(screen.getByText('Report a problem'));
@@ -235,7 +229,7 @@ describe('the title menu', () => {
   });
 
   it('opens the page of a Continue watching film', () => {
-    const { hold } = mount({ kind: 'resume', item: DUNE, progress: 0.3 });
+    mount({ kind: 'resume', item: DUNE, progress: 0.3 });
     hold();
 
     fireEvent.click(screen.getByText('More info'));
@@ -244,7 +238,7 @@ describe('the title menu', () => {
   });
 
   it('resumes a Continue watching tile from its first row', () => {
-    const { hold } = mount({ kind: 'resume', item: DUNE, progress: 0.3 });
+    mount({ kind: 'resume', item: DUNE, progress: 0.3 });
     hold();
 
     fireEvent.click(screen.getByText('Resume'));
@@ -253,7 +247,7 @@ describe('the title menu', () => {
   });
 
   it('toggles the list for the title it was opened on', () => {
-    const { hold } = mount({ kind: 'show', item: SILO });
+    mount({ kind: 'show', item: SILO });
     hold();
 
     fireEvent.click(screen.getByText('Add to my list'));
@@ -262,7 +256,7 @@ describe('the title menu', () => {
   });
 
   it('turns down the title it was opened on', () => {
-    const { hold } = mount({ kind: 'movie', item: DUNE });
+    mount({ kind: 'movie', item: DUNE });
     hold();
 
     fireEvent.click(screen.getByText('Not for me'));
@@ -272,7 +266,7 @@ describe('the title menu', () => {
 
   it('recommends a title turned down again', () => {
     state.refused.add('m1');
-    const { hold } = mount({ kind: 'movie', item: DUNE });
+    mount({ kind: 'movie', item: DUNE });
     hold();
 
     fireEvent.click(screen.getByText('Recommend it again'));
@@ -281,7 +275,7 @@ describe('the title menu', () => {
   });
 
   it('takes a Continue watching episode off the rail, and refreshes the rail after', async () => {
-    const { hold, forget } = mount({ kind: 'resume', item: EPISODE, progress: 0.4 });
+    const { forget } = mount({ kind: 'resume', item: EPISODE, progress: 0.4 });
     hold();
 
     expect(rows('Le Pacte')).toEqual([
@@ -299,7 +293,7 @@ describe('the title menu', () => {
   });
 
   it('offers a Continue watching film more info, and a report like every title', () => {
-    const { hold } = mount({ kind: 'resume', item: DUNE, progress: 0.3 });
+    mount({ kind: 'resume', item: DUNE, progress: 0.3 });
 
     hold();
 
@@ -312,7 +306,7 @@ describe('the title menu', () => {
   });
 
   it('offers an episode its play, its series, watched and report rows', () => {
-    const { hold } = mount({ kind: 'episode', item: EPISODE });
+    mount({ kind: 'episode', item: EPISODE });
 
     hold();
 
@@ -325,7 +319,7 @@ describe('the title menu', () => {
   });
 
   it('opens the series an episode belongs to', () => {
-    const { hold } = mount({ kind: 'episode', item: EPISODE });
+    mount({ kind: 'episode', item: EPISODE });
     hold();
 
     fireEvent.click(screen.getByText('Go to series'));
@@ -334,7 +328,7 @@ describe('the title menu', () => {
   });
 
   it('lets Back through to the menu while it is up, and to the screen once it is not', () => {
-    const { hold, onBack, menu } = mount({ kind: 'movie', item: DUNE });
+    const { onBack, menu } = mount({ kind: 'movie', item: DUNE });
 
     const before = menu().onBack?.();
     hold();
@@ -346,7 +340,7 @@ describe('the title menu', () => {
   });
 
   it('binds no Back on a screen that binds none, so the first screen lets the television leave', () => {
-    const { hold, menu } = mount({ kind: 'movie', item: DUNE }, true);
+    const { menu } = mount({ kind: 'movie', item: DUNE }, true);
 
     const before = menu().onBack;
     hold();

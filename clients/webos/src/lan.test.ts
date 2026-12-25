@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { webOsLan } from './lan';
 
 interface Call {
@@ -28,10 +28,6 @@ function withBus(): { calls: Call[]; answer: () => void } {
     },
   };
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('webOsLan', () => {
   it('is undefined where there is no bus to reach', () => {

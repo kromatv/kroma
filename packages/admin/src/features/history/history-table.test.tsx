@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { PlayEntry } from '@kromatv/client/admin';
 import { ItemId, ShowId } from '@kromatv/client/media';
 import { createStyleTestHost } from '@kromatv/ui/testing';
 
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { HISTORY_COLUMNS } from '#admin/features/history/history-columns';
@@ -26,7 +24,6 @@ const play = (fields: Partial<PlayEntry>): PlayEntry => ({
 });
 
 afterEach(() => {
-  cleanup();
   styleHost.pinDesignWidth();
 });
 

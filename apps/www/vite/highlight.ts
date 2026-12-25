@@ -79,7 +79,7 @@ function joined(words: readonly CodeWord[]): CodeWord[] {
 export async function sourceHighlighter() {
   const highlighter = await createHighlighter({ themes: [THEME], langs: [...LANGUAGES] });
   return (code: string, lang: SourceLanguage): CodeWord[][] =>
-    highlighter.codeToTokensBase(code, { lang, theme: THEME }).map((line) =>
+    highlighter.codeToTokensBase(code, { lang, theme: THEME, tokenizeTimeLimit: 0 }).map((line) =>
       joined(
         line.map(({ content, color }) => ({
           text: content,

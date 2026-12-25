@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TargetId } from '#site/lib/release-targets';
 import type { SiteDownload } from '#site/lib/releases';
 import { m } from '#site/paraglide/messages';
@@ -52,8 +50,6 @@ const more = () => screen.queryByRole('button', { name: m.archive_load_more() })
 beforeEach(() => {
   history.replaceState(null, '', '/download/archive');
 });
-
-afterEach(cleanup);
 
 describe('the archive', () => {
   it('shows the newest builds, and the rest on request', () => {

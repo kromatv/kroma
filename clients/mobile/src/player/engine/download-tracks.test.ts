@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 
 import { act } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   CLIENT,
-  cleanupEngineFixture,
   ITEM,
   open,
   player,
@@ -19,7 +18,6 @@ const french = { id: 'fr', language: 'fr', label: 'French' };
 const english = { id: 'en', language: 'en', label: 'English' };
 
 beforeEach(resetEngineFixture);
-afterEach(cleanupEngineFixture);
 
 describe('the tracks of a download', () => {
   it('lists them once the file is ready, and again when they change', async () => {

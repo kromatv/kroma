@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { LanguageFilterControl } from '@kromatv/core';
 import { typeSpec } from '@kromatv/ui/kit';
 import { declared } from '@kromatv/ui/testing';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { BrowseFilters } from '#tv/features/catalog/browse/browse-filters.component';
 import { openCatalog, pick, walk } from '#tv/features/catalog/catalog-stage.fixture';
 
@@ -35,15 +33,6 @@ const open = (languages: readonly LanguageFilterControl[] = [], genres = GENRES)
   );
   return openCatalog({ screens: { home: Strip } }, (nav) => nav.go('home'));
 };
-
-beforeEach(() => {
-  sessionStorage.clear();
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('the browse filters', () => {
   it('say how many titles a genre holds, so an empty one is visible before you enter it', async () => {

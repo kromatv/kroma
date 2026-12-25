@@ -1,12 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { get, post, send, undeclared } from './relay.fixture';
 import { deny, memoryStore, ping, row } from './test-support';
 
 const CEILING = 4096;
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 function counted() {
   const keys: string[] = [];

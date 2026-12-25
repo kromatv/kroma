@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { type CatalogSet, lockPath, readLock, renderLock, syncSet } from '@kromatv/i18n-tools';
@@ -6,11 +6,8 @@ import { editMessage } from './edit.ts';
 
 type Files = Record<string, Record<string, string>>;
 
-const made: string[] = [];
-
 function setOf(files: Files, over: Partial<CatalogSet> = {}): CatalogSet {
   const dir = mkdtempSync(join(tmpdir(), 'kroma-i18n-devtools-'));
-  made.push(dir);
   const set: CatalogSet = {
     name: 'core',
     dir,
@@ -87,10 +84,4 @@ export function standing(): CatalogSet {
 /** Saves a message of the app in English, where the edit does not say otherwise. */
 export function save(sets: CatalogSet | CatalogSet[], edit: Record<string, unknown>) {
   return editMessage(() => [sets].flat(), { scope: null, locale: 'en', ...edit });
-}
-
-export function removeSets(): void {
-  for (const dir of made.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
-  }
 }

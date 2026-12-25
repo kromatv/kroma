@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { iconPass } from '../bundler/index.ts';
 import { kromaUI } from './index.ts';
 import { KNOWN_COLOR_NAMES, SOURCE_ROOTS } from './tokens.ts';
@@ -17,10 +17,6 @@ function cwd(files: Record<string, string> = {}): string {
   vi.spyOn(process, 'cwd').mockReturnValue(dir);
   return dir;
 }
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe('kromaUI', () => {
   it('is the scan, the icon subset, the tokens, the font preload, the names, the compiler and the refresh, in order', () => {

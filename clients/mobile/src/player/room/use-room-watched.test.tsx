@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { heldRoom } from '@kromatv/core/test';
 import { ItemId } from '@kromatv/client/media';
 import { type Room, RoomId, RoomMember } from '@kromatv/client/together';

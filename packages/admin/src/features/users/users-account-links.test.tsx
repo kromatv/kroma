@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { member } from '#admin/features/users/users.fixture';
 import { AccountLinks } from '#admin/features/users/users-account-links.component';
 
@@ -35,11 +33,7 @@ vi.mock('@kromatv/ui/kit', async (importOriginal) => ({
 
 const inputHost = createInputTestHost();
 
-afterEach(cleanup);
-
 beforeEach(() => {
-  vi.clearAllMocks();
-  inputHost.clearPressGuard();
   api.confirm.mockResolvedValue(true);
   api.clearUserPin.mockResolvedValue(undefined);
   api.resetUser.mockResolvedValue({
@@ -68,7 +62,6 @@ function show(fields: Parameters<typeof member>[0] = {}) {
 }
 
 function press(name: string) {
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name }));
 }
 

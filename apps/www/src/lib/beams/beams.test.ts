@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deviceByHand } from '#site/lib/device.fixture';
 import { shineBeams } from './beams.ts';
 import { fakeGl } from './shader.fixture.ts';
@@ -38,7 +38,6 @@ function nextFrame(now: number) {
 
 beforeEach(() => {
   frames.clear();
-  forget.mockClear();
   deviceByHand();
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
   vi.stubGlobal('devicePixelRatio', 1);
@@ -68,11 +67,6 @@ beforeEach(() => {
       }
     },
   );
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
 });
 
 describe('shineBeams', () => {

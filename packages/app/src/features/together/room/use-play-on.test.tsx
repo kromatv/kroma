@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { DeviceId } from '@kromatv/client';
 import { ItemId } from '@kromatv/client/media';
 import { startedSession } from '@kromatv/core/test';

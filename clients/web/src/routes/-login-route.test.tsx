@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import {
   createMemoryHistory,
   createRootRoute,
@@ -7,7 +5,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -61,10 +59,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
   stored.authed = true;
-  vi.clearAllMocks();
   auth.first = null;
   kids.asked.mockReturnValue(false);
 });

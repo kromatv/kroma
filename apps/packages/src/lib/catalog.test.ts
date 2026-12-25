@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type Catalog, DEFAULT_REPO, loadCatalog } from './catalog';
 import { entry, info } from './entry.fixture';
 import { answerRelease, asset, releaseOf, stubEdgeCache } from './github-releases.fixture';
@@ -43,11 +43,6 @@ const drain = () => {
     settled: () => Promise.all(pending),
   };
 };
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
-});
 
 const STALE = 'https://kroma-packages.cache/2/catalog-stale';
 

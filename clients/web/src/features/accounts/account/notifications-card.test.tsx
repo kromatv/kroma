@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { showPage } from '../accounts-stage.fixture';
 import { NotificationsCard } from './notifications-card.component';
 
@@ -21,11 +20,6 @@ function serve(deliveries: Promise<object[]>) {
       : new Response(null, { status: 404 }),
   );
 }
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
 
 describe('the last pushes sent to the devices of an account', () => {
   it('are listed with the device each one was for', async () => {

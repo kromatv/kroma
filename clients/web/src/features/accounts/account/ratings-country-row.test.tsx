@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import type { RatingsCountry } from '@kromatv/client/accounts';
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { press } from '#web/shared/lib/providers/page-stage.fixture';
 import { showPage } from '../accounts-stage.fixture';
@@ -28,7 +27,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   vi.resetAllMocks();
 });
 

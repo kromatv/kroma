@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { type CastController, ControllerId } from '@kromatv/client/cast';
 import { fakeClient } from '@kromatv/client/test';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { type Connection, ConnectionProvider } from '#tv/shared/providers/connection';
 import { CastRemotes } from '#tv/shared/cast/cast-remotes.component';
 import {
@@ -38,19 +36,9 @@ function show(store: ReturnType<typeof createCastControllerStore>) {
 function openPanel() {
   fireEvent.click(screen.getByLabelText(/^Remotes/));
   // The dialog arms the press guard as it mounts.
-  inputHost.clearPressGuard();
 }
 
 const uplink = vi.fn();
-
-beforeEach(() => {
-  uplink.mockClear();
-});
-
-afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
-});
 
 describe('CastRemotes', () => {
   it('draws nothing while no remote is driving this television', () => {

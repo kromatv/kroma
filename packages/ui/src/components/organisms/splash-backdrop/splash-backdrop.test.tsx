@@ -1,18 +1,10 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { layout, measuring } from '#ui/testing';
 import { SplashBackdrop } from './splash-backdrop.component';
 
 const { fetched } = vi.hoisted(() => ({ fetched: vi.fn(async (_url: string) => true) }));
 vi.mock('#ui/lib/image/prefetch-image', () => ({ prefetchImage: fetched }));
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  fetched.mockClear();
-});
 
 const COVERS = [
   { url: '/api/images/a.webp', caption: 'Alien · 1979', eyebrow: 'Film' },

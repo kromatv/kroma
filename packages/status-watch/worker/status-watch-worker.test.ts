@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ServedFeed } from '../src/feed';
 import type { D1Database } from './d1-keeper';
 import worker from './index';
@@ -17,10 +17,6 @@ function oneRow(): D1Database {
 }
 
 const asked = () => new Request('https://status-edge.kroma.tv/feed.json');
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('the watcher on Cloudflare', () => {
   it('has seen nothing before its clock has run', async () => {

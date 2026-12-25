@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { createCallable } from 'react-call';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ReportPanel } from './report-panel.component';
 import { press } from '#web/shared/lib/providers/page-stage.fixture';
 import { showOnTitlePage, titleServer } from '../title-stage.fixture';
@@ -51,8 +49,6 @@ const chosen = () =>
     .getAllByRole('radio')
     .filter((row) => row.getAttribute('aria-checked') === 'true')
     .map((row) => row.getAttribute('aria-label'));
-
-afterEach(cleanup);
 
 describe('reporting a problem', () => {
   it('names what the report is about, and starts on its information', async () => {

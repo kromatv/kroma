@@ -1,15 +1,14 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Menu } from '#ui/components/organisms/menu';
-import { inputHost, press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { Menubar } from './menubar.component';
 import { barStep } from './menubar-keys';
 
-const { render } = inputHost();
+const { render } = createInputTestHost();
 
 const noop = () => {};
 

@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { LISTED_CERTIFICATE, LISTED_DUIDS } from './listed.fixture';
 import {
   coversSet,
@@ -22,8 +22,6 @@ function kept(name: string, files: readonly string[]): string {
   }
   return directory;
 }
-
-afterAll(() => rmSync(base, { recursive: true, force: true }));
 
 describe('readSamsungProfile', () => {
   it('answers both halves once Samsung has issued both', () => {

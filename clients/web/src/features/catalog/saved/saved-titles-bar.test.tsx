@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { rowHolding, windowWidth } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,7 +18,6 @@ beforeEach(() => {
 
 afterEach(() => {
   [onTab, onFilter, onSort].forEach((picked) => picked.mockReset());
-  windowWidth(0);
 });
 
 const show = (over: Partial<SavedTitlesBarProps> = {}) =>

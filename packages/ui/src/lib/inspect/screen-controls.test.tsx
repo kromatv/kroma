@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { describe, expect, it } from 'vitest';
 import { nameComponent } from '../parts/component-names';
 import { defineControl, useControl } from '../control';

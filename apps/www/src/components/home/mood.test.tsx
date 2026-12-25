@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { filmsByHand } from '#site/components/cinema/films.fixture';
 import type { LiveMoodProps } from '#site/components/mood/live-mood.component';
 import { deviceByHand } from '#site/lib/device.fixture';
@@ -21,12 +20,6 @@ beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
   deviceByHand();
   filmsByHand();
-});
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
 });
 
 describe('Mood', () => {

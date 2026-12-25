@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { useResetWhenOff } from '#tv/shared/switched-off.hook';
-
-afterEach(cleanup);
 
 describe('useResetWhenOff', () => {
   it.each([true, false])('resets nothing at first, on or off (%s)', (on) => {

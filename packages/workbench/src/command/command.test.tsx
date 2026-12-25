@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { CommandPalette, entriesOf, isPage } from './command';
 import type { StoryEntry } from '../discovery/entry';
 import type { Page } from '../page/page';
@@ -35,8 +33,6 @@ const PAGES = [
     content: (() => null) as never,
   },
 ] as unknown as Page[];
-
-afterEach(cleanup);
 
 describe('entriesOf', () => {
   it('lists the articles first, in their own section, and every story after', () => {

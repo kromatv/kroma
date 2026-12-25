@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DAY, NOW, party, service } from '../test-support';
 import { giveBack } from './give-back';
 import { stripeWith } from './stripe';
@@ -13,8 +13,6 @@ import {
   subscription,
   YEAR,
 } from './test-support';
-
-afterEach(() => vi.useRealTimers());
 
 async function paid(differing: Partial<FakeSubscription> = {}) {
   const fake = selling(await service());

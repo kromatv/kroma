@@ -2,7 +2,7 @@
 
 import { moduleHost } from '@kromatv/module-sdk/testing';
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { IDLE } from './download.fixture';
 import type { DownloadsView } from './schemas';
 import { useDownloadsFeed } from './use-downloads-feed.hook';
@@ -28,10 +28,6 @@ async function feed() {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('the queue as it moves', () => {

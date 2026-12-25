@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { pressWhenShown, showPage } from './requests-stage.fixture';
 
 vi.mock('@kromatv/admin', async (importOriginal) => ({
@@ -17,8 +16,6 @@ vi.mock('#web/features/requests/missing/missing-list.component', () => ({
 const { RequestsHubPage } = await import('./requests-hub.component');
 
 const SHOWN = /^what (is due|was asked|is missing)$/;
-
-afterEach(cleanup);
 
 describe('the requests page', () => {
   it.each([

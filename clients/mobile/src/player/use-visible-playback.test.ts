@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import type { VideoPlayer } from 'expo-video';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
   current: 'active',
@@ -25,13 +25,8 @@ import { useVisiblePlayback } from './use-visible-playback.hook';
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.clearAllMocks();
   state.current = 'active';
   state.changed = null;
-});
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
 });
 
 function background() {

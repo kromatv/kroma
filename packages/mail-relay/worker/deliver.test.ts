@@ -1,14 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { failure, printable } from './deliver';
 
 let logged: MockInstance<typeof console.error>;
 
 beforeEach(() => {
   logged = vi.spyOn(console, 'error').mockReturnValue(undefined);
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
 });
 
 const coded = (code: string) => Object.assign(new Error('no'), { code });

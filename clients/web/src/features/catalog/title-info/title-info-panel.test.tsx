@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { createCallable } from 'react-call';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { TitleInfoPanel } from './title-info-panel.component';
 import type { TitleShown } from './title-shown';
 
@@ -44,10 +42,6 @@ vi.mock('#web/shared/lib/providers/web-runtime', () => ({
 }));
 
 const inputHost = createInputTestHost();
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 const NOTHING_WRITTEN = {
   title: null,
@@ -121,7 +115,6 @@ function add(label: string, name: string) {
 }
 
 function press(name: string) {
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name }));
 }
 
@@ -131,7 +124,6 @@ const held = () =>
     .map((remove) => remove.getAttribute('aria-label')?.slice(7));
 
 function save() {
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 }
 
@@ -223,7 +215,6 @@ it('names the title once, under what it edits, beside a close button', async () 
   await screen.findByDisplayValue('Heat');
   expect(screen.getAllByText('heat.1995')).toHaveLength(1);
   expect(screen.getByText('Info')).toBeTruthy();
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
   await closed;
@@ -354,7 +345,6 @@ it('gives a written field back to the .nfo or TMDB with Reset', async () => {
   await screen.findByDisplayValue('Heat');
   const resets = screen.getAllByRole('button', { name: 'Reset' });
   for (const reset of resets) {
-    inputHost.clearPressGuard();
     fireEvent.click(reset);
   }
 
@@ -403,7 +393,6 @@ it('names the title once and closes from its own header', async () => {
 
   await screen.findByDisplayValue('Heat');
   expect(screen.getAllByText('heat.1995')).toHaveLength(1);
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
   await closed;
@@ -430,12 +419,9 @@ it('writes the cast in credit order once a row changes, is added or is removed',
 
   expect(await screen.findByDisplayValue('Al Pacino')).toBeTruthy();
   type("Actor 1's role", ' Vincent Hanna ');
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name: 'Add an actor' }));
   add('Actor 2', 'Robert De Niro');
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name: 'Add an actor' }));
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name: 'Remove actor 3' }));
   save();
 
@@ -472,7 +458,6 @@ it('puts the person picked from TMDB in a cast row, as one name', async () => {
   fireEvent.change(screen.getByRole('combobox', { name: 'Actor 1' }), {
     target: { value: 'Al P' },
   });
-  inputHost.clearPressGuard();
   fireEvent.click(await screen.findByRole('option', { name: /Al Pacino/ }));
 
   expect(screen.getByRole('combobox', { name: 'Actor 1' })).toHaveProperty('value', 'Al Pacino');

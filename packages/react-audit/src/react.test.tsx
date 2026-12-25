@@ -1,11 +1,7 @@
-// @vitest-environment jsdom
-import { cleanup } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { measure } from './react';
 import { formatResult } from './report';
-
-afterEach(cleanup);
 
 function Leaf({ label }: Readonly<{ label: string }>) {
   return <span>{label}</span>;

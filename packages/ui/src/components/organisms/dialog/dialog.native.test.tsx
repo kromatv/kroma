@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { onScreen } from '#ui/testing';
 import { Dialog } from './dialog.component';
 
-const { render } = inputHost();
+const { render } = createInputTestHost();
 
 describe('<Dialog> under Metro resolution', () => {
   it('closes on a press beside the panel on a phone, which has no Back', () => {

@@ -1,13 +1,11 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import { InboundSummary } from '@kromatv/client/network';
 import { KitProvider } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { NetworkInbound } from '#admin/features/network/network-inbound.component';
 
 const api = vi.hoisted(() => ({ inbound: vi.fn() }));
@@ -36,11 +34,6 @@ function answering(rows: unknown[], requests = rows.length) {
   };
   api.inbound.mockImplementation(async () => InboundSummary.parse(summary));
 }
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('the incoming tab', () => {
   it('names a client by its device, with its address and its road', async () => {

@@ -1,10 +1,6 @@
-// @vitest-environment jsdom
-
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { PopcornKromie } from './popcorn-kromie.component';
-
-afterEach(cleanup);
 
 describe('PopcornKromie', () => {
   it('moves, and stands still for the reader who asked for less motion', () => {

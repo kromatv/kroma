@@ -1,12 +1,9 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSearchRequests } from '#tv/shared/search/search-request';
 import type { SearchShellProps } from '#tv/shared/search/search-shell';
 import { addRecentSearch } from '#tv/features/catalog/search-history';
 import {
-  clearPressGuard,
   found,
   known,
   mount,
@@ -27,14 +24,6 @@ const deviceStore = {
 beforeEach(() => {
   cells.clear();
   vi.stubGlobal('localStorage', deviceStore);
-  // The router keeps its stack in sessionStorage in development, so a mount resumes the last one.
-  sessionStorage.clear();
-});
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-  vi.unstubAllGlobals();
 });
 
 describe('TvSearch', () => {

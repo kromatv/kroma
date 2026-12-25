@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { Translate, TVars } from '@kromatv/i18n';
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';

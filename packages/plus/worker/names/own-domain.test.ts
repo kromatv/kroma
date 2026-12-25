@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { domainIn, leadsTo } from './own-domain';
 import { dns } from './test-support';
 
@@ -7,8 +7,6 @@ const HOST = 'max.relay.test';
 
 const label = (length: number) => 'a'.repeat(length);
 const longest = `${[label(61), label(60), label(60), label(58)].join('.')}.example.ch`;
-
-afterEach(() => vi.unstubAllGlobals());
 
 function resolver(answer: () => Promise<Response>) {
   const asked = vi.fn((_input: string, _init: RequestInit) => answer());

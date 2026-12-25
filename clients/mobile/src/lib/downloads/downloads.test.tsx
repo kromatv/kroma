@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import type { PreparedDownload } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { Alert } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { movie } from './media-item.fixture';
 import type { TransferOrder } from './transfer-order';
 
@@ -73,18 +71,11 @@ async function chosen(button: 'offline.downloadNow' | 'offline.smallerLater') {
 const orders = () => server.runTransfer.mock.calls.map(([, order]) => order.size ?? 'full');
 
 beforeEach(() => {
-  localStorage.clear();
   vi.useFakeTimers();
-  vi.clearAllMocks();
   vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   server.offer.mockResolvedValue({ offered: true });
   server.answer.mockResolvedValue({ status: 'waiting', progress: 0.2 });
   server.runTransfer.mockReturnValue(new Promise(() => undefined));
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
 });
 
 describe('the size a title is downloaded in', () => {

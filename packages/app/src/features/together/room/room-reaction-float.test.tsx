@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { UserId } from '@kromatv/client/accounts';
 import type { RoomSession } from '@kromatv/core';
 import { heldRoom, startedSession } from '@kromatv/core/test';

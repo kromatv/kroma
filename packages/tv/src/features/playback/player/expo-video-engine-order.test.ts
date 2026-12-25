@@ -1,5 +1,5 @@
 import { fakeClient } from '@kromatv/client/test';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { bilingual, movie } from '#tv/shared/playback/engine.fixture';
 import type { EngineOptions } from './base-engine';
 import { holdMasterStarts, listenersInto, read, recordedInto } from './engine-journal.fixture';
@@ -74,10 +74,6 @@ function playing(over: Partial<EngineOptions>) {
   read(player.journal);
   return player;
 }
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('ExpoVideoEngine calls while opening', () => {
   it('sets a file up, hands its picture to the surface, then plays it', () => {

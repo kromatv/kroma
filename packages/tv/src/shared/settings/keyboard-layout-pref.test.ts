@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ALL_KEYBOARD_LAYOUTS, KEYBOARD_LAYOUT_LABEL_KEY } from './keyboard-layout-pref';
 
 function fakeStorage(initial: Record<string, string> = {}) {
@@ -9,10 +9,6 @@ function fakeStorage(initial: Record<string, string> = {}) {
     _map: m,
   };
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 async function fresh(storage: unknown) {
   vi.resetModules();

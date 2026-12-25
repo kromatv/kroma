@@ -1,16 +1,12 @@
-// @vitest-environment jsdom
-
 import { type Permission, User } from '@kromatv/client/accounts';
 import type { ElementRow, PipelineElements } from '@kromatv/client/pipeline';
 import { KitProvider, Toaster } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { ConsoleModalHosts } from '#admin/app/console-provider.component';
 import { PipelineScreen } from '#admin/features/pipeline/pipeline.component';
-
-afterEach(cleanup);
 
 const inputHost = createInputTestHost();
 
@@ -116,13 +112,11 @@ function board({ answers = {}, permissions = ['settings.manage'], width = 1200 }
 
 async function pressNow(name: string) {
   const button = await screen.findByRole('button', { name });
-  inputHost.clearPressGuard();
   fireEvent.click(button);
 }
 
 async function reprocessFirstRow() {
   const [first] = await screen.findAllByRole('button', { name: 'Reprocess this' });
-  inputHost.clearPressGuard();
   if (first) {
     fireEvent.click(first);
   }
@@ -295,10 +289,6 @@ describe('pausing the pipeline', () => {
 });
 
 describe('the pipeline on a phone', () => {
-  afterEach(() => {
-    windowWidth(0);
-  });
-
   it('keeps the search, the filter button and the pause on one line', async () => {
     board({ width: 390 });
     await screen.findByText('Dune');

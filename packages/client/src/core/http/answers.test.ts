@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { answersOver } from './answers';
 
 const BASE = 'https://81.2.69.160';
@@ -13,8 +13,6 @@ const silent: Fetch = (_input, init) =>
   new Promise((_, reject) => {
     init?.signal?.addEventListener('abort', () => reject(new DOMException('x', 'AbortError')));
   });
-
-afterEach(() => vi.useRealTimers());
 
 describe('answersOver', () => {
   it('asks the health of the server at that base, past every cache', async () => {

@@ -1,19 +1,11 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { declared, windowWidth } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
 import { ActionRow } from './action-row.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-  windowWidth(0);
-});
+const { render } = createInputTestHost();
 
 function row(): HTMLElement {
   render(

@@ -1,21 +1,14 @@
-// @vitest-environment jsdom
-
 import { signedInUser } from '@kromatv/client/test';
 import type { LibraryTitle } from '@kromatv/client/monitoring';
 import type { CalendarEntry } from '@kromatv/client/requests';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdminTarget } from '#admin/shared/platform/admin-platform';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { LibraryHubScreen } from '#admin/app/library-hub.component';
 import type { LibrarySearch } from '#admin/app/library-search';
 import { airing, mediaRequest, ONE_PENDING } from '#admin/shared/titles/requests.fixture';
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
 
 const inputHost = createInputTestHost();
 
@@ -101,7 +94,6 @@ function hub({ search, titles = [DUNE, SHOGUN], calendar = [] }: Hub = {}) {
 }
 
 function press(element: Element) {
-  inputHost.clearPressGuard();
   fireEvent.click(element);
 }
 
@@ -217,10 +209,6 @@ describe('what is due to land', () => {
 });
 
 describe('the library page on a phone', () => {
-  afterEach(() => {
-    windowWidth(0);
-  });
-
   it('keeps its few tabs in one row', async () => {
     windowWidth(390);
     hub();

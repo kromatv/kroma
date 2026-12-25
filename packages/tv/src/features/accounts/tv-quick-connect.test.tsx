@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { PairingStatus, QuickConnectInit } from '@kromatv/client/accounts';
 import { fakeClient } from '@kromatv/client/test';
 import { onScreen } from '@kromatv/ui/testing';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '#tv/shared/providers/auth';
 import { ConnectionProvider } from '#tv/shared/providers/connection';
 import { connectionWith } from '#tv/shared/providers/connection.fixture';
@@ -101,13 +99,6 @@ async function open(
 }
 
 beforeEach(() => vi.useFakeTimers());
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  localStorage.clear();
-  sessionStorage.clear();
-});
 
 describe('TvQuickConnect', () => {
   it('shows a pairing code on a server that has an account', async () => {

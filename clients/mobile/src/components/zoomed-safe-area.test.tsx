@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { Text } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native-safe-area-context', async () => {
   const { createContext, use } = await import('react');
@@ -20,8 +18,6 @@ vi.mock('react-native-safe-area-context', async () => {
 const { useSafeAreaFrame, useSafeAreaInsets } = await import('react-native-safe-area-context');
 const { WindowZoom } = await import('@kromatv/ui/kit');
 const { ZoomedSafeArea } = await import('./zoomed-safe-area.component');
-
-afterEach(cleanup);
 
 function Probe() {
   const { top, bottom } = useSafeAreaInsets();

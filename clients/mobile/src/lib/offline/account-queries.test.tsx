@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OfflineOwner } from './account-folder';
@@ -21,7 +19,6 @@ const ANNAS_LOG = 'file:///docs/kroma-offline/https_kroma_test-anna/queries.log'
 
 afterEach(() => {
   disk.files.clear();
-  vi.clearAllMocks();
 });
 
 describe('one query cache per signed-in account', () => {

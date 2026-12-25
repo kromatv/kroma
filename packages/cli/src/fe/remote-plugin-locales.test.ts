@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { put } from '../module-files.fixture';
 import { kromaRemote } from './remote-plugin';
 
@@ -9,17 +9,8 @@ interface ManifestHooks {
   transform: (code: string, id: string) => { code: string; map: null } | null;
 }
 
-const dirs: string[] = [];
-
-afterEach(() => {
-  for (const dir of dirs.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
 function injected(files: Record<string, object>): string {
   const dir = mkdtempSync(join(tmpdir(), 'kroma-remote-locales-'));
-  dirs.push(dir);
   for (const [path, content] of Object.entries(files)) {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     put(join(dir, path), content);

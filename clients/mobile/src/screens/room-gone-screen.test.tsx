@@ -1,10 +1,9 @@
-// @vitest-environment jsdom
 import { heldRoom } from '@kromatv/core/test';
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 interface Entered {
   data: unknown;
@@ -38,9 +37,6 @@ vi.mock('#mobile/components/ui', async () => ({
   ...(await import('#mobile/components/ui/states.component')),
   Screen: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/offline/offline', () => ({
   useServerReachable: () => true,
@@ -60,11 +56,8 @@ function opened() {
 }
 
 beforeEach(() => {
-  route.replace.mockClear();
   route.entered = pending();
 });
-
-afterEach(cleanup);
 
 describe("an invitation's link", () => {
   it('enters the room its link names', () => {

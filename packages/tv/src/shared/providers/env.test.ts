@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { computeEnv } from './env';
 
 function stubUa(userAgent: string) {
@@ -7,10 +7,6 @@ function stubUa(userAgent: string) {
 }
 
 const DESKTOP_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/126.0';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('computeEnv physicalKeyboard', () => {
   it('is off for a Tizen build running on a real Tizen TV', () => {

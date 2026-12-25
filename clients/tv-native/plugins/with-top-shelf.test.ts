@@ -1,9 +1,9 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ExportedConfig, Mod, XcodeProject } from 'expo/config-plugins';
 import { IOSConfig } from 'expo/config-plugins';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import withTopShelf from './with-top-shelf';
 
@@ -17,11 +17,9 @@ const KROMA: ExportedConfig = {
 };
 const Configuration = z.object({ buildSettings: z.record(z.string(), z.unknown()) });
 const Target = z.object({ name: z.string() });
-const roots: string[] = [];
 
 function generated(project = APP): string {
   const root = mkdtempSync(join(tmpdir(), 'kroma-shelf-'));
-  roots.push(root);
   mkdirSync(join(root, 'ios', 'KROMA.xcodeproj'), { recursive: true });
   writeFileSync(join(root, 'ios', 'KROMA.xcodeproj', 'project.pbxproj'), project);
   return root;
@@ -67,12 +65,6 @@ function settingsOf(project: XcodeProject, product: string): Record<string, unkn
 
 const shelfFile = (root: string, name: string): string =>
   readFileSync(join(root, 'ios', SHELF, name), 'utf8');
-
-afterEach(() => {
-  for (const root of roots.splice(0)) {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
 
 describe('the Top Shelf Expo plugin', () => {
   it('adds the shelf beside the app, for the tvOS the app is built for', async () => {

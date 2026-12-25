@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import type { PlayEntry } from '@kromatv/client/admin';
 import { ItemId, ShowId } from '@kromatv/client/media';
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   type HistoryColumn,
   HISTORY_COLUMNS,
@@ -11,8 +9,6 @@ import {
 } from '#admin/features/history/history-columns';
 import { HistoryList } from '#admin/features/history/history-list.component';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
-
-afterEach(cleanup);
 
 const EPISODE = {
   kind: 'episode',

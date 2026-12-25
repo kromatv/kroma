@@ -1,26 +1,17 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { outputName, render, renderTree } from './render';
 
-let dir = '';
-
 function template(): string {
-  dir = mkdtempSync(join(tmpdir(), 'kroma-render-'));
+  const dir = mkdtempSync(join(tmpdir(), 'kroma-render-'));
   mkdirSync(join(dir, 'src'), { recursive: true });
   writeFileSync(join(dir, '_gitignore'), 'dist\n');
   writeFileSync(join(dir, 'README.md'), '# __NAME__\n\n__DESCRIPTION__\n');
   writeFileSync(join(dir, 'src', '__PAGE__.tsx'), 'export function __PAGE__() {}\n');
   return dir;
 }
-
-afterEach(() => {
-  if (dir) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-  dir = '';
-});
 
 describe('render', () => {
   it('replaces every placeholder it has a value for', () => {
@@ -59,6 +50,5 @@ describe('renderTree', () => {
     expect(readFileSync(join(target, 'src', 'NotesPage.tsx'), 'utf8')).toBe(
       'export function NotesPage() {}\n',
     );
-    rmSync(target, { recursive: true, force: true });
   });
 });

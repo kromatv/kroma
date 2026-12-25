@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import type { RuledTitle } from '@kromatv/client/admin';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({ search: vi.fn(), onRule: vi.fn() }));
 
@@ -17,7 +15,7 @@ vi.mock('@kromatv/module-sdk', async (importOriginal) => ({
 
 import { TitleRules } from './title-rules.component';
 
-const { render, clearPressGuard } = createInputTestHost();
+const { render } = createInputTestHost();
 
 const RULED: RuledTitle[] = [
   { id: 'm1', name: 'Alien', kind: 'movie', rule: 'block' },
@@ -44,7 +42,6 @@ function show(titles: readonly RuledTitle[], onRule?: typeof api.onRule) {
 }
 
 function press(name: string) {
-  clearPressGuard();
   const last = screen.getAllByRole('button', { name }).at(-1);
   if (last) {
     fireEvent.click(last);
@@ -53,11 +50,6 @@ function press(name: string) {
 
 beforeEach(() => {
   api.search.mockResolvedValue({ results: HITS });
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe("a profile's blocked and allowed titles", () => {

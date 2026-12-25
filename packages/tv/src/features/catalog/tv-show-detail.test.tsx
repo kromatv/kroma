@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { ShowDetail, UpNext } from '@kromatv/client/media';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mediaItem, metadata, show } from '#tv/shared/media.fixtures';
 import {
   catalogClient,
@@ -75,14 +73,8 @@ function open({ detail = async () => DETAIL, upNext = async () => null }: Answer
   );
 }
 
-beforeEach(() => {
-  sessionStorage.clear();
-});
-
 afterEach(() => {
-  cleanup();
   marks.watched.clear();
-  vi.clearAllMocks();
 });
 
 describe('a series page under a remote', () => {

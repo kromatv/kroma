@@ -1,10 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BrowserPeer, callBrowser, only } from './browser-call.fixture';
 import { browserCallMedia } from './browser-call-media';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('browserCallMedia', () => {
   it('gives a browser with no peer connections no call', () => {

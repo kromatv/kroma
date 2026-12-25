@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DownloadStatsEvent, DownloadStatsView, SpeedSample } from './schemas';
 import { useLiveStats } from './use-live-stats.hook';
 
@@ -44,8 +44,6 @@ describe('useLiveStats', () => {
     vi.useFakeTimers();
     vi.setSystemTime(1_000);
   });
-
-  afterEach(() => vi.useRealTimers());
 
   it('reads exactly as the poll did until a frame arrives', () => {
     const view = polled([sample(500)]);

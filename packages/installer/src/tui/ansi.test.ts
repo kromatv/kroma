@@ -12,7 +12,6 @@ async function styledOn(isTTY: boolean, noColor?: string): Promise<typeof style>
 
 afterEach(() => {
   Object.defineProperty(process.stdout, 'isTTY', { value: wasTTY, configurable: true });
-  vi.unstubAllEnvs();
 });
 
 describe('style', () => {

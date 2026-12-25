@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { ModuleId, type StoreBundleInspection } from '@kromatv/client/modules';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, declared, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = await vi.hoisted(async () => {
   const { moduleApiMock } = await import('#admin/features/modules/module-store.fixture');
@@ -107,7 +105,6 @@ function show({
 }
 
 function press(element: Element) {
-  inputHost.clearPressGuard();
   fireEvent.click(element);
 }
 
@@ -123,11 +120,6 @@ async function tab(name: RegExp) {
 
 beforeEach(() => {
   windowWidth(1200);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe('the modules page', () => {
@@ -147,10 +139,6 @@ describe('the modules page', () => {
 });
 
 describe('the modules page on a phone', () => {
-  afterEach(() => {
-    windowWidth(0);
-  });
-
   it('keeps the registries and the upload in one menu at the end of the tab row', async () => {
     windowWidth(390);
     show();
@@ -171,10 +159,6 @@ async function onPhone(ask: Parameters<typeof show>[0] = {}) {
 }
 
 describe('the catalog on a phone', () => {
-  afterEach(() => {
-    windowWidth(0);
-  });
-
   it('says what stands in the way, and names a source that is not the official one', async () => {
     await onPhone();
 
@@ -221,10 +205,6 @@ describe('the catalog on a phone', () => {
 });
 
 describe('the installed modules on a phone', () => {
-  afterEach(() => {
-    windowWidth(0);
-  });
-
   it('are rows that open their page, each with its switch beside it', async () => {
     windowWidth(390);
     show();

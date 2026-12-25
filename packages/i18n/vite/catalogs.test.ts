@@ -2,14 +2,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { type CatalogsOptions, catalogs, TYPES_FILE } from './index.ts';
-
-const dirs: string[] = [];
 
 function folder(files: Record<string, object>): string {
   const dir = mkdtempSync(join(tmpdir(), 'kroma-catalogs-'));
-  dirs.push(dir);
   for (const [path, content] of Object.entries(files)) {
     const full = join(dir, path);
     mkdirSync(join(full, '..'), { recursive: true });
@@ -17,12 +14,6 @@ function folder(files: Record<string, object>): string {
   }
   return dir;
 }
-
-afterEach(() => {
-  for (const dir of dirs.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
 
 const TWO = {
   'i18n.json': { source: 'fr' },

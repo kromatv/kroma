@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import { Notification } from '@kromatv/client/notifications';
 import { I18nProvider } from '@kromatv/ui';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode, Ref } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const server = vi.hoisted(() => ({
   markRead: vi.fn(async () => undefined),
@@ -42,10 +40,6 @@ vi.mock('react-native-gesture-handler/ReanimatedSwipeable', async () => {
   }
   return { default: Swipeable };
 });
-vi.mock(
-  'react-native-reanimated',
-  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
-);
 vi.mock('./hold-menu/hold-menu.component', () => ({
   HoldMenu: ({
     name,
@@ -98,11 +92,6 @@ const ROW = Notification.parse({
 
 beforeEach(() => {
   vi.spyOn(Date, 'now').mockReturnValue(NOW);
-});
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-  vi.restoreAllMocks();
 });
 
 type Shelf = Partial<{ canArchive: boolean; archived: boolean }>;

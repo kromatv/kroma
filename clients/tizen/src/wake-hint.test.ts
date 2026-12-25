@@ -1,9 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { tizenWakeHint } from './wake-hint';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 function network(ipAddress: string) {
   return {

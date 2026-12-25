@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdtemp, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -20,7 +20,6 @@ const IPK = 'KROMA-webos-0.1.40.ipk';
 const REMOTE = `/media/developer/temp/${IPK}`;
 const PACKAGE = ipkBytes({ payload: randomBytes(150_000) });
 
-let scratch: string;
 let ipk: string;
 let keys: string;
 let tv: FakeTv | null = null;
@@ -57,7 +56,7 @@ beforeAll(() => {
 });
 
 beforeEach(async () => {
-  scratch = await mkdtemp(join(tmpdir(), 'kroma-webos-'));
+  const scratch = await mkdtemp(join(tmpdir(), 'kroma-webos-'));
   ipk = join(scratch, IPK);
   keys = join(scratch, 'keys');
   logged = [];
@@ -67,7 +66,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await tv?.close();
   tv = null;
-  await rm(scratch, { recursive: true, force: true });
 });
 
 describe('installWebos', () => {

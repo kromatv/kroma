@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Lookup } from '#mobile/lib/offline/answer';
@@ -37,10 +35,7 @@ function lookup(over: Partial<Lookup> = {}): Lookup {
 }
 
 afterEach(() => {
-  cleanup();
   app.reachable = true;
-  app.recheck.mockClear();
-  app.push.mockClear();
 });
 
 describe('a page whose lookup has not answered', () => {

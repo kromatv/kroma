@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { ItemId } from '@kromatv/client/media';
 import { createQueryClient } from '@kromatv/client/query';
 import { Room } from '@kromatv/client/together';

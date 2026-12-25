@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { askName, type Cloudflare, cloudflare, dns, ZONE } from '../names/test-support';
 import { NOW, type Party } from '../test-support';
 import { type Operated, operated, textOf } from './test-support';
@@ -13,8 +13,6 @@ beforeEach(async () => {
   desk = await operated();
   zone = cloudflare(desk.plus);
 });
-
-afterEach(() => vi.useRealTimers());
 
 async function choose(server: Party, name: string) {
   const response = await desk.plus.ask(server, { act: 'name', name });

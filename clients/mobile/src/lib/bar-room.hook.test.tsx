@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { KitProvider } from '@kromatv/ui/kit';
 import { renderHook } from '@testing-library/react';
 import { HeaderHeightContext, HeaderShownContext } from 'expo-router/react-navigation';

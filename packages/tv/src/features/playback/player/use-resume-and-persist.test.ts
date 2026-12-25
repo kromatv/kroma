@@ -2,8 +2,8 @@
 
 import type { KromaClient } from '@kromatv/client';
 import { fakeClient } from '@kromatv/client/test';
-import { cleanup, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type PersistPort,
   useResumeAndPersist,
@@ -36,13 +36,6 @@ function watch(port: PersistPort, client = person()) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  save.mockClear();
-  markWatched.mockClear();
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
 });
 
 describe('where a person is in a film', () => {

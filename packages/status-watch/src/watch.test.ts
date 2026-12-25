@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { firstFeed } from './advance';
 import { goRound } from './ask/go-round';
 import { SERVICES } from './services';
@@ -10,10 +10,6 @@ const well = () => goRound(() => Promise.resolve(null));
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW * 1000 + 900, toFake: ['Date'] });
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('one round', () => {

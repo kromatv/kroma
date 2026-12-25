@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { MediaCard, Show } from '@kromatv/client/media';
 import { screen } from '@testing-library/react';
 import { expect, describe, it } from 'vitest';

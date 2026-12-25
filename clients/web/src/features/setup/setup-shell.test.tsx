@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { SetupStep } from '#web/features/setup/setup-steps';
 
 vi.mock('#web/features/setup/use-wall-posters.hook', () => ({
@@ -11,8 +9,6 @@ vi.mock('#web/features/setup/use-wall-posters.hook', () => ({
 vi.mock('#web/shared/ui/posters/poster-wall.component', () => ({ PosterWall: () => null }));
 
 import { SetupShell } from './setup-shell.component';
-
-afterEach(cleanup);
 
 function show(step: SetupStep) {
   return render(

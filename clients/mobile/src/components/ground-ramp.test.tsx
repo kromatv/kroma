@@ -1,12 +1,8 @@
-// @vitest-environment jsdom
-
 import { declared } from '@kromatv/ui/testing';
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { GroundRamp } from './ground-ramp.component';
-
-afterEach(cleanup);
 
 function ramp(props: Partial<ComponentProps<typeof GroundRamp>> = {}) {
   const { container } = render(<GroundRamp from={1} to={0} {...props} />);

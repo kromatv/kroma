@@ -1,10 +1,6 @@
-// @vitest-environment jsdom
-
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { PlaybackOwnerProvider, usePlaybackOwner } from './playback-owner';
-
-afterEach(cleanup);
 
 function Owner({ stop }: Readonly<{ stop(): void }>) {
   usePlaybackOwner(stop);

@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { MediaItem, ProgressEntry } from '@kromatv/client/media';
 import { mediaItem, metadata } from '@kromatv/client/test';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MenuTitle } from '#mobile/components/title-menu/quick-actions.hook';
 import type { PhoneTitleMenuProps } from '#mobile/components/title-menu/title-menu-props';
@@ -27,7 +25,6 @@ vi.mock('./fade-image.component', () => ({ FadeImage: () => null }));
 const { EpisodeRow } = await import('./show-episodes.component');
 
 afterEach(() => {
-  cleanup();
   held.titles.length = 0;
   play.mockReset();
 });

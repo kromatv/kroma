@@ -1,16 +1,10 @@
-// @vitest-environment jsdom
 import type { MediaItem } from '@kromatv/client/media';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { type PlayerDock, usePlayerDock, usePlayerSlot } from '#tv/shared/playback/player-dock';
 import { type TvNav, TvNavProvider, TvOutlet, useNav } from '#tv/shared/navigation/router';
 import { inFront, stubScreens } from '#tv/shared/navigation/router.fixtures';
-
-afterEach(() => {
-  cleanup();
-  sessionStorage.clear();
-});
 
 const film = (id: string) => ({ id, title: id }) as unknown as MediaItem;
 

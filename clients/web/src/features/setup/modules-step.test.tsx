@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { StoreCatalog } from '@kromatv/client/modules';
 import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

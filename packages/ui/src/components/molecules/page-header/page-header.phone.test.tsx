@@ -1,19 +1,11 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { rowHolding, windowWidth } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
 import { PageHeader, type PageHeaderActionProps } from './page-header.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-  windowWidth(0);
-});
+const { render } = createInputTestHost();
 
 function libraries(add: () => void, action: Partial<PageHeaderActionProps> = {}) {
   render(

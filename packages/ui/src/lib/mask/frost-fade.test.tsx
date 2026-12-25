@@ -1,11 +1,7 @@
-// @vitest-environment jsdom
-
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { type KitConfig, KitProvider } from '#ui/configure';
 import { FrostFade } from './frost-fade.component';
-
-afterEach(cleanup);
 
 function bandOf(inset: number, config: KitConfig = {}) {
   const { container } = render(

@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';

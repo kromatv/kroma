@@ -1,15 +1,11 @@
-// @vitest-environment jsdom
-
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { LinkRows } from './link-rows.component';
 
 vi.mock('#site/lib/i18n', () => ({
   useLang: () => 'fr',
   localizePath: (path: string, lang: string) => `/${lang}${path}`,
 }));
-
-afterEach(cleanup);
 
 describe('LinkRows', () => {
   it('keeps the language of a page and opens another site in its own tab', () => {

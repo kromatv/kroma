@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { Animated, Text, View } from 'react-native';
@@ -17,8 +15,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
   vi.doUnmock('#ui/lib/mask/gpu-masks');
   vi.doUnmock('#ui/lib/mask/stable-masked-view.component');
   vi.doUnmock('react-native-svg');

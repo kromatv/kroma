@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { render } from '@testing-library/react';
 import { StyleSheet, Text } from 'react-native';
 import { describe, expect, it } from 'vitest';

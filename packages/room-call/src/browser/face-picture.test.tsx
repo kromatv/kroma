@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { onScreen } from '@kromatv/ui/testing';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';

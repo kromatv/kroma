@@ -1,10 +1,6 @@
 import { StyleSheet, type ViewStyle } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { splitBoxLayers } from './box-layers';
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe('splitBoxLayers', () => {
   it('sends the props the parent lays out to the box and the rest to the face', () => {

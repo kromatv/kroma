@@ -1,15 +1,11 @@
-// @vitest-environment jsdom
-
 import type { RequestStatus } from '@kromatv/client/requests';
 import { I18nProvider } from '@kromatv/ui';
 import { declared } from '@kromatv/ui/testing';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { AccessibilityInfo } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RequestStatusChip } from '#admin/features/requests/request-status-chip.component';
-
-afterEach(cleanup);
 
 const LABELS: readonly [RequestStatus, string][] = [
   ['pending', 'Pending'],

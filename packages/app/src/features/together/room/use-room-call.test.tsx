@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { UserId } from '@kromatv/client/accounts';
 import { createQueryClient } from '@kromatv/client/query';
 import type { CallMedia, RoomCall, RoomSession } from '@kromatv/core';

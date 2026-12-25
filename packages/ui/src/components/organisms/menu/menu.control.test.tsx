@@ -1,13 +1,11 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { act, snapshot } from '#ui/lib/inspect';
 import { onScreen } from '#ui/testing';
 import { Menu, type MenuRootProps } from './menu.component';
 
-const { render } = inputHost();
+const { render } = createInputTestHost();
 
 function Actions(props: Readonly<Omit<MenuRootProps, 'children'>>) {
   return (

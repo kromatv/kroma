@@ -1,5 +1,5 @@
 import type { Translate } from '@kromatv/i18n';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { gapFacts } from './gap-facts';
 
 const t: Translate = (key: string, vars?: Record<string, unknown>) =>
@@ -11,10 +11,6 @@ const LISTED = { episode: 9, title: 'The Wedding', airDate: '2031-03-14' };
 
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2031, 2, 11) });
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 it('says when an episode airs, from today and by its date', () => {

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { ModuleId } from '@kromatv/client/modules';
 import { recordingClient } from '@kromatv/client/test';
 import { ModuleScope, useModuleApi } from '@kromatv/module-sdk';

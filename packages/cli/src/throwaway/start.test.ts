@@ -1,12 +1,11 @@
-import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type FakeChild, fakeIo } from './io.fixture';
 import { type Address, startThrowaway } from './start';
 
 const work = mkdtempSync(join(tmpdir(), 'kroma-start-'));
-afterAll(() => rmSync(work, { recursive: true, force: true }));
 
 const LOCAL: Address = { url: 'http://127.0.0.1:4040', host: '127.0.0.1', port: 4040 };
 const BINARY = { kind: 'binary', path: '/opt/kroma-server', repo: null } as const;

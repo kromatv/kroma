@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { choiceItem, type SettingsEntry, toggleItem } from '#tv/shared/settings/items';
 import { reactivePref, useStoredPref } from '#tv/shared/settings/store';
 import { SettingsRows } from './settings-rows.component';
@@ -21,10 +19,7 @@ function show(items: readonly SettingsEntry[]) {
   );
 }
 
-afterEach(cleanup);
 // The press guard is module state, so it outlives a test.
-afterEach(() => inputHost.clearPressGuard());
-
 const perfHudToggle = (id: string, available: boolean) =>
   toggleItem({
     id,
@@ -93,7 +88,6 @@ describe('SettingsRows', () => {
     expect(screen.getByText('Swedish')).toBeTruthy();
 
     // The dialog's press guard would swallow this press.
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByRole('option', { name: 'Swedish' }));
     expect(set).toHaveBeenCalledWith('sv');
   });

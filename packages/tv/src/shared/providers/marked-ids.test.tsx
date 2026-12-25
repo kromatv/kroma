@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import type { KromaClient } from '@kromatv/client';
 import { ItemId, type SubjectId } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMarkedIds } from '#tv/shared/providers/marked-ids';
 
 const session = vi.hoisted((): { client: KromaClient | null; user: { id: string } | null } => ({
@@ -46,10 +44,7 @@ beforeEach(() => {
   held = [];
   session.client = fakeClient({});
   session.user = { id: 'u1' };
-  vi.clearAllMocks();
 });
-
-afterEach(cleanup);
 
 describe('the marks a viewer puts on titles', () => {
   it('are the ones the server holds for them', async () => {

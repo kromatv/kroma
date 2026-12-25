@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import type { Answers } from '@kromatv/module-sdk/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { Automation, Placed } from './api.gen';
 import LightsPage from './lights-page.component';
 import { click, onStage } from './stage.fixture';
@@ -28,8 +27,6 @@ const renderPage = (answers: Answers) =>
   });
 
 const press = (name: string) => click(screen.getByRole('button', { name }));
-
-afterEach(cleanup);
 
 describe('LightsPage', () => {
   it('says no television has played anything yet', async () => {

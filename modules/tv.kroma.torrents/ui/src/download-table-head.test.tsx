@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { Table } from '@kromatv/ui/kit';
 import { createStyleTestHost } from '@kromatv/ui/testing';

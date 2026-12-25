@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { settle } from '../together.fixture';
 import { ANA, FakeVoice } from './call.fixture';
 import { CallLinks } from './call-links';
@@ -15,10 +15,6 @@ function links() {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('CallLinks', () => {

@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { cleanup, render } from '@testing-library/react';
 import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';

@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { Answers } from '@kromatv/module-sdk/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { aRelease, INSPECTED_EPISODE } from './manual-grab.fixture';
 import { SourceStep } from './manual-grab-source.component';
 import { fill, open, press, settle } from './module-stage.fixture';
@@ -60,8 +58,6 @@ async function drop(file: File) {
 
 const disabled = (name: string) =>
   screen.getByRole('button', { name }).getAttribute('aria-disabled') === 'true';
-
-afterEach(cleanup);
 
 describe('a release picked from the search', () => {
   it.each([

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import type { Permission } from '@kromatv/client/accounts';
 import type { ModuleNav } from '@kromatv/module-sdk';
-import { cleanup, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CommandDef } from '#web/shared/lib/commands/command-menu';
 import { NAV_GROUPS } from '@kromatv/admin';
 import { useAdminCommands } from './use-admin-commands.hook';
@@ -79,10 +79,7 @@ beforeEach(() => {
   mocks.updates = undefined;
   mocks.query = '';
   mocks.client = {};
-  vi.clearAllMocks();
 });
-
-afterEach(cleanup);
 
 describe('the console in the command menu', () => {
   it('lists every page of the navigation for a viewer who may use them all', () => {

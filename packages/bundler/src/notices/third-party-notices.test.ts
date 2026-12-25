@@ -76,8 +76,6 @@ function build(options: ThirdPartyNoticesOptions, root: string, module: string):
 }
 
 afterEach(() => {
-  vi.unstubAllEnvs();
-  vi.restoreAllMocks();
   cargo.notices.mockReset();
 });
 

@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { type SearchHit, TmdbCredit } from '@kromatv/client/media';
 import { mediaItem, mediaShow } from '@kromatv/client/test';
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { PhoneTitleMenuProps } from '#mobile/components/title-menu/title-menu-props';
 
 interface GridProps {
@@ -18,9 +16,6 @@ vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
   TitleMenu: ({ children }: Readonly<PhoneTitleMenuProps>) => children(undefined),
 }));
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
 vi.mock('@kromatv/app', () => ({
   posterWidth: () => 120,
   PersonProfile: ({ name, titleCount }: { name: string; titleCount: number }) => (
@@ -58,8 +53,6 @@ vi.mock('#mobile/lib/session', () => ({
 }));
 
 const { PersonFilmography } = await import('./person-filmography.component');
-
-afterEach(cleanup);
 
 const DUNE: SearchHit = { type: 'movie', item: mediaItem('itm_dune', { title: 'Dune' }) };
 

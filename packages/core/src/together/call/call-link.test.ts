@@ -1,5 +1,5 @@
 import type { Signal } from '@kromatv/client/together';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { scheduleTimeout } from '../timing';
 import { FakeConnection, FakeVoice } from './call.fixture';
 import { CallLink } from './call-link';
@@ -29,10 +29,6 @@ async function upWith(answer: string) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('its setup', () => {

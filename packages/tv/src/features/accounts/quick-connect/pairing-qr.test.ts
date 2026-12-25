@@ -1,7 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { connectUrl, pairingQr } from './pairing-qr';
-
-afterEach(() => vi.restoreAllMocks());
 
 describe('connectUrl', () => {
   it("opens the server's own page with the code filled in", () => {

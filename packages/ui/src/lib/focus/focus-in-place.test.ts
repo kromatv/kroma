@@ -1,11 +1,7 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { focusInPlace, readsPreventScroll } from './focus-in-place';
-
-afterEach(() => {
-  document.body.replaceChildren();
-});
 
 function scrolled(top: number, left: number) {
   const box = document.createElement('div');

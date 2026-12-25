@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { ItemId, type MediaItem, ShowId } from '@kromatv/client/media';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';

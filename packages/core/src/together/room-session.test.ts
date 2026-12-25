@@ -1,6 +1,6 @@
 import { KromaApiError } from '@kromatv/client';
 import { Watcher } from '@kromatv/client/together';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RoomSession } from './room-session';
 import { joined, ME, pausedAt, playingAt, roomFrame, socket } from './room-session.fixture';
 import { room, settle } from './together.fixture';
@@ -28,10 +28,6 @@ const gone = () => new KromaApiError(404, 'room not found');
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(0);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('RoomSession hearing the room', () => {

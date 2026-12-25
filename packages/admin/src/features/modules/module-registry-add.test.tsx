@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import type { StoreRegistryPreview } from '@kromatv/client/modules';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
 
 const store = vi.hoisted(() => ({ previewRegistry: vi.fn() }));
 
@@ -22,11 +21,6 @@ const SERVES_ONE: StoreRegistryPreview = {
   modules: [{ id: 'tv.x.alpha', name: 'Alpha', version: '1.0.0', library: false }],
 };
 
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
-
 function show(onAdd = vi.fn()) {
   inputHost.render(
     <ConsoleStage>
@@ -43,7 +37,6 @@ function type(placeholder: string, value: string) {
 }
 
 function press(name: string) {
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name }));
 }
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CROP_IDENTITY } from './crop-geometry';
 import { cropImage } from './crop-image';
 
@@ -63,8 +63,6 @@ const crop = { src: PHOTO, transform: CROP_IDENTITY, aspect: 1 };
 beforeEach(() => {
   page.hasDocument = true;
 });
-
-afterEach(() => vi.restoreAllMocks());
 
 describe('cropImage', () => {
   it('draws the picture centred at its own resolution and encodes it as WebP', async () => {

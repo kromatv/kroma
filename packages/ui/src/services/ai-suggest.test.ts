@@ -3,7 +3,7 @@
 import { ItemId, type Section } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAiSuggest, useEstimatedProgress } from './ai-suggest.hook';
 
 const ITEM = ItemId.parse('item-1');
@@ -21,11 +21,6 @@ const settle = () => act(async () => undefined);
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
 });
 
 describe('useAiSuggest', () => {

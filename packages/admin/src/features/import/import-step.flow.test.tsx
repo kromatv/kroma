@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import {
   ImporterList,
   ImportServer,
@@ -8,8 +6,8 @@ import {
 } from '@kromatv/client/importers';
 import { ImportId } from '@kromatv/client/imports';
 import { ModuleId } from '@kromatv/client/modules';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const importers = vi.hoisted(() => ({
   list: vi.fn(),
@@ -49,11 +47,6 @@ beforeEach(() => {
   importers.connect.mockReturnValue(new Promise(() => {}));
   importers.survey.mockReturnValue(new Promise(() => {}));
   imports.get.mockReturnValue(new Promise(() => {}));
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe('where the import stands', () => {

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
 import { AUD, assertionOf, claims, keypair, published, TEAM } from './assertion.fixture';
 import { get, send } from './relay.fixture';
@@ -18,11 +18,6 @@ beforeEach(async () => {
   const certs = await published(pair);
   vi.stubGlobal('fetch', () => Promise.resolve(Response.json(certs)));
   logged = vi.spyOn(console, 'error').mockReturnValue(undefined);
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
 });
 
 const said = (overrides = {}) => assertionOf(pair, claims(Date.now(), overrides));

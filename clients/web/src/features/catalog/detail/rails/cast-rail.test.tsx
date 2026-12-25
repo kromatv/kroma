@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { declared } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, expect, it } from 'vitest';
 import { showOnTitlePage, titleServer } from '#web/features/catalog/detail/title-stage.fixture';
 import { CastRail } from './cast-rail.component';
 
@@ -11,8 +9,6 @@ const ink = () => declared(screen.getByText('Zendaya'), 'color');
 beforeEach(() => {
   titleServer();
 });
-
-afterEach(cleanup);
 
 it('leads to the works of each person, under who they play', async () => {
   await showOnTitlePage(

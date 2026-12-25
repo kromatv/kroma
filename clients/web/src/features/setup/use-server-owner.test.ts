@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({ client: { accounts: { config: vi.fn() } } }));
 
@@ -26,10 +26,6 @@ async function elapse(ms: number) {
 beforeEach(() => {
   auth.client = { accounts: { config: vi.fn() } };
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 it('does not know whether the server has an owner before it has answered', () => {

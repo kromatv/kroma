@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { KitProvider } from '#ui/configure';
@@ -12,11 +10,9 @@ import PaymentsDataTable from './table.data-table.demo';
 
 const styleHost = createStyleTestHost();
 
-const { clearPressGuard, render } = createInputTestHost({ wrapper: styleHost.Host });
+const { render } = createInputTestHost({ wrapper: styleHost.Host });
 
 afterEach(() => {
-  cleanup();
-  clearPressGuard();
   styleHost.pinDesignWidth();
 });
 

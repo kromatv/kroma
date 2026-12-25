@@ -65,7 +65,6 @@ afterEach(() => {
   // `window` outlives the test, and so does a listener left on it.
   window.removeEventListener('keydown', record);
   window.removeEventListener('keyup', record);
-  vi.unstubAllGlobals();
 });
 
 const names = () => keys.map((e) => `${e.type}:${e.key}${e.repeat ? '*' : ''}`);
@@ -199,7 +198,6 @@ describe('startGamepadBridge', () => {
     live.set(pad([DPAD_UP]));
     tick();
     expect(debug).not.toHaveBeenCalled();
-    vi.restoreAllMocks();
   });
 
   it('dumps the raw pad state alongside the key it decoded when debugging', () => {
@@ -222,8 +220,6 @@ describe('startGamepadBridge', () => {
     debug.mockClear();
     tick(REPEAT_DELAY_MS + 1);
     expect(debug).not.toHaveBeenCalled();
-
-    vi.restoreAllMocks();
   });
 
   it('re-reads a pad that was swapped for another at the same index', () => {
@@ -237,7 +233,6 @@ describe('startGamepadBridge', () => {
     tick();
     expect(names()).toEqual([]);
     expect(info.mock.calls.map(([line]) => String(line)).join(' ')).toContain('Second Pad');
-    vi.restoreAllMocks();
   });
 
   it('names an unmapped pad in the connect log', () => {
@@ -246,7 +241,6 @@ describe('startGamepadBridge', () => {
     startGamepadBridge();
     tick();
     expect(info.mock.calls.map(([line]) => String(line)).join(' ')).toContain('mapping=none');
-    vi.restoreAllMocks();
   });
 
   it('stops polling once stopped', () => {

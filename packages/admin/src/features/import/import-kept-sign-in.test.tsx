@@ -1,13 +1,11 @@
-// @vitest-environment jsdom
-
 import { ImportSignInId } from '@kromatv/client/importers';
 import { ModuleId } from '@kromatv/client/modules';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { useEffect } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const importers = vi.hoisted(() => ({ forget: vi.fn() }));
 
@@ -56,11 +54,6 @@ async function settle() {
 
 beforeEach(() => {
   importers.forget.mockResolvedValue(undefined);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe('a sign-in KROMA keeps', () => {

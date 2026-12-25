@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -64,7 +64,6 @@ describe('watchProject', () => {
 
   afterEach(() => {
     stops.splice(0).forEach((stop) => stop.abort());
-    dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }));
   });
 
   const watched = (onSave: (part: string, file: string) => void) => {

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import {
   AddEngineHost,
   AdminHostProvider,
@@ -11,9 +10,9 @@ import { type Answers, moduleHost } from '@kromatv/module-sdk/testing';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, layout, measuring } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { type ReactNode, Suspense } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { IndexerView } from './api.gen';
 import { BUILTIN_INDEXER, DEFINITION, TORZNAB_INDEXER } from './indexer.fixture';
 import IndexersPage from './indexers-page.component';
@@ -21,11 +20,6 @@ import IndexersPage from './indexers-page.component';
 const inputHost = createInputTestHost();
 
 const ADD = 'indexers.add';
-
-afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
-});
 
 const ADMIN: AdminHostValue['user'] = {
   id: brandedId('UserId').parse('u1'),
@@ -73,7 +67,6 @@ async function show(ui: ReactNode, answers: Answers = {}) {
       { wrapper: host.wrapper },
     );
   });
-  inputHost.clearPressGuard();
   return host;
 }
 
@@ -119,7 +112,6 @@ function picker() {
 }
 
 function click(el: HTMLElement) {
-  inputHost.clearPressGuard();
   fireEvent.click(el);
 }
 

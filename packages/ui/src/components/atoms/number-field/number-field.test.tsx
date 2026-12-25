@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { activeTheme } from '#ui/core';
-import { press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
 
 import { FocusRegion, FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared, wearsRing } from '#ui/testing';

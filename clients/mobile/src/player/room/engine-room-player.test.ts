@@ -1,5 +1,5 @@
 import type { PlayerToggle } from '@kromatv/core/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EngineRoomPlayer, type RoomEngine } from '#mobile/player/room/engine-room-player';
 
 function engine(over: Partial<RoomEngine> = {}): RoomEngine {
@@ -43,10 +43,6 @@ function playingAsAsked(over: Partial<RoomEngine> = {}) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('where a room reads the phone player', () => {

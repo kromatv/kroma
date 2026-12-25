@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AvatarChooser, type AvatarChooserProps } from './avatar-chooser.component';
@@ -52,7 +50,6 @@ async function press(name: string, role = 'button') {
 }
 
 afterEach(() => {
-  cleanup();
   vi.resetAllMocks();
 });
 

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { KromaApiError } from '@kromatv/client';
 import { AdminFsList } from '@kromatv/client/admin';
 import { AdminLibrary } from '@kromatv/client/library';

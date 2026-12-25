@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import worker from './worker.ts';
 
 vi.mock('@tanstack/react-start/server-entry', () => ({
@@ -45,8 +45,6 @@ function github(over: { run?: object; artifacts?: object[]; location?: string } 
   vi.stubGlobal('fetch', upstream);
   return upstream;
 }
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('the site worker', () => {
   it('hands anything that is not the API to the page handler', async () => {

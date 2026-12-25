@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { MatchCandidate, MatchCandidates } from '@kromatv/client/media';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';

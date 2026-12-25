@@ -1,7 +1,7 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { main } from './unstarted';
 
 const shell = vi.hoisted((): { commands: string[] } => ({ commands: [] }));
@@ -52,12 +52,6 @@ beforeEach(() => {
   vi.stubEnv('GITHUB_REPOSITORY', 'kromatv/kroma');
   vi.stubEnv('GITHUB_STEP_SUMMARY', '');
   ended();
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
 });
 
 describe('unstarted', () => {

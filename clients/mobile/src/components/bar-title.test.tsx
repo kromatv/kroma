@@ -1,26 +1,14 @@
-// @vitest-environment jsdom
-
 import { windowWidth } from '@kromatv/ui/testing';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { NavBesideContext } from '#mobile/lib/layout';
 import { scrolled } from '#mobile/lib/reanimated.fixture';
-
-vi.mock(
-  'react-native-reanimated',
-  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
-);
-vi.mock('react-native-safe-area-context', () => ({}));
-
-const { NavBesideContext } = await import('#mobile/lib/layout');
-const { BarTitle } = await import('./bar-title.component');
+import { BarTitle } from './bar-title.component';
 
 const roomOf = (name: string) =>
   Number.parseInt(screen.getByText(name).parentElement?.style.maxWidth ?? '', 10);
 
-afterEach(() => {
-  cleanup();
-  windowWidth(0);
-});
+afterEach(() => windowWidth(0));
 
 describe('the name of a page in its bar', () => {
   it('is the heading of a page that shows no other', () => {

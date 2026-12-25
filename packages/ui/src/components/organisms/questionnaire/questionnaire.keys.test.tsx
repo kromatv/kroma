@@ -1,15 +1,14 @@
-// @vitest-environment jsdom
-
 import { act, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { inputHost } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { onScreen, wearsRing } from '#ui/testing';
 import { English } from '#ui/english.fixture';
 import { Questionnaire, type QuestionnaireRootProps } from './questionnaire.component';
 import { Plan } from './questionnaire.fixtures';
 
-const { pressFree: press, render: renderRaw } = inputHost({ wrapper: English });
+const { render: renderRaw } = createInputTestHost({ wrapper: English });
 
 const render = (ui: ReactElement, options?: { remote: boolean }) =>
   renderRaw(onScreen(ui, options));

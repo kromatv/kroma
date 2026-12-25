@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { coordinated, playingFromZero, room, settle } from './together.fixture';
 
 const pausedAt = (positionMs: number, seq: number) =>
@@ -7,10 +7,6 @@ const pausedAt = (positionMs: number, seq: number) =>
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(0);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('PlaybackCoordinator reporting', () => {

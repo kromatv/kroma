@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseServiceAccount, resetTokenCache, send } from './fcm';
 import { Notification } from './schemas';
 
@@ -61,10 +61,6 @@ beforeEach(async () => {
   resetTokenCache();
   privateKey = await testRsaKey();
   account = parseServiceAccount(serviceAccountJson());
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe('parseServiceAccount', () => {

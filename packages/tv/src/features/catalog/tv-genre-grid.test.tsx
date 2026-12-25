@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { mediaCard, metadata, show } from '#tv/shared/media.fixtures';
 import {
   focused,
@@ -39,12 +37,6 @@ const open = (slug: string) =>
 
 const tiles = () =>
   screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'));
-
-beforeEach(() => {
-  sessionStorage.clear();
-});
-
-afterEach(cleanup);
 
 describe('the titles of one genre', () => {
   it('ranks its films and series together, the best rated first', async () => {

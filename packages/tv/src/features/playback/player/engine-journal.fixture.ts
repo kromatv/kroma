@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, vi } from 'vitest';
+import { beforeEach, vi } from 'vitest';
 import type { EngineListeners } from '#tv/shared/playback/engine';
 
 const written = (value: unknown): string =>
@@ -64,9 +64,6 @@ export function holdMasterStarts() {
   beforeEach(() => {
     waiting.length = 0;
     vi.stubGlobal('fetch', fetch);
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
   });
   const answer = async (start: string) => {
     waiting.shift()?.(start);

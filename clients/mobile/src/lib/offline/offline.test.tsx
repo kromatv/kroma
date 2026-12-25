@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { onlineManager, QueryClient } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -57,7 +55,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.useRealTimers();
   onlineManager.setOnline(true);
 });
 

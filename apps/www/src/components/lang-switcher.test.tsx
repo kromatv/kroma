@@ -1,14 +1,11 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { LangSwitcher } from './lang-switcher.component';
 
 vi.mock('#site/lib/i18n', async (importOriginal) => ({
   ...(await importOriginal<typeof import('#site/lib/i18n')>()),
   useCanonicalPath: () => '/download',
 }));
-
-afterEach(cleanup);
 
 function opened() {
   const { container } = render(<LangSwitcher />);

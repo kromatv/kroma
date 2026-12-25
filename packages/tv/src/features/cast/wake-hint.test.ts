@@ -1,13 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readWakeHint, watchWakeHint } from './wake-hint';
 
 const said = async () => ({ mac: 'a0:b1:c2:d3:e4:f5', address: '192.168.1.20' });
 const failing = () => Promise.reject(new Error('no such API'));
 const never = () => new Promise<unknown>(() => undefined);
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('reading the wake hint a shell hands in', () => {
   it('answers what the platform said', async () => {

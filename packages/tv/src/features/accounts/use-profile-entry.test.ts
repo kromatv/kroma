@@ -37,7 +37,6 @@ function account(name: string, { hasPin = false }: { hasPin?: boolean } = {}): S
 const entry = () => renderHook(() => useProfileEntry()).result.current;
 
 afterEach(() => {
-  vi.clearAllMocks();
   mocks.unlocked = false;
 });
 

@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { layout, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { TabBarTabs } from '#mobile/components/tab-pill.component';
 import { BarColumnContext } from '#mobile/lib/bar-column';
 
@@ -14,8 +12,6 @@ const haptic = vi.hoisted(() => vi.fn());
 vi.mock('expo-haptics', () => ({ selectionAsync: haptic }));
 
 const { SideTabBar } = await import('./side-tab-bar.component');
-
-afterEach(cleanup);
 
 const NAMES = ['index', 'search', 'profile'];
 

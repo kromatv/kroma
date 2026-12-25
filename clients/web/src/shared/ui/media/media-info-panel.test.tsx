@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { QueryClient } from '@tanstack/react-query';
-import { act, cleanup, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { createCallable } from 'react-call';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
@@ -34,8 +32,6 @@ async function openOn(over: Parameters<typeof mediaItem>[0]) {
 
 afterEach(async () => {
   await press('Close');
-  cleanup();
-  vi.unstubAllGlobals();
 });
 
 describe('the details of a file', () => {

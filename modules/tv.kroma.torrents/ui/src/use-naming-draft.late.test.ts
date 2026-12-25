@@ -2,7 +2,7 @@
 
 import { moduleHost } from '@kromatv/module-sdk/testing';
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import type { NamingView, SampleNames } from './api.gen';
 import { lateAnswers } from './late-answers.fixture';
 import { useNamingDraft } from './use-naming-draft.hook';
@@ -38,10 +38,6 @@ function draft() {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 it('keeps the sample of the last edit when an older one comes after it', async () => {

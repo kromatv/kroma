@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlayerController } from '#ui/components/organisms/player/types';
 import { useSeekNudge } from './use-seek-nudge.hook';
 
@@ -31,11 +31,6 @@ beforeEach(() => {
   now = 1_000_000;
   vi.useFakeTimers();
   vi.spyOn(Date, 'now').mockImplementation(() => now);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
 });
 
 // The ramp reads `Date.now`, so both clocks move.

@@ -1,18 +1,12 @@
-// @vitest-environment jsdom
-
 import { render } from '@testing-library/react';
 import { Animated } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { LensRect } from './nav-pill-context';
 import { Lens } from './nav-pill-lens.component';
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
   return { ...actual, Platform: { ...actual.Platform, OS: 'ios', isTV: true } };
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
 });
 
 const HOME: LensRect = { x: 8, y: 4, width: 96, height: 44 };

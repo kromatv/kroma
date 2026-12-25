@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import {
   type CastAnnounceReply,
   CastController,
@@ -9,7 +7,7 @@ import {
 import type { ServerEvent } from '@kromatv/client/events';
 import { fakeClient } from '@kromatv/client/test';
 import { onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeSocket } from '#tv/features/cast/cast-socket.fixture';
@@ -131,9 +129,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  vi.clearAllMocks();
   FakeSocket.dialled.length = 0;
 });
 

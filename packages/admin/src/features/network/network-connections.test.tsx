@@ -1,13 +1,11 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import { FlowsView } from '@kromatv/client/network';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen, windowWidth } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { measureEveryBox } from '#admin/shared/platform/console.fixture';
 import { flowOf, RULES_VIEW } from '#admin/shared/network/network.fixture';
 import { NetworkConnections } from '#admin/features/network/network-connections.component';
@@ -45,12 +43,6 @@ function Providers({ children }: Readonly<{ children?: ReactNode }>) {
 beforeEach(() => {
   api.rules.mockResolvedValue(structuredClone(RULES_VIEW));
   api.modules.mockReturnValue([]);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-  windowWidth(0);
 });
 
 describe('the connections tab', () => {
@@ -120,7 +112,6 @@ describe('the connections tab', () => {
     expect(screen.queryByRole('radio', { name: 'Blocked' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     const blocked = await screen.findByRole('radio', { name: 'Blocked' });
-    inputHost.clearPressGuard();
     fireEvent.click(blocked);
 
     expect(await screen.findByText('No connection matches')).toBeTruthy();

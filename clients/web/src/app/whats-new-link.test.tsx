@@ -1,10 +1,9 @@
-// @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
 import { Sidebar } from '@kromatv/ui/kit';
 import { createInputTestHost, layout, measuring } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { Outlet, RouterProvider } from '@tanstack/react-router';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { memoryRouter } from '#web/shared/lib/navigation/memory-router.fixture';
 import { useMarkReleaseSeen } from '#web/features/releases/use-mark-release-seen.hook';
@@ -24,8 +23,6 @@ const inputHost = createInputTestHost();
 let queryClient: QueryClient;
 const view = (unseen: string | null) => ({ current: '0.1.42', unseen, releases: [] });
 beforeEach(() => {
-  vi.clearAllMocks();
-  inputHost.clearPressGuard();
   api.list.mockResolvedValue(view('0.1.42'));
   api.markSeen.mockImplementation(async () => {
     api.list.mockResolvedValue(view(null));
@@ -33,7 +30,6 @@ beforeEach(() => {
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
 afterEach(() => {
-  cleanup();
   queryClient.clear();
 });
 

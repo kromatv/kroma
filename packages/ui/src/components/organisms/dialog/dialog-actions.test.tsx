@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { Text } from '#ui/components/atoms/text';
 import { windowWidth } from '#ui/testing';
@@ -9,13 +7,7 @@ import { createInputTestHost } from '#ui/testing-input';
 
 import { Dialog } from './dialog.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-  windowWidth(0);
-});
+const { render } = createInputTestHost();
 
 const control = (label: string) => screen.getByLabelText(label);
 const fill = (label: string) => getComputedStyle(control(label)).backgroundColor;

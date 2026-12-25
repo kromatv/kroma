@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode, Ref } from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import type { Hold, HoldEntry } from './hold-menu-props';
 
 interface SheetProps {
@@ -36,8 +34,6 @@ vi.mock('#mobile/components/ui', async () => {
 });
 
 const { HoldMenu } = await import('./hold-menu.component');
-
-afterEach(cleanup);
 
 it('buzzes and opens a sheet of its entries, which closes before one runs', () => {
   const onSelect = vi.fn();

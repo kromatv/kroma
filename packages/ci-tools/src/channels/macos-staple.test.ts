@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,19 +13,15 @@ function run(script: string, ...args: string[]) {
   const dir = mkdtempSync(join(tmpdir(), 'macos-staple-'));
   const summaryFile = join(dir, 'summary.md');
   writeFileSync(summaryFile, '');
-  try {
-    const result = spawnSync(
-      'bash',
-      ['-c', `set -euo pipefail\nsource "$1"\n${script}`, 'test', helper, ...args],
-      {
-        encoding: 'utf8',
-        env: { ...process.env, GITHUB_STEP_SUMMARY: summaryFile },
-      },
-    );
-    return { ...result, summary: readFileSync(summaryFile, 'utf8') };
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  const result = spawnSync(
+    'bash',
+    ['-c', `set -euo pipefail\nsource "$1"\n${script}`, 'test', helper, ...args],
+    {
+      encoding: 'utf8',
+      env: { ...process.env, GITHUB_STEP_SUMMARY: summaryFile },
+    },
+  );
+  return { ...result, summary: readFileSync(summaryFile, 'utf8') };
 }
 
 function staple(failures: number, status = 68, validationStatus = 0, validationFailures = 8) {

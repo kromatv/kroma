@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { windowWidth } from '@kromatv/ui/testing';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { HeldTitle } from '#app/shared/platform/app-platform';
 import { recordingMenus } from '#app/shared/platform/app-platform.fixture';
 import { drawInShell } from './home-shell.fixture';
@@ -12,7 +10,6 @@ import { WideRail } from './wide-rail.component';
 beforeEach(() => {
   windowWidth(390);
 });
-afterEach(cleanup);
 
 describe('a wide rail', () => {
   it('writes each title under its art, with the note the server wrote for it', () => {

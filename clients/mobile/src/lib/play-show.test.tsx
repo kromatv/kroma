@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { ShowId } from '@kromatv/client/media';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 const phone = vi.hoisted(() => ({ play: vi.fn(async () => undefined), upNext: vi.fn() }));
 
@@ -24,11 +22,6 @@ vi.mock('#mobile/lib/session', () => ({
 }));
 
 const { usePlayShow } = await import('./play-show.hook');
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 function playShow() {
   const queries = new QueryClient();

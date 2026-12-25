@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { filmCard, serveCatalog, showInCatalog } from '#web/features/catalog/catalog-stage.fixture';

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { AdbDevice } from './androidtv/adb';
 import { identify } from './identify';
 
@@ -47,8 +47,6 @@ const theFrame = {
     OS: 'Tizen',
   },
 };
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('identify', () => {
   it('names a Samsung set that answers its own API', async () => {

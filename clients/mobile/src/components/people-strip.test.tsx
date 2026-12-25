@@ -1,16 +1,10 @@
-// @vitest-environment jsdom
-
 import type { PersonHit } from '@kromatv/client/media';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const app = vi.hoisted(() => ({ push: vi.fn(), resolve: vi.fn() }));
 
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: app.push }) }));
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
-vi.mock('@gorhom/bottom-sheet', () => ({}));
 vi.mock('#mobile/lib/i18n', () => ({
   useT: () => (key: string, vars?: Record<string, string | number>) =>
     [key, ...Object.values(vars ?? {})].join(' '),
@@ -28,10 +22,8 @@ const person = (over: Partial<PersonHit> = {}): PersonHit => ({
 });
 
 beforeEach(() => {
-  vi.clearAllMocks();
   app.resolve.mockReturnValue(null);
 });
-afterEach(cleanup);
 
 describe('the people a search matched', () => {
   it('shows each name with how many titles credit it', () => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { findMessages, getProjectIndex, serve } from './loaders.fixture';
 import { useMessageHits, useMessageScope, useProjectIndex } from './use-palette-data.hook';
 import type { MessageHit } from './views';
@@ -19,12 +19,7 @@ const settled = () => act(() => vi.advanceTimersByTimeAsync(200));
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.clearAllMocks();
   serve({ hits: [HOME] });
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('the projects of the command menu', () => {

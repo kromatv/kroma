@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
 import { KromaApiError } from '@kromatv/client';
 import type { AuthConfig } from '@kromatv/client/accounts';
 import { FlowId, type FlowResult, ProviderId } from '@kromatv/client/sso';
-import { cleanup, configure, fireEvent, screen, waitFor } from '@testing-library/react';
+import { configure, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthValue } from '#web/shared/lib/providers/auth-context';
 import { type FlowPurpose, tabFlowStore, takeOutcome } from '#web/shared/lib/accounts/sso-flow';
@@ -79,11 +78,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   configure({ reactStrictMode: false });
   vi.resetAllMocks();
-  vi.unstubAllGlobals();
-  sessionStorage.clear();
 });
 
 describe('coming back from a provider', () => {

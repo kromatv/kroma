@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { onScreen } from '#ui/testing';
 import { CommandKeys } from './command-keys.component';
 
@@ -9,11 +7,6 @@ function on(userAgent: string) {
   vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(userAgent);
   return render(onScreen(<CommandKeys />)).container;
 }
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
 
 describe('CommandKeys', () => {
   it('draws the Command symbol on a Mac', () => {

@@ -1,11 +1,8 @@
-// @vitest-environment jsdom
 import { ShaderMaterial } from 'three';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { widthAt } from '#site/lib/scene/shafts';
 import { Shafts } from './shafts.component';
 import { materials, perform } from './theatre.fixture';
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('Shafts', () => {
   it('shines six lamps on a ground this far under the stage, and gives their pools back', async () => {

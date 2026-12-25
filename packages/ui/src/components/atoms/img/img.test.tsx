@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { act, fireEvent, render } from '@testing-library/react';
 import { createElement } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { markImageReady, resetImageReady } from '#ui/lib/image/image-ready';
 import { declared } from '#ui/testing';
 import { Img, type ImgProps } from './img.component';
@@ -11,8 +10,6 @@ const main = (root: HTMLElement) =>
   root.querySelector('img:not([aria-hidden])') as HTMLImageElement | null;
 const under = (root: HTMLElement) =>
   root.querySelector('img[aria-hidden="true"]') as HTMLImageElement | null;
-
-afterEach(() => vi.restoreAllMocks());
 
 const alreadyDecoded = () => {
   vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
@@ -179,35 +176,31 @@ describe('Img', () => {
 
   it('cross-fades on src change: holds the previous image underneath until the new one settles', () => {
     vi.useFakeTimers();
-    try {
-      const { container, rerender } = render(el({ src: 'a.jpg', duration: 100 }));
-      const first = main(container);
-      if (!first) {
-        throw new Error('no <img> rendered');
-      }
-      fireEvent.load(first);
-
-      rerender(el({ src: 'b.jpg', duration: 100 }));
-      expect(under(container)?.getAttribute('src')).toBe('a.jpg');
-      const next = main(container);
-      if (!next) {
-        throw new Error('no incoming <img> rendered');
-      }
-      expect(next.getAttribute('src')).toBe('b.jpg');
-      expect(reveal(next)).toBe('wait');
-
-      fireEvent.load(next);
-      act(() => {
-        vi.advanceTimersByTime(16);
-      });
-
-      act(() => {
-        vi.advanceTimersByTime(100);
-      });
-      expect(under(container)).toBeNull();
-    } finally {
-      vi.useRealTimers();
+    const { container, rerender } = render(el({ src: 'a.jpg', duration: 100 }));
+    const first = main(container);
+    if (!first) {
+      throw new Error('no <img> rendered');
     }
+    fireEvent.load(first);
+
+    rerender(el({ src: 'b.jpg', duration: 100 }));
+    expect(under(container)?.getAttribute('src')).toBe('a.jpg');
+    const next = main(container);
+    if (!next) {
+      throw new Error('no incoming <img> rendered');
+    }
+    expect(next.getAttribute('src')).toBe('b.jpg');
+    expect(reveal(next)).toBe('wait');
+
+    fireEvent.load(next);
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(under(container)).toBeNull();
   });
 
   it('gives each source its own reveal, keyed on the source', async () => {
@@ -247,40 +240,32 @@ describe('Img', () => {
   describe('over a background', () => {
     it('stops painting it once opaque art has faded in', () => {
       vi.useFakeTimers();
-      try {
-        const { container } = render(el({ src: 'a.jpg', background: 'red', opaque: true }));
-        expect(box(container)).not.toBe(bare());
-        const img = main(container);
-        if (!img) {
-          throw new Error('no <img> rendered');
-        }
-        fireEvent.load(img);
-        act(() => {
-          vi.advanceTimersByTime(400);
-        });
-        expect(box(container)).toBe(bare());
-      } finally {
-        vi.useRealTimers();
+      const { container } = render(el({ src: 'a.jpg', background: 'red', opaque: true }));
+      expect(box(container)).not.toBe(bare());
+      const img = main(container);
+      if (!img) {
+        throw new Error('no <img> rendered');
       }
+      fireEvent.load(img);
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
+      expect(box(container)).toBe(bare());
     });
 
     it('keeps it under art that may be transparent', () => {
       vi.useFakeTimers();
-      try {
-        const { container } = render(el({ src: 'a.jpg', background: 'red' }));
-        const filled = box(container);
-        const img = main(container);
-        if (!img) {
-          throw new Error('no <img> rendered');
-        }
-        fireEvent.load(img);
-        act(() => {
-          vi.advanceTimersByTime(400);
-        });
-        expect(box(container)).toBe(filled);
-      } finally {
-        vi.useRealTimers();
+      const { container } = render(el({ src: 'a.jpg', background: 'red' }));
+      const filled = box(container);
+      const img = main(container);
+      if (!img) {
+        throw new Error('no <img> rendered');
       }
+      fireEvent.load(img);
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
+      expect(box(container)).toBe(filled);
     });
   });
 

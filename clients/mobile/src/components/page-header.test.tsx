@@ -1,18 +1,9 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('expo-router', async () => ({ Stack: (await import('./stack.fixture')).stackStub }));
-vi.mock('react-native-safe-area-context', () => ({}));
-vi.mock(
-  'react-native-reanimated',
-  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
-);
 
 const { PageHeader } = await import('./page-header.component');
-
-afterEach(cleanup);
 
 describe('what a page says to the bar over it', () => {
   it('names the page, with its action beside the name', () => {

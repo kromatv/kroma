@@ -1,9 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { isTizenRuntime, isWebOsRuntime } from './platform';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 const DESKTOP_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/126.0';
 

@@ -1,11 +1,11 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AndroidConfig, ExportedConfig } from 'expo/config-plugins';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { TemplateBundle } from '../src/template/schema.ts';
 import { withAndroidWidgets } from './android.ts';
 import type { WidgetsPluginOptions } from './compile.ts';
-import { app, entry, removeApps, widget } from './widget-app.fixture.ts';
+import { app, entry, widget } from './widget-app.fixture.ts';
 
 type Manifest = AndroidConfig.Manifest.AndroidManifest;
 type Receiver = NonNullable<AndroidConfig.Manifest.ManifestApplication['receiver']>[number];
@@ -71,8 +71,6 @@ async function prebuild(
 function read(root: string, ...path: string[]): string {
   return readFileSync(join(root, MAIN, ...path), 'utf8');
 }
-
-afterEach(removeApps);
 
 describe('the Android widgets Expo plugin', () => {
   it('writes the compiled templates where the widget reads them', async () => {

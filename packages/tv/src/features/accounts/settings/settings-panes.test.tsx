@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
 import { ListRow } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen, wearsRing } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { SettingsGroup } from '#tv/shared/settings/groups';
 import { choiceItem, toggleItem } from '#tv/shared/settings/items';
 import { TvNavProvider, TvOutlet, useNav } from '#tv/shared/navigation/router';
@@ -14,12 +13,6 @@ import { SettingsPanes } from './settings-panes.component';
 vi.mock('#tv/shared/providers/handoff-beacon', () => ({ useHandoffBeacon: () => null }));
 
 const inputHost = createInputTestHost();
-
-afterEach(cleanup);
-afterEach(() => {
-  inputHost.clearPressGuard();
-  sessionStorage.clear();
-});
 
 const toggle = (id: string, label: 'profileMenu.perfHud' | 'settings.blur') =>
   toggleItem({ id, level: 'device', label, icon: 'check', useValue: () => [false, () => {}] });
@@ -120,7 +113,6 @@ function openFromHome(sections: SettingsPane[][]) {
     ),
   );
   fireEvent.click(screen.getByText('Settings'));
-  inputHost.clearPressGuard();
 }
 
 describe('SettingsPanes', () => {
@@ -143,7 +135,6 @@ describe('SettingsPanes', () => {
     press('ArrowDown');
     press('ArrowDown');
     press('ArrowDown');
-    inputHost.clearPressGuard();
     expect(screen.getByText(/Closes KROMA/)).toBeTruthy();
     press('Enter');
     expect(run).toHaveBeenCalledTimes(1);
@@ -152,7 +143,6 @@ describe('SettingsPanes', () => {
   it('enters a group on OK, and Back returns to the group it came from', () => {
     mount();
     press('ArrowDown');
-    inputHost.clearPressGuard();
     press('Enter');
     expect(wearsRing(screen.getByRole('switch'))).toBe(true);
 
@@ -166,11 +156,9 @@ describe('SettingsPanes', () => {
     press('ArrowDown');
     press('ArrowDown');
     press('ArrowRight');
-    inputHost.clearPressGuard();
     press('Enter');
     expect(screen.getByRole('dialog')).toBeTruthy();
 
-    inputHost.clearPressGuard();
     press('Escape');
 
     expect(screen.queryByRole('dialog')).toBeNull();

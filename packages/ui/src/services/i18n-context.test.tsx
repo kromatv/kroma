@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { DEFAULT_LOCALE } from '@kromatv/core';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';

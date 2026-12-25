@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { AvatarServer, layAvatarsOut } from '@kromatv/app/test';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountHeader } from './account-header.component';
 
 const ADA = vi.hoisted(() => ({
@@ -68,11 +66,6 @@ beforeEach(() => {
   URL.revokeObjectURL = revokeObjectURL;
 });
 
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
-
 describe('changing the account photo', () => {
   it('opens the picked photo to be framed rather than uploading it as it is', () => {
     inputHost.render(<AccountHeader />, { wrapper: Providers });
@@ -88,7 +81,6 @@ describe('changing the account photo', () => {
     inputHost.render(<AccountHeader />, { wrapper: Providers });
     pick(PICKED);
 
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(screen.queryByRole('button', { name: 'Move the photo' })).toBeNull();

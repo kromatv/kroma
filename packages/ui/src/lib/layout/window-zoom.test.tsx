@@ -1,5 +1,4 @@
-// @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { Dimensions, useWindowDimensions } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
@@ -36,7 +35,6 @@ function Probe({ id }: Readonly<{ id: string }>) {
 beforeEach(() => windowOf(1600, 1000));
 
 afterEach(() => {
-  cleanup();
   restore();
   restore = () => {};
 });

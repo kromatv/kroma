@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { StrictMode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { ScrolledReport } from '#ui/lib/scroll/scrolled-report';
 import { contentRoot, layout, onScreen, wearsRing } from '#ui/testing';
@@ -69,11 +67,6 @@ const names = () =>
 const ringed = () => names().flatMap(({ name, ringed: on }) => (on ? [name] : []));
 const mounted = () => names().map(({ name }) => name);
 
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
-
 describe('a grid that reaches its end', () => {
   it('asks for more once three rows are left, and not before', () => {
     open(20);
@@ -124,10 +117,6 @@ describe('a grid that leaves its first rows', () => {
 describe('a grid under a wheel', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it('stops at the last row, header included', () => {

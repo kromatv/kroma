@@ -1,11 +1,8 @@
-// @vitest-environment jsdom
-
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Image } from './image.component';
 
 afterEach(() => {
-  cleanup();
   window.__KROMA_API__ = undefined;
 });
 

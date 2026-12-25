@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { EXIT_MS } from './constants';
 import { useIntroExit } from './use-intro-exit.hook';
 import { useIntroKeys } from './use-intro-keys.hook';
@@ -26,7 +26,6 @@ function pressCode(key: string | undefined, keyCode: number) {
 
 describe('useIntroExit', () => {
   beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
 
   it('fades, then hands off exactly once after EXIT_MS', () => {
     const onDone = vi.fn();

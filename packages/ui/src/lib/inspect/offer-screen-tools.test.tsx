@@ -1,6 +1,3 @@
-// @vitest-environment jsdom
-
-import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Counter, mount } from './control.fixtures';
 import { offerScreenTools } from './offer-screen-tools';
@@ -13,7 +10,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   Reflect.deleteProperty(document, 'modelContext');
 });
 

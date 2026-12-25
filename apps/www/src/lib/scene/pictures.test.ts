@@ -1,5 +1,5 @@
 import { SRGBColorSpace, Texture } from 'three';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Pictures, picturesOf } from './pictures';
 import { rendererByHand } from './renderer.fixture';
 
@@ -12,11 +12,6 @@ const scene = () => rendererByHand({ wide: 1, tall: 1 }).asked(picturesOf);
 beforeEach(() => {
   vi.stubGlobal('fetch', fetched);
   vi.stubGlobal('createImageBitmap', decoded);
-});
-
-afterEach(() => {
-  vi.clearAllMocks();
-  vi.unstubAllGlobals();
 });
 
 describe('Pictures', () => {

@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
 import type { DiscoverEntry } from '@kromatv/client/discovery';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { DiscoverCard } from './discover-card.component';
 import { discoverFilm, filmRequest } from './requests.fixture';
 import { pendingReply, pressWhenShown, refusal, serve, showPage } from './requests-stage.fixture';
@@ -28,11 +27,6 @@ function ReadAgain({ entry }: Readonly<{ entry: DiscoverEntry }>) {
 
 const actions = () =>
   screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'));
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
 
 describe('the card of a title to discover', () => {
   it('opens the page that describes a title the library does not hold', async () => {

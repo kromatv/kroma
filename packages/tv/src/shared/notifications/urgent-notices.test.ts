@@ -1,7 +1,7 @@
 import { KromaApiError } from '@kromatv/client';
 import { ServerEvent } from '@kromatv/client/events';
 import { Notification, type PressAnswer } from '@kromatv/client/notifications';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createEventTap } from '#tv/shared/events/event-tap';
 import { createUrgentNotices, isUrgent } from './urgent-notices';
 
@@ -44,10 +44,6 @@ function stage(inbox: () => Promise<readonly Notification[]>) {
 
 const created = (id = 'n1') => ({ type: 'notification.created', id, unread: 1 });
 const updated = (id = 'n1') => ({ type: 'notification.updated', id });
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('a row that interrupts a television', () => {
   it('is urgent, open, has a button and has not expired', () => {

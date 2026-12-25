@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { TileHold } from '@kromatv/app';
 import { ItemId } from '@kromatv/client/media';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HeldGroup } from '../../../modules/held-menu';
 import type { QuickAction, QuickActions } from './quick-actions.hook';
 
@@ -105,10 +103,8 @@ const labels = (scope: Element | null) =>
   [...(scope?.querySelectorAll('button') ?? [])].map((button) => button.textContent);
 
 beforeEach(() => {
-  vi.clearAllMocks();
   actions.current = FULL;
 });
-afterEach(cleanup);
 
 describe('a tile on iOS', () => {
   it('works no action out until it is held', () => {

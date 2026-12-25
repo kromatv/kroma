@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { type CatalogSet, parseLock, renderLock, syncSet } from '@kromatv/i18n-tools';
@@ -13,8 +13,6 @@ import { sha } from './test-support';
 
 /** The folder a fixture project sits in, inside its repository. */
 export const ROOT = 'loc';
-
-const made: string[] = [];
 
 /** A project's files under its folder: text, or a flat catalog written as i18n-tools writes it. */
 export type FixtureFiles = Record<string, string | Record<string, string>>;
@@ -32,7 +30,6 @@ export function write(set: CatalogSet, path: string, content: string | Record<st
 /** A project on disk, its locks written by i18n-tools' `sync`, as the set i18n-tools works on. */
 export function projectOnDisk(files: FixtureFiles): CatalogSet {
   const dir = mkdtempSync(join(tmpdir(), 'lingua-'));
-  made.push(dir);
   const parsed = parsePolicy(
     typeof files['i18n.json'] === 'string' ? files['i18n.json'] : undefined,
   );
@@ -85,13 +82,6 @@ export function changed(before: readonly FileRow[], after: readonly FileRow[]) {
     .filter((row) => held.get(row.path) !== row.body)
     .map((row) => ({ path: row.path, content: row.body }))
     .sort((a, b) => (a.path < b.path ? -1 : 1));
-}
-
-/** Remove every project written on disk. */
-export function removeProjects(): void {
-  for (const dir of made.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
-  }
 }
 
 /** The contributor every proposal test sends as. */

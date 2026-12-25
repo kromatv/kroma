@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { monthlyUse } from '#site/lib/plus-estimate';
 import type { PlusPlan } from '#site/lib/plus-plans';
 import { CIRCLE_PLAN, HOME_PLAN, HOME_PLAN_BY_MONTH, selling } from '#site/lib/price-list.fixture';
@@ -35,12 +34,6 @@ const watch = (films: string) =>
   fireEvent.change(screen.getByRole('slider', { name: /How many films a week/ }), {
     target: { value: films },
   });
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-  localStorage.clear();
-});
 
 describe('PlusPlans', () => {
   it('shows what each plan costs and holds, with the terms beside', () => {

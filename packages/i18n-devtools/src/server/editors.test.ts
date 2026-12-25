@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openInEditor, useEditors } from './editors';
 import { type Channel, openChannel } from './host';
@@ -24,9 +24,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   openChannel(null);
-  vi.restoreAllMocks();
 });
 
 describe('what this machine can open a file in', () => {

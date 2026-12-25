@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { titleServer } from '#web/features/catalog/detail/title-stage.fixture';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { pageHost } from '#web/shared/lib/providers/page-stage.fixture';
@@ -50,11 +48,6 @@ const tiles = () =>
 
 beforeEach(() => {
   session.signedIn = true;
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
 });
 
 it('names every genre of the library, with how many titles it holds', async () => {

@@ -1,10 +1,6 @@
-// @vitest-environment jsdom
-
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { HeroMeta } from './hero-meta.component';
-
-afterEach(cleanup);
 
 describe('the meta line of a title page', () => {
   it('reads year, length and rating on one line', () => {

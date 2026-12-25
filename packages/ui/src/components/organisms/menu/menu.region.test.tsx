@@ -1,22 +1,14 @@
-// @vitest-environment jsdom
-
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { act } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { createInputTestHost } from '#ui/testing-input';
 import { Menu, type MenuSide } from './menu.component';
 
-const { clearPressGuard, render } = createInputTestHost();
+const { render } = createInputTestHost();
 
 const noop = () => {};
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-  vi.useRealTimers();
-});
 
 function Page({ side, onReload = noop }: Readonly<{ side?: MenuSide; onReload?: () => void }>) {
   return (

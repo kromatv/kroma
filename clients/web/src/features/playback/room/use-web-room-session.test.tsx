@@ -1,11 +1,10 @@
-// @vitest-environment jsdom
 import { AppPlatformContext } from '@kromatv/app';
 import { testPlatform } from '@kromatv/app/test';
 import { heldRoom, roomServer, roomSocket } from '@kromatv/core/test';
 import { type Room, RoomId } from '@kromatv/client/together';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SeekRoute, VideoPlayback } from '#web/features/playback/engine/video-engine';
 import { createWebTestClient } from '#web/shared/lib/providers/web-runtime.fixture';
 
@@ -101,10 +100,6 @@ function open(room: Room | null = heldRoom(), first: Opening = { pb: engine(), p
 beforeEach(() => {
   vi.useFakeTimers();
   tab('visible');
-});
-
-afterEach(() => {
-  Reflect.deleteProperty(document, 'visibilityState');
 });
 
 describe('heldStartIn', () => {

@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { exampleWords } from '#site/lib/developers/example';
 import { framesOf } from '#site/lib/developers/save-loop';
 import { watchByHand } from '#site/lib/watcher.fixture';
@@ -22,11 +20,6 @@ const caret = (container: HTMLElement) => container.querySelector('.code-caret')
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
 });
 
 describe('SaveLoop', () => {

@@ -1,8 +1,8 @@
 import { generateKeyPairSync } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SHIELD } from '../../shared/television.fixture';
 import type { InstallContext } from '../platform';
 import { AdbConnection } from './adb/connection';
@@ -68,12 +68,9 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  vi.restoreAllMocks();
   await fake?.close();
   fake = null;
 });
-
-afterAll(() => rmSync(base, { recursive: true, force: true }));
 
 describe('installAndroid', () => {
   it('installs over adb spoken by the tool itself, then starts the app from the TV launcher', async () => {

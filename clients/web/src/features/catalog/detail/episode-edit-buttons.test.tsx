@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { ShowId } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
@@ -27,8 +25,6 @@ vi.mock('#web/features/catalog/artwork/artwork-dialog.component', () => ({
 }));
 
 afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
   mocks.user.permissions = ['library.manage'];
 });
 

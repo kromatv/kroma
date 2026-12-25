@@ -1,12 +1,6 @@
-// @vitest-environment jsdom
-
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { gridGeometry, VirtualTileGrid } from '#web/features/catalog/virtual-tile-grid.component';
-
-afterEach(() => {
-  cleanup();
-});
 
 function page(breaks?: string): HTMLElement {
   const grid = document.createElement('div');

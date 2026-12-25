@@ -1,13 +1,10 @@
-// @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { expect, it } from 'vitest';
 import { ModuleNetwork } from '#admin/features/modules/module-network.component';
 import { flowOf, RULES_VIEW } from '#admin/shared/network/network.fixture';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 
 const NOTHING = 'No connection since the server started.';
-
-afterEach(cleanup);
 
 function show(flows: ReturnType<typeof flowOf>[]) {
   const client = answeringClient({

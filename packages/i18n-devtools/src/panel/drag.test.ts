@@ -20,7 +20,6 @@ function pointer(type: string, x: number, y: number): PointerEvent {
 }
 
 beforeEach(() => {
-  document.body.innerHTML = '';
   window.innerWidth = 1000;
   window.innerHeight = 800;
 });

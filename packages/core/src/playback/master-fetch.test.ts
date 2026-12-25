@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchMaster, resolveMasterStart } from './master-fetch';
 
 function answers(...statuses: number[]) {
@@ -11,11 +11,6 @@ function answers(...statuses: number[]) {
 }
 
 beforeEach(() => vi.useFakeTimers());
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
 
 async function settled<T>(pending: Promise<T>): Promise<T> {
   await vi.runAllTimersAsync();

@@ -3,10 +3,9 @@
 import type { KromaClient } from '@kromatv/client';
 import { fakeClient } from '@kromatv/client/test';
 import { act, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ITEM,
-  cleanupEngineFixture,
   player,
   playFor,
   reachReady,
@@ -21,7 +20,6 @@ const asked = vi.fn();
 
 beforeEach(() => {
   resetEngineFixture();
-  asked.mockClear();
   vi.stubGlobal('fetch', async (url: string) => {
     asked(url);
     if (new URL(url).origin !== RELAY) {
@@ -30,7 +28,6 @@ beforeEach(() => {
     return { ok: true, url, json: async () => ({ status: 'ok' }) };
   });
 });
-afterEach(cleanupEngineFixture);
 
 async function watching(localUri?: string) {
   const client: KromaClient = fakeClient({

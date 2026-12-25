@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { cleanup, fireEvent, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -23,7 +21,6 @@ const markup = (ui: ReactElement): string => {
 const styleHost = createStyleTestHost();
 
 afterEach(() => {
-  cleanup();
   styleHost.pinDesignWidth();
 });
 

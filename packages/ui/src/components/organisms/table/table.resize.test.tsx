@@ -1,15 +1,13 @@
-// @vitest-environment jsdom
-
 import { act, fireEvent, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { onScreen } from '#ui/testing';
 import { sizedBy } from '#ui/testing-sizes';
 import { mouse } from '#ui/mouse.fixture';
 import { mapStore } from '#ui/map-store.fixture';
 import { Table, type TableColumn, type TableRootProps } from './table.component';
 
-const { render } = inputHost();
+const { render } = createInputTestHost();
 
 const CELL = 300;
 

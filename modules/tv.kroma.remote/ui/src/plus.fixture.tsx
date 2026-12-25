@@ -46,7 +46,6 @@ export const outcome = (told: Partial<PlusOutcome> = {}): PlusOutcome => ({ view
 const inputHost = createInputTestHost();
 
 export function click(element: HTMLElement) {
-  inputHost.clearPressGuard();
   fireEvent.click(element);
 }
 

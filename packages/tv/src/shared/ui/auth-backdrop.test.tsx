@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { type Connection, ConnectionProvider } from '#tv/shared/providers/connection';
 import { connectionWith } from '#tv/shared/providers/connection.fixture';
 import { AUTH_BACKDROP } from '#tv/shared/ui/auth-screen.component';
@@ -50,8 +49,6 @@ async function open(answers: Answers, connection: Partial<Connection> = {}) {
   await settle();
   return { asked, unmount };
 }
-
-afterEach(cleanup);
 
 describe('the artwork behind the sign-in screens', () => {
   it('names the title it shows, and what it is', async () => {

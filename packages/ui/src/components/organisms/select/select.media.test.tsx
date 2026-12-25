@@ -1,13 +1,11 @@
-// @vitest-environment jsdom
-
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Avatar } from '#ui/components/atoms/avatar';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 
 import { Select, type SelectPresentation } from './select.component';
 
-const { render } = inputHost();
+const { render } = createInputTestHost();
 
 function Members({ presentation = 'panel' }: Readonly<{ presentation?: SelectPresentation }>) {
   return (

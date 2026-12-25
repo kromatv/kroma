@@ -60,7 +60,6 @@ const deliver = (message: string, host: string) => {
 const targetOf = (probe: Buffer) => /\r\nST: (.+)\r\n/.exec(probe.toString('utf8'))?.[1];
 
 beforeEach(() => {
-  vi.clearAllMocks();
   socket.listeners.clear();
 });
 

@@ -30,7 +30,6 @@ const SERVICE = 'wss://192.168.1.20:8002/remote';
 beforeEach(() => {
   env.hasNative = true;
   env.canRequest = true;
-  vi.clearAllMocks();
   native.close.mockResolvedValue(undefined);
 });
 

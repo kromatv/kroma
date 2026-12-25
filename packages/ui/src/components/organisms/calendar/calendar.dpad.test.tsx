@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
 import { onScreen, wearsRing } from '#ui/testing';
 import { Calendar } from './calendar.component';
 

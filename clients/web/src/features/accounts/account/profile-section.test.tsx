@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { DeleteAccountProps } from '@kromatv/app';
 import type { User } from '@kromatv/client/accounts';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { useMemo, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { showPage } from '#web/features/accounts/accounts-stage.fixture';
 import { AuthContext, useAuth } from '#web/shared/lib/providers/auth-context';
 import { pendingAnswer, person, press } from '#web/shared/lib/providers/page-stage.fixture';
@@ -51,11 +49,6 @@ const save = () => screen.getByRole('button', { name: 'Save' });
 function rewrite(shown: string, value: string) {
   fireEvent.change(screen.getByDisplayValue(shown), { target: { value } });
 }
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('the personal information card', () => {
   it('has nothing to save until a field changes', async () => {

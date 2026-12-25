@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import type { ItemId, MediaItem } from '@kromatv/client/media';
 import type { Cast } from '@kromatv/ui';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { castSession, mediaItem, receiver } from '#web/shared/lib/cast/cast.fixture';
 import type { SimilarTarget, TitleView } from '#web/shared/lib/catalog/title-view';
 import { TitleDetail } from './title-detail.component';
@@ -51,8 +49,6 @@ beforeEach(() => {
   tv.cast = null;
   titleServer();
 });
-
-afterEach(cleanup);
 
 describe('what a shell gets ready before Play', () => {
   it('is told what Play would open', async () => {

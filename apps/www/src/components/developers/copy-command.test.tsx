@@ -1,13 +1,10 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CopyCommand } from './copy-command.component';
 
 const drawn = () => screen.getByRole('button').querySelector('svg')?.outerHTML;
 
 afterEach(() => {
-  cleanup();
   Reflect.deleteProperty(navigator, 'clipboard');
 });
 

@@ -1,13 +1,9 @@
-// @vitest-environment jsdom
-
 import { declared, layout, measuring } from '@kromatv/ui/testing';
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { touch } from './gestures.fixture';
 import { ScrubBar } from './scrub-bar.component';
-
-afterEach(cleanup);
 
 const CHAPTERS = [
   { startMs: 0, endMs: 20_000, title: 'Opening' },

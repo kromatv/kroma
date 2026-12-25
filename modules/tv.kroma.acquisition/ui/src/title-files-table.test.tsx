@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { windowWidth } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { JudgedFile } from './judgement-schemas';
 import { goalOf, type QualityGoal } from './quality-target';
 import { evaluation, profile } from './rules.fixtures';
@@ -27,8 +26,6 @@ const LOWER = 'acq.short.lower {"have":"720p","goal":"1080p"}';
 const MISSING = 'acq.short.missing {"formats":"HEVC"}';
 
 beforeEach(() => windowWidth(1200));
-
-afterEach(() => windowWidth(0));
 
 describe('the files of a title', () => {
   it('say so when the library holds none', () => {

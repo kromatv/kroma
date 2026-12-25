@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { Permission } from '@kromatv/client/accounts';
 import { signedInUser } from '@kromatv/client/test';
 import {
@@ -9,12 +7,10 @@ import {
   NO_MODULE_HOST,
 } from '@kromatv/module-sdk';
 import { inScrollBand } from '@kromatv/ui/testing';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { ConsoleMenu } from '#admin/app/console-menu.component';
-
-afterEach(cleanup);
 
 function hostWith(nav: ModuleNav[]): ModuleHostState {
   return { ...NO_MODULE_HOST, nav };

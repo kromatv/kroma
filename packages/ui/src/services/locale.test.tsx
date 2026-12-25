@@ -1,10 +1,9 @@
-// @vitest-environment jsdom
 import { loadLocalePref, saveLocalePref as persistLocale } from '@kromatv/client';
 import { createStyleTestHost } from '#ui/testing-style';
 
 import { act } from '@testing-library/react';
 import { useEffect } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mapStore } from '#ui/map-store.fixture';
 import { useLocale, useSetLocale } from './i18n';
 import { LocaleProvider } from './locale.component';
@@ -33,12 +32,6 @@ function memoryStore() {
 
 beforeEach(() => {
   memoryStore();
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  document.documentElement.removeAttribute('lang');
-  document.documentElement.removeAttribute('dir');
 });
 
 describe('LocaleProvider', () => {

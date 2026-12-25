@@ -84,8 +84,6 @@ const stale = (url: string) =>
 
 afterEach(() => {
   listed.registries = [];
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
 });
 
 describe('the community registry', () => {

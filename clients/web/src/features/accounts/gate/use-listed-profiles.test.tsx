@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { type PublicUser, UserId } from '@kromatv/client/accounts';
 import { act, renderHook } from '@testing-library/react';
 import { expect, it } from 'vitest';

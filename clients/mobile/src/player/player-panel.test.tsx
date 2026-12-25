@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { closeNewestModal } from '@kromatv/ui/kit';
 import { declared, onScreen, windowWidth } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Platform } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -29,7 +27,6 @@ function turnTo({ width, height }: typeof UPRIGHT) {
 
 beforeEach(() => turnTo(UPRIGHT));
 afterEach(() => {
-  cleanup();
   Object.assign(Platform, { OS: 'web' });
 });
 

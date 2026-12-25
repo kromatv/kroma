@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { PageBarEntry, PageBarItem } from '@kromatv/ui/kit';
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { useBarItems } from './bar-items.hook';
 
 const invite = (onPress: () => void): PageBarItem => ({
@@ -24,8 +22,6 @@ function bar() {
   const hold = (id: string, item: PageBarItem | null) => act(() => result.current.hold(id, item));
   return { result, hold };
 }
-
-afterEach(cleanup);
 
 describe('the controls a bar holds for its page', () => {
   it('stand in the order the page gave them, and go when it takes them back', () => {

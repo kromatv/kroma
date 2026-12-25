@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { act, render, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createI18n } from '../i18n';

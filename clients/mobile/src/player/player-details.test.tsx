@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { MediaItem } from '@kromatv/client/media';
 import { metadata } from '@kromatv/client/test';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { episodeOf, movie } from '#mobile/lib/downloads/media-item.fixture';
@@ -31,7 +29,6 @@ const { PlayerDetails } = await import('./player-details.component');
 
 afterEach(() => {
   together.now = false;
-  cleanup();
 });
 
 const BARE = movie([]);

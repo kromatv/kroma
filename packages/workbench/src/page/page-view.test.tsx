@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { createStyleTestHost, onScreen } from '@kromatv/ui/testing';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import * as themePage from '../fixtures/02-making-a-theme.page.mdx';
 import { layoutFor } from '../layout';
 import { pageAt } from './page';
@@ -10,8 +8,6 @@ import { PageView } from './page-view.component';
 
 const styleHost = createStyleTestHost();
 const { render } = styleHost;
-
-afterEach(cleanup);
 
 const PAGE = pageAt('/src/fixtures/02-making-a-theme.page.mdx', themePage);
 

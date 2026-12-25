@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { TorrentAnalysis } from '@kromatv/module-acquisition/schemas';
 import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { aFile, anEpisode, MIXED_TORRENT } from './contents.fixture';
 import { open, press } from './module-stage.fixture';
 import type { EpisodeInfo } from './schemas';
@@ -46,8 +44,6 @@ async function choose(analysis: TorrentAnalysis, chosen: number[]) {
 const gigabytes = (size: string) => `format.size.gigabytes ${JSON.stringify({ size })}`;
 
 const checked = (name: string) => screen.getByLabelText(name).getAttribute('aria-checked');
-
-afterEach(cleanup);
 
 describe('what a torrent holds', () => {
   it('heads each season, the film and the extras', async () => {

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { certificateCommand } from './certificate-command';
 
 const { exitAfter, duidAt, obtainCertificates } = vi.hoisted(() => ({
@@ -29,11 +29,6 @@ beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation((line: string) => void printed.push(line));
   duidAt.mockResolvedValue('1900A2C4D6E8');
   obtainCertificates.mockResolvedValue(obtained);
-});
-
-afterEach(() => {
-  vi.clearAllMocks();
-  vi.restoreAllMocks();
 });
 
 describe('certificateCommand', () => {

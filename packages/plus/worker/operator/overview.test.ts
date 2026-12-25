@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { DAY, NOW, party, type Service, service } from '../test-support';
 import { d1Ledger } from './ledger';
 import { DRAWN_DAYS, overviewOf } from './overview';
@@ -10,8 +10,6 @@ let plus: Service;
 beforeEach(async () => {
   plus = await service();
 });
-
-afterEach(() => vi.useRealTimers());
 
 const read = () => overviewOf(d1Ledger(plus.db), NOW);
 

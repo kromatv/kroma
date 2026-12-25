@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Stats } from '#site/lib/stats';
 
 const fetchStats = vi.hoisted(() => vi.fn<(signal?: AbortSignal) => Promise<Stats>>());
@@ -24,10 +24,6 @@ const STATS: Stats = {
 
 beforeEach(() => {
   fetchStats.mockResolvedValue(STATS);
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
 });
 
 const noop = (): void => undefined;

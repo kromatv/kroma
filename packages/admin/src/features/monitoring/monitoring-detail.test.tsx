@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { windowWidth } from '@kromatv/ui/testing';
-import { cleanup, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { BarDrawsBack } from '#admin/shared/platform/admin-platform.fixture';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { MonitoringDetailScreen } from '#admin/features/monitoring/monitoring-detail.component';
@@ -15,8 +13,6 @@ import {
   press,
   showLedger,
 } from '#admin/features/monitoring/monitoring.fixture';
-
-afterEach(cleanup);
 
 const FOLLOWED = [followedShow()];
 

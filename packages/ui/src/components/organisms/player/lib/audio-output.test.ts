@@ -1,13 +1,8 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fakeContext, stubAudio, stubAudioContext } from './audio.fixture';
 import { createAudioOutput, hasAudioContext } from './audio-output';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
 
 describe('createAudioOutput', () => {
   it('opens nothing where there is no Web Audio', () => {

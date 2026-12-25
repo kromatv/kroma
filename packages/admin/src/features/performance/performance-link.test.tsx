@@ -1,14 +1,10 @@
-// @vitest-environment jsdom
-
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { PerfLink } from '#admin/features/performance/performance-link.component';
 import { PerfNavContext } from '#admin/features/performance/performance-nav';
 import type { PerfSearch } from '#admin/features/performance/performance-tabs';
-
-afterEach(cleanup);
 
 function recordingNav(went: PerfSearch[]) {
   const search: PerfSearch = { tab: 'jobs' };

@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type FinishBuildOptions, finishBuild } from './finish-build';
 
 const ENTRY = '/assets/index-A1b2C3d4.js';
@@ -23,10 +23,6 @@ beforeEach(async () => {
   await mkdir(join(root, 'dist/client/fr'), { recursive: true });
   await writeFile(join(root, 'dist/client/_shell.html'), SHELL);
   await writeFile(join(root, 'dist/client/fr/index.html'), SHELL);
-});
-
-afterEach(async () => {
-  await rm(root, { recursive: true, force: true });
 });
 
 function run(hook: Plugin['writeBundle'] | Plugin['buildApp'], self: object, args: object[]) {

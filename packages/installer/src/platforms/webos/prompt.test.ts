@@ -1,5 +1,5 @@
 import * as p from '@clack/prompts';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Television } from '../../shared/television';
 import { CHAMBRE } from '../../shared/television.fixture';
 import { askPassphrases } from './prompt';
@@ -17,10 +17,6 @@ vi.mock('@clack/prompts', () => {
 const set = (host: string, name: string): Television => ({ ...CHAMBRE, host, name });
 
 const sets = [set('192.168.1.44', 'Chambre'), set('192.168.1.45', 'Salon')];
-
-afterEach(() => {
-  vi.clearAllMocks();
-});
 
 describe('askPassphrases', () => {
   it('asks for the passphrase of every set, and keeps it by address', async () => {

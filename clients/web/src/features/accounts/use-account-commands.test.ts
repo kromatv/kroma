@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { forgetCommands, listedCommands } from '#web/shared/lib/commands/command-menu.fixture';
 import { useAccountCommands } from './use-account-commands.hook';
@@ -24,7 +24,6 @@ vi.mock('#web/shared/lib/commands/command-menu', async () => ({
 const row = (label: string) => listedCommands().find((command) => command.label === label);
 
 afterEach(() => {
-  cleanup();
   forgetCommands();
   mocks.user = null;
 });

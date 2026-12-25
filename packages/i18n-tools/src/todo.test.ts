@@ -1,9 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { syncSet } from './edit.ts';
-import { removeSets, setOf, write } from './fixture.ts';
+import { setOf, write } from './fixture.ts';
 import { todo } from './todo.ts';
-
-afterEach(removeSets);
 
 const FILES = {
   'fr/nav.json': {

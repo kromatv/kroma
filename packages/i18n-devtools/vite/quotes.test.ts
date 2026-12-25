@@ -1,7 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { app, read, removeSets, save, vpn } from './sets.fixture.ts';
-
-afterEach(removeSets);
+import { describe, expect, it } from 'vitest';
+import { app, read, save, vpn } from './sets.fixture.ts';
 
 describe('quoting another message in an edited text', () => {
   it('writes a text that quotes a message of its own file', () => {

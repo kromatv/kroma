@@ -1,5 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { changedFiles } from './changed-files';
 import type { Event } from './event';
 
@@ -38,12 +38,6 @@ const warnings = () => {
   return () =>
     log.mock.calls.map(([line]) => String(line)).filter((l) => l.startsWith('::warning'));
 };
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-  vi.clearAllMocks();
-});
 
 describe('changedFiles', () => {
   it('lists the files a push changed', async () => {

@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 
 import { act, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CLIENT,
   ITEM,
-  cleanupEngineFixture,
   open,
   playFor,
   player,
@@ -16,7 +15,6 @@ import {
 } from './engine.fixture';
 
 beforeEach(resetEngineFixture);
-afterEach(cleanupEngineFixture);
 
 describe('useKromaEngine', () => {
   it('starts the film on its first open', async () => {

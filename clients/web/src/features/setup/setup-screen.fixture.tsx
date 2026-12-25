@@ -13,7 +13,7 @@ import {
 } from '#web/shared/lib/providers/page-stage.fixture';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 
-const SETTLE_MS = 10;
+const turn = () => act(() => new Promise((done) => setTimeout(done)));
 
 /** The account that owns the server. */
 export const OWNER = { ...person('ana', ['users.manage', 'settings.manage']), username: 'Ana' };
@@ -31,13 +31,12 @@ function runtimeOf(server: object, modules: object) {
   return { ...runtime, moduleApi: { ...runtime.moduleApi, ...modules } };
 }
 
-/** Lets the server answer, and the screen draw what it said. */
+/** Lets the server answer, and the screen draw what it said. Counted in turns,
+ * as a busy machine may spend any number of milliseconds on one. */
 export async function settle() {
-  await act(async () => {
-    await new Promise((done) => {
-      setTimeout(done, SETTLE_MS);
-    });
-  });
+  await turn();
+  await turn();
+  await turn();
 }
 
 /** Shows `ui` in the app of a visitor nobody signed in, unless `auth` says

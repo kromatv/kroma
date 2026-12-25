@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { type Answers, moduleHost } from '@kromatv/module-sdk/testing';
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';

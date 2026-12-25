@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createHeldLists } from './held-lists';
 import { createRequestContext } from './request-context';
@@ -61,8 +61,6 @@ const alive =
   (...bases: string[]): Answers =>
   async (base) =>
     bases.includes(base);
-
-afterEach(() => vi.useRealTimers());
 
 describe('the route', () => {
   it('starts on the canonical base and switches to a direct one', () => {

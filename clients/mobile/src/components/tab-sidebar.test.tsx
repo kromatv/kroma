@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import { type ModuleNav, ModuleHostStateProvider, NO_MODULE_HOST } from '@kromatv/module-sdk';
 import { Sidebar } from '@kromatv/ui/kit';
 import { layout, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TABS } from '#mobile/lib/tab-destinations';
 
 const app = vi.hoisted(() => ({
@@ -36,8 +34,6 @@ vi.mock('#mobile/components/avatar.component', () => ({ Avatar: () => null }));
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: app.push }) }));
 
 const { TabSidebar } = await import('./tab-sidebar.component');
-
-afterEach(cleanup);
 
 const keyOf = (name: string) => `${name}-key`;
 

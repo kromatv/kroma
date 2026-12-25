@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { releaseHistory } from './releases';
 import { requestUrl } from './request-url.fixture';
 
@@ -38,11 +38,6 @@ function serving(pages: unknown[][]) {
 
 const noCache = () => vi.stubGlobal('caches', undefined);
 const bg = () => vi.fn();
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
 
 describe('releaseHistory', () => {
   it('collects every version of every module from its own release tag', async () => {

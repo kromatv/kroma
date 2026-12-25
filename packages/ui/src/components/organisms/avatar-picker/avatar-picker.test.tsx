@@ -1,11 +1,7 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { layout, onScreen } from '#ui/testing';
 import { AvatarPicker, type AvatarPickerRootProps } from './avatar-picker.component';
-
-afterEach(cleanup);
 
 function Pictures(props: Readonly<Omit<AvatarPickerRootProps, 'label' | 'children'>>) {
   return (

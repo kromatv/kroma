@@ -1,6 +1,6 @@
 import type { SmallDownload } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { movie } from '../media-item.fixture';
 
 const caps = vi.hoisted(() => ({ codecs: ['h264', 'av1'] }));
@@ -18,10 +18,6 @@ const clientSaying = (small: () => Promise<SmallDownload>) => {
 beforeEach(() => {
   vi.useFakeTimers();
   caps.codecs = ['h264', 'av1'];
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('smallerOffer', () => {

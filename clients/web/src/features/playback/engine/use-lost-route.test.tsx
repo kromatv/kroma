@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
 import { createRoute } from '@kromatv/client';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLostRoute } from '#web/features/playback/engine/use-lost-route.hook';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
@@ -12,7 +11,6 @@ const DIRECT = 'https://81.2.69.160';
 const asked = vi.fn();
 
 beforeEach(() => {
-  asked.mockClear();
   vi.stubGlobal('fetch', async (url: string) => {
     asked(url);
     if (new URL(url).origin !== RELAY) {
@@ -21,7 +19,6 @@ beforeEach(() => {
     return { ok: true, url, json: async () => ({ status: 'ok' }) };
   });
 });
-afterEach(() => vi.unstubAllGlobals());
 
 const none = { current: null };
 const some = { current: {} };

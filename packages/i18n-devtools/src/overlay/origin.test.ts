@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { openChannel } from '../server/host';
 import {
   fileOfOrigin,
@@ -15,10 +15,6 @@ const AT = 'http://localhost:3000/@fs/kroma';
 function stackOf(...frames: string[]): string {
   return ['Error', ...frames.map((frame) => `    at ${frame}`)].join('\n');
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('reading a stack', () => {
   it('names the first frame that is the screen rather than the machinery', () => {

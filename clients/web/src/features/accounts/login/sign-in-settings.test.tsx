@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import type { Locale } from '@kromatv/i18n';
 import { I18nProvider } from '@kromatv/ui';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { press } from '#web/shared/lib/providers/page-stage.fixture';
 import { showPage } from '../accounts-stage.fixture';
 import { SignInSettings } from './sign-in-settings.component';
@@ -46,11 +45,6 @@ function Speaking() {
 beforeEach(() => {
   health.mockImplementation(async () => Response.json(HEALTH));
   vi.stubGlobal('fetch', health);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
 });
 
 describe("the gate's settings", () => {

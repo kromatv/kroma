@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
 import type { User } from '@kromatv/client/accounts';
 import type { Locale } from '@kromatv/i18n';
 import { I18nProvider } from '@kromatv/ui';
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { person, press } from '#web/shared/lib/providers/page-stage.fixture';
 import { BlurPreferenceProvider, getBlurPref } from '#web/shared/lib/settings/blur-pref';
@@ -41,12 +40,10 @@ async function choose(label: string, option: string) {
 }
 
 beforeEach(() => {
-  localStorage.clear();
   update.mockImplementation(async (patch: Partial<User>) => ({ user: patch }));
 });
 
 afterEach(() => {
-  cleanup();
   vi.resetAllMocks();
 });
 

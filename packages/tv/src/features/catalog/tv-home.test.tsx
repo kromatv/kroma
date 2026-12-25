@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { CardSection, ContinueItem, MediaCard, SectionItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TvClientProvider, type TvNav, TvNavProvider, useNav } from '#tv/shared/navigation/router';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { mediaCard, mediaItem } from '#tv/shared/media.fixtures';
@@ -95,7 +93,6 @@ function mount() {
       { remote: true },
     ),
   );
-  host.clearPressGuard();
   return { nav: () => nav, item };
 }
 
@@ -110,16 +107,10 @@ const comesBefore = (first: string, second: string) =>
   Node.DOCUMENT_POSITION_FOLLOWING;
 
 beforeEach(() => {
-  sessionStorage.clear();
   home.sections = [];
   home.featured = null;
   home.movies = [];
   home.resuming = [];
-});
-
-afterEach(() => {
-  cleanup();
-  host.clearPressGuard();
 });
 
 describe('TvHome', () => {

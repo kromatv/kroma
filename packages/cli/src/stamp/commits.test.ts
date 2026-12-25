@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { put } from '../module-files.fixture';
 import { commitsSince } from './commits';
 
@@ -27,10 +27,6 @@ beforeEach(() => {
   git('init', '-q');
   commit('modules/tv.acme.notes/module.json', 'feat(notes): first release');
   git('tag', 'tv.acme.notes@0.1.0');
-});
-
-afterEach(() => {
-  rmSync(repo, { recursive: true, force: true });
 });
 
 describe('commitsSince', () => {

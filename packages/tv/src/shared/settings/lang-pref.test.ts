@@ -18,7 +18,6 @@ vi.mock('#tv/shared/navigation/router', () => ({
 const { useLangPrefs } = await import('#tv/shared/settings/lang-pref.hook');
 
 beforeEach(() => {
-  vi.clearAllMocks();
   H.user = { audioLanguage: null, subtitleLanguage: null };
   H.updateAccount.mockResolvedValue(undefined);
 });

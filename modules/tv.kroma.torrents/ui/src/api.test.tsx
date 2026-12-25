@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { AdminHostProvider, ModuleScope } from '@kromatv/module-sdk';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';

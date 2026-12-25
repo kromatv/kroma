@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { SearchScope } from './discover-search';
 import { type ScopeCounts, SearchScopeSwitch } from './search-scope.component';
 
@@ -14,8 +13,6 @@ function show(counts: ScopeCounts | null, scope: SearchScope = 'all') {
   );
   return onScopeChange;
 }
-
-afterEach(cleanup);
 
 describe('the search scope switch', () => {
   it('counts the titles each part would show', () => {

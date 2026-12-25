@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { AppPlatformContext, type LandscapeTile } from '@kromatv/app';
 import { listedRoom, stubServer, testPlatform } from '@kromatv/app/test';
 import { I18nProvider } from '@kromatv/ui';
@@ -12,7 +10,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { announce, openedSockets } from '#web/shared/lib/events/event-socket.fixture';
@@ -98,8 +96,6 @@ async function settled(cache: ReturnType<typeof makeQueryClient>) {
 }
 
 afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
   focusManager.setFocused(undefined);
   viewer.user = { id: 'u-max' };
 });

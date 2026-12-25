@@ -38,7 +38,6 @@ beforeEach(() => {
   siri.pending = null;
   siri.handler = null;
   siri.removed = 0;
-  vi.clearAllMocks();
 });
 
 describe('reading a search link', () => {

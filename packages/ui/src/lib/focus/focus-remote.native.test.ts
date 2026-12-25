@@ -3,7 +3,7 @@
 import { act, type RenderHookOptions, renderHook as renderReactHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import type { HWEvent, NativeSyntheticEvent, TVKeyEvent } from 'react-native';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const rn = vi.hoisted(() => ({
   os: 'ios' as 'ios' | 'android',
@@ -112,10 +112,6 @@ function keyDown(
     } as NativeSyntheticEvent<TVKeyEvent>);
   });
 }
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 describe('the navigator subscription', () => {
   it('holds every subscriber at once, so a stacking screen cannot go dead', async () => {

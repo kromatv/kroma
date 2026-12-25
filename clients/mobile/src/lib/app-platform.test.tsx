@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { ItemId } from '@kromatv/client/media';
 import { Room } from '@kromatv/client/together';
 import { render, renderHook, screen } from '@testing-library/react';
@@ -65,7 +63,6 @@ vi.mock('expo-haptics', () => ({
 const { useMobileAppPlatform } = await import('./app-platform.hook');
 
 beforeEach(() => {
-  vi.clearAllMocks();
   SCREEN.focused = true;
   app.clientFor.mockReturnValue({ media: { artwork: { resolve: app.resolve } } });
   app.resolve.mockImplementation((path: string) => `https://nas.local${path}`);

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const module = vi.hoisted(() => ({
   present: true,
@@ -25,10 +25,6 @@ async function load(present: boolean): Promise<Mod> {
   vi.resetModules();
   return await import('./native-launcher');
 }
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 describe('on a platform with the module', () => {
   it('offers a backend', async () => {

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   artifactsOf,
   DEFAULT_REPO,
@@ -22,8 +22,6 @@ const answering = (body: unknown, init: { ok?: boolean; status?: number } = {}) 
       text: () => Promise.resolve(typeof body === 'string' ? body : JSON.stringify(body)),
     }),
   );
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('repoOf', () => {
   it('falls back to the product repo when the worker names none', () => {

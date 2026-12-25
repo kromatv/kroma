@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { act, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,7 +5,7 @@ import type { PanelHandle } from '#ui/components/organisms/player/lib/nav';
 import { fakeController } from '#ui/components/organisms/player/player.fixture';
 import type { RemoteKey } from '#ui/lib/keys/remote-keys';
 import { onScreen } from '#ui/testing';
-import { pressFocused as press } from '#ui/input-host.fixture';
+import { pressFocused as press } from '#ui/remote-keys.fixture';
 import { SettingsPanel } from './settings-panel.component';
 import { genBundle, panelProps } from './settings-panel.fixture';
 

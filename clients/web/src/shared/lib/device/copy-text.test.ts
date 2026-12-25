@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { copyText } from './copy-text';
 
 function stubClipboard(writeText: ((text: string) => Promise<void>) | null) {
@@ -16,10 +16,6 @@ function stubSelectionCopy(result: boolean | Error) {
   Object.defineProperty(document, 'execCommand', { value: execCommand, configurable: true });
   return execCommand;
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('copyText', () => {
   it('writes through the Clipboard API where the page has one', async () => {

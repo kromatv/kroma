@@ -1,18 +1,10 @@
-// @vitest-environment jsdom
-
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { MoveButtons } from '#admin/shared/sign-in/sign-in-methods.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-  windowWidth(0);
-});
+const { render } = createInputTestHost();
 
 function moveButtons(onMove: (by: -1 | 1) => void) {
   render(
@@ -23,7 +15,6 @@ function moveButtons(onMove: (by: -1 | 1) => void) {
 }
 
 function press(element: Element) {
-  clearPressGuard();
   fireEvent.click(element);
 }
 

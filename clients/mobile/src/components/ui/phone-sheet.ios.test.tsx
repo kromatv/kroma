@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { color, KROMA } from '@kromatv/ui/kit';
 import { act, render, screen } from '@testing-library/react';
 import { createRef, type ReactNode } from 'react';

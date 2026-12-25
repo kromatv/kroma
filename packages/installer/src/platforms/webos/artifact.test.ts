@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { rankArtifacts, resolveArtifact } from '../../install/artifact';
 import { buildable, TV_NATIVE } from '../../install/build';
 import { root } from '../../shared/root';
@@ -36,10 +36,6 @@ const resolvedWith = () => vi.mocked(resolveArtifact).mock.calls[0]?.[0];
 
 beforeEach(() => {
   globbed.clear();
-});
-
-afterEach(() => {
-  vi.clearAllMocks();
 });
 
 describe('rankArtifacts', () => {

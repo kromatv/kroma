@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { AddEngineHost } from '@kromatv/module-sdk';
 import type { Answers } from '@kromatv/module-sdk/testing';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { aClient, anExternalClient, ONE_ENGINE } from './download-client.fixture';
 import { DownloadClientsSection } from './download-clients.component';
 import { fill, measure, mount, open, press, pressOn } from './module-stage.fixture';
@@ -31,8 +29,6 @@ async function section(answers: Answers = {}) {
 
 const sent = (host: Awaited<ReturnType<typeof section>>, route: string) =>
   host.requests.filter((request) => request.route === route);
-
-afterEach(cleanup);
 
 describe('the download clients', () => {
   it('do not pass for none while they load', () => {

@@ -59,10 +59,6 @@ beforeEach(() => {
   vi.mocked(readTizenPackage).mockReturnValue(widget);
 });
 
-afterEach(() => {
-  vi.clearAllMocks();
-});
-
 const issued = {
   name: 'samsung',
   author: { key: '/kept/author.key', chain: '/kept/author.pem' },

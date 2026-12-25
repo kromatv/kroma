@@ -1,7 +1,7 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { perfUi } from './command';
 import { measure } from './measure';
 import type { BuildResult } from './result';
@@ -9,8 +9,6 @@ import type { BuildResult } from './result';
 vi.mock('./measure', () => ({ measure: vi.fn() }));
 
 const dir = mkdtempSync(join(tmpdir(), 'kroma-perf-ui-'));
-
-afterAll(() => rmSync(dir, { recursive: true }));
 
 const result = (name: string): BuildResult => ({ name, weight: null, measured: [] });
 

@@ -1,6 +1,6 @@
-import { act, cleanup } from '@testing-library/react';
+import { act } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
-import { afterEach, vi } from 'vitest';
+import { afterEach } from 'vitest';
 import { type CropperState, useCropper } from './index';
 
 /** `cropper` reads the state of the `<Cropper.Root>` a test drew `Probe` in. */
@@ -8,9 +8,7 @@ export function cropperProbe() {
   let held: CropperState | null = null;
 
   afterEach(() => {
-    cleanup();
     held = null;
-    vi.clearAllMocks();
   });
 
   function Probe() {

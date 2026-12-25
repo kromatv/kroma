@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { render } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { SurfaceRadiusProvider, useSurfaceRadius } from './surface-radius';

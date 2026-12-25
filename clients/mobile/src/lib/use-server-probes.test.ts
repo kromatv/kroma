@@ -50,7 +50,6 @@ const hangs = (url: string) =>
 beforeEach(() => {
   health.answers.clear();
   health.calls.length = 0;
-  vi.clearAllMocks();
 });
 
 describe('probing', () => {

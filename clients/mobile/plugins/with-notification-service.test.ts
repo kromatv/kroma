@@ -1,16 +1,15 @@
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ExportedConfig, XcodeProject } from 'expo/config-plugins';
 import { IOSConfig } from 'expo/config-plugins';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { SERVICE_TARGET, withNotificationService } from './with-notification-service';
 
 const FIXTURE = join(__dirname, 'fixtures', 'app.pbxproj');
 const Named = z.object({ name: z.string() });
 const Settings = z.object({ buildSettings: z.record(z.string(), z.unknown()) });
-const roots: string[] = [];
 
 const baseConfig = {
   name: 'KROMA',
@@ -21,7 +20,6 @@ const baseConfig = {
 
 function xcodeApp(): string {
   const root = mkdtempSync(join(tmpdir(), 'kroma-nse-'));
-  roots.push(root);
   mkdirSync(join(root, 'ios', 'KROMA.xcodeproj'), { recursive: true });
   copyFileSync(FIXTURE, join(root, 'ios', 'KROMA.xcodeproj', 'project.pbxproj'));
   return root;
@@ -90,12 +88,6 @@ function serviceSettings(project: XcodeProject): Record<string, unknown>[] {
 function read(root: string, name: string): string {
   return readFileSync(join(root, 'ios', SERVICE_TARGET, name), 'utf8');
 }
-
-afterEach(() => {
-  for (const root of roots.splice(0)) {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
 
 describe('the notification service Expo plugin', () => {
   it('adds one extension target beside the app', async () => {

@@ -1,5 +1,5 @@
 import type { AudioTrack, MediaItem } from '@kromatv/client/media';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   avplayAvailable,
   getAvplay,
@@ -8,11 +8,6 @@ import {
   renditionFor,
   isLinuxDesktopShell,
 } from './engine';
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
 
 describe('getAvplay / avplayAvailable', () => {
   it('is null / false in a plain browser (no webapis)', () => {
@@ -83,8 +78,6 @@ describe('mpvAvailable', () => {
 });
 
 describe('isLinuxDesktopShell', () => {
-  afterEach(() => vi.unstubAllGlobals());
-
   it('is the Linux desktop shell and nothing else', () => {
     const tauri = { core: { invoke: () => {} }, event: { listen: () => {} } };
     vi.stubGlobal('__TAURI__', tauri);

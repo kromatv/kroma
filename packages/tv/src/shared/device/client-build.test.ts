@@ -1,5 +1,5 @@
 import { resolveBuildInfo } from '@kromatv/core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 type Mod = typeof import('./client-build');
 
@@ -11,10 +11,6 @@ async function launch(): Promise<Mod> {
   vi.resetModules();
   return await import('./client-build');
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('a build nothing stamped', () => {
   it('reads "dev" with every git field absent', async () => {

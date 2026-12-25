@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { render } from '@testing-library/react';
 import { StyleSheet, type ViewStyle } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';

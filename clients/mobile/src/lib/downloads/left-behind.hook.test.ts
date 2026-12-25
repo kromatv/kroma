@@ -30,7 +30,6 @@ function entry(itemId: string, userId: string, sizeBytes: number): Kept {
 beforeEach(() => {
   phone.accounts = [{ serverUrl: 'https://attic', user: { id: 'u1' } }];
   phone.everyone = [entry('mine', 'u1', 10), entry('gone', 'u2', 20), entry('also', 'u3', 30)];
-  phone.drop.mockClear();
 });
 
 describe('useLeftBehind', () => {

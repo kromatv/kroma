@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import { BackupSchedule } from '@kromatv/client/admin';
 import { GuidedFlow } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const backup = vi.hoisted(() => ({ schedule: vi.fn(), changeSchedule: vi.fn() }));
 
@@ -40,10 +38,6 @@ function renderStep(onContinue = vi.fn()) {
 beforeEach(() => {
   backup.schedule.mockReset().mockResolvedValue(held());
   backup.changeSchedule.mockReset().mockResolvedValue(held({ enabled: true }));
-});
-
-afterEach(() => {
-  cleanup();
 });
 
 describe('the backups step', () => {

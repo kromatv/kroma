@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { type InteractiveSearchView, RequestId } from '@kromatv/client/requests';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { scoredRelease } from './release.fixture';
 import { useReleaseSearch } from './use-release-search.hook';
 
@@ -21,8 +20,6 @@ const VIEW: InteractiveSearchView = { releases: [], indexers: [] };
 const RELEASE = scoredRelease({ title: 'Show.S01E01' });
 
 describe('useReleaseSearch', () => {
-  beforeEach(() => vi.clearAllMocks());
-
   it('starts with nothing asked and nothing answered', () => {
     const { result } = renderHook(() => useReleaseSearch(REQUEST));
     expect(result.current.state.view).toBeNull();

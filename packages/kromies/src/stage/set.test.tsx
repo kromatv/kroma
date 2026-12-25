@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { Mesh } from 'three';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Kromie } from '../kromie';

@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { KitProvider } from '#ui/configure';
 import { writtenSize } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
@@ -23,12 +21,7 @@ import { SplashBackdrop } from './organisms/splash-backdrop';
 const SMALLEST_READ_ACROSS_A_ROOM = 23;
 const CHARACTER = 'Chani';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = createInputTestHost();
 
 const noop = () => {};
 

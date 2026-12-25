@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { DeviceState } from '@kromatv/core';
 import { RoomCallContext } from '@kromatv/core/react';
 import { FakeCall } from '@kromatv/core/test';

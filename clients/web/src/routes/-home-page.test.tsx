@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { HeroCarouselProps } from '@kromatv/app';
 import { entryId } from '@kromatv/core';
 import { I18nProvider } from '@kromatv/ui';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import type { ComponentType } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { announce, openedSockets } from '#web/shared/lib/events/event-socket.fixture';
@@ -61,9 +59,6 @@ const section = (id: string, layout: string, items: unknown[]) => ({
 });
 
 afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
   session.signedIn = true;
 });
 

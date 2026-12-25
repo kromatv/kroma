@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { UserId } from '@kromatv/client/accounts';
 import { ItemId } from '@kromatv/client/media';
 import { PeerId, RoomMember } from '@kromatv/client/together';

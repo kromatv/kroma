@@ -1,6 +1,6 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { put } from '../module-files.fixture';
 import { contractOf, moduleIn, repository } from './point.fixture';
 import { manifestEntries, pointAdd, pointSync } from './point';
@@ -22,11 +22,6 @@ beforeEach(() => {
   root = repository();
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  rmSync(root, { recursive: true, force: true });
 });
 
 describe('manifestEntries', () => {

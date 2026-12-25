@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlayerSeeker } from './player-seeker';
 
 const later = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -17,10 +17,6 @@ async function seekOnce(seeker: PlayerSeeker): Promise<void> {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(10_000);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('PlayerSeeker', () => {

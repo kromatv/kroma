@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { MediaItem } from '@kromatv/client/media';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -46,9 +44,6 @@ beforeEach(() => {
   phone.reachable = true;
   phone.ready = true;
   phone.entries = [];
-  warmReads.mockClear();
-  warmArt.mockClear();
-  onceQuiet.mockClear();
 });
 
 describe('useWarmReads', () => {

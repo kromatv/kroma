@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { UserId } from '@kromatv/client/accounts';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { useEffect } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from '#tv/shared/providers/auth';
 import { ConnectionProvider } from '#tv/shared/providers/connection';
 import { ContinueProvider } from '#tv/shared/providers/continue';
@@ -160,7 +158,6 @@ function rememberSession() {
 }
 
 beforeEach(() => {
-  localStorage.clear();
   calls.length = 0;
   sockets.length = 0;
   exchanges = 0;
@@ -172,11 +169,6 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(serve));
   vi.stubGlobal('WebSocket', SilentSocket);
   rememberSession();
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
 });
 
 describe('TV boot with a remembered session', () => {

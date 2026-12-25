@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const invoke = vi.hoisted(() =>
   vi.fn(async (_cmd: string, _args: { channel: string }) => null as string | null),
@@ -34,18 +34,12 @@ const health = (updateChannel?: string) =>
   });
 
 beforeEach(() => {
-  vi.clearAllMocks();
   session.current = null;
   session.servers = [];
   invoke.mockResolvedValue(null);
   vi.useFakeTimers();
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
 });
 
 describe('on launch', () => {

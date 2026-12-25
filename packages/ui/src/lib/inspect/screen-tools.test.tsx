@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Counter, mount } from './control.fixtures';
 import { MAX_STEPS } from './screen-act';

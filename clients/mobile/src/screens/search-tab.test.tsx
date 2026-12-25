@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { MediaItem } from '@kromatv/client/media';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -17,12 +15,6 @@ vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
   TitleMenu: ({ children }: Readonly<PhoneTitleMenuProps>) => children(undefined),
 }));
 vi.mock('expo-router', () => ({ useRouter: () => signedInPhone.router }));
-vi.mock(
-  'react-native-safe-area-context',
-  async () => (await import('./signed-in-phone.fixture')).safeAreaStub,
-);
-vi.mock('react-native-reanimated', () => ({ useReducedMotion: () => false }));
-vi.mock('@gorhom/bottom-sheet', () => ({}));
 vi.mock('#mobile/lib/i18n', async () => (await import('./signed-in-phone.fixture')).i18nStub);
 vi.mock('#mobile/lib/play.hook', () => ({ usePlay: () => ({ play: phone.play }) }));
 vi.mock('#mobile/lib/offline/offline', () => ({ useServerReachable: () => phone.reachable }));
@@ -89,7 +81,6 @@ const searchFor = (query: string) => {
 beforeEach(() => {
   resetSignedInPhone();
   phone.reachable = true;
-  phone.play.mockClear();
   signedInPhone.answers['/for-you'] = [];
 });
 

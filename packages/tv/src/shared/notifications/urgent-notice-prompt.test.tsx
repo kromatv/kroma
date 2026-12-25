@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import { KromaApiError } from '@kromatv/client';
 import { Notification } from '@kromatv/client/notifications';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { UrgentNotices } from './urgent-notices';
 import { UrgentNoticePrompt } from './urgent-notice-prompt.component';
 import { UrgentNoticesProvider } from './use-urgent-notices.hook';
@@ -38,11 +37,6 @@ vi.mock('@kromatv/ui/kit', async (importOriginal) => ({
     Actions: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   },
 }));
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 const INVITE = Notification.parse({
   id: 'n1',

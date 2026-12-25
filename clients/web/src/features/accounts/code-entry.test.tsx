@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CodeEntry } from './code-entry.component';
 
 const authorize = vi.hoisted(() => vi.fn());
@@ -14,12 +12,9 @@ vi.mock('#web/shared/lib/providers/auth', () => ({
 const inputHost = createInputTestHost();
 
 beforeEach(() => {
-  inputHost.clearPressGuard();
   authorize.mockReset();
   authorize.mockResolvedValue(undefined);
 });
-
-afterEach(cleanup);
 
 function show(initial: string) {
   return inputHost.render(

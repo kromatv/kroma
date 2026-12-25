@@ -1,15 +1,12 @@
-// @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { expect, it } from 'vitest';
 import { type PermissionSource } from '#admin/shared/module-permissions/module-permissions';
 import { PermissionsSheet } from '#admin/shared/module-permissions/module-permissions-sheet.component';
 import { SecurityCard } from '#admin/features/modules/module-permissions-card.component';
 
 const inputHost = createInputTestHost();
-
-afterEach(cleanup);
 
 const TORRENTS: PermissionSource = {
   permissions: {
@@ -33,7 +30,6 @@ function show(source: PermissionSource | null) {
       <PermissionsSheet />
     </I18nProvider>,
   );
-  inputHost.clearPressGuard();
 }
 
 it('opens with one verdict naming what reaches past the isolation, then four tiles', () => {

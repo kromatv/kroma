@@ -2,15 +2,11 @@
 
 import { KromaApiError } from '@kromatv/client';
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { usePinAttempt } from './use-pin-attempt.hook';
 
 const attempt = (onSubmit: (pin: string) => Promise<undefined>) =>
   renderHook(() => usePinAttempt({ onSubmit, wrongKey: 'auth.pinIncorrect' }));
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('usePinAttempt', () => {
   it('sends no second PIN while the first is being verified', async () => {

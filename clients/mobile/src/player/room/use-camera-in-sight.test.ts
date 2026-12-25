@@ -32,7 +32,6 @@ beforeEach(() => {
 
 afterEach(() => {
   heeding.clear();
-  vi.restoreAllMocks();
 });
 
 describe('useCameraInSight', () => {

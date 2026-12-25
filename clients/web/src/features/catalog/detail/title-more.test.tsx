@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { ShowDetail } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, expect, it, type Mock, vi } from 'vitest';
+import { beforeEach, expect, it, type Mock, vi } from 'vitest';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { build } from '#web/shared/lib/catalog/title-view.fixture';
 import { TitleMore } from './title-more.component';
@@ -88,10 +86,7 @@ beforeEach(() => {
   seen.playOnTv = null;
   seen.manage.mockReset().mockReturnValue(null);
   seen.modules.mockReset().mockReturnValue([]);
-  inputHost.clearPressGuard();
 });
-
-afterEach(cleanup);
 
 function more(props: Partial<Parameters<typeof TitleMore>[0]> = {}) {
   inputHost.render(
@@ -102,7 +97,6 @@ function more(props: Partial<Parameters<typeof TitleMore>[0]> = {}) {
     </I18nProvider>,
   );
   fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
-  inputHost.clearPressGuard();
 }
 
 const entries = () => screen.queryAllByRole('menuitem').map((row) => row.textContent);

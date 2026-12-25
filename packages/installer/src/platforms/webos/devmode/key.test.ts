@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -31,7 +31,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await tv?.close();
   tv = null;
-  await rm(join(directory, '..'), { recursive: true, force: true });
 });
 
 describe('keptKeyPath', () => {

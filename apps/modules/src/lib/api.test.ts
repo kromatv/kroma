@@ -1,5 +1,5 @@
 import { RegistryDescriptor } from '@kromatv/registry';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { machineResponse } from './api';
 import { type Env, UNAVAILABLE } from './source';
 import { requestUrl } from './request-url.fixture';
@@ -115,12 +115,6 @@ function offline(message: string) {
     }),
   );
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
-  vi.restoreAllMocks();
-});
 
 describe('machineResponse', () => {
   it('answers /ping without touching the upstream', async () => {

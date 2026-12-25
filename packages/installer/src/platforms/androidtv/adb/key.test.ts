@@ -5,10 +5,10 @@ import {
   type KeyObject,
   publicDecrypt,
 } from 'node:crypto';
-import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { adbKeys, androidPublicKey, existingAdbKeys, kromaKey, signToken } from './key';
 
 const base = mkdtempSync(join(tmpdir(), 'kroma-adb-key-'));
@@ -20,8 +20,6 @@ const key = rsa();
 function fromLittleEndian(bytes: Buffer): bigint {
   return BigInt(`0x${Buffer.from(bytes).reverse().toString('hex')}`);
 }
-
-afterAll(() => rmSync(base, { recursive: true, force: true }));
 
 describe('androidPublicKey', () => {
   it('lays out the modulus, its Montgomery values and the exponent as Android reads them', () => {

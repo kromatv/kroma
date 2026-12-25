@@ -1,8 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { answer } from './answer.ts';
-import { app, read, removeSets, standing } from './sets.fixture.ts';
-
-afterEach(removeSets);
+import { app, read, standing } from './sets.fixture.ts';
 
 describe('answering the page about the catalogs', () => {
   it('answers under the number the ask carried', () => {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useWheelTravel as useNativeTravel, type WheelHost } from './wheel-pan.hook';
 import { useWheelTravel } from './wheel-pan.hook.web';
 
@@ -15,10 +15,6 @@ function wheel(at: WheelHost, init: WheelEventInit) {
   (at.current as unknown as HTMLElement).dispatchEvent(event);
   return event;
 }
-
-afterEach(() => {
-  document.body.replaceChildren();
-});
 
 describe('a list that is its own surface scroll', () => {
   it('takes the vertical wheel and consumes the gesture', () => {

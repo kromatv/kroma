@@ -3,7 +3,7 @@
 import type { StoryboardManifest } from '@kromatv/client/media';
 import { fakeClient, mediaItem } from '@kromatv/client/test';
 import { renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const MANIFEST: StoryboardManifest = {
   url: '/sb/itm_1.jpg',
@@ -29,10 +29,6 @@ const item = mediaItem('itm_1');
 
 const tiles = (local: Partial<Source>) =>
   renderHook(() => useScrubTiles({ item, localUri: undefined, ...local })).result.current;
-
-beforeEach(() => {
-  storyboard.mockClear();
-});
 
 describe('the pictures of the scrub bar', () => {
   it('come from the server for a title it plays', () => {

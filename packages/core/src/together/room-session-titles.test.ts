@@ -1,7 +1,7 @@
 import { KromaApiError } from '@kromatv/client';
 import { ItemId } from '@kromatv/client/media';
 import type { RoomMember } from '@kromatv/client/together';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { joined, ME, pausedAt, playingAt, roomFrame } from './room-session.fixture';
 import { onAnotherTitle, room, settle } from './together.fixture';
 
@@ -25,10 +25,6 @@ const messageFrame = () => ({
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(0);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('RoomSession moving the room on', () => {

@@ -1,10 +1,9 @@
-// @vitest-environment jsdom
 import type { KromaClient } from '@kromatv/client';
 import type { ContinueItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LauncherProvider } from '#tv/shared/launcher/launcher';
 import { mediaItem } from '#tv/shared/media.fixtures';
 import { ContinueProvider, useContinue } from '#tv/shared/providers/continue';
@@ -53,11 +52,6 @@ beforeEach(() => {
     playback: { continueWatching },
     media: { artwork: { backdropFor: () => null } },
   });
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe('what a viewer goes on watching', () => {

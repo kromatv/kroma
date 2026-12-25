@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import { Season } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { SeasonRow } from './season-row.component';
 
 const seasons = [
@@ -26,8 +25,6 @@ function row(onPick: (number: number) => void = () => undefined) {
     ),
   );
 }
-
-afterEach(cleanup);
 
 describe('SeasonRow', () => {
   it('draws one poster a season and picks the season on screen', () => {

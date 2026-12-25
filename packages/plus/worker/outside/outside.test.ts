@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import worker from '../index';
 import { hostOf } from '../names/host';
 import { askName, dns, holder, type Holder, ZONE } from '../names/test-support';
@@ -58,11 +58,6 @@ async function nights({ plus }: Holder, count: number) {
 
 const licenceOf = async ({ plus, server }: Holder) =>
   (await (await plus.ask(server, { act: 'pass' })).json()).licence;
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
 
 describe('the daily look from outside', () => {
   it('opens the server as any visitor would, and leaves a KROMA alone', async () => {

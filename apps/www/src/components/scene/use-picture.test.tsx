@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
-import { act, cleanup, renderHook, screen } from '@testing-library/react';
+import { act, renderHook, screen } from '@testing-library/react';
 import { type ReactNode, Suspense } from 'react';
 import type { Texture } from 'three';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PictureFile } from '#site/lib/scene/pictures';
 import { rendererByHand } from '#site/lib/scene/renderer.fixture';
 import { usePicture, usePictures, useSlides } from './use-picture.hook';
@@ -66,12 +65,6 @@ beforeEach(() => {
     });
   });
   state.gl = renderer;
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-  vi.unstubAllGlobals();
 });
 
 describe('usePicture', () => {

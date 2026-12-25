@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { activationUrl, openBlock } from './activation';
 import worker from './index';
 import {
@@ -26,10 +26,6 @@ let server: Server;
 beforeEach(async () => {
   env = testEnv();
   server = await registered();
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
 });
 
 const MESSAGE = {

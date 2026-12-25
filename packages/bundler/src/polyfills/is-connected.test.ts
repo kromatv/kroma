@@ -10,7 +10,6 @@ function withoutIsConnected(): void {
 }
 
 afterEach(() => {
-  document.body.replaceChildren();
   if (native) {
     Object.defineProperty(Node.prototype, 'isConnected', native);
   }

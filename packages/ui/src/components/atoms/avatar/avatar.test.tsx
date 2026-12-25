@@ -1,11 +1,8 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { onScreen } from '#ui/testing';
 import { Avatar } from './avatar.component';
-
-afterEach(cleanup);
 
 const corner = (container: HTMLElement) => container.firstElementChild?.lastElementChild ?? null;
 

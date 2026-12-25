@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { declared, onScreen } from '@kromatv/ui/testing';
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { Animated } from 'react-native';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { VoiceSearchBackend } from '#tv/shared/search/voice-search';
 import { TvVoiceSearch } from '#tv/features/catalog/tv-voice-search.component';
 
@@ -11,18 +9,9 @@ vi.hoisted(() => {
   vi.stubEnv('NODE_ENV', 'development');
 });
 
-afterAll(() => {
-  vi.unstubAllEnvs();
-});
-
 const backend: VoiceSearchBackend = { available: () => true, Session: () => null };
 
 const PULSE_MS = 1800;
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
 
 function listen() {
   return render(onScreen(<TvVoiceSearch backend={backend} onText={() => {}} onDone={() => {}} />));

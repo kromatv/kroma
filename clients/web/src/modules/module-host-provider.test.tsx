@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import { Text } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
 
 const H = vi.hoisted(() => ({
   list: vi.fn(() => new Promise<never>(() => {})),
@@ -15,8 +14,6 @@ vi.mock('#web/shared/lib/providers/auth', () => ({
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }));
 
 import { ModuleHostProvider, useModuleNavAll } from './module-host-provider.component';
-
-afterEach(cleanup);
 
 function ModuleLinks() {
   return <Text>{`${useModuleNavAll().length} module links`}</Text>;

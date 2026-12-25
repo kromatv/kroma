@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import linking from '../../android-linking.json';
 
 const phone = vi.hoisted(() => ({ OS: 'ios', requireNativeView: vi.fn(() => 'a view') }));
@@ -13,10 +13,6 @@ const load = async () => {
 };
 
 const PACKAGE = '../../android/src/main/java/expo/modules/roomcall/CallEnginePackage.kt';
-
-beforeEach(() => {
-  phone.requireNativeView.mockClear();
-});
 
 describe('CutFace', () => {
   it('is the view of this module on Android', async () => {

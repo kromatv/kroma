@@ -60,7 +60,6 @@ const asked = () => fake.select.mock.calls[0]?.[0];
 const offered = () => asked()?.options.map((option) => option.value);
 
 beforeEach(() => {
-  vi.clearAllMocks();
   fake.platforms = [samsung(['stable', 'canary']), lg(['stable', 'canary']), android(['stable'])];
 });
 

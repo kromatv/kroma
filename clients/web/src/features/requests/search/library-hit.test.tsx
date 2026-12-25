@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import type { SearchHit } from '@kromatv/client/media';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { heldShow } from '../requests.fixture';
 import { serve, showPage } from '../requests-stage.fixture';
@@ -22,11 +21,6 @@ async function found(hit: SearchHit) {
   await showPage(<LibraryHit hit={hit} width={160} />);
   return screen.getByRole('link');
 }
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
 
 describe('a title a search found in the library', () => {
   it('opens a film on its own page', async () => {

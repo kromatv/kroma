@@ -1,18 +1,12 @@
-// @vitest-environment jsdom
 import type { ServerInfo } from '@kromatv/client/media';
 import { Box } from '@kromatv/ui/kit';
 import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type AdminCtx, AdminContext } from '@kromatv/admin';
 import { AdminMobileTopbar, AdminSidebar } from '#web/features/admin/shell-sidebar.component';
 import { showRoute } from '#web/shared/ui/navigation/sidebar-room.fixture';
 
 vi.mock('#web/features/admin/sidebar-nav.component', () => ({ AdminSidebarNav: () => null }));
-
-afterEach(() => {
-  cleanup();
-  localStorage.clear();
-});
 
 const NAS: ServerInfo = {
   name: 'Living room',

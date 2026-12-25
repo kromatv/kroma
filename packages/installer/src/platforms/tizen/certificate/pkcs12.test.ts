@@ -1,14 +1,12 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { readPkcs12 } from './pkcs12';
 import { writeArchive } from './pkcs12.fixture';
 
 const directory = mkdtempSync(join(tmpdir(), 'kroma-pkcs12-'));
 const issued = writeArchive(directory, 'leaf');
-
-afterAll(() => rmSync(directory, { recursive: true, force: true }));
 
 describe('readPkcs12', () => {
   it('returns the chain leaf first, then the authority that issued it', () => {

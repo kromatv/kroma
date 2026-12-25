@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { VoiceSearchBackend, VoiceSessionProps } from '#tv/shared/search/voice-search';
 import { whenAvailable } from '#tv/shared/search/when-available';
 
@@ -13,11 +11,6 @@ import { TvVoiceSearch } from '#tv/features/catalog/tv-voice-search.component';
 const inputHost = createInputTestHost();
 
 const render = (ui: ReactElement) => inputHost.render(onScreen(ui));
-
-afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
-});
 
 function fakeBackend(session: (props: VoiceSessionProps) => void = () => {}): VoiceSearchBackend {
   return {
@@ -89,7 +82,6 @@ describe('TvVoiceSearch', () => {
     const onDone = vi.fn();
     withI18n(<TvVoiceSearch backend={fakeBackend()} onText={() => {}} onDone={onDone} />);
     // The panel arms the press guard as it opens.
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByText('Annuler'));
     expect(onDone).toHaveBeenCalledTimes(1);
   });

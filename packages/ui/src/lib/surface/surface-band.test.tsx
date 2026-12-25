@@ -1,15 +1,7 @@
-// @vitest-environment jsdom
-
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PlacedBands, SurfaceBand } from './surface-band.component';
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-  vi.unstubAllEnvs();
-});
 
 const Shelf = ({ children }: Readonly<{ children?: ReactNode }>) => (
   <SurfaceBand part="Surface.Shelf">{children}</SurfaceBand>

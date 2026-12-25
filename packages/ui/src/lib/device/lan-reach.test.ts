@@ -1,14 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   lanPermission,
   mediaFollowsDirectRoute,
   onOnline,
   withLocalAddressSpace,
 } from './lan-reach';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 function onPage(protocol: string, query?: (descriptor: { name: string }) => Promise<unknown>) {
   vi.stubGlobal('location', { protocol });

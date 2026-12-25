@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import type { ReactNode } from 'react';
 import { Box3, InstancedBufferGeometry, type Object3D, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -72,8 +71,6 @@ function worn(scene: Object3D, who: string): string[] {
 
 afterEach(() => {
   view = undefined;
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
 });
 
 describe('LiveFamily', () => {

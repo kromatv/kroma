@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { useDevicePush } from './use-device-push.hook';
@@ -46,8 +45,6 @@ function mount(options?: { enabled?: boolean }) {
 }
 
 afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
   mocks.blocker = null;
 });
 

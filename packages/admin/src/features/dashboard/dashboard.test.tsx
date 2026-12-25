@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { User } from '@kromatv/client/accounts';
 import { ServerInfo } from '@kromatv/client/media';
 import { windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import {
   answeringClient,
   ConsoleStage,
@@ -13,8 +11,6 @@ import {
 import { DashboardScreen } from '#admin/features/dashboard/dashboard.component';
 import { BUSY_SERVER } from '#admin/features/dashboard/dashboard.fixture';
 import { AdminContext } from '#admin/shared/platform/shell-context';
-
-afterEach(cleanup);
 
 const OWNER = User.parse({
   id: 'u-0',
@@ -112,10 +108,6 @@ function stageNamed() {
 }
 
 describe('the dashboard heading', () => {
-  afterEach(() => {
-    windowWidth(0);
-  });
-
   it('names the server after the page where there is room', async () => {
     windowWidth(1200);
     stageNamed();
@@ -141,10 +133,6 @@ function openHistoryFilters() {
 }
 
 describe('the filters of a panel on a phone', () => {
-  afterEach(() => {
-    windowWidth(0);
-  });
-
   it('stand behind one button that reads the period shown', async () => {
     windowWidth(390);
     stage(BUSY_SERVER);

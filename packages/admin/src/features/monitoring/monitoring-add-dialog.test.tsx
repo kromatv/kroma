@@ -1,16 +1,12 @@
-// @vitest-environment jsdom
-
 import { MediaCard, Metadata, Show } from '@kromatv/client/media';
 import type { TitleRef } from '@kromatv/client/monitoring';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { MonitorTitlesDialog } from '#admin/features/monitoring/monitoring-add-dialog.component';
 import { discovered, discoverEntry } from '#admin/shared/titles/requests.fixture';
-
-afterEach(cleanup);
 
 const inputHost = createInputTestHost();
 
@@ -80,7 +76,6 @@ function adding({ movies = [film('Dune', 438631)], monitored = [], answers = {} 
 }
 
 function press(element: Element) {
-  inputHost.clearPressGuard();
   fireEvent.click(element);
 }
 

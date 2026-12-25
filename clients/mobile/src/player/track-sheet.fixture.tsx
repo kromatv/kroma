@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { MediaItem } from '@kromatv/client/media';
 import { DEFAULT_SUB_APPEARANCE } from '@kromatv/ui';
 import { act, fireEvent, render, screen } from '@testing-library/react';

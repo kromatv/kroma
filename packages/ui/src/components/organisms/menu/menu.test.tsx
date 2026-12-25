@@ -1,18 +1,16 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import { act } from 'react';
 import { View } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { activeTheme } from '#ui/core';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 
 import { Menu } from './menu.component';
 
-const { clearPressGuard, render } = inputHost();
+const { render } = createInputTestHost();
 
 // A row's ring is painted, so it is a class.
 function ringed(row: HTMLElement) {
@@ -158,7 +156,6 @@ describe('<Menu>', () => {
         </Menu.Root>
       </FocusScope>,
     );
-    clearPressGuard();
     fireEvent.click(screen.getByText('Renommer'));
     expect(order).toEqual(['false:select', 'select']);
   });

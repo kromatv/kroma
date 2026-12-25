@@ -3,7 +3,7 @@ import { createInputTestHost } from '#ui/testing-input';
 import { createInputGate } from './input-gate';
 
 const { clearInputHolds, clearPressGuard, holdInput, inputHeld, pressGuardActive } =
-  createInputTestHost();
+  createInputTestHost({ guarded: true });
 
 beforeEach(() => {
   clearInputHolds();

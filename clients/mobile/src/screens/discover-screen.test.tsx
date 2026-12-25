@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { DiscoverDetail } from '@kromatv/client/discovery';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -7,17 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { openPage, phone, resetPhone } from './title-screen.fixture';
 
 vi.mock('expo-router', async () => (await import('./title-screen.fixture')).routerStub);
-vi.mock(
-  'react-native-reanimated',
-  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
-);
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
-vi.mock(
-  '@gorhom/bottom-sheet',
-  async () => (await import('./title-screen.fixture')).bottomSheetStub,
-);
 vi.mock('#mobile/lib/i18n', async () => (await import('./title-screen.fixture')).i18nStub);
 vi.mock('#mobile/lib/session', async () => (await import('./title-screen.fixture')).sessionStub);
 vi.mock(

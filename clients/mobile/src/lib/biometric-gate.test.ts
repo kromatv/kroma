@@ -30,7 +30,6 @@ const account = (over: { hasPin?: boolean; id?: string; serverUrl?: string } = {
   }) as MobileAccount;
 
 beforeEach(() => {
-  vi.clearAllMocks();
   isBiometricLockEnabled.mockResolvedValue(false);
   passBiometricLock.mockResolvedValue(true);
   getLocales.mockReturnValue([{ languageTag: 'fr-CH' }]);

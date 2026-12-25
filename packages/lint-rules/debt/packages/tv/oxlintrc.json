@@ -257,8 +257,7 @@
     {
       "files": [
         "packages/tv/src/features/playback/player/avplay-engine.test.ts",
-        "packages/tv/src/shared/health/use-servers-health.test.ts",
-        "packages/tv/src/shared/settings/store.test.ts"
+        "packages/tv/src/shared/health/use-servers-health.test.ts"
       ],
       "rules": {
         "typescript/no-unnecessary-type-conversion": "off"

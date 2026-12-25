@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import type { Locale } from '@kromatv/i18n';
 import { I18nProvider } from '@kromatv/ui';
 import { fireEvent, screen } from '@testing-library/react';

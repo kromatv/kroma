@@ -1,14 +1,12 @@
-// @vitest-environment jsdom
-
 import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { IconButton } from '#ui/components/atoms/icon-button';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { I18nProvider } from '#ui/services/i18n';
 import { English } from '#ui/english.fixture';
 import { DatePicker, type DatePickerSingleRootProps } from './date-picker.component';
 
-const { clearPressGuard, render } = inputHost({ wrapper: English });
+const { render } = createInputTestHost({ wrapper: English });
 
 function Picker(props: Readonly<Omit<DatePickerSingleRootProps, 'children'>>) {
   return (
@@ -25,7 +23,6 @@ function press(element: HTMLElement) {
   act(() => {
     fireEvent.click(element);
   });
-  clearPressGuard();
 }
 
 const day = (name: string) => screen.getByRole('gridcell', { name });

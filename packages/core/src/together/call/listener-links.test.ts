@@ -1,5 +1,5 @@
 import type { Peer } from '@kromatv/client/together';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { settle } from '../together.fixture';
 import { ANA, FakeCamera, FakeVoice, ME, peer } from './call.fixture';
 import { ANA_LISTENS, linking, PATH } from './call-links.fixture';
@@ -23,10 +23,6 @@ async function sendingTo(...listeners: Peer[]) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('ListenerLinks', () => {

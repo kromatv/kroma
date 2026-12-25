@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { rmSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { put } from '../module-files.fixture';
 import { openProject } from '../project';
 import { contractOf, moduleIn, repository } from './point.fixture';
@@ -27,11 +27,6 @@ const texts = (findings: { level: string; text: string }[]) =>
 beforeEach(() => {
   root = repository();
   vi.spyOn(console, 'log').mockImplementation(() => {});
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  rmSync(root, { recursive: true, force: true });
 });
 
 describe('pointsFindings', () => {

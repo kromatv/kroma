@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { act, render, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { Animated } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '#ui/services/i18n';
 import { DEFAULT_SUB_APPEARANCE } from '../../lib/subtitle-appearance';
 import { fakeController } from '../../player.fixture';
@@ -57,10 +55,6 @@ describe('the settings card on the web', () => {
 });
 
 describe('a subtitle track that fails to load', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('is reported to the controller, so the host can drop it', async () => {
     vi.stubGlobal(
       'fetch',
@@ -80,11 +74,6 @@ describe('a subtitle track that fails to load', () => {
 });
 
 describe('a subtitle over a picture that is buffering', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
-
   it('stays on the line the picture stopped on', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
     const cues =
@@ -112,10 +101,6 @@ describe('a subtitle over a picture that is buffering', () => {
 });
 
 describe('a picture playing on another screen', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('draws what the host shows in its place', () => {
     const { node } = stage({ elsewhere: <p>Playing on AirPlay</p> });
 

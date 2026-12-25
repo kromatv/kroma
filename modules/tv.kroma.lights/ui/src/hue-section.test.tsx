@@ -1,14 +1,11 @@
-// @vitest-environment jsdom
 import type { Answers } from '@kromatv/module-sdk/testing';
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { Bridge } from './api.gen';
 import { HueSection } from './hue-section.component';
 import { click, onStage } from './stage.fixture';
 
 const BRIDGE: Bridge = { id: '001788fffe123456', name: 'Hue Bridge', address: '192.168.1.20' };
-
-afterEach(cleanup);
 
 const render = (bridge: Bridge | null, answers: Answers = {}) =>
   onStage(<HueSection bridge={bridge} serverNetwork />, {

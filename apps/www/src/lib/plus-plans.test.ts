@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   cheapestPlan,
   dueFor,
@@ -26,8 +26,6 @@ const costing = (amount: number): PlusPlan => ({
 const closed = (amount: number): PlusPlan => ({ ...costing(amount), isAvailable: false });
 
 const plain = (text: string) => text.replaceAll(/[\u00a0\u202f]/g, ' ');
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('fetchPlusPlans', () => {
   it('reads the price list of the licence service', async () => {

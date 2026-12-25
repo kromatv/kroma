@@ -1,19 +1,12 @@
-// @vitest-environment jsdom
-
 import { PageHeader } from '@kromatv/ui/kit';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('expo-router', async () => ({ Stack: (await import('./stack.fixture')).stackStub }));
-vi.mock(
-  'react-native-reanimated',
-  async () => (await import('#mobile/lib/reanimated.fixture')).movingStub,
-);
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 47, right: 0, bottom: 0, left: 0 }),
 }));
-vi.mock('@gorhom/bottom-sheet', () => ({}));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 
 const { TitledPage } = await import('./titled-page.component');
@@ -34,8 +27,6 @@ afterEach(() => {
   act(() => {
     vi.runOnlyPendingTimers();
   });
-  cleanup();
-  vi.useRealTimers();
 });
 
 const users = (

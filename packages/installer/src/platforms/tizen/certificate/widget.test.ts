@@ -1,8 +1,8 @@
 import { createVerify, X509Certificate } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { writeArchive } from './pkcs12.fixture';
 import { signWidget } from './widget';
 import {
@@ -40,7 +40,6 @@ function signedInfoVerifies(xml: string): boolean {
     .verify(certificate.publicKey, Buffer.from(between(xml, 'SignatureValue'), 'base64'));
 }
 
-const temporary: string[] = [];
 const keys = mkdtempSync(join(tmpdir(), 'kroma-widget-keys-'));
 const author = writeArchive(keys, 'author');
 let directory = '';
@@ -48,19 +47,12 @@ let written: string[] = [];
 
 beforeAll(async () => {
   directory = writeWidget(WIDGET_FILES);
-  temporary.push(keys, directory);
 
   written = await signWidget({
     directory,
     author,
     distributor: writeArchive(keys, 'distributor'),
   });
-});
-
-afterAll(() => {
-  for (const path of temporary) {
-    rmSync(path, { recursive: true, force: true });
-  }
 });
 
 describe('signWidget', () => {
@@ -91,7 +83,6 @@ describe('signWidget', () => {
 
   it('signs with the author alone when Samsung issued no distributor certificate', async () => {
     const alone = writeWidget(WIDGET_FILES);
-    temporary.push(alone);
 
     const files = await signWidget({ directory: alone, author });
 

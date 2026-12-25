@@ -1,11 +1,8 @@
-// @vitest-environment jsdom
 import { Focusable } from '@kromatv/ui/kit';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { NOWHERE, showPages } from '#web/shared/lib/navigation/memory-router.fixture';
 import { useBack } from '#web/shared/lib/navigation/use-back.hook';
-
-afterEach(cleanup);
 
 function Detail() {
   const back = useBack('/movies');

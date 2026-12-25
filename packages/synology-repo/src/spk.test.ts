@@ -1,24 +1,17 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { extractFromSpk, extractIcon, parseInfo, readSpkInfo } from './spk';
 
-const work = mkdtempSync(join(tmpdir(), 'kroma-spk-'));
-afterAll(() => rmSync(work, { recursive: true, force: true }));
-
-let made = 0;
-
 function spk(members: Record<string, string | Buffer>): string {
-  made += 1;
-  const dir = join(work, `pkg-${made}`);
-  mkdirSync(dir, { recursive: true });
+  const dir = mkdtempSync(join(tmpdir(), 'kroma-spk-'));
   for (const [name, body] of Object.entries(members)) {
     writeFileSync(join(dir, name), body);
   }
-  const out = join(work, `kroma-${made}.spk`);
+  const out = `${dir}.spk`;
   execFileSync('tar', ['-cf', out, '-C', dir, ...Object.keys(members)]);
   return out;
 }

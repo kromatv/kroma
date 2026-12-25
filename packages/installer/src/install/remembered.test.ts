@@ -1,7 +1,7 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { type RememberedSet, rememberedSets, rememberSet } from './remembered';
 
 const base = mkdtempSync(join(tmpdir(), 'kroma-remembered-'));
@@ -25,8 +25,6 @@ const chambre: RememberedSet = {
   model: 'OLED55C1',
   package: 'tv.kroma.webos_0.1.38_all.ipk',
 };
-
-afterAll(() => rmSync(base, { recursive: true, force: true }));
 
 describe('rememberSet', () => {
   it('keeps a set in a file it creates, folder included', async () => {

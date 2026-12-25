@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SearchScope } from './discover-search';
 
 let permissions: string[] = [];
@@ -26,7 +25,7 @@ vi.mock('#web/features/requests/trending.component', () => ({
 }));
 
 const { SearchPage } = await import('./search.component');
-const { clearPressGuard, render } = createInputTestHost();
+const { render } = createInputTestHost();
 
 function open(query: string, scope: SearchScope = 'all') {
   const setQuery = vi.fn();
@@ -51,11 +50,6 @@ beforeEach(() => {
   loading = false;
   failed = false;
   searched.mockReset();
-});
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
 });
 
 describe('the search page', () => {
@@ -84,7 +78,6 @@ describe('the search page', () => {
     const { setType } = open('dune');
 
     fireEvent.click(screen.getByRole('combobox', { name: /Kind of title/ }));
-    clearPressGuard();
     fireEvent.click(screen.getByRole('option', { name: /Shows/ }));
 
     expect(setType).toHaveBeenCalledWith('tv');

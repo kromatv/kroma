@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { decimal, formatBytes, formatCount, formatGigabytes, formatMbps } from './intl-numbers';
 import { english, french, german, korean, wordless } from './language.fixture';
 
@@ -101,10 +101,6 @@ function loadWithoutIntl() {
 }
 
 describe('an engine with no Intl at all', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('still separates the decimals and the thousands', async () => {
     const plain = await loadWithoutIntl();
 

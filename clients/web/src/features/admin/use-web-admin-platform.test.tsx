@@ -1,11 +1,8 @@
-// @vitest-environment jsdom
 import type { CurrentLink } from '@kromatv/admin';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { NOWHERE, showPages } from '#web/shared/lib/navigation/memory-router.fixture';
 import { useWebAdminPlatform } from '#web/features/admin/use-web-admin-platform.hook';
-
-afterEach(cleanup);
 
 function Probe({ link }: Readonly<{ link: CurrentLink }>) {
   const { Current } = useWebAdminPlatform();

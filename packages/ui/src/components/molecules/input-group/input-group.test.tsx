@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import type { TextInput } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -14,7 +12,6 @@ const styleHost = createStyleTestHost();
 const { render, pinDesignWidth } = styleHost;
 
 afterEach(() => {
-  cleanup();
   pinDesignWidth();
 });
 
@@ -52,7 +49,6 @@ describe('<InputGroup>', () => {
       </InputGroup.Root>,
     );
     expect(declared(screen.getByPlaceholderText('0.00'), 'font-size')).toBe(fontSize);
-    cleanup();
   });
 
   it('lays the addons out by `align`, not by the order they were written', () => {

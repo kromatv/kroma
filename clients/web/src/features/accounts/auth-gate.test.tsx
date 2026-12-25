@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LoginGate } from './auth-gate.component';
 import { showPage } from './accounts-stage.fixture';
 
@@ -14,11 +13,6 @@ const users = vi.fn(async () => []);
 function open(config: ComponentProps<typeof LoginGate>['config'], auth = { ready: true }) {
   return showPage(<LoginGate config={config} />, { client: { accounts: { users } }, auth });
 }
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('the sign-in screen', () => {
   it('stays blank until this device knows whether someone is signed in', async () => {

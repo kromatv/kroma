@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type Device, drawsMotion } from './device';
 
 const asksFor = (what: 'stillness' | 'motion') =>
@@ -13,11 +13,6 @@ const canvas = (context: unknown) => {
 };
 
 const aDevice = (known: Partial<Device> = {}): Device => ({ usual: 24, tooSlowFor: 0, ...known });
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
 
 describe('drawsMotion', () => {
   it('looks for a graphics card once, and gives back the canvas it looked with', () => {

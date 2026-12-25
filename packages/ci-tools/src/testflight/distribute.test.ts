@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import { type Asc, AscError } from './asc-client';
 import type { BetaGroup } from './beta-groups';
@@ -49,10 +49,6 @@ const target = { app: 'app-1', group };
 
 const unseen = () =>
   new AscError(404, "There is no resource of type 'builds' with id 'b9'", 'POST');
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe('feed', () => {
   it('adds a new build to the group and sends it to Beta App Review', async () => {

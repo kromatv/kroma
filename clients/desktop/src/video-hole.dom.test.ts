@@ -5,7 +5,7 @@ import {
   PLAYER_STAGE_ID,
   PLAYER_SUBTITLE_ID,
 } from '@kromatv/ui';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { installVideoHole, nativePlane } from './video-hole';
 
 type Call = [string, Record<string, unknown> | undefined];
@@ -44,8 +44,6 @@ function frames(): void {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 
 describe('nativePlane', () => {
-  afterEach(() => vi.unstubAllGlobals());
-
   it('is the Linux shell, not Android', () => {
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' });
     expect(nativePlane()).toBe(true);
@@ -59,7 +57,6 @@ describe('installVideoHole', () => {
 
   beforeEach(() => {
     calls = [];
-    document.body.innerHTML = '';
     frames();
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' });
     vi.stubGlobal('__TAURI__', {
@@ -73,8 +70,6 @@ describe('installVideoHole', () => {
     Object.defineProperty(window, 'innerWidth', { value: 1000, configurable: true });
     Object.defineProperty(window, 'innerHeight', { value: 500, configurable: true });
   });
-
-  afterEach(() => vi.unstubAllGlobals());
 
   it('does nothing without the shell bridge', async () => {
     vi.stubGlobal('__TAURI__', undefined);

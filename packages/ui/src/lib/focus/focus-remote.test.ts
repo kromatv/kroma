@@ -41,8 +41,6 @@ function focus(tag: string, editable = false) {
 
 beforeEach(() => {
   services = createFocusServices(true);
-  document.body.innerHTML = '';
-  tab.walk.mockClear();
   Reflect.deleteProperty(document, 'activeElement');
 });
 

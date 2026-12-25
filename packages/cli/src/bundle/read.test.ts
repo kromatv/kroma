@@ -1,16 +1,8 @@
 import { createHash } from 'node:crypto';
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { put } from '../module-files.fixture';
 import type { Project } from '../project';
 import { packBundle } from './pack';
@@ -18,17 +10,10 @@ import { type Bundle, readBundle, readBundles, toEntries } from './read';
 import { toTar } from './tar';
 
 const work = mkdtempSync(join(tmpdir(), 'kroma-read-'));
-afterAll(() => rmSync(work, { recursive: true, force: true }));
-afterEach(() => vi.restoreAllMocks());
 
 const MANIFEST = { schemaVersion: 3, id: 'tv.kroma.notes', name: 'Notes', version: '1.2.0' };
 
-let made = 0;
-
-const dist = () => {
-  made += 1;
-  return join(work, `dist-${made}`);
-};
+const dist = () => join(mkdtempSync(join(work, 'dist-')), 'modules');
 
 interface Shipped {
   id?: string;
@@ -37,8 +22,7 @@ interface Shipped {
 }
 
 function pack(outDir: string, shipped: Shipped = {}): string {
-  made += 1;
-  const dir = join(work, `module-${made}`);
+  const dir = mkdtempSync(join(work, 'module-'));
   const manifest = { ...MANIFEST, id: shipped.id ?? MANIFEST.id };
   put(join(dir, 'module.json'), shipped.moduleJson ?? manifest);
   const icon = shipped.icon === undefined ? 'icon.svg' : shipped.icon;

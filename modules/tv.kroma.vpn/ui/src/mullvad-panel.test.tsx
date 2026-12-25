@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { Answers } from '@kromatv/module-sdk/testing';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { MullvadPanel } from './mullvad-panel.component';
 import { fill, isHeld, mount, open, options, pick, press, pressOn, select } from './stage.fixture';
 import { MULLVAD, PLACES } from './vpn.fixture';
@@ -58,11 +56,6 @@ const freeFirst = () =>
   pressOn(screen.getAllByRole('button', { name: 'vpn.mullvadRemoveDevice' })[0] ?? document.body);
 
 const ownedOnly = () => pressOn(screen.getByRole('switch'));
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('a first connection through Mullvad', () => {
   it('sends the digits of the account with the picked place', async () => {

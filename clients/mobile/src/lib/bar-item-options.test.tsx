@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { KitProvider, type PageBarItem } from '@kromatv/ui/kit';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { barItemOptions } from './bar-item-options';
 
 const BAR = { canGoBack: true };
@@ -23,11 +21,6 @@ const systemItems = (...items: PageBarItem[]) =>
 
 const drawn = (...items: PageBarItem[]) =>
   render(<KitProvider config={{}}>{barItemOptions(items).headerRight?.(BAR)}</KitProvider>);
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe("a page's controls in the bar", () => {
   it('are buttons of the system, each named for a screen reader', () => {

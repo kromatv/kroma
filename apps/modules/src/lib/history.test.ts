@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { moduleHistory } from './history';
 
 const INTEGRITY = `sha256-${btoa('\xab'.repeat(32))}`;
@@ -19,11 +19,6 @@ function serving(history: unknown, status = 200) {
 }
 
 const history = (id: string) => moduleHistory({}, () => {}, id);
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
 
 describe('moduleHistory', () => {
   it('lists every version of one module in the order of the history, each with its date', async () => {

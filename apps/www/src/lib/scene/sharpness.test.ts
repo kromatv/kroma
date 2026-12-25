@@ -1,12 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { sharpnessOf } from './sharpness';
 
 const PHONE = { width: 390, height: 430 };
 const PAGE_WIDE = { width: 1700, height: 1000 };
 
 const onScreenOf = (pixels: number) => vi.stubGlobal('devicePixelRatio', pixels);
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('sharpnessOf', () => {
   it('is that of the screen, up to two pixels for one', () => {

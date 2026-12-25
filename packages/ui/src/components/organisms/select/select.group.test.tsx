@@ -1,13 +1,11 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared, layout } from '#ui/testing';
 import { Select, type SelectPresentation } from './select.component';
 
-const { render } = inputHost();
+const { render } = createInputTestHost();
 
 const ROW_HEIGHT = 40;
 const FOLD = 120;

@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { onScreen } from '#ui/testing';
 import { Command } from './command.component';
 import { ACTION_METRICS, type CommandItem, METRICS, scrollActionsTo } from './command-list';
@@ -44,11 +42,6 @@ const panelField = () => screen.queryByLabelText('Search actions');
 
 beforeEach(() => {
   vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (X11; Linux x86_64)');
-});
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
 });
 
 describe('choosing from the list', () => {

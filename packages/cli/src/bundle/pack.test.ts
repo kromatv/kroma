@@ -1,22 +1,16 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { put } from '../module-files.fixture';
 import type { Project } from '../project';
 import { readTableVersions } from './core-engine';
 import { bundleName, type PackInput, packBundle, packForDev } from './pack';
 import { tarNames, tarRead, toTar } from './tar';
 
-const work = mkdtempSync(join(tmpdir(), 'kroma-pack-'));
-afterAll(() => rmSync(work, { recursive: true, force: true }));
-
-let made = 0;
-
 function fixture(): PackInput {
-  made += 1;
-  const dir = join(work, `notes-${made}`);
+  const dir = mkdtempSync(join(tmpdir(), 'kroma-pack-'));
   mkdirSync(join(dir, 'fe'), { recursive: true });
   const manifest = { schemaVersion: 3, id: 'tv.kroma.notes', name: 'Notes', version: '1.2.0' };
   put(join(dir, 'module.json'), manifest);
@@ -29,7 +23,7 @@ function fixture(): PackInput {
     project,
     binPath: join(dir, 'kroma-module-notes.wasm'),
     feDir: join(dir, 'fe'),
-    outDir: join(work, `dist-${made}`),
+    outDir: `${dir}-dist`,
   };
 }
 

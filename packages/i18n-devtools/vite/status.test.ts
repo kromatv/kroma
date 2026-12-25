@@ -1,11 +1,9 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CatalogSet } from '@kromatv/i18n-tools';
-import { afterEach, describe, expect, it } from 'vitest';
-import { removeSets, standing, vpn } from './sets.fixture.ts';
+import { describe, expect, it } from 'vitest';
+import { standing, vpn } from './sets.fixture.ts';
 import { confirmMessage, describeStatus } from './status.ts';
-
-afterEach(removeSets);
 
 describe('how a locale stands', () => {
   it('counts what is missing, outdated and unreviewed, and names the keys behind the last two', () => {

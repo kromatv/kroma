@@ -74,6 +74,5 @@ describe('this device, as a server sees it', () => {
 
     expect(seen).toHaveLength(1);
     expect(seen[0]?.get('User-Agent')).toBe('Kroma/0.1.3 (iPhone 17 Pro; iOS 26.0)');
-    vi.unstubAllGlobals();
   });
 });

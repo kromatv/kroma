@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type ExecCtx, machineResponse } from './api';
 import type { Env } from './catalog';
 import { asset, ghServing, releaseOf, stubEdgeCache } from './github-releases.fixture';
@@ -70,11 +70,6 @@ function offline(message: string) {
     }),
   );
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
 
 describe('machineResponse', () => {
   it('answers /ping without touching GitHub', async () => {

@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import type { KromaEventsOptions } from '@kromatv/client/events';
 import { createQueryClient } from '@kromatv/client/query';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred } from '#mobile/lib/deferred.fixture';
 import {
   useArchivedNotifications,
@@ -91,8 +89,6 @@ beforeEach(() => {
     refusal: null,
   });
 });
-
-afterEach(cleanup);
 
 describe('the counts', () => {
   it('are nothing until the server says', async () => {

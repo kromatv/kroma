@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { SpatialNavigator } from '@kromatv/spatial-nav';
 import {
   NavigatorItem,
@@ -7,13 +5,11 @@ import {
   NavigatorView,
   type NodeHandle,
 } from '@kromatv/spatial-nav/react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { focusQueue } from './focus-queue';
-
-afterEach(cleanup);
 
 function TileAskingOnMount() {
   const entry = useRef<NodeHandle>(null);

@@ -1,18 +1,14 @@
-// @vitest-environment jsdom
-
 import { type AppPlatform, AppPlatformContext } from '@kromatv/app';
 import type { SignInMethod } from '@kromatv/client/accounts';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 
 const { CredentialsChoices } = await import('./credentials-choices.component');
-
-afterEach(cleanup);
 
 const inputHost = createInputTestHost();
 
@@ -91,7 +87,6 @@ describe("the phone's sign-in choices", () => {
     const pressed: string[] = [];
     choices({ methods: [HOME], onProvider: (provider) => pressed.push(provider.label) });
 
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByText('Continue with Home'));
 
     expect(pressed).toEqual(['Home']);

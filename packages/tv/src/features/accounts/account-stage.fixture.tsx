@@ -59,7 +59,6 @@ export function hasFocus(name: string | RegExp): boolean {
 }
 
 function click(name: string | RegExp) {
-  host.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name }));
 }
 
@@ -76,13 +75,11 @@ export async function type(keys: string) {
 }
 
 export async function remote(key: string) {
-  host.clearPressGuard();
   fireEvent.keyDown(screen.getByRole('main'), { key });
   await settle();
 }
 
 export async function holdOk() {
-  host.clearPressGuard();
   fireEvent.keyDown(screen.getByRole('main'), { key: 'Enter' });
   await settle(1500);
   fireEvent.keyUp(screen.getByRole('main'), { key: 'Enter' });

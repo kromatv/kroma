@@ -1,5 +1,5 @@
 import type { NetworkInterfaceInfo } from 'node:os';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { sockets, interfaces } = vi.hoisted(() => ({
   sockets: [] as FakeSocket[],
@@ -97,10 +97,6 @@ beforeEach(() => {
   sockets.length = 0;
   interfaces.value = { en0: [iface({})] };
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('localAddresses', () => {

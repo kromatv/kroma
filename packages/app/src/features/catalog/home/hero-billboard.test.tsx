@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { metadata } from '@kromatv/client/test';
 import { windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { drawInShell } from './home-shell.fixture';
 import { BillboardSkeleton, HeroBillboard } from './hero-billboard.component';
 import { movieEntry, showEntry } from './row-entry.fixture';
@@ -18,7 +16,6 @@ const artOf = (container: HTMLElement) =>
 beforeEach(() => {
   windowWidth(390);
 });
-afterEach(cleanup);
 
 describe('the home billboard', () => {
   it('heads its copy with the title', () => {

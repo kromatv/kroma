@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { ItemId } from '@kromatv/client/media';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -48,7 +46,6 @@ function mount() {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
   server.reactions.mockResolvedValue([]);
   server.react.mockResolvedValue(undefined);
   server.unreact.mockResolvedValue(undefined);

@@ -1,14 +1,9 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readSession, writeSession } from './session';
 
 const KEY = 'kroma:i18n-devtools';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  sessionStorage.clear();
-});
 
 describe('the dev-tools session', () => {
   it('starts closed, with the panel where it has never been moved', () => {

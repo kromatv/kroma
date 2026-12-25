@@ -1,8 +1,8 @@
 import { generateKeyPairSync, X509Certificate } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { selfSignedCertificate, toPem } from '../../../shared/x509';
 import { VD_AUTHOR_CA, VD_PUBLIC_CA } from './authorities';
 import { issueAuthor, issueDistributor } from './issuer';
@@ -58,8 +58,6 @@ beforeEach(() => {
     deviceProfile: '<Profile />',
   }));
 });
-
-afterAll(() => rmSync(base, { recursive: true, force: true }));
 
 describe('requestCertificates', () => {
   it('keeps each certificate Samsung issued with the authority that issued it', async () => {

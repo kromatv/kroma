@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 
@@ -14,12 +12,6 @@ vi.mock('#web/shared/lib/device/copy-text', () => ({ copyText: clipboard.copy })
 
 import { AboutHero } from './about-hero.component';
 import { AppCard, ServerCard } from './build-cards.component';
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-  clipboard.copy.mockClear();
-});
 
 const INFO = {
   version: '0.1.40',

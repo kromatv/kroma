@@ -2,7 +2,7 @@
 import { createAccountStorage, type StoredSession, UserId } from '@kromatv/client/accounts';
 import { recordingClient } from '@kromatv/client/test';
 import { act } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createStyleTestHost } from '#ui/testing-style';
 import { heldOnDevice, useRememberedSession } from './use-remembered-session.hook';
 
@@ -35,10 +35,6 @@ function open(start?: typeof heldOnDevice) {
     names: () => result.current.accounts.map(({ user }) => user.username),
   };
 }
-
-beforeEach(() => {
-  localStorage.clear();
-});
 
 describe('the session and the accounts of a device', () => {
   it('are not read until the caller asks, so the first draw matches a prerendered page', () => {

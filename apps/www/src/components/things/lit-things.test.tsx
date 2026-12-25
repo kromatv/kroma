@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import { Color, type Object3D, PointLight, ShaderMaterial, Texture } from 'three';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { materials, perform, propsByHand } from '#site/components/scene/theatre.fixture';
 import { GlassMaterial } from '#site/lib/devices/glass.material';
 import { ScreenGlow } from '#site/lib/devices/screen-glow';
@@ -15,11 +14,6 @@ function lampIn<Lamp extends Object3D>(scene: Object3D, kind: new (...args: neve
 }
 
 beforeEach(() => propsByHand());
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
 
 describe('Television', () => {
   it('throws the colour of its film on those before it', async () => {

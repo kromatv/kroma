@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { settle } from '../together.fixture';
 import { ANA } from './call.fixture';
 import { ANA_TALKS, linking, PATH } from './call-links.fixture';
@@ -27,10 +27,6 @@ async function carrying(sdp = stayingOpen('v=0 back')) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('TalkerLinks', () => {

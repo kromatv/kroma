@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const platform = vi.hoisted<{
   current: { OS: string; isTV?: boolean; constants?: Record<string, string> };
@@ -28,10 +28,6 @@ const tauri = { core: { invoke: () => undefined }, event: { listen: () => undefi
 
 beforeEach(() => {
   platform.current = { OS: 'web' };
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 async function fresh(storage: unknown) {

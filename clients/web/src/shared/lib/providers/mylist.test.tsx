@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import type { User } from '@kromatv/client/accounts';
 import { ItemId, ShowId } from '@kromatv/client/media';
-import { act, cleanup, fireEvent, renderHook, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, renderHook, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { MyListMark, MyListProvider, useMyList } from './mylist';
 import { openForViewer, type TitleServer, viewer } from './viewer-ids.fixture';
 
@@ -25,8 +23,6 @@ async function loaded(server: TitleServer) {
   await waitFor(() => expect(page.list.current.ready).toBe(true));
   return page;
 }
-
-afterEach(cleanup);
 
 describe('the list of the viewer', () => {
   it('is what the server holds, in its order', async () => {

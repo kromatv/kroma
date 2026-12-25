@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import {
   loadAccounts,
   loadSession,
@@ -9,9 +7,9 @@ import {
   UserId,
 } from '@kromatv/client/accounts';
 import { recordingClient } from '@kromatv/client/test';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { type ReactNode, useEffect, useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth, useAuthMaybe } from './auth';
 
 const HOME = 'http://home.test';
@@ -114,12 +112,6 @@ async function signedInAs(who: StoredSession) {
   await settle();
   return { ...server, ...tv };
 }
-
-beforeEach(() => {
-  localStorage.clear();
-});
-
-afterEach(cleanup);
 
 describe('the boot of a television', () => {
   it('is ready at once while nobody is signed in', () => {

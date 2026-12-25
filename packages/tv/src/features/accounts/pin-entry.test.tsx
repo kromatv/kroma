@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import type { MessageKey } from '@kromatv/i18n';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EnvProvider } from '#tv/shared/providers/env';
@@ -16,7 +14,6 @@ const settle = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 async function type(...keys: string[]) {
   for (const name of keys) {
-    host.clearPressGuard();
     fireEvent.click(screen.getByRole('button', { name }));
   }
   await settle();
@@ -36,8 +33,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
   vi.resetAllMocks();
 });
 

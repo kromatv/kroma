@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { detectTvEnv, joinsHlsNearItsEnd } from './detect-tv-env';
 
 const TAURI = { core: { invoke: vi.fn() }, event: { listen: vi.fn() } };
@@ -13,10 +13,6 @@ function on(userAgent: string, globals: Record<string, unknown> = {}) {
   }
   return detectTvEnv();
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('where the player runs', () => {
   it('is the desktop where the shell runs mpv', () => {

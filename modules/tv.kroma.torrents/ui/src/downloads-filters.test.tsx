@@ -1,21 +1,13 @@
-// @vitest-environment jsdom
-
 import { AdminHostProvider, ModuleScope } from '@kromatv/module-sdk';
 import { createInputTestHost, onScreen, rowHolding, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { IDLE } from './download.fixture';
 import { aClient, anExternalClient } from './download-client.fixture';
 import { DownloadFilters } from './downloads-filters.component';
 import type { DownloadQuery } from './schemas';
 
 const inputHost = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
-  windowWidth(0);
-});
 
 const STATS = { ...IDLE, byStatus: { downloading: 2, seeding: 1, completed: 7 } };
 
@@ -39,13 +31,11 @@ function bar(query: DownloadQuery, { clients = [aClient()], search = '' } = {}):
       </AdminHostProvider>,
     ),
   );
-  inputHost.clearPressGuard();
   return asked;
 }
 
 function openFilter(name: string): void {
   fireEvent.click(screen.getByLabelText(new RegExp(`^${name}`)));
-  inputHost.clearPressGuard();
 }
 
 const pick = (name: string) => fireEvent.click(screen.getByRole('option', { name }));
@@ -158,7 +148,6 @@ describe('the downloads filter bar on a phone', () => {
     bar({ page: 1 });
 
     fireEvent.click(screen.getByLabelText('downloads.filters'));
-    inputHost.clearPressGuard();
 
     expect(await screen.findAllByRole('combobox')).toHaveLength(2);
     expect(screen.getAllByText('downloads.filterKind').length).toBeGreaterThan(0);
@@ -168,7 +157,6 @@ describe('the downloads filter bar on a phone', () => {
     const asked = bar({ page: 2, status: 'active', q: 'dune' });
 
     fireEvent.click(screen.getByLabelText('downloads.filtersOn'));
-    inputHost.clearPressGuard();
     fireEvent.click(await screen.findByLabelText('downloads.clearFilters'));
 
     expect(asked).toEqual([{ page: 1, q: 'dune' }]);
@@ -177,7 +165,6 @@ describe('the downloads filter bar on a phone', () => {
   it('closes the sheet from its own button', async () => {
     bar({ page: 1 });
     fireEvent.click(screen.getByLabelText('downloads.filters'));
-    inputHost.clearPressGuard();
 
     fireEvent.click(await screen.findByText('Close'));
 

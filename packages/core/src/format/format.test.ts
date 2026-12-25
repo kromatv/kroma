@@ -1,7 +1,7 @@
 import type { MediaItem, VideoTrack } from '@kromatv/client/media';
 import { metadata } from '@kromatv/client/test';
 import type { Translate, TVars } from '@kromatv/i18n';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   channelLabel,
   codecLabel,
@@ -105,8 +105,6 @@ describe('playerSubtitle', () => {
     expect(playerSubtitle(en, orphan)).toBe(metaLine(en, orphan));
   });
 });
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('sizedImageUrl', () => {
   it('asks for the display width on a 1x screen (a television)', () => {

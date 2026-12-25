@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useBackupRestore } from './use-backup-restore.hook';
 
 const mocks = vi.hoisted(() => ({ preview: vi.fn(), restore: vi.fn() }));
@@ -23,11 +22,6 @@ function restoring({ encrypted }: { encrypted: boolean } = { encrypted: false })
 beforeEach(() => {
   mocks.preview.mockResolvedValue({ removedLibraries: [] });
   mocks.restore.mockResolvedValue({ imported: { users: 2 }, rescanStarted: true });
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe('a restore from the import dialog', () => {

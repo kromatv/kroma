@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { type Layout, layout } from './layout';
 import { mergeCoverage } from './merged-coverage';
 
@@ -17,10 +17,6 @@ describe('mergeCoverage', () => {
 
   beforeEach(() => {
     at = layout(mkdtempSync(join(tmpdir(), 'quality-coverage-')));
-  });
-
-  afterEach(() => {
-    rmSync(at.root, { recursive: true, force: true });
   });
 
   it('folds the TypeScript and the Rust report into the one file the tools read', () => {
@@ -51,7 +47,6 @@ describe('mergeCoverage', () => {
     writeFileSync(join(outside, 'rust.info'), record('/ci/server/src/main.rs', 1));
 
     const coverage = mergeCoverage(at, [join(outside, 'rust.info')]);
-    rmSync(outside, { recursive: true, force: true });
 
     expect(coverage.reports).toEqual([join(outside, 'rust.info')]);
     expect(coverage.measured('server/src/main.rs')).toBe(true);

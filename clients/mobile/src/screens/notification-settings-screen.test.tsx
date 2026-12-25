@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { NotificationPrefs, PushBlocker } from '@kromatv/client/notifications';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,16 +8,7 @@ const push = vi.hoisted(() => {
   return { blocker, subscribe: vi.fn(), unsubscribe: vi.fn(async () => undefined) };
 });
 
-vi.mock(
-  'react-native-reanimated',
-  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
-);
 vi.mock('expo-router', async () => (await import('./signed-in-phone.fixture')).routerStub);
-vi.mock(
-  'react-native-safe-area-context',
-  async () => (await import('./signed-in-phone.fixture')).safeAreaStub,
-);
-vi.mock('@gorhom/bottom-sheet', () => ({}));
 vi.mock('#mobile/lib/i18n', async () => (await import('./signed-in-phone.fixture')).i18nStub);
 vi.mock('#mobile/lib/session', () => ({ useClient: () => signedInPhone.client }));
 vi.mock('#mobile/lib/notifications/push', () => ({
@@ -70,7 +59,6 @@ beforeEach(() => {
   resetSignedInPhone();
   push.blocker.current = null;
   push.subscribe.mockReset().mockResolvedValue({ transport: 'relay', endpoint: 'grant-1' });
-  push.unsubscribe.mockClear();
   pushKey('not subscribed');
   signedInPhone.answers['/push/subscribe'] = {};
   signedInPhone.answers['/notifications/prefs'] = PREFS;

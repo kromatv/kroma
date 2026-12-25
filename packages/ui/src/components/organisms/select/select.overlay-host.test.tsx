@@ -1,13 +1,11 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { OverlayHost } from '#ui/lib/overlay/overlay-host.component';
 import { onScreen, wearsRing } from '#ui/testing';
 import { Select } from './select.component';
 
-const { clearPressGuard, render } = inputHost();
+const { render } = createInputTestHost();
 
 function Source({ value }: Readonly<{ value: string }>) {
   return (
@@ -26,7 +24,6 @@ const option = (name: string) => screen.getByRole('option', { name });
 describe('a <Select> on a screen that mounts an <OverlayHost>', () => {
   it('lists its options in the host layer, where a television draws its dialogs', () => {
     render(<Source value="all" />);
-    clearPressGuard();
 
     fireEvent.click(option('kroma_server'));
 

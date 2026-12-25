@@ -1,14 +1,12 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import { fakeClient, type PartialClient } from '@kromatv/client/test';
 import { RoomId } from '@kromatv/client/together';
 import { heldRoom } from '@kromatv/core/test';
 import { Toaster } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { movie } from '#tv/shared/playback/engine.fixture';
 import { type TvNav, TvNavProvider, TvOutlet, useNav } from '#tv/shared/navigation/router';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
@@ -49,11 +47,6 @@ function television(room: NonNullable<PartialClient['together']>['room']) {
 }
 
 const enter = () => act(async () => openRoom(ROOM));
-
-afterEach(() => {
-  cleanup();
-  sessionStorage.clear();
-});
 
 describe('useOpenRoom', () => {
   it('opens the player of the room’s title over the screen on show', async () => {

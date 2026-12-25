@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { AdminContext } from '@kromatv/admin';
 import { ServerInfo } from '@kromatv/client/media';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { ConsoleTitle } from './console-title.component';
 
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
@@ -18,8 +16,6 @@ const ATTIC = ServerInfo.parse({
 });
 
 const NAMED = { serverInfo: ATTIC };
-
-afterEach(cleanup);
 
 describe('<ConsoleTitle>', () => {
   it('names the server the console runs under its title', () => {

@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import { Season } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { expect, it } from 'vitest';
 import { SeasonAbout } from './season-about.component';
 
 function about(season: Partial<Season>) {
@@ -15,8 +14,6 @@ function about(season: Partial<Season>) {
     ),
   );
 }
-
-afterEach(cleanup);
 
 it('shows the name of the season on screen and its summary', () => {
   about({ name: 'Book Two: Earth', overview: 'Aang looks for an earthbender.' });

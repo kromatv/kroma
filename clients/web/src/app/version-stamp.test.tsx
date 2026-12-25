@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { press, showOnStage } from '#web/shared/lib/providers/page-stage.fixture';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { DirectRouteLine } from './direct-route-line.component';
@@ -38,13 +36,6 @@ async function show(health: object) {
 beforeEach(() => {
   direct.route.current = null;
   copyText.mockResolvedValue(true);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-  vi.clearAllMocks();
 });
 
 describe('the version under the sidebar', () => {

@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { MediaItem } from '@kromatv/client/media';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { movie } from '#mobile/lib/downloads/media-item.fixture';
 
 const page = vi.hoisted(() => ({ reachable: true, status: 'signedIn' }));
@@ -28,8 +26,6 @@ function drawn(item: MediaItem | undefined) {
 beforeEach(() => {
   Object.assign(page, { reachable: true, status: 'signedIn' });
 });
-
-afterEach(cleanup);
 
 describe("a title page's Play", () => {
   it('offers to watch the title together beside Play', () => {

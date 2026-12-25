@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import { AdminUser } from '@kromatv/client/admin';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({
   me: { id: 'admin' },
@@ -32,7 +30,7 @@ vi.mock('#admin/features/users/title-rules.component', () => ({
 
 import { ProfileRestrictions } from './profile-restrictions.component';
 
-const { render, clearPressGuard } = createInputTestHost();
+const { render } = createInputTestHost();
 
 const kid = AdminUser.parse({
   id: 'kid',
@@ -71,15 +69,12 @@ async function unlock() {
   fireEvent.change(await screen.findByLabelText('Your password'), {
     target: { value: 'secret' },
   });
-  clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
   await waitFor(() => expect(country().getAttribute('aria-disabled')).not.toBe('true'));
 }
 
 function choose(name: string) {
-  clearPressGuard();
   fireEvent.click(country());
-  clearPressGuard();
   fireEvent.click(screen.getByRole('option', { name }));
 }
 
@@ -95,11 +90,6 @@ beforeEach(() => {
   auth.restrictions.setCountry.mockResolvedValue(undefined);
   auth.restrictions.setTitleRule.mockResolvedValue(undefined);
   auth.ratings.get.mockResolvedValue({ country: null, household: 'CH', countries: ['CH', 'DE'] });
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe("a profile's ratings country among its restrictions", () => {
@@ -150,7 +140,6 @@ describe("a profile's ratings country among its restrictions", () => {
     show(kid);
     await unlock();
 
-    clearPressGuard();
     fireEvent.click(screen.getByRole('button', { name: 'Block m1' }));
 
     await waitFor(() =>
@@ -169,7 +158,6 @@ describe("a profile's ratings country among its restrictions", () => {
     fireEvent.change(await screen.findByLabelText('Your password'), {
       target: { value: 'wrong' },
     });
-    clearPressGuard();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
     expect(await screen.findByText("Couldn't change the maturity rating")).toBeTruthy();

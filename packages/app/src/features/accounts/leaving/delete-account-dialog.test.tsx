@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import type { AccountDeletion } from '@kromatv/client/accounts';
 import { createQueryClient } from '@kromatv/client/query';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppPlatformContext } from '#app/shared/platform/app-platform';
 import { testPlatform } from '#app/shared/platform/app-platform.fixture';
@@ -58,7 +56,6 @@ async function typePassword(value: string) {
 }
 
 afterEach(() => {
-  cleanup();
   vi.resetAllMocks();
 });
 

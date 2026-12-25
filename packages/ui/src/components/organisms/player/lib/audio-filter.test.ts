@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { Translate } from '@kromatv/i18n';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryStorage } from '#ui/map-store.fixture';
 import { fakeContext, stubAudio, stubAudioContext } from './audio.fixture';
 import {
@@ -22,11 +22,6 @@ const debugHandle = (): unknown => Reflect.get(globalThis, '__kromaAudioFilter')
 
 beforeEach(() => {
   memoryStorage();
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
 });
 
 describe('AUDIO_FILTER_KEY', () => {

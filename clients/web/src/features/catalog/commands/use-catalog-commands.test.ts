@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ModuleNav } from '@kromatv/module-sdk';
-import { cleanup, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forgetCommands, listedCommands } from '#web/shared/lib/commands/command-menu.fixture';
 import { CATALOG_NAV } from './catalog-nav';
@@ -26,7 +26,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   forgetCommands();
 });
 

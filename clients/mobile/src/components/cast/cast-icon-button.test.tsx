@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import type { CastReceiver } from '@kromatv/client/cast';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { type Ref, useImperativeHandle, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { television } from './television.fixture';
@@ -47,10 +45,7 @@ vi.mock('#mobile/lib/i18n', () => ({
 const { CastIconButton } = await import('./cast-icon-button.component');
 
 afterEach(() => {
-  cleanup();
   cast.active = null;
-  select.mockClear();
-  push.mockClear();
 });
 
 describe('CastIconButton', () => {

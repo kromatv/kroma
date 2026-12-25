@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { materials, perform, propsByHand } from '#site/components/scene/theatre.fixture';
 import { ScreenPicture } from '#site/lib/devices/screen-picture';
 import { TelevisionPicture } from '#site/lib/devices/television';
@@ -18,11 +17,6 @@ function devices(size: { width: number; height: number }) {
 }
 
 beforeEach(() => propsByHand());
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
 
 describe('LiveDevices', () => {
   it.each([

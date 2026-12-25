@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { chromeMetrics } from '#ui/components/organisms/player/lib/metrics';
 import { controlOrder } from '#ui/components/organisms/player/lib/nav';
 import { TV_FLAGS } from '#ui/components/organisms/player/types';
-import { press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { I18nProvider } from '#ui/services/i18n';
 import { wearsRing } from '#ui/testing';
@@ -13,11 +11,6 @@ import { createInputTestHost } from '#ui/testing-input';
 import { ControlCluster } from './control-cluster.component';
 
 const host = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  host.clearPressGuard();
-});
 
 const lit = (label: string) => wearsRing(screen.getByLabelText(label));
 

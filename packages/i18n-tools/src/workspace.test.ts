@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { checkWorkspace } from './check.ts';
 import { workspace } from './workspace.ts';
 
@@ -28,10 +28,6 @@ describe('the catalogs of another tree', () => {
       source: 'fr',
       locales: { en: { stage: 'stable' }, de: { stage: 'beta' } },
     });
-  });
-
-  afterEach(() => {
-    rmSync(root, { recursive: true, force: true });
   });
 
   function put(path: string, content: unknown) {

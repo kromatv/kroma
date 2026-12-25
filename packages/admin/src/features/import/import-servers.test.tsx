@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { ImportServer } from '@kromatv/client/importers';
 import { ModuleId } from '@kromatv/client/modules';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const importers = vi.hoisted(() => ({ forget: vi.fn(), discover: vi.fn() }));
 
@@ -25,11 +23,6 @@ const SEED = {
 
 beforeEach(() => {
   importers.discover.mockResolvedValue({ servers: [] });
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe('the choice of a server a sign-in reaches', () => {

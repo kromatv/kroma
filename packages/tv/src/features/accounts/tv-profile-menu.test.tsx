@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import type { StoredSession } from '@kromatv/client/accounts';
 import { fakeClient } from '@kromatv/client/test';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Connection } from '#tv/shared/providers/connection';
 import { answering, hasFocus, NAS, openStage, press, remembered } from './account-stage.fixture';
 import { TvProfileMenu } from './tv-profile-menu.component';
@@ -34,14 +32,6 @@ beforeEach(() => {
   vi.useFakeTimers();
   answering({});
   logout.mockResolvedValue(undefined);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  vi.clearAllMocks();
-  localStorage.clear();
-  sessionStorage.clear();
 });
 
 describe('the settings of a signed-in profile', () => {

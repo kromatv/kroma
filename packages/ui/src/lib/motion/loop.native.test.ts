@@ -2,7 +2,7 @@
 
 import { renderHook } from '@testing-library/react';
 import { Animated, Easing } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type LoopKind, useLoop } from './loop.hook';
 import { useLoop as useLoopWeb } from './loop.hook.web';
 
@@ -11,10 +11,6 @@ const KINDS: LoopKind[] = ['spin', 'sweep', 'pulse', 'blink', 'halo'];
 function webLoop(kind: LoopKind, ms: number, active?: boolean) {
   return renderHook(() => useLoopWeb(kind, ms, active)).result.current;
 }
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe('the native half', () => {
   it('drives on the UI thread, which is the reason it is Animated at all', () => {

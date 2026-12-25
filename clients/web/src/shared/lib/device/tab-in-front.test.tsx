@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { TabInFront } from './tab-in-front.component';
 
 function showTab(state: DocumentVisibilityState) {
@@ -12,11 +10,6 @@ function showTab(state: DocumentVisibilityState) {
 function draw() {
   return render(<TabInFront>{(inFront) => <p>{inFront ? 'in front' : 'behind'}</p>}</TabInFront>);
 }
-
-afterEach(() => {
-  cleanup();
-  Reflect.deleteProperty(document, 'visibilityState');
-});
 
 describe('whether the tab is the one being looked at', () => {
   it('is while the tab shows', () => {

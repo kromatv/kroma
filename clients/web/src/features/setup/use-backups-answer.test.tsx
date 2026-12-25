@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { BackupSchedule } from '@kromatv/client/admin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const backup = vi.hoisted(() => ({ schedule: vi.fn(), changeSchedule: vi.fn() }));
 
@@ -44,10 +42,6 @@ beforeEach(() => {
   backup.schedule.mockReset().mockResolvedValue(held({ enabled: false }));
   backup.changeSchedule.mockReset().mockResolvedValue(held({ enabled: true }));
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('the backups switch of the setup', () => {

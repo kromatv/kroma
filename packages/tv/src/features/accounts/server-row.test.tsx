@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ServerProbe } from '#tv/shared/health/use-servers-health.hook';
 import {
   ActionRow,
@@ -25,11 +23,6 @@ const row = (probe?: ServerProbe, isNew?: boolean) =>
       onPress={vi.fn()}
     />,
   );
-
-afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
-});
 
 describe('ServerRow', () => {
   it('takes its name from the health answer, and the host name until it lands', () => {

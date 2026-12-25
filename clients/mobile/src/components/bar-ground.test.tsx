@@ -1,17 +1,8 @@
-// @vitest-environment jsdom
-
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { scrolled } from '#mobile/lib/reanimated.fixture';
 
-vi.mock(
-  'react-native-reanimated',
-  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
-);
-
 const { BarGround } = await import('./bar-ground.component');
-
-afterEach(cleanup);
 
 const groundAfter = (distance: number) => {
   const { container } = render(<BarGround height={100} fade={scrolled(distance)} />);

@@ -61,7 +61,6 @@ beforeEach(() => {
 
 afterEach(() => {
   onPlatform(realPlatform);
-  vi.useRealTimers();
 });
 
 describe('localNetworkBlocked', () => {

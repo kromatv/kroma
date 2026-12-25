@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import type { Translate } from '@kromatv/i18n';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { mediaItem } from '#tv/shared/media.fixtures';
 
 const openShow = vi.hoisted(() => vi.fn());
@@ -24,12 +22,6 @@ const DUNDIES = mediaItem({
   showTitle: 'The Office',
   season: 2,
   episode: 1,
-});
-
-afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
-  openShow.mockClear();
 });
 
 describe('the line over a title page name', () => {

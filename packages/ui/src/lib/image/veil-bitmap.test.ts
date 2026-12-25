@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { veilBitmap } from './veil-bitmap';
 
 const PNG = 'data:image/png;base64,AA';
@@ -22,10 +22,6 @@ function canvasDrawing(url: () => string) {
   const read = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(url);
   return { drawn, filled, read };
 }
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe('veilBitmap', () => {
   it('draws the ramp along its direction, its stops spread out where it does not place them', () => {

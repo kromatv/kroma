@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
-import { cleanup, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { Alert, type AlertButton } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import type { DownloadState } from '#mobile/lib/downloads';
 import { movie } from '#mobile/lib/downloads/media-item.fixture';
 
@@ -59,11 +57,6 @@ function answer(text: string) {
 
 beforeEach(() => {
   vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe('a title not downloaded', () => {

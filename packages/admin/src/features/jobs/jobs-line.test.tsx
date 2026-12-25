@@ -1,18 +1,12 @@
-// @vitest-environment jsdom
 import { User } from '@kromatv/client/accounts';
 import { JobInfo } from '@kromatv/client/jobs';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, rowHolding, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { ConsoleModalHosts } from '#admin/app/console-provider.component';
 import { JobLine } from '#admin/features/jobs/jobs-line.component';
-
-afterEach(() => {
-  cleanup();
-  windowWidth(0);
-});
 
 const inputHost = createInputTestHost();
 

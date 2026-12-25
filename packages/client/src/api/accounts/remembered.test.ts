@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadLocalePref, saveLocalePref } from '../../core/session';
 import { MemStorage } from '../../core/session/storage.fixture';
 import { UserId } from './ids';
@@ -24,9 +24,6 @@ let store: MemStorage;
 beforeEach(() => {
   store = new MemStorage();
   vi.stubGlobal('localStorage', store);
-});
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 const U = (id: string): User => ({

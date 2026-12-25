@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import type { SettingGroup } from '@kromatv/client/admin';
 import { I18nProvider } from '@kromatv/ui';
@@ -67,11 +65,6 @@ function press(el: HTMLElement) {
   fireEvent.keyDown(el, { key: 'Enter' });
   fireEvent.keyUp(el, { key: 'Enter' });
 }
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
-});
 
 describe('access', () => {
   it('denies the page without settings.manage', () => {
@@ -184,10 +177,6 @@ const secretField = (container: HTMLElement) =>
 describe('secret rows', () => {
   beforeEach(() => {
     windowWidth(1200);
-  });
-
-  afterEach(() => {
-    windowWidth(0);
   });
 
   it('says whether a key is stored, without showing it', async () => {
@@ -364,10 +353,6 @@ describe('text rows', () => {
     windowWidth(1200);
   });
 
-  afterEach(() => {
-    windowWidth(0);
-  });
-
   const name = group([{ kind: 'text', value: 'kroma', label: 'Server name' }]);
 
   it('commits what was typed when the textField is left', async () => {
@@ -483,10 +468,6 @@ describe('failures', () => {
 });
 
 describe('row layout', () => {
-  afterEach(() => {
-    windowWidth(0);
-  });
-
   it.each([390, 1200])('keeps a select beside its label %ipx wide', async (width) => {
     windowWidth(width);
 
@@ -540,7 +521,6 @@ describe('row layout', () => {
 
 async function sheetTitled(label: string): Promise<HTMLElement> {
   const sheet = await screen.findByRole('dialog', { name: label });
-  inputHost.clearPressGuard();
   return sheet;
 }
 
@@ -550,9 +530,7 @@ describe('on a compact width', () => {
   });
 
   afterEach(() => {
-    windowWidth(0);
     inputHost.clearInputHolds();
-    inputHost.clearPressGuard();
   });
 
   const name = group([

@@ -224,7 +224,6 @@ Inside the KROMA repository, a page test runs the SDK's real hooks under
 `moduleHost`, from `@kromatv/module-sdk/testing`, instead of mocking the SDK:
 
 ```tsx
-// @vitest-environment jsdom
 import { moduleHost } from '@kromatv/module-sdk/testing';
 import { act, renderHook } from '@testing-library/react';
 import { expect, it } from 'vitest';

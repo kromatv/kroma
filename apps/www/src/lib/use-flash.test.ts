@@ -1,12 +1,8 @@
 // @vitest-environment jsdom
 
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useFlash } from './use-flash.hook';
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('useFlash', () => {
   it('holds a value for its time, then lets it go', () => {

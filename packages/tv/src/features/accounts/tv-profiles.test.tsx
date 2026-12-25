@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { KromaClient } from '@kromatv/client';
 import { type StoredSession, UserId } from '@kromatv/client/accounts';
 import { fakeClient } from '@kromatv/client/test';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Connection } from '#tv/shared/providers/connection';
 import { pairedSession } from '#tv/shared/providers/server-owner.fixture';
 import {
@@ -37,14 +35,6 @@ beforeEach(() => {
   answering({ [NAS]: {} });
   kids.list.mockResolvedValue([]);
   logout.mockResolvedValue(undefined);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  vi.clearAllMocks();
-  localStorage.clear();
-  sessionStorage.clear();
 });
 
 describe('the profiles remembered on this television', () => {

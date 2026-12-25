@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type AdminPlatform, AdminPlatformContext } from '#admin/shared/platform/admin-platform';
@@ -31,11 +29,10 @@ vi.mock('#admin/shared/access/library-visibility.component', () => ({
   LibraryVisibility: () => null,
 }));
 
-const { render, clearPressGuard } = createInputTestHost();
+const { render } = createInputTestHost();
 const PLATFORM: AdminPlatform = { ...stagePlatform({}), open: auth.navigate };
 
 function press(name: string) {
-  clearPressGuard();
   const last = screen.getAllByRole('button', { name }).at(-1);
   if (last) {
     fireEvent.click(last);
@@ -60,15 +57,12 @@ function createLeo(): Promise<boolean> {
     answer = KidsModal.call();
   });
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Léo' } });
-  clearPressGuard();
   fireEvent.click(screen.getByRole('radio', { name: /7\+/ }));
   press('Create the profile');
   return answer;
 }
 
 afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
   auth.user = { id: 'admin', hasPin: false };
 });
 
@@ -104,7 +98,6 @@ describe('creating a Kids profile', () => {
 
     await waitFor(() => expect(screen.getAllByText('Switzerland').length).toBeGreaterThan(0));
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Léo' } });
-    clearPressGuard();
     fireEvent.click(screen.getByRole('radio', { name: /10\+/ }));
     press('Create the profile');
 

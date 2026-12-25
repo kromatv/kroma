@@ -15,7 +15,6 @@ const videoOf = (extra: object = { webkitEnterFullscreen }) =>
   Object.assign(document.createElement('video'), extra);
 
 beforeEach(() => {
-  vi.clearAllMocks();
   setDocument('exitFullscreen', exitFullscreen);
   setDocument('fullscreenEnabled', true);
   setDocument('fullscreenElement', null);

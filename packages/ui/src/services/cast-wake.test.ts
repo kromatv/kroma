@@ -5,7 +5,7 @@ import type { CastReceiver, CastWakeStep } from '@kromatv/client/cast';
 import type { WakeReach } from '@kromatv/core';
 import { fakeClient } from '@kromatv/client/test';
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { castRowState } from './cast-context';
 import { useCastWake } from './cast-wake.hook';
 
@@ -44,10 +44,6 @@ function silentReach(): WakeReach {
 function wakingClient(steps: CastWakeStep[] = []) {
   return fakeClient({ cast: { wake: vi.fn(async () => ({ steps })) } });
 }
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('bringing a television back', () => {
   it('waits on the television it asked for', async () => {

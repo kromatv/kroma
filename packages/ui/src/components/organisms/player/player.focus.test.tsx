@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '#ui/services/i18n';
 import { wearsRing } from '#ui/testing';
-import { pressFocused as press } from '#ui/input-host.fixture';
+import { pressFocused as press } from '#ui/remote-keys.fixture';
 import { DEFAULT_SUB_APPEARANCE } from './lib/subtitle-appearance';
 import { Player } from './player.component';
 import { fakeController } from './player.fixture';

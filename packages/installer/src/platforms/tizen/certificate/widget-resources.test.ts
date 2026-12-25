@@ -1,5 +1,4 @@
-import { rmSync } from 'node:fs';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { writeWidget } from './widget.fixture';
 import { widgetResources } from './widget-resources';
 
@@ -24,8 +23,6 @@ const paths = (role: 'author' | 'distributor') =>
 
 const uriOf = (path: string) =>
   widgetResources(directory, 'author').find((resource) => resource.path === path)?.uri;
-
-afterAll(() => rmSync(directory, { recursive: true, force: true }));
 
 describe('widgetResources', () => {
   it('orders by the path a slash still separates, not by the escaped form', () => {

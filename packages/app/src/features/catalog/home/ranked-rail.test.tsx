@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { declared, windowWidth } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HeldTitle } from '#app/shared/platform/app-platform';
 import { recordingMenus } from '#app/shared/platform/app-platform.fixture';
@@ -31,8 +29,6 @@ afterEach(() => {
   act(() => {
     vi.runOnlyPendingTimers();
   });
-  cleanup();
-  vi.useRealTimers();
 });
 
 describe('a ranked rail', () => {

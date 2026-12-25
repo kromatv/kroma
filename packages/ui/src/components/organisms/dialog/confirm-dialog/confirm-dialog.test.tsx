@@ -1,17 +1,16 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
 import { Dialog } from '#ui/components/organisms/dialog/dialog.component';
-import { inputHost, press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { wearsRing } from '#ui/testing';
 
 import { ConfirmDialog } from './confirm-dialog.component';
 
-const { clearPressGuard, render } = inputHost();
+const { render } = createInputTestHost();
 
 const precedes = (first: Node, second: Node) =>
   Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -58,7 +57,6 @@ describe('<ConfirmDialog>', () => {
       />,
     );
     expect(screen.getByText('Cette action est definitive.')).toBeTruthy();
-    clearPressGuard();
     fireEvent.click(screen.getByLabelText('Supprimer'));
     expect(onConfirm).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByLabelText('Annuler'));
@@ -78,7 +76,6 @@ describe('<ConfirmDialog>', () => {
   it('opens with the ring on the answer, which OK takes', () => {
     const onConfirm = vi.fn();
     render(<Question onClose={vi.fn()} onConfirm={onConfirm} />);
-    clearPressGuard();
 
     press('Enter');
 

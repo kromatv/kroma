@@ -1,15 +1,11 @@
-// @vitest-environment jsdom
-
 import { KitProvider } from '@kromatv/ui/kit';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import {
   type PerfSegmentFigure,
   PerfSegments,
 } from '#admin/features/performance/performance-drawer-parts.component';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
-
-afterEach(cleanup);
 
 const LINES: PerfSegmentFigure[] = [
   { segment: { key: '1', kind: 'sql', label: 'SELECT 1', origin: 'core' }, figure: '3×' },

@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { render, screen } from '@testing-library/react';
 import { memo, type ReactNode, Suspense, use } from 'react';
 import { describe, expect, it } from 'vitest';

@@ -1,12 +1,11 @@
-// @vitest-environment jsdom
 import { Permission } from '@kromatv/client/accounts';
 import { signedInUser } from '@kromatv/client/test';
 import { createQueryClient } from '@kromatv/client/query';
 import { brandedId } from '@kromatv/module-sdk';
 import { KitProvider } from '@kromatv/ui/kit';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { DashboardScreen } from '#admin/features/dashboard/dashboard.component';
 import { HistoryScreen } from '#admin/features/history/history.component';
 import { JobDetailPanel } from '#admin/features/jobs/jobs-detail.component';
@@ -45,11 +44,6 @@ const client = createQueryClient({ baseUrl: 'http://kroma.test', fetch: refuse }
 
 beforeEach(() => {
   vi.stubGlobal('fetch', refuse);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
 });
 
 it.each<[string, () => ReactNode]>([

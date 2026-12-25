@@ -1,15 +1,12 @@
-// @vitest-environment jsdom
-import { cleanup, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { type SearchShell, SearchShellProvider, useSearchShell } from './search-shell';
 import {
   useVoiceSearchBackend,
   type VoiceSearchBackend,
   VoiceSearchProvider,
 } from './voice-search';
-
-afterEach(cleanup);
 
 function scope(voice: VoiceSearchBackend, shell: SearchShell) {
   return function Provider({ children }: { children: ReactNode }) {

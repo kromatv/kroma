@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
-import { type ReactNode, type Ref, useImperativeHandle, useState } from 'react';
+import { type ReactNode } from 'react';
 import { vi } from 'vitest';
 import { stackStub } from '#mobile/components/stack.fixture';
 import { catalogueClient } from '#mobile/lib/offline/catalogue.fixture';
@@ -32,9 +32,6 @@ export function resetPhone(): void {
   phone.asked.length = 0;
   phone.session.user = null;
   phone.cast.device = null;
-  phone.router.push.mockClear();
-  phone.router.back.mockClear();
-  phone.play.mockClear();
 }
 
 /** Draws `page` over a fresh query cache. */
@@ -75,24 +72,4 @@ export const downloadsStub = {
     canDownload: () => true,
     start: vi.fn(),
   }),
-};
-
-interface SheetProps {
-  ref: Ref<{ present(): void; dismiss(): void }>;
-  children: ReactNode;
-}
-
-function Sheet({ ref, children }: Readonly<SheetProps>) {
-  const [open, setOpen] = useState(false);
-  useImperativeHandle(ref, () => ({
-    present: () => setOpen(true),
-    dismiss: () => setOpen(false),
-  }));
-  return open ? children : null;
-}
-
-/** `@gorhom/bottom-sheet`, drawn in place once presented. */
-export const bottomSheetStub = {
-  BottomSheetModal: Sheet,
-  BottomSheetView: ({ children }: Readonly<{ children: ReactNode }>) => children,
 };

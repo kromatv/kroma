@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CORE_LOCALES, kromaCatalogs } from './index.ts';
 
 const catalogs = vi.hoisted(() => vi.fn((options: { onSave: () => void }) => options));
@@ -12,10 +12,6 @@ function save() {
   kromaCatalogs();
   catalogs.mock.lastCall?.[0].onSave();
 }
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 describe('a core catalog saved under the dev server', () => {
   it('brings the languages of the core set in line, and of no other', () => {

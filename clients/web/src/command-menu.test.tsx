@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { CommandMenu } from './command-menu.component';
 
 const mocks = vi.hoisted(() => ({ calls: [] as string[] }));
@@ -22,8 +21,6 @@ vi.mock('#web/features/catalog/commands/use-library-search-commands.hook', () =>
 vi.mock('#web/shared/ui/commands/command-palette.component', () => ({
   CommandPalette: () => null,
 }));
-
-afterEach(cleanup);
 
 describe('CommandMenu', () => {
   it('lists the catalogue, the account, its preferences and the console, with search last so ties stay below', () => {

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { AppPlatformContext } from '@kromatv/app';
 import { testPlatform } from '@kromatv/app/test';
 import type { MediaItem } from '@kromatv/client/media';
@@ -164,7 +163,6 @@ function start(video: HTMLVideoElement) {
 }
 
 beforeEach(() => {
-  inputHost.clearPressGuard();
   localStorage.setItem('kroma:web-engine', 'direct');
   vi.stubGlobal(
     'fetch',
@@ -176,11 +174,7 @@ beforeEach(() => {
   progress.mockResolvedValue(null);
 });
 afterEach(() => {
-  cleanup();
   Reflect.deleteProperty(HTMLVideoElement.prototype, 'webkitShowPlaybackTargetPicker');
-  localStorage.clear();
-  save.mockClear();
-  ready.mockClear();
 });
 
 describe('Player', () => {

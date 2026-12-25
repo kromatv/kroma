@@ -5,7 +5,7 @@ import { HandoffHandle } from '@kromatv/client/handoff';
 import type { Health } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { DiscoveredTv, LanService } from '../handoff';
 import { beaconTxt } from '../handoff';
 import { useNearbyTvs } from './nearby-tvs.hook';
@@ -88,10 +88,6 @@ async function opened(client: ReturnType<typeof stubClient>) {
   await waitFor(() => expect(result.current.devices).toHaveLength(2));
   return result;
 }
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe('while the picker is open', () => {
   it('lists the TVs waiting on this network', async () => {

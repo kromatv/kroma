@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('expo-video', () => ({
   VideoAirPlayButton: ({ onEndPresentingRoutes }: { onEndPresentingRoutes?: () => void }) => (
@@ -13,8 +11,6 @@ vi.mock('expo-video', () => ({
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 
 const { AirPlayPickerRow } = await import('./airplay-picker-row.component');
-
-afterEach(cleanup);
 
 describe('AirPlay in the player device list', () => {
   it('says what it reaches while nothing plays on it', () => {

@@ -1,15 +1,13 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { type FormFactor, KitProvider } from '#ui/configure';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { I18nProvider } from '#ui/services/i18n';
 import { LanguagePicker, type LanguagePickerRootProps } from './language-picker.component';
 import { DEVICE, SHORT, WORLD } from './language-picker.fixtures';
 
-const { clearPressGuard, render } = inputHost();
+const { render } = createInputTestHost();
 
 function on(formFactor: FormFactor) {
   return function Kit({ children }: Readonly<{ children: ReactNode }>) {
@@ -37,7 +35,6 @@ function open(props: Props = {}, formFactor: FormFactor = 'browser') {
     { wrapper: on(formFactor) },
   );
   fireEvent.click(screen.getByRole('button', { name: /^Interface language/ }));
-  clearPressGuard();
 }
 
 const rows = () => screen.getAllByRole('radio').map((row) => row.getAttribute('aria-label'));

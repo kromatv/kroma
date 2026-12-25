@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { Answers } from '@kromatv/module-sdk/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { aCandidate, candidatesOf } from './manual-grab.fixture';
 import { fill, mount, open, press, settle } from './module-stage.fixture';
 import { TitlePicker } from './title-picker.component';
@@ -23,8 +21,6 @@ function picker(props: Partial<PickerProps> = {}, answers: Answers = {}) {
 }
 
 const searchField = () => screen.getByLabelText('downloads.linkSearchLabel', { selector: 'input' });
-
-afterEach(cleanup);
 
 describe('the title picker', () => {
   it('searches the words it opened on', async () => {

@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { color } from '@kromatv/ui/kit';
 import { declared, windowWidth } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
@@ -52,7 +50,6 @@ afterEach(() => {
   Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
   onSearch.mockReset();
   scrolledTo(0);
-  windowWidth(0);
 });
 
 function scrolledTo(top: number) {
@@ -209,10 +206,6 @@ describe('BrowseScreen', () => {
 describe('the artwork over a browse page', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it('is the best rated title’s, and moves on to the next one', async () => {

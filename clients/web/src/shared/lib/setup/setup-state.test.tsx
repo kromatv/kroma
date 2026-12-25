@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { SetupAnswer, SetupState } from '@kromatv/client/setup';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const setup = vi.hoisted(() => ({ state: vi.fn() }));
 const auth = vi.hoisted((): { user: null | { permissions: string[] } } => ({ user: null }));
@@ -36,10 +34,6 @@ beforeEach(() => {
   setup.state.mockReset().mockResolvedValue(answer());
   auth.user = null;
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('where the owner goes back to', () => {

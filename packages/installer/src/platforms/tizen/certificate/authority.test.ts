@@ -1,21 +1,19 @@
 import { spawnSync } from 'node:child_process';
 import { createPrivateKey, randomInt, X509Certificate } from 'node:crypto';
-import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type AuthorRequest, createAuthorCertificate } from './authority';
 import { OPENSSL } from './openssl';
 import { randomPassword } from './password';
 import { readPkcs12 } from './pkcs12';
 
 const DAY_MS = 86_400_000;
-const bases: string[] = [];
 
 function request(over: Partial<AuthorRequest> = {}): AuthorRequest {
   const base = mkdtempSync(join(tmpdir(), 'kroma-authority-'));
-  bases.push(base);
   const name = `kroma-${randomInt(1000, 9999)}`;
   return {
     directory: join(base, 'certificates', name),
@@ -37,13 +35,6 @@ const archive = author.archive ?? 'no archive was written';
 afterEach(() => {
   vi.doUnmock('./openssl');
   vi.resetModules();
-});
-
-afterAll(() => {
-  vi.unstubAllGlobals();
-  for (const base of bases) {
-    rmSync(base, { recursive: true, force: true });
-  }
 });
 
 describe('createAuthorCertificate', () => {

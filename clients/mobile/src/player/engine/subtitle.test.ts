@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 
 import { act, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CLIENT,
-  cleanupEngineFixture,
   ITEM,
   playFor,
   player,
@@ -18,7 +17,6 @@ import { nativeLog } from './native-log.fixture';
 const FILE = 'file:///film.mp4';
 
 beforeEach(resetEngineFixture);
-afterEach(cleanupEngineFixture);
 
 function withSubtitle(localUri?: string) {
   let subtitle: string | null = null;

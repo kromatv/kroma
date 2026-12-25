@@ -1,8 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DAY, haveRoom, NOW, type Party, party, type Service, service } from '../test-support';
 import { MONTHLY, PRICES, selling, subscription } from './test-support';
-
-afterEach(() => vi.useRealTimers());
 
 describe('buying a licence', () => {
   it('opens a page of the payment provider for that plan and that server', async () => {

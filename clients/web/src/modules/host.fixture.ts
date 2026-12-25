@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, vi } from 'vitest';
+import { beforeEach, vi } from 'vitest';
 
 export const sessionToken = vi.fn(() => 'tok' as string | null);
 export const createEventBus = vi.fn(() => ({ on: vi.fn(), emit: vi.fn() }));
@@ -77,7 +77,6 @@ export const { useModuleHost } = await import('./host.hook');
 /** Registers the per-test reset every `useModuleHost` suite shares. */
 export function installHarness(): void {
   beforeEach(() => {
-    vi.clearAllMocks();
     auth.user = { id: 'u1' };
     locale.value = 'en';
     sessionToken.mockReturnValue('tok');
@@ -86,9 +85,5 @@ export function installHarness(): void {
     );
     answers([]);
     vi.stubGlobal('fetch', fetchMock);
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
   });
 }

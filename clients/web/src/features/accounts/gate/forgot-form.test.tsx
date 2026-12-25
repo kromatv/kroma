@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import { fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type } from '#web/shared/lib/providers/page-stage.fixture';
 import { showPage } from '../accounts-stage.fixture';
 import { ForgotForm } from './forgot-form.component';
@@ -20,8 +19,6 @@ function show({ busy }: { busy: boolean } = { busy: false }) {
 }
 
 const enter = () => fireEvent.submit(screen.getByLabelText('Email or username'));
-
-afterEach(() => vi.clearAllMocks());
 
 describe('the forgotten password form', () => {
   it('sends the name without its spaces when it is entered', async () => {

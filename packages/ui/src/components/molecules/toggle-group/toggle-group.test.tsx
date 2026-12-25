@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { fireEvent, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
 import { onScreen } from '#ui/testing';
 import { ToggleGroup } from './toggle-group.component';
 

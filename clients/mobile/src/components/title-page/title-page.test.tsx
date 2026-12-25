@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 const pulled = vi.hoisted(() => vi.fn());
 
@@ -12,7 +10,7 @@ vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 47, right: 0, bottom: 0, left: 0 }),
 }));
 vi.mock('react-native-reanimated', async () => ({
-  ...(await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
+  ...(await import('#mobile/lib/reanimated.fixture')),
   useSharedValue: (value: number) => ({ value, set: pulled }),
 }));
 vi.mock('#mobile/lib/hero-height', () => ({ heroHeight: () => 480, heroArtWidth: () => 780 }));
@@ -21,8 +19,6 @@ vi.mock('#mobile/components/detail-hero.component', () => ({
 }));
 
 const { TitlePage } = await import('./title-page.component');
-
-afterEach(cleanup);
 
 const page = () => (
   <TitlePage art="/api/images/dune.jpg" seed="i1" title="Dune">

@@ -1,13 +1,11 @@
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { syncSet } from './edit.ts';
-import { has, read, removeSets, setOf, write } from './fixture.ts';
+import { has, read, setOf, write } from './fixture.ts';
 import { createMessage, homeFor, removeMessage, renameMessage, rewriteLiterals } from './keys.ts';
 import { inspectLocale, readSource } from './status.ts';
-
-afterEach(removeSets);
 
 const SPLIT = {
   'fr/admin.json': { 'admin.title': 'Console' },

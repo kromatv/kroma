@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Board, row } from './tree.fixture';
 
 function withHold(board: Board, holding = { on: true }): Board {
@@ -21,10 +21,6 @@ function pressed(): Board {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('hold', () => {

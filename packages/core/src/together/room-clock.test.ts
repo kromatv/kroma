@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RoomClock } from './room-clock';
 
 const OFFSET_MS = 1_000_000;
@@ -35,10 +35,6 @@ const estimatedOffset = (clock: RoomClock) => (clock.serverNow() ?? Number.NaN) 
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('RoomClock', () => {

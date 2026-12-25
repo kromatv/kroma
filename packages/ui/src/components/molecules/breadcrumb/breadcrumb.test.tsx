@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
 import { onScreen, wearsRing } from '#ui/testing';
 import { Breadcrumb, type BreadcrumbRootProps } from './breadcrumb.component';
 

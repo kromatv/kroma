@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { createRef, type ReactNode, type Ref } from 'react';
 import { Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -40,10 +38,6 @@ vi.mock('@gorhom/bottom-sheet', async () => {
   };
 });
 
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
-
 const { SheetFlatList, SheetHeader, SheetModal } = await import('./sheet-modal.component');
 const { SheetBody } = await import('./sheet');
 
@@ -79,7 +73,6 @@ function sheet({ onDismiss = vi.fn(), onPresent = vi.fn() } = {}) {
 }
 
 afterEach(() => {
-  cleanup();
   Reflect.deleteProperty(document.documentElement, 'clientWidth');
   window.dispatchEvent(new Event('resize'));
 });

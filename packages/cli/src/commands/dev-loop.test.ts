@@ -1,7 +1,7 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { put } from '../module-files.fixture';
 import { writeApiClient } from '../api/api-client';
 import { buildComponent } from '../cargo';
@@ -29,12 +29,9 @@ beforeEach(() => {
   const manifest = { id: 'tv.acme.notes', name: 'Notes', version: '0.1.0' };
   project = { dir, manifest, server: null, ui: null };
   said.length = 0;
-  vi.clearAllMocks();
   vi.spyOn(console, 'log').mockImplementation((line) => said.push(line));
   vi.spyOn(console, 'error').mockImplementation((line) => said.push(line));
 });
-
-afterEach(() => rmSync(project.dir, { recursive: true, force: true }));
 
 function start() {
   const onInstalled = vi.fn(() => Promise.resolve());

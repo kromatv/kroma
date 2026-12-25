@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { Answers } from '@kromatv/module-sdk/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { aDownload } from './download.fixture';
 import { LinkModal } from './link-modal.component';
 import { aCandidate, candidatesOf } from './manual-grab.fixture';
@@ -26,8 +24,6 @@ async function modal(dl: Partial<DownloadView> = {}, answers: Answers = {}) {
 
 const searchField = () =>
   screen.getByLabelText<HTMLInputElement>('downloads.linkSearchLabel', { selector: 'input' });
-
-afterEach(cleanup);
 
 describe('linking a download to a title', () => {
   it('says it is searching before the first answer', async () => {

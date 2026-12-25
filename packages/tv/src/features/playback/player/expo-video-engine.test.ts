@@ -1,5 +1,5 @@
 import type { MediaItem } from '@kromatv/client/media';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EngineOptions } from './base-engine';
 import { NATIVE_SEEK_AHEAD } from './base-engine';
 import { nativeBufferBudget } from '@kromatv/ui/native-player';
@@ -70,10 +70,6 @@ const answered = () => new Promise((resolve) => setTimeout(resolve, 0));
 beforeEach(() => {
   players.length = 0;
   serverStarts();
-});
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
 });
 
 describe('ExpoVideoEngine construction', () => {

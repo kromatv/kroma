@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OUR_SERVER, settle, watch } from './direct-connection.fixture';
 import type { LanPermission } from './direct-watch';
 import { LAN, OFFER, PUBLIC } from './direct.fixture';
@@ -9,10 +9,6 @@ const allowing = (permission: LanPermission) => () => Promise.resolve(permission
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('startDirectConnection', () => {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pass as elapse } from '#ui/timers.fixture';
@@ -49,11 +49,6 @@ beforeEach(() => {
   stubMedia(HTMLMediaElement.HAVE_ENOUGH_DATA, 5);
   play.mockReset();
   play.mockRejectedValueOnce(new Error('NotAllowedError')).mockResolvedValue(undefined);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
 });
 
 describe('KromaIntro sources', () => {

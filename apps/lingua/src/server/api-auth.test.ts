@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { gitHubFetch, sha } from '#site/github/test-support';
 import { MemoryStore } from '#site/store/memory-store';
@@ -16,11 +16,6 @@ vi.mock('./env', async (importOriginal) => ({
 
 beforeEach(async () => {
   H.store = await seededStore();
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
 });
 
 const held = () => H.store ?? new MemoryStore();

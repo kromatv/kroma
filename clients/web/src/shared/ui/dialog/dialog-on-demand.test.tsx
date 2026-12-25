@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
 import { type DialogProps, dialogOnDemand } from './dialog-on-demand';
 
 function Question({ call, text }: DialogProps<{ text: string }, 'yes'>) {
@@ -11,8 +9,6 @@ function Question({ call, text }: DialogProps<{ text: string }, 'yes'>) {
     </button>
   );
 }
-
-afterEach(cleanup);
 
 it('fetches the dialog when it is first opened, and once', async () => {
   const load = vi.fn(async () => Question);

@@ -1,15 +1,13 @@
-// @vitest-environment jsdom
-
 import { screen } from '@testing-library/react';
 import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { wearsRing } from '#ui/testing';
 import { Menu } from './menu.component';
 
-const { clearPressGuard, render } = inputHost();
+const { render } = createInputTestHost();
 
 describe('<Menu> in a D-pad dialog', () => {
   it('opens on the first row that can be picked, so OK lands at once', () => {
@@ -25,7 +23,6 @@ describe('<Menu> in a D-pad dialog', () => {
         </Menu.Root>
       </FocusScope>,
     );
-    clearPressGuard();
 
     const ringed = wearsRing(screen.getByLabelText('Add to my list'));
     act(() => {

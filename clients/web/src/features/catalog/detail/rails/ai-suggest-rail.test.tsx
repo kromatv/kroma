@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { ItemId } from '@kromatv/client/media';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { showOnTitlePage, titleServer } from '#web/features/catalog/detail/title-stage.fixture';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { AiSuggestRail } from './ai-suggest-rail.component';
@@ -19,8 +17,6 @@ const suggestions = (over: object = {}) => ({
 
 const show = (auth?: Parameters<typeof showOnTitlePage>[1]) =>
   showOnTitlePage(<AiSuggestRail id={ItemId.parse('it1')} />, auth);
-
-afterEach(cleanup);
 
 describe('what the server suggests after a title', () => {
   it('leads to each suggestion, under what they have in common', async () => {

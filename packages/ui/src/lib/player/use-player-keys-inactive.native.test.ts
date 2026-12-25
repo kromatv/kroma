@@ -58,7 +58,6 @@ beforeEach(() => {
   rn.remote = null;
   rn.back = null;
   host.onKey = null;
-  vi.clearAllMocks();
 });
 
 describe('an inactive player on a television', () => {

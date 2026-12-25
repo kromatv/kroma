@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { DeviceId } from '@kromatv/client';
 import type { Cast } from '@kromatv/ui';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { castSession, receiver } from '#web/shared/lib/cast/cast.fixture';
 import {
   pageHost,
@@ -42,10 +40,6 @@ async function ask(cast: Partial<Cast>, props?: Parameters<typeof castPicker>[0]
 
 const selected = () =>
   screen.queryAllByRole('option', { selected: true }).map((row) => row.textContent);
-
-afterEach(() => {
-  cleanup();
-});
 
 describe('asking which screen to play on', () => {
   it('answers the television that is pressed', async () => {

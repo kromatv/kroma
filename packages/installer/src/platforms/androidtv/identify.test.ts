@@ -47,7 +47,6 @@ const philips = (routes: Record<string, unknown>) =>
   });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   adb.mockReset();
 });
 

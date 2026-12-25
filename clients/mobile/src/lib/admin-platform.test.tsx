@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { AdminPlatform, CurrentLink } from '@kromatv/admin';
 import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -47,7 +45,6 @@ vi.mock('#mobile/lib/modules/app-module-panels.component', () => ({ AppModulePan
 const SERVER = 'https://media.example';
 
 afterEach(() => {
-  vi.clearAllMocks();
   mocks.pathname = '/admin';
 });
 

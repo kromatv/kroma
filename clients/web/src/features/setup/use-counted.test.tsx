@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { SettingsView } from '@kromatv/client/admin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const admin = vi.hoisted(() => ({ settings: vi.fn(), updateSettings: vi.fn() }));
 
@@ -60,10 +58,6 @@ beforeEach(() => {
   admin.settings.mockReset().mockResolvedValue(held(true));
   admin.updateSettings.mockReset().mockResolvedValue({});
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('the being-counted switch', () => {

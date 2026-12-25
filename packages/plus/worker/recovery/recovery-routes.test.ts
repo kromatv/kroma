@@ -1,12 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { writeDown } from '../billing/paid-licences';
 import type { Paid } from '../billing/subscriptions';
 import { selling, YEAR } from '../billing/test-support';
 import type { Lang } from '../mail/words';
 import { DAY, deny, NOW, party, service } from '../test-support';
 import { d1Links } from './links';
-
-afterEach(() => vi.useRealTimers());
 
 const BUYER = 'Jo@home.test';
 const PAID: Paid = {

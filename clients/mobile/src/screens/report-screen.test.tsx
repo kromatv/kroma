@@ -1,21 +1,11 @@
-// @vitest-environment jsdom
-
 import { KitProvider } from '@kromatv/ui/kit';
 import { act, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { openPage, phone, resetPhone } from './title-screen.fixture';
 
 const create = vi.hoisted(() => vi.fn<(report: unknown) => Promise<unknown>>());
 
-vi.mock(
-  'react-native-reanimated',
-  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
-);
 vi.mock('expo-router', async () => (await import('./title-screen.fixture')).routerStub);
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
-vi.mock('@gorhom/bottom-sheet', () => ({}));
 vi.mock('#mobile/lib/i18n', async () => (await import('./title-screen.fixture')).i18nStub);
 vi.mock('#mobile/lib/session', () => ({ useClient: () => ({ reports: { create } }) }));
 
@@ -39,10 +29,6 @@ beforeEach(() => {
   resetPhone();
   create.mockReset().mockResolvedValue({});
   Object.assign(phone, { params: { id: 'i1', kind: 'episode', title: 'Heat' } });
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('reporting a problem on a title', () => {

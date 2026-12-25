@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { historyFingerprint, NO_HISTORY, readGitHistory } from './git-history-read';
 
 const ROOT = 'kit/src';
@@ -65,12 +65,6 @@ beforeAll(() => {
   commit('fix: the button story names itself');
 });
 
-afterAll(() => {
-  if (repo) {
-    rmSync(repo, { recursive: true, force: true });
-  }
-});
-
 describe('readGitHistory', { timeout: 30_000 }, () => {
   it('keys a component by its story and an article by its own file', async () => {
     const history = await readGitHistory({ repo, root: ROOT });
@@ -116,17 +110,13 @@ describe('readGitHistory', { timeout: 30_000 }, () => {
 
   it('reads nothing at all from a shallow clone', async () => {
     const shallow = mkdtempSync(join(tmpdir(), 'kroma-git-shallow-'));
-    try {
-      execFileSync('git', ['clone', '--depth', '1', `file://${repo}`, shallow], {
-        stdio: 'ignore',
-      });
-      expect(await readGitHistory({ repo: shallow, root: ROOT })).toEqual({
-        ...NO_HISTORY,
-        shallow: true,
-      });
-    } finally {
-      rmSync(shallow, { recursive: true, force: true });
-    }
+    execFileSync('git', ['clone', '--depth', '1', `file://${repo}`, shallow], {
+      stdio: 'ignore',
+    });
+    expect(await readGitHistory({ repo: shallow, root: ROOT })).toEqual({
+      ...NO_HISTORY,
+      shallow: true,
+    });
   });
 });
 

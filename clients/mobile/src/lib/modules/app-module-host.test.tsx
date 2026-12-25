@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import { ModuleInfo } from '@kromatv/client/modules';
 import { Text } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import {
   failingSetupNative,
   lampsNative,
@@ -42,9 +40,6 @@ vi.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ path: app.path }),
 }));
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: app.browse }));
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
 vi.mock('#mobile/components/titled-page.component', () => ({
   TitledPage: ({ children }: Readonly<{ children: ReactNode }>) => children,
 }));
@@ -94,11 +89,6 @@ function show(ui: ReactNode) {
 beforeEach(() => {
   signIn();
   vi.stubGlobal('fetch', vi.fn(answer));
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 it("draws a module's settings panels on its console page", async () => {

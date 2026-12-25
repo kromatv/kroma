@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
@@ -8,12 +6,10 @@ import { createInputTestHost } from '#ui/testing-input';
 
 import { Dialog } from './dialog.component';
 
-const { clearPressGuard, render } = createInputTestHost();
+const { render } = createInputTestHost();
 
 // Opening it arms the press guard.
-function settled() {
-  clearPressGuard();
-}
+function settled() {}
 
 describe('outside a focus scope', () => {
   it('renders a dialog whose actions are a focus group', () => {

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { holder } from '../names/test-support';
 import { addRelay, NOW, party, RELAY, RELAY_ADDRESS, VECTORS } from '../test-support';
 import { relayStore } from './relay-store';
@@ -11,10 +11,6 @@ const POSTS = [
 ];
 const TEN_MINUTES = 600;
 const FULL_LINE = (TEN_MINUTES * 1_000_000_000) / 8;
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 /** A server in Geneva, relays in Germany and in America, what it says and what it is told. */
 async function between() {

@@ -1,9 +1,6 @@
-// @vitest-environment jsdom
-
 import type { Show, ShowDetail } from '@kromatv/client/media';
 import { ShowId } from '@kromatv/client/media';
-import { cleanup } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { catalogClient, openCatalog, pick } from '#tv/features/catalog/catalog-stage.fixture';
 import { useOpenShow } from '#tv/features/catalog/use-title-targets.hook';
 import { show } from '#tv/shared/media.fixtures';
@@ -25,12 +22,6 @@ function open(shows: Show[], detail: () => Promise<ShowDetail>) {
     nav.go('home'),
   );
 }
-
-beforeEach(() => {
-  sessionStorage.clear();
-});
-
-afterEach(cleanup);
 
 describe('opening a series from its id', () => {
   it('goes to the copy already loaded without asking the server', async () => {

@@ -1,17 +1,14 @@
-// @vitest-environment jsdom
 import { StorePlan } from '@kromatv/client/modules';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { expect, it } from 'vitest';
 import type { AdminModule } from '#admin/shared/module-api/module-api';
 import { PlanBody, planSubtitle } from '#admin/shared/module-permissions/module-install-plan';
 import { englishT } from '#admin/shared/module-permissions/module-permissions.fixture';
 import { PermissionsSheet } from '#admin/shared/module-permissions/module-permissions-sheet.component';
 
 const inputHost = createInputTestHost();
-
-afterEach(cleanup);
 
 const row = (id: string, name: string, permissions: Record<string, unknown>) => ({
   id: `tv.kroma.${id}`,
@@ -90,7 +87,6 @@ it('ticks an optional module into the install from its row', () => {
   const picked: string[][] = [];
   show([], picked);
 
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('checkbox', { checked: false }));
 
   expect(picked).toEqual([['tv.kroma.vpn']]);
@@ -100,7 +96,6 @@ it('leaves a ticked optional module out of the install from its row', () => {
   const picked: string[][] = [];
   show(['tv.kroma.vpn'], picked);
 
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('checkbox', { checked: true }));
 
   expect(picked).toEqual([[]]);
@@ -109,7 +104,6 @@ it('leaves a ticked optional module out of the install from its row', () => {
 it('opens what each module declares in one press', async () => {
   show();
 
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name: 'Détail par module' }));
 
   expect(await screen.findByRole('heading', { name: 'Torrents' })).toBeTruthy();

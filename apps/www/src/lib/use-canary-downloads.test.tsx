@@ -1,5 +1,4 @@
-// @vitest-environment jsdom
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChannelBuild } from './channels';
 import { fetchLatestDownloads } from './live-downloads';
@@ -15,9 +14,7 @@ const fresh: ChannelBuild[] = [
 ];
 
 afterEach(() => {
-  cleanup();
   vi.resetAllMocks();
-  vi.useRealTimers();
 });
 
 function pendingBuilds() {

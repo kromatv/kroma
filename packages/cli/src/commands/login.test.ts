@@ -1,7 +1,7 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@clack/prompts', () => ({
   intro: vi.fn(),
@@ -14,7 +14,6 @@ vi.mock('@clack/prompts', () => ({
 import * as prompts from '@clack/prompts';
 import { loginCommand } from './login';
 
-let dir: string;
 let config: string;
 const requests: { url: string; body: unknown }[] = [];
 
@@ -29,20 +28,13 @@ function stubLogin(status: number, body: unknown) {
 }
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'kroma-login-'));
+  const dir = mkdtempSync(join(tmpdir(), 'kroma-login-'));
   config = join(dir, 'cli.json');
   requests.length = 0;
   vi.stubEnv('KROMA_CLI_CONFIG', config);
   vi.stubEnv('KROMA_SERVER', '');
   vi.stubEnv('KROMA_EMAIL', '');
   vi.stubEnv('KROMA_PASSWORD', '');
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
-  vi.clearAllMocks();
-  rmSync(dir, { recursive: true, force: true });
 });
 
 describe('loginCommand', () => {

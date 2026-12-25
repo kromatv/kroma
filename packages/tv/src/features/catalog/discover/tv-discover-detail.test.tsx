@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { DiscoverDetail, type DiscoverEntry } from '@kromatv/client/discovery';
 import { type MediaRequest, RequestId } from '@kromatv/client/requests';
 import type { Trailer, TrailerList } from '@kromatv/client/trailers';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   catalogClient,
   focused,
@@ -108,13 +106,7 @@ function open({
 }
 
 beforeEach(() => {
-  sessionStorage.clear();
   viewer.permissions = ['requests.create'];
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe('the page of a title this server has not got', () => {

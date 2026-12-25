@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import type { TorrentAnalysis } from '@kromatv/module-acquisition/schemas';
 import type { Answers } from '@kromatv/module-sdk/testing';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { aFile } from './contents.fixture';
 import type { GrabTarget } from './grab-target';
 import { aCandidate, candidatesOf } from './manual-grab.fixture';
@@ -50,8 +48,6 @@ async function step({ target, answers, ...rest }: StepOptions = {}) {
   );
   return { said, asked: host.requests.map(({ route }) => route) };
 }
-
-afterEach(cleanup);
 
 describe('which title a grab is for', () => {
   it('looks up the parsed title in its year, and takes the one picked', async () => {

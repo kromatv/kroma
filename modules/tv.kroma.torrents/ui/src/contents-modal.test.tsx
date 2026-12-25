@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { Answers } from '@kromatv/module-sdk/testing';
-import { act, cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { aFile, anEpisode } from './contents.fixture';
 import { ContentsModal } from './contents-modal.component';
 import { aDownload } from './download.fixture';
@@ -22,8 +20,6 @@ async function modal(dl: Partial<DownloadView> = {}, answers: Answers = {}) {
   });
   return { onEnd };
 }
-
-afterEach(cleanup);
 
 describe('what a download holds', () => {
   it('names the download and says it is reading it', async () => {

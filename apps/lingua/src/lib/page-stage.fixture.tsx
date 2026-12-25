@@ -55,7 +55,6 @@ export async function openPage(address: string, served: Served, width = DESKTOP)
 
 /** Presses the last control on screen named `name`, and lets what it began settle. */
 export async function press(name: string | RegExp, role = 'button') {
-  host.clearPressGuard();
   const control = screen.getAllByRole(role, { name }).at(-1);
   await act(async () => {
     fireEvent.click(control ?? document.body);

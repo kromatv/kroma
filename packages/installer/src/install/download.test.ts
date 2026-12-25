@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { download } from './download';
 
 const lines: string[] = [];
@@ -26,8 +26,6 @@ const answering = (response: unknown) =>
     asked.push(init);
     return response;
   });
-
-afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
 describe('download', () => {
   beforeEach(() => {

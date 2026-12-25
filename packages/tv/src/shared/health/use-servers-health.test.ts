@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { renderHook, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { useServersHealth } from './use-servers-health.hook';
 
 function fakeFetch(replies: Record<string, { ok?: boolean; body?: unknown; throws?: boolean }>) {
@@ -30,11 +30,10 @@ const NAS = 'http://nas:4040';
 const NAS_HEALTH = `${NAS}/api/health`;
 
 const offline = () => Promise.reject(new Error('offline'));
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
+const afterMs = (ms: number) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
 
 describe('useServersHealth', () => {
   it('reports the identity a server states in its health answer', async () => {
@@ -84,11 +83,10 @@ describe('useServersHealth', () => {
     const answering = fakeFetch({ [NAS_HEALTH]: { body: HEALTH } });
     vi.stubGlobal('fetch', (url: string) => (up ? answering(url) : offline()));
     const { result } = renderHook(() => useServersHealth([NAS]));
-    await vi.advanceTimersByTimeAsync(0);
+    await afterMs(0);
     up = true;
 
-    await vi.advanceTimersByTimeAsync(1000);
-    await vi.advanceTimersByTimeAsync(0);
+    await afterMs(1000);
 
     expect(result.current[NAS]?.online).toBe(true);
   });

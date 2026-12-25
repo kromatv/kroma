@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { Suspense } from 'react';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it, vi } from 'vitest';

@@ -1,17 +1,13 @@
-// @vitest-environment jsdom
-
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { compileMdx } from '@kromatv/bundler/mdx';
 import { onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Linking } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Markdown } from './docs.component';
 import KitchenSink from './kitchen-sink.fixture.mdx';
 import { MDX_COMPONENTS, MdxDoc } from './mdx.component';
-
-afterEach(cleanup);
 
 // Under jsdom `import.meta.url` is an http URL.
 const FIXTURE = join(process.cwd(), 'packages/workbench/src/mdx/kitchen-sink.fixture.mdx');

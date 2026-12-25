@@ -1,9 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { exitAfterBuild } from './exit-after-build';
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe('exitAfterBuild', () => {
   it('sorts after every other plugin, on both axes', () => {

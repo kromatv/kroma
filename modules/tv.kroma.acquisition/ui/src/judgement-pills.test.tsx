@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { declared } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';

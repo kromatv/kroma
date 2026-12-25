@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { render, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IconShortcut } from '../../../modules/icon-shortcuts';
@@ -40,7 +38,6 @@ const { useIconShortcuts } = await import('./use-icon-shortcuts.hook');
 const published = () => phone.set.mock.lastCall?.[0].map(({ id }) => id);
 
 beforeEach(() => {
-  vi.clearAllMocks();
   phone.state.items = [];
   phone.state.answer = null;
 });

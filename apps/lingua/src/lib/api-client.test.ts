@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Issue } from '#site/core/checks';
 import {
   ApiError,
@@ -16,10 +16,6 @@ function serverAnswering(response: Response) {
   vi.stubGlobal('fetch', fetchFn);
   return fetchFn;
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('saveEdit', () => {
   it('puts the edit as JSON with the session cookie and reads what the server kept', async () => {

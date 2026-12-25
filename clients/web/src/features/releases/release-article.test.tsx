@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import type { Release } from '@kromatv/client/releases';
 import { onScreen, rowHolding, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { ReleaseArticle } from './release-article.component';
 import { highlight, pictured, release } from './release.fixture';
 
@@ -13,7 +11,6 @@ const show = (over: Partial<Release>) =>
 const lineOf = (title: string, neighbour = title) => rowHolding(screen.getByText(title), neighbour);
 
 beforeEach(() => windowWidth(1280));
-afterEach(cleanup);
 
 describe('the notes of a release', () => {
   it('opens on the version, its day and what it counts', () => {

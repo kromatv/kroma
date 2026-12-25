@@ -1,13 +1,9 @@
-// @vitest-environment jsdom
-
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { KitHistory } from '../history/history';
 import { StoryHistory } from './history-menu.component';
 import { SourceProvider, type StorySource } from '../history/source';
-
-afterEach(cleanup);
 
 const ROOT = 'packages/ui/src';
 const BUTTON = `${ROOT}/components/atoms/button/button.stories.tsx`;

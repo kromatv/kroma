@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { Vector3 } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Kromie } from '../kromie';

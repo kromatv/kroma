@@ -1,9 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { bundledLicenses } from './bundled-licenses';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 const serving = (response: Response) =>
   vi.stubGlobal(

@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import { User } from '@kromatv/client/accounts';
 import { signedInUser } from '@kromatv/client/test';
 import { ConfirmHost, KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   answeringClient,
   ConsoleStage,
@@ -14,8 +12,6 @@ import {
 import { RULES_VIEW, summaryRowOf } from '#admin/shared/network/network.fixture';
 import { NetworkScreen } from '#admin/features/network/network.component';
 import type { NetworkTab } from '#admin/features/network/network-tabs';
-
-afterEach(cleanup);
 
 beforeEach(() => {
   windowWidth(1200);
@@ -70,7 +66,6 @@ function network({ answers = {}, user = OWNER, tab, picked }: Stage = {}) {
 }
 
 function press(element: Element) {
-  inputHost.clearPressGuard();
   fireEvent.click(element);
 }
 

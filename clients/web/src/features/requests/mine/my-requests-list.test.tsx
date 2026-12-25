@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { type MediaRequest, RequestId } from '@kromatv/client/requests';
 import { act, cleanup, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   announce,
   type EventSocket,
@@ -33,12 +32,6 @@ const isHeld = () =>
 
 beforeEach(() => {
   sockets = openedSockets();
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
 });
 
 describe('the requests of the reader', () => {

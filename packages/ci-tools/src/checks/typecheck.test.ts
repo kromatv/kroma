@@ -35,8 +35,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
   shell.reset();
   repo.empty();
 });

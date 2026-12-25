@@ -38,10 +38,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.useRealTimers();
-  document.body.replaceChildren();
   delete document.documentElement.dataset.tvFrame;
-  localStorage.clear();
 });
 
 describe('the frame around a television app in a desktop browser', () => {

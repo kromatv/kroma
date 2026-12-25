@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { StoryEntry } from '../discovery/entry';
 import { layoutFor } from '../layout';
 import type { Page } from '../page/page';
@@ -17,8 +15,6 @@ const PAGES = [
   { id: 'installing-the-kit', title: 'Installing the kit', group: 'Guides' },
   { id: 'tokens', title: 'Tokens', group: 'Guides' },
 ] as unknown as Page[];
-
-afterEach(cleanup);
 
 const open = (label: string) => screen.queryByLabelText(`Collapse ${label}`) !== null;
 

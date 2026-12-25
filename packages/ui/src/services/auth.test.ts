@@ -10,7 +10,7 @@ import {
 import { createStyleTestHost } from '#ui/testing-style';
 import { fakeClient } from '@kromatv/client/test';
 import { act, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mapStore } from '#ui/map-store.fixture';
 import { useAuthSession } from './auth.hook';
 
@@ -89,10 +89,6 @@ async function renewBearer(client: Client): Promise<string | undefined> {
 beforeEach(() => {
   memoryStore();
   clearSession();
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
 });
 
 describe('boot', () => {
