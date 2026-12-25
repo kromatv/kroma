@@ -4,9 +4,9 @@ read -r RUNTIME KIND < <(xcrun simctl list -j | python3 -c '
 import json, re, sys
 all = json.load(sys.stdin)
 runtimes = [r for r in all["runtimes"] if r["isAvailable"] and r["platform"] == "iOS"]
-newest = max(runtimes, key=lambda r: [int(n) for n in r["version"].split(".")])
-kinds = [d for d in newest["supportedDeviceTypes"] if re.fullmatch(r"iPhone \d+ Pro", d["name"])]
-kind = max(kinds, key=lambda d: int(re.search(r"\d+", d["name"]).group()))
+pros = lambda r: [d for d in r["supportedDeviceTypes"] if re.fullmatch(r"iPhone \d+ Pro", d["name"])]
+newest = max(filter(pros, runtimes), key=lambda r: [int(n) for n in r["version"].split(".")])
+kind = max(pros(newest), key=lambda d: int(re.search(r"\d+", d["name"]).group()))
 print(newest["identifier"], kind["identifier"])')
 echo "on $RUNTIME $KIND"
 DEVICE=$(xcrun simctl create "KROMA kromie lab" "$KIND" "$RUNTIME")
