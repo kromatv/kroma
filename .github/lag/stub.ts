@@ -50,6 +50,11 @@ async function lab(url: URL, request: Request): Promise<Response> {
     return json('{}');
   }
   const body = await request.json();
+  if (verb === 'shot' && process.env.LAG_ADB) {
+    const picture = await new Response(Bun.spawn(['adb', 'exec-out', 'screencap', '-p']).stdout).arrayBuffer();
+    await Bun.write(`${OUT}/${name}.png`, picture);
+    return json('{}');
+  }
   if (verb === 'shot') {
     await Bun.spawn(['xcrun', 'simctl', 'io', process.env.LAG_DEVICE ?? 'booted', 'screenshot', `${OUT}/${name}.png`]).exited;
     return json('{}');
