@@ -81,13 +81,9 @@ function baselessStems(keys: ReadonlySet<string>): Set<string> {
     seen.add(suffix[1] as string);
     categories.set(stem, seen);
   }
-  const stems = new Set<string>();
-  for (const [stem, seen] of categories) {
-    if (seen.has(OTHER) && seen.size > 1) {
-      stems.add(stem);
-    }
-  }
-  return stems;
+  return new Set<string>(
+    [...categories].flatMap(([stem, seen]) => (seen.has(OTHER) && seen.size > 1 ? [stem] : [])),
+  );
 }
 
 /** The keys a caller names: every key of `catalog` that is a message in its

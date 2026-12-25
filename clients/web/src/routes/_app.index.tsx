@@ -8,6 +8,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { type ReactNode, Suspense } from 'react';
 import { ContinueRow } from '#web/features/catalog/home/continue-row.component';
 import { HomeSections, SectionsSkeleton } from '#web/features/catalog/home/home-sections.component';
+import { useLibrary } from '#web/features/catalog/library';
 import { HomeAhead } from '#web/features/playback/ahead/home-ahead.component';
 import { RoomsRow } from '#web/features/together/rooms-row.component';
 import { isAuthed } from '#web/shared/lib/connection/api';
@@ -84,10 +85,8 @@ function FeaturedHero() {
 }
 
 function CatalogueHero() {
-  const { catalogQueries } = useWebRuntime().queries;
   const t = useT();
-  const { data: movies } = useSuspenseQuery(catalogQueries.moviesView());
-  const { data: shows } = useSuspenseQuery(catalogQueries.showsView());
+  const { movies, shows } = useLibrary();
   const first = movies[0];
   if (first) {
     return <Hero entry={{ type: 'movie', item: first }} />;

@@ -1,10 +1,12 @@
 import type { BandPage } from '@kromatv/client/media';
 import type { SortMode } from '@kromatv/core';
 import { useQuery } from '@tanstack/react-query';
+import { browseSort, validateBrowseSearch } from '#web/features/catalog/browse/browse-search';
 import { placeBands } from '#web/features/catalog/browse/browse-bands';
 import { HomeSectionView } from '#web/features/catalog/home/home-sections.component';
 import { SpotlightInset } from '#web/features/catalog/home/spotlight-band.component';
 import type { GridInsert } from '#web/features/catalog/use-grid-inserts.hook';
+import { isAuthed } from '#web/shared/lib/connection/api';
 import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
@@ -18,8 +20,29 @@ export function viewerDay(now = Date.now()): number {
 }
 
 /** The read of the sections `page` lays across its grid in `sort` order today. */
-export function bandsQuery(runtime: WebRuntime, page: BandPage, sort: SortMode) {
+function bandsQuery(runtime: WebRuntime, page: BandPage, sort: SortMode) {
   return runtime.queries.userQueries.bands(page, { sort, day: viewerDay() });
+}
+
+/** Reads the titles of `page` before it opens, and its sections when the
+ * server has any. */
+export async function loadBrowse(
+  runtime: WebRuntime,
+  page: BandPage,
+  search: Record<string, unknown>,
+): Promise<void> {
+  if (!isAuthed()) {
+    return;
+  }
+  const { queryClient, queries } = runtime;
+  const { moviesView, showsView } = queries.catalogQueries;
+  const bands = bandsQuery(runtime, page, browseSort(validateBrowseSearch(search)));
+  await Promise.all([
+    page === 'movies'
+      ? queryClient.query({ ...moviesView(), staleTime: 'static' })
+      : queryClient.query({ ...showsView(), staleTime: 'static' }),
+    queryClient.query(bands).catch(() => null),
+  ]);
 }
 
 /** What the grid of `page` lays across it for the columns it has: the sections

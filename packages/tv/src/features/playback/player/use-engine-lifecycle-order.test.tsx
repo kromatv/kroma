@@ -175,7 +175,7 @@ describe('useEngineLifecycle building an engine', () => {
 
   it('closes the engine before it builds the one for the next film', () => {
     const { result, rerender, hear, lines } = open({ audioLanguage: 'en' });
-    act(() => result.current.pickAudio(1));
+    act(() => result.current.setAudio(1));
     hear('onReady');
     lines();
 

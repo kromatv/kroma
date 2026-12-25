@@ -30,12 +30,9 @@ export function merged(files: ReadonlyMap<string, Catalog>): Record<string, stri
 export function sourceOf(locale: string, files: ReadonlyMap<string, Catalog>): Source {
   const catalog = merged(files);
   const { messages } = groupMessages(catalog);
-  const home = new Map<string, string>();
-  for (const [file, own] of files) {
-    for (const key of Object.keys(own)) {
-      home.set(key, file);
-    }
-  }
+  const home = new Map<string, string>(
+    [...files].flatMap(([file, own]) => Object.keys(own).map((key) => [key, file])),
+  );
   return { locale, files, catalog, messages, bases: new Set(messages.keys()), home };
 }
 

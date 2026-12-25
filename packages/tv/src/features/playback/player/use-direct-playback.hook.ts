@@ -1,45 +1,35 @@
 import type { KromaClient } from '@kromatv/client';
 import type { AudioTrack, MediaItem } from '@kromatv/client/media';
-import { audioTracksOf, type DirectPlayVerdict, declaredAspect } from '@kromatv/core';
+import { audioTracksOf, declaredAspect } from '@kromatv/core';
 import type { AudioFilterMode, PlaneRect } from '@kromatv/ui';
 import { useRef } from 'react';
-import type { EnginePref } from '#tv/shared/settings/engine-pref';
-import type { Surface, TvEngine } from '#tv/shared/playback/engine';
-import type { EngineState } from '#tv/features/playback/player/use-engine-state.hook';
-import { useEngineLifecycle } from '#tv/features/playback/player/use-engine-lifecycle.hook';
+import {
+  type EngineLifecycle,
+  useEngineLifecycle,
+} from '#tv/features/playback/player/use-engine-lifecycle.hook';
 import { useReportedViewing } from '#tv/features/playback/player/use-reported-viewing.hook';
 import { useResumeAndPersist } from '#tv/features/playback/player/use-resume-and-persist.hook';
-import { useSeekGesture } from '#tv/features/playback/player/use-seek-gesture.hook';
+import {
+  type SeekGesture,
+  useSeekGesture,
+} from '#tv/features/playback/player/use-seek-gesture.hook';
 import { useTransport } from '#tv/features/playback/player/use-transport.hook';
 
-export type { Surface };
+type Lifecycle = Omit<
+  EngineLifecycle,
+  'decodedAspect' | 'setCur' | 'playbackMode' | 'deviceLabel' | 'durationSec'
+>;
+type Transport = Omit<ReturnType<typeof useTransport>, 'runtime'>;
 
-export interface Playback extends Omit<EngineState, 'decodedAspect' | 'loadBeat'> {
-  videoRef: React.RefObject<HTMLVideoElement | null>;
-  engineRef: React.RefObject<TvEngine | null>;
+export interface Playback extends Lifecycle, Transport, SeekGesture {
   objectRef: React.RefObject<HTMLObjectElement | null>;
-  surface: Surface;
-  enginePref: EnginePref;
-  setEngine: (p: EnginePref) => void;
   setPlaneRect: (rect: PlaneRect | null) => void;
   setAudioFilter: (mode: AudioFilterMode) => void;
-  verdict: DirectPlayVerdict | null;
   terminated: string | null;
-  resumedAt: number | null;
   /** The picture's display ratio, from the decoder where a backend can read it
    *  and from the catalog otherwise; undefined when neither knows. */
   aspect: number | undefined;
   audioTracks: AudioTrack[];
-  audioIndex: number;
-  setAudio: (index: number) => void;
-  togglePlay: () => void;
-  seek: (delta: number) => void;
-  seekTo: (absSec: number) => void;
-  getPosition: () => number;
-  seekScrub: (absSec: number | null) => void;
-  seekScrubCommit: () => void;
-  seekPreview: number | null;
-  seekNonce: number;
 }
 
 /**
@@ -53,8 +43,9 @@ export function useDirectPlayback(
 ): Playback {
   const objectRef = useRef<HTMLObjectElement>(null);
   const engine = useEngineLifecycle(client, item, audioLanguage);
-  const { videoRef, engineRef, playing, endedNonce } = engine;
-  const { getPosition, runtime, seekTo, togglePlay, seek, seekNonce } = useTransport(engine);
+  const { engineRef, playing, endedNonce } = engine;
+  const { runtime, ...transport } = useTransport(engine);
+  const { getPosition, seekTo } = transport;
 
   useResumeAndPersist(client, item, {
     getPosition,
@@ -73,39 +64,14 @@ export function useDirectPlayback(
   };
 
   return {
-    videoRef,
+    ...engine,
+    ...transport,
+    ...gesture,
     objectRef,
-    engineRef,
-    surface: engine.surface,
-    enginePref: engine.enginePref,
-    setEngine: engine.setEngine,
     setPlaneRect,
     setAudioFilter,
-    audioFilterSupported: engine.audioFilterSupported,
-    rateSupported: engine.rateSupported,
-    verdict: engine.verdict,
-    error: engine.error,
     terminated,
-    ready: engine.ready,
-    playing,
-    waiting: engine.waiting,
-    cur: engine.cur,
-    dur: engine.dur,
-    bufEnd: engine.bufEnd,
-    resumedAt: engine.resumedAt,
     aspect: engine.decodedAspect ?? declaredAspect(item),
     audioTracks: audioTracksOf(item),
-    audioIndex: engine.audioIndex,
-    setAudio: engine.pickAudio,
-    togglePlay,
-    seek,
-    seekTo,
-    getPosition,
-    seekScrub: gesture.scrub,
-    seekScrubCommit: gesture.commit,
-    seekPreview: gesture.preview,
-    endedNonce,
-    seekNonce,
-    surfaceNonce: engine.surfaceNonce,
   };
 }

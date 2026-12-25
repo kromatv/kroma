@@ -29,12 +29,7 @@ function isControl(char: string): boolean {
 }
 
 function hasControl(value: string): boolean {
-  for (const char of value) {
-    if (isControl(char)) {
-      return true;
-    }
-  }
-  return false;
+  return Array.from(value).some(isControl);
 }
 
 function shapeIssues(value: string): Issue[] {

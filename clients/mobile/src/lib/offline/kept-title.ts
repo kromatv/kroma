@@ -21,15 +21,7 @@ export interface KeptSource {
  *  page reads. */
 export function itemFromCard(card: MediaCard): MediaItem {
   return {
-    id: card.id,
-    title: card.title,
-    kind: card.kind,
-    year: card.year,
-    durationMs: card.durationMs,
-    video: card.video,
-    library: card.library,
-    addedAt: card.addedAt,
-    metadata: card.metadata,
+    ...card,
     showId: card.showId ?? null,
     container: '',
     relPath: null,

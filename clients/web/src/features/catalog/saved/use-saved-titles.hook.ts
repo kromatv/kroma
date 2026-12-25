@@ -1,6 +1,5 @@
-import type { DiscoverDetail, DiscoverEntry } from '@kromatv/client/discovery';
+import type { DiscoverEntry } from '@kromatv/client/discovery';
 import { useQueries } from '@tanstack/react-query';
-import { useMemo } from 'react';
 import type { SavedTitle, SavedTitles } from '#web/features/catalog/saved/saved-titles';
 import type { MovieCardView, ShowView } from '#web/shared/lib/connection/api';
 import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
@@ -8,53 +7,12 @@ import { TMDB_PREFIX } from '#web/shared/lib/catalog/saved-title-id';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 function tmdbIdOf(id: string): number | null {
-  if (!id.startsWith(TMDB_PREFIX)) {
-    return null;
-  }
   const tmdbId = Number(id.slice(TMDB_PREFIX.length));
-  if (Number.isNaN(tmdbId)) {
-    return null;
-  }
-  return tmdbId;
+  return id.startsWith(TMDB_PREFIX) && !Number.isNaN(tmdbId) ? tmdbId : null;
 }
 
-function tmdbIdsIn(ids: readonly string[]): number[] {
-  const out: number[] = [];
-  for (const id of ids) {
-    const tmdbId = tmdbIdOf(id);
-    if (tmdbId !== null) {
-      out.push(tmdbId);
-    }
-  }
-  return out;
-}
-
-function entryOf(detail: DiscoverDetail): DiscoverEntry {
-  return {
-    kind: detail.kind,
-    tmdbId: detail.tmdbId,
-    title: detail.title,
-    year: detail.year,
-    posterUrl: detail.posterUrl,
-    backdropUrl: detail.backdropUrl,
-    overview: detail.overview,
-    rating: detail.rating,
-    inLibrary: detail.inLibrary,
-    localId: detail.localId,
-    requestId: detail.requestId,
-    requestStatus: detail.requestStatus,
-    requestProgress: detail.requestProgress,
-  };
-}
-
-async function fetchDiscoverEntry(tmdbId: number, webRuntime: WebRuntime): Promise<DiscoverEntry> {
-  const client = webRuntime.client;
-  try {
-    return entryOf(await client.discovery.detail('movie', tmdbId));
-  } catch {
-    return entryOf(await client.discovery.detail('tv', tmdbId));
-  }
-}
+const fetchDiscoverEntry = (tmdbId: number, { client }: WebRuntime): Promise<DiscoverEntry> =>
+  client.discovery.detail('movie', tmdbId).catch(() => client.discovery.detail('tv', tmdbId));
 
 function useDiscoverEntries(tmdbIds: readonly number[]) {
   const webRuntime = useWebRuntime();
@@ -78,31 +36,14 @@ function useDiscoverEntries(tmdbIds: readonly number[]) {
   return { entries, loading };
 }
 
-function fromMovie(movie: MovieCardView): SavedTitle {
-  return {
-    key: movie.id,
-    kind: 'movie',
-    title: movie.title,
-    year: movie.year ?? null,
-    rating: movie.metadata?.rating ?? null,
-    backdrop: movie.backdrop,
-    available: true,
-    source: { from: 'movie', movie },
-  };
-}
-
-function fromShow(show: ShowView): SavedTitle {
-  return {
-    key: show.id,
-    kind: 'show',
-    title: show.title,
-    year: show.year ?? null,
-    rating: show.metadata?.rating ?? null,
-    backdrop: show.backdrop,
-    available: true,
-    source: { from: 'show', show },
-  };
-}
+const owned = (title: MovieCardView | ShowView) => ({
+  key: title.id,
+  title: title.title,
+  year: title.year ?? null,
+  rating: title.metadata?.rating ?? null,
+  backdrop: title.backdrop,
+  available: true,
+});
 
 function fromDiscover(entry: DiscoverEntry): SavedTitle {
   return {
@@ -117,34 +58,24 @@ function fromDiscover(entry: DiscoverEntry): SavedTitle {
   };
 }
 
-function collect(
-  ids: readonly string[],
-  movieById: ReadonlyMap<string, MovieCardView>,
-  showById: ReadonlyMap<string, ShowView>,
-  entries: readonly DiscoverEntry[],
-): SavedTitle[] {
-  const entryByTmdbId = new Map(entries.map((entry) => [entry.tmdbId, entry]));
-  const out: SavedTitle[] = [];
-  for (const id of ids) {
-    const tmdbId = tmdbIdOf(id);
-    if (tmdbId !== null) {
-      const entry = entryByTmdbId.get(tmdbId);
-      if (entry) {
-        out.push(fromDiscover(entry));
-      }
-      continue;
-    }
-    const movie = movieById.get(id);
-    if (movie) {
-      out.push(fromMovie(movie));
-      continue;
-    }
-    const show = showById.get(id);
-    if (show) {
-      out.push(fromShow(show));
-    }
+interface Known {
+  movieById: ReadonlyMap<string, MovieCardView>;
+  showById: ReadonlyMap<string, ShowView>;
+  entries: readonly DiscoverEntry[];
+}
+
+function savedTitle(id: string, { movieById, showById, entries }: Known): SavedTitle | null {
+  const tmdbId = tmdbIdOf(id);
+  const entry = entries.find((found) => found.tmdbId === tmdbId);
+  const movie = movieById.get(id);
+  const show = showById.get(id);
+  if (entry) {
+    return fromDiscover(entry);
   }
-  return out;
+  if (movie) {
+    return { ...owned(movie), kind: 'movie', source: { from: 'movie', movie } };
+  }
+  return show ? { ...owned(show), kind: 'show', source: { from: 'show', show } } : null;
 }
 
 /**
@@ -156,14 +87,11 @@ function collect(
 export function useSavedTitles(
   ids: readonly string[],
   ready: boolean,
-  movieById: ReadonlyMap<string, MovieCardView>,
-  showById: ReadonlyMap<string, ShowView>,
+  movieById: Known['movieById'],
+  showById: Known['showById'],
 ): SavedTitles {
-  const tmdbIds = useMemo(() => tmdbIdsIn(ids), [ids]);
+  const tmdbIds = ids.flatMap((id) => tmdbIdOf(id) ?? []);
   const { entries, loading } = useDiscoverEntries(tmdbIds);
-  const titles = useMemo(
-    () => collect(ids, movieById, showById, entries),
-    [ids, movieById, showById, entries],
-  );
+  const titles = ids.flatMap((id) => savedTitle(id, { movieById, showById, entries }) ?? []);
   return { titles, settled: ready && !loading };
 }

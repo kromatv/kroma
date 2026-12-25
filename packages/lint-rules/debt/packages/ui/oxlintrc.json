@@ -117,7 +117,6 @@
         "packages/ui/src/components/organisms/table/table.fixtures.tsx",
         "packages/ui/src/components/organisms/toast/toast.tsx",
         "packages/ui/src/components/organisms/virtual/virtual-grid/grid-row.component.tsx",
-        "packages/ui/src/components/organisms/virtual/virtual-grid/use-prefetch-rows.hook.ts",
         "packages/ui/src/components/organisms/virtual/virtual-grid/use-wheel-rows.hook.ts",
         "packages/ui/src/components/organisms/virtual/virtual-rail/rail-edge.component.tsx",
         "packages/ui/src/components/organisms/virtual/virtual-rail/virtual-rail.component.tsx",

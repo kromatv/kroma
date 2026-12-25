@@ -21,11 +21,11 @@ function useClipSeek({ engineRef, seekTo, cur }: ClipPlayback<ClipEngine>) {
   const gesture = useSeekGesture({ duration, seekTo });
   const scrubPreview = (abs: number | null) => {
     if (abs != null) {
-      gesture.scrub(abs);
+      gesture.scrubPreview(abs);
     }
   };
   const skip = (delta: number) => seekTo((placeOf(engineRef.current) ?? cur) + delta);
-  return { seekTo, skip, seekPreview: gesture.preview, scrubPreview, scrubCommit: gesture.commit };
+  return { ...gesture, seekTo, skip, scrubPreview };
 }
 
 function useClipRate({ engineRef }: ClipPlayback<ClipEngine>) {

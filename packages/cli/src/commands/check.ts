@@ -136,18 +136,15 @@ async function checkRust(project: Project, dir: string): Promise<string[]> {
  *  the peer. Peers ship on their own tags, so nothing else notices. */
 export function unsatisfiableRanges(projects: readonly Project[]): string[] {
   const version = new Map(projects.map((p) => [p.manifest.id, p.manifest.version]));
-  const problems: string[] = [];
-  for (const p of projects) {
+  return projects.flatMap((p) => {
     const declared = { ...dependenciesOf(p.manifest), ...optionalDependenciesOf(p.manifest) };
-    for (const [dep, range] of Object.entries(declared)) {
+    return Object.entries(declared).flatMap(([dep, range]) => {
       const have = version.get(dep);
-      if (have === undefined || satisfies(have, range)) {
-        continue;
-      }
-      problems.push(`${p.manifest.id}: needs ${dep}@${range} but this tree has ${have}`);
-    }
-  }
-  return problems;
+      return have !== undefined && !satisfies(have, range)
+        ? [`${p.manifest.id}: needs ${dep}@${range} but this tree has ${have}`]
+        : [];
+    });
+  });
 }
 
 /** What a module's declared notification types get wrong: a type outside its

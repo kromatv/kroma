@@ -26,18 +26,14 @@ function stripTrailingSlash(s: string): string {
 }
 
 function findSpk(dirs: string[]): string {
-  const found: { path: string; mtime: number }[] = [];
-  for (const dir of dirs) {
+  const found: { path: string; mtime: number }[] = dirs.flatMap((dir) => {
     const abs = resolve(dir);
-    if (!existsSync(abs)) {
-      continue;
-    }
-    for (const f of readdirSync(abs)) {
-      if (f.endsWith('.spk')) {
-        found.push({ path: join(abs, f), mtime: statSync(join(abs, f)).mtimeMs });
-      }
-    }
-  }
+    return existsSync(abs)
+      ? readdirSync(abs).flatMap((f) =>
+          f.endsWith('.spk') ? [{ path: join(abs, f), mtime: statSync(join(abs, f)).mtimeMs }] : [],
+        )
+      : [];
+  });
   found.sort((a, b) => b.mtime - a.mtime);
   const newest = found[0];
   if (!newest) {

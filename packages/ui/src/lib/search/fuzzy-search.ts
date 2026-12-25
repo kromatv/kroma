@@ -109,13 +109,10 @@ function fuzzySearch<T extends string>(candidates: readonly T[], query: string):
   if (!needle) {
     return candidates.map((text) => ({ text, score: 0 }));
   }
-  const hits: FuzzyHit<T>[] = [];
-  for (const candidate of candidates) {
+  const hits: FuzzyHit<T>[] = candidates.flatMap((candidate) => {
     const hay = folded(candidate);
-    if (holdsInOrder(hay, needle)) {
-      hits.push({ text: candidate, score: scoreOf(hay, needle) });
-    }
-  }
+    return holdsInOrder(hay, needle) ? [{ text: candidate, score: scoreOf(hay, needle) }] : [];
+  });
   hits.sort((a, b) => b.score - a.score || a.text.length - b.text.length);
   return hits;
 }

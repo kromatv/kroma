@@ -76,13 +76,9 @@ export function keysByFile(
   locale: string,
   files: readonly CatalogPath[] = scanCatalogs(dir),
 ): Map<string, string[]> {
-  const keys = new Map<string, string[]>();
-  for (const file of files) {
-    if (file.locale === locale) {
-      keys.set(file.file, keysOf(dir, file));
-    }
-  }
-  return keys;
+  return new Map<string, string[]>(
+    files.flatMap((file) => (file.locale === locale ? [[file.file, keysOf(dir, file)]] : [])),
+  );
 }
 
 /** One locale's whole catalog, every file merged. */

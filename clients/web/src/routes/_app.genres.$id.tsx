@@ -5,19 +5,15 @@ import {
   genreSegment,
   hasGenre,
   isSortMode,
-  type Sortable,
   type SortMode,
 } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, EmptyState, genreIcon, PageHeader } from '@kromatv/ui/kit';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { BrowseBar } from '#web/features/catalog/browse/browse-bar.component';
 import { type CatalogEntry, CatalogGrid } from '#web/features/catalog/catalog-grid.component';
-import { isAuthed } from '#web/shared/lib/connection/api';
-import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
-
+import { loadLibrary, useLibrary } from '#web/features/catalog/library';
 import { PageFrame, SkeletonRow } from '#web/shared/ui';
 import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
@@ -39,15 +35,7 @@ export const Route = createFileRoute('/_app/genres/$id')({
       throw redirect({ to: '/genres/$id', params: { id: canonical }, search, replace: true });
     }
   },
-  loader: async ({ context: { runtime: webRuntime, queryClient } }) => {
-    if (!isAuthed()) {
-      return;
-    }
-    await Promise.all([
-      queryClient.ensureQueryData(webRuntime.queries.catalogQueries.moviesView()),
-      queryClient.ensureQueryData(webRuntime.queries.catalogQueries.showsView()),
-    ]);
-  },
+  loader: ({ context }) => loadLibrary(context.runtime),
   pendingComponent: GenrePending,
   component: GenrePage,
 });
@@ -76,27 +64,23 @@ function GenrePending() {
   );
 }
 
-function GenrePage() {
-  const webRuntime = useWebRuntime();
+const entryTitle = (entry: CatalogEntry) => (entry.kind === 'movie' ? entry.movie : entry.show);
 
+function GenrePage() {
   const t = useT();
   const genre = genreOfSegment(Route.useParams().id);
   const { sort = 'added' } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { data: movies } = useSuspenseQuery(webRuntime.queries.catalogQueries.moviesView());
-  const { data: shows } = useSuspenseQuery(webRuntime.queries.catalogQueries.showsView());
+  const { movies, shows } = useLibrary();
 
   const entries = useMemo<CatalogEntry[]>(() => {
-    const matched: { entry: CatalogEntry; item: Sortable }[] = [
-      ...movies
-        .filter((m) => hasGenre(m, genre))
-        .map((m) => ({ entry: { kind: 'movie' as const, movie: m }, item: m })),
-      ...shows
-        .filter((s) => hasGenre(s, genre))
-        .map((s) => ({ entry: { kind: 'show' as const, show: s }, item: s })),
-    ];
-    const cmp = compareTitles(sort);
-    return [...matched].sort((a, b) => cmp(a.item, b.item)).map((x) => x.entry);
+    const compare = compareTitles(sort);
+    return [
+      ...movies.map((movie): CatalogEntry => ({ kind: 'movie', movie })),
+      ...shows.map((show): CatalogEntry => ({ kind: 'show', show })),
+    ]
+      .filter((entry) => hasGenre(entryTitle(entry), genre))
+      .sort((a, b) => compare(entryTitle(a), entryTitle(b)));
   }, [movies, shows, genre, sort]);
 
   return (

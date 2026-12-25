@@ -56,17 +56,12 @@ export function subsetCatalog(
   catalog: Record<string, string>,
   keys: ReadonlySet<string>,
 ): Record<string, string> {
-  const kept: Record<string, string> = {};
-  for (const [key, message] of Object.entries(catalog)) {
-    if (
-      namespaceOf(key) === LABEL_NAMESPACE ||
-      keys.has(key) ||
-      keys.has(key.replace(PLURAL, ''))
-    ) {
-      kept[key] = message;
-    }
-  }
-  return kept;
+  return Object.fromEntries(
+    Object.entries(catalog).filter(
+      ([key]) =>
+        namespaceOf(key) === LABEL_NAMESPACE || keys.has(key) || keys.has(key.replace(PLURAL, '')),
+    ),
+  );
 }
 
 export interface MessageSubsetOptions {

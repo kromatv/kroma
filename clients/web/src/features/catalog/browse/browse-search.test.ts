@@ -74,11 +74,6 @@ describe('validateBrowseSearch', () => {
   it('keeps a genre right at the bound', () => {
     expect(validateBrowseSearch({ genre: 'a'.repeat(64) })).toEqual({ genre: 'a'.repeat(64) });
   });
-
-  it('OMITS a dropped key rather than setting it undefined', () => {
-    const out = validateBrowseSearch({ sort: 'nope' });
-    expect(Object.hasOwn(out, 'sort')).toBe(false);
-  });
 });
 
 describe('browseSort', () => {

@@ -155,14 +155,11 @@ function watchRecords<T>(
     return () => undefined;
   }
   return browse((services) => {
-    const rows: T[] = [];
-    for (const service of services) {
+    const rows: T[] = services.flatMap((service) => {
       const record = parseBeaconTxt(service.txt);
       const row = record && read(record, service);
-      if (row) {
-        rows.push(row);
-      }
-    }
+      return row ? [row] : [];
+    });
     onRows(rows);
   });
 }

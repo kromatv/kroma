@@ -34,13 +34,10 @@ export function parseLinuxArp(table: string): string[] {
 }
 
 export function parseWindowsArp(output: string): string[] {
-  const hosts: string[] = [];
-  for (const line of output.split('\n')) {
+  const hosts: string[] = output.split('\n').flatMap((line) => {
     const [, address, physical] = WINDOWS_ENTRY.exec(line) ?? [];
-    if (address && physical !== WINDOWS_UNRESOLVED) {
-      hosts.push(address);
-    }
-  }
+    return address && physical !== WINDOWS_UNRESOLVED ? [address] : [];
+  });
   return unique(hosts);
 }
 

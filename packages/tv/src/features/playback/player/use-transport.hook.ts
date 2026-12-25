@@ -41,7 +41,7 @@ export function useTransport({ engineRef, durationSec, setCur }: TransportParts)
     [runtime, engineRef, setCur],
   );
 
-  const seek = (delta: number) => seekTo(getPosition() + delta);
+  const skip = (delta: number) => seekTo(getPosition() + delta);
 
-  return { getPosition, runtime, togglePlay, seekTo, seek, seekNonce };
+  return { getPosition, runtime, togglePlay, seekTo, skip, seekNonce };
 }

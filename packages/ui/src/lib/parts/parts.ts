@@ -46,13 +46,9 @@ function sortParts(children: ReactNode, ...parts: unknown[]): Sorted[] {
  * typed with that part's props so the Root can read what each declares.
  */
 function partsOf<P>(children: ReactNode, part: JSXElementConstructor<P>): ReactElement<P>[] {
-  const found: ReactElement<P>[] = [];
-  for (const child of directChildren(children)) {
-    if (isValidElement<P>(child) && child.type === part) {
-      found.push(child);
-    }
-  }
-  return found;
+  return directChildren(children).filter(
+    (child): child is ReactElement<P> => isValidElement<P>(child) && child.type === part,
+  );
 }
 
 export { directChildren, partsOf, sortParts };

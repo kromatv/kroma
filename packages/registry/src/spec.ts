@@ -14,14 +14,11 @@ function openWorld(node: unknown): unknown {
   if (!node || typeof node !== 'object') {
     return node;
   }
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(node)) {
-    if (key === 'additionalProperties' && value === false) {
-      continue;
-    }
-    out[key] = openWorld(value);
-  }
-  return out;
+  return Object.fromEntries(
+    Object.entries(node).flatMap(([key, value]) =>
+      !(key === 'additionalProperties' && value === false) ? [[key, openWorld(value)]] : [],
+    ),
+  );
 }
 
 /** The document names a conforming registry serves a schema for. */
