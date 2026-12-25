@@ -188,6 +188,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ACCT-209** (SHIPPED) - An admin picks another avatar for a Kids profile among its settings <sub>[kids.md](accounts/kids.md)</sub>
 - **ACCT-210** (SHIPPED) - A person who deletes their own account takes their plays out of the <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-211** (SHIPPED) - The phone an account is deleted from also loses what that account <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-212** (SHIPPED) - A banner is never empty. One whose words the device could not open says <sub>[notifications.md](accounts/notifications.md)</sub>
 
 ## ADMIN - [admin](admin/)
 

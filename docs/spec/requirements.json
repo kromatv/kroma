@@ -687,7 +687,7 @@
     "status": "SHIPPED",
     "text": "A module tells people through this same inbox rather than inventing",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 260
+    "line": 264
   },
   {
     "id": "ACCT-70",
@@ -697,7 +697,7 @@
     "status": "SHIPPED",
     "text": "A module addresses the audiences the core addresses and no others: one",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 264
+    "line": 268
   },
   {
     "id": "ACCT-71",
@@ -707,7 +707,7 @@
     "status": "SHIPPED",
     "text": "A module declares the kinds of notification it sends and ships their",
     "file": "docs/spec/accounts/notifications.md",
-    "line": 268
+    "line": 272
   },
   {
     "id": "ACCT-72",
@@ -1808,6 +1808,16 @@
     "text": "The phone an account is deleted from also loses what that account",
     "file": "docs/spec/accounts/README.md",
     "line": 399
+  },
+  {
+    "id": "ACCT-212",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 212,
+    "status": "SHIPPED",
+    "text": "A banner is never empty. One whose words the device could not open says",
+    "file": "docs/spec/accounts/notifications.md",
+    "line": 256
   },
   {
     "id": "ADMIN-1",
