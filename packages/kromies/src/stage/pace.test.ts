@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { play } from './pace';
+import { play, type Sight } from './pace';
 
 const SCREEN = 1000 / 60;
 
@@ -21,14 +21,14 @@ async function screen(count: number, every = SCREEN): Promise<void> {
 
 /** A phone that says when it is done only once it is asked to. */
 function phone() {
-  const waiting: (() => void)[] = [];
+  const waiting: ((sight: Sight) => void)[] = [];
   const show = {
     draw: vi.fn((_seconds: number) => undefined),
-    drawn: vi.fn(() => new Promise<void>((done) => waiting.push(done))),
-    giveUp: vi.fn((_why: Error) => undefined),
+    drawn: vi.fn(() => new Promise<Sight>((done) => waiting.push(done))),
+    giveUp: vi.fn((_why: 'slow' | 'gone') => undefined),
   };
   const catchesUp = async () => {
-    waiting.at(-1)?.();
+    waiting.at(-1)?.('open');
     await Promise.resolve();
     await Promise.resolve();
   };
@@ -58,7 +58,7 @@ describe('play', () => {
 
   it('draws no more than 60 in a second on a faster screen', async () => {
     const { show, draw } = phone();
-    play({ ...show, drawn: () => Promise.resolve() });
+    play({ ...show, drawn: () => Promise.resolve('open') });
 
     await screen(120, 1000 / 120);
 
@@ -119,19 +119,17 @@ describe('play', () => {
     await screen(600);
     await catchesUp();
 
-    expect(giveUp.mock.calls.map(([why]) => why.message)).toEqual([
-      'this phone is too slow to draw it',
-    ]);
+    expect(giveUp.mock.calls).toEqual([['slow']]);
   });
 
-  it('gives up when the phone cannot say whether it is done', async () => {
-    const { show, giveUp } = phone();
-    const why = new Error('no context');
-    play({ ...show, drawn: () => Promise.reject(why) });
+  it('gives up when the view is gone, and draws nothing more', async () => {
+    const { show, draw, giveUp } = phone();
+    play({ ...show, drawn: () => Promise.resolve('gone') });
 
-    await screen(3);
+    await screen(5);
 
-    expect(giveUp).toHaveBeenCalledWith(why);
+    expect(giveUp.mock.calls).toEqual([['gone']]);
+    expect(draw).toHaveBeenCalledOnce();
   });
 
   it('draws nothing more once it is told to stop', async () => {

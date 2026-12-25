@@ -1,7 +1,7 @@
 import { createRoot, extend } from '@react-three/fiber';
 import { File } from 'expo-file-system';
 import { type ExpoWebGLRenderingContext, GLView } from 'expo-gl';
-import type { ReactNode } from 'react';
+import { createElement, Fragment, type ReactNode, useEffect } from 'react';
 import {
   DirectionalLight,
   Group,
@@ -15,7 +15,7 @@ import {
   type WebGLRendererParameters,
 } from 'three';
 import { CANVAS } from './canvas';
-import { play } from './pace';
+import { type GiveUp, play, type Sight } from './pace';
 
 extend({
   DirectionalLight,
@@ -38,9 +38,9 @@ export interface GlRoot {
   /** Puts the scene there. With `demand` it draws again when something changes. */
   set: (scene: ReactNode, frameloop: 'demand' | 'never') => void;
   /** Draws the first frame, and resolves when it is there. The app goes on meanwhile. */
-  open: () => Promise<void>;
-  /** Draws every frame from then on, until it is told to stop. A phone too slow for it gives up. */
-  play: (giveUp: (why: Error) => void) => () => void;
+  open: () => Promise<Sight>;
+  /** Draws every frame from then on, until it is told to stop or gives up. */
+  play: (giveUp: GiveUp) => () => void;
   close: () => void;
 }
 
@@ -81,11 +81,33 @@ function rendererOn(
   return renderer;
 }
 
-/** Resolves once OpenGL has done all it was asked. Any answer of its own would hold the app until
+/** Resolves once OpenGL has done all it was asked. The view is gone when the phone took it back, as
+ *  Android does under another page. Any answer of OpenGL's own would hold the app until
  *  then, and as long as the app is in the background: only a snapshot does not. */
-async function drawn(gl: ExpoWebGLRenderingContext): Promise<void> {
-  const { localUri } = await GLView.takeSnapshotAsync(gl, { rect: CORNER });
-  new File(localUri).delete();
+async function drawn(gl: ExpoWebGLRenderingContext): Promise<Sight> {
+  try {
+    const { localUri } = await GLView.takeSnapshotAsync(gl, { rect: CORNER });
+    new File(localUri).delete();
+    return 'open';
+  } catch {
+    return 'gone';
+  }
+}
+
+function Placed({ onPlaced }: Readonly<{ onPlaced: () => void }>) {
+  useEffect(onPlaced, [onPlaced]);
+  return null;
+}
+
+/** Says when a scene is there. A root puts it there in its own time. */
+function placing() {
+  let onPlaced: () => void = NOTHING;
+  const placed = new Promise<void>((resolve) => {
+    onPlaced = resolve;
+  });
+  const withNews = (scene: ReactNode) =>
+    createElement(Fragment, null, scene, createElement(Placed, { onPlaced }));
+  return { placed, withNews };
 }
 
 function settingsOf(gl: ExpoWebGLRenderingContext) {
@@ -103,6 +125,7 @@ export function openRoot(gl: ExpoWebGLRenderingContext): GlRoot {
   const settings = settingsOf(gl);
   void root.configure({ ...settings, frameloop: 'never' });
   const store = root.render(null);
+  const { placed, withNews } = placing();
   const draw = (seconds: number) => {
     const { advance, clock } = store.getState();
     advance(clock.elapsedTime + seconds);
@@ -110,15 +133,18 @@ export function openRoot(gl: ExpoWebGLRenderingContext): GlRoot {
   return {
     set: (scene, frameloop) => {
       void root.configure({ ...settings, frameloop });
-      root.render(scene);
+      root.render(withNews(scene));
     },
     open: async () => {
+      await placed;
       const { gl: renderer, scene, camera } = store.getState();
       renderer.compile(scene, camera);
       gl.endFrameEXP();
-      await drawn(gl);
+      if ((await drawn(gl)) === 'gone') {
+        return 'gone';
+      }
       draw(0);
-      await drawn(gl);
+      return drawn(gl);
     },
     play: (giveUp) => play({ draw, drawn: () => drawn(gl), giveUp }),
     close: () => root.unmount(),

@@ -37,6 +37,10 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
 - `GLView.takeSnapshotAsync` is the one way to hear that the queue is done
   without waiting for it. It writes a picture to the cache, to be deleted. On
   iOS its `rect` has to be a point wide at least, or the app closes. (SRC)
+- Android takes the surface of the view away while another page is over it, and
+  its context ends there. Back on screen the view makes a new one and calls
+  `onContextCreate` again. What is asked of the old one is ignored, and
+  `takeSnapshotAsync` fails with "GLContext not found". (SRC, EMU)
 - An iOS simulator draws OpenGL ES without a GPU, a few frames a second at best.
   (SIM)
 - `msaaSamples` smooths the edges on iOS. Android ignores it. (DOC, SRC)
@@ -72,12 +76,15 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
 - `pace.ts` then asks every two seconds whether the phone keeps up. More than 15
   frames behind, it draws half as many. Behind again, it gives up and the
   picture comes back.
-- `gl-picture.component.tsx` draws a smaller view and scales it back up, so a
-  Kromie has two pixels for each point.
+- `gl-picture.component.tsx` puts the scene into each new context of the view,
+  with the picture in between.
+- It draws a smaller view and scales it back up, so a Kromie has two pixels for
+  each point.
 - `use-app-frameloop.hook.ts` stops the drawing as soon as the app is no longer
   the active one.
 - `model-loader.native.ts` unpacks the models with meshoptimizer's decoder in
   plain JavaScript, kept in `src/vendor/`.
 - `clients/expo-build/kromies-metro.ts` gives Metro React Three Fiber's web
   build and the ES modules of three.js, so an app has one of each.
-- `clients/mobile/plugins/with-kept-gl.ts` keeps both in the Android app.
+- `clients/mobile/plugins/with-kept-gl.ts` keeps, in the Android app, the two
+  names a release build strips.
