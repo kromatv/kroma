@@ -1,3 +1,5 @@
+use serde_json::json;
+
 use super::*;
 
 fn video_of(stream_json: &str) -> VideoStream {
@@ -66,6 +68,18 @@ fn ten_bit_bt2020_with_no_transfer_stated_still_reads_as_hdr10() {
 
     assert_eq!(video.hdr_format, Some(HdrFormat::Hdr10));
     assert_eq!(video.bit_depth, Some(10));
+}
+
+#[test]
+fn neither_ten_bits_nor_bt2020_reads_as_hdr_alone() {
+    let ten_bit = video_of(
+        r#"{"codec_type":"video","codec_name":"hevc","pix_fmt":"yuv420p10le","color_primaries":"bt709"}"#,
+    );
+    let wide = video_of(
+        r#"{"codec_type":"video","codec_name":"hevc","pix_fmt":"yuv420p","color_primaries":"bt2020"}"#,
+    );
+
+    assert_eq!((ten_bit.hdr_format, wide.hdr_format), (None, None));
 }
 
 #[test]
@@ -193,10 +207,16 @@ fn a_cover_ahead_of_the_film_is_not_taken_for_its_picture() {
 
 #[test]
 fn a_film_shot_in_mjpeg_is_still_a_film() {
-    let video =
-        video_of(r#"{"codec_type":"video","codec_name":"mjpeg","width":1920,"height":1080}"#);
+    let frame = |width, height| {
+        let stream = json!({ "codec_type": "video", "codec_name": "mjpeg", "width": width, "height": height });
+        let video = result_of(&json!({ "streams": [stream] }).to_string()).video?;
+        Some((video.width?, video.height?))
+    };
 
-    assert_eq!((video.width, video.height), (Some(1920), Some(1080)));
+    assert_eq!(frame(1920, 1080), Some((1920, 1080)));
+    assert_eq!(frame(1001, 1000), Some((1001, 1000)));
+    assert_eq!(frame(1000, 1001), Some((1000, 1001)));
+    assert_eq!(frame(1000, 1000), None);
 }
 
 #[test]

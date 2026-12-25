@@ -28,10 +28,9 @@ pub fn to_vtt(file: &Path, out: &Path, cancel: &dyn Fn() -> bool) -> Result<(), 
     };
     let landed = extract_vtt_as(&demux, timeout_for(&input), cancel);
     let _ = std::fs::remove_file(&staged);
-    match landed {
-        Ok(0) => Err(format!("{} held no cues", file.display())),
-        Ok(_) => Ok(()),
-        Err(reason) => Err(reason),
+    match landed? {
+        0 => Err(format!("{} held no cues", file.display())),
+        _ => Ok(()),
     }
 }
 
@@ -148,13 +147,13 @@ mod tests {
     #[test]
     fn a_file_far_too_big_to_be_a_subtitle_is_refused_unread() {
         let dir = scratch("too-big");
-        let file = dir.path().join("Film.en.srt");
-        std::fs::File::create(&file)
-            .unwrap()
-            .set_len(MOST_BYTES + 1)
-            .unwrap();
+        let (file, out) = (dir.path().join("Film.en.srt"), dir.path().join("out.vtt"));
+        let weighing = |bytes| std::fs::File::create(&file)?.set_len(bytes);
+        weighing(MOST_BYTES).unwrap();
+        assert!(staged_copy(&file, &out).is_ok());
+        weighing(MOST_BYTES + 1).unwrap();
 
-        let refused = to_vtt(&file, &dir.path().join("out.vtt"), &|| false).unwrap_err();
+        let refused = to_vtt(&file, &out, &|| false).unwrap_err();
 
         assert!(refused.contains("too large"), "{refused}");
     }

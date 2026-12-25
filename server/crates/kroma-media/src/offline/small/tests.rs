@@ -1,3 +1,6 @@
+use std::fmt::Display;
+use std::time::SystemTime;
+
 use kroma_testing::{temp_dir, TempDir};
 
 use super::super::{Prepared, Readiness, Recipe, Subtitle, Video};
@@ -32,7 +35,7 @@ impl Bench {
         self.film_whose_picture_ends(seconds, seconds)
     }
 
-    fn film_whose_picture_ends(&self, pictures: u64, seconds: u64) -> Source {
+    fn film_whose_picture_ends(&self, pictures: impl Display, seconds: u64) -> Source {
         let path = self.dir.path().join("film.mkv");
         ffmpeg(
             Command::new("ffmpeg")
@@ -309,4 +312,32 @@ fn a_title_whose_file_is_gone_is_refused() {
     assert!(matches!(outcome, Outcome::Failed(_)), "{outcome:?}");
     assert_eq!(bench.small().standing(&gone), Standing::Refused);
     assert_eq!(bench.small().offer(&gone, 1), None);
+}
+
+#[test]
+fn a_piece_that_opens_on_the_last_frame_of_the_film_is_not_skipped() {
+    let bench = Bench::new();
+    let film = bench.film_whose_picture_ends(60.2, 180);
+
+    let shown = [0, 1, 2].map(|index| Piece::of(&film, 5.0, index).has_pictures(&film.input));
+
+    assert_eq!(shown, [true, true, false]);
+}
+
+#[test]
+fn making_a_picture_small_first_makes_room_for_all_of_it() {
+    let bench = Bench::new();
+    let film = bench.film(120);
+    let picture = 120 * LADDER[0].bytes_per_second;
+    let left = bench.root().join("left.mp4");
+    std::fs::write(&left, [0; 10]).unwrap();
+    let days_ago = SystemTime::now() - Duration::from_secs(24 * 3600);
+    std::fs::File::open(&left).unwrap().set_modified(days_ago).unwrap();
+    let make_and_look = |budget| {
+        bench.small().make(&film, budget, &|| true);
+        left.exists()
+    };
+
+    assert!(make_and_look(picture + 10));
+    assert!(!make_and_look(picture + 9));
 }

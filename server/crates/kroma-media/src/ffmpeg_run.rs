@@ -132,8 +132,12 @@ fn ended(child: &mut Child, terms: &Terms) -> Result<ExitStatus, Broken> {
             return Err(broken);
         }
         std::thread::sleep(backoff);
-        backoff = (backoff * 2).min(Duration::from_millis(100));
+        backoff = longer(backoff);
     }
+}
+
+fn longer(backoff: Duration) -> Duration {
+    (backoff * 2).min(Duration::from_millis(100))
 }
 
 fn called_off(terms: &Terms, spent: Duration) -> Option<Broken> {
@@ -161,4 +165,29 @@ fn stderr_tail(stderr: &str) -> String {
     let n = cleaned.chars().count();
     let tail: String = cleaned.chars().skip(n.saturating_sub(300)).collect();
     format!(" ({tail})")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_pass_is_asked_after_less_often_the_longer_it_lasts_and_ten_times_a_second_at_least() {
+        let waits = [2, 40, 64, 100].map(|wait| longer(Duration::from_millis(wait)).as_millis());
+
+        assert_eq!(waits, [4, 80, 100, 100]);
+    }
+
+    #[test]
+    fn a_pass_that_used_all_the_time_it_was_given_is_called_off() {
+        let within = Duration::from_secs(5);
+        let terms = Terms {
+            within,
+            need: Footprint::LIGHT,
+            stop: &|| false,
+        };
+
+        assert_eq!(called_off(&terms, Duration::from_millis(4_999)), None);
+        assert_eq!(called_off(&terms, within), Some(Broken::TimedOut(within)));
+    }
 }

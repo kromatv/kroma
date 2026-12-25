@@ -1,18 +1,25 @@
 //! The Linux render node VAAPI and QSV open.
 
 use std::path::Path;
-use std::sync::OnceLock;
+use std::sync::LazyLock;
 
 // A host with several (an iGPU beside a card) names the one it means with
 // `KROMA_RENDER_NODE`, because that choice belongs to an operator, not a probe.
 const DEFAULT: &str = "/dev/dri/renderD128";
 
+static NODE: LazyLock<String> =
+    LazyLock::new(|| named(&std::env::var("KROMA_RENDER_NODE").unwrap_or_default()));
+
 pub(super) fn path() -> &'static str {
-    static NODE: OnceLock<&str> = OnceLock::new();
-    NODE.get_or_init(|| match std::env::var("KROMA_RENDER_NODE") {
-        Ok(v) if !v.trim().is_empty() => Box::leak(v.trim().to_owned().into_boxed_str()),
-        _ => DEFAULT,
-    })
+    &NODE
+}
+
+fn named(asked: &str) -> String {
+    match asked.trim() {
+        "" => DEFAULT,
+        node => node,
+    }
+    .to_owned()
 }
 
 pub(super) fn openable() -> Result<(), String> {
@@ -49,6 +56,13 @@ mod tests {
         let why = openable_at("/dev/dri/renderD-nope").unwrap_err();
 
         assert!(why.contains("does not exist"), "{why}");
+    }
+
+    #[test]
+    fn the_node_an_operator_names_is_taken_over_the_first_one() {
+        let nodes = [" /dev/dri/renderD129\n", "  ", ""].map(named);
+
+        assert_eq!(nodes, ["/dev/dri/renderD129", DEFAULT, DEFAULT]);
     }
 
     #[test]

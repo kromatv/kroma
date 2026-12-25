@@ -77,8 +77,10 @@ fn build_chapter(c: &FfChapter) -> Option<Chapter> {
 
 fn is_probably_cover_art(stream: &FfStream) -> bool {
     matches!(stream.codec_name.as_deref(), Some("mjpeg") | Some("png"))
-        && stream.width.unwrap_or(0) <= 1000
-        && stream.height.unwrap_or(0) <= 1000
+        && [stream.width, stream.height]
+            .into_iter()
+            .flatten()
+            .all(|side| side <= 1000)
 }
 
 fn build_video(stream: &FfStream) -> VideoStream {

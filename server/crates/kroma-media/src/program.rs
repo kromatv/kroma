@@ -201,11 +201,8 @@ impl Program<'_> {
 // live edge.
 fn timed(mut answer: Response, start: f64, duration_ms: Option<u64>) -> Response {
     insert_seconds(&mut answer, "X-Hls-Start", start);
-    if let Some(secs) = duration_ms
-        .map(|ms| ms as f64 / 1000.0)
-        .filter(|secs| *secs > 0.0)
-    {
-        insert_seconds(&mut answer, "X-Media-Duration", secs);
+    if let Some(ms) = duration_ms.filter(|ms| *ms > 0) {
+        insert_seconds(&mut answer, "X-Media-Duration", ms as f64 / 1000.0);
     }
     answer
 }

@@ -12,6 +12,7 @@ pub mod ffmpeg_gate;
 pub mod ffmpeg_run;
 pub mod hls;
 pub mod input;
+pub mod machine;
 pub mod offline;
 pub mod page_cache;
 pub mod playlist;

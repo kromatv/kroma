@@ -79,30 +79,21 @@ impl Sessions {
     }
 
     async fn covering(&self, key: &str, anchor: f64) -> Option<Covered> {
-        let siblings: Vec<(String, Arc<Session>)> = {
+        let mut siblings: Vec<(String, Arc<Session>)> = {
             let map = self.inner.lock().await;
             map.iter()
                 .filter(|(other, _)| other.as_str() != key && same_but_the_anchor(other, key))
                 .map(|(other, session)| (other.clone(), session.clone()))
                 .collect()
         };
-        let mut best: Option<Covered> = None;
+        siblings.retain(|(_, session)| session.start.secs() <= anchor);
+        siblings.sort_by(|(_, a), (_, b)| b.start.secs().total_cmp(&a.start.secs()));
         for (other, session) in siblings {
-            if session.start.secs() > anchor {
-                continue;
+            if let Some((cut, shift)) = whole_cut(&session, anchor).await {
+                return Some(covered(Answer::of(other, shift, &cut), session, cut));
             }
-            if best
-                .as_ref()
-                .is_some_and(|held| held.session.start.secs() >= session.start.secs())
-            {
-                continue;
-            }
-            let Some((cut, shift)) = whole_cut(&session, anchor).await else {
-                continue;
-            };
-            best = Some(covered(Answer::of(other, shift, &cut), session, cut));
         }
-        best
+        None
     }
 }
 
@@ -192,6 +183,35 @@ mod tests {
         let covered = s.reuse("itA:copy:12:a0", 12.0).await;
 
         assert!(covered.is_none());
+    }
+
+    async fn beginning_at(s: &Sessions, key: &str, seconds: f64) {
+        let mut map = s.inner.lock().await;
+        let session = map
+            .get_mut(key)
+            .and_then(Arc::get_mut)
+            .expect("the session");
+        session.start = crate::hls::start::Start::settled(seconds);
+    }
+
+    #[tokio::test]
+    async fn the_sibling_that_begins_closest_before_the_second_asked_for_answers() {
+        let begun = [
+            ("itA:copy:0:a0", 0.0),
+            ("itA:copy:6:a0", 6.0),
+            ("itA:copy:12:a0", 12.0),
+        ];
+        let (s, _dir) = registry("covered-closest", 8, &begun.map(|(key, _)| (key, LIVE))).await;
+        for (key, seconds) in begun {
+            produced(&s, key, PLAYLIST);
+            beginning_at(&s, key, seconds).await;
+        }
+
+        let between = s.reuse("itA:copy:8:a0", 8.0).await.expect("a sibling");
+        let on_its_start = s.reuse("itA:copy:13:a0", 12.0).await.expect("a sibling");
+
+        assert_eq!(between.answer.key, "itA:copy:6:a0");
+        assert_eq!(on_its_start.answer.key, "itA:copy:12:a0");
     }
 
     #[tokio::test]

@@ -203,12 +203,9 @@ const fn audio_label(audio: AudioMode) -> &'static str {
 // One pass for both figures: the admin polls this every few seconds and a long
 // session's directory holds hundreds of entries.
 fn dir_stats(dir: &Path) -> (u64, u64) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return (0, 0);
-    };
     let mut segments = 0;
     let mut bytes = 0;
-    for entry in entries.flatten() {
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let Ok(meta) = entry.metadata() else { continue };
         if !meta.is_file() {
             continue;

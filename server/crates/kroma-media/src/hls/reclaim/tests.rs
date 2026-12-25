@@ -233,16 +233,79 @@ async fn discarding_a_directory_frees_its_name_before_it_returns() {
 }
 
 #[tokio::test]
-async fn eviction_reports_the_bytes_it_frees() {
-    let (s, _dir) = registry_with_budget("freed", 8, 500, &[("itA:copy:0:a0", QUIET)]).await;
+async fn a_directory_on_its_way_out_no_longer_counts_in_the_cache() {
+    let (s, _dir) = registry_with_budget("gone", 8, 500, &[("itA:copy:0:a0", QUIET)]).await;
     fill(&s, "itA:copy:0:a0", 300);
+    let doomed = s.root.join(format!("itB{GONE}1"));
+    std::fs::create_dir_all(&doomed).expect("a directory being deleted");
+    std::fs::write(doomed.join("seg_00001.m4s"), [0; 700]).expect("segment");
 
-    let freed = {
-        let mut map = s.inner.lock().await;
-        s.evict(&mut map, "itA:copy:0:a0").await
-    };
+    let held = s.bytes();
 
-    assert_eq!(freed, 300);
+    assert_eq!(held, 300);
+}
+
+#[tokio::test]
+async fn an_unlimited_budget_takes_nothing_however_much_is_held() {
+    let sessions = [("itA:copy:0:a0", QUIET), ("itB:copy:0:a0", QUIET)];
+    let (s, _dir) = registry_with_budget("unlimited", 8, 0, &sessions).await;
+    fill(&s, "itA:copy:0:a0", 700);
+
+    s.reap_once().await;
+
+    assert_eq!(keys(&s).await.len(), 2);
+}
+
+#[tokio::test]
+async fn making_room_trims_the_cache_oldest_first_and_no_further_than_its_budget() {
+    let older = QUIET + Duration::from_secs(5);
+    let (s, _dir) = registry_with_budget(
+        "trim-order",
+        8,
+        500,
+        &[
+            ("itA:copy:0:a0", QUIET),
+            ("itB:copy:0:a0", older),
+            ("itC:copy:0:a0", QUIET),
+        ],
+    )
+    .await;
+    for key in ["itA:copy:0:a0", "itB:copy:0:a0", "itC:copy:0:a0"] {
+        fill(&s, key, 250);
+    }
+
+    let room = s.make_room(&mut *s.inner.lock().await).await;
+
+    assert!(room);
+    assert_eq!(keys(&s).await, ["itA:copy:0:a0", "itC:copy:0:a0"]);
+}
+
+#[tokio::test]
+async fn the_last_session_stays_though_it_is_over_the_budget_alone() {
+    let (s, _dir) = registry_with_budget("last", 8, 500, &[("itA:copy:0:a0", QUIET)]).await;
+    fill(&s, "itA:copy:0:a0", 700);
+
+    s.reap_once().await;
+
+    assert_eq!(keys(&s).await, ["itA:copy:0:a0"]);
+}
+
+#[tokio::test]
+async fn a_session_is_idle_the_moment_after_its_limit_and_quiet_the_moment_it_is_reached() {
+    let (s, _dir) = registry("limits", 8, &[("itA:copy:0:a0", LIVE)]).await;
+    let map = s.inner.lock().await;
+    let session = &map["itA:copy:0:a0"];
+    let read = *session.last_access.lock().await;
+    let just = Duration::from_nanos(1);
+
+    assert!(!session.idle_past_its_limit(read + IDLE_TIMEOUT).await);
+    assert!(
+        session
+            .idle_past_its_limit(read + IDLE_TIMEOUT + just)
+            .await
+    );
+    assert!(is_quiet(read, read + BUDGET_GRACE));
+    assert!(!is_quiet(read, read + BUDGET_GRACE - just));
 }
 
 #[tokio::test]

@@ -207,15 +207,15 @@ fn grow(segment: &mut [u8], at: usize, by: usize) {
 }
 
 fn spliced(segment: &[u8], inserts: &[Insert]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(segment.len() + inserted(inserts, usize::MAX));
+    let mut pieces = Vec::new();
     let mut at = 0;
     for insert in inserts {
-        out.extend_from_slice(segment.get(at..insert.at).unwrap_or_default());
-        out.extend_from_slice(&insert.bytes);
+        pieces.push(segment.get(at..insert.at).unwrap_or_default());
+        pieces.push(&insert.bytes);
         at = insert.at;
     }
-    out.extend_from_slice(segment.get(at..).unwrap_or_default());
-    out
+    pieces.push(segment.get(at..).unwrap_or_default());
+    pieces.concat()
 }
 
 #[cfg(test)]
