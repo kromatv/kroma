@@ -1,5 +1,4 @@
 {
-  "indexers.addTitle": "Hinzufügen",
   "indexers.allKinds": "Alle Typen",
   "indexers.allLanguages": "Alle Sprachen",
   "indexers.alreadyAdded": "Hinzugefügt",
@@ -40,7 +39,6 @@
   "indexers.searchDefs": "Tracker suchen…",
   "indexers.semiPrivate": "Halbprivat",
   "indexers.test": "Testen",
-  "indexers.testFailed": "Test fehlgeschlagen",
   "indexers.testOk": "{server} in {ms} ms",
   "indexers.testing": "Wird getestet…",
   "indexers.tmdbOk": "TMDB-IDs unterstützt",

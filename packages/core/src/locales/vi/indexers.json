@@ -1,5 +1,4 @@
 {
-  "indexers.addTitle": "Thêm",
   "indexers.allKinds": "Mọi loại",
   "indexers.allLanguages": "Mọi ngôn ngữ",
   "indexers.alreadyAdded": "Đã thêm",
@@ -40,7 +39,6 @@
   "indexers.searchDefs": "Tìm tracker…",
   "indexers.semiPrivate": "Bán riêng tư",
   "indexers.test": "Kiểm tra",
-  "indexers.testFailed": "Kiểm tra không thành công",
   "indexers.testOk": "{server} trong {ms} ms",
   "indexers.testing": "Đang kiểm tra…",
   "indexers.tmdbOk": "Hỗ trợ ID TMDB",

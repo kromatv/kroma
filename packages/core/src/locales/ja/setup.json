@@ -93,7 +93,6 @@
   "setup.languageTitle": "ようこそ",
   "setup.mediaAddMore": "フォルダーを追加",
   "setup.mediaFailed": "このフォルダーを追加できませんでした。サーバーが読み取れることを確認してから、もう一度お試しください。",
-  "setup.mediaFolders": "ファイル{count}個",
   "setup.mediaHint": "各フォルダーが1つのライブラリになります。映画かシリーズかは、KROMAが自動で判断します。",
   "setup.mediaLiveSub": "スキャンはバックグラウンドで続きます。先に進んでも止まりません。",
   "setup.mediaLiveTitle": "ライブラリを準備しています",

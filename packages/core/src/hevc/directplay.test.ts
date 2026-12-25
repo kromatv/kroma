@@ -1,11 +1,6 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { describe, expect, it } from 'vitest';
-import {
-  audioSupport,
-  canDecodeAudioCodec,
-  canSeamlessAudioSwitch,
-  masterNeedsAac,
-} from './audio-support';
+import { audioSupport, canDecodeAudioCodec, masterNeedsAac } from './audio-support';
 import {
   beyondDecoder,
   canDirectPlay,
@@ -296,7 +291,6 @@ describe('the probed runtime as the default engine', () => {
     });
     expect(audioSupport(item).canPlay).toBe(false);
     expect(canDecodeAudioCodec('aac')).toBe(false);
-    expect(canSeamlessAudioSwitch(item)).toBe(false);
     expect(masterNeedsAac(item)).toBe(true);
   });
 

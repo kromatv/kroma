@@ -8,7 +8,7 @@ use kroma_primitives::now_ms;
 use crate::db;
 use crate::model::{MediaRequest, RequestKind, RequestStatus};
 
-use super::notify::{notify_requester, publish, request_link};
+use super::notify::{notify_requester, publish};
 
 /// What one finished import put on disk, as its download describes it: a
 /// movie, one season pack, or some episodes of a season.
@@ -70,8 +70,7 @@ fn settle_request<S: HostStorage>(state: &S, request_id: &str) -> Result<()> {
     };
     db::set_request_status(state.db(), request_id, status, None, None, now_ms())?;
     publish(state, request_id, status);
-    let link = request_link(state, &req);
-    notify_requester(state, &req, status, &link);
+    notify_requester(state, &req, status);
     Ok(())
 }
 

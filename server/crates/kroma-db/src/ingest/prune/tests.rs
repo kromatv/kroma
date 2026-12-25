@@ -1,6 +1,6 @@
 use super::*;
 use crate::ingest::test_support::*;
-use crate::{metadata_core, store_localized, sync_all};
+use crate::{Localized, metadata_core, sync_all};
 use std::collections::{HashMap, HashSet};
 
 fn two_libraries() -> crate::testing::TempPool {
@@ -23,7 +23,12 @@ fn two_libraries() -> crate::testing::TempPool {
     )
     .unwrap();
     let arrival = meta(329865, "Arrival");
-    store_localized(&p, metadata_core::ITEM, "m2", &arrival, &HashMap::new()).unwrap();
+    let kept = Localized {
+        pool: &p,
+        kind: metadata_core::ITEM,
+        id: "m2",
+    };
+    kept.store(&arrival, &HashMap::new()).unwrap();
     p
 }
 

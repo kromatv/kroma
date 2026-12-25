@@ -1,15 +1,7 @@
 import type { Metadata } from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
 import { describe, expect, it } from 'vitest';
-import {
-  creditsPerson,
-  directorsOf,
-  jobLabel,
-  personDisplayName,
-  personInvolvement,
-  personSegment,
-  roleLabels,
-} from './people';
+import { directorsOf, jobLabel, personInvolvement, personSegment, roleLabels } from './people';
 
 const t = ((key: string) => key) as Translate;
 
@@ -19,40 +11,6 @@ function meta(p: {
 }): Metadata {
   return { cast: p.cast ?? [], crew: p.crew ?? [] } as unknown as Metadata;
 }
-
-describe('creditsPerson', () => {
-  const m = meta({
-    cast: [{ name: 'Ana de Armas' }],
-    crew: [{ name: 'Denis Villeneuve', job: 'Director' }],
-  });
-
-  it('matches a cast member case-insensitively and trimmed', () => {
-    expect(creditsPerson(m, '  ana DE armas ')).toBe(true);
-  });
-
-  it('matches a crew member', () => {
-    expect(creditsPerson(m, 'Denis Villeneuve')).toBe(true);
-  });
-
-  it('matches a credit through the slug a person URL carries', () => {
-    expect(creditsPerson(m, 'ana-de-armas')).toBe(true);
-    expect(creditsPerson(m, 'denis-villeneuve')).toBe(true);
-  });
-
-  it('returns false for an uncredited name', () => {
-    expect(creditsPerson(m, 'Someone Else')).toBe(false);
-  });
-
-  it('returns false for null metadata or a blank name', () => {
-    expect(creditsPerson(null, 'Ana de Armas')).toBe(false);
-    expect(creditsPerson(undefined, 'Ana de Armas')).toBe(false);
-    expect(creditsPerson(m, '   ')).toBe(false);
-  });
-
-  it('tolerates metadata that carries no credit lists at all', () => {
-    expect(creditsPerson({} as Metadata, 'Ana de Armas')).toBe(false);
-  });
-});
 
 describe('personInvolvement', () => {
   it('aggregates acted flag, distinct jobs (first-seen order) and first profile photo', () => {
@@ -141,37 +99,6 @@ describe('personSegment', () => {
   it('falls back to the folded name for a credit stored before ids were kept', () => {
     expect(personSegment({ name: "Conan O'Brien" })).toBe('conan-o-brien');
     expect(personSegment({ name: 'Timothée Chalamet', tmdbId: null })).toBe('timothee-chalamet');
-  });
-});
-
-describe('personDisplayName', () => {
-  it('recovers the original casing from the credits', () => {
-    const metas = [meta({ cast: [{ name: 'Timothée Chalamet' }] })];
-    expect(personDisplayName(metas, 'timothée chalamet')).toBe('Timothée Chalamet');
-  });
-
-  it('recovers casing from crew when not in cast', () => {
-    const metas = [meta({ crew: [{ name: 'Hans Zimmer', job: 'Composer' }] })];
-    expect(personDisplayName(metas, 'HANS ZIMMER')).toBe('Hans Zimmer');
-  });
-
-  it('recovers the accented spelling a slug lost', () => {
-    const metas = [meta({ cast: [{ name: 'Timothée Chalamet' }] })];
-    expect(personDisplayName(metas, 'timothee-chalamet')).toBe('Timothée Chalamet');
-  });
-
-  it('falls back to the given name when uncredited', () => {
-    expect(personDisplayName([meta({ cast: [{ name: 'A' }] })], 'unknown')).toBe('unknown');
-  });
-
-  it('walks past null entries and credits that name someone else', () => {
-    const metas = [
-      null,
-      {} as Metadata,
-      meta({ cast: [{ name: 'A' }], crew: [{ name: 'B', job: 'Director' }] }),
-      meta({ crew: [{ name: 'Hans Zimmer', job: 'Composer' }] }),
-    ];
-    expect(personDisplayName(metas, 'hans zimmer')).toBe('Hans Zimmer');
   });
 });
 

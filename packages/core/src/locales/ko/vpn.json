@@ -62,6 +62,5 @@
   "vpn.savedSwitch": "사용 중인 서버",
   "vpn.sealed": "터널 보호됨 · 외부 IP {ip}",
   "vpn.test": "테스트",
-  "vpn.testFailed": "테스트 실패",
   "vpn.title": "VPN(WireGuard)"
 }

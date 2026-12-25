@@ -63,6 +63,5 @@
   "vpn.savedSwitch": "Serveur utilisé",
   "vpn.sealed": "Tunnel étanche · IP de sortie {ip}",
   "vpn.test": "Tester",
-  "vpn.testFailed": "Le test a échoué",
   "vpn.title": "VPN (WireGuard)"
 }

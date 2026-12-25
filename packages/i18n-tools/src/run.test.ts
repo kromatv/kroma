@@ -32,7 +32,6 @@ function workspace() {
     root: app.dir,
     bin: 'kroma i18n',
     print: (text) => said.push(text),
-    atBase: () => null,
   };
   return { app, notes, said, context };
 }

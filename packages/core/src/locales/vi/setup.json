@@ -93,7 +93,6 @@
   "setup.languageTitle": "Xin chào.",
   "setup.mediaAddMore": "Thêm thư mục khác",
   "setup.mediaFailed": "Không thêm được thư mục này. Hãy kiểm tra máy chủ có đọc được thư mục không, rồi thử lại.",
-  "setup.mediaFolders": "{count} tệp",
   "setup.mediaHint": "Mỗi thư mục là một thư viện. KROMA tự nhận biết thư mục chứa phim lẻ hay phim bộ.",
   "setup.mediaLiveSub": "Quá trình quét chạy trong nền. Bạn có thể tiếp tục, việc quét không dừng lại.",
   "setup.mediaLiveTitle": "Thư viện đang được tạo",

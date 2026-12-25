@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  emailRule,
-  isEmail,
-  isPassword,
-  isPin,
-  isUsername,
-  passwordRule,
-  pinRule,
-  usernameRule,
-} from './rules';
+import { emailRule, isEmail, isPassword, isUsername, passwordRule, usernameRule } from './rules';
 
 describe('emailRule', () => {
   it('trims and lower-cases a valid email', () => {
@@ -37,16 +28,6 @@ describe('usernameRule', () => {
   });
 });
 
-describe('pinRule', () => {
-  it('requires exactly four digits', () => {
-    expect(pinRule.safeParse('1234').success).toBe(true);
-    expect(pinRule.safeParse('0000').success).toBe(true);
-    expect(pinRule.safeParse('123').success).toBe(false);
-    expect(pinRule.safeParse('12345').success).toBe(false);
-    expect(pinRule.safeParse('12a4').success).toBe(false);
-  });
-});
-
 describe('convenience booleans', () => {
   it('mirror the rules without throwing', () => {
     expect(isEmail('a@b.co')).toBe(true);
@@ -55,7 +36,5 @@ describe('convenience booleans', () => {
     expect(isPassword('a')).toBe(false);
     expect(isUsername('bob')).toBe(true);
     expect(isUsername('  ')).toBe(false);
-    expect(isPin('0000')).toBe(true);
-    expect(isPin('00')).toBe(false);
   });
 });

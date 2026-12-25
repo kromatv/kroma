@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use rusqlite::params;
+use rusqlite::{Connection, params};
 
 use kroma_domain::metadata::characters_aligned;
 use kroma_domain::{CastMember, Metadata};
@@ -18,114 +18,91 @@ pub fn set_item_metadata(pool: &Pool, id: &str, meta: &Metadata) -> Result<()> {
     pool.write(SET_ITEM_METADATA, params![id, stored_json(meta)?])
 }
 
-/// Dual-writes one subject's metadata: a language-agnostic [`metadata_core`]
-/// row plus a [`translations`] row per language. Character names align by
-/// index to `core_meta`'s cast (TMDB keeps cast order across languages).
-///
-/// A language row carries the poster and the logo only where they differ from
-/// the core.
-pub fn store_localized(
-    pool: &Pool,
-    kind: &str,
-    id: &str,
-    core_meta: &Metadata,
-    by_lang: &HashMap<String, Metadata>,
-) -> Result<()> {
-    let conn = pool.get()?;
-    let core = MetaCore {
-        // `Metadata::tmdb_id` is 0 when unresolved; store NULL for that.
-        tmdb_id: (core_meta.tmdb_id != 0).then_some(core_meta.tmdb_id),
-        imdb_id: core_meta.imdb_id.clone(),
-        tvdb_id: core_meta.tvdb_id,
-        release_date: core_meta.release_date.clone(),
-        rating: core_meta.rating,
-        certification: core_meta.certification.clone(),
-        poster_url: core_meta.poster_url.clone(),
-        backdrop_url: core_meta.backdrop_url.clone(),
-        logo_url: core_meta.logo_url.clone(),
-        cast: core_meta.cast.clone(),
-        crew: core_meta.crew.clone(),
-        tmdb_genre_ids: core_meta.tmdb_genre_ids.clone(),
-    };
-    metadata_core::write_core(&conn, kind, id, &core)?;
-    for (lang, m) in by_lang {
-        let data = TransData {
-            title: m.title.clone(),
-            tagline: m.tagline.clone(),
-            overview: m.overview.clone(),
-            genres: m.genres.clone(),
-            characters: characters_aligned(&core.cast, &m.cast),
-            reason: None,
-            poster_url: differing_from(&m.poster_url, Some(&core.poster_url)),
-            logo_url: differing_from(&m.logo_url, Some(&core.logo_url)),
-            rev: translations::REV,
-        };
-        if !data.is_empty() {
-            translations::write(&conn, kind, id, lang, translations::TMDB, &data)?;
-        }
-    }
-    Ok(())
+/// Where one title's metadata is kept: a language-agnostic [`metadata_core`]
+/// row, and a [`translations`] row per language that carries the poster and the
+/// logo only where they differ from the core.
+pub struct Localized<'a> {
+    pub pool: &'a Pool,
+    pub kind: &'a str,
+    pub id: &'a str,
 }
 
-/// Write only the per-language rows, leaving the core alone: re-deriving it from
-/// whichever language happened to be fetched would move the artwork every
-/// fallback reader sees.
-pub fn fill_languages(
-    pool: &Pool,
-    kind: &str,
-    id: &str,
-    by_lang: &HashMap<String, Metadata>,
-    asked: &[String],
-) -> Result<()> {
-    let core = metadata_core::get_core(pool, kind, id)?;
-    let conn = pool.get()?;
-    // A language TMDB answered nothing for gets a row carrying only the
-    // revision, so the reader falls back and the next pass does not ask again.
-    for lang in asked {
-        if by_lang.contains_key(lang) {
-            continue;
+impl Localized<'_> {
+    /// Writes the core from `meta`, and the languages beside it. Character names
+    /// align by index to its cast (TMDB keeps cast order across languages).
+    pub fn store(&self, meta: &Metadata, by_lang: &HashMap<String, Metadata>) -> Result<()> {
+        let conn = self.pool.get()?;
+        let core = MetaCore {
+            // `Metadata::tmdb_id` is 0 when unresolved; store NULL for that.
+            tmdb_id: (meta.tmdb_id != 0).then_some(meta.tmdb_id),
+            imdb_id: meta.imdb_id.clone(),
+            tvdb_id: meta.tvdb_id,
+            release_date: meta.release_date.clone(),
+            rating: meta.rating,
+            certification: meta.certification.clone(),
+            poster_url: meta.poster_url.clone(),
+            backdrop_url: meta.backdrop_url.clone(),
+            logo_url: meta.logo_url.clone(),
+            cast: meta.cast.clone(),
+            crew: meta.crew.clone(),
+            tmdb_genre_ids: meta.tmdb_genre_ids.clone(),
+        };
+        metadata_core::write_core(&conn, self.kind, self.id, &core)?;
+        self.write_all(&conn, by_lang, &core)
+    }
+
+    /// Write only the per-language rows, leaving the core alone: re-deriving it from
+    /// whichever language happened to be fetched would move the artwork every
+    /// fallback reader sees.
+    pub fn fill(&self, by_lang: &HashMap<String, Metadata>, asked: &[String]) -> Result<()> {
+        let core = metadata_core::get_core(self.pool, self.kind, self.id)?.unwrap_or_default();
+        let conn = self.pool.get()?;
+        // A language TMDB answered nothing for gets a row carrying only the
+        // revision, so the reader falls back and the next pass does not ask again.
+        let nothing = TransData {
+            rev: translations::REV,
+            ..TransData::default()
+        };
+        for lang in asked.iter().filter(|lang| !by_lang.contains_key(*lang)) {
+            self.write(&conn, lang, &nothing)?;
         }
-        translations::write(
-            &conn,
-            kind,
-            id,
-            lang,
-            translations::TMDB,
-            &TransData {
+        self.write_all(&conn, by_lang, &core)
+    }
+
+    fn write_all(
+        &self,
+        conn: &Connection,
+        by_lang: &HashMap<String, Metadata>,
+        core: &MetaCore,
+    ) -> Result<()> {
+        for (lang, m) in by_lang {
+            let data = TransData {
+                title: m.title.clone(),
+                tagline: m.tagline.clone(),
+                overview: m.overview.clone(),
+                genres: m.genres.clone(),
+                // By person rather than by row: a credit TMDB added or reordered since
+                // must not hand every actor after it another actor's part.
+                characters: characters_aligned(&core.cast, &m.cast),
+                reason: None,
+                poster_url: differing_from(&m.poster_url, &core.poster_url),
+                logo_url: differing_from(&m.logo_url, &core.logo_url),
                 rev: translations::REV,
-                ..TransData::default()
-            },
-        )?;
-    }
-    for (lang, m) in by_lang {
-        // Aligned to the core's cast, which this pass deliberately leaves
-        // alone, by person rather than by row: a credit TMDB added or reordered
-        // since must not hand every actor after it another actor's part.
-        let characters = core
-            .as_ref()
-            .map_or_else(Vec::new, |c| characters_aligned(&c.cast, &m.cast));
-        let data = TransData {
-            title: m.title.clone(),
-            tagline: m.tagline.clone(),
-            overview: m.overview.clone(),
-            genres: m.genres.clone(),
-            characters,
-            reason: None,
-            poster_url: differing_from(&m.poster_url, core.as_ref().map(|c| &c.poster_url)),
-            logo_url: differing_from(&m.logo_url, core.as_ref().map(|c| &c.logo_url)),
-            rev: translations::REV,
-        };
-        if !data.is_empty() {
-            translations::write(&conn, kind, id, lang, translations::TMDB, &data)?;
+            };
+            if !data.is_empty() {
+                self.write(conn, lang, &data)?;
+            }
         }
+        Ok(())
     }
-    Ok(())
+
+    fn write(&self, conn: &Connection, lang: &str, data: &TransData) -> Result<()> {
+        translations::write(conn, self.kind, self.id, lang, translations::TMDB, data)
+    }
 }
 
-fn differing_from(lang: &Option<String>, core: Option<&Option<String>>) -> Option<String> {
-    lang.as_ref()
-        .filter(|v| core.and_then(Option::as_ref) != Some(*v))
-        .cloned()
+fn differing_from(lang: &Option<String>, core: &Option<String>) -> Option<String> {
+    lang.clone().filter(|_| lang != core)
 }
 
 /// Wipes all resolved TMDB metadata so the next enrichment starts from
@@ -232,6 +209,14 @@ mod tests {
     use super::*;
     use crate::ingest::test_support::*;
 
+    fn dune(pool: &Pool) -> Localized<'_> {
+        Localized {
+            pool,
+            kind: metadata_core::ITEM,
+            id: "m1",
+        }
+    }
+
     fn cast_member(name: &str) -> kroma_domain::CastMember {
         kroma_domain::CastMember {
             name: name.into(),
@@ -243,13 +228,9 @@ mod tests {
     #[test]
     fn character_names_follow_the_person_when_the_cast_has_moved_on() {
         let p = pool();
-        p.sql(
-            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
-             INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Dune','mkv','lib','t')",
-        );
         let mut core = meta(603, "Dune");
         core.cast = vec![cast_member("Chalamet"), cast_member("Ferguson")];
-        store_localized(&p, metadata_core::ITEM, "m1", &core, &HashMap::new()).unwrap();
+        dune(&p).store(&core, &HashMap::new()).unwrap();
 
         let mut grown = meta(603, "Dune");
         grown.cast = vec![
@@ -260,7 +241,7 @@ mod tests {
         let mut by_lang = HashMap::new();
         by_lang.insert("fr".to_string(), grown);
 
-        fill_languages(&p, metadata_core::ITEM, "m1", &by_lang, &["fr".to_string()]).unwrap();
+        dune(&p).fill(&by_lang, &["fr".to_string()]).unwrap();
 
         let all = crate::translations::load_all(&p, metadata_core::ITEM, &["m1"]).unwrap();
         let fr = all.get("m1").and_then(|by| by.get("fr")).unwrap();
@@ -277,24 +258,13 @@ mod tests {
     #[test]
     fn a_language_that_was_not_asked_for_keeps_what_it_had() {
         let p = pool();
-        p.sql(
-            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
-             INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Dune','mkv','lib','t')",
-        );
         let core = meta(603, "Dune");
         let mut both = HashMap::new();
         both.insert("en".to_string(), core.clone());
         both.insert("fr".to_string(), meta(603, "Dune (VF)"));
-        store_localized(&p, metadata_core::ITEM, "m1", &core, &both).unwrap();
+        dune(&p).store(&core, &both).unwrap();
 
-        fill_languages(
-            &p,
-            metadata_core::ITEM,
-            "m1",
-            &HashMap::new(),
-            &["en".to_string()],
-        )
-        .unwrap();
+        dune(&p).fill(&HashMap::new(), &["en".to_string()]).unwrap();
 
         let all = crate::translations::load_all(&p, metadata_core::ITEM, &["m1"]).unwrap();
         let fr = all.get("m1").and_then(|by| by.get("fr"));
@@ -304,23 +274,12 @@ mod tests {
     #[test]
     fn a_language_tmdb_has_nothing_for_is_asked_once_and_not_again() {
         let p = pool();
-        p.sql(
-            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
-             INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Dune','mkv','lib','t')",
-        );
         let core = meta(603, "Dune");
         let mut first = HashMap::new();
         first.insert("en".to_string(), core.clone());
-        store_localized(&p, metadata_core::ITEM, "m1", &core, &first).unwrap();
+        dune(&p).store(&core, &first).unwrap();
 
-        fill_languages(
-            &p,
-            metadata_core::ITEM,
-            "m1",
-            &HashMap::new(),
-            &["fr".to_string()],
-        )
-        .unwrap();
+        dune(&p).fill(&HashMap::new(), &["fr".to_string()]).unwrap();
 
         let fr = crate::translations::resolve_one(&p, metadata_core::ITEM, "m1", "fr")
             .unwrap()
@@ -335,21 +294,17 @@ mod tests {
     #[test]
     fn a_language_added_later_is_filled_without_moving_the_core() {
         let p = pool();
-        p.sql(
-            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
-             INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('m1','movie','Dune','mkv','lib','t')",
-        );
         let mut core = meta(603, "Dune");
         core.poster_url = Some("/en.webp".to_string());
         let mut first = HashMap::new();
         first.insert("en".to_string(), core.clone());
-        store_localized(&p, metadata_core::ITEM, "m1", &core, &first).unwrap();
+        dune(&p).store(&core, &first).unwrap();
 
         let mut fr = meta(603, "Dune VF");
         fr.poster_url = Some("/fr.webp".to_string());
         let mut later = HashMap::new();
         later.insert("fr".to_string(), fr);
-        fill_languages(&p, metadata_core::ITEM, "m1", &later, &["fr".to_string()]).unwrap();
+        dune(&p).fill(&later, &["fr".to_string()]).unwrap();
 
         let stored = crate::translations::resolve_one(&p, metadata_core::ITEM, "m1", "fr")
             .unwrap()
@@ -376,14 +331,7 @@ mod tests {
 
         let mut by_lang = HashMap::new();
         by_lang.insert("fr".to_string(), meta(603, "Dune VF"));
-        store_localized(
-            &p,
-            crate::metadata_core::ITEM,
-            "m1",
-            &meta(603, "Dune"),
-            &by_lang,
-        )
-        .unwrap();
+        dune(&p).store(&meta(603, "Dune"), &by_lang).unwrap();
         let core = crate::metadata_core::get_core(&p, "item", "m1")
             .unwrap()
             .unwrap();
@@ -462,14 +410,7 @@ mod tests {
 
         set_item_metadata(&p, "m1", &meta(603, "Dune")).unwrap();
         set_show_metadata(&p, "s1", &meta(1396, "Show")).unwrap();
-        store_localized(
-            &p,
-            metadata_core::ITEM,
-            "m1",
-            &meta(603, "Dune"),
-            &HashMap::new(),
-        )
-        .unwrap();
+        dune(&p).store(&meta(603, "Dune"), &HashMap::new()).unwrap();
         crate::set_item_vector(&p, "m1", &[0.5, 0.5]).unwrap();
         clear_subject_metadata(&p, metadata_core::ITEM, "m1").unwrap();
         clear_subject_metadata(&p, metadata_core::SHOW, "s1").unwrap();
@@ -504,7 +445,7 @@ mod tests {
         fr.genres = vec!["Science-fiction".into()];
         let by_lang = HashMap::from([("fr".to_string(), fr)]);
 
-        store_localized(&p, metadata_core::ITEM, "m1", &meta(603, "Dune"), &by_lang).unwrap();
+        dune(&p).store(&meta(603, "Dune"), &by_lang).unwrap();
 
         let core = metadata_core::get_core(&p, metadata_core::ITEM, "m1")
             .unwrap()
@@ -521,7 +462,7 @@ mod tests {
         let p = pool();
         let by_lang = HashMap::from([("fr".to_string(), meta(603, "Dune"))]);
 
-        store_localized(&p, metadata_core::ITEM, "m1", &meta(603, "Dune"), &by_lang).unwrap();
+        dune(&p).store(&meta(603, "Dune"), &by_lang).unwrap();
 
         assert_eq!(
             metadata_core::get_core(&p, metadata_core::ITEM, "m1")
@@ -544,7 +485,7 @@ mod tests {
             ..meta(603, "Dune")
         };
         let by_lang = HashMap::from([("de".to_string(), bare)]);
-        store_localized(&p, metadata_core::ITEM, "m1", &meta(603, "Dune"), &by_lang).unwrap();
+        dune(&p).store(&meta(603, "Dune"), &by_lang).unwrap();
 
         assert!(
             crate::translations::resolve_one(&p, "item", "m1", "de")
@@ -558,14 +499,9 @@ mod tests {
     fn a_title_no_provider_matched_is_stored_without_an_id() {
         let p = pool();
 
-        store_localized(
-            &p,
-            metadata_core::ITEM,
-            "m1",
-            &meta(0, "Holidays"),
-            &HashMap::new(),
-        )
-        .unwrap();
+        dune(&p)
+            .store(&meta(0, "Holidays"), &HashMap::new())
+            .unwrap();
 
         let sql = "SELECT tmdb_id FROM metadata_core WHERE subject_id = 'm1'";
         let id: Option<i64> = p.value(sql, []).unwrap();
