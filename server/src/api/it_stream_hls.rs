@@ -1,5 +1,6 @@
 use axum::body::Bytes;
 use axum::http::{HeaderMap, StatusCode};
+use serde_json::json;
 
 use crate::api::test_support::{demo_item_id, fetch, raw, seed_playable_item, test_app, TestApp};
 
@@ -188,6 +189,40 @@ async fn a_beginning_asked_for_ahead_of_play_never_costs_a_re_encode() {
 
     assert_eq!(copied, StatusCode::OK);
     assert_eq!(re_encoded, StatusCode::SERVICE_UNAVAILABLE);
+}
+
+async fn beat(t: &TestApp, id: &str, session: &str) {
+    let body = json!({ "sessionId": session, "itemId": id, "positionMs": 1000 });
+    let (status, _) = t.owner().post("/api/playback/ping", body).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+}
+
+async fn leave(t: &TestApp, session: &str) {
+    let body = json!({ "sessionId": session });
+    let (status, _) = t.owner().post("/api/playback/stop", body).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+}
+
+async fn rests(t: &TestApp) -> bool {
+    let live = t.state.hls.live().await;
+    kroma_testing::is_paused(live[0].pid.expect("a running remux"))
+}
+
+#[tokio::test]
+async fn a_film_rests_once_its_last_viewer_has_left() {
+    let t = test_app();
+    let dir = kroma_testing::temp_dir("it-hls-film");
+    let film = std::fs::read(kroma_testing::film(dir.path())).expect("read the fixture film");
+    let id = seed_playable_item(&t.state, "Film", &film);
+    asked(&t, &child(&id, "copy", "parts.m3u8")).await;
+    beat(&t, &id, "sess-1").await;
+    beat(&t, &id, "sess-2").await;
+
+    leave(&t, "sess-1").await;
+
+    assert!(!rests(&t).await);
+    leave(&t, "sess-2").await;
+    assert!(rests(&t).await);
 }
 
 #[tokio::test]

@@ -9,7 +9,7 @@ use super::listing::has_its_opening;
 use super::naming::seg_name;
 use super::session::Session;
 
-const FILE_WAIT: Duration = Duration::from_secs(20);
+pub(super) const FILE_WAIT: Duration = Duration::from_secs(20);
 const LOOK_AGAIN: Duration = Duration::from_millis(20);
 
 impl Session {

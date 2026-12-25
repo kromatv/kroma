@@ -18,3 +18,19 @@ pub fn clip(dir: &Path) -> PathBuf {
     assert!(status.success(), "ffmpeg could not write the fixture clip");
     at
 }
+
+/// [`clip`] over and over for ten minutes, at `<dir>/film.mp4`: long enough for
+/// a program that reads it at the speed of a film to still be at it.
+pub fn film(dir: &Path) -> PathBuf {
+    let at = dir.join("film.mp4");
+    let status = Command::new("ffmpeg")
+        .args(["-v", "error", "-nostdin", "-y", "-stream_loop", "119"])
+        .arg("-i")
+        .arg(clip(dir))
+        .args(["-c", "copy"])
+        .arg(&at)
+        .status()
+        .expect("run ffmpeg");
+    assert!(status.success(), "ffmpeg could not write the fixture film");
+    at
+}

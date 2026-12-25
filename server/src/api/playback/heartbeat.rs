@@ -182,6 +182,7 @@ pub async fn stop(
     // error, so this cannot be used to probe for session ids.
     if let Some(session) = state.playback.remove_owned(&body.session_id, &user.id) {
         state.viewings.close(&session.id);
+        rest_unless_watched(&state, &session.item_id).await;
         let _ = query(&state.db, move |pool| {
             playback::record(&pool, &session);
             Ok(())
@@ -191,4 +192,11 @@ pub async fn stop(
     let count = state.playback.list().len();
     state.events.publish(ServerEvent::PlaybackStopped { count });
     StatusCode::NO_CONTENT.into_response()
+}
+
+async fn rest_unless_watched(state: &SharedState, item_id: &str) {
+    let still_watched = state.playback.list().iter().any(|s| s.item_id == item_id);
+    if !still_watched {
+        state.hls.rest(item_id).await;
+    }
 }

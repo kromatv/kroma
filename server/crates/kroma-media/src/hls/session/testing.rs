@@ -33,6 +33,11 @@ pub(in crate::hls) const PLAYLIST: &str = "#EXTM3U\n\
     #EXTINF:4.000000,\n\
     seg_00002.m4s\n";
 
+const ON_THE_CPU: Pipeline = Pipeline {
+    accel: SOFTWARE,
+    effort: Effort::Quality,
+};
+
 fn mode_of(key: &str) -> StreamMode {
     key.rsplit_once(':')
         .and_then(|(head, _audio)| head.rsplit_once(':'))
@@ -62,22 +67,13 @@ pub(in crate::hls) fn fake_session(
     let last = Instant::now()
         .checked_sub(age)
         .expect("monotonic clock older than the test window");
-    let plan = Plan::new(
-        key,
-        0,
-        mode_of(key),
-        Pipeline {
-            accel: SOFTWARE,
-            effort: Effort::Quality,
-        },
-        None,
-        child.id(),
-        0.0,
-    );
+    let plan = Plan::new(key, 0, mode_of(key), ON_THE_CPU, None, child.id(), 0.0);
     Arc::new(Session {
         dir,
         child: Mutex::new(child),
+        opened_at: last,
         last_access: Mutex::new(last),
+        rest: Default::default(),
         window: Window::new(),
         plan,
         start: crate::hls::start::Start::settled(0.0),

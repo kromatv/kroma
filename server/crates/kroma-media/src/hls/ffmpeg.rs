@@ -105,7 +105,7 @@ impl Remux<'_> {
         cmd
     }
 
-    fn copies_the_picture(&self) -> bool {
+    pub(super) fn copies_the_picture(&self) -> bool {
         matches!(self.mode.video, VideoMode::Copy)
     }
 

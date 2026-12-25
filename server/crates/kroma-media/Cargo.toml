@@ -28,8 +28,9 @@ time = { workspace = true }
 # Walking a session directory to weigh it against the cache budget.
 walkdir = { workspace = true }
 
-[target.'cfg(target_os = "linux")'.dependencies]
-# The disk priority a pass reads at, and handing its pages back to the cache.
+[target.'cfg(unix)'.dependencies]
+# The disk priority a pass reads at, handing its pages back to the cache, and
+# pausing a remux nobody reads.
 libc = "0.2"
 
 [dev-dependencies]

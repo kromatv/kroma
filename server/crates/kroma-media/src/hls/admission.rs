@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use tokio::time::sleep;
 
+use super::reclaim::BUDGET_GRACE;
 use super::session::{Session, Sessions};
 
 /// Why a program could not be served: `Busy` is this host at its session cap or
@@ -36,6 +37,29 @@ pub fn max_live_transcodes() -> usize {
 }
 
 impl Sessions {
+    // Half the sessions stay free for whoever presses Play, and a beginning
+    // nobody has played gives its place to the next one.
+    pub(super) async fn has_room_ahead(&self) -> bool {
+        let mut map = self.inner.lock().await;
+        let mut played = 0;
+        let mut waiting = Vec::new();
+        for (key, session) in map.iter() {
+            if session.rest.awaits_play() {
+                waiting.push((session.opened_at, key.clone()));
+            } else if session.last_access.lock().await.elapsed() < BUDGET_GRACE {
+                played += 1;
+            }
+        }
+        if (played + waiting.len()) * 2 < self.cap {
+            return true;
+        }
+        let Some((_, oldest)) = waiting.into_iter().min() else {
+            return false;
+        };
+        self.evict(&mut map, &oldest).await;
+        true
+    }
+
     pub(super) async fn admits_transcode(&self, map: &mut HashMap<String, Arc<Session>>) -> bool {
         self.reclaim_superseded(map).await;
         live_transcodes(map).await < self.transcode_cap
