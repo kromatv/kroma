@@ -20,9 +20,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/out /tmp/apks
-          for each in 0.1.39=v0.1.39 0.1.40=v0.1.40 canary=canary; do
+          for each in tv-0.1.40=v0.1.40 tv-canary=canary; do
             tag=${each#*=}
-            url=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" -q '[.assets[] | select(.name | test("mobile.*apk$"))] | sort_by(.created_at) | last | .browser_download_url')
+            url=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" -q '[.assets[] | select(.name | test("androidtv.*apk$"))] | sort_by(.created_at) | last | .browser_download_url')
             curl -sSfL -o "/tmp/apks/${each%%=*}.apk" "$url"
             echo "${each%%=*} $url" >> /tmp/out/result.txt
           done
@@ -38,12 +38,13 @@ jobs:
             name=$(basename "$apk" .apk)
             timeout 240 adb install -r "$apk"
             adb logcat -c
-            timeout 60 adb shell monkey -p tv.kroma.app -c android.intent.category.LAUNCHER 1 > /dev/null
-            sleep 25
-            echo "$name process: $(adb shell pidof tv.kroma.app || echo none)" >> /tmp/out/result.txt
+            app=$("$(ls -d "$ANDROID_HOME"/build-tools/*/ | tail -1)aapt2" dump packagename "$apk")
+            timeout 60 adb shell monkey -p "$app" -c android.intent.category.LEANBACK_LAUNCHER 1 | tail -3
+            sleep 30
+            echo "$name $app process: $(adb shell pidof "$app" || echo none)" >> /tmp/out/result.txt
             timeout 30 adb exec-out screencap -p > "/tmp/out/$name.png"
-            timeout 60 adb logcat -d | grep -E "AndroidRuntime|FATAL|Process tv.kroma" | head -40 > "/tmp/out/$name.log"
-            timeout 60 adb uninstall tv.kroma.app
+            timeout 60 adb logcat -d | grep -E "AndroidRuntime|FATAL|Process tv.kroma|ReactNativeJS" | head -40 > "/tmp/out/$name.log"
+            timeout 60 adb uninstall "$app"
           done
           cat /tmp/out/result.txt
           adb emu kill || true
