@@ -32,7 +32,8 @@ run() {
     ps -A -o pid,rss,%cpu,comm | grep "KROMA.app/KROMA" | grep -v grep | sed "s/^/$waited s /" >> "$folder/process.txt"
   done
   kill -INT "$film"
-  wait "$film" 2>/dev/null
+  sleep 6
+  kill -9 "$film" 2>/dev/null
   xcrun simctl terminate "$DEVICE" tv.kroma.app
   kill "$stub"
 }
