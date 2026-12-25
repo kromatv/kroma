@@ -22,8 +22,8 @@ export {
 export type { AvatarChooserProps } from './features/accounts/avatar/avatar-chooser.component';
 export { AvatarChooser } from './features/accounts/avatar/avatar-chooser.component';
 export { CheckPrompt } from './features/accounts/check-prompt.component';
-export type { DeleteAccountDialogProps } from './features/accounts/leaving/delete-account-dialog.component';
-export { DeleteAccountDialog } from './features/accounts/leaving/delete-account-dialog.component';
+export type { DeleteAccountProps } from './features/accounts/leaving/delete-account.component';
+export { DeleteAccount } from './features/accounts/leaving/delete-account.component';
 export { NearbyTvs } from './features/accounts/nearby-tvs.component';
 export { ProviderButton } from './features/accounts/provider-button.component';
 export { GENRE_GAP, genreCellMin } from './shared/layout/genre-grid';

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import type { DeleteAccountProps } from '@kromatv/app';
 import type { User } from '@kromatv/client/accounts';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { useMemo, useState } from 'react';
@@ -9,15 +10,25 @@ import { AuthContext, useAuth } from '#web/shared/lib/providers/auth-context';
 import { pendingAnswer, person, press } from '#web/shared/lib/providers/page-stage.fixture';
 import { ProfileSection } from './profile-section.component';
 
+vi.mock('@kromatv/app', async (actual) => ({
+  ...(await actual<typeof import('@kromatv/app')>()),
+  DeleteAccount: ({ onDeleted }: DeleteAccountProps) => (
+    <button type="button" onClick={onDeleted}>
+      Deleted
+    </button>
+  ),
+}));
+
 const update = vi.fn();
 const updateUser = vi.fn();
+const logout = vi.fn(() => Promise.resolve());
 
 const ADA: User = { ...person('ada'), username: 'Ada Lovelace', email: 'ada@kroma.test' };
 
 function open(user: User | null = ADA) {
   return showPage(<ProfileSection />, {
     client: { accounts: { update } },
-    auth: { user, updateUser },
+    auth: { user, updateUser, logout },
   });
 }
 
@@ -147,5 +158,15 @@ describe('the personal information card', () => {
     await open(null);
 
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+  });
+});
+
+describe('the end of the personal information page', () => {
+  it('signs the browser out once the account is gone', async () => {
+    await open();
+
+    await press('Deleted');
+
+    expect(logout).toHaveBeenCalledTimes(1);
   });
 });
