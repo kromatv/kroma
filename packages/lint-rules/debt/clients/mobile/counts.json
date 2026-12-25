@@ -1,6 +1,5 @@
 {
   "eslint/complexity": {
-    "clients/mobile/src/app/(app)/player/[id].tsx": 1,
     "clients/mobile/src/components/onboarding-screen.component.tsx": 1,
     "clients/mobile/src/lib/session/boot.hook.ts": 1,
     "clients/mobile/src/player/player-status-screen.component.tsx": 1,
@@ -51,7 +50,6 @@
     "clients/mobile/src/screens/settings-screen.component.tsx": 1
   },
   "eslint/max-params": {
-    "clients/mobile/src/lib/progress/progress.tsx": 1,
     "clients/mobile/src/player/use-physical-orientation.test.ts": 1
   },
   "eslint/no-await-in-loop": {
@@ -106,7 +104,7 @@
     "clients/mobile/src/lib/orientation.test.ts": 1,
     "clients/mobile/src/lib/play.hook.ts": 2,
     "clients/mobile/src/lib/play.test.ts": 1,
-    "clients/mobile/src/lib/progress/progress.test.tsx": 5,
+    "clients/mobile/src/lib/progress/progress.test.tsx": 3,
     "clients/mobile/src/lib/session/boot.test.ts": 10,
     "clients/mobile/src/lib/session/stores.test.ts": 1,
     "clients/mobile/src/lib/storage.test.ts": 1,
@@ -152,7 +150,7 @@
     "clients/mobile/src/lib/notifications/taps.test.ts": 2,
     "clients/mobile/src/lib/notifications/use-push.test.ts": 2,
     "clients/mobile/src/lib/play.hook.ts": 2,
-    "clients/mobile/src/lib/progress/progress.test.tsx": 3,
+    "clients/mobile/src/lib/progress/progress.test.tsx": 2,
     "clients/mobile/src/lib/session/boot.test.ts": 1,
     "clients/mobile/src/lib/session/stores.test.ts": 1,
     "clients/mobile/src/lib/storage.test.ts": 1,

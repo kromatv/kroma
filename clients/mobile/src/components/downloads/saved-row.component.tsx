@@ -6,6 +6,7 @@ import { Pressable } from 'react-native';
 import { SwipeRow } from '#mobile/components/swipe-row.component';
 import { type DownloadEntry, useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
+import { useLeftAt } from '#mobile/lib/progress';
 import { radius, type } from '#mobile/lib/theme';
 import { DownloadFace } from './download-face.component';
 
@@ -29,6 +30,7 @@ function PlayedOnPress({ entry }: Readonly<{ entry: DownloadEntry }>) {
   const fmt = useFormat();
   const router = useRouter();
   const { item, sizeBytes } = entry;
+  const leftAt = useLeftAt(item.id);
   const facts = [continueLabel(item).detail, titleRuntime(t, item), fmt.bytes(sizeBytes)];
 
   return (
@@ -40,6 +42,7 @@ function PlayedOnPress({ entry }: Readonly<{ entry: DownloadEntry }>) {
         item={item}
         art={entry.backdropUrl ?? entry.posterUrl}
         detail={facts.filter(Boolean).join(' · ')}
+        leftAt={leftAt}
       />
     </Pressable>
   );
