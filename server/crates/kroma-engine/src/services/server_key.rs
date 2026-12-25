@@ -22,7 +22,7 @@ pub const RELAY_SETTING: &str = "remoteRelay";
 /// answer with a key the next start would not know, because a licence is bound
 /// to it.
 pub fn identity(settings: &Settings, pool: &Pool) -> Result<Identity> {
-    let stored = settings.get_str(SEED_SETTING, "");
+    let stored = settings.get_str(SEED_SETTING);
     if !stored.is_empty() {
         return of_seed(&stored);
     }
@@ -70,6 +70,6 @@ mod tests {
             .unwrap();
 
         assert!(identity(&settings, &pool).is_err());
-        assert_eq!(settings.get_str(SEED_SETTING, ""), "abcd");
+        assert_eq!(settings.get_str(SEED_SETTING), "abcd");
     }
 }

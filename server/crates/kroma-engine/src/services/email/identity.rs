@@ -62,7 +62,7 @@ impl RelayIdentity {
 /// The stored identity, minted on first use. Written through the internal
 /// setter: it is not a preference and must not depend on a declaration.
 pub fn ensure_identity(settings: &Settings, pool: &Pool) -> Result<RelayIdentity> {
-    let stored = settings.get_str(IDENTITY_KEY, "");
+    let stored = settings.get_str(IDENTITY_KEY);
     if !stored.is_empty() {
         return RelayIdentity::from_base64url(&stored);
     }
@@ -117,7 +117,7 @@ mod tests {
         let second = ensure_identity(&settings, &pool).unwrap();
 
         assert_eq!(first.public_base64url(), second.public_base64url());
-        assert!(!settings.get_str(IDENTITY_KEY, "").is_empty());
+        assert!(!settings.get_str(IDENTITY_KEY).is_empty());
     }
 
     #[test]

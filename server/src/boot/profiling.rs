@@ -73,7 +73,7 @@ async fn roll_over() {
 /// Whether profiling should run: the owner's setting, unless the environment
 /// forbids it.
 pub fn wanted(settings: &Settings) -> bool {
-    allowed_by_env() && settings.get_bool(PROFILING_KEY, true)
+    allowed_by_env() && settings.get_bool(PROFILING_KEY)
 }
 
 /// `KROMA_PROFILING=off` (or `0`, `false`, `no`) keeps profiling off whatever

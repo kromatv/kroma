@@ -3,14 +3,15 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
 use std::thread;
 
+use kroma_media::machine;
 use tracing::{info, warn};
 
 use crate::db::{self, FileProbe, Pool};
 use crate::infra::events::{Bus, ServerEvent};
 use crate::infra::image::images_dir;
+use crate::infra::workers::share_out;
 use crate::services::activity::{self, Shared as Activity};
 use crate::services::art_embedded::{self, Video};
 use crate::services::chapters;
@@ -39,114 +40,56 @@ impl Probing {
     }
 }
 
-// Half the cores, clamped to 2..4: each ffprobe is a real process, and more at
-// once starves interactive work on a small NAS. `KROMA_PROBE_WORKERS` overrides.
+// `KROMA_PROBE_WORKERS` overrides.
 fn probe_workers() -> usize {
-    if let Some(n) = std::env::var("KROMA_PROBE_WORKERS")
-        .ok()
-        .and_then(|s| s.parse().ok())
-    {
-        return n;
-    }
-    let cores = std::thread::available_parallelism()
-        .map(std::num::NonZeroUsize::get)
-        .unwrap_or(4);
+    machine::allowed("KROMA_PROBE_WORKERS").unwrap_or_else(|| half(machine::cores()))
+}
+
+// Each ffprobe is a real process, and more at once starves interactive work on
+// a small NAS.
+fn half(cores: usize) -> usize {
     (cores / 2).clamp(2, 4)
 }
 
-struct ProbeJob {
-    file_id: String,
-    abs_path: String,
-    item_id: String,
-}
+const ANNOUNCED_EVERY: usize = 25;
 
 /// ffprobe every file with `probed=0`, write the result, and emit live events so
 /// clients fill in codec/HDR badges. Returns immediately; work runs on a small
 /// pool of detached threads. A no-op when there are no unprobed files.
 pub fn spawn_probe_pass(probing: Probing, activity: Activity) {
-    let unprobed = match db::unprobed_files(&probing.pool) {
-        Ok(v) => v,
-        Err(e) => {
-            warn!(error = %e, "failed to list unprobed files; skipping probe pass");
-            return;
+    match db::unprobed_files(&probing.pool) {
+        Ok(files) if files.is_empty() => info!("phase-2 probe: nothing to probe (mtime cache hit)"),
+        Ok(files) => {
+            thread::spawn(move || run_probe_pass(&probing, &activity, &files));
         }
-    };
-    if unprobed.is_empty() {
-        info!("phase-2 probe: nothing to probe (mtime cache hit)");
-        return;
+        Err(e) => warn!(error = %e, "failed to list unprobed files; skipping probe pass"),
     }
+}
 
-    let total = unprobed.len();
+// Each file is its id, its path and the item it belongs to.
+fn run_probe_pass(probing: &Probing, activity: &Activity, files: &[(String, String, String)]) {
+    let total = files.len();
     info!(files = total, "starting phase-2 background probing");
-    activity::probe_started(&activity, total);
-
-    let jobs: Vec<ProbeJob> = unprobed
-        .into_iter()
-        .map(|(file_id, abs_path, item_id)| ProbeJob {
-            file_id,
-            abs_path,
-            item_id,
-        })
-        .collect();
-    let queue = Arc::new(Mutex::new(jobs));
-    let done = Arc::new(AtomicUsize::new(0));
-
-    thread::spawn(move || run_probe_pass(probing, activity, queue, done, total));
-}
-
-fn run_probe_pass(
-    probing: Probing,
-    activity: Activity,
-    queue: Arc<Mutex<Vec<ProbeJob>>>,
-    done: Arc<AtomicUsize>,
-    total: usize,
-) {
-    let worker_count = probe_workers().min(total.max(1));
-    let mut handles = Vec::with_capacity(worker_count);
-    for _ in 0..worker_count {
-        let probing = probing.clone();
-        let queue = queue.clone();
-        let done = done.clone();
-        let activity = activity.clone();
-        handles.push(thread::spawn(move || {
-            probe_worker_loop(&probing, &queue, &done, &activity, total)
-        }));
-    }
-    for h in handles {
-        let _ = h.join();
-    }
-    let done = done.load(Ordering::Relaxed);
-    activity::probe_completed(&activity);
-    info!(probed = done, total, "phase-2 probing complete");
-    let bus = &probing.bus;
-    bus.publish(ServerEvent::ProbeProgress { done, total });
-    bus.publish(ServerEvent::ProbeCompleted { total });
-    bus.publish(ServerEvent::LibraryUpdated);
-}
-
-fn probe_worker_loop(
-    probing: &Probing,
-    queue: &Arc<Mutex<Vec<ProbeJob>>>,
-    done: &Arc<AtomicUsize>,
-    activity: &Activity,
-    total: usize,
-) {
-    loop {
-        let job = match queue.lock().unwrap().pop() {
-            Some(j) => j,
-            None => break,
-        };
-        if let Err(e) = probe_one(probing, &job.file_id, &job.abs_path, &job.item_id) {
-            warn!(file = %job.file_id, error = %e, "failed to store probe result");
+    activity::probe_started(activity, total);
+    let done = AtomicUsize::new(0);
+    share_out(files, probe_workers(), |(file_id, abs_path, item_id)| {
+        if let Err(e) = probe_one(probing, file_id, abs_path, item_id) {
+            warn!(file = %file_id, error = %e, "failed to store probe result");
         }
-        let n = done.fetch_add(1, Ordering::Relaxed) + 1;
-        activity::probe_progress(activity, n);
-        if n.is_multiple_of(25) {
+        let done = done.fetch_add(1, Ordering::Relaxed) + 1;
+        activity::probe_progress(activity, done);
+        if done.is_multiple_of(ANNOUNCED_EVERY) {
             probing
                 .bus
-                .publish(ServerEvent::ProbeProgress { done: n, total });
+                .publish(ServerEvent::ProbeProgress { done, total });
         }
-    }
+    });
+    activity::probe_completed(activity);
+    info!(total, "phase-2 probing complete");
+    let bus = &probing.bus;
+    bus.publish(ServerEvent::ProbeProgress { done: total, total });
+    bus.publish(ServerEvent::ProbeCompleted { total });
+    bus.publish(ServerEvent::LibraryUpdated);
 }
 
 /// Store the stream columns (+ `probed=1`), the chapters and the pictures found
@@ -192,5 +135,53 @@ fn file_probe(result: &ProbeResult) -> FileProbe<'_> {
         audio_tracks: &result.audio_tracks,
         subtitles: &result.subtitles,
         unreadable: result.unreadable.as_deref(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::{seed_movie, test_state};
+
+    fn events(
+        rx: &mut tokio::sync::broadcast::Receiver<crate::infra::events::Envelope>,
+    ) -> Vec<serde_json::Value> {
+        std::iter::from_fn(|| rx.try_recv().ok())
+            .map(|event| serde_json::from_str(event.payload_unrouted()).unwrap())
+            .collect()
+    }
+
+    #[test]
+    fn half_the_cores_probe_and_never_fewer_than_two_nor_more_than_four() {
+        assert_eq!([1, 6, 8, 64].map(half), [2, 3, 4, 4]);
+    }
+
+    #[test]
+    fn a_pass_says_how_far_it_is_every_twenty_five_files_and_when_it_ends() {
+        let state = test_state();
+        for n in 0..26 {
+            seed_movie(&state, &format!("m{n}"));
+        }
+        let files = db::unprobed_files(&state.db).unwrap();
+        let probing = Probing {
+            ffprobe: false,
+            ..Probing::of(&state)
+        };
+        let mut rx = state.events.subscribe();
+
+        run_probe_pass(&probing, &state.activity, &files);
+
+        let progress: Vec<_> = events(&mut rx)
+            .into_iter()
+            .filter(|event| event["type"] == "probe.progress")
+            .map(|event| event["done"].clone())
+            .collect();
+        let shown = activity::snapshot(&state.activity);
+        assert_eq!(progress, [25, 26]);
+        assert_eq!(
+            (shown.probe_done, shown.probe_total, shown.phase),
+            (26, 26, "ready")
+        );
+        assert!(db::unprobed_files(&state.db).unwrap().is_empty());
     }
 }

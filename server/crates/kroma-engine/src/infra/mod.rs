@@ -19,3 +19,4 @@ pub mod storyboard;
 pub mod subtitles;
 pub mod theme;
 pub mod watch;
+pub(crate) mod workers;

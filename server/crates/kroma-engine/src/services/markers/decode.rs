@@ -4,14 +4,14 @@
 //! browsing.
 
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Mutex, PoisonError};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
 
 use super::episode;
 use super::fingerprint::{self, WindowFp};
 use crate::infra::probe::{markers_from_chapters, probe_file};
+use crate::infra::workers::share_out;
 use crate::model::{MarkerKind, MediaItem};
 use crate::services::jobs::{now_ms, JobContext};
 use crate::services::presence::anyone_there;
@@ -21,7 +21,7 @@ const PAUSE_POLL_S: u64 = 4;
 #[derive(Default)]
 pub(super) struct EpData {
     pub(super) chapters: Vec<(MarkerKind, u64, u64)>,
-    pub(super) duration_ms: Option<u64>,
+    pub(super) duration_ms: u64,
     pub(super) start: Option<WindowFp>,
     pub(super) end: Option<WindowFp>,
     pub(super) error: Option<anyhow::Error>,
@@ -52,44 +52,22 @@ impl<'a> Pool<'a> {
         }
     }
 
-    /// Runs `work` for every index below `count`, each after playback has
-    /// stopped, and returns the results in index order; an index the pass never
-    /// reached, because the job was cancelled, holds the default.
-    pub(super) fn run<T: Default + Send>(
+    /// What `work` gives for each of `items`, in their order, each after
+    /// playback has stopped; an item the pass never reached, because the job was
+    /// cancelled, holds the default.
+    pub(super) fn run<I: Sync, T: Default + Send>(
         &self,
-        count: usize,
-        work: impl Fn(usize) -> T + Sync,
+        items: &[I],
+        work: impl Fn(&I) -> T + Sync,
     ) -> Vec<T> {
-        let next = AtomicUsize::new(0);
-        let slots: Vec<Mutex<Option<T>>> = (0..count).map(|_| Mutex::new(None)).collect();
-        thread::scope(|scope| {
-            for _ in 0..self.workers.min(count) {
-                scope.spawn(|| self.drain(&next, &slots, &work));
-            }
-        });
-        slots
-            .into_iter()
-            .map(|m| {
-                m.into_inner()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .unwrap_or_default()
-            })
-            .collect()
-    }
-
-    fn drain<T>(&self, next: &AtomicUsize, slots: &[Mutex<Option<T>>], work: &impl Fn(usize) -> T) {
-        loop {
-            let i = next.fetch_add(1, Ordering::Relaxed);
-            if i >= slots.len() || self.ctx.cancelled() {
-                break;
-            }
+        share_out(items, self.workers, |item| {
             self.give_way();
             if self.ctx.cancelled() {
-                break;
+                T::default()
+            } else {
+                work(item)
             }
-            let done = work(i);
-            *slots[i].lock().unwrap_or_else(PoisonError::into_inner) = Some(done);
-        }
+        })
     }
 
     /// Blocks while any playback session is live or someone browses, logging
@@ -115,14 +93,14 @@ impl<'a> Pool<'a> {
 
 /// Reads every episode of `eps` as `plan` says, in their order, on `pool`.
 pub(super) fn parallel_decode(pool: &Pool, eps: &[&MediaItem], plan: Plan) -> Vec<EpData> {
-    pool.run(eps.len(), |i| decode_one(pool, plan, eps[i]))
+    pool.run(eps, |e| decode_one(pool, plan, e))
 }
 
 fn decode_one(pool: &Pool, plan: Plan, e: &MediaItem) -> EpData {
     let path = Path::new(e.abs_path.as_deref().unwrap_or_default());
     let probed = probe_file(path, plan.ffprobe).unwrap_or_default();
-    let duration_ms = probed.duration_ms.or(e.duration_ms);
-    let chapters = markers_from_chapters(&probed.chapters, duration_ms);
+    let duration_ms = probed.duration_ms.or(e.duration_ms).unwrap_or_default();
+    let chapters = markers_from_chapters(&probed.chapters, Some(duration_ms));
     if !plan.fingerprinting {
         return EpData {
             chapters,
@@ -130,7 +108,7 @@ fn decode_one(pool: &Pool, plan: Plan, e: &MediaItem) -> EpData {
             ..EpData::default()
         };
     }
-    let duration_s = duration_ms.unwrap_or(0) as f64 / 1000.0;
+    let duration_s = duration_ms as f64 / 1000.0;
     let start = fingerprint::fingerprint_window(path, episode::intro_window(duration_s));
     pool.give_way();
     let end = fingerprint::fingerprint_window(path, episode::credits_window(duration_s));
@@ -189,7 +167,7 @@ mod tests {
                 "  ▶ nobody is watching or browsing - resuming",
             ]
         );
-        assert_eq!(pool.run(2, |i| i * 10), vec![0, 10]);
+        assert_eq!(pool.run(&[1, 2], |n| n * 10), vec![10, 20]);
     }
 
     #[test]

@@ -28,7 +28,7 @@ const SIG_HEX_LEN: usize = 32;
 /// settings. It reaches no response: it sits in no admin settings group, and the
 /// module host callback withholds it.
 pub fn signing_key(settings: &Settings, pool: &Pool) -> String {
-    let existing = settings.get_str(SIGNING_KEY_SETTING, "");
+    let existing = settings.get_str(SIGNING_KEY_SETTING);
     if !existing.trim().is_empty() {
         return existing;
     }

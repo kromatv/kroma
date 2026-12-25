@@ -168,7 +168,7 @@ fn keep_ahead(state: &SharedState) {
 }
 
 fn spawn_module_auto_update(state: &SharedState, supervisor: &Arc<Supervisor>) {
-    if !state.settings.get_bool("moduleAutoUpdate", true) {
+    if !state.settings.get_bool("moduleAutoUpdate") {
         return;
     }
     let (state, supervisor) = (state.clone(), supervisor.clone());

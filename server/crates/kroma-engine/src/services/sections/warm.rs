@@ -75,9 +75,6 @@ pub fn recent_viewers(state: &SharedState) -> Vec<(String, &'static str)> {
 /// each one kept and waits on no embedder for it.
 pub fn embed_phrases(state: &SharedState) {
     let dim = state.home.phrases.meta(state).dim;
-    if dim == 0 {
-        return;
-    }
     for phrase in phrases(state) {
         state.home.phrases.vector(state, dim, &phrase);
     }

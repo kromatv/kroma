@@ -1,5 +1,6 @@
 use super::run;
 use crate::services::jobs::JobContext;
+use crate::services::jobs::test_support::run_log;
 use crate::state::SharedState;
 use crate::test_support::{fixed_dim_embedder, seed_movie, test_state_with_embedder};
 
@@ -65,6 +66,12 @@ fn every_enriched_title_gets_a_vector_at_the_active_dimension() {
     seed_enriched_movie(&state, "itm-2");
     run(&JobContext::for_test(state.clone())).unwrap();
     assert_eq!(stored_dims(&state), vec![8, 8]);
+    let log = run_log(&state);
+    assert_eq!(log.len(), 2, "{log:?}");
+    assert_eq!(
+        log[1],
+        "info: re-embedded 2 titles, skipped 0 already at dim 8"
+    );
 }
 
 #[test]
@@ -109,44 +116,21 @@ fn a_title_whose_vector_will_not_store_is_reported_and_the_pass_goes_on() {
         )
         .unwrap();
 
-    let handle = std::sync::Arc::new(crate::services::jobs::RunHandle::new(
-        "run-ro".into(),
-        "recommendations.reembed".into(),
-    ));
-    run(&JobContext::from_handle(state.clone(), handle)).unwrap();
+    run(&JobContext::for_test(state.clone())).unwrap();
 
+    let log = run_log(&state);
+    let refused = log
+        .iter()
+        .filter(|line| line.starts_with("error: ") && line.contains("failed to store vector"));
     assert!(stored_dims(&state).is_empty());
-    let conn = state.db.get().unwrap();
-    let mut stmt = conn
-        .prepare("SELECT message FROM job_logs WHERE run_id = 'run-ro' AND level = 'error'")
-        .unwrap();
-    let errors: Vec<String> = stmt
-        .query_map([], |r| r.get::<_, String>(0))
-        .unwrap()
-        .map(|r| r.unwrap())
-        .collect();
-    assert_eq!(
-        errors.len(),
-        2,
-        "one line per title, not one for the pass: {errors:?}"
-    );
-    assert!(
-        errors.iter().all(|e| e.contains("failed to store vector")),
-        "{errors:?}"
-    );
+    assert_eq!(refused.count(), 2, "one line per title: {log:?}");
 }
 
 #[test]
 fn a_cancelled_pass_stops_before_the_next_chunk() {
     let state = state_with_dim(8);
     seed_enriched_movie(&state, "itm-1");
-    let handle = std::sync::Arc::new(crate::services::jobs::RunHandle::new(
-        "r".into(),
-        "recommendations.reembed".into(),
-    ));
-    handle.request_cancel();
-
-    run(&JobContext::from_handle(state.clone(), handle)).unwrap();
+    run(&JobContext::cancelled_for_test(state.clone())).unwrap();
     assert!(stored_dims(&state).is_empty());
 }
 

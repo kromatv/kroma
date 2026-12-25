@@ -26,18 +26,18 @@ pub const DETECTION_VERSION: &str = "2";
 /// the chapter cut only, `fingerprint` adds the picture scan. Returns whether a
 /// marker was written.
 pub fn detect_movie(ctx: &JobContext, item: &MediaItem) -> Result<bool> {
-    let mode = ctx.state.settings.get_str("introDetection", "chapters");
+    let mode = ctx.state.settings.get_str("introDetection");
     if mode == "off" {
         return Ok(false);
     }
-    let (Some(path), Some(duration_ms)) = (
-        item.abs_path.as_deref(),
-        item.duration_ms.filter(|d| *d > 0),
-    ) else {
+    let Some(path) = item.abs_path.as_deref() else {
         return Ok(false);
     };
     let probe = probe_file(Path::new(path), ctx.state.ffprobe_available).unwrap_or_default();
-    let duration_ms = probe.duration_ms.filter(|d| *d > 0).unwrap_or(duration_ms);
+    let mut durations = [probe.duration_ms, item.duration_ms].into_iter().flatten();
+    let Some(duration_ms) = durations.find(|ms| *ms > 0) else {
+        return Ok(false);
+    };
     let cut = chapter_cut(&probe.chapters, duration_ms);
     let tail = if mode == "fingerprint" && !ctx.cancelled() {
         scan(ctx, item, duration_ms)

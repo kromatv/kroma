@@ -119,5 +119,6 @@ mod tests {
         assert!(names(&value(&held), &tag));
         assert!(names(&value("*"), &tag));
         assert!(!names(&value("W/\"stale\""), &tag));
+        assert!(!names(&HeaderValue::from_bytes(b"\xff").unwrap(), &tag));
     }
 }

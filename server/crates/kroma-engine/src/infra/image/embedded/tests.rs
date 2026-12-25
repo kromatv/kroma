@@ -1,5 +1,8 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use kroma_media::input;
 
 use super::super::images_dir;
 use super::super::test_support::scoped_dir;

@@ -31,7 +31,7 @@ fn outbound(state: &SharedState, to: &User, kind: EmailKind, url: &str) -> Outbo
         to: to.email.clone(),
         locale: super::super::user_locale(to),
         url: url.to_string(),
-        server_name: state.settings.get_str("serverName", "KROMA"),
+        server_name: state.settings.get_str("serverName"),
         kind,
     }
 }

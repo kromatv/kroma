@@ -174,14 +174,17 @@ fn snap_to_fade(looks: &[Look], start: usize) -> usize {
     at
 }
 
+fn tail_length_s(duration_s: f64) -> f64 {
+    (duration_s * WINDOW_FRACTION)
+        .clamp(MIN_WINDOW_S, MAX_WINDOW_S)
+        .min(duration_s)
+}
+
 /// Read the final stretch of the film at `path`, `duration_ms` long, paced so
 /// a heavy file leaves its disk to the viewers.
 pub fn scan_film_tail(path: &Path, duration_ms: u64, need: Footprint) -> Result<FilmTail> {
     let duration_s = duration_ms as f64 / 1000.0;
-    let window_s = (duration_s * WINDOW_FRACTION)
-        .clamp(MIN_WINDOW_S, MAX_WINDOW_S)
-        .min(duration_s);
-    let window_start_s = duration_s - window_s;
+    let window_start_s = duration_s - tail_length_s(duration_s);
     let mut args = pace(path, duration_s);
     args.extend(decode_args(path, window_start_s));
     Ok(FilmTail {
