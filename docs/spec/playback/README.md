@@ -255,6 +255,10 @@ the wall-clock time, so a replayed or offline-queued report cannot move progress
 and *Play from start*, with resume the default. The stored position is the reported one, not a
 rounded chapter.
 
+**PLAY-169** (SHIPPED) - On a phone, a title opens on the audio track and the subtitle the person
+last picked in it, or in any episode of its series, even after the app was closed. Their account's
+languages decide for a title they never picked in.
+
 **PLAY-37** (SHIPPED) - A title is **watched** at a credits or end marker where the media has
 one, and otherwise at the **watched threshold**: a share of the runtime an admin sets, 90% by
 default, the figure Plex, Jellyfin and Kodi ship with.
