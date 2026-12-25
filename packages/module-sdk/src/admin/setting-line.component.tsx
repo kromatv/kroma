@@ -14,11 +14,23 @@ const LABEL_ROOM = 120;
 const WRAPPED_GAP = 8;
 const s = styles({ link: { ':hover': { bg: 'tint/6' }, ':press': { bg: 'tint/10' } } });
 
-interface SettingLineProps {
+interface SettingLineProps extends BelowProps {
   label: string;
+  children: ReactNode;
+}
+
+interface BelowProps {
   hint?: string | null;
   note?: ReactNode;
-  children: ReactNode;
+}
+
+function Below({ hint, note }: Readonly<BelowProps>) {
+  return (
+    <>
+      {hint ? <SettingHint text={hint} /> : null}
+      {note}
+    </>
+  );
 }
 
 /** A setting's hint, in full at every width. */
@@ -83,18 +95,11 @@ function Line(props: Readonly<LineProps>) {
  *  beside the label alone, or under it when the two do not fit, and the hint
  *  runs the whole width below. */
 export function SettingLine({ label, hint, note, children }: Readonly<SettingLineProps>) {
-  const below = (
-    <>
-      {hint ? <SettingHint text={hint} /> : null}
-      {note}
-    </>
-  );
-  return <Line label={label} below={below} trailing={children} />;
+  return <Line label={label} below={<Below hint={hint} note={note} />} trailing={children} />;
 }
 
-interface SettingLinkProps {
+interface SettingLinkProps extends BelowProps {
   label: string;
-  hint?: string | null;
   value: string;
   unset: boolean;
   onPress: () => void;
@@ -102,8 +107,8 @@ interface SettingLinkProps {
 
 /** A setting edited somewhere else: the whole line is one press, and its value
  *  trails in a quieter ink with a chevron. */
-export function SettingLink({ label, hint, value, unset, onPress }: Readonly<SettingLinkProps>) {
-  const below = hint ? <SettingHint text={hint} /> : null;
+export function SettingLink(props: Readonly<SettingLinkProps>) {
+  const { label, hint, note, value, unset, onPress } = props;
   const trailing = (
     <Box row align="center" gap={6}>
       <Text color={unset ? 'textDim' : 'textMuted'} lines={1} shrink={1} minW={0}>
@@ -114,7 +119,7 @@ export function SettingLink({ label, hint, value, unset, onPress }: Readonly<Set
   );
   return (
     <Focusable label={`${label}: ${value}`} onPress={onPress} focusScale={1} style={s.link}>
-      <Line label={label} below={below} trailing={trailing} />
+      <Line label={label} below={<Below hint={hint} note={note} />} trailing={trailing} />
     </Focusable>
   );
 }

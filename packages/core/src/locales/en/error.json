@@ -25,6 +25,7 @@
   "error.notFoundTitle": "Page not found",
   "error.permissionDenied": "Permission denied",
   "error.pushBadEndpoint": "This notification address is not accepted",
+  "error.recycleBinInLibrary": "This folder is part of the library {library}, or holds it. A file in the recycle bin would come back into the library: choose a folder outside your libraries.",
   "error.reportNotFound": "Report not found",
   "error.requestNotFound": "Request not found",
   "error.retry": "Try again",

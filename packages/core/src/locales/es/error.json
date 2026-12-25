@@ -25,6 +25,7 @@
   "error.notFoundTitle": "Página no encontrada",
   "error.permissionDenied": "Permiso denegado",
   "error.pushBadEndpoint": "No se admite esta dirección de notificaciones",
+  "error.recycleBinInLibrary": "Esta carpeta forma parte de la biblioteca {library} o la contiene. Un archivo de la papelera volvería a aparecer en la biblioteca: elige una carpeta fuera de tus bibliotecas.",
   "error.reportNotFound": "No se encuentra el informe",
   "error.requestNotFound": "No se encuentra la solicitud",
   "error.retry": "Reintentar",

@@ -32,6 +32,8 @@ pub fn routes() -> Router<SharedState> {
         .route("/settings/relay-test", post(relay_test))
 }
 
+const RECYCLE_BIN: &str = "acqRecycleBin";
+
 const KEYS_WITH_THEIR_OWN_ENDPOINT: &[&str] = &[
     settings::SIGN_IN_KEY,
     crate::services::backup::schedule::ENABLED_KEY,
@@ -72,6 +74,9 @@ pub async fn put_settings(
     if let Some(list) = patch.get("libraries").cloned() {
         refuse_library_loss(&state, &user, list).await?;
     }
+    if let Some(bin) = patch.get(RECYCLE_BIN).and_then(Value::as_str) {
+        refuse_bin_among_libraries(&state, &user, bin)?;
+    }
     pair_update_switches(&mut patch);
     let written = state.settings.set_patch(&state.db, patch);
     for key in &written {
@@ -97,6 +102,23 @@ async fn refuse_library_loss(
         notice.key,
         &[("libraries", &notice.libraries)],
     ))
+}
+
+fn refuse_bin_among_libraries(state: &SharedState, user: &User, bin: &str) -> Result<(), Response> {
+    let bin = bin.trim();
+    if bin.is_empty() || bin == state.settings.get_str(RECYCLE_BIN, "").trim() {
+        return Ok(());
+    }
+    let defs = settings::library_defs(&state.settings, &state.config).unwrap_or_default();
+    match settings::library_sharing_files(&defs, &[bin.to_string()], None) {
+        Some(library) => Err(lerr_with(
+            super::user_locale(user),
+            StatusCode::CONFLICT,
+            "error.recycleBinInLibrary",
+            &[("library", &library.name)],
+        )),
+        None => Ok(()),
+    }
 }
 
 // Automatic installation requires discovery. Turning discovery off also

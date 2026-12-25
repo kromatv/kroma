@@ -4,6 +4,7 @@
 //! re-export these for backwards compatibility.
 
 pub mod external_subtitles;
+pub mod folders;
 pub mod input;
 pub mod language;
 pub mod pcm;

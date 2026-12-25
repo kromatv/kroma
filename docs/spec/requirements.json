@@ -8037,7 +8037,7 @@
     "status": "AGREED",
     "text": "What was removed is marked absent, like anything whose file is gone",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 87
+    "line": 91
   },
   {
     "id": "MOD-134",
@@ -8047,7 +8047,7 @@
     "status": "AGREED",
     "text": "Until its file has left the bin, an admin can put a film or an episode",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 90
+    "line": 94
   },
   {
     "id": "MOD-135",
@@ -8057,7 +8057,7 @@
     "status": "AGREED",
     "text": "What is put back is monitored again if it was before, and is marked to",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 93
+    "line": 97
   },
   {
     "id": "MOD-136",
@@ -8067,7 +8067,7 @@
     "status": "AGREED",
     "text": "Each removal is recorded: what went, when, under which rule, how much",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 96
+    "line": 100
   },
   {
     "id": "MOD-137",
@@ -8077,7 +8077,7 @@
     "status": "AGREED",
     "text": "A rule can be automatic: it removes what it matches without an admin",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 103
+    "line": 107
   },
   {
     "id": "MOD-138",
@@ -8087,7 +8087,17 @@
     "status": "AGREED",
     "text": "When the automatic rules together would remove more than 20 films and",
     "file": "docs/spec/modules/cleanup.md",
-    "line": 106
+    "line": 110
+  },
+  {
+    "id": "MOD-139",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 139,
+    "status": "SHIPPED",
+    "text": "A folder inside a library's folder, or one that holds a library's",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 87
   },
   {
     "id": "PLAY-1",

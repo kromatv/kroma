@@ -3,22 +3,13 @@
 import type { SettingGroup } from '@kromatv/client/admin';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  CardSkeleton,
-  ListRow,
-  PageHeader,
-  Section,
-  Text,
-  useStableCallback,
-} from '@kromatv/ui/kit';
+import { Box, CardSkeleton, ListRow, PageHeader, Section, Text } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
-import { useAdminHost } from './context';
 import { Denied } from './denied.component';
 import { useCap } from './hooks';
 import { ModuleFailed, ModuleLoading } from './page-states.component';
 import { Row } from './row.component';
-import { applySetting } from './apply-setting';
+import { type Refusal, useSettingGroups } from './setting-groups.hook';
 
 interface SettingsViewProps {
   view: string;
@@ -36,10 +27,13 @@ export function SettingsView(props: Readonly<SettingsViewProps>) {
 
 const SAVED_MS = 1500;
 
-function GroupSection({
-  group,
-  onChange,
-}: Readonly<{ group: SettingGroup; onChange: (key: string, v: unknown) => void }>) {
+interface GroupSectionProps {
+  group: SettingGroup;
+  refusal: Refusal | null;
+  onChange: (key: string, v: unknown) => void;
+}
+
+function GroupSection({ group, refusal, onChange }: Readonly<GroupSectionProps>) {
   return (
     <Section.Root>
       <Section.Header>
@@ -47,7 +41,12 @@ function GroupSection({
       </Section.Header>
       <ListRow.Group>
         {group.rows.map((r) => (
-          <Row key={r.key} row={r} onChange={onChange} />
+          <Row
+            key={r.key}
+            row={r}
+            refusal={refusal?.key === r.key ? refusal.text : undefined}
+            onChange={onChange}
+          />
         ))}
       </ListRow.Group>
       {group.desc ? <Section.Footer>{group.desc}</Section.Footer> : null}
@@ -88,44 +87,9 @@ function SettingsHeader({
   );
 }
 
-function useSettingGroups(view: string, onSaved: () => void) {
-  const { client } = useAdminHost();
-  // `null` is not answered yet; an empty array is a view with no groups.
-  const [groups, setGroups] = useState<SettingGroup[] | null>(null);
-  const [failed, setFailed] = useState<{
-    error: unknown;
-    view: string;
-    attempt: number;
-  } | null>(null);
-
-  const [attempt, setAttempt] = useState(0);
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- `attempt` is an intentional re-run key (the retry), not something the effect reads
-  useEffect(() => {
-    let active = true;
-    client.admin
-      .settings(view)
-      .then((r) => active && setGroups(r.groups))
-      .catch((e: unknown) => active && setFailed({ error: e, view, attempt }));
-    return () => {
-      active = false;
-    };
-  }, [client, view, attempt]);
-
-  const set = useStableCallback((key: string, value: unknown) => {
-    setGroups((gs) => (gs ? applySetting(gs, key, value) : gs));
-    client.admin
-      .updateSettings({ [key]: value })
-      .then(onSaved)
-      .catch(() => undefined);
-  });
-
-  const failure = failed?.view === view && failed.attempt === attempt ? failed : null;
-  return { groups, failure, set, retry: () => setAttempt((n) => n + 1) };
-}
-
 function SettingsViewInner({ view, titleKey, subtitleKey, embedded }: Readonly<SettingsViewProps>) {
   const { saved, markSaved } = useSavedNotice();
-  const { groups, failure, set, retry } = useSettingGroups(view, markSaved);
+  const { groups, failure, refusal, set, retry } = useSettingGroups(view, markSaved);
 
   // An empty page would read as a view with no settings.
   if (!groups) {
@@ -142,7 +106,7 @@ function SettingsViewInner({ view, titleKey, subtitleKey, embedded }: Readonly<S
       )}
       <Box gap={28}>
         {groups.map((g) => (
-          <GroupSection key={g.title} group={g} onChange={set} />
+          <GroupSection key={g.title} group={g} refusal={refusal} onChange={set} />
         ))}
       </Box>
     </Box>

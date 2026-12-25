@@ -1799,6 +1799,7 @@
     "error.permissionDenied": "605902ab 405349a1 mt",
     "error.pushBadEndpoint": "944ea0c5 e10fbd0a mt",
     "error.ratingsCountryUnknown": "30e65c4c 1e08c3ab mt",
+    "error.recycleBinInLibrary": "df2b33e8 d8f21231 mt",
     "error.reportNotFound": "8c482fc3 c2b2661a mt",
     "error.requestNotFound": "2bd080e3 c4ba5519 mt",
     "error.retry": "513baf18 04025321 mt",
