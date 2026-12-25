@@ -1,7 +1,6 @@
 import type { AuthConfig } from '@kromatv/client/accounts';
 import { Box, classes, Logo, styles } from '@kromatv/ui/kit';
 import { Navigate } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
 import { GateBody } from '#web/features/accounts/gate-body.component';
 import { LoginSettings } from '#web/features/accounts/login-settings.component';
 import { useAuth } from '#web/shared/lib/providers/auth';
@@ -32,32 +31,10 @@ const s = styles({
   },
 });
 
-const UNREACHABLE_CONFIG: AuthConfig = { publicUserList: true, hasAccounts: true };
+export function LoginGate({ config }: Readonly<{ config: AuthConfig }>) {
+  const { ready } = useAuth();
 
-export function LoginGate() {
-  const { ready, client } = useAuth();
-  const [config, setConfig] = useState<AuthConfig | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    client.accounts.config().then(
-      (loaded) => {
-        if (!cancelled) {
-          setConfig(loaded);
-        }
-      },
-      () => {
-        if (!cancelled) {
-          setConfig(UNREACHABLE_CONFIG);
-        }
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [client]);
-
-  if (!(ready && config)) {
+  if (!ready) {
     return null;
   }
   if (!config.hasAccounts) {

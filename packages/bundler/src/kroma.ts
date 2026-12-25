@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { productVersion } from '@kromatv/build-info';
+import { bootParts } from '@kromatv/bundler/boot-parts';
 import { bootScript as bootScriptLimit } from '@kromatv/bundler/boot-script';
 import { buildInfoPlugin, builtFrom } from '@kromatv/bundler/build-info';
 import { depsWithoutMaps } from '@kromatv/bundler/deps-without-maps';
@@ -36,7 +37,7 @@ export interface KromaOptions {
   mdx?: boolean;
   /** TanStack Start, placed before React as it requires. Once its prerender
    *  has finished, every page preloads its entry script at high priority and
-   *  the build exits. */
+   *  the build exits. With `spa`, the script starts a part at a time. */
   start?: Parameters<typeof tanstackStart>[0];
   /** With `start`: write a `.br` and a `.gz` beside the client's built assets,
    *  for a server that serves them precompressed. Off by default, because a
@@ -85,9 +86,11 @@ function startOf({ start, precompress = false }: KromaOptions): PluginOption[] {
   if (!start) {
     return [];
   }
+  const isSpa = start.spa?.enabled;
   return [
-    start.spa?.enabled ? rootOnServer() : [],
+    isSpa ? rootOnServer() : [],
     tanstackStart(start),
+    isSpa ? bootParts() : [],
     finishBuild({ precompress }),
     exitAfterBuild(),
   ];

@@ -1,8 +1,8 @@
-import { sizedImageUrl } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { SplashBackdrop } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { splashPicture } from '#web/shared/lib/accounts/splash-picture';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 /** A server's ambient slideshow: the public `/api/splash` sample mapped onto
@@ -17,8 +17,7 @@ export function ServerBackdrop() {
   const covers = useMemo(
     () =>
       entries.map((e) => ({
-        // 960 is the widest rendition the server keeps.
-        url: sizedImageUrl(e.backdropUrl, 960) ?? e.backdropUrl,
+        url: splashPicture(e),
         caption: [e.title, e.year].filter(Boolean).join(' · '),
         eyebrow: t(e.kind === 'show' ? 'content.series' : 'content.film'),
       })),

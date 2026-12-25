@@ -8,7 +8,6 @@
     "clients/web/src/features/accounts/account/forgotten-pin-dialog.component.tsx": 1,
     "clients/web/src/features/accounts/account/pin-row.component.tsx": 1,
     "clients/web/src/features/accounts/account/session-row.component.tsx": 1,
-    "clients/web/src/features/accounts/auth-gate.component.tsx": 1,
     "clients/web/src/features/accounts/profile-tile.component.tsx": 1,
     "clients/web/src/features/catalog/browse/browse-bar.component.tsx": 1,
     "clients/web/src/features/catalog/browse/genre-tile.component.tsx": 1,

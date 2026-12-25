@@ -1,6 +1,7 @@
 import { kidsProfileAsked } from '@kromatv/core';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
+import { isAuthed } from '#web/shared/lib/connection/api';
 import { useAuth } from '#web/shared/lib/providers/auth';
 
 type Session = Pick<ReturnType<typeof useAuth>, 'user' | 'ready' | 'switchProfile'>;
@@ -15,7 +16,9 @@ function useDroppedSession({ user, ready, switchProfile }: Session): boolean {
   useEffect(() => {
     if (!asked.current) {
       asked.current = true;
-      switchProfile();
+      if (isAuthed()) {
+        switchProfile();
+      }
     }
   }, [switchProfile]);
 

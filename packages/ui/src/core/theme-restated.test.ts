@@ -53,6 +53,8 @@ describe('rulesOf', () => {
   });
 });
 
+const NO_STEPS = () => [];
+
 describe('restated', () => {
   const theme = createTheme({
     colors: { text: '#112233' },
@@ -62,7 +64,7 @@ describe('restated', () => {
   } as never);
 
   const props = (steps = new Map<string, readonly string[]>()) =>
-    Object.fromEntries(restated(theme, steps));
+    Object.fromEntries(restated(theme, (name) => steps.get(name) ?? []));
 
   it('writes a restated colour, radius, shadow and font', () => {
     const out = props();
@@ -74,11 +76,11 @@ describe('restated', () => {
   });
 
   it('tones a frost for the ground it paints, and leaves it where it paints none', () => {
-    const paper = Object.fromEntries(restated(KROMA_LIGHT, new Map()));
+    const paper = Object.fromEntries(restated(KROMA_LIGHT, NO_STEPS));
     const same = createTheme({ colors: { bg: 'var(--kroma-bg)' } });
 
     expect(paper['--frost-tone']).toBe(frostTone.light);
-    expect(Object.fromEntries(restated(same, new Map()))['--frost-tone']).toBeUndefined();
+    expect(Object.fromEntries(restated(same, NO_STEPS))['--frost-tone']).toBeUndefined();
   });
 
   it('derives opaque, alpha and numbered steps from a restated colour', () => {
@@ -105,7 +107,7 @@ describe('restated', () => {
       },
     } as unknown as Theme;
 
-    const out = Object.fromEntries(restated(sized, new Map()));
+    const out = Object.fromEntries(restated(sized, NO_STEPS));
 
     expect(out['--type-body-size']).toBe('17px');
     expect(out['--type-body-line']).toBe('24px');

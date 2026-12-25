@@ -13,7 +13,6 @@
         "clients/web/src/features/accounts/account/forgotten-pin-dialog.component.tsx",
         "clients/web/src/features/accounts/account/pin-row.component.tsx",
         "clients/web/src/features/accounts/account/session-row.component.tsx",
-        "clients/web/src/features/accounts/auth-gate.component.tsx",
         "clients/web/src/features/accounts/profile-tile.component.tsx",
         "clients/web/src/features/catalog/browse/browse-bar.component.tsx",
         "clients/web/src/features/catalog/browse/genre-tile.component.tsx",

@@ -49,6 +49,16 @@ describe('kroma', () => {
     expect(start).toContain('kroma:exit-after-build');
   });
 
+  it('starts a single-page app a part at a time, once it is prerendered and before it is compressed', () => {
+    const spa = names(kroma({ start: { spa: { enabled: true } } }));
+
+    expect(names(kroma({ start: {} }))).not.toContain('kroma:boot-parts');
+    expect(spa.indexOf('kroma:boot-parts')).toBeGreaterThan(
+      spa.map((name) => name.startsWith('tanstack')).lastIndexOf(true),
+    );
+    expect(spa.indexOf('kroma:boot-parts')).toBeLessThan(spa.indexOf('kroma:finish-build'));
+  });
+
   it('resolves a shell alias against the config root and carries the shared config', () => {
     const config = shellConfig(kroma({ alias: { '#web': './src' } }), { root: '/app/web' });
     const alias = config.resolve?.alias as Array<{ find: string | RegExp; replacement: string }>;

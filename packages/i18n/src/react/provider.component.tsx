@@ -1,4 +1,11 @@
-import { type ReactNode, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import {
+  type ReactNode,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
 import {
   activeAppLocales,
   activeLocaleOverride,
@@ -28,7 +35,9 @@ export function I18nProvider({
   children,
 }: Readonly<I18nProviderProps>) {
   // One subscription for the tree: `useT` is called from hundreds of components.
-  const version = useSyncExternalStore(i18n.subscribe, i18n.version, i18n.version);
+  const version = useDeferredValue(
+    useSyncExternalStore(i18n.subscribe, i18n.version, i18n.version),
+  );
   const override = useSyncExternalStore(
     onOverridesChange,
     activeLocaleOverride,

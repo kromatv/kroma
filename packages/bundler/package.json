@@ -13,6 +13,7 @@
   },
   "exports": {
     ".": "./src/kroma.ts",
+    "./boot-parts": "./src/boot-parts/boot-parts.ts",
     "./boot-script": "./src/boot-script/boot-script.ts",
     "./build-info": "./src/build-info.ts",
     "./compiled-for-tests": "./src/react-compiler/compiled-for-tests.ts",

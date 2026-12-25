@@ -1,4 +1,3 @@
-import { useAppPlatform } from '@kromatv/app';
 import {
   createMemoryHistory,
   createRoute,
@@ -7,17 +6,12 @@ import {
 } from '@tanstack/react-router';
 import { renderToString } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { Route } from './__root';
 
 const runtime = createWebTestRuntime({});
 
-function Page() {
-  const { client } = useAppPlatform();
-  const isServed = useWebRuntime() === runtime && client === runtime.client;
-  return <p>{isServed ? 'the page, served' : 'the page, alone'}</p>;
-}
+const Page = () => <p>the page</p>;
 
 async function prerendered() {
   const home = createRoute({ getParentRoute: () => Route, path: '/', component: Page });
@@ -65,15 +59,8 @@ describe('the document the server prerenders', () => {
     expect(html).toContain('<title>KROMA</title>');
   });
 
-  it('draws the route with the server and the browser within its reach, then the boot screen', () => {
-    const places = inOrder(html, [
-      'class="kroma-routes"',
-      'the page, served',
-      'class="kroma-boot"',
-    ]);
-
-    expect(places).not.toContain(-1);
-    expect(places).toEqual([...places].sort((one, other) => one - other));
+  it('leaves the place of the routes empty, so the boot screen shows until the browser fills it', () => {
+    expect(html).toContain('<div class="kroma-routes"></div><div class="kroma-boot">');
   });
 
   it('holds a place for the notices over the page', () => {
