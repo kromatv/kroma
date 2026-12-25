@@ -26,7 +26,8 @@ static int is_ours(int map)
 
 static int unload(void)
 {
-	__u32 id = 0, first = 0;
+	__u32 id = 0;
+	__u32 first = 0;
 
 	while (!bpf_map_get_next_id(id, &id)) {
 		int map = bpf_map_get_fd_by_id(id);
