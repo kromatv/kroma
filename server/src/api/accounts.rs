@@ -196,7 +196,7 @@ pub async fn auth_config(State(state): State<SharedState>) -> Response {
         == crate::services::settings::EmailDelivery::Relay;
     Json(crate::api::dto::AuthConfig {
         sign_in: crate::api::sso::gate_methods(&state),
-        public_user_list: state.settings.get_bool("publicUserList", false),
+        public_user_list: state.settings.get_bool("publicUserList"),
         has_accounts,
         server_name: crate::services::settings::server_name(&state.settings),
         mail_relay_url: relay.then(|| {
@@ -222,7 +222,7 @@ pub async fn me(
 /// `publicUserList` setting (off by default): when disabled this returns an empty
 /// list, so knowing the server URL never reveals who has an account.
 pub async fn list_users(State(state): State<SharedState>) -> Answer<Json<Vec<PublicUser>>> {
-    if !state.settings.get_bool("publicUserList", false) {
+    if !state.settings.get_bool("publicUserList") {
         return Ok(Json(Vec::new()));
     }
     query(&state.db, move |pool| db::list_users(&pool)).await.map(Json)

@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use kroma_media::tmp_file::unique_tmp;
+use kroma_media::tmp_file::publish;
 
 use crate::model::Metadata;
 
@@ -13,7 +13,8 @@ pub const PUBLIC_PREFIX: &str = "/api/themes/";
 const ARCHIVE: &str = "https://tvthemes.plexapp.com";
 
 // Anything smaller is an error body, not a theme.
-const MIN_BYTES: u64 = 8 * 1024;
+const MIN_BYTES: usize = 8 * 1024;
+const MP3_STARTS: [&[u8]; 3] = [b"ID3", &[0xff, 0xfb], &[0xff, 0xf3]];
 const MAX_THEME_BYTES: u64 = 30 * 1024 * 1024;
 const MAX_TIME_SECS: u32 = 25;
 const MAX_REDIRECTS: u8 = 2;
@@ -37,22 +38,15 @@ pub fn localize(data_dir: &Path, mut meta: Metadata) -> Metadata {
 }
 
 fn cache(data_dir: &Path, tvdb_id: u64) -> Option<String> {
-    let dir = themes_dir(data_dir);
-    std::fs::create_dir_all(&dir).ok()?;
-
     // `tvdb_id` is numeric, so the filename is path-safe by construction.
     let name = format!("{tvdb_id}.mp3");
-    let out = dir.join(&name);
-    if !out.exists() && !download(tvdb_id, &out) {
-        return None;
-    }
-    Some(format!("{PUBLIC_PREFIX}{name}"))
+    let out = themes_dir(data_dir).join(&name);
+    let held = out.exists() || publish(&out, |tmp| download(tvdb_id, tmp));
+    held.then(|| format!("{PUBLIC_PREFIX}{name}"))
 }
 
-// Renames from a unique temp, so no reader sees a partial file.
-fn download(tvdb_id: u64, out: &Path) -> bool {
+fn download(tvdb_id: u64, to: &Path) -> bool {
     let url = format!("{ARCHIVE}/{tvdb_id}.mp3");
-    let tmp = unique_tmp(out);
     // https only, redirects included: in plain HTTP the library's series ids
     // travel readable, and a redirect could aim the fetch at an internal host.
     let fetched = kroma_http::Fetch::new()
@@ -61,33 +55,17 @@ fn download(tvdb_id: u64, out: &Path) -> bool {
         .max_redirects(MAX_REDIRECTS)
         .max_time(MAX_TIME_SECS)
         .max_bytes(MAX_THEME_BYTES)
-        .download(&url, &tmp);
-    let ok = fetched.is_ok_and(|response| response.ensure_ok().is_ok())
-        && std::fs::metadata(&tmp)
-            .map(|m| m.len() >= MIN_BYTES)
-            .unwrap_or(false)
-        && looks_like_audio(&tmp);
-    if !ok {
-        let _ = std::fs::remove_file(&tmp);
-        return false;
-    }
-    match std::fs::rename(&tmp, out) {
-        Ok(()) => true,
-        Err(_) => {
-            let _ = std::fs::remove_file(&tmp);
-            false
-        }
-    }
+        .download(&url, to);
+    fetched.is_ok_and(|response| response.ensure_ok().is_ok()) && is_a_theme(to)
 }
 
 // The archive serves MP3s; a redirected body that is not one (an HTML error
 // page, or whatever an internal host returned to a redirected fetch) is not
 // stored and never reaches a client.
-fn looks_like_audio(path: &Path) -> bool {
-    let Ok(bytes) = std::fs::read(path) else {
-        return false;
-    };
-    bytes.starts_with(b"ID3") || bytes.starts_with(&[0xff, 0xfb]) || bytes.starts_with(&[0xff, 0xf3])
+fn is_a_theme(path: &Path) -> bool {
+    std::fs::read(path).is_ok_and(|bytes| {
+        bytes.len() >= MIN_BYTES && MP3_STARTS.iter().any(|start| bytes.starts_with(start))
+    })
 }
 
 #[cfg(test)]
@@ -95,14 +73,30 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_mp3_shaped_bytes_pass_the_audio_check() {
+    fn a_theme_is_an_mp3_of_eight_kilobytes_or_more() {
         let dir = kroma_testing::temp_dir("theme-magic");
-        let mp3 = dir.path().join("a.mp3");
-        std::fs::write(&mp3, b"ID3\x03\x00data").unwrap();
-        let html = dir.path().join("b.mp3");
-        std::fs::write(&html, b"<html>nope</html>").unwrap();
+        let held = dir.path().join("a.mp3");
+        let theme = |start: &[u8], len: usize| {
+            std::fs::write(&held, [start, &vec![0; len - start.len()]].concat()).unwrap();
+            is_a_theme(&held)
+        };
 
-        assert!(looks_like_audio(&mp3));
-        assert!(!looks_like_audio(&html));
+        for start in MP3_STARTS {
+            assert!(theme(start, 8 * 1024));
+            assert!(!theme(start, 8 * 1024 - 1));
+        }
+        assert!(!theme(b"<html>", 9 * 1024));
+        assert!(!is_a_theme(&dir.path().join("gone.mp3")));
+    }
+
+    #[test]
+    fn a_theme_held_already_is_not_fetched_again() {
+        let dir = kroma_testing::temp_dir("theme-held");
+        std::fs::create_dir_all(themes_dir(dir.path())).unwrap();
+        std::fs::write(themes_dir(dir.path()).join("121361.mp3"), b"ID3").unwrap();
+
+        let held = cache(dir.path(), 121_361);
+
+        assert_eq!(held.as_deref(), Some("/api/themes/121361.mp3"));
     }
 }

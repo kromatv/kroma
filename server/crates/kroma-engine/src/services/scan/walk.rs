@@ -6,6 +6,7 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use jwalk::{Parallelism, WalkDirGeneric};
+use kroma_media::machine;
 use tracing::{debug, warn};
 
 use crate::model::MediaFile;
@@ -170,16 +171,7 @@ type FileMeta = Option<(u64, i64)>;
 // Metadata waits on the disk, not on the CPU, so more threads than cores help; past a handful a
 // NAS reading its own disks gains nothing.
 fn walk_threads() -> usize {
-    if let Some(n) = std::env::var("KROMA_WALK_THREADS")
-        .ok()
-        .and_then(|s| s.parse().ok())
-    {
-        return n;
-    }
-    let cores = std::thread::available_parallelism()
-        .map(std::num::NonZeroUsize::get)
-        .unwrap_or(4);
-    (cores * 4).clamp(8, 32)
+    machine::allowed("KROMA_WALK_THREADS").unwrap_or_else(|| (machine::cores() * 4).clamp(8, 32))
 }
 
 // Directories pruned from the walk: Synology metadata (`@eaDir`) and hidden.

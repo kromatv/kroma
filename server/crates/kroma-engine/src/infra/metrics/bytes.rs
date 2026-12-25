@@ -48,8 +48,37 @@ impl kroma_media::ByteMeter for ByteSink {
     }
 }
 
-pub(super) fn mbps(bytes: u64, dt: f64) -> f64 {
-    (bytes as f64) * 8.0 / dt / 1_000_000.0
+/// Reads how fast [`Bytes`] grows.
+pub(super) struct Meter {
+    bytes: Bytes,
+    read: (u64, u64),
+}
+
+impl Meter {
+    pub(super) fn new(bytes: Bytes) -> Self {
+        Self {
+            read: bytes.read(),
+            bytes,
+        }
+    }
+
+    /// Megabits a second sent to the home network and beyond it, over the
+    /// `secs` since this was last asked.
+    pub(super) fn speeds(&mut self, secs: f64) -> (f64, f64) {
+        let (lan, wan) = std::mem::replace(&mut self.read, self.bytes.read());
+        (
+            mbps(self.read.0.wrapping_sub(lan), secs),
+            mbps(self.read.1.wrapping_sub(wan), secs),
+        )
+    }
+}
+
+fn mbps(bytes: u64, secs: f64) -> f64 {
+    if secs > 0.0 {
+        bytes as f64 * 8.0 / secs / 1_000_000.0
+    } else {
+        0.0
+    }
 }
 
 #[cfg(test)]
@@ -57,10 +86,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn mbps_converts_bytes_over_time() {
-        assert!((mbps(1_000_000, 1.0) - 8.0).abs() < 1e-9);
-        assert!((mbps(1_000_000, 2.0) - 4.0).abs() < 1e-9);
-        assert_eq!(mbps(0, 3.0), 0.0);
+    fn a_speed_is_what_was_sent_since_the_last_time_it_was_asked() {
+        let bytes = Bytes::default();
+        bytes.sink(true).add(9_000_000);
+        let mut meter = Meter::new(bytes.clone());
+
+        bytes.sink(true).add(1_000_000);
+        bytes.sink(false).add(3_000_000);
+        assert_eq!(meter.speeds(2.0), (4.0, 12.0));
+
+        bytes.sink(true).add(500_000);
+        assert_eq!(meter.speeds(1.0), (4.0, 0.0));
+        assert_eq!(meter.speeds(0.0), (0.0, 0.0), "no time has passed");
     }
 
     #[test]

@@ -1,7 +1,7 @@
 use indexmap::IndexMap;
 use serde::Deserialize;
 
-use super::scalar::{de_string_or_seq, ScalarString};
+use super::scalar::{de_headers, de_string_or_seq, ScalarString};
 use super::Selector;
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -14,6 +14,8 @@ pub struct Login {
     pub form: Option<String>,
     pub inputs: IndexMap<String, ScalarString>,
     pub selectorinputs: IndexMap<String, Selector>,
+    #[serde(deserialize_with = "de_headers")]
+    pub headers: IndexMap<String, String>,
     #[serde(deserialize_with = "de_string_or_seq")]
     pub cookies: Vec<String>,
     pub error: Vec<LoginError>,

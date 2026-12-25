@@ -31,24 +31,51 @@ pub fn is_xpath(sel: &str) -> bool {
 /// Select all elements matching `sel` within `scope` (descendants only), with
 /// `:contains()` emulation.
 pub fn select_all<'a>(scope: ElementRef<'a>, sel: &str) -> Vec<ElementRef<'a>> {
-    let (clean, terms) = strip_contains(sel);
-    // A selector that is ONLY `:contains("x")` strips to empty, which fails to
-    // parse and would silently match nothing - breaking Cardigann's login-error
-    // / freeleech checks. In jQuery a bare `:contains` matches ANY element
-    // holding the text, so fall back to the universal selector instead.
-    let css = match clean.trim() {
-        "" if !terms.is_empty() => "*",
-        css => css,
-    };
-    let Some(parsed) = parse_css(css) else {
+    let Some(pattern) = Pattern::parse(sel) else {
         return Vec::new();
     };
-    let holds_every_term = |el: &ElementRef| {
-        terms
+    scope
+        .select(&pattern.css)
+        .filter(|el| pattern.holds_terms(*el))
+        .collect()
+}
+
+/// `el` when `sel` names it, else the first element it names below. One that
+/// starts with `:root` is looked for in the whole page.
+pub fn find<'a>(el: ElementRef<'a>, sel: &str) -> Option<ElementRef<'a>> {
+    if sel.starts_with(":root") {
+        let root = el.tree().root().children().find_map(ElementRef::wrap)?;
+        return select_first(root, sel);
+    }
+    let pattern = Pattern::parse(sel)?;
+    let named = pattern.css.matches(&el) && pattern.holds_terms(el);
+    named.then_some(el).or_else(|| select_first(el, sel))
+}
+
+struct Pattern {
+    css: Selector,
+    terms: Vec<String>,
+}
+
+impl Pattern {
+    // In jQuery a bare `:contains("x")` matches any element holding the text.
+    fn parse(sel: &str) -> Option<Self> {
+        let (clean, terms) = strip_contains(sel);
+        let css = match clean.trim() {
+            "" if !terms.is_empty() => "*",
+            css => css,
+        };
+        Some(Pattern {
+            css: parse_css(css)?,
+            terms,
+        })
+    }
+
+    fn holds_terms(&self, el: ElementRef) -> bool {
+        self.terms
             .iter()
-            .all(|term| element_text(*el).contains(term.as_str()))
-    };
-    scope.select(&parsed).filter(holds_every_term).collect()
+            .all(|term| element_text(el).contains(term.as_str()))
+    }
 }
 
 fn parse_css(css: &str) -> Option<Selector> {

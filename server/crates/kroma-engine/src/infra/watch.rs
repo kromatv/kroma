@@ -3,7 +3,7 @@
 //! best-effort `notify` watcher, both feeding one debounced worker thread.
 
 use std::hash::{DefaultHasher, Hash, Hasher};
-use std::sync::mpsc::RecvTimeoutError;
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::Duration;
 
 use tokio::runtime::Handle;
@@ -36,72 +36,55 @@ pub fn spawn(state: SharedState, baseline: u64) {
 }
 
 fn watch_loop(state: &SharedState, handle: &Handle, watched: &mut Watched, baseline: u64) {
+    let _runtime = handle.enter();
     let mut last = baseline;
-    loop {
-        // Re-read each iteration so an admin change needs no restart.
-        let interval = watch_interval(state);
-        let recv = if interval > 0 {
-            watched.rx.recv_timeout(Duration::from_secs(interval))
-        } else {
-            watched.rx.recv().map_err(|_| RecvTimeoutError::Disconnected)
-        };
-        let from_event = match recv {
-            Ok(()) => true,
-            Err(RecvTimeoutError::Timeout) => false,
-            Err(RecvTimeoutError::Disconnected) => break,
-        };
+    // The interval is read again each time, so an admin's change needs no restart.
+    while woken(&watched.rx, watch_interval(state)) {
         watched.refresh();
-        if from_event {
-            while watched.rx.recv_timeout(DEBOUNCE).is_ok() {}
-        }
-        trigger_if_changed(state, handle, &mut last);
+        while watched.rx.recv_timeout(DEBOUNCE).is_ok() {}
+        trigger_if_changed(state, &mut last);
     }
 }
 
-// Seconds; `0` disables the periodic tick (FS events still fire).
-fn watch_interval(state: &SharedState) -> u64 {
-    match state.settings.get_i64("watchIntervalSecs", -1) {
-        n if n >= 0 => n as u64,
-        _ => std::env::var("KROMA_WATCH_INTERVAL")
-            .ok()
-            .and_then(|s| s.trim().parse::<u64>().ok())
-            .unwrap_or(DEFAULT_INTERVAL_SECS),
+// Waits for a file event, or for `interval` to pass unless it is zero. `false`
+// once nothing can send an event any more.
+fn woken(events: &Receiver<()>, interval: Duration) -> bool {
+    if interval.is_zero() {
+        return events.recv().is_ok();
     }
+    events.recv_timeout(interval) != Err(RecvTimeoutError::Disconnected)
 }
 
-fn trigger_if_changed(state: &SharedState, handle: &Handle, last: &mut u64) {
-    if !state.settings.get_bool("watchAutoScan", true) {
-        return; // auto-scan disabled by the admin
+// Zero turns the periodic tick off; a file event still wakes the loop.
+fn watch_interval(state: &SharedState) -> Duration {
+    let set = u64::try_from(state.settings.get_i64("watchIntervalSecs"));
+    let named = || std::env::var("KROMA_WATCH_INTERVAL").ok()?.trim().parse().ok();
+    Duration::from_secs(set.ok().or_else(named).unwrap_or(DEFAULT_INTERVAL_SECS))
+}
+
+fn trigger_if_changed(state: &SharedState, last: &mut u64) {
+    if !state.settings.get_bool("watchAutoScan") {
+        return;
     }
     let Ok(defs) = crate::services::settings::library_defs(&state.settings, &state.config) else {
         return;
     };
-    let data = scan::scan_all(&defs);
-    let sig = signature(&data);
-    if sig == *last {
-        return; // nothing changed
+    let now = signature(&scan::scan_all(&defs));
+    if now == *last {
+        return;
     }
     info!("watcher: filesystem change detected triggering library-change jobs");
-
-    // A scan already in flight may predate the new file, so `AlreadyRunning`
-    // keeps `last` and retries next tick instead of consuming the change.
-    let jobs = state.jobs.clone();
-    let st = state.clone();
-    let owned = handle.block_on(async move {
-        let mut started = false;
-        let mut busy = false;
-        for id in jobs.jobs_for_trigger(Trigger::LibraryChange) {
-            match jobs.trigger(st.clone(), id, "watch") {
-                Ok(_) => started = true,
-                Err(TriggerError::AlreadyRunning) => busy = true,
-                Err(TriggerError::Unknown) => {}
-            }
-        }
-        started || !busy
-    });
-    if owned {
-        *last = sig;
+    let asked = state.jobs.jobs_for_trigger(Trigger::LibraryChange);
+    let asked = asked.into_iter().map(|id| state.jobs.trigger(state.clone(), id, "watch"));
+    if is_taken(&asked.collect::<Vec<_>>()) {
+        *last = now;
     }
+}
+
+// A scan already running may have read the folder before the change, so the
+// change waits for the next tick.
+fn is_taken(asked: &[Result<String, TriggerError>]) -> bool {
+    asked.iter().any(Result::is_ok) || !asked.contains(&Err(TriggerError::AlreadyRunning))
 }
 
 /// A digest of every file's path, size and mtime, and of every picture and

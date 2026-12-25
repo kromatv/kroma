@@ -1,7 +1,8 @@
 use std::path::Path;
 
 use super::*;
-use crate::services::markers::test_support::{episode_wav, melody};
+use crate::services::jobs::RunHandle;
+use crate::services::markers::test_support::{credits_clip, episode_wav, melody};
 use crate::state::SharedState;
 use crate::test_support::{seed_show_episode, test_state};
 
@@ -47,9 +48,13 @@ fn seed_episode(state: &SharedState, n: usize, path: &Path, duration_ms: u64) {
 }
 
 fn seed_season(state: &SharedState, dir: &Path) -> Season {
+    seed_episodes(state, dir, &COLD_OPENS_S)
+}
+
+fn seed_episodes(state: &SharedState, dir: &Path, cold_opens_s: &[f32]) -> Season {
     let theme = melody(1_000, THEME_S);
     let credits = melody(2_000, CREDITS_S);
-    for (i, cold) in COLD_OPENS_S.iter().enumerate() {
+    for (i, cold) in cold_opens_s.iter().enumerate() {
         let path = dir.join(format!("ep-{}.wav", i + 1));
         let parts = [
             melody(i as u32, *cold),
@@ -209,7 +214,7 @@ fn the_picture_is_read_when_neither_a_chapter_nor_the_audio_settled_the_credits(
     };
     let read = |chapters: Vec<(MarkerKind, u64, u64)>, error: Option<anyhow::Error>| EpData {
         chapters,
-        duration_ms: Some(1_000_000),
+        duration_ms: 1_000_000,
         start: None,
         end: None,
         error,
@@ -244,4 +249,71 @@ fn the_picture_is_read_when_neither_a_chapter_nor_the_audio_settled_the_credits(
 #[test]
 fn a_length_reads_in_minutes_and_seconds() {
     assert_eq!(rng((65_000, 3_725_999)), "1:05\u{2013}62:05");
+}
+
+#[test]
+fn two_episodes_are_enough_to_hear_what_they_share() {
+    let state = test_state();
+    let dir = kroma_testing::temp_dir("season-pair");
+    set_mode(&state, "fingerprint");
+    let season = seed_episodes(&state, dir.path(), &COLD_OPENS_S[..2]);
+
+    let written = detect_season(&JobContext::for_test(state), &season).unwrap();
+
+    assert_eq!(written, 4);
+}
+
+#[test]
+fn reading_the_chapters_alone_hears_nothing() {
+    let state = test_state();
+    let dir = kroma_testing::temp_dir("season-chapters");
+    set_mode(&state, "chapters");
+    let season = seed_season(&state, dir.path());
+
+    let written = detect_season(&JobContext::for_test(state), &season).unwrap();
+
+    assert_eq!(written, 0);
+}
+
+#[test]
+fn the_only_episode_of_a_season_has_its_credits_read_from_the_picture() {
+    let state = test_state();
+    let dir = kroma_testing::temp_dir("season-single");
+    seed_episode(&state, 1, &credits_clip(dir.path(), 70), 70_000);
+
+    let written = ["chapters", "fingerprint"].map(|mode| {
+        set_mode(&state, mode);
+        detect_season(&JobContext::for_test(state.clone()), &season_of(&state)).unwrap()
+    });
+
+    assert_eq!(written, [0, 1]);
+    assert_eq!(marker(&state, "ep-1", "credits").unwrap().2, "video");
+}
+
+#[test]
+fn a_cancelled_season_writes_nothing() {
+    let state = test_state();
+    let dir = kroma_testing::temp_dir("season-cancelled");
+    set_mode(&state, "fingerprint");
+    let season = seed_season(&state, dir.path());
+    let handle = std::sync::Arc::new(RunHandle::new("r".into(), "k".into()));
+    handle.request_cancel();
+
+    let written = detect_season(&JobContext::from_handle(state, handle), &season).unwrap();
+
+    assert_eq!(written, 0);
+}
+
+#[test]
+fn an_episode_with_no_file_or_no_length_is_left_out() {
+    let state = test_state();
+    seed_episode(&state, 1, Path::new("/shows/ep-1.mkv"), 1);
+    seed_episode(&state, 2, Path::new("/shows/ep-2.mkv"), 0);
+    seed_episode(&state, 3, Path::new("/shows/ep-3.mkv"), 1);
+    let mut season = season_of(&state);
+    season.episodes[2].abs_path = None;
+
+    let read: Vec<&str> = playable(&season).iter().map(|e| e.id.as_str()).collect();
+
+    assert_eq!(read, ["ep-1"]);
 }

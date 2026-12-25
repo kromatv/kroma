@@ -1,52 +1,44 @@
-pub(super) fn query_param(value: &str, key: &str) -> String {
+use crate::definition::TextEncoding;
+
+pub(super) fn query_param(value: &str, key: &str, encoding: TextEncoding) -> String {
     let query = value.split_once('?').map(|(_, q)| q).unwrap_or(value);
     for pair in query.split('&') {
         if let Some((k, v)) = pair.split_once('=') {
             if k == key {
-                return url_decode(v);
+                return url_decode(v, encoding);
             }
         }
     }
     String::new()
 }
 
-pub(super) fn url_decode(s: &str) -> String {
-    let bytes = s.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'%' if i + 2 < bytes.len() => {
-                let hex = std::str::from_utf8(&bytes[i + 1..i + 3]).unwrap_or("");
-                match u8::from_str_radix(hex, 16) {
-                    Ok(b) => {
-                        out.push(b);
-                        i += 3;
-                    }
-                    Err(_) => {
-                        out.push(bytes[i]);
-                        i += 1;
-                    }
-                }
-            }
-            b'+' => {
-                out.push(b' ');
-                i += 1;
-            }
-            b => {
-                out.push(b);
-                i += 1;
-            }
-        }
+pub(super) fn url_decode(s: &str, encoding: TextEncoding) -> String {
+    let mut out = Vec::with_capacity(s.len());
+    let mut rest = s.as_bytes();
+    while let [first, after @ ..] = rest {
+        let plain = if *first == b'+' { b' ' } else { *first };
+        let (byte, left) = escaped_byte(rest).unwrap_or((plain, after));
+        out.push(byte);
+        rest = left;
     }
-    String::from_utf8_lossy(&out).into_owned()
+    encoding.decode(&out)
 }
 
-/// Percent-encode (RFC 3986 unreserved). `pub(crate)` so the session layer's
-/// form/query encoding shares one implementation.
-pub(crate) fn url_encode(s: &str) -> String {
+fn escaped_byte(text: &[u8]) -> Option<(u8, &[u8])> {
+    let [b'%', high, low, after @ ..] = text else {
+        return None;
+    };
+    let digit = |hex: u8| char::from(hex).to_digit(16);
+    let byte = digit(*high)? * 16 + digit(*low)?;
+    Some((byte as u8, after))
+}
+
+/// Percent-encode (RFC 3986 unreserved) the bytes `s` has in `encoding`.
+/// `pub(crate)` so the session layer's form/query encoding shares one
+/// implementation.
+pub(crate) fn url_encode(s: &str, encoding: TextEncoding) -> String {
     let mut out = String::new();
-    for &b in s.as_bytes() {
+    for &b in encoding.encode(s).as_ref() {
         match b {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
                 out.push(b as char)
@@ -109,6 +101,9 @@ pub(super) fn html_encode(s: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use crate::context::Context;
+    use crate::definition::TextEncoding;
+    use crate::filters::apply;
     use crate::filters::tests::{f, run};
 
     #[test]
@@ -118,6 +113,21 @@ mod tests {
         assert_eq!(
             run("Tom &amp; Jerry &#39;s", &[f("htmldecode", &[])]),
             "Tom & Jerry 's"
+        );
+    }
+
+    #[test]
+    fn links_are_read_and_written_in_the_encoding_of_the_tracker() {
+        let latin = Context {
+            encoding: TextEncoding::named("iso-8859-1"),
+            ..Default::default()
+        };
+
+        assert_eq!(apply("Am%E9lie", &[f("urldecode", &[])], &latin), "Amélie");
+        assert_eq!(apply("Amélie", &[f("urlencode", &[])], &latin), "Am%E9lie");
+        assert_eq!(
+            apply("dl?name=Am%E9lie", &[f("querystring", &["name"])], &latin),
+            "Amélie"
         );
     }
 

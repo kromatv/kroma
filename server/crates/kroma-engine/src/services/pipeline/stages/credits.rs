@@ -20,7 +20,7 @@ stage! {
 }
 
 fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
-    let mode = state.settings.get_str("introDetection", "chapters");
+    let mode = state.settings.get_str("introDetection");
     if mode == "off" {
         return Ok(Vec::new());
     }

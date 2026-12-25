@@ -29,10 +29,10 @@ impl EmailDelivery {
 /// The stored `emailDelivery`; a server configured before the relay existed
 /// still has only the `smtpEnabled` toggle, which reads as `smtp`.
 pub fn email_delivery(settings: &Settings) -> EmailDelivery {
-    if let Some(mode) = EmailDelivery::parse(&settings.get_str("emailDelivery", "")) {
+    if let Some(mode) = EmailDelivery::parse(&settings.get_str("emailDelivery")) {
         return mode;
     }
-    if settings.get_bool("smtpEnabled", false) {
+    if settings.get_bool("smtpEnabled") {
         EmailDelivery::Smtp
     } else {
         EmailDelivery::Manual

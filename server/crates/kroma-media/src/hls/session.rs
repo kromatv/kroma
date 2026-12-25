@@ -160,7 +160,11 @@ impl Sessions {
         }
         self.serving.forget(key).await;
         let session = self.ensure(key, asked).await?;
-        let written = session.opening().await.ok_or(Refusal::Unavailable)?;
+        let written = match detail {
+            Detail::Stocked => session.stocked(start_secs).await,
+            Detail::Pieces | Detail::Parts => session.opening().await,
+        }
+        .ok_or(Refusal::Unavailable)?;
         let start = session.start.settle(key, &session.dir).await;
         Ok((listing(&session, written.into_bytes(), detail).await, start))
     }

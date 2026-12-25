@@ -105,29 +105,24 @@ fn the_primary_keeps_its_state_while_a_worker_answers_beside_it() {
             .text()
     };
 
-    let answers = std::thread::scope(|threads| {
-        let mut answers: Vec<String> = (0..3).map(|_| get("/state")).collect();
-        let held = threads.spawn(|| get("/hold"));
-        wait_until(|| {
-            answers.push(get("/state"));
-            answers
-                .last()
-                .is_some_and(|answer| answer.starts_with("worker"))
+    let mut answers = Vec::new();
+    let both_answered = wait_until(|| {
+        answers.extend([get("/state"), get("/state")]);
+        std::thread::scope(|threads| {
+            let held = threads.spawn(|| get("/hold"));
+            while !held.is_finished() {
+                answers.push(get("/state"));
+            }
         });
-        held.join().unwrap();
-        answers.extend((0..3).map(|_| get("/state")));
-        answers
+        calls_counted_by(&answers, "primary enabled ").len() >= 2
+            && !calls_counted_by(&answers, "worker idle ").is_empty()
     });
 
     let primary = calls_counted_by(&answers, "primary enabled ");
-    assert!(primary.len() >= 2, "{answers:?}");
+    assert!(both_answered, "{answers:?}");
     assert_eq!(
         primary,
         (1..=primary.len() as u32).collect::<Vec<_>>(),
-        "{answers:?}"
-    );
-    assert!(
-        !calls_counted_by(&answers, "worker idle ").is_empty(),
         "{answers:?}"
     );
     assert!(

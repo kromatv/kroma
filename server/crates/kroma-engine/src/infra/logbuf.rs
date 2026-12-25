@@ -2,13 +2,14 @@
 //! and by each module's log lines. Process-global because the tracing
 //! layer is installed before any state exists.
 
-use std::collections::VecDeque;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{LazyLock, Mutex};
+use std::collections::{BTreeSet, VecDeque};
+use std::sync::Mutex;
 
 use kroma_primitives::now_ms;
 
 const CAPACITY: usize = 5000;
+
+const INFO: usize = 2;
 
 const LEVELS: [(&str, &str); 5] = [
     ("TRACE", "trace"),
@@ -32,37 +33,47 @@ pub struct LogEntry {
     pub message: String,
 }
 
-pub static LOG_BUFFER: LazyLock<LogBuffer> = LazyLock::new(LogBuffer::new);
+pub static LOG_BUFFER: LogBuffer = LogBuffer::new();
+
+struct Line<'a> {
+    level: &'a str,
+    target: &'a str,
+    source: &'a str,
+    message: &'a str,
+}
 
 pub struct LogBuffer {
     inner: Mutex<VecDeque<LogEntry>>,
-    next: AtomicU64,
 }
 
 impl LogBuffer {
-    fn new() -> Self {
+    const fn new() -> Self {
         Self {
-            inner: Mutex::new(VecDeque::with_capacity(CAPACITY)),
-            next: AtomicU64::new(1),
+            inner: Mutex::new(VecDeque::new()),
         }
     }
 
-    pub fn push(&self, mut entry: LogEntry) {
-        entry.seq = self.next.fetch_add(1, Ordering::Relaxed);
+    fn push(&self, line: &Line) {
         let mut buf = self.inner.lock().unwrap();
+        let seq = buf.back().map_or(1, |last| last.seq + 1);
         if buf.len() == CAPACITY {
             buf.pop_front();
         }
-        buf.push_back(entry);
+        buf.push_back(LogEntry {
+            seq,
+            ts: now_ms(),
+            level: line.level.to_lowercase(),
+            target: line.target.to_string(),
+            source: line.source.to_string(),
+            message: line.message.to_string(),
+        });
     }
 
-    pub fn push_core(&self, level: &str, target: &str, message: String) {
-        self.push(LogEntry {
-            seq: 0,
-            ts: now_ms(),
-            level: level.to_lowercase(),
-            target: target.to_string(),
-            source: "core".to_string(),
+    pub fn push_core(&self, level: &str, target: &str, message: &str) {
+        self.push(&Line {
+            level,
+            target,
+            source: "core",
             message,
         });
     }
@@ -73,39 +84,27 @@ impl LogBuffer {
         // Modules keep ANSI colour on (their fmt layer never checks where it writes).
         let line = strip_ansi(line);
         let (level, message) = split_level(without_timestamp(line.trim_end()));
-        self.push(LogEntry {
-            seq: 0,
-            ts: now_ms(),
-            level: level.to_string(),
-            target: String::new(),
-            source: module_id.to_string(),
-            message: message.to_string(),
+        self.push(&Line {
+            level,
+            target: "",
+            source: module_id,
+            message,
         });
     }
 
-    /// Newest-last snapshot matching the filters. `q` is a case-insensitive
-    /// substring over message + target + source.
-    pub fn snapshot(
-        &self,
-        limit: usize,
-        level: Option<&str>,
-        source: Option<&str>,
-        q: Option<&str>,
-    ) -> Vec<LogEntry> {
-        let min_rank = level.map(level_rank);
-        let q = q.map(str::to_lowercase).filter(|s| !s.is_empty());
+    /// The last `limit` lines that match `wanted`, the newest last.
+    pub fn snapshot(&self, limit: usize, wanted: &Wanted) -> Vec<LogEntry> {
+        let text = wanted.text.to_lowercase();
         let buf = self.inner.lock().unwrap();
         let mut out: Vec<LogEntry> = buf
             .iter()
             .rev()
-            .filter(|e| min_rank.is_none_or(|min| level_rank(&e.level) >= min))
-            .filter(|e| source.is_none_or(|s| e.source == s))
-            .filter(|e| {
-                q.as_deref().is_none_or(|q| {
-                    e.message.to_lowercase().contains(q)
-                        || e.target.to_lowercase().contains(q)
-                        || e.source.to_lowercase().contains(q)
-                })
+            .filter(|entry| wanted.level.is_none_or(|level| rank(&entry.level) >= rank(level)))
+            .filter(|entry| wanted.source.is_none_or(|source| entry.source == source))
+            .filter(|entry| {
+                [&entry.message, &entry.target, &entry.source]
+                    .iter()
+                    .any(|said| said.to_lowercase().contains(&text))
             })
             .take(limit)
             .cloned()
@@ -114,23 +113,27 @@ impl LogBuffer {
         out
     }
 
-    pub fn sources(&self) -> Vec<String> {
+    pub fn sources(&self) -> BTreeSet<String> {
         let buf = self.inner.lock().unwrap();
-        let mut out: Vec<String> = buf.iter().map(|e| e.source.clone()).collect();
-        out.sort();
-        out.dedup();
-        out
+        buf.iter().map(|entry| entry.source.clone()).collect()
     }
 }
 
-fn level_rank(level: &str) -> u8 {
-    match level {
-        "trace" => 0,
-        "debug" => 1,
-        "warn" => 3,
-        "error" => 4,
-        _ => 2, // info
-    }
+/// Which lines of the buffer are asked for. The default wants them all.
+#[derive(Default)]
+pub struct Wanted<'a> {
+    /// The least serious level.
+    pub level: Option<&'a str>,
+    pub source: Option<&'a str>,
+    /// What the message, the target or the source holds, in any case.
+    pub text: &'a str,
+}
+
+fn rank(level: &str) -> usize {
+    LEVELS
+        .iter()
+        .position(|(_, name)| *name == level)
+        .unwrap_or(INFO)
 }
 
 fn without_timestamp(line: &str) -> &str {
@@ -147,7 +150,7 @@ fn split_level(line: &str) -> (&'static str, &str) {
     LEVELS
         .into_iter()
         .find_map(|(name, level)| Some((level, line.strip_prefix(name)?.trim_start())))
-        .unwrap_or(("info", line))
+        .unwrap_or((LEVELS[INFO].1, line))
 }
 
 fn strip_ansi(s: &str) -> String {
@@ -171,7 +174,7 @@ mod tests {
     fn module_line_parses_level_and_strips_timestamp() {
         let buf = LogBuffer::new();
         buf.push_module_line("tv.kroma.vpn", "2026-07-16T07:39:03.457400Z  WARN kroma_vpn: wireguard bridge exited; restarting in 5s");
-        let got = buf.snapshot(10, None, None, None);
+        let got = buf.snapshot(10, &Wanted::default());
         assert_eq!(got.len(), 1);
         assert_eq!(got[0].level, "warn");
         assert_eq!(got[0].source, "tv.kroma.vpn");
@@ -188,7 +191,7 @@ mod tests {
             "tv.kroma.remote",
             "\x1b[2m2026-07-16T07:58:29.127560Z\x1b[0m \x1b[32m INFO\x1b[0m \x1b[2mkroma_module_runtime\x1b[0m\x1b[2m:\x1b[0m module process starting \x1b[3mmodule\x1b[0m\x1b[2m=\x1b[0mtv.kroma.remote",
         );
-        let got = buf.snapshot(10, None, None, None);
+        let got = buf.snapshot(10, &Wanted::default());
         assert_eq!(got[0].level, "info");
         assert_eq!(
             got[0].message,
@@ -197,14 +200,30 @@ mod tests {
     }
 
     #[test]
-    fn level_filter_is_a_minimum() {
+    fn a_reader_is_shown_the_newest_lines_that_match_oldest_first() {
         let buf = LogBuffer::new();
-        buf.push_module_line("m", "INFO fine");
-        buf.push_module_line("m", "WARN uh oh");
-        buf.push_module_line("m", "ERROR broken");
-        assert_eq!(buf.snapshot(10, Some("warn"), None, None).len(), 2);
-        assert_eq!(buf.snapshot(10, Some("error"), None, None).len(), 1);
-        assert_eq!(buf.snapshot(10, None, None, Some("BROKEN")).len(), 1);
+        buf.push_module_line("vpn", "DEBUG asking the tracker");
+        buf.push_core("INFO", "kroma::scan", "found a film");
+        buf.push_core("WARN", "kroma::scan", "slow disk");
+        buf.push_module_line("torrents", "ERROR broken PIPE");
+        let shown = |limit: usize, wanted: Wanted| -> Vec<u64> {
+            buf.snapshot(limit, &wanted).iter().map(|entry| entry.seq).collect()
+        };
+        let level = |level| Wanted { level: Some(level), ..Wanted::default() };
+        let text = |text| Wanted { text, ..Wanted::default() };
+
+        assert_eq!(shown(10, Wanted::default()), [1, 2, 3, 4]);
+        assert_eq!(shown(2, Wanted::default()), [3, 4]);
+        assert_eq!(shown(10, level("debug")), [1, 2, 3, 4]);
+        assert_eq!(shown(10, level("info")), [2, 3, 4]);
+        assert_eq!(shown(10, level("louder")), [2, 3, 4], "a level nobody knows is information");
+        assert_eq!(shown(10, level("warn")), [3, 4]);
+        assert_eq!(shown(10, level("error")), [4]);
+        assert_eq!(shown(10, Wanted { source: Some("core"), ..Wanted::default() }), [2, 3]);
+        assert_eq!(shown(10, text("broken pipe")), [4]);
+        assert_eq!(shown(10, text("KROMA::")), [2, 3]);
+        assert_eq!(shown(10, text("Vpn")), [1]);
+        assert_eq!(buf.sources().into_iter().collect::<Vec<_>>(), ["core", "torrents", "vpn"]);
     }
 
     #[test]
@@ -213,15 +232,15 @@ mod tests {
         for i in 0..(CAPACITY + 10) {
             buf.push_module_line("m", &format!("INFO line {i}"));
         }
-        let got = buf.snapshot(usize::MAX, None, None, None);
+        let got = buf.snapshot(usize::MAX, &Wanted::default());
         assert_eq!(got.len(), CAPACITY);
-        assert!(got[0].message.ends_with("line 10"));
+        assert_eq!((got[0].seq, got[0].message.as_str()), (11, "line 10"));
     }
 
     fn read(line: &str) -> (String, String) {
         let buf = LogBuffer::new();
         buf.push_module_line("m", line);
-        let entry = buf.snapshot(1, None, None, None).remove(0);
+        let entry = buf.snapshot(1, &Wanted::default()).remove(0);
         (entry.level, entry.message)
     }
 

@@ -3,6 +3,7 @@
 //! definitions mix scalars and sequences freely, so custom deserializers
 //! normalize those into stable Rust shapes.
 
+mod encoding;
 mod field;
 mod login;
 mod scalar;
@@ -10,6 +11,7 @@ mod search;
 #[cfg(test)]
 mod test_support;
 
+pub use encoding::TextEncoding;
 pub use field::{BeforeRequest, Download, Field, Filter, InfoHash, Selector};
 pub use login::{Captcha, Login, LoginError, LoginTest, Message};
 pub use scalar::ScalarString;
@@ -30,8 +32,8 @@ pub struct Definition {
     pub language: String,
     #[serde(rename = "type", default)]
     pub kind: String,
-    #[serde(default = "default_encoding")]
-    pub encoding: String,
+    #[serde(default)]
+    pub encoding: TextEncoding,
     #[serde(default)]
     pub links: Vec<String>,
     #[serde(default)]
@@ -44,10 +46,6 @@ pub struct Definition {
     pub login: Option<Login>,
     pub search: Search,
     pub download: Option<Download>,
-}
-
-fn default_encoding() -> String {
-    "UTF-8".to_string()
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -85,7 +83,8 @@ pub struct Setting {
 }
 
 pub fn parse(bytes: &[u8]) -> anyhow::Result<Definition> {
-    Ok(serde_yaml::from_slice(bytes)?)
+    let unmarked = bytes.strip_prefix("\u{feff}".as_bytes());
+    Ok(serde_yaml::from_slice(unmarked.unwrap_or(bytes))?)
 }
 
 #[cfg(test)]
@@ -98,7 +97,7 @@ mod tests {
         let d = parse_ok(MINIMAL);
         assert_eq!(d.id, "demo");
         assert_eq!(d.name, "Demo Tracker");
-        assert_eq!(d.encoding, "UTF-8");
+        assert_eq!(d.encoding, TextEncoding::named("UTF-8"));
         assert_eq!(d.description, "");
         assert_eq!(d.kind, "");
         assert!(d.links.is_empty());
@@ -112,6 +111,13 @@ mod tests {
         assert!(d.download.is_none());
         assert_eq!(d.search.rows.after, 0);
         assert!(d.search.rows.selector.is_none());
+    }
+
+    #[test]
+    fn a_definition_saved_with_a_byte_order_mark_is_read_past_it() {
+        let marked = format!("\u{feff}---\n{MINIMAL}");
+
+        assert_eq!(parse_ok(&marked).id, "demo");
     }
 
     #[test]

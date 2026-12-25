@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use serde::Deserialize;
 
 use crate::api::admin::users::library_scope;
+use crate::api::util::free_ids;
 use crate::model::Permission;
 use crate::services::settings::{
     BuiltIn, Method, NewPeople, Provider, SignIn, ENV_PROVIDER_ID, PASSKEY_ID, PASSWORD_ID,
@@ -169,27 +170,13 @@ fn typed_or(value: &str, default: String) -> String {
 }
 
 fn with_ids(mut methods: Vec<Method>, stored: &SignIn) -> Vec<Method> {
-    let mut taken: HashSet<String> = methods
-        .iter()
-        .chain(&stored.methods)
-        .map(|m| m.id().to_string())
-        .filter(|id| !id.is_empty())
-        .collect();
-    let mut next = 0usize;
+    let held = methods.iter().chain(&stored.methods);
+    let mut free = free_ids(held.map(|m| m.id().to_string()).collect());
     for method in &mut methods {
-        let Method::Oidc(provider) = method else {
-            continue;
-        };
-        if !provider.id.is_empty() {
-            continue;
+        match method {
+            Method::Oidc(provider) if provider.id.is_empty() => provider.id.extend(free.next()),
+            _ => {}
         }
-        provider.id = loop {
-            let candidate = format!("p{next}");
-            next += 1;
-            if taken.insert(candidate.clone()) {
-                break candidate;
-            }
-        };
     }
     methods
 }

@@ -398,6 +398,29 @@ async fn a_provider_that_is_not_valid_is_not_saved() {
 }
 
 #[tokio::test]
+async fn a_provider_may_fill_each_of_its_fields_to_the_limit() {
+    let t = test_app();
+    let idp = FakeProvider::start();
+    let longest = json!("x".repeat(512));
+    let many: Vec<String> = (0..32).map(|n| format!("name{n}")).collect();
+
+    for (field, value) in [
+        ("label", json!("x".repeat(40))),
+        ("icon", json!("brand-2-".repeat(4))),
+        ("clientId", longest.clone()),
+        ("clientSecret", longest.clone()),
+        ("groupClaim", longest),
+        ("scopes", json!(many)),
+        ("requiredGroups", json!(many)),
+    ] {
+        let mut input = provider_input(&idp);
+        input[field] = value;
+        let (status, refused) = save(&t, &t.token, config_with(json!([input]))).await;
+        assert_eq!(status, StatusCode::NO_CONTENT, "{field}: {refused}");
+    }
+}
+
+#[tokio::test]
 async fn a_provider_is_saved_without_the_blanks_and_the_repeats_typed_around_it() {
     let t = test_app();
     let idp = FakeProvider::start();
@@ -461,10 +484,14 @@ async fn a_provider_from_the_environment_is_live_at_once_and_keeps_its_connectio
     typed_over["id"] = json!("env");
     typed_over["issuer"] = json!("https://elsewhere.test");
     typed_over["newPeople"] = json!("create");
+    let mut beside = provider_input(&idp);
+    beside["issuer"] = json!("");
 
+    let (refused, _) = save(&t, &t.token, config_with(json!([beside]))).await;
     let (status, _) = save(&t, &t.token, config_with(json!([typed_over]))).await;
     let config = read(&t).await;
 
+    assert_eq!(refused, StatusCode::BAD_REQUEST);
     assert_eq!(status, StatusCode::NO_CONTENT);
     let provider = provider_of(&config);
     assert_eq!(provider["fromEnv"], json!(true));
@@ -510,12 +537,13 @@ async fn a_provider_cannot_take_the_id_of_a_built_in_method() {
     let t = test_app();
     let idp = FakeProvider::start();
     let mut input = provider_input(&idp);
-    input["id"] = json!("password");
 
-    let (status, refused) = save(&t, &t.token, config_with(json!([input]))).await;
-
-    assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert_eq!(refused["code"], json!("sso.providerInvalid"));
+    for built_in in ["password", "passkey"] {
+        input["id"] = json!(built_in);
+        let (status, refused) = save(&t, &t.token, config_with(json!([input]))).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(refused["code"], json!("sso.providerInvalid"));
+    }
 }
 
 #[tokio::test]

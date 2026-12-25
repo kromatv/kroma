@@ -101,6 +101,27 @@ fn an_imdb_id_that_already_has_its_prefix_is_not_doubled() {
 }
 
 #[test]
+fn the_words_are_given_when_no_id_says_what_is_looked_for() {
+    let words = |query: &Query| query_attributes(query).remove("Q");
+    let film = |imdb_id: Option<&str>| Query::Movie {
+        tmdb_id: Some(603),
+        imdb_id: imdb_id.map(str::to_string),
+        title: "The Matrix".into(),
+        year: Some(1999),
+    };
+    let episode = Query::Episode {
+        tmdb_id: None,
+        title: "Breaking Bad".into(),
+        season: 2,
+        episode: 7,
+    };
+
+    assert_eq!(words(&film(None)).as_deref(), Some("The Matrix 1999"));
+    assert_eq!(words(&film(Some("tt0133093"))), None);
+    assert_eq!(words(&episode).as_deref(), Some("Breaking Bad"));
+}
+
+#[test]
 fn a_free_text_query_is_typed_as_a_plain_search() {
     let vars = echoed(&Query::Text {
         query: "some release".into(),

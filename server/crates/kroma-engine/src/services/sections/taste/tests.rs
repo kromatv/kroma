@@ -60,6 +60,26 @@ fn a_group_settles_after_its_centre_moved() {
 }
 
 #[test]
+fn the_groups_start_from_titles_spread_over_the_whole_history() {
+    let quarter = |id: &str, turn: f32| {
+        let turn = turn * std::f32::consts::FRAC_PI_2;
+        (id.to_string(), vec![turn.cos(), turn.sin()])
+    };
+    let vecs = [
+        quarter("a", 0.0),
+        quarter("b", 0.0),
+        quarter("c", 1.0),
+        quarter("d", 1.0),
+        quarter("e", 2.0),
+        quarter("f", 2.0),
+    ];
+
+    let groups: Vec<String> = kmeans(&vecs, 3).iter().map(|g| names(g)).collect();
+
+    assert_eq!(groups, ["ab", "cd", "ef"]);
+}
+
+#[test]
 fn a_group_nothing_is_near_to_stays_empty() {
     let same = vec![
         ("a".to_string(), unit(1.0, 0.0)),

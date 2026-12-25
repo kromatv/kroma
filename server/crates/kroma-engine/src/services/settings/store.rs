@@ -83,6 +83,12 @@ impl Live {
     }
 }
 
+/// `value` as a whole number, also when it is written as text.
+pub(crate) fn whole_number(value: &Value) -> Option<i64> {
+    let written = || value.as_str()?.trim().parse().ok();
+    value.as_i64().or_else(written)
+}
+
 fn admits(pool: &Pool, key: &str, value: &Value) -> bool {
     key != LIBRARIES_KEY || matches!(super::refusal(pool, value), Ok(None))
 }
@@ -129,22 +135,26 @@ impl Settings {
         self.live().stored(key)
     }
 
-    pub fn get_bool(&self, key: &str, fallback: bool) -> bool {
-        self.get(key).as_bool().unwrap_or(fallback)
+    /// `key` as a switch. A value of another kind reads as the built-in
+    /// default, here and in the two below, and a key with none as `false`,
+    /// `""` or `0`.
+    pub fn get_bool(&self, key: &str) -> bool {
+        self.typed(key, Value::as_bool)
     }
 
-    pub fn get_str(&self, key: &str, fallback: &str) -> String {
-        match self.get(key) {
-            Value::String(s) => s,
-            _ => fallback.to_string(),
-        }
+    pub fn get_str(&self, key: &str) -> String {
+        self.typed(key, |value| value.as_str().map(str::to_owned))
     }
 
-    pub fn get_i64(&self, key: &str, fallback: i64) -> i64 {
-        let v = self.get(key);
-        v.as_i64()
-            .or_else(|| v.as_str().and_then(|s| s.trim().parse::<i64>().ok()))
-            .unwrap_or(fallback)
+    /// `key` as a whole number, also when it is stored as text.
+    pub fn get_i64(&self, key: &str) -> i64 {
+        self.typed(key, whole_number)
+    }
+
+    fn typed<T: Default>(&self, key: &str, read: impl Fn(&Value) -> Option<T>) -> T {
+        read(&self.get(key))
+            .or_else(|| defaults().get(key).and_then(&read))
+            .unwrap_or_default()
     }
 
     /// Persist one server-owned value, bypassing the [`defaults`] allow-list.

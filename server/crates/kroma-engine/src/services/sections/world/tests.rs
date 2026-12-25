@@ -50,7 +50,7 @@ fn titles(entries: &[SplashEntry]) -> Vec<&str> {
 }
 
 fn held(trending: &WorldTrending) -> (i64, World) {
-    trending.held.lock().unwrap().clone().expect("a world is held")
+    trending.held.lock().unwrap().clone()
 }
 
 fn provider_key() -> String {
@@ -165,6 +165,30 @@ fn a_read_under_way_is_not_started_a_second_time() {
     let started = state.home.world.refresh(&state);
 
     assert!(started.is_none());
+}
+
+#[test]
+fn a_ranking_nobody_holds_yet_or_that_has_gone_stale_is_read_once_however_often_it_is_asked_for() {
+    let _provider = FakeTmdb::start_shared(trending_week);
+    for until in [0, now_ms() - 1] {
+        let state = test_state_with_tmdb(&provider_key());
+        let world = &state.home.world;
+        *world.held.lock().unwrap() = (until, World::default());
+
+        let writing = world.held.lock().unwrap();
+        let first = world.refresh(&state).expect("a read starts");
+        assert!(world.refresh(&state).is_none());
+        drop(writing);
+        first.join().unwrap();
+        assert_eq!(world.ranked(&state).len(), 2);
+    }
+
+    let state = test_state_with_tmdb(&provider_key());
+    state.home.world.ranked(&state);
+    while state.home.world.fetching.load(Ordering::Acquire) {
+        std::thread::yield_now();
+    }
+    assert_eq!(state.home.world.ranked(&state).len(), 2);
 }
 
 #[test]

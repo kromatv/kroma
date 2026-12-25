@@ -2,19 +2,16 @@ use std::path::Path;
 
 use crate::model::Metadata;
 
-use super::cache::{cache, cache_verbatim};
+use super::cache::{cache_logo, cache_remote};
 
 /// Rewrites a [`Metadata`]'s poster/backdrop URLs to locally-cached WebP.
 /// Leaves any image unchanged that can't be cached.
 pub fn localize(data_dir: &Path, mut meta: Metadata) -> Metadata {
-    keep_local(&mut meta.poster_url, |url| cache(data_dir, url));
-    keep_local(&mut meta.backdrop_url, |url| cache(data_dir, url));
-    // Logo kept as PNG, not transcoded: transparency must survive.
-    keep_local(&mut meta.logo_url, |url| {
-        cache_verbatim(data_dir, url, "png")
-    });
+    keep_local(&mut meta.poster_url, |url| cache_remote(data_dir, url));
+    keep_local(&mut meta.backdrop_url, |url| cache_remote(data_dir, url));
+    keep_local(&mut meta.logo_url, |url| cache_logo(data_dir, url));
     for member in &mut meta.cast {
-        keep_local(&mut member.profile_url, |url| cache(data_dir, url));
+        keep_local(&mut member.profile_url, |url| cache_remote(data_dir, url));
     }
     meta
 }
@@ -32,11 +29,10 @@ pub fn localize_title_art(data_dir: &Path, mut meta: Metadata) -> Metadata {
     meta.poster_url = meta
         .poster_url
         .as_deref()
-        .and_then(|url| cache(data_dir, url));
-    // Logo kept as PNG, not transcoded: transparency must survive.
+        .and_then(|url| cache_remote(data_dir, url));
     meta.logo_url = meta
         .logo_url
         .as_deref()
-        .and_then(|url| cache_verbatim(data_dir, url, "png"));
+        .and_then(|url| cache_logo(data_dir, url));
     meta
 }
