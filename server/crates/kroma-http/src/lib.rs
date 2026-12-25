@@ -26,6 +26,7 @@ pub mod egress;
 #[cfg(feature = "testing")]
 pub mod fake;
 mod fetch;
+mod keys;
 pub mod loopback;
 mod multipart;
 mod peer_key;
