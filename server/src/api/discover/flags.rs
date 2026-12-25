@@ -151,7 +151,7 @@ fn flag_seasons(
     d: &discover::DiscoverRawDetail,
     local_id: Option<&str>,
 ) -> anyhow::Result<Vec<DiscoverSeason>> {
-    if d.kind != RequestKind::Show || d.seasons.is_empty() {
+    if d.kind != RequestKind::Show {
         return Ok(Vec::new());
     }
     let per_season = episodes_per_season(conn, local_id)?;

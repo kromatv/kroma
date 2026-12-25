@@ -47,9 +47,33 @@ pub struct Invite {
     pub used: bool,
 }
 
+impl Invite {
+    /// Whether an account can still be made with it at `now`, in epoch seconds.
+    pub fn open_at(&self, now: i64) -> bool {
+        !self.used && self.expires_at > now
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_invitation_is_open_until_it_is_used_or_expires() {
+        let mut invite = Invite {
+            token: "t".into(),
+            permissions: Vec::new(),
+            created_by: None,
+            created_at: "2026-01-01T00:00:00Z".into(),
+            expires_at: 10,
+            used: false,
+        };
+
+        assert!(invite.open_at(9));
+        assert!(!invite.open_at(10));
+        invite.used = true;
+        assert!(!invite.open_at(9));
+    }
 
     #[test]
     fn every_permission_parses_back_from_its_stored_key() {

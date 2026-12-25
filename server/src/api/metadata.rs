@@ -34,12 +34,8 @@ pub async fn item_metadata(
     AskedLocale(reader): AskedLocale,
     Path(id): Path<String>,
 ) -> Result<Response, Response> {
-    visibility::gate(&state, &viewer, Title::Item(&id)).await?;
+    let item = visibility::item_in_scope(&state, &viewer, id).await?;
     let api_key = require_tmdb_key(&state)?;
-
-    let item = query(&state.db, move |pool| db::get_item(&pool, &id))
-        .await?
-        .ok_or_else(|| json_error(StatusCode::NOT_FOUND, "item not found"))?;
 
     // Episodes inherit their show's identity for the lookup. `item` is owned and
     // unused afterwards, so move its strings out rather than cloning.

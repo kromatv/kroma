@@ -112,12 +112,9 @@ async fn record_use(
     let Some((id, mut passkey)) = passkeys.into_iter().find(|(id, _)| *id == used) else {
         return;
     };
-    let is_changed = passkey.update_credential(proof) == Some(true);
-    let advanced = is_changed
-        .then(|| serde_json::to_string(&passkey).ok())
-        .flatten();
+    passkey.update_credential(proof);
     let _ = query(&state.db, move |pool| {
-        db::touch_passkey(&pool, &id, advanced.as_deref())
+        db::touch_passkey(&pool, &id, &serde_json::to_string(&passkey)?)
     })
     .await;
 }

@@ -94,15 +94,12 @@ pub(super) async fn known_title(
         return Ok(());
     };
     let viewer = visibility::viewer_of(state, user.clone()).await?;
-    let known = visibility::item_in_scope(state, &viewer, item_id.clone())
-        .await
-        .is_some();
-    if known {
-        return Ok(());
+    match visibility::item_in_scope(state, &viewer, item_id.clone()).await {
+        Ok(_) => Ok(()),
+        Err(_) => Err(lerr(
+            i18n::user_locale(user),
+            StatusCode::NOT_FOUND,
+            "error.itemNotFound",
+        )),
     }
-    Err(lerr(
-        i18n::user_locale(user),
-        StatusCode::NOT_FOUND,
-        "error.itemNotFound",
-    ))
 }

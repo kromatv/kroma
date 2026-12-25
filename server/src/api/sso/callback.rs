@@ -3,11 +3,12 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Redirect, Response};
 use serde::Deserialize;
 
-use super::{now, sign_in_config, APP_RETURN};
+use super::{sign_in_config, APP_RETURN};
 use crate::api::util::{blocking, query, tell};
 use crate::db;
 use crate::i18n::{self, ReqLocale};
 use crate::model::{Audience, NotificationEvent, NotificationSpec, Permission};
+use crate::services::jobs::now_secs;
 use crate::services::settings::{self, Provider};
 use crate::services::sso::admit::{admit, Identity, Outcome, Waiting};
 use crate::services::sso::flows::{Flow, Intent, ReturnTo};
@@ -36,7 +37,7 @@ pub async fn callback(
     let flow = q
         .state
         .as_deref()
-        .and_then(|sent| state.sso.flows.arrive(sent, now()));
+        .and_then(|sent| state.sso.flows.arrive(sent, now_secs()));
     let Some(flow) = flow else {
         return lapsed(loc);
     };
@@ -102,7 +103,7 @@ async fn identified(
             &asked,
             &flown,
             &code,
-            now(),
+            now_secs(),
         ))
     })
     .await
@@ -115,7 +116,7 @@ async fn decided(
 ) -> Result<Outcome, Response> {
     let (decided_by, intent) = (provider.clone(), flow.intent.clone());
     query(&state.db, move |pool| {
-        let outcome = admit(&pool, &decided_by, identity, &intent, now())?;
+        let outcome = admit(&pool, &decided_by, identity, &intent, now_secs())?;
         if let Outcome::SignedIn {
             user_id,
             created: true,

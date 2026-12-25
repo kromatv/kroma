@@ -1,6 +1,7 @@
 //! A signed-in session, and revoking the ones that are not this device.
 
 use anyhow::Result;
+use kroma_primitives::now_secs;
 use rusqlite::{params, Connection, TransactionBehavior};
 
 use kroma_domain::User;
@@ -55,7 +56,7 @@ fn insert_session(
 ) -> Result<()> {
     conn.execute(
         "DELETE FROM sessions WHERE user_id = ?1 AND expires_at <= ?2",
-        params![user_id, time::OffsetDateTime::now_utc().unix_timestamp()],
+        params![user_id, now_secs()],
     )?;
     let written = conn.execute(
         "INSERT INTO sessions (token,user_id,created_at,expires_at,access_token) \
@@ -96,7 +97,7 @@ pub fn session_user(pool: &Pool, token: &str) -> Result<Option<User>> {
 
 /// [`session_user`], with when the session expires.
 pub fn live_session(pool: &Pool, token: &str) -> Result<Option<LiveSession>> {
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let now = now_secs();
     pool.query_optional(
         "SELECT u.id,u.email,u.username,u.avatar_url,u.created_at,u.permissions,u.language,(u.pin_hash IS NOT NULL),u.audio_language,u.subtitle_language,u.libraries,s.expires_at \
          FROM sessions s JOIN users u ON u.id = s.user_id \

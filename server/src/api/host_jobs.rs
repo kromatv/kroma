@@ -176,12 +176,14 @@ mod tests {
     fn a_key_no_job_could_be_named_is_refused_before_anything_is_leaked() {
         let pool = pool();
 
+        assert_eq!(leak_key_in(&pool, &"a".repeat(MAX_KEY_LEN + 1)), None);
         assert_eq!(leak_key_in(&pool, ""), None);
         assert_eq!(leak_key_in(&pool, "../../../etc/passwd"), None);
         assert_eq!(leak_key_in(&pool, "acquisition import"), None);
         assert_eq!(leak_key_in(&pool, &"k".repeat(MAX_KEY_LEN + 1)), None);
 
         assert!(pool.lock().unwrap().is_empty());
+        assert!(leak_key_in(&pool, &"a".repeat(MAX_KEY_LEN)).is_some());
     }
 
     #[test]

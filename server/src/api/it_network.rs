@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use crate::api::test_support::{module_answering, raw, test_app};
 use crate::model::Permission;
+use crate::services::network::{FlowReport, FlowRoute};
 use crate::services::relay::Signed;
 
 const READS: [&str; 9] = [
@@ -265,26 +266,28 @@ async fn a_cf_ray_from_an_untrusted_peer_says_nothing_about_a_tunnel() {
     assert_eq!(body["rows"][0]["via"], json!("lan"));
 }
 
+fn flow_to(host: &str, purpose: &str) -> FlowReport {
+    FlowReport {
+        purpose: purpose.to_string(),
+        method: "GET".to_string(),
+        host: host.to_string(),
+        port: 443,
+        route: FlowRoute::Direct,
+        status: Some(200),
+        bytes_in: 0,
+        bytes_out: 0,
+        duration_ms: 0,
+        error: None,
+        rule: None,
+    }
+}
+
 #[tokio::test]
 async fn the_flows_route_pages_through_the_journal_and_counts_every_match() {
     let t = test_app();
     for n in 0..3 {
-        t.state.network.record(
-            "core",
-            crate::services::network::FlowReport {
-                purpose: "it-network-paged".to_string(),
-                method: "GET".to_string(),
-                host: format!("host-{n}.example"),
-                port: 443,
-                route: crate::services::network::FlowRoute::Direct,
-                status: Some(200),
-                bytes_in: 0,
-                bytes_out: 0,
-                duration_ms: 0,
-                error: None,
-                rule: None,
-            },
-        );
+        let flow = flow_to(&format!("host-{n}.example"), "it-network-paged");
+        t.state.network.record("core", flow);
     }
 
     let uri = "/api/admin/network/flows?purpose=it-network-paged&limit=1&offset=1";
@@ -294,6 +297,31 @@ async fn the_flows_route_pages_through_the_journal_and_counts_every_match() {
     assert_eq!(body["total"], json!(3));
     assert_eq!(body["flows"].as_array().unwrap().len(), 1);
     assert_eq!(body["flows"][0]["host"], json!("host-1.example"));
+}
+
+#[tokio::test]
+async fn the_flows_route_keeps_what_every_filter_names_and_reads_a_blank_one_as_none() {
+    let t = test_app();
+    for (caller, purpose) in [
+        ("core", "it-filters"),
+        ("tv.x.app", "it-filters"),
+        ("core", "it-other"),
+    ] {
+        let flow = flow_to("Host.example", purpose);
+        t.state.network.record(caller, flow);
+    }
+    let owner = t.owner();
+    let found = async |query: &str| {
+        let uri = format!("/api/admin/network/flows?{query}");
+        owner.get(&uri).await.1["total"].clone()
+    };
+
+    assert_eq!(
+        found("caller=core&purpose=it-filters&host=%20Host.example").await,
+        1
+    );
+    assert_eq!(found("caller=tv.x.app&purpose=&host=").await, 1);
+    assert_eq!(found("caller=&purpose=it-filters&host=%20").await, 2);
 }
 
 #[tokio::test]
@@ -352,6 +380,24 @@ async fn the_middleware_order_an_admin_sets_is_the_one_read_back() {
               "skipped": 0, "lastSkip": null },
         ])
     );
+}
+
+#[tokio::test]
+async fn an_order_places_at_most_sixty_four_middlewares() {
+    let t = test_app();
+    let owner = t.owner();
+    let written = async |places: usize| {
+        let order = vec![json!({ "module": "tv.example.router", "required": false }); places];
+        let body = json!({ "middleware": order });
+        owner.put("/api/admin/network/middleware", body).await
+    };
+
+    let (sixty_four, _) = written(64).await;
+    let (more, refusal) = written(65).await;
+
+    assert_eq!(sixty_four, StatusCode::NO_CONTENT);
+    assert_eq!(more, StatusCode::BAD_REQUEST);
+    assert_eq!(refusal["code"], json!("too_many"));
 }
 
 #[tokio::test]

@@ -4,6 +4,8 @@
 //! trait the home does not count yet, then how much of what For You actually
 //! showed was played.
 
+use kroma_primitives::now_secs;
+
 use super::prelude::*;
 use crate::db;
 use crate::services::reco::evaluate::{Replay, Uptake};
@@ -23,7 +25,7 @@ pub(super) const SPEC: Builtin = Builtin {
 pub(super) fn run(ctx: &JobContext) -> Result<()> {
     let state = &ctx.state;
     let events = db::viewing_events(&state.db, played_percent(&state.settings))?;
-    let now = crate::services::jobs::now_ms().div_euclid(1000);
+    let now = now_secs();
     let since = now - DAYS * 86_400;
     let targets = replay::targets(&events, since);
     if targets.is_empty() {

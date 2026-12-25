@@ -1,13 +1,11 @@
 //! The chapters the player's progress bar draws.
 
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
 use serde::Serialize;
 
-use crate::api::error::json_error;
 use crate::api::util::blocking;
 use crate::api::visibility::{self, AuthViewer, Title};
 use crate::model::Chapter;
@@ -35,6 +33,6 @@ pub async fn list_chapters(
     let pool = state.db.clone();
     let chapters = blocking(move || chapters::for_item(&pool, &id))
         .await?
-        .ok_or_else(|| json_error(StatusCode::NOT_FOUND, "item not found"))?;
+        .ok_or_else(visibility::out_of_scope)?;
     Ok(Json(Chapters { chapters }).into_response())
 }

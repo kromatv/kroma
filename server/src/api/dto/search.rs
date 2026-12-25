@@ -202,6 +202,15 @@ mod tests {
     }
 
     #[test]
+    fn a_title_no_provider_knows_is_never_another_s_copy() {
+        let hits = vec![movie("one", 0), movie("two", 0)];
+
+        let listed = one_per_title(hits);
+
+        assert_eq!(ids(&listed), ["one", "two"]);
+    }
+
+    #[test]
     fn a_film_and_a_show_sharing_a_provider_id_are_two_titles() {
         let hits = vec![movie("film", 42), show("serie", 42, 3)];
 

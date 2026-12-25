@@ -31,6 +31,7 @@ use crate::boot::wiring::{services_answering, wiring};
 use crate::config::Config;
 use crate::db;
 use crate::model::{LibraryScope, Permission, User};
+use crate::services::jobs::now_secs;
 use crate::services::settings::{self, LibraryDef, Settings};
 use crate::state::{AppState, SharedState};
 
@@ -433,11 +434,7 @@ pub fn media_ticket_for(state: &SharedState, session_token: &str) -> String {
     let device = db::session_device_id(&state.db, session_token)
         .expect("read session device")
         .expect("a session minted from an access token");
-    crate::services::media_ticket::mint(
-        &state.media_ticket_key,
-        &device,
-        time::OffsetDateTime::now_utc().unix_timestamp(),
-    )
+    crate::services::media_ticket::mint(&state.media_ticket_key, &device, now_secs())
 }
 
 /// Mint a bare access token (no session) with the given `pin_verified` flag,

@@ -1,6 +1,7 @@
 //! Credential resets: the token + code an admin mints for a locked-out user.
 
 use anyhow::Result;
+use kroma_primitives::now_secs;
 use rusqlite::{params, Row};
 
 use crate::{now_or_blank, Pool};
@@ -16,6 +17,12 @@ pub struct CredentialReset {
     pub created_at: String,
     pub expires_at: i64,
     pub used_at: Option<String>,
+}
+
+impl CredentialReset {
+    pub fn open_at(&self, now: i64) -> bool {
+        self.used_at.is_none() && self.expires_at > now
+    }
 }
 
 fn row_to_reset(r: &Row) -> rusqlite::Result<CredentialReset> {
@@ -85,7 +92,7 @@ pub fn get_reset(pool: &Pool, token: &str) -> Result<Option<CredentialReset>> {
 /// Atomically consume a valid (unused, unexpired, unlocked) reset → its user id.
 /// `None` if the token is unknown / used / expired / locked.
 pub fn consume_reset(pool: &Pool, token: &str) -> Result<Option<String>> {
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let now = now_secs();
     pool.optional_value(
         "UPDATE credential_resets SET used_at = ?2 \
          WHERE token = ?1 AND used_at IS NULL AND expires_at > ?3 AND attempts < ?4 \
@@ -121,11 +128,12 @@ mod tests {
         assert_eq!(got.token, "tok1");
         assert_eq!(got.user_id, user.id);
         assert_eq!(got.attempts, 0);
-        assert!(got.used_at.is_none());
+        assert!(got.open_at(FUTURE - 1));
+        assert!(!got.open_at(FUTURE));
 
         let uid = consume_reset(&p, "tok1").unwrap().unwrap();
         assert_eq!(uid, user.id);
-        assert!(get_reset(&p, "tok1").unwrap().unwrap().used_at.is_some());
+        assert!(!get_reset(&p, "tok1").unwrap().unwrap().open_at(0));
         assert!(consume_reset(&p, "tok1").unwrap().is_none());
     }
 

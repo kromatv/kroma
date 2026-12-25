@@ -1,4 +1,3 @@
-use axum::http::StatusCode;
 use axum::response::Response;
 use kroma_media::ffmpeg_gate::Footprint;
 use kroma_media::hls::Pipeline;
@@ -8,11 +7,9 @@ use kroma_media::subtitles::is_text_codec;
 use super::audio_args::{download_audio_args, kept_tracks};
 use super::small;
 use super::{DownloadQuery, Size};
-use crate::api::error::json_error;
 use crate::api::stream::external_subtitles::every_beside;
-use crate::api::util::query;
-use crate::api::visibility::{self, Title, Viewer};
-use crate::db;
+use crate::api::stream::media_file::mounted_file;
+use crate::api::visibility::{item_in_scope, Viewer};
 use crate::model::MediaItem;
 use crate::state::SharedState;
 
@@ -26,26 +23,9 @@ pub(super) async fn downloadable(
     viewer: &Viewer,
     id: String,
 ) -> Result<Downloadable, Response> {
-    visibility::gate(state, viewer, Title::Item(&id)).await?;
-    let item = query(&state.db, move |pool| db::get_item(&pool, &id))
-        .await?
-        .ok_or_else(|| json_error(StatusCode::NOT_FOUND, "item not found"))?;
-    let input = item
-        .abs_path
-        .clone()
-        .ok_or_else(|| json_error(StatusCode::NOT_FOUND, "no file for item"))?;
-    if !media_file_on_disk(&input).await {
-        return Err(json_error(
-            StatusCode::NOT_FOUND,
-            "media file unavailable (mount offline?)",
-        ));
-    }
+    let item = item_in_scope(state, viewer, id).await?;
+    let input = mounted_file(&item).await?.to_string();
     Ok(Downloadable { item, input })
-}
-
-#[tracing::instrument(level = "trace", skip_all)]
-async fn media_file_on_disk(input: &str) -> bool {
-    tokio::fs::try_exists(input).await.unwrap_or(false)
 }
 
 pub(super) async fn recipe_of(

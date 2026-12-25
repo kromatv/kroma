@@ -3,6 +3,7 @@
 //! (ACCT-94 to ACCT-100).
 
 use anyhow::Result;
+use kroma_primitives::now_secs;
 use rusqlite::{params, Connection, TransactionBehavior};
 
 use kroma_domain::{LibraryScope, Permission, User};
@@ -136,7 +137,7 @@ pub struct Invitee {
 /// `None` for an invitation that creates an account, and for one that is
 /// unknown, used or expired.
 pub fn invitee(pool: &Pool, token: &str) -> Result<Option<Invitee>> {
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let now = now_secs();
     pool.query_optional(
         "SELECT u.id,u.username,u.email FROM invites i JOIN users u ON u.id = i.user_id \
          WHERE i.token = ?1 AND i.used_at IS NULL AND i.expires_at > ?2 AND u.waiting = 1",
@@ -204,11 +205,7 @@ fn spend(conn: &Connection, token: &str) -> rusqlite::Result<Option<String>> {
         "UPDATE invites SET used_at = ?2 \
          WHERE token = ?1 AND used_at IS NULL AND expires_at > ?3 AND user_id IS NOT NULL \
          RETURNING user_id",
-        params![
-            token,
-            now_or_blank(),
-            time::OffsetDateTime::now_utc().unix_timestamp()
-        ],
+        params![token, now_or_blank(), now_secs()],
     )
 }
 

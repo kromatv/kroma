@@ -96,3 +96,62 @@ async fn another_account_cannot_end_a_viewing_it_does_not_own() {
         .collect();
     assert_eq!(topics, [json!("viewing.started")]);
 }
+
+#[tokio::test]
+async fn a_player_that_counts_below_zero_is_at_the_start_of_its_title() {
+    let t = test_app();
+    let item = demo_item_id("The Matrix");
+    let mut rx = t.state.events.subscribe();
+
+    beat(
+        &t,
+        json!({ "sessionId": "s1", "itemId": item, "positionMs": -5 }),
+    )
+    .await;
+    let (_, admin) = t.owner().get("/api/admin/sessions").await;
+    stop(&t, "s1").await;
+
+    let heard = viewings_heard(&mut rx);
+    assert_eq!(admin["sessions"][0]["positionMs"], 0);
+    assert_eq!(heard[0]["positionMs"], 0);
+    assert_eq!(heard[1]["positionMs"], 0);
+}
+
+#[tokio::test]
+async fn an_account_that_plays_is_an_account_seen() {
+    let t = test_app();
+    let seen = || {
+        let last = "SELECT last_seen FROM users WHERE id = ?1";
+        t.state
+            .db
+            .value::<Option<String>>(last, [&t.user_id])
+            .unwrap()
+    };
+    let before = seen();
+
+    beat(
+        &t,
+        json!({ "sessionId": "s1", "itemId": demo_item_id("The Matrix"), "positionMs": 0 }),
+    )
+    .await;
+
+    assert_eq!(before, None);
+    assert!(seen().is_some());
+}
+
+#[tokio::test]
+async fn the_dashboard_is_told_of_the_first_beat_as_a_start_and_of_the_next_as_a_change() {
+    let t = test_app();
+    let at = |position| json!({ "sessionId": "s1", "itemId": demo_item_id("The Matrix"), "positionMs": position });
+    let mut rx = t.state.events.subscribe();
+
+    beat(&t, at(0)).await;
+    beat(&t, at(10_000)).await;
+
+    let told: Vec<Value> = std::iter::from_fn(|| rx.try_recv().ok())
+        .filter_map(|envelope| serde_json::from_str(envelope.payload_for(&t.user_id)?).ok())
+        .map(|event: Value| event["type"].clone())
+        .filter(|topic| topic.as_str().unwrap().starts_with("playback."))
+        .collect();
+    assert_eq!(told, ["playback.started", "playback.updated"]);
+}

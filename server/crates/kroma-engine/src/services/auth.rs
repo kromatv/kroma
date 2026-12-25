@@ -6,6 +6,7 @@
 
 use std::sync::{Condvar, LazyLock, Mutex, PoisonError};
 
+use kroma_primitives::now_secs;
 use sha2::{Digest, Sha256};
 
 // OWASP's current recommendation for PBKDF2-HMAC-SHA256 in release builds;
@@ -28,7 +29,7 @@ const INVITE_TTL_DAYS_DEFAULT: i64 = 7;
 /// between one day and a year, or after a week when none is given.
 pub fn invitation_expiry(days: Option<i64>) -> i64 {
     let days = days.unwrap_or(INVITE_TTL_DAYS_DEFAULT).clamp(1, 365);
-    time::OffsetDateTime::now_utc().unix_timestamp() + days * 24 * 3600
+    now_secs() + days * 24 * 3600
 }
 
 // HMAC-SHA256 (RFC 2104) over `msg` keyed by `key`.

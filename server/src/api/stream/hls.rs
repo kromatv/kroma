@@ -16,6 +16,7 @@ use crate::api::visibility::{self, Title};
 use crate::state::SharedState;
 
 use super::hls_wanted::HlsWanted;
+use super::media_file::mounted_file;
 use super::{byte_sink, native_subtitles};
 
 const MASTER: &str = "index.m3u8";
@@ -34,8 +35,8 @@ pub async fn hls_master(
     if wanted.is_elsewhere() {
         return Ok(redirect(&wanted, MASTER));
     }
-    let file = wanted.mounted_file().await?;
-    let (program, over, sink) = (wanted.program(), wanted.over(&file), wanted.sink.clone());
+    let file = mounted_file(&wanted.item).await?;
+    let (program, over, sink) = (wanted.program(), wanted.over(file), wanted.sink.clone());
     let Wanted {
         input,
         session,
@@ -66,10 +67,10 @@ pub async fn hls_parts(
     if wanted.is_elsewhere() {
         return Ok(redirect(&wanted, PARTS));
     }
-    let file = wanted.mounted_file().await?;
+    let file = mounted_file(&wanted.item).await?;
     wanted
         .program()
-        .parts(&state.hls, &wanted.over(&file), wanted.sink.clone())
+        .parts(&state.hls, &wanted.over(file), wanted.sink.clone())
         .await
         .map_err(refused)
 }
@@ -83,9 +84,9 @@ pub async fn hls_beginning(
     State(state): State<SharedState>,
     wanted: HlsWanted,
 ) -> Result<Response, Response> {
-    let file = wanted.mounted_file().await?;
+    let file = mounted_file(&wanted.item).await?;
     let opening = Opening {
-        wanted: wanted.over(&file),
+        wanted: wanted.over(file),
         address: &path_of(&wanted, PARTS),
         ahead: wanted.query.ahead,
     };

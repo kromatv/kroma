@@ -169,16 +169,15 @@ async fn switching_episodes_of_an_unmonitored_show_is_refused() {
 async fn a_bulk_change_is_bounded() {
     let t = test_app();
     let token = admin(&t);
-    let titles: Vec<serde_json::Value> = (0..501)
-        .map(|n| json!({ "kind": "movie", "tmdbId": n }))
-        .collect();
+    let manager = t.signed_in(&token);
+    let changed = async |count: usize| {
+        let titles = vec![json!({ "kind": "movie", "tmdbId": 1 }); count];
+        let uri = "/api/monitoring/bulk";
+        manager.post(uri, json!({ "titles": titles })).await.0
+    };
 
-    let (status, _) = t
-        .signed_in(&token)
-        .post("/api/monitoring/bulk", json!({ "titles": titles }))
-        .await;
-
-    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(changed(500).await, StatusCode::OK);
+    assert_eq!(changed(501).await, StatusCode::BAD_REQUEST);
 }
 
 #[tokio::test]

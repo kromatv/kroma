@@ -36,7 +36,7 @@ pub async fn history(
     })
     .await?;
 
-    let now = super::now_unix();
+    let now = crate::services::jobs::now_secs();
     let start = floor.unwrap_or_else(|| rows.first().map(|r| r.ended_at).unwrap_or(now));
     Ok(Json(chart(&rows, start, now)).into_response())
 }

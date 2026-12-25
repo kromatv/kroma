@@ -4,6 +4,7 @@
 //! SQLite reads), and the first viewer paid for all of it.
 //! The phrases a home ranks titles against are embedded ahead of it too.
 
+use kroma_primitives::now_secs;
 use tokio::task::JoinHandle;
 
 use crate::db;
@@ -59,7 +60,7 @@ fn warm_bands(state: &SharedState, user_id: &str, locale: &str) {
 /// Every viewer seen in the last two days, and the one seen last however long
 /// ago, once for each locale their devices ask in, the latest first.
 pub fn recent_viewers(state: &SharedState) -> Vec<(String, &'static str)> {
-    let since = kroma_primitives::iso8601_of_secs(now_ms().div_euclid(1000) - RECENT_FOR_SECS);
+    let since = kroma_primitives::iso8601_of_secs(now_secs() - RECENT_FOR_SECS);
     let viewers = db::recent_viewers(&state.db, &since).unwrap_or_else(|e| {
         tracing::warn!(target: "sections", "the viewers seen last could not be read: {e:#}");
         Vec::new()

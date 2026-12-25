@@ -1,3 +1,5 @@
+use kroma_primitives::now_secs;
+
 use super::*;
 
 const DARK_1: &str = "shows/Dark/Season 01/Dark S01E01.mkv";
@@ -49,10 +51,6 @@ fn continue_watching(world: &World) -> Vec<(String, i64)> {
     .into_iter()
     .map(|resumable| (resumable.item.id, resumable.position_ms))
     .collect()
-}
-
-fn now_secs() -> i64 {
-    crate::services::jobs::now_ms() / 1000
 }
 
 #[test]

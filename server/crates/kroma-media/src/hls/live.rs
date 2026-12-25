@@ -11,6 +11,7 @@
 
 use std::path::Path;
 
+use kroma_primitives::now_secs;
 use serde::Serialize;
 
 use super::hwaccel::Pipeline;
@@ -53,7 +54,7 @@ impl Plan {
             source,
             pid,
             anchor_secs,
-            started_at: time::OffsetDateTime::now_utc().unix_timestamp(),
+            started_at: now_secs(),
         }
     }
 

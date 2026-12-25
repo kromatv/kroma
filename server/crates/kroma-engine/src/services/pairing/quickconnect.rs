@@ -10,11 +10,12 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
+use kroma_primitives::now_secs;
+
 use super::grants::{Filed, Granted, Grants, Orphaned, PollState, ScopedInsert};
 use super::handoff::network_of;
 use crate::model::User;
 use crate::services::auth::random_u32;
-use time::OffsetDateTime;
 
 pub const CODE_TTL_SECS: i64 = 300;
 const CODE_DIGITS: u32 = 4;
@@ -97,7 +98,7 @@ impl QuickConnectInner {
     /// Whether `user_id` may try another code now, i.e. has not burned through
     /// [`MAX_WRONG_PER_USER`] wrong guesses inside the window.
     pub fn may_try(&self, user_id: &str) -> bool {
-        let now = OffsetDateTime::now_utc().unix_timestamp();
+        let now = now_secs();
         let map = self.wrong.lock().unwrap();
         match map.get(user_id) {
             Some(w) if now - w.first < WRONG_WINDOW_SECS => w.count < MAX_WRONG_PER_USER,
@@ -107,7 +108,7 @@ impl QuickConnectInner {
 
     /// Record a wrong guess by `user_id`, starting or extending its window.
     pub fn record_wrong(&self, user_id: &str) {
-        let now = OffsetDateTime::now_utc().unix_timestamp();
+        let now = now_secs();
         let mut map = self.wrong.lock().unwrap();
         map.retain(|_, w| now - w.first < WRONG_WINDOW_SECS);
         let w = map.entry(user_id.to_string()).or_insert(WrongStreak {

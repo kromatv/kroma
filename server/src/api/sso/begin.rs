@@ -7,12 +7,13 @@ use axum::Json;
 use serde::Deserialize;
 use serde_json::json;
 
-use super::{accepted_origin, now, request_origin, sign_in_config, CALLBACK_PATH};
+use super::{accepted_origin, request_origin, sign_in_config, CALLBACK_PATH};
 use crate::api::dto::FlowStarted;
 use crate::api::error::lerr;
 use crate::api::accounts::AuthMember;
 use crate::api::util::{blocking, client_ip};
 use crate::i18n::{self, ReqLocale};
+use crate::services::jobs::now_secs;
 use crate::services::settings::Provider;
 use crate::services::sso::discovery::{DiscoveryError, Metadata};
 use crate::services::sso::flows::{Intent, NewFlow, ReturnTo, Started, FLOW_TTL_SECS};
@@ -155,7 +156,7 @@ impl Starter<'_> {
 
     fn open(&self, state: &SharedState, new: NewFlow) -> Result<Started, Response> {
         let address = client_ip(self.headers, self.addr, &state.config.trusted_proxies);
-        let opened = state.sso.flows.start(new, &address, now());
+        let opened = state.sso.flows.start(new, &address, now_secs());
         opened.ok_or_else(|| self.refused(StatusCode::TOO_MANY_REQUESTS, "sso.tooManyFlows"))
     }
 
@@ -196,9 +197,9 @@ async fn read_provider(
     let (state, issuer, afresh) = (state.clone(), provider.issuer.clone(), is_test(intent));
     blocking(move || {
         let read = if afresh {
-            state.sso.directory.read(&issuer, now())
+            state.sso.directory.read(&issuer, now_secs())
         } else {
-            state.sso.directory.lookup(&issuer, now())
+            state.sso.directory.lookup(&issuer, now_secs())
         };
         Ok(read.map(|(metadata, _)| metadata))
     })

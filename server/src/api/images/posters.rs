@@ -6,6 +6,7 @@ use axum::response::Response;
 use crate::api::error::json_error;
 use crate::api::poster::render_poster;
 use crate::api::util::query;
+use crate::api::visibility;
 use crate::db;
 use crate::db::metadata_core::{ITEM, SHOW};
 use crate::i18n::ContentLocale;
@@ -58,7 +59,7 @@ pub(super) async fn localized_item(
         Ok(Some(item))
     })
     .await?
-    .ok_or_else(|| json_error(StatusCode::NOT_FOUND, "item not found"))
+    .ok_or_else(visibility::out_of_scope)
 }
 
 async fn show_art(

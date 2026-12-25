@@ -12,8 +12,8 @@ use std::sync::LazyLock;
 use fontdue::Font;
 use jpeg_encoder::{ColorType, Encoder};
 use tiny_skia::{
-    Color, FillRule, GradientStop, LinearGradient, Paint, PathBuilder, Pixmap, PixmapPaint, Point,
-    PremultipliedColorU8, Rect, SpreadMode, Transform,
+    Color, GradientStop, LineCap, LinearGradient, Paint, PathBuilder, Pixmap, PixmapPaint, Point,
+    PremultipliedColorU8, Rect, SpreadMode, Stroke, Transform,
 };
 
 const W: u32 = 640;
@@ -85,45 +85,57 @@ fn drawn(card: &Card) -> Option<Pixmap> {
     Some(pm)
 }
 
-fn fill_vgradient(pm: &mut Pixmap, y0: f32, y1: f32, top: Color, bottom: Color) {
-    if let Some(shader) = LinearGradient::new(
-        Point::from_xy(0.0, y0),
-        Point::from_xy(0.0, y1),
-        vec![GradientStop::new(0.0, top), GradientStop::new(1.0, bottom)],
+// Black over the art between two heights, as dark as `alpha` says at either end.
+fn shade(pm: &mut Pixmap, (top, bottom): (f32, f32), (at_top, at_bottom): (u8, u8)) {
+    let black = |at, alpha| GradientStop::new(at, Color::from_rgba8(0, 0, 0, alpha));
+    let Some(shader) = LinearGradient::new(
+        Point::from_xy(0.0, top),
+        Point::from_xy(0.0, bottom),
+        vec![black(0.0, at_top), black(1.0, at_bottom)],
         SpreadMode::Pad,
         Transform::identity(),
-    ) {
-        let paint = Paint {
-            shader,
-            ..Default::default()
-        };
-        pm.fill_rect(
-            Rect::from_xywh(0.0, 0.0, pm.width() as f32, pm.height() as f32).unwrap(),
-            &paint,
-            Transform::identity(),
-            None,
-        );
+    ) else {
+        return;
+    };
+    let paint = Paint {
+        shader,
+        ..Default::default()
+    };
+    fill(
+        pm,
+        (0.0, 0.0, pm.width() as f32, pm.height() as f32),
+        &paint,
+    );
+}
+
+fn fill(pm: &mut Pixmap, (x, y, w, h): (f32, f32, f32, f32), paint: &Paint) {
+    if let Some(area) = Rect::from_xywh(x, y, w, h) {
+        pm.fill_rect(area, paint, Transform::identity(), None);
     }
 }
 
 fn paint_scrims(pm: &mut Pixmap) {
     let h = pm.height() as f32;
     // Bottom scrim so the title logo stays legible over bright art.
-    fill_vgradient(
-        pm,
-        h * 0.4,
-        h,
-        Color::from_rgba8(0, 0, 0, 0),
-        Color::from_rgba8(0, 0, 0, 225),
-    );
+    shade(pm, (h * 0.4, h), (0, 225));
     // Soft top scrim so the badge stays legible over bright art.
-    fill_vgradient(
-        pm,
-        0.0,
-        h * 0.32,
-        Color::from_rgba8(0, 0, 0, 150),
-        Color::from_rgba8(0, 0, 0, 0),
-    );
+    shade(pm, (0.0, h * 0.32), (150, 0));
+}
+
+fn paint_pill(pm: &mut Pixmap, (x, y, w, h): (f32, f32, f32, f32)) {
+    let mut middle = PathBuilder::new();
+    middle.move_to(x + h / 2.0, y + h / 2.0);
+    middle.line_to(x + w - h / 2.0, y + h / 2.0);
+    if let Some(middle) = middle.finish() {
+        let pill = Stroke {
+            width: h,
+            line_cap: LineCap::Round,
+            ..Default::default()
+        };
+        let mut paint = Paint::default();
+        paint.set_color_rgba8(8, 8, 10, 200);
+        pm.stroke_path(&middle, &paint, &pill, Transform::identity(), None);
+    }
 }
 
 fn paint_badge(pm: &mut Pixmap, text: &str, s: f32) {
@@ -135,12 +147,7 @@ fn paint_badge(pm: &mut Pixmap, text: &str, s: f32) {
     let bh = BADGE_H * s;
     let (x, y) = (MARGIN * s, MARGIN * s);
 
-    if let Some(pill) = rounded_rect(x, y, bw, bh, bh / 2.0) {
-        let mut bg = Paint::default();
-        bg.set_color_rgba8(8, 8, 10, 200);
-        bg.anti_alias = true;
-        pm.fill_path(&pill, &bg, FillRule::Winding, Transform::identity(), None);
-    }
+    paint_pill(pm, (x, y, bw, bh));
     // Vertically centre the text in the pill (baseline ≈ top + pad + cap height).
     draw_text(
         pm,
@@ -157,41 +164,13 @@ fn paint_badge(pm: &mut Pixmap, text: &str, s: f32) {
 }
 
 fn paint_progress(pm: &mut Pixmap, frac: f32, s: f32) {
-    let (w, y) = (pm.width() as f32, pm.height() as f32 - 10.0 * s);
-    let (x0, x1) = (MARGIN * s, w - MARGIN * s);
-    let mut tp = Paint::default();
-    tp.set_color_rgba8(255, 255, 255, 70);
-    pm.fill_rect(
-        Rect::from_xywh(x0, y, x1 - x0, 4.0 * s).unwrap(),
-        &tp,
-        Transform::identity(),
-        None,
-    );
-    if frac > 0.0 {
-        let mut fp = Paint::default();
-        fp.set_color_rgba8(ACCENT.0, ACCENT.1, ACCENT.2, 255);
-        pm.fill_rect(
-            Rect::from_xywh(x0, y, (x1 - x0) * frac, 4.0 * s).unwrap(),
-            &fp,
-            Transform::identity(),
-            None,
-        );
-    }
-}
-
-fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<tiny_skia::Path> {
-    let mut pb = PathBuilder::new();
-    pb.move_to(x + r, y);
-    pb.line_to(x + w - r, y);
-    pb.quad_to(x + w, y, x + w, y + r);
-    pb.line_to(x + w, y + h - r);
-    pb.quad_to(x + w, y + h, x + w - r, y + h);
-    pb.line_to(x + r, y + h);
-    pb.quad_to(x, y + h, x, y + h - r);
-    pb.line_to(x, y + r);
-    pb.quad_to(x, y, x + r, y);
-    pb.close();
-    pb.finish()
+    let (x, y) = (MARGIN * s, pm.height() as f32 - 10.0 * s);
+    let whole = pm.width() as f32 - 2.0 * x;
+    let mut paint = Paint::default();
+    paint.set_color_rgba8(255, 255, 255, 70);
+    fill(pm, (x, y, whole, 4.0 * s), &paint);
+    paint.set_color_rgba8(ACCENT.0, ACCENT.1, ACCENT.2, 255);
+    fill(pm, (x, y, whole * frac, 4.0 * s), &paint);
 }
 
 #[derive(Clone, Copy)]
@@ -223,9 +202,6 @@ fn blit_glyph(
     pen: f32,
     baseline: f32,
 ) {
-    if m.width == 0 || m.height == 0 {
-        return;
-    }
     let Some(mut glyph) = Pixmap::new(m.width as u32, m.height as u32) else {
         return;
     };
@@ -259,11 +235,11 @@ fn text_width(font: &Font, text: &str, size: f32, tracking: f32) -> f32 {
 }
 
 fn encode_jpeg(pm: &Pixmap) -> Vec<u8> {
-    let data = pm.data();
-    let mut rgb = Vec::with_capacity((pm.width() * pm.height() * 3) as usize);
-    for px in data.as_chunks::<4>().0 {
-        rgb.extend_from_slice(&px[..3]);
-    }
+    let rgb: Vec<u8> = pm
+        .pixels()
+        .iter()
+        .flat_map(|px| [px.red(), px.green(), px.blue()])
+        .collect();
     let mut out = Vec::new();
     Encoder::new(&mut out, 82)
         .encode(&rgb, pm.width() as u16, pm.height() as u16, ColorType::Rgb)

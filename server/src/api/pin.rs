@@ -20,6 +20,7 @@ use crate::api::util::{query, Answer};
 use crate::db;
 use crate::i18n::ReqLocale;
 use crate::services::auth;
+use crate::services::jobs::now_secs;
 use crate::state::SharedState;
 use axum::routing::{patch, post};
 use axum::Router;
@@ -50,10 +51,6 @@ fn is_valid_pin(pin: &str) -> bool {
 const PIN_MAX_FAILS: i64 = 5;
 const PIN_COOLDOWN_SECS: i64 = 30;
 
-fn now_secs() -> i64 {
-    time::OffsetDateTime::now_utc().unix_timestamp()
-}
-
 /// Seconds left on the account's cooldown, read from the row the guesses are
 /// counted in rather than from this process's memory.
 pub(crate) async fn lock_remaining(
@@ -62,8 +59,11 @@ pub(crate) async fn lock_remaining(
 ) -> Result<Option<i64>, Response> {
     let uid = uid.to_string();
     let recorded = query(&state.db, move |pool| db::pin_attempts(&pool, &uid)).await?;
-    let rem = recorded.locked_until - now_secs();
-    Ok((rem > 0).then_some(rem))
+    Ok(left_of(recorded.locked_until, now_secs()))
+}
+
+fn left_of(locked_until: i64, now: i64) -> Option<i64> {
+    (locked_until > now).then(|| locked_until - now)
 }
 
 /// How one guess at a PIN or a password under the cooldown came out.
@@ -114,10 +114,7 @@ pub(crate) async fn guess(
         reset(state, uid).await;
         return Ok(Verdict::Right);
     }
-    match reserved.locked_until - rule.now {
-        secs if secs > 0 => Ok(Verdict::Locked(secs)),
-        _ => Ok(Verdict::Wrong),
-    }
+    Ok(left_of(reserved.locked_until, rule.now).map_or(Verdict::Wrong, Verdict::Locked))
 }
 
 pub(crate) async fn reset(state: &SharedState, uid: &str) {
@@ -265,4 +262,15 @@ pub async fn delete_pin(
     }
     user.has_pin = false;
     Ok(Json(json!({ "user": user })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_cooldown_is_over_the_second_it_ends() {
+        assert_eq!(left_of(11, 10), Some(1));
+        assert_eq!(left_of(10, 10), None);
+    }
 }

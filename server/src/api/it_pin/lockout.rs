@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use crate::api::test_support::{TestApp, seed_access_token, seed_session, send, test_app};
 use crate::model::Permission;
+use crate::services::jobs::now_secs;
 
 const PIN: &str = "1234";
 const WRONG: &str = "0000";
@@ -40,7 +41,7 @@ async fn exchange(t: &TestApp, access: &str, pin: &str) -> (StatusCode, Value) {
 
 // As a process that has since exited leaves it.
 fn lockout_on_record(t: &TestApp, uid: &str, fails: i64, secs: i64) {
-    let until = time::OffsetDateTime::now_utc().unix_timestamp() + secs;
+    let until = now_secs() + secs;
     t.state
         .db
         .get()
@@ -109,10 +110,7 @@ async fn the_guesses_behind_a_cooldown_are_on_record_rather_than_in_memory() {
 
     let recorded = crate::db::pin_attempts(&t.state.db, &uid).expect("the record");
     assert_eq!(recorded.fails, 5);
-    assert!(
-        recorded.locked_until > time::OffsetDateTime::now_utc().unix_timestamp(),
-        "{recorded:?}"
-    );
+    assert!(recorded.locked_until > now_secs(), "{recorded:?}");
 }
 
 #[tokio::test]

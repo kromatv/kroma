@@ -9,11 +9,12 @@ use crate::db;
 use crate::db::imports::{Merged, NewImport, NewPlay, Place};
 use crate::model::PlayRecord;
 use crate::model::imports::{Origin, Selection};
+use crate::services::jobs::now_secs;
 
 const TWO_HOURS_MS: i64 = 7_200_000;
 
 fn an_hour_ago() -> i64 {
-    time::OffsetDateTime::now_utc().unix_timestamp() - 3600
+    now_secs() - 3600
 }
 
 fn a_film_that_runs_two_hours(t: &TestApp) -> String {

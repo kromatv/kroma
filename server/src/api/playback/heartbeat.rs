@@ -53,11 +53,10 @@ pub async fn ping(
     AuthViewer(viewer): AuthViewer,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
-    Json(body): Json<PingBody>,
-) -> Response {
-    if let Err(resp) = admitted(&state, &viewer, &body).await {
-        return resp;
-    }
+    Json(mut body): Json<PingBody>,
+) -> Result<StatusCode, Response> {
+    body.position_ms = body.position_ms.max(0);
+    admitted(&state, &viewer, &body).await?;
 
     let ip = client_ip(&headers, &addr, &state.config.trusted_proxies);
     let network = playback::classify_network(&ip, &settings::local_networks(&state.settings));
@@ -77,14 +76,14 @@ pub async fn ping(
     // A session another account owns answers 204, as `/playback/stop` does: the
     // endpoint must not double as a way to discover which sessions exist.
     if beat == Beat::Refused {
-        return StatusCode::NO_CONTENT.into_response();
+        return Ok(StatusCode::NO_CONTENT);
     }
 
     mark_seen(&state, &viewer.user.id).await;
     viewing::follow(&state, &headers, opening).await;
     state.viewings.beat(&session_id, playhead);
     announce(&state, beat);
-    StatusCode::NO_CONTENT.into_response()
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn admitted(state: &SharedState, viewer: &Viewer, body: &PingBody) -> Result<(), Response> {
@@ -122,7 +121,7 @@ fn ping_of(body: PingBody) -> Ping {
     Ping {
         session_id: body.session_id,
         item_id: body.item_id,
-        position_ms: body.position_ms.max(0),
+        position_ms: body.position_ms,
         duration_ms: body.duration_ms,
         state: body.state,
         mode: body.mode,

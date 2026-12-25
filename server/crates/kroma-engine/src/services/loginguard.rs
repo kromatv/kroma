@@ -11,6 +11,8 @@
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
+use kroma_primitives::now_secs;
+
 // Failed logins allowed from one IP before the first lockout kicks in.
 const MAX_FAILS: u32 = 5;
 // Base lockout window, applied once `MAX_FAILS` is reached.
@@ -30,10 +32,6 @@ struct Attempt {
 
 static ATTEMPTS: LazyLock<Mutex<HashMap<String, Attempt>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
-
-fn now_secs() -> i64 {
-    time::OffsetDateTime::now_utc().unix_timestamp()
-}
 
 /// Seconds left on `ip`'s lockout, or `None` if it may attempt a login now.
 pub fn lock_remaining(ip: &str) -> Option<i64> {

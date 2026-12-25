@@ -16,6 +16,7 @@ use crate::api::util::{client_ip, query};
 use crate::db;
 use crate::i18n::ReqLocale;
 use crate::services::auth;
+use crate::services::jobs::now_secs;
 use crate::services::pairing::throttle::Throttle;
 use crate::state::SharedState;
 
@@ -62,11 +63,6 @@ pub struct ResetBody {
     pub password: String,
 }
 
-fn is_open(reset: &db::CredentialReset) -> bool {
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
-    reset.used_at.is_none() && reset.expires_at > now
-}
-
 /// `GET /api/auth/reset/:token` → `{ valid, username? }`. Public, so the reset
 /// page can greet the user without leaking their email.
 pub async fn check_reset(
@@ -74,7 +70,7 @@ pub async fn check_reset(
     Path(token): Path<String>,
 ) -> Result<Json<ResetCheck>, Response> {
     let reset = query(&state.db, move |pool| db::get_reset(&pool, &token)).await?;
-    let usable = reset.filter(|r| is_open(r) && r.attempts < db::MAX_RESET_ATTEMPTS);
+    let usable = reset.filter(|r| r.open_at(now_secs()) && r.attempts < db::MAX_RESET_ATTEMPTS);
     let Some(reset) = usable else {
         return Ok(Json(ResetCheck {
             valid: false,
@@ -112,7 +108,7 @@ type Redeemed = Result<String, &'static str>;
 async fn redeemed(state: &SharedState, token: String, code: &str) -> Result<Redeemed, Response> {
     let asked = token.clone();
     let reset = query(&state.db, move |pool| db::get_reset(&pool, &asked)).await?;
-    let Some(reset) = reset.filter(is_open) else {
+    let Some(reset) = reset.filter(|reset| reset.open_at(now_secs())) else {
         return Ok(Err("auth.resetInvalid"));
     };
     // Claim the attempt before the expensive verify, so a burst of concurrent

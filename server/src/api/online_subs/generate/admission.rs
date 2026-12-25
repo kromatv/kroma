@@ -23,16 +23,6 @@ pub(super) async fn refuse_kids(state: &SharedState, user: &User) -> Result<(), 
     Ok(())
 }
 
-pub(super) async fn media_path(state: &SharedState, id: &str) -> Result<String, Response> {
-    let item_id = id.to_string();
-    let item = query(&state.db, move |pool| db::get_item(&pool, &item_id)).await?;
-    let Some(item) = item else {
-        return Err(json_error(StatusCode::NOT_FOUND, "item not found"));
-    };
-    item.abs_path
-        .ok_or_else(|| json_error(StatusCode::NOT_FOUND, "no media file for item"))
-}
-
 // Cheap, synchronous config gates (no I/O) so the client gets a real error
 // instead of a genId that fails the instant it starts.
 pub(super) fn refuse_unavailable(state: &SharedState, mode: GenMode) -> Result<(), Response> {
@@ -92,4 +82,17 @@ pub(super) fn busy() -> Response {
         StatusCode::TOO_MANY_REQUESTS,
         "a subtitle generation is already running",
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_track_is_named_in_at_most_forty_letters_on_one_line() {
+        assert_eq!(track_label(&"é".repeat(40)).unwrap(), "é".repeat(40));
+        for refused in ["é".repeat(41), " ".to_string(), "a\nb".to_string()] {
+            assert!(track_label(&refused).is_err(), "{refused:?}");
+        }
+    }
 }

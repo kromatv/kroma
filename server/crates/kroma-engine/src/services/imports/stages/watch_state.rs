@@ -10,6 +10,7 @@
 mod bounded;
 
 use anyhow::Result;
+use kroma_primitives::now_secs;
 
 use self::bounded::bounded;
 use super::found::{Found, find};
@@ -18,10 +19,9 @@ use crate::db;
 use crate::db::imports::{Merged, Place};
 use crate::domain::watching::Watching;
 use crate::model::import::{Title, TitleKind};
-use crate::services::jobs::now_ms;
 
 pub(super) fn merge(importing: &Importing<'_>, page: &StatePage<'_>) -> Result<Vec<Outcome>> {
-    let carrying = carried(page, now_ms() / 1000);
+    let carrying = carried(page, now_secs());
     let titles: Vec<&Title> = carrying
         .iter()
         .map(|(row, _)| page.rows[*row].title)

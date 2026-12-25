@@ -17,6 +17,7 @@ use crate::api::util::{query, Answer};
 use crate::db;
 use crate::i18n::{self, ReqLocale};
 use crate::model::User;
+use crate::services::jobs::now_secs;
 use crate::services::{auth, media_ticket};
 use crate::state::SharedState;
 
@@ -112,7 +113,7 @@ pub async fn exchange_token(
     // unnameable, and a reader can change the device's language after it.
     let hints = device.clone();
     let token = auth::random_token();
-    let expires_at = time::OffsetDateTime::now_utc().unix_timestamp() + auth::SESSION_TTL_SECS;
+    let expires_at = now_secs() + auth::SESSION_TTL_SECS;
     let token_db = token.clone();
     let uid = user.id.clone();
     let sess_access = access.clone();
@@ -235,7 +236,7 @@ pub(in crate::api) async fn mint_device_tokens(
     user_id: &str,
     hints: db::DeviceHints,
 ) -> Result<(String, String), Response> {
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let now = now_secs();
 
     let access = auth::random_token();
     let access_db = access.clone();

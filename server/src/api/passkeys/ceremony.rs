@@ -11,6 +11,7 @@ use webauthn_rs_proto::ResidentKeyRequirement;
 
 use crate::api::error::lerr;
 use crate::services::auth;
+use crate::services::jobs::now_secs;
 use crate::state::SharedState;
 
 const CEREMONY_TTL_SECS: i64 = 300;
@@ -33,18 +34,20 @@ struct Entry {
     ceremony: Ceremony,
 }
 
+impl Entry {
+    fn lives_at(&self, now: i64) -> bool {
+        self.expires > now
+    }
+}
+
 static CEREMONIES: LazyLock<Mutex<HashMap<String, Entry>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
-
-fn now() -> i64 {
-    time::OffsetDateTime::now_utc().unix_timestamp()
-}
 
 pub(super) fn stash(ceremony: Ceremony) -> String {
     let id = auth::random_token();
     if let Ok(mut m) = CEREMONIES.lock() {
-        let n = now();
-        m.retain(|_, e| e.expires > n);
+        let n = now_secs();
+        m.retain(|_, e| e.lives_at(n));
         // Past the ceiling, drop the soonest-to-expire entries. A started
         // ceremony nobody finishes is worthless, so shedding the oldest costs a
         // flood its slots before it costs a real login its own.
@@ -72,7 +75,7 @@ pub(super) fn stash(ceremony: Ceremony) -> String {
 pub(super) fn take(id: &str) -> Option<Ceremony> {
     let mut m = CEREMONIES.lock().ok()?;
     let e = m.remove(id)?;
-    (e.expires > now()).then_some(e.ceremony)
+    e.lives_at(now_secs()).then_some(e.ceremony)
 }
 
 // Deterministic, so re-registration keeps the same WebAuthn user handle.
@@ -87,18 +90,17 @@ pub(super) fn user_uuid(user_id: &str) -> Uuid {
 /// a fresh install then trusts the request origin, so passkeys work out of the
 /// box and a LAN-only server is not locked out.
 pub(crate) fn allowed_origins(state: &SharedState) -> Vec<String> {
-    let trim = |s: String| s.trim().trim_end_matches('/').to_string();
-    let mut out = Vec::new();
-    if let Some(web) = state.config.web_url.clone() {
-        out.push(trim(web));
-    }
     let remote = crate::services::settings::public_url(&state.settings);
-    if !remote.is_empty() {
-        out.push(trim(remote));
-    }
-    out.retain(|o| !o.is_empty());
-    out.dedup();
-    out
+    let mut origins: Vec<String> = state
+        .config
+        .web_url
+        .iter()
+        .chain([&remote])
+        .map(|url| url.trim().trim_end_matches('/').to_string())
+        .filter(|origin| !origin.is_empty())
+        .collect();
+    origins.dedup();
+    origins
 }
 
 pub(super) fn relying_party(
@@ -151,20 +153,32 @@ pub(super) fn parse_passkeys(blobs: &[String]) -> Vec<(String, Passkey)> {
 mod tests {
     use super::*;
 
+    fn sign_in_started() -> Ceremony {
+        let origin = headers_with_origin("https://example.com");
+        let webauthn = relying_party(&origin, "en", &[]).unwrap();
+        let (_, auth) = webauthn.start_discoverable_authentication().unwrap();
+        Ceremony::Discover { auth }
+    }
+
+    #[test]
+    fn a_ceremony_is_over_the_second_it_expires() {
+        let entry = Entry {
+            expires: 10,
+            ceremony: sign_in_started(),
+        };
+
+        assert!(entry.lives_at(9));
+        assert!(!entry.lives_at(10));
+    }
+
     #[test]
     fn the_ceremony_store_never_grows_past_its_ceiling() {
         if let Ok(mut m) = CEREMONIES.lock() {
             m.clear();
         }
-        let webauthn = WebauthnBuilder::new("example.com", &Url::parse("https://example.com").unwrap())
-            .unwrap()
-            .rp_name("KROMA")
-            .build()
-            .unwrap();
-        let (_, auth) = webauthn.start_discoverable_authentication().unwrap();
 
         for _ in 0..(MAX_CEREMONIES + 500) {
-            stash(Ceremony::Discover { auth: auth.clone() });
+            stash(sign_in_started());
         }
 
         let len = CEREMONIES.lock().unwrap().len();

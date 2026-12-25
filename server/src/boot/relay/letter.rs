@@ -1,6 +1,6 @@
 use anyhow::{ensure, Context, Result};
 use axum::http::Uri;
-use kroma_engine::services::jobs::now_ms;
+use kroma_engine::services::jobs::now_secs;
 use kroma_engine::services::relay::PURPOSE;
 use kroma_http::{Fetch, Response};
 use kroma_pass::{Identity, Purpose};
@@ -17,7 +17,7 @@ pub(super) fn send(
     mut said: Value,
 ) -> Result<Response> {
     said["to"] = json!(host_of(to)?);
-    said["ts"] = json!(now_ms() / 1000);
+    said["ts"] = json!(now_secs());
     let payload = said.to_string();
     let signature = key.sign(purpose, &[payload.as_bytes()]);
     let answer = Fetch::new()

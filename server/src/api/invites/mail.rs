@@ -16,6 +16,7 @@ use crate::db;
 use crate::i18n;
 use crate::model::User;
 use crate::services::email::{self, Delivery, EmailKind, OutboundEmail, RelayTarget};
+use crate::services::jobs::now_secs;
 use crate::state::SharedState;
 
 const MAX_ADDRESS_CHARS: usize = 254;
@@ -58,13 +59,10 @@ fn recipient(raw: &str) -> Option<String> {
 async fn live_invite(state: &SharedState, loc: &str, token: &str) -> Result<(), Response> {
     let token = token.to_string();
     let invite = query(&state.db, move |pool| db::get_invite(&pool, &token)).await?;
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
     match invite {
         None => Err(lerr(loc, StatusCode::NOT_FOUND, "admin.invitationGone")),
-        Some(invite) if invite.used || invite.expires_at <= now => {
-            Err(lerr(loc, StatusCode::CONFLICT, "admin.invitationSpent"))
-        }
-        Some(_) => Ok(()),
+        Some(invite) if invite.open_at(now_secs()) => Ok(()),
+        Some(_) => Err(lerr(loc, StatusCode::CONFLICT, "admin.invitationSpent")),
     }
 }
 
@@ -126,4 +124,23 @@ async fn send(
 fn not_sent(loc: &str, why: &str) -> Response {
     let prefix = i18n::t(loc, "admin.invitationMailFailed", &[]);
     json_error(StatusCode::BAD_GATEWAY, &format!("{prefix}: {why}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_address_is_one_word_of_at_most_254_letters() {
+        let of_length = |length: usize| format!("ana@{}", "a".repeat(length - 4));
+
+        assert!(recipient(&of_length(254)).is_some());
+        assert_eq!(recipient(&of_length(255)), None);
+        assert_eq!(
+            recipient(" Ana@Test.dev "),
+            Some("ana@test.dev".to_string())
+        );
+        assert_eq!(recipient("ana test@test.dev"), None);
+        assert_eq!(recipient("ana"), None);
+    }
 }

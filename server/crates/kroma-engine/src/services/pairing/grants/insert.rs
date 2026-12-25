@@ -1,9 +1,11 @@
 use std::collections::HashMap;
 use std::hash::Hash;
 
+use kroma_primitives::now_secs;
+
 use crate::services::auth::random_token;
 
-use super::{now, tick, Entry, Filed, Grants, Orphaned, ScopedInsert};
+use super::{tick, Entry, Filed, Grants, Orphaned, ScopedInsert};
 
 #[cfg(test)]
 mod tests;
@@ -99,7 +101,7 @@ impl<M> Grants<M> {
             handle.clone(),
             Entry {
                 secret: secret.clone(),
-                fresh_at: now(),
+                fresh_at: now_secs(),
                 seen: tick(),
                 meta,
                 granted: None,

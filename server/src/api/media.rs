@@ -244,7 +244,7 @@ pub async fn get_item(
         Ok(Some(item))
     })
     .await?
-    .ok_or_else(|| json_error(StatusCode::NOT_FOUND, "item not found"))?;
+    .ok_or_else(visibility::out_of_scope)?;
     let mut item = item;
     if let Some(abs) = item.abs_path.clone() {
         convert_ahead(&state, abs);

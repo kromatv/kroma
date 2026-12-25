@@ -1,6 +1,7 @@
 //! Invites: the token a new account is created against.
 
 use anyhow::Result;
+use kroma_primitives::now_secs;
 use rusqlite::{params, Row};
 
 use kroma_domain::{Invite, Permission};
@@ -47,7 +48,7 @@ pub fn get_invite(pool: &Pool, token: &str) -> Result<Option<Invite>> {
 /// invitation of an account that waits: that one creates nobody, it is
 /// redeemed with [`super::claim_account`].
 pub fn consume_invite(pool: &Pool, token: &str) -> Result<Option<Vec<Permission>>> {
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let now = now_secs();
     // `used_at IS NULL` is checked in the same statement that stamps it, and
     // `RETURNING` only yields to the caller that flipped the row, so two
     // concurrent registrations can't both win a single-use invite.
@@ -63,7 +64,7 @@ pub fn consume_invite(pool: &Pool, token: &str) -> Result<Option<Vec<Permission>
 /// Pending invites (unused, unexpired) that create an account, newest first.
 /// The invitation of an account that waits is reported on that account.
 pub fn list_invites(pool: &Pool) -> Result<Vec<Invite>> {
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let now = now_secs();
     pool.query_map(
         "SELECT token,permissions,created_by,created_at,expires_at,used_at FROM invites \
          WHERE used_at IS NULL AND expires_at > ?1 AND user_id IS NULL \

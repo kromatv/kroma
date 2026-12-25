@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 
+use kroma_primitives::now_secs;
 use serde::Serialize;
 
 use crate::db::Pool;
@@ -16,7 +17,6 @@ use super::snapshot::snapshot;
 mod history;
 
 pub use history::record;
-use history::unix_now;
 
 // Clients heartbeat every ~10s, so this tolerates a couple of missed beats.
 pub(super) const SESSION_TTL: Duration = Duration::from_secs(30);
@@ -182,7 +182,7 @@ impl Registry {
                 state: ping.state.clone(),
                 position_ms: ping.position_ms,
                 duration_ms: ping.duration_ms,
-                started_at: unix_now(),
+                started_at: now_secs(),
                 library: snap.library,
                 last_seen: now,
                 played_ms: 0,

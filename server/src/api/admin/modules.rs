@@ -93,26 +93,20 @@ async fn set_enabled(
     // The module comes up or goes down now, not at the next server restart. A
     // failed start is reported but does not undo the flag: the admin asked for
     // "enabled".
-    let mut warning = None;
-    if sup.installed_ids().iter().any(|installed| installed == &id) {
-        let sup = sup.clone();
-        let module_id = id.clone();
-        let enabled = body.enabled;
-        let outcome = tokio::task::spawn_blocking(move || {
-            if enabled {
-                sup.start_installed(&module_id)
-            } else {
-                sup.stop(&module_id);
-                Ok(())
-            }
-        })
-        .await;
-        match outcome {
-            Ok(Ok(())) => {}
-            Ok(Err(e)) => warning = Some(format!("{e:#}")),
-            Err(_) => warning = Some("module lifecycle task panicked".to_string()),
+    let module_id = id.clone();
+    let changed = tokio::task::spawn_blocking(move || {
+        if !body.enabled {
+            sup.stop(&module_id);
+        } else if sup.installed_ids().contains(&module_id) {
+            sup.start_installed(&module_id)?;
         }
-    }
+        anyhow::Ok(())
+    })
+    .await;
+    let warning = match changed {
+        Ok(changed) => changed.err().map(|e| format!("{e:#}")),
+        Err(_) => Some("module lifecycle task panicked".to_string()),
+    };
     state
         .events
         .publish_value(json!({ "type": "module.changed", "id": id, "enabled": body.enabled }));

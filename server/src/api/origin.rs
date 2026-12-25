@@ -95,10 +95,8 @@ pub async fn require_beacon_origin(
 /// can point at this server: an address, a local name, or a named origin's.
 pub(crate) fn may_claim(headers: &HeaderMap, config: &Config) -> bool {
     let named = named_origins(config);
-    let Ok(host) = headers.get(header::HOST).map(HeaderValue::to_str).transpose() else {
-        return false;
-    };
-    let Ok(origin) = headers.get(header::ORIGIN).map(HeaderValue::to_str).transpose() else {
+    let said = |name| headers.get(name).map(HeaderValue::to_str).transpose();
+    let (Ok(host), Ok(origin)) = (said(header::HOST), said(header::ORIGIN)) else {
         return false;
     };
     host.is_none_or(|host| local_host(host, &named))
@@ -118,15 +116,15 @@ fn page_may_claim(origin: &str, host: Option<&str>, named: &[String]) -> bool {
 const LOCAL_SUFFIXES: &[&str] = &[".local", ".localhost", ".lan", ".home.arpa", ".internal"];
 
 fn local_host(host: &str, named: &[String]) -> bool {
-    let Some(name) = host_of(&format!("http://{host}")) else {
-        return false;
-    };
-    name.parse::<IpAddr>().is_ok()
-        || !name.contains('.')
-        || LOCAL_SUFFIXES.iter().any(|suffix| name.ends_with(suffix))
-        || named
-            .iter()
-            .any(|origin| host_of(origin).is_some_and(|named| named == name))
+    host_of(&format!("http://{host}")).is_some_and(|name| {
+        name.parse::<IpAddr>().is_ok()
+            || !name.contains('.')
+            || LOCAL_SUFFIXES.iter().any(|suffix| name.ends_with(suffix))
+            || named
+                .iter()
+                .filter_map(|origin| host_of(origin))
+                .any(|named| named == name)
+    })
 }
 
 fn named_origins(config: &Config) -> Vec<String> {
@@ -245,6 +243,30 @@ mod tests {
             may_announce("null", NOBODY_NAMED),
             Placement::Unplaceable
         ));
+    }
+
+    #[tokio::test]
+    async fn an_owner_is_made_from_a_name_the_web_cannot_point_here() {
+        let mut config = crate::api::test_support::test_app().state.config.clone();
+        config.allowed_origins = vec!["https://films.example".to_string()];
+        let claims = |host: &[u8], origin: &[u8]| {
+            let written = |value| HeaderValue::from_bytes(value).unwrap();
+            let headers = [
+                (header::HOST, written(host)),
+                (header::ORIGIN, written(origin)),
+            ];
+            may_claim(&HeaderMap::from_iter(headers), &config)
+        };
+
+        assert!(may_claim(&HeaderMap::new(), &config));
+        for host in ["films.example", "192.168.1.4:4040", "nas", "kroma.local"] {
+            assert!(claims(host.as_bytes(), b"https://films.example"), "{host}");
+        }
+        for host in [b"evil.example".as_slice(), b"\xff", b"not a host"] {
+            assert!(!claims(host, b"https://films.example"), "{host:?}");
+        }
+        assert!(!claims(b"nas", b"\xff"));
+        assert!(!claims(b"nas", b"https://evil.example"));
     }
 
     #[test]

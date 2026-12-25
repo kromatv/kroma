@@ -1,6 +1,7 @@
 //! The long-lived device credential a session is minted from.
 
 use anyhow::Result;
+use kroma_primitives::now_secs;
 use rusqlite::{params, Connection};
 
 use kroma_domain::{AppVersion, User};
@@ -66,7 +67,7 @@ pub struct AccessTokenRow {
 
 /// A user's live (non-expired) device credentials, the one seen last first.
 pub fn list_access_tokens(pool: &Pool, user_id: &str) -> Result<Vec<AccessTokenRow>> {
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let now = now_secs();
     pool.query_map(
         "SELECT token,created_at,last_seen,user_agent,app,address,via FROM access_tokens \
          WHERE user_id = ?1 AND expires_at > ?2 \
@@ -94,7 +95,7 @@ pub fn list_access_tokens(pool: &Pool, user_id: &str) -> Result<Vec<AccessTokenR
 /// instant, which sorts lexicographically) last told us about itself. One row
 /// per device, so the caller counts devices rather than requests.
 pub fn devices_seen_since(pool: &Pool, since: &str) -> Result<Vec<DeviceHints>> {
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let now = now_secs();
     pool.query_map(
         "SELECT user_agent,language FROM access_tokens \
          WHERE expires_at > ?1 AND last_seen IS NOT NULL AND last_seen >= ?2",
@@ -140,7 +141,7 @@ fn revoke(conn: &Connection, stored_token: &str) -> Result<()> {
 /// The user behind a non-expired access token, plus its `pin_verified` flag.
 /// Never an account that waits on an invitation.
 pub fn access_token_user(pool: &Pool, token: &str) -> Result<Option<(User, bool)>> {
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let now = now_secs();
     pool.query_optional(
         "SELECT u.id,u.email,u.username,u.avatar_url,u.created_at,u.permissions,u.language,(u.pin_hash IS NOT NULL),u.audio_language,u.subtitle_language,u.libraries,a.pin_verified \
          FROM access_tokens a JOIN users u ON u.id = a.user_id \
@@ -156,7 +157,7 @@ pub fn access_token_user(pool: &Pool, token: &str) -> Result<Option<(User, bool)
 /// is gone or waits on an invitation, so a URL-borne ticket stops working the
 /// moment the device does.
 pub fn access_token_user_by_id(pool: &Pool, id: &str) -> Result<Option<User>> {
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let now = now_secs();
     pool.query_optional(
         "SELECT u.id,u.email,u.username,u.avatar_url,u.created_at,u.permissions,u.language,(u.pin_hash IS NOT NULL),u.audio_language,u.subtitle_language,u.libraries \
          FROM access_tokens a JOIN users u ON u.id = a.user_id \

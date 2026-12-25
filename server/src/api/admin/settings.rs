@@ -18,6 +18,7 @@ use crate::i18n::ReqLocale;
 use crate::infra::events::ServerEvent;
 use crate::model::User;
 use crate::services::email::{self, RelayError};
+use crate::services::jobs::now_secs;
 use crate::services::settings::{self, EmailDelivery};
 use crate::services::updates;
 use crate::state::SharedState;
@@ -222,8 +223,7 @@ pub async fn relay_test(
         Ok(()) => Ok(Json(json!({ "sentTo": user.email })).into_response()),
         Err(RelayError::Inactive) => {
             let token = crate::services::auth::random_token();
-            let expires_at =
-                time::OffsetDateTime::now_utc().unix_timestamp() + super::users::links::VERIFY_TTL;
+            let expires_at = now_secs() + super::users::links::VERIFY_TTL;
             let (row_token, uid, address) = (token.clone(), user.id.clone(), user.email.clone());
             query(&state.db, move |pool| {
                 db::create_verification(&pool, &row_token, &uid, &address, &uid, expires_at)
@@ -242,5 +242,26 @@ pub async fn relay_test(
             Ok(Json(json!({ "sentTo": user.email, "asked": true })).into_response())
         }
         Err(e) => Err(failed(e.to_string())),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn installing_updates_alone_goes_with_looking_for_them() {
+        let paired = |key: &str, on: bool| {
+            let mut patch = BTreeMap::from([(key.to_string(), json!(on))]);
+            pair_update_switches(&mut patch);
+            json!(patch)
+        };
+
+        let both = |on: bool| json!({ "autoUpdate": on, "autoInstallUpdates": on });
+        assert_eq!(paired("autoUpdate", false), both(false));
+        assert_eq!(paired("autoInstallUpdates", true), both(true));
+        assert_eq!(paired("autoUpdate", true), json!({ "autoUpdate": true }));
+        let off = json!({ "autoInstallUpdates": false });
+        assert_eq!(paired("autoInstallUpdates", false), off);
     }
 }

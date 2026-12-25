@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::api::error::json_error;
 use crate::api::permission::require;
+use crate::api::stream::file_of;
 use crate::api::util::Answer;
 use crate::api::visibility::{self, AuthViewer, Title, Viewer};
 use crate::model::Permission;
@@ -20,7 +21,7 @@ mod running;
 mod source;
 
 use admission::{
-    busy, media_path, refuse_kids, refuse_replacing, refuse_unavailable, spoken_label, track_label,
+    busy, refuse_kids, refuse_replacing, refuse_unavailable, spoken_label, track_label,
 };
 use running::Running;
 
@@ -71,10 +72,10 @@ async fn admit(
     (id, req): (&str, GenerateReq),
 ) -> Result<Admitted, Response> {
     refuse_kids(state, &viewer.user).await?;
-    visibility::gate(state, viewer, Title::Item(id)).await?;
+    let item = visibility::item_in_scope(state, viewer, id.to_string()).await?;
     let target_lang = track_label(&req.lang)?;
     spoken_label(req.spoken_lang.as_deref())?;
-    let abs = media_path(state, id).await?;
+    let abs = file_of(&item)?.to_string();
     let mode = GenMode::parse(req.mode.as_deref().unwrap_or("transcribe"));
     refuse_unavailable(state, mode)?;
     refuse_replacing(state, &viewer.user, (id, mode.track_id(id, &target_lang))).await?;

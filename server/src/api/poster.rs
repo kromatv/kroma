@@ -84,3 +84,22 @@ fn xml_escape(s: &str) -> String {
         .replace('"', "&quot;")
         .replace('\'', "&apos;")
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_poster_s_two_hues_are_forty_degrees_apart_around_the_wheel() {
+        assert_eq!(hues_from_id("a"), (97, 137));
+        assert_eq!(hues_from_id("zzz"), (6, 46));
+        assert_eq!(hues_from_id("yyZ"), (332, 12));
+    }
+
+    #[test]
+    fn a_poster_shows_the_first_letters_of_two_words() {
+        assert_eq!(initials_of("la grande vadrouille"), "LG");
+        assert_eq!(initials_of("(500) jours"), "J");
+        assert_eq!(initials_of("..."), "?");
+    }
+}

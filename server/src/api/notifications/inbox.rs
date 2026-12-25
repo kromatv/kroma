@@ -193,3 +193,17 @@ fn bounded(ids: Option<&[String]>) -> Result<Option<Vec<String>>, Response> {
         Some(_) => Err((StatusCode::BAD_REQUEST, "too many ids").into_response()),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_call_names_at_most_as_many_messages_as_an_account_keeps() {
+        let named = |count: usize| bounded(Some(&vec![String::new(); count]));
+
+        assert_eq!(bounded(None).unwrap(), None);
+        assert!(named(db::notifications::RETENTION_PER_USER).is_ok());
+        assert!(named(db::notifications::RETENTION_PER_USER + 1).is_err());
+    }
+}

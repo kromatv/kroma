@@ -199,7 +199,7 @@ fn a_season_is_available_only_once_every_episode_it_lists_is_on_disk() {
     let t = test_app();
     let (show, ana) = office_in_the_library(&t);
     let mut d = raw(RequestKind::Show, OFFICE);
-    d.seasons = vec![season(1, 6), season(2, 2)];
+    d.seasons = vec![season(1, 6), season(2, 2), season(3, 1)];
 
     let fiche = detail(&t, &ana, d);
 
@@ -210,7 +210,7 @@ fn a_season_is_available_only_once_every_episode_it_lists_is_on_disk() {
         .iter()
         .map(|s| (s.season, s.available, s.episodes_available))
         .collect();
-    assert_eq!(flags, [(1, false, 0), (2, true, 2)]);
+    assert_eq!(flags, [(1, false, 0), (2, true, 2), (3, false, 0)]);
 }
 
 #[test]

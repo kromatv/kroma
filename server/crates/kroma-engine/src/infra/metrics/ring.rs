@@ -1,10 +1,13 @@
 use std::collections::{HashMap, VecDeque};
 
+use kroma_primitives::now_secs;
+
 use crate::process_started;
 
 use super::mean::Mean;
 use super::snapshot::{Means, Series, Snapshot};
-use super::{now_unix, HISTORY, SAMPLE_INTERVAL};
+
+use super::{HISTORY, SAMPLE_INTERVAL};
 
 #[derive(Default)]
 pub(super) struct Ring {
@@ -34,7 +37,7 @@ impl Ring {
             uptime_secs: process_started().elapsed().as_secs(),
             sample_interval_ms: SAMPLE_INTERVAL.as_millis() as u64,
             step_secs,
-            started_at: now_unix() - self.points.len().saturating_sub(1) as i64 * step_secs,
+            started_at: now_secs() - self.points.len().saturating_sub(1) as i64 * step_secs,
             means: mean.get().unwrap_or_default(),
             series,
             complete: true,
@@ -87,8 +90,8 @@ mod tests {
         let live = ring.live();
 
         assert_eq!(live.means.values(), Means::level(30.0).values());
-        assert_eq!(now_unix() - live.started_at, 6);
-        assert_eq!(now_unix() - Ring::default().live().started_at, 0);
+        assert_eq!(now_secs() - live.started_at, 6);
+        assert_eq!(now_secs() - Ring::default().live().started_at, 0);
     }
 
     #[test]

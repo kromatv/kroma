@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
+use kroma_primitives::now_secs;
 
 use crate::db::{self, Generation, Pool, ProfileMaturity};
 use crate::domain::{TitleRule, User};
@@ -61,7 +62,7 @@ impl AccountCache {
     pub fn remembered_user(&self, token: &str) -> Option<User> {
         let key = kroma_primitives::sha256_hex(token);
         self.sessions
-            .recall(&key, self.writes.current(), unix_now())
+            .recall(&key, self.writes.current(), now_secs())
     }
 
     /// The user behind the live session `token`. Blocking: a miss reads the
@@ -80,7 +81,7 @@ impl AccountCache {
     /// `user_id`'s profile, when memory holds it.
     pub fn remembered_profile(&self, user_id: &str) -> Option<Profile> {
         self.profiles
-            .recall(user_id, self.writes.current(), unix_now())
+            .recall(user_id, self.writes.current(), now_secs())
     }
 
     /// `user_id`'s profile. Blocking: a miss reads the database.
@@ -98,7 +99,7 @@ impl AccountCache {
         read: impl FnOnce(&Pool) -> Result<Option<(V, i64)>>,
     ) -> Result<Option<V>> {
         let read_at = self.writes.current();
-        if let Some(value) = memo.recall(&key, read_at, unix_now()) {
+        if let Some(value) = memo.recall(&key, read_at, now_secs()) {
             return Ok(Some(value));
         }
         let Some((value, until)) = read(&self.pool)? else {
@@ -125,10 +126,6 @@ fn read_profile(pool: &Pool, user_id: &str) -> Result<Profile> {
         maturity,
         owner_region,
     })
-}
-
-fn unix_now() -> i64 {
-    time::OffsetDateTime::now_utc().unix_timestamp()
 }
 
 #[cfg(test)]
