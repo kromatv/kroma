@@ -339,7 +339,7 @@ describe('stepping down', () => {
     const { session, bridge, set, onFailure } = setup({ items: [UHD] });
     await session.play(CHOOSER, FILM, 0);
     set({ media: mediaStatus() });
-    await vi.advanceTimersByTimeAsync(30_000);
+    await vi.advanceTimersByTimeAsync(20_000);
 
     set({ media: mediaStatus({ state: 'idle', idleReason: 'error' }) });
 
@@ -410,6 +410,17 @@ describe('transport orders', () => {
     await send(ctx, { type: 'togglePlay' });
 
     expect(ctx.bridge.pause).toHaveBeenCalled();
+  });
+
+  it('resumes a title paused before the TV had anything to show', async () => {
+    const ctx = await casting();
+    ctx.set({ media: mediaStatus({ state: 'idle' }) });
+    await send(ctx, { type: 'togglePlay' });
+
+    await send(ctx, { type: 'togglePlay' });
+
+    expect(ctx.bridge.pause).toHaveBeenCalledTimes(1);
+    expect(ctx.bridge.play).toHaveBeenCalledTimes(1);
   });
 
   it('fails an order the TV did not take', async () => {
