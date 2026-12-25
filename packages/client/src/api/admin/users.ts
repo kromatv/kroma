@@ -56,12 +56,16 @@ export const AdminUsers = z.object({
 export type AdminUsers = z.infer<typeof AdminUsers>;
 
 /** `PATCH /api/admin/users/:id` body. An omitted `libraries` leaves the grant
- * alone; `null` grants every library, a list grants exactly those. */
+ * alone; `null` grants every library, a list grants exactly those. `avatar` is
+ * the id of one of the server's own, for a Kids profile only: the server
+ * refuses it with 409 for any other account. */
 export const AdminUserPatch = AdminUser.pick({
   permissions: true,
   username: true,
   libraries: true,
-}).exactPartial();
+})
+  .extend({ avatar: z.string() })
+  .exactPartial();
 export type AdminUserPatch = z.infer<typeof AdminUserPatch>;
 
 /** `GET /api/admin/stats/overview`. */

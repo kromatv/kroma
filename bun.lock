@@ -649,6 +649,7 @@
       "name": "@kromatv/admin",
       "version": "0.0.0",
       "dependencies": {
+        "@kromatv/app": "workspace:*",
         "@kromatv/client": "workspace:*",
         "@kromatv/core": "workspace:*",
         "@kromatv/i18n": "workspace:*",

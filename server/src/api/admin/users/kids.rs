@@ -149,10 +149,11 @@ fn valid_draft(body: &NewKidsBody, loc: &str) -> Result<(String, MaturityLevel),
     Ok((username, body.level))
 }
 
-/// `PATCH /api/admin/users/:id` → update permissions, username and/or library
-/// grant. An absent `libraries` leaves the grant alone, `null` grants every
-/// library, and a list grants exactly those (ACCT-20). Refused with 409 when it
-/// would give a Kids profile any right beyond watching (ACCT-127, ACCT-137).
+/// `PATCH /api/admin/users/:id` → update permissions, username, library grant
+/// and/or avatar. An absent `libraries` leaves the grant alone, `null` grants
+/// every library, and a list grants exactly those (ACCT-20). Refused with 409
+/// when it would give a Kids profile any right beyond watching (ACCT-127,
+/// ACCT-137), or an avatar to an account that is not a Kids profile.
 pub async fn update_member(
     State(state): State<SharedState>,
     call: MemberCall,

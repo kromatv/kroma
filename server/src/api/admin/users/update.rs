@@ -1,4 +1,5 @@
-//! The member editor's changes: a member's permissions, name and library grant.
+//! The member editor's changes: a member's permissions, name and library grant,
+//! and the avatar of a Kids profile, which has nobody to choose it (ACCT-209).
 
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
@@ -6,12 +7,12 @@ use serde::Deserialize;
 
 use super::library_scope;
 use super::restrictions::MemberCall;
-use crate::api::error::lerr;
+use crate::api::error::{json_error, lerr};
 use crate::api::patch::present;
 use crate::api::util::query;
 use crate::db;
 use crate::infra::events::ServerEvent;
-use crate::model::{AdminUser, Permission, User};
+use crate::model::{AdminUser, Permission, User, avatar_url, is_avatar};
 use crate::state::SharedState;
 
 #[derive(Debug, Deserialize)]
@@ -22,6 +23,9 @@ pub struct UpdateUserBody {
     pub username: Option<String>,
     #[serde(default, deserialize_with = "present")]
     pub libraries: Option<Option<Vec<String>>>,
+    /// The id of a drawn avatar, for a Kids profile only.
+    #[serde(default)]
+    pub avatar: Option<String>,
 }
 
 pub(super) async fn update_user(
@@ -35,12 +39,13 @@ pub(super) async fn update_user(
         admin: &call.admin,
         id: call.id,
     };
-    if !members.iter().any(|member| member.id == edit.id) {
+    let Some(member) = members.iter().find(|member| member.id == edit.id) else {
         return Err(edit.refused(StatusCode::NOT_FOUND, "error.userNotFound"));
-    }
+    };
     edit.permit(body.permissions, &members).await?;
     edit.rename(body.username).await?;
     edit.grant(body.libraries).await?;
+    edit.dress(body.avatar, member).await?;
     state.events.publish(ServerEvent::LibraryUpdated);
     Ok(StatusCode::NO_CONTENT.into_response())
 }
@@ -99,6 +104,20 @@ impl MemberEdit<'_> {
         let scope = library_scope(granted)
             .ok_or_else(|| self.refused(StatusCode::BAD_REQUEST, "admin.tooManyLibraries"))?;
         self.write(move |pool, id| db::set_user_libraries(pool, id, &scope))
+            .await
+    }
+
+    async fn dress(&self, avatar: Option<String>, member: &AdminUser) -> Result<(), Response> {
+        let Some(avatar) = avatar else {
+            return Ok(());
+        };
+        if !is_avatar(&avatar) {
+            return Err(json_error(StatusCode::BAD_REQUEST, "unknown avatar"));
+        }
+        if !member.kids {
+            return Err(json_error(StatusCode::CONFLICT, "not a kids profile"));
+        }
+        self.write(move |pool, id| db::set_user_avatar(pool, id, Some(&avatar_url(&avatar))))
             .await
     }
 

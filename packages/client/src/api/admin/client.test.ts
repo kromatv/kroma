@@ -119,6 +119,13 @@ describe('the admin console endpoints', () => {
       body: { permissions: ['playback'] },
     },
     {
+      name: 'updateUser gives a Kids profile another avatar',
+      call: (c) => c.admin.updateUser(user, { avatar: 'hero' }),
+      method: 'PATCH',
+      path: '/admin/users/u1',
+      body: { avatar: 'hero' },
+    },
+    {
       name: 'deleteUser',
       call: (c) => c.admin.deleteUser(user),
       method: 'DELETE',

@@ -20,8 +20,9 @@ export interface AvatarChooserProps {
   wearer: Wearer;
   /** Keeps the avatar chosen. The dialog waits for it, and says when it fails. */
   onChoose: (avatar: AccountAvatar) => Promise<void> | void;
-  /** Picks a photo of the person's own in place of an avatar. */
-  onOwnPhoto: () => void;
+  /** Picks a photo of the person's own in place of an avatar. Left out, only
+   *  the avatars are offered. */
+  onOwnPhoto?: () => void;
   onClose: () => void;
 }
 
@@ -46,13 +47,15 @@ function Preview({ wearer, chosen, onOwnPhoto }: Readonly<PreviewProps>) {
       />
       <Box flex align="flex-start" gap={12}>
         <Text variant="heading">{t('auth.chooseAvatar')}</Text>
-        <Button
-          variant="glass"
-          size="sm"
-          icon="camera"
-          label={t('account.avatarOwnPhoto')}
-          onPress={onOwnPhoto}
-        />
+        {onOwnPhoto ? (
+          <Button
+            variant="glass"
+            size="sm"
+            icon="camera"
+            label={t('account.avatarOwnPhoto')}
+            onPress={onOwnPhoto}
+          />
+        ) : null}
       </Box>
     </Box>
   );
@@ -89,7 +92,8 @@ function Keep({ picked, onChoose, onClose }: Readonly<KeepProps>) {
 }
 
 /** Where a person picks who they are on the server: the avatars, row by row,
- *  the chosen one moving large over them, and the way to a photo of their own. */
+ *  the chosen one moving large over them, and the way to a photo of their own
+ *  where they may wear one. */
 export function AvatarChooser(props: Readonly<AvatarChooserProps>) {
   const { wearer, onChoose, onOwnPhoto, onClose } = props;
   const t = useT();

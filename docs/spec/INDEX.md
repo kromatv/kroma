@@ -185,6 +185,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ACCT-206** (SHIPPED) - A person picks another avatar in their account's settings, from rows <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-207** (SHIPPED) - A person an invitation brings picks their avatar or their photo as <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-208** (SHIPPED) - An avatar moves while it is pointed at or holds the focus, and the <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-209** (SHIPPED) - An admin picks another avatar for a Kids profile among its settings <sub>[kids.md](accounts/kids.md)</sub>
 
 ## ADMIN - [admin](admin/)
 
