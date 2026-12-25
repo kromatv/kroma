@@ -151,7 +151,7 @@ function browserCapabilities(): PlaybackCapabilities {
     vp9: supportsType(PROBE.vp9),
     hdr: detectHdrFormats(),
     audio: browserAudio(),
-    source: typeof globalThis.MediaSource === 'undefined' ? 'videoElement' : 'mediaSource',
+    source: globalThis.MediaSource === undefined ? 'videoElement' : 'mediaSource',
   };
 }
 
