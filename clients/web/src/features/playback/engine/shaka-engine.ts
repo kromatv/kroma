@@ -10,6 +10,7 @@ import { lookAhead, type ShakaTold } from '#web/features/playback/engine/look-ah
 import { type ShakaCushioned, startSooner } from '#web/features/playback/engine/start-sooner';
 import { clearSource } from '#web/features/playback/engine/media-source';
 import { askApart, type ShakaLibrary } from '#web/features/playback/engine/shaka-apart';
+import type { FilmLine, Piece } from '#web/features/playback/engine/film-line';
 import {
   answerFrom,
   type ReadMaster,
@@ -37,7 +38,7 @@ export interface ShakaPlayerLike extends ShakaPlayable, ShakaCushioned, ShakaTol
   getStats(): ShakaStatsLike;
   retryStreaming(retryDelaySeconds?: number): boolean;
   addEventListener(
-    type: 'error' | 'buffering' | 'manifestparsed' | 'manifestupdated',
+    type: 'error' | 'buffering' | 'segmentappended' | 'manifestupdated',
     listener: (event: { detail?: unknown }) => void,
   ): void;
 }
@@ -63,11 +64,15 @@ export interface ShakaAttachment extends FailureRoute {
 
 const MEDIA_ERR_ABORTED = 1;
 
-async function loadShaka(): Promise<ShakaStatic> {
+interface LoadedShaka {
+  shaka: ShakaStatic;
+  line: Pick<FilmLine<Piece>, 'follow'>;
+}
+
+async function loadShaka(): Promise<LoadedShaka> {
   const module = await import('shaka-player/dist/shaka-player.compiled.js');
   const shaka = ShakaModule.parse(module).default;
-  askApart(shaka);
-  return shaka;
+  return { shaka, line: askApart(shaka) };
 }
 
 /** Fetches Shaka ahead of the stream it will play. */
@@ -76,7 +81,7 @@ export function prepareShaka(): void {
 }
 
 async function startShaka(
-  shaka: ShakaStatic,
+  { shaka, line }: LoadedShaka,
   attachment: ShakaAttachment,
   { stale, onMediaError }: { stale: () => boolean; onMediaError: () => void },
 ): Promise<void> {
@@ -91,6 +96,9 @@ async function startShaka(
   v.addEventListener('error', onMediaError);
   if (master) {
     playFrom(player, master, stale);
+    if (master.last) {
+      line.follow(master.last);
+    }
   }
   // Relative to the anchored stream, as for hls.js.
   await startShakaMaster(player, {
@@ -123,9 +131,9 @@ export function attachShaka(attachment: ShakaAttachment): () => void {
     }
   };
 
-  void loadShaka().then(async (shaka) => {
+  void loadShaka().then(async (loaded) => {
     if (!destroyed) {
-      await startShaka(shaka, attachment, { stale, onMediaError });
+      await startShaka(loaded, attachment, { stale, onMediaError });
     }
   });
 
