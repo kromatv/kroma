@@ -66,6 +66,7 @@ async fn a_kids_session_is_refused_the_admin_the_store_requests_discovery_and_it
         ("PATCH", "/api/auth/me/pin"),
         ("PUT", "/api/notifications/prefs"),
         ("DELETE", "/api/auth/me/sessions"),
+        ("DELETE", "/api/auth/me"),
         ("POST", "/api/users/avatar"),
     ];
 

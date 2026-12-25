@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import type { DeleteAccountProps } from '@kromatv/app';
 import { KromaApiError } from '@kromatv/client';
 import type { User } from '@kromatv/client/accounts';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
@@ -21,6 +22,7 @@ const account = vi.hoisted(() => {
   return {
     user,
     setUser: vi.fn(),
+    signOut: vi.fn(),
     setAudio: vi.fn(),
     setSubtitle: vi.fn(),
     update: vi.fn(),
@@ -40,7 +42,11 @@ vi.mock(
 vi.mock('@gorhom/bottom-sheet', () => ({}));
 vi.mock('#mobile/lib/i18n', async () => (await import('./signed-in-phone.fixture')).i18nStub);
 vi.mock('#mobile/lib/session', () => ({
-  useSession: () => ({ user: account.user.current, setUser: account.setUser }),
+  useSession: () => ({
+    user: account.user.current,
+    setUser: account.setUser,
+    signOut: account.signOut,
+  }),
   useClient: () => ({
     accounts: { update: account.update, changePassword: account.changePassword },
   }),
@@ -50,6 +56,15 @@ vi.mock('#mobile/lib/lang-prefs.hook', () => ({
 }));
 vi.mock('#mobile/components/profile/profile-photo.component', () => ({
   ProfilePhoto: () => null,
+}));
+vi.mock('#mobile/lib/downloads', () => ({ useDownloads: () => ({ entries: [] }) }));
+vi.mock('@kromatv/app', async (actual) => ({
+  ...(await actual<typeof import('@kromatv/app')>()),
+  DeleteAccount: ({ onDeleted }: DeleteAccountProps) => (
+    <button type="button" onClick={onDeleted}>
+      deleted
+    </button>
+  ),
 }));
 
 interface PickerProps {
@@ -217,5 +232,15 @@ describe('the password of a profile', () => {
     changePassword('ever after', 'ever after');
 
     expect(await screen.findByText('account.saveFailed')).toBeTruthy();
+  });
+});
+
+describe('the end of a profile', () => {
+  it('signs the phone out once the account is deleted', async () => {
+    openScreen(<EditProfile />);
+
+    fireEvent.click(screen.getByText('deleted'));
+
+    await waitFor(() => expect(account.signOut).toHaveBeenCalledTimes(1));
   });
 });

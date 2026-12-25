@@ -83,10 +83,10 @@ to still have years later.
 **ADMIN-70** (AGREED) - The log survives a backup and restore, because a restored server
 that had forgotten who watched what would have lost something the owner cannot re-derive.
 
-**ADMIN-71** (AGREED) - An account deleted from the server keeps its rows, attributed to the
+**ADMIN-71** (AGREED) - An account an admin deletes keeps its rows, attributed to the
 name it had. A history with holes in it is not a history. Erasing a person's rows is a
 separate, deliberate act, and the product offers it as one rather than as a side effect of
-removing their access.
+removing their access. A person who deletes their own account does take their rows (ACCT-210).
 
 ## Who may read it
 

@@ -32,6 +32,10 @@
   "account.confirmPin": "PIN（確認）",
   "account.currentPassword": "現在のパスワード",
   "account.currentPin": "現在のPIN",
+  "account.delete": "自分のアカウントを削除",
+  "account.deleteOnlyAdmin": "このサーバーを管理できるのはあなただけです。先に、アカウントと設定を管理する権限をほかの人に付与してください。",
+  "account.deleteText": "プロフィール、マイリスト、視聴履歴、デバイスがこのサーバーから消去されます。元に戻すことはできません。映画とシリーズは残ります。",
+  "account.deleteTitle": "アカウントを削除しますか？",
   "account.devices": "デバイス",
   "account.devicesDesc": "このアカウントでログインしているデバイスです。",
   "account.identities": "ログイン連携",
@@ -84,6 +88,9 @@
   "account.profileInfoHint": "名前はリクエストや報告に表示されます。",
   "account.profileLock": "プロフィールのロック",
   "account.profileSaved": "プロフィールを保存しました",
+  "account.ratingsCountry": "年齢区分",
+  "account.ratingsCountryDesc": "作品に表示する年齢区分の国です。",
+  "account.ratingsCountryHousehold": "サーバーと同じ（{country}）",
   "account.removePin": "PINを削除",
   "account.saveFailed": "保存できませんでした",
   "account.sectionInfo": "個人情報",
@@ -121,8 +128,5 @@
   "account.uiLanguageInSettingsHint": "設定でも同じ言語を選択してください。",
   "account.uiLanguageOpenSettings": "設定を開く",
   "account.unknownDevice": "不明なデバイス",
-  "account.updatePassword": "パスワードを変更",
-  "account.ratingsCountry": "年齢区分",
-  "account.ratingsCountryDesc": "作品に表示する年齢区分の国です。",
-  "account.ratingsCountryHousehold": "サーバーと同じ（{country}）"
+  "account.updatePassword": "パスワードを変更"
 }

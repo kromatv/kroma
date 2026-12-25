@@ -33,7 +33,7 @@
   "admin.cacheLimitDesc": "다운로드한 포스터와 배경 이미지에 할당할 최대 공간",
   "admin.cacheMaintenance": "캐시 및 유지 관리",
   "admin.cachedImages": "캐시된 이미지",
-  "admin.cantDeleteSelf": "자신의 계정은 삭제할 수 없습니다",
+  "admin.cantDeleteSelf": "내 계정은 내 프로필에서 삭제할 수 있습니다",
   "admin.cantDeleteYourself": "자신은 삭제할 수 없습니다",
   "admin.cantRemoveLastOwner": "마지막 소유자는 제거할 수 없습니다",
   "admin.changeFolder": "폴더 변경",

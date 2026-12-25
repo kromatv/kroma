@@ -119,8 +119,11 @@ see is decided on your server, which supports per-profile PIN locks.
 ## Your rights
 
 Your data is in two places, both of which you control: this device, and your
-server. Uninstalling the app clears the first. For the second, the operator of
-that server (normally you) decides what is kept and can delete it.
+server. Uninstalling the app clears the first. For the second, you delete your
+own account, with its watch history, from your profile in the app or on your
+server's web page, as [the mobile guide](docs/setup/mobile.md#delete-your-account)
+shows. The operator of that server (normally you) decides what else is kept and
+can delete it.
 
 Unless you switched anonymous statistics off, we hold one row naming your server
 by a random identifier, on the basis of our legitimate interest in knowing what

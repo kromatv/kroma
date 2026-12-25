@@ -32,6 +32,10 @@
   "account.confirmPin": "Confirm PIN",
   "account.currentPassword": "Current password",
   "account.currentPin": "Current PIN",
+  "account.delete": "Delete my account",
+  "account.deleteOnlyAdmin": "You're the only person who can run this server. Give someone else the right to manage accounts and settings first.",
+  "account.deleteText": "Your profile, your list, your watch history and your devices are erased from this server. This can't be undone. The films and shows stay.",
+  "account.deleteTitle": "Delete your account?",
   "account.devices": "Devices",
   "account.devicesDesc": "Where this account is signed in.",
   "account.identities": "Sign-in providers",
@@ -84,6 +88,9 @@
   "account.profileInfoHint": "Your name appears on your requests and your reports.",
   "account.profileLock": "Profile lock",
   "account.profileSaved": "Profile saved",
+  "account.ratingsCountry": "Age ratings",
+  "account.ratingsCountryDesc": "The country whose age ratings titles show.",
+  "account.ratingsCountryHousehold": "Same as the server ({country})",
   "account.removePin": "Remove PIN",
   "account.saveFailed": "Couldn't save",
   "account.sectionInfo": "Personal information",
@@ -121,8 +128,5 @@
   "account.uiLanguageInSettingsHint": "Pick the same language there so both match.",
   "account.uiLanguageOpenSettings": "Open settings",
   "account.unknownDevice": "Unknown device",
-  "account.updatePassword": "Update password",
-  "account.ratingsCountry": "Age ratings",
-  "account.ratingsCountryDesc": "The country whose age ratings titles show.",
-  "account.ratingsCountryHousehold": "Same as the server ({country})"
+  "account.updatePassword": "Update password"
 }

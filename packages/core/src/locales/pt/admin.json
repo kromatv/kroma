@@ -33,7 +33,7 @@
   "admin.cacheLimitDesc": "Espaço máximo reservado para os pôsteres e as imagens de fundo baixados",
   "admin.cacheMaintenance": "Cache e manutenção",
   "admin.cachedImages": "Imagens em cache",
-  "admin.cantDeleteSelf": "Você não pode excluir a própria conta",
+  "admin.cantDeleteSelf": "Você exclui sua própria conta no seu perfil",
   "admin.cantDeleteYourself": "Você não pode se excluir",
   "admin.cantRemoveLastOwner": "Não é possível remover o último proprietário",
   "admin.changeFolder": "Alterar pasta",

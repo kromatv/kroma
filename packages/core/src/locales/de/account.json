@@ -32,6 +32,10 @@
   "account.confirmPin": "PIN bestätigen",
   "account.currentPassword": "Aktuelles Passwort",
   "account.currentPin": "Aktuelle PIN",
+  "account.delete": "Mein Konto löschen",
+  "account.deleteOnlyAdmin": "Nur du kannst diesen Server verwalten. Gib zuerst jemand anderem das Recht, Konten und Einstellungen zu verwalten.",
+  "account.deleteText": "Dein Profil, deine Liste, dein Wiedergabeverlauf und deine Geräte werden von diesem Server gelöscht. Das lässt sich nicht rückgängig machen. Filme und Serien bleiben erhalten.",
+  "account.deleteTitle": "Dein Konto löschen?",
   "account.devices": "Geräte",
   "account.devicesDesc": "Hier ist dieses Konto angemeldet.",
   "account.identities": "Anmeldedienste",
@@ -84,6 +88,9 @@
   "account.profileInfoHint": "Dein Name steht bei deinen Anfragen und Meldungen.",
   "account.profileLock": "Profilsperre",
   "account.profileSaved": "Profil gespeichert",
+  "account.ratingsCountry": "Altersfreigaben",
+  "account.ratingsCountryDesc": "Das Land, dessen Altersfreigaben bei den Titeln stehen.",
+  "account.ratingsCountryHousehold": "Wie der Server ({country})",
   "account.removePin": "PIN entfernen",
   "account.saveFailed": "Speichern fehlgeschlagen",
   "account.sectionInfo": "Persönliche Daten",
@@ -121,8 +128,5 @@
   "account.uiLanguageInSettingsHint": "Wähle dort dieselbe Sprache, damit beides übereinstimmt.",
   "account.uiLanguageOpenSettings": "Einstellungen öffnen",
   "account.unknownDevice": "Unbekanntes Gerät",
-  "account.updatePassword": "Passwort ändern",
-  "account.ratingsCountry": "Altersfreigaben",
-  "account.ratingsCountryDesc": "Das Land, dessen Altersfreigaben bei den Titeln stehen.",
-  "account.ratingsCountryHousehold": "Wie der Server ({country})"
+  "account.updatePassword": "Passwort ändern"
 }

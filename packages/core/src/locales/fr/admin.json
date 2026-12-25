@@ -33,7 +33,7 @@
   "admin.cacheLimitDesc": "Espace maximal réservé aux affiches et arrière-plans téléchargés",
   "admin.cacheMaintenance": "Cache et maintenance",
   "admin.cachedImages": "Images en cache",
-  "admin.cantDeleteSelf": "Vous ne pouvez pas supprimer votre propre compte",
+  "admin.cantDeleteSelf": "Votre propre compte se supprime depuis votre profil",
   "admin.cantDeleteYourself": "Impossible de supprimer votre propre compte",
   "admin.cantRemoveLastOwner": "Impossible de retirer le dernier propriétaire",
   "admin.changeFolder": "Changer de dossier",

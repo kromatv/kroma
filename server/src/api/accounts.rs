@@ -19,6 +19,7 @@ use axum::Router;
 
 mod credentials;
 mod kids;
+mod leaving;
 mod profile;
 mod quick_connect;
 mod ratings;
@@ -80,6 +81,7 @@ fn credential_routes() -> Router<SharedState> {
         .route("/auth/token", post(exchange_token))
         .route("/auth/me/password", patch(change_password))
         .route("/auth/reset", post(redeem_reset))
+        .merge(leaving::routes())
         .layer(credentials_body_limit())
 }
 
