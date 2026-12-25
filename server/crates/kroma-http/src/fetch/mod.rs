@@ -9,6 +9,8 @@ use crate::peer_key::PeerKey;
 /// torrent file and a piece of artwork are all far below it.
 pub const MAX_HELD_BYTES: u64 = 64 * 1024 * 1024;
 
+#[cfg(any(target_family = "wasm", test))]
+mod cookies;
 #[cfg(feature = "testing")]
 mod faked;
 #[cfg(target_family = "wasm")]
