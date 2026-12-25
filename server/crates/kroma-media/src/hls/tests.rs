@@ -461,12 +461,13 @@ async fn first_frame_on_disk(engine: &HlsEngine, anchor: u64) -> f64 {
     let mut bytes = std::fs::read(dir.join("init.mp4")).expect("an init segment");
     bytes.extend(std::fs::read(dir.join("seg_00000.m4s")).expect("a first segment"));
     std::fs::write(&first, bytes).expect("write the first segment whole");
-    let out = std::process::Command::new("ffprobe")
+    let out = tokio::process::Command::new("ffprobe")
         .args(["-v", "error", "-select_streams", "v:0"])
         .args(["-show_entries", "packet=pts_time"])
         .args(["-read_intervals", "%+#1", "-of", "csv=p=0"])
         .args(input::file(&first))
         .output()
+        .await
         .expect("run ffprobe");
     String::from_utf8_lossy(&out.stdout)
         .trim()
