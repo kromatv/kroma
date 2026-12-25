@@ -1,7 +1,7 @@
 import appCss from '@kromatv/ui/css?url';
 import type { QueryClient } from '@tanstack/react-query';
 import { createRootRouteWithContext } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import { type ReactNode, useDeferredValue } from 'react';
 import { RootDocument } from '#web/app/root-document.component';
 import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
 import { BOOT_SCREEN_CSS } from '#web/shared/ui/page/boot-screen.component';
@@ -42,5 +42,6 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 function RootShell({ children }: Readonly<{ children: ReactNode }>) {
   const { runtime } = Route.useRouteContext();
-  return <RootDocument runtime={runtime}>{children}</RootDocument>;
+  const started = useDeferredValue(true, false);
+  return <RootDocument runtime={runtime}>{started ? children : null}</RootDocument>;
 }

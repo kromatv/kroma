@@ -11,6 +11,7 @@ const LOCKUP_SRC = `data:image/svg+xml,${encodeURIComponent(lockupSvg(colors.tex
 
 /** The rules behind {@link BootScreen}, for the document head. */
 export const BOOT_SCREEN_CSS =
+  `:root{--kroma-bg:${colors.bg};--kroma-surface-1:${colors.surface1}}html{background:var(--kroma-bg)}` +
   '.kroma-routes{display:contents}.kroma-boot{display:none}' +
   `.kroma-routes:empty+.kroma-boot{display:flex;position:fixed;inset:0;align-items:center;justify-content:center;background-image:${PAGE_RADIAL}}`;
 

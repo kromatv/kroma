@@ -8,11 +8,17 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { renderToString } from 'react-dom/server';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 interface Held {
   first: { id: string } | null;
 }
+
+const stored = vi.hoisted(() => ({ authed: true }));
+const config = vi.fn<() => Response>();
+const splash = vi.fn(() => Response.json([]));
+const gate = vi.hoisted(() => vi.fn<(props: object) => null>(() => null));
 
 const auth = vi.hoisted(() => {
   const held: Held = { first: null };
@@ -28,7 +34,11 @@ vi.mock('@kromatv/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/core')>()),
   kidsProfileAsked: kids.asked,
 }));
-vi.mock('#web/features/accounts/auth-gate.component', () => ({ LoginGate: () => null }));
+vi.mock('#web/features/accounts/auth-gate.component', () => ({ LoginGate: gate }));
+vi.mock('#web/shared/lib/connection/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#web/shared/lib/connection/api')>()),
+  isAuthed: () => stored.authed,
+}));
 vi.mock('#web/shared/lib/providers/auth', async () => {
   const { useState } = await import('react');
   return {
@@ -40,27 +50,47 @@ vi.mock('#web/shared/lib/providers/auth', async () => {
   };
 });
 
+import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { Route } from './login';
+
+beforeEach(() => {
+  config.mockImplementation(() => Response.json({ publicUserList: false, hasAccounts: true }));
+  vi.stubGlobal('fetch', async (asked: unknown) =>
+    new URL(String(asked)).pathname === '/api/splash' ? splash() : config(),
+  );
+});
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
+  stored.authed = true;
   vi.clearAllMocks();
   auth.first = null;
   kids.asked.mockReturnValue(false);
 });
 
-async function openAt(address: string) {
+const load = (context: object) =>
+  Reflect.apply(Object(Route.options.loader), undefined, [{ context }]);
+
+function routerAt(address: string) {
   const root = createRootRoute({ notFoundComponent: () => null });
   const login = createRoute({
     validateSearch: Route.options.validateSearch,
+    loader: ({ context }) => load(context),
     component: Route.options.component,
     path: '/login',
     getParentRoute: () => root,
   });
-  const router = createRouter({
+  const runtime = createWebTestRuntime({});
+  return createRouter({
     routeTree: root.addChildren([login]),
+    context: { runtime, queryClient: runtime.queryClient },
     history: createMemoryHistory({ initialEntries: [address] }),
   });
+}
+
+async function openAt(address: string) {
+  const router = routerAt(address);
   render(<RouterProvider router={router} />);
   await waitFor(() => expect(router.state.status).toBe('idle'));
   return router;
@@ -107,6 +137,48 @@ it('drops the session once on arrival, so the profiles show', async () => {
   await openAt('/login');
 
   expect(auth.switchProfile).toHaveBeenCalledOnce();
+});
+
+it('drops nothing when no session is stored on this device', async () => {
+  stored.authed = false;
+
+  await openAt('/login');
+
+  expect(auth.switchProfile).not.toHaveBeenCalled();
+});
+
+it('opens on what the server allows, its pictures already asked for', async () => {
+  await openAt('/login');
+
+  await waitFor(() =>
+    expect(gate.mock.lastCall?.[0]).toEqual({
+      config: { publicUserList: false, hasAccounts: true },
+    }),
+  );
+  expect(splash).toHaveBeenCalledOnce();
+});
+
+it('opens before its form is drawn, so the page answers in between', async () => {
+  const router = routerAt('/login');
+  await router.load();
+
+  renderToString(<RouterProvider router={router} />);
+
+  expect(router.state.location.pathname).toBe('/login');
+  expect(gate).not.toHaveBeenCalled();
+});
+
+it('opens on the profiles when the server does not say, without asking twice', async () => {
+  config.mockImplementation(() => new Response(null, { status: 404 }));
+
+  await openAt('/login');
+
+  await waitFor(() =>
+    expect(gate.mock.lastCall?.[0]).toEqual({
+      config: { publicUserList: true, hasAccounts: true },
+    }),
+  );
+  expect(config).toHaveBeenCalledOnce();
 });
 
 it('does not bounce somebody who arrives signed in before the session is dropped', async () => {

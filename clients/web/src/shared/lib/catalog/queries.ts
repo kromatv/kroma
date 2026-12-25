@@ -176,6 +176,10 @@ export function createQueries(client: QueryClient) {
     health: () => ({ ...client.query.media.health(), staleTime: 5 * 60_000 }),
 
     splash: () => ({ ...client.query.media.splash(), staleTime: 10 * 60_000 }),
+
+    /** Public `GET /api/auth/config`: how this server signs people in, or that
+     * it has no account yet. Fresh for as long as a page takes to open. */
+    signIn: () => ({ ...client.query.accounts.config(), staleTime: 10_000, retry: false }),
   } as const;
 
   const discoverQueries = {

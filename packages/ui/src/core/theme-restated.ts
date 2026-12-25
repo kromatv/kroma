@@ -6,17 +6,17 @@ import { frostTone } from '#ui/core/tokens/effects';
 import { channelsOf, isLight } from '#ui/core/channels';
 import type { Theme } from '#ui/core/theme-create';
 
+/** The alpha steps the build emitted for a colour, by its CSS name. */
+export type StepsOf = (name: string) => readonly string[];
+
 // What a theme RESTATES: `paint` leaves an untouched token as its own property,
 // so anything that is not a `var(...)` is a value this theme decided.
-export function restated(
-  theme: Theme,
-  steps: Map<string, readonly string[]>,
-): readonly (readonly [string, string])[] {
+export function restated(theme: Theme, stepsOf: StepsOf): readonly (readonly [string, string])[] {
   const colors = Object.entries(theme.colors)
     .filter(([, value]) => !value.startsWith('var('))
     .flatMap(([token, value]) => [
       [cssVar(token), value] as const,
-      ...derived(token, value, steps.get(cssName(token)) ?? []),
+      ...derived(token, value, stepsOf(cssName(token))),
     ]);
   const shadows = Object.entries(theme.shadow)
     .filter(([, value]) => !value.startsWith('var('))

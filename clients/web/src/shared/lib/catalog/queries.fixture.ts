@@ -29,7 +29,7 @@ const domains = {
   },
   discovery: { detail: endpoint(), trending: endpoint() },
   requests: { list: endpoint(), calendar: endpoint(), missing: endpoint() },
-  accounts: { sessions: endpoint(), passkeys: { list: endpoint() } },
+  accounts: { config: endpoint(), sessions: endpoint(), passkeys: { list: endpoint() } },
   notifications: { list: endpoint(), prefs: endpoint(), push: { key: endpoint() } },
   releases: { list: endpoint() },
   sso: { identities: endpoint() },

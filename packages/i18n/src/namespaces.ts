@@ -2,10 +2,10 @@ import type { CatalogLoader, CatalogOrLoader, NamespaceCatalogs } from './announ
 import { namespaceOf, namespaceOfFile } from './layout';
 import type { Catalog } from './types';
 
-const LANDED: Promise<void> = Object.assign(Promise.resolve(), {
-  status: 'fulfilled' as const,
-  value: undefined,
-});
+const markLanded = (all: Promise<void>): Promise<void> =>
+  Object.assign(all, { status: 'fulfilled' as const, value: undefined });
+
+const LANDED = markLanded(Promise.resolve());
 
 interface Entry {
   readonly sources: Map<string, CatalogLoader>;
@@ -52,6 +52,7 @@ export class Namespaces {
   private readonly warmed = new Set<string>();
   private readonly inFlight = new Map<string, Set<Promise<void>>>();
   private readonly pendingByLocale = new Map<string, Promise<void>>();
+  private readonly landedByLocale = new Map<string, Promise<void>>();
 
   constructor(
     private readonly sink: CatalogSink,
@@ -129,6 +130,7 @@ export class Namespaces {
     const forget = () => {
       if (this.pendingByLocale.get(locale) === all) {
         this.pendingByLocale.delete(locale);
+        this.landedByLocale.set(locale, markLanded(all));
       }
     };
     const all: Promise<void> = Promise.all(flying).then(forget, forget);
@@ -137,11 +139,12 @@ export class Namespaces {
   }
 
   /** What a view suspends on for `locale`: the promise from {@link pending}
-   *  while catalogs are on their way, otherwise one already marked fulfilled.
-   *  React's `use()` reads a thenable whose `status` is `fulfilled` without
-   *  suspending, so a view can call it on every render, as `use()` requires. */
+   *  while catalogs are on their way, and that same promise once they landed, so
+   *  a view that resumes finds what it waited for. React's `use()` reads a
+   *  thenable whose `status` is `fulfilled` without suspending, so a view can
+   *  call it on every render. */
   ready(locale: string): Promise<void> {
-    return this.pending(locale) ?? LANDED;
+    return this.pending(locale) ?? this.landedByLocale.get(locale) ?? LANDED;
   }
 
   /** A key nothing answered in `locale`: fetch every file of its file

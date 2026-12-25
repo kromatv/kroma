@@ -110,7 +110,7 @@ async function rateable(reaction: Reaction | null) {
 async function choose(trigger: string, reaction: string) {
   fireEvent.click(await screen.findByRole('button', { name: trigger }));
   inputHost.clearPressGuard();
-  fireEvent.click(screen.getByRole('button', { name: reaction }));
+  fireEvent.click(await screen.findByRole('button', { name: reaction }));
 }
 
 describe('the rate disc', () => {

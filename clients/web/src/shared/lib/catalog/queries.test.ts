@@ -116,6 +116,7 @@ describe('the plain reads', () => {
     ['user.releases', () => userQueries.releases(), c.releases.list],
     ['server.health', () => serverQueries.health(), c.media.health],
     ['server.splash', () => serverQueries.splash(), c.media.splash],
+    ['server.signIn', () => serverQueries.signIn(), c.accounts.config],
     ['discover.detail', () => discoverQueries.detail('movie', 603), c.discovery.detail],
     [
       'discover.trending',

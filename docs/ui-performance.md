@@ -81,6 +81,34 @@ others export, is sent to the file that declares the name
 (`packages/bundler/src/direct-imports/`). A file that does anything else beside
 passing names on is loaded as it is written.
 
+## How the web client starts
+
+A phone takes about half a second to run the script the web client starts from.
+Run in one go, nothing answers meanwhile. So:
+
+- The page every address starts from holds the logo and the colours it needs, and
+  is drawn before the style sheet arrives. Only the script waits for that sheet.
+- The build cuts the script into parts (`packages/bundler/src/boot-parts/`): the
+  installed packages first, then the client. The page imports them one at a time
+  and lets a frame or a press through between two. What a part costs is guessed
+  from the calls its modules make as they load and from their length.
+- `clients/web/src/client.tsx` makes the router, asks for the sign-in page and
+  takes over the document in tasks of their own, and the routes are drawn once
+  the document is taken over.
+- A visitor with no account on this device goes to the sign-in page before the
+  router loads anything else (`clients/web/src/app/sign-in-ahead.ts`).
+
+A task over 50 ms on a phone is what Lighthouse counts against the page as Total
+Blocking Time. Measure a built client behind HTTP/2, as a server on the internet
+is: over HTTP/1.1 the parts wait for one another.
+
+```bash
+npx lighthouse https://your.server/ --only-categories=performance --view
+npx lighthouse https://your.server/ --only-categories=performance --preset=desktop --view
+```
+
+Two runs on one build can be five points apart, so read the middle one of five.
+
 ## Which tool answers what
 
 | Question | Command |

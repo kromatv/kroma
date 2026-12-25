@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, render } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createI18n } from '../i18n';
 import { useLocale, useScopedT, useT } from './context';
@@ -62,6 +62,17 @@ describe('a catalog added after first paint', () => {
     act(() => void i18n.add('mod', { en: { own: 'Mine' } }));
 
     expect(container.textContent).toBe('Mine');
+  });
+
+  it('redraws in words that have just landed once what was under way is done', async () => {
+    const i18n = build();
+    const { container } = mount(i18n, 'en', () => <>{useT('mod')('own')}</>);
+
+    i18n.add('mod', { en: { own: 'Mine' } });
+    await Promise.resolve();
+
+    expect(container.textContent).toBe('own');
+    await waitFor(() => expect(container.textContent).toBe('Mine'));
   });
 
   it('leaves an unscoped translator alone', () => {

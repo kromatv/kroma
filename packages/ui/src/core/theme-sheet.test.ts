@@ -4,7 +4,7 @@
 // is an attribute, so a theme written as inline properties would outrank it and
 // pin every token it touched.
 
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStyleTestHost } from '#ui/testing-style';
 import { createTheme, createThemeRuntime, KROMA, KROMA_LIGHT } from './theme';
 import { frostTone } from './tokens/effects';
@@ -147,6 +147,20 @@ describe('publishing a theme', () => {
       host.remove();
       tokens.remove();
     }
+  });
+
+  it('reads no rule of the page for a theme that restates no colour', () => {
+    const rules = vi.spyOn(CSSStyleSheet.prototype, 'cssRules', 'get');
+    const host = document.body.appendChild(document.createElement('div'));
+    const runtime = createThemeRuntime();
+
+    const detach = runtime.attach(host, 'stock');
+    runtime.setTheme(createTheme({ radius: { md: 0 } }));
+
+    expect(document.getElementById('kroma-theme-stock')?.textContent).toContain('--radius-md:0px');
+    expect(rules).not.toHaveBeenCalled();
+    detach();
+    host.remove();
   });
 
   // The whole point of applying through the cascade: a theme that restates

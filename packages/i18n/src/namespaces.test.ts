@@ -194,6 +194,17 @@ describe('what a view suspends on', () => {
     expect(i18n.ready('fr')).toMatchObject({ status: 'fulfilled' });
   });
 
+  it('is the promise it waited for, so a view that resumes knows it', async () => {
+    const { i18n, loads } = build();
+    i18n.warm('fr');
+    i18n.register('admin', loads);
+    const waitedFor = i18n.ready('fr');
+
+    await waitedFor;
+
+    expect(i18n.ready('fr')).toBe(waitedFor);
+  });
+
   it('is already fulfilled for a locale nothing was asked of', () => {
     const { i18n } = build();
 
