@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { productVersion } from '@kromatv/build-info';
-import { bootParts } from '@kromatv/bundler/boot-parts';
+import { bootParts, type OpenAhead } from '@kromatv/bundler/boot-parts';
 import { bootScript as bootScriptLimit } from '@kromatv/bundler/boot-script';
 import { buildInfoPlugin, builtFrom } from '@kromatv/bundler/build-info';
 import { depsWithoutMaps } from '@kromatv/bundler/deps-without-maps';
@@ -39,6 +39,9 @@ export interface KromaOptions {
    *  has finished, every page preloads its entry script at high priority and
    *  the build exits. With `spa`, the script starts a part at a time. */
   start?: Parameters<typeof tanstackStart>[0];
+  /** With `spa`: a page to ask for before the app has loaded, and the script
+   *  that decides to. */
+  ahead?: OpenAhead;
   /** With `start`: write a `.br` and a `.gz` beside the client's built assets,
    *  for a server that serves them precompressed. Off by default, because a
    *  CDN compresses on its own. */
@@ -82,7 +85,7 @@ function shell({ alias = {}, dedupe }: KromaOptions): Plugin {
   };
 }
 
-function startOf({ start, precompress = false }: KromaOptions): PluginOption[] {
+function startOf({ start, ahead, precompress = false }: KromaOptions): PluginOption[] {
   if (!start) {
     return [];
   }
@@ -90,7 +93,7 @@ function startOf({ start, precompress = false }: KromaOptions): PluginOption[] {
   return [
     isSpa ? rootOnServer() : [],
     tanstackStart(start),
-    isSpa ? bootParts() : [],
+    isSpa ? bootParts({ ahead }) : [],
     finishBuild({ precompress }),
     exitAfterBuild(),
   ];

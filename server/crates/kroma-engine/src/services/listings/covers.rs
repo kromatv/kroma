@@ -1,9 +1,8 @@
-use kroma_primitives::random_u32;
-
 use crate::infra::metadata::year_of;
-use crate::model::{MediaCard, Metadata, Show, SplashEntry};
+use crate::model::{MediaCard, Metadata, Show, SplashEntry, SplashSample};
 
 struct Titled<'a> {
+    id: &'a str,
     kind: &'static str,
     title: &'a str,
     year: Option<u32>,
@@ -14,11 +13,12 @@ struct Titled<'a> {
 impl<'a> Titled<'a> {
     fn of(
         kind: &'static str,
-        (title, year): (&'a str, Option<u32>),
+        (id, title, year): (&'a str, &'a str, Option<u32>),
         metadata: Option<&'a Metadata>,
     ) -> Option<Self> {
         let metadata = metadata?;
         Some(Self {
+            id,
             kind,
             title,
             year,
@@ -41,19 +41,25 @@ impl<'a> Titled<'a> {
     }
 }
 
-pub(super) fn drawn(movies: &[MediaCard], shows: &[Show], count: usize) -> Option<Vec<SplashEntry>> {
+pub(super) fn drawn(
+    movies: &[MediaCard],
+    shows: &[Show],
+    sample: SplashSample,
+) -> Option<Vec<SplashEntry>> {
     let films = movies.iter().filter_map(|film| {
-        Titled::of("movie", (&film.title, film.year), film.metadata.as_ref())
+        let named = (film.id.as_str(), film.title.as_str(), film.year);
+        Titled::of("movie", named, film.metadata.as_ref())
     });
     let series = shows.iter().filter_map(|show| {
-        Titled::of("show", (&show.title, show.year), show.metadata.as_ref())
+        let named = (show.id.as_str(), show.title.as_str(), show.year);
+        Titled::of("show", named, show.metadata.as_ref())
     });
-    let mut titled: Vec<Titled> = films.chain(series).collect();
-    if titled.len() < count {
+    let titled: Vec<Titled> = films.chain(series).collect();
+    if titled.len() < sample.count {
         return None;
     }
-    let mut draw = || titled.swap_remove(random_u32() as usize % titled.len());
-    Some((0..count).map(|_| draw().cover()).collect())
+    let taken = sample.of(titled, |title| title.id);
+    Some(taken.iter().map(Titled::cover).collect())
 }
 
 #[cfg(test)]

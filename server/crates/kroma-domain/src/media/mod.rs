@@ -13,6 +13,7 @@ mod edition;
 mod loudness;
 mod preference;
 mod show_languages;
+mod splash;
 mod track_languages;
 mod trailer;
 
@@ -23,6 +24,7 @@ pub use kroma_module_wire::{AudioStream, ColorInfo, HdrFormat, SubtitleTrack, Vi
 pub use loudness::*;
 pub use preference::*;
 pub use show_languages::*;
+pub use splash::*;
 pub use track_languages::*;
 pub use trailer::*;
 
@@ -222,22 +224,4 @@ pub struct Season {
 pub struct ShowDetail {
     pub show: Show,
     pub seasons: Vec<Season>,
-}
-
-/// One cover of the anonymous sign-in splash (`GET /api/splash`): enough to
-/// paint a backdrop and caption it, and deliberately nothing more.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SplashEntry {
-    pub kind: String,
-    pub title: String,
-    pub year: Option<u32>,
-    #[serde(rename = "backdropUrl")]
-    pub backdrop_url: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub rating: Option<f64>,
-    #[serde(rename = "posterUrl", default, skip_serializing_if = "Option::is_none")]
-    pub poster_url: Option<String>,
-    /// A title the library does not hold: one the world watches this week.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub trending: bool,
 }

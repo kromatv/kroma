@@ -8,7 +8,7 @@ use std::sync::Arc;
 use anyhow::Result;
 
 use crate::db::{self, Pool};
-use crate::model::{MediaCard, Show, ShowLanguages, SplashEntry};
+use crate::model::{MediaCard, Show, ShowLanguages, SplashEntry, SplashSample};
 use crate::services::sent_json::SentJson;
 use crate::services::watched::{Watched, WatchedBy};
 
@@ -76,18 +76,18 @@ impl Listings {
         })
     }
 
-    /// At most `count` titles that have a backdrop, drawn at random: from the
-    /// listings last read in `locale`, without a read of the database, when
-    /// they hold that many, and by [`db::splash_entries`] otherwise.
+    /// The `sample` of the titles that have a backdrop: from the listings last
+    /// read in `locale`, without a read of the database, when they hold that
+    /// many, and by [`db::splash_entries`] otherwise.
     pub fn covers(
         &self,
         pool: &Pool,
         locale: &'static str,
-        count: u32,
+        sample: SplashSample,
     ) -> Result<Vec<SplashEntry>> {
-        match self.held_covers(locale, count) {
+        match self.held_covers(locale, sample) {
             Some(covers) => Ok(covers),
-            None => db::splash_entries(pool, count, locale),
+            None => db::splash_entries(pool, sample, locale),
         }
     }
 
@@ -132,10 +132,14 @@ impl Listings {
         .fold(0, u64::wrapping_add)
     }
 
-    fn held_covers(&self, locale: &'static str, count: u32) -> Option<Vec<SplashEntry>> {
+    fn held_covers(
+        &self,
+        locale: &'static str,
+        sample: SplashSample,
+    ) -> Option<Vec<SplashEntry>> {
         let movies = self.movie_cards.last(&locale)?;
         let shows = self.shows.last(&locale)?;
-        covers::drawn(&movies, &shows, count as usize)
+        covers::drawn(&movies, &shows, sample)
     }
 
     fn movie_list_in(&self, pool: &Pool, listed: &ListedFor) -> Result<Vec<u8>> {

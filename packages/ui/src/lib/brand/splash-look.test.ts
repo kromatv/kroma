@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { travelShare } from './splash-art.component';
+import { driftStart, travelShare } from './splash-look';
 
-describe('how far a cover drifts', () => {
+describe('travelShare', () => {
   it('goes twice as far in twice the time', () => {
     const box = { width: 1920, height: 1080 };
 
@@ -26,5 +26,17 @@ describe('how far a cover drifts', () => {
 
   it('stays still before the screen has a size', () => {
     expect(travelShare({ width: 0, height: 0 }, 60_000)).toBe(0);
+  });
+});
+
+describe('driftStart', () => {
+  it('starts a small screen at the full pan and a large one short of it', () => {
+    expect(driftStart({ width: 400, height: 800 }, 20_000)).toEqual({ x: 0.06, y: 0.04 });
+
+    const { x, y } = driftStart({ width: 1920, height: 1080 }, 20_000);
+
+    expect(x).toBeGreaterThan(0);
+    expect(x).toBeLessThan(0.06);
+    expect(y / x).toBeCloseTo(0.04 / 0.06);
   });
 });

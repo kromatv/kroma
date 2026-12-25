@@ -1,10 +1,14 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { Plugin, ResolvedConfig, Rolldown } from 'vite';
+import { inlineScript } from '../standalone/inline-script.ts';
 import { bootSlices } from './boot-slices.ts';
 import { callsOnLoad } from './calls-on-load.ts';
+import { pageFiles } from './page-files.ts';
 import { runOrder } from './run-order.ts';
-import { steppedPage } from './stepped-page.ts';
+import { type PageStart, steppedPage } from './stepped-page.ts';
+
+export type { OpeningFiles } from './stepped-page.ts';
 
 const MOST_PARTS = 60;
 const PART_COST = 1_200_000;
@@ -40,33 +44,62 @@ function chunksInOrder(bundle: Rolldown.OutputBundle): string[] {
   return runOrder(entries, (name) => importsOf.get(name) ?? []);
 }
 
-async function stepPages({ root, base, build }: ResolvedConfig, chunks: string[]): Promise<void> {
+async function startOf(
+  bundle: Rolldown.OutputBundle,
+  { root, base }: ResolvedConfig,
+  ahead: OpenAhead | undefined,
+): Promise<PageStart> {
+  const boot = chunksInOrder(bundle);
+  const parts = boot.map((name) => base + name);
+  if (!ahead) {
+    return { parts };
+  }
+  const script = await inlineScript(resolve(root, ahead.script));
+  const files = pageFiles(bundle, resolve(root, ahead.page), { base, boot });
+  return { parts, opening: { script, ahead: files } };
+}
+
+async function stepPages({ root, build }: ResolvedConfig, start: PageStart): Promise<void> {
   const dir = resolve(root, build.outDir);
-  const parts = chunks.map((name) => base + name);
   const files = await readdir(dir);
   const pages = files.filter((file) => file.endsWith('.html')).map((file) => join(dir, file));
   const stepped = await Promise.all(
     pages.map(async (page) => {
       const html = await readFile(page, 'utf8');
-      const started = steppedPage(html, parts);
+      const started = steppedPage(html, start);
       await writeFile(page, started);
       return started !== html;
     }),
   );
   if (!stepped.includes(true)) {
-    throw new Error(`No page of ${dir} starts from ${parts.at(-1)}.`);
+    throw new Error(`No page of ${dir} starts from ${start.parts.at(-1)}.`);
   }
+}
+
+export interface OpenAhead {
+  /** The module of the page to load ahead, from the client's root. */
+  page: string;
+  /** What runs before anything is drawn, from the client's root: a script that
+   *  finds the files to ask for in `PAGE_FILES`, as {@link OpeningFiles}. */
+  script: string;
+}
+
+export interface BootPartsOptions {
+  ahead?: OpenAhead;
 }
 
 /**
  * Starts a single-page app a part at a time. Its script is cut into chunks that
  * run one after the other, each in a task of its own, so the page answers and
- * draws while the app starts, on a phone too. Sorts before `finishBuild`, which
- * compresses the pages this writes.
+ * draws while the app starts, on a phone too. With `ahead`, a script inside the
+ * page asks for what it needs, and can ask for one of the app's pages before the
+ * app has loaded. Sorts before `finishBuild`, which compresses the pages this
+ * writes.
  */
-export function bootParts(): Plugin {
+export function bootParts({ ahead }: BootPartsOptions = {}): Plugin {
   let places: ReadonlyMap<string, number> = new Map();
-  let chunks: string[] = [];
+  let start: PageStart = { parts: [] };
+
   return {
     name: 'kroma:boot-parts',
     enforce: 'post',
@@ -78,14 +111,14 @@ export function bootParts(): Plugin {
       ...options,
       codeSplitting: { groups: groupsOf((id) => places.get(id)) },
     }),
-    writeBundle(_options, bundle) {
-      chunks = chunksInOrder(bundle);
+    async writeBundle(_options, bundle) {
+      start = await startOf(bundle, this.environment.config, ahead);
     },
     buildApp: {
       order: 'post',
       async handler({ environments: { client } }) {
         if (client) {
-          await stepPages(client.config, chunks);
+          await stepPages(client.config, start);
         }
       },
     },
