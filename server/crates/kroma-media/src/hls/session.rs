@@ -53,7 +53,38 @@ pub(super) struct Session {
     _cpu: Option<ffmpeg_gate::Reservation>,
 }
 
+struct Begun<'a> {
+    remux: Remux<'a>,
+    start: f64,
+    child: Child,
+    dir: PathBuf,
+}
+
 impl Session {
+    fn of(asked: &Asked<'_>, begun: Begun<'_>) -> Self {
+        let Begun { remux, start, child, dir } = begun;
+        let Remux { audio, mode, pipeline, .. } = remux;
+        let (key, anchor, opened_at) = (asked.key(), asked.anchor as f64, Instant::now());
+        info!(session = %key, audio, mode = ?mode, anchor, start, accel = pipeline.accel.label(), effort = pipeline.effort.label(), "started HLS remux");
+        // The one case worth taking the box away from background work: no device,
+        // and a picture that has to be rebuilt frame by frame while someone waits.
+        let on_the_cpu = pipeline.on_the_cpu() && !remux.copies_the_picture();
+        Session {
+            plan: Plan::new(&key, audio, mode, pipeline, asked.source, child.id(), anchor),
+            dir,
+            child: Mutex::new(child),
+            opened_at,
+            last_access: Mutex::new(opened_at),
+            rest: Rest::default(),
+            window: Window::new(),
+            start: Start::for_anchor(anchor, start),
+            carried: Carried::default(),
+            opener: asked.opener.map(str::to_owned),
+            superseded: AtomicBool::new(false),
+            _cpu: on_the_cpu.then(ffmpeg_gate::reserve),
+        }
+    }
+
     pub(super) async fn finished(&self) -> bool {
         matches!(self.child.lock().await.try_wait(), Ok(Some(_)))
     }
@@ -145,61 +176,43 @@ impl Sessions {
         Some((bytes, content_type(name)))
     }
 
+    // The anchor is part of the key, so a session found under it is always the right one.
     async fn ensure(self: &Arc<Self>, key: &str, asked: &Asked<'_>) -> Result<Arc<Session>, Refusal> {
-        let (input, mode, source) = (Path::new(asked.input), asked.mode, asked.source);
-        let (audio, start_secs) = (asked.audio, asked.anchor as f64);
-        // The anchor is part of the key, so an existing session is always the right one.
-        {
-            let map = self.inner.lock().await;
-            if let Some(s) = map.get(key) {
-                s.touch().await;
-                return Ok(s.clone());
-            }
+        if let Some(open) = self.inner.lock().await.get(key) {
+            open.touch().await;
+            return Ok(open.clone());
         }
         if self.retire_superseded(key, asked.opener).await {
             self.reclaim_superseded_later();
         }
         // Both shell out on their first call: must not run under the lock.
-        let entry = entry_before(input, start_secs).await;
-        let pipeline = Pipeline::choose_off_the_reactor(source, mode.video.box_size()).await;
-        // The one case worth taking the box away from background work: no device,
-        // and a picture that has to be rebuilt frame by frame while someone waits.
-        let on_the_cpu = pipeline.on_the_cpu() && !matches!(mode.video, VideoMode::Copy);
+        let entry = entry_before(Path::new(asked.input), asked.anchor as f64).await;
+        let remux = self.remux(asked, entry.seek).await;
 
         let mut map = self.inner.lock().await;
-        if let Some(s) = map.get(key) {
-            s.touch().await; // another task created it while we probed
-            return Ok(s.clone());
+        if let Some(open) = map.get(key) {
+            open.touch().await; // another task created it while we probed
+            return Ok(open.clone());
         }
-        self.admit(key, mode, &mut map).await?;
-        let remux = Remux {
-            input,
-            audio,
-            mode,
-            start_secs: entry.seek,
-            burst: self.burst,
-            pipeline,
-        };
+        self.admit(key, asked.mode, &mut map).await?;
         let dir = self.root.join(session_dir(key));
         let child = launch(key, &remux, &dir).await?;
-        info!(session = %key, audio, mode = ?mode, anchor = start_secs, start = entry.start, accel = pipeline.accel.label(), effort = pipeline.effort.label(), "started HLS remux");
-        let opened_at = Instant::now();
-        let session = Arc::new(Session {
-            plan: Plan::new(key, audio, mode, pipeline, source, child.id(), start_secs),
-            dir,
-            child: Mutex::new(child),
-            opened_at,
-            last_access: Mutex::new(opened_at),
-            rest: Rest::default(),
-            window: Window::new(),
-            start: Start::for_anchor(start_secs, entry.start),
-            carried: Carried::default(),
-            opener: asked.opener.map(str::to_owned),
-            superseded: AtomicBool::new(false),
-            _cpu: on_the_cpu.then(ffmpeg_gate::reserve),
-        });
+        let begun = Begun { remux, start: entry.start, child, dir };
+        let session = Arc::new(Session::of(asked, begun));
         map.insert(key.to_string(), session.clone());
         Ok(session)
+    }
+
+    async fn remux<'a>(&self, asked: &Asked<'a>, start_secs: f64) -> Remux<'a> {
+        let mode = asked.mode;
+        Remux {
+            input: Path::new(asked.input),
+            audio: asked.audio,
+            mode,
+            start_secs,
+            burst: self.burst,
+            pipeline: Pipeline::choose_off_the_reactor(asked.source, mode.video.box_size()).await,
+        }
     }
 
     async fn admit(
