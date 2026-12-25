@@ -22,8 +22,8 @@ export function useBinSettings() {
       await client.admin.updateSettings({ ...settings });
       await refresh();
       return true;
-    } catch (refusal) {
-      setError(apiErrorText(refusal, t('modules.actionFailed')));
+    } catch (error_) {
+      setError(apiErrorText(error_, t('modules.actionFailed')));
       return false;
     } finally {
       setBusy(false);
