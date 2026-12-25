@@ -44,6 +44,7 @@ mod samples;
 mod session;
 mod software;
 mod start;
+mod variant;
 mod window;
 
 pub use admission::Refusal;
@@ -54,6 +55,7 @@ pub use hwaccel::{
 };
 pub use live::Transcode;
 pub use mode::{AudioMode, Rung, StreamMode, VideoMode};
+pub use variant::Variant;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

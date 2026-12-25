@@ -5,8 +5,9 @@ Web Sender SDK and the Default Media Receiver. The bridge is
 `clients/web/src/shared/lib/cast/google-cast/`; what to load and what the TV's
 status means is the same on every platform, in
 `packages/core/src/cast/google-cast/`. This page records the SDK facts that code
-depends on, with sources. Read 2026-12-18 unless a date says otherwise; nothing
-here was verified on a TV.
+depends on, with sources. Read 2026-12-18 unless a date says otherwise. What is
+said to be seen on a TV was seen on 2026-12-25 on a 2024 Samsung TV with Google
+Cast built in (Cast 1.68, Chromium 90), over test pictures.
 
 ## Loading the SDK
 
@@ -129,8 +130,33 @@ against a real server.
   told of 6 seconds of film it shows nothing until the next reading. The server
   therefore answers a Cast TV once 12 seconds are listed (`HlsEngine::stocked`).
 - A request with no answer after 10 seconds is asked again, four times in all.
+- **A master playlist has to name its codecs.** Shaka takes a master without
+  `CODECS` for H.264 with AAC (`defaultVideoCodec`, `defaultAudioCodec` in
+  [`player_configuration.js`](https://github.com/shaka-project/shaka-player/blob/main/lib/util/player_configuration.js),
+  used by `getCodecsForVariantTag_` in
+  [`hls_parser.js`](https://github.com/shaka-project/shaka-player/blob/main/lib/hls/hls_parser.js)),
+  opens a decoder for that, and fails on the first segment of anything else:
+  `LOAD_FAILED` two seconds after the load, and the Cast logo left on the
+  screen. Seen on a TV with H.265, which it plays once `CODECS` says so, as
+  `hev1` and as `hvc1`. Told of a media playlist alone, Shaka reads the codecs
+  from the segments, but the older Shaka and the older Google player that some
+  receivers are still given do not. So a Cast TV is always answered a master,
+  with `CODECS` and `RESOLUTION` read from the init segment
+  (`kroma_media::hls::Variant`), that points at `stocked.m3u8`.
+- **A subtitle has to grow with the film.** Beside a subtitle playlist that is
+  finished (`EXT-X-ENDLIST`), Shaka takes the film for finished too: it never
+  reads the growing playlist again and stops where it ended at the load, still
+  `BUFFERING`, with `isLiveDone` in the status. Seen on a TV. A subtitle that is
+  one long segment does the same until both lists end. So a Cast TV is given
+  `subtitles.m3u8`, which has an entry for each of the film's and ends with it
+  (`server/src/api/stream/subtitle_steps.rs`).
+- The cues of such a subtitle count from the start of the playlist. Neither
+  Shaka, new or old, nor Google's own player goes by `X-TIMESTAMP-MAP` beside
+  fMP4, so cues on the clock of the title never show in a film cast from its
+  middle.
 - A codec the TV does not decode ends in an `IDLE` status with the reason
-  `ERROR`, as late as the init segment takes to arrive. The sender steps down a
-  rung for it however long that took, as long as no picture was shown.
+  `ERROR`, as late as the init segment takes to arrive, or in `LOAD_FAILED`. The
+  sender steps down a rung for either, however long it took, as long as no
+  picture was shown.
 - Its user agent says `CrKey`, on an Android TV as well
   ([Android TV debugging](https://developers.google.com/cast/docs/android_tv_receiver/debugging)).

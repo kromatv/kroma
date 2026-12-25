@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use super::boxes::{Child, children, first, read_u32, top};
+use super::boxes::{Child, children, first, read_u32, sample_entries, top};
 use super::retime::header_field;
 
 const SPS: u8 = 7;
@@ -150,11 +150,7 @@ fn of_track(init: &[u8], trak: &Child) -> Option<Config> {
 }
 
 fn avcc(init: &[u8], trak: &Child) -> Option<Child> {
-    let stsd = [b"mdia", b"minf", b"stbl", b"stsd"]
-        .into_iter()
-        .try_fold(*trak, |parent, kind| first(init, &parent, kind))?;
-    let avc1 =
-        children(init, stsd.body + 8..stsd.inner().end).find(|entry| &entry.kind == b"avc1")?;
+    let avc1 = sample_entries(init, trak)?.find(|entry| &entry.kind == b"avc1")?;
     children(init, avc1.body + SAMPLE_ENTRY..avc1.inner().end).find(|child| &child.kind == b"avcC")
 }
 

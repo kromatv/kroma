@@ -155,6 +155,25 @@ async fn native_subtitles_keep_the_ticket_and_source_clock() {
 }
 
 #[tokio::test]
+async fn a_stretch_of_a_native_subtitle_holds_the_cues_shown_in_it() {
+    let t = test_app();
+    let item = seed_playable_item(&t.state, "Native", FILM);
+    beside(&t, "Native.fr.srt", CP1252_SRT);
+    let ticket = media_ticket_for(&t.state, &t.token);
+    let (_, body) = t.owner().get(&format!("/api/items/{item}")).await;
+    let external = language_at(&body["subtitles"], "fr");
+    let cues = async |stretch: &str| {
+        let uri = format!("/api/items/{item}/subtitles/{external}/600/{stretch}.vtt?t={ticket}");
+        text(&t.app, "GET", &uri, None, None).await.1
+    };
+
+    let (shown, past) = (cues("0-0-600000").await, cues("0-600000-606000").await);
+
+    assert!(shown.contains("Il était déjà là"), "{shown}");
+    assert_eq!(past, "WEBVTT");
+}
+
+#[tokio::test]
 async fn a_generated_native_track_is_scoped_to_its_item() {
     let t = test_app();
     let item = seed_playable_item(&t.state, "Generated", FILM);

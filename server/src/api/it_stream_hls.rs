@@ -256,7 +256,7 @@ async fn a_tv_is_told_at_once_of_all_the_film_it_wants_before_a_picture() {
     let t = test_app();
     let id = film(&t);
 
-    let playlist = opened_on(&t, TV, &child(&id, "copy", "index.m3u8")).await;
+    let playlist = opened_on(&t, TV, &child(&id, "copy", "stocked.m3u8")).await;
 
     let listed: f64 = playlist
         .lines()
@@ -264,6 +264,110 @@ async fn a_tv_is_told_at_once_of_all_the_film_it_wants_before_a_picture() {
         .map(|seconds| seconds.parse::<f64>().expect("a length"))
         .sum();
     assert!(listed >= 12.0, "{playlist}");
+}
+
+#[tokio::test]
+async fn a_tv_is_told_the_codecs_of_a_film_before_it_asks_for_any_of_it() {
+    let t = test_app();
+    let id = film(&t);
+    let ticket = media_ticket_for(&t.state, &t.token);
+    let uri = child(&id, "copy", &format!("index.m3u8?cast=1&t={ticket}"));
+
+    let (status, headers, playlist) = fetch(&t.app, &uri, None, &[]).await;
+
+    let playlist = String::from_utf8(playlist.to_vec()).expect("a playlist");
+    let named = "#EXT-X-STREAM-INF:BANDWIDTH=30000000,CODECS=\"avc1.";
+    let media = child(&id, "copy", &format!("stocked.m3u8?t={ticket}&cast=1\n"));
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers["x-hls-start"], "0.000");
+    assert!(playlist.contains(named), "{playlist}");
+    assert!(playlist.contains(",RESOLUTION="), "{playlist}");
+    assert!(playlist.ends_with(&media), "{playlist}");
+}
+
+#[tokio::test]
+async fn a_tv_is_told_the_codecs_beside_the_subtitle_it_shows() {
+    let t = test_app();
+    let id = film(&t);
+
+    let playlist = opened_on(&t, TV, &child(&id, "copy", "index.m3u8?subtitle=0")).await;
+
+    assert!(playlist.contains("TYPE=SUBTITLES"), "{playlist}");
+    assert!(playlist.contains("&subtitle=0&cast=1\"\n"), "{playlist}");
+    assert!(playlist.contains(",CODECS=\""), "{playlist}");
+    assert!(playlist.contains(",SUBTITLES=\"subs\"\n"), "{playlist}");
+    assert!(playlist.contains("/stocked.m3u8?"), "{playlist}");
+}
+
+fn lengths(playlist: &str) -> Vec<&str> {
+    let is_length = |line: &&str| line.starts_with("#EXTINF:");
+    playlist.lines().filter(is_length).collect()
+}
+
+#[tokio::test]
+async fn a_tv_is_listed_a_subtitle_as_far_as_the_film_beside_it() {
+    let t = test_app();
+    let id = film(&t);
+    let ticket = media_ticket_for(&t.state, &t.token);
+
+    let film = opened_on(&t, TV, &child(&id, "copy", "stocked.m3u8")).await;
+    let subtitle = opened_on(&t, TV, &child(&id, "copy", "subtitles.m3u8?subtitle=0")).await;
+
+    let cues = format!("/api/items/{id}/subtitles/0/");
+    let stretches: Vec<_> = subtitle
+        .lines()
+        .filter(|line| line.starts_with(&cues))
+        .collect();
+    assert!(lengths(&subtitle).starts_with(&lengths(&film)));
+    assert_eq!(stretches.len(), lengths(&subtitle).len(), "{subtitle}");
+    assert!(stretches[0].contains("/0-0-"), "{subtitle}");
+    assert!(stretches[0].ends_with(&format!(".vtt?t={ticket}")));
+}
+
+#[tokio::test]
+async fn a_subtitle_for_a_tv_that_names_none_is_not_found() {
+    let t = test_app();
+    let id = film(&t);
+
+    let (status, _, body) = raw(
+        &t.app,
+        "GET",
+        &child(&id, "copy", "subtitles.m3u8"),
+        Some(&t.token),
+        None,
+        &[],
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(body, json!({ "error": "no subtitle to show" }));
+}
+
+#[tokio::test]
+async fn any_other_player_is_listed_the_film_itself() {
+    let t = test_app();
+    let id = film(&t);
+
+    let playlist = opened_on(&t, PHONE, &child(&id, "copy", "index.m3u8")).await;
+
+    assert!(playlist.contains("#EXTINF:"), "{playlist}");
+}
+
+#[tokio::test]
+async fn a_tv_that_asks_for_a_film_it_cannot_decode_is_sent_to_one_it_can() {
+    let t = test_app();
+    let id = demo_item_id("Blade Runner 2049");
+
+    for playlist in ["stocked.m3u8?", "subtitles.m3u8?subtitle=0&"] {
+        let uri = child(&id, "copy", &format!("{playlist}copy=aac&cast=1"));
+        let (status, location) = location(&t, &uri).await;
+
+        assert_eq!(status, StatusCode::TEMPORARY_REDIRECT);
+        assert!(
+            location.ends_with(&format!("/aac/0/0/{playlist}cast=1")),
+            "{location}"
+        );
+    }
 }
 
 async fn beat(t: &TestApp, id: &str, session: &str) {
