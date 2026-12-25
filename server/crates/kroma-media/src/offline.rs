@@ -141,7 +141,7 @@ impl Store {
         if room > shelf::cap(budget) {
             return Readiness::StreamOnly;
         }
-        self.make_room(room, budget);
+        shelf::set_aside(self.doomed(room, budget), &shelf::leaving(&self.root, &key));
         let duration_ms = recipe.duration_ms;
         let pass = None;
         jobs.insert(key.clone(), Job::Running { duration_ms, pass });
@@ -184,11 +184,9 @@ impl Store {
         Some((written.out_time_ms as f64 / total as f64).clamp(0.0, 1.0))
     }
 
-    fn make_room(&self, room: u64, budget: u64) {
+    fn doomed(&self, room: u64, budget: u64) -> Vec<PathBuf> {
         let kept = shelf::kept(&self.root, &lock(&self.used));
-        for path in shelf::doomed(kept, room, budget) {
-            shelf::remove(&path);
-        }
+        shelf::doomed(kept, room, budget)
     }
 
     fn mark_used(&self, key: &str) {
