@@ -1,6 +1,6 @@
 use crate::category;
 use crate::context::{Context, Value};
-use crate::definition::{Definition, SearchPath};
+use crate::definition::{Definition, SearchPath, TextEncoding};
 use crate::template;
 use crate::{filters, IndexerConfig, Query};
 
@@ -46,6 +46,7 @@ pub fn build_requests(
         .iter()
         .map(|path| {
             let url = join_url(&base, &template::render(&path.path, &ctx));
+            let url = query_encoded(&url, def.encoding);
             request_at(url, path, inputs_for(def, path, &ctx))
         })
         .collect();
@@ -67,6 +68,23 @@ fn query_context(def: &Definition, cfg: &IndexerConfig, query: &Query) -> Contex
     ctx.query
         .insert("Keywords".to_string(), ctx.keywords.clone());
     ctx
+}
+
+// A browser writes the path of a link in UTF-8, and only its query in the
+// page's own encoding.
+fn query_encoded(url: &str, encoding: TextEncoding) -> String {
+    let Some((path, query)) = url.split_once('?') else {
+        return url.to_string();
+    };
+    let query: String = query
+        .chars()
+        .map(|c| c.to_string())
+        .map(|c| match c.is_ascii() {
+            true => c,
+            false => filters::url_encode(&c, encoding),
+        })
+        .collect();
+    format!("{path}?{query}")
 }
 
 fn inputs_for(def: &Definition, path: &SearchPath, ctx: &Context) -> Vec<(String, String)> {
@@ -213,6 +231,17 @@ search:
         assert_eq!(
             reqs[0].url,
             "https://1337x.to/sort-search/The%20Matrix%201999/time/desc/1/"
+        );
+    }
+
+    #[test]
+    fn only_the_query_of_a_path_is_written_in_the_encoding_of_the_tracker() {
+        let latin = TextEncoding::named("iso-8859-1");
+
+        assert_eq!(query_encoded("https://x.to/é", latin), "https://x.to/é");
+        assert_eq!(
+            query_encoded("https://x.to/é?q=é&w=д%20", latin),
+            "https://x.to/é?q=%E9&w=%26%231076%3B%20"
         );
     }
 

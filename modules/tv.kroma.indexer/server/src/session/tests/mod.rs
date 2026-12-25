@@ -3,6 +3,8 @@ use super::*;
 #[cfg(not(target_family = "wasm"))]
 mod download;
 #[cfg(not(target_family = "wasm"))]
+mod encoding;
+#[cfg(not(target_family = "wasm"))]
 mod fake_tracker;
 #[cfg(not(target_family = "wasm"))]
 mod login;
@@ -32,19 +34,20 @@ fn flaresolverr_request_shape() {
 
 #[test]
 fn append_query_and_form_encode() {
+    let utf8 = TextEncoding::default();
     let q = vec![
         ("q".to_string(), "the matrix".to_string()),
         ("cat".to_string(), "1,2".to_string()),
     ];
     assert_eq!(
-        append_query("https://x/a", &q),
+        append_query("https://x/a", &q, utf8),
         "https://x/a?q=the%20matrix&cat=1%2C2"
     );
     assert_eq!(
-        append_query("https://x/a?p=1", &q),
+        append_query("https://x/a?p=1", &q, utf8),
         "https://x/a?p=1&q=the%20matrix&cat=1%2C2"
     );
-    assert_eq!(append_query("https://x/a", &[]), "https://x/a");
+    assert_eq!(append_query("https://x/a", &[], utf8), "https://x/a");
 }
 
 fn flaresolverr_answering(page: &'static str) -> String {

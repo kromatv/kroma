@@ -10,7 +10,8 @@ use anyhow::{bail, Context as _, Result};
 use kroma::db::Pool;
 
 use crate::context::Context;
-use crate::definition::Definition;
+use crate::definition::{Definition, TextEncoding};
+use crate::filters::url_encode;
 use crate::{engine, template, IndexerConfig};
 
 use pace::Pace;
@@ -26,6 +27,8 @@ const USER_AGENT: &str =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 
 const MAX_TIME_SECS: u32 = 45;
+
+const FORM: &str = "application/x-www-form-urlencoded";
 
 // How long a tracker that answered 429 is left alone for.
 const RATE_LIMIT_COOLDOWN: Duration = Duration::from_secs(60);
@@ -137,35 +140,33 @@ impl Session {
     }
 
     fn get_text(&self, url: &str, query: &[(String, String)]) -> Result<String> {
+        let asked = append_query(url, query, self.def.encoding);
         if self.flaresolverr.is_some() {
-            // FlareSolverr only GETs a single URL, so fold the query params into it.
-            return self.flaresolverr_fetch("request.get", &append_query(url, query), None);
+            return self.flaresolverr_fetch("request.get", &asked, None);
         }
         self.throttle()?;
-        let mut f = self.fetch_for(url);
-        for (k, v) in query {
-            f = f.query(k, v.clone());
-        }
-        let resp = f.get(url).with_context(|| format!("GET {url}"))?;
-        Ok(resp.text())
+        let resp = self
+            .fetch_for(url)
+            .get(&asked)
+            .with_context(|| format!("GET {url}"))?;
+        Ok(self.def.encoding.decode(&resp.body))
     }
 
     fn post_form_text(&self, url: &str, fields: &[(String, String)]) -> Result<String> {
         if self.flaresolverr.is_some() {
             // Cloudflare-fronted POST logins/searches must go through FlareSolverr
-            // too, or they get the challenge page back.
-            return self.flaresolverr_fetch("request.post", url, Some(form_encode(fields)));
+            // too, or they get the challenge page back. It reads `postData` as
+            // UTF-8 and fills the form of its own page with it.
+            let form = form_encode(fields, TextEncoding::default());
+            return self.flaresolverr_fetch("request.post", url, Some(form));
         }
         self.throttle()?;
-        let refs: Vec<(&str, &str)> = fields
-            .iter()
-            .map(|(k, v)| (k.as_str(), v.as_str()))
-            .collect();
+        let form = form_encode(fields, self.def.encoding);
         let resp = self
             .fetch_for(url)
-            .post_form(url, &refs)
+            .post_bytes(url, FORM, form.as_bytes())
             .with_context(|| format!("POST {url}"))?;
-        Ok(resp.text())
+        Ok(self.def.encoding.decode(&resp.body))
     }
 
     /// Fetch a `.torrent` file's bytes through the session, its cookies applied
@@ -245,24 +246,18 @@ fn flaresolverr_body(cmd: &str, url: &str, post_data: Option<String>) -> serde_j
     body
 }
 
-fn append_query(url: &str, query: &[(String, String)]) -> String {
+fn append_query(url: &str, query: &[(String, String)], encoding: TextEncoding) -> String {
     if query.is_empty() {
         return url.to_string();
     }
     let sep = if url.contains('?') { '&' } else { '?' };
-    format!("{url}{sep}{}", form_encode(query))
+    format!("{url}{sep}{}", form_encode(query, encoding))
 }
 
-fn form_encode(fields: &[(String, String)]) -> String {
+fn form_encode(fields: &[(String, String)], encoding: TextEncoding) -> String {
     fields
         .iter()
-        .map(|(k, v)| {
-            format!(
-                "{}={}",
-                crate::filters::url_encode(k),
-                crate::filters::url_encode(v)
-            )
-        })
+        .map(|(k, v)| format!("{}={}", url_encode(k, encoding), url_encode(v, encoding)))
         .collect::<Vec<_>>()
         .join("&")
 }
