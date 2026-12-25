@@ -61,7 +61,6 @@ fn metadata_from(mut d: Details, target: Target, id: u64, lang2: &str, country: 
         tmdb_url: format!("https://www.themoviedb.org/{}/{id}", target.web_kind()),
         ratings,
         age_rating,
-        keywords: taste.keywords.clone(),
         taste,
         collection: take_collection(&mut d),
         ..texts_of(d)
