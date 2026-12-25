@@ -89,6 +89,29 @@ impl Session {
     }
 }
 
+/// Rests a remux started ahead of Play once it is dropped: with the answer, or
+/// with the request of someone who went on to another title before it.
+pub(super) struct Unplayed {
+    sessions: Arc<Sessions>,
+    key: String,
+}
+
+impl Unplayed {
+    pub(super) fn new(sessions: &Arc<Sessions>, key: String) -> Self {
+        Self {
+            sessions: sessions.clone(),
+            key,
+        }
+    }
+}
+
+impl Drop for Unplayed {
+    fn drop(&mut self) {
+        let (sessions, key) = (self.sessions.clone(), std::mem::take(&mut self.key));
+        tokio::spawn(async move { sessions.rest_until_played(&key).await });
+    }
+}
+
 impl Sessions {
     pub(super) async fn rest_until_played(&self, key: &str) {
         let session = self.inner.lock().await.get(key).cloned();
