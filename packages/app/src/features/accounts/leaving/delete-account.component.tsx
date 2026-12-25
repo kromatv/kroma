@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/ui';
-import { Box, Button } from '@kromatv/ui/kit';
+import { Box, Button, styles } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import {
   DeleteAccountDialog,
@@ -8,13 +8,17 @@ import {
 
 export type DeleteAccountProps = Pick<DeleteAccountDialogProps, 'onDeleted'>;
 
+const s = styles({
+  line: { align: 'stretch', '@md': { align: 'flex-start' } },
+});
+
 /** The button that deletes the account signed in, on a line of its own at the
  *  end of its page. It asks first. */
 export function DeleteAccount({ onDeleted }: Readonly<DeleteAccountProps>) {
   const t = useT();
   const [asking, setAsking] = useState(false);
   return (
-    <Box align={{ base: 'stretch', md: 'flex-start' }}>
+    <Box style={s.line}>
       <Button
         variant="dangerGhost"
         icon="trash"
