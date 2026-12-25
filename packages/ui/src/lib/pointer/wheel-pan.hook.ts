@@ -8,7 +8,9 @@ function useWheelTravel(
   _ref: WheelHost,
   _onTravel: (delta: number) => void,
   _enabled = true,
-): void {}
+): void {
+  // No pointer to listen to.
+}
 
 export type { WheelHost };
 export { useWheelTravel };
