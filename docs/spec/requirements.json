@@ -237,7 +237,7 @@
     "status": "SHIPPED",
     "text": "**Per-user**: watch state, meaning resume points, watched flags and",
     "file": "docs/spec/accounts/README.md",
-    "line": 359
+    "line": 360
   },
   {
     "id": "ACCT-25",
@@ -247,7 +247,7 @@
     "status": "SHIPPED",
     "text": "**Per-server**: the libraries and their contents, metadata and",
     "file": "docs/spec/accounts/README.md",
-    "line": 364
+    "line": 365
   },
   {
     "id": "ACCT-26",
@@ -257,7 +257,7 @@
     "status": "SHIPPED",
     "text": "Watch state is per user and never per device: resume a film on the",
     "file": "docs/spec/accounts/README.md",
-    "line": 368
+    "line": 369
   },
   {
     "id": "ACCT-27",
@@ -267,7 +267,7 @@
     "status": "SHIPPED",
     "text": "Deletion destroys the account's credentials, all of its sessions and",
     "file": "docs/spec/accounts/README.md",
-    "line": 378
+    "line": 379
   },
   {
     "id": "ACCT-28",
@@ -277,7 +277,7 @@
     "status": "SHIPPED",
     "text": "Everything per-server survives. Libraries, media, metadata and",
     "file": "docs/spec/accounts/README.md",
-    "line": 382
+    "line": 383
   },
   {
     "id": "ACCT-29",
@@ -287,7 +287,7 @@
     "status": "SHIPPED",
     "text": "The owner account cannot be deleted while it is the only admin.",
     "file": "docs/spec/accounts/README.md",
-    "line": 386
+    "line": 387
   },
   {
     "id": "ACCT-30",
@@ -297,7 +297,7 @@
     "status": "SHIPPED",
     "text": "A person deletes their own account from their profile, on the phone and",
     "file": "docs/spec/accounts/README.md",
-    "line": 390
+    "line": 391
   },
   {
     "id": "ACCT-31",
@@ -307,7 +307,7 @@
     "status": "SHIPPED",
     "text": "Revocation stops a session doing anything new. It cannot fetch, refresh",
     "file": "docs/spec/accounts/README.md",
-    "line": 407
+    "line": 408
   },
   {
     "id": "ACCT-32",
@@ -317,7 +317,7 @@
     "status": "AGREED",
     "text": "Bytes already downloaded for offline viewing sit in local storage the",
     "file": "docs/spec/accounts/README.md",
-    "line": 410
+    "line": 411
   },
   {
     "id": "ACCT-33",
@@ -327,7 +327,7 @@
     "status": "AGREED",
     "text": "The guarantee is that a revoked device gains nothing new and loses its",
     "file": "docs/spec/accounts/README.md",
-    "line": 414
+    "line": 415
   },
   {
     "id": "ACCT-34",
@@ -1797,7 +1797,7 @@
     "status": "SHIPPED",
     "text": "A person who deletes their own account takes their plays out of the",
     "file": "docs/spec/accounts/README.md",
-    "line": 394
+    "line": 395
   },
   {
     "id": "ACCT-211",
@@ -1807,7 +1807,7 @@
     "status": "SHIPPED",
     "text": "The phone an account is deleted from also loses what that account",
     "file": "docs/spec/accounts/README.md",
-    "line": 398
+    "line": 399
   },
   {
     "id": "ADMIN-1",
@@ -7838,6 +7838,256 @@
     "text": "An automatic grab brings nothing a person switched off (LIB-52). A season",
     "file": "docs/spec/modules/acquisition.md",
     "line": 139
+  },
+  {
+    "id": "MOD-114",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 114,
+    "status": "AGREED",
+    "text": "Cleanup is a module. A server without it never removes a file because it",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 9
+  },
+  {
+    "id": "MOD-115",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 115,
+    "status": "AGREED",
+    "text": "Cleanup proposes nothing until an admin writes a rule. A rule covers one",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 16
+  },
+  {
+    "id": "MOD-116",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 116,
+    "status": "AGREED",
+    "text": "An admin can change a rule, pause it or delete it at any time.",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 19
+  },
+  {
+    "id": "MOD-117",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 117,
+    "status": "AGREED",
+    "text": "A rule matches a film or an episode that at least one person has watched",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 21
+  },
+  {
+    "id": "MOD-118",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 118,
+    "status": "AGREED",
+    "text": "A show is judged one episode at a time. A file that holds several",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 25
+  },
+  {
+    "id": "MOD-119",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 119,
+    "status": "AGREED",
+    "text": "No rule matches what this section keeps.",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 34
+  },
+  {
+    "id": "MOD-120",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 120,
+    "status": "AGREED",
+    "text": "A film is kept for each person who started it, past the resume threshold",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 36
+  },
+  {
+    "id": "MOD-121",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 121,
+    "status": "AGREED",
+    "text": "A person who has played nothing of the film or the show for 90 days stops",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 40
+  },
+  {
+    "id": "MOD-122",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 122,
+    "status": "AGREED",
+    "text": "A film or a show someone saved (BROWSE-32) is kept until that person has",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 43
+  },
+  {
+    "id": "MOD-123",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 123,
+    "status": "AGREED",
+    "text": "What an open request asked for is kept until the request is settled",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 46
+  },
+  {
+    "id": "MOD-124",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 124,
+    "status": "AGREED",
+    "text": "An admin can mark a film, a show, a season or an episode to keep, and it",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 49
+  },
+  {
+    "id": "MOD-125",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 125,
+    "status": "AGREED",
+    "text": "Everything the rules match is one list. For each film or episode it says",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 56
+  },
+  {
+    "id": "MOD-126",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 126,
+    "status": "AGREED",
+    "text": "The space shown is what the disk gains once the file has left the recycle",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 59
+  },
+  {
+    "id": "MOD-127",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 127,
+    "status": "AGREED",
+    "text": "Nothing on the list is removed until an admin chooses what goes and",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 63
+  },
+  {
+    "id": "MOD-128",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 128,
+    "status": "AGREED",
+    "text": "Whatever is about to go, confirmed or automatic, is judged once more at",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 66
+  },
+  {
+    "id": "MOD-129",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 129,
+    "status": "AGREED",
+    "text": "Removing a film or an episode stops monitoring it first (LIB-52, LIB-62).",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 74
+  },
+  {
+    "id": "MOD-130",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 130,
+    "status": "AGREED",
+    "text": "A film or an episode goes with every file of every edition of it",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 78
+  },
+  {
+    "id": "MOD-131",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 131,
+    "status": "AGREED",
+    "text": "A removed file and its subtitle files go to the recycle bin, the one",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 81
+  },
+  {
+    "id": "MOD-132",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 132,
+    "status": "AGREED",
+    "text": "An admin can choose the bin with or without acquisition installed. With",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 84
+  },
+  {
+    "id": "MOD-133",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 133,
+    "status": "AGREED",
+    "text": "What was removed is marked absent, like anything whose file is gone",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 87
+  },
+  {
+    "id": "MOD-134",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 134,
+    "status": "AGREED",
+    "text": "Until its file has left the bin, an admin can put a film or an episode",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 90
+  },
+  {
+    "id": "MOD-135",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 135,
+    "status": "AGREED",
+    "text": "What is put back is monitored again if it was before, and is marked to",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 93
+  },
+  {
+    "id": "MOD-136",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 136,
+    "status": "AGREED",
+    "text": "Each removal is recorded: what went, when, under which rule, how much",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 96
+  },
+  {
+    "id": "MOD-137",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 137,
+    "status": "AGREED",
+    "text": "A rule can be automatic: it removes what it matches without an admin",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 103
+  },
+  {
+    "id": "MOD-138",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 138,
+    "status": "AGREED",
+    "text": "When the automatic rules together would remove more than 20 films and",
+    "file": "docs/spec/modules/cleanup.md",
+    "line": 106
   },
   {
     "id": "PLAY-1",
