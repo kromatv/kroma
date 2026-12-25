@@ -35,18 +35,14 @@ impl PairingPoll {
     /// this grant belongs to once there is a grant to collect.
     pub fn of(poll: PollState, signing_key: &str) -> Self {
         match poll {
-            PollState::Authorized {
-                token,
-                access_token,
-                user,
-            } => Self::Authorized {
+            PollState::Authorized(granted) => Self::Authorized {
                 media_ticket: crate::services::media_ticket::for_access_token(
                     signing_key,
-                    &access_token,
+                    &granted.access_token,
                 ),
-                token,
-                access_token,
-                user,
+                token: granted.token,
+                access_token: granted.access_token,
+                user: Box::new(granted.user),
             },
             PollState::Pending => Self::Pending,
             PollState::Unknown => Self::Expired,

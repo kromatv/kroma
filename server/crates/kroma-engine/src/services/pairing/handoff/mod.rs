@@ -25,7 +25,7 @@
 
 use std::sync::{Arc, RwLock};
 
-use super::grants::{Filed, Grants, Orphaned, PollState, ScopedInsert};
+use super::grants::{Filed, Filing, Grants, Inserted, Orphaned, PollState};
 use super::throttle::Throttle;
 use crate::services::auth::random_bytes;
 use kroma_primitives::clean_label;
@@ -42,7 +42,7 @@ mod tests;
 pub use house::Household;
 pub use reach::same_network;
 
-pub(super) use reach::network_of;
+pub(super) use reach::{network_of, Network};
 
 /// The shape a TV's self-declared device id must have. Checked at the HTTP
 /// boundary, like the cast roster's receiver ids: same rule, same reason.
@@ -156,6 +156,20 @@ struct Beacon {
     wrong_checks: u32,
 }
 
+impl Filing for Beacon {
+    type Scope = Option<Network>;
+
+    fn scope(&self) -> Option<Network> {
+        network_of(&self.ip)
+    }
+
+    // Scoped to the network: a device id is no secret, and a global match would let anyone who
+    // learned one drop that television's beacon.
+    fn replaces(&self, held: &Self) -> bool {
+        held.device_id == self.device_id && held.scope() == self.scope()
+    }
+}
+
 pub struct HandoffInner {
     grants: Grants<Beacon>,
     announces: Throttle,
@@ -166,7 +180,7 @@ pub type Handoff = Arc<HandoffInner>;
 
 pub fn new() -> Handoff {
     Arc::new(HandoffInner {
-        grants: Grants::new(BEACON_TTL_SECS, MAX_BEACONS),
+        grants: Grants::new(BEACON_TTL_SECS, MAX_BEACONS, MAX_PER_NETWORK),
         announces: Throttle::new(MAX_ANNOUNCES_PER_MINUTE, ANNOUNCE_WINDOW_SECS),
         home: RwLock::default(),
     })
@@ -188,11 +202,6 @@ impl HandoffInner {
     /// for the new one are the same act: split in two, a television re-announcing
     /// into a full network loses the slot it just freed to whoever asked next.
     pub fn announce(&self, req: Announce) -> (Announcement, Vec<Orphaned>) {
-        // Scoped to the network: a device id is no secret, and a global match would let anyone who
-        // learned one drop that television's beacon.
-        let device_id = req.device_id.clone();
-        let network = network_of(&req.ip);
-
         let check = check_string();
         let proof = hex::encode(random_bytes(PROOF_BYTES));
         let beacon = Beacon {
@@ -205,13 +214,7 @@ impl HandoffInner {
             confirm_required: req.confirm_required,
             wrong_checks: 0,
         };
-        let ScopedInsert { filed, orphans } = self.grants.replace_scoped(
-            |b| b.device_id == device_id && network_of(&b.ip) == network,
-            |b| network_of(&b.ip),
-            MAX_PER_NETWORK,
-            beacon,
-            random_handle,
-        );
+        let Inserted { filed, orphans } = self.grants.insert(beacon, random_handle);
         let Some(Filed { handle, secret }) = filed else {
             return (Announcement::NetworkFull, orphans);
         };

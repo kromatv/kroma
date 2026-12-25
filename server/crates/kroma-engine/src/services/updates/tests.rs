@@ -420,25 +420,12 @@ fn automatic_installation_waits_for_playing_or_paused_sessions() {
     let state = updater();
     enable_automatic(&state);
     check(&state).unwrap();
-    state.playback.upsert(
-        crate::services::playback::Ping {
-            session_id: "watching".into(),
-            item_id: "movie".into(),
-            position_ms: 0,
-            duration_ms: None,
-            state: "paused".into(),
-            mode: "direct".into(),
-            player: "web".into(),
-            device: "browser".into(),
-            audio: None,
-            subtitle: None,
-        },
-        None,
-        "viewer".into(),
-        "127.0.0.1".into(),
-        "LAN".into(),
-        None,
-    );
+    let beat = crate::services::playback::Ping {
+        session_id: "watching".into(),
+        state: "paused".into(),
+        ..Default::default()
+    };
+    state.playback.upsert(beat, Default::default(), None);
     assert!(install_automatically(&state).unwrap().is_none());
     assert!(status(&state).operation.is_none());
     state.playback.remove("watching");

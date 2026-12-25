@@ -22,19 +22,10 @@ pub use handoff::{Handoff, HandoffInner};
 pub use quickconnect::{QuickConnect, QuickConnectInner};
 
 /// The session behind an approved poll, for the tests of all three modules.
-///
-/// Written once because it was written six times, each spelling its own
-/// `else { panic!(...) }`: a destructure that can only fail one way does not
-/// need six ways of saying so, and a test that reads a poll should read it the
-/// same way wherever it lives.
 #[cfg(test)]
-pub(super) fn approved(state: PollState) -> Option<(String, String, Box<kroma_domain::User>)> {
+pub(super) fn approved(state: PollState) -> Option<Box<Granted>> {
     match state {
-        PollState::Authorized {
-            token,
-            access_token,
-            user,
-        } => Some((token, access_token, user)),
+        PollState::Authorized(granted) => Some(granted),
         _ => None,
     }
 }

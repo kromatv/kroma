@@ -34,7 +34,7 @@ fn a_session_that_never_played_is_not_a_viewing() {
     let pool = test_pool();
     let reg = Registry::new();
 
-    beat(&reg, ping("ghost", 0, "playing"), Some("u1"));
+    beat(&reg, ping("ghost", 0, "playing"), "u1");
     record(&pool, &reg.remove("ghost").expect("the session was opened"));
 
     let count: i64 = pool.value("SELECT COUNT(*) FROM play_history", []).unwrap();
