@@ -193,8 +193,6 @@ function LogsToolbar({ filters, known }: Readonly<{ filters: Filters; known: rea
 }
 
 interface LogsScreenProps {
-  /** The lines shown: `core`, a module id, or `all`. Left out, the page keeps
-   *  its own choice, starting with every source. */
   source?: string;
   onSourceChange?: (source: string) => void;
 }

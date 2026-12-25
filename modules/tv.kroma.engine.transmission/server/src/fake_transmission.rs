@@ -5,8 +5,7 @@ use crate::Transmission;
 use crate::rpc::SESSION_HEADER;
 use crate::torrents::{AddArgs, Client};
 
-// `Fetch` shells out to curl, so a socket is the only seam there is: these
-// drive the connector's real requests, CSRF handshake included.
+// `Fetch` shells out to curl, so only a real socket drives the connector as it ships.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
@@ -114,8 +113,6 @@ pub(crate) fn write_reply(stream: &mut impl Write, reply: Reply) {
 }
 
 impl FakeTransmission {
-    // `route` maps an RPC method plus the 1-based call count for that method to
-    // a reply.
     pub(crate) fn start(route: impl Fn(&str, &Value, usize) -> Reply + Send + 'static) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
         let port = listener.local_addr().unwrap().port();

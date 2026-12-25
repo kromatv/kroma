@@ -13,17 +13,13 @@ export const HandoffBeacon = z.object({
   secret: z.string(),
   check: z.string(),
   confirmRequired: ConfirmRequired,
-  /** The server's opaque per-install id, so the TV can say in its record which
-   * install minted the handle. A handle means nothing to a different server,
-   * and a household can easily have two. */
+  /** Which server minted the handle: a household can have two. */
   instanceId: z.string(),
-  /** Goes in this TV's DNS-SD record and nowhere else. A phone that can quote
-   * it heard the TV on the link, so the server takes it in place of comparing
-   * the two devices' addresses. */
+  /** Only ever in this television's DNS-SD record: a phone that quotes it heard it on the network,
+   * so the server compares no addresses. */
   proof: z.string(),
   ttlSecs: z.number(),
-  /** How often to poll. Polling is what keeps the beacon listed, so a TV that
-   * stops polling leaves the list on its own, with no second heartbeat. */
+  /** Polling keeps the beacon listed. */
   pollSecs: z.number(),
 });
 export type HandoffBeacon = z.infer<typeof HandoffBeacon>;
@@ -79,8 +75,7 @@ export const WaitingBeaconTxt = z.object({
   state: z.literal('waiting'),
   name: Label,
   platform: Label,
-  /** Which install minted `handle`. A phone whose server is a different one
-   * cannot grant this row and must not offer it. */
+  /** A phone on another server cannot grant this row and must not offer it. */
   server: Token,
   handle: Token,
   check: z.string().nonempty().max(16),

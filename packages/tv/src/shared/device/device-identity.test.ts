@@ -1,5 +1,3 @@
-// A device id must match the server's shape rule: 8-64 of `[A-Za-z0-9._-]`.
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const store = new Map<string, string>();
@@ -11,7 +9,6 @@ import { createDeviceIdentity } from './device-identity';
 
 const KEY = 'kroma:cast-receiver-id';
 
-// The server's rule, spelled here so a change to either side is a failure.
 const ACCEPTABLE = /^[A-Za-z0-9._-]{8,64}$/;
 
 function persisted() {

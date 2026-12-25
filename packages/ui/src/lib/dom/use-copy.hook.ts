@@ -1,13 +1,8 @@
-// Copy to the clipboard, and the confirmation that follows it: the write, the
-// tick, and the reason a control has to say when the write was refused.
-
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { webWindow } from '#ui/lib/dom/dom';
 import { useKitSettings } from '#ui/lib/kit-settings';
 import { WEB } from '#ui/lib/platform';
 
-// Long enough to be read, short enough that a second copy is not blocked
-// behind it.
 const CONFIRM_MS = 1200;
 
 /** What a copy control is currently saying. `failed` exists because a refused
@@ -16,14 +11,10 @@ const CONFIRM_MS = 1200;
 type CopyState = 'idle' | 'copied' | 'failed';
 
 interface Copier {
-  /** False where the platform has no clipboard at all - a television, a phone -
-   * and the app gave the kit no `copyText`. A control renders NOTHING there
-   * rather than a dead affordance. It starts true on every web target,
-   * prerendered or not, so a hydrating page and its markup agree, and is
-   * re-read once the document is there. */
+  /** False without a clipboard or a `copyText` of the app's: a control draws nothing there. True on
+   * every web target, prerendered or not, so the markup agrees while it hydrates. */
   available: boolean;
-  /** `copied` or `failed` for a beat after an attempt, then `idle` again. Call
-   * sites index their label, glyph and ink off it. */
+  /** `copied` or `failed` for a moment after an attempt, then `idle` again. */
   state: CopyState;
   copy: (text: string | undefined) => void;
 }
@@ -36,8 +27,8 @@ function clipboard(): Clipboard | undefined {
   return webWindow()?.navigator?.clipboard;
 }
 
-// `writeText` rejects whenever the document does not have focus: devtools has
-// it, or the page is in a cross-origin frame.
+// `writeText` rejects when the document has no focus: devtools has it, or the page is in a
+// cross-origin frame.
 function writeToPage(text: string): Promise<boolean> | undefined {
   return clipboard()
     ?.writeText(text)

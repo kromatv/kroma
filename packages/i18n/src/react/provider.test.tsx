@@ -29,8 +29,6 @@ function build() {
   });
 }
 
-// Whatever it drew the first time. A remount of the tree above would throw it
-// away, and with it the screen's scroll, its route and the art it had picked.
 function Kept() {
   const [at] = useState(() => ++mounts);
   return <li>{`mount ${at}`}</li>;

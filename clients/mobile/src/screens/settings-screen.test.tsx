@@ -30,9 +30,7 @@ vi.mock('#mobile/components/ui', () => ({
   Screen: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock('#mobile/lib/build-info', () => ({
-  buildInfo: { version: '1.0.0', branch: 'main', buildDate: null, repository: null },
-  commitLabel: () => 'abc',
-  repoLabel: () => null,
+  buildInfo: { version: '1.0.0', commit: 'abc', branch: 'main', buildDate: null, repository: null },
 }));
 
 vi.mock('#mobile/lib/offline/kept-art.hook', () => ({ useKeptArtBytes: () => storage.bytes }));

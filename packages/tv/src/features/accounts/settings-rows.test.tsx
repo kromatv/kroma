@@ -11,8 +11,6 @@ import { SettingsRows } from './settings-rows.component';
 
 const inputHost = createInputTestHost();
 
-// Every kit control is a node of the spatial navigator; render inside the
-// same scope the router gives a real screen.
 const render = (ui: ReactElement) => inputHost.render(onScreen(ui));
 
 function show(items: readonly SettingsEntry[]) {
@@ -24,8 +22,7 @@ function show(items: readonly SettingsEntry[]) {
 }
 
 afterEach(cleanup);
-// The press guard lives at module scope, so it survives unmounting (and a
-// test) unless dropped here.
+// The press guard is module state, so it outlives a test.
 afterEach(() => inputHost.clearPressGuard());
 
 const perfHudToggle = (id: string, available: boolean) =>
@@ -90,20 +87,13 @@ describe('SettingsRows', () => {
       }),
     ]);
 
-    // The row itself picks nothing: it opens the list.
     fireEvent.click(screen.getByRole('button', { name: /audio/i }));
     expect(set).not.toHaveBeenCalled();
 
-    // getByText, not just the accessible name: the accessible name comes from
-    // `label` and survives even when the visible label has collapsed, which is
-    // the failure this picker shipped with.
     expect(screen.getByText('Swedish')).toBeTruthy();
 
-    // The dialog's OK guard arms on mount and would otherwise swallow this
-    // press in a real test-clock window.
+    // The dialog's press guard would swallow this press.
     inputHost.clearPressGuard();
-    // An option of the list, not a button: the picker is a one-of-N choice and
-    // says so, with the chosen row carrying the selection.
     fireEvent.click(screen.getByRole('option', { name: 'Swedish' }));
     expect(set).toHaveBeenCalledWith('sv');
   });

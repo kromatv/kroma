@@ -121,10 +121,8 @@ impl Builder {
         }
         // Default locale leads the ordering.
         locales.sort_by_key(|l| l.code != default);
-        // `$t(key)` references expand once, here, so translating stays a single
-        // interpolation pass. Mirrors `expandRefs` in @kromatv/i18n. The default
-        // locale leads the ordering, so the rest borrow its entries as the
-        // fallback rather than each taking a copy of a few thousand strings.
+        // `$t(key)` expands once, here, as `expandRefs` does in @kromatv/i18n. The default locale
+        // leads, so the others borrow its entries.
         if let Some((first, rest)) = locales.split_first_mut() {
             let fallback = std::mem::take(&mut first.entries);
             for locale in rest {
@@ -217,8 +215,6 @@ mod tests {
 
     #[test]
     fn every_build_error_says_which_catalog_is_wrong() {
-        // These surface at boot, where the only diagnostic is the message, so
-        // each one has to name the locale it is talking about.
         let Err(missing) = I18n::builder().build() else {
             panic!("no default is an error")
         };
@@ -235,8 +231,6 @@ mod tests {
         let not_loaded = not_loaded.to_string();
         assert!(not_loaded.contains("de"), "{not_loaded}");
 
-        // A catalog that is not a flat string map names the catalog AND carries
-        // the parse error, so the broken line is findable.
         let Err(nested) = I18n::builder()
             .default_locale("fr")
             .catalog_json("fr", r#"{ "a": { "b": "c" } }"#)
@@ -251,8 +245,6 @@ mod tests {
 
     #[test]
     fn a_catalog_can_be_supplied_already_parsed() {
-        // The app embeds its catalogs as JSON, but a module can hand over a map
-        // it built itself - both doors must reach the same engine.
         let mut entries = HashMap::new();
         entries.insert("hi".to_string(), "Hallo {name}".to_string());
         let i18n = I18n::builder()
@@ -319,8 +311,6 @@ mod tests {
 
     #[test]
     fn the_label_key_derivation_is_overridable() {
-        // The app decides where its native language names live; the engine only
-        // derives the key.
         let i18n = I18n::builder()
             .default_locale("fr")
             .label_key(|c| format!("locales.{c}.native"))

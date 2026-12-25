@@ -17,7 +17,6 @@ async fn the_inbox_returns_rendered_rows_with_image_link_and_actions() {
     let body = inbox(&t, &ana).await;
     assert_eq!(body["unread"], json!(1));
     let row = &body["notifications"][0];
-    // Text arrives RENDERED, not as the stored i18n key.
     assert!(!row["title"].as_str().unwrap().starts_with("notifications."));
     assert!(
         row["body"].as_str().unwrap().contains("Dune"),
@@ -29,7 +28,6 @@ async fn the_inbox_returns_rendered_rows_with_image_link_and_actions() {
     assert_eq!(row["link"], json!("/movie/ab12"));
     assert_eq!(row["imageUrl"], json!("https://img/poster.jpg"));
     assert_eq!(row["read"], json!(false));
-    // The action button came through, with its label resolved too.
     let action = &row["actions"][0];
     assert_eq!(action["id"], json!("watch"));
     assert_eq!(action["kind"], json!("link"));
@@ -91,7 +89,6 @@ async fn one_users_notifications_are_invisible_to_another() {
     let (_bo_id, bo) = t.member("bo2");
     notify_user(&t, &ana_id, "Dune");
 
-    // Bo's inbox is empty even though the server holds a notification.
     let body = inbox(&t, &bo).await;
     assert_eq!(body["unread"], json!(0));
     assert_eq!(body["notifications"].as_array().unwrap().len(), 0);
@@ -189,8 +186,6 @@ async fn a_moderator_audience_reaches_the_capability_holder_only() {
         &Audience::permission(Permission::RequestsManage),
         &spec,
     );
-    // Two holders: the moderator seeded above AND the fixture's owner, who is
-    // created with `Permission::all()`. Both should be told a request needs review.
     assert_eq!(sent, 2);
 
     for (whose, heard) in [(&moderator, 1), (&t.token, 1), (&plain, 0)] {

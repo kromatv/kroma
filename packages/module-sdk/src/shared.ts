@@ -1,11 +1,6 @@
-// The contract between a host and a runtime-loaded module bundle.
-//
-// A module's `fe/` is built OUTSIDE the host, so the two would each carry their
-// own React, their own design system and their own query cache, and a module's
-// `<Text>` would render outside the host's theme context. So a module bundle
-// leaves the packages listed here out, and reads them from the host at load
-// time: the host fills one global before it imports `remoteEntry.js`, and the
-// bundle's imports of these specifiers were rewritten at build time to read it.
+// A bundle with its own React and its own kit would draw outside the host's theme. So it leaves
+// these packages out, and its imports read them from a global the host fills before it loads
+// `remoteEntry.js`.
 
 /** Every import specifier a module bundle takes from the host, by exact name. */
 export const SHARED_MODULES = [
@@ -31,11 +26,10 @@ export const SHARED_MODULES = [
 
 export type SharedModule = (typeof SHARED_MODULES)[number];
 
-/** `@kromatv/client/<domain>`: one entry per domain, which nothing lists, so the
- *  host provides them by pattern and the build matches the same pattern. */
+/** One entry per domain, which nothing lists, so both sides match this pattern. */
 const CLIENT_DOMAIN = /^@kromatv\/client\/[a-z][a-z0-9-]*$/;
 
-/** A kit component reached below the barrel (`@kromatv/ui/kit/atoms/button`). */
+/** A component below the barrel (`@kromatv/ui/kit/atoms/button`). */
 const KIT_DEEP = /^@kromatv\/ui\/kit\/.+/;
 
 /**

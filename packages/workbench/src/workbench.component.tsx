@@ -28,8 +28,7 @@ interface WorkbenchProps {
   source?: StorySource;
 }
 
-// Built once: an adapter is a hook, and a fresh one per render would remount
-// its state.
+// Built once: a router is a hook, and a new one per render would lose its state.
 const DEFAULT_ROUTER = pathRouter();
 
 function Workbench(props: Readonly<WorkbenchProps>) {
@@ -48,8 +47,8 @@ function WorkbenchShell({
   source,
   ...host
 }: Readonly<WorkbenchProps>) {
-  // The router is a hook held in a prop. React Compiler takes the call for a
-  // plain function and keeps its first answer, so navigating moves nothing.
+  // The router is a hook held in a prop: the React Compiler would take it for a plain function and
+  // keep its first answer.
   'use no memo';
   const entries = useMemo(() => storyEntries(stories), [stories]);
   const [at, go] = router();

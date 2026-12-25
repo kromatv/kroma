@@ -16,8 +16,6 @@ fn mint_keeps_going_until_it_finds_a_free_handle() {
 
 #[test]
 fn a_full_store_refuses_rather_than_evicting_someone() {
-    // Eviction on an endpoint nobody authenticates to would let whoever
-    // asks most often decide whose pairing survives.
     let g = grants();
     let mut mint = seq_mint();
     let (_, first) = file(&g, "tv", &mut mint);
@@ -28,7 +26,6 @@ fn a_full_store_refuses_rather_than_evicting_someone() {
 
     assert!(g.insert("tv", &mut mint).is_none());
     assert_eq!(g.len(), 4);
-    // And the one that was already there is untouched.
     assert!(matches!(g.poll(&first), PollState::Pending));
 }
 
@@ -53,8 +50,6 @@ fn refiling_drops_the_callers_own_entries_and_leaves_the_rest() {
 
 #[test]
 fn a_full_scope_is_refused_even_while_the_store_has_room() {
-    // The slots in a scope belong to the entries that took them, so a
-    // newcomer waits rather than pushing a neighbour out.
     let g = grants();
     let mut mint = seq_mint();
     file(&g, "mine", &mut mint);
@@ -72,8 +67,6 @@ fn a_full_scope_is_refused_even_while_the_store_has_room() {
 
 #[test]
 fn a_full_store_takes_room_from_the_scope_holding_the_most() {
-    // The bound a flood meets: it can only crowd itself out, so the scopes
-    // it was keeping out are the ones that survive it.
     let g: Grants<(&str, &str)> = Grants::new(300, 4);
     let mut mint = seq_mint();
     let flood = place(&g, ("loud", "1"), &mut mint);

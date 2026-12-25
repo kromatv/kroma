@@ -1,20 +1,14 @@
 import { useRouterState } from '@tanstack/react-router';
 import { deLocalizeUrl, getLocale, locales, localizeUrl } from '#site/paraglide/runtime';
 
-// The locale layer is Paraglide's; this module is the thin app-shaped adapter
-// over it, so nothing else in the site imports a generated path.
-//
-// Paraglide runs with `strategy: ['url']` (see vite.config): the locale is a
-// pure function of the pathname, which is what a prerendered static site
-// needs: one language per URL, decided at build time.
+// `strategy: ['url']` in vite.config: a prerendered page has one language per URL.
 
 export type Lang = (typeof locales)[number];
 
 export { baseLocale as defaultLocale } from '#site/paraglide/runtime';
 export { getLocale, locales };
 
-// Paraglide's URL helpers parse absolute URLs, so a bare path needs an origin
-// to be handed to them; it is discarded again, only the pathname is read back.
+// Paraglide's helpers parse absolute URLs; only the pathname is read back.
 const ORIGIN = 'https://kroma.tv';
 
 /** Strip the locale prefix to the canonical path: `/fr/blog` → `/blog`. */
@@ -27,10 +21,8 @@ export function canonicalPath(pathname: string): string {
 export function localizePath(path: string, lang: Lang): string {
   const clean = path.startsWith('/') ? path : `/${path}`;
   const localized = localizeUrl(new URL(clean, ORIGIN), { locale: lang }).pathname || '/';
-  // Slashless except at the site root: Cloudflare's `html_handling:
-  // drop-trailing-slash` (wrangler.jsonc) redirects `/fr/download/`, and this
-  // builds canonical/hreflang URLs that must not point at a redirect.
-  // Paraglide spells a locale ROOT `/fr/`, the only spelling this changes.
+  // Cloudflare's `drop-trailing-slash` (wrangler.jsonc) redirects `/fr/download/`, and a canonical
+  // URL must not point at a redirect.
   if (localized === '/' || !localized.endsWith('/')) {
     return localized;
   }

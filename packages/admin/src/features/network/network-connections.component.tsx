@@ -56,7 +56,7 @@ function useJournal({ filters, position, live }: JournalAsk) {
   const host = useDebouncedValue(filters.host, HOST_SEARCH_DEBOUNCE_MS);
   const query = flowQuery({ ...filters, host }, position);
   return useQuery({
-    // Outside ['admin']: the console's event refresh would otherwise tick a paused journal.
+    // Outside ['admin']: the console's refresh would tick a paused journal.
     queryKey: ['network', 'flows', query],
     queryFn: () => client.network.flows(query),
     refetchInterval: live && position.page === 1 ? FLOW_POLL_MS : PAUSED,

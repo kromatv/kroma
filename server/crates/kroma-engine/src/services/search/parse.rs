@@ -184,10 +184,8 @@ impl Sought {
 }
 
 fn number(digits: &str, max_len: usize) -> Option<u32> {
-    if digits.is_empty() || digits.len() > max_len || !digits.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    digits.parse().ok()
+    let numeric = digits.len() <= max_len && digits.bytes().all(|b| b.is_ascii_digit());
+    digits.parse().ok().filter(|_| numeric)
 }
 
 fn compact(word: &str) -> Option<(u32, Option<u32>)> {

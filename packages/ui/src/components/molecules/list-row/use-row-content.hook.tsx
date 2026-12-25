@@ -7,13 +7,9 @@ import { useMemberLead } from './list-group.component';
 import { Leading, Trailing } from './list-row-parts.component';
 import { leadInset } from './list-row-variants';
 
-// The well has two steps to the shell's three, and a phone's row takes the
-// pointer-sized one.
 const WELL: Record<ControlSize, IconWellSize> = { sm: 'sm', md: 'sm', tv: 'tv' };
 
-// An end slot that renders nothing does not claim its slot: a caller writing
-// `<ListRow.Leading>{maybe}</ListRow.Leading>` for a value that turned out
-// undefined gets the `icon` sugar back, rather than a row with a hole in it.
+// `<ListRow.Leading>{maybe}</ListRow.Leading>` with nothing in it gives the `icon` its place back.
 const filled = (child: ReactNode) =>
   isValidElement<{ children?: ReactNode }>(child) &&
   Children.toArray(child.props.children).length > 0;

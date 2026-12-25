@@ -1,6 +1,3 @@
-// Which origin a typed server address actually means: the scheme and port a
-// bare host could carry, and the one that answers.
-
 import { probeFinalOrigin, stripTrailingSlash } from './health-probe';
 
 export interface ResolvedOrigin {
@@ -26,26 +23,23 @@ export async function resolveServerOrigin(
   const timeoutMs = opts.timeoutMs ?? 2500;
 
   const candidates = originCandidates(typed, opts.port ?? 4040);
-  // Probed concurrently but resolved by priority: the standard port must beat
-  // the same host on 4040 even when 4040 answers first.
+  // Asked at the same time and chosen by rank: the standard port wins even when 4040 answers
+  // first.
   const reached = await Promise.all(
     candidates.map((url) => probeFinalOrigin(fetchFn, url, timeoutMs)),
   );
   const winner = reached.find((origin) => origin !== null);
   return winner ? { url: winner, secure: winner.toLowerCase().startsWith('https://') } : null;
 }
-// Every origin a typed address could mean, best first. Only what is missing is
-// guessed at: a typed scheme or port is never swapped.
+// Best first. A scheme or a port that was typed is never changed.
 function originCandidates(typed: string, defaultPort: number): string[] {
   const hasScheme = /^https?:\/\//i.test(typed);
-  // Authority only: a port lives before the first slash, so a path like
-  // `host/kroma` must not be mistaken for one.
+  // A port comes before the first slash.
   const authority = typed.replace(/^https?:\/\//i, '').split('/')[0] ?? '';
   const hasPort = /:\d+$/.test(authority);
 
   if (hasScheme) {
-    // Without a port the standard one is meant first, but 4040 is where this
-    // project's server actually lives.
+    // 4040 is where this server really listens.
     return hasPort ? [typed] : [typed, `${typed}:${defaultPort}`];
   }
   if (hasPort) {

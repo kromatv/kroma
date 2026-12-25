@@ -1,7 +1,4 @@
 import { activeTheme, type ColorValue, color, useStyleScope } from '#ui/core';
-// The marks: one series each, drawn inside the Root's plot. Everything they
-// need beyond their own paint comes off the context, because the scale belongs
-// to the chart and not to any one series on it.
 
 import { Path } from '#ui/lib/host/svg.component';
 import { type ChartSeries, type ChartState, useChart } from './chart-context';
@@ -145,8 +142,6 @@ function Bar({ series }: Readonly<ChartBarProps>) {
         const whole = { x: band.x, width: band.width, ...extentOf(stack, at, state) };
         return (
           <Path
-            // The slot IS the identity: bar 3 is always bar 3, holding whatever
-            // sample is current.
             // oxlint-disable-next-line react/no-array-index-key -- the position is the identity here
             key={at}
             d={barPath(whole, span, BAR_CORNER)}

@@ -15,22 +15,16 @@ pub fn markers_from_chapters(
     chapters: &[Chapter],
     duration_ms: Option<u64>,
 ) -> Vec<(MarkerKind, u64, u64)> {
-    let mut out: Vec<(MarkerKind, u64, u64)> = Vec::new();
-    for c in chapters {
-        let Some(title) = c.title.as_deref() else {
-            continue;
-        };
-        let Some(kind) = classify(title) else {
-            continue;
-        };
-        if !plausible(kind, c, duration_ms) {
-            continue;
-        }
-        if !out.iter().any(|(k, _, _)| *k == kind) {
-            out.push((kind, c.start_ms, c.end_ms));
-        }
-    }
-    out
+    let first = |wanted| {
+        chapters.iter().find(|c| {
+            c.title.as_deref().and_then(classify) == Some(wanted)
+                && plausible(wanted, c.start_ms, duration_ms)
+        })
+    };
+    [MarkerKind::Intro, MarkerKind::Credits]
+        .into_iter()
+        .filter_map(|kind| first(kind).map(|c| (kind, c.start_ms, c.end_ms)))
+        .collect()
 }
 
 const LAST_CHAPTER_REGION_PERCENT: u64 = 85;
@@ -42,7 +36,7 @@ const MAX_CREDITS_CHAPTER_MS: u64 = 1_200_000;
 /// opens in the final 15% of the runtime is taken as them. Wants at least three
 /// chapters, so a file merely split in two is not read as a layout.
 pub fn credits_from_last_chapter(chapters: &[Chapter], duration_ms: u64) -> Option<(u64, u64)> {
-    if chapters.len() < 3 || duration_ms == 0 {
+    if chapters.len() < 3 {
         return None;
     }
     let last = chapters.iter().max_by_key(|c| c.start_ms)?;
@@ -92,15 +86,13 @@ fn classify(title: &str) -> Option<MarkerKind> {
 
 // With a known duration, an intro should sit in the first half and credits in
 // the second. Without a duration we trust the title.
-fn plausible(kind: MarkerKind, c: &Chapter, duration_ms: Option<u64>) -> bool {
-    let Some(dur) = duration_ms.filter(|d| *d > 0) else {
-        return true;
-    };
-    match kind {
+fn plausible(kind: MarkerKind, start_ms: u64, duration_ms: Option<u64>) -> bool {
+    match (duration_ms, kind) {
+        (None | Some(0), _) => true,
         // Intro in the first half (or first 6 min, whichever is larger).
-        MarkerKind::Intro => c.start_ms <= (dur / 2).max(360_000),
+        (Some(duration), MarkerKind::Intro) => start_ms <= (duration / 2).max(360_000),
         // Credits in the last 40%.
-        MarkerKind::Credits => c.start_ms >= dur * 6 / 10,
+        (Some(duration), MarkerKind::Credits) => start_ms >= duration * 6 / 10,
     }
 }
 
@@ -118,7 +110,6 @@ mod tests {
 
     #[test]
     fn classifies_intro_and_credits() {
-        // 24-minute episode (1_440_000 ms).
         let chapters = vec![
             chap(0, 90, "Intro"),
             chap(90, 1300, "Episode"),
@@ -138,15 +129,50 @@ mod tests {
 
     #[test]
     fn ignores_misplaced_titles() {
-        // A "Credits" chapter at minute 1 is rejected by the position check.
         let m = markers_from_chapters(&[chap(60, 120, "Credits")], Some(1_400_000));
         assert!(m.is_empty());
     }
 
     #[test]
-    fn no_duration_trusts_title() {
-        let m = markers_from_chapters(&[chap(0, 60, "Intro")], None);
-        assert_eq!(m, vec![(MarkerKind::Intro, 0, 60_000)]);
+    fn a_file_of_unknown_length_is_taken_at_the_word_of_its_titles() {
+        let chapters = [chap(4_000, 4_060, "Intro"), chap(0, 60, "Credits")];
+
+        for unknown in [None, Some(0)] {
+            assert_eq!(markers_from_chapters(&chapters, unknown).len(), 2);
+        }
+    }
+
+    #[test]
+    fn an_intro_opens_in_the_first_half_and_credits_in_the_last_two_fifths() {
+        let found = |start_s, title, minutes: u64| {
+            markers_from_chapters(&[chap(start_s, 9_000, title)], Some(minutes * 60_000)).len()
+        };
+
+        assert_eq!(
+            [(1_200, 40), (1_201, 40), (360, 10), (361, 10)]
+                .map(|(at, long)| found(at, "Intro", long)),
+            [1, 0, 1, 0]
+        );
+        assert_eq!([1_439, 1_440].map(|at| found(at, "Credits", 40)), [0, 1]);
+    }
+
+    #[test]
+    fn the_last_chapter_counts_from_the_last_fifteen_percent_of_an_hour() {
+        let hour = 3_600_000;
+        let opening_at = |last_s| {
+            [
+                chap(0, 600, "1"),
+                chap(600, last_s, "2"),
+                chap(last_s, 3_600, "3"),
+            ]
+        };
+
+        assert_eq!(credits_from_last_chapter(&opening_at(3_059), hour), None);
+        assert_eq!(
+            credits_from_last_chapter(&opening_at(3_060), hour),
+            Some((3_060_000, hour))
+        );
+        assert_eq!(credits_from_last_chapter(&opening_at(3_060), 0), None);
     }
 
     #[test]

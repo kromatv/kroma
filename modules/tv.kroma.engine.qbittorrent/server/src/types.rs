@@ -60,8 +60,6 @@ mod tests {
         assert_eq!(magnet_info_hash("magnet:?xt=urn:btih:deadbeef"), None);
     }
 
-    // The jar has to follow the account, or a password change would replay a dead
-    // session forever.
     #[test]
     fn the_jar_follows_the_url_and_the_account() {
         let dir = Path::new("/state");

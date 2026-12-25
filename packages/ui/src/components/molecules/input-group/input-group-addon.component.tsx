@@ -20,9 +20,6 @@ interface AddonProps {
   children: ReactNode;
 }
 
-// One provider per slot, each memoising its own value: the slot is built inside
-// a map, so the value cannot be hoisted to a hook in Addon, and rebuilding it
-// every render would re-render every control in the addon for nothing.
 function AddonSlotProvider({
   align,
   edge,
@@ -42,9 +39,6 @@ function slotsOf(children: ReactNode, align: AddonAlign) {
   ));
 }
 
-// py, not px, against the shell's edge: an addon holds glyphs and chips, which
-// sit as far from their edge as from the top and bottom, matching <TextField>'s
-// own icon well.
 function shapeOf(align: AddonAlign, { height, py }: InputGroupContext['metrics']): BoxStyleProps {
   const across = { row: true, align: 'center', gap: 8 } as const;
   if (align.startsWith('block')) {
@@ -73,10 +67,8 @@ function BlockAddon({
   );
 }
 
-// The addon IS the pressable: a press anywhere on it puts the caret in the
-// control, and a box inside it would only be the same rectangle again. Never a
-// tab stop, though: it holds decoration, and the entry it defers to is the next
-// stop anyway. Controls inside it keep their own focus.
+// The addon is the pressable, so a press anywhere on it puts the caret in the control. Never a tab
+// stop: the entry is the next one.
 function InlineAddon({
   align,
   onPress,

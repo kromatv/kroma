@@ -40,8 +40,7 @@ export function PanelBody({
   }
   const grouped = filter === 'archived' ? groupNotificationsByDay : groupInbox;
   return grouped(rows).map((group) => (
-    // Keyed on the run's first row, not the day: an unsorted inbox can open a
-    // second "Earlier" run, and two sections must not share a key.
+    // An unsorted inbox can open a second "Earlier" run, and two sections must not share a key.
     <RowSection key={group.items[0]?.id} label={t(INBOX_HEADING_LABEL[group.heading])}>
       {group.items.map((one) => (
         <NotificationEntry
@@ -58,7 +57,7 @@ export function PanelBody({
 function RowSection({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
   return (
     <section>
-      {/* h3, not h2: the panel header renders the h2. */}
+      {/* The panel's header renders the h2. */}
       <h3 className={classes(s.dayLabel)}>
         <Box bg="bg" pt={12} pb={8}>
           <Text variant="meta" color="textDim">

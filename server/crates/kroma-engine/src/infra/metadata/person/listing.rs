@@ -53,15 +53,21 @@ fn promote<'a>(held: &mut Listed<'a>, other: Listed<'a>) {
     }
 }
 
-fn rank(c: &RawCredit) -> u8 {
-    match c.job.as_deref() {
-        Some("Director") => 0,
-        Some("Creator") => 1,
-        Some("Screenplay" | "Writer") => 2,
-        Some("Original Music Composer") => 3,
-        Some("Producer") => 4,
-        _ => 5,
-    }
+const NOTABLE: [&str; 6] = [
+    "Director",
+    "Creator",
+    "Screenplay",
+    "Writer",
+    "Original Music Composer",
+    "Producer",
+];
+
+fn rank(c: &RawCredit) -> usize {
+    let job = c.job.as_deref().unwrap_or_default();
+    NOTABLE
+        .iter()
+        .position(|notable| *notable == job)
+        .unwrap_or(NOTABLE.len())
 }
 
 #[cfg(test)]
@@ -122,5 +128,39 @@ mod tests {
         assert_eq!(listed.len(), 1);
         assert_eq!(listed[0].character.as_deref(), Some("Loki"));
         assert_eq!(listed[0].job, None);
+    }
+
+    #[test]
+    fn each_job_yields_to_a_more_notable_one_whichever_is_named_first() {
+        let kept = |first: &str, then: &str| {
+            let job = |job: &str| {
+                format!(r#"{{"id":1,"title":"Dune","media_type":"movie","job":"{job}"}}"#)
+            };
+            let listed = credits(&format!(r#"{{"crew":[{},{}]}}"#, job(first), job(then)));
+            listed[0].job.clone().unwrap()
+        };
+
+        for pair in NOTABLE.windows(2) {
+            assert_eq!(kept(pair[0], pair[1]), pair[0]);
+            assert_eq!(kept(pair[1], pair[0]), pair[0]);
+        }
+        assert_eq!(kept("Gaffer", "Producer"), "Producer");
+        assert_eq!(kept("Gaffer", "Editor"), "Gaffer");
+    }
+
+    #[test]
+    fn only_films_and_shows_are_listed_and_only_a_show_has_guests() {
+        let listed = credits(
+            r#"{"cast":[
+                {"id":1,"title":"Myself, the film","media_type":"movie","character":"Self"},
+                {"id":2,"name":"Dark","media_type":"tv","character":"Jonas"},
+                {"id":3,"name":"A book","media_type":"book","character":"Ishmael"}],
+               "crew":[
+                {"id":4,"name":"Late Show","media_type":"tv","job":"Director"}]}"#,
+        );
+
+        let mut ids: Vec<u64> = listed.iter().map(|c| c.tmdb_id).collect();
+        ids.sort_unstable();
+        assert_eq!(ids, [1, 2, 4]);
     }
 }

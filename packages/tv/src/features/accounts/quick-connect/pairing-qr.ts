@@ -1,5 +1,5 @@
-// Static import on purpose: Metro has no code splitting, and a dynamic `import()`
-// throws "Expected HMRClient.setup() call at startup" without the dev server.
+// A static import: without the dev server, Metro's `import()` throws "Expected HMRClient.setup()
+// call at startup".
 import createQr from 'qrcode-generator';
 
 /** The page of the server at `baseUrl` that approves `code`, or `''` for an

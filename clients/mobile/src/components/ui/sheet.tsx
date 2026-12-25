@@ -1,7 +1,5 @@
 import { Box, resolveStyles, type StyleScope, styles, Text } from '@kromatv/ui/kit';
 
-// The chrome every drawer in the app is drawn in.
-
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,

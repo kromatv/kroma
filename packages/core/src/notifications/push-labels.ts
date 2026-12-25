@@ -1,7 +1,5 @@
-// What each push blocker is called, once. Lives in `core` rather than `client`
-// because it needs the i18n catalogue, which sits above `client`. The
-// exhaustive `Record` below makes a new blocker reason impossible to add
-// without writing its copy.
+// In `core`: it needs the catalogs, which `client` is below. A new blocker without its words does
+// not compile.
 
 import type { PushBlocker } from '@kromatv/client/notifications';
 import type { MessageKey } from '@kromatv/i18n';

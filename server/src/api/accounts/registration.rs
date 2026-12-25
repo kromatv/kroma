@@ -73,10 +73,7 @@ async fn join(
     invited_user(state, loc, joining).await
 }
 
-// Reject a duplicate email before consuming any invite, or a retry spends the
-// single-use invite. `create_user`'s UNIQUE constraint is the atomic backstop.
-// Same for the username, and before the invite too: a duplicate would make
-// username login ambiguous.
+// Both are checked before the invite is spent. `create_user`'s UNIQUE constraint is the last word.
 async fn account_with_free_names(
     state: &SharedState,
     loc: &'static str,

@@ -20,8 +20,6 @@ const rowOf = (container: HTMLElement, name: string) =>
   container.querySelector(`[aria-label="${name}"]`) as HTMLElement;
 
 const tail = (node: HTMLElement, value: string): CSSStyleDeclaration => {
-  // Innermost first: the outermost match is the tail box itself, whose own
-  // parent is the row.
   const text = Array.from(node.querySelectorAll('div'))
     .reverse()
     .find((el) => el.textContent === value);

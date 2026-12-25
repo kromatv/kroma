@@ -6,7 +6,6 @@ import { PUBLIC_NAME } from '@kromatv/module-sdk/shared';
 import { z } from 'zod';
 import { findProjects, type Project } from '../project';
 
-/** The language a module is written in. */
 const SOURCE = 'en';
 
 const IN_REPO_SDK = '@kromatv/module-sdk';
@@ -30,8 +29,6 @@ export function sdkOf(project: Project): string {
   return IN_REPO_SDK in dependencies || IN_REPO_SDK in devDependencies ? IN_REPO_SDK : PUBLIC_NAME;
 }
 
-// Every language a module ships is one its readers get: the bundle carries
-// each `locales/<code>.json`, and whatever one lacks reads in English.
 function shipped(locales: readonly string[]): Policy {
   return {
     source: SOURCE,

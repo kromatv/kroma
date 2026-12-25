@@ -10,8 +10,6 @@ describe('fitStage', () => {
     expect(fitStage(3840, 2160)).toEqual({ scale: 2, width: STAGE_W, height: STAGE_H });
   });
 
-  // The point of taking the scale from the height: the window's extra width
-  // becomes canvas the grids fill, instead of bars either side of a 16:9 box.
   it('hands a wider-than-16:9 window the extra width as canvas', () => {
     const fit = fitStage(2560, 1080);
     expect(fit.scale).toBe(1);

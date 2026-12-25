@@ -94,14 +94,11 @@ fn movie_title_from_folder_when_file_is_generic() {
 
 #[test]
 fn dictionary_words_survive_in_titles() {
-    // "french"/"uncut" are release tags AND real words; the authoritative
-    // `(YYYY)` boundary must win so the title is not clipped at them.
     assert_eq!(
         clean_title("The French Dispatch (2021) [EN+FR] Bluray-1080p"),
         "The French Dispatch"
     );
     assert_eq!(clean_title("Uncut Gems (2019) WEBDL-1080p"), "Uncut Gems");
-    // Bare-year layout, still must keep the dictionary word.
     assert_eq!(
         clean_title("The French Connection 1971 1080p BluRay"),
         "The French Connection"
@@ -110,7 +107,6 @@ fn dictionary_words_survive_in_titles() {
 
 #[test]
 fn french_dub_tag_stripped_when_adjacent_to_junk() {
-    // No year: FRENCH sits right before a hard marker → both drop.
     assert_eq!(
         clean_title("Le Fabuleux Destin FRENCH DVDRip XviD"),
         "Le Fabuleux Destin"
@@ -119,7 +115,6 @@ fn french_dub_tag_stripped_when_adjacent_to_junk() {
 
 #[test]
 fn leading_year_recovers_title() {
-    // A year at the start must not wipe the whole title to "".
     assert_eq!(
         clean_title("2018 - LaserGame - Indian Forest"),
         "LaserGame - Indian Forest"

@@ -14,7 +14,6 @@ import {
 
 type SurfaceReason = KeyReason | 'back';
 
-/** The props of a field the presentation reads as they are. */
 interface SurfaceLook {
   label: string;
   placeholder?: string;
@@ -23,8 +22,6 @@ interface SurfaceLook {
   onFocusChange: (focused: boolean) => void;
 }
 
-/** The entry: what it holds, whether the list is open, `closed` when the list
- *  may not draw, and `onNone`, what Enter does with nothing to pick. */
 interface SurfaceEntry {
   text: string;
   onText: (text: string) => void;
@@ -34,8 +31,6 @@ interface SurfaceEntry {
   onNone: () => boolean;
 }
 
-/** The list: the suggestions for the entry, a row after them, and what draws
- *  in their place. */
 interface SurfaceList {
   suggested: Suggested;
   trailing: Suggestion | null;
@@ -68,7 +63,6 @@ function surfaceEntry(
   return { ...at, onText: control.type, open: control.open, setOpen: control.setOpen };
 }
 
-/** A field's own `Item`, `Media` and `Empty`. */
 interface ListParts {
   Item: (props: Readonly<SuggestionItemShape>) => ReactNode;
   Media: unknown;

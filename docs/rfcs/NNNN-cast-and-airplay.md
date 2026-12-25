@@ -73,7 +73,9 @@ with Google, no hosting and no developer account.
   framework is pinned, not left to `+`. The bridge lives in
   `clients/mobile/src/lib/google-cast`.
 - **Web.** `cast_sender.js`, loaded once signed in, and only where Google offers it: a
-  secure context in a Chromium browser (Chrome, Edge, Opera). The bridge lives in
+  secure context in a Chromium browser (Chrome, Edge, Opera). The Google Cast row shows
+  wherever the script is up, with a TV found or not, because Chrome looks for one on macOS
+  and Windows only once its own chooser is open. The bridge lives in
   `clients/web/src/shared/lib/cast/google-cast`.
 - **One session for both.** `GoogleCastSession` in `@kromatv/core` holds everything the two
   senders share, against a small `GoogleCastBridge` each platform implements: what to load,
@@ -87,8 +89,9 @@ What the session does:
    including 10-bit, VP9; AAC, MP3, Opus, FLAC, Vorbis), the same capped at 1080p, then the
    Chromecast floor (H.264, AAC and MP3). It plays the file directly when it is MP4, M4V,
    MOV or WebM with one audio track the rung decodes, and the server's fMP4 remux shaped by
-   the rung otherwise. A LOAD the TV refuses, or an error within 20 seconds of it, reloads
-   on the next rung at the same spot. The rung that worked is kept for that device.
+   the rung otherwise. A LOAD the TV refuses, an error before it showed a picture, or one
+   within 20 seconds of that picture, reloads on the next rung that changes the stream, at
+   the same spot. The rung that worked is kept for that device.
 2. **Opens on the account's languages.** The audio track and subtitle follow the account's
    preferences, as on every other client.
 3. **Changes audio by reloading.** The Default Media Receiver switches text tracks only, so

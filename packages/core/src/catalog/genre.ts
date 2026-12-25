@@ -1,7 +1,5 @@
-// Genre identity: one genre, however it was spelled when it reached us. A
-// library stores whatever display name the enrichment language produced
-// ("Family" or "Familial"), so a URL, a colour and a label all fold their
-// input to a slug before matching.
+// A library stores the name in the language it was enriched in ("Family", "Familial"), so
+// everything folds to a slug first.
 
 import type { Translate } from '@kromatv/i18n';
 import { genreRowOfSlug } from './genre-glyph';
@@ -12,8 +10,7 @@ import { slugify as fold } from './slug';
 export type { GenreRow, GenreSlug } from './genre-table';
 export { GENRES } from './genre-table';
 
-// The combining-marks range, not `\p{M}`: this module ships to the legacy webOS
-// tier, whose engine cannot parse unicode property escapes.
+// Not `\p{M}`: the legacy webOS engine cannot parse unicode property escapes.
 function labelKey(slug: GenreSlug): GenreCopyKey {
   return `genre.${slug}`;
 }
@@ -22,16 +19,12 @@ const BY_TMDB: ReadonlyMap<number, GenreRow> = new Map(
   GENRES.map((genre) => [genre.tmdb, genre] as const),
 );
 
-// Translated names are matched when asked, never at module load: a locale's
-// catalog other than the default's arrives after this module runs, and a table
-// built then would hold the keys where the French names should be. A name a
-// loaded catalog spells is remembered; a miss is asked again, since the
-// catalog it lives in may still be on its way.
+// Matched when asked, never when this module loads: the other catalogs arrive later. A miss is
+// asked again.
 const FOLDED = new Map<string, GenreRow>();
 
-// A name in a script the slug has no letters for, "劇情" or "Драма", folds to
-// nothing, and every such name would then match the first genre whose own name
-// folds to nothing too. Those are matched as they are spelled instead.
+// "劇情" and "Драма" fold to nothing and would all match the same genre, so they are matched as
+// spelled.
 function matchKey(name: string): string {
   const folded = fold(name);
   return folded === '' ? name.trim().toLowerCase() : folded;
@@ -75,7 +68,7 @@ export type TitleGenres = {
   readonly genres?: readonly string[] | null;
 };
 
-// The ids and the names come from one TMDB list, so they align by index.
+// Both come from one TMDB list, so they line up by index.
 function rowsOf(title: TitleGenres | null | undefined): { row?: GenreRow; name: string }[] {
   const names = title?.genres ?? [];
   const ids = title?.tmdbGenreIds ?? [];

@@ -8,7 +8,6 @@ import { type Drawn, watchHairs } from '#site/lib/workshop/drawn';
 
 const FIELD_OF_VIEW = 24;
 
-/** How fast the camera gets to where the reader sends it. */
 const PACE = 7;
 
 const LIGHTS = <Kromie.Lights />;

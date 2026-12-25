@@ -67,8 +67,6 @@ export function StatsChart({ meters, history, width, slot }: Readonly<StatsChart
   );
 }
 
-// The value carries identity in text and the dot carries it in colour, so the
-// chart still reads in greyscale.
 function Legend({ series }: Readonly<{ series: readonly ChartSeries[] }>) {
   const sized = useChromeText();
   return (

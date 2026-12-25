@@ -7,8 +7,8 @@ interface Measurable {
   ) => void;
 }
 
-// Fabric answers before `measureInWindow` returns; a platform that answers later
-// leaves the rect unknown, and the navigator to its own order.
+// Fabric answers before `measureInWindow` returns; elsewhere the rect stays unknown, and the
+// navigator keeps its own order.
 function measured(view: Measurable): Rect | null {
   const found: { rect: Rect | null } = { rect: null };
   view.measureInWindow((...box) => {
@@ -23,8 +23,7 @@ export function onScreen(view: Measurable | null): Rect | null {
   if (view === null) {
     return null;
   }
-  // A browser says where an element is at once, where react-native-web's
-  // `measureInWindow` answers a tick too late for the move that asked.
+  // react-native-web's `measureInWindow` answers a tick too late for the move that asked.
   const box = view.getBoundingClientRect?.();
   return box ? { x: box.left, y: box.top, width: box.width, height: box.height } : measured(view);
 }

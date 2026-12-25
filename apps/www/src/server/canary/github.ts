@@ -71,12 +71,8 @@ async function api(env: Env, path: string): Promise<unknown> {
   return res.json();
 }
 
-// Scoped to the one workflow that builds the fleet. Unscoped, `/actions/runs`
-// answers with whichever workflow finished last - CI, Sonar, CodeQL - and none
-// of those carries an installer.
-//
-// `event=push` only: a scheduled run publishes the nightly release, and this
-// channel is for what main built without one.
+// This workflow only: `/actions/runs` answers with whichever ended last. `event=push`: a scheduled
+// run publishes the nightly release.
 const LATEST_GREEN_PUSH =
   '/actions/workflows/release.yml/runs?branch=main&status=success&event=push&exclude_pull_requests=true';
 

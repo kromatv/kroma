@@ -1,10 +1,5 @@
-// The phone's list, merged from every way it has of finding a TV.
-//
-// A TV that is both heard on the link and listed by the server is one row, not
-// two, and the two copies are not equal: the server's row describes a beacon
-// the server minted, while a link record is whatever a device on the wire chose
-// to publish. So the server's row says what the row IS, and the heard one
-// contributes only the proof that sends the grant down the stronger path.
+// A television both heard and listed is one row. The server's row says what it is, and the heard
+// one adds its proof.
 
 import type { DiscoveredTv, TvDiscoverySource } from './sources';
 
@@ -15,12 +10,8 @@ export interface NearbyWatchOptions {
   onRows: (rows: DiscoveredTv[]) => void;
 }
 
-// A handle travels in the clear in the text record (see `beaconTxt`), so any
-// device on the link can republish a real television's handle under a name of
-// its own choosing. The server's copy is therefore the identity, a heard copy
-// adds its proof and nothing else, and a second record of the same kind cannot
-// take over a handle another has already claimed - "last one wins" would be an
-// ordering an attacker picks.
+// A handle travels in the clear, so any device can publish it again under another name: a heard
+// copy adds only its proof, and never takes over a handle.
 function combine(seen: DiscoveredTv, row: DiscoveredTv): DiscoveredTv {
   if (seen.via === row.via) {
     return seen;
@@ -38,8 +29,7 @@ function merge(views: Map<string, DiscoveredTv[]>): DiscoveredTv[] {
       byHandle.set(row.handle, seen ? combine(seen, row) : row);
     }
   }
-  // Stable, so the list does not reshuffle under a thumb when one source
-  // answers a beat after another.
+  // Stable, or the list would move under a thumb.
   return [...byHandle.values()].sort(
     (a, b) => a.name.localeCompare(b.name) || a.handle.localeCompare(b.handle),
   );

@@ -115,8 +115,8 @@ function directSlot() {
   };
 }
 
-// RFC 9110 §9.2.2: a request that may have reached the server before its answer
-// was lost is sent twice only when sending it twice changes nothing.
+// RFC 9110 §9.2.2: a request whose answer was lost is sent again only when sending it twice
+// changes nothing.
 const IDEMPOTENT = new Set(['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE']);
 
 const SLOW_MS = 4000;

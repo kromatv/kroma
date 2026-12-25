@@ -47,9 +47,8 @@ const told = ({ code, label, invalid, smsAutofill, ...entry }: Readonly<OtpEntry
   inputMode: code.pattern === REGEXP_ONLY_DIGITS ? ('numeric' as const) : ('text' as const),
 });
 
-// A rejected code is checked with the row disabled, and iOS drops the keyboard
-// when an entry stops being editable. Only a field that asked for the focus
-// takes it back, so a screen stacking several codes is left alone.
+// A rejected code is checked with the row disabled, and iOS drops the keyboard when an entry stops
+// being editable. Only a field that asked for the focus takes it back.
 function useFocusKept({ autoFocus, code: { disabled } }: Readonly<OtpEntryProps>) {
   const input = useRef<TextInput>(null);
   useEffect(() => {

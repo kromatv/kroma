@@ -26,7 +26,6 @@ export const TIZEN_WEB_PACKAGE: PackageKind = {
   globs: [`${TIZEN_SHELL}/out/*.wgt`, `${TIZEN_SHELL}/dist/*.wgt`],
   pattern: 'KROMA-tizen-*.wgt',
   runArtifact: 'kroma-tizen-wgt',
-  // The every-tier build, not one of the KROMA-tizen8- / tizen4to7- slices.
   preferred: /KROMA-tizen-\d/,
 };
 
@@ -64,7 +63,6 @@ function belowNativeFloor(tv: Television): boolean {
 
 async function buildTizen(log: LogLine): Promise<string> {
   await buildWebBundle('tizen', 'Tizen', log);
-  // Left unsigned on purpose: installTizen signs with this machine's profile,
-  // which is the only signature a retail set accepts.
+  // Unsigned: a retail set only accepts this machine's profile, which installTizen signs with.
   return join(root, `${TIZEN_SHELL}/dist`);
 }

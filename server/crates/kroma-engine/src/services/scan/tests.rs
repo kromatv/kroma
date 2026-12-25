@@ -6,7 +6,6 @@ mod rescan;
 mod stored_list;
 mod unread;
 
-// A fresh, empty temp directory for one test.
 fn tmp_root(tag: &str) -> TempDir {
     kroma_testing::temp_dir(&format!("scanall-{tag}"))
 }
@@ -98,7 +97,6 @@ fn scan_all_auto_detects_mixed_content() {
 fn scan_all_pinned_kind_overrides_detection() {
     let root_dir = tmp_root("pinned");
     let root = root_dir.path();
-    // Contents look like a movie, but the def pins the library to "shows".
     std::fs::write(root.join("Heat (1995).mkv"), b"x").unwrap();
 
     let data = scan_all(&[def(
@@ -121,11 +119,9 @@ fn scan_all_skips_a_missing_folder_but_still_lists_the_library() {
         "",
         vec![absent.to_string_lossy().into_owned()],
     )]);
-    // The (empty) library row is still produced; no items and no crash.
     assert_eq!(data.libraries.len(), 1);
     assert_eq!(data.libraries[0].item_count, 0);
     assert!(data.items.is_empty());
-    // No content -> auto-detect degenerates to Movies.
     assert_eq!(data.libraries[0].kind, LibraryKind::Movies);
 }
 
@@ -148,7 +144,6 @@ fn scan_all_multi_folder_library_shares_id_and_aggregates() {
         ],
     )]);
     assert_eq!(data.libraries.len(), 1);
-    // Both folders' items count toward the one library.
     assert_eq!(data.libraries[0].item_count, 2);
     assert!(
         data.libraries[0].path.contains(", "),

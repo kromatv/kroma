@@ -1,10 +1,5 @@
 // @vitest-environment jsdom
 
-// Which engine add-flows the admin console offers. A module with no add-flow
-// (the always-on embedded `rqbit` answers the point but has nothing to add) is
-// not offered, and `enabled` defaults to true while the module list is still
-// loading, so add-flows don't blink off on every page load.
-
 import { createKromaClient } from '@kromatv/client';
 import { type EngineContribution, ModuleId, type ModuleInfo } from '@kromatv/client/modules';
 import { createInputTestHost } from '@kromatv/ui/testing';
@@ -17,8 +12,6 @@ import { useEnabledEngines, useModuleEnabled } from './engines.hook';
 
 const { renderHook } = createInputTestHost();
 
-// A provider whose `client.modules.list()` answers `modules`; retries off so a
-// rejected fetch settles once instead of backing off through the test.
 function wrapper(modules: ModuleInfo[] | (() => Promise<ModuleInfo[]>)) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -42,8 +35,6 @@ const mod = ({ id, ...over }: Partial<Omit<ModuleInfo, 'id'>> & { id: string }):
   ...over,
 });
 
-// A contribution with an instance name, because the add-picker only offers one
-// that has it: the id is the kind an added row stores.
 const answers = (point: string, over: Partial<EngineContribution> = {}): EngineContribution => ({
   point,
   id: point.split('/').pop(),
@@ -84,8 +75,6 @@ describe('useEnabledEngines', () => {
   it('skips a contribution with nothing to add', async () => {
     const { result } = renderHook(() => useEnabledEngines('tv.kroma.torrents/client'), {
       wrapper: wrapper([
-        // The embedded always-on engine: it ANSWERS the point but has no form
-        // and no flow, so an add-picker entry would open an empty modal.
         mod({ id: 'rqbit', contributes: [answers('tv.kroma.torrents/client', { fields: [] })] }),
       ]),
     });
@@ -95,8 +84,6 @@ describe('useEnabledEngines', () => {
   it('accepts a custom flow in place of a field form', async () => {
     const { result } = renderHook(() => useEnabledEngines('tv.kroma.indexer/engine'), {
       wrapper: wrapper([
-        // The Cardigann definition picker has no `fields` - its whole add-flow
-        // is bespoke - and must still be offered.
         mod({
           id: 'cardigann',
           contributes: [answers('tv.kroma.indexer/engine', { fields: [], flow: 'cardigann' })],
@@ -146,8 +133,6 @@ describe('useModuleEnabled', () => {
     const { result } = renderHook(() => useModuleEnabled('torrents'), {
       wrapper: wrapper(never),
     });
-    // Defaulting to false here would blink every gated feature off on each page
-    // load, which reads as the feature having been removed.
     expect(result.current).toBe(true);
   });
 

@@ -6,8 +6,6 @@ import { PerfChart } from './perf-chart.component';
 
 const BUDGET = 1000 / 60;
 
-// The two rules are drawn first and carry no height of their own, so the bars
-// are everything after them.
 const bars = (container: HTMLElement): HTMLElement[] =>
   [...container.querySelectorAll('div')].filter((el) => el.style.backgroundColor !== '');
 
@@ -41,7 +39,6 @@ describe('PerfChart', () => {
     const [ordinary, stall] = bars(container);
     const tall = Number.parseFloat((stall as HTMLElement).style.height);
     expect(tall).toBeLessThanOrEqual(34);
-    // The ordinary frame still has a bar to see, which is the point of clamping.
     expect(Number.parseFloat((ordinary as HTMLElement).style.height)).toBeGreaterThan(0);
   });
 

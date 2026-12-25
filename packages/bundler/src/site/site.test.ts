@@ -35,15 +35,12 @@ function siteRoot(files: Record<string, string> = {}): string {
 const config = (root: string, options?: KromaSiteOptions): UserConfig =>
   kromaSite(pathToFileURL(join(root, 'vite.config.ts')).href, options);
 
-// `.filter` on the name, not on truthiness: the React compiler pass is an
-// async plugin, and Vite awaits the promise the array holds for it.
+// The React compiler's plugin is a promise in this array, which Vite awaits.
 const plugins = (c: UserConfig): Plugin[] =>
   (c.plugins as Plugin[]).flat(9).filter((plugin) => plugin?.name);
 
 const names = (c: UserConfig): string[] => plugins(c).map((p) => p.name);
 
-// What `kroma()` folds into the config through its `config` hook, as Vite
-// would merge it: the site's own config carries none of it directly.
 function shared(c: UserConfig): UserConfig {
   const hook = plugins(c).find((p) => p.name === 'kroma:shell')?.config as (
     this: unknown,
@@ -87,13 +84,10 @@ describe('kromaSite', () => {
     const resolve = shim.resolveId as (id: string) => string | undefined;
     const load = shim.load as (id: string) => string | undefined;
 
-    // Only in `vite dev` - the deployed worker keeps the real builtin.
     expect(shim.apply).toBe('serve');
     const resolved = resolve.call(null as never, 'cloudflare:workers');
     expect(resolved).toBe('\0cloudflare:workers');
     expect(resolve.call(null as never, 'node:fs')).toBeUndefined();
-    // Throwing is what puts workerContext() on its off-workerd fallback, so dev
-    // still reads process.env instead of silently seeing an empty env.
     expect(load.call(null as never, resolved as string)).toContain('throw new Error');
     expect(load.call(null as never, 'cloudflare:workers')).toBeUndefined();
   });

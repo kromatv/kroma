@@ -47,8 +47,8 @@ fn named_folders(listed: &str) -> impl Iterator<Item = PathBuf> + '_ {
 fn download_folders(state: &SharedState) -> Folders {
     let state = state.clone();
     Arc::new(move || {
-        let listed = state.settings.get_str(DOWNLOAD_FOLDERS, "");
-        let bin = state.settings.get_str(RECYCLE_BIN, "");
+        let listed = state.settings.get_str(DOWNLOAD_FOLDERS);
+        let bin = state.settings.get_str(RECYCLE_BIN);
         named_folders(&listed).chain(named_folders(&bin)).collect()
     })
 }

@@ -69,8 +69,6 @@ export function useWebController(item: MovieView, held?: HeldStart, gain = 1): W
     ready: pb.ready,
     endedNonce,
     surface: 'video',
-    // The element wins as soon as it can answer; the catalog's shape lets the
-    // chrome hug the picture before a frame is decoded.
     aspect: decodedAspect ?? declaredAspect(item),
     togglePlay: pb.togglePlay,
     seekTo: pb.seekTo,

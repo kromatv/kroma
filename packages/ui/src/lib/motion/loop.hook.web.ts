@@ -1,10 +1,6 @@
 import { sharedStyle, useStyleScope } from '#ui/core';
-// Looping animations, web (Tizen / webOS / desktop / browser).
-//
-// react-native-web silently drops `useNativeDriver` (its TurboModuleRegistry
-// returns null), leaving a JS timer that writes an inline style every frame.
-// `animationKeyframes` compiles to a real @keyframes rule, so the loops run on
-// the compositor instead, including on the legacy Chromium 53 tier.
+// react-native-web drops `useNativeDriver`, which leaves a JS timer writing a style every frame.
+// `animationKeyframes` compiles to a real @keyframes rule, on Chromium 53 too.
 
 import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 
@@ -12,8 +8,7 @@ export type LoopKind = 'spin' | 'sweep' | 'pulse' | 'blink' | 'halo';
 
 const PULSE_LOW = 0.55;
 
-// Two fifths of the track, travelling from just off one end to just off the
-// other: 250% of the segment's own width is 100% of its parent's.
+// Two fifths of the track: 250% of the segment's own width is 100% of its parent's.
 const SWEEP_WIDTH = '40%';
 
 const HALO_OPACITY = 0.35;
@@ -22,16 +17,15 @@ const HALO_TO = 1.3;
 
 type CssStep = ViewStyle & { transform?: string; animationTimingFunction?: string };
 
-/** react-native-web's keyframe extension, absent from React Native's style types. */
+/** react-native-web's keyframe extension, absent from React Native's types. */
 type CssLoop = ViewStyle & {
   animationKeyframes?: Record<string, CssStep>[];
   animationTimingFunction?: string;
   animationIterationCount?: string;
 };
 
-// `StyleSheet.create` is what turns `animationKeyframes` into a real `@keyframes`
-// rule, and its results are registry keys: spread one into a new object and the
-// animation is silently lost. Hence the array in `useLoop`, not a spread.
+// `StyleSheet.create` turns `animationKeyframes` into a rule and gives back registry keys: spread
+// one into a new object and the animation is lost.
 const KEYFRAMES: Record<LoopKind, CssLoop> = {
   spin: {
     animationKeyframes: [
@@ -61,9 +55,7 @@ const KEYFRAMES: Record<LoopKind, CssLoop> = {
     animationIterationCount: 'infinite',
   },
   halo: {
-    // `ease-out` out and `ease-in` back, which is what `Easing.out(Easing.ease)`
-    // and `Easing.in(Easing.ease)` are: RN's `Easing.ease` IS cubic-bezier(0.42,
-    // 0, 1, 1), the curve CSS calls `ease-in`.
+    // React Native's `Easing.ease` is cubic-bezier(0.42, 0, 1, 1), which CSS calls `ease-in`.
     animationKeyframes: [
       {
         '0%': {

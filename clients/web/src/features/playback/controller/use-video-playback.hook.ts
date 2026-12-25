@@ -44,9 +44,8 @@ function progressOf({
   return { playing, waiting: reason !== null, waitReason: reason };
 }
 
-/** The picks that open the stream again where the picture is. For HLS that is
- * also how the sound changes, rather than hls.js's in-place `audioTrack` swap,
- * which can leave the new audio out of sync with the picture. */
+/** hls.js's in-place `audioTrack` swap can leave the new sound out of step with the picture, so the
+ * stream opens again. */
 function useStreamPicks(
   stream: AnchoredStream,
   getPosition: () => number,

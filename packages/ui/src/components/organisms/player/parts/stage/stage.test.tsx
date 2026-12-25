@@ -39,8 +39,8 @@ function stage({ settingsShrink = false, controller = fakeController(), elsewher
 
 describe('the settings card on the web', () => {
   it('shrinks on a CSS transition, never on Animated', () => {
-    // react-native-web has no native driver: an Animated shrink there is a JS
-    // animation, one render per frame on the thread the chrome ticks on.
+    // react-native-web has no native driver: an Animated shrink would draw each frame in
+    // JavaScript.
     const { node, timing } = stage({ settingsShrink: true });
     expect(node?.style.transitionProperty).toBe('transform');
     expect(node?.style.transform).toContain('scale(');

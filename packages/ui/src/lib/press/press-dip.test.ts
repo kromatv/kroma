@@ -34,8 +34,6 @@ const layout = (width: number, height: number) =>
 
 describe('the measured side', () => {
   it('takes the longest side, whichever one that is', () => {
-    // The dip is a scale, so it travels furthest on the longer edge: that is
-    // the one the pixel budget has to be measured against.
     expect(longestSideOf(layout(900, 60))).toBe(900);
     expect(longestSideOf(layout(60, 900))).toBe(900);
   });

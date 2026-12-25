@@ -8,8 +8,6 @@ function norm(u: string) {
   return (u || '').replace(/\/+$/, '');
 }
 
-// The health monitor and event stream are real but inert here: `media.health`
-// resolves and `KromaEvents` never emits.
 const H = vi.hoisted(() => {
   return {
     norm,
@@ -105,7 +103,6 @@ vi.mock('#tv/shared/preview', () => ({
   createPreviewPublisher: () => H.publishPreview,
 }));
 
-// Imported after the mocks are registered (vi.mock is hoisted above this line).
 const { useCatalogue } = await import('#tv/app/use-catalogue.hook');
 
 async function settle() {
@@ -120,9 +117,6 @@ async function tick(ms = 0) {
   });
 }
 
-// The auth provider owns the signed-in flag: it reports it only once the stored
-// access token has been exchanged for a bearer, which is what `setSignedIn`
-// stands in for here.
 function signedIn() {
   H.loadSession.mockReturnValue({ serverUrl: 'http://tv.local' });
   H.initialServers.mockReturnValue([{ url: 'http://tv.local', name: 'Home' }]);

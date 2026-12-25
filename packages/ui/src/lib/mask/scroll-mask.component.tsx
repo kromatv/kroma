@@ -8,8 +8,8 @@ import { useMaskFrame } from './mask-frame.hook';
 import { maskRoom } from './mask-room';
 import { ScrollCover, ScrollFade } from './scroll-ramps.component';
 
-// Where a mask the size of a page is costly: Evas draws every rounded clip
-// under it into a surface of its own on each frame the page scrolls.
+// Evas draws every rounded clip under a page-sized mask into a surface of its own on each frame of
+// a scroll.
 const COVERS = GPU_MASKS && !PAGE_MASKS;
 const PROBE: ViewStyle = { position: 'absolute', top: 0, start: 0, width: 0, height: 0 };
 

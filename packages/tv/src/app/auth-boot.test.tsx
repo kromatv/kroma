@@ -46,17 +46,11 @@ interface Call {
 const calls: Call[] = [];
 const sockets: string[] = [];
 let exchanges = 0;
-// Which exchange the access token stops being good for: 1 is a token already
-// dead at boot, 2 is one that dies once the bearer it minted is refused.
 let exchangeFailsFrom = Number.POSITIVE_INFINITY;
-// Which exchange mints a bearer the server will honour: 2 leaves the boot's
-// bearer refused, which is how a session token that expires mid-use reads.
 let bearerAcceptedFrom = 1;
 let bearer = '';
 let refusal: Record<string, unknown> = {};
 
-// Only the three fields the client reads on the way out of `fetch`, so nothing
-// here depends on the runner having a real `Response`.
 function reply(status: number, body: unknown) {
   return Response.json(body ?? null, { status });
 }
@@ -71,8 +65,6 @@ function urlOf(input: RequestInfo | URL): string {
   return input.url;
 }
 
-// The server this TV boots against: `/auth/token` mints the bearer, and
-// everything else answers 401 without it, exactly as the real one does.
 function serve(input: string | URL | Request, init?: RequestInit) {
   const path = new URL(urlOf(input)).pathname.replace(/^\/api/, '');
   const sent = new Headers(init?.headers).get('authorization');
@@ -239,7 +231,6 @@ describe('TV boot with a dead access token', () => {
     exchangeFailsFrom = 1;
     await boot();
 
-    // The picker's handoff beacon is the one thing a signed-out TV does ask for.
     expect(calls.map((c) => c.path)).toEqual(['/auth/token', '/handoff/announce']);
     expect(localStorage.getItem('kroma.session')).toBeNull();
     expect(sockets).toEqual([]);
@@ -287,8 +278,6 @@ describe('a bearer the server refuses mid-session', () => {
     await boot();
 
     expect(calls.filter((c) => c.path === '/auth/token')).toHaveLength(2);
-    // The 401 and its retry, and no third round: the exchange returned the user
-    // the TV already had, so nothing downstream has a reason to ask again.
     for (const path of ['/watched', '/my-list', '/home', '/continue']) {
       expect(calls.filter((c) => c.path === path)).toHaveLength(2);
     }

@@ -62,7 +62,6 @@ export function usePlaneOnCard(
   useEffect(() => {
     setPlaneRect?.(active ? rect : null);
   }, [active, rect, setPlaneRect]);
-  // Restore fullscreen on teardown, or leaving with settings open strands the
-  // plane at card size behind the next screen.
+  // Leaving with the settings open would strand the plane at card size behind the next screen.
   useEffect(() => () => setPlaneRect?.(null), [setPlaneRect]);
 }

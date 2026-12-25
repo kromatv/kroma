@@ -186,7 +186,6 @@ mod tests {
     fn nearest_ranks_by_cosine_and_filters() {
         let c = cache_with(vecs());
         let out = c.nearest(&[1.0, 0.0], 2, &HashSet::new());
-        // "a" (1.0) then "c" (0.6); "b" (0.0) drops out of the top 2; "bad" dim-mismatched.
         let ids: Vec<&str> = out.iter().map(|(id, _)| id.as_str()).collect();
         assert_eq!(ids, vec!["a", "c"]);
         assert!((out[0].1 - 1.0).abs() < 1e-6);
@@ -210,7 +209,6 @@ mod tests {
         let ids: Vec<&str> = out.iter().map(|(id, _)| id.as_str()).collect();
         assert!(!ids.contains(&"a"));
         assert_eq!(ids, vec!["c", "b"]);
-        // Unknown seed -> empty.
         assert!(c.similar("zzz", 5).is_empty());
     }
 
@@ -233,7 +231,6 @@ mod tests {
         let ids: Vec<&str> = out.iter().map(|(id, _)| id.as_str()).collect();
         assert!(!ids.contains(&"a")); // watched excluded
         assert_eq!(ids.first(), Some(&"c")); // nearest to [1,0]
-                                             // No embeddable watched ids -> empty (count 0).
         assert!(c.for_you(&["zzz".into()], 5).is_empty());
 
         let mixed = c.for_you(&["a".into(), "bad".into()], 5);

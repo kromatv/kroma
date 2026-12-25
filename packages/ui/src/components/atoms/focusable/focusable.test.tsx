@@ -1,14 +1,4 @@
 // @vitest-environment jsdom
-//
-// Proves the universal kit renders and NAVIGATES through react-native-web: the
-// same <Focusable> source Apple TV compiles natively must, in a browser, join
-// the spatial navigator, take the screen's entry focus, wear the amber ring, and
-// fire on OK. If this file passes, the Tizen / webOS bundles have a working
-// view layer and a working remote.
-//
-// The remote is driven the way the shells drive it - key events on the document
-// - rather than by poking React state, so what is tested is the whole path a
-// press actually takes.
 
 import { fireEvent, screen } from '@testing-library/react';
 import { act, createRef } from 'react';
@@ -29,13 +19,8 @@ const s = styles({
 
 const host = (label: string) => screen.getByLabelText(label);
 
-// On the browser targets a control is one element, so the labelled host is
-// also the element the ring and focus scale paint on.
 const painted = (label: string) => host(label);
 
-// The ring is an outline standing off the control (see tokens/effects), so the
-// question "is this the focus?" is asked of the outline and not of a shadow -
-// several controls carry a shadow when nothing is focused at all.
 const ringed = (label: string) => wearsRing(painted(label));
 
 function screenWith(children: React.ReactNode) {
@@ -117,13 +102,11 @@ describe('Focusable on react-native-web', () => {
     press('ArrowRight');
     expect(ringed('A2')).toBe(true);
 
-    // A row you have never been in opens at its beginning...
     press('ArrowDown');
     expect(ringed('B1')).toBe(true);
     press('ArrowRight');
     expect(ringed('B2')).toBe(true);
 
-    // ...and a row you come back to gives you back where you were.
     press('ArrowUp');
     expect(ringed('A2')).toBe(true);
     press('ArrowDown');
@@ -199,14 +182,8 @@ describe('Focusable on react-native-web', () => {
     );
   });
 
-  // The pointer's own state, which only these browser targets have at all. Two
-  // tests because a control renders through two entirely different elements
-  // depending on whether a navigator is mounted above it, and the mouse has to
-  // be heard through both - the second is the one clients/web actually renders.
   it('applies a hover state layer while a pointer rests on a navigator node', () => {
-    // The navigator's own view is a plain <View>, so the hover arrives as
-    // React's enter/leave pair - derived from `pointerover`/`pointerout`, which
-    // is what the events below dispatch.
+    // React derives enter and leave from `pointerover` and `pointerout`.
     screenWith(<Focusable label="Survol" style={s.hovered} />);
     expect(declared(painted('Survol'), 'backgroundColor')).toBe('rgba(0, 0, 0, 0)');
 
@@ -220,9 +197,6 @@ describe('Focusable on react-native-web', () => {
   });
 
   it('grows under the pointer by the amount it grows on focus', () => {
-    // The controls with no fill to brighten - a poster, a card, a genre tile -
-    // carry their hover on the scale alone, so it answers the cursor as well as
-    // the remote. A control that asked for no focus scale still gets none.
     screenWith(
       <>
         <Focusable label="Tuile" focusScale={1.06} />
@@ -242,14 +216,10 @@ describe('Focusable on react-native-web', () => {
   });
 
   it('applies a hover state layer on a page with no navigator at all', () => {
-    // No <FocusScope>: the plain pressable form, which is every kit control on
-    // clients/web. Nothing can focus it and no finger will press it, so the
-    // hover is the ONLY answer a cursor gets there.
     render(<Focusable label="Nu" style={s.hovered} />);
     expect(wash()).toBe('rgba(0, 0, 0, 0)');
 
-    // A Pressable listens for the hover itself (react-native-web's useHover),
-    // straight on the element rather than through React's delegation.
+    // A Pressable listens for the hover on the element itself.
     fireEvent.pointerEnter(host('Nu'));
     expect(wash()).toBe('var(--kroma-accent-soft)');
 
@@ -269,10 +239,6 @@ describe('focus visibility', () => {
   });
 
   it('does not park the ring on a control the cursor merely swept', () => {
-    // The navigator focuses on mouse-enter once a pointer has moved, and never
-    // blurs on leave because its model keeps exactly one owner. Without
-    // :focus-visible semantics the amber ring stays on whatever the cursor
-    // passed last, which reads as a selection nobody made.
     const view = screenWith(<Focusable focused={false} label="Swept" />);
     fireEvent.mouseMove(window);
     view.rerender(

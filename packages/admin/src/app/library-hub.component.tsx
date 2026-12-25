@@ -55,8 +55,6 @@ function LibraryTabBody({ shown, view, onView }: Readonly<TabProps>) {
 }
 
 interface LibraryHubProps {
-  /** The tab and view shown, as the shell keeps them (the web's URL). Left
-   *  out, the page keeps its own, starting on every title. */
   search?: LibrarySearch;
   onSearch?: (next: LibrarySearch) => void;
 }

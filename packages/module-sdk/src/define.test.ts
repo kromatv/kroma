@@ -27,14 +27,12 @@ describe('defineModule', () => {
       { path: 'p1', component: Page },
       { path: 'p2', component: Page },
     ]);
-    // Only the page with `nav` produces a NavItem, and `to` is derived.
     expect(m.navItems).toEqual([{ section: 'library', label: 'One', to: '/p1' }]);
   });
 
   it('reads the manifest from options in the single-arg form', () => {
     const m = defineModule({ manifest: { id: 'y', version: '1.0.0' }, pages: [] });
     expect(m.id).toBe('y');
-    // No pages => routes/navItems undefined (not empty arrays).
     expect(m.routes).toBeUndefined();
     expect(m.navItems).toBeUndefined();
   });

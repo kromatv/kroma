@@ -1,14 +1,4 @@
 // @vitest-environment jsdom
-//
-// The web half of the splash drift. Two decisions here are the whole reason
-// this file exists rather than the native pan running everywhere, and both are
-// invisible from the outside, so they are pinned:
-//
-// the scale is CONSTANT across the keyframes (a compositor moves an existing
-// texture for free but must re-rasterise a layer whose scale changes, which on
-// a television is a full-screen still every frame), and the timing function is
-// STEPPED, so a pan travelling single-digit pixels per second stops paying for
-// sixty full-screen recomposites a second to move nothing an eye resolves.
 
 import { renderHook } from '@testing-library/react';
 import { StyleSheet } from 'react-native';
@@ -74,7 +64,6 @@ describe('useDrift', () => {
   it('steps the pan at 10Hz over the leg rather than moving every frame', () => {
     // 12s out at 10 steps a second.
     expect(flat().animationTimingFunction).toBe('steps(120, end)');
-    // A leg shorter than one step still has to move.
     expect(flat({ ...SPEC, ms: 20 }).animationTimingFunction).toBe('steps(1, end)');
   });
 
@@ -96,8 +85,6 @@ describe('useDrift', () => {
   });
 
   it('keeps the sheet a registry entry rather than a spread copy', () => {
-    // Spreading a `StyleSheet.create` result into a new object silently loses
-    // the @keyframes rule, so the hook must hand back an ARRAY.
     expect(Array.isArray(drift())).toBe(true);
   });
 });

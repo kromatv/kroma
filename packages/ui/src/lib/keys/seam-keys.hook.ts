@@ -1,11 +1,5 @@
-// A held seam, on the native targets: there is no document to take the keys on,
-// and the OS hands every direction to the spatial navigator's bridge. So the
-// handle HOLDS the remote for as long as it is held (the bridge does nothing
-// while something else owns the input) and reads the directions itself.
-//
-// Select arrives here rather than as a press for the same reason - a held
-// remote never reaches a control - which is what lets the same button that took
-// the seam give it back.
+// Native has no document to take the keys on, so the handle holds the remote and reads the
+// directions itself. Select comes here too, as a held remote never reaches a control.
 
 import { useEffect, useEffectEvent } from 'react';
 import type { HWEvent } from 'react-native';

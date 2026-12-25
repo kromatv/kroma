@@ -242,7 +242,6 @@ mod tests {
             .unwrap();
         assert_eq!(key, "secret", "the rows travelled, credentials included");
         assert_eq!(count(&moved, "main", "indexers").unwrap(), 2);
-        // The index came too, so the module's queries keep their plan.
         let idx: i64 = moved
             .query_row(
                 "SELECT count(*) FROM sqlite_master WHERE type='index' AND name='idx_indexers_name'",
@@ -255,8 +254,6 @@ mod tests {
 
     #[test]
     fn moving_twice_is_the_same_as_moving_once() {
-        // Every spawn calls this; the second one must be a no-op rather than a
-        // second copy or an error.
         let dir = kroma_testing::temp_dir("adopt-twice");
         let core = core_with_indexers(dir.path());
         let store = store_path(dir.path());
@@ -286,9 +283,6 @@ mod tests {
 
     #[test]
     fn a_table_with_a_foreign_key_into_the_core_stays_where_it_is() {
-        // `grabs.request_id` references `requests`: the parent cannot travel, so
-        // neither can the child. It must survive in the core rather than be
-        // half-moved.
         let dir = kroma_testing::temp_dir("adopt-fk");
         let core = Connection::open(dir.path().join("kroma.db")).unwrap();
         core.execute_batch(
@@ -359,8 +353,6 @@ mod tests {
 
     #[test]
     fn a_table_the_module_already_recreated_is_left_alone() {
-        // The module ran once under a host that did not move it, so both sides
-        // exist. Merging would guess; this reports and keeps both.
         let dir = kroma_testing::temp_dir("adopt-both");
         let core = core_with_indexers(dir.path());
         let store = store_path(dir.path());

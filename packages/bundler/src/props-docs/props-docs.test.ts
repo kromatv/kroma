@@ -29,8 +29,6 @@ function open({ lockfile = true } = {}): string {
   project = mkdtempSync(join(tmpdir(), 'kroma-props-docs-'));
   mkdirSync(join(project, 'src'));
   writeFileSync(join(project, 'tsconfig.json'), TSCONFIG);
-  // A real project has one above it, and the fingerprint reads it: a dependency
-  // bump can change an inherited prop's type.
   if (lockfile) {
     writeFileSync(join(project, 'bun.lock'), '{}\n');
   }
@@ -66,20 +64,15 @@ describe('propDocs', () => {
   });
 
   it('scans the kit and nothing else by default', async () => {
-    // The default filter names `packages/ui/src`, so a project anywhere else
-    // contributes nothing rather than everything.
     expect(await plugin(open()).load(RESOLVED)).toBe('export const PROPS = {};');
   });
 
   it('serves a project with no lockfile above it at all', async () => {
-    // A source tarball has none, and the fingerprint has to answer anyway.
     const code = await plugin(open({ lockfile: false }), scanned).load(RESOLVED);
     expect(code).toContain('"The words on the chip."');
   });
 
   it('recomputes after a source edit rather than serving the cache it just wrote', async () => {
-    // The fingerprint is the scanned sources' paths, sizes and mtimes: an edit
-    // moves it, which is what keeps the Props tab something you believe.
     const tsconfig = open();
     await plugin(tsconfig, scanned).load(RESOLVED);
     writeFileSync(join(project, 'src', 'chip.ts'), chip('What the chip says, in a word or two.'));

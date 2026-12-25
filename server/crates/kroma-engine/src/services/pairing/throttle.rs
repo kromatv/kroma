@@ -126,17 +126,12 @@ mod tests {
         throttle.windows.lock().unwrap().len()
     }
 
-    // The map is keyed by caller, so a flood arriving from a great many distinct
-    // addresses is the one thing that can grow it without bound.
     #[test]
     fn a_flood_of_addresses_starts_the_map_over_rather_than_growing_it() {
         let throttle = Throttle::new(1, 60);
         crowded(&throttle);
         assert_eq!(held(&throttle), MAX_KEYS);
 
-        // Every window is still open, so there is nothing to retire and the map
-        // starts over: a flood buys itself one fresh window, never a lockout of
-        // whoever it would otherwise have crowded out.
         assert!(throttle.admit(CALLER));
         assert_eq!(held(&throttle), 1);
     }
@@ -147,8 +142,6 @@ mod tests {
         crowded(&throttle);
         throttle.age(60);
 
-        // At the ceiling, but every window has run out: retiring them is enough,
-        // so nobody inside a window they were still counting against loses it.
         assert!(throttle.admit(CALLER));
         assert_eq!(held(&throttle), 1);
     }

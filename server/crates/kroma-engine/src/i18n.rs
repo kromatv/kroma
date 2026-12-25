@@ -31,10 +31,8 @@ pub const DEFAULT_LOCALE: &str = parts::SOURCE;
 /// stage the one place it is shipped, so this is read from them.
 pub const SUPPORTED_LOCALES: &[&str] = parts::LOCALES;
 
-// The catalogs are shared with the TypeScript clients, which select a variant
-// through `Intl.PluralRules` and read an unfinished language in its fallbacks.
-// The same key has to resolve the same way on both sides, or a notification
-// reads differently than the screen that shows it.
+// The TypeScript clients read the same catalogs, so a key has to resolve the same way on both
+// sides.
 fn i18n() -> &'static I18n {
     static ENGINE: OnceLock<I18n> = OnceLock::new();
     ENGINE.get_or_init(|| {

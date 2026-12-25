@@ -71,8 +71,6 @@ impl OrganizeInputs {
         Some((self.tpl.episode_rel_path(&ctx, ext), named))
     }
 
-    // Proper show title + year from the enriched show, falling back to the
-    // episode item's own parsed show title.
     fn show_of(&self, item: &MediaItem) -> Option<(String, Option<u32>)> {
         let enriched = item
             .show_id
@@ -85,9 +83,8 @@ impl OrganizeInputs {
     }
 }
 
-// The ids, quality and MediaInfo fields films and episodes share: resolution,
-// codec and streams from the probe, source, group and proper from the name the
-// file has now.
+// What films and episodes share: the probe gives resolution, codec and streams, the file's name
+// the rest.
 fn base_ctx(item: &MediaItem, file: &MediaFile, stem: &str) -> NameContext {
     let (imdb_id, tmdb_id) = item_ids(item);
     NameContext {
@@ -97,8 +94,6 @@ fn base_ctx(item: &MediaItem, file: &MediaFile, stem: &str) -> NameContext {
     }
 }
 
-// Quality + MediaInfo naming context from a probed file, minus the
-// title/year/season/ids the caller fills per kind.
 fn quality_ctx(file: &MediaFile, parsed: &kroma_scene::ParsedRelease) -> NameContext {
     let width = file.video.as_ref().and_then(|v| v.width).map(|w| w as i64);
     let (_, _, source) = naming::quality_from_parsed(parsed);
@@ -128,7 +123,6 @@ fn quality_ctx(file: &MediaFile, parsed: &kroma_scene::ParsedRelease) -> NameCon
     }
 }
 
-// IMDb + TMDB ids from the item's TMDB metadata, for `{ImdbId}` / `{TmdbId}`.
 fn item_ids(item: &MediaItem) -> (Option<String>, Option<u64>) {
     match item.metadata.as_ref() {
         Some(m) => (m.imdb_id.clone(), Some(m.tmdb_id)),

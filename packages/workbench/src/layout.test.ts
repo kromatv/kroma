@@ -78,8 +78,7 @@ function windowIs(width: number, height: number): void {
 }
 
 describe('useLayout', () => {
-  // jsdom lays nothing out, so react-native-web reads the window through the
-  // documentElement box it is told about here.
+  // jsdom lays nothing out: react-native-web reads the window off this element's box.
 
   it('moves the regions when the window does, without a media query anywhere', () => {
     windowIs(1440, 900);

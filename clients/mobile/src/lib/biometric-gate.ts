@@ -1,7 +1,4 @@
-// Boot-time face of the standalone biometric lock (profiles without a server
-// PIN). Lives outside session.tsx because the prompt string needs a translator
-// and SessionProvider mounts above I18nProvider: the device locale is resolved
-// directly here.
+// SessionProvider mounts above I18nProvider, so the prompt's language is the device's.
 
 import { createTranslator, DEFAULT_LOCALE, normalizeLocale } from '@kromatv/core';
 import { getLocales } from 'expo-localization';

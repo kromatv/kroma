@@ -1,7 +1,5 @@
-// Mouse-wheel handling for the one list that IS its surface's scroll: the
-// virtualised grid, which translates its rows and has no overflow of its own
-// to catch a wheel. A horizontal rail is a REAL scroller and never comes here;
-// the browser routes its wheel natively.
+// For the virtual grid only: it moves its rows and has no overflow to catch a wheel. A rail is a
+// real scroller.
 
 import { type RefObject, useEffect } from 'react';
 import type { ScrollView, View } from 'react-native';
@@ -27,13 +25,13 @@ function unitPx(mode: number, viewport: number): number {
  */
 function useWheelTravel(ref: WheelHost, onTravel: (delta: number) => void, enabled = true): void {
   useEffect(() => {
-    // The RNW View IS the DOM node, but the types do not say so.
+    // react-native-web's View is the DOM node, though the types do not say so.
     const node = ref.current as unknown as HTMLElement | null;
     if (!node || !enabled) {
       return undefined;
     }
     const onWheel = (event: WheelEvent) => {
-      // ctrl + wheel is pinch zoom. It is the browser's gesture, not the list's.
+      // ctrl + wheel is the browser's pinch zoom.
       if (event.ctrlKey) {
         return;
       }

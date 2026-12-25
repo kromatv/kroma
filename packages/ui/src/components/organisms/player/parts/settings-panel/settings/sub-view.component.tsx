@@ -41,7 +41,6 @@ const PANELS: Record<SubViewId, (props: Readonly<SubViewProps>) => ReactNode> = 
       onBack={onBack}
     />
   ),
-  // The engine picker is a quality picker: both pick one id from a labelled list.
   engine: ({ controller, onBack }) =>
     controller.engines ? (
       <QualityPanel

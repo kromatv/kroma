@@ -1,7 +1,3 @@
-// The toolbar's own vocabulary: a lens - the trigger that says what is currently
-// in force, and the menu of what else it could be, nine flat buttons having
-// become three of these - and the plain buttons that sit beside it.
-
 import {
   Box,
   type ColorValue,
@@ -179,8 +175,7 @@ const lensTrigger = sv({
   defaults: { open: false },
 });
 
-// A row in an OPEN menu: the surface underneath is already lifted, where the
-// chrome's plain focus wash reads as nothing.
+// The surface is lifted, where the plain focus wash cannot be seen.
 const menuItem = sv({
   slots: {
     root: {

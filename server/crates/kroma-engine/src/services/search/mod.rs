@@ -21,6 +21,8 @@ pub use hit::{Hit, HitKind};
 pub use people::PersonHit;
 
 #[cfg(test)]
+mod query_tests;
+#[cfg(test)]
 mod reindex_tests;
 #[cfg(test)]
 pub(crate) mod tests;

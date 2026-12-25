@@ -147,7 +147,6 @@ pub(super) fn parse_passkeys(blobs: &[String]) -> Vec<(String, Passkey)> {
         .collect()
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -186,7 +185,6 @@ mod tests {
         let allowed = vec!["https://kroma.example".to_string()];
 
         assert!(relying_party(&headers_with_origin("https://kroma.example"), "en", &allowed).is_ok());
-        // Same host, another port: the relay a sibling service could mount.
         assert!(relying_party(&headers_with_origin("https://kroma.example:8443"), "en", &allowed).is_err());
         assert!(relying_party(&headers_with_origin("https://evil.example"), "en", &allowed).is_err());
     }

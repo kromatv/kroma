@@ -21,7 +21,7 @@ const spotAt = (sec: number | null, id: string): Spot | null => (sec === null ? 
 
 const secOf = (spot: Spot | null, id: string) => (spot?.id === id ? spot.sec : null);
 
-// Never lets a stalled progress fetch block playback forever.
+// A stalled read must not block playback.
 function askWhereLeft(
   client: KromaClient,
   { id, durationMs }: MediaItem,
@@ -46,8 +46,8 @@ function askWhereLeft(
 }
 
 export function useResolvedStart(client: KromaClient, item: MediaItem): ResolvedStart {
-  // Resolved BEFORE the engine is built so it opens there; loading at 0 and re-seeking
-  // reloads the whole stream. Keyed by id: an item swap leaves this stale for a render.
+  // Known before the engine is built: loading at 0 and seeking loads the stream twice. Keyed by
+  // id, as it is stale for one render after a swap.
   const heldSec = usePlayerRoom()?.startSec ?? null;
   const [resolved, setResolved] = useState(() => spotAt(heldSec, item.id));
   const [resumed, setResumed] = useState<Spot | null>(null);

@@ -1,8 +1,7 @@
 import { type DomainFactory, domainKey } from '../core/client';
 
-// The Vite half; `discover.ts` beside it is Metro's. Written out in full and
-// cast in place: Vite finds `import.meta.glob(...)` by matching the literal
-// text, and this package keeps `vite/client` types out.
+// The Vite half; `discover.ts` is Metro's. Vite finds `import.meta.glob(...)` by its literal text,
+// and this package keeps `vite/client` types out.
 interface GlobHost {
   glob(pattern: string, options: { eager: true; import: 'default' }): Record<string, DomainFactory>;
   glob(pattern: string, options: { eager: true }): Record<string, unknown>;

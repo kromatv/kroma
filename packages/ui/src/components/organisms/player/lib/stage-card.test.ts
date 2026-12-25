@@ -2,9 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { CARD_MARGIN, panelGeometry } from './metrics';
 import { stageCard } from './stage-card';
 
-// Everything stageCard returns is a fraction of the stage, so a case is stated
-// as a stage size plus the ratio the picture claims, and read back in the same
-// pixels the caller would.
 function measure(width: number, height: number, aspect?: number) {
   const card = stageCard(width, height, aspect);
   const box = card.picture ?? { x: 0, y: 0, width: 1, height: 1 };
@@ -55,8 +52,6 @@ describe('stageCard', () => {
     expect(shrunk.left).toBeCloseTo(CARD_MARGIN, 5);
   });
 
-  // 9:16 phone footage, 32:9 ultrawide, and a square: the card is whichever of
-  // the two slot edges runs out first, and it stays centred in both axes.
   it.each([
     ['vertical', 9 / 16],
     ['ultrawide', 32 / 9],
@@ -84,8 +79,6 @@ describe('stageCard', () => {
     expect(shrunk.height).toBeCloseTo(1080 - CARD_MARGIN * 2, 5);
   });
 
-  // A television shell scales its whole canvas, so `onLayout` measures something
-  // other than the pixels a style is read in. Only the RATIO may reach the maths.
   it('answers the same fractions however the stage was measured', () => {
     const { picture } = stageCard(1920 * 0.8148, 1080 * 0.8148, 2.39);
 
@@ -105,9 +98,7 @@ describe('stageCard', () => {
   it('lands the picture in the same place with a middle scale and a shift', () => {
     const { card, shrunk } = measure(1600, 900, 1);
     const box = card.picture ?? { x: 0, y: 0, width: 1, height: 1 };
-    // Android's road (see parts/stage): scale about the default middle, then
-    // translate. It has to agree with `origin` to the pixel, or the two
-    // platforms put the card in different places.
+    // Android scales about the middle, then translates, and must agree with `origin`.
     const mapped = 0.5 + (box.x - 0.5) * card.scale + card.shift;
     expect(mapped * 1600).toBeCloseTo(shrunk.left, 5);
   });

@@ -1,7 +1,3 @@
-// The "Who's watching?" gate: brand lockup, headline and the grid of profile
-// tiles. Presentation only; every tile's action arrives prebuilt from the
-// sign-in screen.
-
 import { AddTile, Box, Grid, styles } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { type LayoutChangeEvent, ScrollView, useWindowDimensions } from 'react-native';

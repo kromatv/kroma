@@ -24,7 +24,7 @@ stage! {
 // With detection off nothing is in scope, which is how the ledger purges the
 // existing tasks.
 fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
-    let mode = state.settings.get_str("introDetection", "chapters");
+    let mode = state.settings.get_str("introDetection");
     if mode == "off" {
         return Ok(Vec::new());
     }
@@ -181,12 +181,10 @@ mod tests {
     }
 
     fn seed_probed_season_with(state: &SharedState, show: &str, ep: &str, on_disk: bool) {
-        // Unique per CALL, not per episode id: several tests use "ep-1" and run
-        // in parallel, so a shared path races file creation against removal.
+        // One a call: several tests use "ep-1" at once.
         static SEQ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         seed_show_episode(state, show, ep);
-        // Inside the harness's own data dir, so the fixture goes when it does.
         let path = state.config.data_dir.join(format!("marker-{n}-{ep}.mkv"));
         if on_disk {
             std::fs::write(&path, b"not really a video").unwrap();

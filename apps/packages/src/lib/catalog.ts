@@ -1,7 +1,3 @@
-// Live catalog assembly for the dynamic Synology package source: the latest GitHub release and the
-// rolling canary, plus the `<spk>.info.json` sidecars CI attaches to every .spk, turned into
-// channel-aware catalog entries. Publishing a release IS the deploy.
-
 import { cmpEntries, type Entry, type SpkInfo } from '#site/lib/catalog-entry';
 import { type GhAsset, type GhRelease, releaseEntries } from '#site/lib/release-entries';
 
@@ -28,8 +24,7 @@ export const edgeCache = (): Cache | undefined =>
 
 type Held = { at: number; catalog: Catalog };
 
-// Off workerd there is no `caches.default`, and anonymous GitHub allows sixty
-// requests an hour. Keyed on the env so a changed binding never answers stale.
+// No `caches.default` off workerd, and GitHub allows sixty anonymous requests an hour.
 const memory = new WeakMap<Env, Held>();
 
 const MEMORY_TTL = 300_000;
@@ -46,7 +41,6 @@ function ghHeaders(env: Env): HeadersInit {
   return h;
 }
 
-// A missing or broken sidecar is tolerated: the entry just loses its md5 and description.
 async function sidecarInfo(sidecar: GhAsset): Promise<SpkInfo | null> {
   try {
     const res = await fetch(sidecar.browser_download_url, {
@@ -90,8 +84,7 @@ async function fetchRelease(url: string, env: Env): Promise<GhRelease | null> {
   return (await res.json()) as GhRelease;
 }
 
-// Asked for by name: every module version is a release too, and hundreds of them come before a
-// server release in GitHub's list.
+// By name: hundreds of module releases come before a server's in GitHub's list.
 async function fetchReleases(repo: string, env: Env): Promise<GhRelease[]> {
   const releases = `https://api.github.com/repos/${repo}/releases`;
   const found = await Promise.all([

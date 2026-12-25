@@ -17,11 +17,8 @@ function opacityOf(el: Element): number {
   return Number.parseFloat(style.opacity || '1');
 }
 
-// What a pixel of chrome actually comes from: a fill, an edge, or a glyph. A
-// container that only positions its children paints nothing and must not be
-// treated as chrome, or the hole would be cut around empty air.
-// A shadow lies outside the element's box, so a box with nothing but a shadow
-// (the mask around the shrunk picture) is clear where its rect says it is.
+// A container that only places its children paints nothing: taken for chrome, it would cut the
+// hole around empty air. A shadow lies outside the box, so a box with nothing else is clear.
 function paints(el: Element): boolean {
   const style = getComputedStyle(el);
   return (

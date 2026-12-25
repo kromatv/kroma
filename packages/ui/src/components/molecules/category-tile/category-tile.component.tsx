@@ -1,9 +1,6 @@
 import type { StyleProp, ViewStyle } from 'react-native';
 import { type ColorValue, type StyleScope, sharedStyle, styles, sv, useStyleScope } from '#ui/core';
 import { growth, fontSizes as textSizes, typeSpec as textRoles } from '#ui/core/tokens';
-// A labelled artwork tile for anything that groups titles. `background` is the
-// instant fill under the art, `wash` the veil over it that keeps the label
-// readable; both are CSS gradient strings.
 
 import type { ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
@@ -18,8 +15,6 @@ const NO_POINTER: ViewStyle = styles({ none: { pointerEvents: 'none' } }).none;
 
 const WIDESCREEN = 16 / 9;
 
-// Matched to the label it sits beside rather than to a token: the two read as
-// one line, so the glyph grows with the type and not with the theme.
 const GLYPH: Record<CategoryTileSize, number> = { md: 18, tv: 29 };
 const INSET: Record<CategoryTileSize, number> = { md: 16, tv: 20 };
 
@@ -131,9 +126,8 @@ function CategoryTile({
       {...focusProps}
       label={label}
       focusScale={focusScale}
-      // Frame and artwork are the same box, on the same radius: the ring keeps
-      // itself clear of the art (RING_GAP), so padding here would be a second
-      // gap and a corner nobody could keep concentric.
+      // No padding: the ring keeps its own gap (RING_GAP), and a second one would leave two
+      // corners that do not nest.
       style={[s.frame, widthOf(width ?? '100%', scope), style]}
     >
       <Box aspect={aspect} radius="xl" overflow="hidden" bg="surface1">

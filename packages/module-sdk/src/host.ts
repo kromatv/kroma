@@ -1,6 +1,4 @@
-// The host context: everything a module receives at setup. The host (the web
-// app, or a TV shell later) builds this and hands it to each module, so modules
-// never import app internals - they talk to this stable surface.
+// All a module gets at setup, so it never imports from the app.
 
 import type { EventBus } from './bus';
 import type { ModuleApiRegistry } from './contracts';
@@ -34,8 +32,7 @@ export interface KromaHost {
   i18n: HostI18n;
   nav: HostNav;
   bus: EventBus;
-  // Only meaningful for a module the caller declared in its `dependencies`,
-  // which guarantees it is set up first.
+  // Only for a module named in `dependencies`, which is set up first.
   getModuleApi: <K extends keyof ModuleApiRegistry>(id: K) => ModuleApiRegistry[K] | undefined;
 }
 

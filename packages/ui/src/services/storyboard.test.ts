@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-//
-// A tile is a window onto one sheet, offset and clipped: React Native has no
-// `background-position`, so the CSS spelling renders nothing on Apple TV.
 
 import type { KromaClient } from '@kromatv/client';
 import { ItemId, type StoryboardManifest } from '@kromatv/client/media';
@@ -45,8 +42,7 @@ function storyboardClient(...pages: (StoryboardManifest | 'pending' | null)[]) {
 const settle = () => act(async () => undefined);
 
 beforeEach(() => {
-  // shouldAdvanceTime: waitFor polls on its own timers, which plain fake timers
-  // freeze, so every wait would sit there until it timed out.
+  // `waitFor` polls on timers that plain fake ones freeze.
   vi.useFakeTimers({ shouldAdvanceTime: true });
   prefetch.mockClear();
   prefetch.mockResolvedValue(true);
@@ -67,7 +63,6 @@ describe('loading', () => {
   });
 
   it('is not ready until the sheet itself has loaded', async () => {
-    // A preload that never settles: the manifest is known, the picture is not.
     prefetch.mockReturnValue(new Promise<boolean>(() => {}));
     const { client } = storyboardClient(manifest());
     const { result } = renderHook(() => useStoryboard(client, ITEM));
@@ -155,7 +150,6 @@ describe('polling while the server builds the sheet', () => {
     expect(storyboard).toHaveBeenCalledTimes(after);
   });
 
-  // Dashboard thumbnails must not compete with live-playback IO.
   it('never polls when generation is off', async () => {
     const { client, storyboard } = storyboardClient('pending');
     renderHook(() => useStoryboard(client, ITEM, { generate: false }));
@@ -166,7 +160,6 @@ describe('polling while the server builds the sheet', () => {
     expect(storyboard).toHaveBeenCalledTimes(1);
   });
 
-  // Never a dead stop: a slow NAS can finish late.
   it('backs off after the fast window instead of stopping', async () => {
     const { client, storyboard } = storyboardClient('pending');
     renderHook(() => useStoryboard(client, ITEM));

@@ -49,6 +49,14 @@ fn rfc3339(at: OffsetDateTime) -> String {
         .unwrap_or_else(|_| EPOCH_ISO8601.to_string())
 }
 
+/// The first `most` characters of `text`, then `…` when it had more.
+pub fn excerpt(text: &str, most: usize) -> String {
+    match text.char_indices().nth(most) {
+        Some((end, _)) => format!("{}…", &text[..end]),
+        None => text.to_string(),
+    }
+}
+
 /// Lowercase hex SHA-256 of `input`, all 64 characters.
 pub fn sha256_hex(input: &str) -> String {
     let mut hasher = Sha256::new();
@@ -139,6 +147,13 @@ mod tests {
         let at = UNIX_EPOCH + Duration::from_millis(1_700_000_000_123);
 
         assert_eq!(epoch_ms(at), 1_700_000_000_123);
+    }
+
+    #[test]
+    fn an_excerpt_says_when_it_left_something_out() {
+        assert_eq!(excerpt("élan", 4), "élan");
+        assert_eq!(excerpt("élans", 4), "élan…");
+        assert_eq!(excerpt("", 0), "");
     }
 
     #[test]
@@ -284,7 +299,6 @@ mod tests {
         assert_eq!(clean_label("  Salon  ", 48), "Salon");
         assert_eq!(clean_label("Salon\nAdmin", 48), "SalonAdmin");
         assert_eq!(clean_label(&"a".repeat(80), 10), "a".repeat(10));
-        // Truncation counts characters, not bytes: a multi-byte label survives.
         assert_eq!(clean_label("téléviseur", 4), "télé");
     }
 }

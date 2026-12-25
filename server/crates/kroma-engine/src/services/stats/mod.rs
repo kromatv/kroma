@@ -32,11 +32,8 @@ pub const STATISTICS_KEY: &str = "anonStatsStatistics";
 pub const ID_KEY: &str = "statsId";
 pub const SENT_KEY: &str = "stats.lastSentAt";
 
-// A constant rather than a setting, for the same reason the push relay's
-// address is one: it is the same address for every KROMA server, and letting an
-// operator point it at an arbitrary host would be a phishing route, not a
-// feature. A debug build reports only to `KROMA_STATS_URL`, a worker on this
-// machine, and nowhere when it is unset.
+// No setting: one that sends the report to any host would be a phishing route. A debug build
+// reports only to `KROMA_STATS_URL`.
 const STATS_URL: &str = "https://stats.kroma.tv";
 
 /// What one run did. The job turns this into its log line, which is the only
@@ -76,7 +73,7 @@ fn report(
         return Ok(Report::Off);
     }
     let id = ensure_stats_id(&state.settings, &state.db);
-    let last = state.settings.get_str(SENT_KEY, "");
+    let last = state.settings.get_str(SENT_KEY);
     if !due(&id, &last, OffsetDateTime::now_utc()) {
         return Ok(Report::NotYet);
     }
@@ -110,7 +107,7 @@ pub fn ensure_identity(settings: &Settings, pool: &Pool) -> String {
 }
 
 fn ensure_stats_id(settings: &Settings, pool: &Pool) -> String {
-    let existing = settings.get_str(ID_KEY, "");
+    let existing = settings.get_str(ID_KEY);
     if !existing.trim().is_empty() {
         return existing;
     }

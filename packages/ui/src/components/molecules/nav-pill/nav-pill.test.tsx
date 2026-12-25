@@ -118,8 +118,7 @@ describe('NavPill items', () => {
   });
 
   it('takes a render function for the icon, handed the resolved ink', () => {
-    // Typed with its parameter: `vi.fn(() => …)` infers an empty tuple, so
-    // reading calls[0][0] afterwards would not typecheck.
+    // Typed: `vi.fn(() => …)` infers no arguments.
     const icon = vi.fn((_ink: string) => <span>glyph</span>);
     render(
       <NavPill.Root size="tv">

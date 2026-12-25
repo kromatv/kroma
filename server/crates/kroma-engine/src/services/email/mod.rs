@@ -94,8 +94,8 @@ async fn session(
     target: &RelayTarget<'_>,
 ) -> Result<relay::Session, RelayError> {
     let identity = ensure_identity(settings, pool).map_err(|e| RelayError::Transient(e.to_string()))?;
-    let stored = settings.get_str(INSTANCE, "");
-    if !stored.is_empty() && settings.get_str(INSTANCE_ORIGIN, "") == target.origin {
+    let stored = settings.get_str(INSTANCE);
+    if !stored.is_empty() && settings.get_str(INSTANCE_ORIGIN) == target.origin {
         return Ok(relay::Session {
             instance: stored,
             identity,
@@ -381,8 +381,8 @@ mod tests {
             .expect_err("a failure");
 
         assert!(err.contains("unreachable"), "{err}");
-        assert!(!settings.get_str(IDENTITY_KEY, "").is_empty());
-        assert!(settings.get_str(INSTANCE, "").is_empty());
+        assert!(!settings.get_str(IDENTITY_KEY).is_empty());
+        assert!(settings.get_str(INSTANCE).is_empty());
     }
 
     #[tokio::test]

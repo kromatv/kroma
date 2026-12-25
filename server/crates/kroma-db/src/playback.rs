@@ -152,7 +152,6 @@ mod tests {
         seed_movie(&pool, "m2");
         seed_movie(&pool, "m3");
 
-        // Nothing saved yet.
         assert!(
             get_progress(&pool, (&uid, "m1"), WatchThresholds::default())
                 .unwrap()
@@ -164,7 +163,6 @@ mod tests {
                 .is_empty()
         );
 
-        // Insert path.
         upsert_progress(&pool, &uid, "m1", 1000, Some(2000)).unwrap();
         let p = get_progress(&pool, (&uid, "m1"), WatchThresholds::default())
             .unwrap()
@@ -173,7 +171,6 @@ mod tests {
         assert_eq!(p.position_ms, 1000);
         assert_eq!(p.duration_ms, Some(2000));
 
-        // ON CONFLICT update path: new position, duration cleared to NULL, still one row.
         upsert_progress(&pool, &uid, "m1", 5000, None).unwrap();
         let p = get_progress(&pool, (&uid, "m1"), WatchThresholds::default())
             .unwrap()
@@ -187,8 +184,6 @@ mod tests {
             1
         );
 
-        // list_progress is newest (updated_at DESC) first; control timestamps for a
-        // deterministic order (RFC3339 text sorts chronologically).
         upsert_progress(&pool, &uid, "m2", 100, Some(1000)).unwrap();
         upsert_progress(&pool, &uid, "m3", 200, Some(1000)).unwrap();
         {
@@ -215,7 +210,6 @@ mod tests {
             vec!["m2".to_string(), "m3".to_string(), "m1".to_string()]
         );
 
-        // Delete one; deleting a missing id is a harmless no-op.
         delete_progress(&pool, &uid, "m2").unwrap();
         let ids: Vec<String> = list_progress(&pool, &uid, WatchThresholds::default())
             .unwrap()

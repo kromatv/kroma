@@ -27,7 +27,6 @@ interface ChoiceContext {
 
 const [Context, useChoice] = partContext<ChoiceContext>('ChoiceList.Root');
 
-// One item's own value, so the parts under it need no prop of their own.
 const [ItemContext, useItem] = partContext<{ value: string; on: boolean }>('ChoiceList.Item');
 
 interface RootBase {
@@ -67,8 +66,7 @@ function Root(props: Readonly<ChoiceRootProps>) {
   const value = props.value;
   const onValueChange = props.onValueChange;
 
-  // Stable, because it is every row's `onPress`: rebuilt with the rest of the
-  // context, picking one row re-rendered all of them.
+  // Stable, or picking one row draws all of them again.
   const toggle = useStableCallback((v: string) => {
     if (!many) {
       (onValueChange as (next: string) => void)(v);
@@ -96,8 +94,6 @@ function Root(props: Readonly<ChoiceRootProps>) {
     <Context value={ctx}>
       <Box
         gap={CARD_GAP}
-        // `radiogroup` is the one-of-N contract; a set of checkboxes is a
-        // plain labelled group, because each row answers on its own.
         role={many ? 'group' : 'radiogroup'}
         accessibilityLabel={label}
         style={style}

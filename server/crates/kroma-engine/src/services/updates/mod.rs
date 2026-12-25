@@ -42,7 +42,7 @@ pub enum Channel {
 /// owner's choice or, until they make one, whether this server can replace
 /// itself without a host updater.
 pub fn auto_install(state: &SharedState) -> bool {
-    state.settings.get_bool(AUTO_KEY, true)
+    state.settings.get_bool(AUTO_KEY)
         && state
             .settings
             .get(AUTO_INSTALL_KEY)
@@ -98,7 +98,7 @@ pub fn status(state: &SharedState) -> Status {
         version: build.version,
         build: build.number,
         channel,
-        auto: state.settings.get_bool(AUTO_KEY, true),
+        auto: state.settings.get_bool(AUTO_KEY),
         auto_install: auto_install(state),
         latest,
         checked_at: checked.as_ref().map(|c| c.checked_at.clone()),

@@ -5,7 +5,6 @@ import { nearestAmong } from './nearest';
 
 interface Step {
   readonly container: TreeNode;
-  /** The container's child the move leaves, `from` itself or the branch above it. */
   readonly child: TreeNode;
   readonly from: TreeNode;
   readonly move: Move;

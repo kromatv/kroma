@@ -120,9 +120,6 @@ const PREFIX: u32 = 2;
 const TYPO: u32 = 1;
 
 fn closeness(name: &[String], query: &[String]) -> Option<u32> {
-    if query.len() > name.len() {
-        return None;
-    }
     let mut taken: BTreeSet<usize> = BTreeSet::new();
     let mut total = 0;
     for (index, word) in query.iter().enumerate() {
@@ -146,8 +143,7 @@ fn word_match(part: &str, word: &str, unfinished: bool) -> Option<u32> {
     if unfinished && part.starts_with(word) {
         return Some(PREFIX);
     }
-    let budget = typo_budget(word);
-    (budget > 0 && within(part, word, budget)).then_some(TYPO)
+    within(part, word, typo_budget(word)).then_some(TYPO)
 }
 
 pub(super) fn typo_budget(word: &str) -> usize {
@@ -296,6 +292,7 @@ mod tests {
         let people = roster(&[("Tom Hardy", "films")]);
 
         assert!(names(&people, "tom tom").is_empty());
+        assert!(names(&people, "tom hardy hardy").is_empty());
     }
 
     #[test]

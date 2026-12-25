@@ -1,9 +1,3 @@
-// The end screen's entrance, native (Apple TV / Android TV).
-//
-// Driven by Animated with `useNativeDriver`, so it runs on the UI thread while
-// the player tears its engine down behind it. See rise.hook.web.ts for the browser
-// half, which spells the same movement as a CSS transition.
-
 import type { StyleProp, ViewStyle } from 'react-native';
 import { useEasedValue } from '#ui/lib/motion/eased-value.hook';
 

@@ -3,7 +3,6 @@ import { type ShareCard, shareCardPath, shareCards } from '@kromatv/site-meta';
 type Words = readonly [title: string, sub?: string];
 
 interface CardWords {
-  /** Where the words stand on the picture. */
   place: 'left' | 'top';
   en: Words;
   fr: Words;

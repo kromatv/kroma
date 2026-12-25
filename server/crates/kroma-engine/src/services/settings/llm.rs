@@ -65,35 +65,35 @@ pub fn llm_providers(settings: &Settings) -> Vec<LlmProvider> {
             return list;
         }
     }
-    let base_url = settings.get_str("llmBaseUrl", "");
-    let model = settings.get_str("llmModel", "");
-    let api_key = settings.get_str("llmApiKey", "");
+    let base_url = settings.get_str("llmBaseUrl");
+    let model = settings.get_str("llmModel");
+    let api_key = settings.get_str("llmApiKey");
     if base_url.trim().is_empty() && model.trim().is_empty() && api_key.trim().is_empty() {
         return Vec::new();
     }
     vec![LlmProvider {
         id: "default".to_string(),
         name: "Default".to_string(),
-        provider: settings.get_str("llmProvider", "openai"),
+        provider: settings.get_str("llmProvider"),
         base_url,
         model,
         spare_model: String::new(),
         api_key,
         temperature: settings.get("llmTemperature").as_f64().unwrap_or(0.7) as f32,
-        max_tokens: settings.get_i64("llmMaxTokens", 900),
-        reasoning: settings.get_bool("llmReasoning", false),
+        max_tokens: settings.get_i64("llmMaxTokens"),
+        reasoning: settings.get_bool("llmReasoning"),
     }]
 }
 
 /// Whether the admin switched the language model on (`llmEnabled`).
 pub fn llm_enabled(settings: &Settings) -> bool {
-    settings.get_bool("llmEnabled", false)
+    settings.get_bool("llmEnabled")
 }
 
 /// The provider whose id matches `llmDefaultProvider`, else the first configured.
 pub fn default_provider(settings: &Settings) -> Option<LlmProvider> {
     let providers = llm_providers(settings);
-    let default_id = settings.get_str("llmDefaultProvider", "");
+    let default_id = settings.get_str("llmDefaultProvider");
     providers
         .iter()
         .find(|p| p.id == default_id)
@@ -249,7 +249,7 @@ mod tests {
         let ordered = ordered_providers(&s);
         assert_eq!(ordered[0].id, "b");
         assert_eq!(ordered[1].id, "a");
-        assert_eq!(s.get_str("llmModel", "x"), "");
+        assert_eq!(s.get_str("llmModel"), "");
     }
 
     #[test]

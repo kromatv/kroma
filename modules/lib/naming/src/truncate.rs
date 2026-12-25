@@ -46,18 +46,15 @@ mod tests {
             "...Title Here"
         );
         assert_eq!(truncate("Short", 30), "Short");
-        // Accented chars must not be split mid-byte.
         let out = truncate("Amélie Poulain Deluxe", 8);
         assert!(out.is_char_boundary(out.len()) && out.ends_with("..."));
     }
 
     #[test]
     fn truncation_tiny_budget_is_partial_ellipsis() {
-        // Budget at or below the ellipsis length yields a (possibly partial) ellipsis.
         assert_eq!(truncate("abcdef", 3), "...");
         assert_eq!(truncate("abcdef", 2), "..");
         assert_eq!(truncate("abcdef", 1), ".");
-        // A negative tail keep respects UTF-8 boundaries too.
         let tail = truncate("héllo wörld tail", -7);
         assert!(tail.starts_with("...") && tail.is_char_boundary(tail.len()));
     }

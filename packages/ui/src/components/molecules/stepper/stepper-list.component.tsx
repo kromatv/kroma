@@ -37,8 +37,6 @@ function useArrowKeys(flow: StepperFlow) {
   };
 }
 
-// The row grows to fill what holds it, so the rules between the steps have
-// something to stretch into: a <FocusRegion> would leave it at its minimum.
 const LINE = {
   horizontal: { row: true, align: 'center', grow: 1 },
   vertical: { row: false, align: 'stretch', gap: 0 },

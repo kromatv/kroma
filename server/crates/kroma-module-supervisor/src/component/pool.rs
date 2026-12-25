@@ -163,14 +163,9 @@ impl Pool {
         }
     }
 
-    // What a module left running only advances while it holds the CPU, so each
-    // instance not answering a call gets a turn. One at a time, under one slot: a
-    // call that arrives meanwhile finds another idle, so the pool never grows past
-    // its slots. An instance with nothing left running costs nothing until the next
-    // call wakes it.
-    //
-    // The pool falls asleep before the turns, not after: a call that ends during
-    // them wakes it again.
+    // What a module left running advances only while it holds the CPU, so each idle instance gets
+    // a turn. One at a time, so a call that comes meanwhile finds another idle. The pool falls
+    // asleep before the turns, so a call that ends during them wakes it again.
     fn tick(&self) {
         self.awake.swap(false, Ordering::AcqRel);
         let turns = self.idle.lock().unwrap_or_else(PoisonError::into_inner).len();

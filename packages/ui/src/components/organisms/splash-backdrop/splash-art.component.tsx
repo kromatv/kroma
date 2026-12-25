@@ -4,10 +4,8 @@ import { styles } from '#ui/core';
 import { GRADE, useDrift } from '#ui/lib/motion/splash-motion.hook';
 import type { Size } from '#ui/lib/layout/size';
 
-// How far the artwork travels under the frame, as a fraction of the viewport,
-// and the overscan that keeps an edge out of the picture while it does. At
-// scale S the frame hides (S - 1) / 2 of the width on each side, so raising the
-// travel means raising the overscan with it.
+// At scale S the frame hides (S - 1) / 2 of the width on each side: raise the overscan with the
+// travel.
 const PAN_X = 0.06;
 const PAN_Y = 0.04;
 const ZOOM = 1.14;

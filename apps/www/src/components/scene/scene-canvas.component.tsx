@@ -28,16 +28,14 @@ export interface SceneCanvasProps {
 
 const GL = { alpha: true, antialias: true, powerPreference: 'high-performance' } as const;
 
-/** The light comes from the lamps, and the room only shines on what is polished. */
 const SCENE = { environmentIntensity: 0.38 };
 
-/** Off the screen a canvas has next to no pixels, which gives back most of what a scene takes. */
+/** Off the screen a canvas has next to no pixels, which gives back most of its memory. */
 const ASLEEP = 0.02;
 
 const RESIZE = { scroll: false, debounce: 0 };
 
-/** Nothing stands closer to the camera than this share of the way to what it looks at. The closer
- *  it could be, the less a camera can tell a screen from the glass a millimetre behind it. */
+/** The closer it may be, the less a camera tells a screen from the glass a millimetre behind it. */
 const CLOSEST = 0.1;
 
 function Camera({ view }: Readonly<Pick<SceneCanvasProps, 'view'>>) {

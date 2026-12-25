@@ -1,6 +1,3 @@
-// Both halves of the CSS-feature bridge are pinned together: they only work
-// while they agree on which helpers are real and which are deliberate no-ops.
-
 import { describe, expect, it, vi } from 'vitest';
 import * as native from './css';
 import * as web from './css.web';
@@ -15,7 +12,6 @@ describe('the native half', () => {
   });
 
   it('returns nothing for the two features native cannot express', () => {
-    // Empty, not undefined: the result is spread into a style array.
     expect(native.maskImage('linear-gradient(to right, transparent, #000 32px)')).toEqual({});
     expect(native.backdropBlur(12)).toEqual({});
     expect(native.backdropFrost(12)).toEqual({});
@@ -43,8 +39,7 @@ describe('the web half', () => {
   });
 
   it('blurs with the -webkit- spelling alongside, for the 2019 TV WebKits', () => {
-    // The unprefixed property alone does not land on the WebKits the Tizen and
-    // webOS shells run.
+    // The WebKits of Tizen and webOS only know the prefixed one.
     expect(web.backdropBlur(12)).toEqual({
       backdropFilter: 'blur(12px)',
       WebkitBackdropFilter: 'blur(12px)',
@@ -61,11 +56,6 @@ describe('the web half', () => {
     expect(web.promote()).toEqual({ transform: 'translateZ(0)', willChange: 'transform' });
   });
 
-  // A television pays for this one: a backdrop-filter re-blurs whenever anything
-  // behind it changes, and a set composites that on the CPU (a 2024 Samsung
-  // measured 40fps with it and 60 without). That is the viewer's call through
-  // the `settings.blur` switch, so the tier is given the same filter as anyone
-  // else rather than being wired to nothing.
   it('gives a television the same blur, for its switch to turn off', async () => {
     Object.assign(globalThis, { __KROMA_TV_TIER__: true });
     vi.resetModules();

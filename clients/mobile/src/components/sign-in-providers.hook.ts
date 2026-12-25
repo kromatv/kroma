@@ -23,7 +23,6 @@ export interface ProviderGateDeps {
   setError: (error: string | null) => void;
 }
 
-// What the person has to do next is a notice; what went wrong is an error.
 const LEFT_TO_DO: ReadonlySet<string> = new Set(['requested', 'emailTaken', 'invitationOnly']);
 
 function useSignInMethods({ session, clientFor }: ProviderGateDeps): SignInMethods {
@@ -89,10 +88,6 @@ export function useProviderGate(deps: ProviderGateDeps) {
     }
   };
 
-  /** Signs in with a password and, when a provider flow just said an account
-   * already uses the person's email address, links that identity to the
-   * account that signed in: the notice on screen says it will. A link that
-   * fails does not undo the sign-in. */
   const loginAndClaim = async (identifier: string, password: string) => {
     if (!serverUrl) {
       throw new Error('no server');

@@ -27,16 +27,13 @@ export const CastNowPlaying = z.object({
   item: MediaItem,
   positionMs: z.number(),
   durationMs: z.number().nullable().optional(),
-  /** How far ahead the receiver's player holds, from the start of the title. */
   bufferedMs: z.number().optional(),
   state: CastState,
   audioTracks: z.array(CastTrack).default([]),
   audioIndex: z.number().optional(),
   subtitles: z.array(CastTrack).default([]),
   subtitleIndex: z.number().optional(),
-  /** The room it plays in, when people watch together. */
   roomId: RoomId.optional(),
-  /** Whether it plays the voices of that room itself. */
   voices: z.boolean().optional(),
 });
 export type CastNowPlaying = z.infer<typeof CastNowPlaying>;
@@ -62,7 +59,7 @@ export const CastReceiver = z.object({
   network: z.enum(['LAN', 'WAN']).catch('WAN'),
   nowPlaying: CastNowPlaying.optional(),
   controllers: z.array(CastController).default([]),
-  /** Off or out of the app, and kept by the server well enough to be brought back. */
+  /** Off or out of the app, and known well enough to be brought back. */
   asleep: z.boolean().default(false),
 });
 export type CastReceiver = z.infer<typeof CastReceiver>;

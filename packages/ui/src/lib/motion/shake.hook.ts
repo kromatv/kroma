@@ -1,9 +1,3 @@
-// The refusal wobble, native (Apple TV / Android TV / phone).
-//
-// Driven by Animated with `useNativeDriver`, so the travel runs on the UI thread
-// and the JS thread never wakes for a frame. See shake.hook.web.ts for the browser
-// half, which walks the same legs on a CSS transition.
-
 import { useEffect, useState } from 'react';
 import { Animated, Easing, type ViewStyle } from 'react-native';
 import { useReducedMotion } from '#ui/lib/motion/reduced-motion.hook';

@@ -1,7 +1,6 @@
 import { sharedStyle, useStyleScope } from '#ui/core';
-// The blinking insertion point, shared by every field that draws its own:
-// react-native-web has no real caret to show while the remote walks an on-screen
-// keyboard, and the OTP field has no single text box to put one in.
+// react-native-web shows no caret while the remote walks an on-screen keyboard, and the OTP field
+// has no single text box to put one in.
 
 import { Animated } from 'react-native';
 

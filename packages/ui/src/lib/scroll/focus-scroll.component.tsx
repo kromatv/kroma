@@ -1,6 +1,3 @@
-// <FocusScroll> and <FocusSlot>: the page, scrolled by the focus, one ROW at a
-// time. A control that is in no row is its own row.
-
 import { NavigatorNode } from '@kromatv/spatial-nav/react';
 import { type Context, type ReactNode, type RefObject, useContext, useRef } from 'react';
 import type { StyleProp, View, ViewStyle } from 'react-native';
@@ -47,8 +44,8 @@ function leadOf(content: ViewStyle | undefined): number {
   return typeof padding === 'number' ? padding : 0;
 }
 
-// A television has no wheel or trackpad, and a view that scrolls by itself there
-// is one more thing for the platform to try to focus.
+// A television has no wheel, and a view that scrolls itself is one more thing for the platform to
+// focus.
 const QUIET = {
   showsVerticalScrollIndicator: false,
   showsHorizontalScrollIndicator: false,
@@ -122,8 +119,7 @@ function FocusScroll(props: Readonly<FocusScrollProps>) {
         axis="y"
         context={PageScrollContext}
       >
-        {/* Rails scroll each on their own, so the tile under the focus is the
-            one that shows there, not the one a rail was last left on. */}
+        {/* Rails scroll on their own, so the tile under the focus is the one that shows. */}
         <NavigatorNode spatial>{props.children}</NavigatorNode>
       </AxisScroll>
     </ScrolledReport>
@@ -150,7 +146,6 @@ function FocusSlot({
   return (
     <NavigatorNode onActive={onActive}>
       <RowContext value={row}>
-        {/* Adds no layout of its own: a column that stretches its child. */}
         <FocusLiftView ref={row}>{children}</FocusLiftView>
       </RowContext>
     </NavigatorNode>

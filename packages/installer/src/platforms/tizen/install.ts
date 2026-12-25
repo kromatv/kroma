@@ -81,8 +81,7 @@ async function installOverCli(context: InstallContext, signed: Package): Promise
   const sdb = requireTool(SDB);
   const tizen = requireTool(TIZEN_CLI);
 
-  // One device at a time: the Tizen CLI picks the single connected target
-  // itself, and its `-t` lookup does not match an ip:port serial.
+  // One device at a time: the Tizen CLI's `-t` does not match an ip:port serial.
   await run([sdb, 'disconnect'], { log });
   await runOk([sdb, 'connect', `${tv.host}:${SDB_PORT}`], { log, timeoutMs: CONNECT_TIMEOUT_MS });
 

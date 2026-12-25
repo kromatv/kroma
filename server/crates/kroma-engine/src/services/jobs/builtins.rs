@@ -66,10 +66,7 @@ const JOBS: &[Builtin] = &[
     update_check::SPEC,
     update_install::SPEC,
     crate::services::offline::small::SPEC,
-    // Acquisition jobs (search/import/match) moved to the tv.kroma.torrents
-    // crate; the binary registers them separately via `AppState::new`.
-    // Per-element pipeline stages: each drains its `pipeline_tasks` queue via
-    // the shared dispatcher, incrementally and per-item.
+    // One stage each: it drains its `pipeline_tasks` queue, one element at a time.
     crate::services::pipeline::stages::probe::SPEC,
     crate::services::pipeline::stages::loudness::SPEC,
     crate::services::pipeline::stages::metadata::SPEC,
@@ -128,27 +125,16 @@ pub fn register_all(m: &mut JobManager) {
 /// Shared imports for the per-job handler files `use super::prelude::*;`, so each
 /// can declare its `SPEC` and `run` tersely.
 pub(crate) mod prelude {
-    pub(crate) use super::{snippet, Builtin};
+    pub(crate) use super::Builtin;
+    pub(crate) use crate::infra::llm::snippet;
     pub(crate) use crate::model::Category;
     pub(crate) use crate::services::jobs::{JobContext, JobKey, Trigger};
     pub use anyhow::Result;
 }
 
-/// A single-line, length-capped snippet of an LLM reply, for error logs (so a
-/// parse failure shows *what* the model returned without flooding). Shared by the
-/// personalize + curate jobs.
-pub(crate) fn snippet(text: &str) -> String {
-    let one_line: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    if one_line.chars().count() > 500 {
-        format!("{}…", one_line.chars().take(500).collect::<String>())
-    } else {
-        one_line
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{snippet, str_eq, JOBS};
+    use super::{str_eq, JOBS};
     use std::collections::HashSet;
 
     #[test]
@@ -168,25 +154,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn snippet_collapses_whitespace_and_caps_length() {
-        // Runs of any whitespace collapse to single spaces, edges trimmed.
-        assert_eq!(snippet("  hello   world \n foo "), "hello world foo");
-        assert_eq!(snippet(""), "");
-        assert_eq!(snippet("   \t\n  "), "");
-        // A very long reply is capped at 500 chars plus a single ellipsis.
-        let long = "word ".repeat(600);
-        let s = snippet(&long);
-        assert_eq!(s.chars().count(), 501);
-        assert!(s.ends_with('…'));
-        // A short reply is returned intact (no ellipsis).
-        let short = snippet("just a few words");
-        assert_eq!(short, "just a few words");
-        assert!(!short.ends_with('…'));
-    }
-
-    // Keys are unique (also a compile-time guard, see NO_DUPLICATE_KEYS) and
-    // shaped like the dotted `group.action` the DB/URL/i18n expect.
     #[test]
     fn job_keys_are_unique_and_well_formed() {
         let mut seen = HashSet::new();

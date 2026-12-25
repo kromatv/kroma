@@ -9,7 +9,6 @@ export const FRAMINGS: Framings = {
 /** Metres from the middle to each lamp. */
 export const LAMP = { wide: 2.05, tall: 1.5 } as const;
 
-/** How fast the lamps go up and down, in shares of the way a second. */
 const PACE = 1.7;
 
 const BEFORE = 1;

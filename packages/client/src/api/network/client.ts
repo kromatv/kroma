@@ -21,20 +21,17 @@ export default function networkApi(ctx: RequestContext) {
   return {
     flows: (query: FlowQuery = {}) => ctx.get('/admin/network/flows', FlowsView, { query }),
 
-    /** Totals and per-destination groups over the last `days`, only `caller`'s
-     * connections when one is named. */
+    /** Only `caller`'s connections when one is named. */
     summary: (days = 7, caller?: string) =>
       ctx.get('/admin/network/summary', NetworkSummary, {
         query: caller ? { days, caller } : { days },
       }),
 
-    /** The clients that reached the server over the last `days`. */
     inbound: (days = 7) => ctx.get('/admin/network/inbound', InboundSummary, { query: { days } }),
 
     rules: () => ctx.get('/admin/network/rules', RulesView),
 
-    /** Replaces the whole list. A refusal is a 400 whose `code` names what is
-     * wrong with it. */
+    /** Replaces the whole list. A refusal is a 400 whose `code` says why. */
     saveRules: (update: RulesUpdate) => ctx.put('/admin/network/rules', { body: update }),
 
     listeners: () => ctx.get('/admin/network/listeners', ListenersView),
@@ -42,15 +39,15 @@ export default function networkApi(ctx: RequestContext) {
     /** Whether signed-in apps are offered the server's own public address. */
     publicRoute: () => ctx.get('/admin/network/public-route', PublicRoute),
 
-    /** Whether a KROMA+ relay leads visitors to the server, and at which address. */
+    /** Whether a KROMA+ relay leads to the server, and at which address. */
     relay: () => ctx.get('/admin/network/relay', RelayRoute),
 
     networks: () => ctx.get('/admin/network/networks', NetworksView),
 
-    /** The modules a decision is put to before it is applied, in order. */
+    /** In the order a decision is put to them. */
     middleware: () => ctx.get('/admin/network/middleware', MiddlewareView),
 
-    /** Replaces the order, and which middlewares are required. */
+    /** Replaces the order, and which ones are required. */
     saveMiddleware: (order: MiddlewareOrder) =>
       ctx.put('/admin/network/middleware', { body: order }),
   };

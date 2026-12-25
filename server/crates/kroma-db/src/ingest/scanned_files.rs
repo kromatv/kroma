@@ -221,7 +221,6 @@ mod tests {
         assert!(unprobed_files(&p).unwrap().is_empty());
         let got = crate::get_item(&p, "m1").unwrap().unwrap();
         assert_eq!(got.video.map(|v| v.codec), Some("hevc".to_string()));
-        // demo:// paths are not streamable, so abs_path stays cleared.
         assert!(got.abs_path.is_none());
     }
 

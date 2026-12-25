@@ -201,7 +201,7 @@ async fn the_key_that_signs_a_media_ticket_never_reaches_a_module() {
         "a module holding it forges a ticket for any device"
     );
     assert_eq!(write_status, StatusCode::FORBIDDEN);
-    assert_eq!(t.state.settings.get_str(key, ""), minted);
+    assert_eq!(t.state.settings.get_str(key), minted);
 }
 
 #[tokio::test]
@@ -243,7 +243,7 @@ async fn a_key_no_declaration_names_is_withheld_in_both_directions() {
     );
     assert_eq!(write_status, StatusCode::FORBIDDEN);
     assert_eq!(
-        t.state.settings.get_str("undeclaredSecret", ""),
+        t.state.settings.get_str("undeclaredSecret"),
         "minted-by-nobody"
     );
 }

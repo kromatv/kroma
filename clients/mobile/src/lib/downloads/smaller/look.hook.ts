@@ -13,8 +13,6 @@ interface Look {
   settle: (item: MediaItem, answer: PreparedDownload) => void;
 }
 
-/** Runs `look` now, every minute, and when the app comes back to the screen.
- * Returns the stop. */
 function lookOften(look: () => void): () => void {
   look();
   const timer = setInterval(look, LOOK_AGAIN_MS);

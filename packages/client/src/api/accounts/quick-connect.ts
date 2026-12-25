@@ -37,24 +37,17 @@ function poller(ctx: RequestContext) {
 export function quickConnectApi(ctx: RequestContext) {
   const poll = poller(ctx);
   return {
-    /** Start a request: a code to display plus a secret to poll with. Pass
-     * `prevSecret` when rotating an expiring code so the server revokes the old
-     * one up front instead of leaving it to lapse on TTL. */
+    /** Pass `prevSecret` when a code expires, so the server revokes the old one at once. */
     initiate: (prevSecret?: string) =>
       ctx.post('/auth/quickconnect/initiate', QuickConnectInit, {
         auth: 'public',
         body: { prevSecret },
       }),
 
-    /** Poll a request by its secret.
-     *
-     * The secret rides in a header rather than the query: a URL is written into
-     * every access log the request passes through, and this one redeems a 90-day
-     * credential. A server old enough to demand `?secret=` refuses that request,
-     * and only such a server is re-polled the legacy way, once and then for good. */
+    /** The secret goes in a header, as a URL ends up in every access log. A server too old for that
+     * is asked with `?secret=`, once and then always. */
     poll,
 
-    /** Approve a device's code (requires the approver's token). */
     authorize: (code: string) => ctx.post('/auth/quickconnect/authorize', { body: { code } }),
   };
 }

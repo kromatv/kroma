@@ -1,24 +1,11 @@
-// The batteries-included wrapper, for callers already using
-// @testing-library/react.
-//
-//   import { measure } from '@kromatv/react-audit/react';
-//
-//   const result = measure(<Keyboard />, { press: 'first' });
-//   expect(result.churn).toEqual([]);
-//
-// It renders, drives one interaction and reads the commits. The core in
-// `@kromatv/react-audit` does the same without knowing about any renderer, which
-// is what to reach for when the interaction is more than one press.
-//
-// It does NOT unmount: that is `afterEach(cleanup)`'s job, the same as any other
-// testing-library render, and it leaves the DOM there to be inspected.
+// For callers of @testing-library/react: `measure(<Keyboard />, { press: 'first' })` renders,
+// presses once and reads the commits. It leaves the tree mounted, for `cleanup` to take away.
 
 import { fireEvent, render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { type Result, record } from './record';
 
-// In the order a person would reach for them. Text entry first: a field is where
-// a keystroke goes, and a keystroke is the interaction that usually costs most.
+// Text entry first: a keystroke is usually what costs most.
 const CONTROLS = [
   'input:not([type=hidden])',
   'textarea',
@@ -80,8 +67,7 @@ function resolve(roots: readonly Element[], press: MeasureOptions['press']): Ele
 function measure(ui: ReactElement, options: MeasureOptions = {}): Measured {
   const run = record();
   const container = render(ui).container;
-  // A portal lands outside the container, which is where an overlay's DOM
-  // actually is, so both count as roots.
+  // A portal lands outside the container.
   const portals = [...document.body.children].filter((child) => child !== container);
   const roots = [...container.children, ...portals];
 

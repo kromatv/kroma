@@ -44,7 +44,6 @@ fn a_word_after_a_season_that_merely_starts_with_e_is_not_an_episode() {
 
 #[test]
 fn dimension_tokens_are_resolutions_not_episodes() {
-    // The classic trap: 1920x1080 must not parse as season 1920 episode 1080.
     let r = p("Some.Movie.2020.1920x1080.WEBRip.x264");
     assert_eq!(r.resolution, Some(Res::R1080));
     assert_eq!(r.season, None);
@@ -80,7 +79,6 @@ fn detects_season_packs() {
     assert_eq!(r.season, Some(2));
     assert!(r.full_season);
 
-    // French pack vocabulary.
     let r = p("Serie.Integrale.S01.1080p.WEB");
     assert!(r.full_season);
 }

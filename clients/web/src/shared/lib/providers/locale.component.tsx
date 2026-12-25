@@ -10,8 +10,7 @@ function RefetchOnLocaleChange({ children }: Readonly<{ children: ReactNode }>) 
   const queryClient = useQueryClient();
   const served = useRef<string | null>(null);
   useEffect(() => {
-    // the client's locale is what the requests actually carried: while it disagrees
-    // with `locale` the provider is still settling and there is nothing to drop.
+    // While the two differ the provider is still settling, and there is nothing to drop.
     const asked = client.locale;
     if (asked !== locale) {
       return;

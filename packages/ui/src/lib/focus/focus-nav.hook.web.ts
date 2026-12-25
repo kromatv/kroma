@@ -1,12 +1,3 @@
-// The browser targets' half of the remote (Tizen / webOS / desktop).
-//
-// Directional movement is NOT here any more: the spatial navigator owns it, on
-// every target at once, so a browser TV and an Apple TV now move focus by the
-// same rules instead of by two engines that drifted apart (see lib/focus-remote
-// and lib/focus-scope). What is left is the part the navigator has no opinion
-// about - Back, the transport keys, and swallowing a held OK's auto-repeats so
-// one long press cannot fire a control dozens of times.
-
 import { useEffect, useRef } from 'react';
 import { dispatchRemoteKey, registerTvMediaKeys } from '#ui/lib/keys/remote-keys';
 import { type BackSlot, holdBackSlot, isNewestBackSlot, offerBack } from './back-order';
@@ -35,8 +26,7 @@ export function useFocusNav({ onBack, onPlayPause, resetKey }: FocusNavHandlers)
   useEffect(() => {
     slot.current.onBack = onBack;
     registerTvMediaKeys();
-    // Media keys keep their native default (no preventDefault): handlers that
-    // return `false` are treated as "not handled" by dispatchRemoteKey.
+    // Media keys keep their default: `false` reads as not handled.
     const media = () => {
       onPlayPause?.();
       return false as const;
@@ -50,26 +40,22 @@ export function useFocusNav({ onBack, onPlayPause, resetKey }: FocusNavHandlers)
           Play: media,
           Pause: media,
           PlayPause: media,
-          // Directions and OK belong to the navigator, which listens on the same
-          // document. Declared as "not handled" so the field below keeps its
-          // cursor keys and nothing is preventDefaulted out from under it.
+          // The navigator listens on the same document. `false` leaves the cursor keys to the
+          // field below.
           Up: () => false as const,
           Down: () => false as const,
           Left: () => false as const,
           Right: () => false as const,
           Enter: () => false as const,
         },
-        // A held OK auto-repeats; `ignoreRepeat` preventDefaults those, which
-        // stops the browser from re-activating the button on every repeat.
+        // Stops the browser from pressing the button again on every repeat of a held OK.
         { ignoreRepeat: ['Enter'] },
       );
     };
 
     window.addEventListener('keydown', onKey);
 
-    // No hover-focus: the amber ring moves on D-pad / arrow keys only (a mouse
-    // still clicks natively, and clicking focuses the control). Cursor-follow
-    // focus fights physical typing and makes the ring jitter across the
+    // The ring does not follow the cursor: it would fight physical typing and jitter across the
     // on-screen keyboard.
     return () => {
       window.removeEventListener('keydown', onKey);

@@ -12,8 +12,7 @@ const fn re_encoded() -> StreamMode {
     StreamMode::new(VideoMode::H264, AudioMode::Copy)
 }
 
-// The Chromecast HD's own ceiling, which is square because its decoders
-// declare one size limit for both axes.
+// The Chromecast HD declares one limit for both axes.
 const CHROMECAST_HD: (u32, u32) = (1920, 1920);
 
 const AVPLAYER: &str = "hevc,h264";
@@ -29,7 +28,6 @@ fn scales_a_source_larger_than_the_decoder_the_client_declared() {
 
 #[test]
 fn scales_a_scope_frame_that_is_only_too_wide() {
-    // 1604 rows clears a 1920 ceiling; 3840 columns do not.
     let scaled = copy().for_client_frame(Some((3840, 1604)), Some(CHROMECAST_HD));
 
     assert_eq!(scaled.video, VideoMode::H264At(Rung::P1080));
@@ -77,7 +75,6 @@ fn drops_to_the_largest_rung_a_smaller_decoder_still_holds() {
 
 #[test]
 fn copy_becomes_aac_when_the_client_cannot_decode_the_codec() {
-    // The AC-3-only Android TV case: a copy request the device can't play.
     assert_eq!(
         copy().for_client_audio(Some("ac3"), Some("aac")),
         audio(AudioMode::Aac)
@@ -127,7 +124,6 @@ fn a_transcode_or_filter_request_is_never_second_guessed() {
 
 #[test]
 fn video_copy_becomes_h264_when_the_client_cannot_decode_the_codec() {
-    // The HEVC-Main10-on-an-8-bit-decoder case, declared as "I decode H.264 only".
     assert_eq!(
         copy().for_client_video(Some("hevc"), None, Some("h264")),
         re_encoded()

@@ -75,12 +75,12 @@ impl Intent {
 }
 
 fn spelled(title: &[String], query: &[String]) -> f32 {
-    if query.is_empty() || title.is_empty() {
+    if query.is_empty() {
         return 1.0;
     }
     let bare = strip_article(title);
     let asked = strip_article(query);
-    if bare == asked || title == query {
+    if bare == asked {
         return WHOLE_TITLE;
     }
     if starts(bare, asked) || starts(title, query) {
@@ -101,17 +101,70 @@ fn strip_article(words: &[String]) -> &[String] {
 }
 
 fn starts(title: &[String], query: &[String]) -> bool {
-    let Some((last, head)) = query.split_last() else {
-        return false;
-    };
-    title.len() >= query.len()
-        && title[..head.len()] == *head
-        && title[head.len()].starts_with(last.as_str())
+    query.split_last().is_some_and(|(typed, spelled)| {
+        title
+            .strip_prefix(spelled)
+            .and_then(<[String]>::first)
+            .is_some_and(|word| word.starts_with(typed.as_str()))
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::services::search::parse::Token;
+
+    fn film(title: &str) -> Entry {
+        Entry {
+            id: title.to_string(),
+            kind: HitKind::Movie,
+            show_id: None,
+            library: "films".to_string(),
+            year: None,
+            season: None,
+            episode: None,
+            titles: vec![words(title)],
+            prior: 0.5,
+        }
+    }
+
+    fn asking(tokens: &[(&str, Role)], meaningful: &[bool]) -> Intent {
+        let tokens = tokens
+            .iter()
+            .map(|(text, role)| Token {
+                text: text.to_string(),
+                role: *role,
+                aliases: Vec::new(),
+            })
+            .collect();
+        Intent::of(&Parsed { tokens, locator: None }, meaningful)
+    }
+
+    #[test]
+    fn a_title_is_spelled_by_the_words_that_mean_something_and_are_no_year() {
+        let query = [("the", Role::Text), ("matrix", Role::Text), ("1999", Role::Year(1999))];
+
+        assert_eq!(asking(&query, &[false, true, true]).words, ["matrix"]);
+        assert_eq!(asking(&query, &[false, false, true]).words, ["the", "matrix", "1999"]);
+    }
+
+    #[test]
+    fn a_film_everyone_rates_counts_a_tenth_more_and_one_nobody_likes_a_tenth_less() {
+        let intent = asking(&[("dune", Role::Text)], &[true]);
+        let weight = |prior| intent.weigh(&Entry { prior, ..film("arrival") }, 1.0) / kind_weight(HitKind::Movie);
+
+        let weights = [0.0, 0.5, 1.0].map(weight);
+
+        for (weight, expected) in weights.into_iter().zip([0.9, 1.0, 1.1]) {
+            assert!((weight - expected).abs() < 1e-6, "{weights:?}");
+        }
+    }
+
+    #[test]
+    fn a_query_with_no_word_spells_no_title() {
+        assert_eq!(factor("dune", ""), 1.0);
+        assert_eq!(factor("", "dune"), 1.0);
+    }
 
     fn words(raw: &str) -> Vec<String> {
         raw.split_whitespace().map(str::to_string).collect()
@@ -126,6 +179,7 @@ mod tests {
         assert_eq!(factor("dune", "dune"), WHOLE_TITLE);
         assert_eq!(factor("dune part two", "dune"), TITLE_START);
         assert_eq!(factor("children of dune", "dune"), TITLE_RUN);
+        assert_eq!(factor("dune part two", "part two"), TITLE_RUN);
         assert_eq!(factor("arrival", "dune"), 1.0);
     }
 
@@ -134,6 +188,8 @@ mod tests {
         assert_eq!(factor("the thing", "thing"), WHOLE_TITLE);
         assert_eq!(factor("thing", "the thing"), WHOLE_TITLE);
         assert_eq!(factor("the", "the"), WHOLE_TITLE);
+        assert_eq!(factor("the thing", "thi"), TITLE_START);
+        assert_eq!(factor("the thing", "the"), TITLE_START);
     }
 
     #[test]

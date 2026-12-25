@@ -1,9 +1,5 @@
-// Input-environment capabilities for the shared TV app: the same bundle runs
-// on d-pad TVs (Tizen / webOS / Android TV) and on the desktop shell (mouse +
-// keyboard, or a Steam Deck gamepad). `mousePointer` and `physicalKeyboard` are
-// keyed off the explicit platform label, not the pointer media query alone: a
-// webOS magic remote reports `(pointer: fine)` yet has no keyboard and emits
-// phantom pointermove events.
+// Read off the platform's label, not the pointer alone: a webOS magic remote reports `(pointer:
+// fine)`, has no keyboard and emits phantom moves.
 
 import { isTizenRuntime, isWebOsRuntime } from '@kromatv/core';
 import { webWindow } from '@kromatv/ui/kit';
@@ -16,8 +12,7 @@ export interface TvEnv {
   physicalKeyboard: boolean;
 }
 
-// Overrides a shell may pass when the platform label alone is wrong (e.g. a
-// Steam Deck is 'Desktop' but gamepad-driven, so `physicalKeyboard:false`).
+// For a shell its label describes wrongly: a Steam Deck is 'Desktop' and has no keyboard.
 export interface TvEnvOverrides {
   pointer?: boolean;
   physicalKeyboard?: boolean;
@@ -32,20 +27,16 @@ function finePointer(): boolean {
   }
 }
 
-// webOS UA has two spellings and a global bridge, handled by @kromatv/core;
-// Android TV is a plain Android webview, so its UA is all there is to go on.
+// webOS has two spellings and a bridge (@kromatv/core). An Android TV has only its user agent.
 const TV_RUNTIME: Record<string, (ua: string) => boolean> = {
   Tizen: isTizenRuntime,
   webOS: isWebOsRuntime,
   'Android TV': (ua) => /android/i.test(ua),
 };
 
-// True only when a TV-shell build is really running on its TV: a Tizen bundle
-// previewed in desktop Chrome (the dev shell) has no "Tizen" UA.
+// A Tizen bundle opened in desktop Chrome has no "Tizen" in its user agent.
 function onRealTv(platform: string): boolean {
-  // Native clients have no DOM at all, so they must short-circuit here: without
-  // it, tvOS reported a hardware keyboard and broke the PIN screen, whose input
-  // listener is DOM-only.
+  // A native client has no DOM: without this tvOS reported a keyboard and broke the PIN screen.
   if (!webWindow()) {
     return true;
   }
@@ -64,15 +55,13 @@ export function computeEnv(platform: string, overrides: TvEnvOverrides = {}): Tv
   const pointer = overrides.pointer ?? finePointer();
   return {
     platform,
-    // A TV magic remote is a fine pointer too, but must not drive pointer-move UX.
+    // A magic remote is a fine pointer too, but must not drive pointer moves.
     mousePointer: pointer && platform === 'Desktop',
     physicalKeyboard: overrides.physicalKeyboard ?? !onRealTv(platform),
   };
 }
 
-// The value seen when no <EnvProvider> is mounted. Built through computeEnv so
-// it can't drift from the real derivation; the overrides bias an unknown host
-// toward a remote-driven TV rather than `computeEnv('TV')`'s dev-preview default.
+// Through computeEnv, so it cannot drift. An unknown host counts as a television with a remote.
 const EnvContext = createContext<TvEnv>(
   computeEnv('TV', { pointer: false, physicalKeyboard: false }),
 );

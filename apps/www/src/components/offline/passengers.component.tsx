@@ -2,18 +2,15 @@ import { Kromie, type KromieName, type Mood, type MoveName } from '@kromatv/krom
 import type { ReactNode } from 'react';
 import { placeOf, TURN } from '#site/lib/offline/seats';
 
-/** Back in its seat, with its ring against the backrest. */
 const BACK = -0.06;
 const TALL = 1.12;
 
 interface PassengerProps {
-  /** From the front to the back. */
   row: number;
   seat: 0 | 1;
   who: KromieName;
   mood: Mood;
   move: MoveName;
-  /** What it wears. */
   children?: ReactNode;
 }
 

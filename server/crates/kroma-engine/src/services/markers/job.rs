@@ -8,10 +8,8 @@
 //! Modes (`introDetection` setting): `off` (skip) · `chapters` (chapter pass only)
 //! · `fingerprint` (both + compare).
 
-use std::num::NonZeroUsize;
-use std::thread;
-
 use anyhow::{Result, anyhow};
+use kroma_media::machine;
 
 use super::decode::{EpData, Plan, Pool, parallel_decode};
 use super::episode::{self, Decision};
@@ -45,29 +43,16 @@ struct Found {
 /// markers found. Returns how many it wrote; an episode that could not be decoded
 /// keeps its markers and fails the season, so the pipeline tries it again.
 pub fn detect_season(ctx: &JobContext, season: &Season) -> Result<usize> {
-    let mode = ctx.state.settings.get_str("introDetection", "chapters");
+    let mode = ctx.state.settings.get_str("introDetection");
     if mode == "off" {
         return Ok(0);
     }
-    let plan = Plan {
-        fingerprinting: mode == "fingerprint",
-        pictures: mode == "fingerprint",
-        ffprobe: ctx.state.ffprobe_available,
-        workers: workers(thread::available_parallelism().map_or(1, NonZeroUsize::get)),
-    };
-    process_season(ctx, season, plan)
-}
-
-// Never more than a quarter of the cores: playback comes first.
-fn workers(cores: usize) -> usize {
-    (cores / 4).clamp(1, MAX_WORKERS)
-}
-
-fn process_season(ctx: &JobContext, season: &Season, plan: Plan) -> Result<usize> {
     let eps = playable(season);
     let plan = Plan {
-        fingerprinting: plan.fingerprinting && eps.len() >= 2,
-        ..plan
+        fingerprinting: mode == "fingerprint" && eps.len() >= 2,
+        pictures: mode == "fingerprint",
+        ffprobe: ctx.state.ffprobe_available,
+        workers: workers(machine::cores()),
     };
     if plan.fingerprinting {
         ctx.info(format!(
@@ -76,13 +61,22 @@ fn process_season(ctx: &JobContext, season: &Season, plan: Plan) -> Result<usize
             eps.len()
         ));
     }
+    detect(ctx, &eps, plan)
+}
+
+// Never more than a quarter of the cores: playback comes first.
+fn workers(cores: usize) -> usize {
+    (cores / 4).clamp(1, MAX_WORKERS)
+}
+
+fn detect(ctx: &JobContext, eps: &[&MediaItem], plan: Plan) -> Result<usize> {
     let pool = Pool::new(ctx, plan.workers);
-    let data = parallel_decode(&pool, &eps, plan);
+    let data = parallel_decode(&pool, eps, plan);
     if ctx.cancelled() {
         return Ok(0);
     }
     let found = fingerprint_season(&data, plan);
-    let pictures = picture_credits(&pool, &eps, &in_doubt(&data, &found, plan));
+    let pictures = picture_credits(&pool, eps, &in_doubt(&data, &found, plan));
     let mut written = 0usize;
     for (((e, d), f), p) in eps.iter().zip(&data).zip(found).zip(pictures) {
         if d.error.is_none() {
@@ -96,7 +90,7 @@ fn playable(season: &Season) -> Vec<&MediaItem> {
     season
         .episodes
         .iter()
-        .filter(|e| e.abs_path.is_some() && e.duration_ms.unwrap_or(0) > 0)
+        .filter(|e| e.abs_path.is_some() && !matches!(e.duration_ms, None | Some(0)))
         .collect()
 }
 
@@ -151,7 +145,7 @@ fn in_doubt(data: &[EpData], found: &[Found], plan: Plan) -> Vec<Option<u64>> {
                 && d.error.is_none()
                 && chapter(d, MarkerKind::Credits).is_none()
                 && episode::credits_in_doubt(f.credits);
-            d.duration_ms.filter(|_| doubt)
+            doubt.then_some(d.duration_ms)
         })
         .collect()
 }
@@ -169,8 +163,7 @@ fn decide(
     picture: Option<(u64, u64)>,
 ) -> [(MarkerKind, Option<Decision>); 2] {
     let intro = found.intro.map(|range| (range, "fingerprint"));
-    let duration_ms = d.duration_ms.unwrap_or(0);
-    let credits = episode::credits_with_picture(found.credits, picture, duration_ms);
+    let credits = episode::credits_with_picture(found.credits, picture, d.duration_ms);
     [
         (
             MarkerKind::Intro,

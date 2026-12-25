@@ -7,11 +7,9 @@ import { root } from '../root';
 
 interface Target {
   script: string;
-  /** What the build leaves behind, relative to the repository root; null for a check that leaves nothing. */
   dist: string | null;
 }
 
-/** Every client a push proves in production mode, by the root script that builds it. */
 const TARGETS = {
   web: { script: 'build:web', dist: 'clients/web/dist' },
   site: { script: 'build:site', dist: 'apps/www/dist/client' },

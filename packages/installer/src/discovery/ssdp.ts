@@ -54,8 +54,7 @@ export async function ssdpSearch(
       replies.set(`${reply.host}|${reply.location}`, reply);
     }
   });
-  // Closing twice throws, and a multicast send fails outright when the link is
-  // down, so a scan on a sleeping interface must come back empty rather than die.
+  // Closing twice throws, and a multicast send fails when the link is down.
   let closed = false;
   const close = () => {
     if (closed) {

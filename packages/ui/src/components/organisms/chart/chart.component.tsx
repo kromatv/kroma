@@ -1,11 +1,3 @@
-// <Chart>: a plot of one or more series over one shared scale.
-//
-// The Root owns the box, the scale and the paint, and it learns what to draw
-// from its own direct children: a mark goes into the SVG, a scale reserves room
-// beside the plot, the key sits under it. Only the SAMPLES are a `data` prop -
-// they come off the wire, and a caller cannot be asked to write sixty of them
-// in order.
-
 import { isValidElement, type ReactNode } from 'react';
 import { Box, Row } from '#ui/components/atoms/box';
 import { directChildren } from '#ui/lib/parts/parts';

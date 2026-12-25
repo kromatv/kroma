@@ -11,9 +11,6 @@ import { bilingual, fakeListeners } from '#tv/shared/playback/engine.fixture';
 
 const noop = () => undefined;
 
-// The Samsung AVPlay backend, driven against a fake `webapis.avplay` that
-// records every native call, so none of this needs a TV.
-
 interface FakeAvplay {
   api: AvplayApi;
   calls(): Array<{ m: string; args: unknown[] }>;
@@ -38,8 +35,7 @@ function fakeAvplay(refuses: string[] = []): FakeAvplay {
   let answer: (() => void) | null = null;
   let refusal: (() => void) | null = null;
   let playing = false;
-  // `<call>:ready` is refused only until playback starts, which is how Tizen
-  // answers a track change made in the READY state.
+  // `<call>:ready` is refused until playback starts, as Tizen does for a track change.
   const rec =
     (m: string) =>
     (...args: unknown[]) => {
@@ -399,7 +395,6 @@ describe('AvplayEngine native listener events', () => {
     expect(listeners.onWaiting).toHaveBeenCalledTimes(1);
     expect(listeners.onPlaying).toHaveBeenCalledTimes(1);
     expect(listeners.onEnded).toHaveBeenCalledTimes(1);
-    // onerror in direct mode triggers the direct->master fallback
     a.listener().onerror?.(new Error('x'));
     expect(listeners.onWaiting).toHaveBeenCalledTimes(2);
   });
@@ -578,7 +573,6 @@ describe('AvplayEngine audio switching', () => {
 
   it('falls back to a re-anchor when the track cannot be selected', async () => {
     const { e, names } = make({ direct: true, initialRendition: 0 });
-    // no tracks, so the native selection fails
     e.setAudioRendition(1);
     await tick();
     expect(names()).toContain('stop');
@@ -752,8 +746,6 @@ describe('AvplayEngine no-ops', () => {
   it('reports no buffered range, because AVPlay never gives one', () => {
     const { e, a } = make({ direct: false, startSec: 0 });
     a.listener().oncurrentplaytime?.(25000);
-    // Handing back the position instead would draw a zero-length buffer on the
-    // seek bar as though it had been measured.
     expect(e.position()).toBe(25);
     expect(e.bufferedEnd()).toBeNull();
   });

@@ -31,8 +31,7 @@ class Pairing {
     this.disarm();
   };
 
-  /** Hands the outgoing secret over, so the server revokes it instead of
-   * leaving it approvable until it lapses. */
+  /** Handed over so the server revokes it, or it could be approved until it lapses. */
   async renew(): Promise<void> {
     this.disarm();
     this.round += 1;

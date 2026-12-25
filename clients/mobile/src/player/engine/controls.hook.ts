@@ -15,9 +15,7 @@ export interface Controls {
   positionSec: () => number;
 }
 
-// With background playback + Now Playing enabled the native player can
-// outlive both the unmount and the modal dismissal, so every exit path
-// (back button, up-next, beforeRemove, unmount) calls this to silence it.
+// With background playback the native player outlives the unmount, so every way out silences it.
 function useShutdown({ player, core }: EngineRig): () => void {
   const shutdown = useCallback(() => shutdownEngine(core, player), [player, core]);
   useEffect(() => shutdown, [shutdown]);

@@ -81,15 +81,11 @@ export function TvTopNav({ active, scrim = true }: Readonly<{ active?: NavKey; s
           style={gradient(SCRIM)}
         />
       ) : null}
-      {/* One full-width focus band: a TV moves focus in a straight line, so a
-          band is what makes the centred pill reachable by Up from anywhere. */}
+      {/* A television moves focus in a straight line, so a full-width band makes the pill reachable
+          by Up from anywhere. */}
       <FocusRegion style={s.band}>
-        {/* A <FocusSlot>, because this bar OUTLIVES the screens it sits on: the
-            back button appears the moment a screen has somewhere to go back to,
-            and a node that registers after the bar is built lands at the END of
-            the band's order however far left it is drawn - the button in the
-            top-left corner was reached by pressing Right past the pill and the
-            avatar. The slot is mounted from the start and holds first place. */}
+        {/* The bar outlives its screens, and a button that registers later lands at the end of the
+            band's order: the slot holds first place. */}
         <FocusSlot>
           <Box row align="center" gap={16}>
             {nav.canGoBack ? <BackButton onPress={nav.back} label={t('common.back')} /> : null}
@@ -109,7 +105,6 @@ export function TvTopNav({ active, scrim = true }: Readonly<{ active?: NavKey; s
           ))}
         </NavPill.Root>
         <Box row align="center" gap={18}>
-          {/* Renders only while a phone or browser is driving this set. */}
           <CastRemotes />
           <ConnectionStatus online={online} label={t('connection.reconnecting')} />
           <WallClock />

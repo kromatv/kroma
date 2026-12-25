@@ -11,8 +11,8 @@ const SIDE = 16;
 const LEAST = -0.3;
 const SPAN = 2;
 
-/** How a rough surface gathers the light of a rectangle, by how rough it is and how flat it is
- *  seen: two tables of three.js, 16 to a side instead of 64. */
+/** How a rough surface gathers the light of a rectangle: two tables of three.js, 16 to a side
+ * instead of 64. */
 const LOBES =
   'piYrJqYmKyimJisspiYrMqYmKzqmJStEpiUrT6YlKlymJCprpiQqeaYkKoemJCmUpiQpn6YlKKimJSevpiYntaQmNiakJjYo' +
   'pCY2LKQlNjKkJDY6pCM2Q6QhNk+kIDZcpB81aqQeNXikHjSGpR8yk6UgMJ+lIi2opSQqr6YmJ7WgJkEmoCZBKKAlQSygJEEx' +

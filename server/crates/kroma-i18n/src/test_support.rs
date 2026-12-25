@@ -1,7 +1,6 @@
 use crate::I18n;
 
 pub(crate) fn fixture() -> I18n {
-    // A tiny app-agnostic catalog set, exercising the engine generically.
     I18n::builder()
         .default_locale("fr")
         .catalog_json(

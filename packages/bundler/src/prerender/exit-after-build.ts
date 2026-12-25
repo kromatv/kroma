@@ -10,8 +10,7 @@ import type { Plugin } from 'vite';
 export function exitAfterBuild(): Plugin {
   return {
     name: 'kroma:exit-after-build',
-    // Must sort AFTER "tanstack-start-core:post-build", which runs the
-    // prerender; without `enforce` this hook fired first and skipped it.
+    // Must run after "tanstack-start-core:post-build", which prerenders.
     enforce: 'post',
     buildApp: {
       order: 'post',

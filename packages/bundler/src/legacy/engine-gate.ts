@@ -14,8 +14,7 @@ interface ModernTier {
 const MODULE_SCRIPT = /<script type="module"[^>]*src="([^"]+)"[^>]*><\/script>/;
 const STYLESHEET = /<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/;
 const MODULE_PRELOAD = /<link rel="modulepreload"[^>]*href="([^"]+)"[^>]*>/g;
-// Whitespace AFTER the tag, not before it: a leading `\s*` backtracks through
-// the whole indent run at every position the literal then fails to match.
+// Whitespace after the tag: before it, the pattern would backtrack over every indent.
 const PRELOAD_LINE = /<link rel="modulepreload"[^>]*>\s*/g;
 
 function branchOf({ dir, probe }: GateTier): string {

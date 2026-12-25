@@ -22,10 +22,7 @@ mod test_support;
 pub mod uninstall;
 pub mod update;
 
-// Default module registry: the first-party catalog worker (see
-// apps/modules). It reads `modules.json` off the latest GitHub
-// Release, edge-caches it with a stale fallback, and serves a browsable page
-// at the bare origin. Overridable via the `moduleRegistryUrl` setting.
+// The first-party catalog (see apps/modules). `moduleRegistryUrl` overrides it.
 const DEFAULT_REGISTRY: &str = "https://modules.kroma.tv/registry.json";
 
 /// The core schema this server carries, which a module's `engines.core` is

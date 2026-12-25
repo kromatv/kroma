@@ -28,7 +28,6 @@ async fn marking_all_read_clears_the_badge() {
 
     let inbox = inbox(&t, &ana).await;
     assert_eq!([&left, &inbox["unread"]], [&json!(0), &json!(0)]);
-    // The rows are still there, just read.
     assert_eq!(inbox["notifications"].as_array().unwrap().len(), 2);
     assert_eq!(inbox["notifications"][0]["read"], json!(true));
 }
@@ -70,10 +69,6 @@ async fn marking_cannot_reach_another_users_notification() {
 
 #[tokio::test]
 async fn a_row_survives_being_walked_back_and_forth_across_a_refetch() {
-    // The bug this pins is the one a client cannot tell from a broken toggle:
-    // the state flips, the inbox is refetched, and the row comes back the way it
-    // was. So every step here re-reads the whole inbox rather than trusting the
-    // count the write returned.
     let t = test_app();
     let (ana_id, ana) = t.member("ana14");
     notify_user(&t, &ana_id, "Dune");

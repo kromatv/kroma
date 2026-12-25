@@ -2,19 +2,15 @@ import { CubicBezierCurve3, CurvePath, LineCurve3, QuadraticBezierCurve3, Vector
 import type { ScreenName, Spot } from '#site/lib/house/plan';
 import type { Shape } from '#site/lib/house/view';
 
-/** The wall that every cable runs along. */
 const WALL = -1.7;
 
 const BEND = 0.16;
 
 interface Way {
-  /** Its corners: to the right, up, and towards the reader when it leaves the back wall. */
   corners: readonly (readonly [number, number, number?])[];
-  /** The slack at its end: two handles and where it goes in. */
   slack?: readonly [Spot, Spot, Spot];
 }
 
-/** How far forward the cable to the phone goes along the wall beside the garden. */
 const FORWARD = 0.95;
 
 const WAYS: Record<ScreenName, Way> = {
@@ -66,7 +62,6 @@ function toward(from: Vector3, to: Vector3): Vector3 {
   return way.setLength(Math.min(BEND, way.length() / 2)).add(from);
 }
 
-/** Straight from corner to corner, and round each of them. */
 function along(points: readonly Vector3[]): CurvePath<Vector3> {
   const path = new CurvePath<Vector3>();
   let [from = new Vector3()] = points;
@@ -105,7 +100,6 @@ export function wayTo(screen: ScreenName): CurvePath<Vector3> {
 /** Where the cable to the phone leaves the house. */
 export const OUTLET: Spot = [4.2, 1.72, FORWARD];
 
-/** Metres above the outlet that each handle of the way through the air stands. */
 const RISE: Record<Shape, readonly [number, number]> = { wide: [1.45, 2.15], tall: [0.5, 0.2] };
 
 /** The way through the air, from the house to a phone: one arc that leaves the wall and comes

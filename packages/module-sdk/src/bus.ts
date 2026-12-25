@@ -1,5 +1,4 @@
-// A typed, in-process event bus between modules. Modules declare their events by
-// merging into `KromaEvents` (see contracts.ts).
+// A module adds its events by merging into `KromaEvents` (see contracts.ts).
 
 import type { KromaEvents } from './contracts';
 
@@ -21,8 +20,7 @@ export function createEventBus(): EventBus {
       if (!set) {
         return;
       }
-      // A handler may (un)subscribe during dispatch; every handler subscribed
-      // when emit began still fires exactly once.
+      // A handler may unsubscribe during the dispatch, and the others still run once.
       const snapshot = Array.from(set);
       for (const handler of snapshot) {
         (handler as (p: typeof payload) => void)(payload);

@@ -7,8 +7,6 @@ import { run } from './sh';
 import type { Capture } from './shot';
 import type { Target } from './targets';
 
-// `adb shell input keyevent` names, so the same `--keys` vocabulary as the
-// browser and the tvOS simulator reaches an Android TV too.
 const REMOTE_KEYS: Record<string, string> = {
   ArrowUp: 'DPAD_UP',
   ArrowDown: 'DPAD_DOWN',
@@ -89,8 +87,7 @@ async function bootedEmulator(sdk: string, adb: string, target: Target): Promise
       `no AVD named "${avd}". \`${emulator} -list-avds\` shows: ${known.filter(Boolean).join(', ')}`,
     );
   }
-  // Detached: the emulator holds the terminal for as long as it runs, and the
-  // point is to leave it up between captures.
+  // Detached: the emulator holds the terminal as long as it runs.
   spawn(emulator, ['-avd', avd, '-no-snapshot-save'], { detached: true, stdio: 'ignore' }).unref();
   return await waitForBoot(adb);
 }

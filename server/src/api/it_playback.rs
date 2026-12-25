@@ -15,14 +15,12 @@ async fn ping_upserts_then_stop_ends_the_session() {
     let t = test_app();
     let item = demo_item_id("The Matrix");
 
-    // First beat: creates the live session (item snapshot built from the DB).
     let (status, _) = t.owner().post("/api/playback/ping", json!({ "sessionId": "sess-1", "itemId": item, "positionMs": 1000, "durationMs": 8_160_000 }))
     .await;
     assert_eq!(status, StatusCode::NO_CONTENT);
     let (_, admin) = t.owner().get("/api/admin/sessions").await;
     assert_eq!(admin["sessions"].as_array().map(Vec::len), Some(1));
 
-    // Second beat on the same session takes the update path.
     let (status, _) = t
         .owner()
         .post(
@@ -55,9 +53,6 @@ async fn stop_will_not_end_another_viewers_session() {
         .await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 
-    // A different account names that session id. It answers 204 either way - the
-    // endpoint must not double as a way to discover which sessions exist - but
-    // the session has to survive.
     let (_id, intruder) = t.member("intruder");
     let (status, _) = t
         .signed_in(&intruder)
@@ -174,7 +169,6 @@ async fn progress_clamps_negative_positions_to_zero() {
 async fn progress_accepts_a_missing_duration() {
     let t = test_app();
     let item = demo_item_id("Big Buck Bunny");
-    // `durationMs` is optional; a body without it still saves.
     let (status, _) = t
         .owner()
         .put(
@@ -342,7 +336,6 @@ async fn marking_watched_clears_the_resume_position() {
     let (status, _) = t.owner().put(&format!("/api/watched/{item}"), None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 
-    // Watched drops it from Continue watching (resume position cleared).
     let (_, entry) = t.owner().get(&format!("/api/progress/{item}")).await;
     assert!(
         entry.is_null(),
@@ -357,7 +350,6 @@ async fn up_next_points_at_the_first_episode_of_a_fresh_show() {
 
     let (status, up) = t.owner().get(&format!("/api/shows/{show}/up-next")).await;
     assert_eq!(status, StatusCode::OK);
-    // No progress yet -> the very first episode (S1E1 "Islands"), not resuming.
     assert_eq!(up["item"]["episodeTitle"], json!("Islands"));
     assert_eq!(up["resume"], json!(false));
 
@@ -380,7 +372,6 @@ async fn next_episode_walks_the_sequence_then_ends() {
     assert_eq!(status, StatusCode::OK);
     assert!(next.is_null());
 
-    // A movie is not part of any show sequence.
     let movie = demo_item_id("The Matrix");
     let (_, next) = t.owner().get(&format!("/api/items/{movie}/next")).await;
     assert!(next.is_null());

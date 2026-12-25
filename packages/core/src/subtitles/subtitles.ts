@@ -1,7 +1,6 @@
-// WebVTT parsing + active-cue lookup for the clients' own subtitle renderers:
-// cross-origin <track> cues never load, so each client parses the VTT itself.
+// A cross-origin <track> never loads, so each client parses the VTT itself.
 
-// Image subs (PGS/VobSub) are absent because they cannot render in a <track>.
+// Without the picture subtitles, which a <track> cannot draw.
 const TEXT_SUB_CODECS = new Set(['subrip', 'srt', 'ass', 'ssa', 'mov_text', 'webvtt', 'vtt']);
 
 export function isTextSubtitle(codec: string): boolean {

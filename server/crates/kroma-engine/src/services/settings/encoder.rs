@@ -22,7 +22,7 @@ const BRANDS: [(&str, &str); 5] = [
 /// Hands the stored choice to the HLS engine, which uses it from the next
 /// session on.
 pub fn apply_encoder_choice(settings: &Settings) {
-    kroma_media::hls::choose_encoder(&settings.get_str(ENCODER_KEY, AUTO));
+    kroma_media::hls::choose_encoder(&settings.get_str(ENCODER_KEY));
 }
 
 pub(super) fn row(page: &Page) -> SettingRow {
@@ -31,7 +31,7 @@ pub(super) fn row(page: &Page) -> SettingRow {
     SettingRow {
         option_labels: Some(labels.collect()),
         options,
-        value: json!(page.settings.get_str(ENCODER_KEY, AUTO)),
+        value: json!(page.settings.get_str(ENCODER_KEY)),
         applied: !kroma_media::hls::encoder_pinned_by_env(),
         ..page.row(ENCODER_KEY, "videoEncoder", "select")
     }

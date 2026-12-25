@@ -1,9 +1,4 @@
 // @vitest-environment jsdom
-//
-// <FocusScroll>'s whole policy: a row rests `offsetFromStart` below the top edge,
-// and neither end of the content is ever scrolled past. Plus what <FocusSlot>
-// is for: holding a place in the navigator's order for something that is not
-// there yet.
 
 import { act, render, screen } from '@testing-library/react';
 import { useState } from 'react';
@@ -72,11 +67,7 @@ describe('nearestOffset', () => {
 const LABELS = ['Back', 'Pill', 'Avatar'];
 const lit = (): string[] => LABELS.filter((label) => wearsRing(screen.queryByLabelText(label)));
 
-// The navigator orders siblings by the order they REGISTER, which is the order
-// they mount - so a control that appears later joins the row at its end, however
-// far left it is drawn. A bar that outlives its screens (the browse top bar,
-// whose back button appears only once there is somewhere to go back to) is
-// exactly where that bites.
+// The navigator orders siblings as they mount.
 describe('FocusSlot', () => {
   function Bar({ back }: Readonly<{ back: boolean }>) {
     return (

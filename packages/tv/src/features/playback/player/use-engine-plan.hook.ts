@@ -32,13 +32,13 @@ export function useEnginePlan(item: MediaItem): EngineChoice {
   const { get: getPref, set: persistPref } = useEnginePref();
   const capabilities = usePlaybackCapabilities();
   const backend = usePlaybackBackend();
-  // Tizen routes everything through native AVPlay (surround passthrough); webOS MSE
-  // cannot decode AC3/EAC3, so it runs hls.js on the AAC master.
+  // Tizen plays everything through AVPlay; webOS cannot decode AC3 through MSE and takes the AAC
+  // master.
   const [env] = useState(detectTvEnv);
   const [pref, setPref] = useState<EnginePref>(getPref);
   const vlc = useVlcFallback(item, pref, capabilities);
   const plan = backend.planEngine(item, env, vlc.active ? 'vlc' : pref, capabilities);
-  // Remux-only server: an undecodable video codec here truly cannot play.
+  // The server only remuxes, so a video codec this device lacks cannot play.
   const verdict = canDirectPlay(item, capabilities);
   const undecodable = plan.surface === 'video' && !verdict.canDirectPlay;
 

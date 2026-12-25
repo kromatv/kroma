@@ -56,8 +56,6 @@ describe('storyCode', () => {
   });
 
   it('scans the kit and nothing else by default', async () => {
-    // The default filter names `packages/ui/src`, so a project anywhere else
-    // contributes nothing rather than everything.
     const at = open();
     const hooks = storyCode({ tsconfig: join(at, 'tsconfig.json'), repo: at }) as unknown as Hooks;
     expect(await hooks.load(RESOLVED)).toBe('export const STORY_CODE = {};');
@@ -89,7 +87,6 @@ describe('storyCode', () => {
   });
 
   it('serves nothing at all off a directory with no sources in it', async () => {
-    // A tarball, a half-checked-out tree: the index goes quiet, the build runs.
     repo = mkdtempSync(join(tmpdir(), 'kroma-story-code-none-'));
     expect(await plugin(repo).load(RESOLVED)).toBe('export const STORY_CODE = {};');
   });

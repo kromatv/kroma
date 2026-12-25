@@ -1,20 +1,6 @@
-// <Slot>: render your props onto your child instead of onto an element of your
-// own. Radix's composition idea (radix-ui.com/primitives/docs/guides/composition)
-// rebuilt for a tree that is React Native on one target and react-native-web on
-// the next, where the automatic merge Radix leans on does not exist: `style` is
-// a positional array, the press family is several handlers, and a host ref is a
-// component instance rather than a node.
-//
-// So the merge is DEFINED, not guessed, and it is the whole of this file:
-//
-//   - the child's own props win over the slot's, prop by prop;
-//   - `style` composes as `[slot, child]`, the child's declarations last, which
-//     is React Native's own precedence for a style array;
-//   - two handlers for the same event BOTH run, the child's first;
-//   - two refs both attach.
-//
-// Anything subtler than that (state-dependent styles, slots, focus scales) is
-// not a merge and never will be: it stays on the component that owns it.
+// The merge, written down: the child's own props win, `style` composes as `[slot, child]`, two
+// handlers for one event both run (the child's first), and two refs both attach. Anything more
+// stays on the component that owns it.
 
 import { setRef } from '@kromatv/spatial-nav/react';
 import {
@@ -94,8 +80,7 @@ interface SlotProps {
   [prop: string]: unknown;
 }
 
-// React 19: the ref rides on props for a function component, but cloneElement
-// still carries the element's own ref separately.
+// cloneElement still carries the element's own ref apart from its props.
 function propsOf(child: ReactElement): AnyProps {
   const el = child as ReactElement<AnyProps> & { ref?: Ref<unknown> };
   return el.ref !== undefined && !('ref' in el.props) ? { ...el.props, ref: el.ref } : el.props;

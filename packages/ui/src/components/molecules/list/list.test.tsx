@@ -46,7 +46,6 @@ describe('<List>', () => {
         <List.Item>Not a task</List.Item>
       </List.Root>,
     );
-    // The box is a drawing and never a control: a document is not a form.
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
   });

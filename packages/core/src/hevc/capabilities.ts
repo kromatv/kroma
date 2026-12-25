@@ -1,31 +1,25 @@
-// Codec/capability probing: what video + audio the *current runtime* can decode.
-
 import { Platform } from 'react-native';
 import { isTizenRuntime, isWebOsRuntime } from '../device/platform';
 import { tvBrowserPlaysAv1 } from './tv-av1';
 import { supportsType } from './type-support';
 
-// `hvc1`/`hev1` are the two HEVC sample entry fourCCs; both are probed because
-// platforms disagree on which they accept.
+// The two HEVC sample entries: platforms disagree on which one they accept.
 const PROBE = {
   hevcMain: 'video/mp4; codecs="hvc1.1.6.L93.B0"',
   hevcMainAlt: 'video/mp4; codecs="hev1.1.6.L93.B0"',
   hevcMain10: 'video/mp4; codecs="hvc1.2.4.L120.B0"',
   h264High: 'video/mp4; codecs="avc1.640028"',
-  // The two profiles a 10-bit H.264 encode lands in: High 10 (`6E`) for 4:2:0
-  // and High 4:4:4 Predictive (`F4`), which is what x264 writes at 4:4:4. Both
-  // are probed because a runtime that draws one still shows the other black.
+  // The two profiles of a 10-bit H.264: High 10 for 4:2:0 and High 4:4:4 Predictive for 4:4:4. A
+  // player can draw one and show the other black.
   h264High10: 'video/mp4; codecs="avc1.6E0028"',
   h264High444: 'video/mp4; codecs="avc1.F40028"',
   av1Main: 'video/mp4; codecs="av01.0.05M.08"',
   vp9: 'video/webm; codecs="vp09.00.10.08"',
-  // `dvh1` profile 5 level 6: the dual-layer-free Dolby Vision a browser either
-  // has a decoder for or has not.
+  // Profile 5, level 6: Dolby Vision in a single layer.
   dolbyVision: 'video/mp4; codecs="dvh1.05.06"',
 } as const;
 
-// AC3/EAC3/DTS/TrueHD are not decodable by Chrome/Firefox (licensing); only
-// Safari (macOS) and TVs handle AC3/EAC3.
+// Chrome and Firefox decode none of these. Safari on a Mac and televisions take AC3 and EAC3.
 const AUDIO_PROBE = {
   aac: 'audio/mp4; codecs="mp4a.40.2"',
   ac3: 'audio/mp4; codecs="ac-3"',
@@ -92,10 +86,8 @@ function detectHdr(): boolean {
   );
 }
 
-// What the panel reports covers HDR10 and HLG, which need nothing but a wide
-// display. Dolby Vision needs a decoder, so it is probed like a codec. HDR10+ is
-// `false` everywhere in a browser: none of them apply its dynamic metadata, and
-// the HDR10 base layer is what actually gets drawn.
+// HDR10 and HLG only need a wide display. Dolby Vision needs a decoder, so it is probed. No
+// browser applies HDR10+.
 function detectHdrFormats(): HdrCapabilities {
   const panel = detectHdr();
   return {
@@ -106,11 +98,8 @@ function detectHdrFormats(): HdrCapabilities {
   };
 }
 
-// The native clients decode through the platform, not a `<video>` element:
-// React Native has neither `canPlayType` nor `MediaSource`, so every probe
-// below answers "no". `navigator.product`, not `typeof document`: a server-side
-// render has no document either and must fall through to the browser answer it
-// will hydrate into.
+// React Native has no `canPlayType`, so every probe would say no. Read from `navigator.product`,
+// as a server render has no document either.
 function isReactNative(): boolean {
   return (
     typeof navigator !== 'undefined' &&
@@ -140,16 +129,12 @@ export function detectCapabilities(frameLimits?: DecoderFrameLimits): PlaybackCa
       hevc: true,
       hevc10bit: true,
       h264: true,
-      // No platform here reports its H.264 profiles, and unlike the HDR claim
-      // below a wrong yes draws nothing at all, so this claims only the 8-bit
-      // 4:2:0 every decoder implements.
+      // No platform reports its H.264 profiles, and a wrong yes draws nothing.
       h26410bit: false,
       av1: tvBrowserPlaysAv1(ua),
       vp9: true,
-      // No platform here reports its HDR systems, and a panel that cannot draw a
-      // variant still draws its base layer, so this claims all four rather than
-      // refusing a title a set would have played. Which set actually does what is
-      // the device matrix's job, not this table's.
+      // No platform reports its HDR systems, and a panel still draws the base layer of one it
+      // lacks, so all four are claimed.
       hdr: { hdr10: true, hdr10Plus: true, dolbyVision: true, hlg: true },
       frameLimits,
       audio: tvAudio,
@@ -184,8 +169,7 @@ export function detectCapabilities(frameLimits?: DecoderFrameLimits): PlaybackCa
   };
 }
 
-// Runtime support is a static platform capability, rather than a mutable
-// session registry. Each JavaScript realm probes once at module initialization.
+// A platform does not change while it runs, so this is probed once.
 const DETECTED = detectCapabilities();
 const SNAPSHOT: PlaybackCapabilities = Object.freeze({
   ...DETECTED,

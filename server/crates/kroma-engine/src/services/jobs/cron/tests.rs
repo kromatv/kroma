@@ -12,7 +12,6 @@ fn next(expr: &str, from: OffsetDateTime) -> OffsetDateTime {
 fn daily_at_4am() {
     let from = datetime!(2026-06-29 02:30:00 UTC);
     assert_eq!(next("0 4 * * *", from), datetime!(2026-06-29 04:00:00 UTC));
-    // After 4am → tomorrow.
     let from = datetime!(2026-06-29 09:00:00 UTC);
     assert_eq!(next("0 4 * * *", from), datetime!(2026-06-30 04:00:00 UTC));
 }
@@ -33,21 +32,17 @@ fn every_15_minutes() {
 
 #[test]
 fn strictly_after() {
-    // Exactly on a fire time → returns the *next* one, not the same instant.
     let from = datetime!(2026-06-29 04:00:00 UTC);
     assert_eq!(next("0 4 * * *", from), datetime!(2026-06-30 04:00:00 UTC));
 }
 
 #[test]
 fn weekday_names_and_or_rule() {
-    // Mondays at 09:00. 2026-06-29 is a Monday.
     let from = datetime!(2026-06-28 12:00:00 UTC); // Sunday
     assert_eq!(
         next("0 9 * * mon", from),
         datetime!(2026-06-29 09:00:00 UTC)
     );
-    // Both dom and dow restricted → either matches. dom=1 OR Friday.
-    // 2026-07-01 is a Wednesday (dom match); next Friday is 2026-07-03.
     let from = datetime!(2026-06-30 00:00:00 UTC);
     assert_eq!(
         next("0 0 1 * fri", from),
@@ -57,7 +52,6 @@ fn weekday_names_and_or_rule() {
 
 #[test]
 fn sunday_as_7_equals_0() {
-    // Day-of-week 7 must normalize to Sunday (0) both fire on the same instant.
     let from = datetime!(2026-06-29 12:00:00 UTC); // Monday
     assert_eq!(next("0 0 * * 7", from), next("0 0 * * 0", from));
     assert_eq!(next("0 0 * * 7", from), datetime!(2026-07-05 00:00:00 UTC)); // next Sunday
@@ -65,10 +59,8 @@ fn sunday_as_7_equals_0() {
 
 #[test]
 fn month_rollover_and_names() {
-    // 1st of next month at midnight.
     let from = datetime!(2026-06-29 00:00:00 UTC);
     assert_eq!(next("@monthly", from), datetime!(2026-07-01 00:00:00 UTC));
-    // Specific month by name (January).
     let from = datetime!(2026-06-29 00:00:00 UTC);
     assert_eq!(
         next("0 0 1 jan *", from),
@@ -78,8 +70,6 @@ fn month_rollover_and_names() {
 
 #[test]
 fn satisfiable_leap_day_skips_non_leap_years() {
-    // Feb 29 exists only in leap years from 2026 the next is 2028-02-29 (the
-    // month-skipping search must step over 2026/2027's missing Feb 29).
     let from = datetime!(2026-01-01 00:00:00 UTC);
     assert_eq!(next("0 0 29 2 *", from), datetime!(2028-02-29 00:00:00 UTC));
 }
@@ -96,7 +86,6 @@ fn seconds_field() {
 #[test]
 fn ranges_and_lists() {
     let from = datetime!(2026-06-29 11:30:00 UTC);
-    // Hours 9-17 only, on the hour → next is 12:00.
     assert_eq!(
         next("0 9-17 * * *", from),
         datetime!(2026-06-29 12:00:00 UTC)
@@ -110,7 +99,6 @@ fn ranges_and_lists() {
 
 #[test]
 fn open_ended_step_form() {
-    // `a/n` (no range) means a..=max stepping by n → minutes 5,15,25,…
     let from = datetime!(2026-06-29 10:00:00 UTC);
     assert_eq!(
         next("5/10 * * * *", from),
@@ -152,10 +140,47 @@ fn a_backwards_range_is_refused_rather_than_read_as_empty() {
 
 #[test]
 fn unsatisfiable_returns_none() {
-    // Feb 30th never happens.
     let from = datetime!(2026-01-01 00:00:00 UTC);
     assert!(Cron::parse("0 0 30 2 *")
         .unwrap()
         .next_after(from)
         .is_none());
+}
+
+#[test]
+fn a_december_day_goes_on_to_the_first_of_january() {
+    let from = datetime!(2026-12-31 23:59:59.5 +13);
+
+    assert_eq!(next("@monthly", from), datetime!(2027-01-01 00:00 +13));
+    assert_eq!(next("* * * * * *", from), datetime!(2027-01-01 00:00 +13));
+}
+
+#[test]
+fn every_named_month_and_day_is_the_one_its_number_is() {
+    let from = datetime!(2026-01-31 12:00 UTC);
+    let spelled = |names: &[&str], spec: fn(&str) -> String| {
+        names
+            .iter()
+            .map(|name| next(&spec(name), from))
+            .collect::<Vec<_>>()
+    };
+    let numbered = |range: std::ops::RangeInclusive<u8>, spec: fn(&str) -> String| {
+        range
+            .map(|n| next(&spec(&n.to_string()), from))
+            .collect::<Vec<_>>()
+    };
+    let monthly = |month: &str| format!("0 0 1 {month} *");
+    let weekly = |day: &str| format!("0 0 * * {day}");
+
+    assert_eq!(spelled(MONTHS.names, monthly), numbered(1..=12, monthly));
+    assert_eq!(spelled(WEEKDAYS.names, weekly), numbered(0..=6, weekly));
+}
+
+#[test]
+fn either_day_rule_holds_only_when_both_are_given() {
+    let monday = datetime!(2026-06-29 12:00 UTC);
+
+    assert_eq!(next("0 0 3 * *", monday), datetime!(2026-07-03 00:00 UTC));
+    assert_eq!(next("0 0 * * thu", monday), datetime!(2026-07-02 00:00 UTC));
+    assert_eq!(next("0 0 3 * thu", monday), datetime!(2026-07-02 00:00 UTC));
 }

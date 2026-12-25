@@ -104,10 +104,8 @@ pub async fn capabilities(
     .into_response()
 }
 
-// Transcription runs in whichever module answers the `transcriber` point, so it
-// is available when that resolves, not on a compile-time core feature.
-// `capabilities` and `generate` must answer from the same check or the player
-// offers a button whose endpoint refuses it.
+// `capabilities` and `generate` read the same check, or the player offers a button whose endpoint
+// refuses it.
 pub(super) fn transcriber_available(state: &SharedState) -> bool {
     kroma_module_host::service::<TranscriberClient>(state).is_some_and(|t| t.available())
 }

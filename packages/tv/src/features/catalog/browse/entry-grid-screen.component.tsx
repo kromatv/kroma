@@ -10,7 +10,6 @@ import { PosterGrid } from '#tv/features/catalog/home/poster-grid.component';
 interface EntryGridScreenProps {
   grid: EntryGrid;
   header: ReactNode;
-  /** Drawn in place of the grid where it is not null. */
   empty: ReactNode;
 }
 

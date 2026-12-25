@@ -63,12 +63,8 @@ export const ControlCluster = memo(function ControlCluster(props: Readonly<Contr
 
   return (
     <FocusRegion style={[s.row, { gap: px(ROW_GAP), paddingTop: px(4) }]}>
-      {/* The transport is centred by the two sides being the SAME width, not by
-          the middle taking what is left: Yoga folds a min-width into the flex
-          base, so a growing side box ends up its own minimum wider than a bare
-          spacer and drags the transport half a cluster to the left. The spacer
-          is the only thing that gives way, so a stage too narrow for the mirror
-          costs the centring rather than overlapping the cluster. */}
+      {/* Centred by two sides of the same width: Yoga folds a min-width into the flex base, so a
+          growing side would push the transport aside. */}
       <Box w={clusterWidth} shrink={1} />
       <Box row grow={1} center gap={px(TRANSPORT_GAP)}>
         {controls.filter(isTransport).map(draw)}

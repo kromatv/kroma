@@ -1,6 +1,3 @@
-// What <Chart>'s parts share: the box the Root resolved, the scale every mark
-// is drawn against, and the series it read off its own children.
-
 import type { ColorValue } from '#ui/core';
 import { partContext } from '#ui/lib/parts/part-context';
 import type { ChartBox, ChartDomain, ChartPoint } from './chart-scale';

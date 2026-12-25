@@ -11,8 +11,6 @@ function Leaf({ label }: Readonly<{ label: string }>) {
   return <span>{label}</span>;
 }
 
-// A press that adds something. A menu opening is not churn, however many fibers
-// it mounts.
 function Grows() {
   const [rows, setRows] = useState(1);
   return (
@@ -28,8 +26,6 @@ function Grows() {
   );
 }
 
-// A press that rebuilds what was already there: the key moves with the state, so
-// React throws every row away and builds it again.
 function Churns() {
   const [n, setN] = useState(0);
   return (
@@ -89,7 +85,6 @@ describe('elements', () => {
   it('counts what the platform actually draws, not the components above it', () => {
     const result = measure(<Grows />);
 
-    // One button, one span at mount, a second span after the press.
     expect(result.elements).toEqual([
       ['span', 2],
       ['button', 1],

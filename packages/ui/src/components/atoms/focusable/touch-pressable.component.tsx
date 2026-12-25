@@ -14,7 +14,6 @@ import type { A11yState, FocusRole, WebKeys } from './focusable-types';
 import { useFingerTarget } from './use-finger-target.hook';
 import { useLatestPress } from './use-latest-press.hook';
 
-// The press dip measures the box too; both readings come off one element.
 function boxLayout(
   dip: PressScale,
   own: ((event: LayoutChangeEvent) => void) | undefined,

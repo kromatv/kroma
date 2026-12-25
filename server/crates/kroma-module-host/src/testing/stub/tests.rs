@@ -7,23 +7,15 @@ use super::super::fixtures::{candidate, episode, user};
 use super::*;
 use crate::{Event, HostCtx, HostStorage};
 
-// Every crate that tests against the seam now leans on these answers, so a
-// change to any of them shifts behaviour in tests that never mention this
-// file. That is what makes pinning them worth doing.
-
 #[test]
 fn an_unconfigured_stub_answers_neutrally() {
     let host = StubHost::new();
 
-    // Settings hand back the CALLER'S default, so code under test sees its
-    // own fallback rather than a value this file invented.
     assert_eq!(host.setting_str("anything", "fallback"), "fallback");
     assert!(host.setting_bool("anything", true));
     assert!(!host.setting_bool("anything", false));
     assert_eq!(host.setting_i64("anything", -7), -7);
 
-    // Gates allow: a test about a handler's behaviour should not have to
-    // grant permissions first. Tests about GATING use a real host.
     assert!(host.require(&user(), Permission::LibraryManage).is_ok());
     assert!(host.require_any_admin(&user()).is_ok());
 
@@ -68,29 +60,22 @@ fn each_builder_overrides_exactly_its_own_answer() {
     assert!(host.setting_bool("flag", false));
     assert_eq!(host.setting_i64("num", 0), 42);
 
-    // An unseeded key still falls back, next to the seeded ones.
     assert_eq!(host.setting_str("other", "fallback"), "fallback");
 }
 
 #[test]
 fn a_string_settings_source_takes_over_from_the_seeded_map() {
-    // The source sees the CALLER'S default, so a store with its own
-    // registered defaults can answer through the seam exactly as it would
-    // directly - which is the only reason this hook exists.
     let host = StubHost::new()
         .with_setting("k", json!("from the map"))
         .with_string_settings(|key, default| format!("{key}/{default}"));
 
     assert_eq!(host.setting_str("k", "fallback"), "k/fallback");
     assert_eq!(host.setting_str("other", "d"), "other/d");
-    // Only strings route through it; the map still answers the rest.
     assert!(host.setting_bool("flag", true));
 }
 
 #[test]
 fn a_seeded_setting_that_is_not_a_string_still_reads_as_one() {
-    // Settings are stored as JSON, and a caller asking for a string should
-    // get the value rather than an empty default that hides the mismatch.
     let host = StubHost::new().with_setting("num", json!(42));
     assert_eq!(host.setting_str("num", "fallback"), "42");
 }
@@ -109,7 +94,6 @@ fn services_resolve_by_the_type_they_were_registered_under() {
 #[test]
 fn a_stub_without_a_database_says_so_instead_of_handing_one_out() {
     let host = StubHost::new();
-    // `Pool` is not Debug, so map the Ok side away before unwrapping.
     let err = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let _ = host.db();
     }))
@@ -138,8 +122,6 @@ fn with_db_hands_out_a_writable_pool_and_never_the_same_file_twice() {
     for host in [&a, &b] {
         host.db().execute(ddl, []).unwrap();
     }
-    // Separate: a row in one is not in the other. Two tests running in
-    // parallel threads of one process must not share a database.
     a.db()
         .execute("INSERT INTO settings (key, value) VALUES ('k', 'v')", [])
         .unwrap();
@@ -163,9 +145,6 @@ fn lerr_carries_the_status_it_was_given() {
 
 #[test]
 fn the_stub_answers_every_required_method_neutrally() {
-    // The seam has ~25 methods and a double is only useful if the ones a
-    // test is NOT about stay out of the way: settings hand back the caller's
-    // own default, gates allow, and the optional capabilities are absent.
     let host = StubHost::new();
     host.publish(Event::new("scan.finished", json!({})));
     assert_eq!(host.topics(), ["scan.finished"]);
@@ -192,8 +171,6 @@ fn the_stub_answers_every_required_method_neutrally() {
 
 #[test]
 fn the_stub_defaults_to_something_usable() {
-    // `Default` exists so a double can be dropped into a `#[derive(Default)]`
-    // harness; it must not differ from `new()`.
     assert_eq!(
         StubHost::default().metadata_language(),
         StubHost::new().metadata_language()

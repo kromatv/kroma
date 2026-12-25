@@ -158,13 +158,10 @@ mod tests {
 
     #[test]
     fn no_device_token_and_no_credential_ever_leave_the_server() {
-        // The whole point: this request contains a capability and a message, and
-        // nothing that could reach Apple or Google on its own.
         let request = build_request(PHONE, &alert(), Urgency::High).unwrap();
         let wire = String::from_utf8(request.body.clone()).unwrap();
         assert!(!wire.contains("apns-topic"));
         assert!(!wire.contains("BEGIN PRIVATE KEY"));
-        // …and no bearer token is attached, because there is nothing to prove.
         assert!(!request
             .headers
             .iter()
@@ -252,11 +249,8 @@ mod tests {
 
     #[test]
     fn only_the_permanent_statuses_evict() {
-        // 410: the device is gone. 401: the grant is expired or was sealed with
-        // a key the relay no longer holds.
         assert!(is_gone(410));
         assert!(is_gone(401));
-        // A busy or broken relay must never cost someone their registration.
         for transient in [429, 500, 502, 503, 504, 400] {
             assert!(!is_gone(transient), "{transient} should not evict");
         }

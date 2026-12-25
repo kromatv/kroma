@@ -49,9 +49,7 @@ export function BarList({
     n,
     other: false,
   }));
-  // The fold-up row is a label, not a key, so it never reaches `format`: the
-  // formatters here are `Intl.DisplayNames`, which throws on anything that is
-  // not a well-formed code.
+  // A label, not a code: `Intl.DisplayNames` throws on anything else.
   if (rest > 0) {
     rows.push({ key: otherLabel, label: otherLabel, icon: null, n: rest, other: true });
   }

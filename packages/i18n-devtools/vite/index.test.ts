@@ -402,8 +402,6 @@ describe('an editor that will not open', () => {
 
 type Onerror = (name: string, error?: string) => void;
 
-// The launcher is the last thing `open` reaches, so the file has to look real
-// enough to get there.
 async function pluginWhoseEditorFails(error: string | undefined): Promise<Plugin> {
   vi.doMock('node:fs', () => ({ existsSync: () => true, readFileSync: () => '{}' }));
   vi.doMock('launch-editor', () => ({

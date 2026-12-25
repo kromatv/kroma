@@ -37,6 +37,13 @@ impl JobContext {
         )
     }
 
+    #[cfg(test)]
+    pub(crate) fn cancelled_for_test(state: SharedState) -> Self {
+        let ctx = Self::for_test(state);
+        ctx.handle.request_cancel();
+        ctx
+    }
+
     pub fn run_id(&self) -> &str {
         &self.handle.run_id
     }

@@ -94,8 +94,7 @@ mod tests {
             [],
         )
         .unwrap();
-        // Test-controlled literals, inlined because kroma-engine has no direct
-        // rusqlite dependency for parameter binding.
+        // No `rusqlite` in this crate to bind with; the values are the tests' own.
         let json = serde_json::to_string(m).unwrap();
         let now = kroma_primitives::now_iso8601();
         pool.execute(
@@ -137,7 +136,6 @@ mod tests {
         let state = test_support::test_state();
         seed_movie(&state.db, "seen", &meta(Some(9.0), true, true));
         seed_movie(&state.db, "fresh", &meta(Some(6.0), true, true));
-        // The watched table has an FK on users, so the marker needs a real row.
         seed_user(&state, "u1");
         db::mark_watched(&state.db, "u1", "seen").unwrap();
         let picked = pick(&state, &state.db, "en", "u1").expect("a hero");

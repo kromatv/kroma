@@ -39,9 +39,7 @@ interface FilmSource {
   type?: string;
 }
 
-// Solid #0A0A0C: without a poster, Android TV's WebView flashes its own
-// light placeholder (a panel with a play glyph) for a few frames before an
-// un-started <video> decodes.
+// Without a poster, Android TV's WebView flashes a light placeholder before the first frame.
 const POSTER =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR42mPg4uIBIgYIBQADhgCBD73RIwAAAABJRU5ErkJggg==';
 

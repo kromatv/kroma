@@ -17,7 +17,7 @@ const SIDE = 256;
 
 const TILE = tileOf(0.235);
 
-/** An icon is a drawing with no size of its own, so it is drawn once at the size it is seen. */
+/** An icon has no size of its own, so it is drawn once at the size it is seen. */
 function drawn(icon: HTMLImageElement): CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = SIDE;

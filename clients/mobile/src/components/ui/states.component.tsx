@@ -1,6 +1,3 @@
-// Whole-surface states: what a screen shows instead of content while it is
-// loading, empty, or broken, plus the inline error banner forms use.
-
 import { Box, Button, EmptyState, Icon, Spinner, styles, Text } from '@kromatv/ui/kit';
 import { useEffect, useState } from 'react';
 import { Animated } from 'react-native';

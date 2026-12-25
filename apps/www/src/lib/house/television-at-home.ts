@@ -4,7 +4,6 @@ import { vivid } from '#site/lib/devices/vivid';
 
 const SCREEN = { wide: 1.9, tall: 1.069, round: 0 } as const;
 
-/** Metres before the screen, for a light that reaches the side of the sofa that is seen. */
 const BEFORE = 0.8;
 
 /** What the television of the living room throws on those who are on the sofa, and in the air. */

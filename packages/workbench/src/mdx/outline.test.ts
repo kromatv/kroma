@@ -15,7 +15,6 @@ import {
   useSection,
 } from './outline';
 
-// What a view reports as it lays out; only `y` is read.
 const laidOutAt = (y: number) =>
   ({ nativeEvent: { layout: { x: 0, y, width: 0, height: 0 } } }) as LayoutChangeEvent;
 
@@ -27,8 +26,6 @@ const DOC: readonly Section[] = [
 
 const TOP = 40;
 
-// Where the scroller has to be for the heading at `y` to have just passed the
-// band above the window.
 const reaching = (y: number) => TOP + y - ACTIVE_BAND;
 
 describe('activeSection', () => {
@@ -134,7 +131,6 @@ describe('useOutline', () => {
     rerender({ article: 'tokens' });
     expect(result.current.sections).toEqual([]);
     expect(result.current.top).toBe(0);
-    // And the ids start again, so the second page is not numbered after the first.
     expect(result.current.sink.claim('react-key-9', 'a-vite-app')).toBe('a-vite-app');
   });
 });

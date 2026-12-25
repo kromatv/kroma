@@ -1,7 +1,3 @@
-// The modal panel (confirmations, PIN entry, track pickers), on all four targets.
-// On a TV it locks the navigator behind it and mounts its own, so the remote
-// cannot reach (or fire OK on) anything under the panel.
-
 import { useModalSurface } from '#ui/lib/overlay/modal-surface.hook';
 import { Actions } from './dialog-actions.component';
 import { Footer, Header, Media, Panel } from './dialog-parts.component';

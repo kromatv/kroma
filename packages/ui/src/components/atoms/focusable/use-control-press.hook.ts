@@ -10,10 +10,8 @@ type PressProps = Pick<
   'autoFocus' | 'disabled' | 'focusHandle' | 'inert' | 'onLongPress' | 'onPress' | 'tabbable'
 >;
 
-// The OK guard lives here, not in the navigator: on native, Select reaches a
-// focused control through the platform rather than the navigator, so this is
-// the only choke point that can swallow the tail of the press that opened the
-// screen.
+// Guarded here and not in the navigator: on native, Select reaches a focused control without going
+// through it.
 function answer({ inputHeld, pressGuardActive }: InputGate, act: (() => void) | undefined) {
   if (!inputHeld() && !pressGuardActive()) {
     act?.();

@@ -292,8 +292,6 @@ mod tests {
 
     #[test]
     fn an_unconfigured_transport_builds_nothing_rather_than_failing() {
-        // A server with no Apple key must skip its APNs rows quietly, not error
-        // on every notification.
         let senders = Senders::default();
         let n = notification();
         let out = Outgoing {
@@ -313,9 +311,6 @@ mod tests {
             assert!(built.is_none(), "{transport:?} should be skipped");
         }
 
-        // …but the relay still builds on that same credential-less server: a
-        // self-hosted install can never hold Apple's or Google's keys, so if this
-        // were skipped too, no self-hosted server could ever notify a phone.
         let relayed = build(&senders, &subscription(PushTransport::Relay), &out, 0).unwrap();
         let relayed = relayed.expect("the relay needs no credentials");
         assert_eq!(relayed.url, "https://push.kroma.tv/v1/push");
@@ -383,8 +378,6 @@ mod tests {
 
     #[test]
     fn the_push_category_reaches_the_native_payload() {
-        // The whole reason `push_category` is stored: it is the only way APNs
-        // and Android can show action buttons.
         let mut n = notification();
         assert_eq!(push_category(&n), None);
         n.push_category = Some(PushCategory::MediaAvailable);
@@ -398,7 +391,6 @@ mod tests {
             category: push_category(&n),
         };
         assert_eq!(alert(&out).category, Some("media_available"));
-        // And related notifications thread together by category.
         assert_eq!(alert(&out).thread_id, Some("requests"));
     }
 
@@ -450,8 +442,6 @@ mod tests {
             },
         ];
         let actions = native_actions(&n);
-        // A `link` action is plain navigation, which the tap handler already
-        // covers; only the callable ones need their href carried.
         assert_eq!(actions.len(), 1);
         assert_eq!(actions[0].0, "approve");
         assert_eq!(actions[0].1, "POST");
@@ -460,7 +450,6 @@ mod tests {
 
     #[test]
     fn gone_is_evaluated_per_transport() {
-        // 410 is terminal everywhere; the 400 vocabularies differ.
         for transport in [PushTransport::WebPush, PushTransport::Apns] {
             assert!(is_gone(&subscription(transport), 410, ""));
         }
@@ -469,7 +458,6 @@ mod tests {
             400,
             r#"{"reason":"BadDeviceToken"}"#
         ));
-        // The same 400 body means nothing to the other two.
         assert!(!is_gone(
             &subscription(PushTransport::WebPush),
             400,
@@ -481,7 +469,6 @@ mod tests {
             r#"{"reason":"BadDeviceToken"}"#
         ));
         assert!(is_gone(&subscription(PushTransport::Fcm), 404, ""));
-        // …and a transient failure never evicts, whichever service it came from.
         for transport in [
             PushTransport::WebPush,
             PushTransport::Apns,

@@ -40,10 +40,8 @@ fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
     Ok([signed(state, ITEM, films)?, signed(state, SHOW, shows)?].concat())
 }
 
-// What is read of a title in its files, then what was asked for it. The
-// operator's pin is part of it, or the ledger keeps the element done under its
-// old `title:year` and a correction never gets revisited. So are the languages
-// and the stored payload's revision.
+// The operator's pin, the languages and the payload's revision are part of it, or a change to one
+// would never be read again.
 fn signed(
     state: &SharedState,
     kind: &str,

@@ -1,9 +1,5 @@
-// Finding a control in a rendered story by its accessible name, on every target.
-//
-// React's fiber tree is the one structure a television and a browser share, so
-// this walks that rather than the DOM: half the shells have no document, and the
-// half that do put a portal's contents somewhere else entirely - in the fibers a
-// dialog is still a child of whatever opened it.
+// Walks React's fibers, the one structure a television and a browser share, where a dialog is
+// still a child of what opened it.
 
 import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 
@@ -21,9 +17,8 @@ type Visit = (fiber: Fiber) => boolean;
 
 const EMPTY: Record<string, unknown> = Object.freeze({});
 
-// react-dom stamps the fiber on the element under a randomised key;
-// React Native hands the host instance itself, in one of two spellings
-// depending on which renderer built it.
+// react-dom puts the fiber on the element under a random key; React Native gives the instance
+// itself, in one of two spellings.
 function seedOf(node: object): Fiber | null {
   const handle: unknown =
     Reflect.get(node, '_internalInstanceHandle') ?? Reflect.get(node, '__internalInstanceHandle');
@@ -46,9 +41,7 @@ function topOf(fiber: Fiber): Fiber {
   return at;
 }
 
-// A host node keeps the fiber it was created with, which after an odd number of
-// re-renders is the spare half of React's double buffer and holds stale props.
-// The root a stale branch climbs to is not the one React committed.
+// A host node can hold the spare half of React's double buffer, with old props.
 function currentOf(fiber: Fiber): Fiber {
   if (!fiber.alternate) {
     return fiber;
@@ -83,8 +76,7 @@ function scan(fiber: Fiber | null, visit: Visit): void {
   }
 }
 
-/** Pre-order over `root` and everything under it. A visitor returning false
- * keeps the subtree it was handed unvisited. */
+/** False keeps what is below unvisited. */
 function walk(root: Fiber, visit: Visit): void {
   if (visit(root)) {
     scan(root.child, visit);
@@ -104,8 +96,7 @@ function accessibleName(fiber: Fiber): string {
   return '';
 }
 
-// React Native gives a string its own fiber; react-dom sets a lone string child
-// on the host itself and creates none.
+// React Native gives a string its own fiber; react-dom puts a lone one on the host.
 function hostText(fiber: Fiber): string | null {
   if (typeof fiber.memoizedProps === 'string') {
     return fiber.memoizedProps;
@@ -145,7 +136,7 @@ function named(root: Fiber, name: string): Fiber[] {
     if (accessibleName(at) !== name) {
       return true;
     }
-    // A control's own parts carry its name too; the outermost one IS the control.
+    // A control's parts carry its name too, and the outermost is the control.
     found.push(at);
     return false;
   });
@@ -199,7 +190,6 @@ function handlerOn(fiber: Fiber, keys: readonly string[]): Handler | null {
 function handlerUnder(control: Fiber, keys: readonly string[]): Handler | null {
   const parts: Fiber[] = [];
   walk(control, (at) => {
-    // Another named control below this one is a different control.
     if (at !== control && accessibleName(at)) {
       return false;
     }

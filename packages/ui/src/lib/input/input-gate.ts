@@ -1,10 +1,5 @@
-// The remote's off switch, for the moments something full-screen owns it.
-//
-// Native has no capture phase to stop a key on (`useTVEventHandler` is additive,
-// and Select goes straight to whichever control holds focus), so an overlay
-// HOLDS the input instead and the three places that turn a remote event into
-// behaviour do nothing while it does. Counted, so two overlays cannot release
-// each other's hold; releasing arms the press guard.
+// Native has no capture phase to stop a key on, so an overlay holds the input. Counted, so two
+// overlays cannot release each other's hold.
 
 import { createContext, useContext, useState } from 'react';
 import { createPressGuard } from '../press/press-guard';

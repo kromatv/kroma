@@ -2,7 +2,6 @@ import type { KromaClient } from '@kromatv/client';
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import type { Connection } from '#tv/shared/providers/connection';
 
-/** The titles a server gave, `from` its client. */
 export interface Loaded extends Pick<Connection, 'movies' | 'shows'> {
   from: KromaClient | null;
 }
@@ -21,8 +20,7 @@ async function readTitles(from: KromaClient): Promise<Loaded> {
   return { from, movies, shows };
 }
 
-/** The titles of the server somebody is signed in to. Those of a server left
- * before it answered are dropped. */
+/** Titles of a server left before it answered are dropped. */
 export function useLoadedTitles(client: KromaClient | null): LoadedTitles {
   const current = useRef(client);
   useEffect(() => {

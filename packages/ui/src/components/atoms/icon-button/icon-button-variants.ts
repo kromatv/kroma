@@ -16,7 +16,6 @@ export const iconButtonVariants = svFor<{ root: StyleDecl; icon: Pick<IconProps,
   },
   variants: {
     variant: {
-      /** Translucent fill with a hairline border: the default over artwork. */
       glass: {
         root: {
           bg: 'tint/12',
@@ -37,8 +36,6 @@ export const iconButtonVariants = svFor<{ root: StyleDecl; icon: Pick<IconProps,
         root: { bg: 'accent', ':hover': { bg: 'accentHover' }, ':press': { bg: 'accentHover' } },
         icon: { color: 'accentInk' },
       },
-      /** The destructive control (a row's delete): a red-tinted wash that
-       *  deepens as it is pressed. */
       danger: {
         root: {
           bg: 'danger/10',
@@ -48,9 +45,6 @@ export const iconButtonVariants = svFor<{ root: StyleDecl; icon: Pick<IconProps,
         },
         icon: { color: 'danger' },
       },
-      /** A dark wash instead of a light one: the control that floats OVER
-       *  artwork it must not brighten (a back button on a detail hero, the
-       *  skip-intro corner of the player). */
       scrim: {
         root: {
           bg: 'bg/55',
@@ -60,8 +54,6 @@ export const iconButtonVariants = svFor<{ root: StyleDecl; icon: Pick<IconProps,
         },
       },
     },
-    /** The pressed state of a toggle: the same recipe as
-     *  <Button variant="outline" active>. */
     active: {
       true: {
         root: {
@@ -72,9 +64,6 @@ export const iconButtonVariants = svFor<{ root: StyleDecl; icon: Pick<IconProps,
         icon: { color: 'accentText' },
       },
     },
-    /** The 10-foot treatment for a bare corner control (a back button) whose
-     *  focus has to read from three metres: fills solid accent and flips the
-     *  glyph to ink. */
     focusFill: {
       true: {
         root: { ':focus': { bg: 'accent', border: 'accent' } },
@@ -84,9 +73,7 @@ export const iconButtonVariants = svFor<{ root: StyleDecl; icon: Pick<IconProps,
   },
   compound: [
     {
-      /** A toggle over artwork fills SOLID rather than taking the soft wash the
-       *  other surfaces use: a 16% tint reads as nothing against a bright
-       *  poster. */
+      /** Solid, because a 16% tint reads as nothing against a bright poster. */
       when: { variant: 'scrim', active: true },
       style: {
         root: { bg: 'accent', borderColor: 'accent', ':hover': { bg: 'accentHover' } },

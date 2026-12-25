@@ -1,7 +1,4 @@
-// Live hardware of the set this client is running on, for the About screen. The
-// Web APIs behind it are ones a TV webview may simply not have, and a native
-// (Hermes) shell has none of them at all, so every read answers null rather than
-// throwing or guessing, and the About row hides.
+// A webview may lack these APIs and Hermes has none, so each read answers null and the row hides.
 
 /** Null on any value the running engine will not report. `memoryFreeGb` is the
  * RAM still free right now, and only a native shell can answer it: no Web API
@@ -50,21 +47,17 @@ function readMemoryGb(source: HardwareSource | null): number | null {
   if (injected !== null) {
     return Math.round(injected / BYTES_PER_GB) || null;
   }
-  // No `performance.memory` fallback: that is the JS heap cap, not the set's
-  // RAM, and printing it under "Memory" would be a wrong number rather than none.
+  // No `performance.memory`: that is the heap's cap, not the set's memory.
   const nav = globalThis.navigator as DeviceNavigator | undefined;
   return positive(nav?.deviceMemory);
 }
 
-// Free RAM moves, so it is worth a decimal where the total is not: on a 2 GB
-// television the interesting readings are all under one gigabyte.
 function readMemoryFreeGb(source: HardwareSource | null): number | null {
   const bytes = fromSource(source, (s) => s.freeMemoryBytes());
   return bytes === null ? null : Math.round((bytes / BYTES_PER_GB) * 10) / 10;
 }
 
-// A source that is set but throws counts as no answer, so the Web reads below
-// still run rather than the row taking the screen down.
+// A source that throws counts as no answer.
 function fromSource(
   source: HardwareSource | null,
   read: (s: HardwareSource) => number | null,

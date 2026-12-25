@@ -1,13 +1,5 @@
-// Search chrome: the field and the keyboard, when the platform's own beat ours.
-//
-// Every television here draws its own on-screen keyboard (see `shared/ui/keyboard`)
-// except Apple TV: the Siri Remote's microphone only dictates into a system
-// `UISearchController`, never into an app's own field, so tvOS media apps use
-// the platform search chrome instead.
-//
-// A shell may register a replacement for the left-hand column (field + keys);
-// the results grid stays ours, rendered as its children in whatever room it
-// says it has left. Registering nothing keeps the on-screen keyboard.
+// For Apple TV: its remote's microphone only dictates into a system `UISearchController`. The
+// results stay ours, drawn as children.
 
 import { type ComponentType, createContext, type ReactNode, useContext } from 'react';
 import { whenAvailable } from '#tv/shared/search/when-available';

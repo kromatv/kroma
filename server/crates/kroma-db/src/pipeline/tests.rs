@@ -218,7 +218,6 @@ fn manual_retry_jumps_the_queue() {
 #[test]
 fn enqueue_null_sig_is_backfilled_not_rerun() {
     let p = pool();
-    // `enqueue` inserts with input_sig = NULL.
     enqueue(&p, "s", "item", "a", 100, 1).unwrap();
     let batch = claim_batch(&p, "s", 10, 2).unwrap();
     assert_eq!(batch.len(), 1);
@@ -275,7 +274,6 @@ fn unreadable_signature_never_requeues_or_deletes() {
     assert_eq!(c(&p), (0, 0, 1, 0, 0));
     assert!(claim_batch(&p, "s", 10, 5).unwrap().is_empty());
 
-    // The stored sig was never overwritten by the sentinel, so no recompute.
     reconcile(&p, "s", "item", &subj(&[("a", "v1")]), 6).unwrap();
     assert_eq!(c(&p), (0, 0, 1, 0, 0));
     assert!(claim_batch(&p, "s", 10, 7).unwrap().is_empty());

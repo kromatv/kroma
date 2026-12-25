@@ -251,9 +251,6 @@ mod tests {
         core.cast = vec![cast_member("Chalamet"), cast_member("Ferguson")];
         store_localized(&p, metadata_core::ITEM, "m1", &core, &HashMap::new()).unwrap();
 
-        // TMDB gained a credit since, so this response has three where the core
-        // still has two. Aligned by row, the names would land on the wrong
-        // actors for every French reader; aligned by person, each keeps its own.
         let mut grown = meta(603, "Dune");
         grown.cast = vec![
             cast_member("Chalamet"),
@@ -290,9 +287,6 @@ mod tests {
         both.insert("fr".to_string(), meta(603, "Dune (VF)"));
         store_localized(&p, metadata_core::ITEM, "m1", &core, &both).unwrap();
 
-        // French came back empty because its request failed, not because TMDB
-        // has nothing. Marking it would destroy the row and stamp it current,
-        // so the caller leaves it out of `asked` and it must survive untouched.
         fill_languages(
             &p,
             metadata_core::ITEM,
@@ -328,9 +322,6 @@ mod tests {
         )
         .unwrap();
 
-        // The marker records that French was asked for and had nothing, so it
-        // stops being asked. It must not shadow the fallback while doing it: a
-        // French reader reads English, which is the whole point of having one.
         let fr = crate::translations::resolve_one(&p, metadata_core::ITEM, "m1", "fr")
             .unwrap()
             .unwrap();
@@ -397,7 +388,6 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(core.tmdb_id, Some(603));
-        // Character names are stripped from the invariant core (they live per-lang).
         assert_eq!(core.cast.len(), 1);
         assert!(core.cast[0].character.is_none());
         let fr = crate::translations::resolve_one(&p, "item", "m1", "fr")
@@ -556,14 +546,11 @@ mod tests {
         let by_lang = HashMap::from([("de".to_string(), bare)]);
         store_localized(&p, metadata_core::ITEM, "m1", &meta(603, "Dune"), &by_lang).unwrap();
 
-        // A reader must not resolve to it: with no text of its own it would
-        // shadow the fallback and serve them the household's blob instead.
         assert!(
             crate::translations::resolve_one(&p, "item", "m1", "de")
                 .unwrap()
                 .is_none()
         );
-        // The row is there all the same, so nothing asks TMDB for German again.
         let stored = crate::translations::load_all(&p, metadata_core::ITEM, &["m1"]).unwrap();
         assert!(stored.get("m1").is_some_and(|by| by.contains_key("de")));
     }

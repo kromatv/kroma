@@ -41,7 +41,7 @@ pub fn facts(state: &SharedState, module: bool) -> Result<Facts> {
         people: has_people(state)?,
         backups: state
             .settings
-            .get_bool(crate::services::backup::schedule::ENABLED_KEY, false),
+            .get_bool(crate::services::backup::schedule::ENABLED_KEY),
     })
 }
 

@@ -128,7 +128,6 @@ mod tests {
         assert_eq!(unread_count(&conn, &u1).unwrap(), 1);
         assert_eq!(list_notifications(&conn, &u1, 50, true).unwrap().len(), 1);
         drop(conn);
-        // Already unread: nothing moves, and nothing is double-counted.
         assert_eq!(mark_unread(&p, &u1, &ids).unwrap(), 0);
         assert_eq!(mark_unread(&p, &u1, &[]).unwrap(), 0);
     }

@@ -7,8 +7,7 @@ const PACKAGE = /^(?:@[^/]+\/)?[^/]+/;
 const WORKSPACE = /\/((?:packages|modules)\/[^/]+)\//;
 
 interface BootScriptOptions {
-  /** The most kilobytes of minified script the entry may hold, with everything
-   *  it imports before it runs. */
+  /** In kilobytes of minified script, with everything the entry imports before it runs. */
   kilobytes: number;
 }
 

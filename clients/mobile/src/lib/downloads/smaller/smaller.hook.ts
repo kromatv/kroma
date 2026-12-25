@@ -25,7 +25,6 @@ interface Downloads {
   client: KromaClient | null;
   account: DownloadAccount | null;
   entries: DownloadEntry[];
-  /** Puts a title in the transfer queue. */
   enqueue: (item: MediaItem) => void;
 }
 

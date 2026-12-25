@@ -1,8 +1,3 @@
-// The blocks only a `.story.mdx` writes: the scene as it appears IN the
-// document, and the do/don't guidance beside it. They reach every document
-// through the same components map as the element map, so a story file imports
-// nothing to use them.
-
 import { Box, Icon, styles, Text } from '@kromatv/ui/kit';
 import { space } from '@kromatv/ui/tokens';
 import { createContext, type ReactNode, useContext } from 'react';
@@ -10,10 +5,8 @@ import type { Args } from '../story/derive';
 import { DocFigure, GuidelineToneContext, MEASURE } from './mdx-blocks';
 import { useSection } from './outline';
 
-// A story's document is its prose, its scenes and its guidance; only four of
-// the hundred write a `##` of their own. So the blocks report themselves to the
-// outline exactly as a heading does, and every document has a list worth
-// showing in the rail beside it.
+// Few documents write a `##` of their own, so scenes and guidance report themselves like a
+// heading.
 const SECTION_LEVEL = 2;
 
 /** What a document's scenes render against: the story's current args and its
@@ -50,8 +43,6 @@ function Scene({ name, args, render, example, children }: Readonly<SceneProps>) 
   const section = useSection(SECTION_LEVEL, name);
   return (
     <DocFigure onLayout={section.onLayout}>
-      {/* The prose introduces the specimen, which is the order it was written
-          in: a sentence, then the thing it is about. */}
       {children}
       <Box style={s.scene}>
         <Box row align="center" gap={7} px={space[4]} py={space[2]} style={s.sceneHead}>
@@ -68,9 +59,7 @@ function Scene({ name, args, render, example, children }: Readonly<SceneProps>) 
   );
 }
 
-// Whether a card is one of a pair. A pair shares the row and each half takes
-// half of it; a card standing alone must NOT grow, or in a column `flexGrow`
-// stretches it down the page instead of across one.
+// A card alone must not grow, or in a column it would stretch down the page.
 const PairedContext = createContext(false);
 
 /** A do and the don't it answers, side by side where there is room for two
@@ -83,9 +72,6 @@ function Guidance({ children }: Readonly<{ children?: ReactNode }>) {
   const section = useSection(SECTION_LEVEL, 'Guidelines');
   return (
     <PairedContext.Provider value={true}>
-      {/* Its own rhythm rather than a figure's: guidance closes a section
-          rather than illustrating the line above it, so it is set off from the
-          prose on BOTH sides instead of hugging what it follows. */}
       <Box row wrap gap={GUTTER} style={s.guidance} onLayout={section.onLayout}>
         {children}
       </Box>
@@ -98,10 +84,6 @@ interface CardProps {
   children?: ReactNode;
 }
 
-// One card: a tinted panel, a label, and the lines. No header strip and no rule
-// under it - at this size the chrome was taller than a line of the guidance it
-// framed. The LABEL carries the verdict, which is why the lines inside do not
-// repeat it: under a card that says Don't, "Don't stack two" says it twice.
 function Card({ tone, children }: Readonly<CardProps>) {
   const good = tone === 'do';
   const ink = good ? 'success' : 'danger';
@@ -138,19 +120,13 @@ function Dont({ children }: Readonly<{ children?: ReactNode }>) {
   return <Card tone="dont">{children}</Card>;
 }
 
-// Two columns until a column would be narrower than a readable line.
+// Two columns until one is narrower than a readable line.
 const CARD_BASIS = 300;
 
-// The gutter between the pair, and the same measure stacked when they wrap.
 const GUTTER = space[4];
 
-// Set off from the prose on both sides, the way a closing block is: the space
-// above has to clear the paragraph's own margin to read as a break rather than
-// as the next line of it.
 const AROUND = { my: space[5], '@md': { my: space[8] } };
 
-// The tint is what tells the two apart at a glance, so it is kept low enough to
-// read prose over: the ink and the mark carry the verdict, the wash only groups.
 const CARD = { radius: 'lg' } as const;
 
 const s = styles({

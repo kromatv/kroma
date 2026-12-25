@@ -1,7 +1,3 @@
-// The web client's build stamp, served as `virtual:build-info` - a module
-// with no file on disk. The web app is a static SPA, so identity is
-// collected once at build time here rather than read at runtime.
-
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -47,8 +43,7 @@ describe('resolving the virtual id', () => {
   });
 
   it('prefixes the resolved id with a NUL', () => {
-    // Rollup's convention for "this id is mine": without it, another plugin or
-    // Rollup's own file resolution tries to read it from disk.
+    // Rollup's convention for an id of this plugin's own.
     expect(hooks().resolveId(VIRTUAL)?.startsWith('\0')).toBe(true);
   });
 
@@ -66,8 +61,6 @@ describe('serving the module', () => {
   });
 
   it('does NOT answer for the raw specifier', () => {
-    // Answering here would serve the module before any other plugin has had a
-    // chance to resolve it.
     expect(hooks().load(VIRTUAL)).toBeNull();
   });
 
@@ -80,16 +73,12 @@ describe('serving the module', () => {
 
   it('offers both import styles', () => {
     const code = hooks().load(RESOLVED) ?? '';
-    // `import buildInfo from` and `import { commit } from` both have to work;
-    // the app uses one and the settings panel the other.
     expect(code).toContain('export default');
     expect(code).toMatch(/export const \{[^}]*commit[^}]*\}/);
   });
 
   it('serves constants, not code that reads anything', () => {
     const code = hooks().load(RESOLVED) ?? '';
-    // Nothing of Node ships to a static SPA; a `require` or an `execSync` here
-    // would be a build that cannot run in a browser.
     expect(code).not.toContain('require(');
     expect(code).not.toContain('execSync');
     expect(code).not.toContain('process.');
@@ -126,9 +115,6 @@ describe('the stamp it serves', () => {
   });
 
   it("stamps the PRODUCT's version, which is the server's and nobody else's", () => {
-    // Not the client's own package.json: releases move server/Cargo.toml alone,
-    // so a client stamping its manifest advertised a number that had not moved
-    // in thirty releases.
     const cargo = readFileSync(join(REPO_ROOT, 'server', 'Cargo.toml'), 'utf8');
     expect(Reflect.get(stamp(), 'version')).toBe(/^version\s*=\s*"([^"]+)"/m.exec(cargo)?.[1]);
   });
@@ -138,9 +124,6 @@ describe('the stamp it serves', () => {
   });
 
   it('says `unknown` rather than throwing outside a checkout', () => {
-    // This test runs inside one, so the values are real - what is pinned is that
-    // each git field is a STRING either way. A build from a source tarball still
-    // has to produce a site.
     for (const key of ['commit', 'commitFull', 'branch']) {
       expect(Reflect.get(stamp(), key)).toBeTypeOf('string');
       expect(Reflect.get(stamp(), key)).not.toBe('');
@@ -164,10 +147,6 @@ describe('the stamp it serves', () => {
   });
 
   it('is the same object on every load, collected ONCE', () => {
-    // Per build, not per request: a dev server serving a new buildDate on each
-    // reload would invalidate the module for every page that imports it. One
-    // plugin instance deliberately - a second one is a second build, and is
-    // entitled to its own stamp.
     const plugin = hooks();
     expect(plugin.load(RESOLVED)).toBe(plugin.load(RESOLVED));
   });

@@ -9,9 +9,17 @@ use crate::test_support;
 
 #[test]
 fn interrupt_all_on_idle_manager_is_a_noop() {
-    let m = JobManager::new();
+    let m = JobManager::default();
     m.interrupt_all();
     assert_eq!(m.running_count(), 0);
+}
+
+#[test]
+fn two_runs_that_start_in_the_same_millisecond_have_ids_of_their_own() {
+    let m = JobManager::default();
+    let id = || m.next_run_id(JobKey("test.job"), 1_000);
+
+    assert_eq!([id(), id()], ["test_job-1000-0", "test_job-1000-1"]);
 }
 
 #[tokio::test]
@@ -168,7 +176,7 @@ async fn a_run_that_starts_while_the_server_stops_is_cut_short_too() {
 async fn a_builtin_runs_through_the_same_path_as_a_module_job() {
     let state = test_support::test_state();
     let manager = Arc::new({
-        let mut m = JobManager::new();
+        let mut m = JobManager::default();
         m.register(&TEST_BUILTIN);
         m
     });

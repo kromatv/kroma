@@ -1,20 +1,7 @@
-// The shape of React's fiber, as much of it as an audit needs, and the questions
-// worth asking of one.
-//
-// None of this is public API of React's. It is the same tree React DevTools
-// reads, through the same hook, and it is the only place the answer exists: a
-// <Profiler> can time a commit, but it cannot name the forty components inside
-// it, or say whether they re-rendered or were rebuilt.
-//
-// THE TRAP, and it is the whole reason this file is careful: React clones a
-// fiber only when it actually works on it (`createWorkInProgress`, which is also
-// the only place `flags` is reset and an `alternate` linked). A subtree that
-// bails out is reused as-is, so its fibers keep the `flags` and the
-// `alternate === null` they were BORN with, for the rest of the tree's life. In
-// a 766-fiber keyboard, 691 fibers sit in that state permanently. So neither
-// `flags` nor `alternate` means anything on its own; both are only readable on a
-// fiber React has just written, and `record.ts` is what establishes which those
-// are.
+// React's fiber, as React DevTools reads it: a <Profiler> times a commit but cannot name what is
+// in it. React clones a fiber only when it works on it, which is the only time `flags` is reset
+// and `alternate` linked: elsewhere both are left over from birth, so `record.ts` first finds what
+// React has just written.
 
 /** React's own flag for "this fiber rendered in the commit it was written in". */
 const PERFORMED_WORK = 0b1;

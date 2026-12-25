@@ -1,10 +1,8 @@
 import { sonarGlob } from './sonar-glob';
 import { patternsOf } from './sonar-properties';
 
-// Patterns that are meant to match nothing today. Each guards against a tree
-// the scanner walks but git does not track (build output, caches, vendored
-// code), or a file type that must never be analysed if one is ever added.
-// Anything NOT listed here has to match a real file or it is dead.
+// Meant to match nothing today: trees git does not track, and file types that must never be
+// analysed.
 const DEFENSIVE = new Set([
   '**/node_modules/**',
   '**/__pycache__/**',
@@ -16,9 +14,6 @@ const DEFENSIVE = new Set([
   '**/*.min.js',
   'data/**',
   'clients/synology/.cache/**',
-  // Binary and credential types with no instance in the tree right now. Cheap
-  // insurance: the cost of a stale entry is zero, the cost of a missing one is
-  // a keystore in the analysis.
   '**/*.jpeg',
   '**/*.gif',
   '**/*.mp3',
@@ -26,12 +21,11 @@ const DEFENSIVE = new Set([
   '**/*.otf',
   '**/*.keystore',
   '**/*.p12',
-  // Mirrors sonar.test.inclusions, which names both spellings. No .spec file
-  // exists today; one added later must not land in the denominator.
+  // Mirrors sonar.test.inclusions, which names both spellings.
   '**/*.spec.ts',
   '**/*.spec.tsx',
   '**/*.config.js',
-  // The repo has no Java of its own (only autolinked Expo module templates).
+  // Only Expo's module templates are Java.
   '**/*.java',
 ]);
 
@@ -45,7 +39,7 @@ function matchedBy(pattern: string, files: readonly string[]): string[] {
   if (matched.length > 0 || pattern.includes('*')) {
     return matched;
   }
-  // A bare directory path also covers everything beneath it.
+  // A bare directory covers everything beneath it.
   const directory = `${pattern.replace(/\/$/, '')}/`;
   return files.filter((file) => file.startsWith(directory));
 }

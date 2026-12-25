@@ -36,8 +36,7 @@ function measured(e: Measured): Size {
  *  layout reports them, the control row and the settings panel that go in them. */
 export function useStageLayout(opts: { flags: PlayerFlags; hasNext: boolean }): StageLayout {
   const { flags, hasNext } = opts;
-  // Seeded from the window so the first frame is not measured at zero. Read once
-  // rather than through `useWindowDimensions`, which would subscribe to every resize.
+  // Read once: `useWindowDimensions` would subscribe to every resize.
   const [stageSize, setStageSize] = useState<Size>(() => {
     const { width, height } = Dimensions.get('window');
     return { width, height };

@@ -38,7 +38,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// The ramp reads `Date.now`, so both clocks have to move.
+// The ramp reads `Date.now`, so both clocks move.
 function advance(ms: number) {
   now += ms;
   act(() => {

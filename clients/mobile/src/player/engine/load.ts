@@ -13,8 +13,8 @@ import {
   positionOf,
 } from './types';
 
-// Must be read before `started` is cleared for the new source. A player out of
-// buffer says it is loading, not that it is playing.
+// Read before `started` is cleared for the new source. A player out of buffer
+// says it is loading, not that it is playing.
 function resumeOnLoad(core: EngineCore, player: VideoPlayer): boolean {
   return !core.started || player.playing || player.status === 'loading';
 }

@@ -28,8 +28,7 @@ interface GenreSearch {
 export const Route = createFileRoute('/_app/genres/$id')({
   validateSearch: (s: Record<string, unknown>): GenreSearch =>
     isSortMode(s.sort) ? { sort: s.sort } : {},
-  // A slug and a display name are both bookmarkable: `/genre/Family` and
-  // `/genre/family` both predate the id and may sit in a history.
+  // An older link carries the genre's name or its slug.
   beforeLoad: ({ params, search }) => {
     const slug = genreOfSegment(params.id);
     if (!slug) {
@@ -87,7 +86,6 @@ function GenrePage() {
   const { data: movies } = useSuspenseQuery(webRuntime.queries.catalogQueries.moviesView());
   const { data: shows } = useSuspenseQuery(webRuntime.queries.catalogQueries.showsView());
 
-  // Every movie + show carrying this genre, mixed and ordered by the chosen sort.
   const entries = useMemo<CatalogEntry[]>(() => {
     const matched: { entry: CatalogEntry; item: Sortable }[] = [
       ...movies

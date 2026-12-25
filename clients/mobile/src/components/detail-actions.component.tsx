@@ -123,8 +123,8 @@ export function DetailActions({
   listed?: MediaItem;
 }>) {
   const title = item.metadata?.title ?? item.title;
-  // Always offered: a cast button that appears only when a receiver happens to be
-  // awake is one nobody learns exists. With no TV the picker says so.
+  // Always offered: a cast button that shows only when a receiver is awake is one nobody learns
+  // of.
   const { playOn } = useCast();
   const devices = useRef<SheetHandle>(null);
   return (
@@ -152,8 +152,6 @@ export function DetailActions({
           onCast={() => devices.current?.present()}
         />
       </RoundRow>
-      {/* Picking a TV starts the title on it, from the account's own resume
-          point, which the receiver already knows. */}
       <CastSheet
         ref={devices}
         offerLocal={false}

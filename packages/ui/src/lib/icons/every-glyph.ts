@@ -1,5 +1,4 @@
-// Nothing to fetch: Metro has no dynamic import to split the rest of Tabler off
-// with, so a native build draws from whatever glyph-source kept.
+// Metro has no dynamic import to split the rest of Tabler off with.
 
 import type { GlyphExports } from './glyphs';
 

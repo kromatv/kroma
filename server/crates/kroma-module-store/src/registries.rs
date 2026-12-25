@@ -245,7 +245,7 @@ pub async fn fetch_all(state: &SharedState, sup: &Supervisor) -> Vec<Fetched> {
 }
 
 fn community_on(state: &SharedState) -> bool {
-    state.settings.get_bool(COMMUNITY_SETTING, false)
+    state.settings.get_bool(COMMUNITY_SETTING)
 }
 
 /// The merged catalog for install and update resolution.
@@ -325,7 +325,6 @@ mod tests {
         catalog::test_module(id, version)
     }
 
-    // Drives `merge_one`, the same step `fetch_all` walks the registry list with.
     fn merge(input: Vec<(Registry, Vec<CatalogModule>)>) -> Vec<Fetched> {
         let mut claimed: HashSet<String> = HashSet::new();
         input
@@ -343,7 +342,6 @@ mod tests {
             ),
             (
                 reg("Third party", "https://x", false),
-                // A higher version does NOT let a third party take the id over.
                 vec![module("tv.kroma.a", "9.9.9"), module("tv.x.b", "0.1.0")],
             ),
         ]);
@@ -395,7 +393,6 @@ mod tests {
         );
         assert!(out[0].official, "official is first, so it claims ids first");
         assert!(out[0].skipped.is_none());
-        // Nothing is dropped: the editor must be able to show and fix each one.
         let extras = &out[2..];
         assert_eq!(extras.len(), 6);
         let skipped: Vec<bool> = extras.iter().map(|c| c.skipped.is_some()).collect();

@@ -44,8 +44,7 @@ export function StatsPanel(props: Readonly<StatsPanelProps>) {
   const t = useT();
   const { stats, history } = useLiveStats(controller);
   const meters = stats.meters ?? [];
-  // A charted value must not ALSO be a text row. Matched on the localized label,
-  // so a surface reporting no meters keeps every row it always had.
+  // Matched on the localized label, so a surface with no meters keeps every row.
   const charted = new Set(meters.map((meter) => meter.label));
 
   return (
@@ -80,7 +79,7 @@ function PanelHead({ onClose }: Readonly<{ onClose: () => void }>) {
       <Text style={[s.title, sized('cardEyebrow')]} color="text/50">
         {t('stats.title')}
       </Text>
-      {/* Pointer-only: `focused={false}` keeps this out of the focus navigator. */}
+      {/* Pointer only: `false` keeps it out of the platform's focus. */}
       <IconButton
         variant="ghost"
         diameter={24}

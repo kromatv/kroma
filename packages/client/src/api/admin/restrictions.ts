@@ -41,7 +41,7 @@ export function restrictionsApi(ctx: RequestContext) {
         body: { level, password },
       }),
 
-    /** `country: null` follows the household's ratings country again. */
+    /** `null` follows the household's country again. */
     setCountry: (id: UserId, country: string | null, password: string) =>
       ctx.put('/admin/users/:id/restrictions/country', {
         params: { id },

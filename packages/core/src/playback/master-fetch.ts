@@ -49,8 +49,7 @@ export async function resolveMasterStart(url: string, requested: number): Promis
   }
 }
 
-// `Number(null)` is a finite 0, so an absent header would place the anchor at
-// the top of the film rather than where it was asked for.
+// `Number(null)` is 0, and would start the film from the top.
 function namedStart(answer: Response): number {
   const named = answer.headers.get('X-Hls-Start');
   return named === null ? Number.NaN : Number(named);

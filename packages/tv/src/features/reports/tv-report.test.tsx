@@ -27,14 +27,10 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   inputHost.clearPressGuard();
-  // The router mirrors its stack to sessionStorage under a dev build, which the
-  // runner is; without this each mount resumes the previous test's stack.
+  // The router keeps its stack in sessionStorage in development, so a mount resumes the last one.
   sessionStorage.clear();
 });
 
-// TvApp's guard, verbatim in shape: the redirect is applied from an effect
-// after the screen has mounted, which is what made a missing allow-list
-// entry look like a screen that closes itself.
 function Guard({ signedIn }: Readonly<{ signedIn: boolean }>) {
   const nav = useNav();
   useEffect(() => {
@@ -71,8 +67,6 @@ function mountApp(createReport = vi.fn().mockResolvedValue({})) {
       </I18nProvider>
     </EnvProvider>,
   );
-  // A signed-in session belongs in the app, not on the picker the router opens
-  // on; let the guard's effect move it before the test drives anything.
   act(() => {});
   return { nav: () => nav, createReport };
 }
@@ -90,8 +84,6 @@ describe('TvReport in the app', () => {
 
     expect(screen.getByText('Report a problem')).toBeTruthy();
     expect(screen.getByText('Blade Runner 2049')).toBeTruthy();
-    // The bug this pins: the guard replaced the stack and the film's report
-    // turned into the home page on the very next tick.
     expect(inFront('screen:home')).toBeNull();
     expect(app.nav().route.name).toBe('report');
   });
@@ -131,7 +123,6 @@ describe('TvReport in the app', () => {
     fireEvent.click(screen.getByText('Send report'));
 
     expect(await screen.findByText('Could not send the report.')).toBeTruthy();
-    // Still the form, so the same press can be tried again.
     expect(screen.getByText('Send report')).toBeTruthy();
   });
 });
@@ -236,8 +227,6 @@ async function openTyping(app: ReturnType<typeof mountApp>) {
   inputHost.clearPressGuard();
 }
 
-// The keyboard needs the whole screen, so the details are a step rather than a
-// field on the form.
 describe('the details step', () => {
   it('replaces the form rather than sharing the screen with it', async () => {
     const app = mountApp();

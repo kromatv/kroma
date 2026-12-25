@@ -3,13 +3,8 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import type { Graph, Project } from '../core/graph';
 
-// Read a repo into a Graph. This is the only filesystem-touching code; the graph
-// algorithms operate on its output, not on disk. Conventions are Kroma's but
-// obvious: a Rust server, JS workspaces, and `.kmod` modules under modules/.
-
 interface LoadOptions {
   root: string;
-  // Directories to scan for JS `package.json` projects.
   workspaceRoots?: string[];
   serverManifest?: string;
   modulesDir?: string;
@@ -53,7 +48,6 @@ function cargoVersion(text: string): string {
   return /^version[ \t]*=[ \t]*"([^"]+)"/m.exec(text)?.[1] ?? '0.0.0';
 }
 
-// The Rust server, when the tree has one.
 function serverProject(root: string, manifest: string): Project | undefined {
   const path = join(root, manifest);
   if (!existsSync(path)) {
@@ -68,8 +62,7 @@ function serverProject(root: string, manifest: string): Project | undefined {
   };
 }
 
-// Every JS workspace project, with its edges resolved in a second pass: a
-// dependency is "internal" only when it names another project in this graph.
+// Resolved in a second pass: a dependency is internal only when it names a project of this graph.
 function npmProjects(root: string, workspaceRoots: string[]): Project[] {
   const found: Array<{ project: Project; rawDeps: string[] }> = [];
   for (const wsRoot of workspaceRoots) {
@@ -101,7 +94,6 @@ function npmProjects(root: string, workspaceRoots: string[]): Project[] {
   }));
 }
 
-// `.kmod` modules: version, dependency ranges, and the host it needs.
 function moduleProjects(root: string, modulesDir: string): Project[] {
   const out: Project[] = [];
   for (const dir of subdirs(root, modulesDir)) {

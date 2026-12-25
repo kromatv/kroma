@@ -167,7 +167,6 @@ mod tests {
         assert!(audio_analysis_for_file(&conn, "ghost").unwrap().is_none());
         drop(conn);
 
-        // Upsert the same (file, track) replaces the verdict.
         set_audio_analysis(&p, "f1", 0, &analysis(AudioVerdict::Ok)).unwrap();
         let conn = p.get().unwrap();
         assert_eq!(
@@ -185,7 +184,6 @@ mod tests {
         set_audio_analysis(&p, "f1", 1, &analysis(AudioVerdict::QuietDialog)).unwrap();
         set_audio_analysis(&p, "f1", 0, &analysis(AudioVerdict::Ok)).unwrap();
         let conn = p.get().unwrap();
-        // The default (lowest index) track's analysis is the representative one.
         assert_eq!(
             audio_analysis_for_file(&conn, "f1")
                 .unwrap()

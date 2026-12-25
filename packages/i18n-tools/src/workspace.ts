@@ -11,12 +11,8 @@ export const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const CORE = 'packages/core/src/locales';
 const MODULES = 'modules';
 
-/** The language a module is written in, whoever wrote it. */
 const MODULE_SOURCE = 'en';
 
-// A module follows the app's languages and their stages, measured against its
-// own source. The app's source language is one its readers are promised whole,
-// so a module owes it in full too.
 function modulePolicy(app: Project): Project {
   return {
     source: MODULE_SOURCE,
@@ -25,7 +21,6 @@ function modulePolicy(app: Project): Project {
   };
 }
 
-/** The package a module imports `useT` from, in this repository. */
 const MODULE_SDK = '@kromatv/module-sdk';
 
 /**
@@ -56,9 +51,8 @@ const SITE = 'apps/www';
 
 const SiteSettings = z.object({ baseLocale: z.string(), locales: z.array(z.string()) });
 
-// The website is built by Paraglide from `messages/<locale>.json`, and ships
-// the locales its inlang settings list. A file it does not list is a draft,
-// whatever the app thinks of that language.
+// Paraglide builds the website from the locales its inlang settings list; any other file is a
+// draft.
 function siteSet(root: string, app: Project): CatalogSet | null {
   const settings = join(root, SITE, 'project.inlang', 'settings.json');
   if (!existsSync(settings)) {
@@ -85,7 +79,6 @@ const BESIDE_THE_SITE = {
   status: 'apps/status/src/locales',
 } as const;
 
-// The letters of the licence service and the status page, in the languages the website offers.
 function siteSets(root: string, site: CatalogSet): CatalogSet[] {
   const { layout, project } = site;
   const beside = Object.entries(BESIDE_THE_SITE)

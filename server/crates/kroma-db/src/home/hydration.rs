@@ -101,28 +101,23 @@ mod tests {
     #[test]
     fn hydration_and_vectors_stamp() {
         let p = seeded();
-        // items_by_ids drops unknown ids (and show ids, which have no items row).
         let items = items_by_ids(&p, &["c1", "ghost", "sh1"]).unwrap();
         assert_eq!(
             items.iter().map(|i| i.id.as_str()).collect::<Vec<_>>(),
             ["c1"]
         );
 
-        // show_ids_for projects episodes to their parent show; movies and unknown
-        // ids contribute nothing, and an empty input never hits the DB.
         assert_eq!(
             show_ids_for(&p, &["e1", "c1", "ghost"]).unwrap(),
             vec!["sh1".to_string()]
         );
         assert!(show_ids_for(&p, &[]).unwrap().is_empty());
 
-        // entities_by_ids mixes movies + shows, order preserved, unknowns dropped.
         let ents = entities_by_ids(&p, &["c1", "sh1", "ghost"]).unwrap();
         assert_eq!(ents.len(), 2);
         assert!(matches!(&ents[0], SectionItem::Movie { item } if item.id == "c1"));
         assert!(matches!(&ents[1], SectionItem::Show { show } if show.id == "sh1"));
 
-        // Vector staleness stamp: None until a vector exists.
         assert!(vectors_max_updated_at(&p).unwrap().is_none());
         p.sql(
             "INSERT INTO item_vectors (id,dim,vec,updated_at) VALUES ('c1',2,x'0000','2026-01-01')",

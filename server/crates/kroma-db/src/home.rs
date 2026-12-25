@@ -84,7 +84,6 @@ mod tests {
         let p = seeded();
         {
             let conn = p.get().unwrap();
-            // Two recent plays of 'c1', one of 'c2' (item_id has no FK here).
             for (id, item) in [("p1", "c1"), ("p2", "c1"), ("p3", "c2")] {
                 conn.execute(
                     "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
@@ -94,10 +93,8 @@ mod tests {
                 .unwrap();
             }
         }
-        // recently-added excludes episodes; newest added_at first.
         let recent = recently_added_ids(&p, 10).unwrap();
         assert!(!recent.contains(&"e1".to_string())); // episodes excluded
-                                                      // Newest added_at first: nogen (2022) before c2 (2021) before c1 (2020).
         let idx = |id: &str| recent.iter().position(|x| x == id).unwrap();
         assert!(idx("nogen") < idx("c2") && idx("c2") < idx("c1"));
     }
@@ -117,34 +114,26 @@ mod tests {
                 )
                 .unwrap();
             };
-            // 3 plays yesterday: full weight (week 0) -> 3.0.
             for _ in 0..3 {
                 play("c1", day);
             }
-            // 3 plays 25 days ago: week 3 -> 3 * 0.125 = 0.375.
             for _ in 0..3 {
                 play("c2", 25 * day);
             }
-            // 5 plays 21 days ago: week 3 -> 5 * 0.125 = 0.625. More plays than c1,
-            // but staler, so the decay must still put it behind.
             for _ in 0..5 {
                 play("nogen", 21 * day);
             }
-            // Played 10x two months ago: outside the 30-day window entirely.
             for _ in 0..10 {
                 play("seed", 60 * day);
             }
         }
 
         let top = trending_ids(&p, 10).unwrap();
-        // Recency beats raw count, and among equal counts the fresher wins.
         assert_eq!(
             top,
             vec!["c1".to_string(), "nogen".to_string(), "c2".to_string()]
         );
-        // The two-month-old binge is out of the window, so it never shows.
         assert!(!top.contains(&"seed".to_string()));
-        // The limit is honoured.
         assert_eq!(
             trending_ids(&p, 2).unwrap(),
             vec!["c1".to_string(), "nogen".to_string()]
@@ -154,14 +143,11 @@ mod tests {
     #[test]
     fn trending_folds_episodes_into_their_show() {
         let p = seeded();
-        // A single fresh episode play. 'e1' belongs to show 'sh1'.
         p.sql(
             "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
              VALUES ('phe','u1','e1','episode','Ep',0,strftime('%s','now'))",
         );
         let top = trending_ids(&p, 10).unwrap();
-        // The episode surfaces as its parent show, never as the raw episode id
-        // (episodes have no poster art and route to the wrong page).
         assert!(top.contains(&"sh1".to_string()));
         assert!(!top.contains(&"e1".to_string()));
     }

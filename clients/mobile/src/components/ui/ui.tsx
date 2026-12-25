@@ -1,6 +1,3 @@
-// Shared primitives for the mobile screens, re-exporting the controls and state
-// views so every screen imports them from one place.
-
 import { Box, ExpandableText as KitExpandableText, styles, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import type { ViewStyle } from 'react-native';
@@ -26,8 +23,7 @@ export interface ScreenProps {
 export function Screen({ children, padded = true, scrolls, style }: Readonly<ScreenProps>) {
   const insets = useSafeAreaInsets();
   const room = useBarRoom();
-  // In landscape the notch sits at the left edge, so the padding absorbs the
-  // horizontal inset rather than stacking on top of it.
+  // In landscape the notch is at the left edge, so the padding takes the inset in.
   const pad = padded ? spacing.md : 0;
   return (
     <Box
@@ -70,7 +66,6 @@ export function SectionTitle({
   children,
   reason,
 }: Readonly<{ children: ReactNode; reason?: string | null }>) {
-  // Section titles sit on full-bleed pages, so they clear the notch themselves.
   const gutters = useGutters();
   return (
     <Box style={[s.sectionHead, gutters.style]}>

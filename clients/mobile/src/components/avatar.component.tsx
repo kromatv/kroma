@@ -1,7 +1,3 @@
-// Profile / cast avatar, from the design system. Seeds its gradient from
-// `posterColors(name)`, the per-title palette used for artwork placeholders,
-// not the five-way profile palette the TV pickers use.
-
 import { movingAvatar } from '@kromatv/client/accounts';
 import { posterColors, sizedImageUrl } from '@kromatv/core';
 import { Avatar as KitAvatar, tintGradient } from '@kromatv/ui/kit';

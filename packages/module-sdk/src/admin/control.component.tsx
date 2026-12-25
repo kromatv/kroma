@@ -6,7 +6,6 @@ import { EditableText } from './editable-text.component';
 import { SecretInput } from './secret-input.component';
 import { SettingSelect } from './setting-select.component';
 
-// An object would otherwise stringify to "[object Object]".
 function asText(v: unknown): string {
   if (v == null) {
     return '';

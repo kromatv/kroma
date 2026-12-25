@@ -8,8 +8,7 @@ import { EmptyState, type EmptyStateSize } from './empty-state.component';
 
 const SIZES: readonly EmptyStateSize[] = ['sm', 'md', 'tv'];
 
-// react-native-web resolves styles to classes, so the frame is read back as
-// what the two axes declare through them.
+// react-native-web turns styles into classes.
 const FRAME = ['flex-grow', 'margin-top', 'padding-top', 'padding-bottom'] as const;
 
 function frameOf(container: HTMLElement): string {

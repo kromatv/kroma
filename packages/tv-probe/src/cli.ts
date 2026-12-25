@@ -1,14 +1,7 @@
 #!/usr/bin/env bun
-// Drives the real TV shell in a real browser and asserts what jsdom cannot see:
-// that exactly ONE control wears the focus ring, that nothing shouted on the
-// console, that the mounted control count stays bounded, and that the app's own
-// frame counter reports frames. Exits non-zero on a failure, so a PR can be
-// gated on it.
-//
-//   bun run tv:probe                          serve the shell, run, report
-//   bun run tv:probe --url http://…:5179      against a shell already serving
-//   bun run tv:probe --keys 48 --locale fr    a longer walk, read in French
-//   bun run tv:probe --throttle 1 --shot p.png  full speed, keep the last frame
+// What jsdom cannot see: one focus ring, a quiet console, a bounded number of controls, frames
+// drawn. `bun run tv:probe [--url http://…:5179] [--keys 48] [--locale fr] [--throttle 1] [--shot
+// p.png]` exits non-zero on a failure.
 
 import { chromium } from 'playwright';
 import { checks } from './check';
@@ -23,8 +16,7 @@ import { walk } from './walk';
 
 const DESTINATION = 'nav.films';
 const STAGE = { width: 1920, height: 1080 };
-// A viewport that leaves a row half in view: the overscan row a grid mounts
-// below the fold is where a ring on every tile shows up.
+// Leaves a row half in view, where a ring on every tile shows up.
 const TALL = { width: 2260, height: 1778 };
 
 const { url, locale, presses, items, growth, minFps, shot, tall, throttle } = flags(

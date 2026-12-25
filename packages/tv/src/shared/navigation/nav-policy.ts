@@ -1,22 +1,13 @@
-// Which screens a session may be on, and where it goes when it is somewhere it
-// may not be. The rules the guard applies (see ./guard) live here, apart from
-// the app, so they can be read and tested as policy rather than as an effect.
-//
-// ACCESS is a `Record<RouteName, …>` on purpose: adding a route to `TvRoutes`
-// without saying who may see it is a type error, not a screen that mounts and
-// bounces back to home a tick later.
+// A `Record<RouteName, …>`: a new route that does not say who may see it is a type error.
 
 import { type RedirectRule, resolveRedirect } from '#tv/shared/navigation/guard';
 import type { OwnerState } from '#tv/shared/providers/server-owner';
 import type { RouteName } from '#tv/shared/navigation/router';
 
-// `both` covers screens that serve either session (the PIN pad unlocks a
-// profile signed out, and the session it opens is signed in before it leaves).
+// The PIN pad serves both: it unlocks a profile signed out, and signs in before it leaves.
 type Access = 'signedOut' | 'signedIn' | 'both';
 
-// The profile picker is the signed-out home; even with no servers yet it shows
-// "Ajouter un profil", which opens the wizard (where `connect` lives). So
-// `connect` is an auth-flow screen, never a launch screen.
+// The profile picker is the signed-out home, so `connect` is never a first screen.
 const ACCESS: Record<RouteName, Access> = {
   profiles: 'signedOut',
   addProfile: 'signedOut',

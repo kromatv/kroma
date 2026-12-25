@@ -22,16 +22,9 @@ export function useStageZoom(settingsShrink: boolean, _active: boolean): Animate
   return zoom;
 }
 
-// The browsers do not have `Animated`'s native driver at all: react-native-web
-// warns once and falls back to a JS animation, so every frame of the shrink
-// would be a render on the same thread the chrome ticks on. A CSS transition
-// hands the whole movement to the compositor instead and costs one style write,
-// which on a television is the difference between a shrink and a stutter.
-//
-// `transformOrigin` is the web's road: a television shell CSS-scales its whole
-// canvas, so a pixel written back there is read at layout size while `onLayout`
-// reported the scaled one, and the origin is the one way to say it without a
-// unit.
+// A CSS transition: react-native-web has no native driver. By `transformOrigin`: a television
+// shell scales its canvas, so a pixel is read at layout size while `onLayout` gives the scaled
+// one.
 /** The stage's transform onto the settings card. */
 export function zoomStyle(
   _zoom: Animated.Value,
@@ -45,8 +38,7 @@ export function zoomStyle(
     transitionProperty: 'transform',
     transitionDuration: `${CARD_MS}ms`,
     transitionTimingFunction: ease.out.css,
-    // Asked for up front, so the first frame of the shrink is not also the frame
-    // that promotes the layer.
+    // So the first frame of the shrink does not also promote the layer.
     willChange: 'transform',
   } as ViewStyle;
 }

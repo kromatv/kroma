@@ -1,6 +1,5 @@
-// Lockup letterforms, verbatim from .github/assets/kroma-lockup-source.svg
-// (canvas 458x100, caps y 11..90.2). Outlines rather than webfont text, so the
-// lockup survives Google Fonts being unreachable on offline TVs.
+// Letterforms from .github/assets/kroma-lockup-source.svg. Outlines, not a webfont: a television
+// may be offline.
 
 import { KROMA_WHEEL_COLORS, KROMA_WHEEL_SEGMENTS, WHEEL_BOUNDS } from '#ui/lib/brand/wheel-paths';
 
@@ -10,8 +9,7 @@ export const KROMA_KR_PATH =
 export const KROMA_MA_PATH =
   'M287 90.2H269V11H297.92L318.56 68H319.16L339.32 11H366.92V90.2H348.68L349.76 30.68H348.44L325.52 90.2H309.68L287.24 30.68H285.92L287 90.2ZM396.44 90.2H375.32L402.2 11H430.52L457.4 90.2H436.28L431.84 75.32H400.88L396.44 90.2ZM404.72 62.36H428L417.32 26.12H415.4L404.72 62.36Z';
 
-// Export units (1 unit = lockup height / 100): "KR" x 0..153, the wheel
-// x 159..259 (diameter 100), "MA" x 269..457.4.
+// 1 unit = lockup height / 100: "KR" x 0..153, the wheel x 159..259, "MA" x 269..457.4.
 export const KROMA_LOCKUP = {
   height: 100,
   krWidth: 153,

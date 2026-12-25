@@ -59,15 +59,13 @@ impl JobManager {
             }
         };
 
-        let next_run_at = if st.enabled {
-            st.schedule
-                .as_deref()
-                .and_then(|e| Cron::parse(e).ok())
-                .and_then(|c| c.next_after(now))
-                .map(|t| (t.unix_timestamp_nanos() / 1_000_000) as i64)
-        } else {
-            None
-        };
+        let next_run_at = st
+            .schedule
+            .as_deref()
+            .filter(|_| st.enabled)
+            .and_then(|e| Cron::parse(e).ok())
+            .and_then(|c| c.next_after(now))
+            .map(|t| t.unix_timestamp() * 1000);
 
         let running = self.running.read().unwrap().get(&job).cloned();
         let (progress_done, progress_total) = progress_of(running.as_deref());
@@ -131,7 +129,6 @@ mod tests {
         for info in state.jobs.list(&state) {
             assert!(!info.running);
             assert!(info.run_id.is_none());
-            // None rather than 0/0: the console renders a bar whenever it has numbers.
             assert!(info.progress_done.is_none());
             assert!(info.progress_total.is_none());
         }
@@ -147,9 +144,10 @@ mod tests {
             .find(|i| i.key == KNOWN)
             .unwrap();
         assert!(info.enabled, "built-ins start enabled");
+        let ahead = info.next_run_at.unwrap() - crate::services::jobs::now_ms();
         assert!(
-            info.next_run_at.is_some(),
-            "a cron'd job knows when it fires next"
+            (0..=86_400_000).contains(&ahead),
+            "a daily job fires within a day: {ahead} ms"
         );
         assert!(!info.customized, "and says so until an admin changes it");
     }
@@ -178,7 +176,6 @@ mod tests {
     fn an_unparseable_schedule_yields_no_next_run_rather_than_an_error() {
         let state = test_state();
         let job = state.jobs.resolve(KNOWN).unwrap();
-        // `update_schedule` rejects invalid cron, so the only holdable value is None.
         state
             .jobs
             .update_schedule(&state.db, job, Some(None), None)

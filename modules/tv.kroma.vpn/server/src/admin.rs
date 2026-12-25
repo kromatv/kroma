@@ -30,9 +30,7 @@ pub struct VpnAdminView {
     pub provider: Option<crate::ProviderView>,
     pub saved: Vec<crate::saved::SavedView>,
     pub router_slots: u8,
-    // A WireGuard config is stored.
     pub wg_configured: bool,
-    // The bridge child is currently alive.
     pub bridge_running: bool,
     pub local_port: u16,
     pub status: Option<port::VpnStatus>,

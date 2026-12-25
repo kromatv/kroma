@@ -1,8 +1,4 @@
 import { ProgressRing as Ring, Spinner } from '@kromatv/ui/kit';
-// Circular progress ring (downloads), from the design system. Wraps
-// @kromatv/ui's <ProgressRing> with this app's own contract: a negative value
-// means "indeterminate", shown as the platform spinner instead of a ring
-// stuck at zero.
 
 export function ProgressRing({
   progress,
@@ -18,8 +14,7 @@ export function ProgressRing({
   }
   return (
     <Ring
-      // A ring at exactly 0 reads as broken rather than as "just started", so
-      // the first sliver is always drawn.
+      // A ring at 0 reads as broken.
       value={Math.max(0.02, progress)}
       size={size}
       thickness={thickness}

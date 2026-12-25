@@ -1,7 +1,5 @@
-// Manifest schema v3: every module is a WebAssembly component. What only a native
-// module needed is gone (`seam`), and what a component asks of its host is new
-// (`helpers`, `component`). Everything else is v2's, imported rather than copied,
-// so the two cannot drift where they agree.
+// v3: every module is a WebAssembly component. `seam` goes, `helpers` and `component` come, and
+// the rest is v2's.
 
 import { z } from 'zod';
 import { ConfigSettings } from './config.ts';

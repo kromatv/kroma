@@ -1,6 +1,5 @@
-// The only module that pulls the icons in at runtime, so it alone decides what
-// ships: a build replaces this file with the same two exports, drawing only the
-// names the source mentions (see packages/ui/bundler).
+// The only module that loads the icons, so it decides what ships: a build replaces it with the
+// names the source mentions (packages/ui/bundler).
 
 import * as Tabler from '@tabler/icons-react-native';
 

@@ -1,6 +1,3 @@
-// The TV app's own 10-foot pieces - the ones that depend on the app's own state
-// (keyboard-layout preference, router). Everything generic lives in @kromatv/ui/kit.
-
 export {
   AUTH_BACKDROP,
   AuthScreen,

@@ -150,9 +150,6 @@ function Trigger({ icon, ...button }: Readonly<ReactionPickerTriggerProps>) {
   );
 }
 
-/** One reaction: a round button with its label under it, or a drawn face on
- *  its own. Pressing it chooses it in place of another and closes the popup;
- *  pressing the one chosen takes it back. */
 function useItemButton({ value, label }: Pick<ReactionPickerItemProps, 'value' | 'label'>) {
   const picker = useReactionPicker('Item');
   const chosen = picker.value === value;

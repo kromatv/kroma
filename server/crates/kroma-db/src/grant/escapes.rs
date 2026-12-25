@@ -59,10 +59,7 @@ fn fixture() -> Fixture {
     }
 }
 
-// Every route below must fail, it must fail HERE rather than by returning
-// something, and it must fail because the AUTHORIZER refused it. The last part
-// is what makes these tests worth having: SQLite errors for plenty of reasons,
-// and a test that accepts any error would pass just as happily on a typo.
+// SQLite errors for many reasons, so the refusal has to come from the authorizer.
 #[track_caller]
 fn refused(pool: &Pool, sql: &str) {
     let conn = pool.get().unwrap();

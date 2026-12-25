@@ -156,9 +156,7 @@ export const MediaItem = CatalogEntry.extend(Tracks.shape).extend({
 });
 export type MediaItem = z.infer<typeof MediaItem>;
 
-/** The languages a title can be heard and read in, across every file it has,
- * each in the spelling a file wrote it (`fre`, `en`): fold them with `langBase`.
- * Optional, so a full item is still a card. */
+/** In the spelling a file wrote (`fre`, `en`): fold them with `langBase`. */
 const TrackLanguages = z.object({
   audioLanguages: z.array(z.string()).optional(),
   subtitleLanguages: z.array(z.string()).optional(),
@@ -310,8 +308,7 @@ export const Health = z.object({
   instanceId: z.string().optional(),
   bootId: z.string().optional(),
   version: z.string(),
-  /** The oldest app version this server serves. Absent on a server from
-   * before it said. */
+  /** Absent from an older server. */
   minClient: z.string().optional(),
   build: z.number().optional(),
   commit: z.string().optional(),

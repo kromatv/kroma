@@ -14,7 +14,6 @@ afterEach(() => {
   inputHost.clearPressGuard();
 });
 
-// Unscoped, like the web client: see poster-tile.test.tsx.
 function poster(props: { poster?: string | null; caption?: boolean }) {
   return render(
     <I18nProvider locale="en">

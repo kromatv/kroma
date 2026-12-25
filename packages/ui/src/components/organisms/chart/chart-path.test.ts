@@ -7,8 +7,7 @@ const UNIT: ChartDomain = { min: 0, max: 1 };
 
 const at = (x: number, y: number) => ({ x, y });
 
-// Every cubic in `d`, as its four control points. A bezier lies inside the
-// convex hull of those, so bounding them bounds the curve.
+// A curve lies within its control points, so these bound it.
 function cubics(d: string): { from: number; a: number; b: number; to: number }[] {
   const numbers = /C([\d.-]+) ([\d.-]+),([\d.-]+) ([\d.-]+),([\d.-]+) ([\d.-]+)/g;
   const start = /^M([\d.-]+) ([\d.-]+)/.exec(d);

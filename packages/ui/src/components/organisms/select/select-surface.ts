@@ -1,6 +1,3 @@
-// The contract between <Select>'s trigger and its open options (see
-// ./select-options).
-
 import type { RefObject } from 'react';
 import type { View } from 'react-native';
 import type { SurfacePresentation } from '#ui/lib/surface/surface-presentation.hook';

@@ -7,28 +7,22 @@ import { tauriInvoke } from './tauri-invoke';
 import { startUpdater } from './updater';
 import { installVideoHole, nativePlane } from './video-hole';
 
-// The 10-foot UI is authored against a 1920x1080 canvas; the stage scales it to
-// the window and hands it the rest of the window as canvas, so a window of any
-// shape is filled edge to edge (`installStage`, @kromatv/tv/stage).
 const fixedScreen = nativePlane();
 installStage();
 
-// The Deck is driven by a gamepad, not a remote. Bridge the Gamepad API onto the
-// same synthetic key events the shared TV nav already listens for.
+// The Deck is driven by a gamepad, not a remote.
 startGamepadBridge();
 
 mountTv({ platform: 'Desktop', deviceName: desktopDeviceName() });
 
-// Linux draws the picture on an mpv plane cut into the page, and WebKitGTK never
-// lets a pixel through on its own; the plane's shape is what makes it visible
-// (see ./video-hole).
+// Linux draws the picture on an mpv plane cut into the page: WebKitGTK never lets a pixel through
+// by itself.
 installVideoHole();
 
-// The frontend is alive: disarm the GPU-rendering crash guard for this boot
-// (src-tauri/src/webview_gpu.rs). The command exists on the Linux shell only.
+// Disarms the crash guard of this start (src-tauri/src/webview_gpu.rs). The command exists on
+// Linux only.
 if (fixedScreen) {
   tauriInvoke()?.('webview_boot_ok').catch(() => undefined);
 }
 
-// Keep the app current from GitHub Releases (no-op in a browser dev run).
 startUpdater();

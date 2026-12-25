@@ -12,8 +12,9 @@ use super::catalog::{Catalog, Feature, Title};
 use super::similar;
 
 mod interests;
+mod leaning;
 
-use interests::Interest;
+use leaning::Leaning;
 
 const DAY: i64 = 86_400;
 const HALF_LIFE_DAYS: f32 = 90.0;
@@ -41,7 +42,7 @@ const RECENT_DAYS: i64 = 14;
 /// them, a finished title's worth when they like it, a rewatched one's when
 /// they love it.
 pub fn weight(engagement: &Engagement, show: bool, now: i64) -> f32 {
-    let idle_days = (now - engagement.last_at).max(0) / DAY;
+    let idle_days = ((now - engagement.last_at) / DAY).max(0);
     let raw = match engagement.reaction {
         Some(reaction) => reaction_weight(reaction),
         None if show => show_weight(engagement, idle_days),
@@ -91,11 +92,9 @@ fn fade(idle_days: i64) -> f32 {
 /// titles it was read from.
 #[derive(Debug, Default)]
 pub struct Taste {
-    features: HashMap<Feature, f32>,
-    norm: f32,
-    recent: HashMap<Feature, f32>,
-    recent_norm: f32,
-    interests: Vec<Interest>,
+    all: Leaning,
+    recent: Leaning,
+    interests: Vec<Leaning>,
     /// Titles that counted for the taste, the strongest first.
     pub liked: Vec<(String, f32)>,
     /// Titles a recommendation must not offer again: watched, in flight,
@@ -110,26 +109,23 @@ pub struct Taste {
 impl Taste {
     pub fn read(catalog: &Catalog, history: &HashMap<String, Engagement>, now: i64) -> Self {
         let mut taste = Self::default();
+        let mut weighed: Vec<(&Title, f32)> = Vec::new();
         for (id, engagement) in history {
             let Some(title) = catalog.get(id) else {
                 continue;
             };
             taste.note(id, engagement);
             let weight = weight(engagement, title.facts.show, now);
-            if weight == 0.0 {
-                continue;
-            }
-            add(&mut taste.features, title, weight);
-            if now - engagement.last_at <= RECENT_DAYS * DAY {
-                add(&mut taste.recent, title, weight);
-            }
+            weighed.push((title, weight));
             if weight > 0.0 {
                 taste.liked.push((id.clone(), weight));
             }
         }
         taste.liked.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-        taste.norm = norm(&taste.features);
-        taste.recent_norm = norm(&taste.recent);
+        taste.all = Leaning::of(weighed.iter().copied());
+        taste.recent = Leaning::of(weighed.into_iter().filter(|(title, _)| {
+            now - taste.last_at(&title.facts.id) <= RECENT_DAYS * DAY
+        }));
         taste.interests = interests::split(catalog, &taste.liked);
         taste.similar = similar::recommended(catalog, &taste.liked);
         taste
@@ -146,7 +142,7 @@ impl Taste {
     }
 
     pub fn is_blank(&self) -> bool {
-        self.norm == 0.0
+        self.all.is_blank()
     }
 
     pub fn last_at(&self, id: &str) -> i64 {
@@ -155,13 +151,13 @@ impl Taste {
 
     /// How well a title fits, on -1..1: the cosine between it and the taste.
     pub fn affinity(&self, title: &Title) -> f32 {
-        cosine(&self.features, self.norm, title)
+        self.all.fit(title)
     }
 
     /// How well a title fits what the viewer watched in the last 14 days, on
     /// -1..1. 0 for every title when they watched nothing in that time.
     pub fn recent_affinity(&self, title: &Title) -> f32 {
-        cosine(&self.recent, self.recent_norm, title)
+        self.recent.fit(title)
     }
 
     /// How well a title fits the one of the viewer's few separate interests
@@ -175,7 +171,7 @@ impl Taste {
         title
             .features
             .iter()
-            .map(|(feature, value)| (feature, value * self.features.get(feature).copied().unwrap_or(0.0)))
+            .map(|(feature, value)| (feature, value * self.all.weight(feature)))
             .filter(|(feature, pull)| *pull > 0.0 && !matches!(feature, Feature::Show(_) | Feature::Decade(_)))
             .max_by(|a, b| a.1.total_cmp(&b.1).then_with(|| b.0.cmp(a.0)))
             .map(|(feature, _)| feature)
@@ -197,38 +193,16 @@ impl Taste {
             }
         }
         let mut out: Vec<(Feature, f32)> = self
-            .features
-            .iter()
+            .all
+            .features()
             .filter(|(feature, weight)| {
-                **weight > 0.0 && wanted(feature) && carried.get(feature).copied().unwrap_or(0) >= support
+                *weight > 0.0 && wanted(feature) && carried.get(feature).is_some_and(|titles| *titles >= support)
             })
-            .map(|(feature, weight)| (feature.clone(), *weight))
+            .map(|(feature, weight)| (feature.clone(), weight))
             .collect();
         out.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
         out
     }
-}
-
-fn add(into: &mut HashMap<Feature, f32>, title: &Title, weight: f32) {
-    for (feature, value) in &title.features {
-        *into.entry(feature.clone()).or_default() += weight * value;
-    }
-}
-
-fn norm(features: &HashMap<Feature, f32>) -> f32 {
-    features.values().map(|w| w * w).sum::<f32>().sqrt()
-}
-
-fn cosine(features: &HashMap<Feature, f32>, norm: f32, title: &Title) -> f32 {
-    if norm == 0.0 {
-        return 0.0;
-    }
-    let dot: f32 = title
-        .features
-        .iter()
-        .map(|(feature, value)| value * features.get(feature).copied().unwrap_or(0.0))
-        .sum();
-    dot / norm
 }
 
 #[cfg(test)]

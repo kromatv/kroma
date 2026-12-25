@@ -11,7 +11,7 @@ import { type LoadIntent, loadDown } from './loader';
 import { openingChoice } from './opening';
 import { createResumeSaver, type ResumeSaver } from './resume';
 import { connectedRowId, deviceOfRow } from './rows';
-import { GOOGLE_CAST_RUNGS } from './rungs';
+import { GOOGLE_CAST_RUNGS, rungBelow } from './rungs';
 import { GoogleCastState } from './state';
 import { afterReport, hear } from './status';
 
@@ -30,7 +30,7 @@ export interface GoogleCastSessionOptions {
 
 type Outcome = Promise<GoogleCastFailure | null>;
 
-const LOAD_GRACE_MS = 20_000;
+const SETTLED_MS = 20_000;
 const NOTHING_CAST: Outcome = Promise.resolve('cast.failed');
 
 async function fetchItem(client: KromaClient, id: ItemId): Promise<MediaItem | GoogleCastFailure> {
@@ -212,16 +212,18 @@ export class GoogleCastSession {
       }
       return;
     }
-    const { item, choice, rung } = casting;
+    const { item, choice } = casting;
     const atSec = this.state.position() / 1000;
-    void this.put({ item, choice, atSec, rung: rung + 1, paused: false }).then(
+    const rung = rungBelow(item, casting.rung);
+    void this.put({ item, choice, atSec, rung, paused: false }).then(
       (failure) => failure && this.onFailure(failure),
     );
   }
 
   private canStepDown(casting: Casting): boolean {
-    const fresh = this.now() - casting.loadedAt < LOAD_GRACE_MS;
-    return fresh && GOOGLE_CAST_RUNGS[casting.rung + 1] !== undefined;
+    const { item, playedAt, rung } = casting;
+    const settled = playedAt !== null && this.now() - playedAt >= SETTLED_MS;
+    return !settled && GOOGLE_CAST_RUNGS[rungBelow(item, rung)] !== undefined;
   }
 
   private finish(positionMs: number): void {
@@ -256,7 +258,7 @@ export class GoogleCastSession {
     this.state.hold({ positionMs: Math.round(intent.atSec * 1000), playing: false });
     await this.client.refreshSession().catch(() => undefined);
     const current = () => load === this.loads;
-    const loader = { bridge: this.bridge, deps: this.deps, now: this.now, current };
+    const loader = { bridge: this.bridge, deps: this.deps, current };
     const loaded = await loadDown(loader, intent).catch(() => null);
     if (!current()) {
       return null;

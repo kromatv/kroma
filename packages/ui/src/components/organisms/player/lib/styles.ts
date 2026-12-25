@@ -1,14 +1,7 @@
-// The player's injected stylesheet: one rule sizing the in-page <video> a browser
-// surface mounts inside the stage.
-
 import { webDocument } from '#ui/lib/dom/dom';
 
-// The surface element is supplied by the client, so the chrome cannot style it
-// through a prop. It fills the picture box the stage lays out, which already
-// carries the film's shape; `object-fit` is what keeps it honest for the frames
-// before the media declares one. A native surface sizes itself and never sees
-// this rule. Runtime CSS, so it never meets the legacy tier's down-level pass:
-// every property here has to work on the oldest engine a shell ships to.
+// Runtime CSS skips the legacy tier's down-level pass: every property here must work on the oldest
+// engine.
 const STAGE_SURFACE = `
 #kroma-player-stage video {
   width: 100%;

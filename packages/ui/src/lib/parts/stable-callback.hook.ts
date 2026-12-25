@@ -10,8 +10,7 @@ import { useLayoutEffect, useRef } from 'react';
  *  reading fresh values inside an effect. */
 export function useStableCallback<A extends unknown[], R>(fn: (...args: A) => R) {
   const latest = useRef(fn);
-  // Written in an effect, never during render: a ref the render phase touches
-  // is what makes the React Compiler skip the whole component.
+  // In an effect: a ref touched during render makes the React Compiler skip the component.
   useLayoutEffect(() => {
     latest.current = fn;
   });

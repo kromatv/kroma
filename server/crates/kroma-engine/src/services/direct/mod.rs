@@ -130,7 +130,7 @@ impl Direct {
     pub async fn offer(&self, settings: &Settings, asker: Asker) -> Offer {
         let now = kroma_primitives::now_ms();
         let challenge = self.challenges.issue(now);
-        if !settings.get_bool(ENABLED_KEY, true) {
+        if !settings.get_bool(ENABLED_KEY) {
             return Offer {
                 routes: self.public_route().url().into_iter().collect(),
                 same_network: is_private_client(asker.client),
@@ -162,7 +162,7 @@ impl Direct {
     /// the public IPv4 the echo last gave, and the private IPv4 and global
     /// IPv6 addresses this machine holds. Empty while the admin switch is off.
     pub fn household(&self, settings: &Settings) -> Household {
-        if !settings.get_bool(ENABLED_KEY, true) {
+        if !settings.get_bool(ENABLED_KEY) {
             return Household::default();
         }
         Household {
@@ -178,7 +178,7 @@ impl Direct {
     /// held, so [`Direct::household`] has it next time. Never asked while the
     /// admin switch is off.
     pub async fn learn_public_address(&self, settings: &Settings) {
-        if settings.get_bool(ENABLED_KEY, true) {
+        if settings.get_bool(ENABLED_KEY) {
             self.public_ip.get(kroma_primitives::now_ms()).await;
         }
     }

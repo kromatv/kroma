@@ -1,17 +1,3 @@
-// The desktop auto-updater.
-//
-// Silent by design: a 10-foot app has no update dialog and nobody is watching a
-// console, so the only two outcomes that matter are "a newer signed build is
-// running" and "nothing happened". There is no third outcome where the app tells
-// someone - which is exactly why the failure path has to be exercised. An
-// unhandled rejection here does not show a message, it takes down whatever is on
-// screen, and the two most ordinary conditions in this app's life reach it: no
-// network, and a browser dev run with no Tauri context at all.
-//
-// The order of the install is the other half. Relaunching before the download
-// has finished restarts into the OLD build, and the update then re-downloads on
-// every launch forever.
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const invoke = vi.hoisted(() =>
@@ -66,8 +52,6 @@ describe('on launch', () => {
   it('asks straight away rather than waiting for the first interval', async () => {
     startUpdater();
     await vi.advanceTimersByTimeAsync(0);
-    // Six hours is longer than most sessions of a TV app; waiting for it means
-    // most launches never update at all.
     expect(invoke).toHaveBeenCalledOnce();
   });
 
@@ -143,8 +127,6 @@ describe('when a newer build exists', () => {
     invoke.mockRejectedValue(new Error('disk full'));
     startUpdater();
     await vi.advanceTimersByTimeAsync(0);
-    // Restarting after a half-written install is how a working app becomes a
-    // broken one.
     expect(relaunch).not.toHaveBeenCalled();
   });
 });
@@ -152,9 +134,6 @@ describe('when a newer build exists', () => {
 describe('when something goes wrong', () => {
   it('survives being offline', async () => {
     invoke.mockRejectedValue(new Error('network error'));
-    // Silent by design means nothing is shown - but an unhandled rejection is
-    // not silent, it takes down what is on screen. An escaping rejection fails
-    // this test rather than being reported anywhere a user would see it.
     expect(() => startUpdater()).not.toThrow();
     await vi.advanceTimersByTimeAsync(0);
     expect(relaunch).not.toHaveBeenCalled();
@@ -173,8 +152,6 @@ describe('when something goes wrong', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(invoke).toHaveBeenCalledOnce();
 
-    // A machine that was offline at launch is usually online later; giving up
-    // means it never updates again.
     invoke.mockResolvedValue(null);
     await vi.advanceTimersByTimeAsync(CHECK_INTERVAL_MS);
     expect(invoke).toHaveBeenCalledTimes(2);
@@ -196,8 +173,6 @@ describe('while the app keeps running', () => {
   it('does not check before the interval is up', async () => {
     startUpdater();
     await vi.advanceTimersByTimeAsync(CHECK_INTERVAL_MS - 1000);
-    // A TV box is left on for days; a tighter loop is a request per minute
-    // against a release API for the entire time.
     expect(invoke).toHaveBeenCalledOnce();
   });
 });

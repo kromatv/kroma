@@ -117,14 +117,13 @@ pub fn keep_shelf(
     kinds: &[&str],
 ) -> Vec<(String, f32)> {
     let ids: Vec<String> = ranked.iter().map(|(id, _)| id.clone()).collect();
-    match ids_with_genres(pool, &ids, genres, kinds) {
-        Ok(Some(keep)) => ranked
-            .into_iter()
-            .filter(|(id, _)| keep.contains(id))
-            .collect(),
-        Ok(None) => ranked,
-        Err(_) => ranked,
-    }
+    let Ok(Some(keep)) = ids_with_genres(pool, &ids, genres, kinds) else {
+        return ranked;
+    };
+    ranked
+        .into_iter()
+        .filter(|(id, _)| keep.contains(id))
+        .collect()
 }
 
 #[cfg(test)]
@@ -195,8 +194,6 @@ mod tests {
         let p = seeded();
         with_english_genres(&p, "c1", "item", &["Horror"]);
 
-        // Nothing to guard on: the guard returns the list untouched rather than
-        // silently emptying it, and the caller decides the row is unshowable.
         let ranked = vec![("c1".to_string(), 1.0)];
         let kept = keep_shelf(&p, ranked, &[], &["item"]);
 
@@ -228,21 +225,17 @@ mod tests {
     fn genre_coherence_and_guard() {
         let p = seeded();
         let cands = vec!["c1".to_string(), "c2".to_string()];
-        // Only c1 shares Horror with the seed.
         let keep = genre_coherent_ids(&p, "seed", &cands).unwrap().unwrap();
         assert!(keep.contains("c1") && !keep.contains("c2"));
 
-        // Empty candidate list, and a seed without genres, both yield None (no guard).
         assert!(genre_coherent_ids(&p, "seed", &[]).unwrap().is_none());
         assert!(genre_coherent_ids(&p, "nogen", &cands).unwrap().is_none());
 
-        // genre_guard drops the incoherent neighbour, preserving order.
         let ranked = vec![("c1".to_string(), 0.9f32), ("c2".to_string(), 0.5f32)];
         assert_eq!(
             genre_guard(&p, "seed", ranked),
             vec![("c1".to_string(), 0.9f32)]
         );
-        // A genreless seed is a no-op (keeps everything).
         let ranked = vec![("c1".to_string(), 0.9f32), ("c2".to_string(), 0.5f32)];
         assert_eq!(genre_guard(&p, "nogen", ranked).len(), 2);
     }

@@ -1,7 +1,3 @@
-// One television in a list of screens to play on: its name, what it is doing,
-// and whether it is the one being driven. Shared by the picker and the connect
-// page, so a set reads the same wherever it is listed.
-
 import type { CastReceiver } from '@kromatv/client/cast';
 import { isGoogleCastReceiver } from '@kromatv/core';
 import { type CastRowState, castRowDetail, castRowState, useCast, useT } from '@kromatv/ui';

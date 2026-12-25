@@ -3,9 +3,8 @@ import { Box, Icon, Text } from '@kromatv/ui/kit';
 import { CLIENT_BUILD } from '#tv/shared/device/client-build';
 import { useConnection } from '#tv/shared/providers/connection';
 
-// Drawn with the KIT, not a DOM element: React Native has no `<output>` host
-// component or `position: fixed`, which would red-box the native TV clients.
-// The warning sign is a glyph, not "⚠", which tvOS renders as emoji.
+// Drawn with the kit: React Native has no `<output>` and no `position: fixed`. The warning sign is
+// a glyph, as tvOS draws "⚠" as an emoji.
 
 export function CompatBanner() {
   const { compat, serverVersion } = useConnection();

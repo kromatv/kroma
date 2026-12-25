@@ -3,8 +3,6 @@ import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
 import { BASE_RAMP, type RadiusToken, radius, space, typeSpec } from '#ui/core/tokens';
 
-// The specimen every step is set in: a real phrase rather than a pangram, so the
-// steps are compared on the letters the product actually draws.
 const SPECIMEN = 'Direct play';
 
 const NAME_COLUMN = 96;

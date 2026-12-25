@@ -22,9 +22,6 @@ afterEach(cleanup);
 
 const LABELS = ['Back', 'First', 'Second'];
 
-// Which control the navigator rests on. On the browser targets a control paints
-// its own focus: the amber ring is a box-shadow, and the Back button - which
-// wears no ring, so it can float over artwork - answers with its focus scale.
 const lit = (): string[] => LABELS.filter((label) => wearsRing(screen.queryByLabelText(label)));
 
 function press(key: string) {
@@ -33,9 +30,6 @@ function press(key: string) {
   });
 }
 
-// The button hides itself at the root of the stack, and a node joins the
-// navigator in the order it MOUNTS - so the screen must not exist before the
-// stack it is on.
 function Deep({ children }: Readonly<{ children: ReactNode }>) {
   const nav = useNav();
   useEffect(() => {
@@ -64,7 +58,6 @@ function mount() {
 describe('AuthScreen', () => {
   it('puts Back one Up press above the content, not below all of it', () => {
     mount();
-    // The way out is not where the screen opens: that is `autoFocus`'s.
     expect(lit()).toEqual(['First']);
 
     press('ArrowUp');
@@ -73,8 +66,6 @@ describe('AuthScreen', () => {
     expect(lit()).toEqual(['First']);
     press('ArrowDown');
     expect(lit()).toEqual(['Second']);
-    // The bottom of the screen is the bottom: Down no longer falls off the last
-    // row onto a button drawn at the top.
     press('ArrowDown');
     expect(lit()).toEqual(['Second']);
   });

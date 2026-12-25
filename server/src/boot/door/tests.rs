@@ -51,7 +51,7 @@ async fn the_listener_comes_and_goes_with_the_setting_and_a_module_sees_it() {
 fn a_server_opens_no_way_in_until_somebody_asks_for_one() {
     let t = test_app();
 
-    let asked = t.state.settings.get_bool(FROM_OUTSIDE_KEY, true);
+    let asked = t.state.settings.get_bool(FROM_OUTSIDE_KEY);
 
     assert!(!asked);
     assert_eq!(wanted(&t.state), None);

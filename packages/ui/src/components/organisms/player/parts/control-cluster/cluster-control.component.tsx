@@ -78,8 +78,6 @@ function VolumePill(row: Readonly<ControlClusterProps>) {
   );
 }
 
-// What the pill collapses to on a row too narrow for its rail: the level is
-// still set from the keyboard and the remote.
 function MuteKey(row: Readonly<ControlClusterProps>) {
   const { muted, volume, metrics, onActivate, onFocus, onBlur } = row;
   const t = useT();

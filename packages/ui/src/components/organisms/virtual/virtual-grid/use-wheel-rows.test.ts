@@ -25,8 +25,6 @@ function gridRows(focusedRow = 0) {
 
 const viewport = { current: null } as RefObject<View | null>;
 
-// Not wrapped in act(): the hook writes from the handler, and the assertions
-// read the ref-driven maths through the returned fraction after a render.
 function wheel(delta: number) {
   if (!pan) {
     throw new Error('the hook never registered a wheel handler');
@@ -94,7 +92,6 @@ describe('useWheelScroll', () => {
     const { result, rerender } = renderHook(() => useWheelScroll(viewport, rows, 3, 1, PITCH));
     wheel(PITCH * 100);
     rerender();
-    // The header occupies list row 0, so the last content row is index 4.
     expect(result.current).toBe(4);
   });
 
@@ -102,7 +99,6 @@ describe('useWheelScroll', () => {
     const { rows, focus } = gridRows();
     renderHook(() => useWheelScroll(viewport, rows, 9, 0, PITCH));
 
-    // Under half a row: nearest is still 0, so nothing to re-focus.
     wheel(PITCH * 0.4);
     expect(focus).not.toHaveBeenCalled();
 
@@ -129,7 +125,6 @@ describe('useWheelScroll', () => {
 
     vi.advanceTimersByTime(SNAP_AFTER_MS);
     rerender();
-    // null re-enables the row transition, and that glide is the snap.
     expect(result.current).toBeNull();
     expect(focus).toHaveBeenLastCalledWith(1);
   });
@@ -140,7 +135,6 @@ describe('useWheelScroll', () => {
 
     wheel(PITCH);
     vi.advanceTimersByTime(SNAP_AFTER_MS - 20);
-    // An inertia tail's sparse events must not each trigger their own snap.
     wheel(PITCH);
     vi.advanceTimersByTime(SNAP_AFTER_MS - 20);
     rerender();
@@ -155,7 +149,6 @@ describe('useWheelScroll', () => {
     const { rows, focus } = gridRows();
     renderHook(() => useWheelScroll(viewport, rows, 9, 0, PITCH));
 
-    // 2.6 rows: nearest is 3, not the last row crossed.
     wheel(PITCH * 2.6);
     vi.advanceTimersByTime(SNAP_AFTER_MS);
     expect(focus).toHaveBeenLastCalledWith(3);

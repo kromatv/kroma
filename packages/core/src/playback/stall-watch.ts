@@ -94,7 +94,7 @@ class PlayheadLadder implements StallWatch {
 
   private held(nowMs: number): StallVerdict {
     this.advances = 0;
-    // A stall persists between rungs: only movement ends it.
+    // Only movement ends a stall.
     if (nowMs - this.since < STALL_MS) {
       return { step: null, stalled: this.stuck };
     }

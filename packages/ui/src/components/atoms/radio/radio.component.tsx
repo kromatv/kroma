@@ -15,8 +15,6 @@ const radioVariants = sv({
       bg: 'tint/6',
       ':disabled': { opacity: 0.5 },
     },
-    // The dot is a layer rather than a glyph: a circle inside a circle stays
-    // concentric at any size, where a check mark has to be optically nudged.
     dot: { radius: 'circle', bg: 'accentInk' },
   },
   variants: {

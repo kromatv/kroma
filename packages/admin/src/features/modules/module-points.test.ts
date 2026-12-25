@@ -61,8 +61,6 @@ describe('pointGraph', () => {
     expect(first(graph).answers).toEqual([{ moduleId: 'indexer', name: 'indexer', live: true }]);
   });
 
-  // A point shows even with its definer absent: something here answers or calls
-  // it, and an operator looking at the graph needs to see that.
   it('names the definer and its major when the defining module is installed', () => {
     const graph = pointGraph([
       mod({ id: 'tv.kroma.torrents', definesPoints: [{ name: 'download-client', version: 2 }] }),

@@ -1,16 +1,6 @@
-// Grow a rendered count toward a total as the user approaches the end of a
-// scroller, so a 1000-item library never mounts all at once.
-//
-// Deliberately NOT virtualisation. A FlatList unmounts off-screen rows, and the
-// web spatial navigator can only find focusables that are mounted: virtualising
-// a browse grid would make the D-pad stop dead at the edge of the viewport. This
-// keeps every tile that has been reached in the tree and simply defers the rest.
-//
-// The trigger is the FOCUS reaching the end rather than a scroll position. The
-// scroller is driven by the spatial navigator now, and the navigator scrolls
-// because focus moved - so focus is the earlier, and the only reliable, signal.
-// A scroll offset would also miss the case a remote makes constant: several fast
-// presses that outrun the scroll animation.
+// Not virtual on purpose: the navigator only finds what is mounted, and the D-pad would stop at
+// the edge of the screen. Grows when the focus nears the end, as fast presses outrun a scroll
+// offset.
 
 import { startTransition, useState } from 'react';
 
@@ -24,16 +14,13 @@ interface GrowingCount {
   grow: () => void;
 }
 
-/** How close to the end of the rendered chunk starts the next one, as a share of
- * the chunk. A tenth of a chunk is too late on a grid and a whole chunk is the
- * whole list on a rail, so it scales with the chunk: a 120-item grid looks ahead
- * 30, a rail of 8 looks ahead 2. */
+/** How early the next chunk starts, as a share of the chunk: a grid of 120 looks ahead 30, a rail
+ * of 8 looks ahead 2. */
 const LOOKAHEAD = 0.25;
 
 function useGrowingCount(total: number, step: number): GrowingCount {
   const [count, setCount] = useState(() => Math.min(step, total));
 
-  // A new list (a different genre, a new search) restarts from the first chunk.
   const [seen, setSeen] = useState({ total, step });
   if (seen.total !== total || seen.step !== step) {
     setSeen({ total, step });

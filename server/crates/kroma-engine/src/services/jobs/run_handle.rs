@@ -26,11 +26,11 @@ impl RunHandle {
         Self {
             run_id,
             key,
-            cancel: AtomicBool::new(false),
-            interrupted: AtomicBool::new(false),
-            done: AtomicI64::new(0),
-            total: AtomicI64::new(0),
-            last_flush_ms: AtomicI64::new(0),
+            cancel: AtomicBool::default(),
+            interrupted: AtomicBool::default(),
+            done: AtomicI64::default(),
+            total: AtomicI64::default(),
+            last_flush_ms: AtomicI64::default(),
             journal: Journal::new(now_ms()),
         }
     }

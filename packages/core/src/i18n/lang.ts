@@ -1,6 +1,3 @@
-// Language codes, normalized once for the whole app: the matcher, the option
-// list, and the two track pickers every client shares.
-
 import { LANG_ALIAS, type LangCode, PREF_LANGS } from './lang-table';
 
 export { type LangCode, PREF_LANGS } from './lang-table';

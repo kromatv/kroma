@@ -1,7 +1,3 @@
-// Where an anchored panel goes and how its trigger is wired to it: the
-// placement that follows the trigger, and who holds the focus for the panel's
-// lifetime. The roving highlight is ./anchored-keys.
-
 import { type RefObject, useEffect, useLayoutEffect, useState } from 'react';
 import { Dimensions } from 'react-native';
 import { style } from '#ui/core';
@@ -17,10 +13,8 @@ import { webWindow } from '#ui/lib/dom/dom';
 import { OVERLAY_Z } from '#ui/lib/overlay/overlay-z';
 import { WEB } from '#ui/lib/platform';
 
-// React Native has no `position: fixed` and its absolute is the closest it has;
-// the browser targets need `fixed`, since the panel is placed in viewport
-// coordinates and has to ride them. The cast is because React Native's types
-// stop at `absolute`.
+// The browser needs `fixed`, as the panel is placed in the viewport's coordinates, and React
+// Native's types stop at `absolute`.
 const OVERLAY = (WEB ? 'fixed' : 'absolute') as 'absolute';
 
 export const PANEL_BACKDROP = style({

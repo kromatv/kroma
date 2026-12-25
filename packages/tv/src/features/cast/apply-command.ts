@@ -1,6 +1,4 @@
-// One cast order, executed on this TV. Orders reach the running player
-// through the cast bridge rather than props, so one arriving while the TV
-// sits on its home screen is a no-op instead of a crash.
+// Through the cast bridge, not props: an order that arrives on the home screen does nothing.
 
 import type { KromaClient } from '@kromatv/client';
 import type { UserId } from '@kromatv/client/accounts';
@@ -40,9 +38,7 @@ function resume(controller: Controller): void {
   }
 }
 
-// The title is already on screen: the engine is kept, since remounting it
-// blacks the screen for a second. A position that was asked for is seeked to;
-// a film that ran to its end starts again because the engine's `play` does that.
+// The engine stays, as mounting it again blacks the screen for a second.
 function carryOn(controller: Controller, startMs: number): void {
   if (startMs > 0) {
     controller.seekTo(startMs / 1000);
@@ -86,7 +82,7 @@ async function skipNext(deps: CastDeps, target: Target): Promise<void> {
     return;
   }
   const next = await deps.client.playback.nextEpisode(target.item.id).catch(() => null);
-  // swap, not push: what is behind the player stays behind it.
+  // swap, not push: what is behind the player stays there.
   if (next) {
     deps.nav.swap('player', { item: next });
   }

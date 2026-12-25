@@ -1,11 +1,3 @@
-// The on-device performance recorder.
-//
-// Its whole point is that a television is not a laptop, so the numbers have to
-// come from the device - which means the numbers themselves are the product,
-// and a recorder that quietly reports the wrong thing is worse than none. What
-// is pinned here is the arithmetic: the WORST frame (the stutter an eye sees,
-// which an average hides), the jank count, and press-to-focus.
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHART_FRAMES, createPerfSampler } from './perf';
 
@@ -20,7 +12,6 @@ const {
   stopPerf,
 } = createPerfSampler();
 
-/** Drives rAF by hand so a "frame" is whatever timestamp the test says. */
 function frameClock() {
   let cb: ((now: number) => void) | null = null;
   vi.stubGlobal('requestAnimationFrame', (fn: (now: number) => void) => {
@@ -29,7 +20,6 @@ function frameClock() {
   });
   vi.stubGlobal('cancelAnimationFrame', vi.fn());
   return {
-    /** Paint frames at these absolute timestamps, in order. */
     paint(...at: number[]) {
       for (const t of at) {
         const next = cb;
@@ -40,7 +30,6 @@ function frameClock() {
   };
 }
 
-/** performance.now(), under the test's control. */
 function clock(start = 1_000) {
   let t = start;
   vi.stubGlobal('performance', { now: () => t });
@@ -93,8 +82,7 @@ describe('perfReport', () => {
     expect(perfReport()).toMatchObject({ fps: 0, worstFrame: 0, frameCount: 0, responseCount: 0 });
   });
 
-  // The first painted frame has no predecessor, so it contributes no gap: three
-  // paints describe two intervals.
+  // Three paints make two gaps.
   it('measures the gaps between frames, not the frames', () => {
     const frames = frameClock();
     startPerf();
@@ -105,7 +93,6 @@ describe('perfReport', () => {
   it('reports the worst frame, which an average would hide', () => {
     const frames = frameClock();
     startPerf();
-    // Nineteen good frames and one 200ms stall: the mean stays near 60fps.
     const times = [100];
     for (let i = 1; i <= 19; i++) {
       times.push(100 + i * 16);
@@ -163,8 +150,6 @@ describe('press-to-focus', () => {
     expect(perfReport()).toMatchObject({ responseCount: 1, responseP50: 120 });
   });
 
-  // Only the FIRST focus after a press is the viewer's wait; everything else
-  // the render moves afterwards is not something anybody waited for.
   it('counts only the first focus after each press', () => {
     frameClock();
     const time = clock();
@@ -209,8 +194,6 @@ describe('press-to-focus', () => {
   });
 });
 
-// A remote bug is a bug about WHICH element took the focus, and a television
-// has no inspector to ask - so the HUD prints where the ring landed.
 describe('the focused grid cell', () => {
   it('reads as a dash until a grid has moved the focus', () => {
     expect(perfReport().gridCell).toBe('-');
@@ -221,8 +204,6 @@ describe('the focused grid cell', () => {
     expect(perfReport().gridCell).toBe('2,7');
   });
 
-  // `resetPerf` starts a fresh measurement, and where the focus WAS is not a
-  // reading about the run that starts now.
   it('is forgotten by a reset, like everything else', () => {
     markGridFocus(1, 1);
     resetPerf();

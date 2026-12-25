@@ -17,8 +17,7 @@ const NOTHING: ContinueItem[] = [];
 
 const continueWatching = (client: KromaClient) => client.playback.continueWatching();
 
-// Pushing the same list twice races the native launcher sync into duplicate
-// rows, so guard on the serialized payload.
+// The same list twice races the launcher's sync into duplicate rows.
 function useWatchNextRow(items: ContinueItem[], client: KromaClient | null): void {
   const launcher = useLauncherBackend();
   const last = useRef<{ backend: LauncherBackend; json: string } | null>(null);

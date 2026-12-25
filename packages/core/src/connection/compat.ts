@@ -1,6 +1,5 @@
-// Version compatibility between an app and its server, read from both sides:
-// each build carries the oldest server it works with, and a server states the
-// oldest app it serves. Anything unknown counts as compatible.
+// Each build carries the oldest server it works with, and a server the oldest app it serves. What
+// is unknown counts as compatible.
 
 const parts = (v: string): number[] =>
   (v.split(/[-+]/)[0] ?? '')

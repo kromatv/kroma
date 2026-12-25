@@ -14,11 +14,7 @@ import type { TitleView } from '#web/shared/lib/catalog/title-view';
 
 const PHONE_OVERVIEW_LINES = 4;
 
-// The text column is an element rather than a <Box>, and a flex column at
-// that: a plain block leaves react-native-web's <Text> at its own `display:
-// inline`, and three of them in a row then run together as one paragraph with
-// their margins dropped, which is what put the director, the tagline and the
-// overview on the same line.
+// react-native-web's <Text> is `display: inline` in a plain block, so its paragraphs run together.
 const s = styles({
   text: {
     display: 'flex',

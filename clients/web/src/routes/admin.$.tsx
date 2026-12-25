@@ -1,9 +1,3 @@
-// Mount point for admin module pages: /admin/<path> resolves to the enabled
-// module route registered under that path, rendered inside the admin shell
-// (AdminLayout + the admin permission gate from admin.tsx). This catch-all
-// sits below every concrete /admin/* route, so only an unmatched path reaches
-// it.
-
 import { ModuleRouteOutlet } from '@kromatv/module-sdk';
 import { createFileRoute } from '@tanstack/react-router';
 import { Fragment } from 'react';

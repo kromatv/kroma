@@ -61,8 +61,6 @@ fn parse_mode_variants() {
     assert_eq!(StreamMode::parse("bogus"), None);
 }
 
-// A redirect drops the query, so re-resolving the mode it names must be a
-// no-op or the master would bounce forever.
 #[test]
 fn the_redirect_target_resolves_to_itself() {
     let asked = mode(VideoMode::Copy, AudioMode::Copy);

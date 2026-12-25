@@ -37,9 +37,7 @@ interface RowProps {
   onChange: (key: string, v: unknown) => void;
 }
 
-// Memoised: `applySetting` rebuilds every group and every row array on each
-// edit, so without this boundary one keystroke re-rendered every row on the
-// page rather than the one that changed.
+// `applySetting` makes every row again on each edit: without this one keystroke renders them all.
 export const Row = memo(function Row({ row, refusal, onChange }: Readonly<RowProps>) {
   const compact = useBreakpoint() === 'base';
   const change = (v: unknown) => onChange(row.key, v);

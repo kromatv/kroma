@@ -1,5 +1,3 @@
-// Ranked subsequence matching: what a filter box does to a long list of slugs.
-
 const SEPARATORS = new Set(['-', '_', ' ', '.', '/']);
 
 const MATCH = 16;
@@ -47,14 +45,12 @@ function holdsInOrder(text: string, needle: string): boolean {
 
 const faceAt = (text: string, at: number): number => MATCH + (startsWord(text, at) ? BOUNDARY : 0);
 
-// The first letter has nothing behind it, so its only pull is towards the start.
 function openRow(text: string, char: string, row: number[]): void {
   for (let at = 0; at < row.length; at += 1) {
     row[at] = text[at] === char ? faceAt(text, at) - LEAD * at : NONE;
   }
 }
 
-// Every later letter either carries on the run behind it or pays for the gap.
 function nextRow(text: string, char: string, prev: readonly number[], row: number[]): void {
   let gapped = NONE;
   for (let at = 0; at < row.length; at += 1) {

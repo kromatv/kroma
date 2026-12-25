@@ -1,8 +1,6 @@
 import { spawnSync } from 'node:child_process';
 
 interface RunOptions {
-  /** Return what the command managed to print instead of throwing on a non-zero
-   * exit. For the probes whose failure IS the answer (is this app installed?). */
   allowFailure?: boolean;
 }
 

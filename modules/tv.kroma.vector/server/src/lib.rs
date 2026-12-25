@@ -72,8 +72,6 @@ pub fn default_embedder() -> Arc<dyn Embedder> {
 
 const LEXICAL_DIMENSIONS: usize = 256;
 
-// L2-normalize in place; a no-op for the zero vector. Shared by both backends
-// (a private parent item, visible to the `lexical`/`candle` submodules).
 fn l2_normalize(v: &mut [f32]) {
     let norm = v.iter().map(|x| x * x).sum::<f32>().sqrt();
     if norm > 0.0 {

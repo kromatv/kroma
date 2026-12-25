@@ -66,12 +66,8 @@ pub fn routes() -> Router<SharedState> {
         .route("/sessions/{id}/stop", post(terminate_session))
         .route("/metrics", get(metrics))
         .merge(noun_routes());
-    // Installed modules with admin routes: `/api/admin/m/<id>/*` is
-    // reverse-proxied to that module. The mount is the module's id, so
-    // it needs no declaration and two modules cannot claim the same path.
-    // Explicit wildcard routes rather than a `.fallback`: axum 0.8's `nest`
-    // drops the nested router's fallback, and its matchit allows a param route
-    // to overlap the static ones above (statics win), which 0.7 forbade.
+    // Wildcard routes, because axum 0.8's `nest` drops the nested router's fallback. The mount is
+    // the module's id, so two modules cannot claim one path.
     router
         .route("/m/{id}", axum::routing::any(admin_module_proxy))
         .route("/m/{id}/{*rest}", axum::routing::any(admin_module_proxy))
@@ -121,11 +117,8 @@ pub(crate) fn noun<const N: usize>(
     )
 }
 
-// Reverse-proxy `/api/admin/m/<id>/*` to module `<id>`; 404 when no
-// such module is running. The module sees the path below its own mount, so it
-// serves the same routes whether or not the core still proxies to it. The
-// module gates the specific capability itself; the floor is applied here so an
-// unauthenticated caller never reaches one that forgot to.
+// 404 when no such module runs. It sees the path below its own mount, and gates its own
+// capability; the floor is here for one that forgets to.
 async fn admin_module_proxy(
     Extension(sup): Extension<Arc<Supervisor>>,
     _: AnyAdmin,

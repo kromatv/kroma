@@ -102,7 +102,6 @@ fn refresh_pass_skips_all_terminal_and_settled_requests() {
 
 #[test]
 fn a_refresh_pass_survives_a_request_it_cannot_refresh() {
-    // No TMDB key, so every refresh_one fails at the first step.
     let host = host_without_tmdb();
     insert_req(&host, "r1", RequestKind::Movie, 42, RequestStatus::Approved);
     insert_req(&host, "r2", RequestKind::Movie, 43, RequestStatus::Approved);

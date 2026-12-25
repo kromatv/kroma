@@ -5,8 +5,7 @@ import type { Translate } from '@kromatv/i18n';
 import type { SplashCover } from '@kromatv/ui/kit';
 import type { Connection } from '#tv/shared/providers/connection';
 
-// Wide enough to stay sharp on a 1080p panel under the veil, and the widest
-// rendition the server makes. The kit's own home backdrop asks for the same.
+// Sharp on a 1080p panel under the veil, and the widest the server makes.
 const SPLASH_W = 960;
 
 export type KnownServers = Pick<Connection, 'activeServerUrl' | 'servers' | 'discovered'>;

@@ -1,17 +1,9 @@
-// What the pointer looks like over a control, on the browser targets.
-//
-// A browser gives a bare <button> no cursor of its own and react-native-web
-// only paints one on the pressables it builds itself, so without these the kit
-// draws the page's arrow over everything and the pointer changes shape only
-// where something happens to state one. React Native's own `CursorValue` knows
-// `auto` and `pointer` and nothing else, so both are stated as plain style.
+// A browser gives a <button> no cursor, and React Native's `CursorValue` knows `auto` and
+// `pointer` only, so both are plain style.
 
 import type { ViewStyle } from 'react-native';
 import { style } from '#ui/core';
 import { motion } from '#ui/core/tokens';
-
-// Declared, not written as plain objects: a plain object is a style nothing
-// registered, which the browser paints inline on every control wearing it.
 
 /** A control the pointer can press. */
 export const HAND: ViewStyle = style({ cursor: 'pointer' });

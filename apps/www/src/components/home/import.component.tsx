@@ -7,10 +7,8 @@ import { m } from '#site/paraglide/messages';
 const WIDE = 300;
 const MIDDLE = 150;
 
-/** How large the light of a comet is, in the units of the drawing. */
 const LIGHT = 14;
 
-/** Where each of them leaves, and how far it leans on its way to the middle, in degrees. */
 const WAYS = [
   { from: 50, lean: -66, path: 'M50 0C50 70 150 40 150 120' },
   { from: MIDDLE, lean: 0, path: 'M150 0V120' },

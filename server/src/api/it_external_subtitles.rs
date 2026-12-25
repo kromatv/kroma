@@ -11,8 +11,7 @@ use crate::api::test_support::{
     media_ticket_for, seed_playable_item, test_app, text, TestApp, FILM,
 };
 
-// A French subtitle saved by a Windows editor: `\xE9` is é in Windows-1252 and
-// not valid UTF-8, so a reader that assumes UTF-8 loses the accent.
+// `\xE9` is é in Windows-1252, and not valid UTF-8.
 const CP1252_SRT: &[u8] = b"1\n00:00:01,000 --> 00:00:04,000\nIl \xE9tait d\xE9j\xE0 l\xE0\n\n2\n00:00:05,000 --> 00:00:08,000\nNa\xEFvement\n";
 
 fn beside(t: &TestApp, name: &str, body: &[u8]) {

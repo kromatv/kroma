@@ -14,8 +14,6 @@ use serde_json::Value;
 #[tokio::test]
 async fn people_lookup_accepts_a_library_scope() {
     let t = test_app();
-    // Demo carries no cast, so this is an empty-but-200 envelope; it exercises the
-    // library-scoped query path.
     let (status, body): (StatusCode, Value) =
         t.owner().get("/api/people?name=Nobody&library=ghost").await;
     assert_eq!(status, StatusCode::OK);
@@ -26,7 +24,6 @@ async fn people_lookup_accepts_a_library_scope() {
 #[tokio::test]
 async fn people_lookup_with_a_blank_name_is_an_empty_envelope() {
     let t = test_app();
-    // No `name` -> short-circuits to an empty result set before any query.
     let (status, body): (StatusCode, Value) = t.owner().get("/api/people").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["name"], json!(""));
@@ -36,9 +33,6 @@ async fn people_lookup_with_a_blank_name_is_an_empty_envelope() {
 #[tokio::test]
 async fn people_lookup_merges_movie_and_show_credits() {
     let t = test_app();
-    // Inject a shared cast credit onto one movie + one show (the demo blob is
-    // otherwise empty), so the person query returns both and `collect` merges +
-    // sorts them into one hit list.
     let movie = demo_item_id("The Matrix");
     let show = demo_show_id("The Office");
     let cast = r#"{"tmdbId":1,"tmdbUrl":"","genres":[],"cast":[{"name":"Ada Lovelace"}]}"#;
@@ -127,8 +121,6 @@ async fn person_details_are_a_soft_miss_without_a_provider() {
         .owner()
         .get("/api/people/details?name=Ada%20Lovelace")
         .await;
-    // A biography nobody can fetch is not an error: the page still has a
-    // filmography to render, so the envelope comes back with a null person.
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["name"], json!("Ada Lovelace"));
     assert_eq!(body["person"], Value::Null);

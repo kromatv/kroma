@@ -1,7 +1,3 @@
-// Where positions the server has not taken yet wait out a flight, a tunnel or a
-// force-quit: one JSON file beside the download index, read and written whole
-// because the queue holds one entry per title in progress, not a log.
-
 import type { PendingProgress, PendingProgressStore } from '@kromatv/core';
 import * as FileSystem from 'expo-file-system/legacy';
 

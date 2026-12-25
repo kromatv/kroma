@@ -1,9 +1,4 @@
-// The <Box> prop-bag cache.
-//
-// The shorthand vocabulary itself lives in the engine (`#ui/core/shorthands`);
-// what stays here is the one thing only <Box> needs - turning a per-instance
-// prop bag into a style shared BY IDENTITY with every other box asking for the
-// same thing.
+// Turns a prop bag into a style shared by identity between every box that asks for the same thing.
 
 import { StyleSheet, type ViewStyle } from 'react-native';
 import { breakpointIndex } from '#ui/core/breakpoint';
