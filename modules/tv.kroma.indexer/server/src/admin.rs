@@ -154,7 +154,7 @@ pub fn build_builtin_session(
     let def = definition_store(host).load(def_id)?;
     let settings: HashMap<String, String> = serde_json::from_str(&row.settings).unwrap_or_default();
     let cfg = IndexerConfig {
-        base_url: row.url.clone(),
+        base_url: def.site(&row.url),
         settings,
     };
     let flaresolverr = flaresolverr_url(host, proxy.is_some());

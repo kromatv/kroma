@@ -193,6 +193,24 @@ fn a_builtin_search_runs_the_definition_and_hands_back_the_rows_it_parsed() {
 
 #[test]
 #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
+fn an_indexer_saved_with_an_old_address_searches_the_current_one() {
+    let pool = db_pool();
+    let host = DbHost::with_store(pool.clone());
+    let current = serve(
+        br#"<table><tr class="r"><td class="title">The.Matrix.1999.1080p</td></tr></table>"#,
+        "text/html",
+    );
+    let moved = format!("{SEARCH_DEF}links: [{current}]\nlegacylinks: [http://127.0.0.1:1/]\n");
+    install_definition(&host, "moved-def", &moved);
+    let row = builtin_row("builtin-moved", "moved-def", "http://127.0.0.1:1".into());
+
+    let outcome = search::run(&host, &row, &port_query(), &[2000]).unwrap();
+
+    assert_eq!(outcome.releases.len(), 1, "{:?}", outcome.errors);
+}
+
+#[test]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_details_page_that_only_carries_a_magnet_resolves_to_that_magnet() {
     let pool = db_pool();
     let host = DbHost::with_store(pool.clone());
