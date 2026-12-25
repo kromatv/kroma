@@ -67,6 +67,7 @@ describe('where a console page says its name', () => {
     ['stack', undefined, 'bar'],
     ['stack', 'page', 'page'],
     ['split', undefined, 'page'],
+    ['split', 'bar', 'bar'],
   ] as const)('laid out as a %s, asked for %s: in the %s', (layout, asked, place) => {
     render(page(layout, asked));
 
