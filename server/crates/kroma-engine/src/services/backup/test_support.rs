@@ -9,7 +9,7 @@ use crate::services::subtitles::downloaded_dir;
 pub(super) fn fresh(tag: &str) -> (Pool, TempDir) {
     let data = kroma_testing::temp_dir(&format!("bksvc-{tag}"));
     std::fs::create_dir_all(images_dir(data.path())).unwrap();
-    let pool = crate::db::init(&data.path().join("kroma.db")).unwrap();
+    let pool = crate::db::testing::empty_at(&data.path().join("kroma.db"));
     (pool, data)
 }
 

@@ -72,7 +72,7 @@ fn build_state_serving(
     adjust: impl FnOnce(&mut Config),
 ) -> SharedState {
     let scratch = kroma_testing::temp_dir("engine-test");
-    let db = db::init(&scratch.path().join("kroma.db")).expect("init db");
+    let db = db::testing::empty_at(&scratch.path().join("kroma.db"));
     let mut config = test_config(scratch.path().to_path_buf());
     config.tmdb_api_key = tmdb_api_key.map(str::to_string);
     adjust(&mut config);

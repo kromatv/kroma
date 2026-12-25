@@ -3,6 +3,7 @@
 
 use std::path::Path;
 use std::process::Stdio;
+use std::sync::OnceLock;
 
 use tokio::process::{Child, Command};
 
@@ -53,12 +54,16 @@ pub(super) fn ffmpeg_output(args: &[&str]) -> Vec<u8> {
 }
 
 /// `-readrate_initial_burst` only exists from ffmpeg 6.1; older builds get a
-/// plain `-readrate` and a slightly slower first segment.
+/// plain `-readrate` and a slightly slower first segment. ffmpeg is asked once
+/// per process.
 pub fn detect_burst() -> bool {
-    contains(
-        &ffmpeg_output(&["-hide_banner", "-h", "full"]),
-        b"readrate_initial_burst",
-    )
+    static LISTED: OnceLock<bool> = OnceLock::new();
+    *LISTED.get_or_init(|| {
+        contains(
+            &ffmpeg_output(&["-hide_banner", "-h", "full"]),
+            b"readrate_initial_burst",
+        )
+    })
 }
 
 /// One remux of `input`: the stream wanted out of it, from `start_secs`, and

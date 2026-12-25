@@ -105,7 +105,7 @@ mod tests {
             data_dir: dir.path().to_path_buf(),
             ..Config::default()
         };
-        let db = kroma_db::init(&config.db_path()).unwrap();
+        let db = kroma_db::testing::empty_at(&config.db_path());
         let settings = Settings::load(&db);
         let (state, supervisor) = assembled(Parts {
             config,
