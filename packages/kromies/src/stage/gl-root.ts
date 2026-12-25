@@ -87,7 +87,10 @@ function rendererOn(
 /** Resolves once OpenGL has done all it was asked. Any answer of its own would hold the app until
  *  then, and as long as the app is in the background: only a snapshot does not. */
 async function drawn(gl: ExpoWebGLRenderingContext): Promise<void> {
+  const lab: any = globalThis;
+  const from = performance.now();
   const { localUri } = await GLView.takeSnapshotAsync(gl, { rect: CORNER });
+  lab.__lab?.('drawn', { after: Math.round(performance.now() - from) });
   new File(localUri).delete();
 }
 
@@ -119,11 +122,17 @@ export function openRoot(gl: ExpoWebGLRenderingContext): GlRoot {
     },
     open: async () => {
       const { gl: renderer, scene, camera } = store.getState();
+      const lab: any = globalThis;
+      const from = performance.now();
       renderer.compile(scene, camera);
+      lab.__lab?.('compile asked', { ms: Math.round(performance.now() - from) });
       gl.endFrameEXP();
       await drawn(gl);
+      const first = performance.now();
       draw(0);
+      lab.__lab?.('first frame asked', { ms: Math.round(performance.now() - first) });
       await drawn(gl);
+      lab.__lab?.('open', {});
     },
     play: (giveUp) => play({ draw, drawn: () => drawn(gl), giveUp }),
     close: () => root.unmount(),

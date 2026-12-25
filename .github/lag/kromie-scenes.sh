@@ -19,27 +19,21 @@ xcrun simctl install "$DEVICE" /tmp/kromie-app/KROMA.app
 run() {
   local folder="$OUT/$1"
   mkdir -p "$folder"
-  LAG_DEVICE="$DEVICE" LAG_OUT="$folder" bun .github/lag/stub.ts > "$folder/stub.log" 2>&1 &
+  LAG_PATIENT="$2" LAG_DEVICE="$DEVICE" LAG_OUT="$folder" bun .github/lag/stub.ts > "$folder/stub.log" 2>&1 &
   local stub=$!
   sleep 1
   xcrun simctl launch "$DEVICE" tv.kroma.app
-  xcrun simctl io "$DEVICE" recordVideo --codec h264 --force "$folder/film.mp4" > /dev/null 2>&1 &
-  local film=$!
   local waited=0
-  while [ ! -f "$folder/done.jsonl" ] && [ "$waited" -lt 90 ]; do
+  while [ ! -f "$folder/done.jsonl" ] && [ "$waited" -lt "$3" ]; do
     sleep 5
     waited=$((waited + 5))
-    ps -A -o pid,rss,%cpu,comm | grep "KROMA.app/KROMA" | grep -v grep | sed "s/^/$waited s /" >> "$folder/process.txt"
+    ps -A -o pid,rss,%cpu,comm | grep "KROMA.app/KROMA" | grep -v grep | sed "s/^/$waited s /" | cut -c1-40 >> "$folder/process.txt"
+    [ $((waited % 10)) = 0 ] && xcrun simctl io "$DEVICE" screenshot "$folder/t-$waited.png" > /dev/null 2>&1
   done
-  kill -INT "$film"
-  sleep 6
-  kill -9 "$film" 2>/dev/null
   xcrun simctl terminate "$DEVICE" tv.kroma.app
   kill "$stub"
 }
-run first
-run again
-xcrun simctl spawn "$DEVICE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
-run less-motion
+run patient 1 170
+run normal 0 90
 xcrun simctl spawn "$DEVICE" log show --last 6m --predicate 'process == "KROMA"' --style compact 2>/dev/null \
   | grep -iE "error|exception|fatal|EXGL|expo-gl" | tail -60 > "$OUT/log.txt"

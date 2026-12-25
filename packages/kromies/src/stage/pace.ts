@@ -1,5 +1,6 @@
 /** Frames that may wait to be drawn. A phone with more of them falls behind. */
-const MOST_WAITING = 15;
+const lab: any = globalThis;
+const PATIENT_WAITING = 1;
 
 /** Frames between two questions. */
 const BETWEEN = 120;
@@ -25,12 +26,18 @@ interface Show {
  *  with no end, so a phone that is too slow would show each frame later than the one before it, and
  *  hang. Here it draws half as many, and then none. */
 export function play({ draw, drawn, giveUp }: Show): () => void {
+  const MOST_WAITING = lab.__patient ? PATIENT_WAITING : 15;
   let [frame, last, step] = [0, 0, WHOLE];
   let [asked, waiting] = [false, BETWEEN - 1];
 
   const answer = () => {
     const late = waiting >= MOST_WAITING;
     [asked, waiting] = [false, late ? BETWEEN - 1 : 0];
+    lab.__lab?.('answer', { late, step });
+    if (lab.__patient) {
+      waiting = BETWEEN - 1;
+      return;
+    }
     if (late && step === HALF) {
       giveUp(new Error('this phone is too slow to draw it'));
     }

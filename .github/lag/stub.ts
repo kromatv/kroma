@@ -42,7 +42,7 @@ function picture(url: URL): Response {
 async function lab(url: URL, request: Request): Promise<Response> {
   const [, , verb, name] = url.pathname.split('/');
   if (verb === 'plan') {
-    return json(JSON.stringify({ movies: movies.map((m) => m.id), shows: shows.map((s) => s.id), profile: PROFILE }));
+    return json(JSON.stringify({ movies: movies.map((m) => m.id), shows: shows.map((s) => s.id), profile: PROFILE, patient: process.env.LAG_PATIENT === '1' }));
   }
   if (verb === 'sample') {
     const pid = Bun.spawnSync(['pgrep', '-nx', 'KROMA']).stdout.toString().trim().split('\n')[0];
@@ -50,6 +50,11 @@ async function lab(url: URL, request: Request): Promise<Response> {
     return json('{}');
   }
   const body = await request.json();
+  if (verb === 'shot' && process.env.LAG_ADB) {
+    const picture = await new Response(Bun.spawn(['adb', 'exec-out', 'screencap', '-p']).stdout).arrayBuffer();
+    await Bun.write(`${OUT}/${name}.png`, picture);
+    return json('{}');
+  }
   if (verb === 'shot') {
     await Bun.spawn(['xcrun', 'simctl', 'io', process.env.LAG_DEVICE ?? 'booted', 'screenshot', `${OUT}/${name}.png`]).exited;
     return json('{}');
