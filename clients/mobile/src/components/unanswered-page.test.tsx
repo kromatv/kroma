@@ -3,12 +3,6 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Lookup } from '#mobile/lib/offline/answer';
 
-interface ErrorProps {
-  message: string;
-  retryLabel: string;
-  onRetry: () => void;
-}
-
 const app = vi.hoisted(() => ({ reachable: true, recheck: vi.fn(), push: vi.fn() }));
 
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: app.push }) }));
@@ -18,9 +12,6 @@ vi.mock('#mobile/components/page-header.component', () => ({
 vi.mock('#mobile/components/ui', () => ({
   Screen: ({ children }: { children: ReactNode }) => <main>{children}</main>,
   Loading: ({ label }: { label: string }) => <p>{label}</p>,
-  ErrorView: ({ message, retryLabel, onRetry }: ErrorProps) => (
-    <button type="button" onClick={onRetry}>{`${message} ${retryLabel}`}</button>
-  ),
 }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/offline/offline', () => ({
@@ -57,9 +48,11 @@ describe('a page whose lookup has not answered', () => {
     const refetch = vi.fn();
     render(<UnansweredPage lookup={lookup({ isError: true, fetchStatus: 'idle', refetch })} />);
 
-    fireEvent.click(screen.getByText('error.serverBody error.retry'));
+    fireEvent.click(screen.getByRole('button', { name: 'error.retry' }));
 
     expect(screen.getByText('back')).toBeTruthy();
+    expect(screen.getByText('error.serverTitle')).toBeTruthy();
+    expect(screen.getByText('error.serverBody')).toBeTruthy();
     expect(app.recheck).toHaveBeenCalledOnce();
     expect(refetch).toHaveBeenCalledOnce();
   });
@@ -72,7 +65,7 @@ describe('a page whose lookup has not answered', () => {
       />,
     );
 
-    expect(screen.getByText('requests.ledgerFailed error.retry')).toBeTruthy();
+    expect(screen.getByText('requests.ledgerFailed')).toBeTruthy();
   });
 
   it('says the phone kept nothing of it and leads to the downloads when the server is out of reach', () => {

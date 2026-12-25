@@ -52,7 +52,8 @@ vi.mock('#mobile/player/trailer-player.component', () => ({
   TrailerPlayer: ({ title }: { title: string }) => <p>{`playing ${title}`}</p>,
 }));
 
-const { default: TrailerRoute } = await import('#mobile/app/(app)/trailer/[kind]/[tmdbId]');
+const { default: TrailerRoute, ErrorBoundary } =
+  await import('#mobile/app/(app)/trailer/[kind]/[tmdbId]');
 
 const TRAILERS: TrailerList = {
   playable: true,
@@ -95,6 +96,16 @@ describe('opening a trailer', () => {
 
     expect(screen.getByText('trailer.failed')).toBeTruthy();
     expect(phone.list.refetch).toHaveBeenCalledOnce();
+  });
+
+  it('says the same of a player that broke, and opens it again on a press', () => {
+    const reopen = vi.fn();
+    render(<ErrorBoundary error={new Error('boom')} retry={reopen} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'error.retry' }));
+
+    expect(screen.getByText('trailer.failed')).toBeTruthy();
+    expect(reopen).toHaveBeenCalledOnce();
   });
 
   it.each([

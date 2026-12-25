@@ -10,7 +10,7 @@ import { useBarRoom } from '#mobile/lib/bar-room.hook';
 export { SheetBackdrop, SheetBody, SheetTitle, sheetChrome, useSheetMinHeight } from './sheet';
 export { SheetFlatList, SheetHeader, SheetModal, SheetTextInput } from './sheet-modal.component';
 export type { SheetHandle } from './sheet-props';
-export { ErrorBanner, ErrorView, Loading } from './states.component';
+export { ErrorBanner, Loading } from './states.component';
 
 export interface ScreenProps {
   children: ReactNode;
