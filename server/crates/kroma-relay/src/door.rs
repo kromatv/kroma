@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use kroma_pass::{Identity, PublicKey};
 use kroma_tunnel::{tune, FIRST_BYTE};
+use socket2::{Domain, Protocol, Socket, Type};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::time::error::Elapsed;
 use tokio::time::{sleep, timeout, Instant};
@@ -28,6 +29,15 @@ pub(crate) const FIRST_EXCHANGE: Duration = Duration::from_secs(10);
 const TIDY_EVERY: Duration = Duration::from_secs(60);
 const LAST_GREETINGS: Duration = Duration::from_millis(250);
 const OUT_OF_SOCKETS: Duration = Duration::from_millis(100);
+
+/// How long a relay that stops lets what it carries go on.
+#[derive(Debug, Clone, Copy)]
+pub struct Patience {
+    /// While another relay takes the visitors who arrive.
+    pub relieved: Duration,
+    /// While nobody does, so that the next one can start.
+    pub alone: Duration,
+}
 
 /// A relay: who it lets in, and who is here.
 pub struct Relay {
@@ -60,12 +70,12 @@ impl Relay {
     }
 
     /// Takes connections until `stop`, then lets the ones that carry something
-    /// finish, for `patience` at most. Servers are sent away at once, to
-    /// connect to the relay that takes over.
+    /// finish, for as long as `patience` allows. Servers are sent away at once,
+    /// to connect to the relay that takes over.
     pub async fn serve(
         self: Arc<Self>,
         listener: TcpListener,
-        (stop, patience): (impl Future<Output = ()>, Duration),
+        (stop, patience): (impl Future<Output = ()>, Patience),
     ) {
         let open = TaskTracker::new();
         tokio::select! {
@@ -73,10 +83,15 @@ impl Relay {
             () = self.stay_tidy() => {}
             () = stop => {}
         }
+        let at = listener.local_addr();
         drop(listener);
         sleep(LAST_GREETINGS).await;
         self.leaving.cancel();
         open.close();
+        let patience = match at {
+            Ok(at) if is_listened_on(at) => patience.relieved,
+            _ => patience.alone,
+        };
         let _ = timeout(patience, open.wait()).await;
     }
 
@@ -119,6 +134,13 @@ impl Relay {
             _ => self.visitor(stream, (from, place)).await,
         }
     }
+}
+
+fn is_listened_on(at: SocketAddr) -> bool {
+    let bound = Socket::new(Domain::for_address(at), Type::STREAM, Some(Protocol::TCP))
+        .and_then(|probe| probe.set_reuse_address(true).map(|()| probe))
+        .and_then(|probe| probe.bind(&at.into()));
+    bound.is_err_and(|why| why.kind() == io::ErrorKind::AddrInUse)
 }
 
 pub(crate) fn late(_: Elapsed) -> io::Error {

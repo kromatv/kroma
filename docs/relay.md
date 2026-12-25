@@ -369,3 +369,7 @@ who comes before their server waits for it, for 5 seconds at most.
 
 The old one takes nobody new, sends its servers to the new one a quarter of a
 second later, and has an hour to finish what it carries.
+
+A relay restarted on its own (`systemctl restart`, a reboot, or Ubuntu after an update of
+a library it uses) has nobody to take its place, and nothing listens on the port until it
+has stopped. It then waits 2 seconds instead of an hour, and cuts what it still carries.

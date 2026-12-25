@@ -27,7 +27,7 @@ mod visitor;
 
 pub use beside::Beside;
 pub use config::Config;
-pub use door::Relay;
+pub use door::{Patience, Relay};
 pub use report::Reporter;
 
 fn now() -> u64 {

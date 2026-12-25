@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use anyhow::{anyhow, Context, Result};
 use kroma_pass::Identity;
-use kroma_relay::{Config, Relay, Reporter};
+use kroma_relay::{Config, Patience, Relay, Reporter};
 use rustix::process::{getrlimit, setrlimit, Resource, Rlimit};
 use socket2::{Domain, Protocol, Socket, Type};
 use tokio::net::TcpListener;
@@ -16,7 +16,10 @@ use tracing_subscriber::EnvFilter;
 
 const BACKLOG: i32 = 4096;
 const FAR: &[u8] = b"kroma_far";
-const PATIENCE: Duration = Duration::from_secs(3600);
+const PATIENCE: Patience = Patience {
+    relieved: Duration::from_secs(3600),
+    alone: Duration::from_secs(2),
+};
 const REPORTED_EVERY: Duration = Duration::from_secs(60);
 
 pub fn start() -> Result<()> {

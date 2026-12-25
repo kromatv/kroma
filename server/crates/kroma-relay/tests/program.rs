@@ -16,7 +16,8 @@ use kroma_pass::Identity;
 use rustix::process::{kill_process, Pid, Signal};
 use serde_json::json;
 use tokio::net::TcpStream;
-use world::{echoed, identity, issuer, pass, server, NAME, ZONE};
+use tokio::time::{sleep, timeout};
+use world::{echoed, identity, issuer, listener, pass, server, NAME, SOON, ZONE};
 
 const LISTENS: &str = "the relay listens on ";
 
@@ -59,6 +60,18 @@ impl Program {
         kill_process(Pid::from_child(&self.child), Signal::TERM).unwrap();
     }
 
+    async fn ended_soon(mut self) -> ExitStatus {
+        let ended = async {
+            loop {
+                if let Some(status) = self.child.try_wait().unwrap() {
+                    return status;
+                }
+                sleep(Duration::from_millis(20)).await;
+            }
+        };
+        timeout(SOON, ended).await.expect("the program ends")
+    }
+
     fn ended(mut self) -> ExitStatus {
         self.child.wait().unwrap()
     }
@@ -71,7 +84,28 @@ impl Drop for Program {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn told_to_stop_it_takes_nobody_new_and_lets_a_film_go_on() {
+async fn started_again_in_the_middle_of_a_film_it_soon_listens_where_it_did() {
+    let folder = kroma_testing::temp_dir("relay");
+    let key_file = folder.path().join("key");
+    std::fs::write(&key_file, [2; 32]).unwrap();
+    let (program, at) = Program::started(&mut Program::with(&key_file));
+    let key = identity(3);
+    let server = server(at, key.clone(), pass(&key, json!({}))).await;
+    let mut session = server.visited(at).await.unwrap();
+    echoed(&mut session, b"a film").await;
+
+    program.told_to_stop();
+    let ended = program.ended_soon().await;
+    let mut again = Program::with(&key_file);
+    let (_program, back) = Program::started(again.env("KROMA_RELAY_LISTEN", at.to_string()));
+
+    assert!(ended.success());
+    assert_eq!(back, at);
+    assert!(server.visited(at).await.is_ok());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn told_to_stop_beside_another_it_takes_nobody_new_and_lets_a_film_go_on() {
     let folder = kroma_testing::temp_dir("relay");
     let key_file = folder.path().join("key");
     std::fs::write(&key_file, [2; 32]).unwrap();
@@ -80,14 +114,18 @@ async fn told_to_stop_it_takes_nobody_new_and_lets_a_film_go_on() {
     let server = server(at, key.clone(), pass(&key, json!({}))).await;
     let mut session = server.visited(at).await.unwrap();
     echoed(&mut session, b"before").await;
+    let next = listener(at);
 
     program.told_to_stop();
-    while TcpStream::connect(at).await.is_ok() {}
+    sleep(Duration::from_secs(3)).await;
+    drop(next);
+    let refused = TcpStream::connect(at).await.is_err();
     let heard = echoed(&mut session, b"after").await;
     drop(session);
 
+    assert!(refused, "it does not listen any more");
     assert_eq!(heard, b"after");
-    assert!(program.ended().success());
+    assert!(program.ended_soon().await.success());
 }
 
 #[test]
