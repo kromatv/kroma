@@ -1,4 +1,4 @@
-import { useReducedMotion } from '@kromatv/ui/kit';
+import { useReducedMotion } from '@kromatv/ui/reduced-motion';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import type { Frameloop } from './canvas';

@@ -87,6 +87,9 @@ the page's one edge. What is inside a card starts on the card's.
 - An empty block is one line in the block's own list. An empty page is an
   `<EmptyState>` with no card around it, and it does not repeat the header's button
   that adds.
+- In the phone app, the empty "My list" has a live Kromie in place of the icon, through
+  the `art` of `<EmptyPage>`. It is drawn in 3D and costs battery, so another page gets
+  one only when it is a whole page, seen rarely, with nothing else on it.
 
 ## Section titles
 

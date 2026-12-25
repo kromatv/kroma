@@ -9,12 +9,12 @@ import { thin } from './thin';
 const PLANTED = 1000;
 
 /** Draws a Kromie this many metres from the camera, and says what of its hairs was asked for. */
-function drawn(seen: Seen, renderer = rendererOf(1000)) {
+function drawn(seen: Seen, renderer = rendererOf(1000), full?: number) {
   const body = new BufferGeometry()
     .setAttribute('position', new Float32BufferAttribute([0, 1, 0, 1, 1, 0, 0, 2, 0], 3))
     .setAttribute('normal', new Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
   const hairs = new Mesh(groomed(body, PLANTED), plushOf('coco', 1).fur);
-  thin(hairs);
+  thin(hairs, full);
   aboutToDraw(hairs, seen, renderer);
   const { instanceCount, drawRange } = hairs.geometry;
   return { count: instanceCount, shape: drawRange };
@@ -37,6 +37,17 @@ describe('thin', () => {
     const [near, far] = [4, 8].map((away) => drawn({ away }).count);
 
     expect(far).toBe(Math.ceil((near ?? 0) / 4));
+  });
+
+  it('keeps one that was planted with half of them as thick, until it is so close that it misses them', () => {
+    const [close, near, far] = [1, 6, 8].map((away) => ({
+      half: drawn({ away }, rendererOf(1000), 2 * PLANTED).count,
+      all: 2 * drawn({ away }).count,
+    }));
+
+    expect(close).toEqual({ half: PLANTED, all: 2 * PLANTED });
+    expect(near?.half).toBeCloseTo(near?.all ?? 0, -1);
+    expect(far?.half).toBeCloseTo(far?.all ?? 0, -1);
   });
 
   it('draws bent hairs again on a Kromie that is as much larger as it is far', () => {
