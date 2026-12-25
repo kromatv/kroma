@@ -64,7 +64,6 @@ function TransportSeek(props: Readonly<TransportProps>) {
   const t = useT();
   const locale = useLocale();
   const shown = c.seekPreview ?? c.cur;
-  const chapter = currentChapter(chapters, shown * 1000);
   const endsAt = endsAtClock(c.dur ? (c.dur - c.cur) * 1000 : 0, locale);
   return (
     <SeekBar
@@ -75,13 +74,14 @@ function TransportSeek(props: Readonly<TransportProps>) {
       chapters={chapters}
       tileAt={props.tileAt}
       elapsed={formatTimecode(shown)}
-      chapterLabel={chapter?.title || undefined}
+      chapterLabel={currentChapter(chapters, shown * 1000)?.title || undefined}
       onChapters={onChapters}
       total={formatTimecode(c.dur)}
       endsAt={endsAt ? t('content.endsAtShort', { time: endsAt }) : ''}
       scale={props.metrics.scale}
       onScrub={c.scrubPreview}
       onScrubCommit={c.scrubCommit}
+      onAim={c.scrubAim}
       onActivate={c.togglePlay}
       onNudge={props.onSeekNudge}
       onFocus={() => nav.focus('progress')}
