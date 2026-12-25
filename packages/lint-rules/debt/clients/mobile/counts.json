@@ -1,6 +1,5 @@
 {
   "eslint/complexity": {
-    "clients/mobile/src/app/(app)/player/[id].tsx": 1,
     "clients/mobile/src/components/onboarding-screen.component.tsx": 1,
     "clients/mobile/src/lib/session/boot.hook.ts": 1,
     "clients/mobile/src/player/player-status-screen.component.tsx": 1,

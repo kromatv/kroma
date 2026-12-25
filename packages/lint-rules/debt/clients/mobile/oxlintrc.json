@@ -2,7 +2,6 @@
   "overrides": [
     {
       "files": [
-        "clients/mobile/src/app/\\(app\\)/player/\\[id\\].tsx",
         "clients/mobile/src/components/onboarding-screen.component.tsx",
         "clients/mobile/src/lib/session/boot.hook.ts",
         "clients/mobile/src/player/player-status-screen.component.tsx",
