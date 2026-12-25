@@ -57,10 +57,7 @@ function onALine() {
   });
   const asked = () => fetched.mock.calls.map(([url]) => url);
   const givenUp = () => fetched.mock.calls.map(([, init]) => init?.signal?.aborted);
-  const answer = (place: number) => {
-    waiting[place]?.answer(opening());
-    return settle();
-  };
+  const answer = (place: number) => waiting[place]?.answer(opening());
   return { asked, givenUp, answer };
 }
 
@@ -145,8 +142,13 @@ it('keeps the film while the player replaces the page', async () => {
 });
 
 it('keeps a film that was read once its page is left', async () => {
-  serving();
-  askAhead(urls)();
+  const next = another('next');
+  const { asked } = serving({ [next.ahead]: opening });
+  const leave = askAhead(urls);
+  askAhead(next);
+  await vi.waitFor(() => expect(asked).toContain(next.ahead));
+
+  leave();
   await vi.advanceTimersByTimeAsync(60_000);
 
   expect(await takeAhead(urls.beginning, signal)).not.toBeNull();
@@ -199,9 +201,9 @@ it('asks for the next film once the one still asked for is in', async () => {
   await settle();
   expect(asked()).toEqual([urls.ahead]);
 
-  await answer(0);
+  answer(0);
 
-  expect(asked()).toEqual([urls.ahead, next.ahead]);
+  await vi.waitFor(() => expect(asked()).toEqual([urls.ahead, next.ahead]));
 });
 
 it('gives the line to the film that is played', async () => {
