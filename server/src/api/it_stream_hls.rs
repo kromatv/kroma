@@ -2,7 +2,9 @@ use axum::body::Bytes;
 use axum::http::{HeaderMap, StatusCode};
 use serde_json::json;
 
-use crate::api::test_support::{demo_item_id, fetch, raw, seed_playable_item, test_app, TestApp};
+use crate::api::test_support::{
+    demo_item_id, fetch, media_ticket_for, raw, seed_playable_item, test_app, TestApp,
+};
 
 // A decoder that stops at 1920 on both axes, which is how a Chromecast HD
 // declares itself: one number for both, not a 16:9 shape.
@@ -191,6 +193,83 @@ async fn a_beginning_asked_for_ahead_of_play_never_costs_a_re_encode() {
     assert_eq!(re_encoded, StatusCode::SERVICE_UNAVAILABLE);
 }
 
+const PHONE: &str = "AppleCoreMedia/1.0.0.22A3354 (iPhone; U; CPU OS 18_0 like Mac OS X)";
+const TV: &str = "Mozilla/5.0 (X11; Linux armv7l) Chrome/125.0 Safari/537.36 CrKey/1.56.500000";
+
+fn film(t: &TestApp) -> String {
+    let dir = kroma_testing::temp_dir("it-hls-film");
+    let film = std::fs::read(kroma_testing::film(dir.path())).expect("read the fixture film");
+    seed_playable_item(&t.state, "Film", &film)
+}
+
+async fn opened_on(t: &TestApp, player: &str, uri: &str) -> String {
+    let separator = if uri.contains('?') { '&' } else { '?' };
+    let ticket = media_ticket_for(&t.state, &t.token);
+    let uri = format!("{uri}{separator}t={ticket}");
+    let (status, _, playlist) = fetch(&t.app, &uri, None, &[("user-agent", player)]).await;
+    assert_eq!(status, StatusCode::OK);
+    String::from_utf8(playlist.to_vec()).expect("a playlist")
+}
+
+#[tokio::test]
+async fn a_tv_and_the_phone_that_cast_to_it_each_keep_the_film_they_opened() {
+    let t = test_app();
+    let id = film(&t);
+
+    opened_on(&t, PHONE, &child(&id, "copy", "index.m3u8")).await;
+    opened_on(&t, TV, &child(&id, "aac", "index.m3u8")).await;
+
+    assert_eq!(t.state.hls.live().await.len(), 2);
+}
+
+#[tokio::test]
+async fn a_phone_that_asks_for_the_tv_it_casts_to_keeps_its_own_film() {
+    let t = test_app();
+    let id = film(&t);
+
+    opened_on(&t, PHONE, &child(&id, "copy", "index.m3u8")).await;
+    opened_on(&t, PHONE, &child(&id, "aac", "index.m3u8?cast=1")).await;
+
+    assert_eq!(t.state.hls.live().await.len(), 2);
+}
+
+#[tokio::test]
+async fn a_codec_redirect_still_says_it_is_for_a_tv() {
+    let t = test_app();
+    let id = demo_item_id("Blade Runner 2049");
+
+    let (status, location) = location(&t, &master(&id, "copy", "copy=aac&cast=1")).await;
+
+    assert_eq!(status, StatusCode::TEMPORARY_REDIRECT);
+    assert!(location.ends_with("index.m3u8?cast=1"), "{location}");
+}
+
+#[tokio::test]
+async fn a_player_that_opens_the_film_again_leaves_nothing_of_it_running() {
+    let t = test_app();
+    let id = film(&t);
+
+    opened_on(&t, TV, &child(&id, "copy", "index.m3u8")).await;
+    opened_on(&t, TV, &child(&id, "aac", "index.m3u8")).await;
+
+    assert_eq!(t.state.hls.live().await.len(), 1);
+}
+
+#[tokio::test]
+async fn a_tv_is_told_at_once_of_all_the_film_it_wants_before_a_picture() {
+    let t = test_app();
+    let id = film(&t);
+
+    let playlist = opened_on(&t, TV, &child(&id, "copy", "index.m3u8")).await;
+
+    let listed: f64 = playlist
+        .lines()
+        .filter_map(|line| line.strip_prefix("#EXTINF:")?.strip_suffix(','))
+        .map(|seconds| seconds.parse::<f64>().expect("a length"))
+        .sum();
+    assert!(listed >= 12.0, "{playlist}");
+}
+
 async fn beat(t: &TestApp, id: &str, session: &str) {
     let body = json!({ "sessionId": session, "itemId": id, "positionMs": 1000 });
     let (status, _) = t.owner().post("/api/playback/ping", body).await;
@@ -211,9 +290,7 @@ async fn rests(t: &TestApp) -> bool {
 #[tokio::test]
 async fn a_film_rests_once_its_last_viewer_has_left() {
     let t = test_app();
-    let dir = kroma_testing::temp_dir("it-hls-film");
-    let film = std::fs::read(kroma_testing::film(dir.path())).expect("read the fixture film");
-    let id = seed_playable_item(&t.state, "Film", &film);
+    let id = film(&t);
     asked(&t, &child(&id, "copy", "parts.m3u8")).await;
     beat(&t, &id, "sess-1").await;
     beat(&t, &id, "sess-2").await;

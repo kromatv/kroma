@@ -10,8 +10,9 @@
 Let a KROMA client send playback to a television that speaks Google Cast or AirPlay and
 runs no KROMA app. Everything happens in the client that sends: it finds the TV on its own
 network, hands it a URL the server already serves, and keeps the resume point itself. The
-server learns nothing about casting. Its one change is that a byte route a URL carries a
-ticket for answers CORS, which a Cast receiver needs to read HLS and text tracks.
+server neither looks for a TV nor drives one. A byte route a URL carries a ticket for
+answers CORS, which a Cast receiver needs to read HLS and text tracks, and a stream a Cast
+receiver asks for is one of its own, listed once it holds enough film to start.
 
 KROMA-to-KROMA casting stays as it is, and stays the path for TVs that run the app.
 
@@ -113,7 +114,14 @@ The remux turns them into stereo AAC.
 `/subtitles`, `/storyboard` or `/storyboard.img` whose URL carries a non-empty `?t=` ticket
 gets a readable CORS answer, the origin echoed (Cast refuses `*`). The ticket is what
 authorises the bytes, so nothing a browser could not already fetch with that URL becomes
-readable. Nothing else moved.
+readable.
+
+The TV reads with the ticket of the device that cast to it, and is another player than the
+one on that device. The remux asked for with `?cast=1`, or by a user agent that says
+`CrKey`, therefore has an opener of its own: before that, a phone still playing the title
+and the TV took the film away from each other each time one of them read its playlist. The
+same request is answered once 12 seconds of film are listed, since the receiver shows
+nothing under 10.
 
 ## What this costs
 

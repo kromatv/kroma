@@ -103,3 +103,24 @@ Source: [chrome.cast.media.Media](https://developers.google.com/cast/docs/refere
 - `play`, `pause`, `seek` and `editTracksInfo` take a request and two
   callbacks. `SeekRequest.currentTime` counts from the start of the media as
   loaded. `new EditTracksInfoRequest([])` shows no text track.
+
+## What the TV does with a load
+
+Read on 2026-12-25 from Google's own Default Media Receiver page, version
+3.0.0162 of the receiver framework, run in Chromium over a stubbed Cast platform
+against a real server.
+
+- It answers a LOAD at once with an `IDLE` status that names no reason, then
+  says `BUFFERING` when the first segment is in. An idle status with no reason is
+  a title on its way, never one that ended.
+- It plays HLS with Shaka Player and wants 10 seconds of film
+  (`autoResumeDuration`, which only a receiver of one's own can set) before the
+  first picture. It reads a growing playlist again about every 8 seconds, so
+  told of 6 seconds of film it shows nothing until the next reading. The server
+  therefore answers a Cast TV once 12 seconds are listed (`HlsEngine::stocked`).
+- A request with no answer after 10 seconds is asked again, four times in all.
+- A codec the TV does not decode ends in an `IDLE` status with the reason
+  `ERROR`, as late as the init segment takes to arrive. The sender steps down a
+  rung for it however long that took, as long as no picture was shown.
+- Its user agent says `CrKey`, on an Android TV as well
+  ([Android TV debugging](https://developers.google.com/cast/docs/android_tv_receiver/debugging)).
