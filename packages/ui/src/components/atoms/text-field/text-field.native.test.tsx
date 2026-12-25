@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TextField } from './text-field.component';
 
 describe('a field on a television', () => {
@@ -43,6 +43,27 @@ describe('a field with a keyboard', () => {
     fireEvent.mouseUp(entry.parentElement ?? entry);
 
     expect(document.activeElement).toBe(entry);
+  });
+
+  it('puts the caret where its caller asks, and says where it goes next', () => {
+    const onSelectionChange = vi.fn();
+    render(
+      <TextField
+        label="Nom"
+        value="Salon"
+        selection={{ start: 2, end: 2 }}
+        onSelectionChange={onSelectionChange}
+        physicalKeyboard
+      />,
+    );
+    const entry = screen.getByLabelText<HTMLInputElement>('Nom');
+    expect(entry.selectionStart).toBe(2);
+
+    entry.focus();
+    entry.setSelectionRange(1, 4);
+    fireEvent.select(entry);
+
+    expect(onSelectionChange).toHaveBeenLastCalledWith({ start: 1, end: 4 });
   });
 
   it('is given the keyboard its type asks for, unless the caller names another', () => {

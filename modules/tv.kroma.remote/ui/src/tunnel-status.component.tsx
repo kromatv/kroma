@@ -1,22 +1,7 @@
 import { useT } from '@kromatv/module-sdk';
-import { Badge, Row, Section, Surface, Text } from '@kromatv/ui/kit';
-import type { CSSProperties } from 'react';
+import { Badge, Box, CodeBlock, Row, Section, Surface, Text } from '@kromatv/ui/kit';
 import type { RemoteStatus } from './api.gen';
 import { Note } from './progress-line.component';
-
-const LOG_PANE: CSSProperties = {
-  margin: 0,
-  marginTop: 12,
-  maxHeight: 288,
-  overflow: 'auto',
-  padding: 12,
-  borderRadius: 'var(--radius-sm)',
-  border: '1px solid var(--kroma-border)',
-  background: 'var(--kroma-bg)',
-  font: 'var(--type-meta)',
-  fontFamily: 'var(--font-mono)',
-  color: 'var(--kroma-text-muted)',
-};
 
 interface TunnelStatusProps {
   status: RemoteStatus;
@@ -43,9 +28,22 @@ export function TunnelStatus({ status }: Readonly<TunnelStatusProps>) {
         </Row>
         {refusal ? <Note alarming>{t('admin.remoteRefusedHint', { reason: refusal })}</Note> : null}
         {lastError ? <Note alarming>{lastError}</Note> : null}
-        <pre style={LOG_PANE}>{logs.length ? logs.join('\n') : t('admin.remoteNoLogs')}</pre>
+        <Logs lines={logs} />
       </Surface>
     </Section.Root>
+  );
+}
+
+function Logs({ lines }: Readonly<{ lines: readonly string[] }>) {
+  const t = useT();
+  return (
+    <Box mt={12}>
+      <CodeBlock.Root size="sm">
+        <CodeBlock.Panel wrap maxHeight={288}>
+          {lines.length ? lines.join('\n') : t('admin.remoteNoLogs')}
+        </CodeBlock.Panel>
+      </CodeBlock.Root>
+    </Box>
   );
 }
 

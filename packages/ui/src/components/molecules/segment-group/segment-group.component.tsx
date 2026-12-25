@@ -19,10 +19,11 @@ interface RootProps<T extends string> {
   label?: string;
   /** The control shell's size; see <TextField>. */
   size?: ControlSize;
-  /** Fill the width, every segment an equal share, instead of hugging its
-   *  labels. For a control that names the MODE of the screen under it rather
-   *  than a value in a form: a pill floating mid-page reads as unanchored, and
-   *  a full-width bar reads as the thing the page is currently showing. */
+  /** Fill the width, the segments sharing the room their labels leave, instead
+   *  of hugging them. For a control that names the MODE of the screen under it
+   *  rather than a value in a form: a pill floating mid-page reads as
+   *  unanchored, and a full-width bar reads as the thing the page is currently
+   *  showing. */
   stretch?: boolean;
   /** The group's segments. Only a DIRECT <SegmentGroup.Item> child joins the
    *  arrow-key order, so an Item is never wrapped. */

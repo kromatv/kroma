@@ -2,6 +2,7 @@
 import type { ScoredReleaseView } from '@kromatv/client/requests';
 import { windowWidth } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
+import { Linking } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { scoredRelease } from './release.fixture';
 import { ReleaseCard } from './release-card.component';
@@ -76,10 +77,12 @@ describe.each([
   });
 
   it('links to its page on the indexer when it has one', () => {
+    const opened = vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     show({ detailsUrl: 'https://indexer.test/1' });
 
-    const link = `acq.openOnIndexer {"indexer":"Prowl"} : ${TITLE}`;
-    expect(screen.getByRole('button', { name: link })).toBeTruthy();
+    pressButton(`acq.openOnIndexer {"indexer":"Prowl"} : ${TITLE}`);
+
+    expect(opened).toHaveBeenCalledExactlyOnceWith('https://indexer.test/1');
   });
 
   it('unfolds why it scored that much, and folds back', () => {

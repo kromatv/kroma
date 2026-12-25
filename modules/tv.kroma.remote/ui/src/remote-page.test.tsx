@@ -4,7 +4,8 @@ import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Suspense } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Linking } from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RemoteAccessView } from './api.gen';
 import { LICENSED, VIEW } from './plus.fixture';
 import RemotePage from './remote-page.component';
@@ -88,6 +89,17 @@ describe('RemotePage', () => {
     await renderPage(answering({ ...VIEW, enabled: true, hasToken: false }));
 
     expect(screen.getByText('admin.remoteManaged')).toBeTruthy();
+  });
+
+  it('opens Cloudflare for a new token', async () => {
+    const opened = vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await renderPage();
+
+    fireEvent.click(screen.getByRole('link', { name: 'admin.remoteGetToken' }));
+
+    expect(opened).toHaveBeenCalledExactlyOnceWith(
+      'https://one.dash.cloudflare.com/?to=/:account/networks/tunnels',
+    );
   });
 
   it('shows the stored address and the live connector', async () => {

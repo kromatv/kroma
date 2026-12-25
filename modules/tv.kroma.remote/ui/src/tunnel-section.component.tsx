@@ -1,19 +1,11 @@
 import { useT } from '@kromatv/module-sdk';
-import { Box, Field, Icon, Row, Section, Surface, Switch, Text } from '@kromatv/ui/kit';
-import { type CSSProperties, useState } from 'react';
+import { Box, Button, Field, Icon, Row, Section, Surface, Switch, Text } from '@kromatv/ui/kit';
+import { useState } from 'react';
+import { Linking } from 'react-native';
 import { type RemoteAccessView, useSave } from './api.gen';
 import { SaveRow } from './save-row.component';
 
 const CF_TUNNELS_URL = 'https://one.dash.cloudflare.com/?to=/:account/networks/tunnels';
-
-const TOKEN_LINK: CSSProperties = {
-  display: 'inline-flex',
-  alignSelf: 'flex-start',
-  alignItems: 'center',
-  gap: 6,
-  marginBottom: 16,
-  textDecoration: 'none',
-};
 
 /** The Cloudflare tunnel of a server that already has one, and what to use once it is gone. */
 export function TunnelSection({ view }: Readonly<{ view: RemoteAccessView }>) {
@@ -92,12 +84,16 @@ function TunnelToken({ value, onChange }: Readonly<TunnelTokenProps>) {
         <Field.Input type="password" placeholder={t('admin.remoteTokenKeep')} />
         <Field.Hint>{t('admin.remoteTokenHint')}</Field.Hint>
       </Field.Root>
-      <a href={CF_TUNNELS_URL} target="_blank" rel="noopener noreferrer" style={TOKEN_LINK}>
-        <Icon name="external-link" size={13} thickness={2} color="accentText" />
-        <Text variant="meta" color="accentText">
-          {t('admin.remoteGetToken')}
-        </Text>
-      </a>
+      <Row mb={16}>
+        <Button
+          variant="glass"
+          size="sm"
+          icon="external-link"
+          role="link"
+          label={t('admin.remoteGetToken')}
+          onPress={() => void Linking.openURL(CF_TUNNELS_URL)}
+        />
+      </Row>
     </>
   );
 }

@@ -17,6 +17,7 @@ export function CandidateSearch(props: Readonly<CandidateSearchProps>) {
     <Row gap={8} align={hideLabel ? 'center' : 'flex-end'}>
       <Field.Root
         label={t('downloads.linkSearchLabel')}
+        size="sm"
         hideLabel={hideLabel}
         flex
         value={words}
@@ -31,6 +32,7 @@ export function CandidateSearch(props: Readonly<CandidateSearchProps>) {
       <Button
         variant="glass"
         icon="search"
+        size="sm"
         label={t('downloads.linkSearch')}
         onPress={onSearch}
         disabled={searching}

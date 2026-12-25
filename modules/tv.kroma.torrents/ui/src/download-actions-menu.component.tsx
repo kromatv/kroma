@@ -1,6 +1,7 @@
 import { type ModuleTranslate, useT } from '@kromatv/module-sdk';
 import { CONTROL, type IconName, Menu, Row } from '@kromatv/ui/kit';
 import { useNavigate } from '@tanstack/react-router';
+import { Linking } from 'react-native';
 import type { DownloadState } from './download-state';
 import { joinsSwarm } from './protocol';
 import type { DownloadView } from './schemas';
@@ -49,7 +50,7 @@ function openTrackerPage(url: string | null | undefined): (() => void) | null {
     return null;
   }
   return () => {
-    window.open(url, '_blank', 'noopener,noreferrer');
+    void Linking.openURL(url);
   };
 }
 

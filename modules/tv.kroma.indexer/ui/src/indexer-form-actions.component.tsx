@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/module-sdk';
-import { Button, Dialog, Text } from '@kromatv/ui/kit';
+import { Box, Button, Dialog, Text } from '@kromatv/ui/kit';
 import type { IndexerView } from './api.gen';
 import type { IndexerActions } from './indexer-actions.hook';
 
@@ -15,7 +15,7 @@ type ActionsProps = Readonly<{
 export function IndexerFormActions({ indexer, actions, submit, ready }: ActionsProps) {
   const t = useT();
   return (
-    <>
+    <Box gap={12}>
       {actions.error ? (
         <Text variant="meta" color="dangerHover">
           {actions.error}
@@ -31,7 +31,7 @@ export function IndexerFormActions({ indexer, actions, submit, ready }: ActionsP
       >
         {indexer ? <DeleteButton indexer={indexer} actions={actions} /> : null}
       </Dialog.Actions>
-    </>
+    </Box>
   );
 }
 

@@ -1,5 +1,6 @@
 import { useT } from '@kromatv/module-sdk';
 import { IconButton, Tooltip } from '@kromatv/ui/kit';
+import { Linking } from 'react-native';
 
 /** Opens the release's own page on the indexer that listed it, in a new tab. */
 export function IndexerLink({
@@ -16,7 +17,7 @@ export function IndexerLink({
         variant="glass"
         icon="external-link"
         label={`${label} : ${title}`}
-        onPress={() => globalThis.open?.(href, '_blank', 'noopener,noreferrer')}
+        onPress={() => void Linking.openURL(href)}
       />
     </Tooltip>
   );

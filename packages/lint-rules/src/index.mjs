@@ -4,6 +4,7 @@ import indexReexportsOnly from './rules/index-reexports-only.mjs';
 import noBooleanFlagParam from './rules/no-boolean-flag-param.mjs';
 import noCommentBanners from './rules/no-comment-banners.mjs';
 import noConstructedContextValue from './rules/no-constructed-context-value.mjs';
+import noDomElement from './rules/no-dom-element.mjs';
 import noEmDashes from './rules/no-em-dashes.mjs';
 import noModuleMutableBindings from './rules/no-module-mutable-bindings.mjs';
 import noPhysicalSide from './rules/no-physical-side.mjs';
@@ -36,6 +37,7 @@ export default {
     'owned-task-comments': ownedTaskComments,
     'no-redundant-jsdoc-tags': noRedundantJsdocTags,
     'no-unknown-record-assertions': noUnknownRecordAssertions,
+    'no-dom-element': noDomElement,
     'no-em-dashes': noEmDashes,
     'no-raw-design-values': noRawDesignValues,
     'no-unresolved-color-tokens': noUnresolvedColorTokens,

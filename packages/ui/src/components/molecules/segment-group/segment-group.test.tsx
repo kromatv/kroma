@@ -191,7 +191,25 @@ describe('a group wider than the room it is given', () => {
     expect(scrollerOf(screen.getByRole('radiogroup'))).not.toBeNull();
   });
 
-  it('does not scroll when it fills the width, every segment an equal share', () => {
+  it('keeps a label whole on its one line when it fills the width', () => {
+    render(
+      <SegmentGroup.Root value="a" onValueChange={() => {}} label="Mode" stretch>
+        <SegmentGroup.Item value="a">
+          <SegmentGroup.Label>Rechercher</SegmentGroup.Label>
+        </SegmentGroup.Item>
+        <SegmentGroup.Item value="b">
+          <SegmentGroup.Label>Lien</SegmentGroup.Label>
+        </SegmentGroup.Item>
+      </SegmentGroup.Root>,
+    );
+
+    const segment = getComputedStyle(screen.getByRole('radio', { name: 'Rechercher' }));
+    expect(segment.flexBasis).toBe('auto');
+    expect(segment.flexGrow).toBe('1');
+    expect(getComputedStyle(screen.getByText('Rechercher')).whiteSpace).toBe('nowrap');
+  });
+
+  it('does not scroll when it fills the width', () => {
     render(
       <SegmentGroup.Root value="a" onValueChange={() => {}} label="Mode" stretch>
         <SegmentGroup.Item value="a">

@@ -17,21 +17,25 @@ export function TorznabIndexerForm({ indexer, end }: FormProps) {
   const submit = () => void actions.save(torznabBody(fields));
   return (
     <Dialog.Root open title={t('indexers.edit')} onClose={() => end(false)} width="md">
-      <Field.Root label={t('indexers.name')} value={fields.name} onValueChange={fields.setName}>
-        <Field.Input placeholder="Jackett - YGG" />
-      </Field.Root>
-      <Field.Root label={t('indexers.url')} value={fields.url} onValueChange={fields.setUrl}>
-        <Field.Input placeholder="http://nas:9117/api/v2.0/indexers/xxx/results/torznab" />
-        <Field.Hint>{t('indexers.urlHint')}</Field.Hint>
-      </Field.Root>
-      <ApiKeyField indexer={indexer} value={fields.apiKey} onChange={fields.setApiKey} />
-      <CategoriesAndPriority {...fields.ranking} />
-      <IndexerFormActions
-        indexer={indexer}
-        actions={actions}
-        submit={submit}
-        ready={fields.ready}
-      />
+      <Dialog.Panel>
+        <Field.Root label={t('indexers.name')} value={fields.name} onValueChange={fields.setName}>
+          <Field.Input placeholder="Jackett - YGG" />
+        </Field.Root>
+        <Field.Root label={t('indexers.url')} value={fields.url} onValueChange={fields.setUrl}>
+          <Field.Input placeholder="http://nas:9117/api/v2.0/indexers/xxx/results/torznab" />
+          <Field.Hint>{t('indexers.urlHint')}</Field.Hint>
+        </Field.Root>
+        <ApiKeyField indexer={indexer} value={fields.apiKey} onChange={fields.setApiKey} />
+        <CategoriesAndPriority {...fields.ranking} />
+      </Dialog.Panel>
+      <Dialog.Footer>
+        <IndexerFormActions
+          indexer={indexer}
+          actions={actions}
+          submit={submit}
+          ready={fields.ready}
+        />
+      </Dialog.Footer>
     </Dialog.Root>
   );
 }
