@@ -95,7 +95,6 @@
   "setup.languageTitle": "Olá.",
   "setup.mediaAddMore": "Adicionar outra pasta",
   "setup.mediaFailed": "Não foi possível adicionar esta pasta. Confira se o servidor consegue lê-la e tente novamente.",
-  "setup.mediaFolders": "{count} arquivos",
   "setup.mediaHint": "Cada pasta vira uma biblioteca. O KROMA descobre sozinho se ela tem filmes ou séries.",
   "setup.mediaLiveSub": "A análise roda em segundo plano. Você pode continuar, ela não para.",
   "setup.mediaLiveTitle": "Sua biblioteca está tomando forma",

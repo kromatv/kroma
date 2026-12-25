@@ -23,7 +23,6 @@
   "roku.failedPassword": "Thiết bị không chấp nhận mật khẩu nhà phát triển.",
   "roku.launch": "Mở kênh",
   "roku.needPassword": "Hãy lưu mật khẩu nhà phát triển trước.",
-  "roku.lastSeen": "Lần cuối thấy: {when}",
   "roku.pairHint": "Khi mở trên thiết bị, kênh sẽ hiện một mã. Duyệt mã đó từ điện thoại hoặc trình duyệt đã đăng nhập vào máy chủ này, như với mọi TV khác.",
   "roku.address": "Địa chỉ",
   "roku.addressHint": "Dành cho mạng mà lượt quét không tìm thấy gì: thiết bị hiện địa chỉ của mình trong Settings, Network, About. Đó phải là một địa chỉ trong mạng này, không phải một tên.",

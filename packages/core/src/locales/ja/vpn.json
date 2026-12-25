@@ -62,6 +62,5 @@
   "vpn.savedSwitch": "使用中のサーバー",
   "vpn.sealed": "トンネル保護中 · 出口IP：{ip}",
   "vpn.test": "テスト",
-  "vpn.testFailed": "テストに失敗しました",
   "vpn.title": "VPN（WireGuard）"
 }

@@ -1,5 +1,4 @@
 {
-  "indexers.addTitle": "إضافة",
   "indexers.allKinds": "كل الأنواع",
   "indexers.allLanguages": "كل اللغات",
   "indexers.alreadyAdded": "مضاف",
@@ -45,7 +44,6 @@
   "indexers.searchDefs": "البحث عن متتبّع…",
   "indexers.semiPrivate": "شبه خاص",
   "indexers.test": "اختبار",
-  "indexers.testFailed": "لم ينجح الاختبار",
   "indexers.testOk": "استجاب {server} خلال {ms} مللي ثانية",
   "indexers.testing": "جارٍ الاختبار…",
   "indexers.tmdbOk": "يدعم معرّفات TMDB",

@@ -1,5 +1,4 @@
 {
-  "indexers.addTitle": "Ajouter",
   "indexers.allKinds": "Tous les types",
   "indexers.allLanguages": "Toutes les langues",
   "indexers.alreadyAdded": "Ajouté",
@@ -41,7 +40,6 @@
   "indexers.searchDefs": "Rechercher un tracker…",
   "indexers.semiPrivate": "Semi-privé",
   "indexers.test": "Tester",
-  "indexers.testFailed": "Le test a échoué",
   "indexers.testOk": "{server} en {ms} ms",
   "indexers.testing": "Test en cours…",
   "indexers.tmdbOk": "Identifiants TMDB pris en charge",

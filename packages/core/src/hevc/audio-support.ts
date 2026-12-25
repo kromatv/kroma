@@ -1,7 +1,7 @@
 import type { AudioTrack, MediaItem } from '@kromatv/client/media';
 import type { MessageKey, TVars } from '@kromatv/i18n';
 import { capabilities, type PlaybackCapabilities } from './capabilities';
-import { canDirectPlay, UNNAMED_CODEC } from './directplay';
+import { UNNAMED_CODEC } from './directplay';
 
 /** Browsers cannot decode AC3/EAC3/DTS/TrueHD, which plays as video with no
  * sound; `messageKey` is null when audio plays fine. */
@@ -53,18 +53,6 @@ export function canDecodeAudioCodec(
   }
   const known = Object.entries(caps.audio).find(([name]) => name === codec);
   return known === undefined || known[1];
-}
-
-/** Whether the single-stream HLS master can carry every audio track as an
- * alternate rendition, making language switches in-place. */
-export function canSeamlessAudioSwitch(
-  item: MediaItem,
-  caps: PlaybackCapabilities = capabilities(),
-): boolean {
-  if (!canDirectPlay(item, caps).canDirectPlay) {
-    return false;
-  }
-  return audioTracksOf(item).length > 1;
 }
 
 /**

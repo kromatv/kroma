@@ -23,7 +23,6 @@
   "roku.failedPassword": "O aparelho recusou a senha de desenvolvedor.",
   "roku.launch": "Abrir o canal",
   "roku.needPassword": "Salve antes a senha de desenvolvedor.",
-  "roku.lastSeen": "Visto {when}",
   "roku.pairHint": "Quando o canal abre no aparelho, ele mostra um código. Aprove o código em um celular ou navegador conectado a este servidor, como em qualquer TV.",
   "roku.address": "Endereço",
   "roku.addressHint": "Para uma rede em que a busca não encontra nada: o aparelho mostra o endereço em Configurações, Rede, Sobre. Precisa ser um endereço desta rede, não um nome.",

@@ -80,13 +80,9 @@ export type NotificationAction = z.infer<typeof NotificationAction>;
 export const Interruption = z.enum(['passive', 'active', 'time_sensitive']);
 export type Interruption = z.infer<typeof Interruption>;
 
-/** The core names `request`, `movie`, `show`, `episode`, `report` and `job`; a
- * module names its own as `<module id>/<local name>`. The field is an open
- * string, so a client routes what it knows and falls back to `link` otherwise. */
-export const KnownSubjectKind = z.enum(['request', 'movie', 'show', 'episode', 'report', 'job']);
-export type KnownSubjectKind = z.infer<typeof KnownSubjectKind>;
-
-/** What a notification is about. */
+/** What a notification is about. The core names `request`, `movie`, `show`, `episode`,
+ * `report` and `job`; a module names its own as `<module id>/<local name>`, so a client
+ * routes what it knows and falls back to `link` otherwise. */
 export const NotificationSubject = z.object({ kind: z.string(), id: z.string() });
 export type NotificationSubject = z.infer<typeof NotificationSubject>;
 
@@ -107,7 +103,7 @@ export const Notification = z.object({
   body: z.string(),
   subject: NotificationSubject.optional(),
   actor: NotificationActor.optional(),
-  /** Read per event by `notificationData`: an event this client does not know keeps it unread. */
+  /** The facts of the event, in the shape the event has. */
   data: z.record(z.string(), z.unknown()).optional(),
   link: z.string().optional(),
   imageUrl: z.string().optional(),

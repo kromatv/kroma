@@ -23,7 +23,6 @@
   "roku.failedPassword": "Le boîtier a refusé le mot de passe développeur.",
   "roku.launch": "Ouvrir la chaîne",
   "roku.needPassword": "Enregistrez d'abord le mot de passe développeur.",
-  "roku.lastSeen": "Vu {when}",
   "roku.pairHint": "Une fois la chaîne ouverte sur le boîtier, elle affiche un code. Approuvez-le depuis un téléphone ou un navigateur connecté à ce serveur, comme pour n'importe quel téléviseur.",
   "roku.address": "Adresse",
   "roku.addressHint": "Pour un réseau où la recherche ne trouve rien : le boîtier affiche son adresse dans Paramètres, Réseau, À propos. Ce doit être une adresse de ce réseau, pas un nom.",
