@@ -1,11 +1,5 @@
-// The DESIGN stage: the canvas the 10-foot layout is drawn against, and how it
-// is fitted to a window that is not a television.
-//
-// A packaged television shell IS this canvas, exactly. A desktop window is not,
-// so anything a screen can measure it measures, and these are what it assumes
-// until the measurement arrives - a first frame drawn at the design size
-// rather than a blank one. Nothing here is a limit: a grid handed more room
-// fills it with more columns, a page handed more height shows more rows.
+// What a screen assumes until it has measured itself. Not a limit: more room gives more columns
+// and more rows.
 
 import { webDocument, webWindow } from '@kromatv/ui/kit';
 
@@ -19,11 +13,8 @@ export const SCREEN_PAD = 64;
 /** The design's content width: the stage inside its gutters. */
 export const CONTENT_W = STAGE_W - SCREEN_PAD * 2;
 
-// The canvas grows past the design width but never below it, because the top
-// bar is what holds the floor: a fixed set of labels either side of a centred
-// pill, roughly 1760px of them, not a grid that can drop a column. Below this
-// the canvas is scaled down instead of narrowed. Lowering it is a change to the
-// CHROME, not to this number.
+// The top bar needs about 1760 px and cannot drop a column, so a narrower canvas is scaled, not
+// narrowed.
 export const MIN_STAGE_W = STAGE_W;
 
 export interface StageFit {

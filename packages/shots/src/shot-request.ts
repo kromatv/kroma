@@ -55,8 +55,6 @@ function parseFlags(argv: string[]): Record<string, string> {
     }
     const name = arg.slice(2);
     const next = argv[i + 1];
-    // A bare flag (--publish) takes the empty string; anything else consumes
-    // the token after it.
     if (next === undefined || next.startsWith('--')) {
       flags[name] = '';
     } else {

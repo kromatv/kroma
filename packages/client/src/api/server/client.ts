@@ -5,13 +5,11 @@ import { DirectOffer, ServerTime } from './schemas';
  * directly, and what time it is there. */
 export default function serverApi(ctx: RequestContext) {
   return {
-    /** Always asked on the base the client was configured with: the answer is
-     * what decides whether another base is worth trying. */
+    /** Always on the configured base: the answer decides whether another one is worth trying. */
     direct: (opts?: { signal?: AbortSignal }) =>
       ctx.get('/server/direct', DirectOffer, { canonical: true, signal: opts?.signal }),
 
-    /** One reading of the server's clock. Asked on the route in use, whose round
-     * trip is the one a player's timing depends on. */
+    /** On the route in use, whose round trip a player's timing depends on. */
     time: (opts?: { signal?: AbortSignal }) => ctx.get('/server/time', ServerTime, opts),
   };
 }

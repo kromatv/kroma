@@ -13,13 +13,10 @@ import { pushKeys } from './shared/lib/device/push-keys';
 import { noticeOf, PushRow } from './shared/lib/device/push-notice';
 import { PRESS_MESSAGE, type PressTab, pressButton } from './shared/lib/device/push-press';
 
-// lib.webworker types `self` as the generic WorkerGlobalScope, which has no
-// clients/registration/skipWaiting. Narrowing it here is the standard idiom.
+// lib.webworker types `self` without its service worker half.
 declare const self: ServiceWorkerGlobalScope;
 
-// Take over as soon as an updated worker is installed rather than waiting for
-// every tab to close: a stale worker showing the old notification format is
-// worse than a momentary swap.
+// A stale worker would show the old notification format.
 self.addEventListener('install', (event) => {
   void self.skipWaiting();
   event.waitUntil(fetchShell().catch(() => undefined));
@@ -58,8 +55,7 @@ self.addEventListener('push', (event) => event.waitUntil(show(event)));
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const clicked = PushRow.safeParse(event.notification.data).data;
-  // Guarded on `event.action`: a body click passes `''`, which would otherwise
-  // match an action whose id failed validation and caught to `''`.
+  // A click on the body passes ''.
   const chosen = event.action ? clicked?.actions.find((a) => a.id === event.action) : undefined;
   event.waitUntil(
     chosen && clicked
@@ -68,9 +64,7 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-// Every url in the payload is resolved against this origin and rejected if it
-// leaves it: a notification is opened long after the push that carried it was
-// trusted.
+// Opened long after the push was trusted, so a url must stay on this origin.
 function sameOriginUrl(path: string): string | null {
   try {
     const url = new URL(path, self.location.origin);
@@ -119,8 +113,7 @@ self.addEventListener('pushsubscriptionchange', (event) => {
   event.waitUntil(
     (async () => {
       const subscription = event.newSubscription;
-      // `getKey` is optional-called: an older engine may hand back a
-      // subscription object that does not implement it at all.
+      // An older engine may not implement `getKey`.
       const p256dh = subscription?.getKey?.('p256dh');
       const auth = subscription?.getKey?.('auth');
       if (!subscription || !p256dh || !auth) {

@@ -1,8 +1,6 @@
 import type { SettingGroup, SettingRow } from '@kromatv/client/admin';
 
-// A `secret`/`password` row records only WHETHER it now holds a value, not the
-// value itself: the server never sends one back, and keeping it in state would
-// put a signing key in the React tree for the rest of the session.
+// A secret's row keeps only whether it has a value, so a key never stays in the page's memory.
 export function applySetting(groups: SettingGroup[], key: string, value: unknown): SettingGroup[] {
   const applied = (r: SettingRow): SettingRow =>
     r.kind === 'secret' || r.kind === 'password'

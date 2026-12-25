@@ -1,10 +1,5 @@
-// The genre table's glyph, looked up by slug alone.
-//
-// Separate from `genre.ts` because of what that module IMPORTS rather than what
-// it computes: resolving a genre written as a display name matches it against
-// every locale's copy, so `genre.ts` reaches for the catalogs, and anything that
-// touches the module pays for them. `@kromatv/ui`'s `genreIcon` only ever gets a
-// slug, and the published kit must not carry an app's catalogs to draw an icon.
+// Apart from `genre.ts`, which loads the catalogs: the published kit draws a genre's icon from its
+// slug alone.
 
 import { GENRES, type GenreRow } from './genre-table';
 import { slugify as fold } from './slug';

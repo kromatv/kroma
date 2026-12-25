@@ -32,8 +32,7 @@ async fn change_password(t: &TestApp, session: &str, from_to: [&str; 2]) -> Stat
         .0
 }
 
-// Gives each call its own source IP so the process-wide brute-force guard
-// can't leak lockouts between parallel tests.
+// One address a call: the brute-force guard is process-wide.
 async fn login(t: &TestApp, ip: &str, id: &str, pw: &str) -> (StatusCode, Value) {
     let (status, _h, body) = raw(
         &t.app,

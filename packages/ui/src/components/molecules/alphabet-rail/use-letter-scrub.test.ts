@@ -21,7 +21,7 @@ const SPARSE = all((letter) => letter === 'A' || letter === 'C');
 function scrub(slots: Slot[] = EVERY) {
   const node = document.createElement('div');
   node.getBoundingClientRect = () => ({ top: TOP }) as DOMRect;
-  // jsdom implements no pointer capture, and the scrub calls it on every press.
+  // jsdom has no pointer capture.
   node.setPointerCapture = vi.fn();
   document.body.append(node);
 

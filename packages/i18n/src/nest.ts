@@ -93,10 +93,8 @@ export function expandRefs<C extends Record<string, Record<string, string>>>(
     if (!catalog) {
       continue;
     }
-    // A catalog that quotes nothing is handed back as it came. Most are: this
-    // runs at import, over every key of every locale, and rebuilding a few
-    // thousand properties to reproduce them exactly is the kind of cost that
-    // only shows up on a television.
+    // Most catalogs quote nothing, and this runs at import over every key: a television feels the
+    // copy.
     if (!Object.values(catalog).some(quotes)) {
       out[locale] = catalog;
       continue;

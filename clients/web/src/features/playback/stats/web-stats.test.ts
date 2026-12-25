@@ -5,8 +5,6 @@ import type { MovieView } from '#web/shared/lib/connection/api';
 import type { WebStatsInput } from './stats-input';
 import { buildWebStats } from './web-stats';
 
-// Echoes the key + vars, so an assertion names the catalog string a field used
-// without depending on the real catalog.
 const t: Translate = (key: string, vars?: unknown) =>
   vars ? `${key}(${JSON.stringify(vars)})` : key;
 
@@ -22,7 +20,7 @@ const audioTracks: AudioTrack[] = [
   { index: 1, codec: 'aac', channels: 2, language: 'en', default: false },
 ];
 
-// v: null keeps this in the node env (no <video>): metrics degrade to metadata.
+// No <video> in node, so the metrics fall back to the metadata.
 const input = (over: Partial<WebStatsInput> = {}): WebStatsInput => ({
   v: null,
   item,

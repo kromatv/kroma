@@ -1,12 +1,6 @@
-// Tab, spelled as a walk over the spatial navigator.
-//
-// Tab is not the right arrow. An arrow stops at the wall; Tab visits every
-// control in order and turns the corner - at the end of a grid row it carries on
-// at the START of the next one. Since the navigator owns the focus here (see
-// `remote-transport.web`, where Tab stopped being the browser's second focus), Tab
-// has to be said in the only vocabulary the navigator has, the four directions:
-// step along the line, and when the line refuses, drop to the next one and
-// rewind it to its edge.
+// Tab visits every control in order and carries on at the start of the next line, where an arrow
+// stops at the wall. The navigator only knows four directions: step along the line, and when it
+// refuses, go to the next one and rewind.
 
 import { type Direction, Directions } from '@kromatv/spatial-nav';
 import type { FocusBox } from './focus-here';
@@ -20,19 +14,16 @@ export interface FocusProbe {
 
 type Send = (direction: Direction) => void;
 
-// A line is thin: two controls are on the same one when their tops sit closer
-// than half a control, which holds for a grid of equal tiles and for a row of
-// mixed ones. The floor is for zero-height boxes, which is what a layout that
-// has not been measured reports.
+// Two controls share a line when their tops sit closer than half a control. The floor is for boxes
+// not measured yet.
 function sameLine(a: FocusBox, b: FocusBox): boolean {
   return Math.abs(a.top - b.top) < Math.max(4, Math.min(a.height, b.height) / 2);
 }
 
-// However long the line is; what it really rules out is a cycle.
+// Rules out a cycle.
 const MAX_STEPS = 64;
 
-// A move that reports whether the focus actually went anywhere: the navigator
-// says nothing when a direction is refused, so the sequence is the only answer.
+// The navigator says nothing when it refuses a direction, so the sequence is the only answer.
 function stepper(send: Send, probe: FocusProbe) {
   return (direction: Direction) => {
     const was = probe.seq();
@@ -62,7 +53,6 @@ const BACKWARD: Way = {
   closer: (from, to) => to.left > from.left,
 };
 
-// One control back along the line; whether there may be more of it to walk.
 function rewound(send: Send, probe: FocusProbe, way: Way): boolean {
   const from = probe.box();
   if (!stepper(send, probe)(way.rewind)) {
@@ -75,8 +65,7 @@ function rewound(send: Send, probe: FocusProbe, way: Way): boolean {
   if (sameLine(from, to)) {
     return way.closer(from, to);
   }
-  // That step left the line - a sidebar, the row above - so the edge was the
-  // control before it. Take the step back and stop.
+  // That step left the line, so the edge was the control before it.
   send(way.along);
   return false;
 }
@@ -85,12 +74,10 @@ function rewound(send: Send, probe: FocusProbe, way: Way): boolean {
 export function walkTab(send: Send, probe: FocusProbe, back = false): void {
   const way = back ? BACKWARD : FORWARD;
   const step = stepper(send, probe);
-  // Along the line, or, once it has ended, on to the next one.
   if (step(way.along) || !step(way.next)) {
     return;
   }
-  // The perpendicular move landed in the same COLUMN, not at the start of the
-  // line, so walk back along the new line until it runs out of line to walk.
+  // The move landed in the same column, not at the start of the line.
   let steps = MAX_STEPS;
   while (steps > 0 && rewound(send, probe, way)) {
     steps -= 1;

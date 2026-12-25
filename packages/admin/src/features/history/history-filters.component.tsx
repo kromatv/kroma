@@ -26,7 +26,6 @@ const RANGE_LABEL: Record<HistoryRange, MessageKey> = {
   '1y': 'admin.range1y',
   all: 'admin.rangeAll',
 };
-// The well a Select row gives its media slot.
 const MARK = 18;
 
 interface IdFilterProps<Id extends string> {

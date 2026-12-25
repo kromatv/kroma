@@ -1,11 +1,5 @@
-// A `.story.mdx`, compiled to a Story.
-//
-// The module arrives with the document as its default export, its typed
-// declaration as `story` (see `defineStory`), and the scenes the compiler
-// lifted out of the prose as `__scenes` (@kromatv/bundler's story-scenes.mjs).
-// All the derivation - the controls, the matrix, whether the args reach the
-// canvas - is story.ts's, so the two authoring formats cannot drift while both
-// exist.
+// The document is the default export, its declaration `story`, and the scenes the compiler lifted
+// out are `__scenes` (story-scenes.mjs in @kromatv/bundler).
 
 import type { ReactNode } from 'react';
 import type { Args } from './derive';
@@ -39,11 +33,8 @@ interface StoryMdxModule {
 /** The suffix a story written as a document answers to. */
 const STORY_MDX = '.story.mdx';
 
-// MDX is not typechecked, so the mistake TypeScript would have caught in a
-// `story()` call - a scene setting an arg the story does not have - is caught
-// here instead, against the args and variant groups the story actually resolved
-// to. Every story is compiled by the kit's smoke test, so a typo fails CI
-// rather than silently moving nothing on the canvas.
+// MDX is not typechecked, so a scene that sets an arg the story lacks fails here, and the kit's
+// smoke test compiles every story.
 function checkSceneArgs(name: string, compiled: Story, scenes: readonly LiftedScene[]): void {
   const known = new Set([...Object.keys(compiled.args), ...compiled.controls.map((c) => c.key)]);
   if (known.size === 0) {

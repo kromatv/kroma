@@ -1,11 +1,5 @@
-// Turns what a bundler found into a story registry: drop a `*.story.mdx` or a
-// `*.demo.tsx` anywhere in the source tree and it appears here, nothing to
-// register.
-//
-// The glob itself must live in the host, not this package: `import.meta.glob`
-// (Vite) and `require.context` (Metro) are compile-time transforms resolved
-// relative to the file that writes them, and this package is generic - it can't
-// name one design system's tree. See discoverVite/discoverMetro below.
+// A `*.story.mdx` or a `*.demo.tsx` anywhere is found. The glob itself is in the host:
+// `import.meta.glob` and `require.context` resolve against the file that writes them.
 
 import type { ComponentType } from 'react';
 import { attachDemos, type DemoFile } from './demos';
@@ -38,9 +32,8 @@ interface Context {
  * it. */
 const DEMO = '.demo.tsx';
 
-// What the two bundlers disagree about is how a module is fetched, and nothing
-// else: Metro simply hands over no source text and no prop docs, which the same
-// arithmetic reads as a demo with no code panel and a component with no props.
+// The two bundlers differ only in how a module is fetched; Metro gives no source text and no prop
+// docs.
 type ModuleAt = <T>(path: string) => T;
 
 function assemble(
@@ -57,8 +50,8 @@ function assemble(
   const paths = pathsEnding(found, STORY_MDX);
   const stories = paths.map((path) => {
     const story = storyFromMdx(moduleAt<StoryMdxModule>(path), path);
-    // Matched by name: a story beside `button.component.tsx` is called `Button`, and a
-    // compound one's parts are the keys under it.
+    // A story beside `button.component.tsx` is `Button`, and the parts of a compound one are the
+    // keys under it.
     const documented = propSections(story.name, props);
     return { ...story, ...(documented.length ? { props: documented } : null), path };
   });

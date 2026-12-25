@@ -10,8 +10,7 @@ const Other = ({ children }: Readonly<{ children?: ReactNode }>) => children;
 const parts = { header: Header, panel: Panel, footer: Footer };
 const band = (of: typeof Header, children?: ReactNode) => createElement(of, null, children);
 
-// `Children.toArray` keys what it hands back, so a band comes out a clone of
-// what went in and only what it holds identifies it.
+// `Children.toArray` gives back clones.
 const held = (node: ReactNode) =>
   isValidElement(node) ? (node.props as { children?: ReactNode }).children : undefined;
 

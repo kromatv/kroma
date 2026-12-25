@@ -1,6 +1,3 @@
-// Adapts the web app's providers (auth, i18n, router, session) into the neutral
-// KromaHost the module SDK defines, then resolves + starts the registry.
-
 import {
   createHostBase,
   type HostBase,
@@ -25,8 +22,7 @@ function useHostSource(): () => HostSource {
   const t = useT('');
   const locale = useLocale();
 
-  // Updated outside render (the React Compiler turns in-render mutation into an
-  // update loop); the host is built once and reads the latest values through it.
+  // The host is built once and reads the latest values through this.
   const latest = useRef({ auth, t, locale, navigate });
   useEffect(() => {
     latest.current = { auth, t, locale, navigate };
@@ -38,8 +34,7 @@ function useHostSource(): () => HostSource {
       user: latest.current.auth.user,
       t: latest.current.t,
       locale: latest.current.locale,
-      // The module system uses plain string paths; the concrete router types its
-      // routes, so the cast lives at this single boundary.
+      // The router types its routes; a module's paths are plain strings.
       navigate: (to) => void latest.current.navigate({ to } as never),
     }),
     [],

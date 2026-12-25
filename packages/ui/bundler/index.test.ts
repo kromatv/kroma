@@ -1,8 +1,3 @@
-// The icon subset decides what every client ships; missing a name means the
-// app silently draws a question mark, in production only. So these tests pin
-// the behaviour a broken scan would break: aliases survive, the fallback is
-// always present, a renamed target fails loudly, not the exact icon count.
-// They run against the real Tabler install and the real repo on purpose.
 import {
   existsSync,
   mkdirSync,
@@ -143,12 +138,8 @@ describe('the vite half', () => {
   });
 
   it('draws its catalogue from the barrel, so aliases are reachable', () => {
-    // 66 of Tabler's exports are ALIASES with no module of their own
-    // (`IconDiscountCheck` lives in `IconRosetteDiscount.mjs`). A directory
-    // listing misses them, and because they stay in the .d.ts they typecheck and
-    // draw in a full build, so the subset would fall back to the question mark
-    // for them in production only. More known names than icon files is what
-    // distinguishes the two sources, whether or not any alias is used today.
+    // 66 of Tabler's exports have no module of their own (`IconDiscountCheck` is in
+    // `IconRosetteDiscount.mjs`).
     const available = Number(/\d+ of (\d+)/.exec(loadGlyphSource().notes[0] ?? '')?.[1]);
     const files = readdirSync(join(tablerEsm(), 'icons')).filter((f) => f.endsWith('.mjs')).length;
     expect(available).toBeGreaterThan(files);
@@ -175,8 +166,6 @@ describe('the vite half', () => {
   });
 
   it('leaves the module alone when an app asks for the full catalogue', () => {
-    // `iconNames()` and `hasGlyph()` answer from whatever shipped, so the kit's
-    // icon gallery would otherwise list a couple of hundred of them.
     const plugin = kromaUi.vite({ repoRoot: REPO_ROOT, icons: 'full' });
     expect(plugin.load.call({}, join(REPO_ROOT, GLYPH_SOURCE))).toBeNull();
   });
@@ -190,8 +179,6 @@ function rootWithoutTarget() {
 
 describe('the module path it is keyed on', () => {
   it('fails loudly when the target moved, rather than shipping every icon', () => {
-    // Both adapters match by path, and a path is what a refactor breaks
-    // silently: the swap would simply never fire, under a green build.
     const dir = rootWithoutTarget();
     try {
       expect(() => kromaUi.vite({ repoRoot: dir })).toThrow(/glyph-source\.ts not found/);
@@ -248,10 +235,7 @@ describe('the metro half', () => {
   });
 
   it('writes that file before it returns, not on first resolution', () => {
-    // `expo export` hashes one filesystem snapshot taken after config eval, so a
-    // module first written during resolution is absent from it and the bundle
-    // dies on `Failed to get the SHA-1`. Only the dev server's watcher hid it,
-    // which is why this failed on a clean checkout and passed on a warm one.
+    // `expo export` hashes one snapshot of the files, taken after it reads its config.
     const generated = join(REPO_ROOT, 'node_modules', '.cache', 'kroma-ui', 'glyph-source.js');
     rmSync(generated, { force: true });
 
@@ -308,8 +292,6 @@ function tree(): string {
 
 describe('the workspace walk', () => {
   it('carries every collector over one traversal, each file read once', () => {
-    // The whole point of the pass shape: the icon subset and the token scan read
-    // the same four directories, and the traversal is what a scan costs.
     const dir = tree();
     try {
       const all = collector(() => true);
@@ -341,8 +323,6 @@ describe('the workspace walk', () => {
   it('never begins the traversal when every collector already has its answer', () => {
     const dir = tree();
     try {
-      // The traversal IS the cost, and the only way to watch it not happen is to
-      // hand the roots over through a getter.
       let reached = 0;
       const roots: string[] = [];
       Object.defineProperty(roots, 0, {
@@ -380,14 +360,10 @@ describe('the workspace walk', () => {
 
 describe('the scan', () => {
   it('is done once per package, not once per bundler process', () => {
-    // A full TV build runs six bundler processes; within one, the workspace walk
-    // must not repeat. Identical output is the observable half of that.
     expect(loadGlyphSource().code).toBe(loadGlyphSource().code);
   });
 
   it('keeps a name the source actually writes', () => {
-    // The one failure that matters: an icon the app draws going missing. This
-    // name is written as a literal in @kromatv/ui's own source.
     expect(loadGlyphSource().code).toContain(exportNameOf(A_NAME_THE_SOURCE_USES));
   });
 
@@ -413,7 +389,6 @@ describe('the scan', () => {
   });
 
   it('ignores a name only a test spells, since no test reaches an artifact', () => {
-    // Fixtures are full of words that happen to be Tabler slugs, each displacing a real glyph.
     const dir = rootWithBarrel(
       [
         "export { default as IconHelpCircle } from './icons/IconHelpCircle.mjs';",
@@ -435,8 +410,6 @@ describe('the scan', () => {
   });
 
   it('keeps a name only a guide page draws, since the workbench ships those too', () => {
-    // An .mdx names a glyph the same way a .tsx does, and it is not typechecked,
-    // so a name missing from the subset there fails in the built site alone.
     const dir = rootWithBarrel(
       [
         "export { default as IconHelpCircle } from './icons/IconHelpCircle.mjs';",
@@ -455,9 +428,6 @@ describe('the scan', () => {
   });
 
   it('leaves out a real Tabler icon that nothing mentions', () => {
-    // The other half of the same claim: it is a SUBSET, not a rename of the
-    // barrel. Picked from Tabler's own exports so the absence means "not used"
-    // rather than "not an icon".
     const { code } = loadGlyphSource();
     const unused = tablerNames().find((n) => !(code ?? '').includes(` ${n}: `));
     expect(unused).toBeTypeOf('string');

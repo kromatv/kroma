@@ -1,8 +1,5 @@
-// HTML `<video>` backend (+ hls.js for the master), used by webOS and Tizen.
-//
-// The HLS remux is anchored at `baseSec` (server input `-ss`) and the element
-// restarts at 0, so absolute position is `baseSec + element time`. A seek outside
-// the buffered range re-anchors (reloads the master at the new offset).
+// The remux starts at 0 from `baseSec`; a seek outside the buffer loads it again from the new
+// place.
 
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
@@ -70,8 +67,8 @@ export class HtmlEngine implements TvEngine {
     this.durSec = opts.durationSec;
     this.stream = new HtmlStream({
       video: opts.video,
-      // Sized from THIS title's bitrate: a flat seconds goal that a web-dl fits in
-      // asks a remux for gigabytes, and the browser answers by evicting all film.
+      // From this title's bitrate: a flat number of seconds can ask for gigabytes, and the browser
+      // then drops the film.
       plan: itemBufferPlan(opts.item),
       addresses: streamAddresses(opts.client.route),
       shaka: opts.masterShaka,
@@ -120,8 +117,7 @@ export class HtmlEngine implements TvEngine {
   }
 
   private attachMaster(): void {
-    // The URL must carry both the anchor and the audio track: without the anchor
-    // the server always starts at t=0 and the picture ignores every seek.
+    // Without the anchor in the URL the server starts at 0 and the picture ignores every seek.
     const url = this.opts.client.media.hlsMasterUrl(
       this.opts.item.id,
       this.opts.masterAac,
@@ -129,8 +125,8 @@ export class HtmlEngine implements TvEngine {
       this.rendition,
       { copyCodecs: decodableAudioCodecs(), videoCodecs: decodableVideoCodecs() },
     );
-    // The stream really starts at the keyframe AT-OR-BEFORE the anchor; correct
-    // `baseSec` from X-Hls-Start so the clock + subtitle cues don't drift a GOP.
+    // The stream starts at the keyframe before the anchor: X-Hls-Start keeps the clock and the
+    // subtitles from drifting.
     this.stream.openMaster(url, this.baseSec, (realSec) => {
       this.baseSec = realSec;
     });
@@ -219,8 +215,7 @@ export class HtmlEngine implements TvEngine {
       return;
     }
     this.rendition = rendition;
-    // The audio track is muxed in by the URL (no alternate renditions), so a
-    // language switch reloads the master at the current position.
+    // The audio track is muxed in, so another language loads the master again.
     this.reanchor(this.position());
   }
 

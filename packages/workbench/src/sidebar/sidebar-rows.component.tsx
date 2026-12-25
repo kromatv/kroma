@@ -1,16 +1,9 @@
-// The rows the sidebar is built out of: who this is, the search key, a foldable
-// section and a story under one.
-//
-// Everything is a `Focusable` rather than a link, so the same tree works with a
-// mouse in a browser and a D-pad on a television.
+// Each is a `Focusable`, so the tree works with a remote.
 
 import { Box, CommandKeys, Focusable, Icon, IconButton, styles, sv, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { glyphFor } from '../story/registry';
 
-// Who this is, at the top of the tree rather than in a bar over the whole page. That is
-// Storybook's arrangement, and the reason for it is that the canvas is the subject: the only
-// full-width chrome should be the toolbar acting ON it.
 function Brand({
   brand,
   title,
@@ -46,9 +39,6 @@ function Brand({
   );
 }
 
-// The search row: a button that looks like the field it replaced, with the accelerator on it.
-// Storybook's, and it is the right shape - a field you cannot type into would be a lie, but a
-// field-shaped button carrying `⌘ K` teaches the shortcut to everyone who ever clicks it.
 function SearchButton({ onPress }: Readonly<{ onPress: () => void }>) {
   return (
     <Focusable label="Search components" ring={false} onPress={onPress} style={s.search}>
@@ -62,9 +52,6 @@ function SearchButton({ onPress }: Readonly<{ onPress: () => void }>) {
   );
 }
 
-// A foldable section row: the twisty, the name, and how many components are under
-// it. The chevron ROTATES in place rather than swapping glyph, which is the one
-// detail that makes a tree feel like a tree.
 function Branch({
   label,
   count,
@@ -114,9 +101,6 @@ function Leaf({
     >
       {({ slots }) => (
         <>
-          {/* The rail every leaf hangs off. It is what keeps a folded branch's
-              children reading as children once the chevron above them is scrolled
-              out of sight. */}
           <Box w={1} h={16} bg={active ? 'transparent' : 'border'} me={7} shrink={0} />
           <Text variant="body" style={slots.label} lines={1}>
             {name}
@@ -127,10 +111,8 @@ function Leaf({
   );
 }
 
-// How far the leaves step in under their section row.
 const INDENT = 12;
 
-// The 16pt glyph in the box the old padded shape came to.
 const CLOSE_BOX = 30;
 
 const s = styles({
@@ -152,8 +134,6 @@ const s = styles({
   branchRow: { ms: 8 },
   leafRow: { ms: 8 + INDENT },
 });
-// One row shape for every node of the tree, so a branch and a leaf sit on the
-// same rhythm and only their indent tells them apart.
 const treeRow = sv({
   slots: {
     root: {
@@ -174,9 +154,6 @@ const treeRow = sv({
       },
       story: {},
     },
-    // The open story is FILLED - amber, with ink to match - rather than tinted:
-    // the sidebar is read at a glance from across a desk, and a 16% wash was not
-    // enough to find your place in sixty rows.
     active: {
       true: {
         root: { bg: 'accent', ':focus': { bg: 'accent' } },

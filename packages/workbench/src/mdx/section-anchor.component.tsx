@@ -1,5 +1,3 @@
-// The link on a heading: the address of the section it names, on the clipboard.
-
 import {
   type CopyState,
   Focusable,
@@ -11,8 +9,7 @@ import {
 } from '@kromatv/ui/kit';
 import { type ColorToken, space } from '@kromatv/ui/tokens';
 
-// The house shape for a copy control: the confirmation is the glyph itself
-// turning, and the failure is SAID rather than left looking like a dead press.
+// The failure is said, or it would look like a dead press.
 const ANCHOR_FACE: Record<CopyState, { label: string; glyph: IconName }> = {
   idle: { label: 'Copy a link to this section', glyph: 'link' },
   copied: { label: 'Link copied', glyph: 'check' },
@@ -25,8 +22,7 @@ const CONFIRM_INK: Record<CopyState, ColorToken> = {
   failed: 'danger',
 };
 
-// Quiet rather than hidden: a glyph that exists only under a pointer is one a
-// remote can never find, and this workbench is walked with both.
+// Quiet, not hidden: a remote never finds what shows only under a pointer.
 function anchorInk(state: CopyState, lit: boolean): ColorToken {
   if (state !== 'idle') {
     return CONFIRM_INK[state];
@@ -61,7 +57,6 @@ function SectionAnchor({ id }: Readonly<{ id: string }>) {
   );
 }
 
-/** The address of a section on this document, or nothing off the web. */
 function sectionHref(id: string): string | undefined {
   const at = webWindow()?.location;
   return at ? `${at.origin}${at.pathname}${at.search}#${id}` : undefined;

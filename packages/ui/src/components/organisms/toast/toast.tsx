@@ -1,12 +1,3 @@
-// <Toaster>: transient notices, the shadcn/sonner shape. One <Toaster/> is
-// mounted by the shell; anything, anywhere, calls `toast(...)`, so the thing
-// with something to say never needs to know where notices are drawn.
-//
-// Written for the ten-foot case first: a notice on a television is read from
-// the sofa, is never dismissed by hand, and must never take the remote, so it
-// is `pointerEvents: 'none'`, sized at 10-foot metrics, and leaves on a timer.
-// Deliberately not a dialog: nothing here is a question.
-
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
@@ -15,9 +6,7 @@ import { styles } from '#ui/core';
 import { ToastCard } from './toast-card.component';
 
 const DEFAULT_MS = 4500;
-// Never stack more than this per corner: a column of notices is a wall, not a
-// message. Counted per corner, so a notice at the bottom cannot evict one the
-// viewer is still reading at the top.
+// Per corner, so a notice at the bottom cannot push out one being read at the top.
 const MAX_VISIBLE = 3;
 const DEFAULT_INSET = 32;
 const SLIDE = 8;
@@ -136,9 +125,6 @@ export function Toaster({
     setEntries((list) => list.filter((e) => e.id !== id));
   };
 
-  // Re-registered when `position` changes, so the host's position is resolved
-  // once into each entry: it is what a notice is BORN with, not something it
-  // keeps reading.
   useEffect(() => {
     const listener: Listener = (options) => {
       const entry: Entry = { id: nextId.current++, ...options };
@@ -151,22 +137,15 @@ export function Toaster({
     };
   }, [position]);
 
-  // The (empty) layer stays mounted: a live region only announces changes
-  // INSIDE an element assistive tech already knows about, so mounting it
-  // together with the first notice would swallow that notice.
+  // Stays mounted while empty: a live region only announces changes inside an element assistive
+  // tech already knows.
   return (
     <Box
-      // Spread over the screen only while it holds a notice. A television's
-      // focus engine reads occlusion off the view tree rather than off
-      // `pointerEvents`, so an empty layer left covering everything hides the
-      // whole screen from it - including a platform chrome's own keyboard.
+      // Spread over the screen only with a notice in it: a television's focus engine reads the
+      // view tree, not `pointerEvents`, and an empty layer would hide the screen from it.
       fill={entries.length > 0}
       z={90}
-      // A notice never takes the remote, and never eats a tap meant for what is
-      // underneath it.
       style={NO_POINTER}
-      // A live region, so a screen reader announces a notice when it appears
-      // instead of the viewer having to stumble on it.
       accessibilityLiveRegion="polite"
     >
       {[...byPosition(entries)].map(([at, column]) => (
@@ -228,9 +207,7 @@ function ToastColumn({
   onDone: (id: number) => void;
 }>) {
   const { top, align } = COLUMNS[at];
-  // Newest nearest the edge. A top column is anchored at the top and grows
-  // down, so the newest is drawn FIRST; a bottom one grows up from its anchor,
-  // so it is drawn last and the two read as mirrors.
+  // Newest nearest the edge: first in a top column, last in a bottom one.
   const order = top ? [...entries].reverse() : entries;
   return (
     <Box

@@ -1,9 +1,5 @@
-// The sheet's slide, web (Tizen / webOS / desktop / browser).
-//
-// A CSS transition rather than Animated: react-native-web has no native driver,
-// so an Animated value there is a rAF loop writing an inline transform every
-// frame - against a player that is already re-rendering its chrome and decoding
-// video. `transition: transform` stays on the compositor.
+// A CSS transition: react-native-web has no native driver, and a JS loop would run against a
+// player that is decoding video.
 
 import type { StyleProp, ViewStyle } from 'react-native';
 import { ease } from '#ui/lib/motion/ease';

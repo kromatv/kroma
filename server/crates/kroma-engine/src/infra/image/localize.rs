@@ -28,10 +28,7 @@ fn keep_local(url: &mut Option<String>, cached: impl Fn(&str) -> Option<String>)
 /// Caches only the artwork that carries the title as printed art for one
 /// language: the poster and the logo.
 pub fn localize_title_art(data_dir: &Path, mut meta: Metadata) -> Metadata {
-    // A download that failed leaves the remote URL in hand. Kept, it is stored
-    // as this language's art and served to every viewer straight from TMDB,
-    // bypassing the cache and announcing them to it. Dropped, the language
-    // simply has no art of its own and reads the core's, which is right.
+    // Kept, the remote URL would be served to every viewer straight from TMDB, past the cache.
     meta.poster_url = meta
         .poster_url
         .as_deref()

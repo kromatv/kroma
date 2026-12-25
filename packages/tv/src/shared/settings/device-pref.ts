@@ -1,7 +1,4 @@
-// Device-scoped preferences, persisted under the `kroma:*` keys, through the
-// client's device store rather than `localStorage` directly: React Native has
-// no localStorage, and the store's reads/writes never throw, so a locked-down
-// profile or storage quota can't wedge a screen.
+// Through the client's store: React Native has no localStorage, and the store never throws.
 
 import { deviceStorage, type SessionStorage } from '@kromatv/client';
 

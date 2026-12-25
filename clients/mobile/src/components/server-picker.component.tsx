@@ -1,7 +1,3 @@
-// The sign-in "pick a server" phase: saved servers, the live-scanned local
-// section and the manual add row. Presentation only; selection, connection
-// and the discovery loop stay in the sign-in screen.
-
 import { Icon } from '@kromatv/ui/kit';
 import { useT } from '#mobile/lib/i18n';
 import { OnboardingBox, OnboardingTitle } from './onboarding-screen.component';

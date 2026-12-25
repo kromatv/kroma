@@ -1,20 +1,6 @@
-/**
- * KROMA's webOS beacon service.
- *
- * The television's UI is a browser, and a browser has no DNS-SD API - so the
- * `_kroma-tv._tcp` record that lets a phone prove it is in the same room (see
- * docs/tv-pairing.md) cannot be raised from the app itself. webOS lets an app
- * ship a JS Service beside its UI, and that service is Node: it has a UDP
- * socket, which is all multicast DNS is. The app asks this service to publish,
- * and the record on the link is the same one an Apple TV or an Android TV
- * raises natively through @kromatv/lan-beacon.
- *
- * Runtime notes: authored as a module and emitted as CommonJS by
- * scripts/build-service.ts, one self-contained file - the same shape the Tizen
- * preview service uses. `webos-service` stays external because the TELEVISION
- * provides it: LG's own service template requires it while declaring no
- * dependency, and it is not on npm at all.
- */
+/** A browser has no DNS-SD, and a webOS JS Service is Node, with a UDP socket: it publishes the
+ * `_kroma-tv._tcp` record of docs/tv-pairing.md for the app. The television provides
+ * `webos-service`, which is not on npm. */
 
 import { type Beacon, publish } from '@kromatv/mdns-beacon';
 
@@ -40,8 +26,6 @@ export function registerBeaconService(service: Service): () => void {
     beacon = null;
   }
 
-  /** Publish (or re-publish) the beacon. A second call replaces the first: a
-   *  television that is renamed announces the new name rather than both. */
   service.register('publish', (message) => {
     const name = text(message.payload.name);
     if (!name) {

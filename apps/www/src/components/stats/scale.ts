@@ -1,6 +1,4 @@
-// Four gridlines reads best, so it wins a tie; three or five are taken when they
-// land on a rounder step, so the top of the axis sits just above the peak
-// instead of far above it.
+// Four gridlines read best; three or five are taken when they land on a rounder step.
 const LINE_COUNTS = [4, 5, 3];
 const STEPS = [1, 2, 5];
 const POWERS = 12;

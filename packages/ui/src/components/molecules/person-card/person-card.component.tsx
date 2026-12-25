@@ -11,8 +11,7 @@ const personCardVariants = svFor<{
   face: StyleDecl;
   name: StyleDecl;
   role: StyleDecl;
-  // Required, or a props slot whose keys are all optional collapses back into a
-  // style slot; the base carries the `tv` metrics every option inherits.
+  // Required, or a props slot whose keys are all optional collapses back into a style slot.
   photo: Required<Pick<AvatarProps, 'size'>>;
   caption: Required<Pick<TextProps, 'lines'>>;
 }>()({

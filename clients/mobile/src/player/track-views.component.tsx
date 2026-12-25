@@ -69,8 +69,6 @@ function Choice<Value>({
   return <Row {...row} onPress={() => onPick(value)} />;
 }
 
-// Direct play has no ladder to climb: the one "quality" is the file itself,
-// which is exactly what the TV's row says too.
 function qualityLabel(t: Translate, item: MediaItem): string {
   return `${t('player.qualityAuto')}${qualityBadge(item)}`;
 }
@@ -113,8 +111,6 @@ export function QualityView({ item, onBack, onClose }: ViewProps) {
 
 export function AudioView({ engine, item, prefs, onBack, onClose }: ViewProps) {
   const t = useT();
-  // Picking a language REMEMBERS it (account-level, like the TV): the next
-  // title opens on this language when it can.
   const pick = (track: AudioOption) => {
     engine.setAudio(track.index);
     if (track.prefCode) {
@@ -160,8 +156,6 @@ export function FilterView({ engine, onBack, onClose }: ViewProps) {
   );
 }
 
-// "Off" is itself a remembered preference: the next title starts with
-// subtitles off instead of re-enabling the old language.
 function pickSubtitle({ subs, prefs, onClose }: ViewProps, track: SubView | null): void {
   const language = track ? track.language : LANG_OFF;
   subs.pick(track ? track.index : null);

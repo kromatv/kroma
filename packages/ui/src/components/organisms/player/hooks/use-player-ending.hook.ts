@@ -20,10 +20,7 @@ export interface PlayerEnding {
 interface EndingOptions {
   controller: Playhead;
   slots: Pick<PlayerSlots, 'credits' | 'postPlay' | 'upNext'>;
-  /** Leave the player: the post-play's fallback home, and where an end with
-   *  nothing to offer goes. */
   onLeave: () => void;
-  /** Called before the end screen rises, so it never covers an open panel. */
   onClearOverlay: () => void;
 }
 
@@ -53,9 +50,8 @@ export function usePlayerEnding(opts: EndingOptions): PlayerEnding {
   const credits = useNextEpisode(c, slots.credits);
 
   const [over, setOver] = useState(false);
-  // A film playing again from before its end is not over: a remote restarted
-  // it, or something seeked back into it. The end screen falls, or it would
-  // cover the picture.
+  // A film that plays again from before its end was restarted or seeked back, so the end screen
+  // falls.
   if (over && c.playing && c.cur < c.dur - END_WINDOW_S) {
     setOver(false);
   }

@@ -1,12 +1,10 @@
-// Launcher tiles arrive as `kroma://item/<id>` or `kroma://show/<id>` through
-// React Native's `Linking`, which no code inside @kromatv/tv can subscribe to.
-// A launcher publishes the SHOW id for an episode, never the episode's own.
+// A launcher publishes the show's id for an episode, never the episode's own.
 
 import { Linking } from 'react-native';
 
 type LauncherLink = { type: 'movie' | 'show'; id: string };
 
-// Hand-parsed rather than through `URL`, which React Native only partly implements.
+// By hand: React Native's `URL` is partial.
 export function linkInUrl(url: string | null): LauncherLink | null {
   if (!url) {
     return null;

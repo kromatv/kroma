@@ -53,8 +53,7 @@ function Frame({
       dir="ltr"
       fill
       z={60}
-      // Transparent ONLY over a hardware plane, which is behind the page and
-      // would be painted out; a surface React lays out sits on this ground.
+      // Transparent only over a hardware plane, which lies behind the page.
       bg={surfaceShrink(c.surface) === 'plane' ? 'transparent' : '#000000'}
       onLayout={layout.onStageLayout}
       onPointerMove={input.onPointerMove}
@@ -90,9 +89,8 @@ function HostLayer({ player }: Readonly<{ player: PlayerView }>) {
  * engine directly. It owns the stage, so give it the whole screen and exactly
  * one `<Player.Media>`.
  */
-// `title` and `ref` are taken out of the bag: with React 19's ref-as-prop, reading
-// any other prop off a bag that holds `ref` is a ref access, and would cost the whole
-// chrome its compiler memoisation.
+// `title` and `ref` come out of the bag: reading a prop off a bag that holds `ref` is a ref access
+// and costs the chrome its memoisation.
 function Root({ title, ref, active = true, ...host }: Readonly<PlayerRootProps>) {
   const player = usePlayerRoot({ ...host, active });
   const scoped = useInsideFocusScope();

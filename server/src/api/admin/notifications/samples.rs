@@ -8,10 +8,8 @@ use crate::model::{
 
 const REQUEST_QUEUE: &str = "/admin/monitoring?tab=requests";
 
-// Uses the same message keys a real producer would, so what lands in the bell
-// matches the real thing. Buttons are always LINKS here, even where the real
-// notification carries an API action, so a preview never POSTs to a request
-// that doesn't exist.
+// The message keys of the real one. Its buttons are links, so a preview never posts to a request
+// that does not exist.
 pub(super) fn sample(event: NotificationEvent, admin: &str) -> NotificationSpec {
     let film = "Sample Film";
     match event {

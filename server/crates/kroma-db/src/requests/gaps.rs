@@ -176,7 +176,6 @@ mod tests {
         let p = pool();
         seed_show(&p, "s1");
         replace_show_gaps(&p, "s1", 42, "Alpha", None, &[gap(1, 1, "2020-01-01")], 1).unwrap();
-        // tmdb ids are unique only within a kind.
         insert_request(&p, &new_req("r1", RequestKind::Movie, 42, None), 1).unwrap();
         assert_eq!(library_gaps_list(&p.get().unwrap(), 50).unwrap().len(), 1);
     }

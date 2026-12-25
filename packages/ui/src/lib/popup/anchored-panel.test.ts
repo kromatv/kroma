@@ -10,8 +10,7 @@ import {
   useTriggerKeys,
 } from './anchored-panel';
 
-// react-native-web pins a <Modal>'s layer here, and a panel is its SIBLING in
-// the document rather than its child.
+// react-native-web pins a <Modal>'s layer here, and a panel is beside it.
 const MODAL_LAYER = 9999;
 
 describe('the layer an anchored panel is drawn on', () => {
@@ -120,9 +119,7 @@ describe('useAnchoredPlacement', () => {
     el.getBoundingClientRect = () =>
       ({ ...rect, top, bottom: top + 30, toJSON: () => rect }) as DOMRect;
     const anchor = anchorTo(el);
-    // Queued, never called inline: the hook assigns the frame id AFTER the
-    // callback returns, so a synchronous rAF would leave its "a frame is
-    // already booked" flag set and swallow every later event.
+    // Queued: the hook keeps the frame's id after the callback returns.
     const queued: FrameRequestCallback[] = [];
     const raf = vi
       .spyOn(window, 'requestAnimationFrame')

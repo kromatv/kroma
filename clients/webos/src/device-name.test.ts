@@ -1,15 +1,3 @@
-// What an LG set calls itself, asked of the Luna bus.
-//
-// The reply crosses a process boundary, so nothing about its shape is known
-// until it is parsed, and the bus has answered two different shapes across webOS
-// versions. What is pinned here is that both are read, that anything else is
-// simply no answer rather than a thrown error taking the shell down, and that a
-// browser (where neither the bridge nor `webOS` exists) costs nothing at all.
-//
-// The preferences service is asked FIRST and `webOS.deviceInfo` only when there
-// is no bus: the first gives the name the owner set, the second gives the model,
-// and a model only beats the word "webOS".
-
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveWebOsDeviceName } from './device-name';
 
@@ -20,7 +8,6 @@ interface Bridge {
   call(uri: string, payload: string): void;
 }
 
-/** A Luna bus that replies with `message` as soon as it is called. */
 function bus(message: string | null, opts: { throwOnCall?: boolean } = {}) {
   const calls: { uri: string; payload: string }[] = [];
   class StubBridge implements Bridge {
@@ -54,7 +41,7 @@ describe('the preferences service', () => {
     expect(resolveWebOsDeviceName().get()).toBe('Salon');
   });
 
-  // Older firmware answers the object flat, without the `values` array.
+  // Older firmware answers without the `values` array.
   it('reads the flat shape the bus also answers with', () => {
     bus(JSON.stringify({ [KEY]: 'Chambre' }));
     expect(resolveWebOsDeviceName().get()).toBe('Chambre');
@@ -85,8 +72,6 @@ describe('a bus with nothing to say', () => {
     expect(resolveWebOsDeviceName().get()).toBeNull();
   });
 
-  // Read before the JSON is: a reply far longer than any answer to a one-key
-  // query is not an answer, and parsing it first is the expensive way to learn so.
   it('refuses a reply longer than any answer to a one-key query', () => {
     bus(JSON.stringify({ values: [{ [KEY]: 'x'.repeat(9000) }] }));
     expect(resolveWebOsDeviceName().get()).toBeNull();
@@ -118,8 +103,6 @@ describe('without a bus at all', () => {
     expect(resolveWebOsDeviceName().get()).toBeNull();
   });
 
-  // The model is the second choice, so it must not be asked for when the bus
-  // answered: it would overwrite a real name with a model number.
   it('is not consulted when the preferences service answered', () => {
     const deviceInfo = vi.fn();
     bus(JSON.stringify({ values: [{ [KEY]: 'Salon' }] }));

@@ -1,7 +1,5 @@
 use super::*;
 
-// A show plus one episode, and the three independent ways an account can
-// come to follow it.
 fn seed_show(host: &RecordingHost) {
     let conn = host.db().get().unwrap();
     conn.execute(
@@ -24,10 +22,6 @@ fn seed_show(host: &RecordingHost) {
 
 #[test]
 fn a_follower_is_anyone_who_listed_watched_or_started_the_show() {
-    // Three separate signals, deliberately unioned: someone who added the
-    // show to their list has never played it, and someone mid-season may
-    // never have used the list. Missing any of them means a new episode is
-    // announced to the wrong people.
     let host = recording_host();
     seed_show(&host);
     let lister = user(&host, "l@t.dev", "Lister", &[]);
@@ -46,8 +40,6 @@ fn a_follower_is_anyone_who_listed_watched_or_started_the_show() {
         [&watcher],
     )
     .unwrap();
-    // Progress is recorded against the EPISODE, and has to resolve up to the
-    // show it belongs to.
     conn.execute(
         "INSERT INTO progress (user_id,item_id,position_ms,duration_ms,updated_at) VALUES (?1,'ep1',60000,600000,0)",
         [&viewer],
@@ -72,8 +64,6 @@ fn a_follower_is_anyone_who_listed_watched_or_started_the_show() {
 
 #[test]
 fn following_a_show_twice_still_only_notifies_once() {
-    // The three signals are a UNION, not a sum: someone who listed a show AND
-    // is watching it must not get the same episode announced twice.
     let host = recording_host();
     seed_show(&host);
     let keen = user(&host, "k@t.dev", "Keen", &[]);

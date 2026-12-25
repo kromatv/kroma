@@ -1,11 +1,5 @@
-// Paraglide messages are plain strings, so markup travels as three markers
-// inside the string, and this module is the one place that knows them.
-// Deliberately not a markdown subset: three markers are enough for UI copy
-// and obvious to a translator who has never seen the codebase.
-//
-//   [link]      the words that lead somewhere, where the caller says to
-//   `mono`      inline code: a command, a codec, a filename, an env var
-//   *bright*    lifted to full-strength text, for an OS or product name in prose
+// Three markers in a message: [link] the words that lead somewhere, `mono` code, *bright*
+// full-strength text.
 
 export type RichToken =
   | { kind: 'text'; value: string }
@@ -41,7 +35,7 @@ export function parseRich(text: string): RichToken[] {
 
     if (pattern) {
       const end = text.indexOf(pattern.close, i + 1);
-      // An unclosed marker is literal text, not an error.
+      // An unclosed marker is literal text.
       if (end > i + 1) {
         flush();
         tokens.push({ kind: pattern.kind, value: text.slice(i + 1, end) });

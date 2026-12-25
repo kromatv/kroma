@@ -1,14 +1,5 @@
-// The full restatement: palette, radii, type scale and families all move at
-// once, so anything still amber, round or grotesque is bypassing the
-// vocabulary.
-//
-// EVERY colour, not most of them. A token left out keeps its built-in value,
-// and a built-in value is one the cascade owns: it would follow the page's
-// ground and put paper borders and paper ink on phosphor.
-//
-// It carries no paper half, and that is the point: a theme whose identity IS
-// its ground paints the same in either one rather than following the page into
-// a light it has no reading of.
+// Every colour, and no paper half: one left out would follow the page's ground and put paper ink
+// on phosphor.
 
 import { createTheme } from '@kromatv/ui/kit';
 
@@ -59,7 +50,6 @@ export const terminal = createTheme({
     dangerHover: '#FF8A8A',
     dangerPress: '#E04F4F',
   },
-  // Phosphor on glass has no round corners at all.
   radius: SQUARE,
   fonts: FACES,
   typeSpec: TYPE,

@@ -44,8 +44,6 @@ const {
 } = preferences;
 type SettingsItem = typeof localeSetting;
 
-// langOptions sorts by the translated name, so an identity translator keeps the
-// order stable rather than locale-dependent.
 const t = ((key: string) => key) as unknown as Translate;
 const locale = 'en' as Locale;
 
@@ -68,8 +66,6 @@ describe('locale setting', () => {
   });
 
   it('falls back rather than showing a blank row for an unknown code', () => {
-    // Unreachable through the picker, but a stored value from an older build can
-    // arrive here.
     expect(labelOf(localeSetting, 'xx')).toBe('common.language');
   });
 });
@@ -79,14 +75,12 @@ describe('language preferences', () => {
     const options = optionsOf(audioLanguageSetting);
     expect(options[0]).toBe(LANG_NO_PREF);
     expect(options.length).toBeGreaterThan(1);
-    // Audio has no "off": a title always plays some audio track.
     expect(options).not.toContain(LANG_OFF);
   });
 
   it('subtitles offer "off" as well, distinct from "no preference"', () => {
     const options = optionsOf(subtitleLanguageSetting);
     expect(options.slice(0, 2)).toEqual([LANG_NO_PREF, LANG_OFF]);
-    // "Never show subtitles" is a real answer, distinct from declining to choose.
     expect(new Set(options).size).toBe(options.length);
   });
 
@@ -134,8 +128,6 @@ describe('playback engine setting', () => {
 
 describe('artwork quality setting', () => {
   it('offers exactly the scales the store knows how to apply', () => {
-    // A row the store cannot resolve would set the scale to `undefined` and
-    // every URL minted after it would ask for NaN pixels.
     expect(optionsOf(artworkSetting)).toEqual(Object.keys(ARTWORK_SCALE));
   });
 

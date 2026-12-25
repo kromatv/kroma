@@ -1,5 +1,3 @@
-// What a play can do to the stage: press, type and assert, all by accessible name.
-
 import { act } from 'react';
 import {
   controlsNamed,
@@ -17,7 +15,6 @@ const DEFAULT_TIMEOUT = 1000;
 const POLL_MS = 15;
 const NAMES_SHOWN = 8;
 
-/** A play's own failure: everything the panel prints without a stack. */
 class PlayError extends Error {
   constructor(message: string) {
     super(message);
@@ -33,9 +30,8 @@ function actEnvironment(): boolean {
   return (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT === true;
 }
 
-// A press is a call, not an event, so React batches whatever it sets and flushes
-// on its own schedule. Under a test runner that schedule is `act`'s, and stepping
-// outside it is what turns every assertion into a race.
+// React flushes on its own schedule, and under a test runner on `act`'s: outside it every check is
+// a race.
 async function flush(work?: () => void): Promise<void> {
   if (actEnvironment()) {
     await act(() => {
@@ -82,8 +78,7 @@ function pick(root: Fiber, name: string): Fiber | null {
   return found[0] ?? null;
 }
 
-// Every lookup waits: a menu opens on a state change, a dialog behind a
-// transition arrives a frame later, and neither is a failure worth reporting.
+// Each lookup waits, as a menu or a dialog comes a frame later.
 async function locate(stage: Stage, name: string): Promise<Fiber> {
   const deadline = Date.now() + stage.timeout;
   for (;;) {
@@ -145,8 +140,7 @@ function invert(check: Check, message: string): Check {
 }
 
 function expectation(stage: Stage, name: string, negated: boolean): PlayExpectation {
-  // A negated matcher asserts once: waiting a second for something to stay
-  // absent is a second spent on every passing play.
+  // Asserts once: waiting for something to stay away would cost a second each time.
   const settle = async (check: Check) => {
     if (!negated) {
       return until(stage, check);

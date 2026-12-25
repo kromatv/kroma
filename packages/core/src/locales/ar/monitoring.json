@@ -122,6 +122,7 @@
   "monitoring.noSeasons": "لا توجد مواسم معروفة",
   "monitoring.noTmdbMatch": "لا يوجد تطابق في TMDB، لذا تتعذّر مراقبته",
   "monitoring.notMonitored": "هذا العمل ليس قيد المراقبة",
+  "monitoring.notOut": "لم يصدر بعد",
   "monitoring.onDiskCount": "على القرص: {count}",
   "monitoring.openInLibrary": "فتح في المكتبة",
   "monitoring.preset": "الحلقات قيد المراقبة",

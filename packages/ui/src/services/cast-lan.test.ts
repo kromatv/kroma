@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-//
-// What the cast picker gets from its own link. Two jobs, and only one of them
-// changes what the picker can do: surface the televisions with no account, and
-// nudge a refetch when a signed-in one turns up the roster has not mentioned.
 
 import { beaconTxt, type LanService } from '@kromatv/core';
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -106,8 +102,6 @@ describe('a signed-in television heard on the link', () => {
   });
 
   it('nudges nothing when the roster already has it', async () => {
-    // Waiting on something real, not on a tautology: a nudge that arrived one
-    // effect-flush later would slip past `await waitFor(() => expect(true))`.
     const { lan, report } = stubLan([ready('r1', 'Salon')]);
     const { onUnknownReceiver, result } = run({ lan, knows: (id) => id === 'r1' });
 

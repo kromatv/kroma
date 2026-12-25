@@ -1,9 +1,7 @@
-// Siri -> the app's search screen. Apple TV has no microphone an app may open,
-// so Siri is the voice input; `kroma://search?q=...` reaches the same door.
 import { Linking } from 'react-native';
 import { SiriSearch } from '../../modules/siri-search';
 
-// Hand-parsed rather than through `URL`, which React Native only partly implements.
+// By hand: React Native's `URL` is partial.
 function searchInUrl(url: string | null): string | null {
   if (!url) {
     return null;
@@ -29,8 +27,7 @@ function searchInUrl(url: string | null): string | null {
 /** Start forwarding Siri's media requests (and search links) to the app.
  * Returns a cleanup function. */
 export function startSiriSearch(requestSearch: (query: string) => void): () => void {
-  // Whatever was asked for before JavaScript existed: Siri launches the app to
-  // handle an intent, and a link launches it the same way.
+  // Siri launches the app for an intent, before any JavaScript runs.
   const pending = SiriSearch?.takePendingQuery();
   if (pending) {
     requestSearch(pending);

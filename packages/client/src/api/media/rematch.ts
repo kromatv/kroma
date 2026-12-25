@@ -6,9 +6,7 @@ import { MatchCandidates, type RematchKind } from './schemas';
  * `library.manage`. */
 export function rematchApi(ctx: RequestContext) {
   return {
-    /** Ranked TMDB candidates for one element. `query` overrides the search text
-     * when the operator types their own; scores still compare against the title
-     * and year parsed from the filename, so the confidence stays honest. */
+    /** `query` replaces the text searched for; the scores still compare with the file's own name. */
     candidates: (kind: RematchKind, id: SubjectId, query?: string) =>
       ctx.get('/rematch/:kind/:id/candidates', MatchCandidates, {
         params: { kind, id },
@@ -16,9 +14,7 @@ export function rematchApi(ctx: RequestContext) {
         concurrency: 'latest',
       }),
 
-    /** Pin `tmdbId` to this element, or pass `null` to clear the pin and let the
-     * server resolve it automatically again. Returns once the re-enrichment is
-     * queued; the new art arrives via the usual item/show update event. */
+    /** `null` clears it. The new art arrives with the usual update event. */
     set: (kind: RematchKind, id: SubjectId, tmdbId: number | null) =>
       ctx.post('/rematch/:kind/:id', { params: { kind, id }, body: { tmdbId } }),
   };

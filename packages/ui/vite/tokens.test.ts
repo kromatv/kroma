@@ -5,8 +5,7 @@ import { WASH_ALPHA } from '../src/core/tokens/effects';
 import { kromaTokens } from './stylesheet';
 import { fontsCss, kromaCss, pageCss, SOURCE_ROOTS, themeCss, tokensCss } from './tokens';
 
-// The first call walks every source root in the repo. Paid once here, so no test
-// carries a 1.3s scan against the runner's 5s default.
+// The first call walks every source root: 1.3 s, paid once here.
 beforeAll(() => {
   tokensCss();
 }, 30_000);
@@ -61,7 +60,6 @@ describe('tokensCss', () => {
   it('leaves the dark palette as the bare-root default', () => {
     const css = tokensCss();
     expect(css).toContain(':root,\n[data-kroma-theme],\n[data-theme="dark"] {');
-    // Dark once, then light twice: the attribute and the unstamped query.
     expect(css.match(/--kroma-bg: /g)).toHaveLength(3);
   });
 
@@ -110,7 +108,6 @@ describe('the alpha steps', () => {
       expect(isAbsolute(root)).toBe(true);
     }
     expect(SOURCE_ROOTS.some((root) => root.endsWith(`${sep}packages`))).toBe(true);
-    // `tint/10` is <Button glass>'s rest fill: only a scan reaching packages/ui finds it.
     expect(tokensCss()).toContain('--kroma-tint-10:');
   });
 
@@ -149,9 +146,6 @@ describe('fontsCss', () => {
     expect(fontsCss().match(/@font-face/g)).toHaveLength(4);
   });
 
-  // A build takes `optional` and the CLS it was chosen for; the dev server
-  // takes `swap`, where the stylesheet arrives with the module graph and a
-  // dropped face means reloading until the typeface turns up.
   it('ships `optional` by default, which is what a build wants', () => {
     expect(fontsCss()).toContain('font-display: optional;');
     expect(fontsCss()).not.toContain('font-display: swap;');

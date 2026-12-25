@@ -24,7 +24,7 @@ function startHls(Hls: typeof import('hls.js').default, attachment: HlsAttachmen
     v.src = url;
     return;
   }
-  // startPosition 0 is relative to the anchored stream, not absolute.
+  // Relative to the anchored stream.
   const hls = new Hls({
     enableWorker: true,
     lowLatencyMode: false,

@@ -17,7 +17,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * place;
 }`;
 
-/** Every sheet of light holds square roots, so that the dark parts keep their steps. */
+/** Square roots, so that the dark parts keep their steps. */
 const FRAGMENT = /* glsl */ `
 uniform sampler2D uLamps;
 uniform sampler2D uWays;

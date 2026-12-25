@@ -177,7 +177,6 @@ WyouBWLVWGNWQexSgSxsj_Qulcy4a-fN";
 
     #[test]
     fn a_fresh_encryption_differs_every_time() {
-        // Byte-identical output would mean the (key, nonce) pair is repeating.
         let ua = b64::decode(UA_PUBLIC).unwrap();
         let auth = b64::decode(AUTH).unwrap();
         let a = encrypt(PLAINTEXT.as_bytes(), &ua, &auth).unwrap();
@@ -199,7 +198,6 @@ WyouBWLVWGNWQexSgSxsj_Qulcy4a-fN";
     #[test]
     fn rejects_a_malformed_subscriber_key() {
         let auth = b64::decode(AUTH).unwrap();
-        // Right length, not a curve point.
         let err = encrypt(b"hi", &[4u8; 65], &auth).unwrap_err();
         assert!(err.to_string().contains("P-256 point"), "{err}");
         let err = encrypt(b"hi", &[4u8; 32], &auth).unwrap_err();

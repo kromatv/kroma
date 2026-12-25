@@ -51,8 +51,6 @@ describe('the modal panel', () => {
     expect(PANEL.flexDirection).toBe('column');
     expect(read(BODY, 'flex')).toBe(1);
     expect(read(BODY, 'overflowY')).toBe('auto');
-    // A flex child refuses to shrink below its content without it, which is
-    // what turns the scrolling pane into a growing panel.
     expect(read(BODY, 'minHeight')).toBe(0);
   });
 

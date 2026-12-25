@@ -1,5 +1,3 @@
-// The frontend module registry: the host-side mirror of the Rust `Registry`.
-
 import { dependencyOrder } from './dependency-order';
 import type { HostBase, KromaHost } from './host';
 import type {
@@ -154,8 +152,7 @@ export class ModuleRegistry {
   }
 
   routes(): ModuleRoute[] {
-    // Route paths are the URL under /m/, so they must be unique across modules:
-    // keep the first registrant rather than silently shadowing a page.
+    // A path must be unique across modules, so the first one keeps it.
     const out: ModuleRoute[] = [];
     const owner = new Map<string, string>();
     for (const m of this.order()) {

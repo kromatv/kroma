@@ -26,9 +26,7 @@ describe('artUrl', () => {
   });
 
   it('resolves a relative path against the normalized server url', () => {
-    // Trailing slashes on the server url are normalized away first.
     expect(artUrl('http://nas:4040/', '/avatars/a.webp')).toBe('http://nas:4040/avatars/a.webp');
-    // A path without a leading slash gets one.
     expect(artUrl('http://nas:4040', 'avatars/a.webp')).toBe('http://nas:4040/avatars/a.webp');
   });
 });

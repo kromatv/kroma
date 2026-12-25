@@ -18,8 +18,6 @@ import { fadeMask, useEdgeFades } from '#web/features/catalog/browse/use-edge-fa
 
 const STRIP_MIN = 440;
 
-// `scrollbar-width` only; the legacy `::-webkit-scrollbar` rule it used to pair
-// with needs a stylesheet, which an inline style has no way to reach.
 const stripStyle = styles({
   root: {
     display: 'flex',
@@ -28,8 +26,8 @@ const stripStyle = styles({
     shrink: 1,
     basis: 0,
     gap: 8,
-    overflowX: 'auto', // A scrolling box cannot let a focus ring out: `overflow-x: auto` forces the
-    // cross axis away from `visible`, and `clip` is coerced to `hidden` there.
+    overflowX: 'auto',
+    // `overflow-x: auto` clips the cross axis too, and the focus ring with it.
     ...ringRoomBlock(),
     ...ringRoomInline(),
     marginEnd: 0,
@@ -39,15 +37,11 @@ const stripStyle = styles({
   },
 });
 
-// Roomier than the kit's sm chip: these are the page's primary filter, not a
-// tag row.
 const s = styles({ chip: { py: 8, px: 18 } });
 
 const fadeOf = (mask: string | undefined, scope: StyleScope) =>
   mask ? sharedStyle(`strip:${mask}`, { maskImage: mask, WebkitMaskImage: mask }, scope) : null;
 
-// Inline chips carry only the head of the genre list; the complete list with
-// counts lives in the Genres select, so the strip stays scannable.
 const INLINE_GENRES = 10;
 
 export interface GenreStripProps {

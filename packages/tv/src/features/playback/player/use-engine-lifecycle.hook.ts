@@ -106,8 +106,7 @@ export function useEngineLifecycle(
 
   return {
     ...state,
-    // A dead title is not buffering: without this the stage spins forever behind
-    // the message saying why it never will.
+    // A dead title is not buffering: the stage would spin for ever behind the message.
     waiting: (state.waiting || stalled) && state.error === null,
     setCur: set.setCur,
     videoRef,

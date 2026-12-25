@@ -42,11 +42,8 @@ function useSettled(): I18nValue {
  * arrives after first paint re-renders through the provider, so it does not
  * leave its keys showing.
  */
-// Scoped signature FIRST and plain one LAST: overload resolution reads top
-// down, so `useT('mod')` still lands on the scoped one, while
-// `ReturnType<typeof useT>` reads the LAST signature and so stays `Translate`.
-// That idiom is how a helper here declares the translator it is handed, and
-// the loose scoped type would not accept a strict one in its place.
+// The scoped signature first: overloads resolve top down, while `ReturnType<typeof useT>` reads
+// the last one, which stays `Translate`.
 export function useT(scope: string): ScopedTranslate<MessageKey>;
 export function useT(): Translate;
 export function useT(scope?: string): ScopedTranslate<MessageKey> {

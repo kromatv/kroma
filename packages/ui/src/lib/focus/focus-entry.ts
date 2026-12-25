@@ -1,10 +1,5 @@
-// What `autoFocus` means, exactly: "where this SCREEN opens", not "give me
-// focus whenever I happen to mount". A naive mount-time claim breaks a
-// VIRTUALISED row: a tile that unmounts and remounts as it scrolls back into
-// view would re-steal focus from wherever the user actually walked to. So an
-// entry point is honoured only while the screen is still deciding where focus
-// goes, and ignored once focus has an owner - the screen boundary being the
-// reset that `useFocusNav` calls once per screen.
+// `autoFocus` means where this screen opens, not a claim at every mount: a tile that scrolls back
+// into a virtual row would steal the focus. It counts only until the focus has an owner.
 
 import { createContext, useContext, useState } from 'react';
 

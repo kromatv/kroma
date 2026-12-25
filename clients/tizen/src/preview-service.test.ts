@@ -1,10 +1,3 @@
-// The Smart Hub preview service runs on the TV, in a Tizen JS context, even while KROMA is
-// closed, so nothing in the app can exercise it. It is plain CommonJS, so a test can evaluate
-// it against fake `tizen` / `webapis` globals and drive its lifecycle hooks. The source is
-// transpiled here rather than read from `dist/`, since the service is emitted by its own build
-// step and a test reading the artefact would pass or fail on whether somebody had run a build.
-// What matters is not the happy path: the service must always exit and always close its stream,
-// or a hung background service sits on the TV's memory until the set is unplugged.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { transformSync } from 'esbuild';
@@ -12,8 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 const SOURCE = transformSync(
   readFileSync(join(import.meta.dirname, 'preview-service.cts'), 'utf8'),
-  // The same engine floor the emitter targets, so what is exercised here is what
-  // a Tizen 6.0 set would actually parse.
+  // What a Tizen 6.0 set parses.
   { loader: 'ts', format: 'cjs', target: 'chrome76' },
 ).code;
 
@@ -128,7 +120,7 @@ function load(options: Options = {}): Harness {
     get streamsClosed() {
       return state.streamsClosed;
     },
-    // The service chains promises; a few microtask turns settle them all.
+    // The service chains promises: a few turns settle them all.
     settle: async () => {
       for (let i = 0; i < 10; i += 1) {
         await Promise.resolve();
@@ -146,8 +138,6 @@ describe('the preview service lifecycle', () => {
   });
 
   it('start and exit do nothing but log', () => {
-    // The platform calls onStart on every wake; doing work there would run
-    // the read twice per request.
     const h = load();
     h.service.onStart();
     h.service.onExit();
@@ -164,14 +154,11 @@ describe('publishing the carousel', () => {
     await h.settle();
 
     expect(h.published).toEqual(['{"sections":[{"title":"New"}]}']);
-    // A background service that does not exit sits on the TV's memory.
     expect(h.exits).toBe(1);
     expect(h.streamsClosed).toBe(1);
   });
 
   it('exits even when there is nothing to publish yet', async () => {
-    // Before the app has ever run there is no preview.json. That is a normal
-    // first-boot state, not a reason to stay resident.
     const h = load({ contents: null });
     h.service.onRequest();
     await h.settle();
@@ -196,8 +183,6 @@ describe('publishing the carousel', () => {
   });
 
   it('closes the stream even when the read throws', async () => {
-    // The stream is a platform handle. Leaking one on the error path leaks it
-    // on exactly the runs that repeat.
     const h = load({ readFails: true });
     h.service.onRequest();
     await h.settle();
@@ -208,8 +193,7 @@ describe('publishing the carousel', () => {
   });
 
   it('exits when the TV firmware has no preview API', async () => {
-    // Older Tizen versions do not expose it; the service must not throw its
-    // way out of the runtime.
+    // Older Tizen has none.
     const h = load({ noPreviewApi: true });
     h.service.onRequest();
     await h.settle();
@@ -228,8 +212,7 @@ describe('publishing the carousel', () => {
 
 describe('when the runtime is hostile', () => {
   it('survives a Tizen context with no console at all', () => {
-    // `console` may be absent in the service runtime, and logging must never
-    // be what breaks the service.
+    // The service's runtime may have no `console`.
     const module = { exports: {} as Service };
     const tizen = {
       application: { getCurrentApplication: () => ({ exit: () => {} }) },
@@ -247,9 +230,6 @@ describe('when the runtime is hostile', () => {
   });
 
   it('exits rather than hanging when the filesystem itself is gone', async () => {
-    // The throw happens inside a promise executor, so it surfaces as a
-    // REJECTION rather than escaping onRequest - which is why the exit is
-    // asynchronous. Either way the service must not stay resident.
     const module = { exports: {} as Service };
     let exits = 0;
     const tizen = {

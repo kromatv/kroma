@@ -1,8 +1,3 @@
-// The string-shaped prose the workbench still renders itself: a scene's
-// caption, a demo's paragraph, and a prop's doc line.
-// Parsed by `markdown.ts` and drawn through the same components as a compiled
-// document, so the two spellings cannot drift.
-
 import { Box, type TextProps } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { blocks, segments } from './markdown';
@@ -21,10 +16,9 @@ const {
   ul: Ul,
 } = MDX_COMPONENTS;
 
-// The inline marks, as the elements MDX would have emitted for them.
 function marks(text: string): ReactNode[] {
   return segments(text).map((segment, at) => {
-    // Order never changes for a given string: the index IS the identity.
+    // The order is fixed for a string, so the index is the identity.
     const key = `${at}-${segment.mark}`;
     if (segment.mark === 'bold') {
       return <Strong key={key}>{segment.text}</Strong>;
@@ -66,7 +60,7 @@ function Markdown({ children }: Readonly<{ children: string }>) {
   return (
     <Box>
       {blocks(children).map((block, at) => {
-        // The document order is fixed for a given string: the index IS the identity.
+        // The order is fixed for a string, so the index is the identity.
         const key = `${at}-${block.kind}`;
         if (block.kind === 'code') {
           return (

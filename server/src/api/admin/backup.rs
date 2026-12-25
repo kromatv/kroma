@@ -168,10 +168,8 @@ pub async fn import_backup(
     .await;
     let summary = refused(&state, locale, outcome).await?;
 
-    // Reflect the restored config, then regenerate the catalogue (same item IDs)
-    // so progress/history re-link to their items. Route through the job manager so
-    // the rescan shares the single-flight guard with /api/scan and watch-triggered
-    // runs, instead of racing a second walk + sync on the same DB.
+    // The scan gives the items the same ids, so the progress finds them again. Through the job
+    // manager, so it never runs beside another scan.
     state.settings.reload(&state.db);
     state.jobs.reload_schedules(&state.db);
     state.events.publish(ServerEvent::SettingsUpdated);

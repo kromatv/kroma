@@ -1,10 +1,3 @@
-// The native half answers nothing, and that is the design rather than a gap: a
-// remote has no Tab key and a thumb focuses by touching the thing, so nobody on
-// this side asks where the ring landed. What is pinned is that it says so
-// consistently - a `focusSeq` that never moves is what tells the walk that a
-// direction was refused, and a box of `null` is what stops a caller treating a
-// stale position as a real one.
-
 import { describe, expect, it } from 'vitest';
 import { createFocusProbe } from './focus-here';
 

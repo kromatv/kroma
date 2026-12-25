@@ -179,7 +179,6 @@ fn any_other_library_still_reads_an_unmarked_name_as_a_movie() {
 
 #[test]
 fn resolution_not_mistaken_for_episode() {
-    // 1920x1080 must NOT parse as season 1920 / episode 1080.
     assert!(matches!(
         p("/m", "/m/Heat 1995 1920x1080.mkv"),
         Parsed::Movie { .. }

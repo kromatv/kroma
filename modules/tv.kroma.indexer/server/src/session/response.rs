@@ -140,14 +140,11 @@ mod response_tests {
         let msg = refusal("xml", BARE_REFUSAL).expect("a refusal");
         assert!(msg.contains("did not answer xml"), "{msg}");
         assert!(msg.contains(BARE_REFUSAL), "{msg}");
-        // Same body on a scraped page says nothing: html is the catch-all kind.
         assert!(refusal("html", BARE_REFUSAL).is_none());
     }
 
     #[test]
     fn a_login_page_served_to_a_json_path_is_a_refusal_too() {
-        // The session died and the tracker answered the sign-in form. It parses
-        // to zero rows, but the fix is to log in again, not to touch selectors.
         let msg = refusal("json", "<html><body>Please sign in</body></html>").expect("a refusal");
         assert!(msg.contains("did not answer json"), "{msg}");
     }
@@ -171,8 +168,6 @@ mod response_tests {
 
     #[test]
     fn a_feed_declaring_no_results_is_an_honest_empty() {
-        // The body YggReborn returns for a title it does not carry: warning about
-        // selectors here buries the searches that really are broken.
         let empty = r#"<?xml version="1.0" encoding="UTF-8"?>
           <rss version="2.0" xmlns:newznab="http://www.newznab.com/DTD/2010/feeds/attributes/">
             <channel><title>YggReborn</title>
@@ -183,7 +178,6 @@ mod response_tests {
         assert!(!declared_empty(
             r#"<newznab:response offset="0" total="14"/>"#
         ));
-        // No header at all: the two cases stay indistinguishable, so it warns.
         assert!(!declared_empty(r#"<rss><channel></channel></rss>"#));
     }
 

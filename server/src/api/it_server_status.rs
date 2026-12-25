@@ -11,7 +11,6 @@ use serde_json::Value;
 async fn health_and_status_are_public_and_report_the_demo_counts() {
     let t = test_app();
 
-    // /health is unauthenticated (the TV polls it before login) and counts the seed.
     let (status, body) = t.signed_out().get("/api/health").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["status"], json!("ok"));
@@ -23,7 +22,6 @@ async fn health_and_status_are_public_and_report_the_demo_counts() {
     assert!(body["commit"].is_string());
     assert_eq!(body["minClient"], json!(crate::model::MIN_CLIENT));
 
-    // /status is the public scan/enrichment snapshot (idle in the test app).
     let (status, snap) = t.signed_out().get("/api/status").await;
     assert_eq!(status, StatusCode::OK);
     assert!(snap.is_object());
@@ -75,7 +73,6 @@ async fn the_clock_is_not_read_without_a_session() {
 async fn logs_tail_returns_plain_text_from_the_newest_file() {
     let t = test_app();
 
-    // No log files yet -> an empty (but well-formed, 200 text/plain) body.
     let (status, headers, _) =
         raw(&t.app, "GET", "/api/logs?tail=5", Some(&t.token), None, &[]).await;
     assert_eq!(status, StatusCode::OK);
@@ -91,9 +88,7 @@ async fn logs_tail_returns_plain_text_from_the_newest_file() {
     let (status, _headers, body) =
         raw(&t.app, "GET", "/api/logs?tail=2", Some(&t.token), None, &[]).await;
     assert_eq!(status, StatusCode::OK);
-    // A text/plain body isn't JSON, so the harness parses it to null; the code
-    // path (read newest file + tail) is what this exercises. Sanity-check the
-    // file the handler reads from actually contains the trailing lines.
+    // The harness reads a text body as null, so the file stands in for it.
     assert_eq!(body, Value::Null);
     let raw_text = std::fs::read_to_string(dir.join("kroma.log")).unwrap();
     assert!(raw_text.contains("line-3"));

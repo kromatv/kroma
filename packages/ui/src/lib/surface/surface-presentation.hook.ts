@@ -1,7 +1,4 @@
 import { useKitSettings } from '../kit-settings';
-// Where an anchored surface puts what it holds: hanging off its trigger, or in
-// a dialog over the screen. The shell states it once at startup, because both
-// answers are real on every target.
 
 import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
 

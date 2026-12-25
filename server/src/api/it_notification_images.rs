@@ -43,7 +43,6 @@ async fn only_notification_uploads_are_listed_newest_first() {
         "cccccccccccccccc-w1280.webp",
         Duration::from_secs(120),
     );
-    // A cached poster, an avatar and a sized rendition never appear.
     seed_image(&dir, "dddddddddddddddd.webp", Duration::from_secs(10));
     seed_image(&dir, "eeeeeeeeeeeeeeee-w512.webp", Duration::from_secs(10));
     seed_image(
@@ -51,9 +50,6 @@ async fn only_notification_uploads_are_listed_newest_first() {
         "notif-aaaaaaaaaaaaaaaa-w1280.webp.w320.webp",
         Duration::from_secs(5),
     );
-    // Nothing that is not a .webp at all: the store holds the odd original
-    // beside its rendition, and a name that merely STARTS like an upload is
-    // still not one.
     seed_image(
         &dir,
         "notif-ffffffffffffffff-w1280.jpg",
@@ -83,8 +79,7 @@ async fn only_notification_uploads_are_listed_newest_first() {
 
 #[tokio::test]
 async fn an_upload_the_encoder_cannot_read_is_refused_as_unsupported_media() {
-    // The only path into the content-addressed store. The bytes are not an
-    // image, so the answer holds whether or not this machine has cwebp.
+    // The bytes are no image, so the answer does not depend on cwebp being installed.
     let t = test_app();
     let (status, _h, _b) = raw_bytes(
         &t.app,

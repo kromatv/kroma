@@ -3,7 +3,6 @@ import { picture } from '#site/lib/pictures';
 import { useSeen } from '#site/lib/use-seen.hook';
 import { m } from '#site/paraglide/messages';
 
-/** How loud the film is while the line below is said, from the film's own sound. */
 const VOICE = [
   0.28, 0.94, 0.9, 0.48, 0.62, 0.22, 0.29, 0.49, 0.66, 0.7, 0.43, 0.39, 0.5, 0.58, 0.73, 0.49, 0.46,
   0.34, 0.34, 0.14, 1, 0.61, 0.47, 0.31, 0.09, 0.53, 0.5, 0.64, 0.72, 0.53, 0.19, 0.26, 0.49, 0.09,

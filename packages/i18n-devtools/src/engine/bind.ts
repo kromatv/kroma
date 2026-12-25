@@ -6,9 +6,7 @@ import { inspectorFor } from './inspector';
 const apply = () => {
   const { keys, outline, locale } = liveState();
   const inspector = inspectorFor(keys, outline);
-  // What a mark stands for is remembered beside it, and only for as long as
-  // marks are being drawn: forgetting when the panel unmounts would take the
-  // keys off text a refresh had just marked.
+  // Forgetting when the panel unmounts would take the keys off text a refresh had just marked.
   if (!inspector) {
     forgetMarks();
   }

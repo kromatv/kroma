@@ -26,11 +26,8 @@ async fn a_written_notification_reaches_people_with_its_own_words() {
 
     let (_, inbox) = t.signed_in(&member).get("/api/notifications").await;
     let row = &inbox["notifications"][0];
-    // The words the admin typed, not a key - the core has no catalog entry for
-    // "Maintenance tonight" and never will.
     assert_eq!(row["title"], json!("Maintenance tonight"));
     assert_eq!(row["body"], json!("The server reboots at nine."));
-    // It belongs to a bucket a reader can mute, and says which.
     assert_eq!(row["category"], json!("system"));
     assert_eq!(row["event"], json!("custom"));
     assert_eq!(row["link"], json!("/"));

@@ -169,7 +169,6 @@ search:
         assert_eq!(reqs[0].url, "https://site.to/search?q=The%20Matrix%201999");
         assert_eq!(reqs[0].method, "get");
         assert_eq!(reqs[0].response_kind, "html");
-        // query_attributes rendered `.Query.IMDBID`; categories mapped to id 42.
         assert!(reqs[0]
             .inputs
             .contains(&("imdb".to_string(), "tt0133093".to_string())));

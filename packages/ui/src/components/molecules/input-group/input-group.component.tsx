@@ -1,7 +1,6 @@
 import { type StyleScope, sharedStyle, useStyleScope } from '#ui/core';
-// <InputGroup>: an entry with things welded into its shell. Yoga has no
-// `order` and there are no `:has()` selectors, so the Root sorts its children
-// into buckets once and publishes what it learned through context.
+// Yoga has no `order` and there is no `:has()`, so the Root sorts its children once and publishes
+// what it learned through context.
 
 import {
   Children,
@@ -51,8 +50,6 @@ interface Buckets {
   blockEnd: ReactNode[];
 }
 
-// An addon's own `align`, as the bucket it lands in. Anything unnamed sits on
-// the control's row, which is where <Addon> itself defaults.
 const BUCKET: Record<string, keyof Buckets> = {
   'block-start': 'blockStart',
   'block-end': 'blockEnd',
@@ -123,9 +120,6 @@ function Root({ label, size, invalid = false, style, children }: Readonly<InputG
   );
 
   const inline = [at.inlineStart, at.control, at.inlineEnd];
-  // The inline run's own metrics, which the shell wears itself unless something
-  // is stacked above or below it - then, and only then, the run needs a row of
-  // its own inside the shell.
   const run = { row: true, align: 'center', gap: metrics.gap, minH: metrics.height - 2 } as const;
 
   return (

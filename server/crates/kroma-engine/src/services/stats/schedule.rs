@@ -8,19 +8,14 @@ const PERIOD: Duration = Duration::hours(23);
 // The intermittent installs are the ones this most needs to see.
 const CATCH_UP: Duration = Duration::hours(25);
 
-// The hour of the day this install reports in, spread across all 24 by its own
-// identifier. A fixed hour for everyone would land the whole world on the
-// collector in the same minute, and would make every install that started
-// reporting that day share a first-seen minute, which is the shape the
-// collector's fleet detection looks for.
+// Spread over the 24 hours by the install's identifier: one hour for all would land the whole
+// world on the collector in one minute.
 fn slot_hour(id: &str) -> u8 {
     id.bytes().fold(0u16, |acc, b| (acc + b as u16) % 24) as u8
 }
 
-// Once a day, in this install's own hour, and at the next run whatever the hour
-// once a day and a bit has passed without one. A server that has never reported
-// goes at the next run, so switching the toggle on and watching it work does not
-// mean waiting until tomorrow.
+// Once a day in this install's own hour, or at the next run once a day and a bit went by. One that
+// never reported goes at the next run.
 pub(super) fn due(id: &str, last_sent: &str, now: OffsetDateTime) -> bool {
     let Ok(last) = OffsetDateTime::parse(last_sent.trim(), &Rfc3339) else {
         return true;
@@ -33,16 +28,13 @@ pub(super) fn due(id: &str, last_sent: &str, now: OffsetDateTime) -> bool {
 mod tests {
     use super::*;
 
-    // A fixed instant, not the wall clock: hanging the fixtures off `now` makes
-    // whether a day has elapsed depend on the time of day the suite runs at.
+    // Fixed: against `now`, whether a day went by would depend on the time the suite runs at.
     const DAY: i64 = 1_800_000_000;
 
     fn id() -> String {
         "a".repeat(64)
     }
 
-    // The last report, placed in this install's own hour, so a later fixture can
-    // be read as "n hours after the one before it".
     fn sent(id: &str) -> OffsetDateTime {
         OffsetDateTime::from_unix_timestamp(DAY)
             .unwrap()

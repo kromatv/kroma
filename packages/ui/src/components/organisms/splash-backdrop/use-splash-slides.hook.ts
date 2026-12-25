@@ -10,7 +10,6 @@ interface Slides<Cover> {
 
 interface Turn {
   slide: number;
-  /** The slide that is dissolving under this one, until it is gone. */
   leaving: number | null;
 }
 

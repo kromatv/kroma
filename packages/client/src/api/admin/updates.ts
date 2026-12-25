@@ -49,7 +49,7 @@ export const UpdateStatus = z.object({
   available: z.boolean(),
   checkedAt: z.string().nullish(),
   error: z.string().nullish(),
-  // Optional for clients connected to servers released before the host bridge.
+  // Absent from an older server.
   installer: z
     .object({ platform: z.enum(['docker', 'synology', 'binary', 'unknown']), ready: z.boolean() })
     .optional(),

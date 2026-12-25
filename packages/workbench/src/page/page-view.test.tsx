@@ -31,10 +31,6 @@ describe('PageView', () => {
 
   it('renders the whole document, not a summary of it', async () => {
     show();
-    // The body's own heading, a sentence of prose, a fenced sample and a table
-    // cell: everything a guide is made of, through the kit's element map. The
-    // sample is asserted one token at a time, because the highlighter draws it
-    // that way.
     expect(screen.getByText('Making a theme')).toBeTruthy();
     expect(screen.getByText(/A theme is a plain object of tokens/)).toBeTruthy();
     expect((await screen.findAllByText('setTheme')).length).toBeGreaterThan(0);

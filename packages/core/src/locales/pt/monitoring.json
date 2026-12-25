@@ -99,6 +99,7 @@
   "monitoring.noSeasons": "Nenhuma temporada conhecida",
   "monitoring.noTmdbMatch": "Não identificado no TMDB, por isso não pode ser monitorado",
   "monitoring.notMonitored": "Este título não está monitorado",
+  "monitoring.notOut": "Ainda não lançado",
   "monitoring.onDiskCount": "{count} no disco",
   "monitoring.openInLibrary": "Abrir na biblioteca",
   "monitoring.preset": "Episódios monitorados",

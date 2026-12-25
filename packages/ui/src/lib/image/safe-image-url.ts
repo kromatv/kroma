@@ -7,17 +7,13 @@ export function safeImageUrl(url: string | null | undefined): string | null {
   if (!url) {
     return null;
   }
-  // Tab and newline are deleted from ANYWHERE in a URL before it is parsed
-  // (WHATWG URL, "URL sanitization"), so `java\nscript:` reaches the DOM as
-  // `javascript:`. Strip them before the scheme test rather than trusting
-  // `trim()`, which only touches the ends: the check has to read the same
-  // scheme the browser will.
+  // A browser deletes tabs and newlines anywhere in a URL before parsing it, so `java\nscript:`
+  // reaches the DOM as `javascript:`.
   const trimmed = url.replace(/[\t\n\r]/g, '').trim();
   if (!trimmed) {
     return null;
   }
-  // No scheme at all: a path on the current origin, which is where our own
-  // /api/images/ URLs land. `//host/x` is scheme-relative and inherits https.
+  // No scheme: a path on this origin. `//host/x` inherits https.
   if (trimmed.startsWith('/') || !/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
     return trimmed;
   }

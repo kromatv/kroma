@@ -3,9 +3,7 @@ import type { ReactNode } from 'react';
 
 interface SettingsSectionProps {
   title: string;
-  /** What the section is for, said once under it. */
   hint?: string;
-  /** What acts on the whole section, on the line of its title. */
   actions?: ReactNode;
   children: ReactNode;
 }

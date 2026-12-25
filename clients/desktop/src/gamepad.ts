@@ -2,11 +2,7 @@ import { KEY_NAME } from './gamepad-keys';
 import { createHeldKeys, type KeyStroke } from './held-keys';
 import { createPadReader } from './pad-reader';
 
-// Gamepad -> TV navigation bridge. The 10-foot input model is keyboard-shaped
-// (@kromatv/tv resolves `keydown`/`keyup` on `window`), so this polls the Gamepad
-// API and dispatches the matching synthetic key events.
-//
-// Debug: `localStorage.setItem('kroma.gamepadDebug', '1')` then reload.
+// Set `kroma.gamepadDebug` to 1 in localStorage and reload to log what a pad sends.
 
 const now = (): number => (typeof performance === 'undefined' ? Date.now() : performance.now());
 

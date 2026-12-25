@@ -13,8 +13,6 @@ export function placeholderGradient(id: string): string {
   return `linear-gradient(${tilt}deg, rgba(244,182,66,0.16) 0%, rgba(20,18,22,0.96) 64%)`;
 }
 
-// Dark at the foot, clear at the head: the caption sits IN the still, so the
-// artwork has to give it a floor to be read against.
 const VIGNETTE = style(
   gradient(
     'linear-gradient(180deg, rgba(0,0,0,0.05) 38%, rgba(0,0,0,0.62) 76%, rgba(0,0,0,0.88) 100%)',
@@ -56,9 +54,7 @@ export function UpNextFace({ item }: Readonly<{ item: UpNextItem }>) {
   const sized = useChromeText();
   return (
     <Box style={s.face}>
-      {/* Eager: the sheet slides in on a transform, and a lazily loaded image
-          inside a translated box is one the browser never decides is visible -
-          every row but the first stayed a gradient. */}
+      {/* Eager: a browser never sees a lazy image inside a translated box as visible. */}
       <Img src={item.posterUrl ?? null} background={placeholderGradient(item.id)} fill priority />
       <Box fill style={[s.vignette, VIGNETTE]} />
       <Box absolute start={14} end={14} bottom={12} gap={2}>

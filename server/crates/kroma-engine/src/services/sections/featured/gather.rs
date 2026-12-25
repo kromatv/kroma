@@ -122,13 +122,10 @@ mod tests {
         seed_user(&state, "u1");
         db::mark_watched(&state.db, "u1", &ep).unwrap();
 
-        // The watched episode drags its whole show into the exclusion set.
         let seen = seen_ids(&state.db, "u1", &[]);
         assert!(seen.contains(&ep) && seen.contains(&show));
         assert!(!seen.contains("m1"));
 
-        // Recent plays come from the caller and land in the same set (a movie has
-        // no parent, so it adds nothing else).
         let seen = seen_ids(&state.db, "u1", &["m1".to_string()]);
         assert!(seen.contains("m1"));
     }

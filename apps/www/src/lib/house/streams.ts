@@ -5,10 +5,8 @@ import { Stream } from '#site/lib/house/stream';
 import type { Shape } from '#site/lib/house/view';
 import { wayThroughTheAir, wayTo } from '#site/lib/house/ways';
 
-/** Where the phone is, from the middle of the one that holds it, before it is made larger. */
 const IN_ITS_HAND: Spot = [0.36, 0.42, 0.16];
 
-/** Metres that each stream is ahead of the first one, so that they do not leave together. */
 const AHEAD: Record<ScreenName, number> = { television: 0, tablet: 0.55, laptop: 1.05, phone: 0.3 };
 
 function phoneAt(shape: Shape): Spot {

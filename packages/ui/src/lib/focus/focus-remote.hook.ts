@@ -1,8 +1,4 @@
-// Feeds the TV remote into the spatial navigator, which reacts only to a posted
-// stream of directions.
-//
-// Read via `useTVEventHandler` rather than the plain emitter: this fork's
-// emitter export has been unreliable.
+// Read through `useTVEventHandler`: the fork's own emitter export is unreliable.
 
 import type { Direction } from '@kromatv/spatial-nav';
 import { useCallback, useEffect, useEffectEvent, useRef } from 'react';
@@ -44,7 +40,7 @@ export function useRemoteBridge(on = true): void {
   };
   useRemoteEvents((event: HWEvent) => {
     stop();
-    // A full-screen overlay (the brand intro) owns the remote while it's up.
+    // A full-screen overlay (the brand intro) owns the remote while it is up.
     if (!on || inputHeld()) {
       return;
     }
@@ -57,12 +53,9 @@ export function useRemoteBridge(on = true): void {
   });
 }
 
-// Android TV: the new architecture (ReactSurfaceView) routes keys to per-view
-// `onKeyDown` via JSKeyDispatcher instead of `onHWKeyEvent`, so `useTVEventHandler`
-// above never fires. These are the props the key host in focus-root.component.tsx spreads
-// onto the focused view; native's `enableKeyEvents` flag (turned on by
-// clients/tv-native/plugins/with-tv-key-events.js) must also be set, or neither
-// half does anything.
+// Android TV's new architecture sends keys to each view's `onKeyDown`, so `useTVEventHandler`
+// never fires. It also needs the native `enableKeyEvents` flag
+// (clients/tv-native/plugins/with-tv-key-events.js).
 
 /** Empty off Android, where `useTVEventHandler` above is the whole story. */
 export interface RemoteHostProps {
@@ -99,8 +92,6 @@ export function useRemoteHostProps(on = true): RemoteHostProps {
  * keyboard the remote still needs.
  */
 export function useHardwareKeys(handle: (key: string) => void): void {
-  // An effect event: one identity in the set for the subscriber's lifetime,
-  // always calling the latest `handle`.
   const { remote } = useFocusServices();
   const forward = useEffectEvent((key: string) => handle(key));
   useEffect(() => {

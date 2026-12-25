@@ -33,7 +33,8 @@ pub fn item_libraries(pool: &Pool, item_ids: &[String]) -> Result<HashMap<String
 ///
 /// `video` items count as movies: enrichment resolves both against TMDB's movie
 /// namespace. Joined back to `items` / `shows` so a stale core row for a deleted
-/// title never matches.
+/// title never matches. A film whose file is gone is left out; a show stays as
+/// long as it has a row.
 pub fn titles_by_tmdb(
     conn: &Connection,
     kind: RequestKind,
@@ -42,7 +43,8 @@ pub fn titles_by_tmdb(
     let sql = match kind {
         RequestKind::Movie => {
             "SELECT i.id, i.library FROM metadata_core c JOIN items i ON i.id = c.subject_id \
-             WHERE c.subject_kind = 'item' AND c.tmdb_id = ?1 AND i.kind IN ('movie', 'video')"
+             WHERE c.subject_kind = 'item' AND c.tmdb_id = ?1 AND i.kind IN ('movie', 'video') \
+               AND i.absent_since IS NULL"
         }
         RequestKind::Show => {
             "SELECT s.id, s.library FROM metadata_core c JOIN shows s ON s.id = c.subject_id \
@@ -115,6 +117,20 @@ mod tests {
             ]
         );
         assert_eq!(shows, [("s1".to_string(), "series".to_string())]);
+    }
+
+    #[test]
+    fn a_film_whose_file_is_gone_is_no_longer_a_catalogue_title() {
+        let pool = seeded();
+        let conn = pool.get().unwrap();
+        pool.sql(
+            "INSERT INTO metadata_core (subject_kind,subject_id,tmdb_id,updated_at) VALUES ('item','m1',603,0);\
+             UPDATE items SET absent_since = 1 WHERE id = 'm1';",
+        );
+
+        assert!(titles_by_tmdb(&conn, RequestKind::Movie, 603)
+            .unwrap()
+            .is_empty());
     }
 
     #[test]

@@ -74,7 +74,6 @@ mod tests {
         let (pool, uid) = pool_with_user();
         assert!(list_watched(&pool, &uid).unwrap().is_empty());
 
-        // A resume position that mark_watched should wipe.
         upsert_progress(&pool, &uid, "m1", 60_000, Some(120_000)).unwrap();
         mark_watched(&pool, &uid, "m1").unwrap();
         assert_eq!(list_watched(&pool, &uid).unwrap(), vec!["m1".to_string()]);
@@ -89,11 +88,9 @@ mod tests {
             "marking watched clears resume"
         );
 
-        // Idempotent: marking again keeps a single row.
         mark_watched(&pool, &uid, "m1").unwrap();
         assert_eq!(list_watched(&pool, &uid).unwrap().len(), 1);
 
-        // Shows (ids not in `items`) can be marked too the column has no items FK.
         mark_watched(&pool, &uid, "show-7").unwrap();
         let mut ids = list_watched(&pool, &uid).unwrap();
         ids.sort();

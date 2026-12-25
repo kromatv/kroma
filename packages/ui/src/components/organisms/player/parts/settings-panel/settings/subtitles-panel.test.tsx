@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-//
-// The subtitle picker inside the player. Two things are easy to get wrong
-// silently: a PICTURE sub (PGS/VobSub) can't render as text, so its row exists
-// but is inert rather than hidden; and the row INDEX is not the track index:
-// the list is [Off, ...subs, (create?)], so an off-by-one would hand the
-// viewer the wrong language.
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
@@ -15,8 +9,6 @@ import { I18nProvider } from '#ui/services/i18n';
 import { genBundle as bundle } from '#ui/components/organisms/player/parts/settings-panel/settings-panel.fixture';
 import { SubtitlesPanel } from './subtitles-panel.component';
 
-// The last control in the tree: the trash beside a generated track or
-// generation row. Asserted rather than indexed (see file header).
 function lastButton(container: HTMLElement): Element {
   const buttons = container.querySelectorAll('[role="button"]');
   const last = buttons[buttons.length - 1];
@@ -49,9 +41,6 @@ const generation = (over: Partial<PlayerSubtitleGeneration> = {}): PlayerSubtitl
   ...over,
 });
 
-// The ENGINE prefix is what differs; the stage label beside it is its own
-// string and can legitimately mention Whisper either way, so asserting on
-// the whole row would pass for the wrong reason.
 const row = (mode: PlayerSubtitleGeneration['mode']) =>
   show(
     <SubtitlesPanel
@@ -77,7 +66,6 @@ describe('SubtitlesPanel', () => {
       />,
     );
     fireEvent.click(screen.getByText('Off'));
-    // null, not 0: "off" is the absence of a track, and 0 is a real one.
     expect(onSelect).toHaveBeenCalledWith(null);
     expect(onBack).toHaveBeenCalled();
   });
@@ -93,8 +81,6 @@ describe('SubtitlesPanel', () => {
         onBack={vi.fn()}
       />,
     );
-    // Second track sits at ROW 2 (after Off) and carries track index 7. Passing
-    // the row would silently select the wrong language.
     fireEvent.click(screen.getByText('French'));
     expect(onSelect).toHaveBeenCalledWith(7);
   });
@@ -111,8 +97,6 @@ describe('SubtitlesPanel', () => {
         onBack={onBack}
       />,
     );
-    // Present and labelled as unusable, rather than hidden: the track is really
-    // in the file, and omitting it reads as a bug.
     expect(screen.getByText(/HDMV_PGS_SUBTITLE/i)).toBeTruthy();
     fireEvent.click(screen.getByText('English'));
     expect(onSelect).not.toHaveBeenCalled();
@@ -129,7 +113,6 @@ describe('SubtitlesPanel', () => {
         onBack={vi.fn()}
       />,
     );
-    // An AI track carries its own label rather than a language name.
     expect(screen.getByText('Whisper (fr)')).toBeTruthy();
     expect(screen.getByText('AI')).toBeTruthy();
   });
@@ -145,7 +128,6 @@ describe('SubtitlesPanel', () => {
         onBack={vi.fn()}
       />,
     );
-    // The last control on the row is the trash beside the track.
     fireEvent.click(lastButton(container));
     expect(onDelete).toHaveBeenCalledWith('s-42');
   });
@@ -190,7 +172,6 @@ describe('SubtitlesPanel', () => {
     const create = screen.getByText(/create/i);
     expect(create).toBeTruthy();
     fireEvent.click(create);
-    // The create row is replaced by the wizard, so it must no longer be offered.
     expect(screen.queryByText(/create missing/i)).toBeNull();
   });
 
@@ -276,7 +257,6 @@ describe('SubtitlesPanel', () => {
       />,
     );
     expect(container.textContent).toContain('Whisper');
-    // 0.42 -> "42 %": the viewer is told how far along it is, rounded.
     expect(container.textContent).toContain('42 %');
     expect(container.textContent).toContain('French');
   });
@@ -303,7 +283,6 @@ describe('SubtitlesPanel', () => {
       />,
     );
     expect(container.textContent).toContain('model download failed');
-    // No percentage on a failed run - it never got anywhere.
     expect(container.textContent).not.toContain('42 %');
   });
 

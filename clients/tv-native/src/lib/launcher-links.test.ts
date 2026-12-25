@@ -18,13 +18,11 @@ describe('reading a launcher URL', () => {
   });
 
   it('resolves a show link in the SHOWS catalogue', () => {
-    // A launcher publishes an episode with its show's id; read as a movie it
-    // resolves nothing and the press does nothing.
     expect(linkInUrl('kroma://show/abc123')).toEqual({ type: 'show', id: 'abc123' });
   });
 
   it('accepts the scheme in any case', () => {
-    // Android's intent handling round-trips the URL and does not preserve case.
+    // Android's intents do not keep the case.
     expect(linkInUrl('KROMA://ITEM/abc123')).toEqual({ type: 'movie', id: 'abc123' });
     expect(linkInUrl('Kroma://Show/abc123')).toEqual({ type: 'show', id: 'abc123' });
   });
@@ -40,8 +38,7 @@ describe('reading a launcher URL', () => {
   });
 
   it('keeps the raw id when the encoding is broken', () => {
-    // A malformed escape throws in decodeURIComponent; the raw id may still
-    // resolve, and a throw here would take down the launch.
+    // A malformed escape throws in decodeURIComponent.
     expect(linkInUrl('kroma://item/abc%ZZ')).toEqual({ type: 'movie', id: 'abc%ZZ' });
   });
 
@@ -59,7 +56,7 @@ describe('reading a launcher URL', () => {
   });
 
   it('ignores no URL at all', () => {
-    // `getInitialURL` answers null on a normal launch, which is most launches.
+    // `getInitialURL` answers null on a normal launch.
     expect(linkInUrl(null)).toBeNull();
   });
 });
@@ -76,8 +73,6 @@ describe('forwarding a selection', () => {
   it('handles a tile selected while the app was open', () => {
     startLauncherLinks(requestDeepLink);
     linking.handler?.({ url: 'kroma://show/xyz' });
-    // Re-targeting a running app is the other half; handling only one is a
-    // launcher row that works exactly half the time.
     expect(requestDeepLink).toHaveBeenCalledWith({ type: 'show', id: 'xyz' });
   });
 
@@ -107,7 +102,6 @@ describe('forwarding a selection', () => {
     startLauncherLinks(requestDeepLink);
     linking.handler?.({ url: 'kroma://item/one' });
     linking.handler?.({ url: 'kroma://item/two' });
-    // A user browsing the home screen selects more than one tile.
     expect(requestDeepLink).toHaveBeenCalledTimes(2);
   });
 

@@ -55,8 +55,7 @@ fn a_row_deserializes_past_the_fields_this_module_ignores() {
     assert!(!row.upgrade);
 }
 
-// A fake ledger module. Driving the client against THIS is the only way to
-// catch a key renamed on one side only, because the two ends share no type.
+// The two ends share no type, so only a real round trip catches a key renamed on one side.
 fn fake_ledger() -> axum::Router<()> {
     use axum::routing::post;
     use axum::Json;
@@ -229,7 +228,6 @@ async fn the_lifecycle_calls_never_propagate_a_failure() {
 
     kroma::testing::blocking(move || {
         activate(&host, "d1");
-        // Neither of these is delivered anywhere, and neither may panic.
         let absent = StubHost::new();
         activate(&absent, "d1");
     })
@@ -238,7 +236,6 @@ async fn the_lifecycle_calls_never_propagate_a_failure() {
 
 #[test]
 fn no_engine_means_the_gate_is_closed_rather_than_open() {
-    // A grab that cannot be handed anywhere must not read as permitted.
     let host = StubHost::new();
 
     assert!(!gate_open(&host));

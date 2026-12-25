@@ -1,6 +1,4 @@
-// The heaviest screen, split out so the browse-first initial bundle stays lean.
-// Its <Suspense> lives in <TvOutlet>. Legacy-tier IIFE builds inline dynamic
-// imports back into one classic file, so only the modern tiers actually split.
+// Split out to keep the first bundle small. The legacy build puts it back in one file.
 
 import { lazy } from 'react';
 import type { PlaybackPlatform } from '#tv/features/playback/player/playback-backend';

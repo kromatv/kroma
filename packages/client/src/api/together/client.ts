@@ -18,20 +18,15 @@ const ROOM = '/together/rooms/:roomId';
 const at = (roomId: RoomId) => ({ params: { roomId } });
 
 const callApi = (ctx: RequestContext) => ({
-  /** Sets the caller's part in the room's call, and resolves with the room
-   * after it. A part with neither the microphone nor the camera on ends it.
-   * A server older than the call answers 404. */
+  /** Neither the microphone nor the camera on ends it. A server older than the call answers 404. */
   call: (roomId: RoomId, part: MemberCall) =>
     ctx.put(`${ROOM}/call`, Room, { ...at(roomId), body: part }),
 
-  /** Passes one setup message on to the device it names in the room. */
   signal: (roomId: RoomId, send: SignalSend) =>
     ctx.post(`${ROOM}/call/signals`, { ...at(roomId), body: send }),
 
-  /** Where the caller's device finds its own address for the room's call. */
   iceServers: (roomId: RoomId) => ctx.get(`${ROOM}/call/ice-servers`, IceServers, at(roomId)),
 
-  /** Tells the others in the room whether the caller is heard right now. */
   speaking: (roomId: RoomId, heard: { speaking: boolean }) =>
     ctx.post(`${ROOM}/call/speaking`, { ...at(roomId), body: heard }),
 });
@@ -41,44 +36,39 @@ const callApi = (ctx: RequestContext) => ({
  * member of a room or as someone invited to it. */
 export default function togetherApi(ctx: RequestContext) {
   return {
-    /** Who may watch `itemId` with the caller, the caller left out. */
+    /** Without the caller. */
     people: (itemId: ItemId) => ctx.get('/together/people', Watcher.array(), { query: { itemId } }),
 
-    /** The rooms the caller is in or invited to. */
     rooms: () => ctx.get('/together/rooms', Room.array()),
 
     room: (roomId: RoomId) => ctx.get(ROOM, Room, at(roomId)),
 
     start: (body: RoomStart) => ctx.post('/together/rooms', Room, { body }),
 
-    /** Also settles the caller's invitation on every device. */
+    /** Also settles the invitation on every device. */
     join: (roomId: RoomId) => ctx.post(`${ROOM}/join`, Room, at(roomId)),
 
-    /** Makes `seat` the one device the caller watches on, in place of any other
-     * of theirs, and resolves with the room after it. A server from before it
-     * answers 404. */
+    /** The one device the caller watches on, in place of any other. An older server answers 404. */
     sit: (roomId: RoomId, seat: PeerId) =>
       ctx.put(`${ROOM}/seat`, Room, { ...at(roomId), body: { seat } }),
 
-    /** Leaves the room. Naming the `seat` that closed leaves nothing when the
-     * caller watches on another device by now. */
+    /** Naming the `seat` that closed leaves nothing when the caller watches on another device by
+     * now. */
     leave: (roomId: RoomId, seat?: PeerId) =>
       ctx.post(`${ROOM}/leave`, { ...at(roomId), body: seat && { seat } }),
 
     invite: (roomId: RoomId, userIds: readonly UserId[]) =>
       ctx.post(`${ROOM}/invite`, { ...at(roomId), body: { userIds } }),
 
-    /** *Not now*: the invitation goes, and the room stays on the caller's home
-     * while it lasts. */
+    /** The room stays on the caller's home while it lasts. */
     decline: (roomId: RoomId) => ctx.post(`${ROOM}/decline`, at(roomId)),
 
-    /** Resolves with the room after the command, which is the room unchanged
-     * when the command was based on an older `seq`. */
+    /** Resolves with the room, unchanged when the command was based on an older `seq`. */
     command: (roomId: RoomId, command: RoomCommand) =>
       ctx.post(`${ROOM}/commands`, Room, { ...at(roomId), body: command }),
 
-    /** Resolves with the room after the move, unchanged when the watch was
-     * based on an older `seq` or names the title the room already watches. */
+    /** Resolves with the room, unchanged when the watch was based on an older `seq` or names the
+     * same title. */
     watch: (roomId: RoomId, watch: RoomWatch) =>
       ctx.post(`${ROOM}/watch`, Room, { ...at(roomId), body: watch }),
 

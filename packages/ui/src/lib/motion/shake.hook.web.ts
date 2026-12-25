@@ -1,12 +1,6 @@
-// The refusal wobble, web (Tizen / webOS / desktop / browser).
-//
-// A CSS transition per leg rather than Animated: react-native-web has no native
-// driver, so an Animated value there is a rAF loop, and this fires at the one
-// moment the JS thread is busiest - as the refused request resolves.
-//
-// Not a keyframe rule, which is what lib/loop uses: react-native-web names a
-// rule by hashing its keyframes, so a second identical rule to alternate with
-// would compile to the same name and the wobble could never be re-fired.
+// A CSS transition per leg: an Animated value is a JS loop here, at the moment the JS thread is
+// busiest. Not keyframes: react-native-web names a rule by its hash, so the same wobble could
+// never run twice.
 
 import { useEffect, useState } from 'react';
 import type { Animated, ViewStyle } from 'react-native';
@@ -17,8 +11,6 @@ const LEG_MS = 80;
 const LEGS = [-TRAVEL_PX, TRAVEL_PX, -TRAVEL_PX, TRAVEL_PX, 0] as const;
 const HOME = 0;
 
-// `Easing.inOut(Easing.ease)` in the other dialect, as lib/loop spells the same
-// pair for its breathing kinds.
 const LEG = {
   transitionProperty: 'transform',
   transitionDuration: `${LEG_MS}ms`,
@@ -41,8 +33,7 @@ export function useShake(at: number): Animated.WithAnimatedValue<ViewStyle> {
     if (at === 0 || reduced) {
       return undefined;
     }
-    // Each leg is scheduled off the same instant, so a late timer costs its own
-    // leg and never the ones behind it.
+    // Each leg is timed from the same instant, so a late timer costs its own leg only.
     const timers = LEGS.slice(1).map((to, leg) =>
       setTimeout(() => setTravel(to), (leg + 1) * LEG_MS),
     );

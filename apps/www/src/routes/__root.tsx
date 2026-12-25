@@ -19,8 +19,7 @@ export const Route = createRootRoute({
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { name: 'theme-color', content: colors.bg },
-      // No og:* here: Open Graph is keyed by `property`, not `name`, and
-      // seo() already emits the real `property="og:site_name"` per page.
+      // No og:* here: Open Graph is keyed by `property`, which seo() writes.
       { title: site.name },
     ],
     links: [
@@ -33,7 +32,6 @@ export const Route = createRootRoute({
 
 declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
-    /** The page is a dark room, whatever ground the reader chose. */
     stage?: true;
   }
 }
@@ -41,19 +39,14 @@ declare module '@tanstack/react-router' {
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   const lang = useLang();
   const ground = useMatches({ select: stageOf });
-  // React hoists a `data-precedence` stylesheet to the top of the head, and a
-  // <link rel="preload"> rendered through <HeadContent> is not hoisted at all,
-  // so the route's own links land after the stylesheet. `preload()` puts the
-  // face in React's font bucket, which is emitted first. `font-display:
-  // optional` has no swap period, so arriving late is the same as never.
+  // React hoists a `data-precedence` stylesheet above the route's own links, so `preload()` puts
+  // the face first. `font-display: optional` has no swap period: a late face never shows.
   for (const href of [hankenLatin, schibstedLatin]) {
     preload(href, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
   }
   return (
-    // The ground is stamped on this element by the script below, before React
-    // hydrates and from a cookie no prerendered document could have read. The
-    // attribute React renders is therefore always one short, and saying so is
-    // what stops it reporting a mismatch it cannot fix.
+    // The script below stamps the ground before React hydrates, from a cookie no prerendered page
+    // can read.
     <html lang={lang} dir={directionOf(lang)} suppressHydrationWarning>
       <head>
         <HeadContent />

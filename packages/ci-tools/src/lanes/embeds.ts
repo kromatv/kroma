@@ -12,8 +12,7 @@ const INCLUDE =
   /include_(?:str|bytes)!\(\s*(?:concat!\(\s*env!\(\s*"CARGO_MANIFEST_DIR"\s*\)\s*,\s*)?"([^"]+)"/g;
 const BUILD_SCRIPT_PATH = /"((?:\.\.\/)+packages\/[^"]+)"/g;
 
-// A file's tests sit at its end under `#[cfg(test)]`, and are never compiled
-// by a release build, so nothing past that line counts.
+// A file's tests sit at its end, and a release build never compiles them.
 function shipped(source: string): string {
   const cut = source.indexOf('#[cfg(test)]');
   return cut === -1 ? source : source.slice(0, cut);

@@ -97,7 +97,6 @@ describe('foldOpEvent', () => {
       id: ModuleId.parse('tv.kroma.indexer'),
       phase: 'install',
     });
-    // Missing byte fields keep the last known counts.
     expect(mod(op(ops, 'op1'), 'tv.kroma.indexer').received).toBe(500);
 
     ops = foldOpEvent(ops, {

@@ -83,6 +83,7 @@
   "monitoring.noSeasons": "シーズン情報がありません",
   "monitoring.noTmdbMatch": "TMDBで一致する作品がないため、監視できません",
   "monitoring.notMonitored": "この作品は監視されていません",
+  "monitoring.notOut": "未公開",
   "monitoring.onDiskCount": "{count}件保存済み",
   "monitoring.openInLibrary": "ライブラリで開く",
   "monitoring.preset": "監視するエピソード",

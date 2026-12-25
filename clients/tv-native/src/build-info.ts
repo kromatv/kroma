@@ -1,8 +1,8 @@
-// Expo stamps the native package once; every consumer reads this same immutable value.
-import { clientBuildFor, resolveBuildInfo } from '@kromatv/tv/build-info';
+import { resolveBuildInfo } from '@kromatv/core';
+import { clientBuildFor } from '@kromatv/tv/build-info';
 import Constants from 'expo-constants';
 
-const info = resolveBuildInfo(Constants.expoConfig?.extra?.buildInfo ?? {});
+const info = resolveBuildInfo(Constants.expoConfig?.extra?.buildInfo, 'dev');
 export function buildInfo() {
   return info;
 }

@@ -29,13 +29,10 @@ import { PillDot } from '#admin/shared/pills/pill.component';
 
 const THUMB_W = 132;
 
-// The current storyboard frame when the sheet is ready, else the item poster,
-// else a title-seeded gradient.
 function NowPlayingThumb({ s }: Readonly<{ s: PlaybackSession }>) {
   const { client, apiBase } = useAdminHost();
 
-  // Never kick/await lazy ffmpeg generation just to paint a 132px thumb: fetch
-  // once and only use the sheet if it already exists (else poster / gradient).
+  // `generate: false`: a 132px picture is not worth an ffmpeg run.
   const story = useStoryboard(client, s.itemId, { generate: false });
   const [posterFailed, setPosterFailed] = useState(false);
   const frame = story.tile(s.positionMs / 1000, THUMB_W);
@@ -147,8 +144,6 @@ export function NowPlayingCard({
   );
 }
 
-// Open with `await StopStreamModal.call({ session })`; resolves `true` once the
-// session was terminated, `false` if dismissed. Mounted once by `ConsoleModalHosts`.
 export const StopStreamModal = createCallable<{ session: PlaybackSession }, boolean>(
   ({ call, session }) => {
     const t = useT();

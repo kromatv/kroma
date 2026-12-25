@@ -89,9 +89,8 @@ export function useCatalogueSync(
   const [activity, setActivity] = useState<Activity | null>(null);
   const [tap] = useState(createEventTap);
 
-  // Live sync: hold the event stream open and refetch when the catalog changes.
-  // A leading+trailing throttle coalesces bursts into at most one refetch/window.
-  // Only while signed in the picker keeps the stream (and /api/status) closed.
+  // At most one refetch a window. Only while signed in: the profile picker keeps the stream
+  // closed.
   useEffect(() => {
     if (!client || !signedIn) {
       return undefined;
@@ -103,9 +102,7 @@ export function useCatalogueSync(
     const events = new KromaEvents(client.baseUrl, {
       token: () => client.sessionToken,
       refresh: () => client.refreshSession(),
-      // The stream open/close is the fastest signal that the server just came
-      // back or dropped; nudge the heartbeat to confirm reachability at once
-      // rather than waiting for its next tick.
+      // The stream is the first to know that the server came back or dropped.
       onClose: () => recheck(),
       onOpen: () => {
         recheck();

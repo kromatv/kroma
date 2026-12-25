@@ -47,7 +47,6 @@ fn remove_subtree_from_text() {
 fn contains_emulation() {
     let doc = parse_document(DOC);
     let root = doc.root_element();
-    // Only the row whose text contains "Cool" should match.
     let rows = select_all(root, "tr.torrent:contains(\"Cool\")");
     assert_eq!(rows.len(), 1);
     assert!(element_text(rows[0]).contains("Cool Movie"));
@@ -55,9 +54,6 @@ fn contains_emulation() {
 
 #[test]
 fn bare_contains_matches_any_element() {
-    // A selector that is ONLY `:contains(...)` (Cardigann login-error /
-    // freeleech checks) must still match - the empty cleaned selector used
-    // to fail to parse and silently match nothing.
     let doc = parse_document("<html><body>invalid api key</body></html>");
     let root = doc.root_element();
     assert!(select_first(root, ":contains(\"invalid api key\")").is_some());

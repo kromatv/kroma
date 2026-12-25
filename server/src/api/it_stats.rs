@@ -17,7 +17,6 @@ async fn stats_top_users_and_history_return_their_shapes() {
 
     let (status, hist) = t.owner().get("/api/admin/stats/history?days=28").await;
     assert_eq!(status, StatusCode::OK);
-    // 28 days -> at least one weekly bucket; totals default to zero with no history.
     assert!(hist["buckets"]
         .as_array()
         .map(|b| !b.is_empty())

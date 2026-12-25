@@ -1,9 +1,7 @@
 import { Color } from 'three';
 
-/** How many colours there are for one second of the reel. */
 const PACE = 5;
 
-/** The mean colour of the reel, one after the other, as six digits each. */
 const COLORS =
   '4b494c4b494c4b494c47454a444348273b57283b57283c58283c58293c58293c58293c58293c58293c58293c582a3c59' +
   '2a3c59293c59293c59293c592a3c592a3d592a3d592a3d582a3d582a3d582b3d582b3d582c3d592c3d592c3d582c3d58' +

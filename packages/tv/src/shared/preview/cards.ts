@@ -1,6 +1,3 @@
-// Smart Hub preview card-builder: turns the live catalog (newest movies +
-// resumable items) into the carousel tile JSON the TV expects.
-
 import type { KromaClient } from '@kromatv/client';
 import type { ContinueItem, MediaCard, MediaItem } from '@kromatv/client/media';
 import { createTranslator, metaLine } from '@kromatv/core';
@@ -60,7 +57,7 @@ function subtitleFor(m: PreviewTitle): string {
   return meta ? `${type} · ${meta}` : type;
 }
 
-// `?v=<addedAt>` busts the TV's preview image cache when art changes.
+// `?v=` busts the television's image cache when the art changes.
 function tile(client: KromaClient, m: PreviewTitle, badge: string, progress?: number): Tile {
   const params = new URLSearchParams({ label: badge, v: m.addedAt });
   if (progress != null && progress > 0) {

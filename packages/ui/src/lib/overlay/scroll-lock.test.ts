@@ -37,7 +37,7 @@ function scroller(at: Readonly<{ top: number; height: number; box: number; overf
   return node;
 }
 
-// jsdom has no TouchEvent, and the guard only ever reads `touches`.
+// jsdom has no TouchEvent.
 function fire(
   type: string,
   on: Element | Document,
@@ -50,8 +50,6 @@ function fire(
   return event;
 }
 
-/** A finger travelling `by` pixels up the screen, which asks the content under
- *  it to travel the same distance down. */
 function drag(on: Element | Document, by: number, cancelable = true): boolean {
   fire('touchstart', on, [{ clientY: 400 }]);
   return fire('touchmove', on, [{ clientY: 400 - by }], cancelable).defaultPrevented;

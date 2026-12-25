@@ -15,8 +15,7 @@ export function usePlayerOutro(opts: {
   onLeave: () => void;
 }): void {
   const { endedNonce, hasNext, canOffer, onOffer, onLeave } = opts;
-  // The count as it stood on mount, so an engine that carries its nonce across a
-  // title swap does not fire the outro again on the film that follows.
+  // An engine that keeps its nonce across titles must not fire the outro on the next film.
   const seen = useRef(endedNonce);
   const run = useEffectEvent(() => (canOffer ? onOffer() : onLeave()));
 

@@ -1,8 +1,5 @@
-// Finalizes a dual-bundle TV package after the LEGACY vite build, which runs
-// after the modern one: the emitted stylesheet and bundle are lowered to the
-// tier's Chrome floor, and the last tier built writes the engine gate into
-// index.html, so one package serves every generation. Done on the emitted
-// files, so the transforms see the final ones whatever the plugin order was.
+// After the legacy build, on the emitted files. The last tier writes the engine gate into
+// index.html, so one package serves every set.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -53,9 +50,7 @@ export interface LegacyFinalizeOptions {
 
 type Tier = LegacyFinalizeOptions & { dir: string };
 
-// Both older tiers import `core-js/stable`, which is every polyfill the library
-// has. The deep tier trims it as part of lowering; the other needs no lowering,
-// so it is the only thing done to its bundle.
+// Only the deep tier needs lowering; the other just gets its polyfills trimmed.
 async function lower({ distDir, dir, chrome, deep }: Tier, say: Say): Promise<void> {
   const bundle = join(distDir, dir, 'index.js');
   if (!deep) {

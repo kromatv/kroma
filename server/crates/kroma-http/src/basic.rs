@@ -38,14 +38,12 @@ mod tests {
 
     #[test]
     fn base64_extra_vectors_and_padding() {
-        // Canonical RFC 4648 test vectors.
         assert_eq!(encode(b"Man"), "TWFu");
         assert_eq!(encode(b"hello world"), "aGVsbG8gd29ybGQ=");
         assert_eq!(
             encode(b"any carnal pleasure."),
             "YW55IGNhcm5hbCBwbGVhc3VyZS4="
         );
-        // All-bits-set uses the tail of the alphabet ('/'), single zero byte pads.
         assert_eq!(encode(&[0xFF, 0xFF, 0xFF]), "////");
         assert_eq!(encode(&[0x00]), "AA==");
     }

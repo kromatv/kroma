@@ -1,15 +1,3 @@
-// Looping animations, native (Apple TV / Android TV / phone).
-//
-// One hook for the loops the kit runs forever - the busy ring's rotation, the
-// indeterminate bar's sweep, the skeleton's pulse, the caret's blink and the
-// halo behind a listening microphone - so a component that needs one stays a
-// single file instead of being split per platform for the sake of an animation.
-// See loop.hook.web.ts for the browser half, which spells the same loops as CSS
-// keyframes.
-//
-// All but `sweep` are Animated with `useNativeDriver`, so they run on the UI
-// thread and the JS thread never wakes for a frame.
-
 import { useEffect, useState } from 'react';
 import {
   Animated,
@@ -28,11 +16,9 @@ export type LoopKind = 'spin' | 'sweep' | 'pulse' | 'blink' | 'halo';
 /** How faint the pulse gets at the bottom of its breath. */
 const PULSE_LOW = 0.55;
 
-// The kinds that breathe there and back, and the value each breathes down to;
-// `spin` and `sweep` run one way and restart.
 const FLOOR = { pulse: PULSE_LOW, blink: 0 } as const;
 
-// Two fifths of the track, travelling from just off one end to just off the other.
+// Two fifths of the track, from just off one end to just off the other.
 const SWEEP_WIDTH = '40%';
 const SWEEP_FROM = '-40%';
 const SWEEP_TO = '100%';
@@ -67,8 +53,7 @@ function cycle(kind: LoopKind, value: Animated.Value, ms: number): Animated.Comp
     toValue: 1,
     duration: ms,
     easing: kind === 'spin' ? Easing.linear : Easing.inOut(Easing.ease),
-    // `left` is not a native-driver property, so the sweep is the one
-    // loop the JS thread has to write a frame for.
+    // `left` is not a native-driver property, so the JS thread writes this one loop.
     useNativeDriver: kind !== 'sweep',
   });
 }
@@ -107,8 +92,7 @@ export function useLoop(kind: LoopKind, ms: number, active = true): StyleProp<Vi
   if (kind === 'sweep') {
     return {
       width: SWEEP_WIDTH,
-      // React Native cannot interpret a percentage in a transform, so the
-      // segment travels on `left` rather than on translateX.
+      // React Native cannot read a percentage in a transform.
       left: value.interpolate({ inputRange: [0, 1], outputRange: [SWEEP_FROM, SWEEP_TO] }),
     } as unknown as StyleProp<ViewStyle>;
   }

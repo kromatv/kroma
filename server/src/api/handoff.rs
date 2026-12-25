@@ -149,11 +149,8 @@ pub struct GrantBody {
     pub check: Option<String>,
 }
 
-// Delete `surrendered`, then whatever the store swept while this request was
-// being served. Every handler here ends this way, because every one of them
-// touches the store and the store sweeps on every touch: a beacon that was
-// granted and then never polled for leaves a session and a 90-day access token
-// behind, and nothing else in the server would ever delete them.
+// Deletes `surrendered`, then what the store swept meanwhile: a beacon granted and never polled
+// for leaves a session and a 90-day token that nothing else deletes.
 async fn sweep(state: &SharedState, surrendered: impl IntoIterator<Item = Orphaned>) {
     drop_orphans(state, surrendered).await;
     drop_orphans(state, state.handoff.take_orphans()).await;

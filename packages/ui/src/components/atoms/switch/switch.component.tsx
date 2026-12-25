@@ -9,10 +9,8 @@ import { useFlipMotion } from '#ui/lib/motion/flip-motion.hook';
 
 const FLIP_MS = motion.duration.fast;
 
-// The hairline is INSIDE the declared width (React Native sizes border-box) and
-// the padding inside that, so the thumb's run is the width less both. Leaving
-// the edge out of it parked the thumb 2px past the padding at the ON end, and
-// the gap stopped matching the OFF end.
+// Inside the declared width, because React Native sizes border-box. Left out of the run, the thumb
+// stops 2px too far.
 const edge = 1;
 
 const track = {
@@ -20,7 +18,6 @@ const track = {
   tv: { w: 64, h: 36, pad: 4, thumb: 26 },
 } as const;
 
-// Static per size, so the animation needs no measurement pass.
 const travelOf = (size: SwitchSize) =>
   track[size].w - 2 * edge - 2 * track[size].pad - track[size].thumb;
 
@@ -28,20 +25,12 @@ const switchVariants = sv({
   base: {
     row: true,
     align: 'center',
-    radius: 'pill', // The OFF colours live on the base and the amber is a layer over them, so
-    // the state change is a crossfade rather than a repaint. `overflow` keeps
-    // the fill layer's corners inside the pill.
+    radius: 'pill',
     bg: 'tint/10',
     border: 'borderStrong',
     overflow: 'hidden',
-    ':hover': {
-      // The off wash and the hairline both come up under a pointer. Brightening
-      // the wash cannot be mistaken for the state: the amber on-fill is a layer
-      // that covers the track entirely (see `s.fill`), so this only ever lifts
-      // the off colour.
-      bg: 'tint/18',
-      border: 'tint/32',
-    },
+    // Lifting the wash cannot be mistaken for the state, because the fill covers the track.
+    ':hover': { bg: 'tint/18', border: 'tint/32' },
     ':disabled': { opacity: 0.5 },
   },
   variants: {
@@ -49,9 +38,7 @@ const switchVariants = sv({
       sm: { w: track.sm.w, h: track.sm.h, p: track.sm.pad },
       tv: { w: track.tv.w, h: track.tv.h, p: track.tv.pad },
     },
-    /** Styleless on purpose: the checked look is the crossfade layers below,
-     * which a static style can't describe, but `checked` is still the
-     * component's axis, and the workbench matrix reads the axes from here. */
+    /** Empty on purpose: the layers below draw it, and the workbench reads the axes from here. */
     checked: { true: {} },
     invalid: { true: { border: 'danger', ':hover': { border: 'danger' } } },
   },
@@ -122,14 +109,8 @@ function SwitchFace({ checked, size = 'sm', invalid = false, style }: Readonly<S
   );
 }
 
-// The flip animates on the kit's usual split (see <VirtualRail>): a CSS
-// transition on the browser targets, `Animated` with the native driver
-// elsewhere. Only the thumb's `translateX` and a fill layer crossfading over the
-// off-track move, since neither driver can animate a background colour natively.
-// The thumb keeps one face, light in both states: the track is the state
-// signal, and a thumb that changed colour mid-slide read as two things
-// happening. One value drives both the fill and the slide, so neither can
-// arrive before the other.
+// Two layers move because neither driver can animate a background colour. One value drives both,
+// so neither arrives first.
 function Flip({ on, travel, thumb }: Readonly<{ on: boolean; travel: number; thumb: number }>) {
   const scope = useStyleScope();
 

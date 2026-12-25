@@ -3,8 +3,6 @@ import { startHealthMonitor } from './health-monitor';
 
 const noop = () => undefined;
 
-// Fake timers so the self-adjusting poll loop is deterministic; probes are async,
-// so advance with the *Async helpers to also flush the microtask queue.
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
@@ -21,21 +19,17 @@ describe('startHealthMonitor', () => {
       offlineMs: 300,
     });
 
-    // Initial probe: server up, matches the default → no flip, no reconnect.
     await vi.advanceTimersByTimeAsync(0);
     expect(changes).toEqual([]);
     expect(reconnect).not.toHaveBeenCalled();
 
-    // Server drops; the next online-cadence tick (1000ms) reports it.
     up = false;
     await vi.advanceTimersByTimeAsync(1000);
     expect(changes).toEqual([false]);
 
-    // Still down one offline-cadence tick later (300ms): no duplicate flip.
     await vi.advanceTimersByTimeAsync(300);
     expect(changes).toEqual([false]);
 
-    // Server returns; the next offline-cadence tick flips back + reconnects once.
     up = true;
     await vi.advanceTimersByTimeAsync(300);
     expect(changes).toEqual([false, true]);
@@ -97,7 +91,6 @@ describe('startHealthMonitor', () => {
       onlineMs: 1000,
       offlineMs: 1000,
     });
-    // Initial probe is in flight (pending); extra rechecks must not start more.
     expect(probe).toHaveBeenCalledTimes(1);
     m.recheck();
     m.recheck();

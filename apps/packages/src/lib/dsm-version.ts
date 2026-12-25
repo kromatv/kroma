@@ -5,8 +5,8 @@ export function versionFromSpkName(name: string): string {
   return m?.[1] ?? name.replace(/\.spk$/, '');
 }
 
-// The build is the FIRST dashed segment, not everything after the first dash: a
-// a canary carries two (`1.2.3-canary-20260811`) and DSM shows the first.
+// The first dashed segment only: a canary has two (`1.2.3-canary-20260811`), and DSM shows the
+// first.
 const splitBuild = (raw: string): [string, string | undefined] => {
   const cut = raw.indexOf('-');
   if (cut < 0) {
@@ -27,7 +27,6 @@ const splitBuild = (raw: string): [string, string | undefined] => {
  *  whose suffix repeats the 4th segment and carries no extra ordering. */
 export function dsmVersion(raw: string): string {
   const [feat, suffix] = splitBuild(raw);
-  // A build already inside the feature version needs no suffix beside it.
   if (feat.split('.').length > 3) {
     return feat;
   }

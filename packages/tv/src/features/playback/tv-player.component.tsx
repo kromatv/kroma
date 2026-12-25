@@ -33,9 +33,7 @@ import { useTvPip } from '#tv/features/playback/use-tv-pip.hook';
 
 const PREVIEW_W = 256;
 
-// Reveal-on-pointer only with a real desktop mouse: a TV remote emits
-// phantom pointermove that would pin the chrome open, so there the D-pad
-// drives reveal instead (see env.mousePointer).
+// A television's remote sends phantom pointer moves that would keep the chrome open.
 function usePlayerFlags(surface: Playback['surface']) {
   const { mousePointer } = useEnv();
   const canPip = usePlaybackBackend().pictureInPicture(surface);
@@ -56,7 +54,7 @@ function useTileAt(client: KromaClient, item: MediaItem) {
   return (sec: number) => storyboard.tile(sec, PREVIEW_W);
 }
 
-// Targets exactly what is playing: for a series, the episode, not the show.
+// What is playing: the episode, not the show.
 function useReport(client: KromaClient, { id, kind }: MediaItem) {
   return useCallback(
     async (category: ReportCategory) => {
@@ -120,8 +118,6 @@ function PlayerScreen() {
   const subtitle = playerSubtitle(t, item);
   const intro = introAt(item, controller);
 
-  // Publish this player to the cast receiver, so a phone can drive it (and pick
-  // up the position a cast "play" asked to start from).
   useCastInRoom({ item, controller, goOn });
   useRevealedPlane(pb);
   useRoomNotices();

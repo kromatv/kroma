@@ -58,7 +58,7 @@ describe('detectLocale', () => {
   });
 
   it('falls back to the default locale when navigator has no supported locale', () => {
-    // Bun's navigator.language varies by machine and CI, so stub it out.
+    // navigator.language varies by machine.
     vi.stubGlobal('navigator', undefined);
     expect(detectLocale('xx')).toBe('en');
     expect(detectLocale(null as unknown as string)).toBe('en');

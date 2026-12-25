@@ -11,8 +11,6 @@ import {
   useStyleScope,
   useThemeVersion,
 } from '@kromatv/ui/kit';
-// Shared scaffold for the onboarding/login surfaces. The lockup is the one
-// anchor: same size and position on every phase, with content swapping beneath.
 
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, type KeyboardAvoidingViewProps, Platform } from 'react-native';
@@ -73,9 +71,6 @@ export function OnboardingScreen({
           <BackButton label={t('common.back')} onPress={onBack} />
         </Box>
       ) : null}
-      {/* The gear the TV and web gates both carry: language before sign-in.
-          Opposite corner to Back, and outside the keyboard-avoiding column so
-          it neither moves nor tints with the keyboard. */}
       {settings ? (
         <Box style={[s.gear, { top: insets.top + 8 }]}>
           <GateSettings />
@@ -85,8 +80,7 @@ export function OnboardingScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : keyboardBehavior}
         style={s.body}
       >
-        {/* KeyboardAvoidingView owns its own bottom padding, so the safe-area
-            spacing lives on an inner view it never touches. */}
+        {/* KeyboardAvoidingView owns its bottom padding, so the safe area goes on an inner view. */}
         <Box
           style={[
             s.inner,
@@ -132,8 +126,6 @@ export function OnboardingTitle({
 const s = styles({
   screen: { flex: true, bg: 'bg' },
   wash: { absolute: true, top: 0, end: 0, start: 0, h: '40%' },
-  // Above the wash and outside the keyboard-avoiding column, so it neither
-  // tints nor moves when the keyboard does.
   back: { absolute: true, start: spacing.md, z: 2 },
   gear: { absolute: true, end: spacing.md, z: 2 },
   body: { flex: true },

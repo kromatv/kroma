@@ -107,7 +107,6 @@ describe('bounded Luna TXT payloads', () => {
       name: 'Salon',
       txt: { proof: 'abc', tooLong: 'é'.repeat(128), ['k'.repeat(64)]: 'value' },
     });
-    // An invalid key rejects the complete TXT map.
     expect(raised[0]?.txt).toEqual({});
     send('publish', { name: 'Salon', txt: { proof: 'abc', tooLong: 'é'.repeat(128) } });
     expect(raised[1]?.txt).toEqual({ proof: 'abc' });

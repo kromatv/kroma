@@ -279,7 +279,6 @@ mod tests {
             assert_eq!(a.index, i as u32);
             assert_eq!(a.default, i == 0);
         }
-        // Representative audio mirrors the first track.
         assert_eq!(br.audio.as_ref().unwrap().codec, br.audio_tracks[0].codec);
     }
 

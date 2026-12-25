@@ -1,13 +1,3 @@
-// <ListRow.Group>: rows sharing ONE card, hairlines between them, instead of
-// a column of separate ones.
-//
-// The two shapes are not interchangeable: a standalone row is its own object
-// (its own edge, its own lift, its own corners) and reads as a destination; a
-// group reads as one list of related settings, which is why a phone's server
-// picker and a settings screen want it. The group owns the surface, so its
-// members drop theirs: see the `standalone` variant in ./list-row-variants.
-// The lift is the one thing it does NOT take from the standalone row.
-
 import {
   Children,
   createContext,
@@ -121,8 +111,6 @@ function ListGroup({ children, size, divider, style }: Readonly<ListGroupProps>)
   );
 }
 
-// A child's own key where it has one, so reordering the list does not remount
-// every row; its index otherwise.
 function memberKey(child: ReactNode, index: number): string {
   return isValidElement(child) && child.key != null ? String(child.key) : `row-${index}`;
 }

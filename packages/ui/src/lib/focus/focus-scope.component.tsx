@@ -2,10 +2,6 @@ import { createFocusServices } from './focus-services';
 import { FocusServicesProvider, useFocusServicesParent } from './focus-services-context';
 import { InputGateProvider, useInputGate } from '../input/input-gate';
 import { InputSourceProvider, useInputSourceParent } from '../input/input-source';
-// <FocusScope>: the navigator for one screen, and the groups inside it.
-// Exactly one navigator answers the remote at a time; shared between web and
-// native on purpose so behaviour can't drift between them (only the screen
-// root is forked, into focus-root.component.tsx / focus-root.component.web.tsx).
 
 import type { Direction } from '@kromatv/spatial-nav';
 import { NavigatorView, RemoteProvider, useLockNavigator } from '@kromatv/spatial-nav/react';
@@ -57,15 +53,9 @@ interface FocusColumnProps extends FocusGroupProps {
   grid?: boolean;
 }
 
-/**
- * Also what a DIALOG mounts, over the screen that opened it, paired with
- * {@link useLockFocusBehind} on the screen: that locks the screen's navigator
- * out of the remote, leaving this root the only one listening. Its
- * `FocusEntryProvider` runs during render (not an effect) so the dialog's
- * `autoFocus` claims the ring before the screen underneath decides; on the
- * browser targets it also resets device-type to remote-keys mode regardless
- * of where the pointer was left.
- */
+/** A dialog mounts one over the screen that opened it, which {@link useLockFocusBehind} locks. The
+ * claim runs during render, so the dialog's `autoFocus` takes the ring before the screen
+ * underneath decides. */
 function FocusScopeHost({
   children,
   style,
@@ -74,20 +64,18 @@ function FocusScopeHost({
   active = true,
 }: Readonly<ScreenScopeProps>) {
   const platform = usePlatformFocusHost();
-  // Hooks cannot be conditional, so the flag is read INSIDE the bridge rather
-  // than around it. A chrome typing on the platform's own keyboard is heard by
-  // this bridge too, and posting those presses would walk the ring behind it.
+  // Read inside the bridge, as hooks cannot be conditional. The bridge also hears what is typed on
+  // the platform's keyboard, and posting it would walk the ring behind it.
   const remote = bridge && platform.owner !== 'platform';
   useRemoteBridge(remote);
-  // A replacement screen gets a fresh claim before children render.
+  // A replacement screen gets a fresh claim before its children render.
   const [claim, setClaim] = useState(() => ({ key: entryKey, entry: createFocusEntry() }));
   if (claim.key !== entryKey) {
     setClaim({ key: entryKey, entry: createFocusEntry() });
   }
   const { entry } = claim;
   return (
-    // Lets a kit control exist OUTSIDE any scope (a phone screen, a plain web
-    // page) without registering with a navigator that was never mounted.
+    // Lets a control exist outside any scope, on a phone or a plain web page.
     <FocusEntryProvider value={entry}>
       <FocusPresenceProvider value={true}>
         <PlatformFocusProvider value={platform.host}>
@@ -145,8 +133,7 @@ function useLockFocusBehind(active: boolean): void {
       return undefined;
     }
     lock();
-    // The navigator counts locks rather than holding a flag, so overlapping
-    // surfaces (a picker opened from a dialog) unlock in any order.
+    // The navigator counts locks, so overlapping surfaces unlock in any order.
     return unlock;
   }, [active, lock, unlock]);
 }
@@ -159,21 +146,16 @@ function useLockFocusBehind(active: boolean): void {
  */
 function FocusRegion({ children, style, onKey }: Readonly<FocusGroupProps>) {
   const rightToLeft = useDirection() === 'rtl';
-  // A group is only a group to a navigator. Unscoped - the browser app, a
-  // phone - there is none to register with, and asking would throw ("No
-  // registered spatial navigator"), so the row is a plain view. This is the
-  // same degradation <Focusable> makes, and it is what lets a kit component
-  // holding a FocusRegion (a dialog's action row) render in an app that has
-  // no spatial navigation at all.
+  // Without a navigator there is none to register with, and asking throws: the row is a plain
+  // view, so a dialog's actions render in an app with no spatial navigation.
   if (!useInsideFocusScope()) {
     return <View style={flat(style)}>{children}</View>;
   }
   return (
     <FocusLiftHost>
       {(held) => (
-        // The row lifts ITSELF while it holds the focus: rows are separate
-        // stacking contexts, so a lifted tile is still under the whole of the
-        // row after it. No wrapper view - one would collapse the row.
+        // Rows are separate stacking contexts, so the row lifts itself. No wrapper: one would
+        // collapse the row.
         <NavigatorView
           direction="horizontal"
           rightToLeft={rightToLeft}
@@ -194,7 +176,6 @@ function FocusRegion({ children, style, onKey }: Readonly<FocusGroupProps>) {
  * from T lands on A); with it, the navigator keeps the column position.
  */
 function FocusColumn({ children, style, grid = false, onKey }: Readonly<FocusColumnProps>) {
-  // See <FocusRegion>: unscoped, a stack is just a stack.
   if (!useInsideFocusScope()) {
     return <View style={flat(style)}>{children}</View>;
   }

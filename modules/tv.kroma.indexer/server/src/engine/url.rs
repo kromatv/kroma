@@ -61,7 +61,6 @@ mod tests {
 
     #[test]
     fn url_joining_encodes_spaces_in_absolute_urls() {
-        // Pirate Bay: template produces `q.php?q=toy story 5&cat=200,201`
         assert_eq!(
             join_url(
                 "https://x.to",

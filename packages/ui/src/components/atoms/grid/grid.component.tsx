@@ -1,18 +1,7 @@
 import { sharedStyle, useStyleScope } from '#ui/core';
-// <Grid>: the tile grid of the browse screens.
-//
-// React Native has no CSS grid (and neither does the legacy webOS tier this app
-// still ships to), so the columns are computed and the children laid out with
-// flex wrap. Each cell gets an explicit width, which is also what lets a
-// <PosterCard> simply fill its cell.
-//
-// The grid also DECLARES its rows to the spatial navigator. Wrapping is a
-// visual arrangement, not a navigational one: without the declaration the whole
-// grid is one long line and Down from the first tile walks to the second rather
-// than to the tile underneath it. The rows are declared as a GRID rather than a
-// stack, which is what keeps the column position across a row change: Down from
-// the third tile lands on the third tile of the next row, not on whichever one
-// that row last held.
+// Columns are computed and wrapped, because neither React Native nor the legacy webOS tier has CSS
+// grid. The rows are declared to the navigator as a grid, so Down lands on the tile underneath and
+// keeps its column.
 
 import { Children, type ReactNode, useState } from 'react';
 import type { LayoutChangeEvent, ViewStyle } from 'react-native';
@@ -70,8 +59,6 @@ function Grid({ min, columns, width, gap = 24, rowGap, children }: Readonly<Grid
   const scope = useStyleScope();
 
   const [measured, setMeasured] = useState(0);
-  // Both the cell width and an auto-fill count need the room, so a grid handed
-  // no width paints nothing until it has measured itself.
   const room = measured > 0 ? measured : (width ?? 0);
   const count = countIn(room, { min, columns, gap });
   const cellW = cellWidth(room, count, gap);

@@ -1,14 +1,11 @@
-// The subtitle edge treatment, native (Apple TV / Android TV): React Native has
-// only ONE text shadow, so each CEA-708 stroke treatment gets one approximation
-// (see subtitle-edge.web.ts for the exact browser version). The background is a
-// separate CEA-708 layer (subtitle-appearance.ts), not an edge.
+// React Native has one text shadow, so each CEA-708 stroke gets an approximation. The background
+// is a layer of its own (subtitle-appearance.ts).
 
 import type { TextStyle } from 'react-native';
 import type { SubEdge } from '#ui/components/organisms/player/lib/subtitle-appearance';
 
 const HARD = '#000000';
-// Not 0: Android's Paint drops the shadow layer entirely at radius 0, which
-// would render raised/depressed identically to `none`.
+// Not 0: Android's Paint drops a shadow of radius 0.
 const HARD_EDGE = 0.01;
 
 export function edgeStyle(edge: SubEdge): TextStyle {

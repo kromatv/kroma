@@ -27,8 +27,7 @@ function drawn(image: HTMLImageElement): HTMLCanvasElement {
   return canvas;
 }
 
-// JPEG, not PNG: a poster is a photo, so this is far smaller on the Tauri IPC
-// (the bytes cross as a number[]); NSImage decodes it just the same.
+// JPEG: a poster is a photo, and the bytes cross to the shell as a number[].
 function jpegOf(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const encoded = (jpeg: Blob | null) =>
@@ -37,8 +36,7 @@ function jpegOf(canvas: HTMLCanvasElement): Promise<Blob> {
   });
 }
 
-// Re-encodes any poster blob (WebP / JPEG / the generated SVG) as JPEG: a
-// raster the OS's NSImage decodes reliably, since it can't render SVG at all.
+// The system's NSImage cannot draw an SVG.
 async function rasterized(poster: Blob): Promise<Uint8Array> {
   const url = URL.createObjectURL(poster);
   try {

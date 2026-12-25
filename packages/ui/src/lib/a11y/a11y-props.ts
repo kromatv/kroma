@@ -1,7 +1,3 @@
-// The vocabulary both halves of the a11y split speak (see a11y.ts): what a
-// control can claim about itself, and the two prop shapes those claims take.
-// Shared rather than declared twice, so the twins cannot drift.
-
 import type {
   AccessibilityActionEvent,
   AccessibilityActionInfo,

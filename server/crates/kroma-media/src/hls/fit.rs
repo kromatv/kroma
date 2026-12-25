@@ -79,10 +79,8 @@ fn client_can_draw(codec: Option<&str>, bit_depth: Option<u32>, client_set: &str
     declares(client_set, declared_as(codec, bit_depth))
 }
 
-// HEVC is deliberately absent: its 10-bit profile has no token of its own, so a
-// client that cannot draw one declares no `hevc` at all. Adding a token for it
-// would hand a NEW client on an OLD server the black picture it declares its way
-// out of today.
+// No HEVC: its 10-bit profile has no token, so a client that cannot draw it declares no `hevc`. A
+// token added now would give a new client the black picture on an old server.
 fn declared_as(codec: &str, bit_depth: Option<u32>) -> &str {
     if codec.eq_ignore_ascii_case(H264) && bit_depth.is_some_and(|depth| depth > 8) {
         H264_10BIT

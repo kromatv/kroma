@@ -1,7 +1,3 @@
-// Shared Vite config factory for every TV shell (Tizen, webOS, Android TV, ...).
-// Two tiers per target: modern (always, here) and legacy (opt-in through
-// `legacyChrome`, in legacy-shell.ts).
-
 import { kroma } from '@kromatv/bundler';
 import type { ConfigEnv, UserConfig } from 'vite';
 import { lanIp, MINIFY, packagedTvAlias, TV_TIER, tvAlias } from './shell-parts.ts';
@@ -26,16 +22,15 @@ function modernOutput(command: ConfigEnv['command']): UserConfig['build'] {
   return {
     target: 'es2020',
     outDir: 'dist',
-    // One JS + one CSS file: fewer round-trips on a TV's slow connection.
+    // One script and one stylesheet: fewer trips for a television.
     cssCodeSplit: false,
     cssMinify: 'lightningcss',
     modulePreload: { polyfill: false },
     reportCompressedSize: true,
-    // Mangled names make a profile useless (every frame reads `Zt`); never on
-    // for a shipped build, since it's bigger and slower to parse.
+    // Only for a profile, where mangled names are useless.
     sourcemap: PROFILE,
     rolldownOptions: {
-      // vite 8 ignores `esbuild.drop`; dropConsole moved to the oxc minifier.
+      // vite 8 ignores `esbuild.drop`.
       output: { minify: command === 'build' && !PROFILE ? MINIFY : undefined },
     },
   };
@@ -52,15 +47,13 @@ export function tvShellConfig(shellUrl: string, target: TvTarget) {
         alias: command === 'build' ? packagedTvAlias(shellUrl) : tvAlias(shellUrl),
       }),
       tvShellHead(),
-      // Letterboxes into a 1920x1080 stage in a desktop browser; off in device
-      // mode, where the panel already is that canvas.
+      // A 1920x1080 stage in a desktop browser; a device is that size already.
       tvFrame({ enabled: !isDevice }),
     ],
-    // Packaged TV apps load from a local path: assets must be referenced relatively.
+    // A packaged app loads from a local path.
     base: './',
     server: isDevice ? deviceServer(target.port) : devServer(target.port),
-    // Down-levels modern CSS (color-mix, oklch) to plain fallbacks. Chrome
-    // version is encoded as major << 16.
+    // A Chrome version is written as major << 16.
     css: {
       transformer: 'lightningcss',
       lightningcss: { targets: { chrome: floor << 16 } },

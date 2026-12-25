@@ -70,7 +70,6 @@ fn an_integrity_this_server_cannot_check_is_refused_rather_than_trusted() {
     assert!(sha256_from_sri("md5-abc").is_none());
     assert!(sha256_from_sri("nonsense").is_none());
     assert!(sha256_from_sri("sha256-!!!").is_none());
-    // Right prefix, wrong digest length: a truncated hash must not pass.
     assert!(sha256_from_sri("sha256-3q2+7w==").is_none());
 }
 
@@ -147,7 +146,6 @@ fn a_descriptor_is_followed_to_the_index_beside_it_and_a_catalog_is_not() {
         index_url(&descriptor, "https://r.example/registry.json")
             .unwrap()
             .as_deref(),
-        // Resolved against where it was fetched, NOT the `url` it declares.
         Some("https://r.example/index.json"),
     );
 
@@ -184,7 +182,6 @@ fn parse_reads_a_full_record() {
     assert_eq!(m.schema_version, 2);
     assert_eq!(m.version, "0.2.0");
     assert_eq!(m.engines.get("server").map(String::as_str), Some(">=0.1.4"));
-    // A "*" range normalizes away, so the planner sees "no constraint".
     assert_eq!(
         m.dependencies,
         vec![
@@ -222,8 +219,6 @@ fn parse_reads_a_full_record() {
 
 #[test]
 fn a_record_built_for_another_contract_is_listed_but_not_offered() {
-    // Not dropped: the Store shows it with the reason, which is more use than
-    // a module silently missing from the shelf.
     let old: Value = serde_json::from_str(
         r#"{ "id": "a.b", "name": "AB", "version": "0.1.0",
              "artifacts": [{ "target": null, "url": "https://x/a.b.kmod" }] }"#,

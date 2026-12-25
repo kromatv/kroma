@@ -5,10 +5,7 @@ import { EXIT_MS } from './constants';
 import { useIntroExit } from './use-intro-exit.hook';
 import { useIntroKeys } from './use-intro-keys.hook';
 
-// The hooks own document/window listeners, so a hook left mounted by one test would
-// keep eating the next one's keys.
-// Dispatched from the focused element, so the window capture phase runs before the
-// document listeners.
+// A hook left mounted would take the next test's keys.
 function press(key: string) {
   const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
   act(() => {
@@ -110,7 +107,6 @@ describe('useIntroKeys', () => {
       const e = press(key);
       expect(exit).toHaveBeenCalledTimes(1);
       expect(replay).not.toHaveBeenCalled();
-      // Skipping must never restart the intro.
       expect(unblock).not.toHaveBeenCalled();
       expect(e.defaultPrevented).toBe(true);
     },

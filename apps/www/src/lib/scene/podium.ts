@@ -5,7 +5,6 @@ const CORNER = 4;
 
 const AROUND = 80;
 
-/** How far the light of the rim goes on the ground. */
 const REACH = 1.2;
 
 function profileOf(radius: number, tall: number): Vector2[] {

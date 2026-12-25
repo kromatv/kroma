@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Travel, type Way } from '#site/lib/travel';
 
-/** How far above and below the screen something begins to be near, by where the reader goes. */
 const COMES = { down: '0px 0px 50%', up: '50% 0px 0px' };
 
-/** How far what is near still is. It is further, or it would come again and again. */
+/** Further than it comes from, or it would come again and again. */
 const STAYS = { down: '25% 0px 75%', up: '75% 0px 25%', past: '25% 0px' };
 
 const atFirst = (): Way => 'down';

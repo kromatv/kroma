@@ -3,8 +3,7 @@ mod support;
 use kroma_http::{Fetch, FormPart};
 use support::{one_shot_server, one_shot_server_at, read_request, text};
 
-// The 401 closes its connection so curl's retry arrives on a second accept
-// rather than on the same keep-alive socket, which nothing would be there to read.
+// The 401 closes its connection, so curl's second try is a second accept.
 fn digest_challenge_server() -> (String, std::thread::JoinHandle<Vec<u8>>) {
     use std::io::Write;
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();

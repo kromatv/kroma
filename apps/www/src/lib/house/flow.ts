@@ -4,7 +4,6 @@ export const SPEED = 1.7;
 /** Metres from one parcel of light to the next. */
 export const SPACING = 1.5;
 
-/** How far the light of a parcel has to go before it is as bright as it gets. */
 const SOFT = 0.35;
 
 /** A parcel on its way: how far it has come, and how bright it is. */

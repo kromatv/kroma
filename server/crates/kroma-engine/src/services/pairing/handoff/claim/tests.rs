@@ -79,7 +79,6 @@ fn three_wrong_checks_take_the_beacon_down_for_good() {
     assert!(matches!(wrong(), Err(Refusal::CheckWrong)));
     assert!(matches!(wrong(), Err(Refusal::CheckTooMany)));
 
-    // Gone, so even the right answer buys nothing and the TV starts over.
     assert!(matches!(
         grant_checked(&h, &tv.handle, PHONE, &tv.check),
         Err(Refusal::Gone)
@@ -90,8 +89,6 @@ fn three_wrong_checks_take_the_beacon_down_for_good() {
 
 #[test]
 fn a_caller_out_of_reach_never_learns_whether_its_check_was_right() {
-    // Nor may it spend the beacon's tries: the check is what a caller in the
-    // room adds to the address rule, never a way around it.
     let h = new();
     let tv = announce_unplaceable(&h, "tv-tizen-01", "Tizen", TV);
     for _ in 0..5 {
@@ -105,8 +102,6 @@ fn a_caller_out_of_reach_never_learns_whether_its_check_was_right() {
 
 #[test]
 fn a_server_somewhere_else_still_pairs_a_tv_and_a_phone_in_one_room() {
-    // The server is on another network entirely, so it never sees either
-    // device's own address: both arrive through their household's NAT.
     let h = new();
     let tv = announce(&h, "tv-salon-01", "Salon", HOUSEHOLD);
 
@@ -119,20 +114,16 @@ fn a_server_somewhere_else_still_pairs_a_tv_and_a_phone_in_one_room() {
 fn a_phone_leaving_through_another_router_is_not_in_the_room() {
     let h = new();
     let tv = announce(&h, "tv-salon-01", "Salon", HOUSEHOLD);
-    // Next door, or the same phone on cellular: a different way out.
     assert!(h.nearby(OTHER_HOUSEHOLD).is_empty());
     assert!(grant(&h, &tv.handle, OTHER_HOUSEHOLD).is_err());
 }
 
 #[test]
 fn a_phone_that_heard_the_tv_may_grant_from_anywhere_the_addresses_disagree() {
-    // The routed home and the dual-stack home both look like this: two
-    // devices in one room whose addresses this server cannot reconcile.
     let h = new();
     let tv = announce(&h, "tv-salon-01", "Salon", TV);
     assert!(grant(&h, &tv.handle, ELSEWHERE).is_err());
 
-    // Quoting the proof is quoting a multicast that never left the link.
     assert!(grant_heard(&h, &tv.handle, ELSEWHERE, &tv.proof).is_ok());
     assert!(matches!(h.poll(&tv.secret), PollState::Authorized { .. }));
 }
@@ -143,7 +134,6 @@ fn a_proof_that_is_not_this_beacons_is_worth_nothing() {
     let salon = announce(&h, "tv-salon-01", "Salon", TV);
     let chambre = announce(&h, "tv-chambre-01", "Chambre", TV);
 
-    // Another beacon's proof, and an invented one, both fail.
     assert!(grant_heard(&h, &salon.handle, ELSEWHERE, &chambre.proof).is_err());
     assert!(grant_heard(&h, &salon.handle, ELSEWHERE, "00").is_err());
     assert!(matches!(h.poll(&salon.secret), PollState::Pending));

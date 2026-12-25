@@ -1,6 +1,3 @@
-// Native has no `position: fixed` and no clipping ancestor to escape, so the
-// portal is the identity component here. The web half is in `portal.component.web.tsx`.
-
 import type { ReactNode } from 'react';
 
 function Portal({ children }: Readonly<{ children: ReactNode }>) {

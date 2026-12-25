@@ -130,15 +130,14 @@ export function attachMediaSource(
     return detach;
   }
 
-  // Sized from THIS title's bitrate: a flat seconds goal that a web-dl fits in
-  // asks a remux for gigabytes, and the browser answers by evicting all film.
+  // Sized from this title's bitrate: a flat goal in seconds asks a remux for gigabytes, and the
+  // browser evicts it all.
   const plan = itemBufferPlan(item);
   const addresses = streamAddresses(route);
   const url = media.hlsMasterUrl(item.id, decision.aacMaster, startSec, opts.audioRel, {
     videoCodecs: decodableVideoCodecs(),
   });
-  // Checked before `useNativeHls`: an explicit Shaka override wins, so the choice
-  // is honoured even on Safari, where native HLS would otherwise take it.
+  // An explicit Shaka pick wins, on Safari too.
   if (opts.useShaka) {
     return attachShaka({ ...opts, url, plan, addresses });
   }

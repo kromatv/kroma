@@ -26,8 +26,7 @@ const PHONE_IP: &str = "192.168.1.50";
 
 const OTHER_SUBNET: &str = "192.168.9.9";
 
-// One household as a server on another network sees it: both devices leave
-// through the same NAT, so both arrive wearing that one address.
+// Both devices leave through the same NAT, so both arrive with that one address.
 const HOUSEHOLD: &str = "203.0.113.7";
 
 const OTHER_HOUSEHOLD: &str = "203.0.113.9";
@@ -83,8 +82,6 @@ fn secret(beacon: &Value) -> String {
 }
 
 async fn poll(t: &TestApp, beacon: &Value) -> Value {
-    // A POST with the secret in the body: a URL is written into every access
-    // log the request passes through.
     let (status, body) = t
         .signed_out()
         .post("/api/handoff/poll", json!({ "secret": secret(beacon) }))
@@ -139,14 +136,11 @@ async fn a_phone_signs_a_waiting_tv_in_by_picking_it_and_typing_its_check() {
     assert_eq!(granted["status"], "authorized");
     assert_eq!(granted["user"]["username"], "owner");
 
-    // The TV's new session is an ordinary one: it works, and it is listed with
-    // the account's other devices so it can be revoked like any other.
     let tv_token = granted["token"].as_str().expect("a session token");
     let (status, me) = t.signed_in(tv_token).get("/api/auth/me").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(me["user"]["username"], "owner");
 
-    // Collected exactly once: the beacon is gone from both the poll and the list.
     assert_eq!(poll_status(&t, &beacon).await, "expired");
     let list = listed(&t, PHONE_IP).await;
     assert_eq!(list.len(), 0);
@@ -184,8 +178,6 @@ async fn listing_and_granting_need_a_session() {
 
 #[tokio::test]
 async fn an_address_announcing_far_past_any_television_cadence_is_refused() {
-    // The same television re-announcing, so its beacon is replaced rather than
-    // added and the per-network share is never what refuses.
     let t = test_app();
     let body = json!({ "deviceId": "tv-salon-01", "name": "Salon", "platform": "tvOS" });
     for attempt in 1..=MAX_ANNOUNCES_PER_MINUTE {
@@ -204,8 +196,6 @@ async fn an_address_announcing_far_past_any_television_cadence_is_refused() {
     let (status, _) = from(&t, "POST", "/api/handoff/announce", None, Some(body), TV_IP).await;
     assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
 
-    // And the ceiling is one address's own: the phone next to it still lists the
-    // beacon that is up, and another household is untouched.
     let list = listed(&t, PHONE_IP).await;
     assert_eq!(list.len(), 1);
     announce(&t, "tv-chambre-01", "Chambre", HOUSEHOLD).await;

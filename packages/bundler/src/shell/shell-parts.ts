@@ -1,12 +1,8 @@
 import { networkInterfaces } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
-// Which tier is being built, as a member expression rather than a bare global:
-// the browser client never defines it, and a bare identifier would throw there.
-//
-// What reads it is the kit's frost. A `backdrop-filter` re-blurs whenever
-// anything BEHIND it changes, and a television composites that on the CPU: a
-// 2024 Samsung panel drew the sign-in at 40fps, and 60 with the blur gone.
+// A member expression: the browser client never defines it, and a bare name would throw. The kit's
+// frost reads it, as a television blurs on the CPU (40 fps against 60).
 export const TV_TIER = { 'globalThis.__KROMA_TV_TIER__': 'true' } as const;
 
 /** What a build strips from its one bundle, on every tier. */

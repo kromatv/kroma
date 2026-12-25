@@ -16,8 +16,7 @@ type Read = (key: string | symbol) => unknown;
 
 const reading = (read: Read) => new Proxy({}, { get: (_target, key) => read(key) });
 
-/** Stands in for a library the host provides: whatever a frontend reads,
- *  calls or constructs on it while it loads is this again. */
+/** Whatever a frontend reads, calls or constructs on it while it loads is this again. */
 const anything: object = new Proxy(function provided() {}, {
   get: (_target, key) => (key === Symbol.toPrimitive ? () => '' : anything),
   apply: () => anything,

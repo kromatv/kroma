@@ -1,9 +1,3 @@
-// The account's preferred audio and subtitle languages - the ONE hook every
-// client drives them with. The preference lives on the ACCOUNT (`PATCH
-// /auth/me`), not the device, so the choice follows the viewer between the
-// television, the phone and the web; each app binds its own HOST adapter
-// (session, client instance) around the shared logic here.
-
 import { useCallback } from 'react';
 import { LANG_NO_PREF, LANG_OFF, langBase, langRegion, offeredLang } from '../i18n/lang';
 
@@ -23,8 +17,7 @@ export interface LangPatch {
 export interface LangPrefsHost {
   user: LangPrefUser | null | undefined;
   updateUser: (patch: LangPatch) => void;
-  // Failures are swallowed here on purpose: a lost PATCH must never interrupt
-  // playback, and the next successful write settles it.
+  // A lost PATCH must not interrupt playback, and the next one settles it.
   updateAccount: (patch: LangPatch) => Promise<unknown>;
 }
 
@@ -47,8 +40,6 @@ export function useLangPrefs(host: LangPrefsHost): LangPrefs {
       updateUser(patch);
       updateAccount(patch).catch(() => undefined);
     },
-    // The host's functions are expected stable (providers memoise them); the
-    // dependency keeps us honest when they are not.
     [updateUser, updateAccount],
   );
 

@@ -1,9 +1,4 @@
-// The icon set: all of Tabler, resolved by name at runtime, with a fallback, so
-// an icon name can safely come from data (a module manifest, a catalogue row).
-
-// Type-only import: erased at build time, so `IconName` covers every Tabler name
-// without pulling any of them into the bundle. The runtime set comes from
-// ./glyph-source, which a TV shell swaps for a scanned subset.
+// Types only, so `IconName` covers every Tabler name and bundles none.
 import type * as Tabler from '@tabler/icons-react-native';
 import type { ComponentType } from 'react';
 import { EXPORTS, FALLBACK } from './glyph-source';
@@ -13,9 +8,8 @@ type Digit = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
 
 type IsUpper<C extends string> = C extends Lowercase<C> ? false : true;
 
-// Mirrors `slugOf`'s two boundaries: before an uppercase letter following a
-// lowercase one or a digit, and before a digit following a letter. A digit
-// followed by a letter stays joined (`Badge4k` -> `badge-4k`).
+// The same two boundaries as `slugOf`: before a capital after a small letter or a digit, and
+// before a digit after a letter (`Badge4k` is `badge-4k`).
 type NeedsDash<Prev extends string, C extends string> = Prev extends ''
   ? false
   : IsUpper<C> extends true
@@ -28,8 +22,7 @@ type NeedsDash<Prev extends string, C extends string> = Prev extends ''
         : true
       : false;
 
-// Tail-recursive: stays under TypeScript's tail-call limit (~1000) rather than
-// the much shallower nested-instantiation one.
+// Tail-recursive: TypeScript allows about 1000 tail calls and far fewer nested instantiations.
 type Kebab<
   S extends string,
   Prev extends string = '',
@@ -42,10 +35,8 @@ type IconExportOf<Library, Own> = Extract<keyof Library | keyof Own, `Icon${stri
 
 type IconExport = IconExportOf<typeof Tabler, typeof KIT_GLYPHS>;
 
-// The outline weight is the third prop the kit passes, but the two Tabler
-// packages disagree on its name, so it rides in through `STROKE_PROP` instead.
-// `style` is loose for the same reason: the DOM build takes CSSProperties, the
-// native one react-native-svg's style, and both spread it onto their root.
+// The two Tabler packages name the outline weight differently, so it goes through `STROKE_PROP`.
+// `style` is loose for the same reason.
 type Glyph = ComponentType<{
   size?: number;
   color?: string;

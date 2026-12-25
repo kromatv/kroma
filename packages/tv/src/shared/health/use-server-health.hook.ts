@@ -9,7 +9,7 @@ import { useResetWhenOff } from '#tv/shared/switched-off.hook';
 const ONLINE_MS = 8000;
 const OFFLINE_MS = 3000;
 const MISSES_BEFORE_OFFLINE = 2;
-// A dead server never refuses the TCP connection cleanly, so a bare fetch hangs.
+// A dead server never refuses the connection, so a bare fetch hangs.
 const TIMEOUT_MS = 4000;
 
 interface ServerHealth {

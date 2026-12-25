@@ -1,8 +1,3 @@
-// Frame time, JS heap and remote-press-to-focus latency, sampled on the device
-// itself.
-// Off by default and free when off; turned on by the device setting or by
-// `KROMA_PERF=1` before the app boots.
-
 import { createFrameLoop } from './frame-loop';
 import { readMemory } from './perf-memory';
 
@@ -41,7 +36,7 @@ const median = (xs: number[]): number => {
   return sorted[Math.floor(sorted.length / 2)] ?? 0;
 };
 
-/** Two 60Hz budgets: one missed frame is noise, two in a row is a stutter. */
+/** Two 60 Hz budgets: one missed frame is noise, two in a row a stutter. */
 const JANK_MS = 33;
 
 /** How many of the ring's samples a report carries: what the HUD's chart draws.
@@ -81,8 +76,7 @@ export function createPerfSampler() {
     }
   }
 
-  /** Called by every focusable; only the first one after a press counts, the rest
-   * of the render is not the viewer's wait. */
+  /** Only the first one after a press counts. */
   function markFocus(): void {
     if (!loop.running() || !pressedAt) {
       return;
@@ -91,12 +85,9 @@ export function createPerfSampler() {
     pressedAt = 0;
   }
 
-  /** Where the focus sits in the grid that last moved it, as `row,col`, or null
-   * off a grid. A remote bug is a bug about WHICH element took focus, and on a
-   * television there is no inspector to ask - so the read-out says it. */
+  /** On screen because a television has no inspector to ask which element took the focus. */
   let gridAt: { row: number; col: number } | null = null;
 
-  /** Called by <VirtualGrid> as focus lands on a tile. */
   function markGridFocus(row: number, col: number): void {
     gridAt = { row, col };
   }
@@ -120,12 +111,10 @@ export function createPerfSampler() {
     sample.responses.length = 0;
     loop.forgetLast();
     pressedAt = 0;
-    // Where the focus WAS is not a reading about the run that starts now.
     gridAt = null;
   }
 
   return {
-    /** Idempotent. */
     startPerf: loop.start,
     stopPerf: loop.stop,
     resetPerf,

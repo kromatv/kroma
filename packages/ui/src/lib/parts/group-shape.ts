@@ -1,11 +1,5 @@
 import { type StyleScope, resolveStyles, sharedStyle, styles, useStyleScope } from '#ui/core';
-// What a <ButtonGroup> publishes to each of its children, and the style a member
-// builds from it.
-//
-// React Native has no `:first-child`, no sibling combinator and no `:has()`, so
-// the position a web member would have read off the DOM is handed to it
-// explicitly, one context provider per child. It lives in lib/ rather than
-// beside <ButtonGroup> because the members are atoms, and an atom may not
+// React Native has no `:first-child`, so a member is told its place. In lib/, as an atom may not
 // import a molecule.
 
 import { createContext, useCallback, useContext, useState } from 'react';
@@ -55,8 +49,8 @@ function groupSlot(
   return made;
 }
 
-// Keep joins in the build's sheet as well as the runtime sheet. Otherwise a
-// static button radius loaded after the SSR sheet rounds these corners again.
+// In the build's sheet too, or a button's radius loaded after the server's sheet rounds these
+// corners again.
 const joins = styles({
   start: { borderTopStartRadius: 0, borderBottomStartRadius: 0, borderStartWidth: 0 },
   end: { borderTopEndRadius: 0, borderBottomEndRadius: 0 },
@@ -86,10 +80,8 @@ function corners(
   };
 }
 
-// The ring is drawn OUTSIDE the box, and a group collapses the borders, so a
-// focused member would otherwise be overpainted by the one after it. Only the
-// member knows it is focused, which is why the group cannot lift it, and why the
-// group must never clip: an `overflow` there would cut the ring.
+// The ring is outside the box and the borders collapse, so the next member would paint over it.
+// The group must not clip either.
 const RAISED = { zIndex: 1 };
 
 function shapeOf(slot: GroupSlot, focused: boolean, scope: StyleScope): ViewStyle {

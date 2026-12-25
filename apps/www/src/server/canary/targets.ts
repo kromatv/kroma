@@ -27,10 +27,7 @@ export type TargetId = (typeof TARGET_IDS)[number];
 interface Target {
   artifact: string;
   label: string;
-  /**
-   * An artifact is always a zip and the listing API never names its contents,
-   * which is why this is written down rather than read.
-   */
+  /** An artifact is a zip, and GitHub never names what is in it. */
   contains: readonly string[];
 }
 

@@ -13,7 +13,6 @@ import { PosterCard } from './poster-card';
 
 const { render: renderRaw } = inputHost();
 
-// Every kit control is a node of the spatial navigator, and a node needs one.
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
 
 const TINT = ['#3A2E4F', '#1B1524'] as const;
@@ -32,8 +31,6 @@ describe('MediaCard', () => {
     render(<MediaCard title="Dune" art={null} tint={TINT} />);
     const el = tile('Dune');
     expect(screen.getByLabelText('Dune').getAttribute('role')).toBe('button');
-    // A rail fits its pitch to whole columns, so a tile pinned to a width of
-    // its own eats the gap the cell was holding for it.
     expect(css(el).width).toBe('100%');
     expect(css(el).borderTopLeftRadius).toBe('var(--radius-xl)');
   });

@@ -10,10 +10,8 @@ use serde::{Deserialize, Serialize};
 pub enum ParamValue {
     Text(String),
     Key(String),
-    // A bare string from a row written before params were typed, where a key
-    // and a literal were the same thing on the wire. It stays ambiguous on
-    // purpose: resolved only when it names a REAL catalog entry, and only for
-    // these old rows. See `services::notify::render`.
+    // From before params were typed, when a key and a literal looked the same: resolved only when
+    // it names a real catalog entry.
     Legacy(String),
 }
 
@@ -84,7 +82,6 @@ mod tests {
             ParamValue::Key("jobs.x.name".into())
         );
 
-        // Bare strings predate typed params and read back as `Legacy`.
         assert_eq!(
             serde_json::from_str::<ParamValue>(r#""Dune""#).unwrap(),
             ParamValue::Legacy("Dune".into())

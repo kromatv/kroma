@@ -49,7 +49,6 @@ mod tests {
 
     #[test]
     fn printf_padding_and_empty_args() {
-        // Explicit zero-pad flag vs a width that merely contains a 0 digit.
         assert_eq!(
             render("{{ printf \"%04d\" 5 }}", &Context::default()),
             "0005"
@@ -62,7 +61,6 @@ mod tests {
             render("{{ printf \"%s-x\" \"a\" }}", &Context::default()),
             "a-x"
         );
-        // Must not panic with no args.
         assert_eq!(render("{{ printf }}", &Context::default()), "");
     }
 
@@ -73,9 +71,7 @@ mod tests {
             render(r#"{{ printf "%v/%s/%d" "a" "b" "7" }}"#, &d),
             "a/b/7"
         );
-        // Unknown verb prints its spec verbatim.
         assert_eq!(render(r#"{{ printf "%q" "x" }}"#, &d), "%q");
-        // Width without a zero-pad flag pads with spaces.
         assert_eq!(render(r#"{{ printf "%3d" "7" }}"#, &d), "  7");
     }
 

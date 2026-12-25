@@ -65,21 +65,17 @@ export type SmallDownload = z.infer<typeof SmallDownload>;
  * transfer resumes. */
 export function preparedDownloadApi(ctx: RequestContext) {
   return {
-    /** Starts making the file `downloadUrl` serves for the same choice, or says
-     * how far it got. Ask again until it is `ready` or `stream`, or `preparing`
-     * with `follow`. */
+    /** Ask again until it is `ready` or `stream`, or `preparing` with `follow`. */
     prepare: (id: ItemId, choice: DownloadChoice = {}) =>
       ctx.post('/items/:id/download/prepare', PreparedDownload, {
         params: { id },
         query: downloadQuery(choice),
       }),
-    /** What a smaller download would be, with the audio tracks to keep. */
     small: (id: ItemId, { audio }: Pick<DownloadChoice, 'audio'> = {}) =>
       ctx.get('/items/:id/download/small', SmallDownload, {
         params: { id },
         query: downloadQuery({ audio }),
       }),
-    /** Stops waiting for the title's smaller download. */
     giveUpSmall: (id: ItemId) => ctx.delete('/items/:id/download/small', { params: { id } }),
   };
 }

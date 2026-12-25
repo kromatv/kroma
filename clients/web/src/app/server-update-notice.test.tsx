@@ -85,7 +85,6 @@ it.each([{ permissions: [] }, { permissions: ['users.manage'] }])(
   'does not request or display update status without settings permission (%s)',
   async ({ permissions }) => {
     mocks.permissions = permissions;
-    // A prior admin's cache must never create a notice for a different viewer.
     queryClient.setQueryData(['admin', 'updates'], status());
     await show();
     await screen.findByRole('navigation', { name: 'Library navigation' });

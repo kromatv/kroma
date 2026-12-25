@@ -275,7 +275,6 @@ mod tests {
         Settings::load(pool)
     }
 
-    // A Config with explicit fields (avoids reading the process env).
     fn test_config() -> crate::config::Config {
         crate::config::Config {
             host: "0.0.0.0".to_string(),

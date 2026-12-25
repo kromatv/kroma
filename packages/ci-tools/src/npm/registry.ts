@@ -5,8 +5,8 @@ import type { Registry } from './publish';
 
 const Tarball = z.url();
 
-// A duplicate Rekor entry does not mean npm stored the package. Start a
-// fresh publish (and attestation), keeping provenance enabled.
+// A duplicate Rekor entry does not mean npm stored the package: publish again, with a fresh
+// attestation.
 const isLogConflict = (output: string): boolean =>
   output.includes('TLOG_CREATE_ENTRY_ERROR') &&
   output.includes('equivalent entry already exists in the transparency log');

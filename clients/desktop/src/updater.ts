@@ -1,8 +1,5 @@
-// Desktop auto-update: installs a newer signed build in the background and
-// relaunches. Silent by design (a 10-foot app has no update dialog), so failures
-// are logged, not shown. The feed is the update channel of the server this app
-// is signed into, or last used, so Admin -> General is the one switch for the
-// household; a server that cannot be reached, or none at all, means stable.
+// Silent: an app seen from a sofa has no update dialog, so a failure is logged. The channel is the
+// server's, so one setting serves the household.
 import { createAccountStorage, normalizeServerUrl } from '@kromatv/client/accounts';
 import { invoke } from '@tauri-apps/api/core';
 import { relaunch } from '@tauri-apps/plugin-process';
@@ -52,7 +49,7 @@ async function runOnce(): Promise<void> {
     console.log(`[updater] installed ${version} from ${channel}, relaunching`);
     await relaunch();
   } catch (err) {
-    // Offline, no release yet, or not running inside Tauri (browser dev): ignore.
+    // Offline, no release yet, or outside Tauri.
     console.warn('[updater] check failed:', err);
   }
 }

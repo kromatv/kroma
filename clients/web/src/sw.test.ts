@@ -1,4 +1,3 @@
-// The worker's payload contract is shared with `services/notify/push.rs::payload_of`.
 import { sealJson } from '@kromatv/seal/test';
 import { describe, expect, it } from 'vitest';
 import { fetchAt, load, payload, pushEvent, shownAt } from '#web/sw.fixture';
@@ -67,8 +66,6 @@ describe('push', () => {
   });
 
   it('shows at most two action buttons', async () => {
-    // Chrome shows two; the server orders them most-useful-first, so the tail
-    // is dropped rather than the head.
     const sw = load();
     await sw.fire(
       'push',
@@ -133,14 +130,12 @@ describe('pushsubscriptionchange', () => {
     const body = JSON.parse(bodyText(fetchAt(sw, 0).init?.body));
     expect(body.transport).toBe('webpush');
     expect(body.endpoint).toBe('https://push.example/abc');
-    // base64url, not base64: no +, / or = may reach the server.
     expect(body.p256dh).toBe('AQID');
     expect(body.auth).toBe('BAU');
   });
 
   it('encodes keys as base64url rather than plain base64', async () => {
-    // 0xFB 0xFF encodes to "+/8=" in standard base64; the server decodes
-    // base64url, so those characters make the key unusable.
+    // 0xFB 0xFF encodes to "+/8=" in plain base64.
     const sw = load();
     await sw.fire('pushsubscriptionchange', {
       newSubscription: {

@@ -1,5 +1,4 @@
-// Settings dialog for a choice with too many answers to cycle on OK.
-// Virtualised: a TV's cost follows the number of mounted focusables.
+// Virtual: a television pays for every mounted control.
 
 import { useT } from '@kromatv/ui';
 import {
@@ -16,18 +15,14 @@ import {
 import { type ChoiceItem, choiceValueText } from '#tv/shared/settings/items';
 
 const ROW_HEIGHT = CONTROL.tv.height;
-// Rows stand a ring apart, so a focused one never lays its ring on its
-// neighbour and the strip's top padding hides the row above rather than
-// leaving a sliver of it in the ring's room.
+// Rows stand a ring apart, so the ring of one is never on its neighbour.
 const ROW_GAP = RING_ROOM;
 const VISIBLE_ROWS = 7;
-// The strip parks the top row of a page at the content origin and the clip is
-// flush there, so the room that row's ring stands in is the content's padding.
+// The strip parks a page's top row at the content's origin, so its ring stands in the content's
+// padding.
 const LIST_HEIGHT = (ROW_HEIGHT + ROW_GAP) * VISIBLE_ROWS;
 
-// <ListRow.Root> is `width: '100%'`, and a virtualised row container has no
-// width of its own to resolve against, so the row collapses to its trailing
-// glyph.
+// A virtual row's container has no width, and a <ListRow.Root> at 100% would collapse.
 const ROW_WIDTH = SURFACE_WIDTH.lg - DIALOG_PAD * 2;
 
 const s = styles({
@@ -55,8 +50,7 @@ export function ChoicePicker({
   onPick,
 }: Readonly<ChoicePickerProps>) {
   const t = useT();
-  // Unmounted while closed rather than hidden, so `initialIndex` below fires on
-  // every opening instead of only the first.
+  // Unmounted while closed, so `initialIndex` counts on every opening.
   if (!open) {
     return null;
   }

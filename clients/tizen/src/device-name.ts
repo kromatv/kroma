@@ -1,17 +1,5 @@
-// What a Samsung television calls itself, asked of Tizen's own APIs.
-//
-// Ordered best first, and every one of them is optional: these APIs differ by
-// firmware and by model, `webapis` is absent entirely in a browser (which is
-// where this shell is developed), and a missing one must cost nothing. So each
-// is read through a narrow view of `globalThis` and guarded.
-//
-// `webapis.network.getTVName()` is the one that matters: Samsung documents it as
-// "the device's configured name when device is connected to a network", which is
-// the name in Settings and the one the set already announces to AirPlay and
-// Smart View. That is what a person recognises in a list of televisions.
-//
-// The model calls behind it are the fallback for a firmware that does not carry
-// the network API: "The Frame" still beats "Tizen".
+// `webapis.network.getTVName()` is the name in the television's Settings. Each source is optional:
+// they differ by firmware, and a browser has none.
 
 import { type DeviceNameSource, lateDeviceName } from '@kromatv/tv';
 import { z } from 'zod';
@@ -19,7 +7,6 @@ import { z } from 'zod';
 interface TizenGlobals {
   webapis?: {
     network?: {
-      /** The name configured for this set, per Samsung's Network API. */
       getTVName?: () => string;
     };
     productinfo?: {
@@ -39,8 +26,6 @@ interface TizenGlobals {
   };
 }
 
-// Whatever the systeminfo bus hands over crosses a process boundary, and the
-// synchronous calls are only typed by the declarations above.
 const Name = z.string().trim().nonempty();
 const Build = z.object({ model: Name });
 
@@ -62,7 +47,6 @@ function firstName(...candidates: Array<() => unknown>): string | null {
   return null;
 }
 
-// Synchronous sources, best first: the owner's name, then the model.
 function readSync(): string | null {
   const { webapis, tizen } = view();
   return firstName(
@@ -72,8 +56,7 @@ function readSync(): string | null {
   );
 }
 
-// `BUILD` carries the friendliest model string of the three, and is the only
-// one that arrives asynchronously.
+// `BUILD` has the friendliest model name, and is the only one that answers later.
 function readBuild(found: (name: string) => void): void {
   const { tizen } = view();
   try {

@@ -1,19 +1,14 @@
-// A KROMA server is self-hosted and holds no Apple/Google push credentials, so
-// the raw device token never leaves the phone: it is exchanged with the relay
-// for an opaque GRANT (a capability to notify this device only), and the grant
-// is all the server ever registers or sees.
-
 import { z } from 'zod';
 import { loadPref, savePref } from '#mobile/lib/storage';
 
-// Hard-coded, not a setting: pointing push at an arbitrary host is phishing.
+// Not a setting: push pointed at any host is phishing.
 const RELAY_URL = 'https://push.kroma.tv';
 
 const TIMEOUT_MS = 10_000;
 
 const PREF_KEY = 'push.grant';
 
-// Generous: refresh only runs on app open, and a reader might open KROMA once a month.
+// Refresh runs when the app opens, which may be once a month.
 const REFRESH_BEFORE_MS = 30 * 24 * 60 * 60 * 1000;
 
 const GrantResponse = z.object({
@@ -21,8 +16,7 @@ const GrantResponse = z.object({
   expiresAt: z.number(),
 });
 
-// The token is stored alongside the grant so a replaced token (reinstall, new
-// handset) is detected and re-minted rather than silently notifying the wrong device.
+// The token is kept with its grant, so a new handset mints again.
 const StoredGrant = z.object({
   transport: z.enum(['apns', 'fcm']),
   token: z.string().nonempty(),
@@ -44,9 +38,6 @@ async function read(): Promise<StoredGrant | null> {
   }
 }
 
-// Throws on anything that is not a usable grant, so the caller reports "push
-// could not be enabled" rather than registering something that will never
-// deliver.
 async function mint(transport: 'apns' | 'fcm', token: string): Promise<StoredGrant> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -60,7 +51,6 @@ async function mint(transport: 'apns' | 'fcm', token: string): Promise<StoredGra
     if (!response.ok) {
       throw new Error(`relay returned ${response.status}`);
     }
-    // Parsed, not trusted: this is a network boundary like any other.
     const { grant, expiresAt } = GrantResponse.parse(await response.json());
     return { transport, token, grant, expiresAt };
   } finally {
@@ -103,7 +93,6 @@ export async function forgetGrant(): Promise<void> {
 export interface GrantRefresh {
   grant: string;
   previous: string;
-  // Call only once the server has actually accepted the new grant.
   commit(): Promise<void>;
 }
 

@@ -98,8 +98,6 @@ describe('a story compiled from its .story.mdx', () => {
     expect(compiled.scenes[0]).not.toHaveProperty('code');
   });
 
-  // MDX is not typechecked, so this is the check `story()`'s types would have
-  // made: an arg the story has no control for moves nothing on the canvas.
   it('refuses a scene setting an arg the story does not have', () => {
     const typo = { ...sample, __scenes: [{ name: 'Typo', args: { labell: 'Play' } }] };
     expect(() => storyFromMdx(typo, 'a/sample.story.mdx')).toThrow(/labell/);
@@ -130,8 +128,6 @@ describe('the document half', () => {
     expect(screen.getByText('Shout.')).toBeTruthy();
   });
 
-  // The two cards are written as two blocks and read as one pair; the header
-  // is what carries the verdict, which is why the lines inside need not.
   it('heads each guidance card with its own verdict', () => {
     const Docs = story.docs;
     if (typeof Docs !== 'function') {

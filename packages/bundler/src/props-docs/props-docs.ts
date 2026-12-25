@@ -1,10 +1,6 @@
-// The Vite plugin that serves the workbench's prop docs. The reading itself is
-// in props-read.ts, and the cache it is served through in virtual-cache.ts.
-
 import { stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-// Spelled with its extension: this module is loaded by Node itself, as a
-// dependency of vitest.config.ts, and Node's ESM resolver does not guess one.
+// With its extension: Node itself loads this module and does not guess one.
 import { readPropDocs } from './props-read.ts';
 import { scanSources, statLine } from '../cache/source-fingerprint.ts';
 import { cachedVirtualModule } from '../cache/virtual-cache.ts';
@@ -12,9 +8,7 @@ import { cachedVirtualModule } from '../cache/virtual-cache.ts';
 export type { PropDoc, PropDocs } from './props-read.ts';
 export { readPropDocs };
 
-// The nearest lockfile above the project: a dependency bump can change an
-// inherited prop's type (ViewProps and friends), and this is the cheap signal
-// for it.
+// An update of a dependency can change the type of an inherited prop.
 async function lockfileOf(root: string): Promise<string> {
   for (let dir = root; ;) {
     const candidate = join(dir, 'bun.lock');
@@ -41,12 +35,10 @@ async function fingerprint(
 }
 
 export interface PropDocsOptions {
-  // The project whose program the components live in.
   tsconfig: string;
-  // Which of its files to scan. Defaults to everything but tests and stories.
+  // Defaults to everything but tests and stories.
   include?: (fileName: string) => boolean;
-  // Files whose changes should refresh the docs during `vite dev`. Defaults to anything the
-  // `include` filter accepts.
+  // Defaults to what `include` accepts.
   watch?: (fileName: string) => boolean;
 }
 

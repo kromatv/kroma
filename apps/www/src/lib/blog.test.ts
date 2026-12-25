@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createBlog, type MdxModule } from './blog';
 
-// `createBlog` takes the module map directly, so these drive the resolver
-// without a real .mdx compiling through the MDX pipeline.
-
 const Body = (() => null) as unknown as MdxModule['default'];
 
 const mod = (frontmatter: MdxModule['frontmatter'], readingMinutes?: number): MdxModule => ({

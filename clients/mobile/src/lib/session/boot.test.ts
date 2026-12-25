@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-//
-// Cold start: restore what was saved, then decide whether this launch may
-// silently re-enter the last profile. A PIN-gated 401 must not be treated as a
-// revoked credential; an unreachable server re-enters the cached profile so
-// downloads stay playable; the standalone biometric lock must be able to
-// refuse the resume outright.
 
 import { KromaApiError } from '@kromatv/client';
 import { renderHook, waitFor } from '@testing-library/react';
@@ -231,7 +225,6 @@ describe('exchanging the stored device token', () => {
     loadAccounts.mockResolvedValue([account()]);
     loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
     const { state } = await boot();
-    // The cached user can be stale; the exchange is what refreshes it.
     expect(state.entered?.user).toEqual({ id: 'u1', username: 'max' });
     expect(state.entered?.token).toBe('live');
   });
@@ -290,7 +283,6 @@ describe('exchanging the stored device token', () => {
       }),
     });
     const written = state.persisted.at(-1);
-    // Keyed on the (server, user) pair, so u9 is unaffected by u1's lock.
     expect(written?.find((a) => a.user.id === 'u9')?.user.hasPin).toBeFalsy();
   });
 
@@ -569,8 +561,7 @@ describe('leaving before the restore finishes', () => {
   });
 
   it('writes nothing after unmount', async () => {
-    // A holder rather than a plain `let`: assigning inside the promise callback
-    // leaves TypeScript still believing the variable is null where it is called.
+    // A holder: TypeScript takes a `let` assigned in a callback for null.
     const release: { fire: (() => void) | null } = { fire: null };
     const gate = new Promise<void>((resolve) => {
       release.fire = resolve;

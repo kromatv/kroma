@@ -141,7 +141,6 @@ mod tests {
 
     #[test]
     fn fmt_dur_boundaries() {
-        // Exact one-second and one-minute boundaries flip units.
         assert_eq!(fmt_dur(Duration::from_secs(1)), "1.0 s");
         assert_eq!(fmt_dur(Duration::from_secs(60)), "1 min 00 s");
         assert_eq!(fmt_dur(Duration::from_secs(3600)), "1 h 00 min");
@@ -222,17 +221,14 @@ mod tests {
     fn emit_stats_publishes_stage_counts_from_the_ledger() {
         let state = test_support::test_state();
         let ctx = JobContext::for_test(state.clone());
-        // One pending + one failed ledger task for the stage.
         db::pipeline::enqueue(&state.db, "teststage", "file", "a", 0, now_ms()).unwrap();
         test_support::seed_task(&state, "teststage", "file", "b", "failed", Some("x"));
-        // Subscribe first: publish is a no-op with zero subscribers.
         let mut rx = state.events.subscribe();
         emit_stats(&test_stage(process_ok), &ctx);
         let env = rx.try_recv().expect("pipeline.stats event published");
         let msg = env.payload_unrouted();
         assert!(msg.contains("pipeline.stats"), "event type: {msg}");
         assert!(msg.contains("teststage"));
-        // The event carries the ledger's counts (camelCase single words unchanged).
         assert!(msg.contains("\"pending\":1"), "counts: {msg}");
         assert!(msg.contains("\"failed\":1"), "counts: {msg}");
     }

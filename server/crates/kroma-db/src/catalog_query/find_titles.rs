@@ -160,7 +160,6 @@ mod tests {
         let ids: Vec<&str> = horror.iter().map(|t| t.id.as_str()).collect();
         assert_eq!(ids, ["m3", "m4"]); // rating DESC: Shining 8.4 then Hereditary 7.3
 
-        // Sci-fi spans a movie + a show; kind filter narrows to the show.
         let scifi = find_titles(
             &pool,
             &TitleFilter {
@@ -226,7 +225,6 @@ mod tests {
             },
         )
         .unwrap();
-        // ≥8.0: Severance 8.7, Shining 8.4, Dune 8.0 newest sort would differ.
         assert_eq!(
             top.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(),
             ["s1", "m3", "m1"]
@@ -244,7 +242,6 @@ mod tests {
         assert_eq!(newest.len(), 2);
         assert_eq!(newest[0].id, "s1"); // 2022 newest
 
-        // Episodes never appear in the catalog.
         let all = find_titles(
             &pool,
             &TitleFilter {

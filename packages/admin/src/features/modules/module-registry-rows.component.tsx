@@ -40,9 +40,7 @@ export function StatusLine({ status }: Readonly<{ status: StoreRegistry }>) {
   );
 }
 
-// The official slot stays first and wins an id clash, but WHERE it points is
-// still editable: the long-standing escape hatch for aiming the Store at a
-// mirror or a private build of the first-party catalog.
+// Editable, to point the store at a mirror of the official catalog.
 export function OfficialRow({
   status,
   onSaved,

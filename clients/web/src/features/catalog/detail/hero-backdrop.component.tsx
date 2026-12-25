@@ -2,9 +2,7 @@ import { sizedImageUrl } from '@kromatv/core';
 import { Box, styles, useBreakpoint } from '@kromatv/ui/kit';
 import { Image } from '#web/shared/ui';
 
-// Reading frost light + wide so the backdrop still reads through. The mask
-// stops are a min() of a percentage and a rem: on a phone the rem stops alone
-// would cover the whole viewport.
+// On a phone the rem stops alone would cover the whole viewport.
 const FROST_MASK =
   'linear-gradient(90deg, #000 0%, #000 min(35%, 22rem), transparent min(100%, 68rem))';
 

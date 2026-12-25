@@ -1,14 +1,10 @@
-// How deep a press sinks a control. Not one percentage: a flat scale reads as
-// a 3px dip on a button and a 45px collapse on a full-width row, so the scale
-// is derived from the control's own size to land the same PIXEL travel on
-// everything. `motion.pressScale` stays as the floor: the deepest a small
-// control goes, and what an unmeasured control falls back to.
+// From the control's size: one scale reads as 3 px on a button and 45 px on a full-width row.
 
 import { useCallback, useRef, useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { motion } from '#ui/core/tokens';
 
-/** Total edge travel a press aims for, in px, on the control's longest side. */
+/** Edge travel of a press, in px, on the longest side. */
 const DIP_PX = 6;
 
 export function pressScaleFor(longest: number): number {

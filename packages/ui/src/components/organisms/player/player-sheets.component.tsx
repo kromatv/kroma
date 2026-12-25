@@ -27,8 +27,7 @@ function NextSheet({ player }: Readonly<PlayerSheetsProps>) {
   );
 }
 
-// Close first: pip, cast and the next episode all change what is on screen, and
-// leaving the panel over it would hide the thing just asked for.
+// Close first: each of these changes what is on screen, and the panel would hide it.
 function runOverflow(nav: PlayerView['nav'], id: ControlId): void {
   nav.closeOverlay();
   nav.activate(id);

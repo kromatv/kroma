@@ -75,8 +75,6 @@ mod tests {
         fixed_dim_embedder, seed_movie, seed_show_episode, test_state_with_embedder,
     };
 
-    // A fixed width, because an unanswered point reports 0 and makes every
-    // dimension comparison vacuous.
     fn state(dim: usize) -> SharedState {
         test_state_with_embedder(fixed_dim_embedder(dim))
     }
@@ -108,7 +106,6 @@ mod tests {
 
     #[test]
     fn episodes_are_never_enumerated() {
-        // An episode inherits its show's embedding.
         let st = state(8);
         let (show, ep) = seed_show_episode(&st, "shw-1", "ep-1");
         give_metadata(&st, "shows", &show);
@@ -176,8 +173,6 @@ mod tests {
 
     #[test]
     fn a_title_with_no_metadata_yet_is_skipped_rather_than_failed() {
-        // It is waiting on the metadata stage; failing here would need a manual
-        // retry once metadata lands.
         let st = state(8);
         seed_movie(&st, "itm-1");
         process(&JobContext::for_test(st.clone()), "itm-1").unwrap();
@@ -193,7 +188,6 @@ mod tests {
 
     #[test]
     fn a_show_is_embedded_from_its_own_metadata() {
-        // Shows and movies live in different tables.
         let st = state(8);
         let (show, _ep) = seed_show_episode(&st, "shw-1", "ep-1");
         give_metadata(&st, "shows", &show);

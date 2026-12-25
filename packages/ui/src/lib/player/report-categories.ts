@@ -1,10 +1,3 @@
-// The five things a viewer can report about a title, in display order.
-//
-// One list, because a report reaches the same triage queue whichever surface it
-// was sent from (a detail page, the player's settings panel) and a category the
-// user picked as "Problème vidéo" in one place must not be "Image" in another.
-// Labels stay message keys: this is data, translated where it is rendered.
-
 import type { ReportCategory } from '@kromatv/client/reports';
 import type { MessageKey } from '@kromatv/i18n';
 import type { IconName } from '../icons/glyph';

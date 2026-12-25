@@ -7,11 +7,6 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import type { VoiceSearchBackend } from '#tv/shared/search/voice-search';
 import { TvVoiceSearch } from '#tv/features/catalog/tv-voice-search.component';
 
-// Two react-native-web facts this file is built on: it picks a mock Animated
-// that never touches the driver when NODE_ENV is `test`, and it warns about the
-// missing driver ONCE per module registry. So the env is put back to what a
-// browser bundle sees before anything imports it, and nothing else in this file
-// renders first.
 vi.hoisted(() => {
   vi.stubEnv('NODE_ENV', 'development');
 });
@@ -55,7 +50,7 @@ describe('the halo behind the microphone', () => {
   it('breathes off a compositor keyframe rule instead', () => {
     listen();
 
-    // The dialog renders into a portal, so the halo is not under the container.
+    // The dialog is in a portal, so the halo is not under the container.
     const breathing = [...document.querySelectorAll('div')].find(
       (el) => declared(el, 'animation-duration') === `${PULSE_MS}ms`,
     );

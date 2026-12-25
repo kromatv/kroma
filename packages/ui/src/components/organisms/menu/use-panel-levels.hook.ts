@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { firstEnabled, type MenuLevel } from './menu-tree';
 
-/** The menus a panel has open, outermost first: each level after the first is
- *  the submenu of the row the one before it has active. */
 function levelsAlong(root: MenuLevel, actives: readonly number[]): MenuLevel[] {
   const levels = [root];
   for (const index of actives.slice(0, -1)) {

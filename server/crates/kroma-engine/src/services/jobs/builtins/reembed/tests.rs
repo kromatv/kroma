@@ -52,8 +52,6 @@ fn an_empty_library_is_a_no_op_not_an_error() {
 
 #[test]
 fn a_title_with_no_stored_metadata_is_skipped() {
-    // The job never re-hits TMDB, so a title that was never enriched has no
-    // document to embed and must not be embedded from its filename.
     let state = state_with_dim(8);
     seed_movie(&state, "itm-bare");
     run(&JobContext::for_test(state.clone())).unwrap();
@@ -184,8 +182,6 @@ fn a_stale_vector_from_the_previous_embedder_is_replaced() {
 
 #[test]
 fn a_module_that_answers_no_vectors_stores_nothing_instead_of_failing() {
-    // It reports a width but hands back an empty batch, which is what a
-    // module mid-restart does. A hard error here would be a red job.
     let state =
         test_state_with_embedder(crate::point::Point::stub(
             "embedder",
@@ -202,8 +198,6 @@ fn a_module_that_answers_no_vectors_stores_nothing_instead_of_failing() {
 
 #[test]
 fn no_module_at_all_stores_nothing_and_the_job_still_passes() {
-    // The state of every install running without the vector module: nothing
-    // answers the point, so there is no vector to store and nothing to fail.
     let state = crate::test_support::test_state();
     seed_enriched_movie(&state, "itm-1");
     run(&JobContext::for_test(state.clone())).unwrap();

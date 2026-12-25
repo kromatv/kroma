@@ -17,17 +17,8 @@ export const KEYS: Record<string, Direction> = {
   Right: Directions.RIGHT,
 };
 
-// `KeyboardEvent.key` is Chrome 51 and the deep tier's floor is 47, so on a 2017
-// set the property is simply absent and every lookup above misses. The app then
-// installs, paints correctly and cannot be navigated at all, which is the worst
-// shape a failure can take: nothing looks wrong. Samsung's own simulator posts
-// the same event, a keyCode and no `key`, which is how this was caught.
-// Read once, here, because there is no undeprecated way to identify a key on an
-// engine that predates `KeyboardEvent.key`: `code` is Chrome 48 and `which` is
-// deprecated too. The tier this exists for is M47.
-// `KeyboardEvent.keyCode` is deprecated in the DOM lib, but it is the only
-// key identifier this engine tier exposes (see above). Reading it through a
-// local shape keeps the one unavoidable access off the deprecated declaration.
+// `KeyboardEvent.key` is Chrome 51 and the oldest tier is 47: without `keyCode` the app draws on a
+// 2017 set and cannot be navigated. `code` is Chrome 48, and `which` is deprecated too.
 type LegacyKeyboardEvent = { keyCode: number };
 export const legacyCode = (event: KeyboardEvent): number => (event as LegacyKeyboardEvent).keyCode;
 
@@ -41,13 +32,8 @@ export const CODES: Record<number, Direction> = {
 };
 export const TAB_CODE = 9;
 
-// ONE focus, and it is the navigator's. A click parks DOM focus on whatever was
-// clicked (react-native-web makes every pressable tabbable), and the CSS focus
-// rules then draw a ring there while the navigator's ring is somewhere else -
-// two rings, one of which nothing on a remote can move. The moment a key
-// arrives, the navigator takes the focus back. A field is left alone: a caret
-// belongs where the typing goes. So is the control the navigator itself handed
-// the focus to (see `focus-mirror`), which is not stray at all.
+// A click leaves the DOM focus on what was clicked, and the CSS focus rules draw a second ring
+// there. A field keeps it, and so does the control the navigator gave it to (see `focus-mirror`).
 function dropStrayFocus(document: Document, isMirrored: (element: unknown) => boolean): void {
   const held = document.activeElement as (HTMLElement & { blur?: () => void }) | null;
   if (!held || held === document.body || holdsCaret(held) || isMirrored(held)) {
@@ -56,9 +42,8 @@ function dropStrayFocus(document: Document, isMirrored: (element: unknown) => bo
   held.blur?.();
 }
 
-// Only where `key` is absent. This file is shared with the web client and the
-// modern tiers, where a button reporting `Unidentified` alongside a legacy
-// keyCode would otherwise steer the navigator instead of being ignored.
+// Only where `key` is absent: a button that reports `Unidentified` with an old keyCode must not
+// steer the navigator.
 const directionOf = (event: KeyboardEvent): Direction | undefined =>
   event.key ? KEYS[event.key] : CODES[legacyCode(event)];
 
@@ -72,11 +57,8 @@ function listen(
   handle: Handle,
   { probe, mirror }: Pick<RemoteTransportOptions, 'probe' | 'mirror'>,
 ): () => void {
-  // No text-entry guard, deliberately: react-native-web's TextInput calls
-  // stopPropagation() on every keydown (its issue #612), so a key pressed
-  // while a field holds the caret never reaches this listener.
-  // Without preventDefault a television's browser scrolls the page on an
-  // arrow key and the focused control walks out of the viewport.
+  // No guard for text entry: react-native-web's TextInput stops every keydown, so a key pressed in
+  // a field never gets here. Without preventDefault an arrow scrolls a television's page.
   const steer = (event: KeyboardEvent) => {
     const direction = directionOf(event);
     if (!direction) {
@@ -89,11 +71,8 @@ function listen(
     dropStrayFocus(document, mirror.isMirrored);
     handle(direction);
   };
-  // Tab is the browser's OWN focus walk, and it moves DOM focus - a second
-  // focus, landing on a different control from the navigator's. Two owners
-  // means two rings and a remote that resumes from somewhere the eye is not.
-  // So Tab drives the navigator and never the browser - as reading order, which
-  // is Tab's own meaning and not the right arrow's (see `focus-tab`).
+  // Tab would move the DOM focus, a second focus beside the navigator's, so it drives the
+  // navigator in reading order (see `focus-tab`).
   const onKey = (event: KeyboardEvent) => {
     if (!isTab(event)) {
       steer(event);

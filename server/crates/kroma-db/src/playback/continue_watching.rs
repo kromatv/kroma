@@ -136,11 +136,8 @@ mod tests {
             let conn = pool.get().unwrap();
             // (item, position, duration, updated_at)
             let rows: [(&str, i64, Option<i64>, &str); 4] = [
-                // Resumable, older.
                 ("nodur", 30_000, None, "2021-01-01T00:00:00Z"),
-                // Resumable, newer -> should come first.
                 ("m1", 20_000, Some(100_000), "2021-01-02T00:00:00Z"),
-                // Below the 15s floor -> excluded.
                 ("low", 5_000, Some(100_000), "2021-01-03T00:00:00Z"),
                 ("done", 91_000, Some(100_000), "2021-01-04T00:00:00Z"),
             ];
@@ -156,7 +153,6 @@ mod tests {
 
         let cw = continue_watching(&pool, &uid, WatchThresholds::default()).unwrap();
         let ids: Vec<&str> = cw.iter().map(|c| c.item.id.as_str()).collect();
-        // Only the two resumable rows, newest-first (m1 then nodur).
         assert_eq!(ids, vec!["m1", "nodur"]);
         assert_eq!(cw[0].position_ms, 20_000);
         assert_eq!(cw[0].duration_ms, Some(100_000));
@@ -231,7 +227,6 @@ mod tests {
                 params![r#"{"tmdbId":10,"genres":[],"tmdbUrl":"http://tmdb/show","posterUrl":"show-poster.jpg","backdropUrl":"show-backdrop.jpg"}"#],
             )
             .unwrap();
-            // Episode carries only its own still as backdrop, no poster of its own.
             conn.execute(
                 "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,metadata,added_at) \
                  VALUES ('e1','episode','Ep','mkv','lib','s1',1,1,?1,'t')",
@@ -253,7 +248,6 @@ mod tests {
             .metadata
             .as_ref()
             .expect("episode inherits show metadata");
-        // Poster comes from the show; backdrop keeps the episode-specific still.
         assert_eq!(meta.poster_url.as_deref(), Some("show-poster.jpg"));
         assert_eq!(meta.backdrop_url.as_deref(), Some("episode-still.jpg"));
     }

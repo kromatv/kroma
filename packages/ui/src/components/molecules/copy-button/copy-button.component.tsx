@@ -24,7 +24,6 @@ export interface CopyButtonProps {
 const GLYPH_FACE = 30;
 const GLYPH = 16;
 
-// The failure is SAID rather than left looking like the press did nothing.
 const GLYPH_OF: Record<CopyState, IconName> = {
   idle: 'copy',
   copied: 'check',
@@ -56,8 +55,7 @@ export function CopyButton({
   iconOnly = false,
 }: Readonly<CopyButtonProps>) {
   const { available, state, copy } = useCopy();
-  // The glyph is the whole confirmation on the icon-only face, so the name has
-  // to carry it too or the press reads as having done nothing.
+  // Icon-only, the glyph is the whole confirmation, so the name says it too.
   const said = useSaid(state, { label, copiedLabel, failedLabel });
   const onPress = () => copy(value);
 

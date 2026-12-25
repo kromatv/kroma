@@ -103,8 +103,7 @@ function Root({
   const total = Math.max(1, Math.trunc(pageCount) || 1);
   const at = clamp(page, total);
 
-  // Stable, because it is every control's `onPress`: rebuilt with the rest of
-  // the context, paging re-rendered even the two ends that never move.
+  // Stable, or paging draws again even the two ends that never move.
   const go = useStableCallback((next: number) => {
     const to = clamp(next, total);
     if (to !== at) {
@@ -202,10 +201,8 @@ function Pages() {
   const slots = useMemo(() => pageWindow(page, pageCount, siblings), [page, pageCount, siblings]);
   return (
     <Row gap={gap}>
-      {/* Keyed by POSITION, not by page number: the window is always the same
-          length, so paging relabels the slots rather than changing which slots
-          exist, and a page key destroys and rebuilds a control that only had to
-          say a different number. */}
+      {/* Keyed by position: the window keeps its length, so paging relabels the slots instead of
+          rebuilding them. */}
       {slots.map((slot, at) => {
         const seat = `seat-${at}`;
         return slot === 'gap' ? <Ellipsis key={seat} /> : <Item key={seat} page={slot} />;

@@ -142,9 +142,7 @@ export function readCatalogs(set: Shelf): Record<string, Catalog> {
 
 const SCHEMA = '$schema';
 
-// An editor's pointer at the format of the file. It is not a message, and it
-// outlives a rewrite: a file keeps the one it has, and a new one takes its
-// source language's.
+// An editor's pointer at the format, not a message, so a rewrite keeps it.
 function pointerOf(path: string): string | undefined {
   if (!existsSync(path)) {
     return undefined;

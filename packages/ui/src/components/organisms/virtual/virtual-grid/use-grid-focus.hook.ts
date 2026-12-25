@@ -8,7 +8,6 @@ interface GridFocusOptions extends Pick<
   VirtualGridProps<unknown>,
   'initialIndex' | 'onEndReached'
 > {
-  /** Rows in the list, header included. */
   count: number;
 }
 
@@ -20,8 +19,7 @@ export interface GridFocus {
   onNode: (row: number, node: NodeHandle | null) => void;
 }
 
-// Rows left before the grid asks for more. Enough that the next page is in
-// hand by the time a held D-pad reaches it.
+// So the next page is there by the time a held D-pad reaches it.
 const END_THRESHOLD = 3;
 
 export function useGridFocus({ count, initialIndex, onEndReached }: GridFocusOptions): GridFocus {
@@ -34,8 +32,7 @@ export function useGridFocus({ count, initialIndex, onEndReached }: GridFocusOpt
     setFocusedRow(target);
   });
 
-  // Where the grid OPENS, once: following the prop would yank focus back out
-  // from under the D-pad.
+  // Where the grid opens, once: following the prop would pull the focus from under the D-pad.
   const opened = useRef(false);
   useEffect(() => {
     if (!opened.current && initialIndex !== undefined) {

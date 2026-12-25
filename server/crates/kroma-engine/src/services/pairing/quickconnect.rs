@@ -23,10 +23,8 @@ const CODE_DIGITS: u32 = 4;
 // code-minting loop stays collision-free.
 const MAX_PENDING: usize = 256;
 const MAX_PER_NETWORK: usize = 16;
-// A signed-in user reads the four digits off one screen and types them into
-// another: a handful of tries covers a fat-finger, and anything past that is a
-// sweep of the 10^4 keyspace. Keyed by the approver, so it only ever throttles
-// the account doing the guessing, never a third party.
+// Ten tries cover a slip; more is a sweep of the 10^4 codes. Keyed by the approver, so it only
+// slows the account that guesses.
 const MAX_WRONG_PER_USER: u32 = 10;
 const WRONG_WINDOW_SECS: i64 = 300;
 
@@ -171,7 +169,6 @@ mod tests {
             qc.record_wrong("u1");
         }
         assert!(!qc.may_try("u1"), "the sweep is cut off");
-        // A different approver is untouched.
         assert!(qc.may_try("u2"));
     }
 

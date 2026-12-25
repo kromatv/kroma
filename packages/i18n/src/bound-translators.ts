@@ -8,7 +8,6 @@ type Bound = (key: string, vars?: TVars) => string;
 interface Bindings<L extends string> {
   store: CatalogStore<L>;
   plural: PluralRule | undefined;
-  /** Told of a key no catalog answers, which renders as itself. */
   missed: (locale: L, key: string) => void;
 }
 

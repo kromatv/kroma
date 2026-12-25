@@ -117,7 +117,7 @@ export function Player(props: Readonly<PlayerProps>) {
             crossOrigin="anonymous"
             className={classes(s.inheritCorner)}
           >
-            {/* Empty track satisfies the captions requirement; SubtitleRenderer renders cues out-of-band. */}
+            {/* SubtitleRenderer draws the cues. */}
             <track kind="captions" />
           </video>
         </UnifiedPlayer.Media>

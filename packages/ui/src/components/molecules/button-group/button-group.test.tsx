@@ -14,7 +14,6 @@ const render = (ui: ReactElement) => renderRaw(onScreen(ui));
 const R = String(controlRadius(CONTROL.md));
 const O = '0px';
 
-// Clockwise from the top left, which is how the four corners read as a shape.
 const FULL = [R, R, R, R];
 const LEFT = [R, O, O, R];
 const RIGHT = [O, R, R, O];

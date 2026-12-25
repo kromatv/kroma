@@ -20,10 +20,8 @@ pub(super) struct Job {
     // Set means "fetch THIS id" (operator correction or acquisition import);
     // checked before `resolved_tmdb` and always performs the detail fetch.
     pub(super) pin: Option<u64>,
-    // Set means "fetch the id on file again": its cached art was cleared from
-    // disk, and the same URLs hash to the same names, so a fresh fetch brings
-    // every stored reference back. Unlike a pin it is not a correction, so it
-    // never renames the row.
+    // Fetch the id on file again: its cached art is gone from disk, and the same URLs hash to the
+    // same names. Not a correction, so the row keeps its name.
     pub(super) refetch: Option<u64>,
     pub(super) unasked: Option<Elsewhere>,
 }

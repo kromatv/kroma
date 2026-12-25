@@ -19,7 +19,6 @@ export interface Marks {
 
 const NONE: Ids = [];
 
-/** What each viewer of this page marked: one never sees, nor undoes, another's. */
 type Held = ReadonlyMap<UserId, Ids>;
 
 function heldBy(held: Held, viewer: UserId | undefined): Ids {

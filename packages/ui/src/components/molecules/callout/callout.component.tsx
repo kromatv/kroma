@@ -17,8 +17,6 @@ type CalloutTone = 'neutral' | 'accent' | 'success' | 'danger';
 interface Paint {
   bg: ColorValue;
   border: ColorValue;
-  /** The tone's ink, solid at every step: a callout's glyph wears it too, and
-   *  the palette never alphas a glyph. */
   ink: ColorValue;
 }
 
@@ -42,9 +40,6 @@ interface Shape {
   glyph: number;
 }
 
-// The well, the corner and the rhythm come off the control shell, because a
-// callout sits in forms beside fields and has to read as the same family. What
-// is its own is the type: a callout is read, not filled in.
 const SHAPE: Record<ControlSize, Shape> = {
   sm: { title: 'meta', detail: 'meta', glyph: 16 },
   md: { title: 'body', detail: 'meta', glyph: 19 },
@@ -107,8 +102,7 @@ function Root({ tone = 'neutral', size, icon, children }: Readonly<CalloutRootPr
         border={context.paint.border}
       >
         {leading}
-        {/* minW 0: without it a long message pushes the actions off the block
-            instead of wrapping, which is the one thing a message must not do. */}
+        {/* Without `minW` 0 a long message pushes the actions off the block instead of wrapping. */}
         <Box flex minW={0} gap={4}>
           {message}
         </Box>

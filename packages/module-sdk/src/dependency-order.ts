@@ -32,8 +32,7 @@ export function dependencyOrder(registered: Registered): KromaModule[] {
     on: dependenciesOf(module, registered),
   }));
   const ready = waits.filter(({ on }) => on.size === 0).map(({ module }) => module);
-  // The for-of iterator keeps up with `ready.push` below, so newly unblocked
-  // modules are visited in the same pass (Kahn's topological sort).
+  // The loop also visits what `ready.push` adds below (Kahn's sort).
   for (const { id } of ready) {
     for (const { module, on } of waits) {
       if (on.delete(id) && on.size === 0) {

@@ -44,8 +44,6 @@ function useVisibleItems(
   };
 }
 
-// The cells carry the gaps, half on each side, so the content is padded by the
-// gutter less that half. A block that bleeds edge to edge undoes it.
 function paddingOf({ left, right }: Gutters) {
   const start = left - POSTER_GAP / 2;
   const end = right - POSTER_GAP / 2;

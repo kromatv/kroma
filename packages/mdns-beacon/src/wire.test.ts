@@ -11,7 +11,6 @@ const SERVICE: ServiceRecord = {
   ttl: 120,
 };
 
-/** The question section of a real query, written the way a resolver writes it. */
 function query(name: string, type: number): Buffer {
   const labels = name
     .split('.')
@@ -38,8 +37,7 @@ describe('answerPacket', () => {
 
   it('carries the port and the address in the bytes a resolver reads', () => {
     const packet = answerPacket(SERVICE);
-    // The SRV port sits three fields into its record; find it by the address
-    // instead, which is unambiguous: four raw octets.
+    // The SRV port sits three fields in, so it is found by the address after it.
     expect(packet.includes(Buffer.from([192, 168, 1, 42]))).toBe(true);
     expect(packet.includes(Buffer.from([0x1f, 0x90]))).toBe(true); // 8080
   });

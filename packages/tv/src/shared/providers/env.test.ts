@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-//
-// These cases describe BROWSER shells; computeEnv separates native targets
-// from them by asking whether a DOM window exists, so a document is required
-// here or every case would look native.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { computeEnv } from './env';
 

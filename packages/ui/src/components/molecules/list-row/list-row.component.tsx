@@ -1,9 +1,3 @@
-// <ListRow>: one focusable row of a menu or a settings list.
-//
-// Yoga has no `order` and there is no `:has()` selector, so the Root sorts its
-// direct children into the head, middle and tail slots once and publishes what
-// it learned through context - the same shape <InputGroup> takes.
-
 import { type ReactNode, useMemo } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import {
@@ -60,11 +54,8 @@ interface ListRowRootProps extends Omit<FocusableProps, 'children' | 'style' | '
   style?: StyleProp<ViewStyle>;
 }
 
-// The row only CLAIMS a selection where the caller gave it one: a plain
-// settings row that announced `selected: false` would be reported as one option
-// among several by every screen reader that walked it. And a row that does
-// nothing is not a button: left to the default it would announce as one and
-// then refuse to activate.
+// Claims a selection only where the caller gave one, or every settings row is announced as one
+// option among several. A row that does nothing is no button either.
 function traitsOf(control: Omit<FocusableProps, 'children' | 'style' | 'label'>) {
   const { asChild = false, onPress, href, role, selected, current, preferred } = control;
   const pressable = onPress !== undefined || asChild;
@@ -114,11 +105,8 @@ function Root({
         role={role}
         preferred={preferred}
         label={label ?? nameOf(content)}
-        // A row of its own may grow a little; a member of a group may not. The
-        // group is one card and the row is flush with the edge that clips it, so
-        // a member that scales pushes past that edge and shoves the rule between
-        // it and its neighbour. The wash and the ring say the same thing without
-        // moving anything.
+        // A member of a group may not grow: the group clips it, and it would push the rule between
+        // it and its neighbour.
         focusScale={standalone ? 1.02 : 1}
         sv={listRowVariants}
         vars={vars}

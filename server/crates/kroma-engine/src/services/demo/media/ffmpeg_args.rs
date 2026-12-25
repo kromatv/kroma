@@ -157,14 +157,11 @@ mod tests {
         assert!(a.contains("language=eng"), "{a}");
         assert!(a.contains("language=fra"), "{a}");
         assert!(a.contains("-c:s srt"), "{a}");
-        // Three inputs and four maps: video, two audio, one subtitle.
         assert_eq!(a.matches("-map").count(), 4, "{a}");
     }
 
     #[test]
     fn the_output_path_is_always_the_last_argument() {
-        // ffmpeg reads it positionally, so a flag appended after it would be
-        // taken as another output.
         let out = OsString::from("/tmp/demo.mkv");
         for args in [
             plain("1280x720", Path::new("/tmp/demo.mkv")),

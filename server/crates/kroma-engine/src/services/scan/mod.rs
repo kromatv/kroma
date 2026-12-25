@@ -51,11 +51,8 @@ pub struct ScanData {
     /// Entries the walk could not read across every folder, so an empty scan can
     /// say whether the library is genuinely empty or its symlinks dangle.
     pub unreadable: usize,
-    // `file_id -> mtime-secs` for every scanned file. Carried here (rather than
-    // on `MediaFile`, which is the client JSON contract) so the DB sync can
-    // detect changed files. Owned by this scan no shared global, so two
-    // overlapping scans (watcher rescan + `POST /api/scan`) can't steal each
-    // other's entries.
+    // Here and not on `MediaFile`, which is the clients' contract. Owned by the scan, so two that
+    // overlap cannot take each other's entries.
     pub mtimes: HashMap<String, Option<i64>>,
     /// `file_id -> languages` of the text subtitle files beside every scanned
     /// file, empty where it has none.

@@ -10,9 +10,6 @@ function Inner() {
   return <div ref={passthrough} data-testid="inner" />;
 }
 
-// The host a disabled <Focusable> swaps in: a control that mounts guarded and is
-// then enabled must still stop the lock, which an effect keyed on a ref object
-// could not do.
 function Swapping({ guarded }: Readonly<{ guarded: boolean }>) {
   const passthrough = useHoverPassthrough<HTMLDivElement>();
   if (guarded) {

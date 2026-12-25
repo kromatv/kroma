@@ -11,8 +11,6 @@ interface Shape {
   gap: number;
 }
 
-// The label is always an overline: it is the one role the ramp authors for
-// exactly this job, and hand-shrinking it per screen is how six copies drifted to six sizes.
 const SHAPE: Record<ControlSize, Shape> = {
   sm: { label: 'overline', value: 'meta', gap: 2 },
   md: { label: 'overline', value: 'label', gap: 4 },
@@ -34,8 +32,7 @@ function Root({ size, children }: Readonly<DataFieldRootProps>) {
   const shape = SHAPE[size ?? entryDefaults.size];
   return (
     <DataFieldContext value={shape}>
-      {/* minW 0 so a long value truncates inside its column instead of widening
-          the row of readouts it sits in. */}
+      {/* `minW` 0, so a long value truncates instead of widening the row. */}
       <Box minW={0} gap={shape.gap}>
         {children}
       </Box>

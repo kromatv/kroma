@@ -115,7 +115,6 @@ describe('bandPath', () => {
     const d = bandPath([10, 10], [0, 0], { min: 0, max: 10 }, box);
     expect(d.startsWith('M')).toBe(true);
     expect(d.endsWith('Z')).toBe(true);
-    // Out along the upper trace, back along the lower: two points each.
     expect(d.match(/[ML]/g)).toHaveLength(4);
   });
 

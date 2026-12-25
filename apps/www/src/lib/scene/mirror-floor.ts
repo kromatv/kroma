@@ -17,7 +17,7 @@ import {
 } from 'three';
 import { FLOOR_FRAGMENT, FLOOR_VERTEX } from '#site/lib/scene/mirror-floor.glsl';
 
-/** Of the picture itself, in pixels for one. What is seen in the floor is soft anyway. */
+/** Half its size: what is seen in the floor is soft anyway. */
 const SHARPNESS = 0.5;
 
 const EYE = new Vector3();

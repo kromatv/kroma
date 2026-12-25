@@ -22,11 +22,8 @@ pub(crate) mod recording_server;
 
 pub(crate) use kroma_requests::testing::{serve_bytes, serve_json, FakeTmdb};
 
-// Monotonic counter for seeded rows that must not collide across parallel tests.
 static SEQ: AtomicU32 = AtomicU32::new(0);
 
-// A minimal Config: a temp `data_dir`, no media dirs (nothing to scan), no
-// TMDB key (network features cleanly no-op), no `web_dir`.
 fn test_config(data_dir: PathBuf) -> Config {
     Config {
         host: "127.0.0.1".into(),
@@ -38,9 +35,7 @@ fn test_config(data_dir: PathBuf) -> Config {
     }
 }
 
-// The state takes the scratch dir over, so it is removed once the last handle
-// goes rather than when the test body ends - jobs the test triggers keep
-// writing into it from their own threads.
+// The state owns the directory: the jobs a test starts still write there once its body ends.
 fn build_state(embedder: Point, tmdb_api_key: Option<&str>) -> SharedState {
     build_state_with_official_modules(embedder, tmdb_api_key, Vec::new())
 }
@@ -414,8 +409,6 @@ impl FakeLlm {
     }
 }
 
-// Reads one HTTP request off `stream` and parses its body as JSON. `None`
-// when the peer sent nothing.
 fn read_json_request(stream: &std::net::TcpStream) -> Option<serde_json::Value> {
     use std::io::{BufRead, BufReader, Read};
 

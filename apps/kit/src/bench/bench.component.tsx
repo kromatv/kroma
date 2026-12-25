@@ -8,7 +8,6 @@ import { Stage } from './stage.component';
 
 interface KitBenchProps {
   scenes: readonly Scene[];
-  /** Lays the page out now, on a target that would otherwise do it later. */
   layOut: () => void;
   onReport: (report: BenchReport) => void;
 }

@@ -62,13 +62,9 @@ const s = styles({
 
 interface ShellProps {
   step: SetupStep;
-  /** How the setup began, which decides its steps. */
   start: SetupStart;
-  /** The furthest step the owner has been to. */
   reached: SetupStep;
-  /** The steps the list down the side may go to. */
   open: readonly SetupStep[];
-  /** The library's own posters, the newest first, for the wall behind. */
   posters: readonly string[];
   onStep: (step: SetupStep) => void;
   onFinishLater: () => void;

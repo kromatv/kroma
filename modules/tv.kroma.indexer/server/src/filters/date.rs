@@ -74,18 +74,15 @@ mod tests {
 
     #[test]
     fn date_absolute_and_layout() {
-        // ISO absolute via the fuzzy format table.
         let out = run("2023-05-01 12:30:00", &[f("timeago", &[])]);
         assert!(out.starts_with("2023-05-01T12:30:00"), "got {out}");
-        // Explicit Go layout.
         let out = run("01/05/2023", &[f("dateparse", &["02/01/2006"])]);
         assert!(out.starts_with("2023-05-01"), "got {out}");
     }
 
     #[test]
     fn date_relative_is_parseable() {
-        // Relative dates resolve against "now"; just assert we produced an
-        // RFC-3339-looking timestamp rather than the literal input.
+        // Relative to now, so only its shape is stable.
         let out = run("3 days ago", &[f("timeago", &[])]);
         assert!(out.contains('T') && out.len() >= 19, "got {out}");
         let out = run("just now", &[f("reltime", &[])]);
@@ -116,13 +113,11 @@ mod tests {
 
     #[test]
     fn dateparse_datetime_layout_and_unparseable_fallback() {
-        // A full datetime Go layout parses date + time.
         let out = run(
             "2023-05-01 14:30:00",
             &[f("dateparse", &["2006-01-02 15:04:05"])],
         );
         assert!(out.starts_with("2023-05-01T14:30:00"), "got {out}");
-        // Nothing matches -> the original text is returned verbatim.
         assert_eq!(
             run("total garbage", &[f("dateparse", &["2006"])]),
             "total garbage"
@@ -131,13 +126,10 @@ mod tests {
 
     #[test]
     fn reltime_parses_rfc2822_and_rfc3339_and_keeps_unparseable() {
-        // RFC 2822 (RSS/Torznab pubDate) normalises to UTC RFC 3339.
         let out = run("Tue, 30 Jun 2026 11:19:47 +0000", &[f("reltime", &[])]);
         assert!(out.starts_with("2026-06-30T11:19:47"), "got {out}");
-        // RFC 3339 with an offset is shifted to UTC.
         let out = run("2026-06-30T11:19:47+02:00", &[f("timeago", &[])]);
         assert!(out.starts_with("2026-06-30T09:19:47"), "got {out}");
-        // A string that is not a date at all is returned unchanged.
         assert_eq!(
             run("hello world foobar", &[f("reltime", &[])]),
             "hello world foobar"

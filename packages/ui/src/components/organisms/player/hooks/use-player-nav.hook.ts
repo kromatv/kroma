@@ -64,7 +64,6 @@ export interface PlayerNav {
 interface PlayerNavOptions {
   playing: boolean;
   actions: PlayerNavActions;
-  /** Exactly the row as drawn (see ../lib/metrics `chromeMetrics`). */
   controls: readonly ControlId[];
 }
 

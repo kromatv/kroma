@@ -1,8 +1,4 @@
-// What a registry document is built FROM: a module's own `module.json`, the
-// icon beside it, and the builds it ships. Schemas rather than interfaces
-// because every one of these arrives as JSON from somewhere else - out of a
-// downloaded `.kmod`'s tar, or off a published catalog - so the shape is
-// checked, not asserted.
+// Schemas, not interfaces: each of these arrives as JSON, from a `.kmod` or a published catalog.
 
 import { z } from 'zod';
 import { Contribution, PointDef, PointReq } from '../documents/v1.ts';
@@ -23,13 +19,12 @@ export const ConfigField = z.object({
   default: z.string().nullish(),
   options: z.array(z.string()).nullish(),
   placeholder: z.string().nullish(),
-  // Rendered as a password input, and the value is treated write-only.
+  // Drawn as a password field, and never read back.
   secret: z.boolean().nullish(),
   required: z.boolean().nullish(),
 });
 export type ConfigField = z.infer<typeof ConfigField>;
 
-/** The version this file defines. */
 const SCHEMA_VERSION = 2;
 
 /** A module id: reverse-DNS, lowercase. */
@@ -37,19 +32,15 @@ export const REVERSE_DNS_ID = /^[a-z0-9]+(?:\.[a-z0-9-]+)+$/;
 
 /** A module's `module.json`, as authored. */
 export const Manifest = z.object({
-  /** Editor-only: lets a manifest point an editor at its own contract. Declared
-   *  so a strict authoring check allows it, and stripped on the way to the wire,
-   *  because a registry document is not where a `$schema` belongs. */
+  /** For editors: allowed by a strict check, and stripped on the way to the wire. */
   $schema: z
     .string()
     .optional()
     .describe(
       'The schema this manifest is written against, so an editor can offer completion and inline docs. Ignored everywhere else.',
     ),
-  // Optional in the SHAPE, required by the contract. A catalog row is derived
-  // from a bundle that may predate the field, and a registry that still lists
-  // one should render rather than fail to parse - the refusal belongs where the
-  // bundle is actually opened, which is `speaksCurrentSchema` at install.
+  // Optional here, since a catalog row may come from a bundle older than the field.
+  // `speaksCurrentSchema` refuses at install.
   schemaVersion: z
     .number()
     .int()
@@ -65,10 +56,8 @@ export const Manifest = z.object({
       "The module's own semver version. Bump it whenever the bundle changes: CI content-hashes each bundle and refuses a run whose bytes moved while this stood still.",
     ),
   description: z.string().nullish().describe('One line, shown on the Store card.'),
-  /** What this module needs from its host, by engine name: `server` is a semver
-   *  range (`">=0.1.4"`, a bare version means "at least that"), and `host` and
-   *  `core` are recorded by `kroma build`. An engine the host cannot check is
-   *  refused, not ignored. */
+  /** By engine name: `server` is a semver range, where a bare version means "at least"; `kroma
+   * build` records `host` and `core`. One the host cannot check is refused, not ignored. */
   engines: z
     .record(z.string(), z.string())
     .nullish()
@@ -136,7 +125,6 @@ export const Manifest = z.object({
     .describe(
       'Frontend Module Federation remote (runtime-loaded modules). The entry URL is derived by the server as /modules/<id>/remoteEntry.js.',
     ),
-  // Store metadata, all optional.
   author: z.string().nullish().describe('Who published it, shown on the Store page.'),
   homepage: z.string().nullish().describe('Where to read more about it.'),
   license: z.string().nullish().describe('SPDX identifier, e.g. AGPL-3.0-or-later.'),

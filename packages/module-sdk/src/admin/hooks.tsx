@@ -1,5 +1,3 @@
-// Admin console data hooks and the capability/access helpers.
-
 import { hasPermission, type Permission, type User } from '@kromatv/client/accounts';
 import { type QueryKey, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -17,13 +15,12 @@ interface Answer<T> {
 
 function useReload(key: QueryKey | null): () => Promise<void> {
   const queryClient = useQueryClient();
-  // Callers put `reload` in effect deps, so its identity must stay stable.
+  // Callers put `reload` in an effect's dependencies, so it must stay the same.
   const keyRef = useRef(key);
   useEffect(() => {
     keyRef.current = key;
   });
-  // Returns the refetch so a caller that must not show stale rows can await it;
-  // ignoring it is fine and is what most call sites do.
+  // Returned so a caller that must not show old rows can wait for it.
   return async () => {
     if (keyRef.current) {
       await queryClient.invalidateQueries({ queryKey: keyRef.current });
@@ -42,13 +39,11 @@ export function usePoll<T>(key: QueryKey, fn: () => Promise<T>, intervalMs: numb
     queryKey: key,
     queryFn: fn,
     refetchInterval: intervalMs,
-    // Admin data is live: always stale, so a mount/reload refetches.
     staleTime: 0,
   });
   const reload = useReload(key);
-  // `loading` and `failed` are what a page needs to avoid answering with a
-  // LIE while the first fetch is out: an empty list and "not configured" are
-  // both statements about the data, and neither is true yet.
+  // An empty list and "not configured" say something about the data, which is not true before the
+  // first answer.
   return { data: data ?? null, loading: isPending, failed: isError, error, reload };
 }
 

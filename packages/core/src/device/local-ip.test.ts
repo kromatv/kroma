@@ -64,8 +64,7 @@ describe('getLocalIPv4', () => {
     await expect(getLocalIPv4()).resolves.toBeNull();
   });
 
-  // Tizen's `getPropertyValue(prop, onSuccess, onError)`. Wi-Fi is asked first: a
-  // set that is plugged in AND associated answers both.
+  // Tizen's `getPropertyValue(prop, onSuccess, onError)`.
 
   it('takes the Tizen Wi-Fi address when there is one', async () => {
     tizenWith({ WIFI_NETWORK: { ipAddress: '192.168.1.42' } });
@@ -73,7 +72,7 @@ describe('getLocalIPv4', () => {
   });
 
   it('falls back to Tizen Ethernet when Wi-Fi is unset', async () => {
-    // 0.0.0.0 is what an idle Tizen radio reports, and it is not an address.
+    // An idle Tizen radio reports 0.0.0.0.
     tizenWith({
       WIFI_NETWORK: { ipAddress: '0.0.0.0' },
       ETHERNET_NETWORK: { ipAddress: '10.0.0.7' },
@@ -172,8 +171,6 @@ describe('getLocalIPv4', () => {
   });
 
   it('ignores mDNS-obfuscated and public candidates', async () => {
-    // `.local` carries no address, and a reflexive address is the router's, not
-    // this device's - neither can seed a subnet scan.
     rtcEmitting([
       'candidate:1 1 udp 2113 9f8e.local 54321 typ host',
       'candidate:2 1 udp 1686 203.0.113.7 54321 typ srflx',

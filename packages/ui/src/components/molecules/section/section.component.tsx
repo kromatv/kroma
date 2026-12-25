@@ -49,10 +49,8 @@ function Header({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-// A band sits under whatever titles the screen it is on, so it is a level-2
-// heading. `aria-level` is react-native-web's prop: React Native's types stop
-// at what its own platforms read, and a header given no level renders as an
-// <h1>, which is the screen's.
+// Level 2, because a header given no level renders as an <h1>, which is the screen's. `aria-level`
+// is react-native-web's prop.
 const BAND_HEADING = { accessibilityRole: 'header', 'aria-level': 2 } as TextProps;
 
 /** The overline naming the band, and the band's heading to assistive tech. */

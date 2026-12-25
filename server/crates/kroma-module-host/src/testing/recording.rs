@@ -175,7 +175,6 @@ mod tests {
             .with_metadata_episodes(vec![episode()]);
         let host = Recording::new(inner);
 
-        // Forwarded, so the test still sees the real host's answers.
         assert_eq!(host.secret("tmdb").as_deref(), Some("k"));
         assert_eq!(host.metadata_language(), "fr-FR");
         assert_eq!(
@@ -197,7 +196,6 @@ mod tests {
         assert!(!host.setting_bool("k", false));
         assert_eq!(host.setting_i64("k", 3), 3);
 
-        // Writes and jobs go THROUGH to the host underneath.
         host.set_settings(BTreeMap::from([("w".to_string(), json!(1))]));
         host.trigger_job("library.scan", "test");
         assert_eq!(host.inner().settings_written().len(), 1);
@@ -206,8 +204,6 @@ mod tests {
 
     #[test]
     fn recording_holds_the_bus_back_rather_than_passing_it_on() {
-        // Delivering would fan the event out to whatever the real host is wired
-        // to, which is never what a test asserting on it wants.
         let host = Recording::new(StubHost::new());
         host.publish(Event::new("scan.finished", json!({})));
         host.publish_to("ana", Event::new("notification.created", json!({})));
@@ -216,7 +212,6 @@ mod tests {
         assert_eq!(host.topics(), ["scan.finished", "notification.created"]);
         assert_eq!(host.published()[1].0.as_deref(), Some("ana"));
         assert_eq!(host.notifications().len(), 1);
-        // Nothing reached the host underneath.
         assert!(host.inner().published().is_empty());
         assert!(host.inner().notifications().is_empty());
     }

@@ -1,6 +1,6 @@
 import { defineCommand } from 'citty';
 import { exitAfter } from '../exit-after';
-import { text } from './args';
+import { fromArg, registryOutArg, text } from './args';
 
 export const registry = defineCommand({
   meta: {
@@ -8,16 +8,8 @@ export const registry = defineCommand({
     description: 'Write the packed bundles as a static registry for any host.',
   },
   args: {
-    from: {
-      type: 'string',
-      valueHint: 'dir',
-      description: 'Where the bundles are (default: dist/modules)',
-    },
-    out: {
-      type: 'string',
-      valueHint: 'dir',
-      description: 'Output directory (default: dist/registry)',
-    },
+    from: fromArg,
+    out: registryOutArg,
     base: {
       type: 'string',
       valueHint: 'url',

@@ -57,14 +57,12 @@ export function view(unread: number, unseen = unread): NotificationsView {
   return NotificationsView.parse({ notifications: [], unread, unseen });
 }
 
-// A fixed number of turns is not enough: react-query's batched observer
-// notifications settle on their own schedule, slower under an instrumented CI run.
+// react-query settles its notifications on a schedule of its own, slower under coverage.
 export async function expectBadge(read: () => number, n: number) {
   await waitFor(() => expect(read()).toBe(n));
 }
 
-// The write has to happen INSIDE the `act`: react-query batches its observer
-// notifications, so an `act` that returns first leaves the badge unmoved.
+// Inside the `act`: react-query batches its notifications.
 export async function push(e: ServerFrame) {
   await act(() => {
     stream().emit(e);

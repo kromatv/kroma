@@ -7,8 +7,7 @@ mod followers;
 mod pushes;
 mod settled;
 
-// A real app host with its bus tapped: the shared decorator forwards every
-// method to the app state and captures what was published.
+// The app's own host, with what it publishes kept.
 type RecordingHost = kroma_module_host::testing::Recording<crate::state::SharedState>;
 
 fn recording_host() -> RecordingHost {
@@ -41,7 +40,6 @@ fn emit_to_one_user_writes_a_row_and_wakes_only_them() {
     let conn = host.db().get().unwrap();
     assert_eq!(db::notifications::unread_count(&conn, &ana).unwrap(), 1);
     assert_eq!(db::notifications::unread_count(&conn, &bo).unwrap(), 0);
-    // And the bus event was addressed, not broadcast.
     assert_eq!(
         host.published(),
         vec![(Some(ana), "notification.created".to_string())]
@@ -145,7 +143,6 @@ fn muting_one_category_leaves_the_others_alone() {
         &[],
     )
     .unwrap();
-    // The spec is a `requests` event, which is untouched by the media mute.
     assert_eq!(emit(&host, &Audience::user(ana), &spec()), 1);
 }
 
@@ -164,15 +161,11 @@ fn each_emission_mints_a_distinct_id() {
     emit(&host, &Audience::user(ana.clone()), &spec());
     emit(&host, &Audience::user(ana.clone()), &spec());
     let conn = host.db().get().unwrap();
-    // Two rows, not one clobbered by a colliding primary key.
     assert_eq!(db::notifications::unread_count(&conn, &ana).unwrap(), 2);
 }
 
 #[test]
 fn the_row_the_push_renders_from_is_the_one_just_written() {
-    // `deliver` re-reads the just-inserted row via `ORDER BY created_at DESC
-    // LIMIT 1`; same-millisecond rows tie on that column, so this pins that the
-    // freshly-written one is still findable - a silent push drop otherwise.
     let host = recording_host();
     let ana = user(&host, "ana@t.dev", "Ana", &[]);
     emit(&host, &Audience::user(ana.clone()), &spec());
@@ -181,8 +174,6 @@ fn the_row_the_push_renders_from_is_the_one_just_written() {
     let conn = host.db().get().unwrap();
     let rows = db::notifications::list_notifications(&conn, &ana, 10, false).unwrap();
     assert_eq!(rows.len(), 2);
-    // Distinct ids, and the newest-first window of size 1 finds one of them
-    // rather than nothing.
     assert_ne!(rows[0].id, rows[1].id);
     let newest = db::notifications::list_notifications(&conn, &ana, 1, false).unwrap();
     assert_eq!(newest.len(), 1);

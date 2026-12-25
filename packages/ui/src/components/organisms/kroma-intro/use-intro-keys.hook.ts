@@ -31,7 +31,6 @@ export interface IntroKeysParams {
 export function useIntroKeys({ exit, replay, unblock }: IntroKeysParams): void {
   const onGesture = useEffectEvent(unblock);
 
-  // Skip / replay via keyboard + TV remote (OK/Enter, Space, Back/Escape).
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (skips(e)) {
       e.preventDefault();
@@ -47,7 +46,7 @@ export function useIntroKeys({ exit, replay, unblock }: IntroKeysParams): void {
   useEffect(() => {
     document.addEventListener('pointerdown', onGesture);
     document.addEventListener('keydown', onGesture);
-    // Capture phase so the TV's spatial focus-nav underneath stays inert.
+    // In the capture phase, so the spatial navigation under the intro stays inert.
     window.addEventListener('keydown', onKey, true);
 
     return () => {

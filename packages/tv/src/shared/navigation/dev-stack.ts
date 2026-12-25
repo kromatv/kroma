@@ -2,8 +2,7 @@ import { useEffect } from 'react';
 import { type NavStack, routesOf } from './nav-stack';
 import type { TvRoute, TvScreens } from './router';
 
-// Dev-only: the stack is in-memory, so it is mirrored to sessionStorage to survive
-// an HMR full-reload. Compiled out of production builds via IS_DEV.
+// In development only: the stack lives in memory and must survive a full reload.
 const IS_DEV = (import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV === true;
 const DEV_NAV_KEY = 'kroma:dev-nav';
 
@@ -33,8 +32,7 @@ export function loadDevStack(screens: TvScreens): TvRoute[] | null {
       return null;
     }
     const parsed: unknown = JSON.parse(saved);
-    // All or nothing: a stack the running build no longer knows every screen of
-    // would render `undefined` as a component.
+    // All or nothing: a screen this build no longer has would render `undefined`.
     if (!Array.isArray(parsed) || parsed.length === 0) {
       return null;
     }

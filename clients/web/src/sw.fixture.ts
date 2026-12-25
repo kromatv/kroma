@@ -1,5 +1,4 @@
-// The service worker is a classic script, not a module, so these tests evaluate
-// it against a fake `self` and drive the listeners it registered.
+// The service worker is a classic script, so it is evaluated against a fake `self`.
 import { standaloneOptions } from '@kromatv/bundler/standalone-script';
 import { build } from 'esbuild';
 import { swScript } from '../sw.build';
@@ -24,8 +23,7 @@ export interface Harness {
   ask: (request: { mode: string; url: string }, early?: Response) => Promise<Response | undefined>;
 }
 
-// Bundled from source with the same options the build ships, rather than read
-// out of public/, where the artefact only exists if somebody ran a build.
+// Bundled here: public/ only holds it once a build has run.
 const [output] = (await build({ ...standaloneOptions(swScript), outfile: undefined, write: false }))
   .outputFiles;
 if (!output) {

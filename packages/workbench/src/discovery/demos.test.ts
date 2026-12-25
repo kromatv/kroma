@@ -1,9 +1,3 @@
-// The rules that turn a file into a demo: its name, its doc comment, its source.
-//
-// Worth testing on their own because they are the whole authoring contract. A
-// demo file declares nothing, so a mistake here is not a type error - it is a
-// tab with the wrong title, or an example that never appears.
-
 import { describe, expect, it } from 'vitest';
 import { attachDemos, codeFrom, demoFrom, demoKey, metaFrom, titleFrom } from './demos';
 import { type Story, story } from '../story/story';
@@ -82,7 +76,6 @@ describe('codeFrom', () => {
     const code = codeFrom(SOURCE) ?? '';
     expect(code).toContain("import { Box } from './box';");
     expect(code).toContain('export default function DetailActions()');
-    // The prose and its tags are rendered above the sample, not inside it.
     expect(code).not.toContain('@name');
     expect(code).not.toContain('The row from a title screen');
   });
@@ -134,9 +127,6 @@ describe('attachDemos', () => {
   });
 });
 
-// The doc comment above `export default` is the LAST one, not the first the
-// regex engine can start from - a file header or a note on a helper would
-// otherwise swallow everything between the two.
 describe('a demo with an earlier block comment', () => {
   const COMMENTED_SOURCE = `import { Button } from '@kromatv/ui/kit';
 
@@ -162,7 +152,6 @@ export default function SignInForm() {
     const code = codeFrom(COMMENTED_SOURCE) ?? '';
     expect(code).toContain("import { Button } from '@kromatv/ui/kit';");
     expect(code).toContain('function validate');
-    // Only the export's own doc comment is taken out.
     expect(code).toContain('/** Reject an empty email. */');
     expect(code).not.toContain('@name');
   });

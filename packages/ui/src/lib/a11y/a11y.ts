@@ -1,9 +1,5 @@
-// What a control says about itself beyond its role. The two targets read it in
-// different shapes and neither reads the other's: React Native wants the
-// `accessibilityState` and `accessibilityValue` OBJECTS, while
-// react-native-web forwards flat `aria-*` props and drops both objects on the
-// floor, which is how a checked switch, a selected row and a seek bar's
-// position all went out with their role and without their state.
+// React Native reads the `accessibilityState` and `accessibilityValue` objects; react-native-web
+// drops both and forwards flat `aria-*` props.
 
 import type { A11yAction, A11yFlags, A11yProps, AdjustableValue } from './a11y-props';
 import { WEB } from '../platform';
@@ -19,8 +15,6 @@ export function a11yState({ pressed, invalid, ...state }: A11yFlags): A11yProps 
       'aria-disabled': state.disabled,
       'aria-expanded': state.expanded,
       'aria-invalid': invalid,
-      // The web keeps the role ARIA has for a toggle button, where native falls
-      // back to `selected`.
       'aria-pressed': pressed,
       'aria-selected': state.selected,
     };

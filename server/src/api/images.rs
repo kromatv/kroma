@@ -25,10 +25,8 @@ pub fn routes() -> Router<SharedState> {
         .route("/images/{name}", get(image))
 }
 
-// A fixed bucket set keeps the on-disk cache bounded and lets clients asking
-// for similar widths share a rendition. 1280 is the top rung because a backdrop
-// master is a TMDB w1280 (see `infra::metadata::client`): that ask is the
-// master itself, served as stored, since a rendition is only cut when it shrinks.
+// A fixed set bounds the cache on disk. 1280 is the top because a backdrop master is TMDB's w1280,
+// served as stored.
 const IMAGE_WIDTHS: [u32; 7] = [160, 240, 320, 480, 780, 960, 1280];
 
 const WIDEST_IMAGE: u32 = IMAGE_WIDTHS[IMAGE_WIDTHS.len() - 1];

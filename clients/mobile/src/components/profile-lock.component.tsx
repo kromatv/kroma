@@ -13,8 +13,7 @@ interface PinPadProps {
 function PinPad({ pin, busy, onChange }: Readonly<PinPadProps>) {
   return (
     <>
-      {/* The kit's own pad, like <ConnectDevice>: it taps back, it cannot be
-          cropped by a system keyboard, and iOS puts no AutoFill chip over it. */}
+      {/* The kit's pad: no system keyboard crops it, and iOS puts no AutoFill chip over it. */}
       <OtpField.Root
         self="center"
         maxLength={PIN_LENGTH}

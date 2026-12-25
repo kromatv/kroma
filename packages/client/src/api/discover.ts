@@ -1,7 +1,7 @@
 import { type DomainFactory, domainKey } from '../core/client';
 
-// The Metro half; `discover.web.ts` beside it is Vite's. `require.context` is
-// Metro's glob, expanded at build time from the literal call below.
+// The Metro half; `discover.web.ts` is Vite's. Metro expands `require.context` at build time from
+// the literal call below.
 interface MetroContext {
   keys(): string[];
   (key: string): { default: DomainFactory };

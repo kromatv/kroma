@@ -17,8 +17,6 @@ const HERO_COPY = 120;
 
 export type TitlePageProps = Readonly<Omit<DetailHeroProps, 'scrollY'> & { children: ReactNode }>;
 
-/** How far the bar over a title's page reaches, and what the page asks of it:
- *  the glass the system draws, or a clear bar over the page's own ground. */
 function useBarOverArt() {
   const { bar } = useBarRoom();
   const height = use(HeaderHeightContext) ?? 0;

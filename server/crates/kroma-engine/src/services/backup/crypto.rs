@@ -117,9 +117,7 @@ mod tests {
             open(&sealed, "correct horse").unwrap().as_deref(),
             Some(&data[..])
         );
-        // Wrong password → tag fails → None (not an Err, not garbage).
         assert_eq!(open(&sealed, "wrong").unwrap(), None);
-        // A flipped ciphertext byte → tamper detected.
         let mut tampered = sealed.clone();
         *tampered.last_mut().unwrap() ^= 0x01;
         assert_eq!(open(&tampered, "correct horse").unwrap(), None);

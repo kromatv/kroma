@@ -4,9 +4,6 @@ import { type DeviceStore, deviceStore } from '#ui/lib/device/device-store';
 import { buildGraph, type Graph, routeGraph, type Tone } from './audio-graph';
 import { createAudioOutput } from './audio-output';
 
-// Volume normalizer for the web player: a Web Audio compressor + make-up gain
-// behind the <video>, mirrored by native DSP on TV from the same persisted value.
-
 const KEY = 'kroma.audioFilter';
 
 export const AUDIO_FILTER_KEY: Record<AudioFilterMode, MessageKey> = {
@@ -49,11 +46,11 @@ export function rememberAudioFilter(mode: AudioFilterMode, store: DeviceStore | 
 
 const DEBUG_HANDLE = '__kromaAudioFilter';
 
-// DEV only: the handle hard-references the <video> via `graph.source`; shipping
-// it would pin a detached element's decoder buffers, defeating the WeakMap below.
+// Only in development: the handle holds on to the <video> through `graph.source`, and to its
+// decoder buffers.
 function publishDebugHandle(handle: Pick<Tone, 'mode'> & { ctx: object; graph: Graph }): void {
-  // Cast rather than `vite/client` types: @kromatv/ui is also consumed outside a
-  // Vite build (module SDK), where `import.meta.env` is undefined.
+  // No `vite/client` types: the kit is also used outside a Vite build, where `import.meta.env` is
+  // undefined.
   if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
     Reflect.set(globalThis, DEBUG_HANDLE, handle);
   }
@@ -73,8 +70,8 @@ function createHold(onLetGo: () => void): () => () => void {
     holders.add(holder);
     return () => {
       holders.delete(holder);
-      // StrictMode immediately restarts effects on the same video. Defer the
-      // teardown so that replay keeps its one permitted MediaElementSource.
+      // StrictMode restarts the effect on the same video, which gets one MediaElementSource ever,
+      // so the teardown waits.
       queueMicrotask(() => {
         if (holders.size === 0) {
           onLetGo();

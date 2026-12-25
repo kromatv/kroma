@@ -82,8 +82,6 @@ function plugin(dir: string, options: Partial<CatalogsOptions> = {}): Hooks {
   return catalogs({ dir, ...options }) as unknown as Hooks;
 }
 
-// A watcher that hands back the listeners the plugin registered on it, so a
-// test can save a file the way the dev server would.
 function watched(
   hooks: Hooks,
   served: readonly string[] = [],
@@ -253,8 +251,6 @@ describe('the plugin', () => {
     expect(watching).toEqual([dir]);
     const out = hooks.transform.call(null, "t('admin.new'); t('admin.only')", '/app/src/page.tsx');
     expect(out?.code).toContain('import "virtual:kroma-catalog/admin";');
-    // The source language decides what a literal names: `admin.only` exists in
-    // English alone, so it must not be what pulled the namespace in.
     expect(hooks.transform.call(null, "t('admin.only')", '/app/src/other.tsx')).toBeUndefined();
     expect(readFileSync(join(dir, TYPES_FILE), 'utf8')).toContain("'admin.new': {};");
   });

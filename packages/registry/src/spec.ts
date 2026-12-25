@@ -1,20 +1,12 @@
-// The wire format as JSON Schema, DERIVED from the zod schemas rather than
-// hand-written beside them: a publisher in another language validates against
-// the same definition this client parses with, and the two cannot drift.
-//
-// Served per VERSION. A pinned `$id` must keep answering with the schema it was
-// pinned to, so a new contract is a new document beside the old one, never an
-// edit to it.
+// Derived from the zod schemas, and served by version: a pinned `$id` keeps answering with the
+// schema it was pinned to.
 
 import { z } from 'zod';
 import { DOCUMENT_SCHEMAS, REGISTRY_API_VERSION } from './documents/index.ts';
 import { MANIFEST_SCHEMAS, MODULE_SCHEMA_VERSION } from './manifest/index.ts';
 import { POINTS_SCHEMA_VERSION, PointsFile } from './points/index.ts';
 
-// zod strips unknown keys, which is right for a client reading a document it
-// does not fully know. The PUBLISHED contract is open-world though: a registry
-// may carry fields a later apiVersion defines, and a validator must not call
-// that invalid.
+// Open: a registry may carry fields a later apiVersion defines, which a validator must not refuse.
 function openWorld(node: unknown): unknown {
   if (Array.isArray(node)) {
     return node.map(openWorld);
@@ -54,7 +46,6 @@ export function schemaVersionOf(name: SchemaName): number {
 export const schemaPath = (name: SchemaName, version = schemaVersionOf(name)): string =>
   `/schemas/${version}/${name}.json`;
 
-// Every version ever published, not just the current one.
 function schemaFor(name: SchemaName, version: number): z.ZodType | undefined {
   if (name === 'manifest') {
     return MANIFEST_SCHEMAS[version];

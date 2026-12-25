@@ -1,19 +1,12 @@
 import { resolveStyles, type StyleScope, styles } from '#ui/core';
 import { DEFAULT_STYLE_SCOPE } from '#ui/core/style-scope';
-// Splits one control's authored style between the two views a native
-// <Focusable> renders: the navigator's own outer view, and the painted face
-// inside it (the browser targets are a single element, so nothing to split
-// there). BOX props - flex, size, margins, absolute position - must land on
-// the outer view, since the parent never sees them otherwise and a self-sized
-// face's `flex: 1` would resolve against a zero-width box. Everything else is
-// the FACE: background, radius, padding, and the control's own children.
+// A native <Focusable> is two views. Flex, size, margins and position go to the outer one, or a
+// face's `flex: 1` would resolve against a box of no width. The rest is the face.
 
 import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 
-/** The box props that can leave the box LARGER than the face inside it, and so
- * the only ones the face has to grow to fill. The rest place the box in its
- * parent or cap it; a face that grows for those fills whatever height the
- * parent happened to offer, which on a centred column is the whole screen. */
+/** The props that can make the box larger than its face, which only then grows. For the others it
+ * would fill whatever height the parent offered. */
 const SIZING_PROPS = new Set([
   'flex',
   'flexGrow',
@@ -26,7 +19,6 @@ const SIZING_PROPS = new Set([
   'aspectRatio',
 ]);
 
-/** The props that describe the control's box in its parent, not its face. */
 const BOX_PROPS = new Set([
   ...SIZING_PROPS,
   'flexShrink',
@@ -52,9 +44,7 @@ const BOX_PROPS = new Set([
 ]);
 
 const sDefinition = styles({
-  /** Makes the face fill the box it was split from. Growing (rather than `flex: 1`,
-   * which would zero the basis) keeps a control that sizes itself from its content
-   * sizing itself from its content: there is no free space to grow into. */
+  /** Growing keeps the size its content gives it, where `flex: 1` would zero the basis. */
   faceFill: { grow: 1 },
 });
 

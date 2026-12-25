@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-// This fixture is transformed by the same Vite pass as shipped components.
+// Compiled by the same pass as a shipped component.
 export function CompiledParent({
   value,
   Child,

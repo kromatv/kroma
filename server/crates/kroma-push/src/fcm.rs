@@ -200,10 +200,8 @@ fn shade_message(alert: &Alert<'_>, priority: &str) -> Value {
             // builds the content intent from the launcher activity.
         },
     });
-    // `thread_id` is deliberately NOT mapped onto Android's `tag` or
-    // `collapse_key`: `tag` replaces the shade entry and `collapse_key` drops all
-    // but the most recent, so four episodes would arrive as one notification. A
-    // GROUP key is the opposite case: replacing the earlier banner is the point.
+    // `thread_id` is not Android's `tag` or `collapse_key`: four episodes would arrive as one
+    // notification. Replacing the earlier banner is what a group key asks for.
     if let Some(key) = alert.collapse_key {
         android["collapse_key"] = json!(key);
         android["notification"]["tag"] = json!(key);

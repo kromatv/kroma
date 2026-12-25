@@ -17,8 +17,6 @@ import { maskImage } from '#ui/lib/style/css';
 import { useT } from '#ui/services/i18n';
 import { peekOf, type UpNextSection } from './up-next-sections';
 
-// The list runs under the header rather than stopping at it, so it fades out as
-// it goes: a hard cut reads as a row sliced in half.
 const TOP_FADE = maskImage('linear-gradient(180deg, transparent 0, #000 40px)');
 
 const GROUP_GAP = 26;
@@ -30,9 +28,7 @@ const s = styles({
   row: { row: true, align: 'flex-start', gap: UP_NEXT_GAP },
 });
 
-// What a focused card needs above it: its ring stands RING_ROOM off the still
-// and the focus scale grows the still upwards by half its extra height. Twice
-// that, so a parked row is visibly clear of the edge.
+// Twice what a focused card needs above it: its ring, and half of what it grows.
 function headroomFor(cardWidth = 0): number {
   const grown = ((cardWidth * 9) / 16) * ((FOCUS_SCALE - 1) / 2);
   return Math.ceil((RING_ROOM + grown) * 2);
@@ -99,9 +95,7 @@ function SheetGroup({ section, titled, onRowWidth, first, ...cards }: Readonly<S
       {titled ? <Text style={[eyebrow, sized('eyebrow')]}>{t(section.title)}</Text> : null}
       {section.rows.map((row, line) => (
         <SheetRow
-          // The line's position IS its identity: the items in it move as the
-          // data does, the line does not.
-          // oxlint-disable-next-line react/no-array-index-key -- see above
+          // oxlint-disable-next-line react/no-array-index-key -- a line is its position
           key={line}
           {...cards}
           row={row}

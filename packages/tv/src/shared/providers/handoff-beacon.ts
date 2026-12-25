@@ -1,7 +1,4 @@
-// The beacon this television is waiting under, held where a shared screen may
-// read it: the gate screens print it, and they belong to `shared/`, which may
-// not reach into a feature. The loop that fills it in is the feature's
-// (features/accounts/HandoffBeaconProvider).
+// Here because the gate's screens print it and shared/ may not reach into a feature.
 
 import type { HandoffBeaconView } from '@kromatv/core';
 import { createContext, useContext } from 'react';

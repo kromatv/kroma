@@ -1,8 +1,5 @@
-// Typed text. In CSS, `body { color; font-family }` cascades into every
-// descendant; in React Native it does NOT, so a bare <Text> would render as
-// black 14px system font. Every string in the app goes through this component,
-// which resolves a design type role and a palette colour, both off the active
-// theme, so a swap repaints every string.
+// Every string goes through this component: `body { color }` cascades in CSS, and in React Native
+// a bare <Text> is black in the system font.
 
 import {
   Text as RNText,
@@ -76,8 +73,6 @@ function Text({
   );
   const grow = maxFontSizeMultiplier ?? undefined;
   const paint = { variant, color, font, style, lines, onArt, grow, split };
-  // Only a string that follows the design width or the control around pays for a
-  // subscription; see <Box>.
   return split.breakpoints !== 0 || followsGroup(style) ? (
     <LiveText {...paint} />
   ) : (

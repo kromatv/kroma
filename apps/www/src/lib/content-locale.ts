@@ -1,21 +1,10 @@
 import type { Lang } from '#site/lib/i18n';
 import { LOCALES } from '#site/lib/locales';
 
-// The naming convention every folder of localized content in this package
-// follows:
-//
-//   content/blog/my-post.mdx        the default-language version (the fallback)
-//   content/blog/my-post.fr.mdx     the French translation of that same document
-//   content/legal/privacy.en.mdx    an explicit suffix is allowed too
-//   content/docs/docker.fr.md       plain Markdown follows the same rule
-//
-// The blog and the legal pages have different data shapes, so they stay
-// separate loaders; this module holds only what they share: the filename
-// convention and the fallback rule.
+// `my-post.mdx` is the default, `my-post.fr.mdx` its translation, and `privacy.en.mdx` may say its
+// language too.
 
-// Deliberately English, and independent of the site's base UI locale: a
-// document is authored once in English and translated afterwards, so a reader
-// in any other language falls back to the English text, not a missing page.
+// English, whatever the site's base locale: a document is written in English first.
 export const CONTENT_FALLBACK_LANG: Lang = 'en';
 
 const isLang = (s: string): s is Lang => LOCALES.includes(s);

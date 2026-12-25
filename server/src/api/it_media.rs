@@ -29,7 +29,6 @@ async fn items_and_movies_filter_by_library() {
     let t = test_app();
     let movies = movies_library_id(&t).await;
 
-    // All items = 6 movies + 4 episodes.
     let (status, all) = t.owner().get("/api/items").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(all.as_array().map(Vec::len), Some(10));
@@ -44,7 +43,6 @@ async fn items_and_movies_filter_by_library() {
         .await;
     assert_eq!(m.as_array().map(Vec::len), Some(6));
 
-    // An unknown library filters everything out (not an error).
     let (status, none) = t.owner().get("/api/items?library=ghost-lib").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(none.as_array().map(Vec::len), Some(0));
@@ -53,13 +51,10 @@ async fn items_and_movies_filter_by_library() {
 #[tokio::test]
 async fn shows_list_carries_progress_for_an_authed_caller() {
     let t = test_app();
-    // Authed + at least one show in scope exercises the per-show progress overlay.
     let (status, shows) = t.owner().get("/api/shows").await;
     assert_eq!(status, StatusCode::OK);
     let shows = shows.as_array().expect("shows array");
     assert_eq!(shows.len(), 2, "both demo shows list");
-    // Nothing watched yet, so the per-show progress overlay leaves `progress`
-    // unset (omitted when None); the authed branch still runs to compute it.
     assert!(shows.iter().all(|s| s["id"].is_string()));
     assert!(shows.iter().any(|s| s["title"] == json!("The Office")));
 }
@@ -80,7 +75,6 @@ async fn shows_scoped_to_the_movies_library_is_empty() {
 #[tokio::test]
 async fn search_honours_the_limit() {
     let t = test_app();
-    // "the" matches several demo titles; limit=1 caps the result set.
     let (status, body) = t.owner().get("/api/search?q=the&limit=1").await;
     assert_eq!(status, StatusCode::OK);
     assert!(body["results"].as_array().map(Vec::len).unwrap_or(0) <= 1);
@@ -91,7 +85,6 @@ async fn search_scoped_to_a_library_excludes_other_libraries() {
     let t = test_app();
     let movies = movies_library_id(&t).await;
 
-    // Matrix lives in the movies library, so scoping to it still finds the hit.
     let (_, in_scope) = t
         .owner()
         .get(&format!("/api/search?q=Matrix&library={movies}"))
@@ -129,7 +122,6 @@ async fn themed_row_is_empty_for_a_blank_query_and_an_array_otherwise() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(empty.as_array().map(Vec::len), Some(0));
 
-    // A real phrase returns a (possibly empty) array; the NoopEmbedder never errors.
     let (status, row) = t.owner().get("/api/themed?q=space%20opera").await;
     assert_eq!(status, StatusCode::OK);
     assert!(row.is_array());
@@ -139,7 +131,6 @@ async fn themed_row_is_empty_for_a_blank_query_and_an_array_otherwise() {
 async fn show_metadata_is_unavailable_without_a_tmdb_key() {
     let t = test_app();
     let id = crate::api::test_support::demo_show_id("The Office");
-    // No TMDB key in the test config -> 503 before any lookup.
     let (status, _) = t.owner().get(&format!("/api/shows/{id}/metadata")).await;
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
 }
@@ -162,7 +153,6 @@ fn enable_theme_songs(t: &crate::api::test_support::TestApp) {
 #[tokio::test]
 async fn theme_endpoint_404s_when_the_feature_is_off() {
     let t = test_app();
-    // themeSongs defaults off -> the endpoint is silent even for a plausible name.
     let (status, _) = t.signed_out().get("/api/themes/123.mp3").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
@@ -172,11 +162,9 @@ async fn theme_endpoint_rejects_unsafe_names_then_404s_a_missing_file() {
     let t = test_app();
     enable_theme_songs(&t);
 
-    // A non-mp3 / traversal-ish name is a 400 before any disk access.
     let (status, _) = t.signed_out().get("/api/themes/evil.txt").await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 
-    // A well-formed name whose cache file doesn't exist yet is a clean 404.
     let (status, _) = t.signed_out().get("/api/themes/424242.mp3").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
@@ -185,14 +173,11 @@ async fn theme_endpoint_rejects_unsafe_names_then_404s_a_missing_file() {
 async fn splash_is_public_and_serves_only_backdrop_captions() {
     let t = test_app();
 
-    // Nothing enriched yet: public, 200, empty.
     let (status, body) = t.signed_out().get("/api/splash").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, json!([]));
 
-    // One enriched movie and one enriched show become the whole sample. The
-    // show's scan year is dropped so its caption year must come from the
-    // enriched release date.
+    // The show's year goes, so the caption has to read the release date.
     let movie = demo_item_id("The Matrix");
     let show = demo_show_id("The Office");
     {
@@ -220,7 +205,6 @@ async fn splash_is_public_and_serves_only_backdrop_captions() {
     for e in entries {
         assert_eq!(e["backdropUrl"], json!("/api/images/b.webp"));
         assert!(e["title"].as_str().is_some_and(|s| !s.is_empty()));
-        // The caption is the whole payload: no ids, paths or blobs ride along.
         assert!(e.get("id").is_none());
         assert!(e.get("metadata").is_none());
     }

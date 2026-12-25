@@ -12,9 +12,8 @@ import {
 import type { PanelSettings } from '../settings-panel-props';
 import type { Entry } from './entries';
 
-// `audio`/`subtitles` are deliberately absent: the menu already lists both.
-// Everything else the transport row can shed is here - `chromeMetrics` may drop
-// a button precisely because this exists to catch it.
+// No `audio` or `subtitles`: the menu lists both. Everything else `chromeMetrics` may drop must be
+// here.
 const MOVEABLE: Partial<Record<ControlId, { icon: ReactNode; label: MessageKey }>> = {
   next: { icon: <IconNext />, label: 'player.nextEpisode' },
   cast: { icon: <IconCast />, label: 'cast.moveToTv' },

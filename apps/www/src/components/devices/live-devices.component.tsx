@@ -35,7 +35,6 @@ interface InTheHandProps {
   of: keyof typeof SCREENS;
   stand: Stand;
   on: number;
-  /** The mean colour of the film. Asked at every frame. */
   light: () => Color;
 }
 

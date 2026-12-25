@@ -7,8 +7,6 @@ const base = (over: Partial<SubtitleAppearance> = {}): SubtitleAppearance => ({
   ...over,
 });
 
-// A viewer who set their captions before the renderer took on CEA-708 has a
-// stored value naming options that no longer exist.
 describe('migrateAppearance', () => {
   it('renames outline to uniform', () => {
     expect(migrateAppearance({ edge: 'outline' }).edge).toBe('uniform');
@@ -35,8 +33,6 @@ describe('migrateAppearance', () => {
     expect(migrateAppearance({ font: 'mono' }).font).toBe('monoSans');
   });
 
-  // A colour outside SUB_COLORS cannot be re-selected: the swatch row highlights
-  // nothing and one ◀▶ press jumps to whichever end `indexOf` -1 rounds to.
   it('maps the retired brand palette onto its CEA-708 neighbours', () => {
     expect(migrateAppearance({ color: '#F5E050' }).color).toBe('#FFFF00');
     expect(migrateAppearance({ color: '#6FA8FF' }).color).toBe('#00FFFF');

@@ -1,6 +1,5 @@
-// What a build-time extractor's cache is keyed on: the files it reads, as their
-// paths, sizes and mtimes. A directory walk and no file reads, so a build that
-// has already extracted this tree pays only for the walk.
+// Paths, sizes and dates: a walk with no file read, so a build that has nothing to do pays only
+// for the walk.
 
 import { readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';

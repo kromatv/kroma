@@ -29,8 +29,6 @@ const candidateCard = sv({
 });
 
 const POSTER_ASPECT = 2 / 3;
-// The clamped runs keep their space whether or not TMDB filled them, so every
-// card in the grid is the same height.
 const META_H = 20;
 const OVERVIEW_H = 40;
 const PERCENT_W = 44;

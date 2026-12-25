@@ -16,8 +16,7 @@ describe('subtitle appearance constants', () => {
     });
   });
 
-  // CEA-708 names these eight, and an "App UI" caption declaration is graded
-  // against offering all of them.
+  // CEA-708 names these eight.
   it('exposes the eight CEA-708 colours', () => {
     expect(SUB_COLORS).toHaveLength(8);
     expect(SUB_COLORS).toEqual([

@@ -1,9 +1,5 @@
 // @vitest-environment jsdom
 
-// The generic settings renderer behind every admin settings page and the VPN
-// / Acquisition module pages. It writes optimistically: a row shows the new
-// value immediately, and a failed PUT does not take the page down.
-
 import { KromaApiError } from '@kromatv/client';
 import type { SettingGroup } from '@kromatv/client/admin';
 import { I18nProvider } from '@kromatv/ui';
@@ -63,10 +59,9 @@ function mount(
   return { ...view, admin };
 }
 
-// jsdom types on a real keyboard, so the kit entries render real inputs.
+// jsdom types on a real keyboard, so the entries are real inputs.
 
-// react-native-web's press responder fires on the keyUp that follows a keyDown,
-// so a keyboard press is both halves.
+// react-native-web's press fires on the keyUp after a keyDown.
 function press(el: HTMLElement) {
   el.focus();
   fireEvent.keyDown(el, { key: 'Enter' });
@@ -79,8 +74,6 @@ afterEach(() => {
 });
 
 describe('access', () => {
-  // The server enforces it too; denying here avoids rendering a page whose
-  // every call would 403.
   it('denies the page without settings.manage', () => {
     const { admin } = mount([group([{}])], { perms: ['playback'] });
     expect(admin.settings).not.toHaveBeenCalled();
@@ -106,8 +99,6 @@ describe('rendering', () => {
     await waitFor(() => expect(container.textContent).toContain('Enable scan'));
   });
 
-  // A setting the server took but has not applied yet says so, rather than
-  // looking identical to one that is live.
   it('marks a row that is stored but not yet applied', async () => {
     const { container } = mount([group([{ kind: 'toggle', value: true, applied: false }])]);
     await waitFor(() => expect(container.textContent).toContain('Row 0'));
@@ -130,7 +121,6 @@ describe('rendering', () => {
     ]);
     await waitFor(() => expect(container.textContent).toContain('Port'));
     expect(container.textContent).toContain('4040');
-    // An object would otherwise read as "[object Object]".
     expect(container.textContent).toContain('{"host":"nas"}');
   });
 
@@ -157,8 +147,6 @@ describe('rendering', () => {
     await waitFor(() => expect(admin.settings).toHaveBeenCalledWith('general'));
   });
 
-  // Embedded under another page (the VPN card), the header would be a second
-  // title on the same screen.
   it('omits the header when embedded', async () => {
     const client = {
       admin: {
@@ -193,10 +181,6 @@ const secret = (configured: boolean) =>
 const secretField = (container: HTMLElement) =>
   container.querySelector('textarea') as HTMLTextAreaElement;
 
-// A `secret` row holds an APNs signing key or a Firebase service account. The
-// server never sends one back, so the two things that must hold are that a
-// pasted key does not survive in the page, and that walking past the field
-// cannot erase a working one.
 describe('secret rows', () => {
   beforeEach(() => {
     windowWidth(1200);
@@ -228,15 +212,11 @@ describe('secret rows', () => {
     await waitFor(() =>
       expect(admin.updateSettings).toHaveBeenCalledWith({ k0: '-----BEGIN PRIVATE KEY-----' }),
     );
-    // Not left in the textarea, and not written back into the row's value by the
-    // optimistic update either.
     expect(secretField(container).value).toBe('');
     expect(container.textContent).not.toContain('BEGIN PRIVATE KEY');
     expect(container.textContent).toContain('Configured');
   });
 
-  // The whole reason blur does not commit blindly: tabbing through the form
-  // would otherwise silently turn iOS push off.
   it('does not erase a stored key when the secretField is left empty', async () => {
     const { container, admin } = mount([secret(true)]);
     await waitFor(() => expect(container.textContent).toContain('Auth key'));
@@ -247,7 +227,6 @@ describe('secret rows', () => {
     expect(container.textContent).toContain('Configured');
   });
 
-  // ...which means removing one has to be deliberate.
   it('clears a stored key on an explicit request', async () => {
     const { container, admin } = mount([secret(true)]);
     await waitFor(() => expect(container.textContent).toContain('Auth key'));
@@ -273,8 +252,6 @@ describe('select rows', () => {
     await waitFor(() => expect(admin.updateSettings).toHaveBeenCalledWith({ k0: 'en' }));
   });
 
-  // A stored setting the schema no longer names would otherwise fall to the
-  // placeholder, reading as a setting nobody ever made.
   it('keeps a stored value the list no longer offers', async () => {
     const { container } = mount([language(['fr', 'en'], 'sv')]);
     await waitFor(() => expect(container.textContent).toContain('Language'));
@@ -397,8 +374,6 @@ describe('text rows', () => {
     const { container, admin } = mount([name]);
     await waitFor(() => expect(textField(container)).not.toBeNull());
 
-    // The row holds a draft and commits it against the value it was given, so
-    // the typing has to have landed before the blur means anything.
     const input = textField(container);
     fireEvent.change(input, { target: { value: 'salon' } });
     await waitFor(() => expect(input.value).toBe('salon'));

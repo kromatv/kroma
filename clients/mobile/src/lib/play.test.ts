@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-// Where Play lands, which is the whole of what being "connected to a TV" means
-// on this phone. Getting it wrong is the bug that makes casting feel broken:
-// the bar says "Playing on Salon" and the film starts in your hand.
 
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -47,8 +44,6 @@ describe('while driving a TV', () => {
     await result.current.play('item-1', 42_000);
 
     expect(cast.playOn).toHaveBeenCalledWith('tv-salon-01', 'item-1', { positionMs: 42_000 });
-    // The viewer just started something on another screen; this is where they
-    // say what happens to it next.
     expect(push).toHaveBeenCalledWith('/cast');
     expect(push).not.toHaveBeenCalledWith('/player/item-1');
   });
@@ -60,7 +55,6 @@ describe('while driving a TV', () => {
   });
 
   it('plays here when the set refuses, rather than doing nothing at all', async () => {
-    // Switched off since the roster was drawn, or it let this remote go.
     cast.playOn.mockResolvedValue('cast.gone');
     const { result } = renderHook(() => usePlay());
 

@@ -42,7 +42,6 @@ describe('isAnyAdmin', () => {
       'users.manage',
       'library.manage',
       'settings.manage',
-      // A requests moderator holds none of the others and still needs the shell.
       'requests.manage',
     ] as Permission[]) {
       expect(isAnyAdmin(withPerms(cap)), cap).toBe(true);
@@ -144,7 +143,6 @@ describe('usePoll', () => {
     expect(result.current.data).toBeNull();
   });
 
-  // Callers put `reload` in effect deps.
   it('keeps a stable reload identity across renders', async () => {
     const { result, rerender } = renderHook(() => usePoll(['admin', 'z'], async () => 1, 60_000), {
       wrapper: wrapper(),

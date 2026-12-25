@@ -1,14 +1,7 @@
-// Shared air-date formatting for the requests feature ("Manquants" and
-// "Bientôt disponible"), so both pages speak the same date vocabulary. Pure
-// functions (no JSX); every date-relative helper takes an optional `now` so
-// tests are deterministic.
-
 import { intlLocale } from '@kromatv/i18n';
 import { relativeTimeFormat } from './relative-time';
 
-// `new Date('2025-09-16')` is UTC midnight, which renders as the 15th anywhere
-// west of Greenwich. A calendar date has no time zone, so it is read field by
-// field into local midnight and stays the day it says.
+// `new Date('2025-09-16')` is midnight in UTC, which is the 15th west of Greenwich.
 function localMidnight(airDate: string): Date {
   const [year, month, day] = airDate.split('-').map(Number);
   return new Date(year ?? 0, (month ?? 1) - 1, day ?? 1);

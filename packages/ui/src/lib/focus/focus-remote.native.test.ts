@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-//
-// tvOS and the legacy Android root deliver remote keys through `useTVEventHandler`;
-// under the new architecture the Android root is ReactSurfaceView, which routes
-// them to per-view `onKeyDown` instead. Both streams are covered here.
 
 import { act, type RenderHookOptions, renderHook as renderReactHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
@@ -58,8 +54,7 @@ function renderHook<Result, Props>(
   });
 }
 
-// Fresh module per platform: `IS_ANDROID`, the TV-hook presence and the
-// subscription sets all live at module scope.
+// `IS_ANDROID` and the subscriptions are module state.
 async function load(
   os: 'ios' | 'android' = 'ios',
   hasTvEvents = true,
@@ -127,7 +122,7 @@ describe('the navigator subscription', () => {
     const { remote } = await load();
     const first = navigator();
     const second = navigator();
-    // React mounts the new screen's subscription BEFORE tearing the old one down.
+    // React mounts the new screen before it unmounts the old one.
     first.stop();
 
     renderHook(() => remote.useRemoteBridge());
@@ -151,8 +146,7 @@ describe('the TV remote', () => {
     const nav1 = navigator();
     renderHook(() => remote.useRemoteBridge());
 
-    // The clickpad and the touch surface are different gesture recognisers and
-    // never both fire for one gesture.
+    // The clickpad and the touch surface are two gesture recognisers.
     for (const event of ['up', 'down', 'left', 'right']) {
       press(event);
     }
@@ -238,7 +232,7 @@ describe('the TV remote', () => {
     const { remote } = await load('ios');
     const nav1 = navigator();
     renderHook(() => remote.useRemoteBridge());
-    // tvOS reports ONE event per press and stamps it `1` regardless.
+    // tvOS sends one event per press, stamped `1`.
     press('up', 1);
     expect(nav1.moves).toEqual(['up']);
   });
@@ -389,8 +383,6 @@ describe('the player’s d-pad subscribers', () => {
     for (const code of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter']) {
       keyDown(result.current, { code });
     }
-    // The chrome drives a virtual focus, so it needs the presses as keys; the
-    // navigator still gets its directions for whatever is spatial (the sheet).
     expect(keys).toEqual(['Up', 'Down', 'Left', 'Right', 'Enter']);
     expect(nav1.moves).toEqual(['up', 'down', 'left', 'right', 'enter']);
   });
@@ -442,8 +434,6 @@ describe('typing on a hardware keyboard', () => {
     const typed: string[] = [];
     renderHook(() => remote.useHardwareKeys((key) => typed.push(key)));
     const { result } = renderHook(() => remote.useRemoteHostProps());
-    // Enter counts as a direction: it activates the focused key rather than
-    // typing a newline into the search box.
     for (const code of ['ArrowUp', 'Enter']) {
       keyDown(result.current, { code, key: code });
     }
@@ -459,7 +449,6 @@ describe('typing on a hardware keyboard', () => {
     keyDown(result.current, { code: 'KeyA', key: 'a', metaKey: true });
     keyDown(result.current, { code: 'KeyA', key: 'a', ctrlKey: true });
     keyDown(result.current, { code: 'KeyA', key: 'a', altKey: true });
-    // A named key is longer than one character, which is what tells it apart.
     keyDown(result.current, { code: 'ShiftLeft', key: 'Shift' });
     expect(typed).toEqual([]);
   });
@@ -511,8 +500,6 @@ describe('one physical press', () => {
     const ring = navigator();
     renderHook(() => remote.useRemoteBridge());
     const host = renderHook(() => remote.useRemoteHostProps());
-    // A build where the event stream AND the key host are both live: the ring
-    // must step one item, not two.
     press('right');
     keyDown(host.result.current, { code: 'ArrowRight' });
     expect(ring.moves).toEqual(['right']);

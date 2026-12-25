@@ -20,8 +20,6 @@ fn supervisor(dir: &Path) -> std::sync::Arc<Supervisor> {
     })
 }
 
-// A module directory as an install leaves it: manifest, component, and an origin
-// record stamped with THAT component, which is what a real install writes.
 fn install_module(dir: &Path, id: &str, kind: Option<&str>) {
     let module_dir = dir.join(INSTALLED_DIR).join(id);
     std::fs::create_dir_all(&module_dir).unwrap();
@@ -75,17 +73,13 @@ fn an_install_that_predates_origin_tracking_reports_unknown() {
     let origin = supervisor(dir.path()).origin("tv.example.legacy");
     assert_eq!(origin.kind, "unknown");
     assert_eq!(origin.url, None);
-    // Nothing to compare the component against, so it is not claimed to be local.
     assert!(!origin.local_build);
 }
 
 #[test]
 fn a_component_swapped_after_the_install_is_flagged_as_a_local_build() {
-    // The dev loop: `modules watch` rebuilds and writes the component in place,
-    // so the running module is NOT the artifact it was installed from.
     let dir = kroma_testing::temp_dir("origin-local");
     install_module(dir.path(), "tv.example.dev", Some("registry"));
-    // What `modules watch` does: a different component, written in place.
     std::fs::write(
         dir.path()
             .join(INSTALLED_DIR)

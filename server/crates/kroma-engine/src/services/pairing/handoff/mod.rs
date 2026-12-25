@@ -56,29 +56,17 @@ pub const BEACON_TTL_SECS: i64 = 60;
 /// and there is no second loop to fall out of step with it. Well inside the TTL.
 pub const POLL_SECS: i64 = 3;
 
-// Announcing is unauthenticated by design (the TV has no account yet) and is
-// reachable from wherever the server is, so the store is bounded per network and
-// globally behind that.
-//
-// The network's share REFUSES: its slots belong to the televisions that took
-// them, so no caller can loop this endpoint and push a neighbour out of a
-// phone's list. The global bound cannot refuse, or a flood spread across enough
-// networks would lock every other network out of the store; it takes the
-// least-recently-seen beacon of whichever OTHER network holds the most, so the
-// flood is displaced by the televisions it was crowding out.
+// Anyone can announce, so the store is bounded. A network's share refuses, so no caller pushes a
+// neighbour's television out. The global bound takes the oldest beacon of the other network
+// holding the most, so a flood displaces itself.
 const MAX_BEACONS: usize = 256;
 const MAX_PER_NETWORK: usize = 8;
 const MAX_NAME: usize = 48;
 const MAX_PLATFORM: usize = 32;
 
-// What the endpoint itself costs, on top of the bounds above on what it may
-// leave behind. A television announces once when its sign-in screen opens, again
-// on a rename (webOS and Tizen both answer the device name through a bus
-// callback, so a second announce at startup is the norm there), and no more
-// often than every 15 seconds while a server is down. Eight televisions is a
-// network's whole share of the store, so a household coming back from a power
-// cut is around sixteen announces at once: the ceiling has to clear that, and
-// still turns an unauthenticated loop into thirty requests a minute.
+// A television announces as its sign-in screen opens, again once it learns its own name (webOS,
+// Tizen), and every 15 seconds while the server is down: eight of them after a power cut are about
+// sixteen at once.
 pub const MAX_ANNOUNCES_PER_MINUTE: u32 = 30;
 const ANNOUNCE_WINDOW_SECS: i64 = 60;
 
@@ -200,10 +188,8 @@ impl HandoffInner {
     /// for the new one are the same act: split in two, a television re-announcing
     /// into a full network loses the slot it just freed to whoever asked next.
     pub fn announce(&self, req: Announce) -> (Announcement, Vec<Orphaned>) {
-        // Scoped to the network, not just to the id: a device id is not a secret
-        // (it rides the cast roster too), so a global match would let anyone who
-        // learned one drop that TV's beacon from anywhere. Inside its own
-        // network the id is enough, and anyone there can do worse.
+        // Scoped to the network: a device id is no secret, and a global match would let anyone who
+        // learned one drop that television's beacon.
         let device_id = req.device_id.clone();
         let network = network_of(&req.ip);
 

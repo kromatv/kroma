@@ -9,8 +9,7 @@ interface Face {
   text: MessageKey;
 }
 
-// `insecure` is not a danger: a server without TLS on a home network is the
-// normal case. `unreachable` is, because it keeps Connect from going on.
+// `insecure` is no danger: a home server without TLS is the normal case.
 const FACES: Readonly<Record<AddressReach, Face>> = {
   unknown: { icon: 'help-circle', color: 'textDim', text: 'connect.schemeUnknown' },
   checking: { icon: 'radar', color: 'textDim', text: 'connect.schemeChecking' },

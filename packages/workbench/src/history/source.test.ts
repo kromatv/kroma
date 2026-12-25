@@ -10,9 +10,6 @@ const KROMA: StorySource = {
   root: 'packages/ui/src',
 };
 
-// What each bundler hands the workbench for the same file: Vite's glob key is
-// relative to the host it globbed from, Metro's context key to the directory
-// the context was opened on.
 const VITE = '../../packages/ui/src/components/atoms/button/button.stories.tsx';
 const METRO = './components/atoms/button/button.stories.tsx';
 const FOLDER = `https://github.com/kromatv/kroma/tree/${SHA}/packages/ui/src/components/atoms/button`;

@@ -161,7 +161,6 @@ mod tests {
         assert_eq!(row.reasons.get("fr").map(String::as_str), Some("parce que"));
         assert!(!row.reasons.contains_key("en"), "blank reason not stored");
 
-        // Regeneration replaces the reasons wholesale.
         let mut reasons2 = HashMap::new();
         reasons2.insert("en".to_string(), "now english".to_string());
         set_suggestion(&p, "m1", &["c".into()], &reasons2, ASKED).unwrap();
@@ -173,7 +172,6 @@ mod tests {
             Some("now english")
         );
 
-        // Empty item_ids is a valid terminal "nothing found" marker (Some, not None).
         set_suggestion(&p, "m1", &[], &HashMap::new(), ASKED).unwrap();
         let row = get_suggestion(&p, "m1").unwrap().unwrap();
         assert!(row.item_ids.is_empty());

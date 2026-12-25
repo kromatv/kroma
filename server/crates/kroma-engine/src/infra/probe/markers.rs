@@ -118,7 +118,6 @@ mod tests {
 
     #[test]
     fn classifies_intro_and_credits() {
-        // 24-minute episode (1_440_000 ms).
         let chapters = vec![
             chap(0, 90, "Intro"),
             chap(90, 1300, "Episode"),
@@ -138,7 +137,6 @@ mod tests {
 
     #[test]
     fn ignores_misplaced_titles() {
-        // A "Credits" chapter at minute 1 is rejected by the position check.
         let m = markers_from_chapters(&[chap(60, 120, "Credits")], Some(1_400_000));
         assert!(m.is_empty());
     }

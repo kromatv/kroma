@@ -1,21 +1,16 @@
-// The routing port the workbench shell navigates through, and the adapters that
-// implement it without a router dependency.
-
 import { webWindow } from '@kromatv/ui/kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { merge, type WorkbenchLocation } from './location';
 import { locationInPath, pathAt } from './path';
 import { locationInQuery, queryAt } from './query';
 
-// `replace` defaults to true: a tab change is not a page to press Back out of.
+// `replace` defaults to true, so Back does not walk through the tabs.
 type Navigate = (next: WorkbenchLocation, options?: { replace?: boolean }) => void;
 
-// A hook rather than a function, so a host that navigates from outside can re-render the
-// workbench.
+// A hook, so a host that navigates can render the workbench again.
 type WorkbenchRouter = () => readonly [WorkbenchLocation, Navigate];
 
-// Routing that stays in memory, never reading or writing an address bar: the adapter for a
-// mount nested in a host router, for native, and for tests.
+// Never touches the address bar: for a mount inside a host's router, for native, and for tests.
 function memoryRouter(start: WorkbenchLocation = {}): WorkbenchRouter {
   return function useMemoryRoute() {
     const [at, setAt] = useState(start);
@@ -24,13 +19,10 @@ function memoryRouter(start: WorkbenchLocation = {}): WorkbenchRouter {
   };
 }
 
-// The `?story=&view=` contract, on whatever path the host already sits at. The path is never
-// touched, so a TV shell can keep its own routing and open the workbench over the top of it;
-// off the web it degrades to memory.
+// `?story=&view=` on whatever path the host sits at. In memory off the web.
 function searchParamsRouter(): WorkbenchRouter {
   return function useSearchParamsRoute() {
-    // Read once: the workbench is the only writer of these params and writes with
-    // `replaceState`, which fires no event, so there is nothing to subscribe to.
+    // Read once: only the workbench writes these params.
     const [at, setAt] = useState(readQuery);
     const go = useCallback<Navigate>((next) => {
       setAt((prev) => merge(prev, next));
@@ -40,9 +32,8 @@ function searchParamsRouter(): WorkbenchRouter {
   };
 }
 
-// Real paths (`/story/button/matrix`) on the History API alone, mounted at `base`. Needs a
-// server that falls back to index.html for unknown paths; a TV app loaded from the filesystem
-// wants `searchParamsRouter` instead.
+// Real paths (`/story/button/matrix`) under `base`. The server must answer index.html for an
+// unknown path; an app loaded from files wants `searchParamsRouter`.
 function pathRouter({ base = '/' }: { base?: string } = {}): WorkbenchRouter {
   const prefix = base.endsWith('/') ? base : `${base}/`;
   return function usePathRoute() {
@@ -56,14 +47,12 @@ function pathRouter({ base = '/' }: { base?: string } = {}): WorkbenchRouter {
       win.addEventListener('popstate', onPop);
       return () => win.removeEventListener('popstate', onPop);
     }, []);
-    // A ref rather than the updater's `prev`: writing history is a side effect and
-    // React re-invokes updaters (StrictMode), which pushed every story twice.
+    // A ref: React runs an updater twice in StrictMode, and each story was pushed twice.
     const atRef = useRef(at);
     atRef.current = at;
     const go = useCallback<Navigate>((next, options) => {
       const merged = merge(atRef.current, next);
-      // A new story is a page; a new view of the same one is not, and neither is
-      // re-selecting the story already open.
+      // A new story is a page; another view of it is not.
       const sameStory = next.story === undefined || next.story === atRef.current.story;
       const replace = options?.replace ?? sameStory;
       writePath(prefix, merged, { replace });

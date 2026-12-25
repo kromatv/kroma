@@ -1,6 +1,4 @@
 import { typeSpec as textRoles } from '#ui/core/tokens';
-// The performance HUD: frame timings, focus response, heap and surface size,
-// read on the television they are about. Turned on in the device settings.
 
 import { useEffect, useState } from 'react';
 import { Dimensions, PixelRatio } from 'react-native';
@@ -11,7 +9,6 @@ import type { PerfReport } from '#ui/lib/perf/perf';
 import { usePerfSampler } from '#ui/lib/perf/perf-provider.component';
 import { PerfChart } from './perf-chart.component';
 
-// Slow enough to read, fast enough to blame the thing you just did.
 const REFRESH_MS = 500;
 
 function PerfHud({
@@ -55,8 +52,6 @@ function PerfHud({
   );
 }
 
-/** Nothing rather than a zero: an engine that reports no heap has not told us
- *  it is using none. */
 function heapText(report: PerfReport): string {
   if (!report.heapMb) {
     return '-';
@@ -64,16 +59,13 @@ function heapText(report: PerfReport): string {
   return report.heapLimitMb ? `${report.heapMb} / ${report.heapLimitMb} MB` : `${report.heapMb} MB`;
 }
 
-// Four fifths of what the engine will give is where a Chromium tab starts
-// collecting hard rather than growing.
+// Chromium collects hard from about four fifths of its heap.
 const HEAP_TIGHT = 0.8;
 
 function isHeapTight(report: PerfReport): boolean {
   return report.heapLimitMb > 0 && report.heapMb / report.heapLimitMb > HEAP_TIGHT;
 }
 
-/** The surface in DEVICE pixels, which is what the GPU fills, and the ratio it
- *  came from: `1920x1080 @1x` costs a quarter of `3840x2160 @2x`. */
 function screenText(): string {
   const { width, height } = Dimensions.get('window');
   const ratio = PixelRatio.get();

@@ -9,7 +9,6 @@ async fn exchange(t: &TestApp, device: Value) -> (StatusCode, Value) {
     t.signed_out().post("/api/auth/token", device).await
 }
 
-// An account behind the PIN `1234`: its id.
 async fn behind_a_pin(t: &TestApp, name: &str) -> String {
     let (id, session) = t.member_with(name, "pw");
     let pin = json!({ "pin": "1234" });
@@ -23,13 +22,11 @@ async fn login_succeeds_by_email_or_username() {
     let t = test_app();
     t.member_with("gwen", "hunter2");
 
-    // By email: a fresh device token pair + the account back.
     let (status, body) = login(&t, "10.0.0.1", "gwen@test.dev", "hunter2").await;
     assert_eq!(status, StatusCode::OK);
     assert!(body["token"].is_string() && body["accessToken"].is_string());
     assert_eq!(body["user"]["username"], json!("gwen"));
 
-    // The profile picker only knows the username, so login accepts it too.
     let (status, body) = login(&t, "10.0.0.2", "gwen", "hunter2").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["user"]["email"], json!("gwen@test.dev"));
@@ -40,11 +37,9 @@ async fn login_rejects_a_wrong_password_and_an_unknown_account() {
     let t = test_app();
     t.member_with("peter", "correct");
 
-    // Wrong password -> 401 (same shape as an unknown account).
     let (status, _) = login(&t, "10.0.1.1", "peter@test.dev", "nope").await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 
-    // Unknown identifier -> 401, indistinguishable from a bad password.
     let (status, _) = login(&t, "10.0.1.2", "ghost@test.dev", "whatever").await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
@@ -55,17 +50,14 @@ async fn login_locks_out_a_source_after_five_failures() {
     t.member_with("miles", "correct");
     let ip = "10.0.2.99";
 
-    // Four wrong tries are plain 401s.
     for _ in 0..4 {
         let (status, _) = login(&t, ip, "miles@test.dev", "wrong").await;
         assert_eq!(status, StatusCode::UNAUTHORIZED);
     }
-    // The fifth trips the escalating cooldown -> 429 with a retryAfter.
     let (status, body) = login(&t, ip, "miles@test.dev", "wrong").await;
     assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
     assert!(body["retryAfter"].as_i64().unwrap_or(0) > 0);
 
-    // While locked, even the correct password is refused up front with 429.
     let (status, _) = login(&t, ip, "miles@test.dev", "correct").await;
     assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
 }
@@ -74,12 +66,10 @@ async fn login_locks_out_a_source_after_five_failures() {
 async fn exchange_token_rejects_blank_and_unknown_tokens() {
     let t = test_app();
 
-    // An empty access token is invalid before any lookup.
     let (status, body) = exchange(&t, json!({ "accessToken": "  " })).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
     assert_eq!(body["tokenInvalid"], json!(true));
 
-    // An unknown token reads the same (tokenInvalid -> re-login with a password).
     let (status, body) = exchange(&t, json!({ "accessToken": "nope" })).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
     assert_eq!(body["tokenInvalid"], json!(true));
@@ -89,7 +79,6 @@ async fn exchange_token_rejects_blank_and_unknown_tokens() {
 async fn exchange_token_mints_a_session_for_a_pinless_account() {
     let t = test_app();
     let (uid, _) = t.member("swap");
-    // No PIN on the account -> the gate is skipped and a fresh session is minted.
     let access = seed_access_token(&t.state, &uid, false);
     let (status, body) = exchange(&t, json!({ "accessToken": access })).await;
     assert_eq!(status, StatusCode::OK);
@@ -139,7 +128,6 @@ async fn logout_also_revokes_the_supplied_access_token() {
     let (uid, token) = t.member("signout");
     let access = seed_access_token(&t.state, &uid, true);
 
-    // A full sign-out passes the device access token so it can't be re-exchanged.
     let (status, _) = t
         .signed_in(&token)
         .post("/api/auth/logout", json!({ "accessToken": access }))
@@ -176,7 +164,6 @@ async fn logout_revokes_the_current_session() {
     let (status, _) = t.signed_in(&token).post("/api/auth/logout", None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 
-    // The bearer's session was deleted -> the next authed read is 401.
     let (status, _) = t.signed_in(&token).get("/api/auth/me").await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
@@ -185,11 +172,9 @@ async fn logout_revokes_the_current_session() {
 async fn revoke_session_by_id_then_404_on_unknown() {
     let t = test_app();
 
-    // A bogus device id is not one of the caller's devices -> 404 (session live).
     let (status, _) = t.owner().delete("/api/auth/me/sessions/ghost-device").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
-    // The real device id from the session list revokes cleanly.
     let (_, sessions) = t.owner().get("/api/auth/me/sessions").await;
     let id = sessions[0]["id"].as_str().expect("device id").to_string();
     let (status, _) = t

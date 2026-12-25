@@ -1,5 +1,3 @@
-// KROMA API origin resolution.
-
 import type { KromaClient } from '@kromatv/client';
 import { loadSession } from '@kromatv/client/accounts';
 import type { MediaCard, MediaItem, Show, ShowCard } from '@kromatv/client/media';
@@ -14,7 +12,6 @@ declare global {
 
 const DEFAULT_BASE = 'http://localhost:4040';
 
-// Linear scan, no backtracking regex.
 function stripTrailingSlashes(s: string): string {
   let end = s.length;
   while (end > 0 && s[end - 1] === '/') {

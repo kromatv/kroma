@@ -64,8 +64,7 @@ interface RailLevelProps extends Pick<VolumeRailProps, 'max' | 'px'> {
   position: number;
 }
 
-// Whatever varies with the level goes through `style`: `w` and `start` would
-// mint a shared style per level.
+// Through `style`: `w` and `start` would mint a shared style per level.
 function RailLevel({ track, position, max, px }: Readonly<RailLevelProps>) {
   const { ref, onLayout } = track;
   const thumb = px(13);
@@ -95,8 +94,6 @@ function RailLevel({ track, position, max, px }: Readonly<RailLevelProps>) {
   );
 }
 
-// The part of the rail past 100%: a notch where it starts, and its own fill once
-// the level is in it.
 function BoostZone({ position, unity, px }: Readonly<{ position: number; unity: number; px: Px }>) {
   const boosted = position > unity;
   return (

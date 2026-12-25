@@ -11,15 +11,7 @@ import {
 } from '@kromatv/ui/kit';
 import { imageUrl } from '#web/shared/lib/connection/api';
 
-// The deterministic gradient + initials are the design system's own, so an
-// account keeps the same colour on the TV, the phone and here.
 export { gradientFor as avatarGradient, initialsOf as initials } from '@kromatv/ui/kit';
-
-/**
- * Account avatar in the KROMA shape: a rounded-square gradient with Schibsted
- * initials, with the uploaded WebP photo layered over it once loaded (the kit
- * Avatar handles the swap, so SSR shows initials and the photo fades in).
- */
 
 /** Under this many pixels nobody sees an avatar move. */
 const WATCHABLE = 64;
@@ -63,11 +55,7 @@ export function UserAvatar({
   const corner = radius ?? avatarCorner(size);
   const src = avatarUrl ? imageUrl(sizedImageUrl(avatarUrl, size)) : null;
   return (
-    // Block, sized and rounded to exactly the avatar's box: callers put their
-    // shadow/ring classes HERE, and a box-shadow only traces a rounded corner
-    // the element itself has - while `inline` would add the line box's
-    // descender under the disc and shift anything absolutely positioned
-    // against the tile (the padlock overlay).
+    // Sized to the avatar's own box: `inline` would add the line box's descender under it.
     <span
       className={[className, classes(s.block, boxOf(size, corner, scope))]
         .filter(Boolean)

@@ -5,9 +5,7 @@ use crate::api::test_support::{TestApp, raw, test_app, test_app_allowing};
 
 use super::{PHONE_IP, TV_IP, approval, grant, listed, poll_status, session_count};
 
-// What a packaged Samsung or LG shell presents, byte for byte what a sandboxed
-// iframe presents: admitted, and flagged so the grant asks for the check string
-// off the television's own screen.
+// Byte for byte what a sandboxed iframe presents.
 async fn announce_unplaceable(t: &TestApp, device_id: &str, ip: &str) -> Value {
     let body = json!({ "deviceId": device_id, "name": "Salon", "platform": "tizen" });
     let (status, _headers, reply) = raw(
@@ -36,9 +34,6 @@ async fn a_shell_nobody_can_place_announces_and_the_row_asks_for_its_check() {
 
     let list = listed(&t, PHONE_IP).await;
     assert_eq!(list[0]["confirmRequired"], true);
-    // The check must be read off the television, so the list never carries it
-    // for a row that asks for one: a page that raised the beacon cannot put it
-    // in front of the person approving from their phone.
     assert_eq!(list[0]["check"], "");
 }
 
@@ -66,7 +61,6 @@ async fn granting_a_beacon_nobody_can_place_takes_the_check_off_the_television()
         "a refused grant left a session behind"
     );
 
-    // As a person types it off a screen across the room.
     let typed = format!("  {}  ", beacon["check"].as_str().unwrap().to_lowercase());
     assert_eq!(
         grant(&t, checked(&typed), PHONE_IP).await,

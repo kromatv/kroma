@@ -34,7 +34,6 @@ function rectAt(label: LabelNode, x: number, top: number): Rect {
   return { left: x - label.width / 2, right: x + label.width / 2, top, bottom: top + label.height };
 }
 
-// Climb on a longer stem past every pill already placed, until clear of them.
 function above(label: LabelNode, x: number, y: number, placed: readonly Rect[]): Rect {
   let rect = rectAt(label, x, y - STEM_PX - label.height);
   for (let attempt = 0; attempt < MAX_STACK; attempt++) {
@@ -59,8 +58,7 @@ function below(label: LabelNode, x: number, y: number, placed: readonly Rect[]):
   return rect;
 }
 
-// A pill hangs above its pin unless the stack would leave the top of the
-// canvas, in which case it hangs below instead: a label is never clipped.
+// A label the canvas would cut above its pin hangs below it.
 function place(label: LabelNode, x: number, y: number, placed: readonly Rect[]): Placement {
   const up = above(label, x, y, placed);
   if (up.top >= 0) {

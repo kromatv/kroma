@@ -1,8 +1,3 @@
-// The web half reads a Chromium extension that is not in any spec, so what is
-// pinned here is the absence case: an engine without `performance.memory` must
-// report NOTHING, never a zero. A zero renders in the HUD as "no memory used",
-// which is a reading, and a wrong one.
-
 import { afterEach, describe, expect, it } from 'vitest';
 import { readMemory } from './perf-memory';
 

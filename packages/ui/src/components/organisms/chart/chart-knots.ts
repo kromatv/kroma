@@ -14,8 +14,6 @@ interface Join {
   secant: number;
 }
 
-// Fritsch-Carlson's limit on how steep a tangent may be before the cubic it
-// belongs to can leave the range of the two samples it joins.
 const OVERSHOOT = 9;
 
 /** Each item with the one after it, in order. */
@@ -36,8 +34,6 @@ function secantOf(from: Point, to: Point): number {
   return run === 0 ? 0 : (to.y - from.y) / run;
 }
 
-// A local peak or trough gets a flat tangent, or the curve rounds over the
-// top of it and invents a value no sample reached.
 const meanSlope = (before: number, after: number) =>
   before * after <= 0 ? 0 : (before + after) / 2;
 

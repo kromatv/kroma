@@ -15,8 +15,7 @@ export function useRevealOnFocusBy(self: Anchor, pointerDriving: () => boolean):
   const rail = useContext(RailScrollContext);
   const row = useContext(RowContext);
   return useCallback(() => {
-    // A focus the pointer produced reveals nothing: scrolling under a cursor
-    // that has not moved cascades into the page walking off on its own.
+    // Scrolling under a cursor that has not moved makes the page walk off on its own.
     if (pointerDriving()) {
       return;
     }
