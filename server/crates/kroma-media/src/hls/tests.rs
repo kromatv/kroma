@@ -396,12 +396,16 @@ async fn a_stream_served_out_of_a_running_session_starts_where_its_first_segment
 }
 
 fn keyed_every_two_seconds(dir: &Path, name: &str, clock_starts_at: f64) -> PathBuf {
+    reordering(dir, (name, "2"), clock_starts_at)
+}
+
+fn reordering(dir: &Path, (name, frames): (&str, &str), clock_starts_at: f64) -> PathBuf {
     let at = dir.join(name);
     let status = std::process::Command::new("ffmpeg")
         .args(["-v", "error", "-nostdin", "-y"])
         .args(input::generated("testsrc=size=64x48:rate=25:duration=20"))
         .args(input::generated("sine=frequency=440:duration=20"))
-        .args(["-c:v", "libx264", "-g", "50"])
+        .args(["-c:v", "libx264", "-g", "50", "-bf", frames])
         .args(["-keyint_min", "50", "-sc_threshold", "0"])
         .args(["-c:a", "aac", "-shortest"])
         .arg("-output_ts_offset")
@@ -413,9 +417,18 @@ fn keyed_every_two_seconds(dir: &Path, name: &str, clock_starts_at: f64) -> Path
     at
 }
 
-fn first_frame_on_disk(engine: &HlsEngine, anchor: u64) -> f64 {
+async fn written_in(engine: &HlsEngine, anchor: u64) -> PathBuf {
     let key = session_key("it1", COPY, anchor, 0);
-    let dir = engine.sessions.root.join(naming::session_dir(&key));
+    let (session, _) = engine
+        .sessions
+        .serving_session(&key)
+        .await
+        .expect("a session");
+    session.dir.clone()
+}
+
+async fn first_frame_on_disk(engine: &HlsEngine, anchor: u64) -> f64 {
+    let dir = written_in(engine, anchor).await;
     let first = dir.join("first.mp4");
     let mut bytes = std::fs::read(dir.join("init.mp4")).expect("an init segment");
     bytes.extend(std::fs::read(dir.join("seg_00000.m4s")).expect("a first segment"));
@@ -444,7 +457,39 @@ async fn a_stream_asked_for_on_a_keyframe_is_placed_where_ffmpeg_began_it() {
         .await
         .expect("a playlist out of a file ffmpeg can read");
 
-    assert_eq!(start, first_frame_on_disk(&engine, 10));
+    assert_eq!(start, first_frame_on_disk(&engine, 10).await);
+}
+
+#[tokio::test]
+async fn a_film_that_reorders_its_frames_goes_on_from_the_remux_started_beside_the_probe() {
+    let dir = kroma_testing::temp_dir("hls-start-early");
+    let input = keyed_every_two_seconds(dir.path(), "clip.mkv", 0.0);
+    let engine = engine(dir.path());
+
+    engine
+        .master(asked(&input, 10))
+        .await
+        .expect("a playlist out of a file ffmpeg can read");
+
+    let named = session_dir(&session_key("it1", COPY, 10, 0));
+    assert_ne!(written_in(&engine, 10).await.file_name(), Some(named.as_ref()));
+    assert_eq!(session_dirs(dir.path()), 1);
+}
+
+#[tokio::test]
+async fn a_film_the_guess_was_wrong_for_is_remuxed_from_where_the_probe_said() {
+    let dir = kroma_testing::temp_dir("hls-start-guess-wrong");
+    let input = reordering(dir.path(), ("clip.mkv", "0"), 0.0);
+    let engine = engine(dir.path());
+
+    let (_, start) = engine
+        .master(asked(&input, 10))
+        .await
+        .expect("a playlist out of a file ffmpeg can read");
+
+    let named = session_dir(&session_key("it1", COPY, 10, 0));
+    assert_eq!(written_in(&engine, 10).await.file_name(), Some(named.as_ref()));
+    assert_eq!(start, first_frame_on_disk(&engine, 10).await);
 }
 
 #[tokio::test]
@@ -459,7 +504,7 @@ async fn a_file_whose_clock_starts_late_is_answered_on_the_film_s_own_clock() {
         .expect("a playlist out of a file ffmpeg can read");
 
     assert!((start - 10.0).abs() < 0.05, "{start}");
-    assert_eq!(start, first_frame_on_disk(&engine, 11));
+    assert_eq!(start, first_frame_on_disk(&engine, 11).await);
 }
 
 #[tokio::test]
