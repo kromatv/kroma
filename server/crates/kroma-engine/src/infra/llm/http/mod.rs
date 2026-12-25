@@ -11,6 +11,7 @@
 
 mod ask;
 mod cut_short;
+mod free_spare;
 mod provider_reason;
 mod providers;
 mod request;
@@ -19,14 +20,16 @@ mod tool_loop;
 use anyhow::{anyhow, Result};
 use serde_json::Value;
 
-use super::tools::{ToolBox, ToolDef};
+use super::tools::ToolRun;
 use super::LlmClient;
+use crate::services::settings::LlmProvider;
+
+pub(super) use free_spare::FreeSpare;
 
 use ask::{Ask, Reasoning};
 use cut_short::CutShort;
 use providers::{provider_for, Provider};
 use request::{get_json, post_json, resolve_base, ApiError};
-use tool_loop::ToolRun;
 
 /// A configured HTTP LLM endpoint (provider + resolved base + model + params).
 pub struct HttpLlm {
@@ -63,6 +66,17 @@ impl HttpLlm {
             temperature,
             reasoning: Reasoning::from_setting(reasoning),
         })
+    }
+
+    pub(super) fn of(provider: &LlmProvider) -> Option<Self> {
+        Self::from_config(
+            &provider.provider,
+            &provider.base_url,
+            &provider.model,
+            &provider.api_key,
+            provider.temperature,
+            provider.reasoning,
+        )
     }
 
     fn ask<'a>(&'a self, system: &'a str, answer_tokens: u32, reasoning: Reasoning) -> Ask<'a> {
@@ -132,23 +146,9 @@ impl LlmClient for HttpLlm {
         self.provider.supports_tools()
     }
 
-    fn run_tools(
-        &self,
-        system: &str,
-        user: &str,
-        tools: &[ToolDef],
-        toolbox: &dyn ToolBox,
-        max_tokens: u32,
-        max_steps: usize,
-    ) -> Result<String> {
-        let run = ToolRun {
-            user,
-            tools,
-            toolbox,
-            max_steps,
-        };
+    fn run_tools(&self, run: &ToolRun<'_>) -> Result<String> {
         self.with_reasoning_retry(|reasoning| {
-            self.run_tools_loop(&run, &self.ask(system, max_tokens, reasoning))
+            self.run_tools_loop(run, &self.ask(run.system, run.max_tokens, reasoning))
         })
     }
 
@@ -168,23 +168,24 @@ pub fn list_models(provider: &str, base_url: &str, api_key: &str) -> Result<Vec<
     let provider = provider_for(provider);
     let base = resolve_base(base_url, provider.default_base())
         .ok_or_else(|| anyhow!("a base URL is required to list models"))?;
-    let v = get_json(
+    let mut ids = listed_ids(
         &provider.models_url(&base),
         &provider.headers(api_key.trim()),
     )?;
-    let mut ids: Vec<String> = v
-        .get("data")
-        .and_then(Value::as_array)
-        .map(|a| {
-            a.iter()
-                .filter_map(|m| m.get("id").and_then(Value::as_str))
-                .map(str::to_string)
-                .collect()
-        })
-        .unwrap_or_default();
     ids.sort();
     ids.dedup();
     Ok(ids)
+}
+
+fn listed_ids(url: &str, headers: &[(&str, String)]) -> Result<Vec<String>> {
+    let v = get_json(url, headers)?;
+    let models = v.get("data").and_then(Value::as_array);
+    Ok(models
+        .into_iter()
+        .flatten()
+        .filter_map(|m| m.get("id").and_then(Value::as_str))
+        .map(str::to_string)
+        .collect())
 }
 
 #[cfg(test)]

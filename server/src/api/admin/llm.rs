@@ -41,17 +41,7 @@ pub async fn get_llm(
         .unwrap_or_default();
     let providers = settings::llm_providers(s)
         .into_iter()
-        .map(|p| LlmProviderView {
-            id: p.id,
-            name: p.name,
-            provider: p.provider,
-            base_url: p.base_url,
-            model: p.model,
-            has_api_key: !p.api_key.trim().is_empty(),
-            temperature: p.temperature,
-            max_tokens: p.max_tokens,
-            reasoning: p.reasoning,
-        })
+        .map(view_of)
         .collect();
     Ok(Json(LlmAdminConfig {
         enabled: s.get_bool("llmEnabled", false),
@@ -59,6 +49,21 @@ pub async fn get_llm(
         providers,
     })
     .into_response())
+}
+
+fn view_of(p: LlmProvider) -> LlmProviderView {
+    LlmProviderView {
+        has_api_key: !p.api_key.trim().is_empty(),
+        id: p.id,
+        name: p.name,
+        provider: p.provider,
+        base_url: p.base_url,
+        model: p.model,
+        spare_model: p.spare_model,
+        temperature: p.temperature,
+        max_tokens: p.max_tokens,
+        reasoning: p.reasoning,
+    }
 }
 
 /// Save body the full provider set + global enable + default provider index. A
@@ -81,11 +86,34 @@ pub struct LlmProviderInput {
     pub provider: String,
     pub base_url: String,
     pub model: String,
+    pub spare_model: String,
     // Blank/omitted → keep the previously stored key for this provider id.
     pub api_key: Option<String>,
     pub temperature: f32,
     pub max_tokens: i64,
     pub reasoning: bool,
+}
+
+impl LlmProviderInput {
+    fn into_provider(self, id: String) -> LlmProvider {
+        let provider = if self.provider.trim().is_empty() {
+            "openai".into()
+        } else {
+            self.provider
+        };
+        LlmProvider {
+            id,
+            name: self.name,
+            provider,
+            base_url: self.base_url,
+            model: self.model,
+            spare_model: self.spare_model,
+            api_key: self.api_key.unwrap_or_default(),
+            temperature: self.temperature,
+            max_tokens: self.max_tokens,
+            reasoning: self.reasoning,
+        }
+    }
 }
 
 /// `PUT /api/admin/llm` → persist the provider list, default selection and the
@@ -110,8 +138,8 @@ pub async fn save_llm(
     let providers: Vec<LlmProvider> = body
         .providers
         .into_iter()
-        .map(|p| LlmProvider {
-            id: if p.id.trim().is_empty() {
+        .map(|p| {
+            let id = if p.id.trim().is_empty() {
                 loop {
                     let cand = format!("p{next_free}");
                     next_free += 1;
@@ -120,20 +148,9 @@ pub async fn save_llm(
                     }
                 }
             } else {
-                p.id
-            },
-            name: p.name,
-            provider: if p.provider.trim().is_empty() {
-                "openai".into()
-            } else {
-                p.provider
-            },
-            base_url: p.base_url,
-            model: p.model,
-            api_key: p.api_key.unwrap_or_default(),
-            temperature: p.temperature,
-            max_tokens: p.max_tokens,
-            reasoning: p.reasoning,
+                p.id.clone()
+            };
+            p.into_provider(id)
         })
         .collect();
     let default_id = providers

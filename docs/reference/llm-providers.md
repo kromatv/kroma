@@ -92,6 +92,35 @@ observed.
   "Unsupported parameter(s): `reasoning_budget`", though the same setting was
   accepted on 2026-11-17 (below).
 
+### Free models and what stands in for one
+
+Read 2026-12-25 on the free variant page at
+<https://openrouter.ai/docs/guides/routing/model-variants/free.md>, the free
+models router page at
+<https://openrouter.ai/docs/guides/routing/routers/free-models-router.md>, the
+fallbacks page at
+<https://openrouter.ai/docs/guides/routing/model-fallbacks.md>, the provider
+logging page at
+<https://openrouter.ai/docs/guides/privacy/provider-logging.md> and the model
+list reference at
+<https://openrouter.ai/docs/api/api-reference/models/list-all-models-and-their-properties.md>.
+
+- A model id that ends in `:free` costs nothing and needs no credits. The same id
+  without the suffix, or a paid fallback, is billed at its own price.
+- `openrouter/free` is a router over the free models. It picks one at random for
+  each request, among those that support what the request needs.
+- `GET /api/v1/models` takes `max_price` (the prompt price, in dollars per
+  million tokens), `supported_parameters` (comma-separated) and `sort`, where
+  `top-weekly` puts the models with the most tokens in the last week first.
+- Whether a free model may be served by a provider that trains on prompts is a
+  setting of the OpenRouter account, and it holds for every request.
+- Observed 2026-12-25: `max_price=0&supported_parameters=tools,response_format`
+  lists 8 models, all `:free`. Without `response_format` there are 12, among them
+  one made for tool calls alone.
+- Observed 2026-12-25: `GET /api/v1/models/<id>/endpoints` gives each provider's
+  uptime. Nvidia, the only one behind `nvidia/nemotron-3-ultra-550b-a55b:free`,
+  was at 0 over the last day.
+
 ### Observed on `nvidia/nemotron-3-ultra-550b-a55b:free`, 2026-11-17
 
 The personalize request of `sections.personalize`, answer budget 900:
@@ -158,3 +187,13 @@ sent no reasoning control and its reasoning toggle is hidden in the admin.
   to the provider with `{}` in their place.
 - The last turn of a tool run withholds the tools and tells the model to answer
   from what it has gathered.
+- A provider can name a spare model, asked when the main one fails, on the same
+  endpoint with the same key. Then come the other providers, the default first.
+- With no spare named, a free OpenRouter model is backed by up to two others: the
+  `:free` ones most used that week that take tools and a response format, from
+  other authors than the model that failed, since one author's models often run in
+  the same place. KROMA looks them up when the model fails, not before. It does not
+  use `openrouter/free`, whose pick can change between two turns of a tool run and
+  can be a model too small for the answer, which KROMA then keeps.
+- A paid model with no spare named has none: KROMA never picks one that costs.
+- Within one job, the model that answered last is asked first.

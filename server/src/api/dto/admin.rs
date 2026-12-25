@@ -169,6 +169,7 @@ pub struct LlmProviderView {
     pub provider: String,
     pub base_url: String,
     pub model: String,
+    pub spare_model: String,
     pub has_api_key: bool,
     pub temperature: f32,
     pub max_tokens: i64,

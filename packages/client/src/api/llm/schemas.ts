@@ -8,6 +8,7 @@ export const LlmProviderView = z.object({
   provider: z.string(),
   baseUrl: z.string(),
   model: z.string(),
+  spareModel: z.string().default(''),
   hasApiKey: z.boolean(),
   temperature: z.number(),
   maxTokens: z.number(),

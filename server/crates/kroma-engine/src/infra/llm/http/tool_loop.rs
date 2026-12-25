@@ -1,20 +1,13 @@
 use anyhow::{bail, Result};
 use serde_json::{json, Value};
 
-use super::super::tools::{ToolBox, ToolCall, ToolDef};
+use super::super::tools::{ToolBox, ToolCall, ToolRun};
 use super::ask::{Ask, ToolChoice};
 use super::request::post_json;
 use super::HttpLlm;
 
 const CLOSING_NOTE: &str = "No more lookups are available. Reply now with the final answer, \
                             in the format the instructions ask for, from what you have gathered.";
-
-pub(super) struct ToolRun<'a> {
-    pub(super) user: &'a str,
-    pub(super) tools: &'a [ToolDef],
-    pub(super) toolbox: &'a dyn ToolBox,
-    pub(super) max_steps: usize,
-}
 
 impl HttpLlm {
     pub(super) fn run_tools_loop(&self, run: &ToolRun<'_>, ask: &Ask<'_>) -> Result<String> {
@@ -94,7 +87,14 @@ mod tests {
 
     fn run_tools(llm: &FakeLlm, max_steps: usize) -> Result<String> {
         let client = HttpLlm::from_config("openai", llm.base(), "m", "k", 0.7, false).unwrap();
-        client.run_tools("SYS", "seed", &defs(), &EchoBox, 2048, max_steps)
+        client.run_tools(&ToolRun {
+            system: "SYS",
+            user: "seed",
+            tools: &defs(),
+            toolbox: &EchoBox,
+            max_tokens: 2048,
+            max_steps,
+        })
     }
 
     #[test]

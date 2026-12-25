@@ -27,6 +27,8 @@ pub struct LlmProvider {
     #[serde(default)]
     pub model: String,
     #[serde(default)]
+    pub spare_model: String,
+    #[serde(default)]
     pub api_key: String,
     #[serde(default = "default_temperature")]
     pub temperature: f32,
@@ -34,6 +36,16 @@ pub struct LlmProvider {
     pub max_tokens: i64,
     #[serde(default)]
     pub reasoning: bool,
+}
+
+impl LlmProvider {
+    /// The same provider asked for another of its models.
+    pub fn with_model(&self, model: &str) -> Self {
+        Self {
+            model: model.to_string(),
+            ..self.clone()
+        }
+    }
 }
 
 fn default_kind() -> String {
@@ -65,6 +77,7 @@ pub fn llm_providers(settings: &Settings) -> Vec<LlmProvider> {
         provider: settings.get_str("llmProvider", "openai"),
         base_url,
         model,
+        spare_model: String::new(),
         api_key,
         temperature: settings.get("llmTemperature").as_f64().unwrap_or(0.7) as f32,
         max_tokens: settings.get_i64("llmMaxTokens", 900),
@@ -160,6 +173,7 @@ mod tests {
             provider: "openai".to_string(),
             base_url: "http://x".to_string(),
             model: "m".to_string(),
+            spare_model: String::new(),
             api_key: key.to_string(),
             temperature: 0.5,
             max_tokens: 500,
@@ -270,5 +284,6 @@ mod tests {
         assert!((p.temperature - 0.7).abs() < 1e-6);
         assert_eq!(p.max_tokens, 900);
         assert!(!p.reasoning);
+        assert_eq!(p.spare_model, "");
     }
 }

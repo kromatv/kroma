@@ -4,13 +4,16 @@
 
 use std::sync::Arc;
 
-use crate::services::settings::Settings;
+use crate::services::settings::{LlmProvider, Settings};
 
+mod failover;
 mod http;
 mod tools;
 
+use failover::Failover;
+
 pub use http::list_models;
-pub use tools::{ToolBox, ToolDef};
+pub use tools::{ToolBox, ToolDef, ToolRun};
 
 /// A one-off client from unsaved config, for the admin Test / Load-models probes.
 /// `None` when the config can't form a usable client.
@@ -38,18 +41,9 @@ pub trait LlmClient: Send + Sync {
         false
     }
 
-    // Dispatches each requested call through `toolbox` and feeds results back, up
-    // to `max_steps`, until the model produces a final answer. Blocking.
-    fn run_tools(
-        &self,
-        system: &str,
-        user: &str,
-        tools: &[ToolDef],
-        toolbox: &dyn ToolBox,
-        max_tokens: u32,
-        max_steps: usize,
-    ) -> anyhow::Result<String> {
-        let _ = (system, user, tools, toolbox, max_tokens, max_steps);
+    // Dispatches each requested call through the run's toolbox and feeds results
+    // back, up to its `max_steps`, until the model produces a final answer. Blocking.
+    fn run_tools(&self, _run: &ToolRun<'_>) -> anyhow::Result<String> {
         anyhow::bail!("this LLM client does not support tool calling")
     }
 
@@ -63,80 +57,30 @@ pub fn from_settings(settings: &Settings) -> Arc<dyn LlmClient> {
     if !settings.get_bool("llmEnabled", false) {
         return Arc::new(Disabled);
     }
-    let clients: Vec<Arc<dyn LlmClient>> = crate::services::settings::ordered_providers(settings)
-        .iter()
-        .filter_map(|p| {
-            http::HttpLlm::from_config(
-                &p.provider,
-                p.base_url.trim(),
-                p.model.trim(),
-                p.api_key.trim(),
-                p.temperature,
-                p.reasoning,
-            )
-            .map(|c| Arc::new(c) as Arc<dyn LlmClient>)
-        })
-        .collect();
-    match clients.len() {
-        0 => Arc::new(Disabled),
-        1 => clients.into_iter().next().expect("one client"),
-        _ => Arc::new(Failover { clients }),
-    }
+    let providers = crate::services::settings::ordered_providers(settings);
+    Failover::over(providers.iter().filter_map(for_provider).collect())
 }
 
-struct Failover {
-    clients: Vec<Arc<dyn LlmClient>>,
+/// One provider's client, with its spare model behind it for when the main one
+/// does not answer: the model the owner chose for that or, behind a free
+/// OpenRouter model, other free ones. `None` when the provider names no model.
+pub fn for_provider(provider: &LlmProvider) -> Option<Arc<dyn LlmClient>> {
+    let main = http::HttpLlm::of(provider)?;
+    let mut clients: Vec<Arc<dyn LlmClient>> = vec![Arc::new(main)];
+    clients.extend(spare_of(provider));
+    Some(Failover::over(clients))
 }
 
-impl LlmClient for Failover {
-    fn available(&self) -> bool {
-        self.clients.iter().any(|c| c.available())
+fn spare_of(provider: &LlmProvider) -> Option<Arc<dyn LlmClient>> {
+    let spare = provider.spare_model.trim();
+    if spare.is_empty() {
+        return http::FreeSpare::behind(provider).map(|free| Arc::new(free) as Arc<dyn LlmClient>);
     }
-
-    fn supports_tools(&self) -> bool {
-        self.clients.iter().any(|c| c.supports_tools())
+    if spare == provider.model.trim() {
+        return None;
     }
-
-    fn complete(&self, system: &str, user: &str, max_tokens: u32) -> anyhow::Result<String> {
-        let mut last = None;
-        for c in &self.clients {
-            match c.complete(system, user, max_tokens) {
-                Ok(s) => return Ok(s),
-                Err(e) => {
-                    tracing::warn!(provider = %c.describe(), error = %e, "LLM provider failed; trying next");
-                    last = Some(e);
-                }
-            }
-        }
-        Err(last.unwrap_or_else(|| anyhow::anyhow!("no LLM provider available")))
-    }
-
-    fn run_tools(
-        &self,
-        system: &str,
-        user: &str,
-        tools: &[ToolDef],
-        toolbox: &dyn ToolBox,
-        max_tokens: u32,
-        max_steps: usize,
-    ) -> anyhow::Result<String> {
-        let mut last = None;
-        for c in self.clients.iter().filter(|c| c.supports_tools()) {
-            match c.run_tools(system, user, tools, toolbox, max_tokens, max_steps) {
-                Ok(s) => return Ok(s),
-                Err(e) => {
-                    tracing::warn!(provider = %c.describe(), error = %e, "LLM tool run failed; trying next");
-                    last = Some(e);
-                }
-            }
-        }
-        Err(last.unwrap_or_else(|| anyhow::anyhow!("no tool-capable LLM provider available")))
-    }
-
-    fn describe(&self) -> String {
-        let chain: Vec<String> = self.clients.iter().map(|c| c.describe()).collect();
-        format!("failover[{}]", chain.join(" → "))
-    }
+    let chosen = http::HttpLlm::of(&provider.with_model(spare))?;
+    Some(Arc::new(chosen))
 }
 
 /// The client used when no LLM is configured: `available()` is false and
@@ -154,3 +98,6 @@ impl LlmClient for Disabled {
         "disabled".to_string()
     }
 }
+
+#[cfg(test)]
+mod tests;
