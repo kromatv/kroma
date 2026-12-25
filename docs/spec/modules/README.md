@@ -403,6 +403,9 @@ a curated library has no need to carry any of it.
   room by room: Home Assistant, webhooks and the lights of a Hue bridge, MQTT next. Most homes
   have no automation to tell, and the module reaches addresses on the house's network that only
   the operator names or pairs.
+- **Cleanup** (`tv.kroma.cleanup`). Removing what everyone has watched, once an admin confirms,
+  [`cleanup.md`](cleanup.md). It deletes from a library, which the library itself never does, so
+  a server carries it only when its owner asked for it.
 - **Scene parsing** (`tv.kroma.scene`). A shared library the acquisition and downloads
   modules link, rather than a module of its own, because it sits on a hot path that must
   not become a network hop.

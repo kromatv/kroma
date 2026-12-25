@@ -1,0 +1,144 @@
+{
+  "$schema": "https://modules.kroma.tv/schemas/3/manifest.json",
+  "schemaVersion": 3,
+  "id": "tv.kroma.cleanup",
+  "name": "Cleanup",
+  "version": "0.1.0",
+  "description": "Lists the films and episodes everyone has finished watching, a rule per library saying how long they stay. An admin chooses what goes; the files wait in the recycle bin, where they can be put back.",
+  "tagline": "Make room by removing what everyone has watched.",
+  "translations": {
+    "fr": {
+      "name": "Nettoyage",
+      "description": "Liste les films et les épisodes que tout le monde a fini de regarder, avec une règle par bibliothèque pour dire combien de temps ils restent. Un administrateur choisit ce qui part, et les fichiers attendent dans la corbeille, d'où l'on peut les remettre en place.",
+      "tagline": "De la place en supprimant ce que tout le monde a vu."
+    },
+    "de": {
+      "name": "Aufräumen",
+      "description": "Listet Filme und Folgen auf, die alle zu Ende gesehen haben. Eine Regel pro Bibliothek legt fest, wie lange sie bleiben. Ein Admin wählt aus, was gelöscht wird, und die Dateien warten im Papierkorb, aus dem sie sich zurückholen lassen.",
+      "tagline": "Schafft Platz, indem Gesehenes gelöscht wird."
+    },
+    "es": {
+      "name": "Limpieza",
+      "description": "Muestra las películas y los episodios que todo el mundo ha terminado de ver, con una regla por biblioteca que dice cuánto tiempo se quedan. Un administrador elige lo que se elimina y los archivos esperan en la papelera, de donde se pueden devolver a su sitio.",
+      "tagline": "Libera espacio eliminando lo que todos ya han visto."
+    },
+    "pt": {
+      "name": "Limpeza",
+      "description": "Lista os filmes e episódios que todo mundo terminou de assistir, com uma regra por biblioteca que diz quanto tempo eles ficam. Um administrador escolhe o que sai, e os arquivos esperam na lixeira, de onde podem voltar ao lugar.",
+      "tagline": "Libera espaço excluindo o que todos já assistiram."
+    },
+    "ja": {
+      "name": "クリーンアップ",
+      "description": "全員が見終わった映画とエピソードを一覧にします。残しておく期間は、ライブラリごとのルールで決めます。削除するものは管理者が選び、ファイルはごみ箱に保管されるので元に戻せます。",
+      "tagline": "全員が見終わった作品を削除して、空き容量を増やします。"
+    },
+    "ko": {
+      "name": "정리",
+      "description": "모두가 다 본 영화와 에피소드를 목록으로 보여 줍니다. 얼마나 오래 둘지는 라이브러리별 규칙으로 정합니다. 삭제할 작품은 관리자가 고르고, 파일은 휴지통에 보관되어 되돌릴 수 있습니다.",
+      "tagline": "모두가 본 작품을 삭제해 공간을 확보합니다."
+    },
+    "zh-Hans": {
+      "name": "清理",
+      "description": "列出所有人都已看完的电影和单集，每个媒体库用一条规则决定保留多久。由管理员选择要删除的内容，文件先存放在回收站中，可以放回原处。",
+      "tagline": "删除大家都看过的内容，腾出空间。"
+    },
+    "vi": {
+      "name": "Dọn dẹp",
+      "description": "Liệt kê các phim lẻ và tập phim mà mọi người đã xem xong, mỗi thư viện có một quy tắc cho biết chúng được giữ bao lâu. Quản trị viên chọn những gì bị xóa, còn các tệp nằm trong thùng rác và có thể đưa về chỗ cũ.",
+      "tagline": "Giải phóng dung lượng bằng cách xóa những gì mọi người đã xem."
+    },
+    "ar": {
+      "name": "التنظيف",
+      "description": "يعرض الأفلام والحلقات التي أنهى الجميع مشاهدتها، مع قاعدة لكل مكتبة تحدد مدة بقائها. يختار المسؤول ما سيتم حذفه، وتبقى الملفات في سلة المحذوفات حيث يمكن إعادتها إلى مكانها.",
+      "tagline": "توفير المساحة بحذف ما شاهده الجميع."
+    }
+  },
+  "engines": {
+    "server": ">=0.1.40"
+  },
+  "feRemote": {
+    "module": "./remoteEntry.js"
+  },
+  "ui": {
+    "title.actions": [
+      {
+        "id": "keep",
+        "label": "actions.keep",
+        "icon": "lock",
+        "when": {
+          "kind": ["movie", "show"]
+        },
+        "requires": "settings.manage",
+        "call": "/actions/keep"
+      }
+    ],
+    "episode.actions": [
+      {
+        "id": "keep-episode",
+        "label": "actions.keep",
+        "icon": "lock",
+        "requires": "settings.manage",
+        "call": "/actions/keep"
+      }
+    ]
+  },
+  "settings": {
+    "read": ["acqRecycleBin", "acqRecycleDays", "resumeThreshold"]
+  },
+  "storage": {
+    "core": {
+      "read": [
+        "items.id",
+        "items.kind",
+        "items.title",
+        "items.year",
+        "items.library",
+        "items.duration_ms",
+        "items.show_id",
+        "items.show_title",
+        "items.season",
+        "items.episode",
+        "items.episode_end",
+        "items.episode_title",
+        "items.absent_since",
+        "shows.id",
+        "shows.title",
+        "shows.year",
+        "files.item_id",
+        "files.abs_path",
+        "files.size",
+        "watched",
+        "progress",
+        "my_list",
+        "play_history.user_id",
+        "play_history.item_id",
+        "play_history.ended_at",
+        "metadata_core.subject_kind",
+        "metadata_core.subject_id",
+        "metadata_core.tmdb_id",
+        "metadata_core.poster_url",
+        "requests.id",
+        "requests.kind",
+        "requests.tmdb_id",
+        "requests.status",
+        "requests.seasons",
+        "requests.episodes",
+        "downloads.kind",
+        "downloads.tmdb_id",
+        "downloads.season",
+        "downloads.episodes",
+        "downloads.status",
+        "monitored",
+        "users.id",
+        "wanted"
+      ],
+      "write": ["monitored", "wanted"]
+    }
+  },
+  "permissions": {
+    "fs": {
+      "read": ["media", "downloads"],
+      "write": ["media", "downloads"]
+    }
+  }
+}
