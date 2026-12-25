@@ -83,13 +83,14 @@ async fn a_blank_name_offers_nobody_without_asking_tmdb() {
 async fn a_name_longer_than_a_hundred_characters_is_refused() {
     let t = test_app_with_tmdb();
     let long = format!("/api/edits/people?q={}", "a".repeat(101));
-    let longest = format!("/api/edits/studios?q={}", "a".repeat(101));
+    let _tmdb = tmdb_offering_mann_and_forward_pass();
+    let longest = format!("/api/edits/studios?q={}", "a".repeat(100));
 
-    let (people, _) = t.owner().get(&long).await;
-    let (studios, _) = t.owner().get(&longest).await;
+    let (refused, _) = t.owner().get(&long).await;
+    let (asked, _) = t.owner().get(&longest).await;
 
-    assert_eq!(people, StatusCode::BAD_REQUEST);
-    assert_eq!(studios, StatusCode::BAD_REQUEST);
+    assert_eq!(refused, StatusCode::BAD_REQUEST);
+    assert_eq!(asked, StatusCode::OK);
 }
 
 #[tokio::test]

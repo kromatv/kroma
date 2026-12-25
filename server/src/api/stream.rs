@@ -12,7 +12,7 @@ use serde::Deserialize;
 use crate::api::error::json_error;
 use crate::api::media_ticket::MediaViewer;
 use crate::api::util::client_ip;
-use crate::api::visibility::{self, Viewer};
+use crate::api::visibility::item_in_scope;
 use crate::model::MediaItem;
 use crate::services::playback;
 use crate::services::settings;
@@ -26,12 +26,14 @@ mod external_subtitles;
 mod hls;
 mod hls_query;
 mod hls_wanted;
+mod media_file;
 mod native_subtitles;
 mod subtitle_track;
 
 pub(crate) use external_subtitles::convert_ahead;
 use download::{download_item, give_up_small, prepare_download, small_offer};
 use hls::{hls_beginning, hls_file, hls_master, hls_parts};
+pub(crate) use media_file::file_of;
 pub(crate) use subtitle_track::extract_webvtt;
 use subtitle_track::{subtitles, vtt_response};
 
@@ -105,9 +107,7 @@ pub async fn stream_item(
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
 ) -> Result<Response, Response> {
-    let item = load_item(&state, &viewer, id)
-        .await
-        .ok_or_else(visibility::out_of_scope)?;
+    let item = item_in_scope(&state, &viewer, id).await?;
     let sink = byte_sink(&state, &headers, &addr);
     Ok(match pick_file_path(&item, q.file.as_deref()) {
         Some(path) => stream_file(std::path::Path::new(&path), &headers, sink).await,
@@ -116,20 +116,10 @@ pub async fn stream_item(
 }
 
 fn pick_file_path(item: &MediaItem, file_id: Option<&str>) -> Option<String> {
-    if let Some(fid) = file_id {
-        if let Some(f) = item.files.iter().find(|f| f.id == fid) {
-            return f.abs_path.clone();
-        }
-    }
-    item.abs_path.clone()
-}
-
-pub(super) async fn load_item(
-    state: &SharedState,
-    viewer: &Viewer,
-    id: String,
-) -> Option<MediaItem> {
-    visibility::item_in_scope(state, viewer, id).await
+    let version = file_id.and_then(|id| item.files.iter().find(|file| file.id == id));
+    version
+        .map_or(&item.abs_path, |file| &file.abs_path)
+        .clone()
 }
 
 /// `GET /api/items/:id/storyboard` → the sprite-sheet manifest mapping a cursor
@@ -138,18 +128,16 @@ pub async fn storyboard(
     State(state): State<SharedState>,
     MediaViewer(viewer): MediaViewer,
     Path(id): Path<String>,
-) -> Response {
-    let Some(item) = load_item(&state, &viewer, id).await else {
-        return visibility::out_of_scope();
-    };
+) -> Result<Response, Response> {
     use crate::infra::storyboard::Status;
-    match state.storyboard.get(&item).await {
+    let item = item_in_scope(&state, &viewer, id).await?;
+    Ok(match state.storyboard.get(&item).await {
         Status::Ready(m) => {
             json_no_store(StatusCode::OK, serde_json::to_vec(&m).unwrap_or_default())
         }
         Status::Pending => json_no_store(StatusCode::ACCEPTED, br#"{"status":"pending"}"#.to_vec()),
         Status::Unavailable => json_error(StatusCode::NOT_FOUND, "storyboard unavailable"),
-    }
+    })
 }
 
 /// `GET /api/items/:id/storyboard.img` → the cached sprite sheet, 404 until it is
@@ -158,18 +146,16 @@ pub async fn storyboard_image(
     State(state): State<SharedState>,
     MediaViewer(viewer): MediaViewer,
     Path(id): Path<String>,
-) -> Response {
-    let Some(item) = load_item(&state, &viewer, id).await else {
-        return visibility::out_of_scope();
-    };
-    match state.storyboard.sheet(&item).await {
+) -> Result<Response, Response> {
+    let item = item_in_scope(&state, &viewer, id).await?;
+    Ok(match state.storyboard.sheet(&item).await {
         Some((bytes, content_type)) => Response::builder()
             .header(header::CONTENT_TYPE, content_type)
             .header(header::CACHE_CONTROL, "public, max-age=31536000, immutable")
             .body(Body::from(bytes))
             .unwrap(),
         None => json_error(StatusCode::NOT_FOUND, "storyboard not generated"),
-    }
+    })
 }
 
 fn json_no_store(status: StatusCode, body: Vec<u8>) -> Response {

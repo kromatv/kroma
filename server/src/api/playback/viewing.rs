@@ -44,7 +44,7 @@ pub fn opening(body: &PingBody, item: &MediaItem, watcher: &Watcher<'_>) -> Open
         },
         item_id: item.id.clone(),
         kind: item.kind.clone(),
-        position_ms: body.position_ms.max(0),
+        position_ms: body.position_ms,
         duration_ms: body.duration_ms,
         home: false,
     };
@@ -57,7 +57,7 @@ pub fn opening(body: &PingBody, item: &MediaItem, watcher: &Watcher<'_>) -> Open
 /// Where one beat puts the player.
 pub fn playhead(body: &PingBody) -> Playhead {
     Playhead {
-        position_ms: body.position_ms.max(0),
+        position_ms: body.position_ms,
         duration_ms: body.duration_ms,
         paused: body.state == "paused",
     }
@@ -83,4 +83,22 @@ pub async fn follow(state: &SharedState, headers: &HeaderMap, opening: Option<Op
     tokio::spawn(async move {
         later.direct.learn_public_address(&later.settings).await;
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn a_player_is_paused_only_when_it_says_so() {
+        let paused = |state: &str| {
+            let body =
+                json!({ "sessionId": "s1", "itemId": "m1", "positionMs": 0, "state": state });
+            playhead(&serde_json::from_value(body).unwrap()).paused
+        };
+
+        assert_eq!((paused("paused"), paused("playing")), (true, false));
+    }
 }

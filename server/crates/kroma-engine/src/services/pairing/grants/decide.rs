@@ -1,4 +1,6 @@
-use super::{now, tick, Decided, Granted, Grants, Orphaned, PollState, Verdict};
+use kroma_primitives::now_secs;
+
+use super::{tick, Decided, Granted, Grants, Orphaned, PollState, Verdict};
 
 impl<M> Grants<M> {
     /// Approve `handle` for a request whose metadata satisfies `allowed`. False
@@ -80,7 +82,7 @@ impl<M> Grants<M> {
             return false;
         };
         map.entry(handle).and_modify(|e| {
-            e.fresh_at = now();
+            e.fresh_at = now_secs();
             e.seen = tick();
         });
         true

@@ -17,6 +17,7 @@ use crate::api::permission::AnyAdmin;
 use crate::api::util::query;
 use crate::db;
 use crate::model::{Permission, User};
+use crate::services::jobs::now_secs;
 use crate::state::SharedState;
 
 /// Analytics. Paths are relative to the `/api/admin` nest.
@@ -32,15 +33,11 @@ pub fn routes() -> Router<SharedState> {
 
 const DAY: i64 = 86_400;
 
-fn now_unix() -> i64 {
-    time::OffsetDateTime::now_utc().unix_timestamp()
-}
-
 // `None` where the window is the whole log, which is how the screens spell
 // "everything" and what the chart needs to know before it can pick a bucket.
 fn since(days: Option<i64>, fallback: i64) -> Option<i64> {
     let days = days.unwrap_or(fallback);
-    (days > 0).then(|| now_unix() - days.min(36_500) * DAY)
+    (days > 0).then(|| now_secs() - days.min(36_500) * DAY)
 }
 
 fn present(value: Option<String>) -> Option<String> {

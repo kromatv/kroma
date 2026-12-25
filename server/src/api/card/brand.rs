@@ -5,7 +5,7 @@
 use std::sync::LazyLock;
 
 use fontdue::Font;
-use tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Transform};
+use tiny_skia::{Paint, PathBuilder, Pixmap, Stroke, Transform};
 
 use super::{bundled, draw_text, text_width, TextStyle, MARGIN, WHITE};
 
@@ -53,61 +53,36 @@ pub(super) fn paint(pm: &mut Pixmap, cy: f32, s: f32) {
     draw_text(pm, f, "MA", wx + wheel + gap_r, baseline, &style);
 }
 
-// Six annular sectors, hub/outer radius ratio 15/44 per the official mark, `size`
-// being the wheel diameter in px. Each 60-degree arc is one cubic Bezier.
+// Six arcs of 60 degrees, each one cubic Bezier stroked as wide as the ring: hub and rim are 15 and 44
+// parts of the official mark, whose diameter `size` is 88 of them.
 fn paint_wheel(pm: &mut Pixmap, x: f32, y: f32, size: f32) {
     // 4/3 tan(15 deg), exact to sub-pixel at card scale.
     const K: f32 = 0.357_264_3;
-    let s = size / 88.0;
-    let (cx, cy) = (x + size / 2.0, y + size / 2.0);
-    let (r_out, r_in) = (44.0 * s, 15.0 * s);
-    // 0 rad at 12 o'clock, clockwise in screen coords (y down).
-    let dir = |t: f32| (t.sin(), -t.cos());
-    let tan = |t: f32| (t.cos(), t.sin());
+    let part = size / 88.0;
+    let (cx, cy, r) = (x + size / 2.0, y + size / 2.0, 29.5 * part);
+    let ring = Stroke {
+        width: 29.0 * part,
+        ..Default::default()
+    };
 
-    for (i, &(cr, cg, cb)) in WHEEL.iter().enumerate() {
-        let t1 = (i as f32) * 60.0_f32.to_radians();
-        let t2 = t1 + 60.0_f32.to_radians();
-        let (d1, d2) = (dir(t1), dir(t2));
-        let (g1, g2) = (tan(t1), tan(t2));
-        let po1 = (cx + r_out * d1.0, cy + r_out * d1.1);
-        let po2 = (cx + r_out * d2.0, cy + r_out * d2.1);
-        let pi1 = (cx + r_in * d1.0, cy + r_in * d1.1);
-        let pi2 = (cx + r_in * d2.0, cy + r_in * d2.1);
-        let (ko, ki) = (K * r_out, K * r_in);
-
-        let mut pb = PathBuilder::new();
-        pb.move_to(pi1.0, pi1.1);
-        pb.line_to(po1.0, po1.1);
-        pb.cubic_to(
-            po1.0 + ko * g1.0,
-            po1.1 + ko * g1.1,
-            po2.0 - ko * g2.0,
-            po2.1 - ko * g2.1,
-            po2.0,
-            po2.1,
+    for (i, &(red, green, blue)) in WHEEL.iter().enumerate() {
+        // 0 at 12 o'clock, clockwise.
+        let (sin1, cos1) = (i as f32 * 60.0).to_radians().sin_cos();
+        let (sin2, cos2) = (i as f32 * 60.0 + 60.0).to_radians().sin_cos();
+        let mut arc = PathBuilder::new();
+        arc.move_to(cx + r * sin1, cy - r * cos1);
+        arc.cubic_to(
+            cx + r * (sin1 + K * cos1),
+            cy - r * (cos1 - K * sin1),
+            cx + r * (sin2 - K * cos2),
+            cy - r * (cos2 + K * sin2),
+            cx + r * sin2,
+            cy - r * cos2,
         );
-        pb.line_to(pi2.0, pi2.1);
-        pb.cubic_to(
-            pi2.0 - ki * g2.0,
-            pi2.1 - ki * g2.1,
-            pi1.0 + ki * g1.0,
-            pi1.1 + ki * g1.1,
-            pi1.0,
-            pi1.1,
-        );
-        pb.close();
-        if let Some(path) = pb.finish() {
+        if let Some(arc) = arc.finish() {
             let mut paint = Paint::default();
-            paint.set_color_rgba8(cr, cg, cb, 255);
-            paint.anti_alias = true;
-            pm.fill_path(
-                &path,
-                &paint,
-                FillRule::Winding,
-                Transform::identity(),
-                None,
-            );
+            paint.set_color_rgba8(red, green, blue, 255);
+            pm.stroke_path(&arc, &paint, &ring, Transform::identity(), None);
         }
     }
 }

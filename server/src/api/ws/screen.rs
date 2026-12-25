@@ -101,6 +101,19 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_message_of_one_mebibyte_is_read_and_a_longer_one_is_not() {
+        let t = test_app();
+        let who = viewer(&t, &[Permission::Playback]);
+        let seat = Seat::open(&t.state, None);
+        let release = r#"{"type":"cast.release"}"#;
+        let one_mebibyte = release.to_string() + &" ".repeat(MAX_CLIENT_TEXT - release.len());
+        let longer = one_mebibyte.clone() + " ";
+
+        assert!(seat.read(&who, &one_mebibyte).is_some());
+        assert!(seat.read(&who, &longer).is_none());
+    }
+
+    #[tokio::test]
     async fn an_account_with_no_admin_capability_lists_no_screen() {
         let t = test_app();
         let who = viewer(&t, &[Permission::Playback]);

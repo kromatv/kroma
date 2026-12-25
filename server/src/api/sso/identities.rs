@@ -3,7 +3,7 @@ use axum::http::StatusCode;
 use axum::Json;
 
 use super::finish::FlowKeys;
-use super::{now, provider_name, providers_at, sign_in_config};
+use super::{provider_name, providers_at, sign_in_config};
 use crate::api::dto::IdentityView;
 use crate::api::error::lerr;
 use crate::api::extract::AuthUser;
@@ -11,6 +11,7 @@ use crate::api::util::{Answer, query};
 use crate::db;
 use crate::i18n::ReqLocale;
 use crate::model::{Permission, User};
+use crate::services::jobs::now_secs;
 use crate::services::settings::{Provider, SignIn};
 use crate::services::sso::admit::{self, Outcome};
 use crate::services::sso::flows::Collected;
@@ -87,7 +88,7 @@ pub async fn claim(
     let collected = state
         .sso
         .flows
-        .collect(&keys.flow_id, &keys.secret, &keys.code, now());
+        .collect(&keys.flow_id, &keys.secret, &keys.code, now_secs());
     let waiting = match collected {
         Collected::Done(done) => match *done {
             (flow, Outcome::Waiting(_, identity)) => Some((flow, identity)),

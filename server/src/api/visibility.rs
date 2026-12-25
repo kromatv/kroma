@@ -133,23 +133,24 @@ pub async fn visible_item_ids(
     seen_among(state, viewer, (Table::Items, item_ids)).await
 }
 
-/// The item behind `item_id` when the caller may see it, `None` both for an
-/// unknown id and for one kept from the caller. The media byte routes hold
+/// The item behind `item_id` when the caller may see it, [`out_of_scope`] both
+/// for an unknown id and for one kept from the caller. The media byte routes hold
 /// every request to this, so a changed grant, ceiling or written age rating
 /// bites at once.
 pub async fn item_in_scope(
     state: &SharedState,
     viewer: &Viewer,
     item_id: String,
-) -> Option<MediaItem> {
+) -> Result<MediaItem, Response> {
     let item = query(&state.db, move |pool| db::get_item(&pool, &item_id))
-        .await
-        .ok()
-        .flatten()?;
-    let seen = visible_item_ids(state, viewer, vec![item.id.clone()])
-        .await
-        .ok()?;
-    seen.contains(&item.id).then_some(item)
+        .await?
+        .ok_or_else(out_of_scope)?;
+    let seen = visible_item_ids(state, viewer, vec![item.id.clone()]).await?;
+    if seen.contains(&item.id) {
+        Ok(item)
+    } else {
+        Err(out_of_scope())
+    }
 }
 
 /// Whether the caller may see the title an event names. An unrestricted

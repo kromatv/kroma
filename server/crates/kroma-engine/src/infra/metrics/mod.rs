@@ -14,6 +14,7 @@ use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use anyhow::Result;
+use kroma_primitives::now_secs;
 
 use crate::db::Pool;
 
@@ -68,7 +69,7 @@ impl Metrics {
             return Ok(snap);
         }
         snap.range = range;
-        let now = now_unix();
+        let now = now_secs();
         let earliest = crate::db::earliest_metric_sample(&self.store)?;
         let Some(window) = history::window(range, now, earliest) else {
             snap.series = Series::default();
@@ -103,10 +104,6 @@ impl Metrics {
         // off the async runtime and lets us sleep precisely.
         std::thread::spawn(move || sampler::run(metrics));
     }
-}
-
-fn now_unix() -> i64 {
-    time::OffsetDateTime::now_utc().unix_timestamp()
 }
 
 #[cfg(test)]
@@ -153,7 +150,7 @@ mod tests {
     #[test]
     fn a_stored_range_reads_the_rows_the_sampler_persisted() {
         let (m, pool) = metrics();
-        let now = now_unix();
+        let now = now_secs();
         for i in 1..=12 {
             store(&pool, now - i * 300, 300, 40.0);
         }
@@ -170,7 +167,7 @@ mod tests {
     #[test]
     fn a_record_reaching_back_over_the_whole_window_is_complete() {
         let (m, pool) = metrics();
-        let now = now_unix();
+        let now = now_secs();
         for i in 0..=(13 * 12) {
             store(&pool, now - i * 300, 300, 25.0);
         }
@@ -196,4 +193,3 @@ mod tests {
         assert!(asked.complete);
     }
 }
-

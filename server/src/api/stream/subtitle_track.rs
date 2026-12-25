@@ -11,13 +11,13 @@ use tokio::sync::Semaphore;
 use crate::api::error::json_error;
 use crate::api::media_ticket::MediaViewer;
 use crate::api::util::Answer;
-use crate::api::visibility;
+use crate::api::visibility::item_in_scope;
 use crate::infra::subtitles;
 use crate::model::MediaItem;
 use crate::state::SharedState;
 
 use super::external_subtitles::nth_beside;
-use super::load_item;
+use super::media_file::file_of;
 
 const EXTRACTIONS_AT_ONCE: usize = 4;
 
@@ -51,22 +51,18 @@ pub(super) async fn subtitles(
         .trim_end_matches(".vtt")
         .parse()
         .map_err(|_| json_error(StatusCode::BAD_REQUEST, "invalid subtitle index"))?;
-    let item = load_item(&state, &viewer, id)
-        .await
-        .ok_or_else(visibility::out_of_scope)?;
-    let missing = |message| json_error(StatusCode::NOT_FOUND, message);
-    let abs = item
-        .abs_path
-        .as_deref()
-        .ok_or_else(|| missing("no media file for item"))?;
+    let item = item_in_scope(&state, &viewer, id).await?;
     let asked = Asked {
         item: &item,
-        abs,
+        abs: file_of(&item)?,
         index,
     };
-    let bytes = found(&state, &asked)
-        .await?
-        .ok_or_else(|| missing("subtitle unavailable (image-based or missing)"))?;
+    let bytes = found(&state, &asked).await?.ok_or_else(|| {
+        json_error(
+            StatusCode::NOT_FOUND,
+            "subtitle unavailable (image-based or missing)",
+        )
+    })?;
     Ok(vtt_response(bytes))
 }
 
@@ -170,11 +166,7 @@ pub(crate) async fn extract_webvtt(path: &str, index: usize) -> Option<Vec<u8>> 
         .await
         .ok()?
         .ok()?;
-    if out.status.success() && !out.stdout.is_empty() {
-        Some(out.stdout)
-    } else {
-        None
-    }
+    (out.status.success() && !out.stdout.is_empty()).then_some(out.stdout)
 }
 
 #[cfg(test)]

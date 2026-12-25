@@ -6,6 +6,7 @@ use crate::api::test_support::{
     household_where_the_viewer_only_sees_films, media_ticket_for, raw, seed_playable_item,
     test_app, ticketed, FILM,
 };
+use crate::services::jobs::now_secs;
 use crate::services::media_ticket;
 
 #[tokio::test]
@@ -128,7 +129,7 @@ async fn each_accounts_ticket_carries_that_accounts_grant_and_no_other() {
 async fn a_ticket_that_has_run_out_is_refused() {
     let h = household_where_the_viewer_only_sees_films();
     let granted = seed_playable_item(&h.app.state, "Granted", FILM);
-    let long_ago = time::OffsetDateTime::now_utc().unix_timestamp() - media_ticket::TTL_SECS - 1;
+    let long_ago = now_secs() - media_ticket::TTL_SECS - 1;
     let lapsed = media_ticket::mint(&h.app.state.media_ticket_key, &device_of(&h), long_ago);
 
     let uri = ticketed(&format!("/api/items/{granted}/stream"), &lapsed);
@@ -142,7 +143,7 @@ async fn a_ticket_this_install_never_signed_is_refused() {
     let h = household_where_the_viewer_only_sees_films();
     let granted = seed_playable_item(&h.app.state, "Granted", FILM);
     let device = device_of(&h);
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let now = now_secs();
 
     for ticket in [
         media_ticket::mint("a-key-this-install-never-held", &device, now),

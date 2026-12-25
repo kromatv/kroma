@@ -100,7 +100,7 @@ fn is_cache_name(name: &str) -> bool {
 #[tracing::instrument(level = "trace", skip_all)]
 async fn put_master_back(state: &SharedState, master: &str) {
     let master_path = crate::infra::image::images_dir(&state.config.data_dir).join(master);
-    if !tokio::fs::try_exists(&master_path).await.unwrap_or(false) {
+    if tokio::fs::metadata(&master_path).await.is_err() {
         crate::services::art_refill::refill(state, master).await;
     }
 }
@@ -111,24 +111,20 @@ async fn read_image(path: &std::path::Path) -> std::io::Result<Vec<u8>> {
 }
 
 async fn on_hand_response(state: &SharedState, name: &str, q: &ImageQuery) -> Option<Response> {
-    let (path, content_type) = on_hand(&state.config.data_dir, name, q)?;
+    let data_dir = &state.config.data_dir;
+    let held = match sized_width(name, q) {
+        Some(width) => crate::infra::image::held_sized_rendition(data_dir, name, width)?,
+        None => SizedRendition::Master,
+    };
+    let (path, content_type) = match held {
+        SizedRendition::Made(path, content_type) => (path, content_type),
+        _ => (
+            crate::infra::image::images_dir(data_dir).join(name),
+            content_type_for(name),
+        ),
+    };
     let bytes = read_image(&path).await.ok()?;
     Some(image_response(bytes, content_type))
-}
-
-fn on_hand(
-    data_dir: &std::path::Path,
-    name: &str,
-    q: &ImageQuery,
-) -> Option<(std::path::PathBuf, &'static str)> {
-    let master = crate::infra::image::images_dir(data_dir).join(name);
-    let Some(width) = sized_width(name, q) else {
-        return (master_name(name) == name).then(|| (master, content_type_for(name)));
-    };
-    match crate::infra::image::held_sized_rendition(data_dir, name, width)? {
-        SizedRendition::Made(path, content_type) => Some((path, content_type)),
-        held => (held == SizedRendition::Master).then(|| (master, content_type_for(name))),
-    }
 }
 
 fn sized_width(name: &str, q: &ImageQuery) -> Option<u32> {
@@ -196,12 +192,10 @@ async fn jpeg_rendition_response(state: &SharedState, name: &str) -> Option<Resp
 }
 
 fn content_type_for(name: &str) -> &'static str {
-    if name.ends_with(".png") {
-        "image/png"
-    } else if name.ends_with(".jpg") || name.ends_with(".jpeg") {
-        "image/jpeg"
-    } else {
-        "image/webp"
+    match name.rsplit_once('.') {
+        Some((_, "png")) => "image/png",
+        Some((_, "jpg")) => "image/jpeg",
+        _ => "image/webp",
     }
 }
 
@@ -215,7 +209,7 @@ fn image_response(bytes: Vec<u8>, content_type: &str) -> Response {
 
 #[cfg(test)]
 mod tests {
-    use super::{bucket_for, master_name, IMAGE_WIDTHS};
+    use super::*;
 
     #[test]
     fn a_samsung_tile_is_named_after_the_webp_it_is_cut_from() {
@@ -223,6 +217,15 @@ mod tests {
         assert_eq!(master_name("abcd.webp"), "abcd.webp");
         assert_eq!(master_name("logo.png"), "logo.png");
         assert_eq!(master_name("photo.jpg"), "photo.jpg");
+    }
+
+    #[test]
+    fn a_name_of_the_cache_is_one_plain_file_name_of_at_most_128_letters() {
+        let named = |length| is_cache_name(&"a".repeat(length));
+
+        assert_eq!((named(0), named(128), named(129)), (false, true, false));
+        assert!(is_cache_name("feed-feed_1.webp.jpg"));
+        assert!(!is_cache_name("..") && !is_cache_name("a/b.webp"));
     }
 
     #[test]

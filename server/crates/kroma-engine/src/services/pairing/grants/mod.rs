@@ -16,6 +16,8 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
+use kroma_primitives::now_secs;
+
 use crate::model::User;
 use crate::services::auth::ct_eq;
 
@@ -107,10 +109,6 @@ pub struct Grants<M> {
     capacity: usize,
 }
 
-fn now() -> i64 {
-    time::OffsetDateTime::now_utc().unix_timestamp()
-}
-
 static SEEN: AtomicU64 = AtomicU64::new(0);
 
 fn tick() -> u64 {
@@ -137,7 +135,7 @@ impl<M> Grants<M> {
     }
 
     fn reap(&self, map: &mut HashMap<String, Entry<M>>) {
-        let cutoff = now() - self.ttl_secs;
+        let cutoff = now_secs() - self.ttl_secs;
         let lapsed: Vec<String> = map
             .iter()
             .filter(|(_, e)| e.fresh_at <= cutoff)

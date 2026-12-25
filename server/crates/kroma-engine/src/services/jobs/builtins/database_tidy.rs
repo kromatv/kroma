@@ -1,6 +1,8 @@
 //! `database.tidy`: drops the rows that only grow (expired sessions and device
 //! tokens, pipeline work whose subject is gone), then gives SQLite its upkeep.
 
+use kroma_primitives::now_secs;
+
 use super::prelude::*;
 
 use crate::db::housekeeping;
@@ -14,7 +16,7 @@ pub(super) const SPEC: Builtin = Builtin {
 };
 
 pub(super) fn run(ctx: &JobContext) -> Result<()> {
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let now = now_secs();
     let tidied = housekeeping::tidy(&ctx.state.db, now)?;
     ctx.info(format!(
         "removed {} expired sessions, {} expired device tokens, {} pipeline tasks whose subject is gone, {} push records and {} daily flow tallies past their retention",

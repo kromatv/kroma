@@ -13,6 +13,7 @@ use crate::api::util::{Answer, query};
 use crate::api::{etag, visibility};
 use crate::i18n::ReqLocale;
 use crate::model::{CardSection, Section};
+use crate::services::jobs::now_secs;
 use crate::services::sections::{self, BandAsk, Browse, BrowseSort};
 use crate::state::SharedState;
 use axum::routing::get;
@@ -98,8 +99,14 @@ pub struct BandsQuery {
 const DAY_SECS: i64 = 86_400;
 
 fn viewer_day(asked: Option<i64>) -> i64 {
-    let today = crate::services::jobs::now_ms().div_euclid(1000).div_euclid(DAY_SECS);
-    asked.filter(|day| (day - today).abs() <= 1).unwrap_or(today)
+    let today = now_secs().div_euclid(DAY_SECS);
+    near_day(asked, today)
+}
+
+fn near_day(asked: Option<i64>, today: i64) -> i64 {
+    asked
+        .filter(|day| (day - today).abs() <= 1)
+        .unwrap_or(today)
 }
 
 /// `GET /api/home/bands?browse=movies|shows&sort=&day=` (Bearer) →
@@ -125,4 +132,17 @@ pub async fn bands(
         Some(ListView::Card) => Json(cards(&list)).into_response(),
         None => Json(list.as_slice()).into_response(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_viewer_s_day_is_theirs_while_it_is_within_one_of_the_server_s() {
+        let asked = |day| near_day(Some(day), 100);
+
+        assert_eq!([asked(99), asked(100), asked(101)], [99, 100, 101]);
+        assert_eq!([asked(98), asked(102), near_day(None, 100)], [100; 3]);
+    }
 }

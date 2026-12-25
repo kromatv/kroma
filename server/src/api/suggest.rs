@@ -171,10 +171,6 @@ fn spawn_generation(state: SharedState, id: String) {
 }
 
 fn generate(state: &SharedState, id: &str) {
-    let llm = crate::infra::llm::from_settings(&state.settings);
-    if !llm.available() {
-        return; // no LLM → don't cache, so it retries once one is configured
-    }
     // Floor the budget so the tool turns and the final JSON aren't truncated.
     let max_tokens = crate::services::settings::default_provider(&state.settings)
         .map(|p| p.max_tokens)
@@ -218,6 +214,19 @@ mod tests {
         );
         assert_eq!(read(&[("de", "weil")]).as_deref(), Some("weil"));
         assert_eq!(read(&[]), None);
+    }
+
+    #[test]
+    fn a_seed_that_just_failed_waits_a_minute() {
+        let failed = |id: &str, ago: Duration| {
+            let at = Instant::now().checked_sub(ago).unwrap();
+            cooldowns().lock().unwrap().insert(id.to_string(), at);
+            cooling_down(id)
+        };
+
+        assert!(failed("failed-now", Duration::ZERO));
+        assert!(!failed("failed-before", RETRY_COOLDOWN));
+        assert!(!cooling_down("never-failed"));
     }
 
     #[test]

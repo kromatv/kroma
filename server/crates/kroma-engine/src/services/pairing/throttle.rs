@@ -7,6 +7,8 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
+use kroma_primitives::now_secs;
+
 // A flood arriving from a great many distinct addresses must not grow the map
 // without bound.
 const MAX_KEYS: usize = 10_000;
@@ -24,10 +26,6 @@ pub struct Throttle {
     window_secs: i64,
 }
 
-fn now() -> i64 {
-    time::OffsetDateTime::now_utc().unix_timestamp()
-}
-
 impl Throttle {
     pub fn new(limit: u32, window_secs: i64) -> Self {
         Self {
@@ -42,7 +40,7 @@ impl Throttle {
     /// keeps being refused for the rest of its window.
     pub fn admit(&self, key: &str) -> bool {
         let mut windows = self.windows.lock().unwrap();
-        let now = now();
+        let now = now_secs();
         self.prune(&mut windows, now);
         let window = windows.entry(key.to_string()).or_insert(Window {
             started_at: now,

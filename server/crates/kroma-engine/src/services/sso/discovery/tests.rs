@@ -1,9 +1,7 @@
+use kroma_primitives::now_secs;
+
 use super::*;
 use crate::services::sso::testing::FakeProvider;
-
-fn now() -> i64 {
-    time::OffsetDateTime::now_utc().unix_timestamp()
-}
 
 fn unreadable() -> FakeProvider {
     let idp = FakeProvider::start();
@@ -15,7 +13,7 @@ fn unreadable() -> FakeProvider {
 fn a_provider_that_could_not_be_read_is_left_alone_for_half_a_minute() {
     let idp = unreadable();
     let directory = Directory::default();
-    let at = now();
+    let at = now_secs();
 
     let first = directory.lookup(&idp.issuer, at).err();
     let too_soon = directory.lookup(&idp.issuer, at + 29).err();
@@ -32,7 +30,7 @@ fn a_provider_that_could_not_be_read_is_left_alone_for_half_a_minute() {
 fn a_fresh_read_that_succeeds_ends_the_wait() {
     let idp = unreadable();
     let directory = Directory::default();
-    let at = now();
+    let at = now_secs();
     directory.lookup(&idp.issuer, at).unwrap_err();
     idp.advertise_algorithms(&["RS256"]);
 
@@ -49,7 +47,7 @@ fn a_fresh_read_that_succeeds_ends_the_wait() {
 fn while_one_caller_reads_the_others_get_what_was_remembered() {
     let idp = FakeProvider::start();
     let directory = Directory::default();
-    let at = now();
+    let at = now_secs();
     directory.lookup(&idp.issuer, at).unwrap();
     let stale = at + REMEMBERED_SECS;
     directory.begin_reading(&idp.issuer, stale).unwrap();
@@ -64,7 +62,7 @@ fn while_one_caller_reads_the_others_get_what_was_remembered() {
 #[test]
 fn while_one_caller_reads_a_provider_nobody_has_read_the_others_are_turned_away() {
     let directory = Directory::default();
-    let at = now();
+    let at = now_secs();
     directory.begin_reading("https://id.test", at).unwrap();
 
     let meanwhile = directory.lookup("https://id.test", at + 1);

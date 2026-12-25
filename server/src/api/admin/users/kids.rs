@@ -180,3 +180,25 @@ async fn gives_a_kid_a_right(
     let id = call.id.clone();
     query(&state.db, move |pool| db::is_kids_profile(&pool, &id)).await
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_child_is_named_in_at_most_sixty_four_letters() {
+        let accepted = |username: String| {
+            let body = NewKidsBody {
+                username,
+                level: MaturityLevel::Seven,
+                libraries: None,
+                ratings_country: None,
+            };
+            valid_draft(&body, "en").is_ok()
+        };
+
+        assert!(accepted("é".repeat(64)));
+        assert!(!accepted("é".repeat(65)));
+        assert!(!accepted(" ".to_string()));
+    }
+}

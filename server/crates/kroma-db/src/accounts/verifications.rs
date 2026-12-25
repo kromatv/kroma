@@ -5,6 +5,7 @@
 //! longer matches it (ADMIN-87).
 
 use anyhow::Result;
+use kroma_primitives::now_secs;
 use rusqlite::{params, Row};
 
 use crate::{now_or_blank, Pool, Statements};
@@ -17,6 +18,12 @@ pub struct EmailVerification {
     pub created_at: String,
     pub expires_at: i64,
     pub used_at: Option<String>,
+}
+
+impl EmailVerification {
+    pub fn open_at(&self, now: i64) -> bool {
+        self.used_at.is_none() && self.expires_at > now
+    }
 }
 
 fn row_to_verification(r: &Row) -> rusqlite::Result<EmailVerification> {
@@ -66,7 +73,7 @@ pub fn get_verification(pool: &Pool, token: &str) -> Result<Option<EmailVerifica
 /// one the link was minted for. Returns the verified user id, or `None`.
 pub fn confirm_verification(pool: &Pool, token: &str) -> Result<Option<String>> {
     let conn = pool.get()?;
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let now = now_secs();
     let user_id: Option<String> = conn.optional_value(
         "UPDATE users SET email_verified_at = ?2 \
              WHERE id = (SELECT user_id FROM email_verifications \
@@ -99,11 +106,12 @@ mod tests {
         let got = get_verification(&p, "tok1").unwrap().unwrap();
         assert_eq!((got.token.as_str(), &got.user_id), ("tok1", &user.id));
         assert_eq!(got.email, "u@b.c");
-        assert!(got.used_at.is_none());
+        assert!(got.open_at(FUTURE - 1));
+        assert!(!got.open_at(FUTURE));
 
         let uid = confirm_verification(&p, "tok1").unwrap().unwrap();
         assert_eq!(uid, user.id);
-        assert!(get_verification(&p, "tok1").unwrap().unwrap().used_at.is_some());
+        assert!(!get_verification(&p, "tok1").unwrap().unwrap().open_at(0));
         assert!(confirm_verification(&p, "tok1").unwrap().is_none());
     }
 

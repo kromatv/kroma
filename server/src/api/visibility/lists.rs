@@ -133,7 +133,7 @@ async fn ratings_of_shows(
     viewer: &Viewer,
     show_ids: Vec<String>,
 ) -> Result<ShowRatings, Response> {
-    if !viewer.is_held() || show_ids.is_empty() {
+    if !viewer.is_held() {
         return Ok(ShowRatings::new());
     }
     query(&state.db, move |pool| db::shows_access(&pool, &show_ids)).await

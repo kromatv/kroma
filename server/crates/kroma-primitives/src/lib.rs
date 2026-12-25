@@ -23,6 +23,11 @@ pub fn now_ms() -> i64 {
     (OffsetDateTime::now_utc().unix_timestamp_nanos() / 1_000_000) as i64
 }
 
+/// Current time as epoch seconds (UTC instant).
+pub fn now_secs() -> i64 {
+    now_ms() / 1000
+}
+
 /// `at` as epoch milliseconds, the unit [`now_ms`] counts in. A time before the
 /// epoch is 0.
 pub fn epoch_ms(at: SystemTime) -> i64 {
@@ -166,6 +171,7 @@ mod tests {
             (before..before + 1_000).contains(&now),
             "{before} then {now}"
         );
+        assert!((before / 1_000..=now_ms() / 1_000).contains(&now_secs()));
     }
 
     #[test]

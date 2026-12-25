@@ -78,3 +78,47 @@ fn a_top_shelf_card_is_drawn_as_the_picture_kept_beside_this_test() {
         copy.display()
     );
 }
+
+#[test]
+fn black_art_stays_black_under_the_shade_that_carries_the_text() {
+    let mut black = Pixmap::new(W, W * 9 / 16).unwrap();
+    black.fill(Color::BLACK);
+
+    let now = drawn(&card(&black.encode_png().unwrap())).unwrap();
+
+    let coloured = |y| {
+        (0..W / 2).any(|x| now.pixel(x, y).unwrap() != Color::BLACK.premultiply().to_color_u8())
+    };
+    assert!(!(0..now.height()).any(coloured));
+}
+
+#[test]
+fn a_comma_hangs_below_the_line_the_letters_stand_on() {
+    let mut pixmap = Pixmap::new(40, 60).unwrap();
+    let style = TextStyle {
+        size: 30.0,
+        color: WHITE,
+        tracking: 0.0,
+    };
+
+    draw_text(&mut pixmap, &BADGE_FONT, ",", 10.0, 30.0, &style);
+
+    let lit = |y| (0..40).any(|x| pixmap.pixel(x, y).unwrap().alpha() > 0);
+    assert_eq!((lit(27), lit(33), lit(45)), (true, true, false));
+}
+
+#[test]
+fn a_title_just_begun_shows_no_amber_on_its_bar() {
+    let base = picture(W, W * 9 / 16);
+    let at = |progress| {
+        let bar = drawn(&Card {
+            progress: Some(progress),
+            ..card(&base)
+        })
+        .unwrap();
+        let first = bar.pixel(MARGIN as u32, bar.height() - 8).unwrap();
+        (first.red(), first.green(), first.blue()) == ACCENT
+    };
+
+    assert_eq!((at(0.0), at(0.1)), (false, true));
+}

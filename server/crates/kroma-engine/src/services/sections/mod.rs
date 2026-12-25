@@ -36,6 +36,8 @@ pub use warm::{embed_phrases, recent_viewers, warm_up};
 
 use std::sync::Arc;
 
+use kroma_primitives::now_secs;
+
 use crate::db::{self, Pool};
 use crate::i18n;
 use crate::model::Section;
@@ -70,7 +72,7 @@ impl Grounds {
         let _ = state.vectors.refresh_if_stale(pool);
         let ctx = Context::build(pool, user_id, settings::watch_thresholds(&state.settings));
         let catalog = state.home.catalog.get(state, pool);
-        let now = crate::services::jobs::now_ms().div_euclid(1000);
+        let now = now_secs();
         let viewer = Viewer::read(state, pool, &catalog, user_id, now);
         Self { ctx, catalog, viewer }
     }

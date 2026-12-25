@@ -10,10 +10,11 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
+use kroma_primitives::now_secs;
 use rsa::pkcs8::EncodePublicKey;
 use serde_json::{json, Map, Value};
 
-use super::provider::{now, Forgery, Shared, CLIENT_ID, CLIENT_SECRET};
+use super::provider::{Forgery, Shared, CLIENT_ID, CLIENT_SECRET};
 use super::signing::{
     rsa_jwk, rsa_key, sign_hs256, sign_rs256, stranger_rsa_key, unsigned, KEY_ID,
 };
@@ -115,13 +116,13 @@ pub(super) async fn token(State(shared): State<Arc<Shared>>, headers: HeaderMap,
     let aud = if forgery == Forgery::WrongAudience { "another-app" } else { CLIENT_ID };
     let iss = if forgery == Forgery::WrongIssuer { "https://evil.test" } else { &shared.issuer };
     let nonce = if forgery == Forgery::WrongNonce { "someone-elses" } else { &grant.nonce };
-    let exp = if forgery == Forgery::Expired { now() - 3600 } else { now() + 300 };
+    let exp = if forgery == Forgery::Expired { now_secs() - 3600 } else { now_secs() + 300 };
     claims.insert("sub".into(), subject);
     claims.insert("iss".into(), json!(iss));
     claims.insert("aud".into(), json!(aud));
     claims.insert("nonce".into(), json!(nonce));
     claims.insert("exp".into(), json!(exp));
-    claims.insert("iat".into(), json!(now()));
+    claims.insert("iat".into(), json!(now_secs()));
     let claims = Value::Object(claims);
 
     if forgery == Forgery::RotatedKey {

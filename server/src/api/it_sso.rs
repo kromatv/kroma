@@ -9,6 +9,7 @@ use crate::api::test_support::{
 };
 use crate::db;
 use crate::model::Permission;
+use crate::services::jobs::now_secs;
 use crate::services::settings::{self, Method, NewPeople};
 use crate::services::sso::testing::Forgery;
 
@@ -583,7 +584,7 @@ async fn an_invitation_nobody_sent_is_refused_by_name() {
 #[tokio::test]
 async fn a_stranger_is_refused_while_the_waiting_list_is_full() {
     let round = at_provider(|_| {});
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let now = now_secs();
     for n in 0..20 {
         let subject = format!("sub-{n}");
         let applicant = db::Applicant {

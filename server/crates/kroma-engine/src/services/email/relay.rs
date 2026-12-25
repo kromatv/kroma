@@ -3,6 +3,7 @@
 //! time. The relay writes nothing; it carries what this server rendered,
 //! checks it, and refuses a mailbox that opted out. See `packages/mail-relay/README.md`.
 
+use kroma_primitives::now_secs;
 use serde_json::{json, Value};
 
 use super::identity::{b64url, RelayIdentity};
@@ -56,16 +57,15 @@ fn signed(session: &Session, payload: Value) -> Value {
     })
 }
 
-fn now() -> i64 {
-    time::OffsetDateTime::now_utc().unix_timestamp()
-}
-
 pub fn register_body(origin: &str, identity: &RelayIdentity) -> Value {
     json!({ "origin": origin, "publicKey": identity.public_base64url() })
 }
 
 pub fn activate_body(session: &Session, to: &str, token: &str) -> Value {
-    signed(session, json!({ "to": to, "token": token, "ts": now() }))
+    signed(
+        session,
+        json!({ "to": to, "token": token, "ts": now_secs() }),
+    )
 }
 
 pub fn send_body(session: &Session, to: &str, rendered: &Rendered) -> Value {
@@ -82,7 +82,7 @@ pub fn send_body(session: &Session, to: &str, rendered: &Rendered) -> Value {
                 "contentId": "logo",
                 "content": b64url(LOGO_PNG),
             }],
-            "ts": now(),
+            "ts": now_secs(),
         }),
     )
 }

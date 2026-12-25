@@ -44,6 +44,23 @@ async fn the_relay_probe_registers_then_asks_the_owner_to_activate_the_server() 
     assert!(!question["text"].as_str().unwrap().contains("kroma.test"));
     assert_eq!(question["attachments"][0]["contentId"], json!("logo"));
     assert!(!t.state.settings.get_str("mailRelay.instance").is_empty());
+    let left = "SELECT expires_at - unixepoch() FROM email_verifications";
+    assert!(t.state.db.value::<i64>(left, []).unwrap() > 3_600);
+}
+
+#[tokio::test]
+async fn a_nonce_is_signed_up_to_128_letters() {
+    let t = relay_app(&stub_relay());
+    let owner = t.owner();
+    let signed = async |nonce: String| {
+        let uri = format!("/api/mail/relay-challenge?nonce={nonce}");
+        owner.get(&uri).await.0
+    };
+
+    assert_eq!(signed("a".repeat(128)).await, StatusCode::OK);
+    for refused in ["a".repeat(129), String::new(), "a.b".to_string()] {
+        assert_eq!(signed(refused).await, StatusCode::BAD_REQUEST);
+    }
 }
 
 #[tokio::test]

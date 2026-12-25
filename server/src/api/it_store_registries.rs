@@ -208,3 +208,22 @@ async fn an_official_catalog_that_reports_its_own_outage_is_a_failure_not_an_emp
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert!(message.contains("is unreachable"), "{message}");
 }
+
+#[tokio::test]
+async fn a_registry_is_previewed_at_an_https_address_of_at_most_512_letters() {
+    let t = test_app();
+    let owner = t.owner();
+    let previewed = async |scheme: &str, length: usize| {
+        let url = format!("{:a<length$}", format!("{scheme}://127.0.0.1:1/"));
+        let uri = "/api/admin/store/registry-preview";
+        owner.post(uri, json!({ "url": url })).await
+    };
+
+    let (read, answer) = previewed("https", 512).await;
+    let (too_long, _) = previewed("https", 513).await;
+    let (plain, _) = previewed("http", 60).await;
+
+    assert_eq!(read, StatusCode::OK);
+    assert!(answer["error"].is_string(), "{answer}");
+    assert_eq!([too_long, plain], [StatusCode::BAD_REQUEST; 2]);
+}

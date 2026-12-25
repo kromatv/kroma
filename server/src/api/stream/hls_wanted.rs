@@ -14,13 +14,13 @@ use kroma_media::Credential;
 
 use crate::api::error::json_error;
 use crate::api::media_ticket::{opener, MediaViewer};
-use crate::api::visibility;
+use crate::api::visibility::item_in_scope;
 use crate::infra::metrics::ByteSink;
 use crate::model::MediaItem;
 use crate::state::SharedState;
 
 use super::hls_query::HlsQuery;
-use super::{byte_sink, load_item, native_subtitles};
+use super::{byte_sink, native_subtitles};
 
 pub struct HlsWanted {
     pub item: MediaItem,
@@ -66,24 +66,6 @@ impl HlsWanted {
             credential: &self.credential,
         }
     }
-
-    // Offline mount / moved file: fail in one stat instead of spawning ffmpeg and
-    // polling ~20s for a playlist that will never appear.
-    pub async fn mounted_file(&self) -> Result<String, Response> {
-        let missing = |message| json_error(StatusCode::NOT_FOUND, message);
-        let file = self
-            .item
-            .abs_path
-            .clone()
-            .ok_or_else(|| missing("no media file for item"))?;
-        let looked_for = file.clone();
-        let exists =
-            tokio::task::spawn_blocking(move || std::path::Path::new(&looked_for).exists());
-        if exists.await.unwrap_or(false) {
-            return Ok(file);
-        }
-        Err(missing("media file unavailable (mount offline?)"))
-    }
 }
 
 impl FromRequestParts<SharedState> for HlsWanted {
@@ -103,9 +85,7 @@ impl FromRequestParts<SharedState> for HlsWanted {
             .await
             .map_err(IntoResponse::into_response)?;
         let asked = session_of(&mode, (anchor, audio), query.subtitle.as_deref())?;
-        let item = load_item(state, &viewer, id)
-            .await
-            .ok_or_else(visibility::out_of_scope)?;
+        let item = item_in_scope(state, &viewer, id).await?;
         Ok(Self {
             item,
             credential: query.ticket.credential(),

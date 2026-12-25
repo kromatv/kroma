@@ -51,6 +51,38 @@ async fn the_next_trending_page_comes_from_the_same_read() {
     assert_eq!(trending_reads(&tmdb), 1);
 }
 
+#[tokio::test]
+async fn a_trending_list_opens_on_its_first_page() {
+    let t = test_app_with_tmdb();
+    let tmdb = FakeTmdb::start_shared(|_| (200, seventy_films()));
+
+    let (_, one_kind) = t.owner().get("/api/discover/trending?type=movie").await;
+    t.owner().get("/api/discover/trending").await;
+    t.owner().get("/api/discover/search?q=film").await;
+
+    assert_eq!(one_kind["page"], 1);
+    let asked = tmdb.requests();
+    for list in ["/trending/all/week", "/search/multi"] {
+        let first_page = |target: &&String| target.starts_with(list) && target.contains("page=1");
+        assert!(
+            asked.iter().any(|target| first_page(&target)),
+            "{list}: {asked:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_search_for_nothing_is_one_empty_page_the_provider_is_not_asked_for() {
+    let t = test_app_with_tmdb();
+    let tmdb = FakeTmdb::start_shared(|_| (200, seventy_films()));
+
+    let (status, body) = t.owner().get("/api/discover/search?q=%20").await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, json!({ "results": [], "page": 1, "totalPages": 1 }));
+    assert_eq!(tmdb.requests().len(), 0);
+}
+
 fn sender() -> Value {
     json!({
         "id": 1_464_544,

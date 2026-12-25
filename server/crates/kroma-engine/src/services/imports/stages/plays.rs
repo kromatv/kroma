@@ -15,6 +15,7 @@
 mod bounded;
 
 use anyhow::Result;
+use kroma_primitives::now_secs;
 
 use self::bounded::bounded;
 use super::found::{Found, find};
@@ -22,7 +23,6 @@ use super::{outcome_of, Importing, Outcome, PlayRow};
 use crate::db;
 use crate::db::imports::{NewPlay, Place};
 use crate::model::import::Title;
-use crate::services::jobs::now_ms;
 
 enum Sorted<'a> {
     Add(NewPlay<'a>),
@@ -57,13 +57,13 @@ impl<'a> Sorted<'a> {
 }
 
 pub(super) fn add(importing: &Importing<'_>, page: &[PlayRow<'_>]) -> Result<Vec<Outcome>> {
-    let now_secs = now_ms() / 1000;
+    let now = now_secs();
     let titles: Vec<&Title> = page.iter().map(|row| row.title).collect();
     let found = find(importing, &titles)?;
     let sorted: Vec<Sorted<'_>> = page
         .iter()
         .zip(&found)
-        .map(|(row, found)| Sorted::of(row, found, now_secs))
+        .map(|(row, found)| Sorted::of(row, found, now))
         .collect();
     let plays: Vec<NewPlay<'_>> = sorted.iter().filter_map(Sorted::play).collect();
     let pool = &importing.state.db;

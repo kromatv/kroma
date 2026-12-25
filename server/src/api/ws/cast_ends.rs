@@ -65,15 +65,15 @@ impl CastEnds {
         }
     }
 
-    pub(super) fn close(self, (state, who): (&SharedState, &Viewer)) {
-        if let Some(receiver_id) = self.receiver {
+    pub(super) fn close(mut self, (state, who): (&SharedState, &Viewer)) {
+        if let Some(receiver_id) = self.receiver.take() {
             if state.cast.remove_owned(&receiver_id, who.id()) {
                 let gone = ServerEvent::CastReceiverGone { receiver_id };
                 state.events.publish_to(who.id(), gone);
             }
         }
         if self.controlling {
-            release_controller(state, &self.controller_id);
+            self.release(state);
         }
     }
 

@@ -46,14 +46,15 @@ impl Supervisor {
         self.installed_dir(id).join(MODULE_COMPONENT).exists()
     }
 
-    /// Every installed module's `module.json`, cached until the next install or
-    /// uninstall. One that does not parse is logged with its directory and left
+    /// Every installed module's `module.json`, by id, cached until the next install
+    /// or uninstall. One that does not parse is logged with its directory and left
     /// out, so a reader downstream never has to ask whether a field is there.
     pub fn installed_manifests(&self) -> Vec<ModuleManifest> {
         if let Some(cached) = self.manifests_cache.read().unwrap().clone() {
             return cached;
         }
-        let scanned = self.scan_manifests();
+        let mut scanned = self.scan_manifests();
+        scanned.sort_by(|a, b| a.id.cmp(&b.id));
         *self.manifests_cache.write().unwrap() = Some(scanned.clone());
         scanned
     }

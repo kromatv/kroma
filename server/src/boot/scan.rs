@@ -54,10 +54,9 @@ pub fn plan(
     if demo_media_wanted(config, settings) {
         services::demo::media::ensure(&config.data_dir);
     }
-    let indexed = db::counts(db).map(|(_, items, _)| items).unwrap_or(0);
-    if indexed > 0 {
+    if let Ok((_, items @ 1.., _)) = db::counts(db) {
         info!(
-            items = indexed,
+            items,
             "serving the stored index; rescanning after the port opens"
         );
         return Ok(Plan::Deferred);
@@ -85,10 +84,8 @@ fn demo_media_wanted(
     config: &kroma_config::Config,
     settings: &services::settings::Settings,
 ) -> bool {
-    if !config.demo_media {
-        return false;
-    }
-    config.media_dirs.is_empty()
+    config.demo_media
+        && config.media_dirs.is_empty()
         && config.movies_dirs.is_empty()
         && config.series_dirs.is_empty()
         && matches!(services::settings::stored_library_defs(settings), Ok(None))

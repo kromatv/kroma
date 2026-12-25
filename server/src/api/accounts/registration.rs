@@ -13,6 +13,7 @@ use crate::api::util::{client_ip, query, unseen_proxy};
 use crate::db;
 use crate::model::User;
 use crate::services::auth;
+use crate::services::jobs::now_secs;
 use crate::state::SharedState;
 
 use super::credentials::{RegisterBody, MIN_PASSWORD_LEN};
@@ -121,9 +122,8 @@ async fn invite_open(
     let Some(token) = token.filter(|t| !t.trim().is_empty()) else {
         return Err(lerr(loc, StatusCode::FORBIDDEN, "auth.inviteOnly"));
     };
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
     match query(&state.db, move |pool| db::get_invite(&pool, token.trim())).await? {
-        Some(invite) if !invite.used && invite.expires_at > now => Ok(()),
+        Some(invite) if invite.open_at(now_secs()) => Ok(()),
         _ => Err(lerr(loc, StatusCode::FORBIDDEN, "auth.inviteInvalid")),
     }
 }
@@ -212,4 +212,24 @@ async fn invited_user(
         Ok(user)
     })
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_account_needs_an_address_a_name_and_eight_letters_of_password() {
+        let accepted = |email: &str, username: &str, password: &str| {
+            let body = serde_json::json!({
+                "email": email, "username": username, "password": password
+            });
+            registrant(&serde_json::from_value(body).unwrap()).is_some()
+        };
+
+        assert!(accepted("ana@test.dev", "ana", "eight888"));
+        assert!(!accepted("ana@test.dev", "ana", "seven77"));
+        assert!(!accepted("ana", "ana", "eight888"));
+        assert!(!accepted("ana@test.dev", " ", "eight888"));
+    }
 }

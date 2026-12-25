@@ -26,11 +26,11 @@ pub(crate) async fn playing(
         };
     };
     match item_in_scope(state, viewer, item_id).await {
-        Some(item) => Playing {
+        Ok(item) => Playing {
             playback,
             item: Some(item),
         },
-        None => Playing {
+        Err(_) => Playing {
             playback: None,
             item: None,
         },

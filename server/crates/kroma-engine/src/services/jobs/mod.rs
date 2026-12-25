@@ -78,7 +78,7 @@ impl std::fmt::Display for JobKey {
 
 const RUNS_KEPT: usize = 50;
 
-pub use kroma_primitives::now_ms;
+pub use kroma_primitives::{now_ms, now_secs};
 
 // "Now" shifted into the configured scheduler timezone, so cron `0 4 * * *` means
 // 4am local.

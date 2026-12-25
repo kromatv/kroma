@@ -1,3 +1,4 @@
+use kroma_primitives::now_secs;
 use serde_json::{json, Value};
 
 use super::*;
@@ -6,10 +7,6 @@ use crate::services::sso::flows::{Flows, Intent, NewFlow, ReturnTo};
 use crate::services::sso::testing::{FakeProvider, Forgery};
 
 const REDIRECT: &str = "https://kroma.test/api/auth/sso/callback";
-
-fn now() -> i64 {
-    time::OffsetDateTime::now_utc().unix_timestamp()
-}
 
 fn lea() -> Value {
     json!({
@@ -52,16 +49,19 @@ impl Round {
                     redirect_uri: REDIRECT.into(),
                 },
                 "10.0.0.1",
-                now(),
+                now_secs(),
             )
             .unwrap();
-        let (metadata, _) = self.directory.lookup(&self.provider.issuer, now()).unwrap();
+        let (metadata, _) = self
+            .directory
+            .lookup(&self.provider.issuer, now_secs())
+            .unwrap();
         let url = authorize_url(&metadata, &self.provider, &started, REDIRECT);
         (started, url)
     }
 
     fn sign_in(&self, claims: Value) -> Result<Identity, IdentifyError> {
-        self.sign_in_at(claims, now())
+        self.sign_in_at(claims, now_secs())
     }
 
     fn sign_in_at(&self, claims: Value, at: i64) -> Result<Identity, IdentifyError> {
@@ -74,7 +74,7 @@ impl Round {
             .split('&')
             .next()
             .unwrap();
-        let flow = self.flows.arrive(&started.state, now()).unwrap();
+        let flow = self.flows.arrive(&started.state, now_secs()).unwrap();
         identify(&self.directory, &self.provider, &flow, code, at)
     }
 
@@ -142,10 +142,10 @@ fn a_code_is_redeemed_once() {
         .split('&')
         .next()
         .unwrap();
-    let flow = round.flows.arrive(&started.state, now()).unwrap();
-    identify(&round.directory, &round.provider, &flow, code, now()).unwrap();
+    let flow = round.flows.arrive(&started.state, now_secs()).unwrap();
+    identify(&round.directory, &round.provider, &flow, code, now_secs()).unwrap();
 
-    let replayed = identify(&round.directory, &round.provider, &flow, code, now());
+    let replayed = identify(&round.directory, &round.provider, &flow, code, now_secs());
 
     assert_eq!(
         replayed,
@@ -169,9 +169,9 @@ fn a_code_cannot_be_redeemed_by_a_flow_that_did_not_ask_for_it() {
         .next()
         .unwrap();
     let (other, _) = round.authorize();
-    let thief = round.flows.arrive(&other.state, now()).unwrap();
+    let thief = round.flows.arrive(&other.state, now_secs()).unwrap();
 
-    let stolen = identify(&round.directory, &round.provider, &thief, code, now());
+    let stolen = identify(&round.directory, &round.provider, &thief, code, now_secs());
 
     assert!(matches!(
         stolen,
@@ -209,7 +209,7 @@ fn keys_rotated_since_they_were_read_are_read_again() {
     round.sign_in(lea()).unwrap();
     round.idp.forge(Forgery::RotatedKey);
 
-    let after_rotation = round.sign_in_at(lea(), now() + 61);
+    let after_rotation = round.sign_in_at(lea(), now_secs() + 61);
 
     assert!(after_rotation.is_ok());
     let calls = round.idp.calls();
@@ -261,7 +261,7 @@ fn the_authorize_address_keeps_a_query_the_provider_already_had() {
     let round = Round::new();
     let (mut metadata, _) = round
         .directory
-        .lookup(&round.provider.issuer, now())
+        .lookup(&round.provider.issuer, now_secs())
         .unwrap();
     metadata.authorization_endpoint.push_str("?tenant=home");
     let (started, _) = round.authorize();

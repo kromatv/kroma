@@ -3,6 +3,7 @@ use serde_json::json;
 
 use crate::api::test_support::test_app;
 use crate::model::PlayRecord;
+use crate::services::jobs::now_secs;
 
 #[tokio::test]
 async fn stats_top_users_and_history_return_their_shapes() {
@@ -95,7 +96,7 @@ async fn every_kind_gets_a_most_watched_column_and_a_filter_the_log_can_answer()
 #[tokio::test]
 async fn a_most_watched_column_stops_at_twenty_entries() {
     let t = test_app();
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let now = now_secs();
     for at in 0..25 {
         crate::db::record_play(
             &t.state.db,

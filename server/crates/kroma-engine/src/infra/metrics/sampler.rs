@@ -1,18 +1,20 @@
 use std::time::Instant;
 
+use kroma_primitives::now_secs;
 use sysinfo::System;
 
 use super::bytes::Meter;
 use super::rollup::{self, Rollup};
 use super::snapshot::{Means, Snapshot};
 use super::tree::{Tree, Usage};
-use super::{now_unix, Metrics, SAMPLE_INTERVAL};
+
+use super::{Metrics, SAMPLE_INTERVAL};
 
 pub(super) fn run(metrics: Metrics) {
     let mut sampler = Sampler::new(metrics);
     loop {
         let point = sampler.sample();
-        sampler.persist(now_unix(), point);
+        sampler.persist(now_secs(), point);
         std::thread::sleep(SAMPLE_INTERVAL);
     }
 }

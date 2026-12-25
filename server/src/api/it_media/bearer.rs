@@ -7,6 +7,7 @@ use crate::api::test_support::{
     household_where_the_viewer_only_sees_films, raw, seed_access_token, seed_playable_item,
     test_app, ticketed, FILM,
 };
+use crate::services::jobs::now_secs;
 use crate::services::media_ticket;
 
 #[tokio::test]
@@ -60,7 +61,7 @@ async fn every_signed_in_device_is_handed_a_ticket_with_its_session() {
 
     assert_eq!(status, StatusCode::OK);
     let ticket = body["mediaTicket"].as_str().expect("a media ticket");
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let now = now_secs();
     assert_eq!(
         media_ticket::device_of(&t.state.media_ticket_key, ticket, now),
         Some(crate::services::scan::short_hash(&access))

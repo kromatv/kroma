@@ -17,14 +17,11 @@ use crate::db;
 use crate::model::User;
 use crate::services::auth;
 use crate::services::email::{self, Delivery, EmailKind, OutboundEmail, RelayTarget};
+use crate::services::jobs::now_secs;
 use crate::state::SharedState;
 
 const RESET_TTL: i64 = 48 * 3600;
 pub(in crate::api::admin) const VERIFY_TTL: i64 = 7 * 24 * 3600;
-
-fn now_unix() -> i64 {
-    time::OffsetDateTime::now_utc().unix_timestamp()
-}
 
 fn outbound(state: &SharedState, to: &User, kind: EmailKind, url: &str) -> OutboundEmail {
     OutboundEmail {
@@ -80,7 +77,7 @@ pub async fn reset_user(
     let token = auth::random_token();
     let code = auth::random_code();
     let code_hash = auth::hash_password(&code);
-    let expires_at = now_unix() + RESET_TTL;
+    let expires_at = now_secs() + RESET_TTL;
     let (row_token, owner_id, target_id) = (token.clone(), user.id.clone(), id.clone());
     query(&state.db, move |pool| {
         db::create_reset(
@@ -124,7 +121,7 @@ pub async fn send_email_verification(
 ) -> Result<Response, Response> {
     let target = super::target_that_does_not_wait(&state, &user, &id).await?;
     let token = auth::random_token();
-    let expires_at = now_unix() + VERIFY_TTL;
+    let expires_at = now_secs() + VERIFY_TTL;
     let (row_token, owner_id, target_id) = (token.clone(), user.id.clone(), id.clone());
     let address = target.email.clone();
     query(&state.db, move |pool| {

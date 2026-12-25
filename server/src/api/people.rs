@@ -169,7 +169,7 @@ fn hits_best_known_first(
     let in_library = |lib: &str| library.is_none_or(|want| lib == want);
     let films = ShowRatings::new();
 
-    let mut rows: Vec<((f32, i32), SearchHit)> = Vec::with_capacity(movies.len() + shows.len());
+    let mut rows = Vec::new();
     for mut m in movies {
         if in_library(&m.library) && viewer.sees_item(&m, &films) {
             viewer.relabel(m.metadata.as_mut());
@@ -188,7 +188,6 @@ fn hits_best_known_first(
     one_per_title(rows.into_iter().map(|(_, hit)| hit).collect())
 }
 
-fn best_known_rank(meta: Option<&Metadata>, year: Option<u32>) -> (f32, i32) {
-    let rating = meta.and_then(|m| m.rating).unwrap_or(0.0);
-    (rating, year.map(|y| y as i32).unwrap_or(0))
+fn best_known_rank(meta: Option<&Metadata>, year: Option<u32>) -> (Option<f32>, Option<u32>) {
+    (meta.and_then(|m| m.rating), year)
 }

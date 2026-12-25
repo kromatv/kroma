@@ -62,21 +62,13 @@ pub fn passkey_user_ids(pool: &Pool) -> Result<Vec<String>> {
     pool.column(HOLDERS, [])
 }
 
-/// Marks a credential used, replacing the stored blob when the authenticator's
-/// signature counter advanced (webauthn-rs `needs_update`).
-pub fn touch_passkey(pool: &Pool, id: &str, credential: Option<&str>) -> Result<()> {
-    let conn = pool.get()?;
-    match credential {
-        Some(cred) => conn.execute(
-            "UPDATE passkeys SET last_used = ?2, credential = ?3 WHERE id = ?1",
-            params![id, now_or_blank(), cred],
-        )?,
-        None => conn.execute(
-            "UPDATE passkeys SET last_used = ?2 WHERE id = ?1",
-            params![id, now_or_blank()],
-        )?,
-    };
-    Ok(())
+/// Marks a credential used now, and stores it with the signature counter its
+/// authenticator just answered with.
+pub fn touch_passkey(pool: &Pool, id: &str, credential: &str) -> Result<()> {
+    pool.write(
+        "UPDATE passkeys SET last_used = ?2, credential = ?3 WHERE id = ?1",
+        params![id, now_or_blank(), credential],
+    )
 }
 
 const DELETE_PASSKEY: &str = "DELETE FROM passkeys WHERE id = ?1 AND user_id = ?2";
@@ -128,13 +120,8 @@ mod tests {
         let (p, alice, bob) = pool_with_users();
         insert_passkey(&p, "cred-a1", &alice, "Alice iPhone", "{\"blob\":1}").unwrap();
 
-        touch_passkey(&p, "cred-a1", Some("{\"blob\":9}")).unwrap();
+        touch_passkey(&p, "cred-a1", "{\"blob\":9}").unwrap();
         assert!(list_passkeys(&p, &alice).unwrap()[0].last_used.is_some());
-        assert_eq!(
-            passkey_credentials(&p, &alice).unwrap(),
-            vec!["{\"blob\":9}".to_string()]
-        );
-        touch_passkey(&p, "cred-a1", None).unwrap();
         assert_eq!(
             passkey_credentials(&p, &alice).unwrap(),
             vec!["{\"blob\":9}".to_string()]

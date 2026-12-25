@@ -75,10 +75,6 @@ pub(crate) fn gate_methods(state: &SharedState) -> SignInMethods {
     SignInMethods { methods }
 }
 
-pub(crate) fn now() -> i64 {
-    time::OffsetDateTime::now_utc().unix_timestamp()
-}
-
 /// The address scheme the native apps register, which a flow begun in one
 /// comes back on.
 pub(crate) const APP_RETURN: &str = "kroma://sso";

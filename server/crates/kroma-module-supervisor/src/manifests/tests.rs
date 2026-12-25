@@ -1,5 +1,6 @@
 use super::super::{Supervisor, SupervisorConfig, INSTALLED_DIR};
 use super::check_manifest_schema;
+use crate::test_support::{install, supervisor};
 
 #[test]
 fn a_module_declaring_a_permission_no_server_could_grant_is_refused() {
@@ -190,4 +191,21 @@ fn an_icon_is_never_read_from_outside_the_modules_dir() {
     assert!(sup.icon("com.example.one").is_some());
     assert!(sup.icon("../outside").is_none());
     assert!(sup.icon(&absolute).is_none());
+}
+
+#[test]
+fn the_modules_are_listed_by_their_ids_whatever_order_the_disk_gives() {
+    let dir = kroma_testing::temp_dir("modules-in-order");
+    for id in ["org.tides", "org.notes", "org.clock", "org.radio"] {
+        install(dir.path(), id, r#""description": "D""#);
+    }
+
+    let listed: Vec<_> = supervisor(dir.path())
+        .installed_manifests()
+        .into_iter()
+        .map(|m| m.id)
+        .collect();
+
+    assert!(listed.is_sorted(), "{listed:?}");
+    assert_eq!(listed.len(), 4);
 }

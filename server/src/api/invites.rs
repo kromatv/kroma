@@ -16,6 +16,7 @@ use crate::api::util::{query, Answer};
 use crate::db;
 use crate::model::Permission;
 use crate::services::auth;
+use crate::services::jobs::now_secs;
 use crate::state::SharedState;
 use axum::routing::{get, post};
 use axum::Router;
@@ -89,7 +90,6 @@ pub async fn check_invite(
     State(state): State<SharedState>,
     Path(token): Path<String>,
 ) -> Answer<Json<InviteCheck>> {
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
     let (invite, invitee) = query(&state.db, move |pool| {
         Ok((db::get_invite(&pool, &token)?, db::invitee(&pool, &token)?))
     })
@@ -99,7 +99,7 @@ pub async fn check_invite(
     };
     let (username, email) = invitee.map(|i| (i.username, i.email)).unzip();
     Ok(Json(InviteCheck {
-        valid: !invite.used && invite.expires_at > now,
+        valid: invite.open_at(now_secs()),
         expires_at: Some(invite.expires_at),
         username,
         email: email.flatten(),

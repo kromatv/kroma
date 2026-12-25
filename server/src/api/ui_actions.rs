@@ -199,9 +199,7 @@ async fn seen_kind(
             .map(|_| Some(TitleKind::Show))
             .ok_or_else(visibility::out_of_scope);
     }
-    let item = visibility::item_in_scope(state, viewer, call.id.clone())
-        .await
-        .ok_or_else(visibility::out_of_scope)?;
+    let item = visibility::item_in_scope(state, viewer, call.id.clone()).await?;
     Ok(title_kind(item.kind))
 }
 

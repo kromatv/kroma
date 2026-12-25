@@ -234,6 +234,7 @@ mod tests {
     use crate::test_support::{
         test_state, test_state_forcing_https, test_state_with_tmdb, FakeTmdb,
     };
+    use kroma_primitives::now_secs;
 
     fn body(env: &crate::infra::events::Envelope) -> serde_json::Value {
         serde_json::from_str(env.payload_unrouted()).unwrap()
@@ -258,7 +259,7 @@ mod tests {
     fn resolves_a_live_session_and_refuses_anything_else() {
         let state = test_state();
         let ana = user(&state, &[Permission::Playback]);
-        let far_future = time::OffsetDateTime::now_utc().unix_timestamp() + 3600;
+        let far_future = now_secs() + 3600;
         kroma_db::create_session(&state.db, "sess-tok", &ana.id, far_future, None).unwrap();
 
         assert_eq!(

@@ -84,6 +84,8 @@ mod it_admin_llm;
 #[cfg(test)]
 mod it_admin_manage;
 #[cfg(test)]
+mod it_admin_modules;
+#[cfg(test)]
 mod it_auth;
 #[cfg(test)]
 mod it_avatars;

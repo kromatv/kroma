@@ -4,7 +4,7 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
 use serde_json::json;
-use webauthn_rs::prelude::{CredentialID, RegisterPublicKeyCredential};
+use webauthn_rs::prelude::RegisterPublicKeyCredential;
 
 use super::ceremony::{
     allowed_origins, parse_passkeys, relying_party, require_discoverable, stash, take, user_uuid,
@@ -33,13 +33,17 @@ pub async fn register_start(
     // be enrolled twice.
     let uid = user.id.clone();
     let blobs = query(&state.db, move |pool| db::passkey_credentials(&pool, &uid)).await?;
-    let held: Vec<CredentialID> = parse_passkeys(&blobs)
+    let held = parse_passkeys(&blobs)
         .into_iter()
         .map(|(_, pk)| pk.cred_id().clone())
         .collect();
-    let exclude = (!held.is_empty()).then_some(held);
     let (mut options, reg) = webauthn
-        .start_passkey_registration(user_uuid(&user.id), &user.username, &user.username, exclude)
+        .start_passkey_registration(
+            user_uuid(&user.id),
+            &user.username,
+            &user.username,
+            Some(held),
+        )
         .map_err(|_| lerr(loc, StatusCode::BAD_REQUEST, "passkey.startFailed"))?;
     require_discoverable(&mut options);
     let ceremony_id = stash(Ceremony::Register {

@@ -118,6 +118,15 @@ mod tests {
     const NOTES: (&str, &str) = ("user-1", "tv.kroma.notes");
 
     #[test]
+    fn an_entry_is_a_web_address_of_at_most_2048_letters() {
+        let of_length = |length: usize| "http://a/".to_string() + &"a".repeat(length - 9);
+
+        assert!(is_http_url(&of_length(2_048)));
+        assert!(!is_http_url(&of_length(2_049)));
+        assert!(!is_http_url("file:///etc/passwd"));
+    }
+
+    #[test]
     fn an_entry_lapses_thirty_seconds_after_its_last_registration() {
         let entries = DevEntries::default();
         let start = Instant::now();

@@ -6,6 +6,7 @@
 //! still read from the database on every request, so narrowing a grant takes
 //! effect at once.
 
+use kroma_primitives::now_secs;
 use serde_json::json;
 
 use crate::db::Pool;
@@ -46,7 +47,7 @@ pub fn signing_key(settings: &Settings, pool: &Pool) -> String {
 /// out beside every session token, so a client holds one the moment it holds a
 /// session.
 pub fn for_access_token(key: &str, access_token: &str) -> String {
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let now = now_secs();
     mint(key, &kroma_primitives::short_hash(access_token), now)
 }
 
@@ -111,7 +112,7 @@ mod tests {
     #[test]
     fn a_ticket_for_an_access_token_names_the_device_that_token_is() {
         let ticket = for_access_token(KEY, "an-access-token");
-        let now = time::OffsetDateTime::now_utc().unix_timestamp();
+        let now = now_secs();
 
         assert_eq!(
             device_of(KEY, &ticket, now).as_deref(),

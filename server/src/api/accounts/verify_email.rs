@@ -13,19 +13,17 @@ use crate::api::error::lerr;
 use crate::api::util::{query, Answer};
 use crate::db;
 use crate::i18n::ReqLocale;
+use crate::services::jobs::now_secs;
 use crate::state::SharedState;
 
 /// A token is usable only while unused, unexpired, and still naming the
 /// account's current address.
 async fn usable(state: &SharedState, token: &str) -> Answer<Option<(String, String)>> {
     let token = token.trim().to_string();
-    let Some(v) = query(&state.db, move |pool| db::get_verification(&pool, &token)).await? else {
+    let sent = query(&state.db, move |pool| db::get_verification(&pool, &token)).await?;
+    let Some(v) = sent.filter(|v| v.open_at(now_secs())) else {
         return Ok(None);
     };
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
-    if v.used_at.is_some() || v.expires_at <= now {
-        return Ok(None);
-    }
     let uid = v.user_id.clone();
     let Some(user) = query(&state.db, move |pool| db::user_by_id(&pool, &uid)).await? else {
         return Ok(None);

@@ -11,18 +11,16 @@ use crate::api::visibility::{self, Title};
 use crate::state::SharedState;
 
 const MAX_TRACK_BYTES: usize = 32 * 1024 * 1024;
+const LONGEST_ID: usize = 128;
 
 pub(super) fn valid_source(source: &str) -> bool {
-    if source.parse::<usize>().is_ok() {
-        return true;
-    }
-    source.strip_prefix("g:").is_some_and(|id| {
-        !id.is_empty()
-            && id.len() <= 128
+    let generated = |id: &str| {
+        (1..=LONGEST_ID).contains(&id.len())
             && id
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
-    })
+    };
+    source.parse::<usize>().is_ok() || source.strip_prefix("g:").is_some_and(generated)
 }
 
 pub(super) fn master(
@@ -153,6 +151,47 @@ mod tests {
         assert!(valid_source("g:sub_123"));
         for source in ["", "g:", "g:../file", "2\n#EXT-X-ENDLIST", "g:a\"b"] {
             assert!(!valid_source(source));
+        }
+    }
+
+    #[test]
+    fn a_generated_source_is_named_by_at_most_128_letters() {
+        let named = |length| valid_source(&format!("g:{}", "a".repeat(length)));
+
+        assert_eq!((named(128), named(129)), (true, false));
+    }
+
+    async fn answered(start: &str, duration: &str) -> String {
+        let video = Response::builder()
+            .header("X-Hls-Start", start)
+            .header("X-Media-Duration", duration)
+            .body(Body::from("the video alone"))
+            .unwrap();
+        let session = Session {
+            mode: kroma_media::hls::StreamMode::parse("copy").unwrap(),
+            anchor: 0,
+            audio: 0,
+        };
+        let credential = Credential::new("t", None);
+        let master = master(video, "m1", "2", session, &credential);
+        let bytes = to_bytes(master.into_body(), MAX_TRACK_BYTES).await;
+        String::from_utf8(bytes.unwrap().to_vec()).unwrap()
+    }
+
+    #[tokio::test]
+    async fn the_subtitles_last_as_long_as_what_is_left_of_the_title() {
+        let master = answered("30.5", "90").await;
+
+        assert!(
+            master.contains("/api/items/m1/subtitles/2/60/index.m3u8"),
+            "{master}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_title_with_no_end_or_nothing_left_keeps_the_video_alone() {
+        for duration in ["inf", "30"] {
+            assert_eq!(answered("30", duration).await, "the video alone");
         }
     }
 

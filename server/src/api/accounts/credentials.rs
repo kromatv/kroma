@@ -172,3 +172,17 @@ pub async fn change_password(
     .await;
     Ok(StatusCode::NO_CONTENT)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_failed_login_says_how_long_to_wait_only_once_a_wait_is_armed() {
+        assert_eq!(login_failed(0, "en").status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(
+            login_failed(1, "en").status(),
+            StatusCode::TOO_MANY_REQUESTS
+        );
+    }
+}

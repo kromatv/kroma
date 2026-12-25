@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
+use kroma_primitives::now_secs;
 
 use super::halt::Halt;
 use super::passage::{Passage, Person};
@@ -14,13 +15,8 @@ use crate::db;
 use crate::model::import::{Library, Play, Title, TitleKind, WatchState};
 use crate::model::imports::Kind;
 use crate::services::importers::{PlaysAsk, StatesAsk, TitlesAsk};
-use crate::services::jobs::now_ms;
 
 const CLOCK_SKEW_ALLOWANCE_SECS: i64 = 24 * 60 * 60;
-
-fn now_secs() -> i64 {
-    now_ms() / 1000
-}
 
 fn pass_key<P: serde::Serialize>(parts: &P) -> Result<String> {
     Ok(kroma_primitives::short_hash(&serde_json::to_string(parts)?))

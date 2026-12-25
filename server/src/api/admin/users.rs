@@ -175,3 +175,18 @@ pub async fn clear_user_pin(
     state.events.publish(ServerEvent::LibraryUpdated);
     Ok(StatusCode::NO_CONTENT.into_response())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_member_is_granted_every_library_or_a_list_of_at_most_256() {
+        let granted =
+            |count: usize| library_scope(Some((0..count).map(|n| n.to_string()).collect()));
+
+        assert!(matches!(library_scope(None), Some(LibraryScope::All)));
+        assert!(granted(256).is_some());
+        assert!(granted(257).is_none());
+    }
+}

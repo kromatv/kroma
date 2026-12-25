@@ -15,6 +15,7 @@ use crate::api::util::query;
 use crate::api::visibility::{self, Viewer};
 use crate::db;
 use crate::model::User;
+use crate::services::jobs::now_secs;
 use crate::services::media_ticket;
 use crate::state::SharedState;
 
@@ -53,7 +54,7 @@ pub fn opener(key: &str, headers: &HeaderMap, ticket: &TicketQuery) -> Option<St
     if let Some(token) = bearer_from_headers(headers) {
         return Some(crate::services::scan::short_hash(&token));
     }
-    let now = time::OffsetDateTime::now_utc().unix_timestamp();
+    let now = now_secs();
     media_ticket::device_of(key, ticket.ticket()?, now)
 }
 
@@ -79,7 +80,7 @@ impl FromRequestParts<SharedState> for MediaViewer {
             .await
             .map_err(|_| refused())?;
         let ticket = presented.ticket().ok_or_else(refused)?.to_string();
-        let now = time::OffsetDateTime::now_utc().unix_timestamp();
+        let now = now_secs();
         let device =
             media_ticket::device_of(&state.media_ticket_key, &ticket, now).ok_or_else(refused)?;
         let user = query(&state.db, move |pool| {
@@ -116,6 +117,13 @@ mod tests {
         assert_eq!(TicketQuery::default().credential().query(), "");
     }
 
+    #[test]
+    fn a_ticket_is_at_most_256_letters() {
+        assert!(presented(&"a".repeat(256)).ticket().is_some());
+        assert_eq!(presented(&"a".repeat(257)).ticket(), None);
+        assert_eq!(presented(" ").ticket(), None);
+    }
+
     fn bearing(token: &str) -> HeaderMap {
         let mut headers = HeaderMap::new();
         headers.insert(
@@ -127,7 +135,7 @@ mod tests {
 
     #[test]
     fn a_ticket_names_its_device_as_the_player_asking() {
-        let now = time::OffsetDateTime::now_utc().unix_timestamp();
+        let now = now_secs();
         let ticket = presented(&media_ticket::mint("secret", "abc123", now));
 
         let asking = opener("secret", &HeaderMap::new(), &ticket);
