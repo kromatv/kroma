@@ -22,11 +22,12 @@ import { roomEntry, roomParam } from '#mobile/lib/room-routes';
 import { useClient } from '#mobile/lib/session';
 import { OfflineScreen } from '#mobile/player/offline-screen.component';
 import { PlayerBody } from '#mobile/player/player-body.component';
-import { PlayerStatusScreen } from '#mobile/player/player-status-screen.component';
+import { WaitingPlayer } from '#mobile/player/player-frame.component';
+import { PlayerTrouble } from '#mobile/player/player-trouble.component';
 import { PlayerInRoom } from '#mobile/player/room/player-in-room.component';
 import { useRoomWatched } from '#mobile/player/room/use-room-watched.hook';
 import { useUnreachableBeforeStart } from '#mobile/player/unreachable-before-start.hook';
-import { nativePlaybackFailure, playbackFailureCopy } from '#mobile/player/playback-failure';
+import { nativePlaybackFailure, playbackTrouble } from '#mobile/player/playback-failure';
 
 export default function PlayerRoute() {
   const id = routeParam(useLocalSearchParams<{ id?: string }>().id);
@@ -42,13 +43,10 @@ export default function PlayerRoute() {
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const t = useT();
   const router = useRouter();
-  const failure = nativePlaybackFailure(error);
-  const copy = playbackFailureCopy(failure, t);
   return (
     <SafeAreaProvider>
-      <PlayerStatusScreen
-        {...copy}
-        detail={failure.detail}
+      <PlayerTrouble
+        {...playbackTrouble(nativePlaybackFailure(error), t)}
         onBack={() => goBack(router)}
         onRetry={retry}
       />
@@ -59,9 +57,8 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 type Router = ReturnType<typeof useRouter>;
 
 function LoadingTitle() {
-  const t = useT();
   const router = useRouter();
-  return <PlayerStatusScreen loading message={t('common.loading')} onBack={() => goBack(router)} />;
+  return <WaitingPlayer onBack={() => goBack(router)} />;
 }
 
 interface Waiting {
@@ -79,11 +76,9 @@ function waitingScreen(
     return <OfflineScreen onBack={() => goBack(router)} onRetry={() => void item.refetch()} />;
   }
   if (item.isError) {
-    const failure = nativePlaybackFailure(item.error);
     return (
-      <PlayerStatusScreen
-        {...playbackFailureCopy(failure, t)}
-        detail={failure.detail}
+      <PlayerTrouble
+        {...playbackTrouble(nativePlaybackFailure(item.error), t)}
         onBack={() => goBack(router)}
         onRetry={() => item.refetch()}
       />

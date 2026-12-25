@@ -267,14 +267,14 @@ describe('channelLabel', () => {
 
 describe('commitLabel', () => {
   it('flags a commit built from a dirty tree, since the hash no longer describes it', () => {
-    expect(commitLabel('a1b2c3d', false)).toBe('a1b2c3d');
-    expect(commitLabel('a1b2c3d', true)).toBe('a1b2c3d-dirty');
+    expect(commitLabel({ commit: 'a1b2c3d', dirty: false })).toBe('a1b2c3d');
+    expect(commitLabel({ commit: 'a1b2c3d', dirty: true })).toBe('a1b2c3d-dirty');
   });
 
   it('is null without a commit', () => {
-    expect(commitLabel(null, true)).toBeNull();
-    expect(commitLabel(undefined, false)).toBeNull();
-    expect(commitLabel('', false)).toBeNull();
+    expect(commitLabel({ commit: null, dirty: true })).toBeNull();
+    expect(commitLabel({ commit: undefined, dirty: false })).toBeNull();
+    expect(commitLabel({ commit: '', dirty: false })).toBeNull();
   });
 });
 

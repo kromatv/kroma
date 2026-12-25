@@ -2,7 +2,6 @@
   "eslint/complexity": {
     "clients/mobile/src/components/onboarding-screen.component.tsx": 1,
     "clients/mobile/src/lib/session/boot.hook.ts": 1,
-    "clients/mobile/src/player/player-status-screen.component.tsx": 1,
     "clients/mobile/src/player/scrub-bar.component.tsx": 1
   },
   "eslint/max-lines-per-function": {
@@ -36,7 +35,6 @@
     "clients/mobile/src/player/player-chrome.component.tsx": 1,
     "clients/mobile/src/player/player-layout.component.tsx": 1,
     "clients/mobile/src/player/player-panel.component.tsx": 1,
-    "clients/mobile/src/player/player-status-screen.component.tsx": 1,
     "clients/mobile/src/player/portrait-header.component.tsx": 1,
     "clients/mobile/src/player/portrait-playback-strip.component.tsx": 1,
     "clients/mobile/src/player/scrub-bar.component.tsx": 1,

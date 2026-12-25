@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   answerAsset,
   answerPage,
@@ -28,10 +28,6 @@ beforeEach(() => {
     missing.some((file) => url.endsWith(file)) ? page('', 404) : page(`file ${url}`),
   );
   vi.stubGlobal('caches', browser);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('isAppPage', () => {

@@ -10,6 +10,8 @@ const sensor = vi.hoisted(() => ({
   remove: vi.fn(),
   listener: null as ((value: AccelerometerMeasurement) => void) | null,
 }));
+const system = vi.hoisted(() => ({ side: vi.fn<() => string | null>(() => 'any') }));
+vi.mock('../../modules/screen-turn', () => ({ screenSide: system.side }));
 vi.mock('expo-sensors', () => ({
   Accelerometer: {
     isAvailableAsync: sensor.available,
@@ -34,6 +36,7 @@ function sample(x: number, y: number, z = 0, count = 1) {
 beforeEach(() => {
   sensor.available.mockResolvedValue(true);
   sensor.listener = null;
+  system.side.mockReturnValue('any');
 });
 
 describe('physical orientation subscription', () => {
@@ -55,6 +58,21 @@ describe('physical orientation subscription', () => {
     expect(result.current.orientation).toBe('landscape');
     sample(0, -1, 0, 3);
     expect(result.current.orientation).toBe('portrait');
+  });
+
+  it('stays upright on a phone turned with its rotation lock on, and follows it once off', async () => {
+    system.side.mockReturnValue('portrait');
+    const { result } = renderHook(() => usePhysicalOrientation());
+    await waitFor(() => expect(result.current.available).toBe(true));
+    sample(0, -1, 0, 3);
+
+    sample(1, 0, 0, 10);
+    const locked = result.current.orientation;
+    system.side.mockReturnValue('landscape');
+    sample(1, 0, 0, 3);
+
+    expect(locked).toBe('portrait');
+    expect(result.current.orientation).toBe('landscape');
   });
 
   it('cleans up the sensor when playback unmounts', async () => {

@@ -145,7 +145,6 @@ describe('keeping the tools in view', () => {
     const element = host(300, 340);
 
     keepInView(element)();
-    vi.unstubAllGlobals();
 
     expect([watched, disconnected]).toEqual([[element], 1]);
   });

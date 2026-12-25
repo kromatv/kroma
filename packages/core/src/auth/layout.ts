@@ -14,6 +14,10 @@ export interface SignInLayout {
   lead: 'presses' | 'password';
 }
 
+interface PasswordForm {
+  kind: 'password';
+}
+
 /** Arranges `methods` for a shell. One that cannot prompt for a passkey passes
  * `passkey: false`, and the method is left out. */
 export function signInLayout(
@@ -21,21 +25,20 @@ export function signInLayout(
   { passkey = true }: Readonly<{ passkey?: boolean }> = {},
 ): SignInLayout {
   const providers = new Map(signInButtons(methods).map((button) => [button.id as string, button]));
-  const presses: SignInPress[] = [];
-  let password = false;
-  let lead: SignInLayout['lead'] | null = null;
-  for (const method of methods.methods) {
-    const provider = providers.get(method.id);
-    if (method.kind === 'password') {
-      password = true;
-      lead ??= 'password';
-    } else if (method.kind === 'passkey' && passkey) {
-      presses.push({ kind: 'passkey', id: method.id });
-      lead ??= 'presses';
-    } else if (method.kind === 'oidc' && provider) {
-      presses.push({ kind: 'provider', id: method.id, provider });
-      lead ??= 'presses';
+  const ways = methods.methods.flatMap(({ id, kind }): Array<SignInPress | PasswordForm> => {
+    if (kind === 'password') {
+      return [{ kind }];
     }
-  }
-  return { presses, password, lead: lead ?? 'presses' };
+    if (kind === 'passkey') {
+      return passkey ? [{ kind, id }] : [];
+    }
+    const provider = providers.get(id);
+    return provider ? [{ kind: 'provider', id, provider }] : [];
+  });
+  const presses = ways.filter((way) => way.kind !== 'password');
+  return {
+    presses,
+    password: presses.length < ways.length,
+    lead: ways[0]?.kind === 'password' ? 'password' : 'presses',
+  };
 }

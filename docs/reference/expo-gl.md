@@ -9,7 +9,7 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
   <https://docs.expo.dev/versions/latest/sdk/gl-view/>.
 - **SRC**: expo-gl 58.0.4 as installed: `ios/GLView.swift`, `ios/GLContext.swift`,
   `android/src/main/java/expo/modules/gl/GLContext.java`,
-  `common/EXGLNativeContext.cpp` and `common/EXWebGLMethods*.cpp`.
+  `android/src/main/cpp/EXGLJniApi.cpp`, `common/EXGLNativeContext.cpp` and `common/EXWebGLMethods*.cpp`.
 - **APPLE**: OpenGL ES Programming Guide, "Implementing a Multitasking-Aware
   OpenGL ES App",
   <https://developer.apple.com/library/archive/documentation/3DDrawing/Conceptual/OpenGLES_ProgrammingGuide/ImplementingaMultitasking-awareOpenGLESApplication/ImplementingaMultitasking-awareOpenGLESApplication.html>.
@@ -18,6 +18,8 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
 - **R3F**: `@react-three/fiber` 9.8.2, `native/dist/*.esm.js`.
 - **THREE**: three 0.186.1, `build/three.cjs`.
 - **RUN**: run here with the Hermes of React Native 0.88.
+- **EMU**: a release build of the phone app on an Android 15 emulator,
+  2026-12-25.
 - **SIM**: the phone app on an iPhone simulator of iOS 27.2, 2026-12-25.
 
 ## Facts
@@ -46,6 +48,13 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
   most iPhones, and no option asks for fewer. (SRC)
 - iOS ends an app that sends OpenGL ES commands from the background. (APPLE)
 - OpenGL ES is deprecated since iOS 12. Apple points to Metal. (DEP)
+- Expo makes a view by its class. Its rules keep the constructor of an
+  `ExpoView`, and the Android `GLView` is a plain `TextureView`, so a release
+  build strips its constructor and the app closes with "Didn't find a correct
+  constructor". The native half calls `GLContext.flush()` by name, and a release
+  build renames that too. expo-gl has no rules of its own. (SRC, EMU) More on
+  what a release build strips:
+  [android-release-shrinking.md](android-release-shrinking.md).
 - Hermes has no `WebAssembly`. (RUN)
 - React Three Fiber's native entry replaces `URL.createObjectURL` for the whole
   app, claims the touches over its canvas and draws at the full density of the
@@ -71,3 +80,4 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
   plain JavaScript, kept in `src/vendor/`.
 - `clients/expo-build/kromies-metro.ts` gives Metro React Three Fiber's web
   build and the ES modules of three.js, so an app has one of each.
+- `clients/mobile/plugins/with-kept-gl.ts` keeps both in the Android app.

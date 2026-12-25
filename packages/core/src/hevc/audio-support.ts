@@ -16,10 +16,7 @@ export function audioSupport(
   caps: PlaybackCapabilities = capabilities(),
 ): AudioSupport {
   const codec = item.audio?.codec;
-  if (!codec) {
-    return { canPlay: true, messageKey: null };
-  }
-  if (canDecodeAudioCodec(codec, caps)) {
+  if (!codec || canDecodeAudioCodec(codec, caps)) {
     return { canPlay: true, messageKey: null };
   }
   return {
@@ -145,19 +142,12 @@ export function resolveAudioRelativeIndex(tracks: AudioTrack[], want: AudioTrack
     return exact.index;
   }
 
-  let best: AudioTrack | null = null;
-  let bestScore = 0;
-  for (const t of tracks) {
-    const s = scoreMatch(t, want);
-    if (s > bestScore) {
-      bestScore = s;
-      best = t;
-    }
-  }
-  if (best) {
-    return best.index;
-  }
+  const chosen = closestTo(want, tracks) ?? tracks.find((t) => t.default) ?? tracks[0];
+  return chosen?.index ?? 0;
+}
 
-  const def = tracks.find((t) => t.default);
-  return def?.index ?? tracks[0]?.index ?? 0;
+function closestTo(want: AudioTrackId, tracks: AudioTrack[]): AudioTrack | undefined {
+  const scores = tracks.map((t) => scoreMatch(t, want));
+  const best = Math.max(0, ...scores);
+  return best > 0 ? tracks[scores.indexOf(best)] : undefined;
 }

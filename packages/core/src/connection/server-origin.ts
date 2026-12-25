@@ -13,42 +13,27 @@ export async function resolveServerOrigin(
   opts: { fetch?: typeof globalThis.fetch; timeoutMs?: number; port?: number } = {},
 ): Promise<ResolvedOrigin | null> {
   const fetchFn = opts.fetch ?? globalThis.fetch?.bind(globalThis);
-  if (!fetchFn) {
-    return null;
-  }
   const typed = stripTrailingSlash(address.trim());
-  if (!typed) {
+  if (!fetchFn || !typed) {
     return null;
   }
-  const timeoutMs = opts.timeoutMs ?? 2500;
-
-  const candidates = originCandidates(typed, opts.port ?? 4040);
   // Asked at the same time and chosen by rank: the standard port wins even when 4040 answers
   // first.
   const reached = await Promise.all(
-    candidates.map((url) => probeFinalOrigin(fetchFn, url, timeoutMs)),
+    originCandidates(typed, opts.port ?? 4040).map((url) =>
+      probeFinalOrigin(fetchFn, url, opts.timeoutMs ?? 2500),
+    ),
   );
-  const winner = reached.find((origin) => origin !== null);
-  return winner ? { url: winner, secure: winner.toLowerCase().startsWith('https://') } : null;
+  const url = reached.find((origin) => origin !== null);
+  return url ? { url, secure: url.toLowerCase().startsWith('https://') } : null;
 }
-// Best first. A scheme or a port that was typed is never changed.
-function originCandidates(typed: string, defaultPort: number): string[] {
-  const hasScheme = /^https?:\/\//i.test(typed);
-  // A port comes before the first slash.
-  const authority = typed.replace(/^https?:\/\//i, '').split('/')[0] ?? '';
-  const hasPort = /:\d+$/.test(authority);
 
-  if (hasScheme) {
-    // 4040 is where this server really listens.
-    return hasPort ? [typed] : [typed, `${typed}:${defaultPort}`];
-  }
-  if (hasPort) {
-    return [`https://${typed}`, `http://${typed}`];
-  }
-  return [
-    `https://${typed}`,
-    `http://${typed}`,
-    `https://${typed}:${defaultPort}`,
-    `http://${typed}:${defaultPort}`,
-  ];
+// Best first. A scheme or a port that was typed is never changed, and 4040 is where this server
+// really listens.
+function originCandidates(typed: string, defaultPort: number): string[] {
+  const hasPort = /^(?:https?:\/\/)?[^/]*:\d+(?:\/|$)/i.test(typed);
+  const addresses = hasPort ? [typed] : [typed, `${typed}:${defaultPort}`];
+  return /^https?:\/\//i.test(typed)
+    ? addresses
+    : addresses.flatMap((at) => [`https://${at}`, `http://${at}`]);
 }

@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
-import { declared } from '#ui/testing';
+import { declared, windowWidth } from '#ui/testing';
 import { EmptyState, type EmptyStateSize } from './empty-state.component';
 
 const SIZES: readonly EmptyStateSize[] = ['sm', 'md', 'tv'];
@@ -16,6 +16,22 @@ function frameOf(container: HTMLElement): string {
 
 function glyphWidth(container: HTMLElement): string | null {
   return container.querySelector('svg')?.getAttribute('width') ?? null;
+}
+
+function TwoWaysOn() {
+  return (
+    <EmptyState.Root>
+      <EmptyState.Actions>
+        <Text>Downloads</Text>
+        <Text>Try again</Text>
+      </EmptyState.Actions>
+    </EmptyState.Root>
+  );
+}
+
+function directionOfTheWaysOn(): string | undefined {
+  const row = screen.getByText('Downloads').parentElement;
+  return row ? getComputedStyle(row).flexDirection : undefined;
 }
 
 describe('<EmptyState>', () => {
@@ -137,6 +153,29 @@ describe('<EmptyState>', () => {
 
     expect(above).toBeGreaterThan(0);
     expect(below).toBeGreaterThan(above);
+  });
+
+  it.each([
+    ['one over the other on a phone', 390, 'column'],
+    ['on one line past a phone', 844, 'row'],
+  ])('stands two buttons %s', (_where, width, direction) => {
+    windowWidth(width);
+
+    render(<TwoWaysOn />);
+
+    expect(directionOfTheWaysOn()).toBe(direction);
+  });
+
+  it('lets the reader select the cause only where it is asked to', () => {
+    render(
+      <EmptyState.Root>
+        <EmptyState.Detail selectable>HTTP 403</EmptyState.Detail>
+        <EmptyState.Detail>HTTP 502</EmptyState.Detail>
+      </EmptyState.Root>,
+    );
+
+    expect(declared(screen.getByText('HTTP 403'), 'user-select')).toBe('text');
+    expect(declared(screen.getByText('HTTP 502'), 'user-select')).not.toBe('text');
   });
 
   it('refuses a part used outside the Root, rather than rendering something wrong', () => {

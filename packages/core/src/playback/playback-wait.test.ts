@@ -80,6 +80,14 @@ describe('playheadWatch', () => {
     expect(verdicts.every((frozen) => !frozen)).toBe(true);
   });
 
+  it('takes a clock that crept by a hundredth of a second for one that sat still', () => {
+    const watch = playheadWatch();
+    watch.observe(0, true, 0);
+
+    expect(watch.observe(0.01, true, 750)).toBe(true);
+    expect(watch.observe(0.011, true, 1500)).toBe(false);
+  });
+
   it('starts the count over from the moment a paused film plays again', () => {
     const watch = playheadWatch();
     watch.observe(5.5, true, 0);

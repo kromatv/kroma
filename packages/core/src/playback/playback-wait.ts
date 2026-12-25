@@ -32,16 +32,15 @@ export function waitReason(s: WaitSample): WaitReason | null {
   if (s.ended) {
     return null;
   }
-  if (s.attaching || s.seeking) {
+  if (awaitsItsFrame(s)) {
     return 'loading';
   }
-  if (s.readyState < HAVE_CURRENT_DATA) {
-    return s.intent || s.networkState === NETWORK_LOADING ? 'loading' : null;
-  }
-  if (s.intent && (s.readyState < HAVE_FUTURE_DATA || s.frozen)) {
-    return 'buffering';
-  }
-  return null;
+  return s.intent && (s.readyState < HAVE_FUTURE_DATA || s.frozen) ? 'buffering' : null;
+}
+
+function awaitsItsFrame(s: WaitSample): boolean {
+  const comes = s.intent || s.networkState === NETWORK_LOADING;
+  return s.attaching || s.seeking || (comes && s.readyState < HAVE_CURRENT_DATA);
 }
 
 /** Watches the clock of an element that should be playing. */
@@ -57,22 +56,18 @@ export interface PlayheadWatch {
  * count over.
  */
 export function playheadWatch(): PlayheadWatch {
-  let counting = false;
-  let mark = 0;
-  let since = 0;
+  let still: { at: number; since: number } | null = null;
   return {
     observe(currentTime, playing, nowMs) {
       if (!playing) {
-        counting = false;
+        still = null;
         return false;
       }
-      if (!counting || Math.abs(currentTime - mark) > MOVED_SEC) {
-        counting = true;
-        mark = currentTime;
-        since = nowMs;
+      if (!still || Math.abs(currentTime - still.at) > MOVED_SEC) {
+        still = { at: currentTime, since: nowMs };
         return false;
       }
-      return nowMs - since >= FROZEN_MS;
+      return nowMs - still.since >= FROZEN_MS;
     },
   };
 }

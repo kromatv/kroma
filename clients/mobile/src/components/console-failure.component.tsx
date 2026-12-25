@@ -1,5 +1,5 @@
-import { Button, EmptyState } from '@kromatv/ui/kit';
 import { Component, type ReactNode } from 'react';
+import { Trouble } from '#mobile/components/trouble.component';
 import { useT } from '#mobile/lib/i18n';
 
 interface Thrown {
@@ -21,14 +21,13 @@ function causeOf(error: unknown): string {
 function Failure({ error, retry }: Readonly<Thrown & { retry: () => void }>) {
   const t = useT();
   return (
-    <EmptyState.Root icon="alert-triangle">
-      <EmptyState.Title>{t('crash.title')}</EmptyState.Title>
-      <EmptyState.Hint>{t('crash.body')}</EmptyState.Hint>
-      <EmptyState.Detail>{causeOf(error)}</EmptyState.Detail>
-      <EmptyState.Actions>
-        <Button variant="glass" icon="refresh" label={t('error.retry')} onPress={retry} />
-      </EmptyState.Actions>
-    </EmptyState.Root>
+    <Trouble
+      kromie="broken"
+      title={t('crash.title')}
+      hint={t('crash.body')}
+      detail={causeOf(error)}
+      onRetry={retry}
+    />
   );
 }
 
