@@ -5,7 +5,7 @@ import { declared } from '@kromatv/ui/testing';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { VpnBandwidthSection } from './bandwidth-panel.component';
-import { mount, open, options, pick, press, select } from './stage.fixture';
+import { mount, open, options, pick, press, select, settle } from './stage.fixture';
 import { bandwidthView, kilobytes } from './vpn.fixture';
 
 const DAY = 'GET /vpn/bandwidth?range=24h';
@@ -62,6 +62,18 @@ describe('the tunnel bandwidth section', () => {
     await section({ [DAY]: MOVED });
 
     expect(screen.getByText('vpnBandwidth.sealed')).toBeTruthy();
+    expect(screen.getByText(tunnelled(1))).toBeTruthy();
+  });
+
+  it('keeps the chart when a later reading fails', async () => {
+    const answers: Record<string, unknown> = { [DAY]: MOVED };
+    const host = await section(answers);
+    answers[DAY] = new Error('down');
+
+    window.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+
+    expect(host.requests).toHaveLength(2);
     expect(screen.getByText(tunnelled(1))).toBeTruthy();
   });
 

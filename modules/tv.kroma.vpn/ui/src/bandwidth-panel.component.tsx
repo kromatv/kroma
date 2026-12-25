@@ -69,7 +69,7 @@ function Traffic({
   if (loading) {
     return <ModuleLoading panels={1} />;
   }
-  if (failed) {
+  if (failed && !data) {
     return <ModuleFailed retry={reload} />;
   }
   if (!data?.series.sealedDown.length) {
