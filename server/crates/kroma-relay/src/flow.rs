@@ -1,12 +1,13 @@
 use std::ffi::c_int;
 use std::io;
-use std::os::fd::AsRawFd;
 use std::time::Duration;
 
 use tokio::net::TcpStream;
 use tokio::time::timeout;
 
+use crate::option::{set, WAKES_AT};
 use crate::pipe::{Pipe, Taken};
+use crate::reserve::Reserve;
 
 const A_LITTLE: usize = 4 * 1024;
 const A_STREAM: usize = 16 * 1024;
@@ -20,6 +21,7 @@ pub(crate) struct Flow<'a> {
     from: &'a TcpStream,
     streamed: usize,
     gathers: bool,
+    reserve: Option<Reserve<'a>>,
 }
 
 enum Woken {
@@ -33,7 +35,16 @@ impl<'a> Flow<'a> {
             from,
             streamed: 0,
             gathers: false,
+            reserve: None,
         }
+    }
+
+    /// The same flow, with this side kept from running far ahead of the other.
+    pub(crate) fn held_back(self) -> io::Result<Self> {
+        Ok(Self {
+            reserve: Some(Reserve::of(self.from)?),
+            ..self
+        })
     }
 
     /// A pipe with what came next, or `None` once this side sends no more.
@@ -56,6 +67,9 @@ impl<'a> Flow<'a> {
             Woken::ByTheClock => pipe.fill_unannounced(self.from),
         }?;
         self.pace(&woken, pipe.holding())?;
+        if let Some(reserve) = &mut self.reserve {
+            reserve.gave(pipe.holding())?;
+        }
         Ok((taken, pipe))
     }
 
@@ -76,33 +90,14 @@ impl<'a> Flow<'a> {
             Woken::ByTheClock if bytes < A_LITTLE => {
                 self.streamed = 0;
                 self.gathers = false;
-                wake_at(self.from, 1)
+                set(self.from, WAKES_AT, 1)
             }
             Woken::ByBytes if !self.gathers && self.streamed >= A_STREAM => {
                 self.gathers = true;
-                wake_at(self.from, A_LOT)
+                set(self.from, WAKES_AT, A_LOT)
             }
             _ => Ok(()),
         }
-    }
-}
-
-fn wake_at(stream: &TcpStream, bytes: c_int) -> io::Result<()> {
-    // SAFETY: the socket belongs to `stream` and the value to this function,
-    // both outlive the call, and the length is the value's own.
-    let set = unsafe {
-        libc::setsockopt(
-            stream.as_raw_fd(),
-            libc::SOL_SOCKET,
-            libc::SO_RCVLOWAT,
-            (&raw const bytes).cast(),
-            size_of::<c_int>() as libc::socklen_t,
-        )
-    };
-    if set == 0 {
-        Ok(())
-    } else {
-        Err(io::Error::last_os_error())
     }
 }
 

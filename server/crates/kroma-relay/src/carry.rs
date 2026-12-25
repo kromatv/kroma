@@ -20,14 +20,14 @@ pub(crate) async fn carry(
 ) -> io::Result<()> {
     let said = async {
         timeout(grace, visitor.peek(&mut [0])).await.map_err(late)??;
-        one_way(visitor, server, licence).await
+        one_way(Flow::of(visitor), server, licence).await
     };
-    tokio::try_join!(one_way(server, visitor, licence), said)?;
+    let film = Flow::of(server).held_back()?;
+    tokio::try_join!(one_way(film, visitor, licence), said)?;
     Ok(())
 }
 
-async fn one_way(from: &TcpStream, to: &TcpStream, licence: &Licence) -> io::Result<()> {
-    let mut flow = Flow::of(from);
+async fn one_way(mut flow: Flow<'_>, to: &TcpStream, licence: &Licence) -> io::Result<()> {
     loop {
         licence.turn().await;
         let Some(mut pipe) = flow.next().await? else {
@@ -99,5 +99,18 @@ mod tests {
                 () = quiet_after_one_word => {}
             }
         }
+    }
+
+    #[tokio::test]
+    async fn only_the_server_is_kept_from_running_ahead() {
+        let room = |stream: &TcpStream| SockRef::from(stream).recv_buffer_size().unwrap();
+        let (_caller, visitor) = two_ends().await;
+        let (_answerer, server) = two_ends().await;
+        let before = (room(&visitor), room(&server));
+
+        let _ = carry((&visitor, GRACE), &server, &Licence::default()).await;
+
+        assert_eq!(room(&visitor), before.0);
+        assert_ne!(room(&server), before.1);
     }
 }
