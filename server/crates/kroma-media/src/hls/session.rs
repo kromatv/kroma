@@ -27,6 +27,7 @@ use super::live::Plan;
 use super::listing::{listed, Detail};
 use super::naming::{content_type, is_safe_name, seg_span, session_dir};
 use super::part::Part;
+use super::rest::Rest;
 use super::start::{entry_before, Start};
 use super::window::Window;
 use super::{StreamMode, VideoMode};
@@ -35,7 +36,9 @@ use crate::ffmpeg_gate;
 pub(super) struct Session {
     pub(super) dir: PathBuf,
     pub(super) child: Mutex<Child>,
+    pub(super) opened_at: Instant,
     pub(super) last_access: Mutex<Instant>,
+    pub(super) rest: Rest,
     pub(super) window: Window,
     // How this session was started, so the admin can be told what the box is
     // spending its cycles on without re-deriving it from the key.
@@ -51,11 +54,6 @@ pub(super) struct Session {
 }
 
 impl Session {
-    async fn touch(&self) {
-        *self.last_access.lock().await = Instant::now();
-        self.keep();
-    }
-
     pub(super) async fn finished(&self) -> bool {
         matches!(self.child.lock().await.try_wait(), Ok(Some(_)))
     }
@@ -185,11 +183,14 @@ impl Sessions {
         let dir = self.root.join(session_dir(key));
         let child = launch(key, &remux, &dir).await?;
         info!(session = %key, audio, mode = ?mode, anchor = start_secs, start = entry.start, accel = pipeline.accel.label(), effort = pipeline.effort.label(), "started HLS remux");
+        let opened_at = Instant::now();
         let session = Arc::new(Session {
             plan: Plan::new(key, audio, mode, pipeline, source, child.id(), start_secs),
             dir,
             child: Mutex::new(child),
-            last_access: Mutex::new(Instant::now()),
+            opened_at,
+            last_access: Mutex::new(opened_at),
+            rest: Rest::default(),
             window: Window::new(),
             start: Start::for_anchor(start_secs, entry.start),
             carried: Carried::default(),

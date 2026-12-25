@@ -32,6 +32,7 @@ mod part;
 mod produced;
 pub(crate) mod progress;
 mod reclaim;
+mod rest;
 mod restate;
 mod retime;
 mod samples;
@@ -116,6 +117,13 @@ impl HlsEngine {
 
     pub fn spawn_reaper(&self) {
         self.sessions.spawn_reaper();
+        self.sessions.keep_resting_unread();
+    }
+
+    /// Pauses the remuxes of `item_id`, for when its last viewer has left. They
+    /// go on from where they are the moment something more is asked of them.
+    pub async fn rest(&self, item_id: &str) {
+        self.sessions.rest_item(item_id).await;
     }
 
     pub fn cache_bytes(&self) -> u64 {
@@ -158,18 +166,18 @@ impl HlsEngine {
     }
 
     /// [`Self::beginning`] for a player nobody has pressed Play in yet. Refused
-    /// where it costs more than reading the file or half the sessions are taken,
-    /// and what it starts is given up first when nothing more is asked of it.
+    /// where it costs more than reading the file or half the sessions are being
+    /// played, and what it starts is paused until something more is asked of it.
     pub async fn ahead(&self, asked: Asked<'_>) -> Result<Beginning, Refusal> {
         let key = asked.key();
         let is_open = self.sessions.serving_session(&key).await.is_some();
         let is_cheap = asked.mode.video == VideoMode::Copy;
-        if !is_open && !(is_cheap && self.sessions.has_spare_room().await) {
+        if !is_open && !(is_cheap && self.sessions.has_room_ahead().await) {
             return Err(Refusal::Busy);
         }
         let beginning = self.beginning(asked).await?;
         if !is_open {
-            self.sessions.give_up_first(&key).await;
+            self.sessions.rest_until_played(&key).await;
         }
         Ok(beginning)
     }

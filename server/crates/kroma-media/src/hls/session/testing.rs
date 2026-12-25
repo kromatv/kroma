@@ -77,7 +77,9 @@ pub(in crate::hls) fn fake_session(
     Arc::new(Session {
         dir,
         child: Mutex::new(child),
+        opened_at: last,
         last_access: Mutex::new(last),
+        rest: Default::default(),
         window: Window::new(),
         plan,
         start: crate::hls::start::Start::settled(0.0),

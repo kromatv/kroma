@@ -1,5 +1,5 @@
-//! Scratch directories, media fixtures, source scans and nested cargo runs
-//! for test harnesses.
+//! Scratch directories, media fixtures, source scans, nested cargo runs and
+//! what a program is doing, for test harnesses.
 //!
 //! A hand-built `env::temp_dir().join(pid)` is a path, not a resource: nothing
 //! removes it when the test ends, panics, or is killed. A [`TempDir`] goes when
@@ -7,12 +7,14 @@
 
 mod cargo;
 mod media;
+mod process;
 mod sources;
 #[cfg(feature = "tls")]
 mod tls;
 
 pub use cargo::cargo;
-pub use media::clip;
+pub use media::{clip, film};
+pub use process::is_paused;
 pub use sources::{findings, rust_sources, Finding};
 pub use tempfile::TempDir;
 #[cfg(feature = "tls")]

@@ -262,37 +262,37 @@ fn decoded(dir: &Path, name: &str, film: &[u8]) -> String {
     String::from_utf8(output.stdout).expect("a text list")
 }
 
-async fn outlives_a_minute_unread(engine: &HlsEngine) -> bool {
-    let sessions = engine.sessions.inner.lock().await;
-    let session = sessions.values().next().expect("a session");
-    let in_a_minute = std::time::Instant::now() + Duration::from_secs(60);
-    !session.idle_past_its_limit(in_a_minute).await
+async fn rests(engine: &HlsEngine) -> bool {
+    let live = engine.live().await;
+    kroma_testing::is_paused(live[0].pid.expect("a running program"))
 }
 
 #[tokio::test]
-async fn a_film_read_ahead_of_play_is_given_up_first_until_it_is_played() {
+async fn a_film_read_ahead_of_play_rests_until_it_is_played() {
     let dir = kroma_testing::temp_dir("hls-ahead");
-    let input = kroma_testing::clip(dir.path());
+    let input = kroma_testing::film(dir.path());
     let engine = engine(dir.path());
 
     let ahead = engine.ahead(asked(&input, 0)).await.expect("a beginning");
 
-    assert!(!outlives_a_minute_unread(&engine).await);
+    assert!(rests(&engine).await);
     let played = engine.beginning(asked(&input, 0)).await.expect("a beginning");
     assert_eq!(ahead.files[1].bytes, played.files[1].bytes);
-    assert!(outlives_a_minute_unread(&engine).await);
+    assert!(!rests(&engine).await);
 }
 
 #[tokio::test]
-async fn a_film_being_played_is_not_given_up_for_being_read_ahead_as_well() {
+async fn a_film_being_played_goes_on_when_it_is_read_ahead_as_well() {
     let dir = kroma_testing::temp_dir("hls-ahead-played");
-    let input = kroma_testing::clip(dir.path());
+    let input = kroma_testing::film(dir.path());
     let engine = engine(dir.path());
     remux(&engine, &input).await;
 
     engine.ahead(asked(&input, 0)).await.expect("a beginning");
 
-    assert!(outlives_a_minute_unread(&engine).await);
+    assert!(!rests(&engine).await);
+    engine.rest("it1").await;
+    assert!(rests(&engine).await);
 }
 
 #[tokio::test]

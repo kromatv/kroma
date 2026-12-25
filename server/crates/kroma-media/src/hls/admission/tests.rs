@@ -41,6 +41,43 @@ async fn retires_then_admits(s: &Sessions, key: &str, opener: &str) -> bool {
     s.admits_transcode(&mut map).await
 }
 
+const FILMS: [&str; 2] = ["itA:copy:0:a0", "itB:copy:0:a0"];
+
+async fn two_films_last_read(ago: [Duration; 2]) -> (Sessions, kroma_testing::TempDir) {
+    let films = [(FILMS[0], ago[0]), (FILMS[1], ago[1])];
+    registry("ahead", 4, &films).await
+}
+
+#[tokio::test]
+async fn half_the_sessions_stay_free_for_whoever_presses_play() {
+    let (s, _dir) = two_films_last_read([LIVE, LIVE]).await;
+
+    assert!(!s.has_room_ahead().await);
+
+    assert_eq!(keys(&s).await, FILMS);
+}
+
+#[tokio::test]
+async fn a_film_that_was_left_takes_no_room_from_the_beginning_of_the_next() {
+    let (s, _dir) = two_films_last_read([BUDGET_GRACE, LIVE]).await;
+
+    assert!(s.has_room_ahead().await);
+
+    assert_eq!(keys(&s).await, FILMS);
+}
+
+#[tokio::test]
+async fn the_oldest_beginning_nobody_played_gives_its_place_to_the_next() {
+    let (s, _dir) = two_films_last_read([LIVE, LIVE * 2]).await;
+    for key in FILMS {
+        s.rest_until_played(key).await;
+    }
+
+    assert!(s.has_room_ahead().await);
+
+    assert_eq!(keys(&s).await, [FILMS[0]]);
+}
+
 #[tokio::test]
 async fn one_viewer_seeking_twice_is_admitted_each_time_and_leaves_one_decode() {
     let (s, _dir) = registry_allowing("admit-seeking", 1, &[]).await;

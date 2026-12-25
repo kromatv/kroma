@@ -120,13 +120,18 @@ impl Sessions {
                     session.dir.clone(),
                     !session.finished().await,
                     session.start.secs(),
+                    session.rest.share_at_work(session.opened_at),
                 ));
             }
         }
         let mut out: Vec<Transcode> = tokio::task::spawn_blocking(move || {
             plans
                 .into_iter()
-                .map(|(plan, dir, running, start)| report(&plan, &dir, running, start))
+                .map(|(plan, dir, running, start, at_work)| {
+                    let mut told = report(&plan, &dir, running, start);
+                    told.speed /= at_work;
+                    told
+                })
                 .collect()
         })
         .await
