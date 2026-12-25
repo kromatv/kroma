@@ -57,10 +57,12 @@ function readTrack({ index, url }: SubView, take: (step: Step) => void): () => v
   };
 }
 
-function useSubtitleTracks({ client, item, offline }: SubtitledTitle): {
+interface Listed {
   tracks: SubView[];
   complete: boolean;
-} {
+}
+
+function useSubtitleTracks({ client, item, offline }: SubtitledTitle): Listed {
   const [generated, setGenerated] = useState<DownloadedSub[] | null>(null);
   useEffect(() => {
     if (offline) {
@@ -91,6 +93,9 @@ interface OpensOn {
 const isGenerated = (chosen: OpensOn['chosen']): boolean =>
   chosen !== undefined && chosen !== LANG_OFF && chosen.generated;
 
+const mayOpen = ({ tracks, complete }: Listed, chosen: OpensOn['chosen']): boolean =>
+  tracks.length > 0 && (complete || !isGenerated(chosen));
+
 /** The subtitles of a title and the one on screen. A title opens on the one
  * `openingSubtitle` finds, once the server listed the generated ones if the
  * viewer picked one of those; `pick` decides from then on. A track that cannot
@@ -100,11 +105,11 @@ export function useSubtitles({
   preferredLanguage,
   ...title
 }: SubtitledTitle & OpensOn): Subtitles {
-  const { tracks, complete } = useSubtitleTracks(title);
+  const listed = useSubtitleTracks(title);
+  const { tracks } = listed;
   const [selection, setSelection] = useState(UNOPENED);
   const { item } = title;
-  const opens = tracks.length > 0 && (complete || !isGenerated(chosen));
-  if (selection.title !== item.id && opens) {
+  if (selection.title !== item.id && mayOpen(listed, chosen)) {
     const active = openingSubtitle(tracks, { item, chosen, language: preferredLanguage });
     setSelection({ ...UNOPENED, title: item.id, active });
   }
