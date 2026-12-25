@@ -1,8 +1,3 @@
-// What the JS heap is holding, native (iOS / tvOS / Android / Android TV).
-//
-// One API, two files, like the rest of lib/: the HUD asks and renders whatever
-// it gets. See perf-memory.web.ts for the half that has a number to give.
-
 export interface MemoryReading {
   /** JS heap in use, MB. */
   usedMb: number;

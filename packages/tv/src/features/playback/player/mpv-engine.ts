@@ -1,15 +1,5 @@
-// Native mpv backend for the @kromatv/desktop shell (Steam Deck the primary
-// target), in one of two source modes (same shape as the Tizen AVPlay
-// backend): `direct` opens the original file and lets mpv demux/decode it via
-// VA-API, with native absolute seeks and in-place (`aid`) track switches;
-// `master` is the server's HLS remux for the rare file mpv can't demux,
-// anchored at `baseSec` so a resume/far seek over a network mount starts fast
-// (a far seek or language switch re-anchors, since the master carries only
-// one audio track).
-//
-// mpv renders to a native plane the shell cuts into the page, the same "plane
-// behind the page" model AVPlay uses on Tizen, so this backend shows no in-page
-// media element (surface: 'mpv').
+// `direct` lets mpv open the file; `master` is the remux for one it cannot. It draws on a plane
+// the shell cuts into the page.
 
 import {
   AT_FILM_START_SEC,
@@ -42,9 +32,7 @@ export class MpvEngine extends BaseTvEngine {
   readonly kind = 'mpv';
   private readonly shell: MpvShell;
   private cacheSec = 0;
-  // mpv's own track ids for the audio streams, in file order; the array index
-  // is the audio-relative rendition. Ids aren't always a simple 1,2,3… since
-  // embedded fonts/attachments/cover art take ids too.
+  // mpv's own track ids, in file order: not always 1, 2, 3, as fonts and cover art take ids too.
   private audioIds: number[] = [];
   private pendingSeek: number | null = null;
   private readonly properties = new Map<string, (data: unknown) => void>([
@@ -86,7 +74,6 @@ export class MpvEngine extends BaseTvEngine {
     return decodableVideoCodecs(MPV_CAPS);
   }
 
-  // Kept out of the constructor so it holds no async work; called once right after.
   start(): void {
     void this.shell.listen({
       property: (name, data) => this.properties.get(name)?.(data),
@@ -98,7 +85,7 @@ export class MpvEngine extends BaseTvEngine {
     this.open();
   }
 
-  // Fails without the direct->master retry: the mpv process itself is unusable.
+  // No retry on the master: the mpv process itself is unusable.
   private fatal(): void {
     this.fellBack = true;
     this.listeners.onError();
@@ -131,7 +118,7 @@ export class MpvEngine extends BaseTvEngine {
       return;
     }
     this.audioIds = data.filter(isAudioTrack).map((t) => t.id);
-    // Re-assert the wanted track now that the real ids are known (idempotent).
+    // Again, now that the real ids are known.
     if (this.audioIds.length) {
       this.selectAudio(this.rendition);
     }
@@ -144,8 +131,7 @@ export class MpvEngine extends BaseTvEngine {
     } else {
       this.elSec = 0;
     }
-    // Unconditional: the mpv process outlives engines, so a leftover `af`
-    // from the previous item must be cleared, not inherited.
+    // Always: the mpv process outlives engines and would keep the last title's filter.
     this.applyFilter();
     this.sourceReady();
   }
@@ -177,8 +163,7 @@ export class MpvEngine extends BaseTvEngine {
     this.open();
   }
 
-  // Maps the audio-relative rendition to mpv's own track id via the observed
-  // track-list, falling back to R+1 (mpv's usual numbering) until it arrives.
+  // Falls back to R + 1, mpv's usual numbering, until the track list arrives.
   private selectAudio(rendition: number): void {
     const id = this.audioIds[rendition];
     this.shell.set('aid', id ?? rendition + 1);
@@ -229,8 +214,7 @@ export class MpvEngine extends BaseTvEngine {
       return;
     }
     this.rendition = rendition;
-    // Direct: in-place native track switch. Master: the stream carries only
-    // one audio track, so reopen it at the current position.
+    // The master carries one audio track, so it is opened again.
     if (this.mode === 'direct') {
       this.selectAudio(rendition);
       return;
@@ -238,7 +222,6 @@ export class MpvEngine extends BaseTvEngine {
     this.reanchor(this.position());
   }
 
-  // mpv rebuilds its `af` graph live, so playback never stops.
   setAudioFilter(mode: AudioFilterMode): void {
     if (mode === this.filter) {
       return;

@@ -1,15 +1,4 @@
-// Device persistence for the native TV client: React Native has no
-// `localStorage`, so this supplies the store @kromatv/client's session store
-// asks for.
-//
-// Backed by ONE JSON file, mirrored in memory: `loadSession()` is synchronous
-// (it seeds React state during first render) but file reads are async, so the
-// file is read once at boot and served from memory after.
-//
-// On a real Apple TV the documents directory can silently stay empty where the
-// simulator fills it (tvOS is stricter about app storage than iOS), so the
-// store probes by writing and checking the bytes landed, falling back to the
-// purgeable caches directory if they did not.
+// `loadSession()` is synchronous, so one JSON file is read at boot and served from memory.
 
 import type { SessionStorage } from '@kromatv/client';
 import { Directory, File, Paths } from 'expo-file-system';
@@ -29,8 +18,7 @@ function handleIn(base: Directory): File {
   return new File(dir, FILE_NAME);
 }
 
-// Resolved by writing rather than asking: `exists` can report success on tvOS
-// even where the bytes never land.
+// By writing: on an Apple TV `exists` says yes where the bytes never land.
 function pickLocation(): File | null {
   for (const location of LOCATIONS) {
     try {
@@ -84,8 +72,7 @@ class DeviceStore implements SessionStorage {
     try {
       this.target.writeSync(JSON.stringify(this.data));
     } catch (cause) {
-      // Must not throw (costs only the next launch) and must not be silent
-      // (release builds strip console; the disk file is the only signal left).
+      // Costs the next launch only, so it must not throw.
       console.warn('[kroma] session store write failed:', cause);
     }
   }

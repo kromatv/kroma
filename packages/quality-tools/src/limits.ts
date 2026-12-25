@@ -23,11 +23,7 @@ export const LIMITS: Record<Measure, number> = {
   nesting: 3,
 };
 
-/**
- * What this gate judges per language. The lint already fails a TypeScript
- * function on its sizes, so the gate adds CRAP there and holds every limit
- * for Rust, which has no such lint.
- */
+/** The lint already holds TypeScript to its sizes; Rust has no such lint. */
 const JUDGED: Record<Language, readonly Measure[]> = {
   typescript: ['crap'],
   rust: ['crap', 'complexity', 'lines', 'parameters', 'nesting'],
@@ -38,11 +34,8 @@ const over = (measure: Measure, value: number, limit: number) =>
 
 type Sized = Exclude<Measure, 'crap'>;
 
-/**
- * A function's value on a size. Complexity leaves out Rust's `?`: crapper
- * counts each as a decision, and a function that only hands errors up is
- * straight-line code.
- */
+/** Without Rust's `?`: crapper counts each as a decision, and handing errors up is straight-line
+ * code. */
 function sizeOf(measure: Sized, score: FunctionScore): number {
   const value = score[measure] ?? 0;
   return measure === 'complexity' ? value - (score.tries ?? 0) : value;

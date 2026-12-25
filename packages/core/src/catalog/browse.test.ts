@@ -253,9 +253,6 @@ describe('collectGenres', () => {
     expect(collectGenres(items)).toEqual([{ slug: 'family', name: 'Family', count: 2 }]);
   });
 
-  // A genre with neither a row nor a foldable name is dropped, so anything
-  // pairing the surviving slugs with the raw `genres` array by POSITION reads
-  // its neighbour's name from there on.
   it('names each genre from its own spelling, not the one at its old index', () => {
     const blank = collectGenres([title({ title: 'a', genres: ['  ', 'Horror'] })]);
     expect(blank).toEqual([{ slug: 'horror', name: 'Horror', count: 1 }]);

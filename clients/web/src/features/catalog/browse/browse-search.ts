@@ -1,7 +1,3 @@
-// The `?sort=&genre=&audio=&subtitles=` query string shared by the Films and
-// Series browse pages (both render the same <BrowseBar> over a different
-// catalogue view).
-
 import { SORT_MODES, type SortMode } from '@kromatv/core';
 import { z } from 'zod';
 

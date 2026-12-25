@@ -18,10 +18,6 @@ export const certificateCommand = defineCommand({
 
 const day = (date: Date) => date.toISOString().slice(0, 10);
 
-/**
- * Reads the DUID off the set, signs the owner in to Samsung, and has Samsung
- * issue the author and the distributor certificate that set takes.
- */
 async function certificate(host: string): Promise<number> {
   const duid = await duidAt(host);
   if (!duid) {

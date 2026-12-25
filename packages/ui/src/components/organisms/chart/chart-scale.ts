@@ -1,7 +1,3 @@
-// The geometry behind <Chart>: pure maths, no React and no SVG, so the scales
-// are unit-tested rather than eyeballed. Every function here is total - empty,
-// single-point and flat data all produce a drawable box rather than a NaN.
-
 /** One sample. A series reads its own field off it; anything not a finite
  *  number is a gap. */
 export type ChartPoint = Record<string, number | string | null | undefined>;
@@ -35,7 +31,6 @@ export interface ChartBand {
   width: number;
 }
 
-/** The share of a band one bar occupies; the rest is the gap between them. */
 const BAR_FILL = 0.62;
 
 function clamp01(value: number): number {
@@ -88,9 +83,6 @@ export function domainOf(
   return stated(spread, options);
 }
 
-// A domain with no width cannot be divided by. Nothing finite seen at all reads
-// as 0..1; a flat run opens around the value it rests at, or up from the floor
-// where the floor is part of the reading.
 function widened(at: ChartDomain, baseline: boolean): ChartDomain {
   if (!Number.isFinite(at.min) || !Number.isFinite(at.max)) {
     return { min: 0, max: 1 };
@@ -105,8 +97,6 @@ function widened(at: ChartDomain, baseline: boolean): ChartDomain {
   return { min: at.min - 1, max: at.max + 1 };
 }
 
-// What the caller asked for wins over what the data says, and the result is
-// still a range rather than a point.
 function stated(at: ChartDomain, options: Readonly<DomainOptions>): ChartDomain {
   const min = options.min !== undefined && Number.isFinite(options.min) ? options.min : at.min;
   const max = options.max !== undefined && Number.isFinite(options.max) ? options.max : at.max;

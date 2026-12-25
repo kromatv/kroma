@@ -1,7 +1,3 @@
-// The amber lens covering the stretch of letters on screen, and the bubble a
-// scrubbing finger drags with it. Both belong to the Root: the lens is one box
-// crossing several rows, so no row can draw it.
-
 import { Box } from '#ui/components/atoms/box';
 import { Frost, FrostLens, useWearsGlass } from '#ui/components/atoms/frost';
 import { Text } from '#ui/components/atoms/text';

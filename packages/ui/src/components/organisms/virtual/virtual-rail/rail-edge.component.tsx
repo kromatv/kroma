@@ -1,9 +1,7 @@
 import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 
-// The ends of the rail: the fade signalling more content, plus the pointer's
-// paging control. A CSS mask over the row would fade to whatever is behind it,
-// but a masked ancestor forms a BACKDROP ROOT and every <Frost> beneath it goes
-// blind (see lib/css.web.ts); React Native has no `maskImage` at all.
+// A fade, not a mask: a masked ancestor forms a backdrop root and every <Frost> beneath it goes
+// blind, and React Native has no `maskImage`.
 
 import { Pressable, type ViewStyle } from 'react-native';
 import { Icon } from '#ui/components/atoms/icon';
@@ -22,9 +20,6 @@ const EDGE_MIN = 88;
 const EDGE_MAX = 300;
 const EDGE_INSET = 8;
 
-/** Fade length scales with row width, clamped to EDGE_MIN..EDGE_MAX so it reads
- *  correctly at both TV and narrow (e.g. workbench) widths. */
-
 const widthOf = (width: number, scope: StyleScope) =>
   sharedStyle(`rail-edge:width:${width}`, { width }, scope);
 export function edgeWidth(row: number): number {
@@ -34,8 +29,7 @@ export function edgeWidth(row: number): number {
   return Math.round(Math.min(EDGE_MAX, Math.max(EDGE_MIN, row * EDGE_SHARE)));
 }
 
-// Smootherstep curve, sampled as stops: a gradient only interpolates linearly
-// between them, so the curve has to be drawn rather than described.
+// A gradient is linear between its stops, so the smootherstep curve is sampled.
 const FADE_CURVE = [
   [0, 0],
   [0.12, 0.01],
@@ -55,9 +49,6 @@ function scrim(fromLeft: boolean, fade: number): string {
   return `linear-gradient(to ${fromLeft ? 'right' : 'left'}, ${SHADE.full} 0px, ${stops.join(', ')})`;
 }
 
-// `RailEdge` isn't memoised and mounts twice, so recomputing on every D-pad
-// scroll would remap the curve needlessly.
-
 function scrimStyle(fromLeft: boolean, fade: number, scope: StyleScope): ViewStyle {
   return sharedStyle(`rail-edge:scrim:${fromLeft}:${fade}`, gradient(scrim(fromLeft, fade)), scope);
 }
@@ -70,8 +61,8 @@ function EdgeArrow({
   const t = useTDefault();
   return (
     <Pressable
-      // tabIndex, not `focusable`: react-native-web's <Pressable> reads only
-      // the former, so `focusable={false}` leaves it in the browser tab order.
+      // react-native-web's <Pressable> reads `tabIndex` only: `focusable={false}` leaves it in the
+      // tab order.
       tabIndex={-1}
       accessibilityRole="button"
       accessibilityLabel={start ? t('common.showPrevious') : t('common.showNext')}
@@ -129,13 +120,10 @@ export function RailEdge({
 const s = styles({
   shown: { opacity: 1 },
   hidden: { opacity: 0 },
-  // Sized to the row's own height, not the clip's, so the scrim doesn't bleed
-  // into the title above the rail.
+  // The row's height, not the clip's, or the scrim bleeds into the title above.
   edge: { absolute: true, top: 0, bottom: 0, justify: 'center', z: 2 },
   passThrough: { pointerEvents: 'box-none' },
   inert: { pointerEvents: 'none' },
-  // Pulled out by FOCUS_BLEED and padded back in, so the strip covers the clip
-  // edge while the button stays on the row.
   edgeStart: { start: -FOCUS_BLEED, align: 'flex-start', ps: FOCUS_BLEED + EDGE_INSET },
   edgeEnd: { end: -FOCUS_BLEED, align: 'flex-end', pe: FOCUS_BLEED + EDGE_INSET },
   arrow: {

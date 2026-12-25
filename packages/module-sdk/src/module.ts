@@ -1,5 +1,4 @@
-// The frontend module contract: a `@kromatv/module-<id>` package exports one
-// `KromaModule`, whose `id` must match its backend crate's module id.
+// `id` must match the module's id on the server.
 
 import type { RequestId } from '@kromatv/client/requests';
 import type { ComponentType } from 'react';
@@ -21,7 +20,7 @@ export interface ModuleComponentProps {
 /** A route registered under the host's module mount point. */
 export interface RouteDef {
   path: string;
-  // Wrap in `React.lazy` so each module is its own chunk.
+  // Wrap it in `React.lazy`, so the module is a chunk of its own.
   component: ComponentType<ModuleComponentProps>;
 }
 
@@ -116,21 +115,18 @@ export type SlotsFilling<Declared extends PropertyKey> = {
 export interface KromaModule<Exports = unknown> {
   id: string;
   version: string;
-  // Version ranges are enforced on the backend; the frontend uses the id for
-  // setup ordering.
+  // The server checks the versions; the frontend only sets modules up in order.
   dependencies?: Dependencies;
   optionalDependencies?: Dependencies;
   routes?: RouteDef[];
   navItems?: NavItem[];
   settingsPanels?: SettingsPanel[];
-  // What this module contributes to the core pages that opened a slot for it. A
-  // bundle built before the map hands a list, which the registry reads the same.
+  // What this module draws in the core pages that opened a slot for it. An older bundle gives a
+  // list, which reads the same.
   slots?: SlotComponents | readonly AnySlotContribution[];
-  // Keyed by locale code then message key. Resolved before the core catalogs,
-  // so a module ships translations without touching the app's typed key union.
+  // By locale, then by key. Looked up before the core's catalogs.
   locales?: Record<string, Record<string, string>>;
-  // Reached by other modules via `host.getModuleApi(id)`; computed once at
-  // start, in dependency order.
+  // What other modules get from `host.getModuleApi(id)`, made once at the start.
   exports?: (host: KromaHost) => Exports;
   setup?: (host: KromaHost) => void | Promise<void>;
 }

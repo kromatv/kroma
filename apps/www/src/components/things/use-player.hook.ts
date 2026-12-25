@@ -4,8 +4,7 @@ import type { Outline } from '#site/lib/devices/outline';
 import { inItsColors } from '#site/lib/scene/in-its-colors';
 import { PlayerPicture } from '#site/lib/screens/player-picture';
 
-/** A picture follows its film from when it is made, so there is one however often a scene that
- *  waits for its models is begun again. */
+/** A picture follows its film from when it is made, so a scene begun again takes the same one. */
 const SHOTS = new WeakMap<HTMLVideoElement, VideoTexture>();
 
 function shotOf(film: HTMLVideoElement): VideoTexture {

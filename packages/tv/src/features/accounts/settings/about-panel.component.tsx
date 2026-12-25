@@ -51,10 +51,7 @@ export function AboutPanel({ entry }: Readonly<{ entry: RefObject<FocusHandle | 
   );
 }
 
-// One binary per native platform, so its label is the OS with no space
-// ('AppleTV' / 'AndroidTV' - see the shell's app.component.tsx); the web shells already
-// pass a display-ready string ('Desktop', 'webOS', 'Tizen'), so those pass
-// through untouched.
+// A native platform's label has no space ('AppleTV'); the web shells pass one ready to show.
 const PLATFORM_LABELS: Record<string, string> = {
   AppleTV: 'Apple TV',
   AndroidTV: 'Android TV',
@@ -64,9 +61,7 @@ function platformLabel(platform: string): string {
   return PLATFORM_LABELS[platform] ?? platform;
 }
 
-// Free RAM is the number that explains a struggling television, but only a
-// native shell can read it (no Web API reports it), so the browser shells fall
-// back to the total alone.
+// Only a native shell can read the free memory.
 function memoryLabel(hardware: ClientHardware, t: Translate, locale: string): string | null {
   const { memoryGb, memoryFreeGb } = hardware;
   if (memoryGb === null) {

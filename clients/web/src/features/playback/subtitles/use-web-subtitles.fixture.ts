@@ -31,7 +31,6 @@ function kromaClientStub() {
   };
 }
 
-// The language matcher stays real; only the catalog-facing bits are stubbed.
 vi.doMock('@kromatv/client/subtitles', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/client/subtitles')>()),
   get GEN_LANGS() {

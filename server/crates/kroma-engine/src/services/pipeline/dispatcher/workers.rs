@@ -105,7 +105,6 @@ mod tests {
             .map(|i| (format!("f{i}"), "sig".to_string()))
             .collect();
         let results = process_batch(&test_stage(process_ok), &ctx, &batch);
-        // One result per claimed subject, each recorded done (no error).
         assert_eq!(results.len(), 3);
         assert!(results.iter().all(|r| r.error.is_none()));
         let ids: std::collections::HashSet<_> = results.iter().map(|r| r.id.clone()).collect();
@@ -136,7 +135,6 @@ mod tests {
         let state = test_support::test_state();
         let ctx = JobContext::for_test(state);
 
-        // A returned Err is recorded with its message.
         let failed = process_batch(
             &test_stage(process_fail),
             &ctx,
@@ -145,9 +143,7 @@ mod tests {
         assert_eq!(failed.len(), 1);
         assert!(failed[0].error.as_deref().unwrap().contains("boom: f1"));
 
-        // A panic in `process` is caught and recorded like an Err, never unwinding
-        // out of the scoped worker (silence the panic hook so the caught panic
-        // doesn't spam the test output).
+        // Silenced, so the caught panic does not print.
         let prev = std::panic::take_hook();
         std::panic::set_hook(Box::new(|_| {}));
         let panicked = process_batch(
@@ -175,7 +171,6 @@ mod tests {
         let slots: Vec<Mutex<Option<db::pipeline::TaskResult>>> =
             (0..batch.len()).map(|_| Mutex::new(None)).collect();
         let stage = test_stage(process_ok);
-        // A single worker pulls every index off the shared cursor until drained.
         process_task_worker(&next, &batch, &ctx, &paused, &slots, &stage);
         let filled = slots.iter().filter(|m| m.lock().unwrap().is_some()).count();
         assert_eq!(filled, 4);

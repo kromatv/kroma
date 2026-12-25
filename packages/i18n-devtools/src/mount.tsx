@@ -40,11 +40,9 @@ function disposeLive(): void {
   }
 }
 
-// React stamps a root container's document as listening, and a shell that
-// renders `<html>` itself then hydrates an already-stamped document and
-// attaches none of its delegated listeners - which leaves the whole app deaf to
-// clicks. Nothing here needs that stamp: the panel's own container carries the
-// listeners it uses, so whichever root gets there first, the page keeps its own.
+// React stamps a root's document as listening, and a shell that renders `<html>` itself then
+// attaches none of its listeners: the app goes deaf to clicks. The panel's own container carries
+// its listeners.
 function stamps(): string[] {
   return Object.keys(document).filter((key) => key.startsWith('_reactListening'));
 }

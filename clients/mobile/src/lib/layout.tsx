@@ -1,15 +1,10 @@
-// Tablet-aware layout primitives. Multi-column layouts key off the LIVE
-// page width (useIsWide), never the device class: iPadOS windows resize
-// freely, so a narrow floating window must collapse back to single-column.
-
 import { Box, styles } from '@kromatv/ui/kit';
 import { createContext, type ReactNode, use } from 'react';
 import { type StyleProp, useWindowDimensions, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing } from './theme';
 
-// Full-screen iPads pass in both orientations; iPhones and narrow iPad
-// windows never do.
+// Full-screen iPads pass it in both orientations; iPhones and narrow iPad windows never do.
 export const WIDE_BREAKPOINT = 700;
 
 /** How wide the navigation standing beside the page is: the sidebar's column

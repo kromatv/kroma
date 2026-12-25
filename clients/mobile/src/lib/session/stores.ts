@@ -1,11 +1,5 @@
-// The two persisted lists behind a session: saved servers and remembered
-// accounts. Each is exposed as state (for rendering) plus a ref (for handlers
-// that need the current value without depending on it), behind one write path
-// that updates ref, state and device storage together.
-//
-// Persistence does not live inside a `setState` updater: StrictMode
-// double-invokes updaters and the React Compiler may skip a memoized render,
-// so a reducer that also writes to the keychain would write twice or go stale.
+// The refs are written outside the `setState` updater: StrictMode runs an updater twice, and it
+// would write the keychain twice.
 
 import { useCallback, useRef, useState } from 'react';
 import {
@@ -30,9 +24,7 @@ export interface AccountStore {
   accounts: MobileAccount[];
   ref: React.RefObject<MobileAccount[]>;
   persist: (next: MobileAccount[]) => void;
-  // Seeds from device storage at boot; deliberately does not write it back.
   hydrate: (stored: MobileAccount[]) => void;
-  // Only drops the list entry; keychain secrets are the caller's job.
   forget: (serverUrl: string, userId: string) => void;
 }
 
@@ -94,8 +86,7 @@ export function useServerStore(): ServerStore {
   const rename = useCallback(
     (url: string, name: string) => {
       const prev = ref.current;
-      // No-op when nothing changes: this runs off a health probe on every
-      // server-picker mount, and a pointless write would re-render the tree.
+      // This runs on every health probe, and a write redraws the tree.
       if (!prev.some((s) => s.url === url && s.name !== name)) {
         return;
       }

@@ -43,7 +43,6 @@ describe('DownloadButton', () => {
   it('shows a checksum when the file has one, and nothing when it does not', () => {
     const digest = `abcdef012345${'0'.repeat(52)}`;
     const { unmount } = render(<DownloadButton file={file({ sha256: digest })} />);
-    // Shown as its first twelve characters, which is what fits beside the copy button.
     expect(screen.getByText('abcdef012345\u2026')).toBeDefined();
     unmount();
 

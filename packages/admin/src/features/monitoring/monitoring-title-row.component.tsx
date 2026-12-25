@@ -8,7 +8,7 @@ import { AdminLink } from '#admin/shared/platform/admin-platform';
 import { KindPill } from '#admin/shared/pills/kind-pill.component';
 import { heldRatio } from '#admin/shared/monitoring/monitoring-index-model';
 import { FollowToggle } from '#admin/features/monitoring/monitoring-follow-toggle.component';
-import { airStatusKey } from '#admin/features/monitoring/monitoring-model';
+import { airStatusKey, titleStanding } from '#admin/features/monitoring/monitoring-model';
 import { PosterArt } from '#admin/shared/titles/poster-art.component';
 
 export const POSTER_W = 44;
@@ -232,16 +232,18 @@ function MissingCell({ row }: Readonly<{ row: LibraryTitle }>) {
 
 function MissingBadge({ row }: Readonly<{ row: LibraryTitle }>) {
   const t = useT();
-  if (row.missing > 0) {
-    return <Badge tone="warning">{t('monitoring.missingCount', { count: row.missing })}</Badge>;
+  switch (titleStanding(row)) {
+    case 'missing':
+      return <Badge tone="warning">{t('monitoring.missingCount', { count: row.missing })}</Badge>;
+    case 'grabbed':
+      return <Badge tone="info">{t('monitoring.grabbedCount', { count: row.grabbed })}</Badge>;
+    case 'notOut':
+      return <Badge tone="neutral">{t('monitoring.notOut')}</Badge>;
+    case 'complete':
+      return <Badge tone="success">{t('monitoring.allHere')}</Badge>;
+    default:
+      return null;
   }
-  if (row.grabbed > 0) {
-    return <Badge tone="info">{t('monitoring.grabbedCount', { count: row.grabbed })}</Badge>;
-  }
-  if (!row.monitored) {
-    return null;
-  }
-  return <Badge tone="success">{t('monitoring.allHere')}</Badge>;
 }
 
 function SizeCell({ row }: Readonly<{ row: LibraryTitle }>) {

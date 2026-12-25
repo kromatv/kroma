@@ -1,6 +1,5 @@
-// The classes a registered style compiles to, for an element react-native-web
-// never renders: an <img>, an <svg>, a client's own <div>. A style handed here
-// unregistered paints nothing and, on a dev server, is named in the console.
+// For an element react-native-web never renders. A style handed here unregistered paints nothing,
+// and a dev server names it in the console.
 
 import type { TextDirection } from '@kromatv/i18n';
 import { StyleSheet } from 'react-native';

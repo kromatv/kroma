@@ -1,10 +1,7 @@
 import { Children, isValidElement, type ReactNode } from 'react';
 
-// Parts are matched by a tag, not by function identity: a hot reload swaps this
-// module for a new one while the pages that built the elements still hold the
-// old functions, and an identity check then sorts every part into the title
-// column. `Symbol.for` is looked up in the global registry, so both copies
-// agree.
+// Matched by a tag and not by identity: after a hot reload the old functions are still in the
+// pages. `Symbol.for` reads the global registry, so both copies agree.
 const PART = Symbol.for('kroma.pageHeader.part');
 
 const PARTS = ['back', 'title', 'actions'] as const;

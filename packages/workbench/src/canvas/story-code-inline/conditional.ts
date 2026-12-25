@@ -7,8 +7,7 @@ interface Conditional {
   whenFalse: string;
 }
 
-// `name ? a : b`, found by scanning rather than by a pattern: two greedy runs
-// either side of a colon backtrack quadratically over anything that is not one.
+// Scanned, not matched: a pattern would backtrack on everything that is no conditional.
 function conditional(inner: string): Conditional | null {
   const ask = inner.indexOf('?');
   if (ask < 0) {
@@ -36,8 +35,6 @@ const NESTING = new Map([
   [':', -1],
 ]);
 
-// The colon belonging to the question mark this started from: the first one
-// outside every bracket, string and nested conditional.
 function answering(text: string, from: number): number {
   let depth = 0;
   for (let at = from; at < text.length; at = past(text, at)) {

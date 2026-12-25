@@ -72,10 +72,8 @@ impl<S: HostStorage> Delivery<'_, S> {
         }
     }
 
-    // Writes the row and wakes this user's open clients. The event is addressed,
-    // so the bell on someone else's browser does not tick for a notification that
-    // isn't theirs. The row is returned rather than read back: rendering the push
-    // needs exactly this.
+    // Addressed, so the bell of someone else's browser does not ring. The push renders this very
+    // row.
     fn store(&self, conn: &PooledConn, user: &User) -> anyhow::Result<StoredNotification> {
         let id = crate::services::scan::short_hash(&format!(
             "notification|{}|{}|{}",

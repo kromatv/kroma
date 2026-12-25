@@ -1,6 +1,3 @@
-// The video surface on the browser targets: which element it is depends on the
-// backend the playback hook chose. player-surface.component.tsx is the native half.
-
 import { classes, style } from '@kromatv/ui/kit';
 import { type ReactNode, useState } from 'react';
 import { useShellPip, useVideoPip } from '#tv/features/playback/browser/surface-pip';
@@ -10,9 +7,7 @@ const FILL = style({ width: '100%', height: '100%' });
 export function PlayerSurface({ pb, title, pip }: Readonly<SurfaceProps>): ReactNode {
   const { surface, objectRef } = pb;
   if (surface === 'avplay') {
-    // NO child text: AVPlay renders to a hardware plane, not into this <object>'s
-    // box, so fallback children draw visibly over the video. aria-label carries
-    // the accessible name without drawing anything.
+    // No child text: AVPlay draws on a hardware plane, and children would show over the video.
     return (
       <object
         ref={objectRef}
@@ -41,14 +36,8 @@ function VideoSurface({ pb, pip }: Readonly<SurfaceProps>): ReactNode {
     setVideo(el);
   };
   useVideoPip(pip, video);
-  // Subtitles render through the shared SubtitleRenderer; the empty captions
-  // track only satisfies the media-caption accessibility requirement.
-  //
-  // crossOrigin is REQUIRED for the audio filter: the TV shells load the app
-  // from their own origin (file:// / tauri://) while media comes from the
-  // server, and a non-CORS media element routed into Web Audio outputs SILENCE
-  // (tainted). The server's CORS allowlist answers a document loaded off a
-  // device, which is what keeps this element readable (server api/origin.rs).
+  // The empty track only satisfies the caption rule. `crossOrigin` is needed for the audio filter:
+  // the shells load the app from their own origin, and media without CORS is silent in Web Audio.
   return (
     <video ref={bind} autoPlay playsInline crossOrigin="anonymous" style={ROUNDED}>
       <track kind="captions" />

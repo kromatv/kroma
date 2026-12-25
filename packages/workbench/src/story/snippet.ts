@@ -4,8 +4,7 @@ import type { Story } from './story';
 const MAX_LINE = 72;
 const UNWRITTEN = new Set<unknown>([undefined, null, '', false]);
 
-// A JSX attribute is not a JavaScript string literal: a backslash escapes
-// nothing in it, so a quote is written as an entity.
+// A backslash escapes nothing in JSX, so a quote is an entity.
 function quoted(value: unknown): string {
   const text = typeof value === 'string' ? value : JSON.stringify(value);
   return `"${text.replaceAll('"', '&quot;')}"`;

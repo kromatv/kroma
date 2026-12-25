@@ -13,8 +13,7 @@ export function usePlayerCards({ c, slots, close }: PlayerFilm, nav: PlayerNav) 
     playing: c.playing,
     waiting: c.waiting,
   });
-  // The skip pill waits: it is the same corner as the resume prompt, and the
-  // remote belongs to whichever of the two is drawn.
+  // The skip pill waits: it shares the resume prompt's corner.
   const intro = skipIntro && {
     active: skipIntro.active === true && !notice.shown,
     onSkip: skipIntro.onSkip,

@@ -22,7 +22,6 @@ describe('normalizeChapters', () => {
     expect(normalizeChapters(undefined, 1000)).toEqual([]);
     expect(normalizeChapters([], 1000)).toEqual([]);
     expect(normalizeChapters([raw(0), raw(500)], 0)).toEqual([]);
-    // A single chapter is not segmentable either.
     expect(normalizeChapters([raw(0)], 1000)).toEqual([]);
   });
 
@@ -48,7 +47,6 @@ describe('normalizeChapters', () => {
   });
 
   it('clamps starts into [0, durMs] and drops chapters at/after the runtime', () => {
-    // startMs 1200 >= durMs(1000) is filtered out, leaving a single valid chapter.
     const out = normalizeChapters([raw(-200), raw(400), raw(1200)], 1000);
     expect(out.map((c) => c.startMs)).toEqual([0, 400]);
     expect(out[0]?.startMs).toBe(0); // negative start clamped up to 0

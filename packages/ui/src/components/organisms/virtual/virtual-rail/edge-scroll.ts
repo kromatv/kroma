@@ -1,9 +1,4 @@
-// Where a row should sit once the selection has moved: the highlight travels
-// freely across the middle of the row, and the row only moves once the
-// highlight comes within `margin` of an edge, keeping that much look-ahead
-// past it. That depends on where the row already is (it is hysteresis, not a
-// formula on the index), which is why this takes the offset as an input as
-// well as returning one.
+// Hysteresis: the answer depends on where the row already is, so the offset is an input too.
 
 import type { TextDirection } from '@kromatv/i18n';
 import type { ViewStyle } from 'react-native';
@@ -42,16 +37,11 @@ function edgeScrollOffset({
   const start = index * itemSize;
   const end = start + itemSize;
 
-  // `atLeast` is what it takes to show the margin after the item; `atMost` is
-  // what it takes to show it before. Both clamp to the row, so the first and
-  // last items simply sit against their end.
   const atLeast = clamp(end + margin - viewport, 0, furthest);
   const atMost = clamp(start - margin, 0, furthest);
 
-  // A row narrower than one item plus both margins can't honour them; centre
-  // on the item instead of flip-flopping between two impossible bounds.
-  // Rounded to a whole pixel: a fractional translateX puts tile boundaries on
-  // sub-pixels, which Chrome rounds independently into hairline seams.
+  // A row narrower than an item and both margins centres on the item. In whole pixels: Chrome
+  // rounds sub-pixel tile edges into hairline seams.
   if (atLeast > atMost) {
     return Math.round(clamp(start + itemSize / 2 - viewport / 2, 0, furthest));
   }

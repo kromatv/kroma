@@ -22,8 +22,7 @@ function write(path: string, text: string): void {
   writeFileSync(full, text);
 }
 
-// Dated a minute apart, so the order the commits come back in is the one this
-// file wrote them in rather than whatever a tie within one second settles on.
+// A minute apart, so that the order is never a tie.
 let minute = 0;
 
 function commit(subject: string): void {
@@ -58,7 +57,6 @@ beforeAll(() => {
   write(PAGE, '# Intro\n');
   commit('feat: the button');
 
-  // A folder restructure: the component's history has to survive its new path.
   mkdirSync(join(repo, ROOT, 'atoms'), { recursive: true });
   git('mv', `${ROOT}/button`, `${ROOT}/atoms/button`);
   commit('refactor: the six levels');
@@ -122,9 +120,6 @@ describe('readGitHistory', { timeout: 30_000 }, () => {
       execFileSync('git', ['clone', '--depth', '1', `file://${repo}`, shallow], {
         stdio: 'ignore',
       });
-      // The earliest commit such a clone holds is not the one a file was written
-      // in, and a creation date that is merely the depth of the fetch is worse
-      // than no date at all.
       expect(await readGitHistory({ repo: shallow, root: ROOT })).toEqual({
         ...NO_HISTORY,
         shallow: true,

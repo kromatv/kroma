@@ -1,6 +1,3 @@
-// A result as a person reads it. Kept separate from the reading itself so a
-// caller can format its own without going through this.
-
 import type { Result } from './record';
 
 /** One line per component that did work, worst first. */

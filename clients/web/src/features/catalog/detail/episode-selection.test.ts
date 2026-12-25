@@ -21,8 +21,7 @@ describe('toEpisodeRefs', () => {
   });
 
   it('drops a malformed key rather than sending a bogus episode to the API', () => {
-    // `Number('')` is 0, so a half-written key would otherwise become episode 0
-    // and the request would carry an episode that does not exist.
+    // `Number('')` is 0.
     expect(toEpisodeRefs(new Set(['1-2', 'nope', '3-', '-4', '1-x', '1-0']))).toEqual([
       { season: 1, episode: 2 },
     ]);

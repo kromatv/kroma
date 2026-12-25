@@ -9,13 +9,11 @@ import { fakeListeners } from '#tv/shared/playback/engine.fixture';
 import type { EngineListeners } from '#tv/shared/playback/engine';
 import { HtmlEngine } from './html-engine';
 
-// Every master carries what this device decodes, so the server knows which audio
-// it may stream-copy; jsdom probes nothing, so here that is the empty set.
+// jsdom probes nothing, so the set is empty.
 const DECODABLE = decodableAudioCodecs();
 const DECLARED = decodableVideoCodecs();
 
-// Driven against a hand-rolled fake media element. The master path is forced onto
-// the native-HLS branch so no hls.js dynamic import is needed.
+// The native HLS branch, so hls.js is not imported.
 
 const shakaMock = vi.hoisted(() => ({
   supported: true,
@@ -298,7 +296,7 @@ describe('HtmlEngine Shaka master', () => {
     await tick();
     await tick();
     expect(shakaMock.attach).not.toHaveBeenCalled();
-    // The mocked hls.js reports unsupported, so the fallback lands on the element.
+    // The mocked hls.js says that it is not supported.
     expect(fv.get('src')).toBe('master:vid1:false:0:0');
   });
 
@@ -570,7 +568,6 @@ describe('HtmlEngine seek (master)', () => {
     const fv = fakeVideo();
     const { engine, hlsMasterUrl } = makeEngine({ fv, direct: false, startSec: 0 });
     await tick();
-    // Put the anchor forward so a small target is "before" it.
     fv.setBuffered([[0, 30]]);
     engine.seekTo(600);
     await tick();
@@ -695,8 +692,6 @@ describe('HtmlEngine destroy', () => {
   });
 
   it('drops the pending direct-play resume seek so the next item is not moved', () => {
-    // Counted against an engine with nothing to resume, so the assertion stays
-    // about the seek rather than about how many listeners the engine binds.
     const bare = fakeVideo();
     const bareEngine = makeEngine({ fv: bare, direct: true, startSec: 0 }).engine;
     const withSeek = bare.listenerCount('loadedmetadata') + 1;

@@ -56,7 +56,6 @@ describe('what the panel is spared', () => {
   });
 
   it('keeps a platform prop the component re-declares as its own', () => {
-    // <View> has an `onFocus`; <TextField> declares its own over it.
     const onFocus = (docs.TextField ?? []).find((prop) => prop.name === 'onFocus');
     expect(onFocus?.type).toBe('() => void');
     expect(onFocus?.docs).toMatch(/takes focus/);

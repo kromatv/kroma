@@ -1,8 +1,3 @@
-// The Props tab's body: a plain component's props, or one section per part of a
-// compound one. The rows and the rules between them are the kit's <Table>; what
-// is written here is what a PROP is - its name, whether it is required, its type
-// as written, and the line of prose under it.
-
 import { Box, styles, Table, Text } from '@kromatv/ui/kit';
 import { RichText } from '../mdx/docs.component';
 import type { PropDoc, PropSection } from '../story/props';

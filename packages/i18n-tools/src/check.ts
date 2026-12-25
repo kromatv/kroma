@@ -74,8 +74,7 @@ function labelProblems(set: CatalogSet, source: Source, locale: string): Problem
   ];
 }
 
-// A set that keeps a folder per language reads nothing else. A `de.json` left
-// beside the folders, from the one-file layout, holds messages no reader gets.
+// A `de.json` beside the folders, from the older layout, holds messages no reader gets.
 function strayCatalogs(set: CatalogSet): Problem[] {
   if (set.layout === 'flat') {
     return [];

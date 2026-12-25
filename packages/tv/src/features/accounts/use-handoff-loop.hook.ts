@@ -20,8 +20,7 @@ interface HandoffLoop {
   deviceId: DeviceIdentity;
 }
 
-/** The server a signed-out television waits at. A boot still reading its
- * session is not signed out yet: its beacon would come down a round trip later. */
+/** A boot still reading its session is not signed out yet. */
 function useServerToWaitAt(): string | null {
   const { user, ready } = useAuth();
   const { activeServerUrl } = useConnection();

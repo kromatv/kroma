@@ -126,10 +126,8 @@ fn build_audio(stream: &FfStream, index: u32) -> AudioStream {
     }
 }
 
-// The DOVI record outranks the transfer function, because a Dolby Vision stream
-// can signal any transfer or none at all. HDR10+ is absent on purpose: its
-// metadata is per-frame SEI that a header read cannot see, so a file carrying it
-// is recorded as the HDR10 it also is.
+// The DOVI record comes first: a Dolby Vision stream can signal any transfer, or none. HDR10+ is
+// per-frame, out of a header's reach, so it is recorded as the HDR10 it also is.
 fn hdr_format(stream: &FfStream, bit_depth: Option<u32>, dolby_vision: bool) -> Option<HdrFormat> {
     if dolby_vision {
         return Some(HdrFormat::DolbyVision);

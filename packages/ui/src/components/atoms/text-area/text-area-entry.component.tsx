@@ -7,8 +7,6 @@ import { Caret } from '#ui/lib/field/caret.component';
 import { useContentHeight } from '#ui/lib/field/content-height.hook';
 import { CONTROL, NO_OUTLINE, PLACEHOLDER, useEntryFontSize } from '#ui/lib/field/field-shell';
 
-// The row `rows` counts: the md shell's content line, so an area of one line is
-// exactly a <TextField> tall.
 const LINE = CONTROL.md.line;
 
 interface Rows {
@@ -92,7 +90,6 @@ const s = styles({
     borderWidth: 0,
     bg: 'transparent',
     p: 0,
-    // The kit's line, so `rows` is the same height whatever leading a font has.
     lineHeight: LINE,
     // Android centres the text of a tall entry by default.
     textAlignVertical: 'top',

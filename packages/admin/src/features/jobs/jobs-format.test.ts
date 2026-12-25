@@ -6,8 +6,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// Compare against a locally-constructed formatter, pinned to the same locale the
-// call passes, so no assertion depends on the runtime's default.
+// Pinned to the call's locale, not the runtime's.
 const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 const NOW = new Date('2026-01-01T12:00:00Z').getTime();
 
@@ -30,8 +29,6 @@ describe('rel', () => {
 });
 
 describe("rel in the reader's language", () => {
-  // The regression this pins: the jobs page read `Intl`'s default, so a French
-  // account on an English browser got "in 8 minutes" beside "Prochaine".
   it('follows the locale it is given, not the runtime default', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);

@@ -1,10 +1,3 @@
-// Entering a remembered profile from the gate: the stored device token, the
-// standalone Face ID lock, the PIN vault, the PIN pad, and finally that
-// profile's password, tried in a fixed order where each step's failure is a
-// different destination. The device lock is checked before the token is
-// spent; a vaulted PIN the server rejects is dropped, not retried; a revoked
-// token falls back to the password rather than being read as a wrong PIN.
-
 import { KromaApiError } from '@kromatv/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -119,9 +112,6 @@ describe('the device lock, before anything else', () => {
 
 describe('the credential the gate is about to spend', () => {
   it('is relocked first, so a PIN profile cannot be entered with one tap', async () => {
-    // The server's PIN check rides on the access token and survives the app
-    // being killed: without this, any gate not reached through "switch
-    // profile" still held a verified credential.
     const { d } = deps(ok);
     await enterSavedAccount(d, account());
 
@@ -134,16 +124,12 @@ describe('the credential the gate is about to spend', () => {
   });
 
   it('is NOT relocked again when the pad submits the PIN', async () => {
-    // Relocking between typing the code and checking it would throw the very
-    // verification being made away.
     const { d } = deps(ok);
     await enterSavedAccount(d, account(), '1234');
     expect(d.session.relockAccount).not.toHaveBeenCalled();
   });
 
   it('still tries to sign in when the relock call fails', async () => {
-    // An unreachable server fails the exchange below on its own; a relock that
-    // 500s must not cost the profile.
     const { d, state } = deps(ok);
     d.session.relockAccount.mockRejectedValue(new Error('boom'));
     await enterSavedAccount(d, account());
@@ -162,8 +148,6 @@ describe('the stored device token', () => {
   it('marks the row busy while it tries', async () => {
     const { d, state } = deps(ok);
     await enterSavedAccount(d, account());
-    // Keyed on the account, so the gate spins the ROW that was tapped rather
-    // than the whole screen.
     expect(state.busy[0]).toBe('https://attic::u1');
   });
 
@@ -215,7 +199,6 @@ describe('when the server asks for a PIN', () => {
     const { d, state } = deps(pinRequired);
     await enterSavedAccount(d, account());
 
-    // Left behind, every future unlock would fail Face ID first, then the pad.
     expect(deletePinBehindBiometrics).toHaveBeenCalledWith('https://attic', 'u1');
     expect(state.phase.at(-1)).toMatchObject({ kind: 'pin' });
   });
@@ -266,8 +249,6 @@ describe('a PIN typed on the pad', () => {
     });
     await enterSavedAccount(d, account(), '9999');
 
-    // The server's message says why (wrong, or locked out); a generic string
-    // would lose the retry delay.
     expect(state.error.at(-1)).toBe('Too many attempts, try again in 30s');
     expect(state.pin.at(-1)).toBe('');
     expect(state.phase).toEqual([]);
@@ -322,7 +303,6 @@ describe('a failure that is not the server refusing', () => {
     });
     await enterSavedAccount(d, account());
 
-    // Forgetting the account here would cost the profile over a dropped connection.
     expect(state.error.at(-1)).toBe('auth.loginFailed');
     expect(state.forgot).toEqual([]);
     expect(state.phase).toEqual([]);

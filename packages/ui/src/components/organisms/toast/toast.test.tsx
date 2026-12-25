@@ -23,16 +23,10 @@ const say = (...messages: string[]) =>
     }
   });
 
-// Document order, one entry per notice: every element wrapping a card's text
-// matches, and the newest-first / oldest-first question is about the order they
-// appear in, not how many nodes each one is.
 const stack = () => [
   ...new Set(screen.getAllByText(/^(First|Second|Third)$/).map((el) => el.textContent)),
 ];
 
-// The absolutely positioned column a notice was drawn into, found by walking up
-// from its text rather than by a test hook: what is asserted is the edge it is
-// anchored to, which is a fact about the rendered CSS.
 function columnOf(message: string): CSSStyleDeclaration {
   let node: HTMLElement | null = screen.getAllByText(message)[0] ?? null;
   while (node) {

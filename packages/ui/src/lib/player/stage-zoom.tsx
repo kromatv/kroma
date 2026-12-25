@@ -8,25 +8,13 @@ import { ease } from '#ui/lib/motion/ease';
 /** The settings card's corner radius, in canvas pixels. */
 export const CARD_RADIUS = 72;
 
-// Android is the one platform that cannot have the card's shape asked of it
-// directly, and it fails two ways at once:
-//
-//  - a rounded clip on the box makes it render through an offscreen pass, and a
-//    video texture whose parent renders offscreen loses its surface for good;
-//  - a `transformOrigin` on a transformed view blanks the whole subtree, its own
-//    background included.
-//
-// So there the corners are cut by a mask drawn over the picture, and the card is
-// reached by scaling about the middle and translating the rest of the way.
-// Everywhere else keeps the road it already had: the web box rounds its own
-// child element, an AVPlayerLayer rounds itself off SurfaceRadiusProvider (see
-// PlayerSurface), and the origin lands the card in one property.
+// Android loses a video texture whose parent draws offscreen, which a rounded clip causes, and
+// `transformOrigin` blanks the whole subtree. So a mask cuts the corners there, and a scale and a
+// translate reach the card.
 const ANDROID = Platform.OS === 'android';
 
-// A black frame whose INNER corners are the card's, drawn over the picture and
-// clipped to it. Inner radius = borderRadius - borderWidth, hence the doubling.
-// Always mounted, with the same geometry throughout; only its opacity moves,
-// on the same value as the shrink.
+// A black frame whose inner corners are the card's (inner radius = borderRadius - borderWidth).
+// Always mounted: only its opacity moves.
 const CORNER_MASK = style({
   position: 'absolute',
   start: -CARD_RADIUS,
@@ -69,12 +57,8 @@ export function useStageZoom(settingsShrink: boolean, active: boolean): Animated
 const between = (zoom: Animated.Value, from: number, to: number) =>
   zoom.interpolate({ inputRange: [0, 1], outputRange: [from, to] });
 
-// No native platform takes `transformOrigin`. Under a native-driver transform it
-// blanks the whole subtree, its own background included, which is what left the
-// card black on every engine. Native scales about the default middle and covers
-// the rest with a translate instead, which is safe here because the pixel this
-// is written in is the one `onLayout` measured. `stage-card` proves the two
-// land identically.
+// Under a native-driver transform `transformOrigin` blanks the whole subtree, so native scales
+// about the middle and translates the rest. `stage-card` proves both land the same.
 /** The stage's transform onto the settings card. */
 export function zoomStyle(zoom: Animated.Value, card: StageCard, width: number, _shrink: boolean) {
   return {

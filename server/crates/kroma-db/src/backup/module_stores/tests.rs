@@ -4,9 +4,6 @@ use crate::backup::{export_portable, import_portable};
 
 #[test]
 fn a_modules_own_database_travels_with_the_backup() {
-    // The indexer API keys and download-client passwords moved out of the
-    // core database, and losing them in a restore would be the whole point
-    // of a backup gone.
     let src = fresh_pool("mod-src");
     let src_dir = data_dir(&src);
     seed_indexer_store(
@@ -19,7 +16,6 @@ fn a_modules_own_database_travels_with_the_backup() {
     assert_eq!(dumped.len(), 1);
     assert_eq!(dumped[0]["api_key"], Value::from("secret"));
 
-    // The target has the module installed and started, so its schema exists.
     let dst = fresh_pool("mod-dst");
     let dst_dir = data_dir(&dst);
     let dst_store = seed_indexer_store(&dst_dir, "");
@@ -41,8 +37,6 @@ fn a_modules_own_database_travels_with_the_backup() {
 
 #[test]
 fn rows_for_a_module_this_server_does_not_have_are_left_in_the_document() {
-    // Restoring onto a server where the module is not installed must not
-    // fail the restore, and must not invent a database for it either.
     let dst = fresh_pool("mod-absent");
     let dir = data_dir(&dst);
     let mut doc = empty_doc();

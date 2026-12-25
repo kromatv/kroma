@@ -12,7 +12,7 @@ describe('toDsmPackage', () => {
     expect(pkg.size).toBe(1048576); // falls back to entry spkSize
     expect(pkg.md5).toBeUndefined();
     expect(pkg.firmware).toBe('7.0-40000');
-    // No `beta` field at all - DSM hides `beta:true` from a dynamic source.
+    // DSM hides `beta:true` from a dynamic source.
     expect('beta' in pkg).toBe(false);
     expect(pkg.thumbnail).toEqual(['https://pkg.kroma.tv/icon.png']);
     expect(pkg.maintainer_url).toBe('https://github.com/kromatv/kroma');

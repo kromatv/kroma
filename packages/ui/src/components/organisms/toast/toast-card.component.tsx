@@ -1,6 +1,4 @@
 import { typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
-// One notice, drawn. The column it belongs to and the timer's length are the
-// host's business (see toast.tsx); this file is the card and its motion.
 
 import { useEffect, useEffectEvent, useState } from 'react';
 import { Animated } from 'react-native';
@@ -79,8 +77,6 @@ function ToastFace({ entry, size }: Readonly<ToastFaceProps>) {
   );
 }
 
-// A NAMED glyph gets the kit's well; anything else (an avatar) is already a
-// finished round thing and is drawn as it comes.
 function Well({ entry, size }: Readonly<ToastFaceProps>) {
   const { icon, tone } = entry;
   const { well, glyph } = SIZES[size];

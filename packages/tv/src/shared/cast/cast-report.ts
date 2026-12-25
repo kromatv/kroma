@@ -7,8 +7,6 @@ import type { PlayerController } from '@kromatv/ui';
 
 export type CastPlaybackReport = NonNullable<CastAnnounceBody['playback']>;
 
-/** The room a player plays in, whether it plays the voices there, and how
- * everyone goes on to the next title, undefined without one. */
 interface CastRoom {
   id: RoomId;
   voices: boolean;
@@ -56,8 +54,7 @@ function audioRows({ audioTracks }: PlayerController, t: Translate) {
   }));
 }
 
-// Picture subs (PGS/VobSub) are not selectable on a TV, so a remote must not
-// offer a track this player would refuse to switch to.
+// A television cannot draw picture subtitles, so a remote must not offer them.
 function subtitleRows({ subtitles }: PlayerController, t: Translate) {
   return subtitles
     .filter((s) => s.selectable)

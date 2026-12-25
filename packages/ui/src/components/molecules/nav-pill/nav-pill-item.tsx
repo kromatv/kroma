@@ -11,8 +11,7 @@ import { useItemPlace } from './use-item-place.hook';
 /** A kit glyph by name, or a host's own component handed the item's current ink. */
 type NavPillIcon = IconName | ((ink: string) => ReactNode);
 
-// `color` is required rather than picked straight off IconProps: an item's ink
-// is also handed to a host's own glyph component, which takes a string.
+// `color` is required, because a host's own glyph takes a string.
 const navPillItemVariants = svFor<{
   root: StyleDecl;
   label: StyleDecl;
@@ -36,8 +35,6 @@ const navPillItemVariants = svFor<{
         icon: { size: 24, color: 'text' },
       },
     },
-    /** Under the lens: the current section, or the one a slide is previewing.
-     *  It stays amber while focused, so only an unlit item brightens. */
     lit: {
       true: { label: { color: 'accentText' }, icon: { color: 'accentText' } },
       false: {
@@ -45,7 +42,6 @@ const navPillItemVariants = svFor<{
         icon: { ':focus': { color: 'text' } },
       },
     },
-    /** The active item already wears the lens, so it takes no focus wash on top. */
     active: { true: {}, false: { root: { ':focus': { bg: 'tint/10' } } } },
   },
   defaults: { size: 'tv', lit: false, active: false },
@@ -82,8 +78,7 @@ function Item({ icon, label, active = false, onPress, ref, ...focus }: Readonly<
   const { size, labels, hover } = useNavPill('Item');
   const { id, onLayout } = useItemPlace({ label, active, disabled: focus.disabled, onPress });
 
-  // Only the ink follows the finger; the label stays with `active`, so the
-  // geometry under the finger is stable by construction.
+  // Only the ink follows the finger, so the geometry under it stays put.
   const lit = hover === null ? active : hover === id;
   const named = labels === 'all' || (labels === 'active' && active);
 

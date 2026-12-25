@@ -9,8 +9,7 @@ import { usePanelText } from './panel-text.hook';
 import { useReport } from './report.hook';
 import { SelectRow } from './select-row.component';
 
-// A category and nothing else: no free-text field mid-film. Details belong to
-// the detail page's report screen.
+// No free text in the middle of a film: details belong to the detail page's report.
 interface ReportPanelProps {
   onReport: (category: PlayerReportCategory) => Promise<void>;
 }
@@ -20,8 +19,6 @@ export function ReportPanel({ onReport }: Readonly<ReportPanelProps>) {
   const t = useT();
   const { state, send } = useReport(onReport);
 
-  // The panel becomes its own receipt rather than closing itself: closing
-  // playback chrome from under the viewer loses their place in the film.
   if (state === 'done') {
     return (
       <Box style={panel.panelList}>

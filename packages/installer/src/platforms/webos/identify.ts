@@ -13,7 +13,7 @@ export const WEBOS_PORTS = {
   detail: [APP_PORT],
 } as const;
 
-// A webOS set answers its own SSDP target with its own name even when DIAL is asleep.
+// A webOS set answers its own target even when DIAL is asleep.
 export const WEBOS_SEARCH_TARGET = 'urn:lge-com:service:webos-second-screen:1';
 
 export function identifyWebos(

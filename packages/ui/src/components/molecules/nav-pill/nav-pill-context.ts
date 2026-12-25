@@ -10,8 +10,8 @@ type NavPillTone = 'accent' | 'neutral';
 
 type NavPillOrientation = 'horizontal' | 'vertical';
 
-// The item's WHOLE box, measured: `onLayout` reports the content box while an
-// absolute child is placed against the padding box, so a derived height misses.
+// Measured whole: `onLayout` reports the content box, while an absolute child is placed against
+// the padding box.
 interface LensRect {
   x: number;
   y: number;
@@ -35,9 +35,6 @@ interface NavPillState {
   hover: string | null;
 }
 
-/** What <NavPill>'s parts share: the size and label policy the Root settled on, and
- *  the two registers an item joins, the lens's (who owns it) and the slide's (what a
- *  finger can land on). */
 const [NavPillContext, useNavPill] = partContext<NavPillState>('NavPill.Root');
 
 export type {

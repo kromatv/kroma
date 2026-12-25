@@ -1,9 +1,6 @@
-// A declarative redirect system for the memory router: navigation policy is a
-// flat, ordered list of rules ("when <state>, only <allow> may stay; anything
-// else redirects to <to>"). First matching rule wins.
+// "When <state>, only <allow> may stay, and the rest goes to <to>." The first rule that matches
+// wins.
 
-// `R` is every screen name; `T` is the narrower subset a rule may redirect to,
-// so callers can restrict redirect targets while any screen may still "stay".
 export interface RedirectRule<S, R extends string, T extends R = R> {
   when: (state: S) => boolean;
   to: T;

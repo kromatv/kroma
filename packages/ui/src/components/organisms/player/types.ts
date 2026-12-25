@@ -233,7 +233,7 @@ export interface PlayerController {
   /** Relative skip (seconds); negative = back. */
   skip: (delta: number) => void;
 
-  // Scrub gesture (absolute seconds; shared by pointer + D-pad).
+  // Scrub gesture, in absolute seconds, for the pointer and the D-pad.
   scrubPreview: (abs: number | null) => void;
   scrubCommit: () => void;
 
@@ -266,9 +266,7 @@ export interface PlayerController {
   qualityId: string;
   setQuality: (id: string) => void;
 
-  // The engine picker (web: manual override of the auto direct/HLS decision).
-  // Absent on platforms with no in-player picker (e.g. TV, which offers the
-  // engine in its profile menu), so the Settings row hides itself.
+  // The engine picker. Absent on a platform without one, which hides its row.
   engines?: PlayerQuality[];
   engineId?: string;
   setEngine?: (id: string) => void;

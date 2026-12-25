@@ -4,10 +4,8 @@ import { useState } from 'react';
 import { SecretField } from './secret-field.component';
 import { INLINE_FIELD_WIDTH } from './setting-widths';
 
-// A write-only credential: starts empty every time, since the server never
-// sends a stored secret back, and blur commits only a non-empty value so
-// leaving the field alone can never wipe a working key by accident. Removing
-// one is the Clear button's job.
+// Starts empty, as the server never sends a secret back. Leaving it empty keeps the one saved:
+// Clear removes it.
 export function SecretInput({
   configured,
   masked,
@@ -38,9 +36,8 @@ export function SecretInput({
           {configured ? t('admin.secretSet') : t('admin.secretUnset')}
         </Text>
         {configured ? (
-          // A Focusable, not a pressable Text: react-native-web wires Text
-          // onPress as click only, so Enter/Space on the tabbed control would
-          // do nothing.
+          // Not a pressable Text: react-native-web wires that to a click only, and Enter would do
+          // nothing.
           <Focusable
             label={t('admin.secretClear')}
             onPress={() => {

@@ -6,8 +6,6 @@ import { PublicScreen } from '#web/features/accounts/public-screen.component';
 import { Spinner } from '#web/features/accounts/spinner.component';
 import type { TokenStatus } from '#web/features/accounts/token/use-token-check.hook';
 
-/** The four faces a token-link page shows, already translated by the caller so
- * every key stays literal at its call site. */
 interface TokenCopy {
   invalidTitle: string;
   invalidDesc: string;

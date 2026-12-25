@@ -11,8 +11,6 @@ import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared } from '#ui/testing';
 import { ListRow } from './list-row.component';
 
-// On the browser targets a control is one element, so the labelled host is also
-// the element the ring paints on.
 const painted = (label: string) => screen.getByLabelText(label);
 
 function pair(icon: IconName | undefined) {
@@ -56,8 +54,6 @@ describe('ListRow.Group', () => {
     expect(screen.getByLabelText('À propos')).toBeTruthy();
   });
 
-  // The contract the group exists for: ONE surface for the list, so a member
-  // must not carry the lift a standalone row does.
   it('takes the surface off its members', () => {
     const { container: alone } = render(
       <ListRow.Root>
@@ -80,10 +76,6 @@ describe('ListRow.Group', () => {
     expect(declared(member, 'backgroundColor')).toBe('rgba(0, 0, 0, 0)');
   });
 
-  // The card clips its members, so a ring standing off one would survive as two
-  // stripes across its neighbours. The card says so to everything it holds -
-  // including the controls a caller puts BESIDE a row, which is the case a rule
-  // keyed on the row itself could never reach.
   it('hands every control in its card the inward ring, row or not', () => {
     render(
       <FocusScope>
@@ -101,8 +93,6 @@ describe('ListRow.Group', () => {
     expect(declared(painted('Bascule'), 'outlineWidth')).toBe(`${inset.outlineWidth}px`);
   });
 
-  // A member declines the STANDOFF ring, not every ring. Passing `ring={false}`
-  // here once suppressed the outline outright, and a focused row showed nothing.
   it('still rings a focused member, drawn inward', () => {
     render(
       <FocusScope>

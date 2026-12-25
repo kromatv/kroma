@@ -27,7 +27,6 @@ export function NotificationBell() {
         <Icon name="bell" size={22} thickness={2} />
         {unseen > 0 ? (
           <Box style={s.badge}>
-            {/* Past nine the pill starts outgrowing the bell. */}
             <Text maxFontSizeMultiplier={growth.none} style={s.count}>
               {unseen > 9 ? '9+' : unseen}
             </Text>

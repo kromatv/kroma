@@ -1,14 +1,5 @@
-// When each component and each guide was written, read from git at BUILD time.
-//
-// There is no git at run time: Metro has none, and a deployed workbench is
-// static files on a CDN. So the history is extracted here, once, and shipped as
-// data - the same bargain as props-docs.ts.
-//
-// The whole log is read in ONE pass. `git log --follow` takes a single path, so
-// following the renames of ninety components would be ninety processes; the pass
-// in git-history-attribute.ts follows all of them at once, which is also the only
-// way a component moved by a folder restructure reports the date it was written
-// rather than the date it was moved.
+// Read once at build time, as a deployed workbench has no git. In one pass over the log: `git log
+// --follow` takes one path, and ninety components would be ninety processes.
 
 import { git } from '../git/git.ts';
 import { attribute } from './git-history-attribute.ts';
@@ -23,8 +14,7 @@ import {
 
 export type { GitHistory, HistoryCommit, HistoryEntry } from './git-history-parse.ts';
 
-// What a panel can show without becoming a changelog. The dates are read from
-// the whole history either way.
+// The dates are read from the whole history either way.
 const COMMITS_KEPT = 6;
 
 /** Where the history is read from: `repo` is any directory inside the checkout,
@@ -77,8 +67,7 @@ export async function readGitHistory({ repo, root }: GitHistoryOptions): Promise
     a.localeCompare(b, 'en'),
   );
 
-  // A path the index has already moved is looked for under the name HEAD still
-  // knows it by; anything else is looked for under its own.
+  // A path the index has moved is looked for under the name HEAD knows.
   const targets = new Map(files.map((file) => [file, working.renamedFrom.get(file) ?? file]));
   const log = parseLog(
     await git(repo, ['log', '--no-merges', '-M', '--name-status', '-z', LOG_FORMAT]),

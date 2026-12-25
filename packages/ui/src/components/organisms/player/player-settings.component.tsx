@@ -1,6 +1,5 @@
-// The parts that draw nothing and carry what the Root needs to draw that region,
-// because the region is the Root's own furniture: a transport row a caller could
-// rearrange would break D-pad traversal (DESIGN.md §3, T5).
+// Drawn by the Root: a transport row a caller could rearrange would break D-pad traversal
+// (DESIGN.md §3, T5).
 
 import type { StoryboardTile } from '#ui/services/storyboard.hook';
 import type { SubtitleAppearance } from './lib/subtitle-appearance';

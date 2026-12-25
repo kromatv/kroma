@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { type Tizen, tizen } from '#tv/shared/preview/tizen';
 import type { DeepLink } from '#tv/shared/preview/types';
 
-// A launcher payload is written by the platform, not by KROMA, so both the
-// bytes and the id inside them are bounded before either reaches a URL.
+// The platform writes this payload, so its size and the id in it are bounded before they reach a
+// URL.
 const MAX_PAYLOAD_LEN = 8192;
 const MAX_ID_LEN = 128;
 
@@ -12,8 +12,7 @@ const Link = z.object({
   id: z.string().nonempty().max(MAX_ID_LEN),
 });
 
-// Tizen delivers `action_data` either verbatim or wrapped as
-// `{"values": "<uri-encoded JSON>"}`; handle both.
+// Tizen sends `action_data` as it is or wrapped as `{"values": "<uri-encoded JSON>"}`.
 const Wrapped = z.object({ values: z.string() });
 
 function unwrapped(payload: unknown): unknown {
@@ -46,8 +45,7 @@ export function readTizenLink(platform: Tizen): DeepLink | null {
  * Nothing happens on another platform. Returns what stops it. */
 export function onTizenLink(onLink: (link: DeepLink) => void): () => void {
   const platform = tizen();
-  // Testing `window` alone would not detect the WebView shell: React Native
-  // defines `window` as an alias of `global`, without `addEventListener`.
+  // React Native defines `window` too, without `addEventListener`.
   if (!platform || typeof globalThis.window?.addEventListener !== 'function') {
     return () => undefined;
   }

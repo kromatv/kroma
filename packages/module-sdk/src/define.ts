@@ -1,5 +1,3 @@
-// Builds a `KromaModule` from a module's `module.json` plus a list of pages.
-
 import type { ComponentType } from 'react';
 import type { KromaHost } from './host';
 import type {

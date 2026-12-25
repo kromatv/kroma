@@ -1,6 +1,3 @@
-// Interface language: picked for this device, synced to the account like the
-// other clients so the choice follows the user everywhere.
-
 import { LOCALES } from '@kromatv/core';
 import { Box, LanguagePicker, styles, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';

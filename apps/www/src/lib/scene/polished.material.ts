@@ -6,7 +6,6 @@ vPlace = position;
 vEye = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
 `;
 
-/** What stands on it, as the round things it is made of. Further from it, they are softer in it. */
 const SEEN = /* glsl */ `
 uniform vec3 uOwn;
 varying vec3 vPlace;

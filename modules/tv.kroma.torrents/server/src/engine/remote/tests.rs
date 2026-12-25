@@ -22,8 +22,6 @@ fn an_engine_nobody_answers_for_does_not_build() {
     assert!(RemoteEngine::new(&host, def("qbittorrent")).is_none());
 }
 
-// An engine is picked by INSTANCE, so two of them answering at once each get
-// the downloads their own client row names.
 #[test]
 fn each_kind_resolves_to_its_own_engine() {
     let host = StubHost::new()
@@ -48,8 +46,6 @@ fn each_kind_resolves_to_its_own_engine() {
     );
 }
 
-// The engine needs the client row's credentials with every call: it is
-// stateless about which of the operator's clients it is serving.
 #[test]
 fn every_call_carries_the_client_it_is_for() {
     let body = json!({ "client": def("qbittorrent"), "args": { "client_ref": "abc" } });
@@ -89,16 +85,12 @@ fn an_add_with_no_torrent_file_sends_the_five_fields_an_external_engine_reads() 
     );
 }
 
-// A fake engine module: the routes a `download-client` provider serves, with
-// its own hand-written JSON. Driving the client against THIS is the only way
-// to catch a key renamed on one side only, because the two ends share no type.
+// The two ends share no type, so only a real round trip catches a key renamed on one side.
 fn fake_engine() -> kroma::axum::Router<()> {
     use kroma::axum::routing::post;
     use kroma::axum::Json;
     use serde_json::Value;
 
-    // Every method echoes what it was handed, so a test can assert the client
-    // sent the right thing rather than only that the call returned.
     async fn test(Json(call): Json<Value>) -> Json<Result<String, String>> {
         Json(Ok(format!(
             "engine at {} as {}",
@@ -179,8 +171,6 @@ async fn the_client_row_reaches_the_engine_with_every_call() {
         .await
         .unwrap();
 
-    // The engine is stateless about which client it serves, so an operator with
-    // two qBittorrents gets the right one only if this crosses per call.
     assert_eq!(reported, "engine at http://nas:8080 as u");
 }
 
@@ -335,8 +325,6 @@ async fn a_status_crosses_field_for_field() {
     assert_eq!(status.error, None);
 }
 
-// A torrent the engine has forgotten is `None`, not an error: the queue
-// reconciles it, and an error here would fail the whole monitor tick.
 #[tokio::test]
 async fn a_torrent_the_engine_forgot_is_none_rather_than_an_error() {
     let (host, _) = engine_on("qbittorrent").await;
@@ -367,14 +355,10 @@ async fn the_lifecycle_calls_reach_the_engine_and_a_refusal_comes_back() {
     assert!(outcome.0.is_ok());
     assert!(outcome.1.is_ok());
     assert!(outcome.2.is_ok());
-    // The provider's `Err` envelope has to surface as an error, or a failed
-    // removal would read as a successful one.
     let refused = outcome.3.unwrap_err().to_string();
     assert!(refused.contains("the daemon said no"), "{refused}");
 }
 
-// Resolution is by INSTANCE, so an engine answering under another kind must
-// not be handed this client's downloads.
 #[tokio::test]
 async fn a_client_whose_kind_nothing_answers_does_not_reach_the_engine_that_is_up() {
     let (host, _) = engine_on("transmission").await;
@@ -385,7 +369,6 @@ async fn a_client_whose_kind_nothing_answers_does_not_reach_the_engine_that_is_u
 
 #[tokio::test]
 async fn an_engine_that_stopped_answering_fails_the_call_rather_than_hanging() {
-    // Resolved while it was up, then pointed at a port with nothing on it.
     let host = StubHost::new().with_point(
         DOWNLOAD_CLIENT,
         Some("qbittorrent"),
@@ -423,7 +406,6 @@ fn listing_files_fails_without_a_round_trip() {
     );
     let engine = RemoteEngine::new(&host, def("qbittorrent")).unwrap();
 
-    // Port 0 is not listening, so a round trip would fail differently.
     let err = engine
         .list_files("magnet:?xt=1", None)
         .unwrap_err()

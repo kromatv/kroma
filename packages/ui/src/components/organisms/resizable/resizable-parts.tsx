@@ -15,9 +15,7 @@ export interface Parts {
 export function resizableParts(children: ReactNode): Parts {
   const specs: PanelSpec[] = [];
   let seams = 0;
-  // `Children.toArray` has already given every child a stable key of its own,
-  // which is what the providers wrap themselves in: an index would renumber the
-  // panels the moment a window crossing a breakpoint drops one.
+  // An index would renumber the panels when a breakpoint drops one.
   const nodes = Children.toArray(children).map((child) => {
     if (!isValidElement<PanelSpec>(child)) {
       return child;

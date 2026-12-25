@@ -19,9 +19,7 @@ const badgeVariants = svFor<{
     glyph: { color: 'accentText', size: 12 },
   },
   variants: {
-    /** Each tone is a tinted wash of its own hue at 16%: the `/NN` alpha
-     * suffix, resolved at declaration time because no target can compute
-     * color-mix() (old webOS cannot, React Native cannot). */
+    /** No target computes color-mix() (old webOS, React Native), so each wash is a `/NN` alpha. */
     tone: {
       '4K': {
         root: { bg: 'accentSoft' },
@@ -123,8 +121,6 @@ function Badge({
   loading = false,
   children,
 }: Readonly<BadgeProps>) {
-  // The catalogue can hand over a quality string the design never named;
-  // anything unrecognised gets the neutral treatment.
   const known = badgeVariants.options.tone.includes(tone) ? tone : 'neutral';
   const s = badgeVariants({ tone: known, size, variant });
   return (

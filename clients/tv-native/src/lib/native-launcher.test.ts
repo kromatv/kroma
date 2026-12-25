@@ -19,7 +19,7 @@ vi.mock('../../modules/tv-launcher', () => ({
 
 type Mod = typeof import('./native-launcher');
 
-// The backend is resolved once at module scope, as it is once per launch.
+// The backend is resolved once, as the module loads.
 async function load(present: boolean): Promise<Mod> {
   module.present = present;
   vi.resetModules();

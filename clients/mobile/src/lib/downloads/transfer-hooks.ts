@@ -1,4 +1,3 @@
-// A user-initiated cancel, which must stay silent.
 export const CANCELLED = 'cancelled';
 
 /** A network-shaped failure: the connection died, not the content. The caller

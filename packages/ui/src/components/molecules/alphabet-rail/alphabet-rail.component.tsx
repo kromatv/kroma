@@ -1,13 +1,6 @@
 import { fontSizes as textSizes } from '#ui/core/tokens';
-// The A-Z fast-scroll rail beside a long alphabetical list: a vertical capsule
-// of letters whose amber lens covers the stretch currently on screen, with a
-// bubble echoing the letter under a scrubbing finger. The lens moves with the
-// NavPill's motion: it is the same "lens travels to the current section" idea
-// turned vertical.
-//
-// The Root walks its direct <AlphabetRail.Item> children once - the same shape
-// <ListRow> takes - because a scrub is a hit test over POSITIONS, and a letter
-// cannot know where it sits in a rail it cannot see.
+// The Root walks its direct children once, because a scrub is a hit test over positions and a
+// letter cannot know its own.
 
 import { type ReactNode, useRef } from 'react';
 import { type StyleProp, useWindowDimensions, type View, type ViewStyle } from 'react-native';
@@ -27,8 +20,6 @@ import { clampNum, type Slot, useLetterScrub } from './use-letter-scrub.hook';
 
 type AlphabetRailSize = 'sm' | 'md';
 
-// A thumb's pitch: rows a finger can land on, and the whole alphabet under six
-// hundred points so it clears a phone's tab bar.
 const HAND = { rowH: 21, fontSize: textSizes.caption } as const;
 
 const UNLIT = [-1, -1] as const;
@@ -82,8 +73,6 @@ function Root({
   style,
   children,
 }: Readonly<AlphabetRailRootProps>) {
-  // Rows scale with the viewport so the full alphabet always fits, capped
-  // where the letters stop gaining legibility.
   const { height: winH } = useWindowDimensions();
   const rowH = size === 'sm' ? HAND.rowH : Math.round(clampNum(19, winH * 0.03, 31));
   const fontSize = size === 'sm' ? HAND.fontSize : Math.round(clampNum(12, winH * 0.019, 17));
@@ -93,9 +82,8 @@ function Root({
   const rail = useRef<View>(null);
   const { bubble, panHandlers } = useLetterScrub(rail, slots, rowH, onJump);
 
-  // Not `useEffectEvent`: React returns a new closure from that on every render,
-  // so every letter's `onPress` would move and the whole rail would rebuild
-  // under a lens that only touched three of them.
+  // Not `useEffectEvent`, which returns a new closure on every render and would draw every letter
+  // again.
   const jump = useStableCallback(onJump);
   const onGlass = useWearsGlass();
   const [first, last] = rangeIndices(slots, range);

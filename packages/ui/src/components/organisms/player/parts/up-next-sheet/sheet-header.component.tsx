@@ -31,9 +31,8 @@ export function SheetHeader({ open, gutter, onToggle }: Readonly<SheetHeaderProp
   const t = useT();
   const title = t('player.upNextTitle');
 
-  // Arriving here on the remote closes the sheet, so ▲ off the top row is one
-  // press and not two. Only on the remote: a cursor sweeping over it must not
-  // close anything, and the navigator focuses on mouse-enter.
+  // On the remote only: the navigator also focuses on mouse-enter, and a cursor passing over must
+  // not close anything.
   const pointerDriving = usePointerDriving();
   const leave = () => {
     if (!pointerDriving()) {

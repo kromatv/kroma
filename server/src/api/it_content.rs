@@ -50,7 +50,6 @@ async fn spa_cache_headers_tag_hashed_assets_immutable() {
         Some("no-cache"),
     );
 
-    // A Vite content-hashed asset name.
     let (_s, headers, _) = raw(&t.app, "GET", "/assets/index-DXQwrN_7.js", None, None, &[]).await;
     assert_eq!(
         headers.get("cache-control").and_then(|v| v.to_str().ok()),
@@ -137,7 +136,6 @@ async fn search_with_a_blank_query_is_an_empty_ok() {
 #[tokio::test]
 async fn people_lookup_returns_an_ok_envelope() {
     let t = test_app();
-    // Demo items carry no cast metadata, so the match is empty by construction.
     let (status, body) = t.owner().get("/api/people?name=Keanu%20Reeves").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["name"], json!("Keanu Reeves"));
@@ -159,7 +157,6 @@ async fn featured_returns_one_tagged_entry_from_the_demo_catalogue() {
     assert_eq!(status, StatusCode::OK);
     let tag = body["type"].as_str().expect("a SectionItem");
     assert!(tag == "movie" || tag == "show", "unexpected tag {tag}");
-    // The pick is stable within a request day.
     let (_, again) = t.owner().get("/api/home/featured").await;
     assert_eq!(body, again);
 }
@@ -249,15 +246,12 @@ async fn my_list_add_then_remove() {
 async fn item_metadata_is_unavailable_without_a_tmdb_key() {
     let t = test_app();
     let id = demo_item_id("The Matrix");
-    // No TMDB key in the test config, so this short-circuits before any network call.
     let (status, _) = t.owner().get(&format!("/api/items/{id}/metadata")).await;
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
 }
 
 #[tokio::test]
 async fn metadata_404s_unknown_ids_once_a_key_is_configured() {
-    // The fake key clears the TMDB gate; the unknown id then 404s at the DB
-    // lookup, before any network fetch.
     let t = test_app_with_tmdb();
     let (status, _) = t.owner().get("/api/items/no-such-item/metadata").await;
     assert_eq!(status, StatusCode::NOT_FOUND);

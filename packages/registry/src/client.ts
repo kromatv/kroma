@@ -1,7 +1,3 @@
-// A typed client for any RFC-110 registry. Transport is injected (a `fetchJson`),
-// so resolution, channel selection and integrity are testable without a network
-// and the same client runs under Bun, Node and workerd.
-
 import {
   ModuleRecord,
   REGISTRY_API_VERSION,
@@ -15,8 +11,7 @@ import { base64, trimTrailingSlashes } from './text.ts';
 
 export type FetchJson = (url: string) => Promise<unknown>;
 
-/** A reverse-DNS module id. Checked before it reaches a URL: an id is
- *  registry-supplied, and `../` in one would walk out of `/m/`. */
+/** Checked before it reaches a URL: an id comes from a registry, and `../` would walk out of `/m/`. */
 const ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/i;
 
 /** The highest version satisfying `range`, or `null`. */
@@ -103,7 +98,6 @@ export function createRegistryClient(baseUrl: string, fetchJson: FetchJson): Reg
     },
     async resolve(id, range) {
       const found = await record(id);
-      // A channel name resolves straight to its version; anything else is a range.
       const version = found.distTags[range] ?? pickVersion(Object.keys(found.versions), range);
       const release = version ? found.versions[version] : undefined;
       return version && release ? { version, release } : null;

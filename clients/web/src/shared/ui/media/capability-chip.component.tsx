@@ -28,8 +28,7 @@ export function CapabilityChip() {
   );
 }
 
-// Brand names, so they are not translated; HDR10+ sits beside HDR10 rather than
-// replacing it, because a device can draw the base layer and not the metadata.
+// Brand names, so not translated.
 const HDR_LABELS: ReadonlyArray<readonly [keyof HdrCapabilities, string]> = [
   ['hdr10', 'HDR10'],
   ['hdr10Plus', 'HDR10+'],

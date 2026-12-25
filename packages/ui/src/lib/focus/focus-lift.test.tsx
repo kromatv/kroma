@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-//
-// The lift chain has to FALL as reliably as it rises. A container that stays
-// lifted after its focus has gone paints over everything after it for the rest
-// of the screen's life, and nothing on screen says why.
 
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Profiler, type ReactNode, StrictMode } from 'react';
@@ -16,9 +12,6 @@ import { declared } from '#ui/testing';
 
 const lifted = () => declared(screen.getByTestId('host'), 'zIndex') === '1';
 
-// The only focusable inside the host is the one under test, so nothing inside
-// can inherit the focus when it goes: whatever the navigator does next, this
-// host is no longer holding anything.
 function tree(withTile: boolean) {
   return (
     <FocusScope>
@@ -44,9 +37,6 @@ describe('the focus lift chain', () => {
     const { rerender } = render(tree(true));
     expect(lifted()).toBe(true);
 
-    // The tile goes away while it still holds the focus: a rail whose data
-    // refreshed under it, a control shed by a layout, a row that emptied.
-    // Nothing delivers a blur to a component that is no longer there.
     rerender(tree(false));
 
     expect(lifted()).toBe(false);
@@ -156,10 +146,7 @@ function nested() {
   );
 }
 
-// The app mounts under <StrictMode> (mount.web.tsx), which double-invokes
-// renders and effects. A lift chain that reports from inside its `setHeld`
-// updater is counted twice there and warns that it updated one component while
-// another rendered - which is what left the ring on every tile it had passed.
+// <StrictMode> runs renders and effects twice, as the app does.
 describe('a lift chain under StrictMode', () => {
   it('never updates one container while another is rendering', () => {
     const said: string[] = [];

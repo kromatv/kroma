@@ -57,9 +57,7 @@ function ExpandableText({
           {children}
         </Text>
       </HeightGlide>
-      {/* The measuring ghost: unclamped, invisible, untouchable. `aria-hidden`
-          as well as `accessible={false}`, which react-native-web does not
-          implement - without it the paragraph is in the tree twice. */}
+      {/* `aria-hidden` as well, because react-native-web does not implement `accessible={false}`. */}
       <Text
         accessible={false}
         aria-hidden
@@ -69,10 +67,8 @@ function ExpandableText({
       >
         {children}
       </Text>
-      {/* The affordance answers the cursor by going amber: it is the one part
-          of the paragraph that does anything, and on the web that has to read
-          BEFORE the click. The hover callbacks fire on the browser targets
-          alone, so the phone and the TV keep the plain label. */}
+      {/* Hover fires on the browser targets alone, so the phone and the television keep the plain
+          label. */}
       {offered ? (
         <Text variant="meta" color={hovered ? 'accent' : 'text'} style={s.more}>
           {moreLabel}

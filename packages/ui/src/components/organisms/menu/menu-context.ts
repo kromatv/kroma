@@ -1,6 +1,3 @@
-// What <Menu>'s parts share: the Root's state, and the per-row plumbing the
-// open surface hands each <Menu.Item>.
-
 import { createContext, type RefObject, useContext } from 'react';
 import type { View } from 'react-native';
 import type { AnchorRect } from '#ui/lib/popup/anchor';

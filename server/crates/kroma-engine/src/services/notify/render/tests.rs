@@ -53,8 +53,6 @@ fn interpolates_params_into_title_and_body() {
         &Subjects::default(),
         &NotificationTypes::default(),
     );
-    // The catalogs carry these keys, so the title must not come back as the
-    // raw key and must have the film's name substituted in.
     assert!(
         out.title.contains("Dune") || out.body.contains("Dune"),
         "{out:?}"
@@ -81,7 +79,6 @@ fn renders_the_same_notification_differently_per_locale() {
         &Subjects::default(),
         &NotificationTypes::default(),
     );
-    // Same row, two readers, two languages this is why text is not stored.
     assert_ne!(
         fr.body, en.body,
         "fr/en catalogs should differ for this key"
@@ -102,7 +99,6 @@ fn carries_image_link_and_actions_through_untouched() {
     assert_eq!(out.actions[0].id, "watch");
     assert_eq!(out.actions[0].href, "/watch/ab12");
     assert_eq!(out.actions[0].style, ActionStyle::Primary);
-    // The button label is resolved, not left as a key.
     assert!(!out.actions[0].label.starts_with("notifications."));
 }
 
@@ -111,7 +107,6 @@ fn a_key_param_is_translated_into_the_readers_locale() {
     let mut s = stored();
     s.title_key = "notifications.system.job.failed.title".into();
     s.body_key = "notifications.system.job.failed.body".into();
-    // The jobs domain names its display strings by key, and says so.
     s.params = BTreeMap::from([(
         "job".to_string(),
         ParamValue::Key("jobs.library.scan.name".into()),
@@ -131,7 +126,6 @@ fn a_key_param_is_translated_into_the_readers_locale() {
 
 #[test]
 fn ordinary_param_text_is_left_alone() {
-    // A film title must never be mistaken for a key and rewritten.
     let out = render(
         &stored(),
         "en",
@@ -143,9 +137,6 @@ fn ordinary_param_text_is_left_alone() {
 
 #[test]
 fn text_that_happens_to_spell_a_catalog_key_is_still_interpolated_verbatim() {
-    // The whole point of the typed param. A username or a moderator's note
-    // that collides with a real catalog key used to be silently replaced by
-    // that key's UI string; declared as Text, it survives untouched.
     let mut s = stored();
     s.body_key = "notifications.report.submitted.body".into();
     s.params = BTreeMap::from([
@@ -163,16 +154,11 @@ fn text_that_happens_to_spell_a_catalog_key_is_still_interpolated_verbatim() {
         "collided param was rewritten: {}",
         out.body
     );
-    // Sanity: that key really does resolve to something else, so the test
-    // would fail under the old value-shape heuristic.
     assert_ne!(crate::i18n::t("en", "reports.sheet", &[]), "reports.sheet");
 }
 
 #[test]
 fn a_row_written_before_params_were_typed_still_resolves_its_key() {
-    // Rows from before the upgrade stored a key as a bare string, and there
-    // are up to 200 of them per user with nothing to migrate them. Read back
-    // as plain Text they rendered "Job jobs.library.scan.name failed".
     let mut s = stored();
     s.body_key = "notifications.report.submitted.body".into();
     s.params = BTreeMap::from([
@@ -198,8 +184,6 @@ fn a_row_written_before_params_were_typed_still_resolves_its_key() {
 
 #[test]
 fn a_legacy_param_that_is_not_a_key_is_left_exactly_as_it_was() {
-    // The other half: most of those bare strings were ordinary text (a film
-    // title, a note), and resolving is only ever a lookup, never a guess.
     let mut s = stored();
     s.params = BTreeMap::from([("title".to_string(), ParamValue::Legacy("Dune".into()))]);
     let out = render(
@@ -221,8 +205,6 @@ fn an_unknown_key_degrades_to_the_key_itself() {
         &Subjects::default(),
         &NotificationTypes::default(),
     );
-    // i18n falls back to the raw key rather than panicking or emptying the
-    // row: a notification with an odd title still beats a missing one.
     assert_eq!(out.title, "notifications.does.not.exist");
 }
 

@@ -92,12 +92,10 @@ mod tests {
 
     #[test]
     fn if_else_with_bool_config() {
-        // freeleech is false -> else branch.
         assert_eq!(
             render("{{ if .Config.freeleech }}fl{{ else }}no{{ end }}", &ctx()),
             "no"
         );
-        // eq against the .False constant.
         let t = "{{ if eq .Config.disablesort .False }}sort{{ else }}x{{ end }}";
         assert_eq!(render(t, &ctx()), "sort");
     }
@@ -129,7 +127,6 @@ mod tests {
             render("https://{{ .Config.apiurl }}", &ctx),
             "https://api.example.org"
         );
-        // Undefined config key renders empty, never the literal braces.
         assert_eq!(
             render("https://{{ .Config.missing }}", &Context::default()),
             "https://"
@@ -138,11 +135,8 @@ mod tests {
 
     #[test]
     fn range_over_non_list_and_bare_ident() {
-        // Ranging a scalar iterates nothing (only lists iterate).
         assert_eq!(render("a{{ range .Keywords }}x{{ end }}b", &ctx()), "ab");
-        // A bare word that is not a function renders as itself.
         assert_eq!(render("{{ foo }}", &Context::default()), "foo");
-        // A bare number likewise.
         assert_eq!(render("{{ 42 }}", &Context::default()), "42");
     }
 
@@ -163,22 +157,16 @@ mod tests {
 
     #[test]
     fn list_interpolation_and_join_on_scalar() {
-        // A list interpolates space-joined.
         assert_eq!(render("{{ .Categories }}", &ctx()), "1 3");
-        // join on a scalar just renders the scalar.
         assert_eq!(
             render(r#"{{ join .Keywords "," }}"#, &ctx()),
             "the matrix 1999"
         );
-        // An invalid regex in re_replace leaves the input untouched.
         assert_eq!(
             render(r#"{{ re_replace .Keywords "[" "x" }}"#, &ctx()),
             "the matrix 1999"
         );
     }
-    // A definition is community-maintained YAML and will contain typos; each of
-    // these would otherwise be a hard error hiding every release from that
-    // tracker, so `render` falls back to the literal source instead.
 
     #[track_caller]
     #[test]
@@ -212,9 +200,6 @@ mod tests {
 
     #[test]
     fn an_unknown_field_renders_empty_rather_than_the_expression() {
-        // The tracker gets `&x=` instead of `&x={{ .Config.nope }}`, which at
-        // worst returns nothing - sending the raw expression would look like a
-        // search term.
         assert_eq!(render("&x={{ .Config.nope }}", &ctx()), "&x=");
     }
 }

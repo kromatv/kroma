@@ -4,8 +4,6 @@ use crate::Pool;
 use crate::testing::TempPool;
 use kroma_domain::Permission;
 
-// Fresh DB with one user and one movie item `m1` (so `progress` which has an
-// items FK can be seeded).
 pub(super) fn pool_with_user() -> (TempPool, String) {
     let pool = crate::testing::temp_pool("watched");
     let user = crate::create_user(&pool, "w@e.com", "w", "hash", &[Permission::Playback]).unwrap();
@@ -17,7 +15,6 @@ pub(super) fn pool_with_user() -> (TempPool, String) {
     (pool, user.id)
 }
 
-// Insert a movie item so `progress`'s items FK is satisfied.
 pub(super) fn seed_movie(pool: &Pool, id: &str) {
     pool.execute(
         "INSERT INTO items (id,kind,title,container,library,added_at) \
@@ -27,7 +24,6 @@ pub(super) fn seed_movie(pool: &Pool, id: &str) {
     .unwrap();
 }
 
-// Show `sid` with `n` episodes `{prefix}1..{prefix}n`.
 pub(super) fn seed_show(pool: &Pool, sid: &str, prefix: &str, n: i64) {
     let conn = pool.get().unwrap();
     conn.execute(

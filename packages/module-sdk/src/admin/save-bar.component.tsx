@@ -2,16 +2,14 @@ import { useT } from '@kromatv/ui';
 import { ActionRow, Box, Button, styles, Text } from '@kromatv/ui/kit';
 
 interface SaveBarProps {
-  /** Whether the form holds something the server does not: off, there is
-   *  nothing to press. */
+  /** Whether the form holds something the server does not. */
   changed: boolean;
   busy: boolean;
   /** The last save went through and nothing moved since. */
   saved?: boolean;
-  /** Why the last save failed, in the reader's words. */
   error?: string | null;
   onSave: () => void;
-  /** Puts back what the server holds. Without it the form has no Cancel. */
+  /** Without it the form has no Cancel. */
   onCancel?: () => void;
 }
 

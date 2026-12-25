@@ -37,15 +37,13 @@ interface ToolbarProps {
   onMenu?: () => void;
 }
 
-// The accent is the identity here: the swatch is how a reader tells the themes
-// apart before committing to one.
 const THEME_CHOICES: readonly Choice<string>[] = PREVIEW_THEMES.map(({ id, label, theme }) => ({
   value: id,
   label,
   swatch: theme.colors.accent as ColorValue,
 }));
 
-// One id rather than a flag per menu: opening one closes any other.
+// One id, so opening one closes the other.
 function useMenus() {
   const [openId, setOpenId] = useState<string | null>(null);
   const close = () => setOpenId(null);
@@ -67,8 +65,7 @@ function Toolbar({ stage, lenses, layout, onMenu }: Readonly<ToolbarProps>) {
   return (
     <Box z={30} style={RULE}>
       {anyOpen ? <Scrim height={layout.height} onPress={close} /> : null}
-      {/* The row wears the hand so the gap between two tools does not flicker
-          back to the arrow as the pointer crosses it. */}
+      {/* The row wears the hand, or the cursor would flicker between two tools. */}
       <Box row align="center" gap={4} px={layout.gutter - 8} py={5} bg="bg" z={2} style={HAND}>
         {onMenu ? (
           <>
@@ -91,8 +88,7 @@ function Toolbar({ stage, lenses, layout, onMenu }: Readonly<ToolbarProps>) {
   );
 }
 
-// Outside the menu it closes, because it covers the whole canvas. A `Focusable`
-// so a remote can close the menu too.
+// A `Focusable`, so a remote can close the menu.
 function Scrim({ height, onPress }: Readonly<{ height: number; onPress: () => void }>) {
   return (
     <Focusable
@@ -176,8 +172,7 @@ function FullTool({ stage }: Readonly<{ stage: StageView }>) {
 }
 
 const s = styles({
-  // `end: 0` keeps the scrim inside the canvas column, which must never scroll
-  // sideways.
+  // Inside the canvas column, which must never scroll sideways.
   scrim: { absolute: true, top: 0, end: 0, start: 0, z: 1 },
 });
 

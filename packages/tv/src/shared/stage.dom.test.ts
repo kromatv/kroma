@@ -1,18 +1,4 @@
 // @vitest-environment jsdom
-//
-// The 10-foot canvas, fitted inside a browser window.
-//
-// The shared TV UI is drawn in real pixels on a 1080-tall canvas. Every packaged
-// shell IS that panel; a browser window is not, and below 1080 logical px of
-// height the browse screen's header, filter chips, grid and hint bar stop
-// fitting - so the HEIGHT is what the scale is taken from, always.
-//
-// The size is not fitted, it is HANDED OVER: the canvas is as wide and as tall
-// as the window leaves at that scale, and the layout fills it. What this file
-// guards is that the canvas covers the window exactly, with no bar on any side.
-//
-// The maths itself is `fitStage` (tested beside it); this is the browser
-// half - the box, the custom properties, and the resize listener.
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fitStage, installStage, MIN_STAGE_W, STAGE_H, STAGE_W } from './stage';
@@ -81,8 +67,6 @@ describe('fitting the canvas', () => {
     ] as Array<[number, number]>) {
       resizeTo(w, h);
       installStage();
-      // A rail's last poster clipped, the right gutter gone, the grid's last
-      // column off the edge - all the same overflow.
       expect(Math.abs(width() * scale() - w)).toBeLessThanOrEqual(1);
       expect(Math.abs(height() * scale() - h)).toBeLessThanOrEqual(1);
     }
@@ -104,7 +88,6 @@ describe('the stage box', () => {
     installStage();
     expect(css()).toContain('height: var(--kroma-stage-height');
     expect(css()).toContain('width: var(--kroma-stage-width');
-    // Symmetric surround: a corner origin puts all of it on two sides.
     expect(css()).toContain('transform-origin: center center');
   });
 
@@ -116,8 +99,6 @@ describe('the stage box', () => {
 
   it('makes #root the containing block for the app’s fixed layers', () => {
     installStage();
-    // Home, player and detail are `position: fixed`; without the transform they
-    // fill the WINDOW and escape the stage.
     expect(css()).toContain('scale(var(--kroma-stage-scale, 1))');
   });
 

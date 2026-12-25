@@ -1,6 +1,3 @@
-// The login gate, rendered as a full-screen overlay whenever no session is
-// active so the catalogue underneath stays unusable until an account is chosen.
-
 import type { AuthConfig } from '@kromatv/client/accounts';
 import { Box, classes, Logo, styles } from '@kromatv/ui/kit';
 import { Navigate } from '@tanstack/react-router';
@@ -11,9 +8,7 @@ import { useAuth } from '#web/shared/lib/providers/auth';
 import { PAGE_RADIAL } from '#web/shared/ui';
 import { ServerBackdrop } from '#web/shared/ui/accounts/server-backdrop.component';
 
-// The gate is one viewport tall, and the kit carries no viewport unit: every
-// screen it draws sits on a fixed 1920x1080 stage instead. So the two frames
-// that measure themselves against the window stay plain CSS.
+// One viewport tall, which React Native styles cannot spell.
 const s = styles({
   gate: {
     position: 'relative',
@@ -78,9 +73,7 @@ export function LoginGate() {
     <main className={classes(s.gate)}>
       <ServerBackdrop />
       <LoginSettings />
-      {/* Centred via the child's auto margins, not justify-center: a centred
-          scroll container clips overflow ABOVE the fold out of reach on short
-          viewports, while my-auto degrades to a normal scroll from the top. */}
+      {/* Auto margins: a centred scroll container clips its overflow above the fold. */}
       <div className={classes(s.column)}>
         <Box my="auto" w="100%" align="center">
           <Brand />

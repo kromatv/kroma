@@ -240,7 +240,6 @@ fn set_request_air_roundtrips_and_last_refresh_is_internal() {
 
 #[test]
 fn a_users_own_requests_are_the_only_ones_they_see() {
-    // Per-account: seeing another user's asks leaks what the household watches.
     let pool = pool();
     req_by(&pool, "r-ana", 1, RequestStatus::Pending, Some("ana"));
     req_by(&pool, "r-bo", 2, RequestStatus::Pending, Some("bo"));

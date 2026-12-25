@@ -4,17 +4,14 @@ const INNER = 0.17;
 const OUTER = 0.5;
 const THICK = 0.075;
 
-/** Half of the space between two blades, in metres. */
 const GAP = 0.003;
 
 const TURN = Math.PI / 3;
 const AROUND = 16;
 const ACROSS = 24;
 
-/** How square the edge of the ring is: 1 is a half circle, 0 a box. */
 const SQUARE = 0.42;
 
-/** From the hole to the rim, over the front: how far from the middle, and how thick there. */
 function profile(share: number) {
   const angle = Math.PI * share;
   const out = Math.sign(Math.cos(angle)) * Math.abs(Math.cos(angle)) ** SQUARE;

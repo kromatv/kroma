@@ -67,8 +67,6 @@ function ItemTile({ item, show, ...face }: Readonly<ItemTileProps>) {
 
 type TileSize = Pick<Face, 'width' | 'caption'>;
 
-// Cards are memo()d: a home page renders hundreds of them, and without memo any
-// parent state change (hover, a poll refetch, router transitions) re-renders every card.
 export const MoviePoster = memo(function MoviePoster({
   item,
   ...size

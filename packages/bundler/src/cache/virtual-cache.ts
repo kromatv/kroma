@@ -1,10 +1,5 @@
-// A build-time extractor served as a virtual module, with the on-disk cache
-// that keeps a build from paying for it twice.
-//
-// Both extractors that need one - the workbench's prop docs and its git history
-// - read something expensive (a type checker, the whole log), have no artifact
-// on disk to keep in step, and must not fail a build when either the cache or
-// the reading itself does. That is the shape here; what is read is the caller's.
+// Served as a virtual module, from a cache on disk: what is read is slow (a type checker, the
+// whole log), and a failure of either must not fail the build.
 
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -67,7 +62,7 @@ async function jsonOf(options: CachedVirtualOptions): Promise<string> {
  */
 function cachedVirtualModule(options: CachedVirtualOptions): import('vite').Plugin {
   const { id, virtual, binding, watch } = options;
-  // Rollup's convention for "this id belongs to a plugin, do not touch it".
+  // Rollup's mark for an id that belongs to a plugin.
   const resolved = `\0${virtual}`;
 
   return {

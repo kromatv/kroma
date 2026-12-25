@@ -1,9 +1,4 @@
 // @vitest-environment jsdom
-//
-// The palette itself is `@kromatv/ui`'s <Command>, and is tested there. What is
-// left here is the mapping: a story and an article both have to arrive as rows
-// the palette can rank, and a chosen row has to say which of the two lists it
-// came from.
 
 import { onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -12,7 +7,6 @@ import { CommandPalette, entriesOf, isPage } from './command';
 import type { StoryEntry } from '../discovery/entry';
 import type { Page } from '../page/page';
 
-// Enough of an index row for the palette: a name, a section, a level.
 const at = (name: string, group: string, tier: string) =>
   ({ id: name.toLowerCase(), name, group, tier }) as StoryEntry;
 
@@ -64,8 +58,6 @@ describe('entriesOf', () => {
     expect(rows[3]?.icon).toBe('pointer');
   });
 
-  // The summary is the only thing about an article that says what is inside it,
-  // so a word from it has to be enough to find the page.
   it('hands the summary over as searchable keywords', () => {
     expect(entriesOf(STORIES, PAGES)[0]?.keywords).toBe('Every Tabler glyph the kit can draw.');
     expect(entriesOf(STORIES, PAGES)[2]?.keywords).toBe('Foundations');

@@ -41,11 +41,9 @@ interface Opening {
 const sameValues = (a: readonly unknown[], b: readonly unknown[]) =>
   a.every((value, at) => Object.is(value, b[at]));
 
-/** Where to open the title: a new object each time something calls for another
- * engine, and then the state of the last one is forgotten. */
 function useOpening(order: EngineOrder, set: EngineStateSetters): Opening {
   const { client, item, durationSec, startSec, failureKey, capabilities, deviceStore } = order;
-  // Stands in for every backend flag the plan resolved.
+  // Stands for every flag the plan resolved.
   const { rebuildKey } = order.plan;
   const calledFor = [
     client,
@@ -80,7 +78,7 @@ function engineArgs(order: EngineOrder): Omit<CreateEngineArgs, 'startSec' | 'li
     item,
     durationSec,
     rendition: renditionFor(item, order.audioIndexRef.current),
-    // Read at build time because AVPlay picks its source from it.
+    // AVPlay picks its source from it.
     audioFilter: storedAudioFilter(order.deviceStore),
     dom: { video: order.videoRef.current, nativeHls },
   };

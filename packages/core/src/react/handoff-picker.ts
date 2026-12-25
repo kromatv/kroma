@@ -1,8 +1,3 @@
-// What a picker of nearby televisions DOES, for the two shells that draw one:
-// everything between a tap and a row that says how it went, since it is the same
-// sequence on both. The shells keep what is genuinely theirs: pixels, and
-// whatever else the platform answers with (a phone also buzzes).
-
 import type { Translate } from '@kromatv/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import type { DiscoveredTv, FinalRefusal, GrantRefusal, GrantResult } from '../handoff';
@@ -53,13 +48,10 @@ function showEnd(
   result: 'granted' | GrantRefusal,
   { setAttempt, setAsking }: PickerSetters,
 ): void {
-  // A refusal the prompt can do something about is the prompt's to show, and
-  // the row is still a row: that beacon is standing and the next code may be
-  // the right one.
+  // The beacon still stands and the next code may be right, so the prompt shows it.
   if (result !== 'granted' && checkRetryable(result)) {
     setAttempt(null);
-    // A row this shell believed needed no code, and the server says
-    // otherwise: ask for it rather than leave a tap that did nothing.
+    // The server wants a code this shell did not expect.
     if (result === 'checkRequired') {
       setAsking(device);
     }
@@ -105,8 +97,7 @@ export function useHandoffPicker(opts: HandoffPickerOptions): HandoffPicker {
     async (device: DiscoveredTv, check?: string): Promise<GrantResult> => {
       setAttempt({ device, outcome: null });
       const result = await connect(device, check);
-      // The beacon went while the grant was in flight and nobody did anything
-      // wrong, so there is nothing to report on the row.
+      // The beacon went during the grant: nobody did anything wrong.
       if (result === 'dropped') {
         return result;
       }
@@ -196,8 +187,6 @@ export function handoffRowHint(
   if (outcome) {
     return outcome === 'done' ? t('handoff.rowDone') : t(`handoff.${outcome}`);
   }
-  // A television that has no name of its own publishes its platform as one
-  // (see `deviceName` in packages/tv), so showing the platform underneath it
-  // would print the same word twice.
+  // A television without a name publishes its platform as one, so it would be there twice.
   return device.platform === device.name ? '' : device.platform;
 }

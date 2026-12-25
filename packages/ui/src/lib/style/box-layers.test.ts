@@ -20,7 +20,6 @@ describe('splitBoxLayers', () => {
       backgroundColor: 'rgba(255, 255, 255, 0.05)',
       borderRadius: 16,
       alignItems: 'center',
-      // flexGrow, not flex: it must not zero the basis of a self-sizing control.
       flexGrow: 1,
     });
   });

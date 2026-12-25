@@ -31,7 +31,7 @@ function setVideoVolume(v: HTMLVideoElement, volume: number): void {
   v.muted = v.volume === 0;
 }
 
-// The default is what an engine or a `load()` puts the speed back to.
+// An engine or a `load()` puts the speed back to the default one.
 function setVideoRate(v: HTMLVideoElement, rate: number): void {
   v.defaultPlaybackRate = rate;
   v.playbackRate = rate;

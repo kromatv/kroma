@@ -109,10 +109,8 @@ impl<M> Grants<M> {
     }
 }
 
-// Whose slot a newcomer takes when the store is full: the least-recently-seen
-// entry of the biggest scope that is not `spared`. Biggest first is what makes
-// the bound fair, since a flood only ever crowds itself out; least-recently-seen
-// within it is what makes the choice deterministic, since `seen` is unique.
+// The entry seen longest ago, of the biggest scope that is not `spared`: a flood only crowds
+// itself out.
 fn crowded_out<M, K: Eq + Hash>(
     map: &HashMap<String, Entry<M>>,
     scope_of: &impl Fn(&M) -> K,

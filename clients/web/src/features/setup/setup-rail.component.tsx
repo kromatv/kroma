@@ -36,11 +36,8 @@ const STEP_ICON = {
 
 interface RailProps {
   step: SetupStep;
-  /** The furthest step the owner has been to. */
   reached: SetupStep;
-  /** The steps a press may go to. */
   open: readonly SetupStep[];
-  /** How the setup began, which decides its steps. */
   start: SetupStart;
   onStep: (step: SetupStep) => void;
 }

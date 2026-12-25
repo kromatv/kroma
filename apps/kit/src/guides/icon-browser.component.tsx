@@ -15,8 +15,7 @@ import type { IconName } from '#ui/lib/icons/glyph';
 import { type IconHit, searchIcons } from '#ui/lib/icons/icon-search';
 import { useIconAssets, useIconLibrary } from '#ui/lib/icons/library';
 
-// Rendering thousands of glyphs at once locks the workbench up for seconds,
-// and far longer on a television.
+// Thousands of glyphs at once lock a television up for seconds.
 const PAGE = 120;
 
 const REMOTE = Platform.isTV;
@@ -30,13 +29,8 @@ const SIZES = [
   { value: '48', label: '48' },
 ] as const;
 
-// The grid scrolls inside the article instead of lengthening it, so the box,
-// the count and the pager stay put while a page is read. Not on a television:
-// its tiles take no focus and it has no pointer, so a nested area is one
-// nothing could move - there the grid sits in the page the D-pad already walks.
-//
-// What the window keeps for everything else: the article's own heading and
-// prose, the search bar and count above the grid, the pager below.
+// Not on a television: nothing could move a nested scroll area there. This is what the window
+// keeps for the heading, the search bar and the pager.
 const AROUND_GRID = 500;
 const LEAST_GRID = 280;
 
@@ -180,8 +174,6 @@ function Browser() {
   );
 }
 
-// Three different affordances sit in this bar, and a segmented control of bare
-// numbers reads as pagination until something says what the numbers are.
 function Named({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
   return (
     <Box gap={space[1]}>

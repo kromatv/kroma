@@ -7,9 +7,7 @@ import type { Plugin } from 'vite';
 const KIT_SRC = fileURLToPath(new URL('../../../ui/src', import.meta.url));
 const CATALOG_DIR = fileURLToPath(new URL('../../../core/src/locales/', import.meta.url));
 
-// The key is the whole match, so it needs no guard for a group that always
-// matches. The lookbehind's run of whitespace is BOUNDED: unbounded, it makes
-// the variable-length lookbehind super-linear on every source file scanned.
+// The lookbehind's run of spaces is bounded, or it would be slow on every file.
 const CALL = /(?<=\b(?:t|msg)\(\s{0,8}(['"`]))[\w.]+(?=\1)/g;
 const PLURAL = /_(?:zero|one|two|few|many|other)$/;
 const SOURCE = /\.(?:ts|tsx|js|jsx)$/;

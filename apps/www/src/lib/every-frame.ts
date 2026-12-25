@@ -1,4 +1,4 @@
-/** A screen that shows more than a hundred pictures a second gets every second one. */
+/** A screen above a hundred pictures a second gets every second one. */
 const SHORTEST_MS = 10;
 
 /** Calls back with the milliseconds since the last time, as often as the screen shows a new

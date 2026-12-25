@@ -11,13 +11,11 @@ import { type DownloadEntry, ensureDir } from './store';
 import type { TransferHooks } from './transfer-hooks';
 import { plannedTransfer, type TransferMeta, type TransferOrder } from './transfer-order';
 
-// Below this, it's a failure response that happened to answer with media headers.
+// Below this, a failure answered with media headers.
 const MIN_PLAUSIBLE_BYTES = 512 * 1024;
 
-// A resolved transfer is not proof the file is whole: a chunked remux that dies
-// mid-stream closes the connection cleanly, with no Content-Length to contradict
-// it. A raw or prepared download's size is known exactly; a streamed remux only
-// gets a floor, since AAC-transcoding a lossless track can shrink the file a lot.
+// A chunked remux that dies closes the connection cleanly, with no Content-Length to contradict
+// it. Its size only has a floor: a lossless track made AAC shrinks a file a lot.
 function assertWhole({ raw, exact, estimatedTotal }: TransferMeta, size: number): void {
   if ((raw || exact) && estimatedTotal && size !== estimatedTotal) {
     throw new Error(`truncated: ${size} of ${estimatedTotal} bytes`);
@@ -79,9 +77,7 @@ export async function runTransfer(
   const { meta, url } = await plannedTransfer(client, order, hooks);
   return wholeOrNothing(meta, async () => {
     await ensureDir();
-    // `/download` is session-gated (it costs a server-side ffmpeg for the length
-    // of a film), and this transfer is owned by the platform downloader, so the
-    // bearer has to be attached by hand.
+    // The platform's downloader makes this request, so the bearer is attached by hand.
     const task = createDownloadTask({
       id: meta.item.id,
       url,

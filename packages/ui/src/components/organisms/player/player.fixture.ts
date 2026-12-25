@@ -1,7 +1,3 @@
-// A standing-still player controller for the workbench: every method is a
-// no-op with plausible numbers, so a story can render chrome that needs a
-// `PlayerController` without any video to play. Overrides via `fakeController({...})`.
-
 import type { StoryboardTile } from '#ui/services/storyboard.hook';
 import type { PlayerAudioTrack } from './media-types';
 import type { Chapter, PlayerController, PlayerQuality, PlayerStats, PlayerSub } from './types';
@@ -21,7 +17,6 @@ const SUBTITLES: PlayerSub[] = [
     selectable: true,
   },
   { index: 1, language: 'fra', label: 'Français', codec: 'subrip', url: null, selectable: true },
-  // An AI track, so the violet treatment is visible in the picker.
   {
     index: 2,
     language: 'spa',
@@ -40,7 +35,7 @@ const megabits = (kilobits: number) => `${(kilobits / 1000).toFixed(2)} Mb/s`;
 /** Shaped like the web player's stats (see web-stats.ts): the richest producer,
  * so grouped blocks and sparklines have real data to render. */
 function fullStats(tick: number): PlayerStats {
-  // Deterministic in `tick` so two screenshots of the same frame are identical.
+  // The same `tick` gives the same frame.
   const wave = (period: number, phase = 0) => Math.sin(tick / period + phase);
   const buffer = 24.8 + wave(9) * 4.2;
   const bandwidth = 84_000 + wave(7, 1.2) * 12_000;

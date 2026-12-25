@@ -12,9 +12,6 @@ const GLYPH_SOURCE = [
   '',
 ].join('\n');
 
-/** Every icon the Tabler set exports, read off its typings: the kit's
- *  `IconName` union is derived from them, and the package is not one a module
- *  installs. */
 function tablerIconNames(uiDir: string): string[] {
   const manifest = createRequire(join(uiDir, 'package.json')).resolve(
     '@tabler/icons-react-native/package.json',

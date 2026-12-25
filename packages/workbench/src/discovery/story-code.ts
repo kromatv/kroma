@@ -1,7 +1,4 @@
-// A story's identity, as @kromatv/bundler's `storyCode` plugin read it out of the
-// `*.story.mdx` at build time. This is what lets an index list the library
-// without executing it; a story's source itself travels inside its own module
-// (see story-scenes.mjs), so there is nothing else to carry here.
+// Read by the `storyCode` plugin of @kromatv/bundler, so a list needs no story to run.
 
 /** What the build read out of one story file: the `name` and `group` a
  * workbench lists it by and the `aka` it searches - unlike its level, no path

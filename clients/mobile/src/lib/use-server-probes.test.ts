@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-//
-// Probes every saved server on the profile gate independently, each with its
-// own abort timer, so one unreachable box does not block the others' badges.
 
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -31,7 +28,6 @@ const createQueryClient = vi.hoisted(() =>
 );
 
 vi.mock('@kromatv/client/query', () => ({ createQueryClient }));
-vi.mock('@kromatv/core', () => ({ deviceLocale: () => 'fr', clientUserAgent: () => 'Kroma/test' }));
 
 const renameServer = vi.hoisted(() => vi.fn());
 vi.mock('./session', () => ({ useSession: () => ({ renameServer, requestLocale }) }));
@@ -153,8 +149,7 @@ describe('the server’s own name', () => {
 
 describe('when the screen goes away', () => {
   it('does not report a result after unmount', async () => {
-    // A holder rather than a plain `let`: assigning inside the promise callback
-    // leaves TypeScript still believing the variable is null at the call below.
+    // A holder: TypeScript takes a `let` assigned in a callback for null.
     const answer: { fire: (() => void) | null } = { fire: null };
     health.answers.set(
       'https://a',

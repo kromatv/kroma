@@ -1,5 +1,3 @@
-// Wiring the `<video>` element's events onto an engine's listeners.
-
 import { reachableBufferEnd } from '@kromatv/core';
 import type { EngineListeners } from '#tv/shared/playback/engine';
 
@@ -34,8 +32,7 @@ export function bindMediaEvents(
   const onEnded = () => L.onEnded();
   const onErr = () => L.onError();
   const onReady = () => L.onReady();
-  // The DISPLAY size, so an anamorphic stream is already corrected. `resize`
-  // covers a variant switch mid-playback, not just the first metadata.
+  // The display size, so an anamorphic stream is right. `resize` covers a change of variant.
   const onResize = () => {
     if (v.videoHeight > 0) {
       L.onAspect?.(v.videoWidth / v.videoHeight);
@@ -46,8 +43,7 @@ export function bindMediaEvents(
     ['timeupdate', onTime],
     ['durationchange', onDur],
     ['progress', onProg],
-    // Also on `timeupdate`: the reachable end jumps when the playhead crosses a
-    // hole, and nothing is downloading at that moment for `progress` to fire.
+    // On `timeupdate` too: the reachable end jumps over a hole while nothing downloads.
     ['timeupdate', onProg],
     ['play', onPlay],
     ['pause', onPause],

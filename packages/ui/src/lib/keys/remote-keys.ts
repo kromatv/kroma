@@ -1,6 +1,3 @@
-// Normalizes TV remote + keyboard input into logical keys, so the web, Tizen
-// and webOS shells share one navigation model.
-
 export type RemoteKey =
   | 'Up'
   | 'Down'
@@ -21,7 +18,6 @@ export type RemoteKey =
   | 'ColorYellow'
   | 'ColorBlue';
 
-// keyCode map covering desktop browsers, Tizen (Samsung) and webOS (LG) remotes.
 const KEY_CODES: Record<number, RemoteKey> = {
   37: 'Left',
   38: 'Up',
@@ -64,13 +60,11 @@ const KEY_NAMES: Record<string, RemoteKey> = {
   MediaFastForward: 'FastForward',
   MediaTrackNext: 'Next',
   MediaTrackPrevious: 'Prev',
-  // A Mac keyboard's media row as plain function keys (fn held, or the
-  // standard-function-keys setting on).
+  // A Mac keyboard's media row as plain function keys.
   F7: 'Rewind',
   F8: 'PlayPause',
   F9: 'FastForward',
-  // Spacebar = play/pause (desktop/keyboard). ' ' is the modern name; 'Spacebar' the
-  // legacy one (old WebKit / some TV browsers). Unused elsewhere, so safe to claim.
+  // ' ' is the modern name, 'Spacebar' the one of old WebKit and some TV browsers.
   ' ': 'PlayPause',
   Spacebar: 'PlayPause',
 };
@@ -81,8 +75,8 @@ export function resolveRemoteKey(e: KeyboardEvent): RemoteKey | null {
   if (named) {
     return named;
   }
-  // Legacy fallback: old TV browsers report only the numeric code. Read it through
-  // a plain structural type so we don't touch the deprecated `KeyboardEvent.keyCode`.
+  // Old TV browsers report only the numeric code, read through a plain type so the deprecated
+  // `KeyboardEvent.keyCode` is not touched.
   const legacyCode = (e as { keyCode: number }).keyCode;
   return KEY_CODES[legacyCode] ?? null;
 }

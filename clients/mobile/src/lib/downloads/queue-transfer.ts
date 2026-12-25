@@ -6,8 +6,7 @@ import type { DownloadEntry } from './store';
 import { CANCELLED, type TransferHooks, TransferInterrupted } from './transfer-hooks';
 import type { WakeKeeper } from './wake-keeper';
 
-// One transfer at a time: a season enqueued in bulk must not spawn a remux
-// ffmpeg per episode on the server.
+// A season in the queue must not start a remux per episode on the server.
 const MAX_CONCURRENT = 1;
 const UNKNOWN_PROGRESS = -1;
 
@@ -65,8 +64,6 @@ function trace(message: string): void {
   console.log(`[downloads] ${message}`);
 }
 
-// A dead network retries by itself and a cancel is the viewer's own; anything
-// else, such as a server without /download, has to be seen.
 function report({ board, t }: QueueRig, item: MediaItem, error: unknown): Outcome {
   const outcome = outcomeOf(error);
   const reason = error instanceof Error ? error.message : String(error);

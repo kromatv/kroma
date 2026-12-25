@@ -76,7 +76,6 @@ function refusal(
   return unknown.length > 0 ? `names {${unknown.join('}, {')}}` : null;
 }
 
-// The answers worth keeping. What is not is added to `refused`, with why.
 function checked(
   answers: Readonly<Record<string, string>>,
   asked: Readonly<Record<string, TodoEntry>>,

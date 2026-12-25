@@ -22,8 +22,8 @@ function showBannersWithoutSound(push: PushModule): void {
   });
 }
 
-// The system keeps the tap that launched the app for the life of the JavaScript
-// context: a root mounted again must not run its action under another account.
+// The system keeps the tap that launched the app: a root mounted again must not run it under
+// another account.
 function takeLaunchTap(push: PushModule): NotificationResponse | null {
   const tap = push.getLastNotificationResponse();
   if (!tap) {

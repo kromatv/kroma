@@ -1,8 +1,6 @@
 import settings from '../../project.inlang/settings.json' with { type: 'json' };
 
-// The locale list, read from the inlang settings Paraglide compiles, rather than
-// from the generated runtime: that keeps the content loaders testable without a
-// build step. Anything needing Paraglide's behaviour belongs in lib/i18n.
+// From the inlang settings, not the generated runtime, so the loaders are tested without a build.
 
 export const LOCALES: readonly string[] = settings.locales;
 

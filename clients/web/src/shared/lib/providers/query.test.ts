@@ -1,5 +1,3 @@
-// The SPA's single TanStack Query client.
-
 import type { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import { makeQueryClient } from './query';

@@ -17,8 +17,7 @@ import {
   type,
 } from '#tv/features/catalog/tv-search.fixtures';
 
-// jsdom leaves `localStorage` undefined under this runner, and the device store
-// falls back to no storage at all; the recent searches need one.
+// jsdom has no `localStorage` here, which the recent searches need.
 const cells = new Map<string, string>();
 const deviceStore = {
   getItem: (key: string) => cells.get(key) ?? null,
@@ -28,8 +27,7 @@ const deviceStore = {
 beforeEach(() => {
   cells.clear();
   vi.stubGlobal('localStorage', deviceStore);
-  // The router mirrors its stack to sessionStorage under a dev build, which the
-  // runner is; without this each mount resumes the previous test's stack.
+  // The router keeps its stack in sessionStorage in development, so a mount resumes the last one.
   sessionStorage.clear();
 });
 
@@ -56,8 +54,6 @@ describe('TvSearch', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Blade Runner' }));
     expect(nav().route.name).toBe('movie');
-    // The query counts as a search only now, so the list holds real searches
-    // rather than every typing prefix.
     expect(screen.getByRole('button', { name: 'b' })).toBeTruthy();
   });
 
@@ -96,7 +92,6 @@ describe('TvSearch', () => {
     type('D');
 
     expect(await screen.findByRole('button', { name: 'Dune' })).toBeTruthy();
-    // Genres match too, which is how the series lands on a query naming none.
     expect(screen.getByRole('button', { name: 'Andor' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Arrival' })).toBeNull();
   });
@@ -147,7 +142,6 @@ describe('TvSearch', () => {
     mount({ searchShell });
 
     expect(screen.getByText('shell:Search')).toBeTruthy();
-    // Ours is gone with it: the platform draws its own field and keys.
     expect(screen.queryByLabelText('A')).toBeNull();
   });
 

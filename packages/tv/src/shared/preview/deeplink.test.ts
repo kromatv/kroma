@@ -47,15 +47,12 @@ describe('readDeepLink', () => {
 
   it('reads a link a shell pushed before the app was listening', () => {
     const links = createDeepLinks();
-    // A launcher tile cold-starts the app, so the link exists while there is
-    // still no tree to put it in (see requestDeepLink).
     links.requestDeepLink({ type: 'movie', id: 'itm42' });
     expect(links.readDeepLink()).toEqual({ type: 'movie', id: 'itm42' });
   });
 
   it('hands a pushed link over only once', () => {
     const links = createDeepLinks();
-    // Otherwise a later remount replays a tile the user opened minutes ago.
     links.requestDeepLink({ type: 'show', id: 'sh7' });
     expect(links.readDeepLink()).toEqual({ type: 'show', id: 'sh7' });
     expect(links.readDeepLink()).toBeNull();
@@ -148,7 +145,6 @@ describe('onDeepLink', () => {
     const cleanup = links.onDeepLink((link) => seen.push(link));
     links.requestDeepLink({ type: 'movie', id: 'warm' });
     expect(seen).toEqual([{ type: 'movie', id: 'warm' }]);
-    // Delivered, so nothing is kept: a remount must not replay it.
     cleanup();
     expect(links.readDeepLink()).toBeNull();
   });
@@ -168,8 +164,6 @@ describe('onDeepLink', () => {
     links.onDeepLink((link) => seen.push(link))();
     links.requestDeepLink({ type: 'movie', id: 'gone' });
     expect(seen).toEqual([]);
-    // With nobody listening it is kept, exactly like a cold start - which also
-    // drains it, so the module is left clean for the next test.
     expect(links.readDeepLink()).toEqual({ type: 'movie', id: 'gone' });
   });
 
@@ -199,7 +193,6 @@ describe('onDeepLink', () => {
 
     const cb = vi.fn();
     const cleanup = links.onDeepLink(cb);
-    // Simulate the platform re-targeting the running app.
     listeners.get('appcontrol')?.();
     expect(cb).toHaveBeenCalledWith({ type: 'movie', id: 'm9' });
 

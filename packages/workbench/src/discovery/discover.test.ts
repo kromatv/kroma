@@ -12,8 +12,6 @@ const demoComponent = () => null;
 const buttonDoc = () => null;
 const cardDoc = () => null;
 
-// A compiled `.story.mdx` arrives as the module itself, not under `default`:
-// discovery reads `story`, `__scenes` and the document straight off it.
 const modules = (card: object = { group: 'Input', render: () => null }): Modules => ({
   [CARD]: { default: cardDoc, story: card } as never,
   [DEMO]: { default: demoComponent },
@@ -135,8 +133,6 @@ describe('discoverMetro', () => {
     expect(button?.props).toEqual([]);
   });
 
-  // A `.mdx` compiles to a component under Metro too (mdx-transformer.cjs), so
-  // the prose is whole here rather than thinning out the way a demo's code does.
   it('carries the document through Metro’s context untouched', () => {
     expect(discoverMetro(context()).find((s) => s.id === 'button')?.docs).toBe(buttonDoc);
   });

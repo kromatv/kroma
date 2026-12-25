@@ -26,7 +26,6 @@ export interface TabBarTabs extends TabPress {
 
 type TabPillProps = TabBarTabs & { orientation?: NavPillOrientation };
 
-// Null is the slide ending - nothing to feel there.
 const feelCrossing = (label: string | null) => {
   if (label !== null) {
     void Haptics.selectionAsync();
@@ -41,7 +40,6 @@ function tabItems({ state, descriptors, emitter, navigateToTab }: TabBarTabs) {
     return (
       <NavPill.Item
         key={route.key}
-        // Handed the item's current ink so the colour travels with the lens.
         icon={(ink) => options.tabBarIcon?.({ focused, color: ink, size: GLYPH })}
         label={options.title ?? route.name}
         active={focused}
@@ -55,7 +53,7 @@ function tabItems({ state, descriptors, emitter, navigateToTab }: TabBarTabs) {
  *  its dock or in a column beside the page. */
 export function TabPill({ orientation, ...bar }: Readonly<TabPillProps>) {
   return (
-    // Unclipped wrapper: the pill itself clips the blur.
+    // Unclipped: the pill clips the blur, and would clip its own shadow.
     <Box style={[s.shadow, orientation !== 'vertical' && s.span]}>
       <NavPill.Root
         size="sm"

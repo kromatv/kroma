@@ -14,14 +14,12 @@ import { STORIES } from './stories';
 LogBox.ignoreAllLogs(true);
 
 function Stage({ children }: Readonly<{ children: ReactNode }>) {
-  // Inside the stage: a dialog is authored in the same 1920 canvas as the
-  // screen it covers.
+  // Inside the stage: a dialog is authored on the same 1920 canvas.
   const hosted = <OverlayHost>{children}</OverlayHost>;
   return Platform.isTV ? <TvStage>{hosted}</TvStage> : <SafeFrame>{hosted}</SafeFrame>;
 }
 
-// Inset rather than <SafeAreaView> so a landscape phone gets its left and
-// right notch too.
+// Insets, not <SafeAreaView>: a phone on its side has a notch left and right.
 function SafeFrame({ children }: Readonly<{ children: ReactNode }>) {
   const insets = useSafeAreaInsets();
   return (
@@ -47,8 +45,8 @@ export function App() {
   const bench = useBenchLink();
   const ready = (fontsLoaded || fontError !== null) && bench !== undefined;
   return (
-    // The provider wraps the font gate, not the reverse: it measures the window
-    // on mount, so gating it would render the first frame with insets at zero.
+    // Around the font gate: the provider measures on mount, and inside it the first frame would
+    // have no insets.
     <SafeAreaProvider style={styles.frame}>
       {ready ? (
         <ThemeProvider>

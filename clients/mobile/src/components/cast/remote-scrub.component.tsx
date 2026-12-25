@@ -1,6 +1,3 @@
-// The seek bar and the two times of the remote, drawn from the television's
-// own playhead.
-
 import { useCastPosition } from '@kromatv/ui';
 import { formatTimecode } from '@kromatv/ui/intl';
 import { Box, styles, Text } from '@kromatv/ui/kit';

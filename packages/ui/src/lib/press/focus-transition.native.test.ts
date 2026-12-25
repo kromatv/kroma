@@ -1,22 +1,4 @@
 // @vitest-environment jsdom
-//
-// The focus scale and the press dip, on both platforms.
-//
-// Two findings are encoded here that cost real measurement to establish, and
-// both are invisible from the code that calls these hooks.
-//
-// The first: `to === 1` must produce NO transform at all, not a transform of 1.
-// A browse grid holds hundreds of tiles, and a transform on each promotes each
-// to its own compositing layer, which a TV GPU pays for even when the value
-// changes nothing.
-//
-// The second: the web half transitions `transform` and nothing else. Measured on
-// a Samsung LS03D walking the home rails - transform alone 50fps/14 janky
-// frames, transform + box-shadow + background-color 38fps/85. The focus ring is
-// the worst case of a non-composited property, drawn outside the box and heavily
-// blurred, so each frame of its fade repaints two tiles and the region around
-// them. Adding a property to that list is a third of the frame rate, and nothing
-// in the diff would say so.
 
 import { act, renderHook } from '@testing-library/react';
 import { Animated, type LayoutChangeEvent } from 'react-native';
@@ -40,9 +22,6 @@ const layout = (width: number, height: number) =>
 describe('useFocusScale on the web', () => {
   it('transitions transform and NOTHING else', () => {
     const { result } = renderHook(() => useFocusScaleWeb(true, 1.08));
-    // See the header: box-shadow here was two thirds of the jank on the home
-    // screen. The ring does not fade; it is simply there on the frame focus
-    // lands.
     expect(result.current.transitionProperty).toBe('transform');
   });
 
@@ -63,8 +42,6 @@ describe('useFocusScale on the web', () => {
 
   it('gives a ring-only focusable no transform and no transition', () => {
     const { result } = renderHook(() => useFocusScaleWeb(true, 1));
-    // Not `scale: 1` - nothing at all, so the tile is never promoted to its own
-    // layer. That is hundreds of layers on a browse grid.
     expect(result.current).toEqual({});
   });
 
@@ -111,7 +88,6 @@ describe('useFocusScale on native', () => {
   it('runs no animation at all for a ring-only focusable', () => {
     const timing = vi.spyOn(Animated, 'timing');
     const { result } = renderHook(() => useFocusScale(true, 1));
-    // Skipped entirely rather than run as a no-op timing on every rail tile.
     expect(timing).not.toHaveBeenCalled();
     expect(result.current).toEqual({});
   });
@@ -178,8 +154,6 @@ describe('usePressScale on the web', () => {
 
   it('carries the release overshoot in the bezier, over the fast duration', () => {
     const { result } = renderHook(() => usePressScaleWeb());
-    // The dip is immediate feedback, so it is the fast token; the spring curve
-    // is what gives the release its life.
     expect(result.current.style.transitionDuration).toBe(`${motion.duration.fast}ms`);
     expect(result.current.style.transitionTimingFunction).toBe(ease.spring.css);
     expect(result.current.style.transitionProperty).toBe('transform');
@@ -219,13 +193,10 @@ describe('usePressScale on native', () => {
     act(() => result.current.onPressOut());
     expect(result.current.pressed).toBe(false);
     const [, config] = spring.mock.calls[0] ?? [];
-    // Bounciness is the overshoot: a timing back to 1 would feel dead.
     expect(config).toMatchObject({ toValue: 1, bounciness: 9, useNativeDriver: true });
   });
 
   it('dips a measured row by its own size rather than by the flat floor', () => {
-    // The whole point of measuring: a full-width row must travel the same few
-    // pixels a small button does, not collapse by the same percentage.
     const timing = vi.spyOn(Animated, 'timing');
     const { result } = renderHook(() => usePressScale());
     act(() => result.current.onLayout?.(layout(900, 60)));

@@ -11,34 +11,26 @@ const Reactions = z.array(z.object({ id: TitleId, reaction: Reaction }));
  *  liked or loved. */
 export function marksApi(ctx: RequestContext) {
   return {
-    /** Item ids the user has marked (or finished) as watched. Clients hydrate
-     * this into a set once and badge cards from it. */
     watched: () => ctx.get('/watched', ItemId.array()),
 
-    /** Mark an item as watched by hand (also clears its resume position). */
+    /** Also clears where it was left. */
     markWatched: (itemId: ItemId) => ctx.put('/watched/:itemId', { params: { itemId } }),
 
-    /** Clear an item's watched flag. */
     unmarkWatched: (itemId: ItemId) => ctx.delete('/watched/:itemId', { params: { itemId } }),
 
-    /** Item AND show ids in the user's "Ma liste", newest first. */
+    /** Titles and shows, newest first. */
     myList: () => ctx.get('/my-list', TitleIds),
 
-    /** Add a title to the user's list. */
     addToList: (id: SubjectId) => ctx.put('/my-list/:id', { params: { id } }),
 
-    /** Remove a title from the user's list. */
     removeFromList: (id: SubjectId) => ctx.delete('/my-list/:id', { params: { id } }),
 
-    /** What the user said of each title, newest first. */
     reactions: () => ctx.get('/reactions', Reactions),
 
-    /** Say the user finds a title not for them, likes it or loves it, in place of
-     *  anything they said of it before. */
+    /** Replaces what the user said before. */
     react: (id: SubjectId, reaction: Reaction) =>
       ctx.put('/reactions/:id/:reaction', { params: { id, reaction } }),
 
-    /** Forget what the user said of a title. */
     unreact: (id: SubjectId) => ctx.delete('/reactions/:id', { params: { id } }),
   };
 }

@@ -1,15 +1,14 @@
 import { z } from 'zod';
 
-// The canary channel, read in the browser rather than baked in at build time:
-// main moves several times a day and this page is prerendered once per deploy.
-// Same origin: `/api/*` is the one path the site's Worker answers.
+// Read in the browser: main moves several times a day, and this page is prerendered once per
+// deploy.
 
 const File = z.object({
   target: z.string().nonempty(),
   label: z.string().nonempty(),
   contains: z.array(z.string()).default([]),
   bytes: z.number().int().nonnegative(),
-  // No protocol pin: this is the site's own origin, which is http on localhost.
+  // No protocol: this is the site's own origin, http on localhost.
   url: z.url(),
 });
 
@@ -27,8 +26,7 @@ export type CanaryFile = z.infer<typeof File>;
 
 const INDEX_URL = '/api/canary/index.json';
 
-// The document is a few kB per build. An answer orders of magnitude larger is
-// not what we asked for, and the text is held in memory before it is parsed.
+// A few kB per build, held in memory before it is parsed.
 const MAX_BYTES = 512 * 1024;
 const TIMEOUT_MS = 8000;
 

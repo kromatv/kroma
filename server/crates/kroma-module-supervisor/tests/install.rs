@@ -48,7 +48,6 @@ fn install_refuses_an_engine_this_server_cannot_check() {
     let scratch = temp_modules_dir("engine");
     let dir = scratch.path();
     let sup = supervisor(dir, "0.1.4");
-    // Ignoring it would install a module onto a host that cannot run it.
     let bundle = tar_with_manifest(&current(
         r#""id": "com.example.demo", "name": "Demo", "version": "1.0.0",
              "engines": { "ffmpeg": ">=6" }, "library": true"#,
@@ -66,8 +65,6 @@ fn install_refuses_a_bundle_built_for_another_manifest_contract() {
     let scratch = temp_modules_dir("api");
     let dir = scratch.path();
     let sup = supervisor(dir, "0.1.4");
-    // No apiVersion at all: every bundle that predates the field, which is the
-    // shape whose dependencies would otherwise read as empty.
     let bundle = tar_with_manifest(
         r#"{ "id": "com.example.demo", "name": "Demo", "version": "1.0.0", "library": true }"#,
     );
@@ -91,8 +88,6 @@ fn install_reports_an_id_mismatch_before_the_contract_it_was_built_against() {
     let scratch = temp_modules_dir("id-first");
     let dir = scratch.path();
     let sup = supervisor(dir, "0.1.4");
-    // Old AND shipped under someone else's id: the id is the security answer, so
-    // that is the one the operator is told.
     let bundle = tar_with_manifest(
         r#"{ "id": "com.example.other", "name": "Other", "version": "1.0.0", "library": true }"#,
     );
@@ -117,7 +112,6 @@ fn install_reports_an_id_mismatch_before_the_contract_it_was_built_against() {
 
 #[test]
 fn checksum_verification_accepts_match_and_rejects_mismatch() {
-    // sha256("kroma") both cases must pass; a different hash must refuse.
     let bytes = b"kroma";
     let good = "04e7f91f56724ce2d4c6334793cd57a03d1d886d7bdf62146e39ea8aba148f5b";
     assert!(verify_sha256(bytes, good).is_ok());

@@ -84,10 +84,8 @@ pub fn router(state: SharedState, supervisor: Arc<Supervisor>) -> Router {
         .merge(plugin::asset_routes());
     let app = with_web_shell(app, &state);
 
-    // Compress JSON + SPA assets on the fly (big win for catalog payloads on the
-    // LAN). Media bytes are exempt: video/audio streams and HLS segments are
-    // already-compressed formats where gzip only burns the NAS CPU, and the image
-    // endpoints serve WebP/JPEG (the default predicate already skips image/*).
+    // Not the media: video, audio and segments are compressed already, and so are the images the
+    // default predicate skips.
     let compression = CompressionLayer::new().compress_when(
         DefaultPredicate::new()
             .and(NotForContentType::new("video/"))
@@ -125,11 +123,8 @@ fn api_routes(state: &SharedState, supervisor: Arc<Supervisor>) -> Router<Shared
 }
 
 fn public_routes(state: &SharedState) -> Router<SharedState> {
-    // Public endpoints reachable before (or without) a session: the auth
-    // handshake + roster + invites, uploaded avatars/art, liveness, and the media
-    // byte streams. The byte routes sit outside this middleware because a
-    // `<video>`/hls element can't attach a bearer, and carry their own credential
-    // in the URL instead (see `media_ticket`); they are not open.
+    // A media element cannot attach a bearer, so the byte routes carry their credential in the URL
+    // (see `media_ticket`): they are not open.
     Router::new()
         .merge(accounts::routes())
         .merge(passkeys::routes())
@@ -154,11 +149,7 @@ fn public_routes(state: &SharedState) -> Router<SharedState> {
 }
 
 fn content_routes(state: &SharedState) -> Router<SharedState> {
-    // Content endpoints require a valid session: the catalogue listing + detail,
-    // search, people, metadata, discovery/requests, home rows and per-user
-    // playback. Knowing the URL no longer lists the library. `themes` is served
-    // publicly above: an <audio> element can't attach a bearer and a theme song
-    // is not library bytes.
+    // A valid session, so knowing the URL lists nothing.
     Router::new()
         .merge(browsed_content_routes(state))
         .merge(chapters::routes())
@@ -197,12 +188,9 @@ fn browsed_content_routes(state: &SharedState) -> Router<SharedState> {
 }
 
 fn with_web_shell(app: Router<SharedState>, state: &SharedState) -> Router<SharedState> {
-    // Single-binary deploy: serve the built web SPA on the same origin as the API,
-    // falling back to the SPA shell for a page navigation to a client-side route
-    // (e.g. /movies); any other miss (/robots.txt, a stale chunk) is a 404. Skipped
-    // in dev (no KROMA_WEB_DIR), where the web runs on its own Vite server.
-    // `precompressed_*` serves the build's `.br`/`.gz` siblings so static assets
-    // cost the NAS zero compression CPU; files without one hit CompressionLayer.
+    // A page navigation falls back to the shell; any other miss is a 404. `precompressed_*` serves
+    // the build's `.br` and `.gz` files, which cost the NAS no CPU. No KROMA_WEB_DIR in
+    // development.
     let Some(web_dir) = state.config.web_dir.clone() else {
         return app;
     };

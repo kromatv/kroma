@@ -20,9 +20,8 @@ export function isMark(node: ReactNode): node is MarkElement {
 
 const markOf = ({ type }: MarkElement): ChartMark => MARKS.get(type) ?? 'line';
 
-// By POSITION and never cycled, so a reader who learned that blue is the remote
-// traffic does not find it repainted when a series drops out. Past the palette
-// the last slot repeats rather than inventing a hue that fails the CVD checks.
+// Never cycled: past the palette the last slot repeats, as a made-up hue would fail the
+// color-blindness checks.
 function slotColor(at: number): ColorValue {
   return SERIES_COLORS.reduce<ColorValue>(
     (color, next, slot) => (slot <= at ? next : color),

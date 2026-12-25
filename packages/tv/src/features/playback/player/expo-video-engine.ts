@@ -1,11 +1,5 @@
-// The NATIVE playback backend: expo-video (AVPlayer on Apple TV, Media3/ExoPlayer
-// on Android TV). Follows BaseTvEngine's direct/master model, with a one-shot
-// direct->master fallback for containers the platform demuxer can't open (e.g.
-// MKV on tvOS).
-//
-// Unlike the other native engines, its <VideoView> sits in the view tree instead
-// of rendering to a plane behind the page - hence `kind` is 'video' and `setRect`
-// is absent.
+// Falls back once from direct to the master, for a container the platform cannot open (MKV on
+// tvOS). Its view is in the tree, so `kind` is 'video' and there is no `setRect`.
 
 import type { MediaItem } from '@kromatv/client/media';
 import { audioTracksOf } from '@kromatv/core';
@@ -62,8 +56,7 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
     }
     const player = this.stage.open(url);
     this.clockSettled = true;
-    // Notify the surface before playing: React hasn't re-rendered <VideoView>
-    // onto the new player yet.
+    // Before playing: React has not drawn the view for the new player yet.
     this.listeners.onSurfaceChange?.();
     this.goOn(player);
   }
@@ -79,17 +72,15 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
       return;
     }
     this.elSec = currentTime;
-    // The event carries it, so take it from there: reading the property back
-    // off a player that is mid-swap throws, and `readPlayerNumber` answers
-    // that with a 0 the seek bar draws as "nothing buffered".
+    // From the event: read off a player in mid-swap, the property throws and would show as an
+    // empty buffer.
     this.bufSec = bufferedPosition ?? this.bufSec;
     this.listeners.onTime(this.position());
     this.lengthReported(readPlayerNumber(() => this.videoPlayer?.duration ?? 0));
     this.listeners.onBuffered(this.bufferedEnd());
   }
 
-  // In master mode the reported duration is the remaining anchored span,
-  // so the item's own runtime (durSec) stays authoritative.
+  // A master's duration is what is left from its anchor, so the title's own runtime counts.
   private lengthReported(sec: number): void {
     if (this.mode === 'direct' && sec > 0 && sec !== this.durSec) {
       this.durSec = sec;
@@ -165,8 +156,7 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
     this.reanchor(at);
   }
 
-  // Every path that moves the anchor comes through here, so none can leave the
-  // previous source's buffered depth to be drawn against the new one.
+  // Every move of the anchor comes through here, so no old buffer is drawn against the new source.
   private resetClock(absSec: number): void {
     if (this.mode === 'master') {
       this.baseSec = absSec;
@@ -183,8 +173,7 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
   protected reanchor(absSec: number): void {
     this.resetClock(absSec);
     this.settleStart();
-    // Another source keeps the existing player and <VideoView>; swapping the whole
-    // VideoPlayer would black the picture out for the handover.
+    // Another source keeps the player and its view, as a new one blacks the picture.
     if (!this.stage.takes(this.sourceUrl(), (player) => this.goOn(player))) {
       this.open(this.sourceUrl());
     }
@@ -203,8 +192,7 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
     this.paused = false;
   }
 
-  // A film that ran to its end starts again from its beginning, as a video
-  // element does. `play` alone leaves this player sitting on its last frame.
+  // `play` alone leaves this player on its last frame.
   private playFromStart(): void {
     this.ended = false;
     if (this.mode === 'direct') {
@@ -250,10 +238,8 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
       return;
     }
     this.ended = false;
-    // The anchored master is a complete VOD playlist from baseSec, so a target
-    // at or after it is a native seek - instant, no re-anchor. Two exceptions
-    // still need one: seeking before the anchor, or far enough ahead to outrun
-    // the remux.
+    // The master is whole from its anchor on, so a later target is a native seek, unless it
+    // outruns the remux.
     if (this.mode === 'master' && !this.reachesInMaster(absSec)) {
       this.reanchor(absSec);
       return;
@@ -270,16 +256,14 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
     if (!player) {
       return;
     }
-    // Direct mode exposes the file's own audio tracks: switch in place, no
-    // server round trip.
+    // A direct file has its own audio tracks: switched in place.
     if (this.mode === 'direct') {
       if (!this.audio.picked(player, rendition)) {
         this.playTrackFromServer();
       }
       return;
     }
-    // The master carries one audio rendition, so changing track means a new
-    // master at the current position.
+    // The master has one audio track, so another one is another master.
     if (changed) {
       this.reanchor(this.position());
     }

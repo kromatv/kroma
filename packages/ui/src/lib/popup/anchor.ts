@@ -1,7 +1,3 @@
-// Viewport placement for an anchored panel (a select's listbox, an action
-// menu): under the trigger, clamped to the viewport, flipped above when below
-// has no room to breathe.
-
 /** A trigger's box, in viewport coordinates: what `getBoundingClientRect` and
  *  `measureInWindow` both report. */
 export interface AnchorRect {

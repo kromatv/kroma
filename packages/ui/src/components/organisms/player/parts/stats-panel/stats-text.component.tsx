@@ -10,8 +10,8 @@ const s = styles({
   headline: { font: 'ui', fontWeight: '700', color: 'text' },
   pair: { font: 'ui', fontWeight: '500' },
   topRule: { borderTopWidth: 1, borderTopColor: 'tint/8', pt: 16 },
-  // flexBasis is kept under a third of the inner width (724px): at exactly a
-  // third, sub-pixel rounding tips the third column onto its own line.
+  // Under a third of the inner width: at exactly a third, rounding tips the last column onto its
+  // own line.
   column: { flexBasis: 200, grow: 1, shrink: 1, minW: 180 },
   blockTitle: {
     font: 'ui',
@@ -28,8 +28,7 @@ const s = styles({
   },
 });
 
-// Compared by content: every array below is freshly allocated on each poll, so a
-// default memo would never hit.
+// Compared by content: every poll brings fresh arrays.
 const sameContent = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 interface StatsSummaryProps {

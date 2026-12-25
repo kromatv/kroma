@@ -171,7 +171,6 @@ describe('buildTitleView: show source', () => {
     expect(v.canRequest).toBe(true); // tmdbId + discover + requests.create
     expect(v.requestStatus).toBe('approved');
     expect(v.seasons).toHaveLength(2);
-    // Season 1: owned episodes kept, TMDB counts/name/airDate overlaid.
     expect(v.seasons[0]).toMatchObject({
       number: 1,
       name: 'Season One',
@@ -181,7 +180,6 @@ describe('buildTitleView: show source', () => {
       airDate: '2020-01-01',
       episodes: [ep(1, 1)],
     });
-    // Season 2: TMDB-only, not owned => no episodes, request-flagged.
     expect(v.seasons[1]).toMatchObject({
       number: 2,
       name: 'Season Two',

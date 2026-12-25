@@ -40,9 +40,7 @@ export function beyondDecoder(
   return frame.width > limit.width || frame.height > limit.height ? { frame, limit } : null;
 }
 
-// The names a viewer knows a picture by, largest first, each with the frame it
-// stands for. One table, read two ways: a FRAME is named by the first tier it
-// reaches, a CEILING by the first that fits inside it.
+// Largest first. A frame takes the first tier it reaches, a ceiling the first that fits in it.
 const TIERS: ReadonlyArray<readonly [string, FrameSize]> = [
   ['4K', { width: 3840, height: 2160 }],
   ['1440p', { width: 2560, height: 1440 }],
@@ -127,30 +125,24 @@ export function overrunLabels({ frame, limit }: FrameOverrun): {
   return { source: source === ceiling ? `${frame.width}x${frame.height}` : source, ceiling };
 }
 
-// Every codec this device cannot decode ends the same way for a viewer, so they
-// share the line that says what to do about it. The headline stays per-codec
-// because the browser shows it alone, with no room for a second line.
 function undecodable(messageKey: MessageKey): DirectPlayVerdict {
   return { canDirectPlay: false, messageKey, hintKey: 'player.codecUnsupportedHint' };
 }
 
-// The file an item's own stream fields mirror, and the one a play request serves
-// when it names none.
+// The one a play request serves when it names none.
 function representativeFile(item: MediaItem): MediaFile | undefined {
   const files = item.files ?? [];
   return files.find((f) => f.id === item.defaultFileId) ?? files[0];
 }
 
-// A probe that ran and still could not name the video stream. A file nothing has
-// probed yet is not this, and is still worth trying.
+// A probe ran and could not name the stream. A file never probed is still worth trying.
 function nameless(item: MediaItem, file: MediaFile | undefined): boolean {
   const probed = file ? file.probed : item.video != null;
   return probed && (item.video?.codec ?? UNNAMED_CODEC) === UNNAMED_CODEC;
 }
 
-// Dolby Vision profiles whose base layer is not a picture on its own. A device
-// with no Dolby Vision decoder draws 5 and 7 in the wrong colours rather than
-// merely without the dynamic metadata, which 8 and 9 degrade to cleanly.
+// Without a Dolby Vision decoder, 5 and 7 are drawn in the wrong colours, where 8 and 9 only lose
+// the dynamic data.
 const DV_WITHOUT_A_BASE_LAYER: ReadonlySet<number> = new Set([5, 7]);
 
 /**

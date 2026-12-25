@@ -126,7 +126,6 @@ mod tests {
         let (token, access_token, user) = approved(g.poll(&secret)).expect("an approved request");
         assert_eq!((token.as_str(), access_token.as_str()), ("tok", "acc"));
         assert_eq!(user.id, "u1");
-        // Collected exactly once: the entry is gone on the next poll.
         assert!(matches!(g.poll(&secret), PollState::Unknown));
     }
 
@@ -138,16 +137,11 @@ mod tests {
         assert!(!g.authorize("nope", |_| true, granted()));
         assert!(!g.touch("nope"));
         assert!(g.forget("nope").is_none());
-        // A predicate that refuses reads exactly like an unknown handle.
         assert!(!g.authorize(&handle, |_| false, granted()));
     }
 
     #[test]
     fn approval_happens_once_and_the_second_asker_is_refused() {
-        // Two phones can see one waiting television, and one phone can be
-        // tapped twice. Overwriting would discard the first approver's tokens,
-        // which are rows nothing else would ever delete, and hand the device to
-        // whoever asked last.
         let g = grants();
         let (handle, secret) = file(&g, "tv", seq_mint());
         assert!(g.authorize(&handle, |_| true, granted()));
@@ -245,8 +239,6 @@ mod tests {
 
     #[test]
     fn map_pending_hides_a_request_already_approved() {
-        // Its device is seconds from signing in and the second approval is
-        // refused, so offering the row again can only fail.
         let g = grants();
         let (handle, _) = file(&g, "tv", seq_mint());
         assert_eq!(g.map_pending(|h, _| Some(h.to_string())).len(), 1);

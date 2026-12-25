@@ -1,11 +1,5 @@
-// The libVLC plane (Android only). Direct-only on purpose: this engine exists
-// because VLC carries its own decoders, so the reason to reach for it is always
-// the ORIGINAL file that the platform decoder refused. Sending it through the
-// server's remux would spend the server's CPU to work around a limit VLC does
-// not have.
-//
-// Unlike the expo-video engine, the player here IS the view: libVLC binds to a
-// surface, so <PlayerSurface> renders the plane and drives it with props.
+// Direct only: VLC is for the file the platform's decoder refused, and a remux would spend the
+// server's time on a limit VLC does not have. The player is the view, driven by props.
 
 import type { AudioFilterMode } from '@kromatv/ui';
 import { BaseTvEngine, type EngineOptions } from '#tv/features/playback/player/base-engine';
@@ -19,16 +13,14 @@ interface DebugRow {
   value: string;
 }
 
-// Only what libVLC actually answered: a counter it never reported is left out
-// rather than drawn as a zero, which would read as "no frames dropped".
+// Only what libVLC answered: a zero would read as no frames dropped.
 function counterRows({ lostPictures, displayedPictures, inputBitrate }: VlcPlaneStats): DebugRow[] {
   const rows: DebugRow[] = [];
   if (displayedPictures > 0) {
     const decoded = displayedPictures + lostPictures;
     rows.push({ label: 'Dropped frames', value: `${lostPictures} / ${decoded}` });
   }
-  // libVLC reports input bitrate in bytes per microsecond, which is megabytes
-  // per second, so a byte is eight bits away from the Mb/s the panel wants.
+  // libVLC reports bytes per microsecond.
   if (inputBitrate > 0) {
     rows.push({ label: 'Bitrate', value: `${(inputBitrate * 8).toFixed(1)} Mb/s` });
   }
@@ -54,8 +46,7 @@ export class VlcEngine extends BaseTvEngine implements TvEngine {
   constructor(opts: EngineOptions) {
     super({ ...opts, direct: true });
     this.source = this.sourceAt(opts.startSec);
-    // `engineRef` is a ref, so building this engine renders nothing: without the
-    // nonce the plane that IS the player never mounts, and the screen stays black.
+    // `engineRef` is a ref: without the nonce the plane never mounts and the screen stays black.
     this.listeners.onSurfaceChange?.();
   }
 
@@ -111,8 +102,7 @@ export class VlcEngine extends BaseTvEngine implements TvEngine {
     this.listeners.onSurfaceChange?.();
   }
 
-  // VLC carries its own compressor and its own gain, so unlike the platform
-  // player this never has to ask the server to re-encode the soundtrack.
+  // VLC has its own compressor and gain, so the server never encodes the sound again.
   audioFilterSupported(): boolean {
     return true;
   }
@@ -156,10 +146,7 @@ export class VlcEngine extends BaseTvEngine implements TvEngine {
     }
   }
 
-  // VLC keeps firing Buffering while it plays, 100 included. Spinning on
-  // every one of them leaves the spinner over a picture that is running,
-  // and reporting them as the state leaves the panel reading `buffering`
-  // over a film that never stopped.
+  // VLC says it is buffering while it plays, at 100% too.
   private bufferingReported(percent: number): void {
     this.bufferPercent = percent;
     this.listeners.onBuffered(this.bufferedEnd());
@@ -198,9 +185,8 @@ export class VlcEngine extends BaseTvEngine implements TvEngine {
     ];
   }
 
-  // The three below only move engine state: <VlcSurface> re-renders on the next
-  // playback tick and hands the change to the native view as a prop, which is the
-  // one path that works under Fabric without a view ref.
+  // These three only move the engine's state: <VlcSurface> hands it to the view as props, the one
+  // way that works under Fabric without a view ref.
   play(): void {
     this.nowPlaying();
   }
@@ -212,22 +198,17 @@ export class VlcEngine extends BaseTvEngine implements TvEngine {
   seekTo(absSec: number): void {
     this.seekMs = Math.max(0, Math.round(absSec * 1000));
     this.seekNonce += 1;
-    // Optimistic, so the bar lands where it was dropped instead of snapping back
-    // for the round trip through VLC.
+    // At once, so the bar stays where it was dropped.
     this.elSec = absSec;
     this.listeners.onTime(this.position());
   }
 
-  // libVLC's Android binding has no buffered range: it reports how full its own
-  // cache is, which is a different quantity and one the seek bar would draw as
-  // a length of film. `bufferPercent` still drives the spinner, where a
-  // percentage is exactly what is being asked for.
+  // libVLC says how full its cache is, which is not a length of film.
   bufferedEnd(): null {
     return null;
   }
 
-  // Direct-only: there is no anchored master to re-anchor onto, so every seek is
-  // native and this is the same call.
+  // No master to load again, so every seek is native.
   protected reanchor(absSec: number): void {
     this.seekTo(absSec);
   }
@@ -236,9 +217,7 @@ export class VlcEngine extends BaseTvEngine implements TvEngine {
     this.rendition = rendition;
   }
 
-  // The plane owns the native player, and React unmounts it a commit later than
-  // this: on an engine switch the next player is built in between, so without
-  // releasing here both decoders are resident at once.
+  // React unmounts the plane one commit later, and both decoders would be held at once.
   destroy(): void {
     this.destroyed = true;
     releaseVlcPlanes();

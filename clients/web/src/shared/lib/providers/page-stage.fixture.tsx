@@ -88,7 +88,6 @@ export function PageProviders({
 }
 
 interface PageStage extends Pick<ProvidersProps, 'runtime' | 'auth'> {
-  /** The providers this page needs besides `PageProviders`. */
   around?: (page: ReactNode) => ReactNode;
 }
 

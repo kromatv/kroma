@@ -50,9 +50,7 @@ fn the_grant_covers_the_ledger_this_module_owns_in_the_core_database() {
         )
         .unwrap();
 
-    // A grab writes `downloads` and flips the wanted row it satisfies. The
-    // foreign key into `requests` is why `requests` is in the READ list: the
-    // constraint check is a real read of the parent.
+    // The foreign key check is a real read of the parent, so `requests` is in the READ list.
     kroma_torrent::db::insert_download(&scoped, &row("d1", Some("rq1"))).unwrap();
     kroma_torrent::db::set_wanted_status(&scoped, &["wt1".to_string()], "grabbed", 2).unwrap();
 
@@ -94,8 +92,6 @@ fn the_grant_reaches_neither_accounts_nor_the_client_credentials_that_moved_out(
         );
     }
 
-    // `download_clients` is this module's own table now, in its own file: it is
-    // not in the core database at all, so there is nothing here to reach.
     assert!(conn
         .prepare("SELECT password FROM download_clients")
         .is_err());
@@ -103,9 +99,8 @@ fn the_grant_reaches_neither_accounts_nor_the_client_credentials_that_moved_out(
 
 #[test]
 fn this_modules_migrations_build_its_own_table_and_leave_the_shared_one_alone() {
-    // `migrations()` runs against the module's OWN database now. A shared table
-    // listed here would be created a second time, empty, in a file where its
-    // foreign key has no parent -- and the module would still read the real one.
+    // A shared table listed here would be created a second time, empty, in a file where its
+    // foreign key has no parent.
     let dir = kroma::testing::temp_dir("torrents-store");
     let store = db::open(&dir.path().join("module.sqlite")).unwrap();
     let conn = store.get().unwrap();
@@ -133,11 +128,6 @@ fn this_modules_migrations_build_its_own_table_and_leave_the_shared_one_alone() 
 
 #[test]
 fn the_client_configs_are_read_from_this_modules_own_database() {
-    // Four call sites read `download_clients` off the CORE pool after the table
-    // moved into this module's file, and each one failed the same way in
-    // production: "no such table: download_clients". The table is not in the
-    // core schema at all, so anything still looking there cannot work -- which
-    // is what this asserts, from the manager down.
     let core = db::testing::temp_pool("torrents-clients");
     let store = core.store();
     db::migrate_store(
@@ -148,8 +138,6 @@ fn the_client_configs_are_read_from_this_modules_own_database() {
     )
     .unwrap();
     let dir = kroma::testing::temp_dir("torrents-clients-dir");
-    // No engine is resolved in this test: the host answers nothing, which is a
-    // server with no download-engine module installed.
     let host: std::sync::Arc<dyn kroma::host::HostCtx> =
         std::sync::Arc::new(kroma::host::testing::StubHost::new());
     let manager =
@@ -163,7 +151,6 @@ fn the_client_configs_are_read_from_this_modules_own_database() {
         "the client config is in this module's database"
     );
 
-    // ...and the shared database has no such table to have written it into.
     let absent: i64 = core
         .query_row(
             "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='download_clients'",

@@ -8,21 +8,19 @@ export function createSearchRequests() {
   let pending: string | null = null;
   const listeners = new Set<Listener>();
 
-  /** Ask the app to search for `query`. Called by a shell, from outside React. */
   function requestSearch(query: string): void {
     const q = query.trim();
     if (!q) {
       return;
     }
-    // Kept even when delivered: the screen the listener navigates to reads the
-    // query itself, one turn later.
+    // Kept when delivered too: the screen it opens reads it one turn later.
     pending = q;
     for (const listener of listeners) {
       listener(q);
     }
   }
 
-  /** A request that arrived before anyone was listening is replayed immediately. */
+  /** A request that came before anyone listened is replayed. */
   function onSearchRequest(listener: Listener): () => void {
     listeners.add(listener);
     if (pending) {
@@ -33,8 +31,7 @@ export function createSearchRequests() {
     };
   }
 
-  /** The requested query, once: reading it clears it, so it cannot come back on
-   * the next visit. */
+  /** Reading it clears it, so it cannot come back on the next visit. */
   function takePendingSearch(): string | null {
     const q = pending;
     pending = null;
@@ -44,7 +41,6 @@ export function createSearchRequests() {
   let listening = false;
   const listenListeners = new Set<() => void>();
 
-  /** Ask the app to open the search screen already listening. Called by a shell, from outside React. */
   function requestListening(): void {
     listening = true;
     for (const listener of listenListeners) {
@@ -52,7 +48,7 @@ export function createSearchRequests() {
     }
   }
 
-  /** A request that arrived before anyone was listening is replayed immediately. */
+  /** A request that came before anyone listened is replayed. */
   function onListenRequest(listener: () => void): () => void {
     listenListeners.add(listener);
     if (listening) {
@@ -63,7 +59,6 @@ export function createSearchRequests() {
     };
   }
 
-  /** Whether a listen request is waiting, once: reading it clears it. */
   function takePendingListen(): boolean {
     const was = listening;
     listening = false;

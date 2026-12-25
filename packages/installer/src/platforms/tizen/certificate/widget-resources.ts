@@ -31,8 +31,8 @@ export function widgetResources(directory: string, role: SignatureRole): WidgetR
     .map((path) => ({ path, uri: escapeUri(path) }));
 }
 
-// A symlink is never followed: a widget carries none, and a tree that has one
-// pointing at an ancestor makes this walk run until the machine gives up.
+// A symlink is never followed: one that points at an ancestor would run until the machine gives
+// up.
 function walk(directory: string, prefix: string): string[] {
   const found: string[] = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {

@@ -1,8 +1,3 @@
-// How this phone names itself to a server, feeding the account page's active
-// sessions list and the push subscription's device column. Uses @kromatv/client's
-// clientUserAgent (shared with the TV app); this file supplies the phone's own
-// hardware fields.
-
 import { clientUserAgent } from '@kromatv/client';
 import { createQueryClient, type QueryClient } from '@kromatv/client/query';
 import { deviceLocale } from '@kromatv/core';

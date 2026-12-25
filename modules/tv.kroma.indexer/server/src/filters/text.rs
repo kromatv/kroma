@@ -119,7 +119,6 @@ mod tests {
     #[test]
     fn diacritics_filter() {
         assert_eq!(run("Amélie Café", &[f("diacritics", &[])]), "Amelie Cafe");
-        // Uppercase accents + cedilla map to their ASCII base letter too.
         assert_eq!(run("ÀÉÎÕÜ Ñ Ç", &[f("diacritics", &[])]), "AEIOU N C");
         assert_eq!(
             run("àáâãäå ìíîï òóôõö ùúûü ñ ç ýÿ", &[f("diacritics", &[])]),
@@ -129,22 +128,16 @@ mod tests {
 
     #[test]
     fn split_edge_cases() {
-        // An empty separator returns the value unchanged.
         assert_eq!(run("abc", &[f("split", &["", "0"])]), "abc");
-        // An index past the end (positive or negative) returns the whole value.
         assert_eq!(run("a/b", &[f("split", &["/", "9"])]), "a/b");
         assert_eq!(run("a/b", &[f("split", &["/", "-9"])]), "a/b");
-        // A non-numeric index defaults to 0 (the first element).
         assert_eq!(run("a/b/c", &[f("split", &["/", "notnum"])]), "a");
     }
 
     #[test]
     fn regexp_extract_group_whole_match_and_errors() {
-        // No capture group -> the whole match.
         assert_eq!(run("abc123def", &[f("regexp", &["\\d+"])]), "123");
-        // No match at all -> empty string.
         assert_eq!(run("abc", &[f("regexp", &["\\d+"])]), "");
-        // An invalid pattern leaves the value unchanged.
         assert_eq!(run("abc", &[f("regexp", &["("])]), "abc");
     }
 }

@@ -14,10 +14,8 @@ const buttonVariants = svFor<{
   icon: Pick<IconProps, 'color' | 'size'>;
 }>()({
   slots: {
-    // Disabled is NOT a root opacity: an element with opacity < 1 becomes its
-    // own backdrop root, which blinds the <Frost> child's backdrop-filter.
-    // Each variant fades its FILL below instead, and the content row carries
-    // the ink dim (a group fade, so icon strokes never double-paint).
+    // Disabled fades each variant's fill and not the root: an element with opacity < 1 is its own
+    // backdrop root, which blinds the <Frost> child.
     root: { row: true, center: true, gap: CONTENT_GAP, radius: 'md' },
     label: { text: 'label' },
     icon: { color: 'text', size: 20 },
@@ -56,15 +54,11 @@ const buttonVariants = svFor<{
         label: { color: 'dangerInk' },
         icon: { color: 'dangerInk' },
       },
-      /** Red ink, no fill: the destructive action that is an exit rather than
-       *  the screen's purpose (a dialog's "Delete" beside its primary pair). */
       dangerGhost: {
         root: { bg: 'transparent', ':hover': { bg: 'danger/14' }, ':press': { bg: 'danger/24' } },
         label: { color: 'danger' },
         icon: { color: 'danger' },
       },
-      /** A dark wash for a control floating OVER artwork it must not brighten
-       *  (a skip-intro pill, an overlay's quiet action). */
       scrim: {
         root: {
           bg: 'bg/70',
@@ -74,9 +68,6 @@ const buttonVariants = svFor<{
           ':disabled': { bg: 'bg/35', border: 'tint/7' },
         },
       },
-      /** A bordered toggle: the detail screen's "Ma liste" / "Vu" pills, which
-       *  read as pressed rather than as a primary action: the edge carries the
-       *  state, and the fill stays a whisper. */
       outline: {
         root: {
           bg: 'tint/4',
@@ -104,9 +95,6 @@ const buttonVariants = svFor<{
         label: { fontSize: textSizes.controlTitle, fontWeight: '700' },
         icon: { size: 22 },
       },
-      /** The 10-foot primary action (the home hero, a detail screen's Lecture).
-       *  From the table like the rest, so a tv button beside a tv field is the
-       *  same height and the same corner rather than approximately both. */
       tv: {
         root: { py: CONTROL.tv.py, px: 40, minH: CONTROL.tv.height, radius: CONTROL.tv.radius },
         label: { fontSize: CONTROL.tv.fontSize, fontWeight: '700', lineHeight: CONTROL.tv.line },
@@ -136,12 +124,8 @@ const buttonVariants = svFor<{
 type ButtonVariant = Variant<typeof buttonVariants, 'variant'>;
 type ButtonSize = Variant<typeof buttonVariants, 'size'>;
 
-// The variants whose fill is a translucency over whatever sits behind, the
-// ones a backdrop blur has anything to do for.
 const FROSTED = new Set<ButtonVariant>(['glass', 'outline', 'scrim']);
 
-// The variants with no fill at rest: disabling one leaves nothing to frost,
-// where every other variant fades its fill translucent and frosts behind it.
 const UNFILLED = new Set<ButtonVariant>(['ghost', 'dangerGhost']);
 
 export type { ButtonSize, ButtonVariant };

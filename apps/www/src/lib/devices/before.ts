@@ -3,14 +3,11 @@ import { type Stands, TV_HIGH } from '#site/lib/devices/plan';
 
 const KROMIE = { high: 0.32, large: 0.3 } as const;
 
-/** How large what holds a screen is, as a ball. */
 const LARGE = { laptop: 0.4, tablet: 0.26, phone: 0.16 } as const;
 
 interface Sitting {
-  /** Metres to the right of the middle of the screen, and before it. */
   right: number;
   near: number;
-  /** How large the television is, in shares of the one in a living room. Defaults to 1. */
   size?: number;
 }
 

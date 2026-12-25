@@ -1,11 +1,3 @@
-// The kit's only text entry: a label, a control and a note, where an error
-// REPLACES the hint rather than stacking a second line under the field.
-//
-// Composed, in Radix's shape: a Root that owns the label, the shell size, the
-// value and the invalid presentation, and parts that read all four through
-// context. `Field.Input` and `Field.Textarea` are the doors to <TextField> and
-// <TextArea>, which is why neither atom is exported.
-
 import { type ReactNode, useContext, useMemo, useState } from 'react';
 import { Box, type BoxProps } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';

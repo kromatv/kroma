@@ -5,16 +5,12 @@ type DebugRow = { label: string; value: string };
 
 type VideoTrack = NonNullable<VideoPlayer['videoTrack']>;
 
-// What the platform player is actually made of, so the stats panel names the
-// same thing the logs do.
 const PLANE: string = nativePlayerPlane();
 
-// The chrome interpolates between reports, so a coarser interval than the
-// frame rate is plenty and costs less.
+// The chrome interpolates between reports.
 const TIME_UPDATE_SEC = 0.25;
 
-// Long enough for React to have re-rendered the surface onto the successor,
-// short enough that nobody notices the memory.
+// Long enough for React to have drawn the next player.
 const RETIRE_MS = 1000;
 
 const tryRead = <T>(get: () => T): T | null => {

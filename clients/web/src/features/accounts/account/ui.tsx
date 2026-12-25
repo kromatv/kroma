@@ -1,7 +1,3 @@
-// Shared building blocks for the account settings page (`/account`): the
-// icon-led preference row, the password-strength estimate, and the small
-// async-save state machine every section reuses.
-
 import { apiErrorText } from '@kromatv/client';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';

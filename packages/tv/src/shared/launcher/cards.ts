@@ -1,19 +1,13 @@
-// Card-builders for the rows KROMA publishes OUT to a television's home screen:
-// the Android TV preview channels and the Watch Next row. The providers own the
-// effects; this owns the shape, so it is testable without React.
-
 import type { KromaClient } from '@kromatv/client';
 import type { CardSection, ContinueItem, MediaCard, MediaItem } from '@kromatv/client/media';
 import { watchNextEntries } from '@kromatv/core';
 
-// A launcher card is drawn 1280 wide; asking for the original ships a
-// multi-megabyte still to a shelf that shows a thumbnail.
+// The launcher draws a card 1280 wide.
 const LAUNCHER_ART_W = 1280;
 const MAX_PROGRAMS = 20;
 
-// Only the evergreen rows are mirrored: the personalized/themed rows `/api/home`
-// also returns make unstable launcher channels. Their server ids are fixed (see
-// services/sections build_home).
+// Only the rows with a fixed id (services/sections build_home): the personal ones make unstable
+// channels.
 const GENERIC_HOME_ROWS = ['recent', 'for-you', 'trending'] as const;
 
 export type HomeProgram = {
@@ -25,8 +19,7 @@ export type HomeProgram = {
   kind: string;
 };
 
-// The launcher backend keys each channel by its ROW INDEX (see HomeChannel.kt),
-// so the section id is not sent - only the display title + its programs.
+// The launcher keys a channel by its place (see HomeChannel.kt), so no id is sent.
 export type HomeChannelSpec = { title: string; items: HomeProgram[] };
 
 export type WatchNextItem = {
@@ -64,7 +57,7 @@ function toProgram(movie: MediaCard, client: KromaClient): HomeProgram {
   };
 }
 
-// Movies only: the launcher preview deep link resolves a movie id.
+// Films only: the launcher's link resolves a film's id.
 function programsOf(section: CardSection, client: KromaClient): HomeProgram[] {
   const seen = new Set<string>();
   const items: HomeProgram[] = [];
@@ -113,8 +106,7 @@ function cardArt(c: ContinueItem, client: KromaClient): string {
   return `${client.baseUrl}/api/items/${encodeURIComponent(c.item.id)}/card?${params}`;
 }
 
-// Launchers link an episode card to the SHOW: the movie catalogue cannot
-// resolve an episode id.
+// Linked to the show: the film catalogue cannot resolve an episode's id.
 function episodeOf({ showId, season, episode }: MediaItem) {
   return {
     showId: showId ?? undefined,
@@ -123,8 +115,7 @@ function episodeOf({ showId, season, episode }: MediaItem) {
   };
 }
 
-// `backdropUrl` is the clean art for Top Shelf, which draws its own title and
-// progress bar and would otherwise show two.
+// Top Shelf draws its own title and progress over `backdropUrl`, so it is the clean picture.
 function watchNextItem(entry: ContinueItem, client: KromaClient): WatchNextItem {
   const { item, positionMs, durationMs, updatedAt } = entry;
   return {

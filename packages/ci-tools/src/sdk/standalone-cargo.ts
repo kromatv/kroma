@@ -176,8 +176,6 @@ export function standaloneCargoToml(text: string, ws: Ws): string {
   return `${[...out, ...lintsForDroppedFeatures(state.droppedFeatures)].join('\n')}\n`;
 }
 
-/** A repository crate that is not vendored: a path-only workspace dependency
- *  outside the closure (the engine behind the SDK's in-repo `engine` feature). */
 function outsideClosure(name: string, spec: Dep): boolean {
   return (
     !isVendored(name) &&

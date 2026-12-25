@@ -131,8 +131,6 @@ mod tests {
         assert_eq!(seg_span("init.mp4"), None);
     }
 
-    // The parser and the ffmpeg write pattern drifted apart once already: the
-    // tests asserted on a `seg_0_00001.m4s` shape that nothing produced.
     #[test]
     fn round_trips_the_ffmpeg_pattern() {
         let name = super::super::ffmpeg::SEGMENT_PATTERN.replace("%05d", "00007");

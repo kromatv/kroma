@@ -14,9 +14,8 @@ interface IconSearchOptions {
   catalog?: IconCatalogIndex;
 }
 
-// A tag hit is handicapped rather than banished to its own bucket: a name of
-// the same quality still wins, while `trash` tagged "delete" beats the names a
-// query only scatters through (`device-tablet-exclamation` holds d-e-l-e-t-e).
+// A handicap, not a separate bucket: a name of the same quality wins, and `trash` tagged "delete"
+// still beats `device-tablet-exclamation`.
 const TAG_HANDICAP = 24;
 
 interface Scored<T extends string> extends IconHit<T> {

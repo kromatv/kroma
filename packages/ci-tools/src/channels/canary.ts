@@ -40,12 +40,9 @@ export interface Asset {
 }
 
 interface Retention {
-  /** Days an asset is kept no matter what. */
   keepDays: number;
-  /** Newest assets of a family that are kept no matter how old. */
   keepMin: number;
-  /** The most assets the release holds once an upload lands. GitHub refuses
-   *  an upload past 1000, and two workflows publish at once. */
+  /** GitHub refuses an upload past 1000 assets, and two workflows publish at once. */
   capacity: number;
 }
 

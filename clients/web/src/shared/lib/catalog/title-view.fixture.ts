@@ -3,13 +3,9 @@ import { fakeClient } from '@kromatv/client/test';
 import type { Translate } from '@kromatv/i18n';
 import { buildTitleView, type TitleInput } from './title-view';
 
-// A translator that echoes the key, appending var values so we can assert
-// interpolated labels deterministically.
 const t: Translate = (key: string, vars?: Record<string, unknown>) =>
   vars ? `${key}:${Object.values(vars).join(',')}` : key;
 
-// `backdropFor` and `themeFor` are handed the whole title but only declare the
-// metadata they read, so the id they are keyed on here is read off the value.
 const idOf = (x: object) => ('id' in x && typeof x.id === 'string' ? x.id : '');
 
 const client = fakeClient({

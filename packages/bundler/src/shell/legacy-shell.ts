@@ -6,23 +6,16 @@ import { MINIFY, packagedTvAlias, TV_TIER } from './shell-parts.ts';
 import { type LegacyTier, legacyBuild, type TvTarget } from './tv-target.ts';
 import { tvShellHead } from './tv-shell-head.ts';
 
-// `import.meta` doesn't exist in a classic script; the IIFE output substitutes
-// `{}` for it, so `new URL(asset, import.meta.url)` throws at module init.
-// `document.baseURI` resolves the same as the modern tier and exists on every
-// engine this tier targets.
-//
-// The legacy-tier marker folds the html engine's Shaka Player branch to a
-// constant, so `inlineDynamicImports` does not bake the whole library into a
-// bundle whose engines fail Shaka's support check anyway.
+// `import.meta` does not exist in a classic script, and `document.baseURI` resolves the same. The
+// marker folds the Shaka branch away, as these engines cannot run it.
 const LEGACY_TIER = {
   ...TV_TIER,
   'import.meta.url': 'document.baseURI',
   'globalThis.__KROMA_LEGACY_TIER__': 'true',
 };
 
-// Read by the kit's CSS palette: below M49 there are no custom properties, so a
-// token written as `var(--kroma-…)` loses its colour. The tier takes the literal
-// values instead, the same branch native already takes.
+// Below Chromium 49 there are no custom properties, so the palette takes the values themselves, as
+// native does.
 const DEEP_TIER = { ...LEGACY_TIER, 'globalThis.__KROMA_DEEP_TIER__': 'true' };
 
 interface EmittedAsset {
@@ -32,9 +25,7 @@ interface EmittedAsset {
 const assetFileNames = ({ names }: EmittedAsset) =>
   names?.[0]?.endsWith('.css') ? 'style.css' : 'assets/[name]-[hash][extname]';
 
-// Assets live under dist/<tier>/. JS/HTML resolve against dist/index.html
-// (needs the subdirectory); the stylesheet resolves against its own
-// dist/<tier>/style.css (the prefix would double up).
+// The stylesheet is in dist/<tier>/ already, so its paths take no prefix.
 const builtUrl =
   (dir: string) =>
   (filename: string, { hostType }: { hostType: 'js' | 'css' | 'html' }) =>
@@ -46,14 +37,13 @@ function legacyOutput(input: string, dir: string): UserConfig['build'] {
     outDir: `dist/${dir}`,
     emptyOutDir: true,
     cssCodeSplit: false,
-    // The post-build pass rewrites this stylesheet; legacyFinalize minifies.
     cssMinify: false,
     modulePreload: { polyfill: false },
     reportCompressedSize: true,
     rolldownOptions: {
       input,
       output: {
-        // No <script type=module> on old engines: one classic self-contained file.
+        // Old engines have no module script.
         format: 'iife',
         inlineDynamicImports: true,
         entryFileNames: 'index.js',
@@ -82,7 +72,6 @@ export function tvShellLegacyConfig(
     ],
     define: deep ? DEEP_TIER : LEGACY_TIER,
     base: './',
-    // appinfo/manifest + icons are already copied into dist/ by the modern build.
     publicDir: false,
     experimental: { renderBuiltUrl: builtUrl(dir) },
     build: legacyOutput(fileURLToPath(new URL(entry, shellUrl)), dir),

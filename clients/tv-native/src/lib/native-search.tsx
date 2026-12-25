@@ -1,17 +1,5 @@
-// Search chrome, the platform half. Apple TV only, and that is a finding rather
-// than a shortcut.
-//
-// The shared search screen draws its own D-pad keyboard everywhere else, and it
-// should: one layout, one look, one keyboard-layout preference across four
-// shells. On Apple TV it costs too much. tvOS lends no microphone to apps, but
-// its own keyboard hears the Siri Remote: hold the Siri button while a
-// `UISearchController` is on screen and the words land in its field. Draw our
-// own keyboard there and the device's only voice input disappears with it.
-//
-// So this registers the platform's search screen as the chrome (see the local
-// `native-search` module for the UIKit side) and hands it our results grid to
-// render inside. Typing and dictation are the system's; the posters, their
-// focus and every query that follows are still the shared app's.
+// Apple TV only: its own keyboard hears the Siri Remote while a `UISearchController` is on screen,
+// and a keyboard drawn here would lose the only voice input there is.
 
 import type { SearchShell, SearchShellProps } from '@kromatv/tv';
 import { type FocusDirection, useFocusServices, usePlatformFocus } from '@kromatv/ui/kit';
@@ -19,8 +7,7 @@ import { useState } from 'react';
 import { Platform, View } from 'react-native';
 import { type NativeSearchFocus, NativeSearchView } from '../../modules/native-search';
 
-/** How much room tvOS left beside its keyboard. Nothing is rendered until it
- * has said so: React cannot guess a size the platform owns. */
+/** Nothing is drawn until tvOS says how much room its keyboard leaves. */
 interface Area {
   width: number;
   height: number;
@@ -29,7 +16,6 @@ interface Area {
 function PlatformSearch({ value, onChange, placeholder, children }: Readonly<SearchShellProps>) {
   const { remote } = useFocusServices();
   const [area, setArea] = useState<Area>({ width: 0, height: 0 });
-  // The screen opens on the keyboard, which is what the viewer came for.
   const [owner, setOwner] = useState<NativeSearchFocus>('platform');
 
   const onLayoutResults = ({ nativeEvent }: { nativeEvent: Area }) =>
@@ -42,10 +28,8 @@ function PlatformSearch({ value, onChange, placeholder, children }: Readonly<Sea
   const onChangeText = ({ nativeEvent }: { nativeEvent: { text: string } }) =>
     onChange(nativeEvent.text);
 
-  // Down out of the keyboard is the platform's own move, and it reports where it
-  // landed rather than being told. The press that carried it there was the
-  // platform's too, so the navigator is handed it now: without it the ring only
-  // appears on the NEXT press, and this one looks like it did nothing.
+  // The platform moved the focus with this press, so the navigator is handed it now: else the ring
+  // only shows on the next one.
   const onFocusOwner = ({
     nativeEvent,
   }: {
@@ -57,9 +41,7 @@ function PlatformSearch({ value, onChange, placeholder, children }: Readonly<Sea
     }
   };
 
-  // The way back is ours to ask for: the navigator answers a press with no move
-  // left in it, which up or left against the top row means the ring is under the
-  // keyboard and the keyboard should have the focus again.
+  // A press with no move left, up or left of the top row, goes back to the keyboard.
   const onEdge = (direction: FocusDirection) => {
     if (direction === 'up' || direction === 'left') {
       setOwner('platform');
@@ -82,9 +64,8 @@ function PlatformSearch({ value, onChange, placeholder, children }: Readonly<Sea
       onFocusOwner={onFocusOwner}
       onLayoutResults={onLayoutResults}
     >
-      {/* Sized to the results area rather than left to fill: these views are
-          laid out against this screen, then re-parented into the search
-          controller's smaller one, and only an explicit size survives that. */}
+      {/* An explicit size: the views are laid out here, then moved into the search controller's
+          smaller one. */}
       {area.width > 0 ? (
         <View style={{ width: area.width, height: area.height, paddingHorizontal: EDGE }}>
           {children({ width: area.width - EDGE * 2, height: area.height })}
@@ -100,7 +81,6 @@ function isDirection(heading: string): heading is FocusDirection {
   return DIRECTIONS.has(heading);
 }
 
-// The only television here whose own keyboard is worth more than ours.
 const appleSearchShell: SearchShell = {
   available: () => NativeSearchView !== null,
   Shell: PlatformSearch,
@@ -111,8 +91,6 @@ const appleSearchShell: SearchShell = {
 export const nativeSearchShell: SearchShell | null =
   Platform.OS === 'ios' ? appleSearchShell : null;
 
-// tvOS hands the results the full width and expects the app to keep its own
-// content off the overscan edge. The system chrome above (the field, the keys,
-// the rule under them) sits 80pt in, and the results scroller adds the last 20
-// of that itself, so this is what is left to make the two line up.
+// tvOS leaves the overscan edge to the app: its own field sits 80pt in, and the scroller adds the
+// last 20.
 const EDGE = 60;

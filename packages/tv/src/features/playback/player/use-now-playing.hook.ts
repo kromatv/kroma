@@ -63,10 +63,8 @@ function useMediaKeys(
   });
 }
 
-/** Sends the film as it is when called; an empty artwork keeps the poster on show. */
 function useWidgetPush(shell: TauriBridge | null, info: FilmInfo): (artwork: number[]) => void {
-  // Current values in a ref so the effects that push don't re-run on every position
-  // tick (they only care about item changes / play-pause), yet always send fresh data.
+  // In a ref, so the effects do not run on every tick and still send what is current.
   const infoRef = useRef(info);
   useEffect(() => {
     infoRef.current = info;
@@ -95,7 +93,6 @@ export function useNowPlaying(input: NowPlayingInput): void {
   const push = useWidgetPush(shell, input);
   useMediaKeys(shell, input);
 
-  // On item change ONLY: resolve + rasterize the poster, then push the full info.
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- key on item.id (not identity); title/subtitle/duration are read via ref in push.
   useEffect(() => {
     if (!shell) {
@@ -112,7 +109,6 @@ export function useNowPlaying(input: NowPlayingInput): void {
     };
   }, [shell, client, item.id, push]);
 
-  // On play/pause and after a seek: update the rate + elapsed time (keep the current poster).
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- fire on play/pause and seeks; the value is read via ref in push.
   useEffect(() => {
     if (shell) {

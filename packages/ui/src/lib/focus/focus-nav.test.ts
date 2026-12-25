@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-//
-// The browser targets' half of the remote: Back, the transport keys, and the
-// auto-repeat guard. Directional movement is covered in focusable.test.tsx.
 
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
@@ -10,8 +7,7 @@ import { createInputTestHost } from '#ui/testing-input';
 import { createFocusEntry, FocusEntryProvider } from './focus-entry';
 import { useFocusNav } from './focus-nav.hook.web';
 
-// jsdom returns a zero rect for every element and has no scrollIntoView, so both
-// are stubbed.
+// jsdom gives every element a zero rect, and has no scrollIntoView.
 function rect(left: number, top: number, w: number, h: number): DOMRect {
   return {
     left,
@@ -88,7 +84,6 @@ describe('useFocusNav handlers', () => {
     });
     expect(repeat.defaultPrevented).toBe(true);
 
-    // A single press is left alone: the <button> activates natively.
     const press = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
     act(() => {
       window.dispatchEvent(press);

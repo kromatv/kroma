@@ -8,8 +8,6 @@ interface BackButtonProps extends Omit<IconButtonProps, 'icon'> {
   text?: string;
 }
 
-// An open stroke reads small at the disc's default 40%, so the chevron gets
-// exactly half the diameter.
 function discSize({
   diameter = 44,
   glyph = Math.round(diameter / 2),

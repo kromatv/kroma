@@ -54,19 +54,12 @@ mod tests {
 
     #[test]
     fn an_empty_action_emits_nothing_but_a_dangling_pipe_is_an_error() {
-        // Two different shapes with two different answers, worth stating because
-        // they look alike: `{{ }}` PARSES (an empty pipeline, which evaluates to
-        // nothing), while `{{ | }}` is a pipe with no command on either side and
-        // falls back to the source.
         assert_eq!(render("{{ }}", &ctx()), "");
         unchanged("{{ | }}");
     }
 
     #[test]
     fn an_unterminated_string_stops_at_the_end_of_its_action() {
-        // The action body is split on `}}` before it is tokenized, so an unclosed
-        // quote runs to the end of THAT action rather than swallowing the rest of
-        // the template - and never indexes past the input.
         assert_eq!(
             render("{{ if eq .Config.sort \"seeders }}&s=1{{ end }}", &ctx()),
             "&s=1",

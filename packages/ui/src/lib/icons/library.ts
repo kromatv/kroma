@@ -1,4 +1,3 @@
-// Optional workbench assets belong to its root; products keep their build subset.
 import {
   createContext,
   createElement,

@@ -157,10 +157,8 @@ fn credit_from(c: &RawCredit, role: &str) -> TmdbCredit {
     }
 }
 
-// TMDB orders `search/person` by popularity, which is the right tie-break
-// between two actors of the same name but the wrong answer when a more
-// famous person merely *contains* the query, so an exact (case-insensitive)
-// name match always wins first.
+// TMDB sorts by popularity: right between two people of one name, wrong when a more famous name
+// only contains it, so an exact match wins first.
 fn best_id(ask: &PersonAsk) -> Result<Option<u64>> {
     let page: SearchResp = asked(ask, "search/person", ("query", &ask.name))?;
     let exact = page

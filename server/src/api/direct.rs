@@ -85,10 +85,8 @@ struct Prover {
     came_straight: bool,
 }
 
-// A relay elsewhere that forwards the nonce through the public route arrives
-// from a public address, so only a request that crossed this machine's own
-// network, or its HTTPS port while that is open to the internet, is told the
-// answer.
+// A relay elsewhere that forwards the nonce arrives from a public address, so only a request that
+// crossed this network, or the open HTTPS port, is told the answer.
 impl FromRequestParts<SharedState> for Prover {
     type Rejection = <ConnectInfo<SocketAddr> as FromRequestParts<SharedState>>::Rejection;
 

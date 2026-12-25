@@ -37,9 +37,8 @@ function Transport(props: Readonly<TransportProps>) {
   const { metrics, chromeShown, bottomInset, onLayout } = props;
   const px = scaler(metrics.scale);
   return (
-    /* The gradient stays anchored to the screen bottom and the controls are
-      lifted above the up-next peek with padding instead, so the peek overlays
-      its dark foot rather than the gradient ending in a hard band. */
+    /** Padding lifts the controls while the gradient stays at the foot, so it has no hard end above
+     * the peek. */
     <Box
       absolute
       start={0}
@@ -52,8 +51,6 @@ function Transport(props: Readonly<TransportProps>) {
       opacity={chromeShown ? 1 : 0}
       style={[chromeShown ? s.chromeLive : s.inert, BOTTOM_SCRIM]}
     >
-      {/* Measured so the skip-intro pill can sit clear of it; the layout is
-        kept while the chrome fades (opacity, not display). */}
       <Box onLayout={onLayout}>
         <TransportSeek {...props} />
         <TransportControls {...props} />

@@ -1,6 +1,3 @@
-// The platform-free half of `usePlayerKeys`: given a resolved RemoteKey, decide
-// who gets it. Both platform hooks differ only in where the key comes from.
-
 import type { RefObject } from 'react';
 import type { PlayerNav } from '#ui/components/organisms/player/hooks/use-player-nav.hook';
 import type { SeekPress } from '#ui/components/organisms/player/hooks/use-seek-nudge.hook';

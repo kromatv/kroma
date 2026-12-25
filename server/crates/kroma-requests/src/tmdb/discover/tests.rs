@@ -320,11 +320,9 @@ fn movie_available_date_prefers_digital_then_theatrical() {
     }"#;
     let d: DetailResp = serde_json::from_str(raw).unwrap();
     let dates = movie_dates(d.release_dates.as_ref(), Some("2024-03-01"));
-    // US digital (type 4) wins over US/FR theatrical, truncated to a date.
     assert_eq!(dates.available.as_deref(), Some("2024-04-16"));
     assert_eq!(dates.home.as_deref(), Some("2024-04-16"));
     assert_eq!(dates.cinema.as_deref(), Some("2024-03-01"));
-    // No typed windows: fall back to the basic release_date.
     assert_eq!(
         movie_dates(None, Some("2025-01-09")),
         MovieDates {

@@ -75,23 +75,15 @@ export function PosterTile({
   const delegate = delegateOf(asChild, children);
   const { hovered, hoverProps } = useHover();
   const [focusWithin, setFocusWithin] = useState(false);
-  // Focus counts only when the viewer asked for it. A click focuses the disc it
-  // pressed and nothing blurs it until the next click, so raw focus left the bar
-  // and the caption up on a tile the cursor had long since left.
+  // A click leaves DOM focus on the disc it pressed, so focus counts from the keyboard only.
   const keyboardWithin = useFocusVisible(focusWithin);
-  // The frame reports both, not the <Focusable>: the bar sits OVER the control,
-  // so a cursor moving onto a disc leaves the control and would drop the tile's
-  // hover with it.
+  // The bar sits over the control: hovering a disc leaves it.
   const engaged = hovered || keyboardWithin;
-  // The fold and the action bar share the top-right corner, so the mark stands
-  // down whenever the bar is up. Nothing is lost: the bar's own watched toggle
-  // is lit, which is the same fact said by the control that changes it.
+  // The fold and the bar share a corner.
   const fold = watched && !engaged;
 
   return (
-    // Two boxes, because the one that reports hover must not be the one that
-    // moves: a lifting box whose bottom edge crosses the cursor leaves, comes
-    // back, and oscillates at the frame rate.
+    // The box that reports hover must not move: its edge would cross the cursor back and forth.
     <Box
       w={width ?? '100%'}
       shrink={0}

@@ -4,7 +4,7 @@ import { cleanup, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ArtScrim, type ArtScrimVariant, CARD_SCRIM, POSTER_SCRIM } from './art-scrim.component';
 
-// jsdom drops a gradient's direction keyword, so the stops are what identify a ramp.
+// jsdom drops a gradient's direction.
 const stops = (css: string) => css.replace(/^linear-gradient\((?:to [a-z]+, )?/, '');
 
 function paint(variant?: ArtScrimVariant): CSSStyleDeclaration {

@@ -58,16 +58,8 @@ import { useKeyboardEscape } from '../../modules/escape-key';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-// The kit's defaults, stated once at module scope, before the first render: a
-// swap after one is legal (every recipe re-resolves lazily) but would repaint
-// the whole tree.
-//
-// `phone` is the form factor. It carries the two things that follow from it: a
-// phone HAS a keyboard, so tapping a field focuses a real entry and summons the
-// IME rather than the 10-foot caret form, and a phone screen has no room beside
-// a trigger for a popover, so a <Select> and a <Menu> open as sheets over it.
-// The image backend, the blur and the glass are inversions - a shell that
-// registers none gets React Native's own <Image> and a flat wash instead.
+// Stated before the first render: a swap after one repaints the whole tree. `phone` gives a field
+// a real keyboard, and opens a <Select> and a <Menu> as sheets.
 const MOBILE_KIT = Object.freeze({
   formFactor: 'phone' as const,
   image: vaultedImages(expoImageBackend, artVault),
@@ -83,17 +75,12 @@ function KitI18nBridge({ children }: Readonly<{ children: ReactNode }>) {
   return <KitI18nProvider locale={useI18n().locale}>{children}</KitI18nProvider>;
 }
 
-// Renders nothing - it is a subscription, not a piece of the interface.
 function NotificationStream() {
   useNotificationStream();
-  // Taps on NATIVE pushes route from here too: the socket handles the app while
-  // it is open, this handles the notification that opened it.
+  // The socket serves the app while it is open; a tap serves the notification that opened it.
   usePushTaps();
-  // And the buttons iOS/Android draw ON those pushes are registered from here,
-  // in the app's language, whenever that language changes.
   usePushLabels();
-  // The relay grant a server holds expires, and only this app can replace one -
-  // so a launch is the only chance to do it before push goes quiet.
+  // A server's grant from the relay expires, and only this app can replace one.
   usePushUpkeep();
   return null;
 }
@@ -112,8 +99,7 @@ function DirectRoute() {
 function Shell() {
   const { status, user, client } = useSession();
   const downloadAccount = useDownloadAccount();
-  // The gate and the player sit over artwork and keep the dark ground. Decided here
-  // because one theme store means a subtree driving it from an effect remounts itself.
+  // Decided here: a subtree that drives the theme store from an effect remounts itself.
   const segments: string[] = useSegments();
   const inPlayer = segments.includes('player');
   const upright = useUprightScene({ playerShown: inPlayer });
@@ -138,9 +124,6 @@ function Shell() {
           <KitI18nBridge>
             <ProgressQueueProvider client={client} userId={user?.id ?? null}>
               <DownloadsProvider client={client} account={downloadAccount}>
-                {/* Which TV this phone is driving is app-wide: the button on a
-                detail page, the bar above the tabs and the remote screen are
-                three views of one session. */}
                 <CastProvider
                   client={client}
                   enabled={status === 'signedIn'}
@@ -153,8 +136,7 @@ function Shell() {
                   <DirectRoute />
                   <WarmReads />
                   <BottomSheetModalProvider>
-                    {/* Innermost: a theme swap REMOUNTS this subtree, so every provider
-                    above it survives one and only the screens are drawn again. */}
+                    {/* Innermost: a theme swap remounts what is under it. */}
                     <RootStack theme={theme} orientation={upright} />
                   </BottomSheetModalProvider>
                   <BrandIntro ready={status !== 'booting'} />

@@ -36,8 +36,6 @@ describe('VlcEngine source', () => {
     expect(engine(0).e.source.startMs).toBe(0);
   });
 
-  // `engineRef` is a ref, so nothing re-renders when the engine is built: without
-  // this the plane that IS the player never mounts and the screen stays black.
   it('asks for a surface as soon as it exists', () => {
     const { L } = engine();
     expect(L.onSurfaceChange).toHaveBeenCalled();
@@ -105,8 +103,6 @@ describe('VlcEngine controls', () => {
     expect(e.canChangeRate()).toBe(true);
   });
 
-  // There is no anchored master to re-anchor onto, and nothing to draw ahead of
-  // the picture: this backend never reports a buffered range at all.
   it('seeks natively and never claims a buffered range', () => {
     const { e } = engine();
     e.reportTime(30_000, 1_470_000);
@@ -118,8 +114,6 @@ describe('VlcEngine controls', () => {
 });
 
 describe('VlcEngine state', () => {
-  // The catalogue runtime is what the engine starts with, so a duration equal to
-  // it is not re-announced; VLC's own answer only matters when it differs.
   it('reports position and duration from what VLC last said', () => {
     const { e, L } = engine(0, fakeListeners(), 0);
     e.reportTime(90_000, 1_470_000);
@@ -135,8 +129,7 @@ describe('VlcEngine state', () => {
     expect(L.onDuration).toHaveBeenCalledTimes(1);
   });
 
-  // VLC keeps firing Buffering while it plays, 100 included; spinning on every one
-  // of them leaves the spinner over a picture that is running.
+  // VLC sends Buffering while it plays, at 100 too.
   it('only spins while the buffer is short of full', () => {
     const { e, L } = engine();
     e.reportState('buffering', 40);
@@ -217,8 +210,6 @@ describe('VlcEngine state', () => {
 
     e.reportState('buffering', 40);
 
-    // Cache fullness is not a length of film, and the seek bar would draw it as
-    // one. `bufferPercent` still drives the spinner.
     expect(e.bufferedEnd()).toBeNull();
     expect(L.onBuffered).toHaveBeenCalledWith(null);
   });

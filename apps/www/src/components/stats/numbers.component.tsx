@@ -36,8 +36,6 @@ export function Numbers({ stats }: Readonly<{ stats: Stats }>) {
     [m.stats_tile_mobile(), stats.clients.mobile],
     [m.stats_tile_desktop(), stats.clients.desktop],
   ] as const;
-  // A figure is over the servers that report that block, and saying which is
-  // the difference between a number and a misleading one.
   const over = (n: number | undefined) =>
     n !== undefined && n < stats.instances
       ? m.stats_reported_by({ n: count(n), total: count(stats.instances) })

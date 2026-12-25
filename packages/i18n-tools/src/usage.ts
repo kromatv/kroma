@@ -2,8 +2,6 @@ import { readFileSync } from 'node:fs';
 import { LABEL_NAMESPACE, namespaceOf } from '@kromatv/i18n/model';
 import type { Source } from './source.ts';
 
-// A string that opens like a key: `'admin.title'`, `"jobs.` before a Rust
-// `{kind}`, or the head of a template, `` `genre.${slug}` ``.
 const LITERAL = /['"`]([A-Za-z][A-Za-z0-9]*\.[A-Za-z0-9_.-]*)(\$\{|\{)?/g;
 
 /** What the code names: keys written out, and the heads of keys it builds. */
@@ -36,8 +34,7 @@ export function namedInFiles(paths: readonly string[]): Named {
   return namedIn(texts());
 }
 
-// A literal names its key and every key below it: Rust builds
-// `email.reset.subject` from `"email.reset"` and a suffix.
+// Rust builds `email.reset.subject` from `"email.reset"` and a suffix.
 function under(key: string, exact: ReadonlySet<string>): boolean {
   for (let cut = key.length; cut > 0; cut = key.lastIndexOf('.', cut - 1)) {
     if (exact.has(key.slice(0, cut))) {

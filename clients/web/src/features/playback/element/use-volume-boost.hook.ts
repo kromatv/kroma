@@ -5,9 +5,7 @@ import type { VideoPlayback } from '#web/features/playback/engine/video-engine';
  * a Web Audio gain behind the <video> (see the kit's useAudioFilter). */
 export const VOLUME_BOOST_MAX = 2;
 
-// Human loudness is roughly logarithmic, so a level that reads linear on the
-// rail has to reach the element as a power curve: gamma 3 puts 50% at an
-// eighth of full amplitude, where a linear 0.5 would sound almost as loud as 1.
+// Loudness is roughly logarithmic: a linear 0.5 sounds almost as loud as 1.
 const VOLUME_GAMMA = 3;
 
 /** The element amplitude [0,1] for a level [0,1] the viewer reads. */

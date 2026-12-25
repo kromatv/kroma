@@ -1,6 +1,3 @@
-// The registry: where a story sits, how the list is ordered, and how it is
-// searched. Everything here reads a story rather than building one.
-
 import type { IconName } from '@kromatv/ui/kit';
 import type { Story } from './story';
 
@@ -8,8 +5,7 @@ function slug(name: string): string {
   return (
     name
       .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-      // Strip diacritics before the alphanumeric filter: "Icônes" must
-      // deep-link as ?story=icones, not ?story=ic-nes.
+      // So "Icônes" is ?story=icones, not ?story=ic-nes.
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
@@ -26,9 +22,6 @@ interface Searchable {
   summary?: string;
 }
 
-// A section's glyph, so the tree and the palette name a group the same way.
-// Beside the group order rather than in either consumer: two copies would drift
-// the moment a section is added.
 const GROUP_GLYPH: Record<string, IconName> = {
   Guides: 'book',
   Foundations: 'palette',

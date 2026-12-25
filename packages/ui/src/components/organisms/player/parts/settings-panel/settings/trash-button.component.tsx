@@ -7,8 +7,7 @@ interface TrashButtonProps {
   onPress: () => void;
 }
 
-// Pointer-only, controlled at `false`: never a platform focus target (see
-// ../../lib/virtual-focus.ts).
+// Pointer only: `false` keeps it out of the platform's focus.
 export function TrashButton({ label, onPress }: Readonly<TrashButtonProps>) {
   const t = useT();
 

@@ -22,10 +22,8 @@ impl FormPart<'_> {
     }
 }
 
-// `form` reads a leading `@` as a file path and a leading `<` as a file to take
-// the value from, so a literal value travels as `form-string`, which reads
-// neither. A file name is quoted because `form` splits an unquoted one on `,`
-// and `;`.
+// `form` reads a leading `@` or `<` as a file, so a literal value travels as `form-string`. It
+// splits an unquoted name on `,` and `;`.
 pub(crate) fn part_line(name: &str, part: FormPart<'_>) -> String {
     match part {
         FormPart::Text(value) => option_line("form-string", &format!("{name}={value}")),

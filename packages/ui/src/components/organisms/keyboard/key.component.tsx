@@ -1,7 +1,5 @@
 import { type StyleDecl, svFor } from '#ui/core';
 import { typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
-// One key of an <OnScreenKeyboard>. A <Focusable>, so the spatial focus nav
-// reaches it and OK activates it.
 
 import type { TextStyle, ViewStyle } from 'react-native';
 import { Focusable } from '#ui/components/atoms/focusable';
@@ -14,13 +12,7 @@ import { CONTROL, keyFace } from '#ui/lib/field/field-shell';
 /** A keyboard's scale: `sm` is arm's length, `tv` is across a room. */
 type KeyboardSize = 'sm' | 'tv';
 
-/**
- * One key box and one gap per size, for BOTH grids, so a keyboard is the same
- * object whichever layout it is showing. Fixed rather than flex: every grid
- * has a ten-key digits row, so a flex-sized key made the letters of a shorter
- * row wider than the digits above them, and a grid with no parent width to
- * divide collapsed to its glyphs.
- */
+/** Fixed, not flex: a flex-sized key would be wider in a short row than the digits above it. */
 const KEY_SIZES = {
   sm: { width: 44, height: 48, gap: 8, fontSize: textSizes.controlTitle, glyph: 22 },
   tv: { width: 78, height: 74, gap: 12, fontSize: textRoles.heading.size, glyph: 34 },
@@ -30,20 +22,12 @@ function keyMetrics(size: KeyboardSize) {
   return KEY_SIZES[size];
 }
 
-// The corner PER SIZE, not one number for both: the keypad's 22 reads as a
-// rounded square on a 78x74 television key and as half the width of a 44x48
-// one, so the whole small grid arrives as circles. Both are radius tokens, and
-// `tv` is deliberately the keypad's own - that is what makes a keyboard key and
-// a keypad key the same object at two scales.
-
 /** The width of a ten-key row: what a grid measures itself against. */
 function keyRowWidth(size: KeyboardSize): number {
   const { width, gap } = KEY_SIZES[size];
   return width * 10 + gap * 9;
 }
 
-// The shared key face (lib/field-shell), plus the one thing that is this
-// grid's own: the corner its size carries.
 const face = svFor<{
   root: StyleDecl;
   glyph: Pick<IconProps, 'color' | 'thickness'>;
@@ -99,9 +83,8 @@ function Key({
     >
       {({ slots }) => (
         <>
-          {/* Not on a television: there each Frost is its own native expo-blur
-              surface, and a grid of them re-composited on every focus move
-              drops rows and can take the box down. */}
+          {/* Not on a television: each Frost is its own native blur surface there, and a grid of
+              them drops rows on every focus move. */}
           {frost.layerFor([slots.root, style])}
           {icon ? (
             <Icon name={icon} size={iconSize ?? 24} {...slots.glyph} />

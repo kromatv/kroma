@@ -25,22 +25,16 @@ import { TextField } from './text-field';
 
 const { render: renderRaw } = inputHost();
 
-// Every kit control is a node of the spatial navigator; a test renders inside
-// the same scope the router gives every real screen.
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
 
-// react-native-web keeps inline styles only for dynamic values, so a DOM
-// assertion has to read the resolved style rather than the style attribute.
+// react-native-web keeps an inline style for a dynamic value only.
 const css = (el: Element) => getComputedStyle(el);
 
-// The navigator scope `render` adds contributes no DOM of its own, so the
-// disc is the first child.
 const disc = (container: HTMLElement) => contentRoot(container);
 
 const padlock = (container: HTMLElement) =>
   (container.querySelector('svg') as SVGElement).parentElement as HTMLElement;
 
-// On the browser targets a control is one element, so this is the labelled host itself.
 const inner = (label: string) => screen.getByLabelText(label);
 
 describe('Icon', () => {
@@ -87,19 +81,14 @@ describe('Button', () => {
       </>,
     );
     expect(css(inner('A')).backgroundColor).toBe('var(--kroma-accent)');
-    // jsdom resolves the `transparent` keyword to its rgba() equivalent.
+    // jsdom turns `transparent` into rgba().
     expect(css(inner('B')).backgroundColor).toBe('rgba(0, 0, 0, 0)');
   });
 
   it('dims and blocks a disabled button', () => {
     const onPress = vi.fn();
     render(<Button label="Off" disabled onPress={onPress} />);
-    // A disabled control is not a navigator node at all, so it IS the styled
-    // element rather than the view inside one.
     const el = screen.getByLabelText('Off');
-    // The FILL fades and the ink row dims, never the element itself: a root
-    // opacity would make the element its own backdrop root and blind the
-    // frost layer's backdrop-filter (see button.tsx).
     expect(css(el).opacity).not.toBe('0.5');
     expect(css(el).backgroundColor).toBe('var(--kroma-accent-50)');
     expect(css(screen.getByText('Off').parentElement as HTMLElement).opacity).toBe('0.5');
@@ -113,8 +102,6 @@ describe('Button', () => {
         <Button label="Envoyer" loading onPress={vi.fn()} />
         <Button label="Ma liste" variant="outline" active pressed onPress={vi.fn()} />
         <Button label="Vu" variant="outline" pressed={false} onPress={vi.fn()} />
-        {/* The active coat is paint: a button that toggles nothing claims
-            nothing, however it is drawn. */}
         <Button label="Lire" variant="outline" active onPress={vi.fn()} />
       </>,
     );
@@ -136,8 +123,6 @@ describe('Button', () => {
     fireEvent.pointerOut(inner('A'));
     expect(css(inner('A')).backgroundColor).toBe('var(--kroma-accent)');
 
-    // A toggle that is already on stays AMBER under the cursor: the white wash
-    // the other variants hover with would read as it switching itself off.
     fireEvent.pointerOver(inner('B'));
     expect(css(inner('B')).backgroundColor).toBe('var(--kroma-accent-soft-hover)');
   });
@@ -211,7 +196,6 @@ describe('Badge and Chip', () => {
     );
     fireEvent.pointerOver(inner('EN'));
     expect(css(inner('EN')).backgroundColor).toBe('var(--kroma-tint-13)');
-    // An active chip is a solid accent fill, so it climbs the amber ladder.
     fireEvent.pointerOver(inner('FR'));
     expect(css(inner('FR')).backgroundColor).toBe('var(--kroma-accent-hover)');
   });
@@ -263,17 +247,12 @@ describe('TextField', () => {
     const input = screen.getByLabelText('Search');
     const field = input.parentElement as HTMLElement;
     expect(document.activeElement).not.toBe(input);
-    // A press on the field's own surface (its padding, its icon), released there.
     fireEvent.mouseDown(field);
     fireEvent.mouseUp(field);
     expect(document.activeElement).toBe(input);
   });
 
   it('seats the television value on the shell line, not the body role', () => {
-    // Without a keyboard the value is drawn text, and it has to measure like the
-    // entry it replaces: `body`'s own 1.55 ratio overflows the content row, and
-    // native clips a line box that does not fit (the web only spills), so the
-    // value sat wrong on tvOS alone.
     render(<TextField value="192.168.1.124:4040" label="Address" size="sm" />);
     const value = css(screen.getByText('192.168.1.124:4040'));
     expect(value.fontSize).toBe(`${CONTROL.sm.fontSize}px`);
@@ -291,9 +270,6 @@ describe('TextArea', () => {
     );
     const entry = screen.getByLabelText('Message');
     expect(entry.tagName).toBe('TEXTAREA');
-    // `rows` is a floor in the kit's own line box, not a DOM rows attribute:
-    // one line of a TextArea is one line of a TextField, so the two line up in
-    // a form.
     expect(css(entry).minHeight).toBe('72px');
     fireEvent.change(entry, { target: { value: 'the server reboots at nine' } });
     expect(onChange).toHaveBeenCalledWith(
@@ -304,8 +280,6 @@ describe('TextArea', () => {
 
   it('renders a display with a caret, not an input, where there is no keyboard', () => {
     render(<TextArea value="the server reboots at nine" label="Message" />);
-    // A television must not be able to focus the entry at all: focusing it is
-    // what summons the platform IME over the app.
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.getByText('the server reboots at nine')).toBeTruthy();
   });
@@ -316,13 +290,10 @@ describe('Avatar', () => {
     const { container, rerender } = render(<Avatar name="Marie Curie" />);
     expect(screen.getByText('MC')).toBeTruthy();
     rerender(<Avatar name="Marie Curie" src="https://example.test/a.jpg" />);
-    // Still there while the photo loads, and again if it fails: a profile is
-    // never a blank disc.
     expect(screen.getByText('MC')).toBeTruthy();
     const img = container.querySelector('img:not([aria-hidden])') as HTMLImageElement;
     fireEvent.load(img);
-    // The reveal waits a frame so the browser paints the transparent state its
-    // CSS transition starts from; the initials hold until it does.
+    // The reveal waits a frame, so the browser paints what its transition starts from.
     await act(async () => {
       await new Promise((resolve) => {
         requestAnimationFrame(() => resolve(null));
@@ -351,8 +322,6 @@ describe('Avatar', () => {
   });
 
   it('keeps one roundness the same SHAPE at every size', () => {
-    // The whole point of a ratio: the corner is 1/4 of the disc at 48 and at
-    // 160, where a pixel radius could only have been right at one of them.
     const small = render(<Avatar name="Marie Curie" size={48} roundness={0.25} />);
     expect(css(disc(small.container)).borderTopLeftRadius).toBe('12px');
     cleanup();
@@ -366,8 +335,6 @@ describe('Avatar', () => {
   });
 
   it('keeps the padlock inside the corner it is drawn against', () => {
-    // The inset follows the corner: barely anything on a square, ~15% of the
-    // size on a circle.
     const square = render(<Avatar name="Marie Curie" size={96} roundness={0} locked />);
     expect(css(padlock(square.container)).right).toBe('8px');
     cleanup();
@@ -377,8 +344,6 @@ describe('Avatar', () => {
 
   it('never clips its own children, which is what cropped the padlock', () => {
     const { container } = render(<Avatar name="Marie Curie" size={96} circle locked />);
-    // `Img` clips the art to the corner itself, so the disc has no business
-    // clipping anything: the badge is a sibling of the art, over it.
     expect(css(disc(container)).overflow).not.toBe('hidden');
   });
 });
@@ -480,7 +445,6 @@ describe('Text', () => {
   });
 
   it('rescales the line height when a style overrides the font size', () => {
-    // Keeping the role's absolute line height would clip the glyph on native.
     render(<Text style={{ fontSize: 28 }}>1</Text>);
     expect(css(screen.getByText('1')).lineHeight).toBe('43px');
   });
@@ -491,8 +455,6 @@ describe('Text', () => {
   });
 
   it('rescales the tracking when a style overrides the font size', () => {
-    // The overline is authored in em; keeping 13px's absolute tracking at 14px
-    // is the drift that had every 10-foot screen writing the style by hand.
     render(
       <Text variant="overlineTv" style={{ fontSize: 14 }}>
         3

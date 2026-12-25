@@ -1,7 +1,4 @@
-// Offline downloads live in the app's documents directory, indexed in a JSON
-// manifest, and play back from disk. Transfers run in the platform downloader
-// and survive backgrounding or a kill; iOS drops background tasks on
-// force-quit, so those are requeued on launch.
+// iOS drops background tasks on a force-quit, so those are queued again at launch.
 
 import { setConfig } from '@kesha-antonov/react-native-background-downloader';
 import type { KromaClient } from '@kromatv/client';
@@ -34,9 +31,7 @@ interface DownloadsApi {
   waiting: WaitingTitle[];
   stateFor: (itemId: string) => DownloadState;
   canDownload: (item: MediaItem) => boolean;
-  /** Downloads a title as it is. */
   start: (item: MediaItem) => void;
-  /** {@link start}, asking first which size to take where there is a choice. */
   choose: (item: MediaItem) => void;
   pause: (itemId: string) => void;
   resume: (itemId: string) => void;
@@ -80,8 +75,7 @@ export function DownloadsProvider({
 }>) {
   const t = useT();
 
-  // Android surfaces its transfer notifications itself; give it the app's
-  // language instead of the library's built-in English.
+  // Android draws its own transfer notifications, in English unless told.
   useEffect(() => {
     setConfig({
       showNotificationsEnabled: true,

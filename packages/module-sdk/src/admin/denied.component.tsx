@@ -1,6 +1,3 @@
-// The console's access-denied panel, shared by every admin page that gates on
-// a capability.
-
 import { useT } from '@kromatv/ui';
 import { Box, Surface, styles, Text } from '@kromatv/ui/kit';
 

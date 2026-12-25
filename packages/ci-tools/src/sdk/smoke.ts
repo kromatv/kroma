@@ -13,7 +13,6 @@ import {
 } from './smoke-author';
 import { MESSAGES_PROBE, TYPES_PROBE } from './smoke-probes';
 
-/** Every other project `kroma create` writes, by the flags that ask for it. */
 const OTHERS: readonly (readonly [string, readonly string[]])[] = [
   ['tv.kroma.smoke-notes', ['--storage']],
   ['tv.kroma.smoke-server', ['--kind', 'server']],

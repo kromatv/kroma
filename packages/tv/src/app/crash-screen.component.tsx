@@ -11,9 +11,7 @@ import {
 } from '@kromatv/ui/kit';
 
 interface CrashScreenProps {
-  /** Clears the boundary and renders the tree again. */
   onRetry: () => void;
-  /** Absent at the root of the stack, where there is nowhere to go back to. */
   onBack?: () => void;
 }
 

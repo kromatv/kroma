@@ -6,8 +6,8 @@ import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import type { Box2D } from './segment-group-context';
 import { nextSegment, type SegmentOrder, tabStopOf } from './segment-order';
 
-// react-native-web's host for a segment is the element itself, which focuses;
-// React Native's own View type stops short of saying so.
+// react-native-web's host is the element itself, which focuses; React Native's View type does not
+// say so.
 type SegmentHost = View & { focus?: () => void };
 
 type Steps = Readonly<Record<string, -1 | 1>>;
@@ -21,8 +21,8 @@ const ACROSS: Readonly<Record<TextDirection, Steps>> = {
 export function useThumbBox(value: string) {
   const boxes = useRef(new Map<string, Box2D>());
   const [thumb, setThumb] = useState<Box2D | null>(null);
-  // Stable, not an effect event: it goes into the context, and a new closure
-  // per render would re-render every segment whenever one of them moved.
+  // Stable, not an effect event: it goes into the context, and a new closure would draw every
+  // segment again.
   const report = useStableCallback((segment: string, box: Box2D) => {
     boxes.current.set(segment, box);
     if (segment === value) {

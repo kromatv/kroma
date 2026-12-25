@@ -26,8 +26,7 @@ async function raisePage(file: string): Promise<void> {
 
 const isPage = (file: string) => file.endsWith('.html');
 
-/** The compression of a client's assets, begun as soon as they are written and
- *  finished once the pages are. */
+/** Begun as soon as the assets are written, finished once the pages are. */
 class Compression {
   private readonly begun = new Set<string>();
 

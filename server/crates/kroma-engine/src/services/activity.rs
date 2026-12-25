@@ -122,8 +122,6 @@ mod tests {
 
     #[test]
     fn a_snapshot_is_a_copy_rather_than_a_view() {
-        // The panel renders from it after the lock is released; a view would let
-        // the numbers shift underneath the render.
         let a = new();
         let before = snapshot(&a);
         scan_started(&a);
@@ -147,8 +145,6 @@ mod tests {
 
     #[test]
     fn enriching_nothing_goes_straight_to_ready() {
-        // A scan that enriched everything already has a total of 0. Saying
-        // "enriching" there is a progress bar the user watches at 0/0 forever.
         let a = new();
         enrich_started(&a, 0);
         assert_eq!(snapshot(&a).phase, "ready");
@@ -167,8 +163,6 @@ mod tests {
 
         enrich_completed(&a);
         let s = snapshot(&a);
-        // Snapped to the total rather than left at the last reported number, so
-        // the bar never finishes at 39/40.
         assert_eq!(s.enrich_done, s.enrich_total);
         assert_eq!(s.phase, "ready");
     }
@@ -179,7 +173,6 @@ mod tests {
         enrich_started(&a, 10);
         enrich_progress(&a, 10);
         enrich_started(&a, 3);
-        // Carrying 10 into a 3-item pass shows 10/3.
         assert_eq!(snapshot(&a).enrich_done, 0);
         assert_eq!(snapshot(&a).enrich_total, 3);
     }
@@ -189,8 +182,6 @@ mod tests {
         let a = new();
         scan_started(&a);
         probe_started(&a, 0);
-        // Nothing to probe, so it must not announce a phase - least of all
-        // overwrite the scan that is still running.
         assert_eq!(snapshot(&a).phase, "scanning");
     }
 
@@ -213,20 +204,15 @@ mod tests {
     fn finishing_a_probe_does_not_clobber_a_scan_that_started_meanwhile() {
         let a = new();
         probe_started(&a, 5);
-        // Probing runs in the background, so a scan can begin before it ends.
         scan_started(&a);
         probe_completed(&a);
 
-        // The phase is only reset when it is still OURS. Otherwise the panel
-        // would report "ready" while a scan is visibly running.
         assert_eq!(snapshot(&a).phase, "scanning");
         assert_eq!(snapshot(&a).probe_done, 5);
     }
 
     #[test]
     fn the_handle_is_shared_rather_than_copied() {
-        // The scan threads hold clones; a per-clone copy would leave the API
-        // reading a snapshot nobody updates.
         let a = new();
         let worker = Arc::clone(&a);
         scan_started(&worker);

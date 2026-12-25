@@ -98,7 +98,6 @@ mod tests {
         let d = parse_ok(MINIMAL);
         assert_eq!(d.id, "demo");
         assert_eq!(d.name, "Demo Tracker");
-        // Cardigann's own default, not serde's: an absent `encoding` is UTF-8.
         assert_eq!(d.encoding, "UTF-8");
         assert_eq!(d.description, "");
         assert_eq!(d.kind, "");
@@ -192,7 +191,6 @@ search:
 
     #[test]
     fn a_fractional_request_delay_is_kept() {
-        // Truncating a `4.1` delay to an int would breach a tracker's rate limit.
         let d = parse_ok(&format!("{MINIMAL}requestDelay: 4.1\n"));
         assert_eq!(d.request_delay, Some(4.1));
     }
@@ -214,7 +212,6 @@ legacylinks: [https://old.example/]
         for (missing, yaml) in [
             ("caps", "id: demo\nname: Demo\nsearch:\n  rows: {}\n"),
             ("search", "id: demo\nname: Demo\ncaps: {}\n"),
-            // Without `rows` the engine parses "no results" forever.
             ("rows", "id: demo\nname: Demo\ncaps: {}\nsearch: {}\n"),
         ] {
             let err = parse(yaml.as_bytes()).unwrap_err().to_string();

@@ -1,8 +1,3 @@
-// The two ways of finding a television, and the record that travels between
-// them. What matters here: a record survives the round trip, a record this build
-// does not understand is skipped rather than shown half-empty, and neither
-// source blanks its list over one dropped answer.
-
 import { type HandoffDevice, HandoffHandle } from '@kromatv/client/handoff';
 import { fakeClient } from '@kromatv/client/test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -45,7 +40,6 @@ describe('the published record', () => {
   });
 
   it('is refused when it is not a record this build understands', () => {
-    // A future version, and one from before there were versions.
     expect(parseBeaconTxt({ ...beaconTxt(RECORD), v: '2' })).toBeNull();
     expect(parseBeaconTxt({ handle: 'a1b2c3', check: 'K7QM', proof: 'x' })).toBeNull();
   });
@@ -74,8 +68,6 @@ describe('the published record', () => {
   });
 
   it('refuses a record too long to be an honest one', () => {
-    // Anything on the link can publish one of these. An unbounded name reaches
-    // a picker row; an unbounded handle reaches the server.
     expect(parseBeaconTxt({ ...beaconTxt(RECORD), name: 'x'.repeat(200) })).toBeNull();
     expect(parseBeaconTxt({ ...beaconTxt(RECORD), handle: 'x'.repeat(200) })).toBeNull();
     expect(parseBeaconTxt({ ...beaconTxt(RECORD), proof: 'x'.repeat(200) })).toBeNull();
@@ -286,10 +278,6 @@ describe('watching the link', () => {
   });
 
   it('leaves the check to the server on a television it only heard, whatever the record says', () => {
-    // The record is published in the clear by anything on the wire, so a key
-    // about the confirmation either way would be a key an attacker writes.
-    // There is no such key: the grant is what asks the server, and the server
-    // refuses one that wants a check without it.
     const bridge = fixedBridge([
       { name: 'Salon', txt: { ...beaconTxt(RECORD), confirmRequired: 'true' } },
     ]);

@@ -1,5 +1,3 @@
-// Pure readings of a set of commits. Nothing here touches React.
-
 /** Per component: fibers built from scratch, and fibers that re-rendered. */
 interface Work {
   mounted: number;

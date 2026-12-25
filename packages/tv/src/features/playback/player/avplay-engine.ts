@@ -1,11 +1,5 @@
-// Native Samsung AVPlay backend, in one of two source modes: `direct` opens
-// the original file URL and lets the TV demux/decode it natively; `master` is
-// the server's HLS remux for files AVPlay can't demux, anchored at `baseSec` so
-// a resume/far seek over a network mount starts fast.
-//
-// AVPlay renders to a video plane behind the page: the player shows a
-// transparent `<object type="application/avplayer">` with the HTML chrome
-// and subtitle overlay on top.
+// `direct` opens the original file; `master` is the server's HLS remux from `baseSec`. AVPlay
+// draws on a plane behind the page.
 
 import {
   audioTracksOf,
@@ -54,8 +48,7 @@ export class AvplayEngine extends BaseTvEngine {
       missed: (sec) => this.reanchor(this.baseSec + sec),
     });
     if (this.filter !== 'off' && this.mode === 'direct') {
-      // The filter runs server-side, so a filtered start opens the remux (at the
-      // same position) instead of the original file.
+      // The filter runs on the server, so a filtered start opens the remux.
       this.filterMaster = true;
       this.mode = 'master';
       this.placeAt(opts.startSec);
@@ -120,8 +113,7 @@ export class AvplayEngine extends BaseTvEngine {
       bestEffort(() =>
         this.api.setStreamingProperty('ADAPTIVE_INFO', 'STARTBITRATE=HIGHEST|SKIPBITRATE=LOWEST'),
       );
-      // NB: silencing subtitles here (IDLE state) is ignored by Tizen; it's
-      // (re)applied in onPrepared (READY) and play (PLAYING) instead.
+      // Tizen ignores silencing subtitles while idle; it is done once ready and again on play.
       this.api.setListener({
         onbufferingstart: () => this.listeners.onWaiting(),
         onbufferingcomplete: () => this.listeners.onPlaying(),
@@ -156,13 +148,12 @@ export class AvplayEngine extends BaseTvEngine {
     }
     silenceSubtitles(this.api);
     if (this.mode === 'direct') {
-      // A master's duration is the remux's, which on a playlist still being
-      // written is the seconds produced so far, not the runtime.
+      // A master still being written has the duration of what exists so far.
       const runtime = this.direct.runtime();
       if (runtime > 0) {
         this.durSec = runtime;
       }
-      // Resume / fallback hand-off: land on the target before frames roll.
+      // Lands on the target before a frame shows.
       const target = this.direct.land();
       if (target !== null) {
         this.elSec = target;
@@ -188,8 +179,7 @@ export class AvplayEngine extends BaseTvEngine {
       bestEffort(() => this.api.suspend());
       return;
     }
-    // Direct sources restore at the ABSOLUTE position; anchored masters at the
-    // relative one (their clock restarts at the anchor).
+    // A direct source restores the absolute position, a master the one since its anchor.
     const ms = Math.round((this.mode === 'direct' ? this.position() : this.elSec) * 1000);
     bestEffort(() => this.api.restore(this.sourceUrl(), ms, this.paused ? 'PAUSED' : 'PLAYING'));
   }
@@ -211,8 +201,8 @@ export class AvplayEngine extends BaseTvEngine {
       /* ignore */
     }
   }
-  // AVPlay reports no buffered range, and handing back the position would draw
-  // a zero-length buffer as though it had been measured.
+  // AVPlay reports no buffered range, and the position would draw an empty buffer as if it were
+  // measured.
   bufferedEnd(): null {
     return null;
   }
@@ -254,7 +244,7 @@ export class AvplayEngine extends BaseTvEngine {
     }
     releasePlayer(this.api);
     this.open();
-    // onPrepared fires onReady; the hook restarts playback there.
+    // onPrepared fires onReady, where the hook starts playback again.
   }
 
   setRect(rect: PlaneRect | null): void {
@@ -264,8 +254,7 @@ export class AvplayEngine extends BaseTvEngine {
   setAudioRendition(rendition: number): void {
     const changed = rendition !== this.rendition;
     this.rendition = rendition;
-    // Direct: in-place native track switch. Master: the stream carries only
-    // one audio track, so a language switch reopens it at the current position.
+    // A master carries one audio track, so another language opens it again.
     const landed = this.mode === 'direct' && this.direct.picksAudio(rendition);
     if (changed && !landed) {
       this.reanchor(this.position());

@@ -4,8 +4,7 @@ import { useT } from '@kromatv/ui';
 import { useEffect, useState } from 'react';
 import { type TvRoutes, useClient, useNav } from '#tv/shared/navigation/router';
 
-// Long enough to read one confirmation sentence from a sofa, short enough
-// not to feel stuck.
+// Long enough to read one sentence from a sofa.
 const DONE_MS = 1800;
 
 interface Draft {

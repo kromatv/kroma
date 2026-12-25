@@ -1,7 +1,6 @@
 import { Device } from '#site/components/devices/device.component';
 import { Led } from '#site/components/things/led.component';
 
-/** Where the lamps of its four disks are, in metres. */
 const LAMP = { x: 0.347, high: 0.4494, step: 0.0355, z: 0.3893 } as const;
 
 const DISKS = [0, 1, 2, 3] as const;

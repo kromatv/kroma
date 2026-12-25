@@ -13,7 +13,6 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * place;
 }`;
 
-/** Metres over which the edge of a lamp is out of focus. */
 const SOFT = 0.35;
 
 function vector(...numbers: readonly number[]): string {

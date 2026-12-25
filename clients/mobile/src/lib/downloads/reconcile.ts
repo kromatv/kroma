@@ -40,8 +40,6 @@ interface Reconciliation {
   start: (item: MediaItem) => void;
 }
 
-// Takes back what the platform still runs, finished or paused, stops the rest,
-// and answers with the files the adopted tasks write to.
 async function adoptTasks(
   { client, rig }: Reconciliation,
   stored: ReadonlySet<string>,

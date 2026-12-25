@@ -77,10 +77,7 @@ pub fn resolve_members_by_id(
     })
 }
 
-// Shared resolver for both paths: map each spec's members to catalog ids via
-// `resolve_one` (per member → its id or `None`), dedup within a collection, drop
-// collections under [`MIN_ITEMS`], and assemble unique-keyed rows. They differ
-// only in `resolve_one` (title-normalized lookup vs exact id membership).
+// Both paths share it: `resolve_one` turns a member into its catalog id, by title or by exact id.
 fn resolve(
     specs: &[CuratedSpec],
     mut resolve_one: impl FnMut(&str) -> Option<String>,
@@ -109,10 +106,7 @@ fn resolve(
     (rows, dropped)
 }
 
-// Assemble one row from a spec and its (already ≥ [`MIN_ITEMS`]) resolved member
-// ids: slug the key from the title an English reader is shown, reject
-// empty/duplicate keys, and keep the non-empty localized title/reason maps.
-// Shared by both resolvers.
+// The key is the slug of the title an English reader sees.
 fn build_row(
     spec: &CuratedSpec,
     member_ids: Vec<String>,
@@ -143,11 +137,8 @@ fn clean_map(m: &HashMap<String, String>) -> HashMap<String, String> {
     i18n::content_keyed(said)
 }
 
-// Normalize a title for matching: drop a trailing `(year)` the model may have
-// copied from the catalog listing, then lowercase and keep only alphanumerics.
-// `"Le Parrain (1972)"` and `"Le Parrain"` both → `"leparrain"`; `"E.T. the
-// Extra-Terrestrial"` → `"etheextraterrestrial"`. (Bare-number titles like
-// `"1917"` keep their digits only a *parenthesized* 4-digit year is dropped.)
+// `"Le Parrain (1972)"` reads as `"leparrain"`: the model copies the year from the listing. A bare
+// number (`"1917"`) keeps its digits.
 fn normalize_title(s: &str) -> String {
     strip_year(s)
         .chars()

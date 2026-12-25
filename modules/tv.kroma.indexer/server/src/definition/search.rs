@@ -134,7 +134,6 @@ search:
 
     #[test]
     fn a_search_path_entry_that_is_neither_a_string_nor_a_path_map_is_rejected() {
-        // Silently dropping a path would produce an indexer that returns nothing.
         let err = parse(
             b"\
 id: demo
@@ -180,8 +179,6 @@ search:
             rows.dateheaders.as_ref().unwrap().attribute.as_deref(),
             Some("title")
         );
-        // The YAML key is camelCase while the field is snake_case; a broken
-        // rename turns "no results" into a hard error on every empty search.
         assert!(rows.missing_attribute_equals_no_results);
         assert_eq!(rows.filters[0].name, "andmatch");
     }

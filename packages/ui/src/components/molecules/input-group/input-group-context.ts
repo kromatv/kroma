@@ -1,5 +1,3 @@
-// What the shell tells its parts.
-
 import { createContext, useContext } from 'react';
 import type { ControlMetrics, ControlSize } from '#ui/lib/field/field-shell';
 import { partContext } from '#ui/lib/parts/part-context';

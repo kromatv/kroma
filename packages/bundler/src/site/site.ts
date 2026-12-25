@@ -6,12 +6,8 @@ import type { Plugin, UserConfig } from 'vite';
 const WORKERD_ONLY = 'cloudflare:workers';
 const OUTSIDE_WORKERD = `${WORKERD_ONLY} is unavailable outside workerd`;
 
-// That module exists only inside workerd. `vite dev` resolves it like any other
-// import, fails the transform, and drops an error overlay over the page which
-// swallows every click - the app looks dead rather than broken. Standing in a
-// module that throws puts the runtime on the same fallback path it already takes
-// off workerd, so dev keeps reading process.env. `apply: 'serve'` leaves the
-// deployed worker with the real builtin.
+// The module exists only in workerd, and in `vite dev` its import puts an error over the page. One
+// that throws takes the fallback the runtime has already.
 const workerdBuiltins = (): Plugin => ({
   name: 'kroma:workerd-builtins-dev',
   apply: 'serve',

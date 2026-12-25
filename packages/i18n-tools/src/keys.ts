@@ -96,7 +96,6 @@ export function createMessage(
   return { file: home, locales };
 }
 
-// A message and its plural variants, as old key to new key.
 function renames(source: Source, keys: Iterable<string>, from: string, to: string) {
   const bases = new Set([from]);
   const pairs = new Map<string, string>();

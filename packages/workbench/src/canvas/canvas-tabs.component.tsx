@@ -1,6 +1,3 @@
-// The row of views across the top of the canvas: the preview, the variant
-// matrix, each hand-written scene and each worked example.
-
 import { Box, Focusable, Icon, type IconName, styles, sv, Text } from '@kromatv/ui/kit';
 import type { ColorToken } from '@kromatv/ui/tokens';
 import { ScrollView } from 'react-native';
@@ -19,8 +16,6 @@ interface Tab {
 function viewTabs(story: Story): Tab[] {
   return [
     { name: 'Preview', target: 'preview', glyph: 'eye' },
-    // Only a story written as a document earns the reading view; an inline
-    // `docs:` string is a sentence, and the inspector is where it reads.
     ...(typeof story.docs === 'function'
       ? [{ name: 'Docs', target: 'docs' as View, glyph: 'file-text' as IconName }]
       : []),
@@ -100,8 +95,6 @@ function tabInk(active: boolean, focused: boolean, selected: ColorToken): ColorT
 
 const s = styles({
   tabRow: { grow: 0, shrink: 0 },
-  // `flexGrow` keeps the rule under the tabs running the full width of the
-  // canvas when the tabs themselves do not fill it.
   tabRowBody: { grow: 1 },
   tabLabel: { fontSize: 13.5, fontWeight: '600' },
 });

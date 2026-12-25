@@ -1,6 +1,5 @@
-// Navigation escape hatch: GO_BACK with an empty stack (a cold-start deep
-// link, a restored session whose first screen is a leaf like the player) is
-// an unhandled action, so with nothing to pop it lands on Home instead.
+// GO_BACK with an empty stack (a deep link, a restored session) is an unhandled action, so it goes
+// Home.
 
 import type { useRouter } from 'expo-router';
 

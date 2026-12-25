@@ -1,6 +1,3 @@
-// Native shells send a User-Agent that names nothing (`KROMA/1 CFNetwork/…`,
-// `okhttp/…`); only the browser shell is allowed to say nothing itself.
-
 import { clientUserAgent } from '@kromatv/client';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -51,8 +48,6 @@ describe('tvIdentity', () => {
       isTV: true,
       constants: { Model: 'BRAVIA 4K', Release: '14', uiMode: 'tv' },
     };
-    // "Android TV" rather than "Android" is what keeps the account page from
-    // listing a television as a very large phone.
     expect(tvIdentity('0.1.35')).toEqual({
       version: '0.1.35',
       model: 'BRAVIA 4K',

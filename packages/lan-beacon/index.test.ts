@@ -1,14 +1,3 @@
-// The reference counting, which is the whole reason this file is more than a
-// pass-through to the native module.
-//
-// The native side holds ONE browser and ONE published record, and a phone has
-// more than one caller: the cast picker browses for the whole signed-in session
-// while the pairing screen browses whenever it is open. Every failure this
-// guards against is silent - a browse cancelled by whichever caller closed
-// first, a published record taken down by the owner it already replaced, a
-// stopped browse still reporting from a worker parked in a resolve - so none of
-// it shows up as an error, only as a television that is never listed.
-
 import type { LanDiscoveryBridge, LanService } from '@kromatv/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -73,7 +62,7 @@ vi.mock('react-native', () => ({
   },
 }));
 
-/** A fresh module, since `lanBeacon` is built once at import time. */
+/** `lanBeacon` is built as the module loads. */
 async function load(): Promise<LanDiscoveryBridge | null> {
   vi.resetModules();
   const mod = await import('./index');
@@ -119,8 +108,6 @@ describe('publishing a record', () => {
     expect(native.unpublished).toBe(1);
   });
 
-  // A device is in one state, so the record is a single slot: releasing one that
-  // has already been replaced must not take down its replacement.
   it('will not let a replaced owner take down the record that replaced it', async () => {
     const lan = await load();
     const stopFirst = lan?.publish?.(SERVICE);
@@ -142,9 +129,6 @@ describe('browsing, with more than one caller', () => {
     expect(native.started).toHaveLength(1);
   });
 
-  // Whichever caller closed first would otherwise cancel the other's browse, and
-  // the survivor would never learn, never restart, and report nothing for the
-  // rest of the session.
   it('stops it only when the LAST caller goes', async () => {
     const lan = await load();
     const first = lan?.browse?.(() => undefined);
@@ -177,14 +161,11 @@ describe('browsing, with more than one caller', () => {
     await settled();
     native.emit?.({ services: [SERVICE], epoch: native.started[0] ?? 1 });
 
-    // A caller arriving mid-session is not left blank until the link changes.
     lan?.browse?.((s) => b.push(s));
     expect(b[0]).toEqual([SERVICE]);
     expect(a[0]).toEqual([SERVICE]);
   });
 
-  // A browse that has been told to stop can still report (a worker parked in a
-  // resolve, a listener torn down mid-flight) and the channel is shared.
   it('ignores a report from a browse it is no longer running', async () => {
     const lan = await load();
     const seen: LanService[][] = [];
@@ -209,7 +190,6 @@ describe('browsing, with more than one caller', () => {
     const seen: LanService[][] = [];
     lan?.browse?.((s) => seen.push(s));
     lan?.browse?.((s) => seen.push(s));
-    // The second caller is handed the view, and it is empty rather than stale.
     expect(seen[0]).toEqual([]);
   });
 });

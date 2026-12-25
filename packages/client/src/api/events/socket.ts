@@ -90,8 +90,8 @@ export class KromaEvents<E extends { type: string } = ServerEvent> {
     this.openSocket(WS, token);
   }
 
-  // A browser can't set headers on a WS handshake, so the bearer rides as a
-  // subprotocol the server validates and echoes back (see server ws.rs).
+  // A browser cannot set headers on a WebSocket, so the bearer rides as a subprotocol (server
+  // ws.rs).
   private openSocket(WS: typeof WebSocket, token: string): void {
     let ws: WebSocket;
     try {
@@ -132,9 +132,8 @@ export class KromaEvents<E extends { type: string } = ServerEvent> {
     }
   }
 
-  // The server answers an expired bearer with a 401 on the upgrade (ws.rs),
-  // which a WebSocket surfaces as a plain close carrying no readable status:
-  // closing without ever opening is the only sign the bearer may be at fault.
+  // An expired bearer is a 401 on the upgrade, which a WebSocket shows as a close with no status:
+  // closing without opening is the only sign.
   private retryUnopened(): void {
     const { refresh } = this.opts;
     if (this.closed || this.refreshSpent || !refresh) {

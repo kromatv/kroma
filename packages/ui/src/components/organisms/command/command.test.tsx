@@ -51,12 +51,10 @@ const row = (name: string) => screen.getByRole('button', { name });
 
 const wellOf = (name: string) => row(name).firstElementChild as HTMLElement;
 
-// <ScrollView> draws the scroller around a content container, so the box that
-// scrolls is two levels above a row.
+// <ScrollView> puts the box that scrolls two levels above a row.
 const scroller = () => row('Colors').parentElement?.parentElement?.parentElement as HTMLElement;
 
-// jsdom lays nothing out and scrolls nothing, so the scroll the palette asks
-// for is recorded rather than performed.
+// jsdom scrolls nothing, so the scroll asked for is recorded.
 function watchScroll(): number[] {
   const asked: number[] = [];
   const node = scroller();
@@ -311,7 +309,6 @@ describe('Command', () => {
       </Command.Footer>,
     );
     expect(screen.getByText('11 of 11')).toBeTruthy();
-    // Chip and Switch.
     fireEvent.change(screen.getByLabelText('Search the list'), { target: { value: 'ch' } });
     expect(screen.getByText('2 of 11')).toBeTruthy();
   });
@@ -335,7 +332,6 @@ describe('Command', () => {
     expect(screen.queryByRole('button', { name: 'Button' })).toBeNull();
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'menu' } });
     expect(typed).toHaveBeenCalledWith('menu', expect.objectContaining({ source: 'user' }));
-    // Controlled: the list stays where its caller put it.
     expect(screen.getByRole('button', { name: 'Chip' })).toBeTruthy();
   });
 

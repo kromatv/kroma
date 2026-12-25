@@ -55,14 +55,12 @@ describe('reading a search link', () => {
   });
 
   it('decodes a spoken title', () => {
-    // Spaces, accents and apostrophes are exactly what a voice query carries.
     expect(parseSearchUrl('kroma://search?q=blade%20runner')).toBe('blade runner');
     expect(parseSearchUrl('kroma://search?q=l%27%C3%A9t%C3%A9')).toBe("l'été");
   });
 
   it('reads `+` as a space', () => {
-    // The other spelling of an encoded space; a title searched as "blade+runner"
-    // matches nothing.
+    // The other spelling of an encoded space.
     expect(parseSearchUrl('kroma://search?q=blade+runner')).toBe('blade runner');
   });
 
@@ -71,7 +69,6 @@ describe('reading a search link', () => {
   });
 
   it('keeps the raw value when the encoding is broken', () => {
-    // A throw here would take down the launch that carried the link.
     expect(parseSearchUrl('kroma://search?q=%ZZ')).toBe('%ZZ');
   });
 
@@ -100,8 +97,6 @@ describe('a request that launched the app', () => {
   it('runs the query Siri was holding', () => {
     siri.pending = 'blade runner';
     startSiriSearch(requestSearch);
-    // Siri launches the app to handle the intent, so the query exists before
-    // any JavaScript does.
     expect(requestSearch).toHaveBeenCalledWith('blade runner');
   });
 
@@ -159,7 +154,6 @@ describe('a platform that cannot say what launched the app', () => {
 
 describe('on a build with no Siri module', () => {
   it('still starts, and the link door still works', () => {
-    // Android TV, and any future shell. `SiriSearch` is null there.
     siri.present = false;
     expect(() => startSiriSearch(requestSearch)).not.toThrow();
 

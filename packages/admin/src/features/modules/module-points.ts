@@ -46,8 +46,7 @@ export interface Point {
   unanswered: boolean;
 }
 
-// A library module is never "running": its code is co-linked into another
-// module, so treating it as down would be a false alarm.
+// A library module never runs: its code is linked into another one.
 function isLive(m: AdminModule): boolean {
   return m.enabled && (!m.hasSidecar || m.running);
 }

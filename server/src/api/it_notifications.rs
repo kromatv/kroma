@@ -51,8 +51,7 @@ async fn unread(t: &TestApp, session: &str) -> serde_json::Value {
     inbox(t, session).await["unread"].take()
 }
 
-// A real browser subscription shape (the RFC 8291 example keys serve as
-// well-formed values; nothing here is actually sent anywhere).
+// The RFC 8291 example keys: nothing is sent anywhere.
 fn subscription(endpoint: &str) -> serde_json::Value {
     json!({
         "transport": "webpush",

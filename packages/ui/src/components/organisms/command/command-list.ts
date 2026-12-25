@@ -1,11 +1,3 @@
-// What a palette shows for a query, and where each row sits inside the
-// scroller.
-//
-// The geometry is arithmetic rather than a measurement pass: every row and
-// every heading is pinned to a height, so keeping the cursor on screen is a
-// sum over the sections above it and never a layout round-trip. That is also
-// what lets the whole of this be tested without a renderer.
-
 import type { IconName } from '#ui/components/atoms/icon';
 import { matchText } from '#ui/lib/search/text-match';
 import { queryTerms } from '#ui/lib/search/text-words';
@@ -72,13 +64,10 @@ interface CommandSection {
 /** The heights the palette is drawn at, and the ones `offsetOf` sums. */
 const METRICS = {
   row: 44,
-  /** A row with a poster. */
   tallRow: 59,
   heading: 28,
   pad: 8,
-  /** The air between two sections. */
   sectionGap: 10,
-  /** How tall the list is, whatever it holds, so nothing moves while typing. */
   maxHeight: 368,
 } as const;
 
@@ -310,8 +299,6 @@ function stepTo(from: number, delta: number, length: number): number {
     return 0;
   }
   const at = Math.min(Math.max(0, from), length - 1);
-  // The extra turn keeps a backwards step non-negative before the modulo,
-  // whatever a page step is worth.
   return (at + delta + length * Math.max(1, Math.abs(delta))) % length;
 }
 

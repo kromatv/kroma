@@ -11,8 +11,6 @@ export type Example = Pick<Project, 'dir' | 'manifest'>;
 
 const EXAMPLES = join(CLI_ROOT, 'examples');
 
-/** What building or checking an example leaves in its folder, and the
- *  `.gitignore` a template brings. */
 const LEFT_OUT = new Set(['node_modules', 'dist', '.bundle', 'target', '.gitignore']);
 
 const PackageJson = z.looseObject({ dependencies: z.record(z.string(), z.string()) });

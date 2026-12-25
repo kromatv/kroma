@@ -49,7 +49,6 @@ fn a_view_carries_what_the_release_name_was_parsed_into() {
     assert_eq!(v.indexer_name, "Tracker");
     assert_eq!(v.parsed_title, "The Matrix");
     assert_eq!(v.year, Some(1999));
-    // The variant name with its `R` stripped, so `Res::R1080` reads "1080".
     assert_eq!(v.resolution.as_deref(), Some("1080"));
     assert_eq!(
         v.codec.as_deref(),

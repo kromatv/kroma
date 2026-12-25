@@ -1,9 +1,4 @@
-// Which registered module ids must be HIDDEN (nav, routes, panels), derived
-// from the backend's module list. Pure so the rule is unit-testable: a module
-// is visible only when the backend lists it AND it is enabled. With the
-// zero-module base build, a compile-time-bundled UI (vpn, downloads, remote,
-// ...) may have no installed backend at all; it must hide exactly like a
-// disabled one.
+// A module is visible only when the server lists it and it is enabled. The base build lists none.
 
 import type { ModuleRoute } from './registry';
 

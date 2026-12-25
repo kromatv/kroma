@@ -29,8 +29,7 @@ export async function catalogPayload(source: string): Promise<{
 /** The same payload for the site the request arrived at: Package Center is
  *  pointed at the origin the page was served from. */
 export async function catalogForRequest() {
-  // Imported here, not at module scope: the server entry drags Node built-ins
-  // into the client graph of every route that reaches this module.
+  // Imported here: at module scope it takes Node built-ins into every route's client bundle.
   const { getRequest } = await import('@tanstack/react-start/server');
   return catalogPayload(`${new URL(getRequest().url).origin}/`);
 }

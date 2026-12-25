@@ -37,10 +37,7 @@ interface Wiring extends Inspected {
   engine: Engine | null;
 }
 
-// Asking the dev server to re-run the module the messages come from is what
-// puts a switch on the page, and that same run rebuilds this adapter. Both the
-// engine and the switch it is set to are kept on the page, so a rebuild
-// inherits them rather than clearing what the refresh was for.
+// The refresh that puts a switch on the page rebuilds this adapter too, so both live on the page.
 const wiring = pageRecord<Wiring>('__kromaI18nParaglide', () => ({
   engine: null,
   inspector: null,
@@ -97,9 +94,7 @@ export function paraglide<L extends string, M extends Messages>({
     name: 'Paraglide',
     locales: () => runtime.locales,
     activeLocale: () => (resolve ?? runtime.getLocale)(),
-    // Installing the same inspector twice has to be free: the refresh below
-    // re-runs the module that installs it, and a second refresh from that run
-    // would never stop.
+    // The refresh runs the module that installs this again: without the check it would never stop.
     inspect(next) {
       if (held.inspector === next) {
         return;

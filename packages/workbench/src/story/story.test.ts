@@ -58,9 +58,6 @@ describe('a story that names its component', () => {
     expect(typed.args.tone).toBe('shouty');
   });
 
-  // The likelier mistake, and the one that used to pass: `A` is inferred FROM
-  // `args`, so a name the component has no prop for simply widened `A` and a
-  // control appeared for something nothing reads.
   it('rejects an arg the component has no prop for at all', () => {
     const typed = story({
       name: 'Misnamed',
@@ -141,7 +138,6 @@ describe('scenes and matrix opt-out', () => {
 
   it('drops the matrix when asked', () => {
     expect(built.matrix).toEqual([]);
-    // The controls survive: only the grid was suppressed.
     expect(built.controls.length).toBeGreaterThan(0);
   });
 

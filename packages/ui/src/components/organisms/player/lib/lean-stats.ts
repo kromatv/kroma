@@ -1,6 +1,3 @@
-// For surfaces whose player exposes no decode counters; the web builds its own
-// richer snapshot instead.
-
 import { pictureFormat } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import type { PlayerMeter, PlayerStats } from '#ui/components/organisms/player/types';

@@ -1,6 +1,3 @@
-// Live transport metrics from whichever MSE engine is playing the HLS master
-// (Shaka Player or hls.js), plus a measured-FPS sampler.
-
 import type { HlsInstance } from '#web/features/playback/engine/hls-engine';
 import type { ShakaPlayerLike } from '#web/features/playback/engine/shaka-engine';
 

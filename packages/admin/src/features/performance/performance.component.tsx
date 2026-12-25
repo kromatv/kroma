@@ -39,9 +39,6 @@ interface PerformancePageProps {
 }
 
 interface PerformanceScreenProps {
-  /** The tab, period and drawers shown, as the shell keeps them (the web's
-   *  URL). Left out, the page keeps its own, starting on the requests of the
-   *  last hour. */
   search?: PerfSearch;
   onSearch?: (next: PerfSearch) => void;
 }

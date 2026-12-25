@@ -10,9 +10,7 @@ import { sourceBytes } from './picture';
 
 interface Sizes {
   client: KromaClient | null;
-  /** Downloads the title as it is. */
   now: (item: MediaItem) => void;
-  /** Has the server make the title smaller first. */
   later: (item: MediaItem) => void;
 }
 

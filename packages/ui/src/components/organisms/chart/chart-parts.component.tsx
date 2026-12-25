@@ -1,8 +1,4 @@
 import { typeSpec as textRoles } from '#ui/core/tokens';
-// The chrome around a plot: the ruled ground, the two scales, the key and the
-// readout. None of it is drawn into the SVG - it is laid out and painted with
-// the theme, so the grid and the labels follow the ground the way every other
-// surface in the kit does.
 
 import type { ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
@@ -24,8 +20,6 @@ const AXIS_GAP = 8;
 const TICK_HALF = 8;
 const LABEL_ROOM = 72;
 
-// One label every so many samples, so a minute of polling does not print sixty
-// names over each other.
 function spacing(count: number, width: number): number {
   const slots = Math.max(1, Math.floor(width / LABEL_ROOM));
   return Math.max(1, Math.ceil(count / slots));

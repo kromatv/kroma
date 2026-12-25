@@ -9,13 +9,10 @@ export default function diagnosticsApi(ctx: RequestContext) {
   return {
     crash: (report: CrashReport) => ctx.post('/diagnostics/crash', { body: report }),
 
-    /** The live screens signed in as the caller (an admin), each one able to
-     * say what it shows. */
     screens: async () => (await ctx.get('/admin/diagnostics/screens', ScreenRoster)).screens,
 
-    /** Asks one of the caller's screens what it shows. Throws `KromaApiError`
-     * 404 for a screen that is not the caller's or not live, 429 while too many
-     * requests are open, and 504 when the screen did not answer in 5 seconds. */
+    /** Throws `KromaApiError` 404 for a screen that is not the caller's or not live, 429 while too
+     * many requests are open, and 504 after 5 seconds without an answer. */
     readScreen: (screenId: DeviceId) =>
       ctx.post('/admin/diagnostics/screens/:screenId', Screen, { params: { screenId } }),
   };

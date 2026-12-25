@@ -5,15 +5,14 @@ import { MODULE_SCHEMA_VERSION } from '@kromatv/registry';
 import { describe, expect, it } from 'vitest';
 import { registryApp } from './serve';
 
-// A `.kmod` is a zstd tar; ustar headers are 512-byte blocks with the name at 0
-// and the size as octal at 124.
+// A `.kmod` is a zstd tar: ustar headers of 512 bytes, the name at 0 and the size in octal at 124.
 function tarEntry(name: string, body: string): Uint8Array {
   const block = new Uint8Array(512 + Math.ceil(body.length / 512) * 512);
   const text = new TextEncoder();
   block.set(text.encode(name), 0);
   block.set(text.encode(body.length.toString(8).padStart(11, '0')), 124);
   block.set(text.encode('0'), 156);
-  // The checksum field must read as spaces while the checksum is computed.
+  // The checksum is computed with its own field as spaces.
   block.fill(0x20, 148, 156);
   let sum = 0;
   for (let i = 0; i < 512; i += 1) {
@@ -30,16 +29,12 @@ function bundleDir(manifest: Record<string, unknown>): string {
   const entry = tarEntry('module.json', JSON.stringify(manifest));
   const tar = new Uint8Array(entry.length + 1024);
   tar.set(entry, 0);
-  // Uncompressed on purpose: the reader dispatches on magic bytes and takes a
-  // raw tar, and the runner has no Bun compressor.
+  // Uncompressed: the runner has no Bun compressor, and the reader goes by magic bytes.
   writeFileSync(join(dir, `${String(manifest.id)}.kmod`), tar);
   return dir;
 }
 
 const MANIFEST = {
-  // The contract this build speaks, so a bump does not read as a broken test:
-  // a bundle built for another one is deliberately skipped, which is what the
-  // pinned-schema test below covers instead.
   schemaVersion: MODULE_SCHEMA_VERSION,
   id: 'com.acme.demo',
   name: 'Demo',
@@ -61,8 +56,6 @@ describe('registryApp', () => {
   });
 
   it('points artifacts at the origin the request arrived at', async () => {
-    // Which is why there is no --base: the same tree is right on localhost, on a
-    // LAN address and behind a tunnel.
     for (const origin of ['http://localhost:4173', 'http://192.168.1.50:8080']) {
       const index = (await (await get('/index.json', origin)).json()) as {
         artifacts: { url: string }[];
@@ -86,7 +79,6 @@ describe('registryApp', () => {
 
   it('serves a bundle it listed, and nothing else', async () => {
     expect((await get('/com.acme.demo.kmod')).status).toBe(200);
-    // Only a file the listing named, so a path cannot walk out of the directory.
     expect((await get('/../etc/passwd.kmod')).status).toBe(404);
     expect((await get('/other.kmod')).status).toBe(404);
   });

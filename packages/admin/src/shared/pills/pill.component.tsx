@@ -1,7 +1,3 @@
-// The small toned pill an admin row wears: a kind, a status, a role. Not the
-// kit's <Badge>, whose tones are the palette's own semantic steps; these carry a
-// hue the page already holds (a pipeline stage, a report category).
-
 import {
   activeTheme,
   Box,
@@ -27,10 +23,7 @@ const DEFAULT_PAD = { px: 11, py: 5 };
 interface PillProps {
   ink: ColorValue;
   bg: ColorValue;
-  /** The type role the label takes, which also picks the pill's rhythm.
-   *  Defaults to `meta`; `overline` is the tight uppercase eyebrow. */
   variant?: TypeRole;
-  /** A dot or a ring at the head of the pill. */
   leading?: ReactNode;
   children: ReactNode;
 }
@@ -71,7 +64,6 @@ const dotOf = (size: number, tone: ColorValue, scope: StyleScope) =>
 interface PillDotProps {
   tone: ColorValue;
   size?: number;
-  /** Breathes, for a state that is still moving. */
   pulse?: boolean;
 }
 

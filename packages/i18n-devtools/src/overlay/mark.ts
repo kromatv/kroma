@@ -42,7 +42,6 @@ const OF_CODE: Record<number, Marked> = {
   8292: 'vars',
 };
 
-/** Worst first: what a reader should be sent to fix, in that order. */
 const SEVERITY: Record<Marked, number> = { missing: 0, vars: 1, fallback: 2, catalog: 3 };
 
 const remembered = new Map<string, Sighting>();

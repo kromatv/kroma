@@ -12,8 +12,6 @@ import {
   movie,
 } from '#web/features/playback/controller/use-video-playback.fixture';
 
-// Only the engine/capability surface is stubbed: the language matcher is the real
-// one, and the transport/seek logic runs against a hand-rolled fake <video>.
 vi.mock('#web/features/playback/fullscreen-frame.component', () => ({
   useFullscreenFrame: () => H.frame,
 }));

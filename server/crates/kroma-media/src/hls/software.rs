@@ -24,10 +24,8 @@ pub enum Effort {
 // Frame rate assumed of a source nobody probed. 30 rather than 24: reading the
 // load high costs a slightly softer picture, reading it low costs playback.
 const ASSUMED_FPS: f64 = 30.0;
-// Megapixels a second one logical core is trusted with before the tier drops.
-// Set low on purpose: reading a box as weaker than it is costs a softer picture
-// on a fallback path, reading it as stronger than it is costs playback, and the
-// box this has to hold for is a four-thread 1.5 GHz Celeron.
+// Low on purpose: a machine read as weaker costs a softer picture, one read as stronger costs the
+// playback. It has to hold on a four-thread 1.5 GHz Celeron.
 const CORE_BUDGET: f64 = 15.0;
 
 impl Effort {
@@ -119,7 +117,6 @@ mod tests {
 
     #[test]
     fn a_four_core_nas_downscaling_4k_cannot_afford_the_quality_tier() {
-        // A DS918+: four threads of 1.5 GHz Celeron against 10 megapixels a frame.
         assert_eq!(Effort::for_load(load(UHD, HD, 4)), Effort::Realtime);
     }
 
@@ -145,7 +142,6 @@ mod tests {
 
     #[test]
     fn a_downscale_costs_more_than_the_same_picture_left_alone() {
-        // The source is decoded either way, so the target is the only term that moves.
         assert!(load(UHD, HD, 4) < load(UHD, UHD, 4));
     }
 

@@ -1,17 +1,6 @@
-// Discovery under Vite, one navigation at a time.
-//
-// `discover.ts` executes every story module to learn what is in the library,
-// which puts the whole library in the entry chunk: a reader who opens one
-// component has downloaded a hundred and one. Here the LIST is built from two
-// cheap things - the file paths, and what the build already read out of them
-// (`virtual:kroma-story-code`) - and a story's module is fetched when someone
-// navigates to it.
-//
-// The index has to carry a name and a group, and neither is derivable from a
-// path: `components/molecules/` holds stories filed under Layout, Feedback,
-// Input and Actions alike. That is why they are read at build time rather than
-// guessed here; a build that read nothing falls back to the file name, which
-// keeps every deep link working and only mis-files the sections.
+// Builds the list from the paths and from what the build read out of the files
+// (`virtual:kroma-story-code`), and fetches a module when it is opened. A build that read nothing
+// falls back to the file's name.
 
 import type { ComponentType } from 'react';
 import { attachDemos, type DemoFile, demoOwner } from './demos';
@@ -45,17 +34,14 @@ interface LazyRegistry {
   props?: () => Promise<PropDocs>;
 }
 
-// One row of the index, before it is given the means to fetch itself.
 interface Row extends Pick<Story, 'id' | 'name' | 'group' | 'aka' | 'tier'> {
   path: string;
   demos: readonly string[];
 }
 
-// Where a story with nothing read about it is filed. Sorts after every named
-// section, which is where an unplaced thing belongs.
+// Sorts after every named section.
 const UNFILED = 'Other';
 
-// The files that belong to each story, keyed by the id their own names claim.
 function ownedBy(paths: readonly string[], owner: (path: string) => string): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const path of paths) {
@@ -90,11 +76,7 @@ async function demoFile(registry: LazyRegistry, path: string): Promise<DemoFile>
   return { path, component: module.default, source };
 }
 
-// The story, its worked examples and its prop docs, fetched together and
-// assembled by exactly the arithmetic the eager half uses. The ROW is
-// authoritative about identity - the id the router already put in the address
-// bar, the level its folder implies, the file it was found at - and the module
-// about everything else.
+// The row says who the story is, the module everything else.
 async function compile(row: Row, registry: LazyRegistry): Promise<Story> {
   const [module, props, demos] = await Promise.all([
     moduleAt<StoryMdxModule>(registry.modules, row.path),
@@ -114,10 +96,8 @@ async function compile(row: Row, registry: LazyRegistry): Promise<Story> {
   return ready ?? base;
 }
 
-// The promise is kept, not the work: two views of one story, and a story
-// returned to, fetch its module once. A failure is not kept, so a chunk lost to
-// a dropped connection or a deploy mid-session is retried on the next visit
-// rather than pinning that story to a spinner until the page is reloaded.
+// The promise is kept, so a module is fetched once. A failure is not, so the next visit tries
+// again.
 function entryOf(row: Row, registry: LazyRegistry): StoryEntry {
   let pending: Promise<Story> | undefined;
   let done: Story | undefined;

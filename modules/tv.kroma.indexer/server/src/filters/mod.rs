@@ -132,11 +132,9 @@ mod tests {
 
     #[test]
     fn trim_variants_and_case() {
-        // trim with an explicit cut-set trims those chars from both ends.
         assert_eq!(run("**hi**", &[f("trim", &["*"])]), "hi");
         assert_eq!(run("xxabcx", &[f("trim", &["x"])]), "abc");
         assert_eq!(run("/dl/file", &[f("trimprefix", &["/dl/"])]), "file");
-        // A prefix/suffix that is not present leaves the value unchanged.
         assert_eq!(run("file", &[f("trimprefix", &["/dl/"])]), "file");
         assert_eq!(
             run("file.torrent", &[f("trimsuffix", &[".torrent"])]),

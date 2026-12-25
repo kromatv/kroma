@@ -1,7 +1,6 @@
 import { networkInterfaces } from 'node:os';
 
-// A television sits on the network the router hands out, and sweeping the
-// virtual bridges beside it triples how long a scan takes for nothing.
+// Sweeping the virtual bridges triples a scan for nothing.
 const VIRTUAL =
   /^(bridge|utun|awdl|llw|anpi|ap\d|docker|virbr|br-|tun|tap|veth|zt|wg|vEthernet|VirtualBox|VMware)/;
 

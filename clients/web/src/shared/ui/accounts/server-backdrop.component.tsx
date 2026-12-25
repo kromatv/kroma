@@ -17,8 +17,7 @@ export function ServerBackdrop() {
   const covers = useMemo(
     () =>
       entries.map((e) => ({
-        // Full-bleed art: 960 is the widest rendition the server keeps, and a
-        // backdrop master is only a TMDB w1280 anyway.
+        // 960 is the widest rendition the server keeps.
         url: sizedImageUrl(e.backdropUrl, 960) ?? e.backdropUrl,
         caption: [e.title, e.year].filter(Boolean).join(' · '),
         eyebrow: t(e.kind === 'show' ? 'content.series' : 'content.film'),

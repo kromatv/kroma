@@ -398,7 +398,6 @@ mod tests {
         };
         assert_eq!(priority(Urgency::High), "10");
         assert_eq!(priority(Urgency::Normal), "10");
-        // A digest must not wake a sleeping radio.
         assert_eq!(priority(Urgency::Low), "5");
     }
 
@@ -444,7 +443,6 @@ mod tests {
         assert!(!is_gone(403, r#"{"reason":"ExpiredProviderToken"}"#));
         assert!(!is_gone(429, ""));
         assert!(!is_gone(503, ""));
-        // A 400 with an unreadable body is not a licence to drop the device.
         assert!(!is_gone(400, "not json"));
     }
 
@@ -453,7 +451,6 @@ mod tests {
         assert_eq!(Environment::parse("sandbox"), Environment::Sandbox);
         assert_eq!(Environment::parse("Development"), Environment::Sandbox);
         assert_eq!(Environment::parse("production"), Environment::Production);
-        // A typo must not silently point a real server at the sandbox.
         assert_eq!(Environment::parse("prod-uction"), Environment::Production);
         assert_eq!(Environment::parse(""), Environment::Production);
     }
@@ -462,16 +459,13 @@ mod tests {
     fn the_wrong_environment_is_told_apart_from_a_dead_device() {
         let bad_token = r#"{"reason":"BadDeviceToken"}"#;
         assert!(is_wrong_environment(400, bad_token));
-        // `DeviceTokenNotForTopic` is a genuinely wrong app, not a wrong host.
         assert!(!is_wrong_environment(
             400,
             r#"{"reason":"DeviceTokenNotForTopic"}"#
         ));
         assert!(!is_wrong_environment(400, r#"{"reason":"BadCollapseId"}"#));
-        // A 410 is Apple's unambiguous "gone"; there is nothing to retry.
         assert!(!is_wrong_environment(410, bad_token));
         assert!(!is_wrong_environment(503, ""));
-        // It stays a candidate for eviction if the retry fails too.
         assert!(is_gone(400, bad_token));
     }
 
@@ -499,7 +493,6 @@ mod tests {
             "https://api.push.apple.com/3/device/DEVICE-TOKEN"
         );
 
-        // A request that is not ours is left alone rather than mangled.
         let mut foreign = build_request(&key, "T", &alert(), Urgency::High, 0).unwrap();
         foreign.url = "https://fcm.googleapis.com/v1/x".into();
         assert!(!flip_environment(&mut foreign));

@@ -9,8 +9,7 @@ import { View, type ViewProps } from 'react-native';
  * Everything the router computes rides through to react-native-web, which is
  * what turns `href` into an anchor.
  */
-// The router spreads the style it is handed into its own, so the object that
-// arrives here is registered by nothing; registered again, it paints as classes.
+// The router hands over a style nothing registered; registered here, it paints as classes.
 const RouteLink = createLink(function RouteAnchor({ style, ...props }: Readonly<ViewProps>) {
   return <View {...props} style={registered(style as never)} />;
 });

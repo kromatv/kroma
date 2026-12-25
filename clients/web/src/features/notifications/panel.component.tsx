@@ -102,8 +102,7 @@ function Panel({
   );
 }
 
-// The sheet takes the whole screen on a phone, so its first band clears the
-// notch; `env()` has no React Native spelling.
+// `env()` has no React Native spelling.
 const s = styles({
   panelFill: { bg: 'bg' },
   headerBand: { px: 16, paddingTop: 'max(1.15rem, env(safe-area-inset-top))', pb: 12 },

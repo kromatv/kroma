@@ -13,11 +13,7 @@ const chartControl = defineControl('chart', {
 
 type Asked = Omit<ChartRootProps, 'width' | 'height' | 'children'>;
 
-// Left to the React Compiler to memoise, and it has to be: a manual `useMemo`
-// here is one the compiler cannot preserve (it sees a dependency mutated further
-// down), so writing one costs the whole hook its memoisation. Every part reads
-// this, so a fresh object per render would redraw every mark, axis and readout
-// whenever anything above the chart did.
+// No `useMemo` here: the compiler cannot preserve it and gives up on the whole hook.
 /** What every part of a chart reads: its series, their scale and the readout. */
 export function useChartState(
   { data, x, min, max, format = round, label, ...held }: Readonly<Asked>,

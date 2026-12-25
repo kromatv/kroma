@@ -1,9 +1,3 @@
-// Entering a REMEMBERED profile from the gate: stored device token first, then
-// (in order) the standalone Face ID lock, the biometric PIN vault, the PIN pad
-// and finally that profile's password. With its server out of reach, the
-// profile opens on what the phone kept, its PIN checked on the phone. Kept out
-// of sign-in.component.tsx so the screen stays state + presentation wiring.
-
 import { apiErrorText, KromaApiError } from '@kromatv/client';
 import type { Translate } from '@kromatv/i18n';
 import { z } from 'zod';
@@ -74,16 +68,13 @@ async function askForPin(deps: EnterSavedDeps, account: MobileAccount): Promise<
       deps.enterApp();
       return;
     } catch {
-      // The PIN changed since it was stored: drop it, ask on the pad.
+      // The PIN changed since it was stored.
       void deletePinBehindBiometrics(account.serverUrl, account.user.id);
     }
   }
   showPad(deps, account);
 }
 
-// A PIN typed on the pad worked: keep it for the server being out of reach, and
-// behind Face ID for next time (unless biometric unlock is turned off in the
-// profile-lock settings).
 function keepTypedPin(account: MobileAccount, pin: string): void {
   const { serverUrl, user } = account;
   void keepOfflinePin(ownerOf(account), pin);
@@ -169,7 +160,6 @@ async function afterRefusal(
     fallBackToPassword(deps, account);
     return;
   }
-  // Wrong or locked PIN: the server message is localized; stay on the pad.
   deps.setPin('');
   deps.setError(apiErrorText(err, deps.t('auth.pinIncorrect')));
 }
@@ -203,17 +193,11 @@ export async function enterSavedAccount(
   deps.setBusy(withPin === undefined ? keyOf(account) : 'pin');
   deps.setError(null);
   const offline = deps.online(account.serverUrl) === false;
-  // The server keeps its PIN check on the credential, not on the session, and
-  // only "switch profile" hands it back - so a gate reached any other way (a
-  // cold start that could not resume, a failed device lock, a dropped
-  // connection) still held a verified token and let one tap straight in. Being
-  // on the gate IS the profile having been left, so the credential is relocked
-  // before it is spent. Best-effort: a server that cannot be asked cannot
-  // complete the exchange below either.
+  // The server keeps its PIN check on the credential, so a gate reached by a cold start still
+  // holds a verified token: it is relocked before it is spent.
   if (withPin === undefined && !offline) {
     await deps.session.relockAccount(account).catch(() => undefined);
   }
-  // PIN-less profiles may carry a device Face ID lock; it must pass first.
   if (!(await passProfileBiometricGate(account, deps.t('auth.faceUnlock')))) {
     deps.setBusy(null);
     return;

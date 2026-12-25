@@ -37,8 +37,6 @@ fn another_account_never_sees_nor_drives_a_receiver() {
         reg.list("u2").is_empty(),
         "the roster is scoped to the signed-in account"
     );
-    // `None`, not `Some(false)`: the caller answers 404, so a stranger cannot
-    // even learn the id exists.
     assert_eq!(reg.may_command("tv-salon-01", "u2"), None);
     assert!(reg
         .attach_controller("tv-salon-01", "sock-x", "iPhone", "u2", "bob", None)
@@ -132,7 +130,6 @@ fn roster_changes_are_announced_but_a_scrub_is_not() {
         beat("tv-salon-01", 0, Some(playing("it1", 0))),
         Some(item("it1"))
     ));
-    // Position alone moving is not a roster change: it rides cast.position.
     assert!(!changed(
         beat("tv-salon-01", 0, Some(playing("it1", 30_000))),
         None

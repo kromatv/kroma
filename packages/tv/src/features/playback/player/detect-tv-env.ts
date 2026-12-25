@@ -14,8 +14,7 @@ function chromeVersion(ua: string): number | null {
   return chrome === null ? null : Number(chrome[1]);
 }
 
-// Legacy webOS engines (Chromium < 99, pre-2024 models) cannot decode HEVC
-// through MSE/hls.js; their native media pipeline plays the HLS master directly.
+// Before Chromium 99, webOS cannot decode HEVC through MSE; its native pipeline plays the master.
 function predatesMseHevc(ua: string): boolean {
   const chrome = chromeVersion(ua);
   return chrome !== null && chrome < FIRST_MSE_HEVC_CHROME;
@@ -36,8 +35,7 @@ export function detectTvEnv(): PlayEnv {
     return { platform: 'desktop', safari: false };
   }
   const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
-  // Tauri on macOS is WKWebView (Safari engine: native HEVC + AC3/EAC3), so treating
-  // it as Safari web matches the in-page <video> and spawns no second mpv window.
+  // Tauri on macOS is WKWebView, so it plays like Safari and starts no mpv window.
   if (inTauriOnMac(ua)) {
     return { platform: 'web', safari: true };
   }

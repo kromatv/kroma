@@ -122,8 +122,6 @@ const SETTINGS: readonly Setting[] = [
     value: ({ controller }, t) => speedLabel(t, controller.rate),
   },
   { id: 'stats', icon: <IconStats />, label: 'player.stats' },
-  // Last on purpose: the row nobody wants to need, and the one that must be
-  // there when they do.
   {
     id: 'report',
     icon: <IconReport />,

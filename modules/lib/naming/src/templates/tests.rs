@@ -216,8 +216,6 @@ fn registered() -> HashMap<String, String> {
     ])
 }
 
-// A settings seam, in the shape every caller's really is: a stored value when
-// there is one, the caller's default otherwise.
 fn reader(stored: HashMap<String, String>) -> impl Fn(&str, &str) -> String {
     move |key: &str, default: &str| {
         stored

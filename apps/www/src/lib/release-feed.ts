@@ -1,17 +1,15 @@
 import { z } from 'zod';
 
-// Every URL here is rendered into a prerendered page, so `https` is required at
-// the boundary rather than checked at the call site.
+// https at the boundary: every URL here goes into a prerendered page.
 const Https = z.url({ protocol: /^https$/ });
 
 const Asset = z.object({
   name: z.string().nonempty(),
   size: z.number().int().positive(),
   browser_download_url: Https,
-  // Nullish because an asset uploaded before GitHub shipped the field carries none.
+  // An asset from before GitHub had the field carries none.
   digest: z.string().nullish(),
-  // When the file was uploaded, which for a rolling tag is the only honest build
-  // date: the release's own `published_at` is when the tag was first cut.
+  // A rolling tag's `published_at` is when it was first cut.
   created_at: z.string().nullish(),
 });
 export type Asset = z.infer<typeof Asset>;

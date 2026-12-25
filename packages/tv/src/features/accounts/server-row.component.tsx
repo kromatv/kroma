@@ -41,11 +41,6 @@ export function ServerRow({
   const name = probe?.name || fallbackName;
   const meta = metaOf(probe, t);
 
-  // A <ListRow.Root> with its middle column written out: the arrangement this
-  // row needs (a badge beside the title, two sub-lines) is more than
-  // `label`/`hint` can say, but the shell, the blur, the lift and the focus ring
-  // are the kit's - a row that drew its own arrived in a different colour with a
-  // different focus every time either side was touched.
   return (
     <ListRow.Root onPress={onPress} autoFocus={autoFocus}>
       <ListRow.Leading>
@@ -62,8 +57,8 @@ export function ServerRow({
       <Text variant="metaTv" lines={1} color="textDim">
         {address}
       </Text>
-      {/* Fixed height: the meta line arrives one probe late, and the list must
-          not reflow under the focused row when it does. */}
+      {/* A fixed height: the line arrives one probe late, and the list must not move under the
+          focus. */}
       <Box h={META_LINE} justify="center">
         <MetaLine meta={meta} pending={probe === undefined} />
       </Box>

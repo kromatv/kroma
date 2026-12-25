@@ -188,10 +188,7 @@ fn rescanned(
     }
 }
 
-// The probe pass and the reindex `boot::background` started ran against the
-// index as it was BEFORE this walk, so the files it just added need both again.
-// Enrichment is in there too, which is why this path does not go through
-// `apply_startup_scan`.
+// The probe pass and the reindex of the boot read the index as it was before this walk.
 fn announce_rescan(state: &state::SharedState, data: &services::scan::ScanData) {
     settled(state, data);
     services::scan::spawn_follow_ups(state, data);

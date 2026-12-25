@@ -1,7 +1,3 @@
-// <Menu>: the anchored action menu behind a "..." trigger (a download row's
-// pause/retry/remove, a card's overflow). The trigger is the kit's round icon
-// button; where the items appear is the shell's decision (see ./menu-surface).
-
 import {
   type ReactElement,
   type ReactNode,
@@ -125,9 +121,7 @@ function Trigger({
   ...button
 }: Readonly<MenuTriggerProps>) {
   const { open, label: menuLabel, anchor, trigger } = useMenu('Trigger');
-  // Standalone, the kebab is a quiet 32px dot. Welded into a <ButtonGroup> it
-  // must stand the group's own control height, or a 32px square hangs off a
-  // 40px neighbour; leaving diameter unset lets <IconButton> take the group's.
+  // In a <ButtonGroup> the button takes the group's height.
   const grouped = useGroupSlot() !== null;
   const size = diameter ?? (grouped ? undefined : 32);
   const bind: MenuTriggerBind = {
@@ -152,8 +146,7 @@ function Trigger({
   );
 }
 
-// Its own component so `anchor` is only spent as a JSX ref here: used that way
-// inside Trigger, the React Compiler types it as a ref and refuses the
+// Its own component: used as a ref inside Trigger, `anchor` makes the React Compiler refuse the
 // `render(bind)` call above.
 function TriggerButton({
   anchor,

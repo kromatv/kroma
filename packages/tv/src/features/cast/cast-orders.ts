@@ -12,7 +12,6 @@ export function createCastOrders() {
     startOver: () => {
       last = 0;
     },
-    /** Whether the order was a new one, once it is carried out. */
     async take({ seq, command }: CastCommandEnvelope, carryOut: CarryOut): Promise<boolean> {
       if (seq <= last) {
         return false;

@@ -36,10 +36,8 @@ interface Trip extends Drive {
   reject: (error: Error) => void;
 }
 
-// A streamed remux is a live ffmpeg stream that can never resume mid-byte; iOS
-// quietly parks the task instead of failing it, which looks like a frozen download
-// without this watchdog. A resume that moves no bytes within this window is
-// declared dead and the title restarts.
+// A streamed remux never resumes mid-byte, and iOS parks the task instead of failing it: with no
+// bytes in this time the title starts again.
 const RESUME_STALL_MS = 20_000;
 
 class Watchdog {
@@ -73,8 +71,7 @@ function shareOf(downloaded: number, total: number | null): number {
 function follow(trip: Trip): void {
   const { task, watchdog, hooks, estimatedTotal } = trip;
   task.begin(({ headers }) => {
-    // A server without /download answers with the SPA HTML shell (200 text/html);
-    // reject anything that isn't media bytes.
+    // A server without /download answers with the app's own HTML page.
     const type = contentType(headers);
     if (type && !/video\/|octet-stream|matroska/i.test(type)) {
       stop(trip, new Error(`not a media response: ${type}`));
@@ -99,8 +96,7 @@ function gripOn(trip: Trip): TransferHandle {
   const { task, watchdog } = trip;
   return {
     cancel: () => stop(trip, new Error(CANCELLED)),
-    // A user pause emits no event (native swallows the -999); the promise
-    // stays pending until resume or cancel.
+    // A pause emits no event: iOS swallows its -999.
     pause: () => {
       watchdog.rest();
       void task.pause().catch(() => undefined);
@@ -114,8 +110,7 @@ function gripOn(trip: Trip): TransferHandle {
   };
 }
 
-// A task taken back may have ended before its handlers were wired, with its
-// events gone: its state says so. A paused one stays parked for the viewer.
+// A task taken back may have ended before its handlers were wired, so its state is read.
 function setOff({ task, fresh, resolve, reject }: Trip): void {
   if (task.state === 'DONE') {
     resolve();

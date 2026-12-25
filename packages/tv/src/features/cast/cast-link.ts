@@ -43,8 +43,7 @@ export class CastLink {
     const { client } = options;
     this.options = options;
     this.events = new KromaEvents(client.baseUrl, {
-      // Per-client bearer (multi-server), not the shared single-session
-      // module web/phone use.
+      // A bearer per client, as this television knows several servers.
       token: () => client.sessionToken,
       onOpen: () => this.opened(),
       onClose: () => this.dropped(),
@@ -131,15 +130,14 @@ export class CastLink {
     }
   }
 
-  // The server forgets this receiver the moment its socket closes.
+  // The server forgets this receiver when its socket closes.
   private opened(): void {
     this.sayHello();
     this.sayPlayback();
     this.options.remotes.setCastUplink((message) => this.events.send(message));
   }
 
-  // The remotes drove this television through that socket, so the top bar must
-  // not keep showing a list nothing can act on.
+  // The remotes came through that socket, so the top bar must not keep showing them.
   private dropped(): void {
     this.listed = false;
     this.options.orders.startOver();

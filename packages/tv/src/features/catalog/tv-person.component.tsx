@@ -27,8 +27,7 @@ export function TvPerson() {
   const body = personBody(cards, elsewhere);
   useFocusNav({ onBack: titleMenu.onBack, resetKey: `${name}/${credits.attempt}/${body}` });
 
-  // The provider's portrait is the better one; the credit's photo is the instant
-  // one.
+  // The provider's portrait is better, the credit's photo is there at once.
   const photo = client.media.artwork.resolve(
     detail?.profileUrl ?? involvement.profileUrl,
     PORTRAIT_W,

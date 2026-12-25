@@ -1,18 +1,6 @@
-// A television shell draws its chrome on a 1920x1080 canvas and CSS-scales the
-// whole thing into whatever window it was given, so the window's shape is NOT
-// the stage's: fitted into a short wide window the canvas keeps its own ratio
-// and the window keeps a surround. The picture is letterboxed against the stage,
-// so the stage is what gets measured. A transform does not change a ratio, so
-// the on-screen box answers for the layout box.
-//
-// Measured here rather than through `onLayout`, which is a ResizeObserver under
-// react-native-web: that first value only arrives with a frame. The read
-// below is synchronous, so the first paint already has the picture's shape, and
-// the observer is only there to keep it honest afterwards - a scrollbar arriving
-// resizes the stage without resizing the window.
-//
-// The element is looked up again on every read: the stage can be remounted under
-// us, and a held reference would go on measuring a detached node.
+// A shell scales its canvas into the window, so the window's shape is not the stage's. Read at
+// once, where `onLayout` waits for a frame. The element is looked up on every read, as the stage
+// can be mounted again.
 
 import { useEffect, useState } from 'react';
 import { webDocument, webWindow } from '#ui/lib/dom/dom';

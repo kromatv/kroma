@@ -32,8 +32,7 @@ function TabButton({ tab, active, onPress }: Readonly<TabButtonProps>) {
 
 const s = styles({ badge: { fontSize: 10.5, font: 'mono', lineHeight: 16 } });
 
-// `minW: 0` is what lets the label truncate; without it a flex item refuses to
-// shrink below its content and the row spills.
+// Without it the label cannot truncate and the row spills.
 const tabButton = sv({
   slots: {
     root: {

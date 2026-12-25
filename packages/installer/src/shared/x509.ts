@@ -19,7 +19,6 @@ export const OID = {
 
 const SERIAL_BYTES = 8;
 const DAY_MS = 86_400_000;
-// digitalSignature and keyEncipherment, the two an author certificate signs with.
 const KEY_USAGE_BITS = Buffer.from([0xa0]);
 const KEY_USAGE_UNUSED = 5;
 

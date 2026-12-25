@@ -1,9 +1,5 @@
 import { type StyleScope, sharedStyle, style, styles, useStyleScope } from '#ui/core';
 
-// The sheet's entrance and exit: a CSS transition on the browser, an animated
-// transform on native, and the mounted/shown pair that keeps the panel in the
-// tree long enough for the exit to play.
-
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { motion } from '#ui/core/tokens';
@@ -27,10 +23,8 @@ function useSlide(open: boolean): { mounted: boolean; shown: boolean } {
   if (!open && shown) {
     setShown(false);
   }
-  // Two frames after the panel mounts, not one: React may commit the mount in
-  // the same frame the first callback runs in, and a panel that is first
-  // painted where it ends has no off-screen start for the transition to play
-  // from. The second frame is on the far side of that paint.
+  // Two frames: React may commit the mount in the frame the first callback runs in, and the panel
+  // would be painted where it ends.
   useEffect(() => {
     if (!open || !mounted) {
       return undefined;

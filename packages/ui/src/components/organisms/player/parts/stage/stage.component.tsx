@@ -117,10 +117,8 @@ interface StagePictureProps {
   children: ReactNode;
 }
 
-// The picture's own box, so the card hugs the film's shape instead of the
-// window's. Nothing here is added, removed or given a style key it did not
-// already have when the card comes out: a video texture's surface does not
-// survive its subtree being rebuilt.
+// Nothing is added, removed or given a new style key when the card comes out: a video surface does
+// not survive its subtree being rebuilt.
 function StagePicture({ box, hold, zoom, children }: Readonly<StagePictureProps>) {
   const scope = useStyleScope();
   const corner = useCardCorner(hold);
@@ -132,9 +130,8 @@ function StagePicture({ box, hold, zoom, children }: Readonly<StagePictureProps>
   );
 }
 
-// A hardware plane has no corner radius of its own, so this masks the card.
-// Static geometry with only the opacity animated, so the surround shadow
-// rasterizes once instead of repainting every frame.
+// A hardware plane has no corner radius, so this masks the card. Only the opacity moves, so the
+// shadow is drawn once.
 function PlaneMask({ card, shown }: Readonly<{ card: StageCard; shown: boolean }>) {
   const { start, top, width, height } = boxAt(cardRect(card));
   return (

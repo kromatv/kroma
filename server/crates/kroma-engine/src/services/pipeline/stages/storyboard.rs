@@ -23,11 +23,8 @@ stage! {
     triggers: &[Trigger::LibraryChange],
 }
 
-// Every playable item (has a backing file + a known duration), signed by that
-// file's `mtime:size` so a replaced file regenerates. Cached items are still
-// enumerated so the ledger shows them `done`; `process` no-ops on a cache hit.
-// Unprobed items (duration unknown) are simply skipped until a later probe/scan
-// makes them eligible that is the probe dependency, encoded as a filter.
+// Signed by the file's `mtime:size`, so a replaced file is drawn again. One already drawn is
+// listed too, so the ledger shows it done; one not probed yet has no duration and waits.
 fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
     let items = crate::db::list_items(&state.db, None)?;
     let sigs = super::FileSigs::recorded(state)?;
@@ -47,10 +44,7 @@ fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
 fn process(ctx: &JobContext, item_id: &str) -> Result<()> {
     let item = crate::db::get_item(&ctx.state.db, item_id)?
         .ok_or_else(|| anyhow!("item {item_id} no longer exists"))?;
-    // `generate_blocking_cancellable` returns `Err(String)` with the real cause
-    // (ffmpeg error, missing encoder, timeout) and is a no-op when already cached.
-    // Thread the stage's cancellation so cancelling the job kills the in-flight
-    // ffmpeg pass at the next poll tick instead of running out the full timeout.
+    // The stage's cancellation kills the ffmpeg pass under way at its next poll.
     let cancel = || ctx.cancelled();
     ctx.state
         .storyboard

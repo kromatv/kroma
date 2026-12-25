@@ -121,10 +121,8 @@ fn host_names(host: &str) -> Vec<String> {
     vec![host.to_string(), local]
 }
 
-// The classic "connect a UDP socket to a public address and read back the
-// local endpoint the OS picked" trick (no packet is sent for a UDP connect; it
-// just resolves the default-route source address). `None` when the host is
-// offline / has no default route.
+// A UDP connect sends no packet: the system picks the local address it would use. `None` with no
+// default route.
 fn primary_lan_ip() -> Option<IpAddr> {
     let sock = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
     sock.connect("192.168.255.255:9")
@@ -303,7 +301,6 @@ mod tests {
         let cert1 = std::fs::read(&a.cert_pem).unwrap();
         let b = ensure_self_signed(dir, &[]).expect("second");
         let cert2 = std::fs::read(&b.cert_pem).unwrap();
-        // Reused, not regenerated: identical bytes on the second call.
         assert_eq!(cert1, cert2);
 
         #[cfg(unix)]
