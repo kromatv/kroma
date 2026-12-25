@@ -311,7 +311,9 @@ async fn a_tv_is_listed_a_subtitle_as_far_as_the_film_beside_it() {
     let ticket = media_ticket_for(&t.state, &t.token);
 
     let film = opened_on(&t, TV, &child(&id, "copy", "stocked.m3u8")).await;
-    let subtitle = opened_on(&t, TV, &child(&id, "copy", "subtitles.m3u8?subtitle=0")).await;
+    let uri = child(&id, "copy", &format!("subtitles.m3u8?subtitle=0&t={ticket}"));
+    let (_, _, subtitle) = fetch(&t.app, &uri, None, &[("user-agent", TV)]).await;
+    let subtitle = String::from_utf8(subtitle.to_vec()).expect("a playlist");
 
     let cues = format!("/api/items/{id}/subtitles/0/");
     let stretches: Vec<_> = subtitle
