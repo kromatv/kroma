@@ -1,11 +1,9 @@
-use std::path::Path;
-
 use kroma_module_host::service;
 
 use super::{Admitted, source};
 use crate::boot::transcriber::TranscriberClient;
 use crate::db::DownloadedSub;
-use crate::services::subtitles::{self, GenMode, GenSpec, Handle, Quality};
+use crate::services::subtitles::{GenMode, GenSpec, Generation, Handle, Quality};
 use crate::state::SharedState;
 
 /// A generation the registry admitted. It runs off the request path: finding what
@@ -40,29 +38,22 @@ impl Running {
     fn generated(&self, source_vtt: Option<String>) -> Result<DownloadedSub, String> {
         let transcriber = service::<TranscriberClient>(&self.state)
             .ok_or("no transcription module is installed")?;
-        let transcribe = transcriber.step();
-        subtitles::generate(
-            &self.state.settings,
-            &self.state.config.data_dir,
-            &self.state.db,
-            &self.admitted.item_id,
-            Path::new(&self.admitted.abs),
-            &self.spec(source_vtt),
-            &self.handle,
-            &transcribe,
-        )
+        let generation = Generation {
+            state: &self.state,
+            spec: self.spec(source_vtt),
+            handle: &self.handle,
+            transcribe: &transcriber.step(),
+        };
+        generation.run()
     }
 
     fn spec(&self, source_vtt: Option<String>) -> GenSpec {
-        let Admitted {
-            req,
-            mode,
-            target_lang,
-            ..
-        } = &self.admitted;
+        let Admitted { req, .. } = &self.admitted;
         GenSpec {
-            mode: *mode,
-            target_lang: target_lang.clone(),
+            item_id: self.admitted.item_id.clone(),
+            input: self.admitted.abs.clone().into(),
+            mode: self.admitted.mode,
+            target_lang: self.admitted.target_lang.clone(),
             spoken_lang: req.spoken_lang.clone().filter(|s| !s.trim().is_empty()),
             quality: Quality::parse(req.quality.as_deref().unwrap_or("balanced")),
             audio_track: req.audio_track.unwrap_or(0),

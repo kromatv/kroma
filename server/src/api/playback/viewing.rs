@@ -9,7 +9,7 @@ use crate::api::extract::bearer_from_headers;
 use crate::api::util::query;
 use crate::db;
 use crate::model::MediaItem;
-use crate::services::playback::{Device, Ending, Playhead, Viewing};
+use crate::services::playback::{Device, Ending, Playhead, Viewing, Watcher};
 use crate::services::settings;
 use crate::state::SharedState;
 
@@ -19,25 +19,11 @@ pub struct Opening {
     ip: String,
 }
 
-/// Who a viewing is for: the account watching and the address its player
-/// beats from.
-pub struct Watcher<'a> {
-    user_id: &'a str,
-    ip: &'a str,
-}
-
-impl<'a> Watcher<'a> {
-    /// `user_id`'s player, beating from `ip`.
-    pub fn new(user_id: &'a str, ip: &'a str) -> Self {
-        Self { user_id, ip }
-    }
-}
-
 /// What a first beat of `watcher`'s player tells of its viewing.
-pub fn opening(body: &PingBody, item: &MediaItem, watcher: &Watcher<'_>) -> Opening {
+pub fn opening(body: &PingBody, item: &MediaItem, watcher: &Watcher) -> Opening {
     let viewing = Viewing {
         session_id: body.session_id.clone(),
-        user_id: watcher.user_id.to_string(),
+        user_id: watcher.user_id.clone(),
         device: Device {
             id: None,
             name: body.device.clone().unwrap_or_else(|| "Appareil".into()),
@@ -50,7 +36,7 @@ pub fn opening(body: &PingBody, item: &MediaItem, watcher: &Watcher<'_>) -> Open
     };
     Opening {
         viewing,
-        ip: watcher.ip.to_string(),
+        ip: watcher.ip.clone(),
     }
 }
 

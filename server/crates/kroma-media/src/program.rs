@@ -3,7 +3,7 @@
 //! ffmpeg writes for it.
 
 use axum::http::{header, HeaderValue, StatusCode};
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 use kroma_module_wire::{AudioStream, VideoStream};
 use serde::Deserialize;
 use serde_json::json;
@@ -40,6 +40,9 @@ pub struct Session {
 }
 
 const BEGINNING: &str = "video/vnd.kroma.beginning";
+const PLAYLIST: &str = "application/vnd.apple.mpegurl";
+const NO_STORE: &str = "no-store";
+const FOREVER: HeaderValue = HeaderValue::from_static("public, max-age=31536000, immutable");
 
 /// One session of a program over the file it plays, for one player.
 pub struct Wanted<'a> {
@@ -98,29 +101,18 @@ impl Program<'_> {
             .for_client_frame(self.frame(), declared.maxw.zip(declared.maxh))
     }
 
-    /// The media playlist of `session`, starting it over the file when none
-    /// runs, with every child URI carrying `credential`. `opener` names the
-    /// player asking, so its own earlier anchor of this program is taken back
-    /// rather than left running beside the one it just asked for. The
-    /// [`Refusal`] says which answer the caller owes the client: a host already
-    /// at its re-encode ceiling is worth asking again, a missing playlist is not.
+    /// The media playlist of what is `wanted`, starting it over the file when none
+    /// runs. The [`Refusal`] says which answer the caller owes the client: a host
+    /// already at its re-encode ceiling is worth asking again, a missing playlist
+    /// is not.
     pub async fn master<M: ByteMeter>(
         &self,
         engine: &HlsEngine,
-        input: &str,
-        session: Session,
-        opener: Option<&str>,
-        credential: &Credential,
+        wanted: &Wanted<'_>,
         meter: M,
     ) -> Result<Response, Refusal> {
-        let wanted = Wanted {
-            input,
-            session,
-            opener,
-            credential,
-        };
-        let listed = engine.master(self.asked(&wanted)).await?;
-        Ok(self.answer(engine, &wanted, (listed, meter)).await)
+        let listed = engine.master(self.asked(wanted)).await?;
+        Ok(self.answer(engine, wanted, (listed, meter)).await)
     }
 
     /// [`Self::master`] for a Google Cast TV: [`HlsEngine::stocked`].
@@ -183,7 +175,7 @@ impl Program<'_> {
         ((playlist, start), meter): ((String, f64), M),
     ) -> Response {
         let playlist = playlist::with_credential(&playlist, wanted.credential);
-        let answer = playlist_response(playlist, meter);
+        let answer = uncached(PLAYLIST, playlist.into_bytes(), meter);
         timed(answer, start, self.length(engine, wanted.input).await)
     }
 
@@ -239,49 +231,39 @@ fn packed(files: &[File]) -> Vec<u8> {
     bytes
 }
 
-/// A child file (init or media segment) of `session` of program `id`. A
-/// not-yet-produced segment is polled for until ffmpeg flushes it.
-pub async fn file<M: ByteMeter>(
-    engine: &HlsEngine,
-    id: &str,
-    session: Session,
-    name: &str,
-    meter: M,
-) -> Response {
-    let immutable = !name.ends_with(".m3u8");
+/// A child file (init or media segment) of one session of program `id`.
+pub struct Child<'a> {
+    pub id: &'a str,
+    pub session: Session,
+    pub name: &'a str,
+}
+
+/// The bytes of `child`. A not-yet-produced segment is polled for until ffmpeg
+/// flushes it.
+pub async fn file<M: ByteMeter>(engine: &HlsEngine, child: Child<'_>, meter: M) -> Response {
+    let Child { id, session, name } = child;
     let Session {
         mode,
         anchor,
         audio,
     } = session;
-    match engine.file(id, mode, anchor, audio, name).await {
-        Some((bytes, ct)) => Response::builder()
-            .header(header::CONTENT_TYPE, ct)
-            .header(header::CONTENT_LENGTH, bytes.len())
-            // Each anchor's URLs are unique, so segment bytes never change; event
-            // playlists grow.
-            .header(
-                header::CACHE_CONTROL,
-                if immutable {
-                    "public, max-age=31536000, immutable"
-                } else {
-                    "no-store"
-                },
-            )
-            .body(metered_body(std::io::Cursor::new(bytes), meter))
-            .unwrap(),
-        // A segment that has not been produced yet 404s the same way one that was
-        // pruned does, so the miss must never be cached: the URL becomes valid.
-        None => {
-            let mut resp = json_error(
-                StatusCode::NOT_FOUND,
-                "segment not found (session expired?)",
-            );
-            resp.headers_mut()
-                .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-            resp
-        }
+    let Some((bytes, content_type)) = engine.file(id, mode, anchor, audio, name).await else {
+        return missing();
+    };
+    let mut answer = uncached(content_type, bytes, meter);
+    // Each anchor's URLs are unique, so segment bytes never change; event
+    // playlists grow.
+    if !name.ends_with(".m3u8") {
+        answer.headers_mut().insert(header::CACHE_CONTROL, FOREVER);
     }
+    answer
+}
+
+// A segment that has not been produced yet 404s the same way one that was pruned
+// does, so the miss must never be cached: the URL becomes valid.
+fn missing() -> Response {
+    let refused = json_error(StatusCode::NOT_FOUND, "segment not found (session expired?)");
+    ([(header::CACHE_CONTROL, NO_STORE)], refused).into_response()
 }
 
 fn insert_seconds(resp: &mut Response, name: &'static str, secs: f64) {
@@ -290,15 +272,11 @@ fn insert_seconds(resp: &mut Response, name: &'static str, secs: f64) {
     }
 }
 
-fn playlist_response<M: ByteMeter>(body: String, meter: M) -> Response {
-    uncached("application/vnd.apple.mpegurl", body.into_bytes(), meter)
-}
-
 fn uncached<M: ByteMeter>(content_type: &'static str, bytes: Vec<u8>, meter: M) -> Response {
     Response::builder()
         .header(header::CONTENT_TYPE, content_type)
         .header(header::CONTENT_LENGTH, bytes.len())
-        .header(header::CACHE_CONTROL, "no-store")
+        .header(header::CACHE_CONTROL, NO_STORE)
         .body(metered_body(std::io::Cursor::new(bytes), meter))
         .unwrap()
 }

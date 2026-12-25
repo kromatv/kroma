@@ -13,6 +13,7 @@ mod insert;
 mod test_support;
 
 use std::collections::HashMap;
+use std::hash::Hash;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
@@ -32,11 +33,7 @@ pub struct Granted {
 /// "lapsed": a device that cannot tell them apart simply starts over.
 pub enum PollState {
     Pending,
-    Authorized {
-        token: String,
-        access_token: String,
-        user: Box<User>,
-    },
+    Authorized(Box<Granted>),
     Unknown,
 }
 
@@ -54,9 +51,22 @@ pub struct Filed {
     pub secret: String,
 }
 
-/// What [`Grants::replace_scoped`] did. The caller's own prior entries are gone
-/// either way, and their tokens ride back in `orphans` for the caller to delete.
-pub struct ScopedInsert {
+/// What a [`Grants`] store holds of a request, and whose places it takes.
+pub trait Filing {
+    /// Whatever shares out the store: the network a device asks from.
+    type Scope: Eq + Hash;
+
+    fn scope(&self) -> Self::Scope;
+
+    /// Whether filing this drops `held`, filed before by the same device.
+    fn replaces(&self, _held: &Self) -> bool {
+        false
+    }
+}
+
+/// What [`Grants::insert`] did. The caller's own prior entries are gone either
+/// way, and their tokens ride back in `orphans` for the caller to delete.
+pub struct Inserted {
     pub filed: Option<Filed>,
     pub orphans: Vec<Orphaned>,
 }
@@ -107,6 +117,7 @@ pub struct Grants<M> {
     orphanage: Mutex<Vec<Orphaned>>,
     ttl_secs: i64,
     capacity: usize,
+    per_scope: usize,
 }
 
 static SEEN: AtomicU64 = AtomicU64::new(0);
@@ -118,10 +129,9 @@ fn tick() -> u64 {
 impl<M> Grants<M> {
     /// `capacity` bounds an endpoint that is unauthenticated by design against a
     /// flood, and keeps the map sparse enough that a small handle keyspace still
-    /// mints collision-free. It must be at least 1: [`Self::insert`] refuses a
-    /// full store outright, and [`Self::replace_scoped`] only ever gets in by
-    /// taking a slot off whichever scope holds the most.
-    pub fn new(ttl_secs: i64, capacity: usize) -> Self {
+    /// mints collision-free. It must be at least 1. `per_scope` bounds what one
+    /// [`Filing::scope`] may hold of it.
+    pub fn new(ttl_secs: i64, capacity: usize, per_scope: usize) -> Self {
         debug_assert!(
             capacity > 0,
             "a grant store with no capacity can hold nothing"
@@ -131,27 +141,21 @@ impl<M> Grants<M> {
             orphanage: Mutex::new(Vec::new()),
             ttl_secs,
             capacity,
+            per_scope,
         }
     }
 
     fn reap(&self, map: &mut HashMap<String, Entry<M>>) {
         let cutoff = now_secs() - self.ttl_secs;
-        let lapsed: Vec<String> = map
-            .iter()
-            .filter(|(_, e)| e.fresh_at <= cutoff)
-            .map(|(h, _)| h.clone())
-            .collect();
-        for handle in lapsed {
-            self.abandon(map.remove(&handle));
+        for (_, lapsed) in map.extract_if(|_, e| e.fresh_at <= cutoff) {
+            self.abandon(lapsed);
         }
     }
 
     // A device that was approved and then never came back still had tokens
     // minted for it. Losing the entry must not lose them.
-    fn abandon(&self, entry: Option<Entry<M>>) {
-        if let Some(orphan) = entry.and_then(Entry::orphaned) {
-            self.orphanage.lock().unwrap().push(orphan);
-        }
+    fn abandon(&self, entry: Entry<M>) {
+        self.orphanage.lock().unwrap().extend(entry.orphaned());
     }
 
     /// Take the tokens of everything that lapsed or was evicted since the last
@@ -188,7 +192,7 @@ mod tests {
 
     #[test]
     fn a_lapsed_request_is_swept_on_the_next_touch_of_the_store() {
-        let g: Grants<&str> = Grants::new(0, 4);
+        let g: Grants<&str> = Grants::new(0, 4, 4);
         let (_, secret) = file(&g, "tv", seq_mint());
         assert!(matches!(g.poll(&secret), PollState::Unknown));
         assert_eq!(g.len(), 0);
@@ -198,7 +202,7 @@ mod tests {
     fn a_request_swept_after_it_was_approved_surrenders_its_tokens() {
         let g = grants();
         let (handle, _) = file(&g, "tv", seq_mint());
-        assert!(g.authorize(&handle, |_| true, granted()));
+        assert!(g.authorize(&handle, granted()));
         assert!(g.take_orphans().is_empty(), "nothing has lapsed yet");
 
         g.age(400);

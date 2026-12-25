@@ -12,7 +12,7 @@ use crate::db::Pool;
 use crate::infra::events::{Bus, ServerEvent};
 use crate::model::MediaItem;
 
-use super::snapshot::snapshot;
+use super::snapshot::{Snapshot, snapshot};
 
 mod history;
 
@@ -23,6 +23,7 @@ pub(super) const SESSION_TTL: Duration = Duration::from_secs(30);
 const PLAYING: &str = "playing";
 pub(super) const REAP_INTERVAL: Duration = Duration::from_secs(10);
 
+#[derive(Default)]
 pub struct Ping {
     pub session_id: String,
     pub item_id: String,
@@ -47,43 +48,38 @@ impl Ping {
     }
 }
 
+/// Who a beat comes from, and where they watch.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Watcher {
+    pub user_id: String,
+    pub username: String,
+    /// `LAN` or `WAN`.
+    pub network: String,
+    pub ip: String,
+}
+
 /// A live playback session, serialized for the admin API.
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Session {
     pub id: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub user_id: Option<String>,
-    pub username: String,
+    #[serde(flatten)]
+    pub watcher: Watcher,
     pub item_id: String,
-    pub title: String,
-    pub year: Option<u32>,
-    pub kind: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub show_title: Option<String>,
-    pub season: Option<u32>,
-    pub episode: Option<u32>,
-    pub video_label: String,
-    pub audio_label: String,
+    #[serde(flatten)]
+    pub shown: Snapshot,
     pub subtitle: String,
-    // Mb/s, approximated from file size ÷ duration.
-    pub bitrate: f64,
     // `direct` | `transcode`.
     pub mode: String,
     pub player: String,
     pub device: String,
-    // `LAN` | `WAN`.
-    pub network: String,
-    pub ip: String,
     // `playing` | `paused`.
     pub state: String,
     pub position_ms: i64,
     pub duration_ms: Option<i64>,
     // Unix seconds, server clock.
     pub started_at: i64,
-    // Logged with the ended session, never shown on the live card.
-    #[serde(skip)]
-    pub library: String,
     #[serde(skip)]
     last_seen: Instant,
     // Time this session has actually spent playing, summed across the gaps
@@ -91,6 +87,55 @@ pub struct Session {
     // abandoned one is reaped a TTL after its viewer left.
     #[serde(skip)]
     played_ms: i64,
+}
+
+impl Session {
+    fn opened(ping: &Ping, item: Option<&MediaItem>) -> Self {
+        Self {
+            id: ping.session_id.clone(),
+            watcher: Watcher::default(),
+            item_id: ping.item_id.clone(),
+            shown: item.map(snapshot).unwrap_or_default(),
+            subtitle: String::new(),
+            mode: String::new(),
+            player: ping.player.clone(),
+            device: ping.device.clone(),
+            state: String::new(),
+            position_ms: 0,
+            duration_ms: None,
+            started_at: now_secs(),
+            last_seen: Instant::now(),
+            played_ms: 0,
+        }
+    }
+
+    fn beat(&mut self, ping: Ping, watcher: Watcher) {
+        self.count_what_played();
+        self.watcher = watcher;
+        self.position_ms = ping.position_ms;
+        self.duration_ms = ping.duration_ms.or(self.duration_ms);
+        self.state = ping.state;
+        self.mode = ping.mode;
+        if let Some(audio) = ping.audio {
+            self.shown.audio_label = audio;
+        }
+        if let Some(subtitle) = ping.subtitle {
+            self.subtitle = subtitle;
+        }
+    }
+
+    // The interval that just ended was spent in the state the previous beat gave. Past the
+    // lifetime the server had given up on the session, so a longer gap is capped.
+    fn count_what_played(&mut self) {
+        let silence = std::mem::replace(&mut self.last_seen, Instant::now()).elapsed();
+        if self.state == PLAYING {
+            self.played_ms += silence.min(SESSION_TTL).as_millis() as i64;
+        }
+    }
+
+    fn live(&self) -> bool {
+        self.last_seen.elapsed() < SESSION_TTL
+    }
 }
 
 /// What one heartbeat did to the live map.
@@ -141,79 +186,17 @@ impl Registry {
     /// write, so the viewer the dashboard names cannot be whoever beat last.
     ///
     /// `item` is only read on first sight, to build the title/streams snapshot.
-    pub fn upsert(
-        &self,
-        ping: Ping,
-        user_id: Option<String>,
-        username: String,
-        ip: String,
-        network: String,
-        item: Option<&MediaItem>,
-    ) -> Beat {
-        let now = Instant::now();
+    pub fn upsert(&self, ping: Ping, watcher: Watcher, item: Option<&MediaItem>) -> Beat {
         let mut map = self.inner.write().unwrap();
         let live = map.get(&ping.session_id);
-        if live.is_some_and(|s| s.user_id != user_id) {
+        if live.is_some_and(|session| session.watcher.user_id != watcher.user_id) {
             return Beat::Refused;
         }
-        let is_new = live.is_none();
-        let entry = map.entry(ping.session_id.clone()).or_insert_with(|| {
-            let snap = item.map(snapshot).unwrap_or_default();
-            Session {
-                id: ping.session_id.clone(),
-                user_id: user_id.clone(),
-                username: username.clone(),
-                item_id: ping.item_id.clone(),
-                title: snap.title,
-                year: snap.year,
-                kind: snap.kind,
-                show_title: snap.show_title,
-                season: snap.season,
-                episode: snap.episode,
-                video_label: snap.video_label,
-                audio_label: snap.audio_label,
-                subtitle: ping.subtitle.clone().unwrap_or_default(),
-                bitrate: snap.bitrate,
-                mode: ping.mode.clone(),
-                player: ping.player.clone(),
-                device: ping.device.clone(),
-                network: network.clone(),
-                ip: ip.clone(),
-                state: ping.state.clone(),
-                position_ms: ping.position_ms,
-                duration_ms: ping.duration_ms,
-                started_at: now_secs(),
-                library: snap.library,
-                last_seen: now,
-                played_ms: 0,
-            }
-        });
-        // The interval that just ended was spent in the state the previous beat gave. Past the
-        // lifetime the server had given up on the session, so a longer gap is capped.
-        if entry.state == PLAYING {
-            let gap = now.duration_since(entry.last_seen).min(SESSION_TTL);
-            entry.played_ms += gap.as_millis() as i64;
-        }
-        entry.position_ms = ping.position_ms;
-        if ping.duration_ms.is_some() {
-            entry.duration_ms = ping.duration_ms;
-        }
-        entry.state = ping.state;
-        entry.mode = ping.mode;
-        entry.network = network;
-        entry.ip = ip;
-        if let Some(a) = ping.audio {
-            entry.audio_label = a;
-        }
-        if let Some(s) = ping.subtitle {
-            entry.subtitle = s;
-        }
-        entry.last_seen = now;
-        if is_new {
-            Beat::Opened
-        } else {
-            Beat::Refreshed
-        }
+        let beat = live.map_or(Beat::Opened, |_| Beat::Refreshed);
+        map.entry(ping.session_id.clone())
+            .or_insert_with(|| Session::opened(&ping, item))
+            .beat(ping, watcher);
+        beat
     }
 
     pub fn contains(&self, session_id: &str) -> bool {
@@ -232,14 +215,10 @@ impl Registry {
     /// one write lock covers lookup and removal, so racing stops cannot interleave.
     pub fn remove_owned(&self, session_id: &str, user_id: &str) -> Option<Session> {
         let mut sessions = self.inner.write().unwrap();
-        let owned = sessions
+        sessions
             .get(session_id)
-            .is_some_and(|s| s.user_id.as_deref() == Some(user_id));
-        if owned {
-            sessions.remove(session_id)
-        } else {
-            None
-        }
+            .filter(|session| session.watcher.user_id == user_id)?;
+        sessions.remove(session_id)
     }
 
     /// Live (non-stale) sessions only, newest first.
@@ -249,7 +228,7 @@ impl Registry {
             .read()
             .unwrap()
             .values()
-            .filter(|s| s.last_seen.elapsed() < SESSION_TTL)
+            .filter(|s| s.live())
             .cloned()
             .collect();
         v.sort_by_key(|b| std::cmp::Reverse(b.started_at));
@@ -261,14 +240,14 @@ impl Registry {
             .read()
             .unwrap()
             .values()
-            .any(|s| s.user_id.as_deref() == Some(user_id) && s.last_seen.elapsed() < SESSION_TTL)
+            .any(|s| s.watcher.user_id == user_id && s.live())
     }
 
     fn drain_stale(&self) -> Vec<Session> {
         let mut map = self.inner.write().unwrap();
         let stale: Vec<String> = map
             .iter()
-            .filter(|(_, s)| s.last_seen.elapsed() >= SESSION_TTL)
+            .filter(|(_, s)| !s.live())
             .map(|(k, _)| k.clone())
             .collect();
         stale.into_iter().filter_map(|k| map.remove(&k)).collect()

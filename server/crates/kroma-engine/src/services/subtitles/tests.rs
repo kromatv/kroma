@@ -3,72 +3,51 @@ mod modes;
 use std::sync::{Arc, Mutex};
 
 use super::*;
-use crate::test_support::FakeLlm;
+use crate::state::SharedState;
+use crate::test_support::{seed_movie, test_state, FakeLlm};
 
 const VTT: &str = "WEBVTT\n\n00:00:01.000 --> 00:00:04.000\nHello there\n\n";
 
-struct Env {
-    dir: kroma_testing::TempDir,
-    pool: Pool,
-    settings: Settings,
-}
+struct Env(SharedState);
 
 impl Env {
     fn new() -> Self {
-        let dir = kroma_testing::temp_dir("subgen");
-        let pool = db::testing::empty_at(&dir.path().join("kroma.db"));
-        pool.get()
-            .unwrap()
-            .execute_batch(
-                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t');
-                 INSERT INTO items (id,kind,title,container,library,added_at)
-                 VALUES ('itm-1','movie','Title','mkv','lib','t');",
-            )
-            .unwrap();
-        let settings = Settings::load(&pool);
-        Self {
-            dir,
-            pool,
-            settings,
-        }
+        let state = test_state();
+        seed_movie(&state, "itm-1");
+        Self(state)
     }
 
     fn with_llm(answer: &str) -> (Self, FakeLlm) {
         let env = Self::new();
         let llm = FakeLlm::always(answer);
-        llm.configure_settings(&env.settings, &env.pool);
+        llm.configure_settings(&env.0.settings, &env.0.db);
         (env, llm)
     }
 
-    fn generate(
-        &self,
-        spec: &GenSpec,
-        transcribe: Transcribe<'_>,
-    ) -> Result<DownloadedSub, String> {
+    fn generate(&self, spec: GenSpec, transcribe: Transcribe) -> Result<DownloadedSub, String> {
         let handle = Arc::new(GenRegistry::default()).start("itm-1", "gen", Some("fr".into()));
-        generate(
-            &self.settings,
-            self.dir.path(),
-            &self.pool,
-            "itm-1",
-            Path::new("/media/itm-1.mkv"),
+        let generation = Generation {
+            state: &self.0,
             spec,
-            &handle,
+            handle: &handle,
             transcribe,
-        )
+        };
+        generation.run()
     }
 
     fn translate(&self, target: &str) -> Result<DownloadedSub, String> {
-        self.generate(&spec(GenMode::Translate, target), &|_| None)
+        self.generate(spec(GenMode::Translate, target), &|_| None)
     }
 
     fn recorded(&self) -> Vec<DownloadedSub> {
-        db::downloaded_subs_for_item(&self.pool.get().unwrap(), "itm-1").unwrap()
+        db::downloaded_subs_for_item(&self.0.db.get().unwrap(), "itm-1").unwrap()
     }
 }
 
 fn spec(mode: GenMode, target: &str) -> GenSpec {
     GenSpec {
+        item_id: "itm-1".into(),
+        input: "/media/itm-1.mkv".into(),
         mode,
         target_lang: target.to_string(),
         spoken_lang: Some(" English ".into()),
@@ -93,7 +72,7 @@ fn a_translation_is_written_to_disk_and_recorded() {
     assert_eq!(env.recorded()[0].id, sub.id);
     assert_eq!(
         Path::new(&sub.path),
-        downloaded_dir(env.dir.path()).join(format!("{}.vtt", sub.id))
+        downloaded_dir(&env.0.config.data_dir).join(format!("{}.vtt", sub.id))
     );
 }
 
@@ -146,7 +125,7 @@ fn a_translation_with_nothing_to_translate_from_says_so() {
     let mut spec = spec(GenMode::Translate, "Français");
     spec.source_vtt = None;
 
-    let refused = env.generate(&spec, &|_| None).unwrap_err();
+    let refused = env.generate(spec, &|_| None).unwrap_err();
 
     assert!(refused.contains("no source subtitle"), "{refused}");
 }
@@ -168,7 +147,7 @@ fn a_transcription_asks_for_the_model_the_track_and_the_code_of_the_language() {
     };
 
     let sub = env
-        .generate(&spec(GenMode::Transcribe, "English"), &transcribe)
+        .generate(spec(GenMode::Transcribe, "English"), &transcribe)
         .unwrap();
 
     assert_eq!(sub.language.as_deref(), Some("en"));
@@ -189,7 +168,7 @@ fn a_transcription_that_heard_nothing_explains_the_usual_causes() {
     let env = Env::new();
 
     let failed = env
-        .generate(&spec(GenMode::Transcribe, "English"), &|_| None)
+        .generate(spec(GenMode::Transcribe, "English"), &|_| None)
         .unwrap_err();
 
     assert!(failed.contains("audio track"), "{failed}");
@@ -199,10 +178,14 @@ fn a_transcription_that_heard_nothing_explains_the_usual_causes() {
 #[test]
 fn a_result_shorter_than_a_subtitle_is_refused() {
     let env = Env::new();
-    let spec = spec(GenMode::Transcribe, "English");
+    let of_length = |length| {
+        env.generate(spec(GenMode::Transcribe, "English"), &|_| {
+            Some("x".repeat(length))
+        })
+    };
 
-    let short = env.generate(&spec, &|_| Some("x".repeat(SHORTEST_VTT - 1)));
-    let enough = env.generate(&spec, &|_| Some("x".repeat(SHORTEST_VTT)));
+    let short = of_length(SHORTEST_VTT - 1);
+    let enough = of_length(SHORTEST_VTT);
 
     assert!(short.unwrap_err().contains("empty"));
     assert!(enough.is_ok());
@@ -222,10 +205,10 @@ fn a_translation_with_no_provider_set_up_names_the_reason() {
 #[test]
 fn a_cache_folder_that_cannot_be_made_is_reported() {
     let env = Env::new();
-    std::fs::write(env.dir.path().join("subs"), "a file").unwrap();
+    std::fs::write(env.0.config.data_dir.join("subs"), "a file").unwrap();
 
     let failed = env
-        .generate(&spec(GenMode::Transcribe, "English"), &|_| {
+        .generate(spec(GenMode::Transcribe, "English"), &|_| {
             Some(VTT.to_string())
         })
         .unwrap_err();

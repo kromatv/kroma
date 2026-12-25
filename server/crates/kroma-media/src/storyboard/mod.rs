@@ -7,4 +7,4 @@ mod tile;
 
 pub use plan::{Plan, TILE_H, TILE_W};
 pub use sheet::{encode_jpeg, montage};
-pub use tile::{fill_gaps, grab_tiles, probe, Decode};
+pub use tile::{fill_gaps, probe, Decode, Grabber};

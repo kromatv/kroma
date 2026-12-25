@@ -32,10 +32,6 @@ impl Plan {
     pub fn at(&self, index: u32) -> u32 {
         index * self.interval
     }
-
-    pub fn every(&self) -> Vec<u32> {
-        (0..self.count).collect()
-    }
 }
 
 #[cfg(test)]
@@ -64,6 +60,5 @@ mod tests {
 
         assert_eq!([plan.at(0), plan.at(1), plan.at(5)], [0, 3, 15]);
         assert!(plan.at(plan.count - 1) <= 658);
-        assert_eq!(plan.every().len() as u32, plan.count);
     }
 }

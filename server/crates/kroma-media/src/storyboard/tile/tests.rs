@@ -1,56 +1,26 @@
 use super::*;
 
-#[test]
-fn nothing_asked_for_spawns_nothing() {
-    let plan = Plan::for_duration(60.0);
-
-    let landed = grab_tiles(
-        "/films/one.mkv",
-        Path::new("/nope"),
-        &plan,
-        &[],
-        Decode::Keyframes,
-        Footprint::LIGHT,
-        &|| false,
-    );
-
-    assert_eq!(landed.unwrap(), Vec::<u32>::new());
+fn grab(input: &Path, scratch: &Path, cancel: Cancel) -> Result<(), String> {
+    let grabber = Grabber {
+        input: input.to_str().unwrap(),
+        decode: Decode::Keyframes,
+        need: Footprint::LIGHT,
+        cancel,
+    };
+    grabber.grab(&Plan::for_duration(5.0), scratch)
 }
 
 #[test]
-fn a_tile_that_could_not_be_read_is_reported_with_its_cause() {
-    let plan = Plan::for_duration(60.0);
+fn a_film_no_tile_of_which_could_be_read_says_why() {
     let scratch = kroma_testing::temp_dir("tile-none");
 
-    let refused = grab_tiles(
-        "/films/nothing-here.mkv",
+    let refused = grab(
+        Path::new("/films/nothing-here.mkv"),
         scratch.path(),
-        &plan,
-        &[0, 1],
-        Decode::Keyframes,
-        Footprint::LIGHT,
         &|| false,
     );
 
-    assert!(refused.is_err());
-}
-
-#[test]
-fn one_tile_alone_is_grabbed() {
-    let scratch = kroma_testing::temp_dir("tile-alone");
-    let input = kroma_testing::clip(scratch.path());
-
-    let landed = grab_tiles(
-        input.to_str().unwrap(),
-        scratch.path(),
-        &Plan::for_duration(5.0),
-        &[1],
-        Decode::Keyframes,
-        Footprint::LIGHT,
-        &|| false,
-    );
-
-    assert_eq!(landed.unwrap(), [1]);
+    assert!(refused.unwrap_err().contains("nothing-here.mkv"));
 }
 
 fn taking(software: [Option<u64>; 2], hardware: [Option<u64>; 2]) -> Decode {
@@ -91,40 +61,22 @@ fn a_cell_is_named_by_its_position_so_the_montage_reads_them_in_order() {
 }
 
 #[test]
-fn every_tile_asked_for_lands_and_is_reported_in_order() {
+fn every_tile_of_the_plan_lands() {
     let scratch = kroma_testing::temp_dir("tile-grab");
     let input = kroma_testing::clip(scratch.path());
-    let plan = Plan::for_duration(5.0);
 
-    let landed = grab_tiles(
-        input.to_str().unwrap(),
-        scratch.path(),
-        &plan,
-        &plan.every(),
-        Decode::Keyframes,
-        Footprint::LIGHT,
-        &|| false,
-    );
+    grab(&input, scratch.path(), &|| false).unwrap();
 
-    assert_eq!(landed.unwrap(), plan.every());
-    assert!(scratch.path().join(name_of(0)).exists());
+    let landed = |tile| scratch.path().join(name_of(tile)).exists();
+    assert!((0..Plan::for_duration(5.0).count).all(landed));
 }
 
 #[test]
 fn a_pass_cancelled_before_it_starts_grabs_nothing_and_says_so() {
     let scratch = kroma_testing::temp_dir("tile-cancel");
     let input = kroma_testing::clip(scratch.path());
-    let plan = Plan::for_duration(5.0);
 
-    let refused = grab_tiles(
-        input.to_str().unwrap(),
-        scratch.path(),
-        &plan,
-        &plan.every(),
-        Decode::Keyframes,
-        Footprint::LIGHT,
-        &|| true,
-    );
+    let refused = grab(&input, scratch.path(), &|| true);
 
     assert_eq!(refused, Err("no tiles produced".to_string()));
 }

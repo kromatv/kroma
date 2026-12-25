@@ -4,7 +4,6 @@ use std::process::Command;
 use kroma_media::input;
 
 use crate::services::markers::video::{HEIGHT, WIDTH};
-use crate::services::playback::Ping;
 use crate::state::SharedState;
 
 const EVERY_FRAME_A_KEYFRAME: [&str; 2] = ["-g", "1"];
@@ -84,23 +83,10 @@ pub(super) fn episode_wav(path: &Path, parts: &[Vec<i16>]) -> u64 {
 
 /// Starts a playback session named `watching` on `state`.
 pub(super) fn someone_watches(state: &SharedState) {
-    state.playback.upsert(
-        Ping {
-            session_id: "watching".into(),
-            item_id: "movie".into(),
-            position_ms: 0,
-            duration_ms: None,
-            state: "playing".into(),
-            mode: "direct".into(),
-            player: "web".into(),
-            device: "browser".into(),
-            audio: None,
-            subtitle: None,
-        },
-        None,
-        "viewer".into(),
-        "127.0.0.1".into(),
-        "LAN".into(),
-        None,
-    );
+    let beat = crate::services::playback::Ping {
+        session_id: "watching".into(),
+        state: "playing".into(),
+        ..Default::default()
+    };
+    state.playback.upsert(beat, Default::default(), None);
 }

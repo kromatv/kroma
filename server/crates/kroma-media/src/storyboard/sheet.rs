@@ -58,7 +58,7 @@ mod tests {
     use std::path::PathBuf;
 
     use crate::ffmpeg_gate::Footprint;
-    use crate::storyboard::{grab_tiles, Decode};
+    use crate::storyboard::{Decode, Grabber};
 
     use super::super::tile::name_of;
 
@@ -109,16 +109,13 @@ mod tests {
         let tiles = dir.path().join("tiles");
         std::fs::create_dir_all(&tiles).unwrap();
         let plan = Plan::for_duration(660.0);
-        let drawn = grab_tiles(
-            &clip.to_string_lossy(),
-            &tiles,
-            &plan,
-            &[0],
-            Decode::Keyframes,
-            Footprint::LIGHT,
-            &|| false,
-        );
-        if drawn.is_err() {
+        let grabber = Grabber {
+            input: &clip.to_string_lossy(),
+            decode: Decode::Keyframes,
+            need: Footprint::LIGHT,
+            cancel: &|| false,
+        };
+        if grabber.tile(0, &tiles.join(name_of(0))).is_err() {
             return;
         }
         for cell in 1..plan.count {

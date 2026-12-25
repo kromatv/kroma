@@ -91,16 +91,13 @@ impl Sheet {
 
 fn mosaic(source: &Source, scratch: &Path, cancel: Cancel) -> Result<PathBuf, String> {
     let plan = Plan::for_duration(source.duration_s);
-    let decode = storyboard::probe(&source.path, source.duration_s, source.footprint);
-    storyboard::grab_tiles(
-        &source.path,
-        scratch,
-        &plan,
-        &plan.every(),
-        decode,
-        source.footprint,
+    let grabber = storyboard::Grabber {
+        input: &source.path,
+        decode: storyboard::probe(&source.path, source.duration_s, source.footprint),
+        need: source.footprint,
         cancel,
-    )?;
+    };
+    grabber.grab(&plan, scratch)?;
     // Bail before the montage so a half-sampled sheet is never published.
     if cancel() {
         return Err("cancelled".to_string());

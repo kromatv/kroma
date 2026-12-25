@@ -14,9 +14,12 @@ fn granting_hands_the_tv_the_account_it_was_waiting_for() {
     assert!(matches!(h.poll(&tv.secret), PollState::Pending));
     assert!(grant(&h, &tv.handle, PHONE).is_ok());
 
-    let (token, access_token, user) = approved(h.poll(&tv.secret)).expect("the granted session");
-    assert_eq!((token.as_str(), access_token.as_str()), ("tok", "acc"));
-    assert_eq!(user.id, "u1");
+    let granted = approved(h.poll(&tv.secret)).expect("the granted session");
+    assert_eq!(
+        (granted.token.as_str(), granted.access_token.as_str()),
+        ("tok", "acc")
+    );
+    assert_eq!(granted.user.id, "u1");
 }
 
 #[test]
@@ -153,6 +156,6 @@ fn a_second_phone_cannot_grant_a_beacon_already_taken() {
     );
     assert!(second.is_err());
 
-    let (token, ..) = approved(h.poll(&tv.secret)).expect("the first grant");
-    assert_eq!(token, "tok");
+    let granted = approved(h.poll(&tv.secret)).expect("the first grant");
+    assert_eq!(granted.token, "tok");
 }
