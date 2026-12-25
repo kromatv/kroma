@@ -5,10 +5,10 @@
 // floor, which is how a checked switch, a selected row and a seek bar's
 // position all went out with their role and without their state.
 
-import type { A11yFlags, A11yProps, AdjustableValue } from './a11y-props';
+import type { A11yAction, A11yFlags, A11yProps, AdjustableValue } from './a11y-props';
 import { WEB } from '../platform';
 
-export type { A11yFlags, A11yProps, AdjustableValue };
+export type { A11yAction, A11yFlags, A11yProps, AdjustableValue };
 
 /** Spread onto the control that HAS the state, never onto a face inside it. */
 export function a11yState({ pressed, invalid, ...state }: A11yFlags): A11yProps {
@@ -41,6 +41,19 @@ export function a11yValue({ orientation, ...value }: AdjustableValue): A11yProps
     };
   }
   return { accessibilityValue: value };
+}
+
+/** Spread onto a control that does more than its press: VoiceOver and TalkBack
+ *  list these in their menu of actions. A browser has no such menu. */
+export function a11yActions(actions: readonly A11yAction[]): A11yProps {
+  if (WEB || actions.length === 0) {
+    return {};
+  }
+  return {
+    accessibilityActions: actions.map(({ key, label }) => ({ name: key, label })),
+    onAccessibilityAction: ({ nativeEvent }) =>
+      actions.find(({ key }) => key === nativeEvent.actionName)?.onSelect(),
+  };
 }
 
 /** A column heading's sort claim; native platforms have none, so it is empty there. */

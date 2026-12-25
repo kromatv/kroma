@@ -23,7 +23,7 @@ interface Transfer {
 
 interface SwipeableProps {
   ref: Ref<{ close(): void }>;
-  renderRightActions: () => ReactNode;
+  renderRightActions: (swiped: { value: number }) => ReactNode;
   children: ReactNode;
 }
 
@@ -75,12 +75,16 @@ vi.mock('react-native-gesture-handler/ReanimatedSwipeable', async () => {
     return (
       <>
         {children}
-        {renderRightActions()}
+        {renderRightActions({ value: 1 })}
       </>
     );
   }
   return { default: Swipeable };
 });
+vi.mock(
+  'react-native-reanimated',
+  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
+);
 vi.mock(
   'react-native-safe-area-context',
   async () => (await import('./signed-in-phone.fixture')).safeAreaStub,

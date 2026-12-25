@@ -1,6 +1,6 @@
 import type { ButtonProps } from '@expo/ui/swift-ui';
 import type { HeldTitle } from '@kromatv/app';
-import type { MediaItem, ShowId, SubjectId } from '@kromatv/client/media';
+import type { MediaItem, SubjectId } from '@kromatv/client/media';
 import type { ReportSubjectKind } from '@kromatv/client/reports';
 import { playLabel } from '@kromatv/core';
 import type { IconName } from '@kromatv/ui/kit';
@@ -9,6 +9,7 @@ import { useRouter } from 'expo-router';
 import { useT } from '#mobile/lib/i18n';
 import { useMyList } from '#mobile/lib/my-list.hook';
 import { usePlay } from '#mobile/lib/play.hook';
+import { usePlayShow } from '#mobile/lib/play-show.hook';
 import { REACTION_CHOICES } from '#mobile/lib/reaction-choices';
 import { useReaction } from '#mobile/lib/reaction.hook';
 import { reportRoute } from '#mobile/lib/report-route';
@@ -56,18 +57,6 @@ function subjectOf(title: MenuTitle): Subject {
   return { id: item.id, name: item.metadata?.title ?? item.title, kind };
 }
 
-function usePlayShow(): (id: ShowId) => void {
-  const client = useClient();
-  const queryClient = useQueryClient();
-  const { play } = usePlay();
-  return (id) => {
-    void queryClient.query(client.query.playback.upNext(id)).then(
-      (next) => (next ? play(next.item.id) : undefined),
-      () => undefined,
-    );
-  };
-}
-
 function useLead(title: MenuTitle): QuickAction {
   const t = useT();
   const { play } = usePlay();
@@ -77,7 +66,7 @@ function useLead(title: MenuTitle): QuickAction {
     return { ...lead, label: t('player.play'), run: () => void play(title.id) };
   }
   if (title.kind === 'show') {
-    return { ...lead, label: t('player.play'), run: () => playShow(title.id) };
+    return { ...lead, label: t('player.play'), run: () => void playShow(title.id) };
   }
   const { item } = title;
   const label = playLabel(t, { item, resume: title.kind === 'resume' });

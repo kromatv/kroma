@@ -1,9 +1,10 @@
-import type { Notification } from '@kromatv/client/notifications';
+import { type Notification, NotificationAction } from '@kromatv/client/notifications';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  groupInbox,
   groupNotificationsByDay,
+  INBOX_HEADING_LABEL,
   NOTIFICATION_CATEGORY_LABEL,
-  NOTIFICATION_DAY_LABEL,
   notificationDayOf,
   notificationUpdatedAt,
 } from './notification-labels';
@@ -76,7 +77,7 @@ describe('grouping the inbox', () => {
       row(at(2026, 3, 1), 'd'),
     ]);
 
-    expect(groups.map((g) => g.day)).toEqual(['today', 'yesterday', 'earlier']);
+    expect(groups.map((g) => g.heading)).toEqual(['today', 'yesterday', 'earlier']);
     expect(groups[0]?.items.map((i) => i.id)).toEqual(['a', 'b']);
     expect(groups[1]?.items.map((i) => i.id)).toEqual(['c']);
     expect(groups[2]?.items.map((i) => i.id)).toEqual(['d']);
@@ -94,12 +95,47 @@ describe('grouping the inbox', () => {
       row(at(2026, 3, 15, 8, 0), 'c'),
     ]);
 
-    expect(groups.map((g) => g.day)).toEqual(['today', 'earlier', 'today']);
+    expect(groups.map((g) => g.heading)).toEqual(['today', 'earlier', 'today']);
     expect(groups.map((g) => g.items.length)).toEqual([1, 1, 1]);
   });
 
   it('has nothing to group when the inbox is empty', () => {
     expect(groupNotificationsByDay([])).toEqual([]);
+  });
+});
+
+describe('an inbox under its headings', () => {
+  const approve = NotificationAction.parse({
+    id: 'approve',
+    label: 'Approve',
+    kind: 'api',
+    href: '/api/requests/r1/approve',
+  });
+  const asking = (createdAt: number, id: string) => ({ ...row(createdAt, id), actions: [approve] });
+
+  it('puts what waits for an answer first, whatever its age', () => {
+    vi.useFakeTimers().setSystemTime(at(2026, 3, 15));
+
+    const groups = groupInbox([
+      row(at(2026, 3, 15, 9), 'today'),
+      asking(at(2026, 3, 15, 8), 'asked today'),
+      asking(at(2026, 3, 1), 'asked long ago'),
+      row(at(2026, 3, 1), 'long ago'),
+    ]);
+
+    expect(groups.map(({ heading, items }) => [heading, items.map(({ id }) => id)])).toEqual([
+      ['waiting', ['asked today', 'asked long ago']],
+      ['today', ['today']],
+      ['earlier', ['long ago']],
+    ]);
+  });
+
+  it('files an answered row under its day', () => {
+    vi.useFakeTimers().setSystemTime(at(2026, 3, 15));
+
+    const groups = groupInbox([{ ...asking(at(2026, 3, 15, 8), 'a'), resolved: true }]);
+
+    expect(groups.map(({ heading }) => heading)).toEqual(['today']);
   });
 });
 
@@ -128,7 +164,12 @@ describe('the shared vocabulary', () => {
     ]);
   });
 
-  it('names every day heading the grouping can produce', () => {
-    expect(Object.keys(NOTIFICATION_DAY_LABEL).sort()).toEqual(['earlier', 'today', 'yesterday']);
+  it('names every heading the grouping can produce', () => {
+    expect(Object.keys(INBOX_HEADING_LABEL).sort()).toEqual([
+      'earlier',
+      'today',
+      'waiting',
+      'yesterday',
+    ]);
   });
 });

@@ -1,5 +1,4 @@
 {
-  "notifications.actions": "알림 동작",
   "notifications.archive": "보관",
   "notifications.archiveRead": "읽은 알림 보관",
   "notifications.category.downloads": "다운로드",
@@ -44,6 +43,7 @@
   "notifications.filterUnreadCount": "읽지 않음, {count}개",
   "notifications.groupEarlier": "이전",
   "notifications.groupToday": "오늘",
+  "notifications.groupWaiting": "답변 대기 중",
   "notifications.groupYesterday": "어제",
   "notifications.kids.created.body": "키즈 프로필을 사용하는 사람은 누구나 프로필 선택 화면에서 회원님의 프로필을 열 수 있습니다. 프로필에 PIN을 설정하면 열지 못합니다.",
   "notifications.kids.created.title": "키즈 프로필이 생겼습니다",
@@ -94,5 +94,6 @@
   "notifications.together.invited.label": "함께 보기 초대",
   "notifications.together.invited.title": "{name}님이 함께 보기에 초대했습니다",
   "notifications.unarchive": "받은 편지함으로 되돌리기",
+  "notifications.unread": "읽지 않음",
   "notifications.viewAll": "전체 보기"
 }
