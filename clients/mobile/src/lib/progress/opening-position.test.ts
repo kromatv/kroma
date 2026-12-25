@@ -41,12 +41,13 @@ function phone({ answer, kept, held = () => Promise.resolve(null) }: Phone) {
       updatedAt: NOON - 60_000,
     });
   }
+  const ask = () => openingPosition({ client, queryClient, held }, HEAT);
   const open = async () => {
-    const opening = openingPosition({ client, queryClient, held }, HEAT);
+    const opening = ask();
     await vi.advanceTimersByTimeAsync(1500);
     return (await opening)?.positionMs;
   };
-  return { open, asked };
+  return { ask, open, asked };
 }
 
 beforeEach(() => {
@@ -79,6 +80,13 @@ describe('where a title opens', () => {
 
     expect(await open()).toBe(300_000);
     expect(asked).toEqual([]);
+  });
+
+  it('is known at once with the server out of reach', async () => {
+    onlineManager.setOnline(false);
+    const { ask } = phone({ kept: saved(300_000) });
+
+    expect(await ask()).toEqual(saved(300_000));
   });
 
   it('is what the phone could not send yet, over an older answer', async () => {
