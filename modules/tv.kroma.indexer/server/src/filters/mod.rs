@@ -17,6 +17,7 @@ use crate::context::Context;
 use crate::definition::{Filter, TextEncoding};
 use crate::template;
 
+pub(crate) use date::published_at;
 use date::{date_parse, reltime};
 pub(crate) use encoding::url_encode;
 use encoding::{html_decode, html_encode, query_param, url_decode};
