@@ -51,7 +51,8 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
 - Expo makes a view by its class. Its rules keep the constructor of an
   `ExpoView`, and the Android `GLView` is a plain `TextureView`, so a release
   build strips its constructor and the app closes with "Didn't find a correct
-  constructor". A development build strips nothing. (SRC, EMU)
+  constructor". (SRC, EMU) More on what a release build strips:
+  [android-release-shrinking.md](android-release-shrinking.md).
 - Hermes has no `WebAssembly`. (RUN)
 - React Three Fiber's native entry replaces `URL.createObjectURL` for the whole
   app, claims the touches over its canvas and draws at the full density of the
