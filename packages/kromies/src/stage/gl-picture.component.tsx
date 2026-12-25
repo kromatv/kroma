@@ -15,8 +15,8 @@ interface GlPictureProps {
   frameloop: Frameloop;
   /** Whether the scene is there, and can be drawn. */
   set: boolean;
-  /** Told when the first frame is on the screen. */
-  onOpen: () => void;
+  /** Told `true` when the first frame is on the screen, and `false` when the view goes. */
+  onOpen: (isOpen: boolean) => void;
   children: ReactNode;
 }
 
@@ -35,17 +35,24 @@ function useRoot(onFail: Fail) {
   return { root, create };
 }
 
-function useOpened(root: GlRoot | null, onOpen: () => void, onFail: Fail) {
+function useOpened(root: GlRoot | null, onOpen: GlPictureProps['onOpen'], onFail: Fail) {
   const [opened, setOpened] = useState(false);
   useEffect(() => {
-    if (opened) {
-      return;
+    const asked = { still: true };
+    const open = () => {
+      if (asked.still) {
+        setOpened(true);
+        onOpen(true);
+      }
+    };
+    if (!opened) {
+      root?.open().then(open, onFail);
     }
-    root?.open().then(() => {
-      setOpened(true);
-      onOpen();
-    }, onFail);
+    return () => {
+      asked.still = false;
+    };
   }, [root, opened, onOpen, onFail]);
+  useEffect(() => () => onOpen(false), [onOpen]);
   return opened;
 }
 

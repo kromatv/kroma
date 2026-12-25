@@ -1,6 +1,6 @@
 import { Kromie } from '@kromatv/kromies';
 import type { ReactNode } from 'react';
-import { Pressable } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { useGreeting } from './greeting.hook';
 
 export interface LivePopcornKromieProps {
@@ -13,7 +13,7 @@ export interface LivePopcornKromieProps {
 export function LivePopcornKromie({ picture, paused }: Readonly<LivePopcornKromieProps>) {
   const { act, greet } = useGreeting();
   return (
-    <Pressable accessible={false} onPress={greet}>
+    <Pressable accessible={false} onPress={greet} style={StyleSheet.absoluteFill}>
       <Kromie.Root {...act} fallback={picture} paused={paused}>
         <Kromie.Popcorn />
       </Kromie.Root>
