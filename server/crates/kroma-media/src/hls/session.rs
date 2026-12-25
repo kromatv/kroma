@@ -21,6 +21,7 @@ use super::admission::{max_live_transcodes, Refusal};
 use super::Asked;
 use super::carried::Carried;
 use super::covered::{Answer, Serving};
+use super::early::Early;
 use super::ffmpeg::{detect_burst, Remux};
 use super::hwaccel::Pipeline;
 use super::live::Plan;
@@ -28,7 +29,7 @@ use super::listing::{listed, Detail};
 use super::naming::{content_type, is_safe_name, seg_span, session_dir};
 use super::part::Part;
 use super::rest::Rest;
-use super::start::{entry_before, Start};
+use super::start::{entry_before, likely_seek, Start};
 use super::window::Window;
 use super::{StreamMode, VideoMode};
 use crate::ffmpeg_gate;
@@ -185,9 +186,12 @@ impl Sessions {
         if self.retire_superseded(key, asked.opener).await {
             self.reclaim_superseded_later();
         }
-        // Both shell out on their first call: must not run under the lock.
-        let entry = entry_before(Path::new(asked.input), asked.anchor as f64).await;
-        let remux = self.remux(asked, entry.seek).await;
+        // Shell out on their first call: must not run under the lock.
+        let (input, anchor) = (Path::new(asked.input), asked.anchor as f64);
+        let mut remux = self.remux(asked, likely_seek(input, anchor)).await;
+        let dir = self.root.join(session_dir(key));
+        let (entry, early) = tokio::join!(entry_before(input, anchor), Early::start(&remux, &dir));
+        remux.start_secs = entry.seek;
 
         let mut map = self.inner.lock().await;
         if let Some(open) = map.get(key) {
@@ -195,8 +199,10 @@ impl Sessions {
             return Ok(open.clone());
         }
         self.admit(key, asked.mode, &mut map).await?;
-        let dir = self.root.join(session_dir(key));
-        let child = launch(key, &remux, &dir).await?;
+        let (child, dir) = match early.and_then(|early| early.from(entry.seek)) {
+            Some(running) => running,
+            None => (launch(key, &remux, &dir).await?, dir),
+        };
         let begun = Begun { remux, start: entry.start, child, dir };
         let session = Arc::new(Session::of(asked, begun));
         map.insert(key.to_string(), session.clone());

@@ -3,6 +3,7 @@
 
 mod written;
 
+use std::ffi::OsStr;
 use std::path::Path;
 use std::process::Output;
 use std::sync::OnceLock;
@@ -18,6 +19,7 @@ const STEPS_BACK: [f64; 6] = [1.0, 2.0, 4.0, 8.0, 16.0, 32.0];
 const PAST_THE_KEYFRAME: f64 = 0.005;
 const FFMPEG_STEP_BACK: f64 = 3.0 / 23.0;
 const SEEKS_BY_PTS: [&str; 5] = ["mov", "mxf", "nut", "dhav", "dvdvideo"];
+const NAMED_AS_MOV: [&str; 3] = ["mp4", "m4v", "mov"];
 
 /// The start a client adds its own clock to. The probe of the source guesses it
 /// before ffmpeg has written anything; the first segment on disk settles it,
@@ -126,6 +128,20 @@ pub(super) async fn entry_before(input: &Path, anchor: f64) -> Entry {
     Entry {
         seek: entry.seek + lead,
         ..entry
+    }
+}
+
+/// The seek [`entry_before`] most likely asks for, told by the name of the file
+/// before anything has read it.
+pub(super) fn likely_seek(input: &Path, anchor: f64) -> f64 {
+    let by_pts = input
+        .extension()
+        .and_then(OsStr::to_str)
+        .is_some_and(|named| NAMED_AS_MOV.iter().any(|mov| named.eq_ignore_ascii_case(mov)));
+    if by_pts || !seeks(anchor) {
+        anchor
+    } else {
+        anchor + FFMPEG_STEP_BACK
     }
 }
 
