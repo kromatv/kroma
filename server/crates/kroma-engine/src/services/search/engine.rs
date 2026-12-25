@@ -16,7 +16,9 @@ use super::query::{self, Need};
 use super::run::{ord_of, Run};
 use super::schema::{self, Fields, ORD};
 use crate::db::{self, Generation, Pool};
-use crate::model::{Kind, MediaItem, Show};
+#[cfg(test)]
+use crate::model::Show;
+use crate::model::{Kind, MediaItem};
 use crate::state::SharedState;
 
 const CATALOG: &[&str] = &["items", "shows", "translations", "title_edits", "text_beside"];
@@ -76,7 +78,7 @@ impl SearchEngine {
 
     /// Rebuild from explicit catalog slices (no translations); production
     /// reindexing goes through [`Self::reindex_from_db`].
-    #[cfg_attr(not(test), allow(dead_code))]
+    #[cfg(test)]
     pub fn rebuild(
         &self,
         movies: &[MediaItem],

@@ -6,7 +6,6 @@ use serde_json::{Value, json};
 
 use super::*;
 use crate::db::imports::NewImport;
-use crate::model::import::Library;
 use crate::model::imports::{Import, KeptFolder, Origin, Selection};
 use crate::services::settings::{self, LibraryDef};
 use crate::state::SharedState;
@@ -108,20 +107,13 @@ impl Household {
     }
 
     fn offer(&self, titles: &[Title]) -> Vec<Outcome> {
-        let films = json!({ "id": "1", "name": "Films", "kind": "movies" });
-        let library: Library = serde_json::from_value(films).unwrap();
         let rows: Vec<&Title> = titles.iter().collect();
-        let page = TitlePage {
-            library: &library,
-            source: Some("movies"),
-            titles: &rows,
-        };
         let importing = Importing {
             state: &self.state,
             import: &self.import,
             server_id: &self.server_id,
         };
-        keep(&importing, &page).unwrap()
+        keep(&importing, &rows).unwrap()
     }
 
     fn kept(&self) -> Vec<String> {

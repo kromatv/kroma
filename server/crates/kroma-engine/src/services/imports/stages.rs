@@ -84,14 +84,6 @@ pub(crate) struct UserRows<'a> {
     pub sources: &'a HashMap<String, String>,
 }
 
-/// One page of a library's films and episodes, with the source the library
-/// became. A title the record holds unchanged is not on it.
-pub(crate) struct TitlePage<'a> {
-    pub library: &'a Library,
-    pub source: Option<&'a str>,
-    pub titles: &'a [&'a Title],
-}
-
 pub(crate) struct StateRow<'a> {
     pub state: &'a WatchState,
     pub title: &'a Title,
@@ -100,7 +92,6 @@ pub(crate) struct StateRow<'a> {
 /// One page of one user's watch state, each with the title it is about, and
 /// the account that user became.
 pub(crate) struct StatePage<'a> {
-    pub user: &'a User,
     pub account: &'a str,
     pub rows: &'a [StateRow<'a>],
 }
@@ -118,7 +109,7 @@ pub(crate) trait Stages {
 
     fn users(&self, importing: &Importing<'_>, kept: &UserRows<'_>) -> Result<Vec<Outcome>>;
 
-    fn titles(&self, importing: &Importing<'_>, page: &TitlePage<'_>) -> Result<Vec<Outcome>>;
+    fn titles(&self, importing: &Importing<'_>, titles: &[&Title]) -> Result<Vec<Outcome>>;
 
     fn states(&self, importing: &Importing<'_>, page: &StatePage<'_>) -> Result<Vec<Outcome>>;
 
@@ -141,8 +132,8 @@ impl Stages for Core {
         users::settle(importing, kept)
     }
 
-    fn titles(&self, importing: &Importing<'_>, page: &TitlePage<'_>) -> Result<Vec<Outcome>> {
-        identities::keep(importing, page)
+    fn titles(&self, importing: &Importing<'_>, titles: &[&Title]) -> Result<Vec<Outcome>> {
+        identities::keep(importing, titles)
     }
 
     fn states(&self, importing: &Importing<'_>, page: &StatePage<'_>) -> Result<Vec<Outcome>> {

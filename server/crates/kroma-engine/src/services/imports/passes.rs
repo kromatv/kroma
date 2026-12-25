@@ -9,7 +9,7 @@ use super::halt::Halt;
 use super::passage::{Passage, Person};
 use super::pull::each_page;
 use super::settle::{Key, Offer, Shelf, split};
-use super::stages::{PlayRow, StatePage, StateRow, TitlePage};
+use super::stages::{PlayRow, StatePage, StateRow};
 use crate::db;
 use crate::model::import::{Library, Play, Title, TitleKind, WatchState};
 use crate::model::imports::Kind;
@@ -52,11 +52,7 @@ impl Passage<'_> {
         db::imports::described(self.pool(), &self.server_id, &ids)
     }
 
-    pub(super) fn read_titles(
-        &mut self,
-        library: &Library,
-        source: Option<&str>,
-    ) -> Result<(), Halt> {
+    pub(super) fn read_titles(&mut self, library: &Library) -> Result<(), Halt> {
         let importers = self.importers()?;
         let mut ask = TitlesAsk {
             sign_in: self.sign_in(),
@@ -68,17 +64,12 @@ impl Passage<'_> {
             self.alive()?;
             ask.cursor = cursor.map(str::to_string);
             let page = importers.titles(&self.import.importer, &ask)?;
-            self.title_page(library, source, &page.titles)?;
+            self.title_page(&page.titles)?;
             Ok(page.next)
         })
     }
 
-    fn title_page(
-        &mut self,
-        library: &Library,
-        source: Option<&str>,
-        titles: &[Title],
-    ) -> Result<()> {
+    fn title_page(&mut self, titles: &[Title]) -> Result<()> {
         self.report.titles.read += titles.len() as u64;
         let played: Vec<&Title> = titles
             .iter()
@@ -97,12 +88,7 @@ impl Passage<'_> {
         if rows.is_empty() {
             return Ok(());
         }
-        let page = TitlePage {
-            library,
-            source,
-            titles: &rows,
-        };
-        let outcomes = self.stages.titles(&self.importing(), &page)?;
+        let outcomes = self.stages.titles(&self.importing(), &rows)?;
         self.conclude(shelf, &keys, &outcomes)?;
         Ok(())
     }
@@ -155,7 +141,6 @@ impl Passage<'_> {
             return Ok(true);
         }
         let page = StatePage {
-            user: person.user,
             account: person.account,
             rows: &rows,
         };

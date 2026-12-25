@@ -76,11 +76,6 @@ impl I18n {
         })
     }
 
-    /// Whether `code` is a supported locale.
-    pub fn is_locale(&self, code: &str) -> bool {
-        self.locales.iter().any(|l| l.code == code)
-    }
-
     /// Whether `key` exists in the default (authoritative) catalog.
     pub fn is_message_key(&self, key: &str) -> bool {
         self.lookup(&self.default, key).is_some()
@@ -217,7 +212,6 @@ mod tests {
         let i = fixture();
         assert_eq!(i.default_locale(), "fr");
         assert_eq!(i.supported().collect::<Vec<_>>(), vec!["fr", "en"]);
-        assert!(i.is_locale("en") && !i.is_locale("de"));
         assert!(i.is_message_key("hi") && !i.is_message_key("nope"));
     }
 

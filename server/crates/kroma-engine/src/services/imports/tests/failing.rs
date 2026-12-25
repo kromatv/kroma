@@ -81,7 +81,7 @@ fn a_stage_that_answers_for_fewer_rows_than_it_was_given_fails_the_import() {
         fn users(&self, _: &Importing<'_>, _: &UserRows<'_>) -> Result<Vec<Outcome>> {
             Ok(Vec::new())
         }
-        fn titles(&self, _: &Importing<'_>, _: &TitlePage<'_>) -> Result<Vec<Outcome>> {
+        fn titles(&self, _: &Importing<'_>, _: &[&Title]) -> Result<Vec<Outcome>> {
             Ok(Vec::new())
         }
         fn states(&self, _: &Importing<'_>, _: &StatePage<'_>) -> Result<Vec<Outcome>> {

@@ -1,6 +1,5 @@
 //! One import, from the survey of the other server to its last page.
 
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use super::halt::Halt;
@@ -114,7 +113,7 @@ impl<'a> Passage<'a> {
             .collect();
         let watched = state_passes(&people, &libraries);
         self.passes = libraries.len() + watched.len() + usize::from(!people.is_empty());
-        self.read_titles_of(&libraries, &sources)?;
+        self.read_titles_of(&libraries)?;
         self.read_states_of(&watched)?;
         self.read_plays_of(&people, &libraries)
     }
@@ -130,14 +129,9 @@ impl<'a> Passage<'a> {
         Ok(survey)
     }
 
-    fn read_titles_of(
-        &mut self,
-        libraries: &Kept<'_, Library, KeptLibrary>,
-        sources: &HashMap<String, String>,
-    ) -> Result<(), Halt> {
+    fn read_titles_of(&mut self, libraries: &Kept<'_, Library, KeptLibrary>) -> Result<(), Halt> {
         for (library, _) in libraries {
-            let source = sources.get(&library.id).map(String::as_str);
-            self.read_titles(library, source)?;
+            self.read_titles(library)?;
             self.passed(format!(
                 "read the titles of {}",
                 logged(&library.name, &library.id)

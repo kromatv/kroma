@@ -56,7 +56,7 @@ fn only_the_libraries_and_the_users_the_owner_kept_are_read() {
     let given = stages.given();
     assert_eq!(given.libraries, vec!["2 was nothing"]);
     assert_eq!(given.users, vec!["42 was nothing"]);
-    assert_eq!(given.titles, vec!["e1 in source-2"]);
+    assert_eq!(given.titles, vec!["e1"]);
     assert_eq!(given.states, vec!["e1 for account-42"]);
     assert_eq!(server.asked("titles").len(), 1);
     assert_eq!(server.asked("states").len(), 1);
@@ -94,10 +94,7 @@ fn a_title_that_is_neither_a_film_nor_an_episode_reaches_no_stage() {
 
     import(&state, &stages, &kept(&["1"], &[]));
 
-    assert_eq!(
-        stages.given().titles,
-        vec!["t1 in source-1", "t2 in source-1", "t3 in source-1"]
-    );
+    assert_eq!(stages.given().titles, vec!["t1", "t2", "t3"]);
 }
 
 #[test]

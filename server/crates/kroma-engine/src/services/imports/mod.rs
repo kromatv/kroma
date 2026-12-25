@@ -16,10 +16,6 @@ mod review;
 mod run;
 mod scan_paths;
 mod settle;
-#[expect(
-    dead_code,
-    reason = "a stage is given more than the stages of this build read"
-)]
 mod stages;
 mod start;
 

@@ -13,19 +13,16 @@ use anyhow::Result;
 
 use self::described::{known_as, storable};
 use super::super::scan_paths::ScanPaths;
-use super::{Importing, Outcome, TitlePage};
+use super::{Importing, Outcome};
 use crate::db;
 use crate::db::imports::FileIdentity;
 use crate::model::import::Title;
 
-pub(super) fn keep(importing: &Importing<'_>, page: &TitlePage<'_>) -> Result<Vec<Outcome>> {
+pub(super) fn keep(importing: &Importing<'_>, titles: &[&Title]) -> Result<Vec<Outcome>> {
     let state = importing.state;
     let paths = ScanPaths::kept(state, importing.server_id)?;
-    let files: Vec<Vec<FileIdentity>> = page
-        .titles
-        .iter()
-        .map(|title| files_of(title, &paths))
-        .collect();
+    let files: Vec<Vec<FileIdentity>> =
+        titles.iter().map(|title| files_of(title, &paths)).collect();
     let files_per_title: Vec<usize> = files.iter().map(Vec::len).collect();
     let offered: Vec<FileIdentity> = files.into_iter().flatten().collect();
     let mut written =
