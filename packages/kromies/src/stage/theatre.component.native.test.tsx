@@ -5,24 +5,32 @@ import { AccessibilityInfo, AppState, type AppStateStatus, Text } from 'react-na
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LookContext } from '../skin/look.context';
 import { FADE } from './canvas';
+import type { GiveUp, Sight } from './pace';
 import { Theatre } from './theatre.component';
 import { usePointer } from './use-pointer.hook';
 
 const chip = vi.hoisted(() => ({
   set: vi.fn((_scene: ReactNode, _frameloop: string): void => undefined),
-  open: vi.fn(() => Promise.resolve()),
+  open: vi.fn((): Promise<Sight> => Promise.resolve('open')),
   stop: vi.fn(),
-  play: vi.fn((_giveUp: (why: Error) => void) => chip.stop),
+  play: vi.fn((_giveUp: GiveUp) => chip.stop),
   close: vi.fn(),
 }));
 
-vi.mock('./gl-root', () => ({ openRoot: () => chip }));
+/** The view of a phone, which makes another context when it comes back to the screen. */
+const view = vi.hoisted(() => ({ comesBack: (): void => undefined }));
+
+vi.mock('./gl-root', () => ({ openRoot: () => ({ ...chip }) }));
 
 vi.mock('expo-gl', async () => {
-  const { useEffect } = await import('react');
+  const { useEffect, useState } = await import('react');
   return {
     GLView: function View({ onContextCreate }: { onContextCreate: (gl: object) => void }) {
-      useEffect(() => onContextCreate({}), [onContextCreate]);
+      const [first] = useState(() => onContextCreate);
+      useEffect(() => {
+        view.comesBack = () => first({});
+        first({});
+      }, [first]);
       return null;
     },
   };
@@ -193,13 +201,13 @@ describe('Theatre in an app', () => {
   });
 
   it('stays a picture when something is wrong in the scene, though it opens later', async () => {
-    const opening: (() => void)[] = [];
+    const opening: ((sight: Sight) => void)[] = [];
     chip.open.mockReturnValueOnce(new Promise((done) => opening.push(done)));
     vi.spyOn(console, 'error').mockReturnValue(undefined);
     const { picture } = open(<Breaks />);
 
     render(<>{lastScene()}</>);
-    opening.forEach((done) => done());
+    opening.forEach((done) => done('open'));
     await fadeTime();
 
     expect(chip.close).toHaveBeenCalledOnce();
@@ -216,12 +224,36 @@ describe('Theatre in an app', () => {
     await waitFor(() => expect(picture()).toBe(1));
   });
 
+  it('is the picture while the phone has the view back, and opens again in the next one', async () => {
+    const { picture } = open();
+    await waitFor(() => expect(picture()).toBe(0));
+
+    act(() => chip.play.mock.lastCall?.[0]('gone'));
+    await waitFor(() => expect(picture()).toBe(1));
+    act(() => view.comesBack());
+
+    await waitFor(() => expect(picture()).toBe(0));
+    expect(chip.open).toHaveBeenCalledTimes(2);
+    expect(chip.close).toHaveBeenCalledOnce();
+    expect(playing()).toBe(1);
+  });
+
+  it('stays the picture when the view goes before its first frame', async () => {
+    chip.open.mockResolvedValueOnce('gone');
+
+    const { picture } = open();
+    await fadeTime();
+
+    expect(picture()).toBe(1);
+    expect(playing()).toBe(0);
+  });
+
   it('goes back to the picture on a phone that is too slow', async () => {
     vi.spyOn(console, 'error').mockReturnValue(undefined);
     const { picture } = open();
     await waitFor(() => expect(picture()).toBe(0));
 
-    act(() => chip.play.mock.lastCall?.[0](new Error('too slow')));
+    act(() => chip.play.mock.lastCall?.[0]('slow'));
 
     await waitFor(() => expect(picture()).toBe(1));
     expect(chip.close).toHaveBeenCalledOnce();

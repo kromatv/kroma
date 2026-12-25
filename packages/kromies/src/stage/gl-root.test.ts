@@ -120,6 +120,33 @@ describe('openRoot', () => {
     root.close();
   });
 
+  it('says that the view is gone when the phone took it back', async () => {
+    const root = open();
+    await set(root, createElement(Watcher));
+    phone.takeSnapshotAsync.mockRejectedValueOnce(new Error('GLContext not found'));
+
+    const sight = await root.open();
+
+    expect(sight).toBe('gone');
+    expect(shape).not.toHaveBeenCalled();
+    root.close();
+  });
+
+  it('waits for the scene, which a root puts there in its own time', async () => {
+    const root = open();
+    const opening = root.open();
+    await Promise.resolve();
+    const before = phone.takeSnapshotAsync.mock.calls.length;
+
+    await set(root, createElement(Watcher));
+    const sight = await opening;
+
+    expect(before).toBe(0);
+    expect(sight).toBe('open');
+    expect(shape).toHaveBeenCalledOnce();
+    root.close();
+  });
+
   it('keeps none of the snapshots it takes to hear that a frame is done', async () => {
     const root = open();
     await set(root, createElement(Watcher));

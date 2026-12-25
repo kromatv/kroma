@@ -1,9 +1,10 @@
 import { type ExpoWebGLRenderingContext, GLView } from 'expo-gl';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useReducer, useState } from 'react';
 import { PixelRatio, StyleSheet, View } from 'react-native';
 import { Boundary } from './boundary';
 import { type Frameloop, SHARPEST } from './canvas';
 import { type GlRoot, openRoot } from './gl-root';
+import type { GiveUp, Sight } from './pace';
 
 const SAMPLES = 4;
 
@@ -15,65 +16,70 @@ interface GlPictureProps {
   frameloop: Frameloop;
   /** Whether the scene is there, and can be drawn. */
   set: boolean;
-  /** Told `true` when the first frame is on the screen, and `false` when the view goes. */
+  /** Told whether the scene is on the screen. */
   onOpen: (isOpen: boolean) => void;
   children: ReactNode;
 }
 
-type Fail = (why: Error) => void;
-
-function useRoot(onFail: Fail) {
-  const [root, setRoot] = useState<GlRoot | null>(null);
-  const create = (gl: ExpoWebGLRenderingContext) => {
-    try {
-      setRoot(openRoot(gl));
-    } catch (cause) {
-      onFail(new Error('the scene cannot start', { cause }));
-    }
-  };
-  useEffect(() => root?.close, [root]);
-  return { root, create };
+interface Life {
+  root: GlRoot | null;
+  stage: 'set' | Sight;
 }
 
-function useOpened(root: GlRoot | null, onOpen: GlPictureProps['onOpen'], onFail: Fail) {
-  const [opened, setOpened] = useState(false);
+/** A phone may take a view back and make another, so what a root tells counts only while it is the
+ *  one on the screen. */
+function next(life: Life, news: Life): Life {
+  return news.stage === 'set' || news.root === life.root ? news : life;
+}
+
+type Fail = (why: Error) => void;
+
+function useLife({ frameloop, set, onOpen }: GlPictureProps, onFail: Fail) {
+  const [{ root, stage }, tell] = useReducer(next, { root: null, stage: 'set' });
+  const isDue = set && stage === 'set' && frameloop !== 'never';
+  const isOpen = stage === 'open';
+  const isPlaying = isOpen && frameloop === 'always';
+  useEffect(() => root?.close, [root]);
   useEffect(() => {
-    const asked = { still: true };
-    const open = () => {
-      if (asked.still) {
-        setOpened(true);
-        onOpen(true);
-      }
-    };
-    if (!opened) {
-      root?.open().then(open, onFail);
+    if (root && isDue) {
+      root.open().then((sight) => tell({ root, stage: sight }), onFail);
     }
-    return () => {
-      asked.still = false;
-    };
-  }, [root, opened, onOpen, onFail]);
-  useEffect(() => () => onOpen(false), [onOpen]);
-  return opened;
+  }, [root, isDue, onFail]);
+  useEffect(() => {
+    const giveUp: GiveUp = (why) =>
+      why === 'gone'
+        ? tell({ root, stage: 'gone' })
+        : onFail(new Error('this phone is too slow to draw it'));
+    return isPlaying ? root?.play(giveUp) : undefined;
+  }, [root, isPlaying, onFail]);
+  useEffect(() => {
+    onOpen(isOpen);
+    return () => onOpen(false);
+  }, [isOpen, onOpen]);
+  return { root, isOpen, tell };
 }
 
 /** The canvas of a stage in an app: a view that OpenGL draws in. */
-export function GlPicture({ frameloop, set, onOpen, children }: Readonly<GlPictureProps>) {
+export function GlPicture(props: Readonly<GlPictureProps>) {
+  const { frameloop, children } = props;
   const [failure, setFailure] = useState<Error | null>(null);
-  const { root, create } = useRoot(setFailure);
-  const opened = useOpened(set && frameloop !== 'never' ? root : null, onOpen, setFailure);
+  const { root, isOpen, tell } = useLife(props, setFailure);
 
   useEffect(() => {
     root?.set(
       <Boundary fallback={null} onError={setFailure}>
         {children}
       </Boundary>,
-      opened && frameloop === 'demand' ? 'demand' : 'never',
+      isOpen && frameloop === 'demand' ? 'demand' : 'never',
     );
-  }, [root, opened, frameloop, children]);
-  useEffect(
-    () => (opened && frameloop === 'always' ? root?.play(setFailure) : undefined),
-    [root, opened, frameloop],
-  );
+  }, [root, isOpen, frameloop, children]);
+  const create = (gl: ExpoWebGLRenderingContext) => {
+    try {
+      tell({ root: openRoot(gl), stage: 'set' });
+    } catch (cause) {
+      setFailure(new Error('the scene cannot start', { cause }));
+    }
+  };
 
   if (failure) {
     throw failure;
