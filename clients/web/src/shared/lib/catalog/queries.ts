@@ -122,15 +122,6 @@ export function createQueries(client: QueryClient) {
     film: (id: ItemId) => queryOptions({ ...client.query.media.item(id), select: asFilm }),
 
     following: (id: ItemId) => client.query.playback.following(id),
-
-    /** The title whose Play the viewer last pointed at, which the player's page
-     * writes here when it is fetched ahead for it. */
-    pointedAt: () =>
-      queryOptions({
-        queryKey: ['pointed-at'] as const,
-        queryFn: (): ItemId | null => null,
-        staleTime: 'static',
-      }),
   } as const;
 
   // Only mount once `ready && user`.

@@ -9,7 +9,6 @@ import type { Player } from '#web/features/playback/player.component';
 import type { TrailerPlayer } from '#web/features/playback/clip/trailer-player.component';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { person } from '#web/shared/lib/providers/page-stage.fixture';
-import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { visitRoute } from './-route-stage.fixture';
 import { Route as TrailerRoute } from './_app._player.trailer.$kind.$tmdbId';
 import { Route as WatchRoute } from './_app._player.watch.$id';
@@ -142,21 +141,6 @@ describe('the watch route', () => {
     await watch('/watch/m1');
 
     expect(fetched.mock.calls.map(([input]) => pathOf(input))).toContain('/api/progress/m1');
-  });
-
-  it('tells which title is pointed at when its page is fetched ahead', async () => {
-    serve('m1', {});
-    serve('m2', {});
-    const runtime = createWebTestRuntime({});
-    const pointedAt = () =>
-      runtime.queryClient.getQueryData(runtime.queries.catalogQueries.pointedAt().queryKey);
-    const visit = { path: '/watch/$id', at: '/watch/m1', runtime };
-    const router = await visitRoute(WatchRoute, visit);
-    expect(pointedAt()).toBeUndefined();
-
-    await act(() => router.preloadRoute({ to: '/watch/$id', params: { id: 'm2' } }));
-
-    expect(pointedAt()).toBe('m2');
   });
 
   it('sends a signed-out visitor home before asking the server anything', async () => {
