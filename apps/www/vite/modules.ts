@@ -2,6 +2,7 @@ import type { Plugin } from 'vite';
 import { Catalog } from '../src/lib/catalog.ts';
 import { type SiteCatalog, toSiteCatalog } from '../src/lib/modules.ts';
 import { fetchBody } from './fetch-body.ts';
+import { siteDataPlugin } from './site-data.ts';
 
 // The official module catalog, fetched once per build and compiled into the
 // bundle as `virtual:kroma-modules`. The browser never requests it: the list is
@@ -10,8 +11,6 @@ import { fetchBody } from './fetch-body.ts';
 // its last deploy.
 
 const CATALOG_URL = 'https://modules.kroma.tv/modules.json';
-const VIRTUAL_ID = 'virtual:kroma-modules';
-const RESOLVED_ID = `\0${VIRTUAL_ID}`;
 
 // The catalog is ~40 kB, most of it inline SVG icons. A response an order of
 // magnitude larger is not the file we asked for, and the body is held in memory
@@ -33,38 +32,12 @@ async function fetchCatalog(): Promise<SiteCatalog> {
   return toSiteCatalog(parsed.data);
 }
 
-const EMPTY: SiteCatalog = { generatedAt: null, modules: [] };
-
-/**
- * Serves `virtual:kroma-modules`. A build that cannot reach the catalog fails,
- * so a deploy never silently ships a modules page with no modules on it; dev
- * degrades to an empty list instead, so the site still runs offline.
- */
-export function modulesPlugin(): Plugin {
-  let catalog: Promise<SiteCatalog> | undefined;
-  let isBuild = false;
-
-  return {
+/** Serves `virtual:kroma-modules`, the catalog the modules page is built from. */
+export const modulesPlugin = (): Plugin =>
+  siteDataPlugin<SiteCatalog>({
     name: 'kroma-modules',
-    configResolved(config) {
-      isBuild = config.command === 'build';
-    },
-    resolveId(id) {
-      return id === VIRTUAL_ID ? RESOLVED_ID : null;
-    },
-    async load(id) {
-      if (id !== RESOLVED_ID) {
-        return null;
-      }
-      catalog ??= fetchCatalog().catch((err: unknown) => {
-        const reason = err instanceof Error ? err.message : String(err);
-        if (isBuild) {
-          throw new Error(`Module catalog unavailable: ${reason}`);
-        }
-        this.warn(`Module catalog unavailable, serving an empty list: ${reason}`);
-        return EMPTY;
-      });
-      return `export const catalog = ${JSON.stringify(await catalog)};`;
-    },
-  };
-}
+    read: fetchCatalog,
+    empty: { generatedAt: null, modules: [] },
+    render: (catalog) => `export const catalog = ${JSON.stringify(catalog)};`,
+    words: { missing: 'Module catalog unavailable', without: 'serving an empty list' },
+  });

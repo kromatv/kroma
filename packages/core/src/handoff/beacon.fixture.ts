@@ -53,7 +53,18 @@ export function stubClient(overrides: Partial<KromaClient['handoff']> = {}) {
   return { client, calls, announces, left };
 }
 
-export function run(client: KromaClient, publish?: HandoffLoopOptions['publish']) {
+/** A local link that keeps every record put on it. */
+export function localLink() {
+  const published: Parameters<NonNullable<HandoffLoopOptions['publish']>>[0][] = [];
+  const unpublish = vi.fn();
+  const publish: HandoffLoopOptions['publish'] = (service) => {
+    published.push(service);
+    return unpublish;
+  };
+  return { publish, published, unpublish };
+}
+
+export function run(client: KromaClient, options: Partial<HandoffLoopOptions> = {}) {
   const beacons: Array<HandoffBeaconView | null> = [];
   const signedIn: Array<{ token: string }> = [];
   const handoff = startHandoff({
@@ -61,9 +72,9 @@ export function run(client: KromaClient, publish?: HandoffLoopOptions['publish']
     deviceId: DEVICE,
     name: 'Apple TV',
     platform: 'Apple TV',
-    publish,
     onBeacon: (b) => beacons.push(b),
     onAuthenticated: (r) => signedIn.push({ token: r.token }),
+    ...options,
   });
   return { ...handoff, beacons, signedIn };
 }

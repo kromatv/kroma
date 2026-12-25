@@ -7,34 +7,10 @@ import {
   type Tally,
 } from '@kromatv/i18n-tools';
 import { z } from 'zod';
+import type { Asks } from '../src/server/host.ts';
 import { Locale, locate, parsed, reasonOf, type Sets, Target } from './sets.ts';
 
 const Asked = z.object({ locale: Locale });
-
-interface Pending {
-  readonly scope: string | null;
-  readonly outdated: readonly string[];
-  readonly unreviewed: readonly string[];
-}
-
-interface TranslationStatus {
-  readonly locale: string;
-  readonly coverage: number;
-  readonly missing: number;
-  readonly outdated: number;
-  readonly unreviewed: number;
-  readonly sets: readonly Pending[];
-}
-
-interface StatusAnswer {
-  readonly status: TranslationStatus | null;
-  readonly refused: string | null;
-}
-
-interface ConfirmAnswer {
-  readonly settled: readonly string[];
-  readonly refused: string | null;
-}
 
 const COUNTS = ['total', 'translated', 'unreviewed', 'inherited', 'outdated', 'missing'] as const;
 
@@ -59,7 +35,7 @@ function summed(tallies: readonly Tally[]): Tally {
  * How the locale `payload` names stands, across every set of `sets`, the first
  * of which is the app's. Refused for a locale no set keeps a catalog for.
  */
-export function describeStatus(sets: Sets, payload: unknown): StatusAnswer {
+export function describeStatus(sets: Sets, payload: unknown): Asks['kroma:i18n:status'] {
   const asked = parsed(Asked, payload);
   if (typeof asked === 'string') {
     return { status: null, refused: asked };
@@ -99,7 +75,7 @@ export function describeStatus(sets: Sets, payload: unknown): StatusAnswer {
  * that had something to settle, and refuses the source language, which has no
  * translation to vouch for.
  */
-export function confirmMessage(sets: Sets, payload: unknown): ConfirmAnswer {
+export function confirmMessage(sets: Sets, payload: unknown): Asks['kroma:i18n:confirm'] {
   const target = parsed(Target, payload);
   if (typeof target === 'string') {
     return { settled: [], refused: target };

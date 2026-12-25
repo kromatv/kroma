@@ -5,24 +5,13 @@ import { expect, it, vi } from 'vitest';
 import type { Offer } from '../module-offers';
 import { pendingAnswer } from '#web/shared/lib/providers/page-stage.fixture';
 import { showStep } from '../setup-screen.fixture';
+import { storeRow } from '../store-row.fixture';
 import { useOfferNotes } from './use-offer-lines.hook';
 
 const OFFER: Offer = {
-  module: StoreModule.parse({
-    id: 'tv.test.remote',
-    name: 'Remote access',
-    version: '1.0.0',
-    description: 'Public HTTPS access',
-    library: false,
-    dependencies: {},
-    optionalDependencies: {},
-    contributes: [],
-    consumes: [],
-    updateAvailable: false,
-    compatible: true,
-    source: 'Official',
-    ui: { 'tv.test.discovery/devices': [{ id: 'devices' }] },
-  }),
+  module: StoreModule.parse(
+    storeRow('tv.test.remote', { ui: { 'tv.test.discovery/devices': [{ id: 'devices' }] } }),
+  ),
   needs: [],
   installed: false,
 };

@@ -2,10 +2,8 @@
 
 import { cleanup, render } from '@testing-library/react';
 import { act } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PinField } from './pin-field.component';
-
-afterEach(cleanup);
 
 // A dot is a leaf: the row and the group both hold children, nothing else does.
 const dots = (container: HTMLElement) =>

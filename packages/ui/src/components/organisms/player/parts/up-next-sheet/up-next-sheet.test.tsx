@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { Animated } from 'react-native';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
 import { onScreen as baseOnScreen, declared, wearsRing } from '#ui/testing';
+import { pressFocused as press } from '#ui/input-host.fixture';
 import { UpNextSheet } from './up-next-sheet.component';
 import { DATA } from './up-next-sheet.fixtures';
 
@@ -43,14 +44,6 @@ function sheet({ open }: { open: boolean }) {
 }
 
 const control = (name: string) => screen.getByRole('button', { name });
-
-function press(key: string) {
-  act(() => {
-    (document.activeElement ?? document.body).dispatchEvent(
-      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
-    );
-  });
-}
 
 describe('the sheet rising and parking', () => {
   it('never asks a browser for the native driver it does not have', () => {

@@ -1,15 +1,14 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '#ui/services/i18n';
+import { pressFocused as press } from '#ui/input-host.fixture';
 import { Player } from './player.component';
 import { CHAPTERS, fakeController } from './player.fixture';
 import { TV, UP_NEXT } from './player.fixtures';
 import type { PlayerController } from './types';
-
-afterEach(cleanup);
 
 const noTile = () => null;
 
@@ -27,16 +26,6 @@ function television(slots: ReactNode = null, over: Partial<PlayerController> = {
   const become = (inside: ReactNode, state: Partial<PlayerController> = {}) =>
     view.rerender(screenOf(inside, state));
   return { onClose, become };
-}
-
-function press(...keys: string[]) {
-  for (const key of keys) {
-    act(() => {
-      (document.activeElement ?? document.body).dispatchEvent(
-        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
-      );
-    });
-  }
 }
 
 const inFocus = () => document.activeElement?.getAttribute('aria-label');

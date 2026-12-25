@@ -95,8 +95,8 @@ export function useSave() {
       await fn();
       setStatus('saved');
       timer.current = setTimeout(() => setStatus('idle'), 2500);
-    } catch (e) {
-      setError(apiErrorText(e, fallback));
+    } catch (error_) {
+      setError(apiErrorText(error_, fallback));
       setStatus('error');
     }
   }, []);

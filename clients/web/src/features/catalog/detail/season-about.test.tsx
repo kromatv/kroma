@@ -5,6 +5,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterAll, afterEach, expect, it, vi } from 'vitest';
 import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
 import { SeasonAbout } from './season-about.component';
+import { heldSeason } from './title-stage.fixture';
 
 vi.hoisted(() => {
   vi.stubEnv('NODE_ENV', 'development');
@@ -16,26 +17,10 @@ afterAll(() => {
 
 afterEach(cleanup);
 
-const SEASON: TitleSeason = {
-  number: 2,
-  name: null,
-  ownName: null,
-  overview: null,
-  poster: null,
-  episodeCount: 1,
-  episodesAvailable: 1,
-  available: true,
-  requested: false,
-  airDate: null,
-  episodes: [],
-  missing: [],
-  cast: [],
-};
-
 function about(season: Partial<TitleSeason>) {
   return render(
     <I18nProvider locale="en">
-      <SeasonAbout season={{ ...SEASON, ...season }} />
+      <SeasonAbout season={heldSeason(2, { episodes: [], ...season })} />
     </I18nProvider>,
   );
 }

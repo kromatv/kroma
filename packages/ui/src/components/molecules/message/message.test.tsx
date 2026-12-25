@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { declared } from '#ui/testing';
 import { Message } from './message.component';
-
-afterEach(cleanup);
 
 const before = (first: string, second: string): boolean =>
   Boolean(

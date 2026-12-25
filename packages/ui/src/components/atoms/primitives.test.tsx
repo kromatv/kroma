@@ -2,13 +2,13 @@
 
 import type { ReactElement } from 'react';
 import { contentRoot, onScreen } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
 
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Field } from '#ui/components/molecules/field';
 import { Dialog } from '#ui/components/organisms/dialog';
 import { typeSpec } from '#ui/core/tokens';
+import { inputHost } from '#ui/input-host.fixture';
 import { CONTROL } from '#ui/lib/field/field-shell';
 
 import { Avatar } from './avatar';
@@ -23,16 +23,11 @@ import { Text } from './text';
 import { TextArea } from './text-area';
 import { TextField } from './text-field';
 
-const { clearPressGuard, render: renderRaw } = createInputTestHost();
+const { render: renderRaw } = inputHost();
 
 // Every kit control is a node of the spatial navigator; a test renders inside
 // the same scope the router gives every real screen.
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
 
 // react-native-web keeps inline styles only for dynamic values, so a DOM
 // assertion has to read the resolved style rather than the style attribute.

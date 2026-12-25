@@ -1,4 +1,4 @@
-import { NONE } from './calendar-control';
+import { NONE } from '#ui/lib/parts/one-or-many';
 import type { CalendarRange, CalendarValueProps } from './calendar-control.hook';
 
 type AnyValue = string | readonly string[] | CalendarRange | null;

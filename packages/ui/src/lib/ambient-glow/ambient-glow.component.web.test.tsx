@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import type { AmbientRect, AmbientState } from '@kromatv/core';
-import { act, cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { AmbientGlowProps } from './ambient-glow-types';
 import { AmbientGlow } from './ambient-glow.component.web';
 import { GLOW_ZONES } from './glow-paint';
@@ -11,8 +11,6 @@ import type { GlowWatchOptions } from './watch.web';
 const watch = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }));
 
 vi.mock('./watch.web', () => ({ watchStageVideo: watch.start }));
-
-afterEach(cleanup);
 
 const PORTRAIT = { width: 900, height: 1600 };
 const WIDE = { width: 1920, height: 1080 };

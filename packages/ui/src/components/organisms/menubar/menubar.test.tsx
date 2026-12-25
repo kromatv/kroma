@@ -1,22 +1,17 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { act } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Menu } from '#ui/components/organisms/menu';
+import { inputHost, press } from '#ui/input-host.fixture';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
-import { createInputTestHost } from '#ui/testing-input';
 import { Menubar } from './menubar.component';
 import { barStep } from './menubar-keys';
 
-const { clearPressGuard, render } = createInputTestHost();
+const { render } = inputHost();
 
 const noop = () => {};
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
 
 function Bar({ onCopy = noop }: Readonly<{ onCopy?: () => void }>) {
   return (
@@ -39,12 +34,6 @@ function Bar({ onCopy = noop }: Readonly<{ onCopy?: () => void }>) {
       </Menubar.Menu>
     </Menubar.Root>
   );
-}
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
 }
 
 const trigger = (name: string) => screen.getByRole('menuitem', { name });

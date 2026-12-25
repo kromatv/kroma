@@ -1,5 +1,4 @@
-import { User } from '@kromatv/client/accounts';
-import { fakeClient } from '@kromatv/client/test';
+import { fakeClient, signedInUser } from '@kromatv/client/test';
 import { describe, expect, it } from 'vitest';
 import { openingChoice } from './opening';
 import { castItem } from './testing';
@@ -17,16 +16,7 @@ const bilingual = castItem({
 });
 
 function account(audioLanguage: string | null, subtitleLanguage: string | null) {
-  const user = User.parse({
-    id: 'u1',
-    email: 'viewer@kroma.test',
-    username: 'viewer',
-    audioLanguage,
-    subtitleLanguage,
-    permissions: [],
-    createdAt: '2026-01-01T00:00:00Z',
-    hasPin: false,
-  });
+  const user = signedInUser({ audioLanguage, subtitleLanguage });
   return fakeClient({ accounts: { me: () => Promise.resolve({ user }) } });
 }
 

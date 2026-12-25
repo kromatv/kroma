@@ -8,7 +8,7 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { cleanup } from '@testing-library/react';
-import { afterEach, it } from 'vitest';
+import { it } from 'vitest';
 import { digest, report, tree } from './report';
 import { found, measureKit, mount, viewsOf } from './views';
 
@@ -19,8 +19,6 @@ const only = (process.env.KROMA_DOM_ONLY ?? '')
   .map((name) => name.trim())
   .filter(Boolean);
 const wanted = Boolean(process.env.KROMA_DOM);
-
-afterEach(cleanup);
 
 it.skipIf(!wanted)(
   'measures the kit and writes the worklist',

@@ -1,17 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createInputTestHost } from '#ui/testing-input';
+import { describe, expect, it, vi } from 'vitest';
+import { inputHost } from '#ui/input-host.fixture';
 import { Focusable } from './focusable.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = inputHost();
 
 function PressedAsDrawn({ onPress }: Readonly<{ onPress?: () => void }>) {
   useLayoutEffect(() => {

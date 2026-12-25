@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
+import { press } from '#ui/input-host.fixture';
 import { layout, onScreen, wearsRing } from '#ui/testing';
 import { MessageScroller, type MessageScrollerRootProps } from './message-scroller.component';
 
@@ -23,12 +24,6 @@ const LINES = [
   'Can you summarize the incident channel?',
   'The first alert was a delayed export job.',
 ];
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 function Transcript({
   lines = LINES,

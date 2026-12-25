@@ -21,6 +21,7 @@ export interface VlcPlaneProps {
   /** Seek target, acted on only when `seekNonce` changes. */
   seekMs?: number;
   seekNonce?: number;
+  /** VLC's own track id, not an index; -1 leaves the track alone. */
   audioTrack?: number;
   audioFilter?: string;
   rate?: number;

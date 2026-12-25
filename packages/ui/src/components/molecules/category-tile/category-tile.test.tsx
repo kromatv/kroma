@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { CategoryTile } from './category-tile.component';
-
-afterEach(cleanup);
 
 describe('<CategoryTile>', () => {
   it('names itself by its label, whatever else it draws', () => {

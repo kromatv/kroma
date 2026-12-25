@@ -1,21 +1,16 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { inputHost, press } from '#ui/input-host.fixture';
 import { onScreen, wearsRing } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
 import { Accordion, type AccordionRootProps } from './accordion.component';
 
-const { clearPressGuard, render: renderRaw } = createInputTestHost();
+const { render: renderRaw } = inputHost();
 
 const render = (ui: ReactElement, options?: { remote: boolean }) =>
   renderRaw(onScreen(ui, options));
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
 
 function Faq(props: Readonly<AccordionRootProps>) {
   return (
@@ -38,12 +33,6 @@ function Faq(props: Readonly<AccordionRootProps>) {
 
 const trigger = (name: string) => screen.getByRole('button', { name });
 const shown = (text: string) => screen.queryByText(text) !== null;
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 describe('one item open at a time', () => {
   it('opens the item pressed and closes the one that was open', () => {

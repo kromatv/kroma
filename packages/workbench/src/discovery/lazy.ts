@@ -46,12 +46,7 @@ interface LazyRegistry {
 }
 
 // One row of the index, before it is given the means to fetch itself.
-interface Row {
-  id: string;
-  name: string;
-  group: string;
-  aka?: readonly string[];
-  tier: string;
+interface Row extends Pick<Story, 'id' | 'name' | 'group' | 'aka' | 'tier'> {
   path: string;
   demos: readonly string[];
 }

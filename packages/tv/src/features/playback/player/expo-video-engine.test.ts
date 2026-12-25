@@ -1,11 +1,11 @@
 import type { MediaItem } from '@kromatv/client/media';
-import { fakeClient } from '@kromatv/client/test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EngineOptions } from './base-engine';
 import { NATIVE_SEEK_AHEAD } from './base-engine';
 import { nativeBufferBudget } from '@kromatv/ui/native-player';
-import type { EngineListeners } from '#tv/shared/playback/engine';
-import { bilingual } from '#tv/shared/playback/engine.fixture';
+import { bilingual, fakeListeners } from '#tv/shared/playback/engine.fixture';
+import { echoClient, optionsFor } from './engine-options.fixture';
+import { mediaItem } from '#tv/shared/media.fixtures';
 import { ExpoVideoEngine } from './expo-video-engine';
 import { type FakeVideoPlayer, players } from './expo-video.fixture';
 
@@ -21,14 +21,8 @@ vi.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 
 type Fake = FakeVideoPlayer;
 
-const client = fakeClient({
-  media: {
-    streamUrl: (id: string) => `stream:${id}`,
-    hlsMasterUrl: (id: string, aac = false, startSec = 0, audio = 0) =>
-      `master:${id}:${aac}:${startSec}:${audio}`,
-  },
-});
-const item = { id: 'ev1' } as unknown as MediaItem;
+const item = mediaItem({ id: 'ev1' });
+const opts = optionsFor(echoClient(), item);
 const budget = nativeBufferBudget();
 
 const twoLanguages = bilingual(item);
@@ -40,37 +34,8 @@ function listed(): { id: string; language: string }[] {
   ];
 }
 
-function mkListeners(): EngineListeners {
-  return {
-    onTime: vi.fn(),
-    onDuration: vi.fn(),
-    onBuffered: vi.fn(),
-    onPlay: vi.fn(),
-    onPause: vi.fn(),
-    onWaiting: vi.fn(),
-    onPlaying: vi.fn(),
-    onEnded: vi.fn(),
-    onError: vi.fn(),
-    onReady: vi.fn(),
-    onSurfaceChange: vi.fn(),
-  };
-}
-
-function opts(over: Partial<EngineOptions> = {}): EngineOptions {
-  return {
-    client,
-    item,
-    durationSec: 100,
-    initialRendition: 0,
-    startSec: 0,
-    direct: true,
-    listeners: mkListeners(),
-    ...over,
-  };
-}
-
 function make(over: Partial<EngineOptions> = {}) {
-  const listeners = over.listeners ?? mkListeners();
+  const listeners = over.listeners ?? fakeListeners();
   const e = new ExpoVideoEngine(opts({ ...over, listeners }));
   return { e, listeners };
 }
@@ -133,7 +98,7 @@ describe('ExpoVideoEngine construction', () => {
   it('tells the surface about the player BEFORE starting it', () => {
     // <VideoView> still renders whatever this player replaced, so announcing
     // late costs a frame of picture.
-    const listeners = mkListeners();
+    const listeners = fakeListeners();
     let playsAtAnnounce = -1;
     listeners.onSurfaceChange = vi.fn(() => {
       playsAtAnnounce = players.at(-1)?.plays ?? -1;

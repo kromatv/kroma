@@ -8,10 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { c } from '#web/shared/lib/catalog/queries.fixture';
 
 vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
-  const runtime = createWebTestRuntime(c);
-  return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
+  const { runtimeModule } = await import('#web/shared/lib/providers/web-runtime.fixture');
+  return runtimeModule(await importOriginal(), c);
 });
 
 import { stillGathering, useWallPosters, wallFill, wallPoster } from './use-wall-posters.hook';

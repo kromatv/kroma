@@ -2,7 +2,7 @@ import { ADMIN_HOME, adminNavSections } from '@kromatv/admin';
 import { hasPermission } from '@kromatv/client/accounts';
 import { useT } from '@kromatv/ui';
 import { useHasGlyph } from '@kromatv/ui/kit';
-import { isAnyAdmin } from '#web/features/admin/hooks';
+import { isAnyAdmin } from '@kromatv/module-sdk';
 import {
   type ModuleRows,
   modulePageRow,

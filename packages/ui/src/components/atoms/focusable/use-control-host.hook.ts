@@ -2,6 +2,7 @@ import { type RefObject, useCallback } from 'react';
 import type { View } from 'react-native';
 import { setRef } from '@kromatv/spatial-nav/react';
 import { useHoverPassthrough } from '#ui/lib/pointer/hover-passthrough.hook';
+import { a11yActions } from '#ui/lib/a11y/a11y';
 import { claimProps } from './focusable-a11y';
 import type { FocusableProps } from './focusable-types';
 
@@ -27,13 +28,14 @@ export function useControlHost(props: FocusableProps, box: RefObject<View | null
   const { asChild, href, checked, selected, expanded, pressed, busy, value, current } = props;
   const setBox = useBoxRef(box, props.ref);
   const claims = { checked, selected, expanded, pressed, busy, ...(props.disabled && DISABLED) };
-  const a11yState = claimProps(claims, value, current);
+  const state = claimProps(claims, value, current);
+  const offered = props.a11yActions;
   return {
     setBox,
     role: props.role ?? (href || asChild ? 'link' : 'button'),
     href,
     label: props.label,
     onLayout: props.onLayout,
-    a11yState,
+    a11yState: offered ? { ...state, ...a11yActions(offered) } : state,
   };
 }

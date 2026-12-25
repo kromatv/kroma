@@ -1,16 +1,14 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { Text } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { declared } from '#ui/testing';
 import { FrameMask } from './frame-mask.component';
 
 vi.mock('#ui/lib/mask/gpu-masks', () => ({ GPU_MASKS: true, PAGE_MASKS: true }));
 vi.mock('#ui/lib/mask/stable-masked-view.component', () => import('./native-mask.fixture'));
 vi.mock('react-native-svg', () => import('./native-mask.fixture'));
-
-afterEach(cleanup);
 
 describe('<FrameMask>', () => {
   it('hides what is above the inset, and fades it back in below', () => {

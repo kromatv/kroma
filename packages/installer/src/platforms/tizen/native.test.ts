@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SALON } from '../../shared/television.fixture';
 import type { InstallContext } from '../platform';
 import { installOverSdb } from './native';
 import type { TizenPackage } from './package-manifest';
@@ -16,14 +17,7 @@ const native: TizenPackage = { type: 'tpk', packageId: 'tv.kroma.app', appId: 't
 
 const context = (launch = true, runtimeVersion?: string): InstallContext => ({
   tv: {
-    host: '192.168.1.31',
-    platform: 'tizen',
-    vendor: 'Samsung',
-    name: 'Salon',
-    model: 'UE50AU7172',
-    developerMode: 'on',
-    sideloadable: true,
-    note: '',
+    ...SALON,
     runtime: runtimeVersion
       ? { name: 'Tizen', version: runtimeVersion, engine: null, learned: 'derived' }
       : null,

@@ -1,16 +1,20 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { CatalogSet } from '@kromatv/i18n-tools';
 import { afterEach, describe, expect, it } from 'vitest';
 import { describeMessage } from './message.ts';
 import { app, removeSets } from './sets.fixture.ts';
 
 afterEach(removeSets);
 
+const describing = (set: CatalogSet, key: string, locale = 'en') =>
+  describeMessage(() => [set], { scope: null, locale, key });
+
 describe('reading a message for the editor', () => {
   it('hands over what the locale writes beside what the source language says', () => {
     const set = app();
 
-    const answer = describeMessage(() => [set], { scope: null, locale: 'en', key: 'nav.home' });
+    const answer = describing(set, 'nav.home');
 
     expect(answer).toEqual({
       refused: null,
@@ -27,11 +31,7 @@ describe('reading a message for the editor', () => {
   it('hands over every plural form of the source where the locale has none yet', () => {
     const set = app();
 
-    const { message } = describeMessage(() => [set], {
-      scope: null,
-      locale: 'en',
-      key: 'content.seasons',
-    });
+    const { message } = describing(set, 'content.seasons');
 
     expect(message).toMatchObject({
       reference: {
@@ -46,11 +46,7 @@ describe('reading a message for the editor', () => {
   it('reads the source language against itself', () => {
     const set = app();
 
-    const { message } = describeMessage(() => [set], {
-      scope: null,
-      locale: 'fr',
-      key: 'nav.home',
-    });
+    const { message } = describing(set, 'nav.home', 'fr');
 
     expect(message?.forms).toEqual({ 'nav.home': 'Accueil' });
   });
@@ -58,7 +54,7 @@ describe('reading a message for the editor', () => {
   it('refuses a key the source language has no message for', () => {
     const set = app();
 
-    const answer = describeMessage(() => [set], { scope: null, locale: 'en', key: 'nav.gone' });
+    const answer = describing(set, 'nav.gone');
 
     expect(answer).toEqual({ message: null, refused: 'nav.gone is not a message of core' });
   });
@@ -81,7 +77,7 @@ describe('reading a message for the editor', () => {
     const set = app();
     writeFileSync(join(set.dir, 'fr/nav.json'), '{ "nav.home": ');
 
-    const answer = describeMessage(() => [set], { scope: null, locale: 'en', key: 'nav.home' });
+    const answer = describing(set, 'nav.home');
 
     expect(answer.refused).toContain('is not a flat map of strings');
   });

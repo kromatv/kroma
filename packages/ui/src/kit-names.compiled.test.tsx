@@ -1,14 +1,12 @@
 // @vitest-environment jsdom
 import { record } from '@kromatv/react-audit';
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { componentName } from '#ui/lib/parts/component-names';
 import { DismissBackdrop } from '#ui/lib/overlay/dismiss-backdrop.component';
 import { ScopeCarrier } from '#ui/lib/overlay/scope-carrier.component';
 import * as services from './index';
 import * as kit from './kit';
-
-afterEach(cleanup);
 
 const WRAPPERS = new Set([Symbol.for('react.memo'), Symbol.for('react.forward_ref')]);
 

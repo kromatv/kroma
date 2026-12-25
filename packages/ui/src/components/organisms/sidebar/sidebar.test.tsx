@@ -1,24 +1,19 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { Text } from '#ui/components/atoms/text';
+import { inputHost } from '#ui/input-host.fixture';
 import type { ControlSize } from '#ui/lib/field/field-shell';
 import { OverlayHost } from '#ui/lib/overlay/overlay-host.component';
 import { I18nProvider } from '#ui/services/i18n';
 import { layout, onScreen } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
 import { Sidebar, type SidebarRootProps, useSidebar } from './sidebar.component';
 import { ASIDE_WIDTH, iconsWidth } from './sidebar-variants';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { clearPressGuard, render } = inputHost();
 
 function Workspace(props: Readonly<Omit<SidebarRootProps, 'children'>>) {
   return (

@@ -6,8 +6,7 @@ import {
   typed,
   useControl,
 } from '#ui/lib/control';
-
-const NONE: readonly string[] = [];
+import { NONE, toggled } from '#ui/lib/parts/one-or-many';
 
 const menuRadioControl = defineControl('menu-radio', {
   state: { value: '' },
@@ -18,9 +17,7 @@ const menuRadioControl = defineControl('menu-radio', {
 const menuCheckboxControl = defineControl('menu-checkbox', {
   state: { value: typed<readonly string[]>(NONE) },
   actions: {
-    toggle: ({ value: held }, value: string) => ({
-      value: held.includes(value) ? held.filter((each) => each !== value) : [...held, value],
-    }),
+    toggle: ({ value: held }, value: string) => ({ value: toggled(held, value) }),
   },
   reasons: [],
 });

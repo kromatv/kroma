@@ -1,28 +1,19 @@
 // @vitest-environment jsdom
 
-import { createQueryClient } from '@kromatv/client/query';
-import { Metadata } from '@kromatv/client/media';
-import { I18nProvider } from '@kromatv/ui';
-import { Sidebar } from '@kromatv/ui/kit';
+import { metadata } from '@kromatv/client/test';
 import { windowWidth } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type AppPlatform, AppPlatformContext } from '#app/shared/platform/app-platform';
-import { testPlatform } from '#app/shared/platform/app-platform.fixture';
+import type { AppPlatform } from '#app/shared/platform/app-platform';
+import { drawInShell } from './home-shell.fixture';
 import { CinematicHero, type CinematicHeroProps } from './cinematic-hero.component';
 import { movieEntry, rowsOf, showEntry, startedFilm } from './row-entry.fixture';
 import { TURN_EVERY_MS } from './use-hero-pager.hook';
 
-const client = createQueryClient({ baseUrl: 'https://nas.test' });
-
-const heist = Metadata.parse({
-  provider: 'tmdb',
-  tmdbId: 1,
-  title: null,
+const heist = metadata({
   overview: 'A crew of thieves plans one last score.',
   genres: ['Crime'],
-  tmdbUrl: 'https://tmdb.test/1',
 });
 
 const HDR = { codec: 'hevc', width: 3840, height: 2160, hdr: true, bitDepth: 10 };
@@ -30,15 +21,9 @@ const heat = movieEntry('itm_1', 'Heat', { year: 1995, metadata: heist, video: H
 const twoTitles = rowsOf(heat, showEntry('shw_1', 'Andor'));
 
 function draw(props: Partial<CinematicHeroProps> = {}, over: Partial<AppPlatform> = {}) {
-  const shell = testPlatform({ client, ...over });
-  return render(
-    <I18nProvider locale="en">
-      <Sidebar.Root>
-        <AppPlatformContext value={shell}>
-          <CinematicHero entries={twoTitles} title="Tonight" resumable={[]} inFront {...props} />
-        </AppPlatformContext>
-      </Sidebar.Root>
-    </I18nProvider>,
+  return drawInShell(
+    <CinematicHero entries={twoTitles} title="Tonight" resumable={[]} inFront {...props} />,
+    over,
   );
 }
 

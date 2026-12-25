@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { fakeTimers } from '#ui/timers.fixture';
 import {
   type FloatingReaction,
   ReactionFloat,
@@ -21,14 +22,7 @@ const floating = (props: Partial<ReactionFloatProps> = {}) => {
 const lane = (label: string) =>
   screen.getByLabelText(label).parentElement?.parentElement?.style ?? null;
 
-beforeEach(() => {
-  vi.useFakeTimers();
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
+fakeTimers();
 
 describe('<ReactionFloat>', () => {
   it('says and names who sent a reaction', () => {

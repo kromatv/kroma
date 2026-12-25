@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { type User, UserId } from '@kromatv/client/accounts';
+import { UserId } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MobileAccount } from '#mobile/lib/storage';
@@ -18,16 +19,7 @@ const MIAS_FILE = 'file:///docs/kroma-offline/https_kroma_test-mia/user.json';
 
 const MIA = UserId.parse('mia');
 
-const mia: User = {
-  id: MIA,
-  email: 'mia@kroma.test',
-  username: 'Mia',
-  permissions: [],
-  createdAt: '2026-01-02T03:04:05Z',
-  hasPin: false,
-  kids: true,
-  language: 'fr',
-};
+const mia = signedInUser({ id: MIA, username: 'Mia', kids: true, language: 'fr' });
 
 const account: MobileAccount = {
   serverUrl: 'https://kroma.test',

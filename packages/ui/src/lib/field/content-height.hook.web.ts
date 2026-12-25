@@ -1,12 +1,6 @@
-import type { StyleProp, TextInputContentSizeChangeEvent, TextStyle } from 'react-native';
 import { style } from '#ui/core';
 import { fieldSizing } from '../style/css';
-
-/** A multiline input's height follows its content, clamped between `min` and `max`. */
-export interface ContentHeight {
-  style: StyleProp<TextStyle>;
-  onContentSizeChange: ((e: TextInputContentSizeChangeEvent) => void) | undefined;
-}
+import type { ContentHeight } from './content-height.hook';
 
 const SIZED = style(fieldSizing());
 

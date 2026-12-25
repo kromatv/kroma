@@ -1,13 +1,9 @@
 import { directionOf } from '@kromatv/i18n';
-import { type ReactNode, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useLocaleContext } from 'react-native-web';
 import { DirectionContext } from './direction';
-
-interface DirectionRootProps {
-  locale: string;
-  children: ReactNode;
-}
+import type { DirectionRootProps } from './direction-root.component';
 
 const HOST = StyleSheet.create({
   host: { display: 'contents', width: '100%', height: '100%' },

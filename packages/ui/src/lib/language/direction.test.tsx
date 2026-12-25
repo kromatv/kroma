@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   DirectionContext,
   mirroredGradient,
@@ -12,8 +12,6 @@ import {
   useTowardsEnd,
 } from './direction';
 import { DirectionRoot } from './direction-root.component';
-
-afterEach(cleanup);
 
 function Probe() {
   return <span data-testid="probe">{useDirection()}</span>;

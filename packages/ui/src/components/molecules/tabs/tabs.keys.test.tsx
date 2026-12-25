@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render as renderRaw, screen } from '@testing-library/react';
+import { act, fireEvent, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { DirectionRoot } from '#ui/lib/language/direction-root.component';
 import { onScreen, wearsRing } from '#ui/testing';
@@ -10,8 +10,6 @@ import { Tabs, type TabsRootProps } from './tabs.component';
 
 const render = (ui: ReactElement, options?: { remote?: boolean }) =>
   renderRaw(onScreen(ui, options));
-
-afterEach(cleanup);
 
 function Settings(props: Readonly<Omit<TabsRootProps, 'children'>>) {
   return (

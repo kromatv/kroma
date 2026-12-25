@@ -10,6 +10,7 @@ import {
 } from '#ui/core';
 import type { ColorToken } from '#ui/core/tokens';
 import { Defs, G, Mask, Path, Rect, Svg } from '#ui/lib/host/svg.component';
+import type { Size } from '#ui/lib/layout/size';
 import { NUMERAL_BOX, NUMERAL_GLYPHS } from './numeral-glyphs.gen';
 
 const OVERLAP = 0.1;
@@ -100,11 +101,6 @@ function numeralColumn(height: number, thickness = DEFAULT_THICKNESS): number {
   return Math.max(...NUMERAL_GLYPHS.map((_, digit) => numeralWidth(digit, height, thickness)));
 }
 
-interface Box {
-  width: number;
-  height: number;
-}
-
 interface Layers {
   id: string;
   placed: readonly Placed[];
@@ -113,7 +109,7 @@ interface Layers {
 
 const maskOf = (id: string, at: number) => `${id}-${at}`;
 
-function Covers({ id, placed, ink, width, height }: Readonly<Layers & Box>) {
+function Covers({ id, placed, ink, width, height }: Readonly<Layers & Size>) {
   if (placed.length < 2) {
     return null;
   }

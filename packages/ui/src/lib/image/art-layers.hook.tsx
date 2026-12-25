@@ -4,7 +4,8 @@ import type { ArtLayers, ArtLayersInput } from './art-layers-types';
 import { coverRect, parsePosition } from './cover-rect';
 import { NativeView } from '#ui/lib/host/native-host';
 import { useImageBackend } from './image-backend.hook';
-import { nativeLayers, type Size } from './native-layers';
+import { nativeLayers } from './native-layers';
+import type { Size } from '../layout/size';
 
 const isCentred = ({ x, y }: ReturnType<typeof parsePosition>) => x === 0.5 && y === 0.5;
 

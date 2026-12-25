@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   answered,
-  client,
   elapse,
   emit,
-  FakeEvents,
   installHarness,
   invalidated,
   library,
@@ -20,29 +18,11 @@ import {
   streams,
 } from '#web/features/setup/use-scan-feed.fixture';
 
-vi.mock('@kromatv/client/events', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@kromatv/client/events')>()),
-  KromaEvents: FakeEvents,
-}));
-vi.mock('#web/shared/lib/connection/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('#web/shared/lib/connection/api')>()),
-  apiBase: () => SERVER,
-}));
-vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => ({ user: session.user }) }));
-vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
-  const runtime = createWebTestRuntime(client);
-  return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
-});
-
-import { useScanFeed } from './use-scan-feed.hook';
-
 installHarness();
 
 describe('the stream it opens', () => {
   it('connects once to the server the app talks to', async () => {
-    const { rerender } = await renderFeed(useScanFeed);
+    const { rerender } = await renderFeed();
 
     rerender();
 
@@ -51,7 +31,7 @@ describe('the stream it opens', () => {
   });
 
   it('signs in with the session the app holds at that moment', async () => {
-    await renderFeed(useScanFeed);
+    await renderFeed();
 
     session.token = crypto.randomUUID();
 
@@ -61,7 +41,7 @@ describe('the stream it opens', () => {
   it('renews its session through the app', async () => {
     const renewed = crypto.randomUUID();
     server.refreshSession.mockResolvedValue(renewed);
-    await renderFeed(useScanFeed);
+    await renderFeed();
 
     const token = await stream().handlers.refresh();
 
@@ -69,7 +49,7 @@ describe('the stream it opens', () => {
   });
 
   it('closes when the screen is left', async () => {
-    const { unmount } = await renderFeed(useScanFeed);
+    const { unmount } = await renderFeed();
 
     unmount();
 
@@ -80,7 +60,7 @@ describe('the stream it opens', () => {
 describe('the walk the server announces', () => {
   it('reads the library as being read from the start of a walk', async () => {
     library({ movies: [matched('m1')] });
-    const { result } = await renderFeed(useScanFeed);
+    const { result } = await renderFeed();
 
     emit('scan.started');
 
@@ -89,7 +69,7 @@ describe('the walk the server announces', () => {
 
   it('reads the library as ready again at the end of the walk', async () => {
     library({ movies: [matched('m1')] });
-    const { result } = await renderFeed(useScanFeed);
+    const { result } = await renderFeed();
     emit('scan.started');
 
     emit('scan.completed');
@@ -99,7 +79,7 @@ describe('the walk the server announces', () => {
 
   it('keeps reading through a change that does not end the walk', async () => {
     library({ movies: [matched('m1')] });
-    const { result } = await renderFeed(useScanFeed);
+    const { result } = await renderFeed();
     emit('scan.started');
 
     emit('item.updated');
@@ -116,7 +96,7 @@ describe('what makes it ask the catalog again', () => {
     'show.updated',
     'enrich.completed',
   ])('reads the films and the series again after %s', async (type) => {
-    const { result } = await renderFeed(useScanFeed);
+    const { result } = await renderFeed();
     library({ movies: [matched('m1')], shows: [matched('s1')] });
 
     emit(type);
@@ -129,7 +109,7 @@ describe('what makes it ask the catalog again', () => {
   it.each(['scan.started', 'scan.progress', 'enrich.progress', 'job.progress'])(
     'asks nothing after %s, which adds no title',
     async (type) => {
-      await renderFeed(useScanFeed);
+      await renderFeed();
 
       emit(type);
       await elapse(REFRESH_MS * 4);
@@ -140,7 +120,7 @@ describe('what makes it ask the catalog again', () => {
   );
 
   it('waits before it asks, so that a burst of changes costs one request', async () => {
-    await renderFeed(useScanFeed);
+    await renderFeed();
 
     emit('item.updated');
     await elapse(REFRESH_MS - 1);
@@ -149,7 +129,7 @@ describe('what makes it ask the catalog again', () => {
   });
 
   it('asks once for every change inside one wait', async () => {
-    await renderFeed(useScanFeed);
+    await renderFeed();
 
     emit('item.updated');
     emit('show.updated');
@@ -161,7 +141,7 @@ describe('what makes it ask the catalog again', () => {
   });
 
   it('asks again for a change that comes after the wait', async () => {
-    await renderFeed(useScanFeed);
+    await renderFeed();
     emit('item.updated');
     await elapse(REFRESH_MS);
     await answered();
@@ -173,7 +153,7 @@ describe('what makes it ask the catalog again', () => {
   });
 
   it('leaves the catalog alone after the screen is left', async () => {
-    const { unmount } = await renderFeed(useScanFeed);
+    const { unmount } = await renderFeed();
 
     emit('item.updated');
     unmount();

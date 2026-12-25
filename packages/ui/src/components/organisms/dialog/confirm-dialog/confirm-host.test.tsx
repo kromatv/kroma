@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, renderHook, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, renderHook, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { ConfirmHost, type ConfirmOptions, useConfirm } from './confirm';
 
 vi.mock('./confirm-dialog.component', () => ({
@@ -24,7 +24,6 @@ vi.mock('./confirm-dialog.component', () => ({
   ),
 }));
 
-afterEach(cleanup);
 const options = (title: string): ConfirmOptions => ({
   title,
   confirmLabel: 'Yes',

@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render as renderRaw, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { onScreen } from '#ui/testing';
 import { Button, type ButtonProps } from './button.component';
-
-afterEach(cleanup);
 
 const look = (props: Readonly<ButtonProps>) => {
   renderRaw(onScreen(<Button {...props} label="Save" />));

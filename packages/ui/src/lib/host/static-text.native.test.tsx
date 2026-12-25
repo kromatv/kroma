@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { HostPlace } from './host-place.hook';
 import { isStaticText, staticText } from './static-text';
-
-afterEach(cleanup);
 
 const ALONE: HostPlace = { direction: 'ltr', insideText: false };
 

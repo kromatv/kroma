@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { SERIES_COLORS } from '#ui/core/tokens';
 import { layout } from '#ui/testing';
 import { Chart } from './chart.component';
-
-afterEach(cleanup);
 
 const SAMPLES = [
   { at: 'now', remote: 0, local: 4 },

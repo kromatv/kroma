@@ -5,27 +5,13 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { bandMovie } from '#web/features/catalog/browse/band-movie.fixture';
 import { useBrowseBands, viewerDay } from '#web/features/catalog/browse/use-browse-bands.hook';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 
 afterEach(() => {
   cleanup();
-});
-
-const movie = (id: string) => ({
-  type: 'movie',
-  item: {
-    id,
-    title: id,
-    kind: 'movie',
-    year: 2010,
-    durationMs: 6_000_000,
-    video: null,
-    library: 'l1',
-    addedAt: '2026-01-01T00:00:00Z',
-    metadata: null,
-  },
 });
 
 const view = Array.from({ length: 120 }, (_, i) => ({ id: `t${i}` }));
@@ -68,7 +54,7 @@ describe('useBrowseBands', () => {
       id: 'spotlight:0',
       title: 'x',
       layout: 'spotlight',
-      items: [movie('t90')],
+      items: [bandMovie('t90')],
     });
     const { hook } = mount([title]);
 

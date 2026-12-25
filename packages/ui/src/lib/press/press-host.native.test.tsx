@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PressHostProps } from './press-host-types';
 
 const device = vi.hoisted(() => ({ OS: 'android' }));
@@ -20,8 +20,6 @@ vi.mock('#ui/lib/motion/animated-host', () => ({
     return null;
   },
 }));
-
-afterEach(cleanup);
 
 beforeEach(() => {
   vi.resetModules();

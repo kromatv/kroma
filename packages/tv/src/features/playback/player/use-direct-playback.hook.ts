@@ -4,7 +4,8 @@ import { audioTracksOf, type DirectPlayVerdict, declaredAspect } from '@kromatv/
 import type { AudioFilterMode, PlaneRect } from '@kromatv/ui';
 import { useCallback, useRef } from 'react';
 import type { EnginePref } from '#tv/shared/settings/engine-pref';
-import type { PlayerFailure, Surface, TvEngine } from '#tv/shared/playback/engine';
+import type { Surface, TvEngine } from '#tv/shared/playback/engine';
+import type { EngineState } from '#tv/features/playback/player/use-engine-state.hook';
 import { useEngineLifecycle } from '#tv/features/playback/player/use-engine-lifecycle.hook';
 import { useReportedViewing } from '#tv/features/playback/player/use-reported-viewing.hook';
 import { useResumeAndPersist } from '#tv/features/playback/player/use-resume-and-persist.hook';
@@ -13,7 +14,7 @@ import { useTransport } from '#tv/features/playback/player/use-transport.hook';
 
 export type { Surface };
 
-export interface Playback {
+export interface Playback extends Omit<EngineState, 'decodedAspect' | 'loadBeat'> {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   engineRef: React.RefObject<TvEngine | null>;
   objectRef: React.RefObject<HTMLObjectElement | null>;
@@ -22,17 +23,8 @@ export interface Playback {
   setEngine: (p: EnginePref) => void;
   setPlaneRect: (rect: PlaneRect | null) => void;
   setAudioFilter: (mode: AudioFilterMode) => void;
-  audioFilterSupported: boolean;
-  rateSupported: boolean;
   verdict: DirectPlayVerdict | null;
-  error: PlayerFailure | null;
   terminated: string | null;
-  ready: boolean;
-  playing: boolean;
-  waiting: boolean;
-  cur: number;
-  dur: number;
-  bufEnd: number | null;
   resumedAt: number | null;
   /** The picture's display ratio, from the decoder where a backend can read it
    *  and from the catalog otherwise; undefined when neither knows. */
@@ -47,9 +39,7 @@ export interface Playback {
   seekScrub: (absSec: number | null) => void;
   seekScrubCommit: () => void;
   seekPreview: number | null;
-  endedNonce: number;
   seekNonce: number;
-  surfaceNonce: number;
 }
 
 /**

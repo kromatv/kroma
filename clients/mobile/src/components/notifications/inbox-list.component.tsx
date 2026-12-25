@@ -1,5 +1,6 @@
-import { groupNotificationsByDay, NOTIFICATION_DAY_LABEL } from '@kromatv/core';
-import { color, styles, Text, useTheme } from '@kromatv/ui/kit';
+import type { Notification } from '@kromatv/client/notifications';
+import { groupInbox, groupNotificationsByDay, INBOX_HEADING_LABEL } from '@kromatv/core';
+import { color, ListRow, styles, Text, useTheme } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
 import { RefreshControl, SectionList } from 'react-native';
 import { EmptyPage } from '#mobile/components/empty-page.component';
@@ -21,8 +22,8 @@ interface InboxListProps {
   onError(message: string | null): void;
 }
 
-/** The rows of the inbox by day, or what stands in for them while it loads,
- *  failed or holds none. */
+/** The rows of the inbox, those that wait for an answer first and the rest by
+ *  day, or what stands in for them while it loads, failed or holds none. */
 export function InboxList({ inbox, onError }: Readonly<InboxListProps>) {
   const t = useT();
   const { filter, lookup } = inbox;
@@ -49,29 +50,49 @@ export function InboxList({ inbox, onError }: Readonly<InboxListProps>) {
 
 type Sections = ReturnType<typeof useSections>;
 
-function useSections({ filter, lookup }: Inbox) {
+function useSections({ filter, archived, lookup }: Inbox) {
   const t = useT();
   const rows = lookup.data?.notifications;
   return useMemo(() => {
     const listed = (rows ?? []).filter((row) => filter !== 'unread' || !row.read);
-    return groupNotificationsByDay(listed).map(({ day, items }) => ({
-      title: t(NOTIFICATION_DAY_LABEL[day]),
-      data: items,
+    const grouped = archived ? groupNotificationsByDay : groupInbox;
+    return grouped(listed).map(({ heading, items }) => ({
+      title: t(INBOX_HEADING_LABEL[heading]),
+      data: [items],
     }));
-  }, [rows, t, filter]);
+  }, [rows, t, filter, archived]);
 }
 
-function DayList({
-  inbox: { lookup, canArchive, archived },
-  sections,
-  onError,
-}: Readonly<InboxListProps & { sections: Sections }>) {
+const firstOf = (rows: readonly Notification[]) => rows[0]?.id ?? '';
+
+type RowsProps = InboxListProps & { rows: readonly Notification[] };
+
+function DayRows({ rows, inbox: { canArchive, archived }, onError }: Readonly<RowsProps>) {
+  return (
+    <ListRow.Group>
+      {rows.map((row) => (
+        <NotificationRow
+          key={row.id}
+          row={row}
+          canArchive={canArchive}
+          archived={archived}
+          onError={onError}
+        />
+      ))}
+    </ListRow.Group>
+  );
+}
+
+type DayListProps = InboxListProps & { sections: Sections };
+
+function DayList({ inbox, sections, onError }: Readonly<DayListProps>) {
+  const { lookup } = inbox;
   const theme = useTheme();
 
   return (
     <SectionList
       sections={sections}
-      keyExtractor={(row) => row.id}
+      keyExtractor={firstOf}
       contentContainerStyle={s.list}
       stickySectionHeadersEnabled
       refreshControl={
@@ -82,9 +103,7 @@ function DayList({
         />
       }
       renderSectionHeader={({ section }) => <Text style={s.day}>{section.title}</Text>}
-      renderItem={({ item }) => (
-        <NotificationRow row={item} canArchive={canArchive} archived={archived} onError={onError} />
-      )}
+      renderItem={({ item }) => <DayRows rows={item} inbox={inbox} onError={onError} />}
     />
   );
 }

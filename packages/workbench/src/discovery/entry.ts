@@ -14,13 +14,7 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import type { Story } from '../story/story';
 
 /** One row of the index. */
-interface StoryEntry {
-  id: string;
-  name: string;
-  group: string;
-  /** Other names the story is searched by. */
-  aka?: readonly string[];
-  tier: string;
+interface StoryEntry extends Pick<Story, 'id' | 'name' | 'group' | 'aka' | 'tier'> {
   /** Where the story was discovered, as the bundler spells it. */
   path?: string;
   /** The story where it is already in memory: discovered eagerly, or loaded

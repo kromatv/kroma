@@ -6,6 +6,7 @@ import { ModulesStep } from './modules-step.component';
 import { useSetupPicks } from './setup-picks.component';
 import { pendingAnswer } from '#web/shared/lib/providers/page-stage.fixture';
 import { press, showStep } from './setup-screen.fixture';
+import { storeRow } from './store-row.fixture';
 
 const REMOTE = 'Remote access';
 const DISCOVERY = 'mDNS discovery';
@@ -14,22 +15,6 @@ const NONE = 'No module is on offer right now. You find them later under Admin, 
 const modules = { fetchStoreCatalog: vi.fn() };
 const moves = { onBack: vi.fn(), onContinue: vi.fn() };
 
-const row = (id: string, words: Record<string, unknown>) => ({
-  id,
-  version: '1.0.0',
-  library: false,
-  dependencies: {},
-  optionalDependencies: {},
-  contributes: [],
-  consumes: [],
-  size: 2048,
-  updateAvailable: false,
-  compatible: true,
-  source: 'Official',
-  official: true,
-  ...words,
-});
-
 const MDNS = {
   name: DISCOVERY,
   description: 'mDNS advertising',
@@ -37,8 +22,6 @@ const MDNS = {
 };
 
 const REMOTE_WORDS = {
-  name: REMOTE,
-  description: 'Public HTTPS access',
   tagline: 'Watch away from home.',
   translations: { fr: { name: 'Accès à distance', tagline: 'Regardez loin de chez vous.' } },
   permissions: { run: ['cloudflared'] },
@@ -54,9 +37,9 @@ function catalog({ remote = {}, mdns = {}, setup = ['tv.kroma.remote', 'tv.kroma
     registries: [],
     setup,
     modules: [
-      row('tv.kroma.mdns', { ...MDNS, ...mdns }),
-      row('tv.kroma.remote', { ...REMOTE_WORDS, ...remote }),
-      row('tv.kroma.roku', { name: 'Roku', description: 'Not offered' }),
+      storeRow('tv.kroma.mdns', { ...MDNS, ...mdns }),
+      storeRow('tv.kroma.remote', { ...REMOTE_WORDS, ...remote }),
+      storeRow('tv.kroma.roku', { name: 'Roku', description: 'Not offered' }),
     ],
   });
 }

@@ -6,25 +6,20 @@
 // recognises as interactive, which silently left `combobox`, `menuitem` and
 // `option` out of the tab order entirely.
 
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { act } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
 import { activeTheme } from '#ui/core';
+import { inputHost } from '#ui/input-host.fixture';
 
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { layout } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
 import { Select, type SelectSingleRootProps } from './select.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { clearPressGuard, render } = inputHost();
 
 // A row's ring is painted rather than focused, so it arrives as a class and is
 // only there to compute.

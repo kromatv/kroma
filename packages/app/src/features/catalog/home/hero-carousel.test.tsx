@@ -1,39 +1,23 @@
 // @vitest-environment jsdom
 
-import { createQueryClient } from '@kromatv/client/query';
-import { I18nProvider } from '@kromatv/ui';
-import { Sidebar } from '@kromatv/ui/kit';
 import { windowWidth } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { ReactElement } from 'react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type AppPlatform, AppPlatformContext } from '#app/shared/platform/app-platform';
-import { testPlatform } from '#app/shared/platform/app-platform.fixture';
+import type { AppPlatform } from '#app/shared/platform/app-platform';
+import { drawInShell } from './home-shell.fixture';
 import { HeroCarousel, type HeroCarouselProps, HeroSkeleton } from './hero-carousel.component';
 import { movieEntry, rowsOf, showEntry, startedFilm } from './row-entry.fixture';
 import { TURN_EVERY_MS } from './use-hero-pager.hook';
 
 const PHONE_WIDTH = 390;
 const REGULAR_WIDTH = 1440;
-const client = createQueryClient({ baseUrl: 'https://nas.test' });
 const scroll = vi.fn();
 const turns = () => scroll.mock.calls.filter(([to]) => to.behavior === 'smooth');
 const twoTitles = rowsOf(movieEntry('itm_1', 'Heat'), showEntry('shw_1', 'Andor'));
 
-function inShell(ui: ReactElement, over: Partial<AppPlatform> = {}) {
-  const shell = testPlatform({ client, ...over });
-  return render(
-    <I18nProvider locale="en">
-      <Sidebar.Root>
-        <AppPlatformContext value={shell}>{ui}</AppPlatformContext>
-      </Sidebar.Root>
-    </I18nProvider>,
-  );
-}
-
 function draw(props: Partial<HeroCarouselProps> = {}, over: Partial<AppPlatform> = {}) {
-  return inShell(
+  return drawInShell(
     <HeroCarousel entries={twoTitles} title="Tonight" resumable={[]} {...props} />,
     over,
   );
@@ -235,7 +219,7 @@ describe('the hero at the width of its page', () => {
   });
 
   it('holds the billboard frame on a compact page while the home is on its way', () => {
-    const { container } = inShell(<HeroSkeleton />);
+    const { container } = drawInShell(<HeroSkeleton />);
 
     expect(heldFrame(container).style.minHeight).toBe('');
     expect(screen.queryByRole('link')).toBeNull();
@@ -244,7 +228,7 @@ describe('the hero at the width of its page', () => {
   it('holds a cinematic frame at least 420 tall on a regular page while the home is on its way', () => {
     windowWidth(REGULAR_WIDTH);
 
-    const { container } = inShell(<HeroSkeleton />);
+    const { container } = drawInShell(<HeroSkeleton />);
 
     expect(Number.parseFloat(heldFrame(container).style.minHeight)).toBeGreaterThanOrEqual(420);
   });

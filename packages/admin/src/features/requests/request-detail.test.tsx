@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { User } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import { type MediaRequest, RequestId } from '@kromatv/client/requests';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
@@ -18,14 +18,7 @@ const inputHost = createInputTestHost();
 
 const KEYBOARD = { entry: { physicalKeyboard: true } };
 
-const MODERATOR = User.parse({
-  id: 'u0',
-  email: 'owner@example.test',
-  username: 'maxime',
-  permissions: ['requests.manage'],
-  createdAt: '2026-01-01T00:00:00Z',
-  hasPin: false,
-});
+const MODERATOR = signedInUser({ permissions: ['requests.manage'] });
 
 interface Opening {
   requests?: MediaRequest[];

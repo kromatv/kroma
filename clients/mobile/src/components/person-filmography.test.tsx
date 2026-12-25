@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { SearchHit, TmdbCredit } from '@kromatv/client/media';
+import { type SearchHit, TmdbCredit } from '@kromatv/client/media';
+import { mediaItem, mediaShow } from '@kromatv/client/test';
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -60,43 +61,9 @@ const { PersonFilmography } = await import('./person-filmography.component');
 
 afterEach(cleanup);
 
-const ENTRY = { year: 2021, library: 'lib', video: null, addedAt: '2026-01-01T00:00:00Z' };
+const DUNE: SearchHit = { type: 'movie', item: mediaItem('itm_dune', { title: 'Dune' }) };
 
-const DUNE = SearchHit.parse({
-  type: 'movie',
-  item: {
-    ...ENTRY,
-    id: 'itm_dune',
-    kind: 'movie',
-    title: 'Dune',
-    metadata: null,
-    showId: null,
-    showTitle: null,
-    season: null,
-    episode: null,
-    episodeEnd: null,
-    episodeTitle: null,
-    container: 'mkv',
-    durationMs: null,
-    relPath: null,
-    audio: null,
-    audioTracks: [],
-    subtitles: [],
-    files: [],
-  },
-});
-
-const PLANET = SearchHit.parse({
-  type: 'show',
-  show: {
-    ...ENTRY,
-    id: 'shw_p',
-    title: 'Planet',
-    metadata: null,
-    seasonCount: 2,
-    episodeCount: 12,
-  },
-});
+const PLANET: SearchHit = { type: 'show', show: mediaShow('shw_p', { title: 'Planet' }) };
 
 const ARRIVAL = TmdbCredit.parse({ tmdbId: 329_865, title: 'Arrival', mediaType: 'movie' });
 

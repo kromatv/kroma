@@ -2,23 +2,19 @@ import { ConsoleModalHosts, ConsoleProvider } from '@kromatv/admin';
 import { isAnyAdmin } from '@kromatv/module-sdk';
 import {
   activeTheme,
-  BreakpointScope,
-  Box,
   ConfirmHost,
   color,
-  Divider,
-  styles,
   Toaster,
   useBreakpoint,
   useStyleScope,
 } from '@kromatv/ui/kit';
 import { Redirect, Stack } from 'expo-router';
 import { useMemo } from 'react';
-import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ConsoleSidebar } from '#mobile/components/console-sidebar.component';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ConsoleFrame } from '#mobile/components/console-frame.component';
 import { underBar } from '#mobile/components/under-bar-layout';
 import { useMobileAdminPlatform } from '#mobile/lib/admin-platform.hook';
-import { ConsoleLayoutContext, useConsoleLayout, backHidden } from '#mobile/lib/console-layout';
+import { backHidden, ConsoleLayoutContext, useConsoleLayout } from '#mobile/lib/console-layout';
 import { useClient, useSession } from '#mobile/lib/session';
 import { useTopBar } from '#mobile/lib/top-bar.hook';
 
@@ -41,32 +37,6 @@ function ConsoleStack() {
   );
 }
 
-function useDetailInsets() {
-  const insets = useSafeAreaInsets();
-  const split = useConsoleLayout() === 'split';
-  return useMemo(() => (split ? { ...insets, left: 0 } : insets), [split, insets]);
-}
-
-function ConsoleFrame({ serverUrl }: Readonly<{ serverUrl: string }>) {
-  const split = useConsoleLayout() === 'split';
-  const insets = useDetailInsets();
-  return (
-    <Box style={s.frame}>
-      {split ? (
-        <>
-          <ConsoleSidebar serverUrl={serverUrl} />
-          <Divider vertical />
-        </>
-      ) : null}
-      <SafeAreaInsetsContext value={insets}>
-        <BreakpointScope style={s.detail}>
-          <ConsoleStack />
-        </BreakpointScope>
-      </SafeAreaInsetsContext>
-    </Box>
-  );
-}
-
 function Console() {
   const insets = useSafeAreaInsets();
   const { user } = useSession();
@@ -78,7 +48,9 @@ function Console() {
     <ConsoleProvider host={host} platform={platform}>
       <ConsoleLayoutContext value={layout}>
         <ConfirmHost>
-          <ConsoleFrame serverUrl={client.baseUrl} />
+          <ConsoleFrame serverUrl={client.baseUrl}>
+            <ConsoleStack />
+          </ConsoleFrame>
           <ConsoleModalHosts />
         </ConfirmHost>
       </ConsoleLayoutContext>
@@ -101,8 +73,3 @@ export default function AdminLayout() {
   }
   return <Console />;
 }
-
-const s = styles({
-  frame: { flex: 1, row: true },
-  detail: { flex: 1, minW: 0 },
-});

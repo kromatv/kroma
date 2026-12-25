@@ -2,16 +2,17 @@ import type { InboundRow } from '@kromatv/client/network';
 import type { MessageKey } from '@kromatv/i18n';
 import { TABULAR } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
-import { Box, Table, type TableColumn, Text } from '@kromatv/ui/kit';
+import { Box, Table, Text } from '@kromatv/ui/kit';
 import { flowVolume } from '#admin/shared/network/network-format';
 import { ViaBadge } from '#admin/features/network/network-via-badge.component';
 import { type DeviceKind, deviceInfo } from '@kromatv/core';
+import {
+  type HeadedColumn,
+  HeadedTable,
+  TextCell,
+} from '#admin/shared/console/headed-table.component';
 
-interface InboundColumn extends TableColumn {
-  labelKey: MessageKey;
-}
-
-const COLUMNS: readonly InboundColumn[] = [
+const COLUMNS: readonly HeadedColumn[] = [
   { labelKey: 'network.colClient', flex: 1.8, min: 180 },
   { labelKey: 'network.colAddress', flex: 1.2, min: 130 },
   { labelKey: 'network.colRoute', width: 120 },
@@ -42,50 +43,30 @@ function InboundTableRow({ row }: Readonly<{ row: InboundRow }>) {
           </Text>
         </Box>
       </Table.Cell>
-      <Table.Cell>
-        <Text variant="meta" style={TABULAR} lines={1}>
-          {row.address}
-        </Text>
-      </Table.Cell>
+      <TextCell style={TABULAR} lines={1}>
+        {row.address}
+      </TextCell>
       <Table.Cell>
         <ViaBadge via={row.via} />
       </Table.Cell>
-      <Table.Cell>
-        <Text variant="meta" style={TABULAR}>
-          {row.count}
-        </Text>
-      </Table.Cell>
-      <Table.Cell>
-        <Text variant="meta" color="textMuted" style={TABULAR} lines={1}>
-          {flowVolume(row, fmt)}
-        </Text>
-      </Table.Cell>
-      <Table.Cell>
-        <Text variant="meta" color="textDim" lines={1}>
-          {fmt.elapsed(row.lastAt)}
-        </Text>
-      </Table.Cell>
+      <TextCell style={TABULAR}>{row.count}</TextCell>
+      <TextCell color="textMuted" style={TABULAR} lines={1}>
+        {flowVolume(row, fmt)}
+      </TextCell>
+      <TextCell color="textDim" lines={1}>
+        {fmt.elapsed(row.lastAt)}
+      </TextCell>
     </Table.Row>
   );
 }
 
 /** One row per client: what it is, where it came from and how, and how much it asked for. */
 export function InboundTable({ rows }: Readonly<{ rows: readonly InboundRow[] }>) {
-  const t = useT();
   return (
-    <Table.Root label={t('network.tabInbound')} columns={COLUMNS}>
-      <Table.Header>
-        <Table.Row>
-          {COLUMNS.map((column) => (
-            <Table.Cell key={column.labelKey}>{t(column.labelKey)}</Table.Cell>
-          ))}
-        </Table.Row>
-      </Table.Header>
-      <Table.Body>
-        {rows.map((row) => (
-          <InboundTableRow key={`${row.address}|${row.via}|${row.userAgent}`} row={row} />
-        ))}
-      </Table.Body>
-    </Table.Root>
+    <HeadedTable labelKey="network.tabInbound" columns={COLUMNS}>
+      {rows.map((row) => (
+        <InboundTableRow key={`${row.address}|${row.via}|${row.userAgent}`} row={row} />
+      ))}
+    </HeadedTable>
   );
 }

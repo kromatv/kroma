@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { User } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
@@ -12,14 +12,7 @@ afterEach(cleanup);
 
 const inputHost = createInputTestHost();
 
-const OWNER = User.parse({
-  id: 'u-0',
-  email: 'owner@example.test',
-  username: 'owner',
-  permissions: ['settings.manage'],
-  createdAt: '2026-01-01T00:00:00Z',
-  hasPin: false,
-});
+const OWNER = signedInUser({ permissions: ['settings.manage'] });
 
 const KEYBOARD = { entry: { physicalKeyboard: true } };
 const MONDAY = Date.UTC(2026, 11, 7, 9, 30);

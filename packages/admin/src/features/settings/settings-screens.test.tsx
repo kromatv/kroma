@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { User } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import { KitProvider } from '@kromatv/ui/kit';
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ComponentType } from 'react';
@@ -13,14 +13,7 @@ import {
 
 afterEach(cleanup);
 
-const OWNER = User.parse({
-  id: 'u-0',
-  email: 'owner@example.test',
-  username: 'owner',
-  permissions: ['settings.manage'],
-  createdAt: '2026-01-01T00:00:00Z',
-  hasPin: false,
-});
+const OWNER = signedInUser({ permissions: ['settings.manage'] });
 
 function settings(view: string, row: string) {
   return {

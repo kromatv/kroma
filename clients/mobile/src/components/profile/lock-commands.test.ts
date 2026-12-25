@@ -1,4 +1,5 @@
-import { type User, UserId } from '@kromatv/client/accounts';
+import type { User } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { keychain, kept, resetKeychain } from '#mobile/lib/keychain.fixture';
 import { type LockDeps, lockByFace, spendPin } from './lock-commands';
@@ -17,14 +18,7 @@ const TYPING: LockView = {
   saved: false,
 };
 
-const ANA: User = {
-  id: UserId.parse('u1'),
-  username: 'Ana',
-  email: 'ana@kroma.tv',
-  permissions: [],
-  createdAt: '2026-01-01T00:00:00Z',
-  hasPin: true,
-};
+const ANA = signedInUser({ username: 'Ana', hasPin: true });
 
 const down = () => Promise.reject(new TypeError('Network request failed'));
 

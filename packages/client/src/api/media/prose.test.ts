@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Metadata } from './credits';
+import { metadata } from '../../media.fixture';
 import { Prose } from './prose';
 import { PersonDetail } from './search';
 
@@ -15,14 +15,9 @@ describe('copy a metadata provider wrote', () => {
   });
 
   it('is how a title synopsis and a biography are read', () => {
-    const meta = Metadata.parse({
-      provider: 'tmdb',
-      tmdbId: 2316,
-      title: 'The Office',
+    const meta = metadata({
       tagline: 'Work.  Life.',
       overview: 'Michael is out.  Jim and Pam play.',
-      genres: [],
-      tmdbUrl: 'https://www.themoviedb.org/tv/2316',
     });
     const person = PersonDetail.parse({
       tmdbId: 137427,

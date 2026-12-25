@@ -7,8 +7,8 @@ import type {
   SelectOption,
   SelectValueDetails,
 } from './select-context';
-import { NONE, selectControl } from './select-control';
-import { reportOneOrMany } from '#ui/lib/parts/one-or-many';
+import { selectControl } from './select-control';
+import { listOf, NONE, reportOneOrMany } from '#ui/lib/parts/one-or-many';
 
 interface SelectSingleValueProps {
   multiple?: false;
@@ -35,13 +35,6 @@ type SelectControlProps = SelectValueProps & {
   onOpenChange?: (open: boolean, details: SelectOpenDetails) => void;
   disabled?: boolean;
 };
-
-function listOf(value: string | readonly string[]): readonly string[] {
-  if (typeof value !== 'string') {
-    return value;
-  }
-  return value === '' ? NONE : [value];
-}
 
 const moved = (before: readonly string[], after: readonly string[]): string | undefined =>
   after.find((value) => !before.includes(value)) ?? before.find((value) => !after.includes(value));

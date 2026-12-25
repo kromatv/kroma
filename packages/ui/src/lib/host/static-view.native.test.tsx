@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { createRef } from 'react';
 import { Text, type View } from 'react-native';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { type HostPlace, useHostPlace } from './host-place.hook';
 import { isStaticHost } from './static-view';
-
-afterEach(cleanup);
 
 const ALONE: HostPlace = { direction: 'ltr', insideText: false };
 

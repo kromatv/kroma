@@ -1,21 +1,13 @@
 import { InviteToken } from '@kromatv/client/accounts';
 import { FlowId, ProviderId } from '@kromatv/client/sso';
-import { recordingClient } from '@kromatv/client/test';
+import { recordingClient, signedInUser } from '@kromatv/client/test';
 import { describe, expect, it } from 'vitest';
 import { createAuth, type FlowBrowser } from './auth';
 import { memoryFlowStore } from './provider-flow';
 
 const provider = ProviderId.parse('p0');
 
-const user = {
-  id: 'u1',
-  email: 'lea@id.test',
-  username: 'lea',
-  permissions: ['playback'],
-  libraries: null,
-  createdAt: '2026-11-13T10:00:00Z',
-  hasPin: false,
-};
+const user = signedInUser({ username: 'lea', libraries: null });
 
 const STARTED = {
   flowId: 'f1',

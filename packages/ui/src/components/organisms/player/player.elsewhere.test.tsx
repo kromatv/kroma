@@ -1,14 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '#ui/services/i18n';
 import { Player } from './player.component';
 import { fakeController } from './player.fixture';
 import { type PlayerController, WEB_FLAGS } from './types';
-
-afterEach(cleanup);
 
 function castingPlayer(
   over: { controller?: PlayerController; onCast?: () => void },

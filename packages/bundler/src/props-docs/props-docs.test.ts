@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { devServer } from '../dev-server.fixture';
 import { propDocs } from './props-docs';
 
 const TSCONFIG = JSON.stringify({
@@ -87,17 +88,10 @@ describe('propDocs', () => {
   });
 
   it('watches whatever it scans, so editing a component refreshes the panel', async () => {
-    const invalidated: unknown[] = [];
-    const mod = { id: RESOLVED };
-    const server = {
-      moduleGraph: {
-        getModuleById: (id: string) => (id === RESOLVED ? mod : undefined),
-        invalidateModule: (found: unknown) => invalidated.push(found),
-      },
-    };
+    const server = devServer(RESOLVED);
     const hooks = plugin(open(), scanned);
     hooks.handleHotUpdate({ file: '/kit/src/chip.ts', server });
     hooks.handleHotUpdate({ file: '/kit/CHANGELOG.md', server });
-    expect(invalidated).toHaveLength(1);
+    expect(server.invalidated).toHaveLength(1);
   });
 });

@@ -6,6 +6,7 @@ import {
   PanResponder,
 } from 'react-native';
 import { clamp01 } from '#ui/components/atoms/progress';
+import type { Size } from '#ui/lib/layout/size';
 import { suppressSelection } from '#ui/lib/pointer/drag-select';
 import { panHandlers } from '#ui/lib/pointer/pan-gestures';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
@@ -27,11 +28,6 @@ interface SliderDrag {
   onLayout: (event: LayoutChangeEvent) => void;
 }
 
-interface Box2D {
-  width: number;
-  height: number;
-}
-
 interface Grip {
   thumb: number;
   from: readonly number[];
@@ -39,7 +35,7 @@ interface Grip {
 
 const NOOP = () => {};
 
-function fractionAlong(event: GestureResponderEvent, box: Box2D, options: SliderDragOptions) {
+function fractionAlong(event: GestureResponderEvent, box: Size, options: SliderDragOptions) {
   const vertical = options.axis.orientation === 'vertical';
   const run = (vertical ? box.height : box.width) - options.inset * 2;
   if (run <= 0) {
@@ -64,7 +60,7 @@ function useSelectionBlock() {
   };
 }
 
-function useGrip(options: SliderDragOptions, box: RefObject<Box2D>) {
+function useGrip(options: SliderDragOptions, box: RefObject<Size>) {
   const grip = useRef<Grip | null>(null);
   const selection = useSelectionBlock();
   const valueUnder = (event: GestureResponderEvent) =>
@@ -96,7 +92,7 @@ function useGrip(options: SliderDragOptions, box: RefObject<Box2D>) {
 /** A press on the track takes the nearest thumb there and a drag carries it,
  *  each thumb held between its neighbours; the end of the gesture commits. */
 export function useSliderDrag(options: SliderDragOptions): SliderDrag {
-  const box = useRef<Box2D>({ width: 0, height: 0 });
+  const box = useRef<Size>({ width: 0, height: 0 });
   const { grab, move, release } = useGrip(options, box);
   const [pan] = useState(() =>
     PanResponder.create({

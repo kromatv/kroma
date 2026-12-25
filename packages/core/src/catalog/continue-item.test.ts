@@ -1,48 +1,15 @@
-import { ContinueItem, ItemId, MediaItem, Metadata, ShowId } from '@kromatv/client/media';
+import { ItemId, type MediaItem, ShowId } from '@kromatv/client/media';
+import { mediaItem, metadata, resumeAt } from '@kromatv/client/test';
 import { describe, expect, it } from 'vitest';
 import { continueLabel, watchedFraction, watchNextEntries } from './continue-item';
 
-const titled = (title: string) =>
-  Metadata.parse({
-    provider: 'tmdb',
-    tmdbId: 1,
-    title,
-    overview: null,
-    genres: [],
-    tmdbUrl: 'https://tmdb.test/1',
-  });
-
-const film = (over: Partial<MediaItem> = {}) =>
-  MediaItem.parse({
-    id: 'itm_1',
-    title: 'heat.1995',
-    year: null,
-    library: 'lib',
-    video: null,
-    addedAt: '2026-01-01T00:00:00Z',
-    metadata: null,
-    kind: 'movie',
-    container: 'mkv',
-    durationMs: null,
-    relPath: null,
-    audio: null,
-    audioTracks: [],
-    subtitles: [],
-    showId: null,
-    showTitle: null,
-    season: null,
-    episode: null,
-    episodeEnd: null,
-    episodeTitle: null,
-    files: [],
-    ...over,
-  });
+const film = (over: Partial<MediaItem> = {}) => mediaItem('itm_1', { title: 'heat.1995', ...over });
 
 const episode = (over: Partial<MediaItem> = {}) =>
   film({ kind: 'episode', title: 'Pilot', showTitle: 'Severance', season: 1, episode: 2, ...over });
 
 const resume = (positionMs: number, durationMs: number | null, item = film()) =>
-  ContinueItem.parse({ item, positionMs, durationMs, updatedAt: '2026-01-01T00:00:00Z' });
+  resumeAt(item, positionMs, durationMs);
 
 describe('how much of a title the viewer has watched', () => {
   it('divides the position by the duration saved with it', () => {
@@ -75,7 +42,7 @@ describe('the label a title to resume is shown under', () => {
   });
 
   it("names a film by the catalogue's title, with nothing under it", () => {
-    expect(continueLabel(film({ metadata: titled('Heat') }))).toEqual({
+    expect(continueLabel(film({ metadata: metadata({ title: 'Heat' }) }))).toEqual({
       title: 'Heat',
       detail: null,
     });

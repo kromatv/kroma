@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { StyleSheet, Text } from 'react-native';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { type HostPlace, useHostPlace } from './host-place.hook';
 import { isStaticText, staticText } from './static-text';
-
-afterEach(cleanup);
 
 const s = StyleSheet.create({ title: { color: 'white', fontSize: 18, lineHeight: 22 } });
 

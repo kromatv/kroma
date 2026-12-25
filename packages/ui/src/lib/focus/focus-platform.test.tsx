@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { Text } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   type FocusDirection,
   type FocusOwner,
@@ -11,8 +11,6 @@ import {
   usePlatformFocus,
   usePlatformFocusHost,
 } from '#ui/lib/focus/focus-platform';
-
-afterEach(cleanup);
 
 // The navigator's end of the wire, captured as the scope renders.
 let handled: (direction: string) => void = () => {};

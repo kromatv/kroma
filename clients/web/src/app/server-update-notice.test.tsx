@@ -3,16 +3,10 @@ import { I18nProvider } from '@kromatv/ui';
 import { Sidebar } from '@kromatv/ui/kit';
 import { createInputTestHost, layout, measuring } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { RouterProvider } from '@tanstack/react-router';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { memoryRouter } from '#web/shared/lib/navigation/memory-router.fixture';
 import { ServerUpdateIndicator, ServerUpdateNotice } from './server-update-notice.component';
 
 const mocks = vi.hoisted(() => ({ permissions: ['settings.manage'], updates: vi.fn() }));
@@ -50,11 +44,8 @@ afterEach(() => {
 });
 
 async function show() {
-  const root = createRootRoute({ component: Outlet });
-  const home = createRoute({
-    getParentRoute: () => root,
-    path: '/',
-    component: () => (
+  const router = await memoryRouter({
+    '/': () => (
       <Sidebar.Root>
         <Sidebar.Aside label="Library navigation">
           <ServerUpdateNotice />
@@ -62,15 +53,7 @@ async function show() {
         <ServerUpdateIndicator />
       </Sidebar.Root>
     ),
-  });
-  const updates = createRoute({
-    getParentRoute: () => root,
-    path: '/admin/updates',
-    component: () => <div>Updates page</div>,
-  });
-  const router = createRouter({
-    routeTree: root.addChildren([home, updates]),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
+    '/admin/updates': () => <div>Updates page</div>,
   });
   inputHost.render(
     <I18nProvider locale="en">

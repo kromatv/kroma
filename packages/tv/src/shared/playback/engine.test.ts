@@ -6,7 +6,7 @@ import {
   getTauri,
   mpvAvailable,
   renditionFor,
-  shellOwnsPlaneGeometry,
+  isLinuxDesktopShell,
 } from './engine';
 
 afterEach(() => {
@@ -82,23 +82,23 @@ describe('mpvAvailable', () => {
   });
 });
 
-describe('shellOwnsPlaneGeometry', () => {
+describe('isLinuxDesktopShell', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('is the Linux desktop shell and nothing else', () => {
     const tauri = { core: { invoke: () => {} }, event: { listen: () => {} } };
     vi.stubGlobal('__TAURI__', tauri);
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' });
-    expect(shellOwnsPlaneGeometry()).toBe(true);
+    expect(isLinuxDesktopShell()).toBe(true);
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 14)' });
-    expect(shellOwnsPlaneGeometry()).toBe(false);
+    expect(isLinuxDesktopShell()).toBe(false);
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X)' });
-    expect(shellOwnsPlaneGeometry()).toBe(false);
+    expect(isLinuxDesktopShell()).toBe(false);
   });
 
   it('is never a browser, whatever the user agent says', () => {
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' });
-    expect(shellOwnsPlaneGeometry()).toBe(false);
+    expect(isLinuxDesktopShell()).toBe(false);
   });
 });
 

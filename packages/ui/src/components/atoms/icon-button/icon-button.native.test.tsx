@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { FrostBackdropProps, GlassBackdropProps } from '#ui/components/atoms/frost';
 import { KitProvider } from '#ui/configure';
 import { IconButton, type IconButtonProps } from './icon-button.component';
-
-afterEach(cleanup);
 
 const backings = (props: Readonly<IconButtonProps>) => {
   const frost = vi.fn((_props: FrostBackdropProps) => null);

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Icon } from '#ui/components/atoms/icon';
 import { declared, onScreen } from '#ui/testing';
 import { ProviderMark, type ProviderMarkProps } from './provider-mark.component';
@@ -28,8 +28,6 @@ function drawn(name: 'key' | 'home'): string | undefined {
   const { container } = render(onScreen(<Icon name={name} size={18} />));
   return container.querySelector('svg')?.outerHTML;
 }
-
-afterEach(cleanup);
 
 describe('ProviderMark', () => {
   it('draws its icon when it has no logo', () => {

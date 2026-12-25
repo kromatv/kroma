@@ -6,16 +6,11 @@
 // somewhere to come from.
 
 import { useEffect, useState } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
 import { ease } from '#ui/lib/motion/ease';
+import type { Rise } from './rise.hook';
 
 export const RISE_MS = 420;
 export const RISE_PX = 26;
-
-export interface Rise {
-  veil: StyleProp<ViewStyle>;
-  copy: StyleProp<ViewStyle>;
-}
 
 const TRANSITION = {
   transitionProperty: 'opacity, transform',

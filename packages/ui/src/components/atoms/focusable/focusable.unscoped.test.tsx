@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from './focusable.component';
-
-afterEach(cleanup);
 
 describe('a focusable with no navigator above it', () => {
   it('renders instead of throwing', () => {

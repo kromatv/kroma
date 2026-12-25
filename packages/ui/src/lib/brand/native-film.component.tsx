@@ -7,15 +7,9 @@ import {
   VideoView,
 } from 'expo-video';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Animated,
-  Dimensions,
-  type HWEvent,
-  StyleSheet,
-  useTVEventHandler,
-  View,
-} from 'react-native';
+import { Animated, Dimensions, type HWEvent, StyleSheet, View } from 'react-native';
 import { type FilmExit, useFilmExit } from '#ui/lib/brand/native-film-exit.hook';
+import { useRemoteEvents } from '#ui/lib/keys/remote-events.hook';
 
 /** What `<NativeFilm>` takes. */
 export interface NativeFilmProps {
@@ -42,11 +36,6 @@ function decodable({ availableVideoTracks }: SourceLoadEventPayload): boolean {
 }
 
 const SKIP_EVENTS = new Set(['select', 'longSelect', 'playPause', 'play', 'pause', 'menu', 'back']);
-
-const HAS_TV_EVENTS = typeof useTVEventHandler === 'function';
-const useRemoteEvents: (handler: (event: HWEvent) => void) => void = HAS_TV_EVENTS
-  ? useTVEventHandler
-  : () => {};
 
 function useSkipEvents(exit: () => void): void {
   useRemoteEvents((event: HWEvent) => {

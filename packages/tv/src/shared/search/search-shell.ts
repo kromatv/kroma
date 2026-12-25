@@ -10,6 +10,7 @@
 // says it has left. Registering nothing keeps the on-screen keyboard.
 
 import { type ComponentType, createContext, type ReactNode, useContext } from 'react';
+import { whenAvailable } from '#tv/shared/search/when-available';
 
 export interface SearchShellProps {
   value: string;
@@ -28,18 +29,5 @@ export const SearchShellProvider = Context.Provider;
 
 /** Read the capability injected by this app root. */
 export function useSearchShell(): SearchShell | null {
-  return searchShell(useContext(Context));
-}
-
-/** Null when unregistered or its probe reports unavailable; a throwing probe
- * also counts as unavailable rather than taking the search screen down. */
-export function searchShell(current: SearchShell | null = null): SearchShell | null {
-  if (!current) {
-    return null;
-  }
-  try {
-    return current.available() ? current : null;
-  } catch {
-    return null;
-  }
+  return whenAvailable(useContext(Context));
 }

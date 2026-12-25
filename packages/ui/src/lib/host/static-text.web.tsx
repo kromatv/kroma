@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
-import { type StyleProp, StyleSheet, type TextStyle } from 'react-native';
+import { StyleSheet, type TextStyle } from 'react-native';
 import type { HostPlace } from './host-place.hook';
+import type { StaticTextProps } from './static-text';
 import { isWords, type Words } from './words';
 
 type Resolver = (
@@ -75,12 +76,6 @@ export function isStaticText(
   }
   const { children, testID } = rest;
   return (testID === undefined || typeof testID === 'string') && isWords(children);
-}
-
-interface StaticTextProps extends StaticRest {
-  style?: StyleProp<TextStyle>;
-  lines?: number;
-  growth?: number;
 }
 
 /** The `<div>` a react-native-web Text renders, for a string that needs nothing

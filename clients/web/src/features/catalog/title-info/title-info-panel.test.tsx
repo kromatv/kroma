@@ -44,25 +44,6 @@ vi.mock('#web/shared/lib/providers/web-runtime', () => ({
 }));
 
 const inputHost = createInputTestHost();
-const WRITTEN = {
-  title: 'Heat',
-  originalTitle: null,
-  sortTitle: null,
-  tagline: null,
-  overview: null,
-  year: 1995,
-  released: null,
-  genres: ['Crime'],
-  directors: null,
-  contentRating: null,
-  cast: null,
-  studios: null,
-  countries: null,
-  originalLanguage: null,
-  runtime: null,
-  tags: null,
-};
-
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -86,6 +67,8 @@ const NOTHING_WRITTEN = {
   runtime: null,
   tags: null,
 };
+
+const WRITTEN = { ...NOTHING_WRITTEN, title: 'Heat', year: 1995, genres: ['Crime'] };
 
 const SHOWN = {
   title: 'Sehnsucht Nach Youkali',
@@ -266,22 +249,10 @@ it('asks an episode for its name, air date and summary, and saves them on the it
   await closed;
   expect(edits.get).toHaveBeenCalledWith('item', 'e1');
   expect(edits.put).toHaveBeenCalledWith('item', 'e1', {
+    ...NOTHING_WRITTEN,
     title: 'Pilot',
-    originalTitle: null,
-    sortTitle: null,
-    tagline: null,
     overview: 'A teacher turns to crime.',
-    year: null,
     released: '2008-01-20',
-    genres: null,
-    directors: null,
-    contentRating: null,
-    cast: null,
-    studios: null,
-    countries: null,
-    originalLanguage: null,
-    runtime: null,
-    tags: null,
   });
 });
 

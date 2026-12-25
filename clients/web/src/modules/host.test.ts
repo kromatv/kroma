@@ -11,36 +11,9 @@ import {
   installHarness,
   listModules,
   loadRuntimeRemotes,
-  locale,
-  navigate,
   registry,
-  sessionToken,
-  t,
+  useModuleHost,
 } from '#web/modules/host.fixture';
-
-vi.mock('@kromatv/core', () => ({ sessionToken }));
-vi.mock('@kromatv/module-sdk', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  createEventBus,
-}));
-vi.mock('@kromatv/ui', () => ({
-  useT: () => t,
-  useLocale: () => locale.value,
-}));
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }));
-vi.mock('#web/modules/registry', () => ({
-  createModuleRuntime: () => ({
-    registry,
-    bus: createEventBus(),
-    remotes: { loadRuntimeRemotes },
-    listModules,
-    retain: () => () => {},
-  }),
-}));
-vi.mock('#web/shared/lib/connection/api', () => ({ apiBase: () => 'https://kroma.test' }));
-vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => auth }));
-
-import { useModuleHost } from './host.hook';
 
 installHarness();
 

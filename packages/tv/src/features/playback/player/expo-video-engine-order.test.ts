@@ -1,8 +1,8 @@
 import { fakeClient } from '@kromatv/client/test';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bilingual, movie } from '#tv/shared/playback/engine.fixture';
 import type { EngineOptions } from './base-engine';
-import { heldMasterStarts, listenersInto, read, recordedInto } from './engine-journal.fixture';
+import { holdMasterStarts, listenersInto, read, recordedInto } from './engine-journal.fixture';
 import { ExpoVideoEngine } from './expo-video-engine';
 import { FakeVideoPlayer } from './expo-video.fixture';
 
@@ -38,7 +38,7 @@ const SET_UP = [
   'onSurfaceChange',
 ];
 
-let starts = heldMasterStarts();
+const starts = holdMasterStarts();
 
 function opened(over: Partial<EngineOptions>) {
   const journal: string[] = [];
@@ -75,12 +75,7 @@ function playing(over: Partial<EngineOptions>) {
   return player;
 }
 
-beforeEach(() => {
-  starts = heldMasterStarts();
-  vi.stubGlobal('fetch', starts.fetch);
-});
 afterEach(() => {
-  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 

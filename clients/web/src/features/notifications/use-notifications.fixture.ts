@@ -81,6 +81,42 @@ export function inbox(...rows: NotificationsView['notifications']): Notification
   return { notifications: rows, unread, unseen: unread, canArchive: true };
 }
 
+vi.doMock('@kromatv/client/events', async (importOriginal) => {
+  class KromaEvents {
+    private readonly self: { url: string; emit: Listener; closed: boolean };
+    constructor(url: string, opts: { onEvent: Listener }) {
+      this.self = { url, emit: opts.onEvent, closed: false };
+    }
+    connect() {
+      H.streams.push(this.self);
+    }
+    close() {
+      this.self.closed = true;
+    }
+  }
+  return { ...(await importOriginal<typeof import('@kromatv/client/events')>()), KromaEvents };
+});
+
+vi.doMock('#web/shared/lib/connection/api', () => ({
+  apiBase: () => BASE_URL,
+  kromaClient: () => client,
+  toMovieView: (v: unknown) => v,
+  toShowView: (v: unknown) => v,
+}));
+vi.doMock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
+  const { runtimeModule } = await import('#web/shared/lib/providers/web-runtime.fixture');
+  return runtimeModule(await importOriginal(), client);
+});
+
+export const {
+  useMarkSeen,
+  useNotificationStream,
+  usePanelState,
+  useReadState,
+  useUnreadCount,
+  useUnseenCount,
+} = await import('#web/features/notifications/use-notifications.hook');
+
 /** Registers the per-test reset every notifications suite shares. */
 export function installHarness(): void {
   beforeEach(() => {

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { act, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '#ui/services/i18n';
 import { declared } from '#ui/testing';
+import { fakeTimers, pass } from '#ui/timers.fixture';
 import { DEFAULT_SUB_APPEARANCE } from '../../lib/subtitle-appearance';
 import { fakeController } from '../../player.fixture';
 import type { PlayerController } from '../../types';
@@ -45,19 +46,7 @@ function stage(controller: PlayerController) {
   };
 }
 
-function pass(ms: number) {
-  act(() => {
-    vi.advanceTimersByTime(ms);
-  });
-}
-
-beforeEach(() => {
-  vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-});
+fakeTimers();
 
 describe('a film on a hardware plane', () => {
   it('sends the plane to the card with the settings, and back with them', () => {

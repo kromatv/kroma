@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { GlassBackdropProps } from '#ui/components/atoms/frost';
 import { KitProvider } from '#ui/configure';
 import { KROMA, KROMA_LIGHT, type Theme, ThemeProvider } from '#ui/core';
 import { OtpField } from './index';
-
-afterEach(cleanup);
 
 function tintsUnder(theme: Theme) {
   const glass = vi.fn((_props: GlassBackdropProps) => null);

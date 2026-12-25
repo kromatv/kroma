@@ -1,22 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStyleTestHost } from '#ui/testing-style';
+import { mapStore } from '#ui/map-store.fixture';
 
 vi.mock('react-native', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   Platform: { OS: 'ios', select: (o: Record<string, unknown>) => o.ios ?? o.default },
 }));
 
-const store = new Map<string, string>();
-
-const device = {
-  getItem: (key: string) => store.get(key) ?? null,
-  setItem: (key: string, value: string) => {
-    store.set(key, value);
-  },
-  removeItem: (key: string) => {
-    store.delete(key);
-  },
-};
+const device = mapStore();
+const store = device.held;
 
 const unavailable = {
   getItem: (): string => {

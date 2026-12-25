@@ -19,7 +19,7 @@ export const H = {
   updateAccount: vi.fn(() => Promise.resolve({})),
 };
 
-export function kromaClientStub() {
+function kromaClientStub() {
   return {
     subtitles: {
       downloaded: H.downloadedSubtitles,
@@ -30,6 +30,49 @@ export function kromaClientStub() {
     media: { artwork: { resolve: H.resolveArt } },
   };
 }
+
+// The language matcher stays real; only the catalog-facing bits are stubbed.
+vi.doMock('@kromatv/client/subtitles', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@kromatv/client/subtitles')>()),
+  get GEN_LANGS() {
+    return H.genLangs;
+  },
+}));
+
+vi.doMock('@kromatv/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@kromatv/core')>()),
+  langName: (_t: unknown, code: string | null | undefined) => (code ? code.toUpperCase() : null),
+}));
+
+vi.doMock('@kromatv/ui', () => ({
+  useSubtitleGenerations: (
+    _client: unknown,
+    _itemId: string,
+    opts: { onComplete: (subId: string) => void },
+  ) => {
+    H.lastGenOpts = opts;
+    return { generations: H.generations, cancel: H.cancel, refresh: H.refresh };
+  },
+}));
+
+vi.doMock('#web/shared/lib/connection/api', () => ({ kromaClient: kromaClientStub }));
+vi.doMock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
+  const { runtimeModule } = await import('#web/shared/lib/providers/web-runtime.fixture');
+  return runtimeModule(await importOriginal(), kromaClientStub());
+});
+
+vi.doMock('#web/shared/lib/providers/auth', () => ({
+  useAuth: () => ({
+    user: H.user,
+    updateUser: H.updateUser,
+    client: { accounts: { update: H.updateAccount } },
+  }),
+}));
+
+export const { useWebSubtitles } =
+  await import('#web/features/playback/subtitles/use-web-subtitles.hook');
+
+export const t: Parameters<typeof useWebSubtitles>[1] = (key: string, _vars?: unknown) => key;
 
 export function movie(subs: MovieView['subs']): MovieView {
   return { id: 'movie-1', subs } as MovieView;

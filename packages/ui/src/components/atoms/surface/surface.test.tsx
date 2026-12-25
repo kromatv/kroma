@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { Surface } from '#ui/components/atoms/surface';
-
-afterEach(cleanup);
 
 describe('<Surface asChild>', () => {
   it('draws its card on the child, with no element of its own', () => {

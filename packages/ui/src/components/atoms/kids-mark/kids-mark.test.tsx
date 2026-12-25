@@ -1,16 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { onScreen } from '#ui/testing';
 import { createStyleTestHost } from '#ui/testing-style';
 import { KidsMark } from './kids-mark.component';
 
 const { render } = createStyleTestHost();
-
-afterEach(() => {
-  cleanup();
-});
 
 describe('KidsMark', () => {
   it('names the brand, so a reader who cannot see the wheel still hears it', () => {

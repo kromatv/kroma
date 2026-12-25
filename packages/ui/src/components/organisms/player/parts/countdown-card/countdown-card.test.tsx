@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { press } from '#ui/input-host.fixture';
 import { onScreen, wearsRing } from '#ui/testing';
 import { CountdownCard, type CountdownCardProps } from './countdown-card.component';
 
@@ -29,12 +30,6 @@ function card(over: Partial<CountdownCardProps> = {}) {
 
 const button = (name: string) => screen.getByRole('button', { name });
 const drained = () => screen.getByRole('progressbar').getAttribute('aria-valuenow');
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 describe('the countdown card', () => {
   it('says what comes next and drains its ring with the seconds left', () => {

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { useContext, useEffect, useRef } from 'react';
 import type { View } from 'react-native';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { RING_ROOM } from '#ui/core/tokens';
@@ -19,10 +19,6 @@ const VIEWPORT = 450;
 const geometry = new WeakMap<Element, NodeBox>();
 
 beforeAll(() => sizedBy((node) => geometry.get(node)));
-
-afterEach(() => {
-  cleanup();
-});
 
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 

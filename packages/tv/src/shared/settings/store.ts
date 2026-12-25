@@ -1,13 +1,13 @@
 import type { SessionStorage } from '@kromatv/client';
-import { useDeviceStore } from '@kromatv/ui/device-store';
 // Reactive layer over devicePref: ONE shared, subscribable value per stored
 // preference, so every mounted consumer (a menu row, the on-screen keyboard,
 // the player) sees a change the moment any of them writes it. localStorage has
 // no same-tab change events, so writes notify the in-process listeners here.
 
-import { createContext, useContext, useState, useSyncExternalStore } from 'react';
+import { createContext, useSyncExternalStore } from 'react';
 import { clientHardware } from '#tv/shared/device/client-hardware';
 import { devicePref } from '#tv/shared/settings/device-pref';
+import { useOwned } from '#tv/shared/settings/owned.hook';
 
 /** A subscribable one-of-N device preference (devicePref + change notification). */
 export interface ReactivePref<T extends string> {
@@ -105,12 +105,5 @@ export function createArtworkPref(storage?: SessionStorage | null): ReactivePref
 const ArtworkContext = createContext<ReactivePref<ArtworkQuality> | null>(null);
 export const ArtworkPrefProvider = ArtworkContext.Provider;
 export function useArtworkPref(): ReactivePref<ArtworkQuality> {
-  const storage = useDeviceStore();
-  const provided = useContext(ArtworkContext);
-  const [owned] = useState(() => (provided ? null : createArtworkPref(storage)));
-  const pref = provided ?? owned;
-  if (!pref) {
-    throw new Error('Artwork preference requires its owning root');
-  }
-  return pref;
+  return useOwned(ArtworkContext, createArtworkPref);
 }

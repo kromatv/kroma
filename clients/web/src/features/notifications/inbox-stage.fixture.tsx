@@ -13,22 +13,34 @@ function shelf(rows: readonly Notification[]) {
   return { notifications: rows, unread, unseen: unread };
 }
 
+interface Answers {
+  inbox: readonly Notification[];
+  archived: readonly Notification[];
+  answers: ReadonlyMap<string, unknown>;
+}
+
+function answerTo(route: string, { inbox, archived, answers }: Answers) {
+  if (answers.has(route)) {
+    return answers.get(route);
+  }
+  if (route === INBOX) {
+    return shelf(inbox);
+  }
+  return route === ARCHIVE ? shelf(archived) : { unread: 0, unseen: 0 };
+}
+
 /** The notification routes of a server that holds `inbox` and `archived`, both
  *  free to change during a test. A write named in `refused` answers 500, and
- *  one named in `held` never answers. */
+ *  one named in `held` never answers. `answers` holds what any other route
+ *  says. */
 export function serveInbox(inbox: readonly Notification[], archived: readonly Notification[] = []) {
   const server = {
     inbox,
     archived,
     refused: new Set<string>(),
     held: new Set<string>(),
+    answers: new Map<string, unknown>(),
     sent: vi.fn<(route: string, body: unknown) => void>(),
-  };
-  const answer = (route: string) => {
-    if (route === INBOX) {
-      return shelf(server.inbox);
-    }
-    return route === ARCHIVE ? shelf(server.archived) : { unread: 0, unseen: 0 };
   };
   vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
     const { pathname, search } = new URL(url);
@@ -40,7 +52,7 @@ export function serveInbox(inbox: readonly Notification[], archived: readonly No
     return Promise.resolve(
       server.refused.has(route)
         ? new Response(null, { status: 500 })
-        : Response.json(answer(route)),
+        : Response.json(answerTo(route, server)),
     );
   });
   return server;

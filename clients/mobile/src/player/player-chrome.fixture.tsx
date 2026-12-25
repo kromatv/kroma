@@ -12,7 +12,6 @@ vi.doMock('expo-haptics', () => ({
   ImpactFeedbackStyle: {},
 }));
 vi.doMock('expo-image', () => ({ Image: () => null }));
-vi.doMock('expo-linear-gradient', () => ({ LinearGradient: () => null }));
 vi.doMock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 10, right: 20, bottom: 30, left: 40 }),
 }));

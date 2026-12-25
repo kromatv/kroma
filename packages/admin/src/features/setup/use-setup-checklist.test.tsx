@@ -1,24 +1,14 @@
 // @vitest-environment jsdom
 
 import { User } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { useSetupChecklist } from '#admin/features/setup/use-setup-checklist.hook';
 
-function account(permissions: string[]) {
-  return User.parse({
-    id: 'u-0',
-    email: 'owner@example.test',
-    username: 'owner',
-    permissions,
-    createdAt: '2026-01-01T00:00:00Z',
-    hasPin: false,
-  });
-}
-
-const OWNER = account(['settings.manage']);
+const OWNER = signedInUser({ permissions: ['settings.manage'] });
 
 function ended(checklist: string[]) {
   return { setup: { start: 'fresh', step: 'media', reached: 'media', ended: true, checklist } };
@@ -85,7 +75,11 @@ describe('the dashboard checklist', () => {
   it('is never asked for by an account that does not manage the server', async () => {
     const heard: string[] = [];
 
-    await renderChecklist({ 'GET /admin/setup': ended(['media']) }, account(['playback']), heard);
+    await renderChecklist(
+      { 'GET /admin/setup': ended(['media']) },
+      signedInUser({ permissions: ['playback'] }),
+      heard,
+    );
 
     expect(heard).toEqual([]);
   });

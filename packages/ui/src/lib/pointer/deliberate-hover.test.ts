@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { useDeliberateHover } from './deliberate-hover.hook';
 
 function hovering() {
@@ -14,8 +14,6 @@ function hovering() {
 
 const move = () => fireEvent.mouseMove(document);
 const press = () => fireEvent.keyDown(document, { key: 'ArrowDown' });
-
-afterEach(cleanup);
 
 describe('useDeliberateHover', () => {
   it('ignores a row that arrives under a pointer that never moved', () => {

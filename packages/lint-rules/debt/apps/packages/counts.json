@@ -2,7 +2,6 @@
   "eslint/max-lines-per-function": {
     "apps/packages/src/components/release-list.component.tsx": 1,
     "apps/packages/src/components/release-row.component.tsx": 1,
-    "apps/packages/src/components/release-search.component.tsx": 1,
     "apps/packages/src/routes/browse.tsx": 1
   },
   "eslint/max-params": {

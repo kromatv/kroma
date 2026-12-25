@@ -89,7 +89,7 @@ function Panel({
       title={t('notifications.title')}
       width="sm"
       fullBelow={640}
-      pad={8}
+      pad={16}
       panelStyle={s.panelFill}
     >
       <Drawer.Header style={s.headerBand}>

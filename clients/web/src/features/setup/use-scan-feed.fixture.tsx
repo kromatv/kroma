@@ -29,7 +29,7 @@ export const streams: Stream[] = [];
 
 /** Stands in for `KromaEvents`: it opens no socket and records each stream the
  * hook asks for in `streams`. */
-export class FakeEvents {
+class FakeEvents {
   private readonly opened: Stream;
 
   constructor(base: string, handlers: Handlers) {
@@ -129,9 +129,25 @@ export async function libraryBecomes(holds: Holdings) {
   await answered();
 }
 
-/** Renders a feed hook and waits for the first answer of the catalog. */
-export async function renderFeed<Feed>(useFeed: () => Feed) {
-  const rendered = renderHook(useFeed, { wrapper });
+vi.doMock('@kromatv/client/events', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@kromatv/client/events')>()),
+  KromaEvents: FakeEvents,
+}));
+vi.doMock('#web/shared/lib/connection/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#web/shared/lib/connection/api')>()),
+  apiBase: () => SERVER,
+}));
+vi.doMock('#web/shared/lib/providers/auth', () => ({ useAuth: () => ({ user: session.user }) }));
+vi.doMock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
+  const { runtimeModule } = await import('#web/shared/lib/providers/web-runtime.fixture');
+  return runtimeModule(await importOriginal(), client);
+});
+
+export const { useScanFeed } = await import('./use-scan-feed.hook');
+
+/** Renders the feed and waits for the first answer of the catalog. */
+export async function renderFeed() {
+  const rendered = renderHook(useScanFeed, { wrapper });
   await answered();
   return rendered;
 }

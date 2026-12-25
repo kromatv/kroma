@@ -29,7 +29,7 @@ export function isStaticText(
   return isWords(rest.children);
 }
 
-interface StaticTextProps extends StaticRest {
+export interface StaticTextProps extends StaticRest {
   style?: StyleProp<TextStyle>;
   lines?: number;
   /** How far the system's text size may grow it. */

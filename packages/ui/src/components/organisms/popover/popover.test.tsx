@@ -1,21 +1,16 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { act } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { IconButton } from '#ui/components/atoms/icon-button';
 import { TextField } from '#ui/components/atoms/text-field';
 import { Select } from '#ui/components/organisms/select';
+import { inputHost } from '#ui/input-host.fixture';
 import { declared } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
 import { Popover, type PopoverRootProps } from './popover.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = inputHost();
 
 function Dimensions(props: Readonly<Omit<PopoverRootProps, 'children'>>) {
   return (

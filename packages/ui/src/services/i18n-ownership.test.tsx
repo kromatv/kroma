@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { I18nProvider, useTDefault } from './i18n';
 import { type KitI18n, providerI18n } from './i18n-instance';
-
-afterEach(cleanup);
 
 function engine(word: string): KitI18n {
   return {

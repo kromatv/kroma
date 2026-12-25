@@ -1,16 +1,15 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '#ui/services/i18n';
 import { wearsRing } from '#ui/testing';
+import { pressFocused as press } from '#ui/input-host.fixture';
 import { DEFAULT_SUB_APPEARANCE } from './lib/subtitle-appearance';
 import { Player } from './player.component';
 import { fakeController } from './player.fixture';
 import { NO_GEN } from './player.fixtures';
 import { type PlayerController, WEB_FLAGS } from './types';
-
-afterEach(cleanup);
 
 function mount(controller: PlayerController = fakeController()) {
   return render(
@@ -30,14 +29,6 @@ function mount(controller: PlayerController = fakeController()) {
       </Player.Root>
     </I18nProvider>,
   );
-}
-
-function press(key: string) {
-  act(() => {
-    (document.activeElement ?? document.body).dispatchEvent(
-      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
-    );
-  });
 }
 
 const labelOf = () => document.activeElement?.getAttribute('aria-label') ?? '';

@@ -1,6 +1,5 @@
 import { KromaApiError } from '@kromatv/client';
-import { UserId } from '@kromatv/client/accounts';
-import { recordingClient } from '@kromatv/client/test';
+import { recordingClient, signedInUser } from '@kromatv/client/test';
 import { describe, expect, it } from 'vitest';
 import {
   adoptBearer,
@@ -11,14 +10,7 @@ import {
   revokeToken,
 } from './access-token';
 
-const user = {
-  id: UserId.parse('u1'),
-  email: 'ada@kroma.tv',
-  username: 'ada',
-  permissions: [],
-  createdAt: '2026-01-01T00:00:00Z',
-  hasPin: false,
-};
+const user = signedInUser();
 
 const answered = (status: number, body?: object) => new KromaApiError(status, 'no', body);
 const offline = new TypeError('Failed to fetch');

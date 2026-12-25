@@ -1,33 +1,22 @@
 // @vitest-environment jsdom
 
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { act } from 'react';
 import { TextInput } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
+import { inputHost, press } from '#ui/input-host.fixture';
 
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { OverlayHost } from '#ui/lib/overlay/overlay-host.component';
 import { wearsRing } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
 import { Dialog } from './dialog.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { clearPressGuard, render } = inputHost();
 
 const host = (label: string) => screen.getByLabelText(label);
 function lit(label: string, at: { rendered: boolean } = { rendered: true }): boolean {
   return wearsRing(at.rendered ? host(label) : screen.queryByLabelText(label));
-}
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
 }
 
 function Screen({ open, onConfirm }: Readonly<{ open: boolean; onConfirm?: () => void }>) {

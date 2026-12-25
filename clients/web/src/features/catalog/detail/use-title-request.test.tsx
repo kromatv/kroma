@@ -8,6 +8,7 @@ import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
 import type { TitleView } from '#web/shared/lib/catalog/title-view';
 import { build } from '#web/shared/lib/catalog/title-view.fixture';
+import { heldSeason } from './title-stage.fixture';
 import { useTitleRequest } from './use-title-request.hook';
 
 const requests = vi.hoisted(() => ({ create: vi.fn() }));
@@ -18,27 +19,18 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function season(number: number, episode = `e${number}`): TitleSeason {
-  return {
-    number,
-    name: null,
-    ownName: null,
-    overview: null,
-    poster: null,
-    episodeCount: 1,
+const season = (number: number, episode = `e${number}`) =>
+  heldSeason(number, {
     episodesAvailable: 0,
     available: false,
-    requested: false,
-    airDate: null,
     episodes: [mediaItem({ id: episode, kind: 'episode' })],
-    missing: [],
-    cast: [],
-  };
-}
+  });
 
-function owned(number: number): TitleSeason {
-  return { ...season(number), episodesAvailable: 1, available: true };
-}
+const owned = (number: number): TitleSeason => ({
+  ...season(number),
+  episodesAvailable: 1,
+  available: true,
+});
 
 function showView(...seasons: TitleSeason[]): TitleView {
   const film = build({ source: 'movie', item: mediaItem(), similar: [], discover: null });

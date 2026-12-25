@@ -1,15 +1,13 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { layout, onScreen, wearsRing } from '#ui/testing';
 import { ScrollArea, type ScrollAreaProps } from './scroll-area.component';
-
-afterEach(cleanup);
 
 const TAGS = ['v1.2.0-beta.3', 'v1.2.0-beta.2', 'v1.2.0-beta.1'];
 

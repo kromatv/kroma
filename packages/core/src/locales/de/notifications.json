@@ -1,5 +1,4 @@
 {
-  "notifications.actions": "Aktionen für Benachrichtigungen",
   "notifications.archive": "Archivieren",
   "notifications.archiveRead": "Gelesene archivieren",
   "notifications.category.downloads": "Downloads",
@@ -44,6 +43,7 @@
   "notifications.filterUnreadCount": "Ungelesen: {count}",
   "notifications.groupEarlier": "Früher",
   "notifications.groupToday": "Heute",
+  "notifications.groupWaiting": "Wartet auf deine Antwort",
   "notifications.groupYesterday": "Gestern",
   "notifications.kids.created.body": "Wer ein Kinderprofil nutzt, kann deines über die Profilauswahl öffnen. Mit einer PIN bleibt dein Profil für Kinder gesperrt.",
   "notifications.kids.created.title": "Es gibt jetzt ein Kinderprofil",
@@ -95,5 +95,6 @@
   "notifications.together.invited.label": "Einladungen zum gemeinsamen Schauen",
   "notifications.together.invited.title": "{name} lädt dich zum gemeinsamen Schauen ein",
   "notifications.unarchive": "Zurück in den Posteingang",
+  "notifications.unread": "Ungelesen",
   "notifications.viewAll": "Alle anzeigen"
 }

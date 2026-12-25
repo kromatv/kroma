@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { colors } from '#ui/core';
 import { PerfChart } from './perf-chart.component';
-
-afterEach(cleanup);
 
 const BUDGET = 1000 / 60;
 

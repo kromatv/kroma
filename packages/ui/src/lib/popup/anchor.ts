@@ -26,6 +26,14 @@ export interface AnchorPlacement {
   maxHeight: number;
 }
 
+export interface PanelFit {
+  minWidth: number;
+  matchWidth?: boolean;
+  maxHeight: number;
+  align?: 'start' | 'end';
+  grow?: boolean;
+}
+
 export const ANCHOR_GAP = 6;
 const EDGE = 12;
 const MIN_ROOM = 160;
@@ -36,13 +44,7 @@ const MIN_ROOM = 160;
 export function placeUnder(
   trigger: AnchorRect,
   view: AnchorViewport | null,
-  at: {
-    minWidth: number;
-    matchWidth?: boolean;
-    maxHeight: number;
-    align?: 'start' | 'end';
-    grow?: boolean;
-  },
+  at: PanelFit,
 ): AnchorPlacement {
   const bottomEdge = trigger.top + trigger.height;
   const width = at.matchWidth ? Math.max(trigger.width, at.minWidth) : at.minWidth;

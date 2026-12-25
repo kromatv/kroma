@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { PlayerSub } from '#ui/components/organisms/player/types';
 import { onScreen } from '#ui/testing';
+import { pressFocused as press } from '#ui/input-host.fixture';
 import { GenerateWizard } from './generate-wizard.component';
-
-afterEach(cleanup);
 
 const BOTH = { transcribe: true, translate: true };
 
@@ -36,16 +35,6 @@ function wizard(over: Partial<WizardProps> = {}) {
   const show = (next: Partial<WizardProps>) =>
     view.rerender(onScreen(<GenerateWizard {...props} {...next} />, { remote: true }));
   return { ...props, show };
-}
-
-function press(...keys: string[]) {
-  for (const key of keys) {
-    act(() => {
-      (document.activeElement ?? document.body).dispatchEvent(
-        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
-      );
-    });
-  }
 }
 
 const click = (name: string) => fireEvent.click(screen.getByLabelText(name));

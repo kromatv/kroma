@@ -1,15 +1,14 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_SUB_APPEARANCE,
   type SubtitleAppearance,
 } from '#ui/components/organisms/player/lib/subtitle-appearance';
 import { onScreen } from '#ui/testing';
+import { pressFocused as press } from '#ui/input-host.fixture';
 import { SubtitleAppearancePanel } from './subtitle-appearance-panel.component';
-
-afterEach(cleanup);
 
 function panel(over: Partial<SubtitleAppearance> = {}) {
   const onAppearanceChange = vi.fn();
@@ -23,14 +22,6 @@ function panel(over: Partial<SubtitleAppearance> = {}) {
     ),
   );
   return onAppearanceChange;
-}
-
-function press(key: string) {
-  act(() => {
-    (document.activeElement ?? document.body).dispatchEvent(
-      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
-    );
-  });
 }
 
 const click = (name: string) => fireEvent.click(screen.getByLabelText(name));

@@ -2,13 +2,13 @@
 
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
+import { inputHost } from '#ui/input-host.fixture';
 import { onScreen } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
 import { Disclosure } from './disclosure.component';
 
-const { clearPressGuard, render: renderRaw } = createInputTestHost();
+const { render: renderRaw } = inputHost();
 
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
 
@@ -18,11 +18,6 @@ const markup = (ui: ReactElement): string => {
   cleanup();
   return html;
 };
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
 
 describe('a section written without its panel', () => {
   it('draws the same tree as the one that names it', () => {

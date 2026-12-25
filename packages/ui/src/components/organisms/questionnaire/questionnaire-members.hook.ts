@@ -1,10 +1,9 @@
 import { useState } from 'react';
+import { NONE } from '#ui/lib/parts/one-or-many';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import type { QuestionnaireMember } from './questionnaire-context';
 
 const NO_MEMBERS: readonly QuestionnaireMember[] = [];
-
-const NONE: readonly string[] = [];
 
 function placed(
   current: readonly QuestionnaireMember[],

@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { createStyleTestHost } from '#ui/testing-style';
 import { Table } from './table.component';
+import { isRule } from './table-rules.fixture';
 
 const styleHost = createStyleTestHost();
-
-afterEach(cleanup);
 
 function Invoices() {
   return (
@@ -41,11 +40,6 @@ function last(nodes: readonly HTMLElement[]): HTMLElement {
   }
   return node;
 }
-
-const isRule = (node: Element) => {
-  const style = getComputedStyle(node);
-  return style.position === 'absolute' && style.height === '1px';
-};
 
 describe('<Table.Footer>', () => {
   it('closes the table with a group of plain cells under its rows', () => {

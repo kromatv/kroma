@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useMountedThroughExit } from '#ui/lib/motion/mounted-through-exit.hook';
 
 /** How long the picture takes to reach the settings card, and the panel to
  *  reach its edge. One number for both, so the two read as one movement. */
@@ -18,22 +19,14 @@ export interface PanelSlide {
  * frame earlier.
  */
 export function usePanelSlide(open: boolean): PanelSlide {
-  const [mounted, setMounted] = useState(open);
+  const mounted = useMountedThroughExit({ shown: open, ms: CARD_MS });
   const [run, setRun] = useState(0);
   const [wasOpen, setWasOpen] = useState(false);
   if (wasOpen !== open) {
     setWasOpen(open);
     if (open) {
-      setMounted(true);
       setRun((n) => n + 1);
     }
   }
-  useEffect(() => {
-    if (open) {
-      return undefined;
-    }
-    const out = setTimeout(() => setMounted(false), CARD_MS);
-    return () => clearTimeout(out);
-  }, [open]);
   return { mounted, shown: open, run };
 }

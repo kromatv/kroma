@@ -1,8 +1,8 @@
 import { fakeClient } from '@kromatv/client/test';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { movie } from '#tv/shared/playback/engine.fixture';
 import type { EngineOptions } from './base-engine';
-import { heldMasterStarts, listenersInto, read } from './engine-journal.fixture';
+import { holdMasterStarts, listenersInto, read } from './engine-journal.fixture';
 import { MpvEngine } from './mpv-engine';
 
 const client = fakeClient({
@@ -19,7 +19,7 @@ const TRACKS = [
   { id: 4, type: 'audio' },
 ];
 
-let starts = heldMasterStarts();
+const starts = holdMasterStarts();
 const settled = () =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, 0);
@@ -77,14 +77,6 @@ async function playing(over: Partial<EngineOptions>) {
   read(player.journal);
   return player;
 }
-
-beforeEach(() => {
-  starts = heldMasterStarts();
-  vi.stubGlobal('fetch', starts.fetch);
-});
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('MpvEngine commands while opening', () => {
   it('listens to the shell, opens the file at the resume point, then asks if mpv is alive', async () => {

@@ -1,12 +1,5 @@
 import { defineControl, typed } from '#ui/lib/control';
-
-const NONE: readonly string[] = [];
-
-const toggled = (values: readonly string[], value: string): readonly string[] =>
-  values.includes(value) ? values.filter((v) => v !== value) : [...values, value];
-
-const only = (values: readonly string[], value: string): readonly string[] =>
-  values.length === 1 && values[0] === value ? values : [value];
+import { NONE, only, toggled } from '#ui/lib/parts/one-or-many';
 
 /** The open state and the picked values of a `<Select.Root>`, a single
  *  select's value held as a list of one. */
@@ -21,4 +14,4 @@ const selectControl = defineControl('select', {
   reasons: ['select', 'outside', 'escape', 'back'],
 });
 
-export { NONE, selectControl };
+export { selectControl };

@@ -8,10 +8,12 @@
 // the seam give it back.
 
 import { useEffect, useEffectEvent } from 'react';
-import { type HWEvent, Platform, useTVEventHandler } from 'react-native';
+import type { HWEvent } from 'react-native';
 import type { GroupOrientation } from '#ui/lib/parts/group-shape';
 import { useInputGate } from '#ui/lib/input/input-gate';
+import { useRemoteEvents } from './remote-events.hook';
 import type { ResizableKeysOptions } from './seam-keys-types';
+import { isRemoteKeyUp } from './tv-remote';
 
 const MOVES: Record<string, { orientation: GroupOrientation; towards: -1 | 1 }> = {
   left: { orientation: 'horizontal', towards: -1 },
@@ -26,25 +28,12 @@ const MOVES: Record<string, { orientation: GroupOrientation; towards: -1 | 1 }> 
 
 const RELEASES = new Set(['select', 'menu', 'back']);
 
-// Resolved once at module scope so React never sees the hook count change
-// between builds; the phone app has no TV surface at all.
-const HAS_TV_EVENTS = typeof useTVEventHandler === 'function';
-const useRemoteEvents: (handler: (event: HWEvent) => void) => void = HAS_TV_EVENTS
-  ? useTVEventHandler
-  : () => {};
-
-// Android TV reports a press as two events (`0` down, `1` up); tvOS reports one
-// and stamps it `1` anyway.
-function isKeyUp(event: HWEvent): boolean {
-  return Platform.OS === 'android' && event.eventKeyAction === 1;
-}
-
 function useResizableKeys({ held, orientation, onNudge, onRelease }: ResizableKeysOptions): void {
   const { holdInput } = useInputGate();
   useEffect(() => (held ? holdInput() : undefined), [held, holdInput]);
 
   const onRemote = useEffectEvent((event: HWEvent) => {
-    if (!held || isKeyUp(event)) {
+    if (!held || isRemoteKeyUp(event)) {
       return;
     }
     if (RELEASES.has(event.eventType)) {

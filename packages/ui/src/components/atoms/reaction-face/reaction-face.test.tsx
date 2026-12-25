@@ -1,17 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { onScreen } from '#ui/testing';
 import { createStyleTestHost } from '#ui/testing-style';
 import { ReactionFace } from './reaction-face.component';
 import { Every } from './reaction-face.fixtures';
 
 const { render } = createStyleTestHost();
-
-afterEach(() => {
-  cleanup();
-});
 
 describe('ReactionFace', () => {
   it('draws at the size asked, on its 128 board', () => {

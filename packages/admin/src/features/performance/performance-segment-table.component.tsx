@@ -1,3 +1,4 @@
+import { TABULAR } from '@kromatv/module-sdk';
 import type { PerfSegmentRow } from '@kromatv/client/performance';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
@@ -14,11 +15,11 @@ import {
 import {
   type PerfColumn,
   PerfEmpty,
-  PerfNumber,
   PerfTable,
 } from '#admin/features/performance/performance-table.component';
 import { PerfRow } from '#admin/features/performance/performance-list.component';
 import { PerfName } from '#admin/features/performance/performance-name.component';
+import { TextCell } from '#admin/shared/console/headed-table.component';
 
 const COLUMNS: readonly PerfColumn[] = [
   { column: 'label', labelKey: 'perf.colStatement', flex: 1, min: 260 },
@@ -38,9 +39,9 @@ function SegmentRow({ row }: Readonly<{ row: PerfSegmentRow }>) {
         <PerfName name={label} origin={row.origin ?? row.kind} flags={row.flags} />
       </Table.Cell>
       {figuresOf(row, SEGMENT_FIGURES).map(([column, value]) => (
-        <Table.Cell key={column}>
-          <PerfNumber>{value}</PerfNumber>
-        </Table.Cell>
+        <TextCell key={column} style={TABULAR} lines={1}>
+          {value}
+        </TextCell>
       ))}
     </PerfRow>
   );

@@ -1,15 +1,13 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { chromeMetrics } from '#ui/components/organisms/player/lib/metrics';
 import { controlOrder } from '#ui/components/organisms/player/lib/nav';
 import { TV_FLAGS, WEB_FLAGS } from '#ui/components/organisms/player/types';
 import { I18nProvider } from '#ui/services/i18n';
 import { contentRoot } from '#ui/testing';
 import { ControlCluster, type ControlClusterProps } from './control-cluster.component';
-
-afterEach(cleanup);
 
 const speaker = () => screen.getByLabelText('Mute').querySelector('svg')?.innerHTML;
 

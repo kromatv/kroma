@@ -1,14 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { Dialog } from '#ui/components/organisms/dialog';
 import { Drawer } from '#ui/components/organisms/drawer';
 import { KitProvider } from '#ui/configure';
 import { Portal } from './portal.component';
-
-afterEach(cleanup);
 
 const scopeOf = (node: Element | null) => node?.closest('[data-kroma-theme]') ?? null;
 

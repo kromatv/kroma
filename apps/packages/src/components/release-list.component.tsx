@@ -1,3 +1,4 @@
+import { SiteSearch } from '@kromatv/site-kit/site-search';
 import { Box, Column, Row } from '@kromatv/ui/kit/atoms/box';
 import { Divider } from '@kromatv/ui/kit/atoms/divider';
 import { Text } from '@kromatv/ui/kit/atoms/text';
@@ -5,7 +6,6 @@ import { EmptyState } from '@kromatv/ui/kit/molecules/empty-state';
 import { Pagination, paginate } from '@kromatv/ui/kit/molecules/pagination';
 import { useState } from 'react';
 import { ReleaseRow } from '#site/components/release-row.component';
-import { ReleaseSearch } from '#site/components/release-search.component';
 import { filterReleases } from '#site/lib/filter-releases';
 import type { Release } from '#site/lib/release';
 
@@ -40,7 +40,12 @@ export function ReleaseList({ releases, current = [] }: Readonly<ReleaseListProp
             </Text>
           ) : null}
         </Column>
-        <ReleaseSearch value={query} onChange={search} />
+        <SiteSearch
+          label="Search releases"
+          placeholder="Version, channel or date"
+          value={query}
+          onChange={search}
+        />
       </Row>
 
       {shown.total === 0 ? (

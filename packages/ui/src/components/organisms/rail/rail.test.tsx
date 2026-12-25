@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Chip } from '#ui/components/atoms/chip';
 import { Text } from '#ui/components/atoms/text';
 import { onScreen } from '#ui/testing';
 import { Rail } from './rail.component';
-
-afterEach(cleanup);
 
 // More children than one chunk (RAIL_CHUNK = 8).
 const CHIPS = Array.from({ length: 14 }, (_, at) => `Chip ${at + 1}`).map((label) => (
@@ -23,7 +21,7 @@ const size = (text: string) => {
 describe('<Rail> parts', () => {
   it('is a namespace of parts, not a component', () => {
     expect(typeof Rail).toBe('object');
-    expect(Object.keys(Rail).sort()).toEqual(['List', 'Root', 'Title']);
+    expect(Object.keys(Rail).sort((a, b) => a.localeCompare(b))).toEqual(['List', 'Root', 'Title']);
   });
 
   it('takes the heading wherever it was written among the tiles', () => {

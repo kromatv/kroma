@@ -1,5 +1,4 @@
 {
-  "notifications.actions": "Acciones de la notificación",
   "notifications.archive": "Archivar",
   "notifications.archiveRead": "Archivar las notificaciones leídas",
   "notifications.category.downloads": "Descargas",
@@ -44,6 +43,7 @@
   "notifications.filterUnreadCount": "No leídas ({count})",
   "notifications.groupEarlier": "Anteriores",
   "notifications.groupToday": "Hoy",
+  "notifications.groupWaiting": "Esperan tu respuesta",
   "notifications.groupYesterday": "Ayer",
   "notifications.kids.created.body": "Desde un perfil infantil se puede abrir el tuyo en la selección de perfiles. Con un PIN en tu perfil, queda cerrado para ellos.",
   "notifications.kids.created.title": "Ahora hay un perfil infantil",
@@ -96,5 +96,6 @@
   "notifications.together.invited.label": "Invitaciones para ver en grupo",
   "notifications.together.invited.title": "{name} te invita a ver en grupo",
   "notifications.unarchive": "Devolver a la bandeja de entrada",
+  "notifications.unread": "No leída",
   "notifications.viewAll": "Ver todas"
 }

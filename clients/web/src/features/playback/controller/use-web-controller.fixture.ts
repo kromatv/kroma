@@ -1,6 +1,9 @@
-import { cleanup } from '@testing-library/react';
+import { cleanup, renderHook } from '@testing-library/react';
+import { createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, type Mock, vi } from 'vitest';
 import type { MovieView } from '#web/shared/lib/connection/api';
+import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
+import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 
 interface Harness {
   pb: Record<string, unknown> | null;
@@ -103,6 +106,47 @@ export const item = {
   video: {},
   subs: [],
 } as unknown as MovieView;
+
+vi.doMock('#web/features/playback/controller/use-video-playback.hook', () => ({
+  useVideoPlayback: () => H.pb,
+}));
+vi.doMock('#web/features/playback/subtitles/use-web-subtitles.hook', () => ({
+  useWebSubtitles: () => H.subs,
+}));
+vi.doMock('#web/features/playback/stats/web-stats', () => ({
+  buildWebStats: (s: Record<string, unknown>) => {
+    H.statsInput = s;
+    return { mode: 'stub' };
+  },
+}));
+vi.doMock('@kromatv/ui', () => ({
+  useAudioFilter: (_video: unknown, _key: string, gain: number) => {
+    H.filterGain = gain;
+    return H.filter;
+  },
+  useLocale: () => 'en',
+  useT: () => (k: string) => k,
+}));
+// `refineTrackLang` stays REAL: a stubbed matcher would only assert the stub.
+vi.doMock('@kromatv/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@kromatv/core')>()),
+  audioTrackLabel: () => 'English 5.1',
+  pictureBadge: () => H.badge,
+}));
+vi.doMock('#web/shared/lib/settings/lang-pref.hook', () => ({
+  useLangPrefs: () => ({ setAudio: H.rememberAudio }),
+}));
+
+const { useWebController } =
+  await import('#web/features/playback/controller/use-web-controller.hook');
+
+export function renderController(gain?: number) {
+  const runtime = createWebTestRuntime({});
+  return renderHook(() => useWebController(item, undefined, gain), {
+    wrapper: ({ children }: { children: ReactNode }) =>
+      createElement(WebRuntimeProvider, { value: runtime }, children),
+  });
+}
 
 /** Registers the per-test reset every `useWebController` suite shares. */
 export function installHarness(): void {

@@ -19,10 +19,8 @@ const auth = vi.hoisted((): { user: null | { id: string }; ready: boolean } => (
 
 vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => auth }));
 vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
-  const runtime = createWebTestRuntime({ playback });
-  return { ...original, useWebRuntime: () => runtime };
+  const { runtimeModule } = await import('#web/shared/lib/providers/web-runtime.fixture');
+  return runtimeModule(await importOriginal(), { playback });
 });
 
 import { ReactionsProvider, useNotInterested, useReactions } from './reactions';

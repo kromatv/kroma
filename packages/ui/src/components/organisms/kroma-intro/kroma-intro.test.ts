@@ -2,6 +2,7 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pass as elapse } from '#ui/timers.fixture';
 import { EXIT_MS, HIDDEN_RECHECKS, SAFETY_MS, SAFETY_SLACK_MS } from './constants';
 import { KromaIntro, type KromaIntroProps } from './index';
 
@@ -40,12 +41,6 @@ function press(key: string) {
 function fire(target: EventTarget | undefined, type: string) {
   act(() => {
     target?.dispatchEvent(new Event(type));
-  });
-}
-
-function elapse(ms: number) {
-  act(() => {
-    vi.advanceTimersByTime(ms);
   });
 }
 

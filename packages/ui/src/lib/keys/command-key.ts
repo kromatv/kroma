@@ -1,5 +1,5 @@
-import { useEffect, useEffectEvent } from 'react';
-import { webDocument, webWindow } from '../dom/dom';
+import { webWindow } from '../dom/dom';
+import { useCapturedKeys } from './captured-keys.hook';
 
 const APPLE = /Mac|iPhone|iPad|iPod/;
 const LATIN_LETTER = /^[a-z]$/i;
@@ -42,25 +42,19 @@ function isCommandKey(press: CommandKeyPress, apple = onAppleHardware()): boolea
  * with no document.
  */
 function useCommandKey(onPress: () => void, enabled = true): void {
-  const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (!isCommandKey(event)) {
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-    if (!event.repeat) {
-      onPress();
-    }
-  });
-
-  useEffect(() => {
-    const document = webDocument();
-    if (!document || !enabled) {
-      return undefined;
-    }
-    document.addEventListener('keydown', onKey, true);
-    return () => document.removeEventListener('keydown', onKey, true);
-  }, [enabled]);
+  useCapturedKeys(
+    (event) => {
+      if (!isCommandKey(event)) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) {
+        onPress();
+      }
+    },
+    { listening: enabled },
+  );
 }
 
 export { commandKeyLabel, isCommandKey, onAppleHardware, useCommandKey };

@@ -45,7 +45,6 @@ vi.mock(
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: 'file:///docs/' }));
 vi.mock('expo-localization', () => ({ getLocales: () => [] }));
 vi.mock('expo-web-browser', () => ({ openAuthSessionAsync: vi.fn() }));
-vi.mock('expo-linear-gradient', () => ({ LinearGradient: () => null }));
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));

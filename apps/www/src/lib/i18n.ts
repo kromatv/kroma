@@ -1,11 +1,5 @@
 import { useRouterState } from '@tanstack/react-router';
-import {
-  baseLocale,
-  deLocalizeUrl,
-  getLocale,
-  locales,
-  localizeUrl,
-} from '#site/paraglide/runtime';
+import { deLocalizeUrl, getLocale, locales, localizeUrl } from '#site/paraglide/runtime';
 
 // The locale layer is Paraglide's; this module is the thin app-shaped adapter
 // over it, so nothing else in the site imports a generated path.
@@ -16,17 +10,12 @@ import {
 
 export type Lang = (typeof locales)[number];
 
-export { baseLocale as defaultLocale, getLocale, locales };
+export { baseLocale as defaultLocale } from '#site/paraglide/runtime';
+export { getLocale, locales };
 
 // Paraglide's URL helpers parse absolute URLs, so a bare path needs an origin
 // to be handed to them; it is discarded again, only the pathname is read back.
 const ORIGIN = 'https://kroma.tv';
-
-/** The locale a pathname belongs to: `/fr/blog` → `fr`, `/blog` → the base locale. */
-export function langFromPath(pathname: string): Lang {
-  const seg = pathname.split('/')[1] ?? '';
-  return (locales as readonly string[]).includes(seg) ? (seg as Lang) : baseLocale;
-}
 
 /** Strip the locale prefix to the canonical path: `/fr/blog` → `/blog`. */
 export function canonicalPath(pathname: string): string {

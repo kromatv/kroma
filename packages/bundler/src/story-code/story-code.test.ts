@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { devServer } from '../dev-server.fixture';
 import { storyCode } from './story-code';
 
 const RESOLVED = '\0virtual:kroma-story-code';
@@ -70,35 +71,21 @@ describe('storyCode', () => {
   });
 
   it('watches the story files, so editing one refreshes the index', () => {
-    const invalidated: unknown[] = [];
-    const mod = { id: RESOLVED };
-    const server = {
-      moduleGraph: {
-        getModuleById: (id: string) => (id === RESOLVED ? mod : undefined),
-        invalidateModule: (found: unknown) => invalidated.push(found),
-      },
-    };
+    const server = devServer(RESOLVED);
     const hooks = plugin(open());
     hooks.handleHotUpdate({ file: '/kit/src/badge.story.mdx', server });
     hooks.handleHotUpdate({ file: '/kit/src/badge.tsx', server });
-    expect(invalidated).toHaveLength(1);
+    expect(server.invalidated).toHaveLength(1);
   });
 
   it('watches the kit’s own stories by default, and nothing beside them', () => {
-    const invalidated: unknown[] = [];
-    const mod = { id: RESOLVED };
-    const server = {
-      moduleGraph: {
-        getModuleById: (id: string) => (id === RESOLVED ? mod : undefined),
-        invalidateModule: (found: unknown) => invalidated.push(found),
-      },
-    };
+    const server = devServer(RESOLVED);
     const at = open();
     const hooks = storyCode({ tsconfig: join(at, 'tsconfig.json'), repo: at }) as unknown as Hooks;
     hooks.handleHotUpdate({ file: '/repo/packages/ui/src/badge/badge.story.mdx', server });
     hooks.handleHotUpdate({ file: '/repo/packages/ui/src/badge/badge.tsx', server });
     hooks.handleHotUpdate({ file: '/repo/clients/web/src/badge.story.mdx', server });
-    expect(invalidated).toHaveLength(1);
+    expect(server.invalidated).toHaveLength(1);
   });
 
   it('serves nothing at all off a directory with no sources in it', async () => {

@@ -3,16 +3,10 @@ import { I18nProvider } from '@kromatv/ui';
 import { Sidebar } from '@kromatv/ui/kit';
 import { createInputTestHost, layout, measuring } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { Outlet, RouterProvider } from '@tanstack/react-router';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { memoryRouter } from '#web/shared/lib/navigation/memory-router.fixture';
 import { useMarkReleaseSeen } from '#web/features/releases/use-mark-release-seen.hook';
 import { WhatsNewLink } from './whats-new-link.component';
 
@@ -48,31 +42,19 @@ function ReadReleases() {
   useMarkReleaseSeen(data?.unseen ?? null);
   return <div>Release notes</div>;
 }
+const frame = () => (
+  <Sidebar.Root>
+    <Sidebar.Aside>
+      <WhatsNewLink />
+    </Sidebar.Aside>
+    <Outlet />
+  </Sidebar.Root>
+);
 async function show() {
-  const root = createRootRoute({
-    component: () => (
-      <Sidebar.Root>
-        <Sidebar.Aside>
-          <WhatsNewLink />
-        </Sidebar.Aside>
-        <Outlet />
-      </Sidebar.Root>
-    ),
-  });
-  const home = createRoute({
-    getParentRoute: () => root,
-    path: '/',
-    component: () => <div>Library</div>,
-  });
-  const notes = createRoute({
-    getParentRoute: () => root,
-    path: '/whats-new',
-    component: ReadReleases,
-  });
-  const router = createRouter({
-    routeTree: root.addChildren([home, notes]),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
-  });
+  const router = await memoryRouter(
+    { '/': () => <div>Library</div>, '/whats-new': ReadReleases },
+    { frame },
+  );
   inputHost.render(
     <I18nProvider locale="en">
       <QueryClientProvider client={queryClient}>

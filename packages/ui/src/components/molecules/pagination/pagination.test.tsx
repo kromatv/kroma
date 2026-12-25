@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '#ui/services/i18n';
 import { Pagination } from './pagination.component';
 import { type PageSlot, pageWindow, paginate } from './paging';
-
-afterEach(cleanup);
 
 function row(page: number, pageCount = 20, onPageChange = vi.fn()) {
   render(

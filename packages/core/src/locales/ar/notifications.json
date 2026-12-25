@@ -1,5 +1,4 @@
 {
-  "notifications.actions": "إجراءات الإشعار",
   "notifications.archive": "أرشفة",
   "notifications.archiveRead": "أرشفة الإشعارات المقروءة",
   "notifications.category.downloads": "التنزيلات",
@@ -104,5 +103,7 @@
   "notifications.together.invited.label": "دعوات المشاهدة معًا",
   "notifications.together.invited.title": "يدعوك {name} إلى المشاهدة معًا",
   "notifications.unarchive": "إعادة إلى صندوق الوارد",
-  "notifications.viewAll": "عرض الكل"
+  "notifications.viewAll": "عرض الكل",
+  "notifications.groupWaiting": "بانتظار ردّك",
+  "notifications.unread": "غير مقروء"
 }

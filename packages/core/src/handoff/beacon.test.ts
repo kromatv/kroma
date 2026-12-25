@@ -4,8 +4,7 @@
 
 import type { PairingStatus } from '@kromatv/client/accounts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type HandoffBeaconView, startHandoff } from './beacon';
-import { DEVICE, run, stubClient, tick, USER } from './beacon.fixture';
+import { DEVICE, localLink, run, stubClient, tick, USER } from './beacon.fixture';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -47,21 +46,9 @@ describe('publishing the beacon', () => {
 
 describe('publishing on this television s own link', () => {
   it('puts the beacon on the link as well as at the server', async () => {
-    const published: Array<{ name: string; txt: Record<string, string> }> = [];
-    const unpublish = vi.fn();
+    const { publish, published, unpublish } = localLink();
     const { client } = stubClient();
-    const { stop } = startHandoff({
-      client,
-      deviceId: DEVICE,
-      name: 'Apple TV',
-      platform: 'Apple TV',
-      publish: (service) => {
-        published.push(service);
-        return unpublish;
-      },
-      onBeacon: () => undefined,
-      onAuthenticated: () => undefined,
-    });
+    const { stop } = run(client, { publish });
     await tick();
 
     expect(published).toHaveLength(1);
@@ -79,23 +66,11 @@ describe('publishing on this television s own link', () => {
   });
 
   it('replaces the record when the beacon rotates, so no stale handle stays audible', async () => {
-    const published: Array<{ txt: Record<string, string> }> = [];
-    const unpublish = vi.fn();
+    const { publish, published, unpublish } = localLink();
     const { client } = stubClient({
       poll: vi.fn(async (): Promise<PairingStatus> => ({ status: 'expired' })),
     });
-    const { stop } = startHandoff({
-      client,
-      deviceId: DEVICE,
-      name: 'Apple TV',
-      platform: 'Apple TV',
-      publish: (service) => {
-        published.push(service);
-        return unpublish;
-      },
-      onBeacon: () => undefined,
-      onAuthenticated: () => undefined,
-    });
+    const { stop } = run(client, { publish });
     await tick();
     await tick(3000);
 
@@ -108,21 +83,9 @@ describe('publishing on this television s own link', () => {
     // The record is the whole point of publishing: a beacon that is announced
     // and then goes silent on the link is worse than one never published, since
     // the phone saw it once and will not see it go.
-    const published: unknown[] = [];
-    const unpublish = vi.fn();
+    const { publish, published, unpublish } = localLink();
     const { client } = stubClient();
-    const { stop } = startHandoff({
-      client,
-      deviceId: DEVICE,
-      name: 'Apple TV',
-      platform: 'Apple TV',
-      publish: (service) => {
-        published.push(service);
-        return unpublish;
-      },
-      onBeacon: () => undefined,
-      onAuthenticated: () => undefined,
-    });
+    const { stop } = run(client, { publish });
 
     await tick();
     expect(published).toHaveLength(1);
@@ -139,19 +102,12 @@ describe('publishing on this television s own link', () => {
   });
 
   it('publishes under the brand when the television has no name of its own', async () => {
-    const published: Array<{ name: string }> = [];
+    const { publish, published } = localLink();
     const { client } = stubClient();
-    const { stop } = startHandoff({
-      client,
-      deviceId: DEVICE,
+    const { stop } = run(client, {
       name: '',
       platform: '',
-      publish: (service) => {
-        published.push(service);
-        return () => undefined;
-      },
-      onBeacon: () => undefined,
-      onAuthenticated: () => undefined,
+      publish,
     });
     await tick();
     // A DNS-SD record needs an instance name, and an empty one is not a name.
@@ -164,15 +120,8 @@ describe('publishing on this television s own link', () => {
       throw new Error('no local network permission');
     });
     const { client } = stubClient();
-    const beacons: Array<HandoffBeaconView | null> = [];
-    const { stop } = startHandoff({
-      client,
-      deviceId: DEVICE,
-      name: 'Apple TV',
-      platform: 'Apple TV',
+    const { beacons, stop } = run(client, {
       publish,
-      onBeacon: (b) => beacons.push(b),
-      onAuthenticated: () => undefined,
     });
     await tick();
 
@@ -221,14 +170,7 @@ describe('a phone granting the account', () => {
     });
     const onAuthenticated = vi.fn();
 
-    const { stop } = startHandoff({
-      client,
-      deviceId: DEVICE,
-      name: 'Apple TV',
-      platform: 'Apple TV',
-      onBeacon: () => undefined,
-      onAuthenticated,
-    });
+    const { stop } = run(client, { onAuthenticated });
     await tick();
     await tick(3000);
 
@@ -271,13 +213,9 @@ describe('a name the platform only got round to later', () => {
   });
 
   it('replaces the record on the link, rather than leaving the old name audible', async () => {
-    const published: Array<{ name: string; txt: Record<string, string> }> = [];
-    const unpublish = vi.fn();
+    const { publish, published, unpublish } = localLink();
     const { client } = stubClient();
-    const { rename, stop } = run(client, (service) => {
-      published.push(service);
-      return unpublish;
-    });
+    const { rename, stop } = run(client, { publish });
     await tick();
 
     rename('Salon');

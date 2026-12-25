@@ -1,27 +1,18 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import type { ReactElement, ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 import { KitProvider } from '#ui/configure';
-import { I18nProvider } from '#ui/services/i18n';
+import { inputHost } from '#ui/input-host.fixture';
 import { onScreen } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
+import { English } from '#ui/english.fixture';
 import { Questionnaire, useQuestionnaire } from './questionnaire.component';
 import { Plan } from './questionnaire.fixtures';
 
-function English({ children }: Readonly<{ children?: ReactNode }>) {
-  return <I18nProvider locale="en">{children}</I18nProvider>;
-}
-
-const { clearPressGuard, render: renderRaw } = createInputTestHost({ wrapper: English });
+const { render: renderRaw } = inputHost({ wrapper: English });
 
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
 
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 const pick = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));

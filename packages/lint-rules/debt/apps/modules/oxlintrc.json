@@ -12,7 +12,6 @@
     {
       "files": [
         "apps/modules/src/components/module-card.component.tsx",
-        "apps/modules/src/components/module-search.component.tsx",
         "apps/modules/src/routes/index.tsx",
         "apps/modules/src/routes/module.$id.tsx"
       ],

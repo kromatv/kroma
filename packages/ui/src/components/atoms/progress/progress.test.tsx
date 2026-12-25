@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { declared } from '#ui/testing';
 import { Progress } from './progress.component';
-
-afterEach(cleanup);
 
 function bar(ui: ReactElement): HTMLElement {
   const { container } = render(ui);

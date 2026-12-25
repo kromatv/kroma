@@ -1,20 +1,15 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type FormFactor, KitProvider } from '#ui/configure';
+import { inputHost } from '#ui/input-host.fixture';
 import { I18nProvider } from '#ui/services/i18n';
-import { createInputTestHost } from '#ui/testing-input';
 import { LanguagePicker, type LanguagePickerRootProps } from './language-picker.component';
 import { DEVICE, SHORT, WORLD } from './language-picker.fixtures';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { clearPressGuard, render } = inputHost();
 
 function on(formFactor: FormFactor) {
   return function Kit({ children }: Readonly<{ children: ReactNode }>) {

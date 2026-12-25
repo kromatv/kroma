@@ -4,7 +4,7 @@ import { rankArtifacts, resolveArtifact } from '../../install/artifact';
 import { buildable, TV_NATIVE } from '../../install/build';
 import { root } from '../../shared/root';
 import { runOk } from '../../shared/run';
-import type { Television } from '../../shared/television';
+import { CHAMBRE } from '../../shared/television.fixture';
 import {
   resolveWebosArtifact,
   WEBOS_NATIVE_PACKAGE,
@@ -31,18 +31,6 @@ vi.mock('node:fs', async (original) => ({
 
 const webosOut = '/kroma/clients/webos/out';
 const NATIVE_GLOB = WEBOS_NATIVE_PACKAGE.globs[0] ?? '';
-
-const chambre: Television = {
-  host: '192.168.1.44',
-  platform: 'webos',
-  vendor: 'LG',
-  name: 'Chambre',
-  model: 'OLED55C1',
-  developerMode: 'on',
-  sideloadable: true,
-  note: '',
-  runtime: null,
-};
 
 const resolvedWith = () => vi.mocked(resolveArtifact).mock.calls[0]?.[0];
 
@@ -89,25 +77,25 @@ describe('webosSources', () => {
 
 describe('resolveWebosArtifact', () => {
   it('looks for the native .ipk by default', async () => {
-    await resolveWebosArtifact({ tv: chambre, log: () => {} });
+    await resolveWebosArtifact({ tv: CHAMBRE, log: () => {} });
 
     expect(resolvedWith()).toMatchObject({ id: 'webos', kind: WEBOS_NATIVE_PACKAGE });
   });
 
   it('looks for the web .ipk when the install asked for it', async () => {
-    await resolveWebosArtifact({ tv: chambre, options: { web: true }, log: () => {} });
+    await resolveWebosArtifact({ tv: CHAMBRE, options: { web: true }, log: () => {} });
 
     expect(resolvedWith()).toMatchObject({ id: 'webos-web', kind: WEBOS_WEB_PACKAGE });
   });
 
   it('takes the web .ipk built here when no native one is', async () => {
-    await resolveWebosArtifact({ tv: chambre, source: 'local', log: () => {} });
+    await resolveWebosArtifact({ tv: CHAMBRE, source: 'local', log: () => {} });
 
     expect(resolvedWith()).toMatchObject({ id: 'webos-web', kind: WEBOS_WEB_PACKAGE });
   });
 
   it('builds the native app with rn-tv from the TV client', async () => {
-    await resolveWebosArtifact({ tv: chambre, source: 'build', log: () => {} });
+    await resolveWebosArtifact({ tv: CHAMBRE, source: 'build', log: () => {} });
     globbed.set(NATIVE_GLOB, ['tv.kroma.app_0.1.40_arm.ipk']);
 
     const built = await resolvedWith()?.build?.(() => {});
@@ -118,7 +106,7 @@ describe('resolveWebosArtifact', () => {
   });
 
   it('fails a native build that left no .ipk behind', async () => {
-    await resolveWebosArtifact({ tv: chambre, source: 'build', log: () => {} });
+    await resolveWebosArtifact({ tv: CHAMBRE, source: 'build', log: () => {} });
 
     await expect(resolvedWith()?.build?.(() => {})).rejects.toThrow(
       'rn-tv webos package produced no .ipk',
@@ -128,7 +116,7 @@ describe('resolveWebosArtifact', () => {
   it('builds the web bundle, then packs it with the LG packager that bunx fetches', async () => {
     globbed.set('*.ipk', ['tv.kroma.webos_0.1.33_all.ipk']);
     await resolveWebosArtifact({
-      tv: chambre,
+      tv: CHAMBRE,
       source: 'build',
       options: { web: true },
       log: () => {},
@@ -152,7 +140,7 @@ describe('resolveWebosArtifact', () => {
 
   it('refuses a web packing run that left no package behind', async () => {
     await resolveWebosArtifact({
-      tv: chambre,
+      tv: CHAMBRE,
       source: 'build',
       options: { web: true },
       log: () => {},

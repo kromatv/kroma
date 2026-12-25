@@ -48,7 +48,6 @@
         "apps/www/src/components/stats/globe/globe.component.tsx",
         "apps/www/src/components/stats/globe/label-projector.component.tsx",
         "apps/www/src/components/stats/globe/labels.component.tsx",
-        "apps/www/src/components/stats/globe/pins.component.tsx",
         "apps/www/src/components/stats/globe/use-drag.hook.ts",
         "apps/www/src/components/stats/hero.component.tsx",
         "apps/www/src/components/stats/numbers.component.tsx",
@@ -62,7 +61,6 @@
         "apps/www/vite/doc-markdown.ts",
         "apps/www/vite/llms.ts",
         "apps/www/vite/og.tsx",
-        "apps/www/vite/releases.ts",
         "apps/www/worker.ts"
       ],
       "rules": {
@@ -133,8 +131,6 @@
         "apps/www/src/lib/build-select.test.ts",
         "apps/www/src/lib/docs.test.ts",
         "apps/www/src/lib/docs.ts",
-        "apps/www/src/lib/ground.test.ts",
-        "apps/www/src/lib/i18n.ts",
         "apps/www/src/lib/modules.ts",
         "apps/www/src/lib/rich.ts",
         "apps/www/src/lib/theme.ts",
@@ -174,8 +170,6 @@
         "apps/www/src/lib/build-file.ts",
         "apps/www/src/lib/build-select.test.ts",
         "apps/www/src/lib/docs.test.ts",
-        "apps/www/src/lib/ground.test.ts",
-        "apps/www/src/lib/i18n.ts",
         "apps/www/src/lib/modules.ts",
         "apps/www/src/lib/rich.ts",
         "apps/www/vite/alerts.test.ts",

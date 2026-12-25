@@ -1,7 +1,7 @@
 import { styles, Text } from '@kromatv/ui/kit';
-import { useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { type BarFade, faded } from '#mobile/lib/bar-fade';
+import { usePageWidth } from '#mobile/lib/layout';
 import { type } from '#mobile/lib/theme';
 
 const BACK_ROOM = 68;
@@ -19,7 +19,7 @@ export interface BarTitleProps {
 /** The name of a page in the bar over it. The app draws it: behind a title of
  *  its own, iOS stands a band that ends on a line. */
 export function BarTitle({ children, fade, buttons = 0 }: Readonly<BarTitleProps>) {
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
   const shown = useAnimatedStyle(() => ({ opacity: fade ? faded(fade) : 1 }));
   const room = { maxWidth: width - BACK_ROOM - END_ROOM - buttons * BUTTON_ROOM };
 

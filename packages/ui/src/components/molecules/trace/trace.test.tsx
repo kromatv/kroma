@@ -1,28 +1,16 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { inputHost } from '#ui/input-host.fixture';
 import { onScreen, wearsRing } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
 import { Trace } from './trace.component';
 
-const { clearPressGuard, render: renderRaw } = createInputTestHost();
+const { pressFree: press, render: renderRaw } = inputHost();
 
 const render = (ui: ReactElement, options?: { remote: boolean }) =>
   renderRaw(onScreen(ui, options));
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-  clearPressGuard();
-}
 
 const line = (name: string) => screen.getByRole('button', { name });
 const shown = (text: string) => screen.queryByText(text) !== null;

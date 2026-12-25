@@ -2,7 +2,8 @@ import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import type { CallMedia, FacePictureProps, PlaybackCapabilities, PlayEnv } from '@kromatv/core';
 import type { AudioFilterMode } from '@kromatv/ui';
-import { type ComponentType, createContext, type ReactNode, use } from 'react';
+import { useRequiredContext } from '@kromatv/ui/kit';
+import { type ComponentType, createContext, type ReactNode } from 'react';
 import type { EnginePref } from '#tv/shared/settings/engine-pref';
 import type { EngineListeners, Surface, TvEngine } from '#tv/shared/playback/engine';
 import type { Playback } from '#tv/features/playback/player/use-direct-playback.hook';
@@ -97,9 +98,8 @@ export function PlaybackBackendProvider({
 
 /** The backend the shell mounted the player with. */
 export function usePlaybackBackend(): PlaybackBackend {
-  const backend = use(PlaybackBackendContext);
-  if (!backend) {
-    throw new Error('usePlaybackBackend outside a PlaybackBackendProvider');
-  }
-  return backend;
+  return useRequiredContext(
+    PlaybackBackendContext,
+    'usePlaybackBackend outside a PlaybackBackendProvider',
+  );
 }

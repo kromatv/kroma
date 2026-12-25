@@ -1,17 +1,12 @@
 // @vitest-environment jsdom
 
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { press } from '#ui/input-host.fixture';
 import { onScreen, wearsRing } from '#ui/testing';
 import { SkipIntroButton } from './skip-intro-button.component';
 
 const pill = () => screen.queryByRole('button', { name: 'Skip Intro' });
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 describe('the skip-intro pill', () => {
   it('takes the remote as the intro starts, so OK skips it', () => {

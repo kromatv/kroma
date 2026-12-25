@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, act as settle } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, act as settle } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, screenText, snapshot } from '#ui/lib/inspect';
 import { onScreen } from '#ui/testing';
 import { PinField, type PinFieldProps } from './pin-field.component';
@@ -9,8 +9,6 @@ import { PinField, type PinFieldProps } from './pin-field.component';
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
 });
-
-afterEach(cleanup);
 
 const show = (props: PinFieldProps) =>
   render(onScreen(<PinField maxLength={4} physicalKeyboard {...props} />)).container;

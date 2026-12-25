@@ -207,8 +207,7 @@ function derive(base: ThemeTokens): Theme {
   });
 }
 
-/** The default theme, straight from the token modules. */
-export const KROMA: Theme = derive({
+const TOKENS = {
   colors,
   radius,
   shadow,
@@ -219,21 +218,13 @@ export const KROMA: Theme = derive({
   space,
   rhythm,
   tracking,
-});
+};
+
+/** The default theme, straight from the token modules. */
+export const KROMA: Theme = derive(TOKENS);
 
 /** KROMA on a warm paper ground. */
-export const KROMA_LIGHT: Theme = derive({
-  colors: lightColors,
-  radius,
-  shadow: lightShadow,
-  fonts,
-  typeSpec,
-  motion,
-  gutter,
-  space,
-  rhythm,
-  tracking,
-});
+export const KROMA_LIGHT: Theme = derive({ ...TOKENS, colors: lightColors, shadow: lightShadow });
 
 export function createTheme(overrides: ThemeOverrides, base: Theme = KROMA): Theme {
   const groups: Record<string, unknown> = {};

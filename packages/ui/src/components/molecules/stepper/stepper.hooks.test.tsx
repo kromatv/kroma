@@ -1,22 +1,14 @@
 // @vitest-environment jsdom
 
-import {
-  cleanup,
-  fireEvent,
-  renderHook,
-  render as renderRaw,
-  screen,
-} from '@testing-library/react';
+import { fireEvent, renderHook, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { Text } from '#ui/components/atoms/text';
 import { onScreen } from '#ui/testing';
 import { Stepper, useStepper, useStepperItem } from './stepper.component';
 
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
-
-afterEach(cleanup);
 
 function Flow({ children }: Readonly<{ children?: ReactNode }>) {
   return (

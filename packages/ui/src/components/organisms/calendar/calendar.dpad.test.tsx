@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { press } from '#ui/input-host.fixture';
 import { onScreen, wearsRing } from '#ui/testing';
 import { Calendar } from './calendar.component';
 
@@ -11,15 +12,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date(2026, 5, 15, 12));
 });
 
-afterEach(cleanup);
-
 const onTv = (ui: ReactElement) => render(onScreen(ui, { remote: true }));
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 function ringed(): string[] {
   return [...document.querySelectorAll<HTMLElement>('[aria-label]')]
