@@ -1,0 +1,89 @@
+//! What the files a playlist names are answered with. Most are not what ffmpeg
+//! wrote under that name, but some of it, or several of them in one.
+
+use super::covered::Answer;
+use super::listing::{Detail, listed, listed_after};
+use super::naming::{INIT, content_type, is_safe_name, seg_span};
+use super::part::Part;
+use super::prelude::{piece_of, rest_named};
+use super::session::{Session, Sessions};
+
+impl Sessions {
+    /// A finished playlist gains `#EXT-X-ENDLIST` so it becomes seekable VOD; a
+    /// not-yet-produced segment is polled for until ffmpeg flushes it.
+    pub async fn file(&self, key: &str, name: &str) -> Option<(Vec<u8>, &'static str)> {
+        if !is_safe_name(name) {
+            return None;
+        }
+        let (session, answer) = self.serving_session(key).await?;
+        session.touch().await;
+        let bytes = session.bytes_of(name, answer.as_ref()).await?;
+        Some((bytes, content_type(name)))
+    }
+}
+
+impl Session {
+    pub(super) async fn bytes_of(&self, name: &str, answer: Option<&Answer>) -> Option<Vec<u8>> {
+        if name == INIT {
+            return self.init().await;
+        }
+        match piece_of(name) {
+            Some(idx) => self.prelude.as_ref()?.piece(idx).await,
+            None => self.cut(name, answer).await,
+        }
+    }
+
+    async fn cut(&self, name: &str, answer: Option<&Answer>) -> Option<Vec<u8>> {
+        let rest = rest_named(name);
+        let Some(part) = rest.or_else(|| Part::of_name(name)) else {
+            return self.whole(name, answer).await;
+        };
+        let mut segment = self.joined(part.segment..=part.segment, answer).await?;
+        if rest.is_some() {
+            segment = self.prelude.as_ref()?.rest_of(segment).await;
+        }
+        Some(part.out_of(&segment))
+    }
+
+    async fn whole(&self, name: &str, answer: Option<&Answer>) -> Option<Vec<u8>> {
+        if let Some(span) = seg_span(name) {
+            return self.joined(span, answer).await;
+        }
+        let bytes = self.produced(name, None).await?;
+        if !name.ends_with(".m3u8") {
+            return Some(bytes);
+        }
+        let written = String::from_utf8_lossy(&bytes).into_owned();
+        Some(self.listing(written, Detail::Pieces).await.into_bytes())
+    }
+
+    async fn init(&self) -> Option<Vec<u8>> {
+        if let Some(prelude) = self.prelude().await {
+            return prelude.init().await;
+        }
+        let init = self.produced(INIT, None).await?;
+        Some(self.carried.served(init, None, None).await)
+    }
+
+    /// `written` as a player of this session is told of it.
+    pub(super) async fn listing(&self, written: String, detail: Detail) -> String {
+        let written = self.closed(written).await;
+        let prelude = match detail.is_in_parts() {
+            true => self.prelude().await,
+            false => None,
+        };
+        match prelude {
+            Some(prelude) => listed_after(prelude.playlist(), &written),
+            None => listed(&written, detail),
+        }
+    }
+
+    // A finished remux writes no `#EXT-X-ENDLIST` of its own under an EVENT
+    // playlist, and without one the playlist is never seekable VOD to a player.
+    pub(super) async fn closed(&self, mut written: String) -> String {
+        if self.finished().await {
+            written.push_str("#EXT-X-ENDLIST\n");
+        }
+        written
+    }
+}

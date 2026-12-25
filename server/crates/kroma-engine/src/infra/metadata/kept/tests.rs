@@ -92,15 +92,11 @@ async fn a_lookup_carries_its_query_and_its_token() {
 
 #[tokio::test]
 async fn a_host_that_is_not_there_is_an_error_without_its_query() {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let url = format!("http://{}/3/movie/603", listener.local_addr().unwrap());
-    drop(listener);
-
-    let failed = tokio::task::spawn_blocking(move || {
+    let failed = tokio::task::spawn_blocking(|| {
         let query = [("api_key", "secret".to_string())];
         let ask = Ask {
             purpose: "metadata",
-            url: &url,
+            url: "http://127.0.0.1:1/3/movie/603",
             headers: &[],
             query: &query,
             max_time_secs: 5,

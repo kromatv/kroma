@@ -1,6 +1,6 @@
 use crate::model::User;
 
-use super::{Filed, Granted, Grants};
+use super::{Filed, Filing, Granted, Grants};
 
 pub(super) fn user() -> User {
     crate::test_support::test_user("u1", vec![])
@@ -15,7 +15,7 @@ pub(super) fn granted() -> Granted {
 }
 
 pub(super) fn grants() -> Grants<&'static str> {
-    Grants::new(300, 4)
+    Grants::new(300, 4, 4)
 }
 
 pub(super) fn seq_mint() -> impl FnMut() -> String {
@@ -26,23 +26,34 @@ pub(super) fn seq_mint() -> impl FnMut() -> String {
     }
 }
 
-pub(super) fn file(
-    g: &Grants<&'static str>,
-    meta: &'static str,
+impl Filing for &'static str {
+    type Scope = &'static str;
+
+    fn scope(&self) -> &'static str {
+        self
+    }
+}
+
+pub(super) fn file<M: Filing>(
+    g: &Grants<M>,
+    meta: M,
     mint: impl FnMut() -> String,
 ) -> (String, String) {
-    let Filed { handle, secret } = g.insert(meta, mint).expect("room in the store");
+    let Filed { handle, secret } = g.insert(meta, mint).filed.expect("room in the store");
     (handle, secret)
 }
 
+/// A device in a scope of its own naming: `(scope, device)`.
 pub(super) type Scoped = (&'static str, &'static str);
 
-pub(super) fn scope(meta: &Scoped) -> &'static str {
-    meta.0
-}
+impl Filing for Scoped {
+    type Scope = &'static str;
 
-pub(super) fn place(g: &Grants<Scoped>, meta: Scoped, mint: impl FnMut() -> String) -> Filed {
-    g.replace_scoped(|_| false, scope, 8, meta, mint)
-        .filed
-        .expect("room in the store")
+    fn scope(&self) -> &'static str {
+        self.0
+    }
+
+    fn replaces(&self, held: &Self) -> bool {
+        self == held
+    }
 }

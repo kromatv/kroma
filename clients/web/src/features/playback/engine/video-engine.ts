@@ -64,6 +64,8 @@ export interface VideoPlayback {
   pause: () => void;
   skip: (delta: number) => void;
   seekTo: (absSec: number) => SeekRoute;
+  /** Hears where on the seek bar the viewer points, before any jump there. */
+  aimAt: (absSec: number | null) => void;
   getPosition: () => number;
   setVol: (val: number) => void;
   toggleMute: () => void;

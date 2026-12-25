@@ -56,6 +56,7 @@ jobs:
             -cJf out/kroma-relay-linux-x86_64.tar.xz -C out kroma-relay
 
       - name: Install it here, three times
+        id: install
         run: |
           set -euo pipefail
           printf '%s\n' KROMA_RELAY_NAME=test KROMA_RELAY_ZONE=example.net \
@@ -76,6 +77,10 @@ jobs:
           sudo installed/kroma-relay/install.sh
           systemctl is-active kroma-relay@blue
           [ "$(ss -tlni 'sport = :443' | grep -c kroma_far)" = 0 ]
+
+      - name: What the relays wrote, when one did not start
+        if: failure() && steps.install.outcome == 'failure'
+        run: sudo journalctl --no-pager --output=short-precise --unit='kroma-relay*'
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

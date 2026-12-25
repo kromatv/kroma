@@ -5,6 +5,8 @@ import { DownloadedSub } from '@kromatv/client/subtitles';
 import { fakeClient } from '@kromatv/client/test';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { markOf } from '#mobile/lib/chosen-tracks';
+import { deferred } from '#mobile/lib/deferred.fixture';
 import type { DownloadEntry } from '#mobile/lib/downloads';
 
 const vtt = 'WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nHello\n';
@@ -46,6 +48,8 @@ const item = {
     { language: 'fr', codec: 'subrip' },
   ],
 } as MediaItem;
+
+const placed = (track: MediaItem['subtitles'][number], index: number) => ({ ...track, index });
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -108,6 +112,43 @@ describe('subtitle selection on mobile', () => {
     expect(result.current.tracks[1].title).toBe('SDH');
     expect(fetch).not.toHaveBeenCalled();
     expect(local.readAsStringAsync).toHaveBeenCalledWith('file:///full.vtt');
+  });
+
+  it('opens on the track picked before, over the language of the account', async () => {
+    const chosen = markOf(item, item.subtitles.map(placed), 1);
+
+    const { result } = renderHook(() =>
+      useSubtitles({ client, item, chosen, preferredLanguage: 'fr' }),
+    );
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.active).toBe(1);
+  });
+
+  it('waits for the generated track picked before', async () => {
+    const listed = deferred<DownloadedSub[]>();
+    const chosen = markOf(item, [{ index: 1000, language: 'en', generated: true }], 1000);
+    const late = listing(() => listed.promise);
+    const { result } = renderHook(() =>
+      useSubtitles({ client: late, item, chosen, preferredLanguage: 'fr' }),
+    );
+    const meanwhile = result.current.active;
+
+    listed.resolve([generated]);
+
+    await waitFor(() => expect(result.current.active).toBe(1000));
+    expect(meanwhile).toBeNull();
+  });
+
+  it('opens on the language of the account when the generated ones cannot be listed', async () => {
+    const chosen = markOf(item, [{ index: 1000, language: 'en', generated: true }], 1000);
+    const unlisted = listing(() => Promise.reject(new Error('offline')));
+
+    const { result } = renderHook(() =>
+      useSubtitles({ client: unlisted, item, chosen, preferredLanguage: 'fr' }),
+    );
+
+    await waitFor(() => expect(result.current.active).toBe(2));
   });
 
   it('offers the generated tracks once the server lists them', async () => {

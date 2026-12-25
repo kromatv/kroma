@@ -11,6 +11,7 @@ import {
 import { seekBarPaint } from '#ui/components/organisms/player/lib/style';
 import type { Chapter } from '#ui/components/organisms/player/types';
 import { sharedStyle, style, styles, themed, useStyleScope } from '#ui/core';
+import { GESTURE_SURFACE } from '#ui/lib/pointer/gesture-surface';
 import { SeekSegment } from './seek-segment.component';
 
 const TRACK_HEIGHT = 6;
@@ -50,7 +51,7 @@ export function SeekTrack(props: Readonly<SeekTrackProps>) {
   const px = scaler(scale);
   const thickness = sharedStyle(`seek:track:${scale}`, { height: px(TRACK_HEIGHT) }, scope);
   return (
-    <View {...props.handlers} style={s.hit}>
+    <View {...props.handlers} {...GESTURE_SURFACE} style={s.hit}>
       <View ref={ref} onLayout={onLayout} style={[s.track, thickness, s.inert]}>
         {segs.map((seg, at) => (
           <SeekSegment

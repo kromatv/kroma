@@ -133,13 +133,12 @@ impl Policy for ModulePolicy {
                 host: flow.host,
                 port: flow.port,
                 route,
-                status: None,
                 bytes_in: flow.bytes_down,
                 bytes_out: flow.bytes_up,
                 duration_ms: u64::try_from(flow.duration.as_millis()).unwrap_or(u64::MAX),
                 error: flow.error,
                 rule: flow.rule,
-                carried: false,
+                ..NetworkFlow::default()
             }],
         );
     }

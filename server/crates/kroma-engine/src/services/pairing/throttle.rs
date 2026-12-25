@@ -13,6 +13,7 @@ use kroma_primitives::now_secs;
 // without bound.
 const MAX_KEYS: usize = 10_000;
 
+#[derive(Clone, Copy)]
 struct Window {
     started_at: i64,
     hits: u32,
@@ -42,25 +43,36 @@ impl Throttle {
         let mut windows = self.windows.lock().unwrap();
         let now = now_secs();
         self.prune(&mut windows, now);
-        let window = windows.entry(key.to_string()).or_insert(Window {
+        let fresh = Window {
             started_at: now,
             hits: 0,
-        });
-        if now - window.started_at >= self.window_secs {
-            *window = Window {
-                started_at: now,
-                hits: 0,
-            };
+        };
+        let window = windows.entry(key.to_string()).or_insert(fresh);
+        if !self.open(window, now) {
+            *window = fresh;
         }
         window.hits += 1;
         window.hits <= self.limit
+    }
+
+    /// Whether `key` has no attempt left in its window. Counts nothing, for a
+    /// caller that only counts the attempts that went wrong.
+    pub fn spent(&self, key: &str) -> bool {
+        let windows = self.windows.lock().unwrap();
+        windows
+            .get(key)
+            .is_some_and(|window| self.open(window, now_secs()) && window.hits >= self.limit)
+    }
+
+    fn open(&self, window: &Window, now: i64) -> bool {
+        now - window.started_at < self.window_secs
     }
 
     fn prune(&self, windows: &mut HashMap<String, Window>, now: i64) {
         if windows.len() < MAX_KEYS {
             return;
         }
-        windows.retain(|_, w| now - w.started_at < self.window_secs);
+        windows.retain(|_, w| self.open(w, now));
         // Every window still open: a flood of distinct addresses buys itself one
         // fresh window rather than an unbounded map, or a lockout of whoever it
         // would otherwise have crowded out of it.
@@ -104,6 +116,20 @@ mod tests {
 
         throttle.age(60);
         assert!(throttle.admit(CALLER));
+    }
+
+    #[test]
+    fn a_caller_reads_as_spent_once_its_last_attempt_is_counted() {
+        let throttle = Throttle::new(2, 60);
+        assert!(!throttle.spent(CALLER));
+
+        throttle.admit(CALLER);
+        assert!(!throttle.spent(CALLER));
+        throttle.admit(CALLER);
+        assert!(throttle.spent(CALLER));
+
+        throttle.age(60);
+        assert!(!throttle.spent(CALLER));
     }
 
     #[test]

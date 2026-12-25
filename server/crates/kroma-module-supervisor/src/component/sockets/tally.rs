@@ -2,12 +2,13 @@ use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
-use kroma_module_host::{NetworkFlow, NetworkRoute};
+use kroma_module_host::NetworkFlow;
 use kroma_wasm_host::SocketUse;
 
 const FILED_EVERY: Duration = Duration::from_secs(10);
 const PEERS_TALLIED: usize = 512;
 
+#[derive(Default)]
 struct Tally {
     purpose: String,
     host: String,
@@ -23,14 +24,9 @@ impl Tally {
             method: "UDP".to_string(),
             host: self.host.clone(),
             port: peer.port(),
-            route: NetworkRoute::Direct,
-            status: None,
             bytes_in: self.inbound,
             bytes_out: self.out,
-            duration_ms: 0,
-            error: None,
-            rule: None,
-            carried: false,
+            ..NetworkFlow::default()
         };
         (self.out, self.inbound, self.filed) = (0, 0, Some(Instant::now()));
         flow
@@ -63,9 +59,7 @@ impl Tallies {
         let tally = self.peers.entry(carried.peer).or_insert_with(|| Tally {
             purpose: carried.purpose.to_string(),
             host: carried.host.to_string(),
-            out: 0,
-            inbound: 0,
-            filed: None,
+            ..Tally::default()
         });
         match carried.using {
             SocketUse::Receive => tally.inbound += carried.bytes,

@@ -55,3 +55,32 @@ pub(super) fn drained(streams: &[&Captured]) {
         std::thread::sleep(DRAIN_STEP);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::io::Write;
+
+    use super::*;
+
+    fn waited(streams: &[&Captured]) -> Duration {
+        let asked = Instant::now();
+        drained(streams);
+        asked.elapsed()
+    }
+
+    #[test]
+    fn the_wait_ends_with_the_last_pipe_and_never_lasts_past_its_grace() {
+        let (closing, mut last_words) = std::io::pipe().unwrap();
+        let (held_open, _held_by_a_child) = std::io::pipe().unwrap();
+        let (closed, open) = (capture(closing), capture(held_open));
+        last_words.write_all(b"done").unwrap();
+        drop(last_words);
+
+        let ended = waited(&[&closed]);
+        let given_up = waited(&[&closed, &open]);
+
+        assert!(ended < DRAIN_GRACE, "{ended:?}");
+        assert_eq!(closed.take(16), b"done");
+        assert!(given_up >= DRAIN_GRACE, "{given_up:?}");
+    }
+}

@@ -67,6 +67,17 @@ describe('a drag along the seek bar', () => {
     expect(screen.queryByText('0:25')).toBeNull();
   });
 
+  it('leaves the film playing when it was only a click', () => {
+    const { surface, hand, props } = laidOut();
+
+    hand.press(250);
+    hand.lift(250);
+    fireEvent.click(surface);
+
+    expect(props.onScrubCommit).toHaveBeenCalledTimes(1);
+    expect(props.onActivate).not.toHaveBeenCalled();
+  });
+
   it('stops at either end of the film', () => {
     const { hand, props } = laidOut();
     hand.press(500);
@@ -150,6 +161,16 @@ describe('a cursor over the seek bar', () => {
     fireEvent.pointerLeave(surface);
 
     expect(screen.queryByText('The heist')).toBeNull();
+  });
+
+  it('tells where it points, and that it left', () => {
+    const onAim = vi.fn();
+    const { surface } = laidOut({ onAim });
+
+    fireEvent.pointerMove(surface, { clientX: 800 });
+    fireEvent.pointerLeave(surface);
+
+    expect(onAim.mock.calls).toEqual([[80], [null]]);
   });
 
   it('leaves the preview to the finger during a drag', () => {

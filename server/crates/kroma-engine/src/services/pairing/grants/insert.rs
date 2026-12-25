@@ -1,132 +1,86 @@
 use std::collections::HashMap;
-use std::hash::Hash;
 
 use kroma_primitives::now_secs;
 
 use crate::services::auth::random_token;
 
-use super::{tick, Entry, Filed, Grants, Orphaned, ScopedInsert};
+use super::{tick, Entry, Filed, Filing, Grants, Inserted};
 
 #[cfg(test)]
 mod tests;
 
-impl<M> Grants<M> {
-    /// File `meta` under the first free handle `mint` produces, or None when the
-    /// store is full.
+impl<M: Filing> Grants<M> {
+    /// File `meta` in its own scope under the first free handle `mint` produces,
+    /// replacing whatever the same caller filed before, under ONE lock:
+    /// forgetting, counting and inserting in three calls is a race where a
+    /// device re-announcing frees its slot and loses it to whoever asked in
+    /// between.
     ///
-    /// Full REFUSES rather than evicting. Eviction is what an unauthenticated
-    /// endpoint must not do: whoever calls most often would otherwise decide
-    /// whose pairing survives, and a few requests a second would keep every
-    /// honest device out of every list. A caller that must not be refused files
-    /// through [`Self::replace_scoped`], which takes room from whichever scope
-    /// holds the most rather than from whoever happens to be oldest.
-    #[cfg(test)]
-    pub fn insert(&self, meta: M, mut mint: impl FnMut() -> String) -> Option<Filed> {
-        let mut map = self.map.lock().unwrap();
-        self.reap(&mut map);
-        if map.len() >= self.capacity {
-            return None;
-        }
-        Some(Self::file(&mut map, meta, &mut mint))
-    }
-
-    /// File `meta` in its own scope, replacing whatever the same caller filed
-    /// before, under ONE lock: forgetting, counting and inserting in three calls
-    /// is a race where a device re-announcing frees its slot and loses it to
-    /// whoever asked in between.
-    ///
-    /// A scope already holding `scope_limit` is refused, because those slots
-    /// belong to the devices that took them. A full STORE is not: it takes the
+    /// A scope already holding its share is refused, because those slots belong
+    /// to the devices that took them. A full STORE is not: it takes the
     /// least-recently-seen entry of whichever OTHER scope holds the most, so a
     /// flood spread across many scopes is displaced by the callers it was
     /// crowding out and no scope can cost another one its place. Only a store
     /// holding nothing outside the caller's own scope refuses.
-    pub fn replace_scoped<K: Eq + Hash>(
-        &self,
-        mine: impl Fn(&M) -> bool,
-        scope_of: impl Fn(&M) -> K,
-        scope_limit: usize,
-        meta: M,
-        mut mint: impl FnMut() -> String,
-    ) -> ScopedInsert {
+    pub fn insert(&self, meta: M, mint: impl FnMut() -> String) -> Inserted {
         let mut map = self.map.lock().unwrap();
         self.reap(&mut map);
-
-        let previous: Vec<String> = map
-            .iter()
-            .filter(|(_, e)| mine(&e.meta))
-            .map(|(h, _)| h.clone())
+        let orphans = map
+            .extract_if(|_, held| meta.replaces(&held.meta))
+            .filter_map(|(_, replaced)| replaced.orphaned())
             .collect();
-        let orphans: Vec<Orphaned> = previous
-            .into_iter()
-            .filter_map(|handle| map.remove(&handle))
-            .filter_map(Entry::orphaned)
-            .collect();
-
-        let scope = scope_of(&meta);
-        if map.values().filter(|e| scope_of(&e.meta) == scope).count() >= scope_limit {
-            return ScopedInsert {
-                filed: None,
-                orphans,
-            };
-        }
-        if map.len() >= self.capacity {
-            let Some(handle) = crowded_out(&map, &scope_of, &scope) else {
-                return ScopedInsert {
-                    filed: None,
-                    orphans,
-                };
-            };
-            self.abandon(map.remove(&handle));
-        }
-        ScopedInsert {
-            filed: Some(Self::file(&mut map, meta, &mut mint)),
-            orphans,
-        }
+        let filed = self
+            .makes_room(&mut map, &meta.scope())
+            .then(|| file(&mut map, meta, mint));
+        Inserted { filed, orphans }
     }
 
-    fn file(
-        map: &mut HashMap<String, Entry<M>>,
-        meta: M,
-        mint: &mut impl FnMut() -> String,
-    ) -> Filed {
-        let handle = loop {
-            let candidate = mint();
-            if !map.contains_key(&candidate) {
-                break candidate;
-            }
-        };
-        let secret = random_token();
-        map.insert(
-            handle.clone(),
-            Entry {
-                secret: secret.clone(),
-                fresh_at: now_secs(),
-                seen: tick(),
-                meta,
-                granted: None,
-            },
-        );
-        Filed { handle, secret }
+    fn makes_room(&self, map: &mut HashMap<String, Entry<M>>, scope: &M::Scope) -> bool {
+        let held = map.values().filter(|e| e.meta.scope() == *scope).count();
+        if held >= self.per_scope {
+            return false;
+        }
+        if map.len() < self.capacity {
+            return true;
+        }
+        let evicted = crowded_out(map, scope).and_then(|handle| map.remove(&handle));
+        evicted.map(|entry| self.abandon(entry)).is_some()
     }
+}
+
+fn file<M>(
+    map: &mut HashMap<String, Entry<M>>,
+    meta: M,
+    mut mint: impl FnMut() -> String,
+) -> Filed {
+    let mut handle = mint();
+    while map.contains_key(&handle) {
+        handle = mint();
+    }
+    let secret = random_token();
+    let entry = Entry {
+        secret: secret.clone(),
+        fresh_at: now_secs(),
+        seen: tick(),
+        meta,
+        granted: None,
+    };
+    map.insert(handle.clone(), entry);
+    Filed { handle, secret }
 }
 
 // The entry seen longest ago, of the biggest scope that is not `spared`: a flood only crowds
 // itself out.
-fn crowded_out<M, K: Eq + Hash>(
-    map: &HashMap<String, Entry<M>>,
-    scope_of: &impl Fn(&M) -> K,
-    spared: &K,
-) -> Option<String> {
-    let mut share: HashMap<K, usize> = HashMap::new();
+fn crowded_out<M: Filing>(map: &HashMap<String, Entry<M>>, spared: &M::Scope) -> Option<String> {
+    let mut share: HashMap<M::Scope, usize> = HashMap::new();
     for entry in map.values() {
-        *share.entry(scope_of(&entry.meta)).or_default() += 1;
+        *share.entry(entry.meta.scope()).or_default() += 1;
     }
     map.iter()
-        .filter(|(_, e)| scope_of(&e.meta) != *spared)
+        .filter(|(_, e)| e.meta.scope() != *spared)
         .max_by_key(|(_, e)| {
             (
-                share.get(&scope_of(&e.meta)).copied().unwrap_or_default(),
+                share.get(&e.meta.scope()).copied().unwrap_or_default(),
                 std::cmp::Reverse(e.seen),
             )
         })

@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use kroma_module_host::testing::StubHost;
-use kroma_module_supervisor::{Accept, Source, Supervisor, SupervisorConfig, INSTALLED_DIR};
+use kroma_module_supervisor::{Source, Supervisor, SupervisorConfig, INSTALLED_DIR};
 
 const ID: &str = "tv.example.native";
 const REFUSAL: &str =
@@ -62,15 +62,7 @@ fn bundle(files: &[(&str, &[u8])]) -> Vec<u8> {
 }
 
 fn uploaded() -> Source<'static> {
-    Source {
-        kind: "upload",
-        url: None,
-        official: false,
-        registry: None,
-        signer: None,
-        accept: Accept::Anything,
-        dev: false,
-    }
+    Source::by_hand(None)
 }
 
 #[test]

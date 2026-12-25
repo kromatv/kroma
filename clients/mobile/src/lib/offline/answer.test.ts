@@ -5,7 +5,14 @@ const ONLINE = { reachable: true };
 const OFFLINE = { reachable: false };
 
 function lookup(over: Partial<Lookup> = {}): Lookup {
-  return { data: undefined, isError: false, fetchStatus: 'fetching', refetch: vi.fn(), ...over };
+  return {
+    data: undefined,
+    isError: false,
+    error: null,
+    fetchStatus: 'fetching',
+    refetch: vi.fn(),
+    ...over,
+  };
 }
 
 describe('what a screen missing an answer shows', () => {
@@ -25,6 +32,14 @@ describe('what a screen missing an answer shows', () => {
 
   it('says nothing was kept, not that the server failed, once the server is out of reach', () => {
     expect(noAnswerOf([lookup({ isError: true, fetchStatus: 'idle' })], OFFLINE)).toBe('unkept');
+  });
+
+  it('says nothing was kept at once when a missing read got no answer at all', () => {
+    const error = new TypeError('Network request failed');
+
+    expect(noAnswerOf([lookup({ isError: true, error, fetchStatus: 'idle' })], ONLINE)).toBe(
+      'unkept',
+    );
   });
 
   it('pays no attention to a read that has its answer', () => {

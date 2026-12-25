@@ -125,25 +125,12 @@ pub(super) fn operation(automatic: bool) -> Operation {
 }
 
 pub(super) fn someone_watches(state: &SharedState) {
-    state.playback.upsert(
-        crate::services::playback::Ping {
-            session_id: "watching".into(),
-            item_id: "movie".into(),
-            position_ms: 0,
-            duration_ms: None,
-            state: "playing".into(),
-            mode: "direct".into(),
-            player: "web".into(),
-            device: "browser".into(),
-            audio: None,
-            subtitle: None,
-        },
-        None,
-        "viewer".into(),
-        "127.0.0.1".into(),
-        "LAN".into(),
-        None,
-    );
+    let beat = crate::services::playback::Ping {
+        session_id: "watching".into(),
+        state: "playing".into(),
+        ..Default::default()
+    };
+    state.playback.upsert(beat, Default::default(), None);
 }
 
 pub(super) fn unpacked(state: &SharedState) {

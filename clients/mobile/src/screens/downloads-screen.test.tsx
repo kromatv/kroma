@@ -1,4 +1,5 @@
 import { MediaItem, type ProgressEntry } from '@kromatv/client/media';
+import { onlineManager } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode, Ref } from 'react';
 import { Alert } from 'react-native';
@@ -104,6 +105,7 @@ const kept = (item: MediaItem, over: Partial<DownloadEntry> = {}): DownloadEntry
 });
 
 beforeEach(() => {
+  onlineManager.setOnline(true);
   resetSignedInPhone();
   holdAlerts();
   Object.assign(held.downloads, {
@@ -303,6 +305,16 @@ describe('the storage of the phone under its downloads', () => {
 
     expect((await screen.findByText(/storageOther/)).textContent).toContain('28.0 GB');
     expect(screen.queryByText(/^KROMA/)).toBeNull();
+  });
+
+  it('shares the disk out with no network too', async () => {
+    held.downloads.queuedItems = [HEAT];
+    Object.assign(held.disk, { free: 100 * GB, total: 128 * GB });
+    onlineManager.setOnline(false);
+
+    openScreen(<Downloads />);
+
+    expect((await screen.findByText(/storageFree/)).textContent).toContain('100 GB');
   });
 
   it('says nothing on a phone that will not tell the size of its disk', async () => {

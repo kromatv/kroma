@@ -15,7 +15,8 @@ use crate::services::home_rows::{Catalogs, HomeRows, POINT};
 use crate::services::reco::Viewer;
 use crate::services::reco::genre::COMEDY;
 use crate::state::SharedState;
-use crate::test_support::{self, now_secs};
+use crate::test_support;
+use kroma_primitives::now_secs;
 
 const PICKS: &str = "tv.x.picks";
 const TONIGHT: &str = "module:tv.x.picks:tonight";

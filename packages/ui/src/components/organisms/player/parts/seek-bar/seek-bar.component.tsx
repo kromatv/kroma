@@ -26,6 +26,8 @@ export interface SeekBarProps {
   labels?: 'above' | 'none';
   onScrub: (sec: number) => void;
   onScrubCommit: () => void;
+  /** Where a cursor over the bar points, `null` once it leaves. */
+  onAim?: (sec: number | null) => void;
   /** OK on the focused bar. */
   onActivate: () => void;
   /** Left or Right on the focused bar: a step back or forward through the film. */

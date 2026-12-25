@@ -13,10 +13,13 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useT } from '#mobile/lib/i18n';
 import { goBack } from '#mobile/lib/nav';
+import { isUnreachable } from '#mobile/lib/offline/reach';
 import { useClient } from '#mobile/lib/session';
 import { trailerListQuery, trailerRoute } from '#mobile/lib/trailer';
+import { OfflineScreen } from '#mobile/player/offline-screen.component';
 import { PlayerStatusScreen } from '#mobile/player/player-status-screen.component';
 import { TrailerPlayer } from '#mobile/player/trailer-player.component';
+import { useUnreachableBeforeStart } from '#mobile/player/unreachable-before-start.hook';
 
 export default function TrailerRoute() {
   const route =
@@ -61,6 +64,7 @@ function TrailerScreen({
   useKeepAwake();
 
   const list = useQuery(trailerListQuery(client, kind, tmdbId));
+  const unreachable = useUnreachableBeforeStart({ item: list, progress: list });
   const trailer = playableTrailer(list.data);
   const missing = list.isSuccess && !trailer;
   useEffect(() => {
@@ -71,6 +75,16 @@ function TrailerScreen({
 
   if (!focused) {
     return null;
+  }
+
+  if (unreachable || isUnreachable(list.error)) {
+    return (
+      <OfflineScreen
+        message={t('offline.noticeHint')}
+        onBack={() => goBack(router)}
+        onRetry={() => void list.refetch()}
+      />
+    );
   }
 
   if (list.isError) {

@@ -180,34 +180,6 @@ fn past_eight_refused_ports_an_address_is_refused_without_asking_again() {
     assert_eq!(rules.asked.load(Ordering::SeqCst), 8);
 }
 
-impl ModuleSockets {
-    fn for_tests(rules: Arc<Answering>) -> Self {
-        Self {
-            module: "tv.example.discovery".to_string(),
-            rules,
-            journal: Arc::new(Journal::default()),
-            ruled: Mutex::default(),
-            tallies: Mutex::default(),
-        }
-    }
-
-    fn rulings_kept(&self) -> usize {
-        self.ruled.lock().unwrap().kept()
-    }
-}
-
-#[test]
-fn the_rulings_kept_never_pass_512() {
-    let sockets = ModuleSockets::for_tests(answering(allowed()));
-
-    for n in 0..600u32 {
-        let address = SocketAddr::from((std::net::Ipv4Addr::from(0x0a00_0000 + n), 7359));
-        sockets.allows(&call(&Asked { address, ..at(SocketUse::Send, "1.1.1.1:1") }));
-    }
-
-    assert!(sockets.rulings_kept() <= 512, "{}", sockets.rulings_kept());
-}
-
 #[test]
 fn a_refused_datagram_is_filed_with_the_rule_that_refused_it() {
     let journal = Arc::new(Journal::default());
@@ -307,8 +279,16 @@ fn an_allowed_connection_is_filed_when_it_is_ruled() {
     });
 
     assert!(allowed);
-    let flows = journal.flows();
-    assert_eq!((flows[0].method.as_str(), flows[0].route), ("TCP", NetworkRoute::Direct));
+    assert_eq!(
+        journal.flows(),
+        [NetworkFlow {
+            purpose: "discovery".to_string(),
+            method: "TCP".to_string(),
+            host: "1.1.1.1".to_string(),
+            port: 443,
+            ..NetworkFlow::default()
+        }]
+    );
 }
 
 #[test]
@@ -329,12 +309,15 @@ fn past_512_peers_what_was_counted_is_filed_and_counting_starts_over() {
     let journal = Arc::new(Journal::default());
     let grant = granted(answering(allowed()), journal.clone());
 
-    for n in 0..600u32 {
+    let carry = |n: u32| {
         let address = SocketAddr::from((std::net::Ipv4Addr::from(0x0a00_0000 + n), 7359));
         let peer = Asked { address, ..at(SocketUse::Send, "1.1.1.1:1") };
-        ask(&grant, &peer);
         grant.rules.carried(&call(&peer), 10);
-    }
+    };
+    (0..512).for_each(&carry);
+    carry(0);
+    let while_known = journal.flows().len();
+    carry(512);
 
-    assert_eq!(journal.flows().len(), 600);
+    assert_eq!((while_known, journal.flows().len()), (512, 514));
 }

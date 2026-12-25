@@ -4,7 +4,6 @@
 use std::fmt;
 use std::path::Path;
 use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{bail, Result};
 use serde::{Deserialize, Serialize};
@@ -69,7 +68,7 @@ pub struct Installer {
 struct Heartbeat {
     protocol: u8,
     platform: String,
-    timestamp: u64,
+    timestamp: i64,
 }
 
 fn read<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
@@ -89,15 +88,12 @@ pub(super) fn installer(state: &SharedState) -> Installer {
 
 fn host_ready(dir: &Path, platform: &str) -> bool {
     let heartbeat = read::<Heartbeat>(&dir.join("heartbeat.json"));
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs();
+    let now = kroma_primitives::now_secs();
     heartbeat.is_some_and(|h| {
         h.protocol == 1
             && h.platform == platform
             && h.timestamp <= now + 5
-            && now.saturating_sub(h.timestamp) < 90
+            && now - h.timestamp < 90
     })
 }
 

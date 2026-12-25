@@ -14,7 +14,7 @@ fn what_the_world_watches_counts_for_half_and_what_trends_here_for_seven_tenths(
     let user = db::create_user(&state.db, "ann@t.dev", "ann", "h", &[])
         .unwrap()
         .id;
-    let now = crate::test_support::now_secs();
+    let now = kroma_primitives::now_secs();
     for id in ["a", "a", "b"] {
         seed_play(&state, &user, id, now);
     }

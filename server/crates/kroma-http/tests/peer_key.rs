@@ -1,5 +1,3 @@
-use std::net::TcpListener;
-
 use kroma_http::{Fetch, PeerKey};
 use kroma_testing::TlsDevice;
 
@@ -64,13 +62,9 @@ fn a_call_with_no_pin_still_refuses_a_certificate_nobody_signed() {
 
 #[test]
 fn a_server_that_cannot_be_reached_shows_no_key() {
-    let closed = TcpListener::bind("127.0.0.1:0").unwrap();
-    let url = format!("https://{}/", closed.local_addr().unwrap());
-    drop(closed);
-
     let error = Fetch::new()
         .max_time(5)
-        .peer_key(&url)
+        .peer_key("https://127.0.0.1:1/")
         .unwrap_err()
         .to_string();
 

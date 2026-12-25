@@ -7,6 +7,9 @@ use std::ops::RangeInclusive;
 
 use kroma_primitives::short_hash;
 
+/// What a player reads before any segment.
+pub const INIT: &str = "init.mp4";
+
 /// How many of ffmpeg's segments one name may ask for at once.
 pub const MOST_JOINED: usize = 32;
 

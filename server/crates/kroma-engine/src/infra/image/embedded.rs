@@ -1,9 +1,8 @@
 use std::path::Path;
 
 use kroma_media::tmp_file::{publish, with_tmp};
-use kroma_primitives::short_hash;
+use kroma_primitives::{file_stamp, short_hash};
 
-use super::beside::file_key;
 use super::encode::{encode_webp, still, Picture, Webp};
 
 /// What the name of every cached picture found inside a video starts with.
@@ -20,7 +19,7 @@ pub struct Attached<'a> {
 /// path, size and time of change and the picture's stream, so a replaced video
 /// gets new names. `None` when the video cannot be read.
 pub fn embedded_name(picture: Attached<'_>) -> Option<String> {
-    let key = format!("{}|{}", file_key(picture.video)?, picture.stream);
+    let key = format!("{}|{}", file_stamp(picture.video)?, picture.stream);
     Some(format!("{EMBEDDED_PREFIX}{}.webp", short_hash(&key)))
 }
 

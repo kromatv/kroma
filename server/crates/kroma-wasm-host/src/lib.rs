@@ -35,5 +35,5 @@ pub use instance::{Grant, ModuleInstance};
 pub use interface::imported_interfaces;
 pub use limits::Limits;
 pub use log::LogSink;
-pub use policy::{FetchCall, FetchRecord, NetPolicy, Outcome, Verdict};
+pub use policy::{FetchCall, FetchRecord, NetPolicy, Outcome};
 pub use settings::Settings;

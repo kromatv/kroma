@@ -3,6 +3,7 @@ import { CUSHION_SEC } from './playback-buffer';
 
 const LENGTH_BYTES = 4;
 const MOST_CONTENTS_BYTES = 256 * 1024;
+const JOURNEY_SEC = 0.3;
 
 const FileEntry = z.object({
   name: z.string(),
@@ -27,12 +28,22 @@ export interface FilmBeginning {
   /** Settles once the film can start and not stop before its cushion is in.
    * Rejects when the rest never came. */
   startable: Promise<void>;
+  /** The last file, and when to ask for what follows it so that it comes right
+   * after. */
+  last: { uri: string; nearlyIn: Promise<void> };
 }
 
 interface Arrival {
   address: string;
   seconds: number;
   file: Promise<Blob>;
+}
+
+/** How much film is in and still missing, and how long what is in took to come. */
+interface Progress {
+  film: number;
+  left: number;
+  elapsed: number;
 }
 
 /** Reads what the server answers `hlsBeginningUrl` with. */
@@ -46,9 +57,12 @@ export async function readBeginning(response: Response): Promise<FilmBeginning> 
   const from = new URL(playlist.name, response.url).href;
   const text = await (await take(playlist.size)).text();
   const arrivals = arriving(film, { take, from });
-  const startable = enough(arrivals);
+  const startable = once(isEnough, arrivals);
+  const nearlyIn = once(isNearlyAll, arrivals);
   startable.catch(() => undefined);
-  return { from, text, startable, take: handingOver(arrivals) };
+  nearlyIn.catch(() => undefined);
+  const last = { uri: arrivals.at(-1)?.address ?? from, nearlyIn };
+  return { from, text, startable, last, take: handingOver(arrivals) };
 }
 
 async function readContents(take: Take): Promise<z.infer<typeof Contents>> {
@@ -84,22 +98,30 @@ function handingOver(arrivals: readonly Arrival[]): FilmBeginning['take'] {
   };
 }
 
-/** Settles once what is missing of the cushion arrives before the film that is in
- * has played, coming on at the speed it came so far. */
-async function enough(
+/** Settles once `isDue` says so of what is in by then, or once all of it is. */
+async function once(
+  isDue: (progress: Progress) => boolean,
   [next, ...rest]: readonly Arrival[],
-  received = 0,
-  since = performance.now(),
+  { film, since } = { film: 0, since: performance.now() },
 ): Promise<void> {
   if (!next) {
     return undefined;
   }
   await next.file;
-  const film = received + next.seconds;
+  const received = film + next.seconds;
+  const left = rest.reduce((sum, { seconds }) => sum + seconds, 0);
   const elapsed = (performance.now() - since) / 1000;
-  const lasts = film > 0 && film * (elapsed + film) >= CUSHION_SEC * elapsed;
-  return lasts ? undefined : enough(rest, film, since);
+  return isDue({ film: received, left, elapsed })
+    ? undefined
+    : once(isDue, rest, { film: received, since });
 }
+
+/** Whether what is missing of the cushion arrives before the film that is in has
+ * played, coming on at the speed it came so far. */
+const isEnough = ({ film, elapsed }: Progress) =>
+  film > 0 && film * (elapsed + film) >= CUSHION_SEC * elapsed;
+
+const isNearlyAll = ({ film, left, elapsed }: Progress) => left * elapsed <= JOURNEY_SEC * film;
 
 function taking(body: ReadableStream<Uint8Array<ArrayBuffer>>): Take {
   const reader = body.getReader();

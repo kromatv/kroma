@@ -9,7 +9,6 @@
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
-use std::time::UNIX_EPOCH;
 
 use roxmltree::{Document, Node};
 
@@ -55,9 +54,8 @@ pub fn read(path: &Path, roots: &[&str]) -> Contents {
 
 /// When the file at `path` was last modified, in milliseconds.
 pub fn modified(path: &Path) -> Option<i64> {
-    let changed = std::fs::metadata(path).ok()?.modified().ok()?;
-    let since = changed.duration_since(UNIX_EPOCH).ok()?;
-    i64::try_from(since.as_millis()).ok()
+    let meta = std::fs::metadata(path).ok()?;
+    Some(kroma_primitives::changed_ms(&meta))
 }
 
 fn text_in(path: &Path) -> Option<String> {

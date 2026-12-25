@@ -90,12 +90,9 @@ async fn the_servers_behind_the_relay_are_reached_as_before() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_site_that_is_down_closes_the_door_on_its_visitor() {
-    let gone = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let at = gone.local_addr().unwrap();
-    drop(gone);
     let relay = sharing_with(&Beside {
         host: HOST.into(),
-        at,
+        at: "127.0.0.1:1".parse().unwrap(),
     })
     .await;
     let stream = TcpStream::connect(relay.at).await.unwrap();

@@ -1,4 +1,5 @@
 import { MediaItem } from '@kromatv/client/media';
+import { QueryClient } from '@tanstack/react-query';
 import { act, render } from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
 import { vi } from 'vitest';
@@ -11,6 +12,7 @@ import type { PortraitHeader } from './portrait-header.component';
 import type { PortraitPlaybackStrip } from './portrait-playback-strip.component';
 import type { TrackSheet } from './track-sheet.component';
 import type { Heartbeat } from './use-heartbeat.hook';
+import type { useSubtitles } from './use-subtitles.hook';
 
 export const FILM = MediaItem.parse({
   ...movie([dub(0, 'fr'), dub(1, 'en')]),
@@ -44,7 +46,9 @@ const engine = {
   togglePlay: quiet,
   seekTo: quiet,
   skip: quiet,
-  setAudio: quiet,
+  setAudio: (index: number) => {
+    trail.push(`audio ${index}`);
+  },
   setFilter: quiet,
   setRate: quiet,
   positionSec: () => 60,
@@ -58,7 +62,7 @@ interface Subs {
   active: number | null;
   loading: boolean;
   failed: ReadonlySet<number>;
-  pick: () => void;
+  pick: (index: number | null) => void;
   cueAt: () => string;
 }
 
@@ -72,8 +76,11 @@ interface Surroundings {
   presentation: { fullscreen: boolean; fold: null };
   following: () => Promise<MediaItem | null>;
   asked: Partial<EngineRequest>;
+  opensOn: Pick<Parameters<typeof useSubtitles>[0], 'chosen' | 'preferredLanguage'>;
   queries: Record<string, boolean>;
+  phone: QueryClient;
   leave: () => void;
+  reachable: boolean;
 }
 
 const opening = (): Surroundings => ({
@@ -84,14 +91,19 @@ const opening = (): Surroundings => ({
     active: null,
     loading: false,
     failed: new Set(),
-    pick: quiet,
+    pick: (index) => {
+      trail.push(`subtitle ${index}`);
+    },
     cueAt: () => 'a cue',
   },
   presentation: { fullscreen: false, fold: null },
   following: () => Promise.resolve(null),
   asked: {},
+  opensOn: {},
   queries: {},
+  phone: new QueryClient(),
   leave: quiet,
+  reachable: true,
 });
 
 /** The player's surroundings, for a test to change before it renders. */
@@ -143,6 +155,10 @@ vi.doMock('expo-router', () => ({
   },
 }));
 vi.doMock('#mobile/lib/i18n', () => ({ useT: () => translate }));
+vi.doMock('#mobile/lib/offline/offline', () => ({
+  useServerReachable: () => stage.reachable,
+  useRecheckServer: () => note('recheck'),
+}));
 vi.doMock('#mobile/lib/lang-prefs.hook', () => ({ useLangPrefs: () => stage.prefs }));
 const client = {
   query: {
@@ -153,6 +169,7 @@ const client = {
 };
 vi.doMock('#mobile/lib/session', () => ({ useClient: () => client }));
 vi.doMock('@tanstack/react-query', () => ({
+  useQueryClient: () => stage.phone,
   useQuery: ({ kind, enabled }: { kind: string; enabled: boolean }) => {
     stage.queries[kind] = enabled;
     return { data: undefined };
@@ -164,7 +181,12 @@ vi.doMock('#mobile/player/engine', () => ({
     return stage.engine;
   },
 }));
-vi.doMock('#mobile/player/use-subtitles.hook', () => ({ useSubtitles: () => stage.subs }));
+vi.doMock('#mobile/player/use-subtitles.hook', () => ({
+  useSubtitles: ({ chosen, preferredLanguage }: Parameters<typeof useSubtitles>[0]) => {
+    stage.opensOn = { chosen, preferredLanguage };
+    return stage.subs;
+  },
+}));
 vi.doMock('#mobile/player/use-heartbeat.hook', () => ({
   useHeartbeat: ({ snapshot, onTerminated }: Heartbeat) => {
     Object.assign(drawn, { beat: { snapshot, terminate: onTerminated } });

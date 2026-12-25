@@ -121,25 +121,40 @@ fn a_program_with_no_probed_picture_has_no_frame_to_fit() {
     assert_eq!(mode, COPY);
 }
 
+const START: Session = Session {
+    mode: COPY,
+    anchor: 0,
+    audio: 0,
+};
+
+fn child(name: &str) -> Child<'_> {
+    Child {
+        id: "it1",
+        session: START,
+        name,
+    }
+}
+
+fn from_the_start<'a>(input: &'a Path, credential: &'a Credential) -> Wanted<'a> {
+    Wanted {
+        input: input.to_str().unwrap(),
+        session: START,
+        opener: None,
+        credential,
+    }
+}
+
 #[tokio::test]
 async fn a_program_answers_its_playlist_with_the_start_and_the_true_length() {
     let dir = kroma_testing::temp_dir("program-master");
     let input = kroma_testing::clip(dir.path());
     let engine = engine(dir.path());
     let tracks = [audio(0, "aac")];
-    let session = Session {
-        mode: COPY,
-        anchor: 0,
-        audio: 0,
-    };
 
     let resp = program(None, &tracks)
         .master(
             &engine,
-            input.to_str().unwrap(),
-            session,
-            None,
-            &Credential::new("t", Some("tok")),
+            &from_the_start(&input, &Credential::new("t", Some("tok"))),
             Unmetered,
         )
         .await
@@ -169,14 +184,7 @@ async fn an_unprobed_program_takes_its_length_off_the_file_itself() {
     let resp = unprobed
         .master(
             &engine,
-            input.to_str().unwrap(),
-            Session {
-                mode: COPY,
-                anchor: 0,
-                audio: 0,
-            },
-            None,
-            &Credential::new("t", None),
+            &from_the_start(&input, &Credential::new("t", None)),
             Unmetered,
         )
         .await
@@ -197,13 +205,8 @@ async fn an_unprobed_program_takes_its_length_off_the_file_itself() {
 async fn a_segment_no_session_is_producing_is_a_miss_nothing_may_cache() {
     let dir = kroma_testing::temp_dir("program-gone");
     let engine = engine(dir.path());
-    let session = Session {
-        mode: COPY,
-        anchor: 0,
-        audio: 0,
-    };
 
-    let resp = file(&engine, "it1", session, "seg_00000.m4s", Unmetered).await;
+    let resp = file(&engine, child("seg_00000.m4s"), Unmetered).await;
 
     assert_eq!(resp.status(), StatusCode::NOT_FOUND);
     assert_eq!(resp.headers().get(header::CACHE_CONTROL).unwrap(), "no-store");
@@ -216,25 +219,17 @@ async fn a_segment_url_is_good_forever_and_a_playlist_never_is() {
     let input = kroma_testing::clip(dir.path());
     let engine = engine(dir.path());
     let tracks = [audio(0, "aac")];
-    let session = Session {
-        mode: COPY,
-        anchor: 0,
-        audio: 0,
-    };
     program(None, &tracks)
         .master(
             &engine,
-            input.to_str().unwrap(),
-            session,
-            None,
-            &Credential::new("t", None),
+            &from_the_start(&input, &Credential::new("t", None)),
             Unmetered,
         )
         .await
         .expect("a playlist out of a file ffmpeg can read");
 
-    let segment = file(&engine, "it1", session, "init.mp4", Unmetered).await;
-    let playlist = file(&engine, "it1", session, "index.m3u8", Unmetered).await;
+    let segment = file(&engine, child("init.mp4"), Unmetered).await;
+    let playlist = file(&engine, child("index.m3u8"), Unmetered).await;
 
     assert_eq!(
         segment.headers().get(header::CACHE_CONTROL).unwrap(),
@@ -255,16 +250,7 @@ async fn the_beginning_answers_the_playlist_and_the_film_it_lists_in_one_go() {
     let tracks = [audio(0, "aac")];
     let credential = Credential::new("t", Some("tok"));
     let opening = Opening {
-        wanted: Wanted {
-            input: input.to_str().unwrap(),
-            session: Session {
-                mode: COPY,
-                anchor: 0,
-                audio: 0,
-            },
-            opener: None,
-            credential: &credential,
-        },
+        wanted: from_the_start(&input, &credential),
         address: "/film/parts.m3u8?t=tok",
         ahead: false,
     };
@@ -287,7 +273,9 @@ async fn the_beginning_answers_the_playlist_and_the_film_it_lists_in_one_go() {
         panic!("a playlist and an init");
     };
     assert_eq!(first.name, "/film/parts.m3u8?t=tok");
-    assert_eq!(String::from_utf8_lossy(&first.bytes), playlist);
+    let begun = String::from_utf8_lossy(&first.bytes);
+    assert!(begun.contains("#EXTINF:"));
+    assert!(playlist.starts_with(begun.trim_end_matches("#EXT-X-ENDLIST\n")));
     assert_eq!(init.name, "init.mp4");
     assert!(film.iter().all(|part| playlist.contains(&format!("{}?t=tok", part.name))));
     assert!(film.iter().all(|part| part.seconds > 0.0 && part.bytes.starts_with(b"\0\0\0\x18styp")));

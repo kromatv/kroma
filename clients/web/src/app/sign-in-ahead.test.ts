@@ -68,7 +68,7 @@ describe('openAtSignIn', () => {
       openAtSignIn(router);
 
       expect(router.history.location.href).toBe(`/login?redirect=${encodeURIComponent(address)}`);
-      expect(router.history.length).toBe(1);
+      expect(router.history).toHaveLength(1);
     },
   );
 

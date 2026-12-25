@@ -61,7 +61,7 @@ fn bare() -> TitleFull {
 
 #[test]
 fn asks_for_a_reason_in_every_language_the_app_speaks() {
-    let (system, _) = build_prompt(&seed());
+    let system = rules();
     for locale in i18n::content_locales() {
         assert!(
             system.contains(&format!("\"{locale}\":string")),
@@ -73,7 +73,7 @@ fn asks_for_a_reason_in_every_language_the_app_speaks() {
 
 #[test]
 fn tells_the_model_to_return_ids_and_never_invent_them() {
-    let (system, _) = build_prompt(&seed());
+    let system = rules();
     assert!(system.contains("never invent ids"));
     assert!(system.contains("excluding the seed"));
     assert!(system.contains("STRICT JSON only"));
@@ -81,7 +81,7 @@ fn tells_the_model_to_return_ids_and_never_invent_them() {
 
 #[test]
 fn describes_the_seed_the_model_is_reasoning_about() {
-    let (_, user) = build_prompt(&seed());
+    let user = about(&seed());
     assert!(user.contains("itm_dune"));
     assert!(user.contains("\"Dune\""));
     assert!(user.contains("(2021)"));
@@ -91,7 +91,7 @@ fn describes_the_seed_the_model_is_reasoning_about() {
 
 #[test]
 fn sends_only_the_leading_cast() {
-    let (_, user) = build_prompt(&seed());
+    let user = about(&seed());
     assert!(
         user.contains("Stellan Skarsgård"),
         "the fifth name is included"
@@ -104,7 +104,7 @@ fn sends_only_the_leading_cast() {
 fn truncates_a_long_synopsis() {
     let mut long = seed();
     long.overview = Some("x".repeat(400));
-    let (_, user) = build_prompt(&long);
+    let user = about(&long);
     assert!(user.contains(&"x".repeat(280)));
     assert!(!user.contains(&"x".repeat(281)));
 }
@@ -113,13 +113,13 @@ fn truncates_a_long_synopsis() {
 fn counts_characters_rather_than_bytes_when_truncating() {
     let mut accented = seed();
     accented.overview = Some("é".repeat(400));
-    let (_, user) = build_prompt(&accented);
+    let user = about(&accented);
     assert!(user.contains(&"é".repeat(280)));
 }
 
 #[test]
 fn writes_a_dash_for_what_the_title_does_not_have() {
-    let (_, user) = build_prompt(&bare());
+    let user = about(&bare());
     assert!(user.contains("- genres: -"), "{user}");
     assert!(user.contains("- director: -"));
     assert!(user.contains("- cast: -"));

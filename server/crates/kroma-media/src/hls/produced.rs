@@ -5,10 +5,12 @@ use std::time::Duration;
 use tokio::time::{sleep, timeout};
 
 use super::covered::Answer;
-use super::listing::{has_its_opening, has_its_stock};
+use super::listing::{Detail, has_its_opening, has_its_stock};
 use super::naming::seg_name;
+use super::prelude::{Prelude, is_whole};
 use super::session::Session;
 
+pub(super) const PLAYLIST: &str = "index.m3u8";
 pub(super) const FILE_WAIT: Duration = Duration::from_secs(20);
 const STOCK_WAIT: Duration = Duration::from_secs(8);
 const LOOK_AGAIN: Duration = Duration::from_millis(20);
@@ -27,7 +29,7 @@ impl Session {
         let mut joined = Vec::new();
         for idx in span {
             let bytes = self.produced(&seg_name(idx), Some(idx)).await?;
-            joined.append(&mut self.served(bytes, Some(idx), answer).await);
+            joined.append(&mut self.carried.served(bytes, Some(idx), answer).await);
         }
         Some(joined)
     }
@@ -52,29 +54,66 @@ impl Session {
         }
     }
 
+    /// The playlist ffmpeg has written, once it holds what `detail` lists of a
+    /// film taken up at `anchor`.
+    pub(super) async fn written(&self, detail: Detail, anchor: f64) -> Option<String> {
+        match detail {
+            Detail::Stocked => self.stocked(anchor).await,
+            Detail::Pieces => self.opening().await,
+            Detail::Parts | Detail::Begun => match self.prelude().await {
+                Some(prelude) if detail == Detail::Begun => Some(self.begun(prelude).await),
+                _ => self.opening().await,
+            },
+        }
+    }
+
+    /// The prelude once all of it is there, or `None` where there is none. What
+    /// it says first it says from then on, as a playlist may never change.
+    pub(super) async fn prelude(&self) -> Option<&Prelude> {
+        let prelude = self.prelude.as_ref()?;
+        let path = prelude.written.dir.join(PLAYLIST);
+        let written = timeout(FILE_WAIT, self.once(&path, is_whole));
+        prelude
+            .listed
+            .get_or_init(|| async { written.await.ok()?.filter(|written| is_whole(written)) })
+            .await
+            .as_ref()
+            .map(|_| prelude)
+    }
+
+    // Before the first segment there is no more to tell than the header, which is
+    // the same in both.
+    async fn begun(&self, prelude: &Prelude) -> String {
+        let written = tokio::fs::read_to_string(self.dir.join(PLAYLIST)).await;
+        let segments = written.ok().filter(|written| written.contains("#EXTINF:"));
+        segments.unwrap_or_else(|| prelude.playlist().split("#EXTINF:").take(1).collect())
+    }
+
     pub(super) async fn opening(&self) -> Option<String> {
-        let path = self.dir.join("index.m3u8");
+        let path = self.dir.join(PLAYLIST);
         match timeout(FILE_WAIT, self.once(&path, has_its_opening)).await {
-            Ok(written) => Some(written),
+            Ok(written) => written,
             Err(_) => tokio::fs::read_to_string(&path).await.ok(),
         }
     }
 
-    pub(super) async fn stocked(&self, anchor: f64) -> Option<String> {
-        let path = self.dir.join("index.m3u8");
+    async fn stocked(&self, anchor: f64) -> Option<String> {
+        let path = self.dir.join(PLAYLIST);
         let skipped = (anchor - self.start.secs()).max(0.0);
         let stock = self.once(&path, |written| has_its_stock(written, skipped));
         match timeout(STOCK_WAIT, stock).await {
-            Ok(written) => Some(written),
+            Ok(written) => written,
             Err(_) => self.opening().await,
         }
     }
 
-    async fn once(&self, path: &Path, is_there: impl Fn(&str) -> bool) -> String {
+    // `None` where ffmpeg ended without writing it at all.
+    async fn once(&self, path: &Path, is_there: impl Fn(&str) -> bool) -> Option<String> {
         loop {
             let finished = self.finished().await;
             match tokio::fs::read_to_string(path).await {
-                Ok(written) if finished || is_there(&written) => return written,
+                Ok(written) if finished || is_there(&written) => return Some(written),
+                Err(_) if finished => return None,
                 _ => sleep(LOOK_AGAIN).await,
             }
         }

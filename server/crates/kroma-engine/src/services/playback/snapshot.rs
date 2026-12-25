@@ -1,21 +1,28 @@
 //! Derive a display-ready snapshot (title + stream labels + bitrate) from a
 //! catalog item, for a live session card. Pure formatting no state.
 
+use serde::Serialize;
+
 use crate::model::{AudioStream, MediaItem, VideoStream};
 
-/// Derived, display-ready snapshot of an item for a session card.
-#[derive(Default)]
-pub(super) struct Snapshot {
-    pub(super) title: String,
-    pub(super) year: Option<u32>,
-    pub(super) kind: String,
-    pub(super) show_title: Option<String>,
-    pub(super) season: Option<u32>,
-    pub(super) episode: Option<u32>,
-    pub(super) video_label: String,
-    pub(super) audio_label: String,
-    pub(super) bitrate: f64,
-    pub(super) library: String,
+/// What a session's card shows of the title played.
+#[derive(Default, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Snapshot {
+    pub title: String,
+    pub year: Option<u32>,
+    pub kind: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub show_title: Option<String>,
+    pub season: Option<u32>,
+    pub episode: Option<u32>,
+    pub video_label: String,
+    pub audio_label: String,
+    /// In Mb/s, from the size of the file over its length.
+    pub bitrate: f64,
+    /// Logged with the ended session, never on the card.
+    #[serde(skip)]
+    pub library: String,
 }
 
 pub(super) fn snapshot(item: &MediaItem) -> Snapshot {

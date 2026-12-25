@@ -14,6 +14,7 @@ interface SeekPointerOptions {
   focusedAt: number | null;
   onScrub: (sec: number) => void;
   onScrubCommit: () => void;
+  onAim?: (sec: number | null) => void;
 }
 
 interface SeekPointer {
@@ -25,21 +26,19 @@ interface SeekPointer {
 /** What a finger and a cursor do to the seek bar: a drag scrubs and commits as
  * it lets go, a hover only points. */
 export function useSeekPointer(options: SeekPointerOptions): SeekPointer {
-  const { segs, dur, focusedAt } = options;
+  const { segs, dur, focusedAt, onAim } = options;
   const track = useDragTrack();
   const [sec, setSec] = useState<number | null>(null);
   const pointerDriving = usePointerDriving();
 
-  const secAt = (offset: number | null) => {
-    if (offset == null || dur <= 0 || track.width <= 0) {
-      return null;
-    }
-    return msAtOffset(Math.max(0, Math.min(track.width, offset)), segs, track.width) / 1000;
-  };
+  const secAt = (offset: number | null) =>
+    offset === null || dur <= 0 ? null : secondAt(offset, segs, track.width);
   const { pan, dragging } = useScrub({ ...options, track, secAt, setSec });
   const hover = (offset: number | null) => {
     if (!dragging.current) {
-      setSec(secAt(offset));
+      const pointedAt = secAt(offset);
+      setSec(pointedAt);
+      onAim?.(pointedAt);
     }
   };
   return {
@@ -53,6 +52,10 @@ export function useSeekPointer(options: SeekPointerOptions): SeekPointer {
       onPointerLeave: () => hover(null),
     },
   };
+}
+
+function secondAt(offset: number, segs: readonly TrackSegment[], width: number): number | null {
+  return width > 0 ? msAtOffset(Math.max(0, Math.min(width, offset)), segs, width) / 1000 : null;
 }
 
 interface ScrubOptions extends SeekPointerOptions {

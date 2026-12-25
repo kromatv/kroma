@@ -98,6 +98,43 @@ it('holds what comes after the beginning until the server knows', async () => {
   expect(settled).toHaveBeenCalledWith(null);
 });
 
+it('hands over the list the server answers with, once', async () => {
+  serving({ [PLAYLIST]: () => new Response('#EXTM3U\nmore of it') });
+  askAhead(urls);
+  const taken = await takeAhead(urls.beginning, signal);
+
+  const next = await taken?.film.take(PLAYLIST);
+  const later = await taken?.film.take(PLAYLIST);
+
+  expect([await next?.text(), later]).toEqual(['#EXTM3U\nmore of it', null]);
+});
+
+it('has the player ask for the list itself where the server refused it', async () => {
+  serving({ [PLAYLIST]: () => new Response('busy', { status: 503 }) });
+  askAhead(urls);
+  const taken = await takeAhead(urls.beginning, signal);
+
+  expect(await taken?.film.take(PLAYLIST)).toBeNull();
+});
+
+it('has nothing asked for after the beginning until the server knows', async () => {
+  const { promise, answer } = pendingAnswer<Response>();
+  const { fetched } = serving();
+  askAhead(urls);
+  await settle();
+  fetched.mockReturnValueOnce(promise);
+  const taken = await takeAhead(urls.beginning, signal);
+  const settled = vi.fn();
+  const nearlyIn = taken?.film.last.nearlyIn.then(settled);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(settled).not.toHaveBeenCalled();
+
+  answer(new Response('#EXTM3U'));
+  await nearlyIn;
+
+  expect(settled).toHaveBeenCalled();
+});
+
 it('has nothing for another film', async () => {
   serving();
   askAhead(urls);

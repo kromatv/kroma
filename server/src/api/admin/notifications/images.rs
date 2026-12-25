@@ -80,16 +80,10 @@ fn uploaded_images(dir: &std::path::Path) -> Vec<crate::api::dto::NotificationIm
                 return None;
             }
             let meta = entry.metadata().ok().filter(std::fs::Metadata::is_file)?;
-            let uploaded_at = meta
-                .modified()
-                .ok()?
-                .duration_since(std::time::UNIX_EPOCH)
-                .ok()
-                .and_then(|d| i64::try_from(d.as_millis()).ok())?;
             Some(crate::api::dto::NotificationImage {
                 url: format!("{}{name}", kroma_engine::infra::image::PUBLIC_PREFIX),
                 name,
-                uploaded_at,
+                uploaded_at: kroma_primitives::changed_ms(&meta),
                 bytes: meta.len(),
             })
         })

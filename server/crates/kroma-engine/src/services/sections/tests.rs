@@ -6,7 +6,8 @@ use super::fixtures::{film, finish, ids_of, row, seed, seed_many, stamp, viewer,
 use super::*;
 use crate::model::Layout;
 use crate::services::reco::genre::{ANIMATION, COMEDY, FAMILY, HORROR, SCIENCE_FICTION};
-use crate::test_support::{self, now_secs};
+use crate::test_support;
+use kroma_primitives::now_secs;
 
 #[test]
 fn somebody_with_no_history_still_opens_on_a_full_page() {
