@@ -90,10 +90,5 @@ fn persist(metrics: &Metrics, rollup: &mut Rollup, point: Means) {
 
 fn num_cpus_safe(sys: &mut System) -> f32 {
     sys.refresh_cpu_all();
-    let n = sys.cpus().len();
-    if n == 0 {
-        1.0
-    } else {
-        n as f32
-    }
+    sys.cpus().len().max(1) as f32
 }

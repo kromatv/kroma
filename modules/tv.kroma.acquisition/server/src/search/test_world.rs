@@ -195,6 +195,14 @@ pub(crate) fn monitored(
     }
 }
 
+/// `title` with the first `episodes` episodes of its season 1 listed.
+pub(crate) fn following(title: &MonitoredTitle, episodes: u32) -> MonitoredTitle {
+    MonitoredTitle {
+        known_episodes: [(1, episodes)].into(),
+        ..title.clone()
+    }
+}
+
 pub(crate) fn monitor(host: &StubHost, title: &MonitoredTitle) {
     db::upsert_monitored(host.db(), title).unwrap();
 }

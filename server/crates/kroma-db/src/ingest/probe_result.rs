@@ -1,7 +1,7 @@
 //! Persisting one probe result, and the representative columns it moves.
 
 use anyhow::Result;
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::params;
 
 use kroma_domain::{AudioStream, HdrFormat, SubtitleTrack, VideoStream};
 
@@ -55,61 +55,25 @@ pub fn set_file_probe(pool: &Pool, file_id: &str, probe: &FileProbe) -> Result<(
         ],
     )?;
 
-    let item_id: Option<String> = conn
-        .query_row(
-            "SELECT item_id FROM files WHERE id = ?1",
-            params![file_id],
-            |r| r.get(0),
-        )
-        .optional()?;
-    if let Some(item_id) = item_id {
-        recompute_item_representative(&conn, &item_id)?;
-    }
-    Ok(())
-}
-
-fn recompute_item_representative(conn: &Connection, item_id: &str) -> Result<()> {
-    let best: Option<(String, String, Option<String>, Option<i64>)> = conn
-        .query_row(
-            "SELECT abs_path, container, rel_path, duration_ms FROM files \
-             WHERE item_id = ?1 AND probed = 1 AND unreadable IS NULL \
-             ORDER BY v_width DESC NULLS LAST, id LIMIT 1",
-            params![item_id],
-            |r| {
-                Ok((
-                    r.get::<_, String>(0)?,
-                    r.get::<_, String>(1)?,
-                    r.get::<_, Option<String>>(2)?,
-                    r.get::<_, Option<i64>>(3)?,
-                ))
-            },
-        )
-        .optional()?;
-
-    if let Some((abs, container, rel, duration)) = best {
-        conn.execute(
-            "UPDATE items SET container=?2, abs_path=?3, rel_path=?4, duration_ms=?5 WHERE id=?1",
-            params![item_id, container, abs, rel, duration],
-        )?;
-    }
+    let its_item = "AND item_id = (SELECT item_id FROM files WHERE id = ?1)";
+    conn.execute(&REPRESENT.replace("{among}", its_item), params![file_id])?;
     Ok(())
 }
 
 pub(super) fn recompute_all_representatives(pool: &Pool) -> Result<()> {
-    pool.write(
-        "UPDATE items AS i \
-            SET container = b.container, abs_path = b.abs_path, \
-                rel_path = b.rel_path, duration_ms = b.duration_ms \
-           FROM (SELECT item_id, abs_path, container, rel_path, duration_ms, \
-                        ROW_NUMBER() OVER (PARTITION BY item_id \
-                            ORDER BY v_width DESC NULLS LAST, id) AS rank \
-                   FROM files WHERE probed = 1 AND unreadable IS NULL) AS b \
-          WHERE b.item_id = i.id AND b.rank = 1 \
-            AND (i.container IS NOT b.container OR i.abs_path IS NOT b.abs_path \
-              OR i.rel_path IS NOT b.rel_path OR i.duration_ms IS NOT b.duration_ms)",
-        [],
-    )
+    pool.write(&REPRESENT.replace("{among}", ""), [])
 }
+
+const REPRESENT: &str = "UPDATE items AS i \
+    SET container = b.container, abs_path = b.abs_path, \
+        rel_path = b.rel_path, duration_ms = b.duration_ms \
+    FROM (SELECT item_id, abs_path, container, rel_path, duration_ms, \
+                 ROW_NUMBER() OVER (PARTITION BY item_id \
+                     ORDER BY v_width DESC NULLS LAST, id) AS rank \
+          FROM files WHERE probed = 1 AND unreadable IS NULL {among}) AS b \
+    WHERE b.item_id = i.id AND b.rank = 1 \
+      AND (i.container IS NOT b.container OR i.abs_path IS NOT b.abs_path \
+        OR i.rel_path IS NOT b.rel_path OR i.duration_ms IS NOT b.duration_ms)";
 
 #[cfg(test)]
 mod tests {
@@ -190,7 +154,7 @@ mod tests {
     fn an_item_with_nothing_probed_yet_keeps_its_scanned_columns() {
         let p = pool_with_probed_movie();
         let conn = p.get().unwrap();
-        recompute_item_representative(&conn, "m1").unwrap();
+        recompute_all_representatives(&p).unwrap();
 
         let container: String = conn
             .query_row("SELECT container FROM items WHERE id='m1'", [], |r| {

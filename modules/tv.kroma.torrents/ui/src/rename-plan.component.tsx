@@ -1,32 +1,12 @@
 import { useT } from '@kromatv/module-sdk';
-import { Box, Button, Icon, Row, Surface, styles, Text } from '@kromatv/ui/kit';
-import type { CSSProperties } from 'react';
+import { Box, Button, Icon, Row, ScrollArea, Surface, styles, Text } from '@kromatv/ui/kit';
 import type { OrganizeMove, OrganizePlan } from './api.gen';
 
 const MOVES_SHOWN = 200;
 
-const LIST: CSSProperties = {
-  maxHeight: 320,
-  overflowY: 'auto',
-  borderRadius: 'var(--radius-xl)',
-  border: '1px solid color-mix(in srgb, var(--kroma-tint) 7%, transparent)',
-  background: 'var(--kroma-bg)',
-};
-
-const PATH: CSSProperties = {
-  flex: 1,
-  minWidth: 0,
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  font: 'var(--type-meta)',
-  fontFamily: 'var(--font-mono)',
-};
-
-const FROM: CSSProperties = { ...PATH, color: 'var(--kroma-text-dim)' };
-const TO: CSSProperties = { ...PATH, color: 'var(--kroma-info)' };
-
 const s = styles({
+  move: { gap: 4, '@md': { row: true, align: 'center', gap: 8 } },
+  path: { minW: 0, '@md': { flex: true } },
   rule: { borderBottomWidth: 1, borderBottomColor: 'tint/4' },
 });
 
@@ -73,11 +53,11 @@ function Moves({ moves, busy, onApply }: Readonly<MovesProps>) {
   const last = shown.at(-1);
   return (
     <>
-      <div style={LIST}>
+      <ScrollArea maxH={320} radius="xl" border="tint/7" bg="bg">
         {shown.map((move) => (
           <MoveRow key={move.from} move={move} last={move === last} />
         ))}
-      </div>
+      </ScrollArea>
       <Row mt={16}>
         <Button
           variant="primary"
@@ -93,16 +73,16 @@ function Moves({ moves, busy, onApply }: Readonly<MovesProps>) {
 
 function MoveRow({ move, last }: Readonly<{ move: OrganizeMove; last: boolean }>) {
   return (
-    <Row gap={8} px={12} py={8} style={last ? undefined : s.rule}>
-      <code title={move.from} style={FROM}>
+    <Box px={12} py={8} style={[s.move, last ? null : s.rule]}>
+      <Text variant="meta" font="mono" color="textDim" lines={3} style={s.path}>
         {move.from}
-      </code>
-      <Box shrink={0}>
+      </Text>
+      <Row gap={8} style={s.path}>
         <Icon name="arrow-right" size={13} thickness={2} color="glyphDim" />
-      </Box>
-      <code title={move.to} style={TO}>
-        {move.to}
-      </code>
-    </Row>
+        <Text variant="meta" font="mono" color="info" lines={3} shrink={1} minW={0}>
+          {move.to}
+        </Text>
+      </Row>
+    </Box>
   );
 }

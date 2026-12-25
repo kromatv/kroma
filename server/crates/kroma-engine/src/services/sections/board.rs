@@ -7,7 +7,7 @@ use crate::db::Pool;
 use crate::i18n;
 use crate::model::Layout;
 use crate::services::reco::catalog::person_key;
-use crate::services::reco::rank::{quality, rank};
+use crate::services::reco::rank::{is_acclaimed, rank};
 use crate::services::reco::{genre, Catalog, Feature, Scored, Title, Viewer};
 use crate::state::SharedState;
 
@@ -106,7 +106,6 @@ pub(super) struct Board<'a> {
 
 const NEW_FOR_DAYS: i64 = 14;
 const DAY: i64 = 86_400;
-const ACCLAIMED: f32 = 0.78;
 const TRENDING: f32 = 0.5;
 
 impl<'a> Board<'a> {
@@ -165,8 +164,7 @@ impl<'a> Board<'a> {
         if self.viewer.social.get(id).copied().unwrap_or(0.0) >= TRENDING {
             return Some(self.t("content.noteTrending", &[]));
         }
-        (title.facts.rating.is_some() && quality(title) >= ACCLAIMED)
-            .then(|| self.t("content.noteAcclaimed", &[]))
+        is_acclaimed(title).then(|| self.t("content.noteAcclaimed", &[]))
     }
 
     fn for_its(&self, title: &Title, feature: &Feature) -> Option<String> {

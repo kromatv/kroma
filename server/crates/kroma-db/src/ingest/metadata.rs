@@ -8,9 +8,9 @@ use rusqlite::params;
 use kroma_domain::metadata::characters_aligned;
 use kroma_domain::{CastMember, Metadata};
 
+use crate::Pool;
 use crate::metadata_core::{self, MetaCore};
 use crate::translations::{self, TransData};
-use crate::Pool;
 
 const SET_ITEM_METADATA: &str = "UPDATE items SET metadata = ?2 WHERE id = ?1";
 
@@ -398,17 +398,23 @@ mod tests {
 
         let (items_cleared, shows_cleared) = reset_all_metadata(&p).unwrap();
         assert_eq!((items_cleared, shows_cleared), (1, 1));
-        assert!(crate::get_item(&p, "m1")
-            .unwrap()
-            .unwrap()
-            .metadata
-            .is_none());
-        assert!(crate::metadata_core::get_core(&p, "item", "m1")
-            .unwrap()
-            .is_none());
-        assert!(crate::translations::resolve_one(&p, "item", "m1", "fr")
-            .unwrap()
-            .is_none());
+        assert!(
+            crate::get_item(&p, "m1")
+                .unwrap()
+                .unwrap()
+                .metadata
+                .is_none()
+        );
+        assert!(
+            crate::metadata_core::get_core(&p, "item", "m1")
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            crate::translations::resolve_one(&p, "item", "m1", "fr")
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]
@@ -467,20 +473,26 @@ mod tests {
         crate::set_item_vector(&p, "m1", &[0.5, 0.5]).unwrap();
         clear_subject_metadata(&p, metadata_core::ITEM, "m1").unwrap();
         clear_subject_metadata(&p, metadata_core::SHOW, "s1").unwrap();
-        assert!(crate::get_item(&p, "m1")
-            .unwrap()
-            .unwrap()
-            .metadata
-            .is_none());
-        assert!(crate::get_show(&p, "s1")
-            .unwrap()
-            .unwrap()
-            .show
-            .metadata
-            .is_none());
-        assert!(metadata_core::get_core(&p, metadata_core::ITEM, "m1")
-            .unwrap()
-            .is_none());
+        assert!(
+            crate::get_item(&p, "m1")
+                .unwrap()
+                .unwrap()
+                .metadata
+                .is_none()
+        );
+        assert!(
+            crate::get_show(&p, "s1")
+                .unwrap()
+                .unwrap()
+                .show
+                .metadata
+                .is_none()
+        );
+        assert!(
+            metadata_core::get_core(&p, metadata_core::ITEM, "m1")
+                .unwrap()
+                .is_none()
+        );
         assert!(!crate::has_vector(&p, "m1").unwrap());
         assert!(season_casts(&p, "s1").unwrap().is_empty());
     }
@@ -534,10 +546,29 @@ mod tests {
         let by_lang = HashMap::from([("de".to_string(), bare)]);
         store_localized(&p, metadata_core::ITEM, "m1", &meta(603, "Dune"), &by_lang).unwrap();
 
-        assert!(crate::translations::resolve_one(&p, "item", "m1", "de")
-            .unwrap()
-            .is_none());
+        assert!(
+            crate::translations::resolve_one(&p, "item", "m1", "de")
+                .unwrap()
+                .is_none()
+        );
         let stored = crate::translations::load_all(&p, metadata_core::ITEM, &["m1"]).unwrap();
         assert!(stored.get("m1").is_some_and(|by| by.contains_key("de")));
+    }
+    #[test]
+    fn a_title_no_provider_matched_is_stored_without_an_id() {
+        let p = pool();
+
+        store_localized(
+            &p,
+            metadata_core::ITEM,
+            "m1",
+            &meta(0, "Holidays"),
+            &HashMap::new(),
+        )
+        .unwrap();
+
+        let sql = "SELECT tmdb_id FROM metadata_core WHERE subject_id = 'm1'";
+        let id: Option<i64> = p.query_row(sql, [], |r| r.get(0)).unwrap();
+        assert_eq!(id, None);
     }
 }

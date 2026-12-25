@@ -14,26 +14,30 @@ use kroma_domain::{CategoryPref, NotificationCategory};
 /// A missing row means "on", so this always returns every category and callers
 /// never have to know which ones were explicitly set.
 pub fn prefs(conn: &Connection, user_id: &str) -> rusqlite::Result<Vec<CategoryPref>> {
+    let switches = switches(conn, user_id)?;
+    Ok(NotificationCategory::ALL
+        .into_iter()
+        .map(switches)
+        .collect())
+}
+
+fn switches(
+    conn: &Connection,
+    user_id: &str,
+) -> rusqlite::Result<impl Fn(NotificationCategory) -> CategoryPref> {
     let set: BTreeMap<String, (bool, bool)> = conn.query_map(
         "SELECT category, in_app, push FROM notification_prefs WHERE user_id = ?1",
         params![user_id],
-        |r| {
-            let in_app: i64 = r.get(1)?;
-            let push: i64 = r.get(2)?;
-            Ok((r.get(0)?, (in_app != 0, push != 0)))
-        },
+        |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))),
     )?;
-    Ok(NotificationCategory::ALL
-        .into_iter()
-        .map(|category| {
-            let (in_app, push) = set.get(category.as_str()).copied().unwrap_or((true, true));
-            CategoryPref {
-                category,
-                in_app,
-                push,
-            }
-        })
-        .collect())
+    Ok(move |category: NotificationCategory| {
+        let (in_app, push) = set.get(category.as_str()).copied().unwrap_or((true, true));
+        CategoryPref {
+            category,
+            in_app,
+            push,
+        }
+    })
 }
 
 /// A notification type as the matrix weighs it: its name, and whether it
@@ -87,11 +91,9 @@ pub fn type_choices(
 }
 
 fn choice_at(r: &rusqlite::Row<'_>, first: usize) -> rusqlite::Result<TypeChoice> {
-    let in_app: Option<i64> = r.get(first)?;
-    let push: Option<i64> = r.get(first + 1)?;
     Ok(TypeChoice {
-        in_app: in_app.map(|v| v != 0),
-        push: push.map(|v| v != 0),
+        in_app: r.get(first)?,
+        push: r.get(first + 1)?,
     })
 }
 
@@ -104,14 +106,7 @@ pub fn allows(
     category: NotificationCategory,
     kind: Option<TypeDefault<'_>>,
 ) -> rusqlite::Result<(bool, bool)> {
-    let switches = prefs(conn, user_id)?
-        .into_iter()
-        .find(|p| p.category == category)
-        .unwrap_or(CategoryPref {
-            category,
-            in_app: true,
-            push: true,
-        });
+    let switches = switches(conn, user_id)?(category);
     let Some(kind) = kind else {
         return Ok((switches.in_app, switches.push));
     };

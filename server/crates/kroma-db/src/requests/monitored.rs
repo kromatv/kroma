@@ -141,7 +141,7 @@ pub fn delete_monitored(pool: &Pool, kind: RequestKind, tmdb_id: u64) -> Result<
         params![kind.as_str(), tmdb_id as i64],
     )?;
     tx.commit()?;
-    Ok(removed > 0)
+    Ok(removed == 1)
 }
 
 /// The `wanted.kind` of a title's units: a show's are its episodes.
@@ -277,6 +277,7 @@ mod tests {
 
         let conn = p.get().unwrap();
         assert!(removed);
+        assert!(!delete_monitored(&p, RequestKind::Show, 1396).unwrap());
         assert!(
             get_monitored(&conn, RequestKind::Show, 1396)
                 .unwrap()

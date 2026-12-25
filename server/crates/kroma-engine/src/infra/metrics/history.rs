@@ -1,5 +1,6 @@
 use crate::db::MetricSample;
 
+use super::mean::Mean;
 use super::range::Range;
 use super::snapshot::{Means, Series};
 use super::DAY;
@@ -46,95 +47,43 @@ fn whole_record(span: i64) -> (i64, i64) {
 }
 
 pub(super) fn bucket(samples: &[MetricSample], window: &Window) -> History {
+    let (points, means) = averaged(samples, window);
+    let first = points.iter().position(Option::is_some);
+    let mut series = Series::default();
+    for point in points.iter().flatten() {
+        series.push(*point);
+    }
+    History {
+        started_at: window.from + first.unwrap_or(0) as i64 * window.step,
+        complete: first.is_some() && points.iter().rev().skip(1).all(Option::is_some),
+        means,
+        series,
+    }
+}
+
+fn averaged(samples: &[MetricSample], window: &Window) -> (Vec<Option<Means>>, Means) {
     let count = ((window.to - window.from) / window.step).max(0) as usize;
-    let mut buckets = vec![Bucket::default(); count];
-    let mut whole = Bucket::default();
+    let mut buckets = vec![Mean::default(); count];
+    let mut whole = Mean::default();
     for sample in samples {
         let index = (sample.at - window.from).div_euclid(window.step);
         let Some(bucket) = usize::try_from(index).ok().and_then(|i| buckets.get_mut(i)) else {
             continue;
         };
-        bucket.add(sample);
-        whole.add(sample);
+        let (point, weight) = (Means::read(sample), sample.step_secs.max(1) as f64);
+        bucket.add(point, weight);
+        whole.add(point, weight);
     }
-
-    let mut series = Series::default();
-    let mut first = None;
-    for (index, bucket) in buckets.iter().enumerate() {
-        let Some(point) = bucket.mean() else { continue };
-        first.get_or_insert(index);
-        series.push(point);
-    }
-    let closed = count.saturating_sub(1);
-    History {
-        started_at: window.from + first.unwrap_or(0) as i64 * window.step,
-        complete: first.is_some() && buckets[..closed].iter().all(Bucket::covered),
-        means: whole.mean().unwrap_or_default(),
-        series,
-    }
-}
-
-#[derive(Clone, Default)]
-struct Bucket {
-    weight: f64,
-    cpu_kroma: f64,
-    cpu_system: f64,
-    cpu_media: f64,
-    ram_kroma: f64,
-    ram_system: f64,
-    bw_local: f64,
-    bw_remote: f64,
-}
-
-impl Bucket {
-    fn add(&mut self, sample: &MetricSample) {
-        let weight = sample.step_secs.max(1) as f64;
-        self.weight += weight;
-        self.cpu_kroma += sample.cpu_kroma as f64 * weight;
-        self.cpu_system += sample.cpu_system as f64 * weight;
-        self.cpu_media += sample.cpu_media as f64 * weight;
-        self.ram_kroma += sample.ram_kroma as f64 * weight;
-        self.ram_system += sample.ram_system as f64 * weight;
-        self.bw_local += sample.bw_local * weight;
-        self.bw_remote += sample.bw_remote * weight;
-    }
-
-    fn covered(&self) -> bool {
-        self.weight > 0.0
-    }
-
-    fn mean(&self) -> Option<Means> {
-        if !self.covered() {
-            return None;
-        }
-        Some(Means {
-            cpu_kroma: (self.cpu_kroma / self.weight) as f32,
-            cpu_system: (self.cpu_system / self.weight) as f32,
-            cpu_media: (self.cpu_media / self.weight) as f32,
-            ram_kroma: (self.ram_kroma / self.weight) as f32,
-            ram_system: (self.ram_system / self.weight) as f32,
-            bw_local: self.bw_local / self.weight,
-            bw_remote: self.bw_remote / self.weight,
-        })
-    }
+    let points = buckets.iter().map(Mean::get).collect();
+    (points, whole.get().unwrap_or_default())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn sample(at: i64, step_secs: i64, level: f32) -> MetricSample {
-        MetricSample {
-            at,
-            step_secs,
-            cpu_kroma: level,
-            cpu_system: level * 2.0,
-            cpu_media: level / 2.0,
-            ram_kroma: level,
-            ram_system: level,
-            bw_local: level as f64,
-            bw_remote: level as f64 * 3.0,
-        }
+    fn sample(at: i64, step_secs: i64, level: f64) -> MetricSample {
+        Means::level(level).stored(at, step_secs)
     }
 
     fn window(from: i64, points: i64, step: i64) -> Window {
@@ -157,7 +106,7 @@ mod tests {
         let history = super::bucket(&samples, &window(0, 2, 300));
 
         assert_eq!(history.series.cpu_kroma, vec![15.0, 50.0]);
-        assert_eq!(history.series.bw_remote, vec![45.0, 150.0]);
+        assert_eq!(history.series.bw_remote, vec![90.0, 300.0]);
         assert_eq!(history.started_at, 0);
     }
 
@@ -205,7 +154,7 @@ mod tests {
     fn an_empty_record_draws_nothing_and_says_so() {
         let history = super::bucket(&[], &window(0, 4, 300));
 
-        assert_eq!(history.series.len(), 0);
+        assert_eq!(history.series.cpu_kroma.len(), 0);
         assert!(!history.complete);
         assert_eq!(history.means.cpu_kroma, 0.0);
     }
@@ -220,8 +169,7 @@ mod tests {
 
         let history = super::bucket(&samples, &window(0, 3, 300));
 
-        assert_eq!(history.means.cpu_kroma, 30.0);
-        assert_eq!(history.means.cpu_system, 60.0);
+        assert_eq!(history.means.values(), Means::level(30.0).values());
     }
 
     #[test]

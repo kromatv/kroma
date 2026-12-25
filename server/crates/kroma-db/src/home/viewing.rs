@@ -104,6 +104,7 @@ mod tests {
 
         let events = viewing_events(&pool, 90).unwrap();
 
+        assert!(events.iter().all(|e| e.user_id == user));
         let of = |item: &str| events.iter().find(|e| e.item == item).unwrap();
         assert!(matches!(of("c1").what, Viewing::Progress { finished: true, ratio } if ratio > 0.97));
         assert!(matches!(of("c2").what, Viewing::Progress { finished: false, .. }));

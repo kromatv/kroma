@@ -1,6 +1,6 @@
 //! Segment markers of episodes and films: one row per `(item_id, kind)`, bounds in ms.
 
-use super::{params, Connection, Pool, Result, Row, Statements};
+use super::{Connection, Pool, Result, Row, Statements, params};
 use kroma_domain::{Marker, MarkerKind};
 use rusqlite::OptionalExtension;
 
@@ -34,7 +34,7 @@ pub fn credits_start_ms(conn: &Connection, item_id: &str) -> rusqlite::Result<Op
     conn.query_row(
         "SELECT start_ms FROM markers WHERE item_id = ?1 AND kind = 'credits'",
         params![item_id],
-        |r| r.get::<_, i64>(0),
+        |r| r.get(0),
     )
     .optional()
 }
@@ -131,6 +131,7 @@ mod tests {
         assert!(markers_for_item(&conn, "e1").unwrap().is_empty());
 
         set_marker(&p, "e1", MarkerKind::Credits, 60_000, 65_000, "chapters").unwrap();
+        assert_eq!(credits_start_ms(&conn, "e1").unwrap(), Some(60_000));
         set_marker(&p, "e1", MarkerKind::Intro, 0, 5_000, "chapters").unwrap();
 
         let markers = markers_for_item(&conn, "e1").unwrap();
@@ -154,6 +155,11 @@ mod tests {
         assert_eq!(markers_for_item(&conn, "e1").unwrap()[0].end_ms, 5_000);
         drop(conn);
 
+        set_marker(&p, "e1", MarkerKind::Intro, 0, 0, "fingerprint").unwrap();
+        assert_eq!(
+            markers_for_item(&p.get().unwrap(), "e1").unwrap()[0].end_ms,
+            0
+        );
         set_marker(&p, "e1", MarkerKind::Intro, 100, 200, "manual").unwrap();
         let conn = p.get().unwrap();
         let m = &markers_for_item(&conn, "e1").unwrap()[0];

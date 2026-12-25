@@ -90,11 +90,15 @@ pub(crate) fn new_title(
 /// Records the last episode of each season in `listed` as known.
 pub(crate) fn note_known(title: &mut MonitoredTitle, listed: &[RosterEpisode]) {
     for episode in listed {
-        let known = title.known_episodes.entry(episode.season);
-        known
-            .and_modify(|last| *last = (*last).max(episode.episode))
-            .or_insert(episode.episode);
+        note_episode(title, episode.season, episode.episode);
     }
+}
+
+/// Records `episode` as known, so it only joins again when a person switches
+/// it on.
+pub(crate) fn note_episode(title: &mut MonitoredTitle, season: u32, episode: u32) {
+    let last = title.known_episodes.entry(season).or_insert(episode);
+    *last = (*last).max(episode);
 }
 
 /// Adds `seasons` to the ones whose new episodes join `title`.

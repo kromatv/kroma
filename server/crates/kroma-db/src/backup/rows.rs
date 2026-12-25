@@ -167,6 +167,16 @@ mod tests {
     }
 
     #[test]
+    fn a_name_put_in_a_statement_is_letters_digits_and_underscores() {
+        for name in ["users", "play_history", "T9"] {
+            assert!(is_ident(name), "{name}");
+        }
+        for name in ["", "a b", "a\"", "a-b", "caf\u{e9}"] {
+            assert!(!is_ident(name), "{name}");
+        }
+    }
+
+    #[test]
     fn every_json_value_kind_maps_onto_a_sqlite_value() {
         assert_eq!(json_to_sql(&Value::Null), SqlValue::Null);
         assert_eq!(json_to_sql(&Value::Bool(true)), SqlValue::Integer(1));

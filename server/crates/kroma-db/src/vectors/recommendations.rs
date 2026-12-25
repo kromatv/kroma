@@ -5,10 +5,25 @@ use anyhow::Result;
 
 use kroma_domain::MediaItem;
 
-fn hydrate(pool: &Pool, ranked: &[(String, f32)]) -> Result<Vec<MediaItem>> {
-    let conn = pool.get()?;
-    let ids: Vec<&str> = ranked.iter().map(|(id, _)| id.as_str()).collect();
-    Ok(items_by_ids_ordered(&conn, &ids)?)
+fn hydrate(pool: &Pool, ids: &[&str], n: usize) -> Result<Vec<MediaItem>> {
+    let mut items = items_by_ids_ordered(&*pool.get()?, ids)?;
+    items.truncate(n);
+    Ok(items)
+}
+
+fn ids_of(ranked: &[(String, f32)]) -> Vec<&str> {
+    ranked.iter().map(|(id, _)| id.as_str()).collect()
+}
+
+fn fill<'a>(ids: &mut Vec<&'a str>, spare: impl IntoIterator<Item = &'a str>, n: usize) {
+    for id in spare {
+        if ids.len() >= n {
+            break;
+        }
+        if !ids.contains(&id) {
+            ids.push(id);
+        }
+    }
 }
 
 /// How many neighbours a "For You" or themed row ranks before hydration drops
@@ -25,9 +40,7 @@ pub fn similar_depth(n: usize) -> usize {
 /// "For You" as render-ready movies, from a ranking already computed, nearest
 /// first, trimmed to `n`.
 pub fn recommended_from(pool: &Pool, ranked: &[(String, f32)], n: usize) -> Result<Vec<MediaItem>> {
-    let mut items = hydrate(pool, ranked)?;
-    items.truncate(n);
-    Ok(items)
+    hydrate(pool, &ids_of(ranked), n)
 }
 
 /// "More like this" from neighbours already ranked, nearest first: a
@@ -40,42 +53,23 @@ pub fn similar_items_from(
     n: usize,
 ) -> Result<Vec<MediaItem>> {
     let guarded = genre_guard(pool, id, raw.clone());
-    // The guard can prune below `n` (few neighbours share a genre); top up from
-    // the unguarded neighbours so it still fills when candidates exist.
-    let ranked = if guarded.len() >= n {
-        guarded
-    } else {
-        let mut out = guarded;
-        let have: std::collections::HashSet<String> =
-            out.iter().map(|(id, _)| id.clone()).collect();
-        for cand in raw {
-            if out.len() >= n {
-                break;
-            }
-            if !have.contains(&cand.0) {
-                out.push(cand);
-            }
-        }
-        out
-    };
-    let mut items = hydrate(pool, &ranked)?;
-    items.truncate(n);
-    // Some titles have no vector: a new library, or an episode, which never has one. Recent titles
-    // fill the row.
-    if items.len() < n {
-        let mut have: std::collections::HashSet<String> =
-            items.iter().map(|i| i.id.clone()).collect();
-        have.insert(id.to_string());
-        let recent = recently_added_ids(pool, n * 3)?;
-        let mut extra_ids: Vec<&str> = recent
-            .iter()
-            .filter(|r| !have.contains(r.as_str()))
-            .map(String::as_str)
-            .collect();
-        // Only hydrate what actually fills the rail (each item is a full MediaItem).
-        extra_ids.truncate(n - items.len());
-        items.extend(items_by_ids(pool, &extra_ids)?);
+    let mut ranked = ids_of(&guarded);
+    // The guard can leave too few: few neighbours may share a genre.
+    fill(&mut ranked, ids_of(&raw), n);
+    let mut items = hydrate(pool, &ranked, n)?;
+    if items.len() == n {
+        return Ok(items);
     }
+    // A fresh library has no vector yet and an episode never has one, so the
+    // rail is topped up with the newest titles, the seed left out.
+    let recent = recently_added_ids(pool, n * 3)?;
+    let mut shown: Vec<&str> = std::iter::once(id)
+        .chain(items.iter().map(|item| item.id.as_str()))
+        .collect();
+    let held = shown.len();
+    fill(&mut shown, recent.iter().map(String::as_str), n + 1);
+    let newest = items_by_ids(pool, &shown[held..])?;
+    items.extend(newest);
     Ok(items)
 }
 
@@ -138,11 +132,30 @@ mod tests {
 
         let similar = similar_items_from(&p, "a", near.clone(), 2).unwrap();
         let shelf = recommended_from(&p, &near, 2).unwrap();
-        let themed = themed_items_from(&p, near, 5, 0.5).unwrap();
+        let themed = themed_items_from(&p, near, 5, 0.8).unwrap();
 
         assert_eq!(ids(similar), ["b", "c"]);
         assert_eq!(ids(shelf), ["b", "c"]);
         assert_eq!(ids(themed), ["b"]);
+    }
+
+    #[test]
+    fn a_ranking_looks_past_what_the_row_shows() {
+        assert_eq!(ranking_depth(10), 18);
+        assert_eq!((similar_depth(10), similar_depth(60)), (48, 68));
+    }
+
+    #[test]
+    fn the_newest_titles_only_fill_what_is_left_of_the_rail() {
+        let p = seeded();
+
+        let rail = similar_items_from(&p, "a", ranked(&[("c", 0.0)]), 1).unwrap();
+        let topped_up = similar_items_from(&p, "a", ranked(&[("c", 0.0)]), 2).unwrap();
+        let fresh = similar_items_from(&p, "a", Vec::new(), 1).unwrap();
+
+        assert_eq!(ids(rail), ["c"]);
+        assert_eq!(ids(topped_up), ["c", "b"]);
+        assert_eq!(fresh.len(), 1);
     }
 
     #[test]

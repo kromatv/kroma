@@ -9,17 +9,16 @@ import {
   Badge,
   Box,
   type ColorValue,
-  classes,
-  color,
+  Focusable,
   Icon,
   Img,
   Progress,
   Row,
-  sharedStyle,
   styles,
   Text,
   Tooltip,
 } from '@kromatv/ui/kit';
+import { Linking } from 'react-native';
 import { type LiveStat, percentOf, targetPill } from './download-state';
 import { joinsSwarm } from './protocol';
 import type { DownloadView } from './schemas';
@@ -27,8 +26,13 @@ import type { DownloadView } from './schemas';
 const POSTER_WIDTH = 34;
 const POSTER_HEIGHT = 50;
 
+const WASH: Record<string, ColorValue> = {
+  accent: 'accent/12',
+  success: 'success/12',
+  danger: 'danger/12',
+};
+
 const chip = styles({
-  dot: { w: 6, h: 6, radius: 'circle', flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   breathe: {
     animationKeyframes: 'kroma-breathe',
     animationDuration: '2s',
@@ -37,15 +41,9 @@ const chip = styles({
   },
 });
 
-const washOf = (ink: string) =>
-  sharedStyle(`download:wash:${ink}`, {
-    backgroundColor: `color-mix(in srgb, ${ink} 13%, transparent)`,
-  });
-
-const dotOf = (ink: string) => sharedStyle(`download:dot:${ink}`, { backgroundColor: ink });
 const s = styles({
   tabular: { fontVariant: ['tabular-nums'] },
-  trackerLink: { display: 'inline-flex', flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+  trackerLink: { shrink: 0, radius: 'xs' },
 });
 
 /** The download's title as a thumbnail, or a film glyph where it has none. */
@@ -92,17 +90,7 @@ export function RowTitleCell({ dl }: Readonly<{ dl: DownloadView }>) {
               · {dl.indexerName}
             </Text>
           ) : null}
-          {dl.detailsUrl ? (
-            <a
-              href={dl.detailsUrl}
-              target="_blank"
-              rel="noreferrer"
-              title={t('downloads.viewOnTracker')}
-              className={classes(s.trackerLink)}
-            >
-              <Icon name="external-link" size={12} thickness={2} color="glyph" />
-            </a>
-          ) : null}
+          {dl.detailsUrl ? <TrackerLink url={dl.detailsUrl} /> : null}
         </Row>
         {dl.error ? (
           <Text variant="meta" color="dangerHover" lines={1}>
@@ -111,6 +99,22 @@ export function RowTitleCell({ dl }: Readonly<{ dl: DownloadView }>) {
         ) : null}
       </Box>
     </Row>
+  );
+}
+
+function TrackerLink({ url }: Readonly<{ url: string }>) {
+  const label = useT()('downloads.viewOnTracker');
+  return (
+    <Tooltip label={label}>
+      <Focusable
+        role="link"
+        label={label}
+        onPress={() => void Linking.openURL(url)}
+        style={s.trackerLink}
+      >
+        <Icon name="external-link" size={12} thickness={2} color="glyph" />
+      </Focusable>
+    </Tooltip>
   );
 }
 
@@ -230,10 +234,16 @@ export function RowStatusCell({
   active,
 }: Readonly<{ status: string; tone: ColorValue; active: boolean }>) {
   const t = useT();
-  const ink = color(tone);
   return (
-    <Row self="flex-start" gap={6} px={10} py={4} radius="pill" style={washOf(ink)}>
-      <Box style={[chip.dot, dotOf(ink), active ? chip.breathe : null]} />
+    <Row self="flex-start" gap={6} px={10} py={4} radius="pill" bg={WASH[tone] ?? 'tint/7'}>
+      <Box
+        w={6}
+        h={6}
+        shrink={0}
+        radius="circle"
+        bg={tone}
+        style={active ? chip.breathe : undefined}
+      />
       <Text variant="meta" color={tone}>
         {t(`downloads.st.${status}` as MessageKey)}
       </Text>

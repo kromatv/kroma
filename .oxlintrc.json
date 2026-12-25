@@ -310,6 +310,18 @@
     },
     {
       "files": [
+        "packages/admin/src/**/*.tsx",
+        "packages/app/src/**/*.tsx",
+        "packages/module-sdk/src/**/*.tsx",
+        "modules/*/ui/src/**/*.tsx"
+      ],
+      "excludeFiles": ["**/*.test.*", "**/*.fixture.*", "**/*.fixtures.*"],
+      "rules": {
+        "kroma/no-dom-element": "error"
+      }
+    },
+    {
+      "files": [
         "packages/ui/src/components/**/*.ts",
         "packages/ui/src/components/**/*.tsx",
         "packages/tv/src/**/*.ts",

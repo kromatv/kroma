@@ -1,5 +1,15 @@
 import { useT } from '@kromatv/module-sdk';
-import { Badge, Box, Callout, Dropzone, type DropzoneRootProps, Row, Text } from '@kromatv/ui/kit';
+import {
+  Badge,
+  Box,
+  Button,
+  Callout,
+  Dropzone,
+  type DropzoneRootProps,
+  Row,
+  Text,
+} from '@kromatv/ui/kit';
+import { Linking } from 'react-native';
 import { ConnectButton } from './connect-button.component';
 import { MetaLine } from './meta-line.component';
 import { type DroppedFile, useProtonFiles } from './use-proton-files.hook';
@@ -7,7 +17,6 @@ import { type DroppedFile, useProtonFiles } from './use-proton-files.hook';
 const PROTON_DOWNLOADS = 'https://account.protonvpn.com/downloads';
 const MAX_CONFIG_BYTES = 16 * 1024;
 const STEPS = ['vpn.protonStep1', 'vpn.protonStep2', 'vpn.protonStep3'] as const;
-const LINK = { color: 'inherit', textDecoration: 'underline' } as const;
 
 /** Proton offers no way for another app to make a config, so the page walks
  * the admin through Proton's own generator and takes the files it hands out:
@@ -54,9 +63,14 @@ function Steps() {
         ))}
       </Box>
       <Row>
-        <a href={PROTON_DOWNLOADS} target="_blank" rel="noopener noreferrer" style={LINK}>
-          <Text variant="label">{t('vpn.protonOpen')}</Text>
-        </a>
+        <Button
+          variant="glass"
+          size="sm"
+          icon="external-link"
+          role="link"
+          label={t('vpn.protonOpen')}
+          onPress={() => void Linking.openURL(PROTON_DOWNLOADS)}
+        />
       </Row>
     </>
   );

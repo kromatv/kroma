@@ -15,6 +15,7 @@ pub mod subject;
 pub mod sweep;
 pub mod targets;
 pub mod verdict;
+pub(crate) mod whole_season;
 #[cfg(test)]
 pub(crate) mod test_support;
 

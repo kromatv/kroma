@@ -7,22 +7,14 @@ import {
   Field,
   Focusable,
   Icon,
+  RingScope,
   Row,
+  ScrollArea,
   sv,
   Text,
 } from '@kromatv/ui/kit';
-import type { CSSProperties } from 'react';
 import { protocolLabel } from './protocol';
 import type { IndexerSearch } from './use-indexer-search.hook';
-
-const RESULT_LIST: CSSProperties = {
-  marginTop: 8,
-  maxHeight: 176,
-  overflowY: 'auto',
-  borderRadius: 'var(--radius-xl)',
-  border: '1px solid color-mix(in srgb, var(--kroma-tint) 7%, transparent)',
-  background: 'var(--kroma-bg)',
-};
 
 const resultRow = sv({
   base: {
@@ -67,7 +59,14 @@ function SearchBar({ search }: Readonly<{ search: IndexerSearch }>) {
   const { query, setQuery, searching, onSearch } = search;
   return (
     <Box row gap={8}>
-      <Field.Root label={t('manual.search')} hideLabel flex value={query} onValueChange={setQuery}>
+      <Field.Root
+        label={t('manual.search')}
+        hideLabel
+        size="sm"
+        flex
+        value={query}
+        onValueChange={setQuery}
+      >
         <Field.Input
           icon="search"
           onSubmit={onSearch}
@@ -92,23 +91,25 @@ function Results({
 }: Readonly<{ releases: readonly ManualReleaseView[]; onPick: OnPick }>) {
   const last = releases.at(-1);
   return (
-    <div style={RESULT_LIST} data-focus-ring-inset="">
-      {last ? null : <NothingFound />}
-      {releases.map((release) => (
-        <Focusable
-          key={`${release.indexerName}-${release.guid}`}
-          sv={resultRow}
-          vars={{ last: release === last }}
-          label={release.title}
-          onPress={() => onPick(release)}
-        >
-          <Release release={release} />
-          <Box shrink={0}>
-            <Icon name="download" size={15} thickness={2.2} color="accent" />
-          </Box>
-        </Focusable>
-      ))}
-    </div>
+    <ScrollArea mt={8} maxH={320} radius="xl" border="tint/7" bg="bg">
+      <RingScope placement="inside">
+        {last ? null : <NothingFound />}
+        {releases.map((release) => (
+          <Focusable
+            key={`${release.indexerName}-${release.guid}`}
+            sv={resultRow}
+            vars={{ last: release === last }}
+            label={release.title}
+            onPress={() => onPick(release)}
+          >
+            <Release release={release} />
+            <Box shrink={0}>
+              <Icon name="download" size={15} thickness={2.2} color="accent" />
+            </Box>
+          </Focusable>
+        ))}
+      </RingScope>
+    </ScrollArea>
   );
 }
 

@@ -1,6 +1,6 @@
 import type { TorrentAnalysis } from '@kromatv/module-acquisition/schemas';
 import { useT } from '@kromatv/module-sdk';
-import { Box, Row, Text } from '@kromatv/ui/kit';
+import { Box, Row, ScrollArea, Text } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
 import { ContentsCheckbox } from './contents-checkbox.component';
 import {
@@ -30,17 +30,19 @@ export function TorrentContents({
   return (
     <Box gap={10}>
       {showTotal ? <TotalRow analysis={analysis} selection={selection} /> : null}
-      <Box gap={12} maxH={360} overflow="scroll">
-        {groups.map((group) => (
-          <ContentsGroup
-            key={group.key}
-            group={group}
-            selection={selection}
-            episodes={(group.season === episodes.season ? episodes : NO_EPISODES).byNumber}
-            showHeading={showHeadings}
-          />
-        ))}
-      </Box>
+      <ScrollArea maxH={360}>
+        <Box gap={12}>
+          {groups.map((group) => (
+            <ContentsGroup
+              key={group.key}
+              group={group}
+              selection={selection}
+              episodes={(group.season === episodes.season ? episodes : NO_EPISODES).byNumber}
+              showHeading={showHeadings}
+            />
+          ))}
+        </Box>
+      </ScrollArea>
     </Box>
   );
 }

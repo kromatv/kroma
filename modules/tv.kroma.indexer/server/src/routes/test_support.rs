@@ -40,9 +40,13 @@ pub(super) fn admin() -> TestApp {
 }
 
 pub(super) fn with_definition(app: TestApp) -> TestApp {
+    with_yaml(app, DEFINITION)
+}
+
+pub(super) fn with_yaml(app: TestApp, yaml: &str) -> TestApp {
     let dir = definition_store(app.host()).dir().to_path_buf();
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("demo.yml"), DEFINITION).unwrap();
+    std::fs::write(dir.join("demo.yml"), yaml).unwrap();
     app
 }
 

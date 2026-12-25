@@ -200,6 +200,14 @@ mod tests {
     }
 
     #[test]
+    fn a_movie_nobody_rated_yet_has_no_rating() {
+        let pool = seeded();
+        pool.sql("UPDATE items SET metadata = json_set(metadata, '$.rating', 0.0) WHERE id = 'c1'");
+
+        assert_eq!(by_id(&pool, "c1").rating, None);
+    }
+
+    #[test]
     fn a_movie_reads_what_tmdb_keeps_for_the_recommender_and_its_first_two_studios() {
         let pool = seeded();
         pool.execute(

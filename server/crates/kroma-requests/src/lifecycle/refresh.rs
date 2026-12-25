@@ -11,7 +11,7 @@ use crate::tmdb::discover;
 
 use super::today_ymd;
 use super::wanted::build_wanted_rows_from;
-use crate::monitoring::fetch_detail;
+use crate::monitoring::{fetch_detail, is_open};
 
 #[cfg(test)]
 mod tests;
@@ -136,6 +136,7 @@ fn wanted_by<S: HostStorage>(state: &S, req: &MediaRequest) -> Result<Vec<db::Wa
 
 // Adds rows and air dates, never deletes or changes a status. Answers the rows that became
 // searchable. An empty ledger stays empty, or a search would grab before the request is approved.
+// A settled one is not extended: its title's monitoring knows what a person switched off.
 fn refresh_wanted<S: HostStorage>(
     state: &S,
     req: &MediaRequest,
@@ -143,7 +144,7 @@ fn refresh_wanted<S: HostStorage>(
     today: &str,
 ) -> Result<Vec<String>> {
     let existing = wanted_by(state, req)?;
-    if existing.is_empty() {
+    if existing.is_empty() || !is_open(req.status) {
         return Ok(Vec::new());
     }
     let desired = build_wanted_rows_from(state, req, detail)?;

@@ -144,6 +144,7 @@ mod tests {
         let all = list_reports(&conn, None).unwrap();
         assert_eq!(all.len(), 2);
         assert_eq!(all[0].id, "r2");
+        assert_eq!(all[0].subject_kind, ReportSubjectKind::Show);
         assert_eq!(all[0].category, ReportCategory::Metadata);
         assert_eq!(all[0].status, ReportStatus::Open);
 

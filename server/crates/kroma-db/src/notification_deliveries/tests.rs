@@ -113,9 +113,13 @@ fn pruning_drops_what_is_older_than_the_retention_and_keeps_the_rest() {
     let (p, ana, _) = pool();
     {
         let conn = p.get().unwrap();
-        let stale = NOW - (RETENTION_DAYS + 1) * DAY_MS;
-        record(&conn, &attempt("stale", &ana, DeliveryStatus::Sent, stale)).unwrap();
-        record(&conn, &attempt("fresh", &ana, DeliveryStatus::Sent, NOW)).unwrap();
+        let kept = NOW - RETENTION_DAYS * DAY_MS;
+        record(
+            &conn,
+            &attempt("stale", &ana, DeliveryStatus::Sent, kept - 1),
+        )
+        .unwrap();
+        record(&conn, &attempt("fresh", &ana, DeliveryStatus::Sent, kept)).unwrap();
     }
 
     assert_eq!(prune(&p, NOW).unwrap(), 1);

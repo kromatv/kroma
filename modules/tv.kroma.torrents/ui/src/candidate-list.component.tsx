@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/module-sdk';
-import { Box, EmptyState, Row, Spinner } from '@kromatv/ui/kit';
+import { Box, EmptyState, Row, ScrollArea, Spinner } from '@kromatv/ui/kit';
 import { CandidateRow } from './candidate-row.component';
 import type { MatchCandidateView } from './schemas';
 
@@ -22,25 +22,30 @@ export function CandidateList({
   maxH,
   onPick,
 }: Readonly<CandidateListProps>) {
-  const foundNothing = !searching && candidates?.length === 0;
   return (
-    <Box gap={6} maxH={maxH} overflow="scroll">
-      {searching ? (
-        <Row center py={24}>
-          <Spinner />
-        </Row>
-      ) : null}
-      {foundNothing ? <NothingFound /> : null}
-      {candidates?.map((candidate) => (
-        <CandidateRow
-          key={candidate.tmdbId}
-          candidate={candidate}
-          current={candidate.tmdbId === currentTmdbId}
-          busy={busy}
-          onPick={() => onPick(candidate)}
-        />
-      ))}
-    </Box>
+    <ScrollArea maxH={maxH}>
+      <Box gap={6}>
+        {searching ? <Searching /> : null}
+        {!searching && candidates?.length === 0 ? <NothingFound /> : null}
+        {candidates?.map((candidate) => (
+          <CandidateRow
+            key={candidate.tmdbId}
+            candidate={candidate}
+            current={candidate.tmdbId === currentTmdbId}
+            busy={busy}
+            onPick={() => onPick(candidate)}
+          />
+        ))}
+      </Box>
+    </ScrollArea>
+  );
+}
+
+function Searching() {
+  return (
+    <Row center py={24}>
+      <Spinner />
+    </Row>
   );
 }
 

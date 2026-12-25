@@ -1,6 +1,7 @@
 import type { ScoredReleaseView } from '@kromatv/client/requests';
 import { TABULAR, useFormat, useT } from '@kromatv/module-sdk';
-import { Box, Divider, Icon, Row, Text } from '@kromatv/ui/kit';
+import { Box, Button, Divider, Row, Text } from '@kromatv/ui/kit';
+import { Linking } from 'react-native';
 import { useRefusalText } from './refusal-text.hook';
 import { rankingLines, type ScoreLine, weighingFormats } from './score-lines';
 import { useScoreLineText } from './score-line-text.hook';
@@ -126,14 +127,16 @@ function Origin({ release }: ReleaseProps) {
 function TrackerLink({ href }: Readonly<{ href: string }>) {
   const t = useT();
   return (
-    <a href={href} target="_blank" rel="noreferrer">
-      <Row gap={5} align="center" mt={4}>
-        <Text variant="meta" color="accentText">
-          {t('downloads.viewOnTracker')}
-        </Text>
-        <Icon name="external-link" size={12} thickness={2} color="accentText" />
-      </Row>
-    </a>
+    <Row mt={6}>
+      <Button
+        variant="glass"
+        size="sm"
+        icon="external-link"
+        role="link"
+        label={t('downloads.viewOnTracker')}
+        onPress={() => void Linking.openURL(href)}
+      />
+    </Row>
   );
 }
 

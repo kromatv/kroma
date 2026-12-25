@@ -51,6 +51,10 @@ fn a_show_whose_episode_a_batch_wrote_stays_unsettled_until_a_walk_ends() {
     .unwrap();
 
     assert!(unsettled(&p).is_empty());
+
+    write_episode(&p, "s1", "e1");
+
+    assert!(unsettled(&p).is_empty(), "the batch wrote nothing new");
 }
 
 #[test]

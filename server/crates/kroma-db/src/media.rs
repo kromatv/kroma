@@ -242,7 +242,8 @@ mod tests {
 
         let (items, shows) = index_snapshot(&p).unwrap();
         assert_eq!(items.len(), 2);
-        assert_eq!(shows.len(), 1);
+        assert_eq!((shows.len(), shows[0].title.as_str()), (1, "Show"));
+        assert_eq!(movie_count(&p).unwrap(), 2);
     }
 
     const SQLITE_BIND_LIMIT: usize = 32_766;

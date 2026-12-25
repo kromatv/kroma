@@ -77,9 +77,6 @@ pub fn show_progress_one(
 ) -> Result<Option<u8>> {
     let conn = pool.get()?;
     let total: i64 = conn.query_row(EPISODES_OF_SHOW, params![show_id], |r| r.get(0))?;
-    if total <= 0 {
-        return Ok(None);
-    }
     let watched: i64 = conn.query_row(WATCHED_OF_SHOW, params![user_id, show_id], |r| r.get(0))?;
     let resumed = conn
         .query_row(
@@ -107,7 +104,7 @@ fn percent(episodes_seen: f64, total: i64) -> Option<u8> {
     let share = (episodes_seen / total as f64 * 100.0)
         .round()
         .clamp(0.0, 100.0) as u8;
-    (total > 0 && share > 0).then_some(share)
+    (share > 0).then_some(share)
 }
 
 #[cfg(test)]
@@ -189,6 +186,18 @@ mod tests {
             meta.poster_url.is_none(),
             "there is no show artwork to borrow"
         );
+    }
+
+    #[test]
+    fn an_episode_said_to_last_no_time_counts_as_no_fraction() {
+        assert_eq!(fraction(5, Some(0)), 0.0);
+        assert_eq!(fraction(1, Some(1)), 1.0);
+    }
+
+    #[test]
+    fn the_smallest_step_that_rounds_to_one_percent_is_shown() {
+        assert_eq!(percent(1.0, 100), Some(1));
+        assert_eq!(percent(0.4, 100), None);
     }
 
     #[test]

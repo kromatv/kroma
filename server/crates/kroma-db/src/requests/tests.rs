@@ -131,7 +131,7 @@ fn request_roundtrip_merge_and_cascade() {
     let open = find_open_request(&conn, RequestKind::Show, 1396)
         .unwrap()
         .unwrap();
-    assert_eq!(open.id, "r1");
+    assert_eq!((open.id.as_str(), open.kind), ("r1", RequestKind::Show));
     assert_eq!(open.seasons.as_deref(), Some(&[1u32][..]));
     assert_eq!(open.status, RequestStatus::Pending);
     drop(conn);
@@ -260,7 +260,7 @@ fn the_latest_request_for_a_title_is_the_newest_one() {
     denied.status = RequestStatus::Denied;
     insert_request(&pool, &denied, 1_000).unwrap();
     let mut fresh = new_req("r-new", RequestKind::Movie, 603, None);
-    fresh.status = RequestStatus::Pending;
+    fresh.status = RequestStatus::Approved;
     insert_request(&pool, &fresh, 2_000).unwrap();
 
     let conn = pool.get().unwrap();
@@ -268,7 +268,7 @@ fn the_latest_request_for_a_title_is_the_newest_one() {
         .unwrap()
         .unwrap();
     assert_eq!(found.0, "r-new");
-    assert_eq!(found.1, RequestStatus::Pending);
+    assert_eq!(found.1, RequestStatus::Approved);
 
     assert!(latest_request_for(&conn, RequestKind::Movie, 999)
         .unwrap()
@@ -276,4 +276,47 @@ fn the_latest_request_for_a_title_is_the_newest_one() {
     assert!(latest_request_for(&conn, RequestKind::Show, 603)
         .unwrap()
         .is_none());
+}
+
+#[test]
+fn an_answer_or_a_removal_says_whether_the_request_was_there() {
+    let p = pool();
+    insert_request(&p, &new_req("r1", RequestKind::Movie, 603, None), 1).unwrap();
+    let approve = |id| set_request_status(&p, id, RequestStatus::Approved, None, None, 2).unwrap();
+
+    let answered = (approve("r1"), approve("ghost"));
+    let removed = (
+        delete_request(&p, "r1").unwrap(),
+        delete_request(&p, "r1").unwrap(),
+    );
+
+    assert_eq!(answered, (true, false));
+    assert_eq!(removed, (true, false));
+}
+
+#[test]
+fn only_an_open_request_holds_the_rows_it_asked_for() {
+    let p = pool();
+    for (id, tmdb, status) in [
+        ("open", 1, RequestStatus::Approved),
+        ("denied", 2, RequestStatus::Denied),
+        ("done", 3, RequestStatus::Available),
+        ("failed", 4, RequestStatus::Failed),
+    ] {
+        req_by(&p, id, tmdb, status, None);
+    }
+    let rows = [
+        wanted_row("w1", "open", None, "wanted"),
+        wanted_row("w2", "open", None, "wanted"),
+        wanted_row("w3", "denied", None, "wanted"),
+        wanted_row("w4", "done", None, "wanted"),
+        wanted_row("w5", "failed", None, "wanted"),
+        wanted_row("w6", "gone", None, "wanted"),
+        ep_row("w7", 1, 1, "wanted"),
+    ];
+
+    let held = rows_held_by_requests(&p.get().unwrap(), &rows).unwrap();
+
+    let expected = ["w1", "w2"].map(str::to_string);
+    assert_eq!(held, std::collections::HashSet::from(expected));
 }

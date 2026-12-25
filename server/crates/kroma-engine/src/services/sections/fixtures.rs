@@ -1,6 +1,15 @@
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use time::Weekday;
+
+use super::board::Board;
+use super::context::{Context, PartOfDay};
+use crate::db::{Engagement, TitleFacts};
 use crate::model::Section;
+use crate::services::reco::catalog::test_support as facts;
+use crate::services::reco::genre::COMEDY;
+use crate::services::reco::{Catalog, Taste, Viewer};
 use crate::state::SharedState;
 use crate::test_support::{self, now_secs};
 
@@ -98,4 +107,61 @@ pub(super) fn row<'a>(sections: &'a [Section], id: &str) -> Option<&'a Section> 
 
 pub(super) fn ids_of(section: &Section) -> Vec<&str> {
     section.items.iter().map(|i| i.id()).collect()
+}
+
+/// A page over hand-built titles, read at `NOW` on a weekday evening.
+pub(super) struct Page {
+    pub(super) state: SharedState,
+    pub(super) catalog: Catalog,
+    pub(super) viewer: Viewer,
+    pub(super) ctx: Context,
+}
+
+pub(super) const NOW: i64 = 1_700_000_000;
+pub(super) const DAY: i64 = 86_400;
+
+impl Page {
+    pub(super) fn of(titles: Vec<TitleFacts>) -> Self {
+        Self::after(titles, [])
+    }
+
+    pub(super) fn after<const N: usize>(titles: Vec<TitleFacts>, history: [(&str, Engagement); N]) -> Self {
+        let state = test_support::test_state();
+        let catalog = Catalog::build(titles);
+        let history = history.map(|(id, done)| (id.to_string(), done)).into();
+        let viewer = Viewer {
+            user_id: "ada".into(),
+            taste: Taste::read(&catalog, &history, NOW),
+            history,
+            social: HashMap::new(),
+            household: 1,
+            world: Vec::new(),
+            vectors: HashMap::new(),
+            salt: 0,
+            now: NOW,
+        };
+        let ctx = Context {
+            month: 3,
+            weekday: Weekday::Wednesday,
+            part_of_day: PartOfDay::Evening,
+            in_progress: Vec::new(),
+        };
+        Self { state, catalog, viewer, ctx }
+    }
+
+    pub(super) fn board(&self) -> Board<'_> {
+        Board::new(&self.state, &self.state.db, "en", &self.catalog, &self.viewer, &self.ctx)
+    }
+}
+
+pub(super) fn plain(id: &str) -> TitleFacts {
+    facts::film(id, &[COMEDY], &[], "")
+}
+
+pub(super) fn plenty(prefix: &str, n: usize) -> Vec<TitleFacts> {
+    (0..n).map(|i| plain(&format!("{prefix}{i:02}"))).collect()
+}
+
+pub(super) fn finished() -> Engagement {
+    Engagement { started: 1, finished: 1, furthest: 1.0, plays: 1, last_at: NOW, ..Engagement::default() }
 }

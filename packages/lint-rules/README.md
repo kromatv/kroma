@@ -77,6 +77,16 @@ build that opens one over a screen on its side. Import the kit's `Modal`, which
 turns to every side; its own file is the one exception.
 Run `bun run --cwd packages/lint-rules rules no-react-native-modal` for repair steps.
 
+### no-dom-element
+
+Reject an HTML element (`<div>`, `<a>`, `<label>`, `<code>`) in a module's
+frontend, `packages/admin`, `packages/app` and `packages/module-sdk`. The mobile
+app runs the same source under React Native, where one of them throws as it
+renders and takes the page down, while the web client draws it and shows
+nothing wrong. Draw with the kit, and open an outside address with React
+Native's `Linking.openURL`. Tests and fixtures are excluded.
+Run `bun run --cwd packages/lint-rules rules no-dom-element` for repair steps.
+
 ### worklet-reads-above
 
 A module-level function that starts with `'worklet'` may only read what is

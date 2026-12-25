@@ -1,11 +1,11 @@
 //! The show listing: counted rows, and the stream that heads each one.
 
 use anyhow::Result;
-use rusqlite::{params, params_from_iter, OptionalExtension, Row};
+use rusqlite::{OptionalExtension, Row, params, params_from_iter};
 
 use kroma_domain::{ColorInfo, HdrFormat, Show, VideoStream};
 
-use crate::{parse_metadata, Pool, Statements};
+use crate::{Pool, Statements, parse_metadata};
 
 /// The condition a show aliased `s` meets unless every episode it has is
 /// absent, as a literal a `concat!` can take.
@@ -39,8 +39,8 @@ pub(super) fn row_to_show_counted(r: &Row) -> rusqlite::Result<Show> {
         year: r.get(2)?,
         library: r.get(3)?,
         added_at: r.get(4)?,
-        season_count: r.get::<_, i64>(5)? as u32,
-        episode_count: r.get::<_, i64>(6)? as u32,
+        season_count: r.get(5)?,
+        episode_count: r.get(6)?,
         metadata: parse_metadata(r.get(7)?),
         ..Show::default()
     })
@@ -75,7 +75,7 @@ fn row_to_video_at(r: &Row, base: usize) -> rusqlite::Result<VideoStream> {
         codec: r.get::<_, String>(base)?,
         width: r.get(base + 1)?,
         height: r.get(base + 2)?,
-        hdr: r.get::<_, Option<i64>>(base + 3)?.unwrap_or(0) != 0,
+        hdr: r.get::<_, Option<bool>>(base + 3)? == Some(true),
         bit_depth: r.get(base + 4)?,
         hdr_format: r
             .get::<_, Option<String>>(base + 5)?
@@ -183,9 +183,14 @@ mod tests {
         let shows = list_shows(&p, None).unwrap();
         assert_eq!(shows.len(), 1);
         let s = &shows[0];
+        assert_eq!((s.id.as_str(), s.title.as_str()), ("s1", "Severance"));
         assert_eq!(s.season_count, 2);
         assert_eq!(s.episode_count, 3);
-        assert_eq!(s.video.as_ref().map(|v| v.width), Some(Some(1920)));
+        let video = s.video.as_ref().unwrap();
+        assert_eq!(
+            (video.width, video.hdr, &video.color),
+            (Some(1920), false, &None)
+        );
         assert_eq!(list_shows(&p, Some("lib")).unwrap().len(), 1);
         assert!(list_shows(&p, Some("nope")).unwrap().is_empty());
     }

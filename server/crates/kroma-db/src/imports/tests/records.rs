@@ -90,6 +90,7 @@ fn the_titles_an_import_matched_to_nothing_are_listed_once_each_in_windows() {
     let server_id = server_key(IMPORTER, "srv");
     let films = [film("t1", "Heat"), film("t2", "Ronin"), film("t3", "Thief")];
     describe(&p, &server_id, &films.iter().collect::<Vec<_>>()).unwrap();
+    assert_eq!(get(&p, "i1").unwrap().unwrap().unmatched_titles, 0);
     add_unmatched(&p, "i1", &["t3", "t1"]).unwrap();
 
     add_unmatched(&p, "i1", &["t1", "t2"]).unwrap();

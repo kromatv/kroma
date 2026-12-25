@@ -11,6 +11,7 @@ use super::{target_label, title_kind, AutoSummary, Hunt, Ledger, Pass};
 use crate::search::backoff::base_delay_ms;
 use crate::search::best::Outcome;
 use crate::search::standing::TitleKey;
+use crate::search::whole_season::brings_only_monitored;
 use crate::search::{targets_for_wanted, wanted_ids_by, wanted_ids_for, SearchTarget};
 
 pub(super) const BATCH: usize = 60;
@@ -118,7 +119,9 @@ pub(crate) fn search_title<S: HostStorage>(
             break;
         }
         let rows = wanted_row_ids(&hunt.ledger.rows, target);
-        if worth_a_slot(&rows, &hunt.covered, due) {
+        if worth_a_slot(&rows, &hunt.covered, due)
+            && brings_only_monitored(pass.state, title, target)?
+        {
             summary.searched.extend(rows);
             fill_target(&mut hunt, target, summary);
         }

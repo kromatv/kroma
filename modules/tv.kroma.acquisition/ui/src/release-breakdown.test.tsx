@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import type { ScoredReleaseView } from '@kromatv/client/requests';
-import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { Linking } from 'react-native';
+import { describe, expect, it, vi } from 'vitest';
 import { scoredRelease } from './release.fixture';
 import { ScoreBreakdown } from './release-breakdown.component';
 import { onStage } from './stage.fixture';
@@ -82,11 +83,12 @@ describe('the details of a release', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('link to its page on the tracker, in a new tab', () => {
+  it('link to its page on the tracker', () => {
+    const opened = vi.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     explain({ detailsUrl: 'https://indexer.test/1' });
 
-    const link = screen.getByRole('link', { name: 'downloads.viewOnTracker' });
-    expect(link.getAttribute('href')).toBe('https://indexer.test/1');
-    expect(link.getAttribute('target')).toBe('_blank');
+    fireEvent.click(screen.getByRole('link', { name: 'downloads.viewOnTracker' }));
+
+    expect(opened).toHaveBeenCalledExactlyOnceWith('https://indexer.test/1');
   });
 });

@@ -37,6 +37,7 @@ export function ManualGrabModal({ onClose, onAdded }: Readonly<ManualGrabModalPr
         label={t('manual.title')}
         value={grab.step}
         onValueChange={grab.setStep}
+        size="sm"
         style={FLOW}
       >
         <Steps source={source} />
@@ -106,7 +107,7 @@ interface FooterProps {
 function Footer({ busy, onCancel, onAdd }: Readonly<FooterProps>) {
   const t = useT();
   const { first, last } = useStepper();
-  const cancel = <Button variant="ghost" label={t('common.cancel')} onPress={onCancel} />;
+  const cancel = <Button variant="ghost" size="sm" label={t('common.cancel')} onPress={onCancel} />;
   if (first) {
     return (
       <Row justify="flex-end" gap={8} mt={6}>
@@ -130,6 +131,7 @@ function AddButton({ busy, onAdd }: Readonly<Omit<FooterProps, 'onCancel'>>) {
   return (
     <Button
       variant="primary"
+      size="sm"
       icon="download"
       label={busy ? t('manual.adding') : t('manual.add')}
       onPress={onAdd}

@@ -57,12 +57,11 @@ pub fn create_kids_profile(pool: &Pool, new: &NewKidsProfile<'_>) -> Result<User
 }
 
 pub fn is_kids_profile(pool: &Pool, user_id: &str) -> Result<bool> {
-    let found = pool.query_optional(
-        "SELECT 1 FROM users WHERE id = ?1 AND kids = 1",
+    pool.query_row(
+        "SELECT EXISTS(SELECT 1 FROM users WHERE id = ?1 AND kids = 1)",
         params![user_id],
-        |r| r.get::<_, i64>(0),
-    )?;
-    Ok(found.is_some())
+        |r| r.get(0),
+    )
 }
 
 /// Every Kids profile on the server, oldest first.

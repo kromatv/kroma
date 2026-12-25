@@ -6,6 +6,11 @@ import type { ChangeDetails } from '#ui/lib/control';
 import type { ControlSize } from '#ui/lib/field/field-shell';
 import { type PropNames, without } from '#ui/lib/parts/without';
 
+interface TextSelection {
+  start: number;
+  end: number;
+}
+
 type TextFieldType = 'text' | 'email' | 'password' | 'url' | 'search' | 'number';
 
 interface FieldProps {
@@ -40,6 +45,10 @@ interface FieldProps {
   /** Select the whole value when the entry takes focus, which is what a
    *  one-shot value (a link, a token) wants: focus it and copy it. */
   selectOnFocus?: boolean;
+  /** Puts the caret there, for a caller that writes into the value itself.
+   *  Left out, the entry keeps its own. */
+  selection?: TextSelection;
+  onSelectionChange?: (next: TextSelection) => void;
   label?: string;
   /** The control shell's size. Defaults to the app's (`KitProvider`), so a
    *  call site states this only when it differs from the rest of the app. */
@@ -72,6 +81,8 @@ const FIELD_PROPS = {
   invalid: true,
   readOnly: true,
   selectOnFocus: true,
+  selection: true,
+  onSelectionChange: true,
   label: true,
   size: true,
   textStyle: true,
@@ -81,4 +92,4 @@ const FIELD_PROPS = {
 /** The props the field does not read, for the box around the entry. */
 export const boxOf = (props: Readonly<TextFieldProps>) => without(props, FIELD_PROPS);
 
-export type { TextFieldProps, TextFieldType };
+export type { TextFieldProps, TextFieldType, TextSelection };

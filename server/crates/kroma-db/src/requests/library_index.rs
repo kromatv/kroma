@@ -39,35 +39,15 @@ const NEXT_AIRING: &str = "SELECT tmdb_id, MIN(air_date) FROM wanted \
      WHERE kind = 'episode' AND air_date IS NOT NULL AND air_date > ?1 \
      GROUP BY tmdb_id";
 
-fn blank(kind: RequestKind, title: String) -> LibraryTitle {
-    LibraryTitle {
-        kind,
-        tmdb_id: None,
-        local_id: None,
-        title,
-        year: None,
-        poster_url: None,
-        added_at: None,
-        on_disk: 0,
-        season_count: 0,
-        size_bytes: 0,
-        monitored: false,
-        monitored_units: 0,
-        available: 0,
-        missing: 0,
-        grabbed: 0,
-        air_status: None,
-        next_air_date: None,
-    }
-}
-
 fn named(kind: RequestKind, r: &Row<'_>) -> rusqlite::Result<LibraryTitle> {
     Ok(LibraryTitle {
+        kind,
         local_id: r.get(0)?,
+        title: r.get(1)?,
         year: r.get(2)?,
         tmdb_id: r.get::<_, Option<i64>>(3)?.map(|id| id as u64),
         poster_url: r.get(4)?,
-        ..blank(kind, r.get(1)?)
+        ..LibraryTitle::default()
     })
 }
 
@@ -111,10 +91,12 @@ fn first_of_each_title(rows: &[LibraryTitle]) -> HashMap<(RequestKind, u64), usi
 
 fn not_on_disk(title: &MonitoredTitle) -> LibraryTitle {
     LibraryTitle {
+        kind: title.kind,
         tmdb_id: Some(title.tmdb_id),
+        title: title.title.clone(),
         year: title.year,
         poster_url: title.poster_url.clone(),
-        ..blank(title.kind, title.title.clone())
+        ..LibraryTitle::default()
     }
 }
 
@@ -224,7 +206,10 @@ mod tests {
         let dune = rows.iter().find(|r| r.title == "Dune").unwrap();
         assert!(!dune.monitored);
         assert_eq!((dune.on_disk, dune.size_bytes), (1, 4096));
-        assert_eq!(dune.tmdb_id, Some(438631));
+        assert_eq!(
+            (dune.local_id.as_deref(), dune.tmdb_id),
+            (Some("m1"), Some(438631))
+        );
         let show = rows.iter().find(|r| r.title == "Severance").unwrap();
         assert_eq!(
             (show.on_disk, show.season_count),

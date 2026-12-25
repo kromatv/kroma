@@ -15,7 +15,7 @@ pub fn library_stats(pool: &Pool) -> Result<Vec<kroma_domain::LibraryStat>> {
             Ok(kroma_domain::LibraryStat {
                 id: r.get(0)?,
                 item_count: r.get(1)?,
-                total_bytes: r.get::<_, Option<i64>>(2)?.unwrap_or(0),
+                total_bytes: r.get(2)?,
             })
         },
     )

@@ -160,12 +160,11 @@ pub fn export_portable(pool: &Pool, data_dir: &std::path::Path) -> Result<Backup
 }
 
 fn table_exists(conn: &Connection, name: &str) -> Result<bool> {
-    let n: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?1",
+    Ok(conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name=?1)",
         [name],
         |r| r.get(0),
-    )?;
-    Ok(n > 0)
+    )?)
 }
 
 /// Restore a [`BackupDoc`] into the database, replacing rows by primary key.

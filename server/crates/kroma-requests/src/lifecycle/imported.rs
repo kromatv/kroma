@@ -6,7 +6,7 @@ use kroma_module_host::HostStorage;
 use kroma_primitives::now_ms;
 
 use crate::db;
-use crate::model::{RequestKind, RequestStatus};
+use crate::model::{MediaRequest, RequestKind, RequestStatus};
 
 use super::notify::{notify_requester, publish, request_link};
 
@@ -59,25 +59,28 @@ fn covers(imported: &Imported, row: &db::WantedRow) -> bool {
 
 fn settle_request<S: HostStorage>(state: &S, request_id: &str) -> Result<()> {
     let conn = state.db().get()?;
-    let Some(req) = db::get_request(&conn, request_id)? else {
+    let waiting = |req: &MediaRequest| req.status != RequestStatus::Available;
+    let Some(req) = db::get_request(&conn, request_id)?.filter(waiting) else {
         return Ok(());
     };
     let wanted = db::wanted_for_request(&conn, request_id)?;
     drop(conn);
-    let status = if wanted.is_empty() || wanted.iter().all(|w| w.status == "available") {
-        RequestStatus::Available
-    } else if wanted.iter().any(|w| w.status == "available") {
-        RequestStatus::PartiallyAvailable
-    } else {
+    let Some(status) = reached(&wanted).filter(|status| *status != req.status) else {
         return Ok(());
     };
-    if req.status != status {
-        db::set_request_status(state.db(), request_id, status, None, None, now_ms())?;
-        publish(state, request_id, status);
-        let link = request_link(state, &req);
-        notify_requester(state, &req, status, &link);
-    }
+    db::set_request_status(state.db(), request_id, status, None, None, now_ms())?;
+    publish(state, request_id, status);
+    let link = request_link(state, &req);
+    notify_requester(state, &req, status, &link);
     Ok(())
+}
+
+fn reached(wanted: &[db::WantedRow]) -> Option<RequestStatus> {
+    let held = wanted.iter().filter(|w| w.status == "available").count();
+    if held == wanted.len() {
+        return Some(RequestStatus::Available);
+    }
+    (held > 0).then_some(RequestStatus::PartiallyAvailable)
 }
 
 #[cfg(test)]
@@ -230,6 +233,35 @@ mod tests {
 
         assert_eq!(status(&host, "w1"), "wanted");
         assert_eq!(status_of_req(&host, "r1"), RequestStatus::Approved);
+        assert!(host.notifications().is_empty());
+    }
+
+    #[test]
+    fn an_import_never_reopens_a_request_that_was_met() {
+        let host = test_host();
+        insert_req(&host, "r1", RequestKind::Show, 100, RequestStatus::Available);
+        claim(
+            &host,
+            &[
+                wanted("w1", "r1", Some(1), Some(1), None, "grabbed"),
+                wanted("w2", "r1", Some(1), Some(2), None, "wanted"),
+            ],
+        );
+
+        on_download_imported(
+            &host,
+            &Imported {
+                kind: RequestKind::Show,
+                tmdb_id: 100,
+                season: Some(1),
+                episodes: Some(&[1]),
+                request_id: Some("r1"),
+            },
+        )
+        .unwrap();
+
+        assert_eq!(status(&host, "w1"), "available");
+        assert_eq!(status_of_req(&host, "r1"), RequestStatus::Available);
         assert!(host.notifications().is_empty());
     }
 

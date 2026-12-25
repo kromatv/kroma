@@ -1,5 +1,5 @@
 import { useT } from '@kromatv/module-sdk';
-import { Box, Dropzone, type IconName, SegmentGroup } from '@kromatv/ui/kit';
+import { Box, Dropzone, SegmentGroup } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { FailureNote } from './failure-note.component';
 import { LinkDoor } from './manual-grab-link.component';
@@ -11,10 +11,10 @@ import { type TorrentFile, useTorrentFile } from './use-torrent-file.hook';
 const MAX_TORRENT_BYTES = 1024 * 1024;
 
 const DOORS = [
-  { value: 'search', icon: 'search', labelKey: 'manual.sourceSearch' },
-  { value: 'magnet', icon: 'magnet', labelKey: 'manual.sourceMagnet' },
-  { value: 'file', icon: 'file-upload', labelKey: 'manual.sourceFile' },
-] as const satisfies readonly { value: string; icon: IconName; labelKey: string }[];
+  { value: 'search', labelKey: 'manual.sourceSearch' },
+  { value: 'magnet', labelKey: 'manual.sourceMagnet' },
+  { value: 'file', labelKey: 'manual.sourceFile' },
+] as const;
 
 type Door = (typeof DOORS)[number]['value'];
 
@@ -52,10 +52,11 @@ function DoorPicker({
       value={door}
       onValueChange={onDoorChange}
       label={t('manual.sourceLabel')}
+      size="sm"
       stretch
     >
-      {DOORS.map(({ value, icon, labelKey }) => (
-        <SegmentGroup.Item key={value} value={value} icon={icon}>
+      {DOORS.map(({ value, labelKey }) => (
+        <SegmentGroup.Item key={value} value={value}>
           <SegmentGroup.Label>{t(labelKey)}</SegmentGroup.Label>
         </SegmentGroup.Item>
       ))}

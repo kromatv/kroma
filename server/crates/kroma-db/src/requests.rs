@@ -210,7 +210,7 @@ pub fn set_request_status(
          reviewed_by = COALESCE(?3, reviewed_by), note = COALESCE(?4, note), updated_at = ?5 \
          WHERE id = ?1",
         params![id, status.as_str(), reviewed_by, note, now_ms],
-    )? > 0)
+    )? == 1)
 }
 
 fn asked_json<T: serde::Serialize>(asked: Option<&[T]>) -> Option<String> {
@@ -261,5 +261,5 @@ pub fn set_request_air(
 
 /// Cascades its wanted rows. False when absent.
 pub fn delete_request(pool: &Pool, id: &str) -> Result<bool> {
-    Ok(pool.execute("DELETE FROM requests WHERE id = ?1", params![id])? > 0)
+    Ok(pool.execute("DELETE FROM requests WHERE id = ?1", params![id])? == 1)
 }

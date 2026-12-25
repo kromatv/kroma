@@ -143,6 +143,8 @@ mod tests {
             let conn = p.get().unwrap();
             assert_eq!(acq_tmdb_for_item(&conn, "item-1").unwrap(), Some(1273221));
         }
+        assert!(acquired_file_present(&p.get().unwrap(), 1273221).unwrap());
+        assert!(!acquired_file_present(&p.get().unwrap(), 949).unwrap());
         set_file_tmdb(&p, path, 999).unwrap();
         let conn = p.get().unwrap();
         assert_eq!(acq_tmdb_for_item(&conn, "item-1").unwrap(), Some(999));

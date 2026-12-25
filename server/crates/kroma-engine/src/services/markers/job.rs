@@ -8,6 +8,7 @@
 //! Modes (`introDetection` setting): `off` (skip) · `chapters` (chapter pass only)
 //! · `fingerprint` (both + compare).
 
+use std::num::NonZeroUsize;
 use std::thread;
 
 use anyhow::{Result, anyhow};
@@ -15,6 +16,7 @@ use anyhow::{Result, anyhow};
 use super::decode::{EpData, Plan, Pool, parallel_decode};
 use super::episode::{self, Decision};
 use super::fingerprint::{self, WindowFp};
+use super::fmt_ms;
 use super::picture::picture_credits;
 use super::season::{self, Pick, Rules};
 use crate::db;
@@ -47,19 +49,18 @@ pub fn detect_season(ctx: &JobContext, season: &Season) -> Result<usize> {
     if mode == "off" {
         return Ok(0);
     }
-    // Never more than a quarter of the cores: playback comes first.
-    let workers = (thread::available_parallelism()
-        .map(std::num::NonZeroUsize::get)
-        .unwrap_or(4)
-        / 4)
-    .clamp(1, MAX_WORKERS);
     let plan = Plan {
         fingerprinting: mode == "fingerprint",
         pictures: mode == "fingerprint",
         ffprobe: ctx.state.ffprobe_available,
-        workers,
+        workers: workers(thread::available_parallelism().map_or(1, NonZeroUsize::get)),
     };
     process_season(ctx, season, plan)
+}
+
+// Never more than a quarter of the cores: playback comes first.
+fn workers(cores: usize) -> usize {
+    (cores / 4).clamp(1, MAX_WORKERS)
 }
 
 fn process_season(ctx: &JobContext, season: &Season, plan: Plan) -> Result<usize> {
@@ -226,11 +227,6 @@ fn kind_label(k: MarkerKind) -> &'static str {
     }
 }
 
-fn fmt_ms(ms: u64) -> String {
-    let secs = ms / 1000;
-    format!("{}:{:02}", secs / 60, secs % 60)
-}
-
 fn rng((a, b): (u64, u64)) -> String {
     format!("{}–{}", fmt_ms(a), fmt_ms(b))
 }
@@ -243,198 +239,4 @@ fn ep_label(e: &MediaItem) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::path::Path;
-
-    use super::*;
-    use crate::services::markers::test_support::{episode_wav, melody};
-    use crate::state::SharedState;
-    use crate::test_support::{seed_show_episode, test_state};
-
-    const COLD_OPENS_S: [f32; 3] = [4.0, 8.0, 12.0];
-    const THEME_S: f32 = 20.0;
-    const BODY_S: f32 = 90.0;
-    const CREDITS_S: f32 = 25.0;
-
-    fn set_mode(state: &SharedState, mode: &str) {
-        use kroma_module_host::HostCtx as _;
-        state.set_settings(std::collections::BTreeMap::from([(
-            "introDetection".to_string(),
-            serde_json::json!(mode),
-        )]));
-    }
-
-    fn seed_episode(state: &SharedState, n: usize, path: &Path, duration_ms: u64) {
-        let id = format!("ep-{n}");
-        if n == 1 {
-            seed_show_episode(state, "shw", &id);
-        } else {
-            state
-                .db
-                .execute(
-                    &format!(
-                        "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,added_at) \
-                         VALUES ('{id}','episode','{id}','wav','lib-shows','shw',1,{n},'t')"
-                    ),
-                    [],
-                )
-                .unwrap();
-        }
-        state
-            .db
-            .get()
-            .unwrap()
-            .execute_batch(&format!(
-                "UPDATE items SET abs_path = '{p}', duration_ms = {duration_ms} WHERE id = '{id}'; \
-                 UPDATE files SET abs_path = '{p}' WHERE item_id = '{id}';",
-                p = path.to_string_lossy()
-            ))
-            .unwrap();
-    }
-
-    fn seed_season(state: &SharedState, dir: &Path) -> Season {
-        let theme = melody(1_000, THEME_S);
-        let credits = melody(2_000, CREDITS_S);
-        for (i, cold) in COLD_OPENS_S.iter().enumerate() {
-            let path = dir.join(format!("ep-{}.wav", i + 1));
-            let parts = [
-                melody(i as u32, *cold),
-                theme.clone(),
-                melody(100 + i as u32, BODY_S),
-                credits.clone(),
-            ];
-            let duration_ms = episode_wav(&path, &parts);
-            seed_episode(state, i + 1, &path, duration_ms);
-        }
-        season_of(state)
-    }
-
-    fn season_of(state: &SharedState) -> Season {
-        db::get_show(&state.db, "shw")
-            .unwrap()
-            .unwrap()
-            .seasons
-            .remove(0)
-    }
-
-    fn marker(state: &SharedState, id: &str, kind: &str) -> Option<(i64, i64, String)> {
-        state
-            .db
-            .query_row(
-                &format!("SELECT start_ms, end_ms, source FROM markers WHERE item_id = '{id}' AND kind = '{kind}'"),
-                [],
-                |r| <(i64, i64, String)>::try_from(r),
-            )
-            .ok()
-    }
-
-    #[test]
-    fn every_episode_gets_the_theme_its_season_shares_after_its_own_cold_open() {
-        let state = test_state();
-        let dir = kroma_testing::temp_dir("season-intro");
-        set_mode(&state, "fingerprint");
-        let season = seed_season(&state, dir.path());
-
-        let written = detect_season(&JobContext::for_test(state.clone()), &season).unwrap();
-
-        assert_eq!(written, 6);
-        for (i, cold) in COLD_OPENS_S.iter().enumerate() {
-            let (start, end, source) = marker(&state, &format!("ep-{}", i + 1), "intro").unwrap();
-            assert!(
-                (start - (cold * 1000.0) as i64).abs() <= 2_000,
-                "ep {i}: {start}"
-            );
-            assert!(
-                (end - ((cold + THEME_S) * 1000.0) as i64).abs() <= 2_000,
-                "ep {i}: {end}"
-            );
-            assert_eq!(source, "fingerprint");
-        }
-    }
-
-    #[test]
-    fn the_credits_every_episode_ends_on_run_to_the_end_of_the_file() {
-        let state = test_state();
-        let dir = kroma_testing::temp_dir("season-credits");
-        set_mode(&state, "fingerprint");
-        let season = seed_season(&state, dir.path());
-
-        detect_season(&JobContext::for_test(state.clone()), &season).unwrap();
-
-        for (i, cold) in COLD_OPENS_S.iter().enumerate() {
-            let credits_at = ((cold + THEME_S + BODY_S) * 1000.0) as i64;
-            let (start, end, _) = marker(&state, &format!("ep-{}", i + 1), "credits").unwrap();
-            assert!((start - credits_at).abs() <= 2_000, "ep {i}: {start}");
-            assert!(
-                (end - (credits_at + (CREDITS_S * 1000.0) as i64)).abs() <= 200,
-                "ep {i}: {end}"
-            );
-        }
-    }
-
-    #[test]
-    fn an_episode_that_cannot_be_decoded_fails_the_season_and_the_others_keep_their_markers() {
-        let state = test_state();
-        let dir = kroma_testing::temp_dir("season-broken");
-        set_mode(&state, "fingerprint");
-        seed_season(&state, dir.path());
-        let broken = dir.path().join("ep-4.wav");
-        std::fs::write(&broken, b"not audio").unwrap();
-        seed_episode(&state, 4, &broken, 150_000);
-
-        let err =
-            detect_season(&JobContext::for_test(state.clone()), &season_of(&state)).unwrap_err();
-
-        assert!(err.to_string().contains("1 of 4"), "{err:#}");
-        assert!(marker(&state, "ep-1", "intro").is_some());
-        assert!(marker(&state, "ep-4", "intro").is_none());
-    }
-
-    #[test]
-    fn a_new_run_drops_what_an_older_detection_wrote_and_keeps_a_manual_marker() {
-        let state = test_state();
-        let dir = kroma_testing::temp_dir("season-rerun");
-        let path = dir.path().join("ep-1.mkv");
-        std::fs::write(&path, b"not really a video").unwrap();
-        seed_episode(&state, 1, &path, 1_200_000);
-        db::set_marker(
-            &state.db,
-            "ep-1",
-            MarkerKind::Intro,
-            0,
-            600_000,
-            "fingerprint",
-        )
-        .unwrap();
-        db::set_marker(
-            &state.db,
-            "ep-1",
-            MarkerKind::Credits,
-            1_100_000,
-            1_200_000,
-            "manual",
-        )
-        .unwrap();
-        set_mode(&state, "chapters");
-
-        detect_season(&JobContext::for_test(state.clone()), &season_of(&state)).unwrap();
-
-        assert_eq!(marker(&state, "ep-1", "intro"), None);
-        assert_eq!(
-            marker(&state, "ep-1", "credits").map(|m| m.2),
-            Some("manual".to_string())
-        );
-    }
-
-    #[test]
-    fn detection_turned_off_writes_nothing() {
-        let state = test_state();
-        let dir = kroma_testing::temp_dir("season-off");
-        set_mode(&state, "off");
-        let season = seed_season(&state, dir.path());
-
-        let written = detect_season(&JobContext::for_test(state), &season).unwrap();
-
-        assert_eq!(written, 0);
-    }
-}
+mod tests;

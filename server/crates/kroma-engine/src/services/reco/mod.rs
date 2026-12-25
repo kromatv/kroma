@@ -104,19 +104,13 @@ impl Viewer {
             .filter_map(|(show, tmdb)| catalog.by_provider(*show, *tmdb))
             .map(|title| title.facts.id.clone())
             .collect();
-        let mut social = rank::cowatched(&plays, user_id);
-        let reach = world.len() as f32;
-        for (place, id) in world.iter().enumerate() {
-            let score = WORLD_SHARE * (reach - place as f32) / reach;
-            let entry = social.entry(id.clone()).or_default();
-            *entry = entry.max(score);
-        }
         let trending = db::trending_ids(pool, TREND_DEPTH).unwrap_or_default();
-        let depth = trending.len() as f32;
-        for (place, id) in trending.into_iter().enumerate() {
-            let score = TREND_SHARE * (depth - place as f32) / depth;
-            let entry = social.entry(id).or_default();
-            *entry = entry.max(score);
+        let mut social = rank::cowatched(&plays, user_id);
+        for (share, ranked) in [(WORLD_SHARE, world.clone()), (TREND_SHARE, trending)] {
+            for (id, score) in rank::by_place(ranked) {
+                let held = social.entry(id).or_default();
+                *held = held.max(share * score);
+            }
         }
         Self {
             user_id: user_id.to_string(),
@@ -142,3 +136,6 @@ impl Viewer {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

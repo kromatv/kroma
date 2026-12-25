@@ -80,12 +80,9 @@ fn after_last_watched(
 ) -> Result<MediaItem> {
     let seen: std::collections::HashSet<String> =
         conn.query_map(WATCHED_SQL, params![user_id, show_id], |r| r.get(0))?;
-    // `episodes` is ordered by (season, episode); the next after the last seen.
-    let next = match episodes.iter().rposition(|e| seen.contains(&e.id)) {
-        Some(i) => episodes.get(i + 1).or_else(|| episodes.first()).cloned(),
-        None => episodes.first().cloned(),
-    };
-    Ok(next.unwrap_or_else(|| episodes[0].clone()))
+    let last_seen = episodes.iter().rposition(|e| seen.contains(&e.id));
+    let next = last_seen.and_then(|at| episodes.get(at + 1));
+    Ok(next.unwrap_or(&episodes[0]).clone())
 }
 
 /// The next `n` episodes after `item_id` in its show, by `(season, episode)`
@@ -198,6 +195,18 @@ mod tests {
         assert!(following_episodes(&pool, "e3", 10).unwrap().is_empty()); // last episode
         assert!(following_episodes(&pool, "m1", 10).unwrap().is_empty()); // a movie
         assert!(following_episodes(&pool, "e1", 0).unwrap().is_empty()); // n == 0
+    }
+
+    #[test]
+    fn a_show_seen_to_its_end_starts_over() {
+        let (pool, uid) = pool_with_user();
+        seed_show(&pool, "s1", "e", 3);
+        mark_watched(&pool, &uid, "e3").unwrap();
+
+        let next = up_next_episode(&pool, (&uid, "s1"), WatchThresholds::default());
+
+        let (item, resume) = next.unwrap().unwrap();
+        assert_eq!((item.id.as_str(), resume), ("e1", false));
     }
 
     #[test]
