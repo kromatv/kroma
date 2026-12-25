@@ -16,11 +16,12 @@ export const DISPLAYS: Record<PlatformFolder, Record<string, string>> = {
   tvos: { 'apple-tv': 'APP_APPLE_TV' },
 };
 
-/** The texts of one platform's page. */
+/** The texts of one platform's page. An app that was never on the store has no `whatsNew`. */
 export interface PageTexts {
   description: string;
   keywords: string;
   promotionalText: string;
+  whatsNew?: string;
 }
 
 const LIMITS: Record<string, number> = {
