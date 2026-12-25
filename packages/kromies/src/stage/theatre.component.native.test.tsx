@@ -4,11 +4,15 @@ import { type ReactNode, use } from 'react';
 import { AccessibilityInfo, AppState, type AppStateStatus, Text } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LookContext } from '../skin/look.context';
+import { Boundary } from './boundary';
 import { Theatre } from './theatre.component';
 import { usePointer } from './use-pointer.hook';
 
 const chip = vi.hoisted(() => ({
-  draw: vi.fn((_frameloop: string, _scene: ReactNode): void => undefined),
+  set: vi.fn((_scene: ReactNode, _frameloop: string): void => undefined),
+  open: vi.fn(() => Promise.resolve()),
+  stop: vi.fn(),
+  play: vi.fn((_giveUp: (why: Error) => void) => chip.stop),
   close: vi.fn(),
 }));
 
@@ -30,7 +34,7 @@ function appIs(now: AppStateStatus): void {
   act(() => heard.forEach((hear) => hear(now)));
 }
 
-function open(scene: ReactNode = null, shown = 0) {
+function open(scene: ReactNode = null, shown = 1) {
   const picture = <Text>A picture of it</Text>;
   const page = (settings: { paused: boolean }) => (
     <Theatre label="A Kromie" fallback={picture} shown={shown} {...settings}>
@@ -54,15 +58,19 @@ function touching(box: Element, moment: 'touchStart' | 'touchEnd'): Event {
   return Object.assign(event, { locationX: 240, locationY: 0 });
 }
 
-function lastDrawn() {
-  const [frameloop, scene] = chip.draw.mock.lastCall ?? [];
-  return { frameloop, scene };
+/** The scene as the page last put it there. */
+function lastScene(): ReactNode {
+  return chip.set.mock.lastCall?.[0];
+}
+
+/** How many of the plays that began are still going on. */
+function playing(): number {
+  return chip.play.mock.calls.length - chip.stop.mock.calls.length;
 }
 
 beforeEach(() => {
   heard.length = 0;
-  chip.draw.mockReset();
-  chip.close.mockReset();
+  Object.values(chip).forEach((part) => part.mockClear());
   vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
   vi.spyOn(AppState, 'addEventListener').mockImplementation((_, hear) => {
     heard.push(hear);
@@ -71,29 +79,46 @@ beforeEach(() => {
 });
 
 describe('Theatre in an app', () => {
-  it('is a picture with a name, that draws every frame', () => {
+  it('is a picture with a name', () => {
     const { box } = open();
 
     expect(box.getAttribute('aria-label')).toBe('A Kromie');
-    expect(lastDrawn().frameloop).toBe('always');
   });
 
-  it('draws nothing on a page behind another one', () => {
+  it('opens once the scene is there, and draws every frame from then on', async () => {
+    open(null, 1);
+
+    await waitFor(() => expect(playing()).toBe(1));
+    expect(chip.open).toHaveBeenCalledOnce();
+  });
+
+  it('draws nothing before the scene is there', async () => {
+    open(null, 0);
+    await act(() => Promise.resolve());
+
+    expect(chip.open).not.toHaveBeenCalled();
+    expect(playing()).toBe(0);
+  });
+
+  it('draws nothing on a page behind another one', async () => {
     const { hold } = open();
+    await waitFor(() => expect(playing()).toBe(1));
 
     hold();
 
-    expect(lastDrawn().frameloop).toBe('never');
+    expect(playing()).toBe(0);
   });
 
-  it('draws nothing while the app is in the background, and starts again after', () => {
+  it('draws nothing while the app is in the background, and goes on after', async () => {
     open();
+    await waitFor(() => expect(playing()).toBe(1));
 
     appIs('background');
-    const away = lastDrawn().frameloop;
+    const away = playing();
     appIs('active');
 
-    expect([away, lastDrawn().frameloop]).toEqual(['never', 'always']);
+    expect([away, playing()]).toEqual([0, 1]);
+    expect(chip.open).toHaveBeenCalledOnce();
   });
 
   it('draws only what changes for a reader who asked for less motion', async () => {
@@ -101,7 +126,8 @@ describe('Theatre in an app', () => {
 
     open();
 
-    await waitFor(() => expect(lastDrawn().frameloop).toBe('demand'));
+    await waitFor(() => expect(chip.set.mock.lastCall?.[1]).toBe('demand'));
+    expect(playing()).toBe(0);
   });
 
   it('plants fewer hairs, and looks at the finger until it is lifted', () => {
@@ -113,7 +139,7 @@ describe('Theatre in an app', () => {
     }
     const { box } = open(<Watcher />);
     const look = () => {
-      render(<>{lastDrawn().scene}</>);
+      render(<>{lastScene()}</>);
       return seen.mock.lastCall?.[0];
     };
 
@@ -130,7 +156,26 @@ describe('Theatre in an app', () => {
 
     open(<Breaks />);
 
-    expect(() => render(<>{lastDrawn().scene}</>)).toThrow('no model');
+    expect(() => render(<>{lastScene()}</>)).toThrow('no model');
+  });
+
+  it('hands a phone that is too slow to the page', async () => {
+    const failed = vi.fn();
+    vi.spyOn(console, 'error').mockReturnValue(undefined);
+    render(
+      <Boundary fallback={null} onError={failed}>
+        <Theatre label="A Kromie" shown={1}>
+          {null}
+        </Theatre>
+      </Boundary>,
+    );
+    layout(screen.getByRole('img'), { width: 240, height: 240 });
+    await waitFor(() => expect(playing()).toBe(1));
+    const slow = new Error('too slow');
+
+    act(() => chip.play.mock.lastCall?.[0](slow));
+
+    expect(failed).toHaveBeenCalledWith(slow);
   });
 
   it('closes the scene with the page', () => {
