@@ -10,6 +10,7 @@ const COMMANDS = {
   canary: async (args: string[]) => (await import('./channels/canary-command')).main(args),
   testflight: async (args: string[]) =>
     (await import('./testflight/testflight-command')).main(args),
+  'app-store': async (args: string[]) => (await import('./app-store/app-store-command')).main(args),
   'desktop-feed': async (args: string[]) =>
     (await import('./channels/desktop-feed-command')).main(args),
   changelog: async (args: string[]) => (await import('./release/changelog-command')).main(args),

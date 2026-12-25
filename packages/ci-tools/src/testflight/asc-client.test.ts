@@ -72,6 +72,22 @@ describe('ascClient', () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
+  it('changes a resource with its body and deletes one without', async () => {
+    const fetcher = replies(
+      Response.json({ data: { id: 's' } }),
+      new Response(null, { status: 204 }),
+    );
+    const asc = ascClient(key, fetcher);
+
+    await asc.patch('appScreenshots/s', { data: { id: 's' } });
+    await asc.remove('appScreenshots/s');
+
+    expect(fetcher.mock.calls.map(([url, init]) => [init.method, url, init.body])).toEqual([
+      ['PATCH', 'https://api.appstoreconnect.apple.com/v1/appScreenshots/s', '{"data":{"id":"s"}}'],
+      ['DELETE', 'https://api.appstoreconnect.apple.com/v1/appScreenshots/s', undefined],
+    ]);
+  });
+
   it('stops after four attempts when Apple stays down', async () => {
     const fetcher = replies(...Array.from({ length: 4 }, () => refusal(500, 'down')));
 

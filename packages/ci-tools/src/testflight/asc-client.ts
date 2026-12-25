@@ -29,6 +29,12 @@ export interface Asc {
   create<T>(path: string, body: unknown, schema: z.ZodType<T>): Promise<T>;
 }
 
+/** The same API, with the calls that change or delete what is there. */
+export interface AscEditor extends Asc {
+  patch(path: string, body: unknown): Promise<void>;
+  remove(path: string): Promise<void>;
+}
+
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
 async function readBody(res: Response): Promise<unknown> {
@@ -77,7 +83,7 @@ function send(key: AscKey, fetcher: Fetch) {
 }
 
 /** A client signed with `key`. `fetcher` stands in for the network in tests. */
-export function ascClient(key: AscKey, fetcher: Fetch = fetch): Asc {
+export function ascClient(key: AscKey, fetcher: Fetch = fetch): AscEditor {
   const call = send(key, fetcher);
   return {
     get: async (path, schema) => schema.parse(await call('GET', path)),
@@ -85,5 +91,11 @@ export function ascClient(key: AscKey, fetcher: Fetch = fetch): Asc {
       await call('POST', path, body);
     },
     create: async (path, body, schema) => schema.parse(await call('POST', path, body)),
+    patch: async (path, body) => {
+      await call('PATCH', path, body);
+    },
+    remove: async (path) => {
+      await call('DELETE', path);
+    },
   };
 }

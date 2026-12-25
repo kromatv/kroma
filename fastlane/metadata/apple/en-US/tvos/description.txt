@@ -1,0 +1,33 @@
+Your movies belong on the big screen.
+
+KROMA turns the movies and shows you own into your own streaming app. Keep them on a computer or a NAS at home, open KROMA and press play on your Apple TV.
+
+No ads. No tracking. And no title disappears at the end of the month.
+
+A HOME SCREEN YOU WILL WANT TO OPEN
+Posters, seasons and stories, all in order, and you sorted nothing by hand. Pick up where you stopped, see what is new and get an idea for tonight.
+
+THE PICTURE YOU PAID FOR
+When your Apple TV can play the original file, KROMA sends it untouched, 4K and HDR included. When it cannot, your server converts it while you watch. You choose the audio, the subtitles and how they look.
+
+SIGN IN WITHOUT SPELLING A PASSWORD
+Your Apple TV shows a code. Type it on your iPhone, and the remote can stay on the sofa.
+
+STOP ON THE TV, FINISH IN BED
+Pause in the living room and go on from the same second on your iPhone or iPad. KROMA remembers where each person was, on every device.
+
+MOVIE NIGHT IN TWO HOMES
+Watch the same movie with someone who lives far away. When one of you pauses, it pauses for everyone.
+
+A PROFILE FOR EACH PERSON
+Everyone has their own list, their own progress and their own suggestions. A PIN locks a profile, and a Kids profile only shows what suits their age.
+
+IT STAYS AT YOUR PLACE
+KROMA is free and open source. There is no KROMA account. Your movies, your profiles and what you watch stay on your own machine.
+
+WHAT YOU NEED
+KROMA contains no movies or shows. It plays yours, from a KROMA server that you install on a computer or a NAS, or from the server of someone who invited you. The server is free too.
+
+Set up your server: https://kroma.tv/download
+Questions: support@kroma.tv
+Privacy: https://kroma.tv/privacy
