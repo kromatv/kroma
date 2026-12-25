@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::db::TitleFull;
 use crate::i18n;
 use crate::infra::llm::{ToolBox, ToolRun};
-use crate::services::llm::CatalogTools;
+use crate::services::llm::{CatalogTools, in_each_language, text_shape};
 use crate::state::SharedState;
 
 mod cache;
@@ -39,111 +39,97 @@ pub fn suggest_for(
     seed_id: &str,
     max_tokens: u32,
 ) -> Result<Option<Suggestion>> {
-    let pool = &state.db;
-    let Some(seed) = crate::db::get_title(pool, seed_id)? else {
+    let Some(seed) = crate::db::get_title(&state.db, seed_id)? else {
         return Ok(None);
     };
-    let llm = crate::infra::llm::from_settings(&state.settings);
-    if !llm.available() || !llm.supports_tools() {
-        return Ok(None); // needs tool calling to browse the catalog
-    }
-
-    let (system, user) = build_prompt(&seed);
-    let tools = CatalogTools::new(pool.clone(), None);
-    let reply = llm.run_tools(&ToolRun {
-        system: &system,
-        user: &user,
-        tools: &tools.defs(),
-        toolbox: &tools,
-        max_tokens,
-        max_steps: MAX_TOOL_STEPS,
-    })?;
-
-    let Some(spec) = parse(&reply) else {
+    let Some(spec) = ask(state, &seed, max_tokens)? else {
         return Ok(None);
     };
-    let mut seen = std::collections::HashSet::new();
-    let claimed: Vec<String> = spec
-        .members
-        .into_iter()
-        .map(|m| m.trim().to_string())
-        .filter(|m| !m.is_empty() && m != seed_id && seen.insert(m.clone()))
-        .collect();
-    // Gate on the resolved count, not the raw one: an invented/stale id would
-    // otherwise pass, get cached as terminal, and vanish silently at hydration.
-    let refs: Vec<&str> = claimed.iter().map(String::as_str).collect();
-    let ids: Vec<String> = crate::db::entities_by_ids(pool, &refs)?
-        .iter()
-        .map(|e| e.id().to_string())
-        .collect();
+    let ids = held(state, spec.members, seed_id)?;
     if ids.len() < MIN_MEMBERS {
         return Ok(None);
     }
     let said = spec
         .reason
         .into_iter()
-        .filter(|(_, v)| !v.trim().is_empty())
-        .map(|(k, v)| (k, v.trim().to_string()));
+        .map(|(locale, text)| (locale, text.trim().to_string()))
+        .filter(|(_, text)| !text.is_empty());
     let reasons = i18n::content_keyed(said);
     Ok(Some(Suggestion { reasons, ids }))
 }
 
-// Members come back as catalog ids resolved from the tools, not free text.
-fn build_prompt(s: &TitleFull) -> (String, String) {
-    let reason_fields = i18n::content_locales()
+fn ask(state: &SharedState, seed: &TitleFull, max_tokens: u32) -> Result<Option<Spec>> {
+    let llm = crate::infra::llm::from_settings(&state.settings);
+    if !llm.available() || !llm.supports_tools() {
+        return Ok(None);
+    }
+    let tools = CatalogTools::new(state.db.clone(), None);
+    let reply = llm.run_tools(&ToolRun {
+        system: &rules(),
+        user: &about(seed),
+        tools: &tools.defs(),
+        toolbox: &tools,
+        max_tokens,
+        max_steps: MAX_TOOL_STEPS,
+    })?;
+    Ok(parse(&reply))
+}
+
+// The model invents ids: one kept as said would be cached as an answer and show nothing.
+fn held(state: &SharedState, members: Vec<String>, seed_id: &str) -> Result<Vec<String>> {
+    let mut seen = std::collections::HashSet::new();
+    let claimed: Vec<&str> = members
         .iter()
-        .map(|l| format!("\"{l}\":string"))
-        .collect::<Vec<_>>()
-        .join(",");
-    let codes = i18n::content_locales().join(", ");
-    let system = format!(
+        .map(|member| member.trim())
+        .filter(|member| !member.is_empty() && *member != seed_id && seen.insert(*member))
+        .collect();
+    let found = crate::db::entities_by_ids(&state.db, &claimed)?;
+    Ok(found.iter().map(|entity| entity.id().to_string()).collect())
+}
+
+fn rules() -> String {
+    let reason = text_shape();
+    let codes = in_each_language(str::to_string);
+    format!(
         "You are the resident film & TV concierge of a personal library. Given one title the viewer \
          is looking at, suggest OTHER titles from this library a fan of it would enjoy same director \
          or cast, kindred genre, era or mood. You have tools: list_genres, list_people, find_titles \
          (filter by genre / director / actor / year / rating) and get_title. Use find_titles to gather \
          candidates (try the seed's director, its lead actors, and its genres).\n\
          When done, reply with STRICT JSON only no prose, no markdown, no fences:\n\
-         {{\"reason\":{{{reason_fields}}},\"members\":[string]}}\n\
+         {{\"reason\":{reason},\"members\":[string]}}\n\
          - \"members\": 8-15 catalog **ids** returned by the tools (each title's \"id\" field), \
          excluding the seed; never invent ids.\n\
          - \"reason\" is an object keyed by language code ({codes}) provide every listed language, \
          ONE short clause each on what ties them to the seed."
-    );
-    let directors = s.directors.join(", ");
-    let cast = s
-        .cast
-        .iter()
-        .take(5)
-        .cloned()
-        .collect::<Vec<_>>()
-        .join(", ");
-    let genres = s.genres.join(", ");
-    let overview: String = s
+    )
+}
+
+fn about(seed: &TitleFull) -> String {
+    let year = seed
+        .year
+        .map(|year| format!(" ({year})"))
+        .unwrap_or_default();
+    let overview: String = seed
         .overview
-        .as_deref()
-        .unwrap_or("")
-        .chars()
+        .iter()
+        .flat_map(|text| text.chars())
         .take(280)
         .collect();
-    let dash = |s: &str| {
-        if s.trim().is_empty() {
-            "-".to_string()
-        } else {
-            s.to_string()
-        }
-    };
-    let user = format!(
-        "Seed (id {}): \"{}\"{}\n- genres: {}\n- director: {}\n- cast: {}\n- synopsis: {}\n\n\
+    format!(
+        "Seed (id {}): \"{}\"{year}\n- genres: {}\n- director: {}\n- cast: {}\n- synopsis: {}\n\n\
          Suggest library titles a fan of this would enjoy. Return the JSON now.",
-        s.id,
-        s.title,
-        s.year.map(|y| format!(" ({y})")).unwrap_or_default(),
-        dash(&genres),
-        dash(&directors),
-        dash(&cast),
-        dash(&overview),
-    );
-    (system, user)
+        seed.id,
+        seed.title,
+        or_dash(&seed.genres.join(", ")),
+        or_dash(&seed.directors.join(", ")),
+        or_dash(&seed.cast[..seed.cast.len().min(5)].join(", ")),
+        or_dash(&overview),
+    )
+}
+
+fn or_dash(text: &str) -> &str {
+    if text.trim().is_empty() { "-" } else { text }
 }
 
 // `reason` is a locale-keyed object (`{"en":…,"fr":…}`) over the supported

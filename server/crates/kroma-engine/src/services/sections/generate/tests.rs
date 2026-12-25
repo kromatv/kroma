@@ -1,5 +1,6 @@
 use super::genre::canonical_genre;
 use super::*;
+use crate::i18n;
 
 fn vocab() -> Vec<String> {
     [
@@ -72,7 +73,7 @@ fn the_prompt_asks_for_every_language_the_server_keeps_content_in() {
 
     for lang in i18n::content_locales() {
         assert!(
-            system.contains(&format!("\"{lang}\": string")),
+            system.contains(&format!("\"{lang}\":string")),
             "the shape does not ask for {lang}: {system}"
         );
     }

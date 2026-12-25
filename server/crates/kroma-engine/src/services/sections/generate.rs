@@ -8,7 +8,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::db::{self, Pool};
-use crate::i18n;
+use crate::services::llm::{in_each_language, text_shape};
 
 use super::language_name::language_name;
 pub use super::localized::Localized;
@@ -94,23 +94,15 @@ pub fn build_prompt(
     )
 }
 
-fn in_each_language(spelled: impl Fn(&str) -> String) -> String {
-    let each: Vec<String> = i18n::content_locales()
-        .iter()
-        .map(|locale| spelled(locale))
-        .collect();
-    each.join(", ")
-}
-
 fn system_prompt(locale: &str, vocabulary: &[String]) -> String {
     let rules = rules(&language_name(locale), &vocabulary.join(", "));
-    let shape = in_each_language(|l| format!("\"{l}\": string"));
+    let shape = text_shape();
     format!(
         "You are the personalization curator for a home-media library. From a viewer's \
          taste groups you write a short taste profile and name a few personalized rows for \
          their home screen.\n\
          Reply with STRICT JSON only no prose, no markdown, no code fences shaped exactly:\n\
-         {{\"profile\": string, \"sections\": [{{\"title\": {{{shape}}}, \"query\": string, \"genres\": [string], \"form\": string, \"reason\": {{{shape}}}}}]}}\n\
+         {{\"profile\": string, \"sections\": [{{\"title\": {shape}, \"query\": string, \"genres\": [string], \"form\": string, \"reason\": {shape}}}]}}\n\
          Rules:\n{rules}"
     )
 }
