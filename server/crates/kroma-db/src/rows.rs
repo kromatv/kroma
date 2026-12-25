@@ -66,21 +66,6 @@ pub(crate) fn parse_permissions(json: &str) -> Vec<Permission> {
 
 // Build a [`MediaFile`] from a row selected with [`FILE_COLS`].
 pub(crate) fn row_to_file(r: &Row) -> rusqlite::Result<MediaFile> {
-    let subtitles: Vec<SubtitleTrack> =
-        serde_json::from_str(&r.get::<_, String>(15)?).unwrap_or_default();
-    let mut audio_tracks: Vec<AudioStream> =
-        serde_json::from_str(&r.get::<_, String>(17)?).unwrap_or_default();
-    for track in audio_tracks.iter_mut().filter(|t| t.region.is_none()) {
-        track.region = kroma_primitives::language::track_region(
-            track.language.as_deref(),
-            track.title.as_deref(),
-        );
-    }
-    let audio = match audio_tracks.first() {
-        Some(first) => Some(first.clone()),
-        None => audio_without_tracks(r)?,
-    };
-
     Ok(MediaFile {
         id: r.get(0)?,
         rel_path: r.get(1)?,
@@ -89,14 +74,36 @@ pub(crate) fn row_to_file(r: &Row) -> rusqlite::Result<MediaFile> {
         edition: r.get(4)?,
         probed: r.get(5)?,
         duration_ms: r.get::<_, Option<i64>>(6)?.map(|d| d as u64),
+        abs_path: r.get(16)?,
+        unreadable: r.get(18)?,
+        ..row_to_streams(r)?
+    })
+}
+
+fn row_to_streams(r: &Row) -> rusqlite::Result<MediaFile> {
+    let audio_tracks = parse_audio_tracks(&r.get::<_, String>(17)?);
+    let audio = match audio_tracks.first() {
+        Some(first) => Some(first.clone()),
+        None => audio_without_tracks(r)?,
+    };
+    Ok(MediaFile {
         video: row_to_video(r)?,
         audio,
         audio_tracks,
-        subtitles,
-        abs_path: r.get(16)?,
-        unreadable: r.get(18)?,
-        edition_id: None,
+        subtitles: serde_json::from_str(&r.get::<_, String>(15)?).unwrap_or_default(),
+        ..MediaFile::default()
     })
+}
+
+fn parse_audio_tracks(json: &str) -> Vec<AudioStream> {
+    let mut tracks: Vec<AudioStream> = serde_json::from_str(json).unwrap_or_default();
+    for track in tracks.iter_mut().filter(|t| t.region.is_none()) {
+        track.region = kroma_primitives::language::track_region(
+            track.language.as_deref(),
+            track.title.as_deref(),
+        );
+    }
+    tracks
 }
 
 fn row_to_video(r: &Row) -> rusqlite::Result<Option<VideoStream>> {
@@ -104,11 +111,6 @@ fn row_to_video(r: &Row) -> rusqlite::Result<Option<VideoStream>> {
         return Ok(None);
     };
     let hdr_format: Option<String> = r.get(19)?;
-    let color = ColorInfo {
-        primaries: r.get(21)?,
-        transfer: r.get(22)?,
-        matrix: r.get(23)?,
-    };
     Ok(Some(VideoStream {
         codec,
         width: r.get(8)?,
@@ -117,8 +119,17 @@ fn row_to_video(r: &Row) -> rusqlite::Result<Option<VideoStream>> {
         bit_depth: r.get(11)?,
         hdr_format: hdr_format.as_deref().and_then(HdrFormat::parse),
         dolby_vision_profile: r.get(20)?,
-        color: (!color.is_empty()).then_some(color),
+        color: row_to_color(r)?,
     }))
+}
+
+fn row_to_color(r: &Row) -> rusqlite::Result<Option<ColorInfo>> {
+    let color = ColorInfo {
+        primaries: r.get(21)?,
+        transfer: r.get(22)?,
+        matrix: r.get(23)?,
+    };
+    Ok((!color.is_empty()).then_some(color))
 }
 
 // A row probed before `audio_tracks` existed holds its only track in columns.
