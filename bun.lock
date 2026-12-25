@@ -742,7 +742,7 @@
         "zod": "^4.6.7",
       },
       "devDependencies": {
-        "bun-types": "^1.4.3",
+        "bun-types": "^1.5.0",
         "typescript": "^7.1.2",
       },
     },
@@ -772,7 +772,7 @@
       "devDependencies": {
         "@types/babel__core": "^7.20.5",
         "@types/node": "^22.20.8",
-        "bun-types": "^1.4.3",
+        "bun-types": "^1.5.0",
         "typescript": "^7.1.2",
         "vitest": "^5.1.2",
       },
@@ -883,7 +883,7 @@
         "zod": "^4.6.7",
       },
       "devDependencies": {
-        "bun-types": "^1.4.3",
+        "bun-types": "^1.5.0",
         "typescript": "^7.1.2",
       },
     },
@@ -905,7 +905,7 @@
       "devDependencies": {
         "@types/node": "^22.20.8",
         "@types/ssh2": "1.15.6",
-        "bun-types": "^1.4.3",
+        "bun-types": "^1.5.0",
         "typescript": "^7.1.2",
         "vitest": "^5.1.2",
       },
@@ -1054,7 +1054,7 @@
         "zod": "^4.6.7",
       },
       "devDependencies": {
-        "bun-types": "^1.4.3",
+        "bun-types": "^1.5.0",
         "typescript": "^7.1.2",
       },
     },
@@ -1150,7 +1150,7 @@
         "zod": "^4.6.7",
       },
       "devDependencies": {
-        "bun-types": "^1.4.3",
+        "bun-types": "^1.5.0",
         "typescript": "^7.1.2",
       },
     },
@@ -1192,7 +1192,7 @@
         "zod": "^4.6.7",
       },
       "devDependencies": {
-        "bun-types": "^1.4.3",
+        "bun-types": "^1.5.0",
         "eslint-plugin-sonarjs": "^4.2.2",
         "typescript": "^7.1.2",
       },
@@ -1243,7 +1243,7 @@
       },
       "devDependencies": {
         "@types/node": "^22.20.8",
-        "bun-types": "^1.4.3",
+        "bun-types": "^1.5.0",
         "typescript": "^7.1.2",
         "wrangler": "^4.175.0",
       },
@@ -1408,7 +1408,7 @@
         "zod": "^4.6.7",
       },
       "devDependencies": {
-        "bun-types": "^1.4.3",
+        "bun-types": "^1.5.0",
         "typescript": "^7.1.2",
       },
     },
@@ -2959,7 +2959,7 @@
 
     "builtin-modules": ["builtin-modules@3.3.0", "", {}, "sha512-zhaCDicdLuWN5UbN5IMnFqNMhNfo919sH85y2/ea+5Yg9TsTkeZxpL+JLbp6cgYFS4sRLp3YV4S6yDuqVWHYOw=="],
 
-    "bun-types": ["bun-types@1.4.3", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-tinRJNGOmUN+tEAsn2y2e942n9JHRHR42iUYzDH75NmhJqVBokGSQkkfSFdNWwsANIdrK6ACH9t01M452YyTwg=="],
+    "bun-types": ["bun-types@1.5.0", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-HRxf3tNMrtEtkN0nxmBQYyMGxXufB67mFDxuDqxjvBsPsl7w1sdegPZbB7m8I57YhK+wMCNQt3yaKI4NFATr6w=="],
 
     "bytes": ["bytes@3.1.2", "", {}, "sha512-/Nf7TyzTx6S3yRJObOAV7956r8cr2+Oj8AC5dt8wSP3BQAoeX58NoHyCU8P8zGkNXStjTSi6fzO6F0pBdcYbEg=="],
 

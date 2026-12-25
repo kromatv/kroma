@@ -772,7 +772,7 @@ thing to retire.
 
 ## Bun
 
-`.bun-version` is the one pin (`1.4.0`), read by every `setup-bun` through
+`.bun-version` is the one pin, read by every `setup-bun` through
 `bun-version-file`, by `packageManager` in `package.json`, and by the server
 Dockerfile. Jobs that only need the CLI run
 `bun install --frozen-lockfile --filter '@kromatv/ci-tools'`, a few packages
