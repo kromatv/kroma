@@ -1,7 +1,7 @@
 use indexmap::IndexMap;
 use serde::Deserialize;
 
-use super::scalar::{de_filter_args, de_opt_scalar_string, ScalarString};
+use super::scalar::{de_filter_args, de_headers, de_opt_scalar_string, ScalarString};
 
 /// Resolved in order: a `text` template or a `selector`, then `filters`, then
 /// `default`.
@@ -41,6 +41,8 @@ pub struct Download {
     pub infohash: Option<InfoHash>,
     #[serde(default)]
     pub inputs: IndexMap<String, ScalarString>,
+    #[serde(default, deserialize_with = "de_headers")]
+    pub headers: IndexMap<String, String>,
     pub before: Option<BeforeRequest>,
 }
 

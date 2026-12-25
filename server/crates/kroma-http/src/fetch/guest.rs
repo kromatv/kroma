@@ -9,6 +9,7 @@ use std::sync::{Mutex, OnceLock, PoisonError};
 use anyhow::{anyhow, bail, Context, Result};
 use serde::de::DeserializeOwned;
 
+use super::cookies::add_cookies;
 use super::payload::Payload;
 use super::Fetch;
 use crate::multipart::FormPart;
@@ -102,7 +103,7 @@ impl Fetch {
             headers.push(("content-type".to_string(), content_type.to_string()));
         }
         if let Some(cookie) = self.cookie_jar.as_deref().and_then(cookie_header) {
-            headers.push(("cookie".to_string(), cookie));
+            add_cookies(&mut headers, cookie);
         }
         GuestCall {
             purpose: self.purpose.to_string(),
