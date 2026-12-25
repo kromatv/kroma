@@ -28,11 +28,9 @@ const CHOICES = {
 
 type Choice = keyof typeof CHOICES;
 
-function putAway({ archived, canArchive }: NotificationTarget): Choice {
-  if (archived) {
-    return 'restore';
-  }
-  return canArchive ? 'archive' : 'delete';
+function choicesFor({ row, archived, canArchive }: NotificationTarget): Choice[] {
+  const shelved: Choice = archived ? 'restore' : 'archive';
+  return [row.read ? 'unread' : 'read', canArchive ? shelved : 'delete'];
 }
 
 type Ask = (request: () => Promise<unknown>) => Promise<void>;
@@ -55,7 +53,7 @@ function useAsk(onError: NotificationTarget['onError']): Ask {
 function useEntries(target: NotificationTarget, ask: Ask): HoldEntry[] {
   const t = useT();
   const { notifications } = useClient();
-  const { id, read } = target.row;
+  const { id } = target.row;
   const requests: Record<Choice, () => Promise<unknown>> = {
     read: () => notifications.markRead([id]),
     unread: () => notifications.markUnread([id]),
@@ -63,8 +61,7 @@ function useEntries(target: NotificationTarget, ask: Ask): HoldEntry[] {
     restore: () => notifications.unarchive([id]),
     delete: () => notifications.delete(id),
   };
-  const choices: Choice[] = [read ? 'unread' : 'read', putAway(target)];
-  return choices.map((key) => {
+  return choicesFor(target).map((key) => {
     const { icon, symbol, label } = CHOICES[key];
     return { key, icon, symbol, label: t(label), onSelect: () => void ask(requests[key]) };
   });
