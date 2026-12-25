@@ -23,13 +23,15 @@
     "clients/tv-native/scripts/perf-androidtv.ts": 2,
     "clients/tv-native/src/lib/siri-search.test.ts": 2,
     "clients/tv-native/src/lib/storage.test.ts": 4,
-    "clients/tv-native/src/lib/storage.ts": 1
+    "clients/tv-native/src/lib/storage.ts": 1,
+    "clients/tv-native/src/lib/vlc-plane.ts": 1
   },
   "typescript/no-unsafe-type-assertion": {
     "clients/tv-native/scripts/focus-probe.ts": 1,
     "clients/tv-native/scripts/perf-androidtv.ts": 2,
     "clients/tv-native/src/lib/storage.test.ts": 1,
-    "clients/tv-native/src/lib/storage.ts": 1
+    "clients/tv-native/src/lib/storage.ts": 1,
+    "clients/tv-native/src/lib/vlc-plane.ts": 1
   },
   "unicorn/consistent-function-scoping": {
     "clients/tv-native/src/lib/native-launcher.tizen.test.ts": 1
