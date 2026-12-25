@@ -52,6 +52,20 @@ fn a_success_after_a_failure_resolves_its_notice() {
 }
 
 #[test]
+fn a_digest_that_failed_raises_no_notice_about_itself() {
+    let state = test_state();
+    let ana = admin(&state);
+    let digest = Launch {
+        job: JobKey("notifications.digest"),
+        ..launch(&state, "run-1")
+    };
+
+    raise_failure(&digest);
+
+    assert_eq!(open_notices(&state, &ana), 0);
+}
+
+#[test]
 fn a_success_after_a_success_does_not_look_for_a_notice_to_resolve() {
     let state = test_state();
     let ana = admin(&state);

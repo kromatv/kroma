@@ -64,7 +64,7 @@ impl NetworkPolicy for Network {
     }
 
     fn setting_port(&self, key: &str) -> Option<u16> {
-        u16::try_from(self.settings.get_i64(key, 0)).ok()
+        u16::try_from(self.settings.get_i64(key)).ok()
     }
 }
 

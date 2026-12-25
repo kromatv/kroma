@@ -3,7 +3,7 @@
 //! and cached on disk. The player shows the tile under the cursor via CSS
 //! `background-position` - no per-frame work, a single image fetch.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -17,6 +17,8 @@ use kroma_media::ffmpeg_gate::Footprint;
 use kroma_primitives::short_hash;
 
 mod render;
+
+use render::Sheet;
 
 // Bump to invalidate every cached sheet when the generation parameters change.
 const VERSION: u32 = 3;
@@ -53,17 +55,20 @@ pub enum Status {
 
 pub struct Storyboard {
     dir: PathBuf,
-    inflight: Arc<Mutex<HashSet<String>>>,
-    failed: Arc<Mutex<HashMap<String, Instant>>>,
+    attempts: Arc<Mutex<HashMap<String, Attempt>>>,
     sem: Arc<Semaphore>,
+}
+
+enum Attempt {
+    Running,
+    FailedAt(Instant),
 }
 
 impl Storyboard {
     pub fn new(data_dir: &Path) -> Self {
         Self {
             dir: data_dir.join("storyboards"),
-            inflight: Arc::new(Mutex::new(HashSet::new())),
-            failed: Arc::new(Mutex::new(HashMap::new())),
+            attempts: Arc::default(),
             sem: Arc::new(Semaphore::new(MAX_CONCURRENT)),
         }
     }
@@ -76,9 +81,16 @@ impl Storyboard {
             .ok()
             .and_then(|m| m.modified().ok())
             .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-            .map(|d| d.as_secs())
-            .unwrap_or(0);
+            .map_or(0, |d| d.as_secs());
         short_hash(&format!("{abs}:{mtime}:v{VERSION}{tiles}"))
+    }
+
+    fn cached(&self, abs: &str, item: &MediaItem, ext: &str) -> PathBuf {
+        self.file(&Self::key(abs, tile_path(item)), ext)
+    }
+
+    fn file(&self, key: &str, ext: &str) -> PathBuf {
+        self.dir.join(format!("{key}.{ext}"))
     }
 
     /// Cached sheet bytes + content type for `item`, trying WebP then JPEG; `None`
@@ -92,7 +104,7 @@ impl Storyboard {
             .await
             .ok()?;
         for (ext, ct) in [("webp", "image/webp"), ("jpg", "image/jpeg")] {
-            if let Ok(bytes) = tokio::fs::read(self.dir.join(format!("{key}.{ext}"))).await {
+            if let Ok(bytes) = tokio::fs::read(self.file(&key, ext)).await {
                 return Some((bytes, ct));
             }
         }
@@ -106,20 +118,15 @@ impl Storyboard {
         let Some(abs) = item.abs_path.as_deref() else {
             return;
         };
-        let key = Self::key(abs, tile_path(item));
         for ext in ["webp", "jpg", "json"] {
-            let _ = std::fs::remove_file(self.dir.join(format!("{key}.{ext}")));
+            let _ = std::fs::remove_file(self.cached(abs, item, ext));
         }
     }
 
     /// Whether `item`'s storyboard is already on disk.
     pub fn is_cached(&self, item: &MediaItem) -> bool {
-        let Some(abs) = item.abs_path.as_deref() else {
-            return false;
-        };
-        self.dir
-            .join(format!("{}.json", Self::key(abs, tile_path(item))))
-            .exists()
+        let abs = item.abs_path.as_deref();
+        abs.is_some_and(|abs| self.cached(abs, item, "json").exists())
     }
 
     /// The manifest if cached; otherwise kick off generation (deduped +
@@ -130,56 +137,51 @@ impl Storyboard {
         };
         // A stalled mount must not hold a runtime thread. An offline one must not start an ffmpeg
         // either, let alone one a poll.
-        let abs_key = source.path.clone();
+        let abs = source.path.clone();
         let tiles = tile_path(item);
-        let Ok((key, exists)) = tokio::task::spawn_blocking(move || {
-            (Self::key(&abs_key, tiles), Path::new(&abs_key).exists())
-        })
-        .await
+        let Ok((key, exists)) =
+            tokio::task::spawn_blocking(move || (Self::key(&abs, tiles), Path::new(&abs).exists()))
+                .await
         else {
             return Status::Unavailable;
         };
-        if let Ok(bytes) = tokio::fs::read(self.dir.join(format!("{key}.json"))).await {
-            if let Ok(m) = serde_json::from_slice::<Manifest>(&bytes) {
-                return Status::Ready(m);
+        if let Ok(bytes) = tokio::fs::read(self.file(&key, "json")).await {
+            if let Ok(manifest) = serde_json::from_slice(&bytes) {
+                return Status::Ready(manifest);
             }
         }
         if !exists {
             return Status::Unavailable;
         }
-        if let Some(at) = self.failed.lock().unwrap().get(&key) {
-            if at.elapsed() < FAIL_COOLDOWN {
+        self.pending(source, key, item.id.clone())
+    }
+
+    fn pending(&self, source: Source, key: String, item_id: String) -> Status {
+        let mut attempts = self.attempts.lock().unwrap();
+        match attempts.get(&key) {
+            Some(Attempt::Running) => return Status::Pending,
+            Some(Attempt::FailedAt(at)) if at.elapsed() < FAIL_COOLDOWN => {
                 return Status::Unavailable;
             }
-        }
-
-        if !self.inflight.lock().unwrap().insert(key.clone()) {
-            return Status::Pending;
-        }
-        let dir = self.dir.clone();
-        let inflight = self.inflight.clone();
-        let failed = self.failed.clone();
-        let sem = self.sem.clone();
-        let item_id = item.id.clone();
-        let log_id = item.id.clone();
+            _ => attempts.insert(key.clone(), Attempt::Running),
+        };
+        let (dir, attempts, sem) = (self.dir.clone(), self.attempts.clone(), self.sem.clone());
         tokio::spawn(async move {
             let _permit = sem.acquire_owned().await; // bound concurrent ffmpeg
-            let key2 = key.clone();
-            let res = tokio::task::spawn_blocking(move || {
-                render::generate(&source, &dir, &key2, &item_id, &|| false)
-            })
-            .await
-            .unwrap_or_else(|e| Err(format!("generation task crashed: {e}")));
-            match res {
-                Err(reason) => {
-                    warn!(item = %log_id, "storyboard generation failed: {reason}");
-                    failed.lock().unwrap().insert(key.clone(), Instant::now());
-                }
-                Ok(()) => {
-                    failed.lock().unwrap().remove(&key);
-                }
+            let sheet = Sheet {
+                dir,
+                key: key.clone(),
+                item_id: item_id.clone(),
+            };
+            let made = tokio::task::spawn_blocking(move || sheet.generate(&source, &|| false))
+                .await
+                .unwrap_or_else(|e| Err(format!("generation task crashed: {e}")));
+            let mut attempts = attempts.lock().unwrap();
+            attempts.remove(&key);
+            if let Err(reason) = made {
+                warn!(item = %item_id, "storyboard generation failed: {reason}");
+                attempts.insert(key, Attempt::FailedAt(Instant::now()));
             }
-            inflight.lock().unwrap().remove(&key);
         });
         Status::Pending
     }
@@ -213,24 +215,4 @@ fn playable(item: &MediaItem) -> Option<Source> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_ten_bit_source_keys_its_sheet_apart_from_the_black_one_it_had() {
-        let eight = Storyboard::key("/films/one.mkv", tiles_of(Some(8u32)));
-
-        let ten = Storyboard::key("/films/one.mkv", tiles_of(Some(10u32)));
-
-        assert_eq!(eight, Storyboard::key("/films/one.mkv", ""));
-        assert_ne!(ten, eight);
-    }
-
-    #[test]
-    fn a_source_whose_depth_nothing_measured_keeps_the_sheet_it_has() {
-        let kept = [None, Some(8u32)].map(tiles_of);
-
-        assert_eq!(kept, ["", ""]);
-        assert_eq!(tiles_of(Some(12u32)), ":rgb24");
-    }
-}
+mod tests;

@@ -4,7 +4,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use kroma_media::tmp_file::{finalize, unique_tmp};
+use kroma_media::tmp_file::publish;
 
 use super::{cut_format, images_dir, locked, made_as, Key, SizedRendition};
 
@@ -55,17 +55,13 @@ fn list_path(data_dir: &Path) -> PathBuf {
 }
 
 fn write_down(data_dir: &Path, kept: &HashMap<Key, SizedRendition>) {
-    let path = list_path(data_dir);
-    let tmp = unique_tmp(&path);
     let lines: String = kept
         .iter()
         .filter_map(|(key, sized)| line(key, Some(sized)))
         .collect();
-    if std::fs::write(&tmp, lines).is_ok() {
-        finalize(&tmp, &path);
-    } else {
-        let _ = std::fs::remove_file(&tmp);
-    }
+    publish(&list_path(data_dir), |tmp| {
+        std::fs::write(tmp, lines).is_ok()
+    });
 }
 
 fn line((src, width): &Key, sized: Option<&SizedRendition>) -> Option<String> {

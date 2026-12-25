@@ -26,6 +26,12 @@ pub struct Pick {
     pub support: usize,
 }
 
+impl Pick {
+    fn len_s(&self) -> f32 {
+        self.end_s - self.start_s
+    }
+}
+
 /// For each fingerprint of `windows`, the segment its siblings share with it
 /// under `rules`, or `None`. `item_s` is the length of one fingerprint item.
 pub fn shared_segments(windows: &[&[u32]], item_s: f32, rules: Rules) -> Vec<Option<Pick>> {
@@ -68,11 +74,11 @@ fn choose(candidates: &[Candidate], rules: Rules) -> Option<Pick> {
         .collect();
     let picks: Vec<Pick> = usable.iter().map(|c| summarize(c, &usable)).collect();
     let best = picks.iter().map(|p| p.support).max()?;
-    let floor = ((best as f32 * NEAR_BEST).ceil() as usize).max(rules.min_support.max(1));
+    let floor = ((best as f32 * NEAR_BEST).ceil() as usize).max(rules.min_support);
     picks
         .into_iter()
         .filter(|p| p.support >= floor)
-        .max_by(|x, y| (x.end_s - x.start_s).total_cmp(&(y.end_s - y.start_s)))
+        .max_by(|x, y| x.len_s().total_cmp(&y.len_s()))
 }
 
 fn fits((start, end): (f32, f32), rules: Rules) -> bool {

@@ -1,13 +1,13 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
-use tracing::{info, warn};
+use tracing::warn;
 
 use crate::infra::llm::{for_provider, LlmClient};
 use crate::services::settings::{self, LlmProvider, Settings};
 
 use super::batch::translate_batch;
-use super::Cue;
+use super::{Answer, Cue};
 
 const TRANSLATE_TEMP: f32 = 0.2;
 
@@ -42,34 +42,40 @@ pub(super) fn build_backends(settings: &Settings) -> Vec<Backend> {
         .collect()
 }
 
-pub(super) fn translate_one(
-    backends: &[Backend],
-    active: &AtomicUsize,
-    batch: &[Cue],
-    target_lang: &str,
-) -> std::result::Result<Vec<Option<String>>, String> {
-    let start = active
-        .load(Ordering::Relaxed)
-        .min(backends.len().saturating_sub(1));
-    let mut first_err: Option<String> = None;
-    for (i, b) in backends.iter().enumerate().skip(start) {
-        match translate_batch(b.client.as_ref(), batch, target_lang, b.token_cap) {
-            Ok(v) => {
-                if i != start {
-                    info!(backend = %b.label, "subtitle translate: switched provider (previous one failed)");
-                    active.store(i, Ordering::Relaxed);
+/// The providers a subtitle is translated by, in failover order: the one that
+/// last worked is asked first.
+pub(super) struct Translator<'a> {
+    pub(super) backends: Vec<Backend>,
+    active: AtomicUsize,
+    target_lang: &'a str,
+}
+
+impl<'a> Translator<'a> {
+    pub(super) fn new(backends: Vec<Backend>, target_lang: &'a str) -> Self {
+        Self {
+            backends,
+            active: AtomicUsize::new(0),
+            target_lang,
+        }
+    }
+
+    pub(super) fn translate(&self, batch: &[Cue]) -> Answer {
+        let start = self.active.load(Ordering::Relaxed);
+        let mut refused: Option<String> = None;
+        for (i, backend) in self.backends.iter().enumerate().skip(start) {
+            match translate_batch(backend, batch, self.target_lang) {
+                Ok(lines) => {
+                    self.active.fetch_max(i, Ordering::Relaxed);
+                    return Ok(lines);
                 }
-                return Ok(v);
-            }
-            Err(e) => {
-                warn!(backend = %b.label, "subtitle translate: provider failed: {e}");
-                if first_err.is_none() {
-                    first_err = Some(e);
+                Err(e) => {
+                    warn!(backend = %backend.label, "subtitle translate: provider failed: {e}");
+                    refused.get_or_insert(e);
                 }
             }
         }
+        Err(refused.unwrap_or_else(|| "no usable LLM provider".to_string()))
     }
-    Err(first_err.unwrap_or_else(|| "no usable LLM provider".to_string()))
 }
 
 #[cfg(test)]
@@ -80,41 +86,46 @@ mod tests {
     };
 
     #[test]
-    fn translate_one_uses_first_backend_when_it_works() {
-        let backends = vec![
-            backend("a", Ok("1. Bonjour\n2. Salut".into())),
-            backend("b", Err(())),
-        ];
-        let active = AtomicUsize::new(0);
+    fn translate_uses_first_backend_when_it_works() {
+        let translator = Translator::new(
+            vec![
+                backend("a", Ok("1. Bonjour\n2. Salut".into())),
+                backend("b", Err(())),
+            ],
+            "French",
+        );
         let batch = [cue("t0", "Hello"), cue("t1", "Hi")];
-        let out = translate_one(&backends, &active, &batch, "French").unwrap();
+        let out = translator.translate(&batch).unwrap();
         assert_eq!(
             out,
             vec![Some("Bonjour".to_string()), Some("Salut".to_string())]
         );
-        assert_eq!(active.load(Ordering::Relaxed), 0); // stayed on the primary
+        assert_eq!(translator.active.load(Ordering::Relaxed), 0); // stayed on the primary
     }
 
     #[test]
-    fn translate_one_fails_over_and_sticks() {
-        let backends = vec![
-            backend("a", Err(())),
-            backend("b", Ok("1. Bonjour\n2. Salut".into())),
-        ];
-        let active = AtomicUsize::new(0);
+    fn translate_fails_over_and_sticks() {
+        let translator = Translator::new(
+            vec![
+                backend("a", Err(())),
+                backend("b", Ok("1. Bonjour\n2. Salut".into())),
+            ],
+            "French",
+        );
         let batch = [cue("t0", "Hello"), cue("t1", "Hi")];
-        let out = translate_one(&backends, &active, &batch, "French").unwrap();
+        let out = translator.translate(&batch).unwrap();
         assert_eq!(out[0].as_deref(), Some("Bonjour"));
-        assert_eq!(active.load(Ordering::Relaxed), 1); // switched to the working backend
+        assert_eq!(translator.active.load(Ordering::Relaxed), 1); // switched to the working backend
     }
 
     #[test]
-    fn translate_one_errors_when_all_backends_fail() {
-        let backends = vec![backend("a", Err(())), backend("b", Err(()))];
-        let active = AtomicUsize::new(0);
+    fn translate_errors_when_all_backends_fail() {
+        let translator =
+            Translator::new(vec![backend("a", Err(())), backend("b", Err(()))], "French");
         let batch = [cue("t0", "Hello")];
-        let err = translate_one(&backends, &active, &batch, "French").unwrap_err();
+        let err = translator.translate(&batch).unwrap_err();
         assert!(err.contains("LLM request failed"), "unexpected: {err}");
+        assert_eq!(translator.active.load(Ordering::Relaxed), 0);
     }
 
     #[test]

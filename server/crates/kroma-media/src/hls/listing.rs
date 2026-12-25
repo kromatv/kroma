@@ -15,18 +15,32 @@ const TARGET: &str = "#EXT-X-TARGETDURATION:";
 const END: &str = "#EXT-X-ENDLIST";
 
 const PARTS_SECONDS: f64 = 4.0;
+const STOCK_SECONDS: f64 = 12.0;
 
-/// How finely the opening of a film is listed.
+/// How the opening of a film is listed.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Detail {
     Pieces,
     /// Its first [`PARTS_SECONDS`] in parts, which do not each begin on a
     /// keyframe.
     Parts,
+    /// Its first [`STOCK_SECONDS`] in as few entries as any other film and with
+    /// nothing past them, once they are all there.
+    Stocked,
+}
+
+impl Detail {
+    fn ends_in_the_opening(self, first: &Segment<'_>, last: &Segment<'_>) -> bool {
+        match self {
+            Self::Pieces | Self::Parts => first.starts_at() < f64::from(GROUP_SECONDS),
+            Self::Stocked => first.starts_at() < STOCK_SECONDS && last.ends_at >= STOCK_SECONDS,
+        }
+    }
 }
 
 struct Group<'a> {
     pieces: Vec<&'a Segment<'a>>,
+    detail: Detail,
 }
 
 impl Group<'_> {
@@ -35,14 +49,15 @@ impl Group<'_> {
     }
 
     fn whole(&self) -> bool {
-        self.pieces.first().is_some_and(|piece| piece.opens())
+        let ends = self.pieces.first().zip(self.pieces.last());
+        ends.is_some_and(|(first, last)| self.detail.ends_in_the_opening(first, last))
             || self.seconds() >= f64::from(GROUP_SECONDS)
             || self.pieces.len() == MOST_JOINED
     }
 
-    fn entries(&self, detail: Detail) -> Option<String> {
+    fn entries(&self) -> Option<String> {
         let (first, last) = (self.pieces.first()?, self.pieces.last()?);
-        let in_parts = detail == Detail::Parts && first.starts_at() < PARTS_SECONDS;
+        let in_parts = self.detail == Detail::Parts && first.starts_at() < PARTS_SECONDS;
         match seg_index(first.name).filter(|_| in_parts) {
             Some(segment) => Some(
                 Part::all(segment, first.seconds)
@@ -58,10 +73,6 @@ impl Segment<'_> {
     fn starts_at(&self) -> f64 {
         self.ends_at - self.seconds
     }
-
-    fn opens(&self) -> bool {
-        self.starts_at() < f64::from(GROUP_SECONDS)
-    }
 }
 
 fn entry(seconds: f64, name: &str) -> String {
@@ -73,15 +84,12 @@ fn entry(seconds: f64, name: &str) -> String {
 pub(super) fn listed(written: &str, detail: Detail) -> String {
     let segments = segments_of(written);
     let ended = written.contains(END);
-    let mut groups = groups_of(&segments);
+    let mut groups = groups_of(&segments, detail);
     groups.retain(|group| ended || group.whole());
-    let entries: String = groups
-        .iter()
-        .filter_map(|group| group.entries(detail))
-        .collect();
+    let entries: String = groups.iter().filter_map(Group::entries).collect();
     let end = if ended { "#EXT-X-ENDLIST\n" } else { "" };
     let header = match detail {
-        Detail::Pieces => header(written, &groups),
+        Detail::Pieces | Detail::Stocked => header(written, &groups),
         Detail::Parts => header(written, &groups).replace(&format!("{INDEPENDENT}\n"), ""),
     };
     format!("{header}{entries}{end}")
@@ -95,13 +103,26 @@ pub(super) fn has_its_opening(written: &str) -> bool {
         || written.contains(END)
 }
 
-fn groups_of<'a>(segments: &'a [Segment<'a>]) -> Vec<Group<'a>> {
+/// Whether [`STOCK_SECONDS`] of film are listed past the first `skipped`, or all
+/// there will ever be.
+pub(super) fn has_its_stock(written: &str, skipped: f64) -> bool {
+    let segments = segments_of(written);
+    let listed: f64 = groups_of(&segments, Detail::Stocked)
+        .iter()
+        .filter(|group| group.whole())
+        .map(Group::seconds)
+        .sum();
+    listed >= skipped + STOCK_SECONDS || written.contains(END)
+}
+
+fn groups_of<'a>(segments: &'a [Segment<'a>], detail: Detail) -> Vec<Group<'a>> {
     let mut groups: Vec<Group<'a>> = Vec::new();
     for segment in segments {
         match groups.last_mut().filter(|group| !group.whole()) {
             Some(growing) => growing.pieces.push(segment),
             None => groups.push(Group {
                 pieces: vec![segment],
+                detail,
             }),
         }
     }

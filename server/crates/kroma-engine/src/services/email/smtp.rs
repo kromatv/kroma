@@ -68,7 +68,7 @@ pub async fn send_test(settings: &Settings, to: &str, locale: &str) -> Result<()
 }
 
 fn smtp_from(settings: &Settings) -> Result<String, String> {
-    let from = settings.get_str("smtpFrom", "");
+    let from = settings.get_str("smtpFrom");
     if from.is_empty() {
         return Err("smtpFrom is empty".into());
     }
@@ -76,11 +76,11 @@ fn smtp_from(settings: &Settings) -> Result<String, String> {
 }
 
 async fn deliver(settings: &Settings, msg: Message) -> Result<(), String> {
-    let host = settings.get_str("smtpHost", "");
+    let host = settings.get_str("smtpHost");
     if host.is_empty() {
         return Err("smtpHost is empty".into());
     }
-    let port = settings.get_i64("smtpPort", 587) as u16;
+    let port = settings.get_i64("smtpPort") as u16;
     let started = Instant::now();
     let ruling = egress::decide(&Outgoing {
         purpose: PURPOSE,
@@ -116,8 +116,8 @@ async fn deliver(settings: &Settings, msg: Message) -> Result<(), String> {
 
 async fn send(settings: &Settings, host: &str, port: u16, msg: Message) -> Result<Response, Error> {
     let credentials = Credentials::new(
-        settings.get_str("smtpUsername", ""),
-        settings.get_str("smtpPassword", ""),
+        settings.get_str("smtpUsername"),
+        settings.get_str("smtpPassword"),
     );
     AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(host)?
         .port(port)

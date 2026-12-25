@@ -6,7 +6,7 @@ mod parse;
 mod select;
 
 pub use parse::parse;
-pub use select::{select_all, select_first};
+pub use select::{find, select_all, select_first};
 
 /// One XML element (text is flattened into child text nodes).
 #[derive(Debug, Default)]

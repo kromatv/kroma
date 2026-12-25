@@ -25,7 +25,7 @@ const typeOf = ({ fontSize, line }: ControlMetrics, scope: StyleScope) =>
 const inputOf = (fontSize: number, minHeight: number, scope: StyleScope) =>
   sharedStyle(
     `text-field:input:${fontSize}:${minHeight}`,
-    { color: 'text', minHeight, fontSize },
+    { font: 'ui', color: 'text', minHeight, fontSize },
     scope,
   );
 

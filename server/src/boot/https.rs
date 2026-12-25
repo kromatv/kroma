@@ -138,7 +138,7 @@ pub fn redirects(state: &state::SharedState) -> bool {
     state
         .config
         .https_redirect_override
-        .unwrap_or_else(|| state.settings.get_bool("httpsRedirect", false))
+        .unwrap_or_else(|| state.settings.get_bool("httpsRedirect"))
 }
 
 /// The port the HTTPS listener binds, `None` while HTTPS is off.

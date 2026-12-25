@@ -30,7 +30,7 @@ impl Inputs {
             moved: state.home.moves.of(user_id),
             day: now_ms.div_euclid(DAY_MS),
             part_of_day: PartOfDay::at(hour),
-            show_recent: state.settings.get_bool("showRecentHome", true),
+            show_recent: state.settings.get_bool("showRecentHome"),
             thresholds: settings::watch_thresholds(&state.settings),
         })
     }

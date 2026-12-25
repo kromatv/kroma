@@ -60,7 +60,7 @@ fn preferences(page: &Page) -> Vec<SettingRow> {
 fn privacy(page: &Page) -> Vec<SettingRow> {
     let toggles =
         ["anonStats", "anonStatsUsage", "anonStatsStatistics"].map(|key| page.toggle(key));
-    let id = page.settings.get_str("statsId", "");
+    let id = page.settings.get_str("statsId");
     let minted = (!id.trim().is_empty()).then(|| page.shown("statsId", id));
     toggles.into_iter().chain(minted).collect()
 }

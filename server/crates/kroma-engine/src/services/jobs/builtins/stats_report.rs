@@ -57,6 +57,6 @@ mod tests {
 
         run(&ctx).unwrap();
 
-        assert_eq!(state.settings.get_str(stats::SENT_KEY, ""), "");
+        assert_eq!(state.settings.get_str(stats::SENT_KEY), "");
     }
 }

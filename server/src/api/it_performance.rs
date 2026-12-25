@@ -98,7 +98,7 @@ async fn a_switched_off_server_sends_no_timing_and_remembers_the_choice() {
         )
         .await;
     let (_, headers, _) = raw(&t.app, "GET", "/api/libraries", Some(&t.token), None, &[]).await;
-    let stored = t.state.settings.get_bool(PROFILING_KEY, true);
+    let stored = t.state.settings.get_bool(PROFILING_KEY);
     t.owner()
         .put("/api/admin/performance/enabled", json!({ "enabled": true }))
         .await;

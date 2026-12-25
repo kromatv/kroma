@@ -1,11 +1,9 @@
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
-use kroma_media::input;
-use kroma_media::tmp_file::unique_tmp;
+use kroma_media::tmp_file::publish;
 
+use super::encode::{still, Picture};
 use super::images_dir;
-use super::scratch::finalize;
 
 /// A title logo (alpha preserved), scaled to fit ≤300×120 (`scale` 1) or
 /// ≤600×240 (`scale` 2, the Apple TV Top Shelf card) and cached as
@@ -17,11 +15,13 @@ pub fn card_logo_png(data_dir: &Path, name: &str, scale: u32) -> Option<PathBuf>
     } else {
         (300, 120, "")
     };
-    ffmpeg_rendition(
+    rendition(
         &dir.join(name),
-        &dir.join(format!("{name}.logo{sfx}.png")),
-        &format!("scale={w}:{h}:force_original_aspect_ratio=decrease"),
-        &[],
+        dir.join(format!("{name}.logo{sfx}.png")),
+        &[
+            "-vf",
+            &format!("scale={w}:{h}:force_original_aspect_ratio=decrease"),
+        ],
     )
 }
 
@@ -35,11 +35,13 @@ pub fn card_base_png(data_dir: &Path, webp_name: &str, scale: u32) -> Option<Pat
     } else {
         (640, 360, "")
     };
-    ffmpeg_rendition(
+    rendition(
         &dir.join(webp_name),
-        &dir.join(format!("{webp_name}.card{sfx}.png")),
-        &format!("scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}"),
-        &[],
+        dir.join(format!("{webp_name}.card{sfx}.png")),
+        &[
+            "-vf",
+            &format!("scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}"),
+        ],
     )
 }
 
@@ -48,40 +50,14 @@ pub fn card_base_png(data_dir: &Path, webp_name: &str, scale: u32) -> Option<Pat
 #[tracing::instrument(level = "trace", skip_all)]
 pub fn jpeg_rendition(data_dir: &Path, webp_name: &str) -> Option<PathBuf> {
     let dir = images_dir(data_dir);
-    ffmpeg_rendition(
+    rendition(
         &dir.join(webp_name),
-        &dir.join(format!("{webp_name}.jpg")),
-        "scale=-2:360:flags=lanczos",
-        &["-q:v", "3"],
+        dir.join(format!("{webp_name}.jpg")),
+        &["-vf", "scale=-2:360:flags=lanczos", "-q:v", "3"],
     )
 }
 
-// Written to a unique temp then renamed atomically, so a concurrent reader
-// checking `out.exists()` never observes a half-written file (which would be
-// served 200 + immutable cache-control).
-pub(super) fn ffmpeg_rendition(
-    src: &Path,
-    out: &Path,
-    vf: &str,
-    extra: &[&str],
-) -> Option<PathBuf> {
-    if !src.exists() {
-        return None;
-    }
-    if out.exists() {
-        return Some(out.to_path_buf());
-    }
-    let tmp = unique_tmp(out);
-    let ok = Command::new("ffmpeg")
-        .args(["-y", "-loglevel", "error", "-threads", "1"])
-        .args(input::file(src))
-        .args(["-vf", vf, "-frames:v", "1"])
-        .args(extra)
-        .arg(&tmp)
-        .status();
-    if !matches!(ok, Ok(s) if s.success()) || !tmp.exists() {
-        let _ = std::fs::remove_file(&tmp);
-        return None;
-    }
-    finalize(&tmp, out)
+pub(super) fn rendition(src: &Path, out: PathBuf, how: &[&str]) -> Option<PathBuf> {
+    let cut = |tmp: &Path| still(Picture::at(src), how, tmp);
+    (src.exists() && (out.exists() || publish(&out, cut))).then_some(out)
 }

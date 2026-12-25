@@ -24,7 +24,7 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
         ctx.info("first run: adopted the current library as the baseline, notified nobody");
         return Ok(());
     }
-    if summary.movies == 0 && summary.shows == 0 {
+    if summary.movies + summary.shows == 0 {
         ctx.info("nothing new since the last digest");
         return Ok(());
     }
@@ -38,8 +38,9 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::services::jobs::test_support::run_log;
     use crate::services::notify::digest::WATERMARK_KEY;
-    use crate::test_support::{seed_movie, test_state};
+    use crate::test_support::{seed_movie, seed_show_episode, test_state};
     use kroma_module_host::HostCtx as _;
 
     #[test]
@@ -87,5 +88,29 @@ mod tests {
             .unwrap();
         run(&ctx).unwrap();
         assert_eq!(state.setting_str(WATERMARK_KEY, ""), "u");
+        drop(ctx);
+        let log = run_log(&state);
+        assert!(log[1].contains("announced 1 new title(s)"), "{log:?}");
+    }
+
+    #[test]
+    fn a_run_says_when_only_episodes_came_and_when_nothing_did() {
+        let state = test_state();
+        seed_movie(&state, "m1");
+        let ctx = JobContext::for_test(state.clone());
+        run(&ctx).unwrap();
+        seed_show_episode(&state, "s1", "e1");
+        state
+            .db
+            .execute("UPDATE items SET added_at='u' WHERE id='e1'", [])
+            .unwrap();
+
+        run(&ctx).unwrap();
+        run(&ctx).unwrap();
+
+        drop(ctx);
+        let log = run_log(&state);
+        assert!(log[1].contains("across 1 show(s)"), "{log:?}");
+        assert_eq!(log[2], "info: nothing new since the last digest");
     }
 }

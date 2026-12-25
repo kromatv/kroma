@@ -44,7 +44,10 @@ fn throttles_the_broadcast_but_never_the_final_update() {
         ctx.progress(i, 100);
     }
     let mid = drain(&mut rx).len();
-    assert!(mid <= 2, "expected at most one throttled flush, saw {mid}");
+    assert!(
+        (1..=2).contains(&mid),
+        "expected one flush a second, saw {mid}"
+    );
 
     ctx.progress(100, 100);
     let last = drain(&mut rx);
@@ -53,6 +56,17 @@ fn throttles_the_broadcast_but_never_the_final_update() {
     assert_eq!(last[0]["done"], 100);
     assert_eq!(last[0]["total"], 100);
     assert_eq!(last[0]["runId"], "run-1");
+}
+
+#[test]
+fn the_end_of_a_run_of_one_is_told_right_after_its_start() {
+    let (state, _handle, ctx) = ctx();
+    let mut rx = state.events.subscribe();
+
+    ctx.progress(0, 1);
+    ctx.progress(1, 1);
+
+    assert_eq!(drain(&mut rx).len(), 2);
 }
 
 #[test]

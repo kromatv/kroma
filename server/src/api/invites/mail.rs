@@ -102,7 +102,7 @@ pub(super) async fn mail_invite(
         to,
         locale: written_in(&body, &call.user),
         url: format!("{origin}/join?invite={}", call.token),
-        server_name: state.settings.get_str("serverName", "KROMA"),
+        server_name: state.settings.get_str("serverName"),
         kind: EmailKind::Invite,
     };
     send(&state, &origin, &message)

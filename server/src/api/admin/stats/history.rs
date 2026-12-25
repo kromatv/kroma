@@ -26,16 +26,13 @@ pub async fn history(
 ) -> Result<Response, Response> {
     let who = super::present(q.user);
     super::require_panel_of(&user, who.as_deref())?;
-    let kind = match super::present(q.kind) {
-        Some(raw) => Some(
-            WatchKind::parse(&raw)
-                .ok_or_else(|| json_error(StatusCode::BAD_REQUEST, "unknown kind"))?,
-        ),
-        None => None,
-    };
+    let kind = super::present(q.kind)
+        .map(|raw| WatchKind::parse(&raw).ok_or("unknown kind"))
+        .transpose()
+        .map_err(|refusal| json_error(StatusCode::BAD_REQUEST, refusal))?;
     let floor = super::since(q.days, 28);
     let rows = query(&state.db, move |pool| {
-        db::history_since(&pool, floor.unwrap_or(0), who.as_deref(), kind)
+        db::history_since(&pool, floor.unwrap_or_default(), who.as_deref(), kind)
     })
     .await?;
 
@@ -45,7 +42,7 @@ pub async fn history(
 }
 
 fn chart(rows: &[HistoryRow], start: i64, now: i64) -> crate::api::dto::HistoryStats {
-    let span_days = ((now - start) / DAY).max(1);
+    let span_days = (now - start) / DAY;
     let width = bucket_days(span_days);
     let count = ((span_days + width - 1) / width).max(1) as usize;
 
@@ -114,8 +111,8 @@ mod tests {
     #[test]
     fn a_short_window_is_bucketed_by_day_and_a_long_one_by_week_or_more() {
         assert_eq!(bucket_days(1), 1);
-        assert_eq!(bucket_days(30), 1);
-        assert_eq!(bucket_days(90), 7);
+        assert_eq!(bucket_days(32), 1);
+        assert_eq!(bucket_days(33), 7);
         assert_eq!(bucket_days(365), 28);
         assert_eq!(bucket_days(3650), 365);
     }
@@ -141,6 +138,27 @@ mod tests {
         assert_eq!(stats.totals.tv, 30_000);
         assert_eq!(stats.total_films_ms, 70_000);
         assert_eq!(stats.total_tv_ms, 30_000);
+    }
+
+    #[test]
+    fn a_window_of_weeks_puts_each_play_in_its_week_and_ends_today() {
+        let weeks = |now: i64| {
+            let plays = [7 * DAY - 1, 7 * DAY, now].map(|at| row(at, WatchKind::Movie, 1));
+            let drawn = chart(&plays, 0, now).buckets.into_iter();
+            drawn
+                .map(|week| (week.label, week.films_ms))
+                .collect::<Vec<_>>()
+        };
+
+        let whole = [
+            ("01/01 - 07/01".to_string(), 1),
+            ("08/01 - 14/01".to_string(), 1),
+            ("15/01 - 21/01".to_string(), 0),
+            ("22/01 - 28/01".to_string(), 0),
+            ("29/01 - 04/02".to_string(), 1),
+        ];
+        assert_eq!(weeks(35 * DAY), whole);
+        assert_eq!(weeks(33 * DAY).last().unwrap().0, "29/01 - 03/02");
     }
 
     #[test]

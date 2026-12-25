@@ -132,3 +132,28 @@ fn a_studio_counts_when_its_weight_does() {
 
     assert!(features.contains(&(Feature::Studio("warner bros.".into()), 0.3)));
 }
+
+#[test]
+fn a_title_is_known_by_its_decade_and_the_first_three_billed_count_for_more() {
+    let cast = ["One", "Two", "Three", "Four"];
+    let heat = TitleFacts { year: Some(1995), ..film("heat", &[CRIME], &cast, "") };
+
+    let (_, features) = Traits::HOME.of(&heat);
+
+    let weight = |feature: Feature| features.iter().find(|(f, _)| *f == feature).map(|(_, weight)| *weight);
+    assert_eq!(weight(Feature::Decade(1990)), Some(Traits::HOME.decade));
+    let billed = cast.map(|name| weight(Feature::Cast(person_key(name))).unwrap());
+    let (lead, support) = (Traits::HOME.lead, Traits::HOME.support);
+    assert_eq!(billed, [lead, lead, lead, support]);
+}
+
+#[test]
+fn features_are_scaled_to_a_length_of_one_and_ones_that_weigh_nothing_stay_at_nothing() {
+    let scaled = |weights: [f32; 2]| -> Vec<f32> {
+        let features = weights.into_iter().map(|weight| (Feature::Show(true), weight)).collect();
+        unit(features).into_iter().map(|(_, weight)| weight).collect()
+    };
+
+    assert_eq!(scaled([3.0, 4.0]), [0.6, 0.8]);
+    assert_eq!(scaled([0.0, 0.0]), [0.0, 0.0]);
+}

@@ -127,12 +127,11 @@ impl Network {
     /// This server's own ports: its HTTP and HTTPS ports and every listener a
     /// module declares. No module reaches one on this machine.
     pub fn own_ports(&self) -> Vec<u16> {
-        let setting =
-            |key: &str, fallback: i64| u16::try_from(self.settings.get_i64(key, fallback)).ok();
-        let set_port = |key: &str| setting(key, 0).filter(|port| *port > 0);
+        let setting = |key: &str| u16::try_from(self.settings.get_i64(key)).ok();
+        let set_port = |key: &str| setting(key).filter(|port| *port > 0);
         let mut ports: Vec<u16> = [
             self.core_port,
-            self.https_port.or_else(|| setting("httpsPort", 4443)),
+            self.https_port.or_else(|| setting("httpsPort")),
         ]
         .into_iter()
         .flatten()

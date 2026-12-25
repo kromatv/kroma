@@ -156,12 +156,10 @@ pub fn to_analysis(res: &LoudnessResult) -> AudioAnalysis {
 // Buried dialogue outranks plain wide dynamics: it is the more actionable
 // finding (the boost suggestion names dialogue explicitly).
 fn verdict(mix_i: f64, lra: f64, dialog_i: Option<f64>) -> AudioVerdict {
-    if let Some(d) = dialog_i {
-        // A fully silent centre (-70 floor) means the "5.1" carries no real
-        // dialogue channel; that's not a dialogue problem, skip the check.
-        if d > -69.0 && mix_i - d > DIALOG_GAP {
-            return AudioVerdict::QuietDialog;
-        }
+    // A fully silent centre (-70 floor) means the "5.1" carries no real dialogue
+    // channel; that's not a dialogue problem, skip the check.
+    if dialog_i.is_some_and(|d| d > -69.0 && mix_i - d > DIALOG_GAP) {
+        return AudioVerdict::QuietDialog;
     }
     if lra > LRA_HIGH {
         return AudioVerdict::HighDynamics;
@@ -268,5 +266,25 @@ mod tests {
         assert_eq!(verdict(-23.0, 18.5, None), AudioVerdict::HighDynamics);
         assert_eq!(verdict(-9.0, 18.5, Some(-31.6)), AudioVerdict::QuietDialog);
         assert_eq!(verdict(-23.0, 9.0, Some(-70.0)), AudioVerdict::Ok);
+    }
+
+    #[test]
+    fn a_mix_right_at_a_limit_is_a_good_one() {
+        assert_eq!(verdict(-20.0, 15.0, Some(-28.0)), AudioVerdict::Ok);
+        assert_eq!(
+            verdict(-20.0, 15.1, Some(-28.0)),
+            AudioVerdict::HighDynamics
+        );
+        assert_eq!(verdict(-20.0, 15.0, Some(-28.1)), AudioVerdict::QuietDialog);
+        assert_eq!(verdict(-20.0, 15.0, Some(-69.0)), AudioVerdict::Ok);
+    }
+
+    #[test]
+    fn the_centre_is_measured_alone_from_five_channels_up() {
+        let centre = |channels| meter_args(0, channels)[1].contains("FC");
+
+        assert!(centre(Some(5)));
+        assert!(!centre(Some(4)));
+        assert!(!centre(None));
     }
 }
