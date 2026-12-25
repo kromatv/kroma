@@ -1,3 +1,4 @@
+import type { MediaItem } from '@kromatv/client/media';
 import type {
   AudioCapabilities,
   DecoderFrameLimits,
@@ -61,3 +62,19 @@ export const GOOGLE_CAST_RUNGS: readonly GoogleCastRung[] = [
   { caps: { ...GOOGLE_TV, frameLimits: capped(['h264', 'hevc', 'vp9']) }, maxFrame: FULL_HD },
   { caps: CHROMECAST, maxFrame: FULL_HD },
 ];
+
+function fits({ video }: MediaItem, frame: FrameSize): boolean {
+  const { width, height } = video ?? {};
+  return Boolean(width && height && width <= frame.width && height <= frame.height);
+}
+
+/** The rung to try once `rung` was refused: the next one down that changes what
+ *  `item` is sent as, since one that only caps a picture already under its cap
+ *  sends the same stream again. Past the last rung there is none. */
+export function rungBelow(item: MediaItem, rung: number): number {
+  const next = rung + 1;
+  const above = GOOGLE_CAST_RUNGS[rung];
+  const below = GOOGLE_CAST_RUNGS[next];
+  const onlyCaps = above?.caps.hevc === below?.caps.hevc;
+  return onlyCaps && below?.maxFrame && fits(item, below.maxFrame) ? next + 1 : next;
+}

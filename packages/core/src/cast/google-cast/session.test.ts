@@ -257,6 +257,10 @@ describe('stepping down', () => {
     container: 'mkv',
     video: { codec: 'hevc', width: 3840, height: 2160, hdr: false, bitDepth: 10 },
   });
+  const HD = castItem({
+    container: 'mkv',
+    video: { codec: 'hevc', width: 1920, height: 1080, hdr: false, bitDepth: 8 },
+  });
 
   it('loads on the next rung when the TV refuses the LOAD', async () => {
     const { session, bridge } = setup({ items: [UHD] });
@@ -310,9 +314,31 @@ describe('stepping down', () => {
     expect(lastLoad(bridge).url).toContain('video=hevc,h264,vp9&maxw=1920');
   });
 
-  it('gives up on an error long after the load, and says so', async () => {
+  it('reloads on the next rung however long the TV took to refuse', async () => {
+    const { session, bridge, set } = setup({ items: [UHD] });
+    await session.play(CHOOSER, FILM, 0);
+    await vi.advanceTimersByTimeAsync(45_000);
+
+    set({ media: mediaStatus({ state: 'idle', idleReason: 'error' }) });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(bridge.load).toHaveBeenCalledTimes(2);
+  });
+
+  it('goes straight to H.264 when a cap on the picture would change nothing', async () => {
+    const { session, bridge } = setup({ items: [HD] });
+    bridge.load.mockRejectedValueOnce(new Error('LOAD_FAILED'));
+
+    expect(await session.play(CHOOSER, FILM, 0)).toBeNull();
+
+    expect(bridge.load).toHaveBeenCalledTimes(2);
+    expect(lastLoad(bridge).url).toContain('video=h264&maxw=1920');
+  });
+
+  it('gives up on an error once the title has played for a while, and says so', async () => {
     const { session, bridge, set, onFailure } = setup({ items: [UHD] });
     await session.play(CHOOSER, FILM, 0);
+    set({ media: mediaStatus() });
     await vi.advanceTimersByTimeAsync(30_000);
 
     set({ media: mediaStatus({ state: 'idle', idleReason: 'error' }) });

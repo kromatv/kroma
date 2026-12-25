@@ -3,10 +3,7 @@ import { vi } from 'vitest';
 type Done = () => void;
 type Failed = (error: unknown) => void;
 
-const CONTEXT_EVENTS = {
-  CAST_STATE_CHANGED: 'caststatechanged',
-  SESSION_STATE_CHANGED: 'sessionstatechanged',
-};
+const CONTEXT_EVENTS = { SESSION_STATE_CHANGED: 'sessionstatechanged' };
 const MEDIA_SESSION = 'mediasession';
 
 class Named {
@@ -130,7 +127,6 @@ class FakeSession {
 }
 
 class FakeContext {
-  castState = 'NO_DEVICES_AVAILABLE';
   session: FakeSession | null = null;
   readonly handlers = new Map<string, Set<() => void>>();
   readonly setOptions = vi.fn();
@@ -149,22 +145,12 @@ class FakeContext {
     this.handlers.set(type, known);
   }
 
-  getCastState(): string {
-    return this.castState;
-  }
-
   getCurrentSession(): FakeSession | null {
     return this.session;
   }
 
-  reach(state: string): void {
-    this.castState = state;
-    this.emit(CONTEXT_EVENTS.CAST_STATE_CHANGED);
-  }
-
   open(device: unknown): FakeSession {
     this.session = new FakeSession(device);
-    this.castState = 'CONNECTED';
     this.emit(CONTEXT_EVENTS.SESSION_STATE_CHANGED);
     return this.session;
   }
@@ -213,7 +199,6 @@ export function fakeCastSdk() {
         CastContext: { getInstance: (): unknown => context },
         CastContextEventType: CONTEXT_EVENTS,
         SessionEventType: { MEDIA_SESSION },
-        CastState: { NO_DEVICES_AVAILABLE: 'NO_DEVICES_AVAILABLE' },
       },
     },
     chrome: {

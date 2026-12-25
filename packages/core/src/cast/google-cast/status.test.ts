@@ -18,7 +18,7 @@ const REMUX: Casting = {
   textPending: false,
   rung: 0,
   originSec: 597.5,
-  loadedAt: 0,
+  playedAt: null,
   pausedAt: null,
 };
 
@@ -85,6 +85,14 @@ describe('afterReport', () => {
 
     expect(saveAt).toBe(600_000);
     expect([null, still].map((was) => after({ was, media: paused }).saveAt)).toEqual([null, null]);
+  });
+
+  it('remembers when the first picture was shown', () => {
+    const { casting: waiting } = after({ media: mediaStatus({ state: 'buffering' }) });
+    const { casting: shown } = after({ casting: waiting });
+    const { casting: later } = after({ casting: shown, now: 99 });
+
+    expect([waiting, shown, later].map((casting) => casting.playedAt)).toEqual([null, 7, 7]);
   });
 
   it('asks for no subtitle nobody chose', () => {

@@ -95,6 +95,12 @@ describe('googleCastRows', () => {
     });
   });
 
+  it('reads as buffering while the TV is idle with a title it was just sent', () => {
+    const [row] = rows({ connected: SALON, media: mediaStatus({ state: 'idle' }) }, SHOWN);
+
+    expect(row?.nowPlaying?.state).toBe('buffering');
+  });
+
   it('reads as buffering while the TV has said nothing yet', () => {
     const [row] = rows({ connected: SALON }, SHOWN);
 
