@@ -4,6 +4,7 @@ use std::time::Duration;
 use tokio::time::{Instant, sleep};
 
 use super::super::session::testing::fake_session;
+use super::super::start::Start;
 use super::*;
 
 const SEGMENT: &str = "seg_00003.m4s";
@@ -89,6 +90,22 @@ async fn a_playlist_is_held_until_there_is_a_stock_past_the_second_asked_for() {
         sleep(STOCK_WAIT / 2).await;
         std::fs::write(at, &stocked).expect("write the playlist");
     });
+
+    assert_eq!(written, Some(stocked));
+    assert!(asked.elapsed() < STOCK_WAIT);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_stock_is_counted_from_where_a_film_taken_up_again_starts() {
+    let (mut session, dir) = session("hls-stock-resumed");
+    Arc::get_mut(&mut session)
+        .expect("a session of its own")
+        .start = Start::settled(100.0);
+    let stocked = format!("{SHORT}#EXTINF:13.000000,\nseg_00001.m4s\n");
+    std::fs::write(dir.path().join("index.m3u8"), &stocked).expect("write the playlist");
+    let asked = Instant::now();
+
+    let written = session.stocked(103.0).await;
 
     assert_eq!(written, Some(stocked));
     assert!(asked.elapsed() < STOCK_WAIT);
