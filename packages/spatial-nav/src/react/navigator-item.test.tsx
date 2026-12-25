@@ -61,8 +61,8 @@ describe('<NavigatorItem>', () => {
       </NavigatorRoot>,
     );
 
-    expect(screen.queryByTestId('a')).not.toBeNull();
-    expect(screen.queryByTestId('lit')).not.toBeNull();
+    expect(screen.getByTestId('a')).toBeDefined();
+    expect(screen.getByTestId('lit')).toBeDefined();
   });
 
   it('selects on a click', () => {

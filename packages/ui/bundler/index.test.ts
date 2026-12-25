@@ -122,7 +122,7 @@ describe('the vite half', () => {
 
     const drawn = [...(code ?? '').matchAll(/^ {2}Icon\w+: (?:outline|filled)\("/gm)];
 
-    expect(drawn.length).toBe(Number(/\d+/.exec(notes[0] ?? '')?.[0]));
+    expect(drawn).toHaveLength(Number(/\d+/.exec(notes[0] ?? '')?.[0]));
   });
 
   it('always keeps the fallback, which is drawn for a name that is not an icon', () => {

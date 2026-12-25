@@ -85,7 +85,7 @@ const slugsOf = (exports: GlyphExports) =>
     Object.keys(exports)
       .filter((key) => key.startsWith('Icon') && key !== 'IconProps')
       .map(slugOf)
-      .sort() as IconName[],
+      .sort((a, b) => (a < b ? -1 : 1)) as IconName[],
   );
 
 const isGlyph = (found: Glyph | undefined): found is Glyph =>
