@@ -8,11 +8,9 @@ const noop = () => undefined;
 export function connectionWith(fields: Partial<Connection> = {}): Connection {
   return {
     platform: 'TV',
-    status: 'ready',
     servers: [],
     activeServerUrl: null,
     activeServerName: null,
-    error: '',
     online: true,
     serverVersion: null,
     compat: 'ok',

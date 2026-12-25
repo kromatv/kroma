@@ -183,7 +183,6 @@ describe('useCatalogue boot session', () => {
 
     await settle();
     expect(H.movieCards).toHaveBeenCalled();
-    expect(result.current.connection.status).toBe('ready');
     expect(result.current.connection.movies).toEqual([{ id: 'm1' }]);
     expect(result.current.connection.shows).toEqual([{ id: 's1' }]);
     expect(result.current.connection.activeServerName).toBe('Home');
@@ -198,7 +197,6 @@ describe('useCatalogue signed-out picker', () => {
     const { result } = renderHook(() => useCatalogue('tizen'));
     await settle();
     expect(H.movieCards).not.toHaveBeenCalled();
-    expect(result.current.connection.status).toBe('connecting');
 
     act(() => result.current.setSignedIn(true));
     await settle();
@@ -230,7 +228,6 @@ describe('useCatalogue discovery', () => {
     H.discoverServer.mockResolvedValue('http://found.local');
 
     const { result } = renderHook(() => useCatalogue('tizen'));
-    expect(result.current.connection.status).toBe('discovering');
     await settle();
 
     expect(H.discoverServer).toHaveBeenCalled();
@@ -401,24 +398,6 @@ describe('useCatalogue deep links', () => {
   });
 });
 
-describe('useCatalogue error handling', () => {
-  it('surfaces a fetch failure as the error status', async () => {
-    H.movieCards.mockRejectedValue(new Error('boom'));
-
-    const { result } = signedIn();
-    await settle();
-    expect(result.current.connection.status).toBe('error');
-    expect(result.current.connection.error).toBe('boom');
-  });
-
-  it('surfaces a rejection that is not an Error as its own text', async () => {
-    H.movieCards.mockRejectedValue('offline');
-    const { result } = signedIn();
-    await settle();
-    expect(result.current.connection.error).toBe('offline');
-  });
-});
-
 describe('useCatalogue live event stream', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
@@ -496,8 +475,6 @@ describe('useCatalogue live event stream', () => {
     act(() => stream().opts.onEvent({ type: 'library.updated' }));
     await tick();
 
-    expect(result.current.connection.status).toBe('ready');
-    expect(result.current.connection.error).toBe('');
     expect(result.current.connection.movies).toEqual([{ id: 'm1' }]);
   });
 
@@ -591,6 +568,33 @@ describe('useCatalogue live event stream', () => {
 
     await tick(1500);
     expect(H.publishPreview).toHaveBeenCalledWith(H.instances[0], [{ id: 'm1' }]);
+  });
+
+  it('publishes it too when the server could only be read the second time', async () => {
+    H.movieCards.mockRejectedValueOnce(new Error('gone')).mockResolvedValue([{ id: 'm1' }]);
+    signedIn();
+    await tick();
+    await tick(1500);
+    const before = H.publishPreview.mock.calls.length;
+
+    act(() => stream().opts.onEvent({ type: 'library.updated' }));
+    await tick();
+    await tick(1500);
+
+    expect(before).toBe(0);
+    expect(H.publishPreview).toHaveBeenCalledWith(H.instances[0], [{ id: 'm1' }]);
+  });
+
+  it('never gives a server the titles of the one before', async () => {
+    H.movieCards.mockResolvedValueOnce([{ id: 'm1' }]).mockRejectedValue(new Error('gone'));
+    const { result } = signedIn();
+    await tick();
+
+    act(() => result.current.setActiveServer('http://other.local'));
+    await tick();
+    await tick(1500);
+
+    expect(H.publishPreview).not.toHaveBeenCalled();
   });
 });
 

@@ -1,6 +1,7 @@
 import { ItemId } from '@kromatv/client/media';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { MoviePage } from '#web/features/catalog/detail/movie-page.component';
+import { FilmAhead } from '#web/features/playback/ahead/film-ahead.component';
 import { isAuthed } from '#web/shared/lib/connection/api';
 import { DetailSkeleton } from '#web/shared/ui';
 
@@ -19,5 +20,5 @@ export const Route = createFileRoute('/_app/movies/$id')({
 });
 
 function MovieRoute() {
-  return <MoviePage id={ItemId.parse(Route.useParams().id)} />;
+  return <MoviePage id={ItemId.parse(Route.useParams().id)} ahead={FilmAhead} />;
 }

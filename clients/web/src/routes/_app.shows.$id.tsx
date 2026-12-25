@@ -1,6 +1,7 @@
 import { ShowId } from '@kromatv/client/media';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { ShowPage } from '#web/features/catalog/detail/show-page.component';
+import { FilmAhead } from '#web/features/playback/ahead/film-ahead.component';
 import { validateShowSearch } from '#web/shared/lib/catalog/show-search';
 import { isAuthed } from '#web/shared/lib/connection/api';
 import { DetailSkeleton } from '#web/shared/ui';
@@ -19,5 +20,11 @@ export const Route = createFileRoute('/_app/shows/$id')({
 });
 
 function ShowRoute() {
-  return <ShowPage id={ShowId.parse(Route.useParams().id)} season={Route.useSearch().season} />;
+  return (
+    <ShowPage
+      id={ShowId.parse(Route.useParams().id)}
+      season={Route.useSearch().season}
+      ahead={FilmAhead}
+    />
+  );
 }

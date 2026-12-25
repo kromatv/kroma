@@ -208,6 +208,23 @@ describe('Connect', () => {
     expect(fetch).toHaveBeenCalledTimes(asked);
   });
 
+  it('saves nothing when the answer comes after Back', async () => {
+    const answer = answering({ 'http://nas:4040': {} });
+    vi.stubGlobal('fetch', async (url: string) => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      return answer(url);
+    });
+    await open({ addServer });
+    await type('nas');
+    await press('Connect');
+
+    await remote('Escape');
+    await settle(10_000);
+
+    expect(addServer).not.toHaveBeenCalled();
+    expect(screen.getByText('screen:profiles')).toBeTruthy();
+  });
+
   it('does nothing without an address', async () => {
     const fetch = answering({});
     await open({ addServer });

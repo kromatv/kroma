@@ -48,7 +48,6 @@
     {
       "files": [
         "packages/client/src/api/admin/backup.ts",
-        "packages/client/src/api/media/client.ts",
         "packages/client/src/api/pipeline/client.ts"
       ],
       "rules": {

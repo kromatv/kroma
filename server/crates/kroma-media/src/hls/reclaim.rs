@@ -48,6 +48,17 @@ impl Sessions {
         map.len() < self.cap
     }
 
+    pub(super) async fn has_spare_room(&self) -> bool {
+        self.inner.lock().await.len() * 2 < self.cap
+    }
+
+    // Until something more is asked of it, which is what clears the mark.
+    pub(super) async fn give_up_first(&self, key: &str) {
+        if let Some(session) = self.inner.lock().await.get(key) {
+            session.supersede();
+        }
+    }
+
     pub(super) fn budget_bytes(&self) -> u64 {
         self.budget.load(Ordering::Relaxed)
     }

@@ -40,14 +40,8 @@ function useFailureRoute({
   );
 }
 
-// Shaka is the default MSE engine; hls.js only on the explicit `remux` override.
-// Safari keeps native HLS unless the user picks Shaka.
-function playsThroughShaka({ nativeHls, enginePref }: AnchoredStream): boolean {
-  return !nativeHls && enginePref !== 'remux';
-}
-
 function useShakaAhead(stream: AnchoredStream): void {
-  const ahead = stream.decision.kind !== 'direct' && playsThroughShaka(stream);
+  const ahead = stream.decision.kind !== 'direct' && stream.throughShaka;
   useEffect(() => {
     if (ahead) {
       prepareShaka();
@@ -58,7 +52,7 @@ function useShakaAhead(stream: AnchoredStream): void {
 /** What the engine is attached with, or `null` until the server has answered. */
 function useSource(item: MovieView, stream: AnchoredStream) {
   const { decision, nativeHls, anchor, audioIndex, bootAnchor, srcReady, master } = stream;
-  const useShaka = playsThroughShaka(stream);
+  const { throughShaka: useShaka } = stream;
   return useMemo(() => {
     if (bootAnchor === null || !srcReady) {
       return null;

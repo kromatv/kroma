@@ -1,6 +1,6 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { audioTracksOf, canDecodeAudioCodec, masterNeedsAac } from './audio-support';
-import type { PlaybackCapabilities } from './capabilities';
+import { decodableVideoCodecs, type PlaybackCapabilities } from './capabilities';
 import { canDirectPlay } from './directplay';
 import { MSE_CAPS, NATIVE_TV_CAPS, SAFARI_CAPS } from './runtime-caps';
 
@@ -13,6 +13,9 @@ export interface PlayEnv {
   // Legacy webOS (Chromium < 99) cannot decode HEVC through MSE but plays the
   // master natively; prefer the platform's HLS pipeline over MSE/hls.js there.
   nativeHls?: boolean;
+  /** Whether each question to the server takes long. A browser asks a file
+   * several before its first picture, and the server's stream one. */
+  far?: boolean;
 }
 
 export interface EngineDecision {
@@ -30,6 +33,10 @@ function plainCompatibleMp4(item: MediaItem, caps: PlaybackCapabilities): boolea
   }
   const [only, ...others] = audioTracksOf(item);
   return only !== undefined && others.length === 0 && canDecodeAudioCodec(only.codec, caps);
+}
+
+function streamsAsItIs({ video }: MediaItem, caps: PlaybackCapabilities): boolean {
+  return video != null && decodableVideoCodecs(caps).includes(video.codec);
 }
 
 // Containers Samsung AVPlay demuxes natively from a plain HTTP(S) URL with
@@ -87,6 +94,18 @@ export function nativeDirectPlayable(
   );
 }
 
+function webEngine(item: MediaItem, env: PlayEnv): EngineDecision {
+  const caps = env.safari ? SAFARI_CAPS : MSE_CAPS;
+  // Prefer the probed runtime over the static table: modern Chromium
+  // hardware-decodes HEVC in a bare `<video>` where available.
+  const probed = env.runtimeCaps ?? caps;
+  const streamed = env.far && !env.safari && streamsAsItIs(item, probed);
+  if (!streamed && plainCompatibleMp4(item, probed)) {
+    return { kind: 'direct', aacMaster: false };
+  }
+  return { kind: 'web-mse', aacMaster: masterNeedsAac(item, caps) };
+}
+
 /**
  * Pick the playback engine and master variant for an item in an environment.
  * Engines that keep a direct→master error fallback (mpv, AVPlay, bare `<video>`)
@@ -106,11 +125,5 @@ export function selectEngine(item: MediaItem, env: PlayEnv): EngineDecision {
     // The webOS MSE/hls.js path cannot decode AC3/EAC3; the TV's native pipeline can.
     return { kind: 'webos', aacMaster: !env.nativeHls };
   }
-  const caps = env.safari ? SAFARI_CAPS : MSE_CAPS;
-  // Prefer the probed runtime over the static table: modern Chromium
-  // hardware-decodes HEVC in a bare `<video>` where available.
-  if (plainCompatibleMp4(item, env.runtimeCaps ?? caps)) {
-    return { kind: 'direct', aacMaster: false };
-  }
-  return { kind: 'web-mse', aacMaster: masterNeedsAac(item, caps) };
+  return webEngine(item, env);
 }

@@ -144,10 +144,28 @@ describe('TvQuickConnect', () => {
     expect(initiate).not.toHaveBeenCalled();
   });
 
+  it('says nothing of a failure while the first code is on its way', async () => {
+    await open(owned, () => new Promise<QuickConnectInit>(noop));
+
+    expect(screen.queryByText('Quick Connect unavailable')).toBeNull();
+  });
+
   it('still tries a server that did not answer, and reports that failure itself', async () => {
     await open(unreachable, unreachable);
 
     expect(screen.getByText('Quick Connect unavailable')).toBeTruthy();
+  });
+
+  it('shows a code as soon as a server that gave none gives one', async () => {
+    const initiate = vi.fn<Initiate>(unreachable);
+    await open(owned, initiate);
+    const refused = screen.queryByText('Quick Connect unavailable');
+    initiate.mockImplementation(pairing);
+
+    await settle(5000);
+
+    expect(refused).toBeTruthy();
+    expect(screen.getByText(CODE)).toBeTruthy();
   });
 });
 

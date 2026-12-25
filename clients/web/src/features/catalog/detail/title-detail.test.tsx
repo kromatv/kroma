@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { MediaItem } from '@kromatv/client/media';
+import type { ItemId, MediaItem } from '@kromatv/client/media';
 import type { Cast } from '@kromatv/ui';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,6 +29,8 @@ const Together = ({ item, title }: Readonly<{ item: MediaItem | null; title: str
   <p>{`together: ${title}, ${item ? item.id : 'nothing to play'}`}</p>
 );
 
+const Ahead = ({ id }: Readonly<{ id: ItemId }>) => <p>{`ahead: ${id}`}</p>;
+
 type Page = Omit<Parameters<typeof TitleDetail>[0], 'initial' | 'together'>;
 
 const show = (view: TitleView, props: Page = {}) =>
@@ -51,6 +53,20 @@ beforeEach(() => {
 });
 
 afterEach(cleanup);
+
+describe('what a shell gets ready before Play', () => {
+  it('is told what Play would open', async () => {
+    await show(heldFilm(), { ahead: Ahead });
+
+    expect(screen.getByText('ahead: it1')).toBeTruthy();
+  });
+
+  it('is told of nothing for a title nobody has on disk', async () => {
+    await show(wantedFilm(), { ahead: Ahead });
+
+    expect(screen.queryByText(/^ahead/)).toBeNull();
+  });
+});
 
 describe('a film in the library', () => {
   it('names its genres above its title', async () => {

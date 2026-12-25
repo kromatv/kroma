@@ -28,6 +28,20 @@ function pairing(...codes: QuickConnectInit[]) {
 
 const after = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
+async function answeredLate(answer: PairingStatus) {
+  const asked = pairing(minted('1111', 6), minted('2222'));
+  const asking: ((answer: PairingStatus) => void)[] = [];
+  asked.poll.mockReturnValueOnce(
+    new Promise((resolve) => {
+      asking.push(resolve);
+    }),
+  );
+  await after(3000);
+  asking[0]?.(answer);
+  await after(POLL_MS * 2);
+  return asked;
+}
+
 beforeEach(() => vi.useFakeTimers());
 
 afterEach(() => vi.useRealTimers());
@@ -112,6 +126,47 @@ describe('startPairing', () => {
 
     expect(onUnavailable).toHaveBeenCalledOnce();
     expect(onCode).not.toHaveBeenCalled();
+  });
+
+  it('asks again five seconds after the server gave no code', async () => {
+    const { initiate, onCode } = pairing();
+    await after(4999);
+    const early = initiate.mock.calls.length;
+    initiate.mockResolvedValueOnce(minted('1111'));
+
+    await after(1);
+
+    expect(early).toBe(1);
+    expect(onCode).toHaveBeenCalledExactlyOnceWith(minted('1111'));
+  });
+
+  it('hands the last code back when it asks again after a renewal that failed', async () => {
+    const { initiate } = pairing(minted('1111', 6));
+
+    await after(3000 + 5000);
+
+    expect(initiate.mock.calls).toEqual([[undefined], ['secret-1111'], ['secret-1111']]);
+  });
+
+  describe('an answer about a code that was replaced meanwhile', () => {
+    it('starts no second round of questions', async () => {
+      const { poll } = await answeredLate({ status: 'pending' });
+
+      expect(poll.mock.calls).toEqual([['secret-1111'], ['secret-2222'], ['secret-2222']]);
+    });
+
+    it('leaves the new code alone when it says that the old one lapsed', async () => {
+      const { initiate } = await answeredLate({ status: 'expired' });
+
+      expect(initiate).toHaveBeenCalledTimes(2);
+    });
+
+    it('signs the profile in when it is an approval', async () => {
+      const { onApproved, poll } = await answeredLate({ status: 'authorized', ...pairedSession() });
+
+      expect(onApproved).toHaveBeenCalledOnce();
+      expect(poll).toHaveBeenCalledOnce();
+    });
   });
 
   it('says nothing once stopped, whatever was on its way', async () => {

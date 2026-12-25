@@ -2,31 +2,13 @@ use std::ops::Range;
 
 use super::boxes::{Child, read_u32, reduce, top, write_u32};
 use super::covered::Answer;
-use super::fragment::{Track, composition, flags, only, tracks};
+use super::fragment::{FIRST_SAMPLE_FLAGS, Track, flags, only, tracks};
+use super::samples::{Sample, samples_of};
 
-const FIRST_SAMPLE_FLAGS: u32 = 0x00_0004;
 const EVERY_SAMPLE_FIELD: u32 = 0x00_0f00;
 const NON_SYNC: u32 = 0x01_0000;
 const ENTRIES_AT: usize = 12;
 const ENTRY: usize = 16;
-
-#[derive(Clone, Copy)]
-struct Sample {
-    duration: u32,
-    size: u32,
-    flags: u32,
-    offset: u32,
-}
-
-impl Sample {
-    fn fields(&self) -> [u32; 4] {
-        [self.duration, self.size, self.flags, self.offset]
-    }
-
-    fn presented(&self, decoded: i64, version: u8) -> i64 {
-        decoded + composition(self.offset, version)
-    }
-}
 
 struct Plan {
     moof: Child,
@@ -122,37 +104,20 @@ fn leading_of(
     at: usize,
     track: &Track,
 ) -> Option<(usize, Vec<Sample>, Vec<usize>)> {
-    let samples = samples(segment, &track.trun)?;
+    let samples = samples(segment, track)?;
     let leading = leading(&samples, track.trun.version(segment));
     (!leading.is_empty()).then_some((at, samples, leading))
 }
 
-fn samples(segment: &[u8], trun: &Child) -> Option<Vec<Sample>> {
-    let (start, count) = entries(segment, trun)?;
-    (0..count)
-        .map(|index| sample(segment, start + index * ENTRY))
-        .collect()
-}
-
-fn entries(segment: &[u8], trun: &Child) -> Option<(usize, usize)> {
-    let every = every_field(flags(segment, trun)?);
-    let count = usize::try_from(read_u32(segment, trun.body + 4)?).ok()?;
-    let start = trun.body + ENTRIES_AT;
-    let end = start.checked_add(count.checked_mul(ENTRY)?)?;
-    (every && end == trun.inner().end).then_some((start, count))
+fn samples(segment: &[u8], track: &Track) -> Option<Vec<Sample>> {
+    let samples = samples_of(segment, track)?;
+    let entries = track.trun.body + ENTRIES_AT + samples.len() * ENTRY;
+    let every = every_field(flags(segment, &track.trun)?);
+    (every && entries == track.trun.inner().end).then_some(samples)
 }
 
 fn every_field(flags: u32) -> bool {
     flags & EVERY_SAMPLE_FIELD == EVERY_SAMPLE_FIELD && flags & FIRST_SAMPLE_FLAGS == 0
-}
-
-fn sample(segment: &[u8], at: usize) -> Option<Sample> {
-    Some(Sample {
-        duration: read_u32(segment, at)?,
-        size: read_u32(segment, at + 4)?,
-        flags: read_u32(segment, at + 8)?,
-        offset: read_u32(segment, at + 12)?,
-    })
 }
 
 fn leading(samples: &[Sample], version: u8) -> Vec<usize> {

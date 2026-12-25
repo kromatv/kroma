@@ -23,6 +23,9 @@ const MAX_BACK_SEC = 60;
 // What a title runs at when the catalogue has no size to divide: a 1080p web-dl.
 const ASSUMED_BITRATE_BPS = 8_000_000;
 
+/** The film (s) Shaka holds before it plays on, at the start and after a wait. */
+export const CUSHION_SEC = 4;
+
 /** What one title's buffer may grow to, from [`bufferPlan`]. */
 export interface BufferPlan {
   /** Forward goal (s), sized so its bytes stay inside the budget. */
@@ -60,7 +63,8 @@ function remuxedFile({ files, defaultFileId }: MediaItem) {
   return files?.find((file) => file.id === defaultFileId) ?? files?.[0];
 }
 
-function averageBitrateBps(item: MediaItem): number | undefined {
+/** What the file of `item` that will play averages, where the catalogue knows. */
+export function averageBitrateBps(item: MediaItem): number | undefined {
   const file = remuxedFile(item);
   const durationMs = file?.durationMs ?? item.durationMs;
   return durationMs ? ((file?.size ?? 0) * 8) / (durationMs / 1000) : undefined;
@@ -156,7 +160,7 @@ export function shakaConfig(plan: BufferPlan) {
     streaming: {
       bufferingGoal: plan.forwardSec,
       bufferBehind: plan.backSec,
-      rebufferingGoal: 4,
+      rebufferingGoal: CUSHION_SEC,
       gapDetectionThreshold: SKIPPABLE_GAP_SEC,
       stallThreshold: 0.3,
       stallSkip: 0.2,
