@@ -62,23 +62,24 @@ function highestFirst(a: number | null | undefined, b: number | null | undefined
 
 type Compare = (a: Sortable, b: Sortable) => number;
 
-// Every comparator falls through to a deterministic tiebreak: legacy webOS
-// (Chromium 53) predates guaranteed stable sort. Missing values sort last.
-const comparators = (byTitle: Compare): Record<SortMode, Compare> => ({
-  added: (a, b) => cmp(b.addedAt, a.addedAt) || byTitle(a, b),
-  release: (a, b) => highestFirst(releaseValue(a), releaseValue(b)) || byTitle(a, b),
-  title: (a, b) => byTitle(a, b) || cmp(b.addedAt, a.addedAt),
+const latestAdded: Compare = (a, b) => cmp(b.addedAt, a.addedAt);
+
+const beforeTheName: Record<SortMode, Compare> = {
+  added: latestAdded,
+  release: (a, b) => highestFirst(releaseValue(a), releaseValue(b)),
+  title: () => 0,
   rating: (a, b) =>
-    highestFirst(a.metadata?.rating, b.metadata?.rating) ||
-    highestFirst(a.year ?? 0, b.year ?? 0) ||
-    byTitle(a, b),
-});
+    highestFirst(a.metadata?.rating, b.metadata?.rating) || highestFirst(a.year ?? 0, b.year ?? 0),
+};
 
 /** Compares two titles in the order of `mode`. Made once for a sort and not for
  *  each pair: it holds the collator their names are compared with. */
 export function compareTitles(mode: SortMode): Compare {
   const names = new Intl.Collator();
-  return comparators((a, b) => names.compare(sortName(a), sortName(b)))[mode];
+  const first = beforeTheName[mode];
+  // Falls through to a deterministic tiebreak: legacy webOS (Chromium 53)
+  // predates guaranteed stable sort. Missing values sort last.
+  return (a, b) => first(a, b) || names.compare(sortName(a), sortName(b)) || latestAdded(a, b);
 }
 
 /** Returns a new array; never mutates the input. */

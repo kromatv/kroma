@@ -206,6 +206,15 @@ describe('comparator tiebreaks', () => {
     expect(rating(b, a)).toBeGreaterThan(0);
   });
 
+  it.each(['release', 'rating'] as const)('breaks a full tie of %s on the date added', (mode) => {
+    const early = title({ title: 'Same', rating: 7, addedAt: '2020-01-01T00:00:00Z' });
+    const late = title({ title: 'Same', rating: 7, addedAt: '2024-01-01T00:00:00Z' });
+
+    const sorted = sortTitles([early, late], mode);
+
+    expect(sorted).toEqual([late, early]);
+  });
+
   it('breaks an equal rating on the title when neither title has a year', () => {
     const rating = compareTitles('rating');
     expect(
