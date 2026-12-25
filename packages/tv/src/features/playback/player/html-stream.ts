@@ -19,9 +19,7 @@ interface StreamOptions {
   video: HTMLVideoElement;
   plan: BufferPlan;
   addresses: StreamAddresses;
-  /** Drives an MSE master through Shaka Player rather than hls.js. */
   shaka: boolean;
-  /** Bypasses MSE for the element's own HLS stack. */
   forceNativeHls: boolean;
   route: FailureRoute;
 }
@@ -140,8 +138,7 @@ export class HtmlStream {
   }
 
   private attachNative(url: string): void {
-    // Safari / WKWebView: prefer native HLS, whose stack decodes Dolby
-    // (AC3 / E-AC3) in full surround where hls.js + MSE cannot.
+    // Safari's own HLS decodes Dolby in surround, where MSE cannot.
     this.dropLanding();
     this.video.src = url;
     this.video.preload = 'auto';

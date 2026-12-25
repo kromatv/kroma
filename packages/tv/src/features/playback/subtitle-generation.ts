@@ -1,7 +1,6 @@
 import { GEN_LANGS, type GenerateReq, type SubtitleId } from '@kromatv/client/subtitles';
 import type { SubtitleGenRequest } from '@kromatv/ui';
 
-/** A track a translation can start from: one with a file, made here or not. */
 interface SourceTrack {
   index: number;
   url: string | null;

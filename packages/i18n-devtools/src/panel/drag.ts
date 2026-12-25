@@ -88,8 +88,6 @@ export function keepInView(host: HTMLElement): () => void {
  */
 export function draggable(host: HTMLElement, onDrop: (x: number, y: number) => void): () => void {
   let dragged = false;
-  // The pointer is only followed while the grip is held, so what follows it
-  // exists only then: nothing has to ask whether there is a grab.
   let release = idle;
 
   const down = (event: PointerEvent) => {

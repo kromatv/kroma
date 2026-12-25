@@ -11,7 +11,6 @@ import {
   roleLabels,
 } from './people';
 
-// Echoes the key, so role labels are asserted by key.
 const t = ((key: string) => key) as Translate;
 
 function meta(p: {

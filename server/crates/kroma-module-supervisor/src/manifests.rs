@@ -116,10 +116,8 @@ impl Supervisor {
     }
 }
 
-// Checked at install AND at spawn: an installed module predates the server it
-// now runs under, and the fields that moved parse as absent rather than as
-// errors, so reading one on a best-effort basis loses its dependencies silently
-// instead of saying why.
+// Checked at install and at spawn: an installed module can predate the server, and a field that
+// moved reads as absent, not as an error.
 pub(super) fn check_manifest_schema(id: &str, manifest: &ModuleManifest) -> anyhow::Result<()> {
     let found = manifest.schema_version;
     anyhow::ensure!(

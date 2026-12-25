@@ -14,9 +14,8 @@ export interface FadeRise {
   style: ViewStyle;
 }
 
-// react-native-web drops `useNativeDriver`, leaving a JS timer that writes an
-// inline style every frame (see lib/progress-motion.web.tsx), so a browser gets
-// a CSS transition. It needs one frame at the arriving style to run from.
+// react-native-web drops `useNativeDriver`, so a browser gets a CSS transition, which needs one
+// frame at the arriving style.
 function useSettled(shown: boolean): boolean {
   const [settled, setSettled] = useState(false);
   if (!shown && settled) {

@@ -50,8 +50,7 @@ export class SdbConnection implements StreamTransport {
     try {
       await connection.handshake(timeoutMs);
     } catch (error) {
-      // A host that accepts 26101 without being a television leaves the socket
-      // open otherwise, and a sweep meets a few of those on every network.
+      // A host that accepts 26101 without being a television leaves the socket open.
       connection.close();
       throw error;
     }

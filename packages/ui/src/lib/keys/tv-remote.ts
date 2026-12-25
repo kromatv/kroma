@@ -1,6 +1,4 @@
 /// <reference path="../types/react-native-tv.d.ts" />
-// Reading react-native-tvos remote events the same way in both places that read
-// them: focus-nav's Back/PlayPause bridge and the player's key router.
 
 import { type HWEvent, Platform } from 'react-native';
 

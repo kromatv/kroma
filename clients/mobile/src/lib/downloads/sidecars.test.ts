@@ -5,7 +5,7 @@ import { fakeClient } from '@kromatv/client/test';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const downloadAsync = vi.hoisted(() => vi.fn(async (_url: string, _path: string) => ({})));
-// `documentDirectory` is needed too: ./store reads it at module scope.
+// ./store reads `documentDirectory` as it loads.
 vi.mock('expo-file-system/legacy', () => ({
   downloadAsync,
   documentDirectory: 'file:///data/',
@@ -133,8 +133,6 @@ describe('server-generated subtitles', () => {
       }),
       item(['subrip', 'ass']),
     );
-    // Two index namespaces land in one picker; without the offset, picking the
-    // generated English plays embedded track 0.
     expect(subs.map((s) => s.index)).toEqual([0, 1, 1000, 1001]);
     expect(new Set(subs.map((s) => s.index)).size).toBe(subs.length);
   });

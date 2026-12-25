@@ -1,9 +1,3 @@
-// The device's half of the relay contract: what leaves the phone, what is
-// kept, and what happens when the network refuses. The security claim is the
-// first test's: the raw APNs/FCM token goes to the relay and NOWHERE else;
-// everything else here protects the stored grant, the only thing that can
-// unregister this device.
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const store = new Map<string, string>();
@@ -21,9 +15,7 @@ vi.mock('#mobile/lib/storage', () => ({
 const { forgetGrant, grantFor, refreshGrant, storedGrant } = await import('./relay');
 
 const DAY = 24 * 60 * 60 * 1000;
-// Past the refresh window (30 days), so nothing re-mints unasked.
 const FRESH = () => Date.now() + 90 * DAY;
-// Inside it.
 const EXPIRING = () => Date.now() + 10 * DAY;
 
 function relayAnswers(...grants: { grant: string; expiresAt: number }[]) {
@@ -38,7 +30,6 @@ function relayAnswers(...grants: { grant: string; expiresAt: number }[]) {
   return fetchMock;
 }
 
-// Seed a grant as if a previous launch had registered one.
 function stored(grant: string, expiresAt: number, token = 'DEVICE-TOKEN') {
   store.set('push.grant', JSON.stringify({ transport: 'apns', token, grant, expiresAt }));
 }
@@ -64,13 +55,10 @@ describe('trading a device token for a grant', () => {
       transport: 'apns',
       token: 'DEVICE-TOKEN',
     });
-    // What a server is given is the capability, never the token behind it.
     expect(grant).not.toContain('DEVICE-TOKEN');
   });
 
   it('reuses the stored grant rather than minting a second one', async () => {
-    // Re-minting would hand the server a different blob for the same device, so
-    // the row it already holds could never be unregistered.
     stored('v1.kept', FRESH());
     const fetchMock = relayAnswers();
 
@@ -79,8 +67,6 @@ describe('trading a device token for a grant', () => {
   });
 
   it('re-mints when the token changed under it', async () => {
-    // A reinstall or a restore onto another handset: the stored grant points at
-    // a device that is no longer this one.
     stored('v1.old', FRESH(), 'OLD-TOKEN');
     relayAnswers({ grant: 'v1.new', expiresAt: FRESH() });
 
@@ -105,7 +91,6 @@ describe('trading a device token for a grant', () => {
   });
 
   it('refuses a reply that is not a grant', async () => {
-    // A network boundary like any other: the shape is parsed, not trusted.
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => ({ ok: true, json: async () => ({ nope: true }) }) as unknown as Response),
@@ -125,7 +110,6 @@ describe('the stored grant', () => {
   });
 
   it('reads as nothing when the stored blob is corrupt', async () => {
-    // Rather than throwing on launch and taking the push setup down with it.
     store.set('push.grant', '{not json');
     expect(await storedGrant()).toBeNull();
     store.set('push.grant', JSON.stringify({ transport: 'smoke-signal' }));
@@ -146,17 +130,13 @@ describe('refreshing a grant that is running out', () => {
   });
 
   it('does NOT adopt the new grant until the caller commits', async () => {
-    // Storing the new grant immediately would destroy the only copy of the
-    // old one before the server has actually accepted the replacement.
     stored('v1.old', EXPIRING());
     relayAnswers({ grant: 'v1.new', expiresAt: FRESH() });
 
     const refresh = await refreshGrant();
     expect(refresh).not.toBeNull();
     expect(refresh?.grant).toBe('v1.new');
-    // ...and the old one is named, so the row it left behind can be retired.
     expect(refresh?.previous).toBe('v1.old');
-    // Still the old one, because the server has not accepted anything yet.
     expect(await storedGrant()).toBe('v1.old');
 
     await refresh?.commit();

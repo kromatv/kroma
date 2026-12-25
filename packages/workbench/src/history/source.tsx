@@ -1,7 +1,3 @@
-// The source link: the code behind the story on the canvas, at the revision the
-// workbench was built from - and, where the build could read one, the history
-// that got it there.
-
 import { createContext, type ReactNode, useContext } from 'react';
 import type { StoryEntry } from '../discovery/entry';
 import {
@@ -42,15 +38,11 @@ interface StorySource {
   history?: KitHistory;
 }
 
-/** A link to the open story's code, and whether the tree it was built from had
- * uncommitted changes the link cannot show. */
 interface SourceLink {
   href: string;
   dirty: boolean;
 }
 
-/** What an open thing says about itself: where its code is published, and what
- * git knows about it. Either half can be missing on its own. */
 interface Provenance {
   href: string | null;
   entry?: HistoryEntry;

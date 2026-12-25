@@ -69,8 +69,7 @@ export function SeekTrack(props: Readonly<SeekTrackProps>) {
   );
 }
 
-// The offset rides the transform through `style`: a tick then only moves a
-// composited layer, and mints no shared style per pixel.
+// Through `style`: a tick then only moves a layer and mints no style.
 function Playhead({ x, size }: Readonly<{ x: number; size: number }>) {
   const scope = useStyleScope();
   const centred = [{ translateX: x - size / 2 }, { translateY: -size / 2 }];

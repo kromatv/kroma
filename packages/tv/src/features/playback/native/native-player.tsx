@@ -1,9 +1,5 @@
-// Loaded with everything else. Metro does not code-split a production bundle, so
-// `import()` buys nothing there. In development it's worse: a dynamic import is
-// a lazy bundle fetch from the dev server, and throws outright when the HMR
-// client isn't connected ("Render Error: Expected HMRClient.setup() call at
-// startup"), which raised a red box on Apple TV instead of the player every
-// time the Metro server had dropped. See TvQuickConnect for the same trap.
+// A static import: Metro does not split a bundle, and `import()` throws when the dev server has
+// dropped.
 
 import { createTvEngine, planEngine } from '#tv/features/playback/native/backend';
 import { NativeTrailer } from '#tv/features/playback/native/native-trailer.component';

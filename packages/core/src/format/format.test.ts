@@ -106,13 +106,9 @@ describe('playerSubtitle', () => {
   });
 });
 
-// The pixel ratio is read from the global at call time, so a stub must not leak
-// into the next test.
 afterEach(() => vi.unstubAllGlobals());
 
 describe('sizedImageUrl', () => {
-  // jsdom reports a ratio of 1, which is also what a 1920x1080 television
-  // reports.
   it('asks for the display width on a 1x screen (a television)', () => {
     expect(sizedImageUrl('/api/images/abc.webp', 200)).toBe('/api/images/abc.webp?w=240');
   });

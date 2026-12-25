@@ -28,9 +28,7 @@ export interface SiteRelease {
   downloads: SiteDownload[];
 }
 
-// The product's own tag shape. A module ships on `<id>@<version>` and the two
-// rolling channels on `canary` and `desktop-latest`, none of which this page
-// offers, so a tag that is not `vX.Y.Z` is not a release of KROMA.
+// A module's tag is `<id>@<version>`, and the rolling ones are `canary` and `desktop-latest`.
 const PRODUCT_TAG = /^v(\d+\.\d+\.\d+)$/;
 
 /**
@@ -122,8 +120,6 @@ export function downloadsFor(
   return targets.flatMap((target) => release.downloads.filter((d) => d.target === target));
 }
 
-// A stamp the page cannot read is worse than none: it would reach a `<time>`
-// element as a dateTime nothing can parse. Anything but a real instant is null.
 function toInstant(iso: string | null | undefined): string | null {
   if (!iso) {
     return null;
@@ -159,8 +155,6 @@ export function megabytes(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-// A digest the page cannot vouch for is worse than none: it would be copied into
-// a `shasum -c` that fails for a reason nobody can see.
 function sha256(digest: string | null | undefined): string | null {
   const hex = digest?.startsWith('sha256:') ? digest.slice(7).toLowerCase() : null;
   return hex && /^[0-9a-f]{64}$/.test(hex) ? hex : null;

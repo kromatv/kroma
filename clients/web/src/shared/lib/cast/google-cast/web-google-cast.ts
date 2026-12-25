@@ -18,7 +18,7 @@ import { mediaStatusOf } from './media-status';
 
 type Order = (media: SdkMedia, done: () => void, failed: (error: unknown) => void) => void;
 
-const NOTHING: GoogleCastSnapshot = { available: false, devices: [], connected: null, media: null };
+const NOTHING: GoogleCastSnapshot = { available: true, devices: [], connected: null, media: null };
 
 function nameOf(friendlyName: string): string {
   try {
@@ -57,7 +57,6 @@ class WebGoogleCast implements GoogleCastBridge {
     this.sdk = sdk;
     this.context = context;
     const events = sdk.framework.CastContextEventType;
-    context.addEventListener(events.CAST_STATE_CHANGED, () => this.redraw());
     context.addEventListener(events.SESSION_STATE_CHANGED, () => this.follow());
     this.follow();
   }
@@ -179,8 +178,7 @@ class WebGoogleCast implements GoogleCastBridge {
     const { sdk, session, media } = this;
     const itemOf = (contentId: string) => this.items.get(contentId) ?? null;
     return {
-      available: this.context.getCastState() !== sdk.framework.CastState.NO_DEVICES_AVAILABLE,
-      devices: [],
+      ...NOTHING,
       connected: session ? deviceOf(session.getCastDevice()) : null,
       media: media ? mediaStatusOf(sdk.chrome.media, media, itemOf) : null,
     };
@@ -189,8 +187,10 @@ class WebGoogleCast implements GoogleCastBridge {
 
 /** A Google Cast bridge over the Web Sender SDK, set up for the Default Media
  *  Receiver and to rejoin a session this origin left open. A browser lists no
- *  devices: `connect` opens its own chooser, from inside the press. Null when
- *  the SDK's context is not shaped as documented. */
+ *  devices: `connect` opens its own chooser, from inside the press. It is
+ *  always available, because Chrome looks for devices only once that chooser is
+ *  open on macOS and Windows, and says none is there until then. Null when the
+ *  SDK's context is not shaped as documented. */
 export function createWebGoogleCast(sdk: CastSdk): GoogleCastBridge | null {
   const parsed = SdkContext.safeParse(sdk.framework.CastContext.getInstance());
   if (!parsed.success) {

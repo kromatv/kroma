@@ -12,8 +12,6 @@ pub(super) fn admin() -> User {
     account("u1", &[Permission::LibraryManage])
 }
 
-// Returns the whole `TestApp`, not just its `state`: the harness owns the
-// data directory's `TempDir`, and keeping only `state` drops it early.
 fn app() -> crate::api::test_support::TestApp {
     crate::api::test_support::test_app()
 }

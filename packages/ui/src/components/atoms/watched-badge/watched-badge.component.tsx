@@ -6,7 +6,6 @@ import { useDirection } from '#ui/lib/language/direction';
 import { Polygon, Svg } from '#ui/lib/host/svg.component';
 import { useTDefault } from '#ui/services/i18n';
 
-// A right triangle's optical centre is a third along each leg, not half.
 const CENTRE = 1 / 3;
 
 type WatchedCorner = 'top-start' | 'top-end';

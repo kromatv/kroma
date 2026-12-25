@@ -6,9 +6,8 @@ export const PLAYER_ROOT_ID = 'kroma-player';
 
 const IDLE_STYLE_ID = 'kroma-player-idle-cursor';
 
-// Every element under the root, with `!important`, rather than one `cursor` on
-// the root: the cursor is read off whatever the pointer is over, and the stage
-// is a button, so the kit reset's hand beats anything merely inherited down.
+// On every element, with `!important`: the cursor is read off whatever is under the pointer, and
+// the stage is a button.
 const IDLE_RULE = `#${PLAYER_ROOT_ID}, #${PLAYER_ROOT_ID} * { cursor: none !important; }`;
 
 /**

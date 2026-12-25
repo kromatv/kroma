@@ -8,11 +8,8 @@ use super::{openai_tool, openrouter, Provider};
 
 mod tool_calls;
 
-// The OpenAI chat-completions wire protocol also serves every compatible
-// server (Ollama, llama.cpp, LM Studio, vLLM) and OpenRouter, which is the
-// same wire format save for its default base URL, an optional `X-Title`
-// ranking header and its reasoning control - hence config of this one `impl`
-// rather than a near-duplicate.
+// Every compatible server speaks it too (Ollama, llama.cpp, LM Studio, vLLM), and so does
+// OpenRouter but for its base URL, an `X-Title` header and its reasoning control.
 pub(super) struct OpenAi {
     id: &'static str,
     default_base: Option<&'static str>,

@@ -2,8 +2,7 @@ import { useT } from '@kromatv/ui';
 import { Box, Button, Callout, classes, IconButton, styles } from '@kromatv/ui/kit';
 import { useDirectOffer } from '#web/shared/ui/connection/direct-offer.hook';
 
-// Fixed over the page, so it reads the same beside the rail and under the
-// phone top bar; `env()` has no React Native spelling.
+// `env()` has no React Native spelling.
 const s = styles({
   dock: {
     position: 'fixed',

@@ -345,6 +345,10 @@ describe('the HLS master URL', () => {
     );
   });
 
+  it('says so when the TV it casts to is what will play it', () => {
+    expect(url(item, false, 0, 0, { cast: true })).toBe('/items/i1/hls/copy/0/0/index.m3u8?cast=1');
+  });
+
   it('makes a loudness filter the mode segment, which forces the transcode path', () => {
     expect(url(item, false, 0, 0, { filter: 'night' })).toBe(
       '/items/i1/hls/aac-night/0/0/index.m3u8',

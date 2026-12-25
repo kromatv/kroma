@@ -7,8 +7,6 @@ export const TILE_ROW_GAP = 24;
 const CARD_MIN = 132;
 const CARD_MAX = 208;
 
-// A poster is 2:3, and everything else a tile draws (caption, quick actions)
-// is painted over the art rather than under it.
 const POSTER_RATIO = 3 / 2;
 
 function tileMin(room: number): number {

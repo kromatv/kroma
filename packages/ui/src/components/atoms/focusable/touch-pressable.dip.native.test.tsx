@@ -11,7 +11,7 @@ vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
   return {
     ...actual,
-    // Absent from react-native-web, which is what the runner resolves.
+    // react-native-web, which the runner resolves, has none.
     useTVEventHandler: undefined,
     Platform: {
       ...actual.Platform,
@@ -28,8 +28,7 @@ vi.mock('react-native', async (importOriginal) => {
 const TELEVISION = { os: 'android', isTV: true } as const;
 const PHONE = { os: 'ios', isTV: false } as const;
 
-// Which dip a control gets is settled when the module loads, so each platform
-// needs its own copy of it.
+// The dip is chosen as the module loads.
 async function control(
   platform: typeof TELEVISION | typeof PHONE,
   props: Partial<

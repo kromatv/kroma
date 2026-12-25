@@ -23,8 +23,8 @@ const RETIRED_FONTS = new Map<string, SubFont>([
   ['mono', 'monoSans'],
 ]);
 
-/** Retired brand palette, mapped onto its nearest CEA-708 neighbour: an
- * unmapped swatch would fall outside `SUB_COLORS` and become unselectable. */
+/** Retired brand colors, mapped onto the nearest CEA-708 one: an unknown swatch could not be
+ * picked. */
 const RETIRED_COLORS = new Map<string, string>([
   ['#F5E050', '#FFFF00'],
   ['#6FA8FF', '#00FFFF'],
@@ -68,9 +68,8 @@ const storedAppearance = z
 const boxed = z.object({ edge: z.literal('box'), bgOpacity: percentage.catch(BOX_OPACITY) });
 const layered = z.object({ bgColor: z.string().max(32), bgOpacity: percentage.catch(bgOpacity) });
 
-// `bgColor` marks the new model; on an old value `bgOpacity` is only real when
-// the edge was the box that used it. Reading it unconditionally would hand a
-// background to someone who chose a plain drop shadow.
+// `bgColor` marks the new model: in an old value `bgOpacity` only counts when the edge was the
+// box.
 const storedBackground = z.union([boxed, layered]).catch({ bgColor, bgOpacity });
 
 /** Bring a stored choice onto the current model, mapping retired option names

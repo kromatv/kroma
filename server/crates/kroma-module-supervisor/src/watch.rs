@@ -32,10 +32,7 @@ impl Supervisor {
         tracing::info!("module hot reload armed: a changed module.wasm restarts its component");
         std::thread::spawn(move || {
             let mut seen: HashMap<String, std::time::SystemTime> = HashMap::new();
-            // A restart that fails takes the module out of `procs`, so watching
-            // only what is running would drop it from the loop and leave it dead
-            // and silent until the server itself restarted. It stays here until
-            // it comes back.
+            // A failed restart takes the module out of `procs`, so it stays here until it is back.
             let mut down: std::collections::HashSet<String> = std::collections::HashSet::new();
             loop {
                 std::thread::sleep(HOT_RELOAD_POLL);

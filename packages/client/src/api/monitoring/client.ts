@@ -27,49 +27,44 @@ const title = (kind: RequestKind, tmdbId: number) => ({ params: { kind, tmdbId }
  * monitored show is searched episode by episode. */
 export default function monitoringApi(ctx: RequestContext) {
   return {
-    /** Every monitored title with what the library holds of it. */
     list: () => ctx.get('/monitoring', MonitoredSummary.array()),
 
-    /** The whole library, each title with what monitoring knows of it. */
     library: () => ctx.get('/monitoring/library', LibraryTitle.array()),
 
-    /** How a title is monitored; a 404 when it is not. */
+    /** Rejects with a 404 when it is not monitored. */
     get: (kind: RequestKind, tmdbId: number) =>
       ctx.get('/monitoring/:kind/:tmdbId', MonitoredTitle, title(kind, tmdbId)),
 
-    /** Monitor a title, or change how. A preset re-chooses a show's episodes;
-     * with `searchNow` the answer carries whether the search started. */
+    /** A preset chooses a show's episodes again. With `searchNow` the answer says whether the
+     * search started. */
     monitor: (kind: RequestKind, tmdbId: number, body: MonitorBody = {}) =>
       ctx.put('/monitoring/:kind/:tmdbId', MonitorResult, { ...title(kind, tmdbId), body }),
 
-    /** Stop monitoring a title: its rows go with it, requests stay. */
     unmonitor: (kind: RequestKind, tmdbId: number) =>
       ctx.delete('/monitoring/:kind/:tmdbId', Removed, title(kind, tmdbId)),
 
-    /** Look again for what the title is missing, or just for `units`. It asks
-     * and downloads nothing on the caller's behalf. */
+    /** For what is missing, or just for `units`. It asks and downloads nothing in the caller's
+     * name. */
     search: (kind: RequestKind, tmdbId: number, units: EpisodeRef[] = []) =>
       ctx.post('/monitoring/:kind/:tmdbId/search', SearchNow, {
         ...title(kind, tmdbId),
         body: { units },
       }),
 
-    /** Switch whole seasons and single episodes of a monitored show. */
     setEpisodes: (tmdbId: number, body: EpisodeMonitoringBody) =>
       ctx.put('/monitoring/:kind/:tmdbId/episodes', MonitoredTitle, {
         ...title('show', tmdbId),
         body,
       }),
 
-    /** The same settings for many titles at once (at most 500). */
+    /** At most 500 titles. */
     bulk: (titles: TitleRef[], body: MonitorBody = {}) =>
       ctx.post('/monitoring/bulk', BulkMonitorResult, { body: { titles, ...body } }),
 
-    /** The title as TMDB knows it, against every row it has and the library. */
+    /** The title as TMDB knows it, against its rows and the library. */
     ledger: (kind: RequestKind, tmdbId: number) =>
       ctx.get('/monitoring/:kind/:tmdbId/ledger', RequestLedgerView, title(kind, tmdbId)),
 
-    /** One season's episodes, flagged with which are monitored and on disk. */
     seasonLedger: (tmdbId: number, season: number) =>
       ctx.get('/monitoring/:kind/:tmdbId/ledger/:season', SeasonLedgerView, {
         params: { kind: 'show', tmdbId, season },

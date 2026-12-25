@@ -17,12 +17,10 @@ import { shapeOf } from '#site/lib/scene/stage-view';
 
 const WARM = '#ffb56b';
 
-/** How long the room is seen in the light of its lamps, in milliseconds. */
 const FILM_STARTS_AFTER = 1800;
 
 export type LiveMoodProps = Pick<SceneFilm, 'film' | 'begin' | 'isPlaying'>;
 
-/** What the lamps give to those who sit before them. */
 function Warmth({ lamps }: Readonly<{ lamps: Lamps }>) {
   const light = useRef<DirectionalLight>(null);
   useFrame(() => {
@@ -50,7 +48,6 @@ function Watching({ side }: Readonly<{ side: number }>) {
   );
 }
 
-/** The television, whose bar goes away once the film plays. */
 function Film({
   film,
   isPlaying,

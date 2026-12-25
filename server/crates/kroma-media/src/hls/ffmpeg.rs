@@ -164,10 +164,8 @@ impl Remux<'_> {
         if let Some(filter) = accel.video_filter(self.mode.video.box_size(), effort) {
             cmd.arg("-vf").arg(filter);
         }
-        // 8-bit H.264 whatever the device, because the re-encode exists for
-        // decoders the source defeats and must land on the one profile every
-        // target reads. HDR sources are not tone-mapped (no zimg) and come out
-        // washed-out.
+        // 8-bit H.264 for every device: the re-encode is for decoders the source defeats. HDR is
+        // not tone-mapped (no zimg) and comes out pale.
         cmd.args(accel.encoder_args(effort))
             .arg("-force_key_frames")
             .arg(keyframe_cadence());

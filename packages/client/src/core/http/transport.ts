@@ -31,7 +31,6 @@ export interface TransportConfig {
   signal?: AbortSignal;
 }
 
-/** How a request is sent, whatever it asks for. */
 type Policy = Pick<RequestOptions, 'auth' | 'canonical'>;
 
 export interface Transport {

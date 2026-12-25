@@ -73,8 +73,6 @@ describe('AlphabetRail', () => {
   });
 
   it('is one focus stop per PRESENT letter and none for the rail', () => {
-    // A dimmed bucket is a face, not a control: the remote must not stop on a
-    // letter that cannot take it anywhere.
     const { container } = render(
       <AlphabetRail.Root label="Alphabet" onJump={vi.fn()}>
         {letters()}

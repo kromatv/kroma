@@ -17,8 +17,7 @@ export interface SealVault {
 
 const SEED_BYTES = 32;
 
-// A push sealed with the key before this one may still be on its way, and a
-// phone can be registered on several servers.
+// A push sealed with the key before this one may still be on its way.
 const KEPT = 8;
 
 /** A client's side of sealing: making offers, and keeping the keys they lead

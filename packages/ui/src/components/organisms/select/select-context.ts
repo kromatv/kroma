@@ -1,6 +1,3 @@
-// What <Select>'s parts share: the Root's state, and the per-row plumbing the
-// open surface hands each <Select.Item>.
-
 import type { ReactNode, RefObject } from 'react';
 import { createContext, useContext } from 'react';
 import type { StyleProp, TextStyle, View } from 'react-native';
@@ -73,8 +70,6 @@ interface SelectItemState {
 
 const [SelectItemContext, useSelectItem] = partContext<SelectItemState>('Select.Item');
 
-// The trigger's resolved text slot, so <Select.Value> wears the shell's metrics
-// wherever the caller puts it.
 const SelectInkContext = createContext<StyleProp<TextStyle>>(undefined);
 
 export type {

@@ -34,7 +34,6 @@ export type PostPlayTier = (typeof TIERS)[keyof typeof TIERS];
 
 interface Seat {
   stageWidth: number;
-  /** The stage is a television's, read from a sofa. */
   tv: boolean;
 }
 

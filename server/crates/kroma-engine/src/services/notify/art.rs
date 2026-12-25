@@ -159,8 +159,6 @@ mod tests {
 
     #[test]
     fn a_native_push_names_art_the_device_can_actually_reach() {
-        // The device fetches this itself, from wherever it is: a path that only
-        // means something on our own network names nothing at all.
         let n = sized_for_push(with_image(Some("/api/images/abc.webp")), KEY);
         assert_eq!(
             native_image_url(&n, Some("https://kroma.example.com")).as_deref(),
@@ -170,9 +168,6 @@ mod tests {
 
     #[test]
     fn a_server_with_no_public_address_sends_no_picture_rather_than_a_broken_one() {
-        // The normal case for a NAS on a home LAN. FCM answers 400 to an image
-        // URL it cannot fetch, and a 400 is not `gone` - so naming one used to
-        // spend a failure strike per notification until the device was dropped.
         let n = sized_for_push(with_image(Some("/api/images/abc.webp")), KEY);
         assert_eq!(native_image_url(&n, None), None);
     }

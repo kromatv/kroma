@@ -1,6 +1,4 @@
 import { posterWidth } from '@kromatv/app';
-// One genre: every movie and show carrying it, in a poster grid with the
-// genre's hue as the header accent.
 
 import type { MediaCard, ShowCard } from '@kromatv/client/media';
 import { genreLabel, genreOfSegment, hasGenre, sortTitles } from '@kromatv/core';

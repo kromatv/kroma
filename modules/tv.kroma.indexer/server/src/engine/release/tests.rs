@@ -48,7 +48,6 @@ fn to_release_maps_every_field() {
     assert_eq!(rel.info_hash.as_deref(), Some("DEADBEEF"));
     assert_eq!(rel.download_volume_factor, Some(0.5));
     assert_eq!(rel.upload_volume_factor, Some(1.0));
-    // No explicit guid: falls back to the details URL.
     assert_eq!(rel.guid, "https://site.to/torrent/42");
 }
 
@@ -57,20 +56,15 @@ fn to_release_download_magnet_and_guid_fallbacks() {
     let def = cat_def();
     let cfg = cfg("https://site.to/");
 
-    // A magnet in `download` lands in `magnet`, never `link`.
     let mut r: HashMap<String, String> = HashMap::new();
     r.insert("title".into(), "Only Title".into());
     r.insert("download".into(), "magnet:?xt=urn:btih:ABC".into());
     let rel = to_release(&def, &cfg, &r);
     assert_eq!(rel.magnet.as_deref(), Some("magnet:?xt=urn:btih:ABC"));
     assert_eq!(rel.link, None);
-    // No guid + no details: guid falls back to the title.
     assert_eq!(rel.guid, "Only Title");
-    // Unmapped/empty category -> no categories.
     assert!(rel.categories.is_empty());
 
-    // Explicit guid wins; an already-tt imdbid is not double-prefixed; an
-    // explicit `magnet` key is kept when `download` is also a magnet.
     let mut r2: HashMap<String, String> = HashMap::new();
     r2.insert("title".into(), "T".into());
     r2.insert("guid".into(), "the-guid".into());

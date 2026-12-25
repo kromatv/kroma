@@ -13,7 +13,6 @@ async fn auth_config_reports_accounts_exist() {
     let t = test_app();
     let (status, body) = t.signed_out().get("/api/auth/config").await;
     assert_eq!(status, StatusCode::OK);
-    // The owner was seeded, so an account exists; the roster is private by default.
     assert_eq!(body["hasAccounts"], json!(true));
     assert_eq!(body["publicUserList"], json!(false));
 }
@@ -64,8 +63,6 @@ async fn sessions_list_flags_the_current_device() {
     let (status, body) = t.owner().get("/api/auth/me/sessions").await;
     assert_eq!(status, StatusCode::OK);
     let sessions = body.as_array().expect("sessions array");
-    // The owner session was minted from one access token -> exactly one device,
-    // flagged as the caller's current one.
     assert_eq!(sessions.len(), 1);
     assert_eq!(sessions[0]["current"], json!(true));
     assert_eq!(sessions[0]["userAgent"], json!("integration-test"));
@@ -76,7 +73,6 @@ async fn exchanging_a_token_relabels_the_device() {
     let t = test_app();
     let access = seed_access_token(&t.state, &t.user_id, true);
 
-    // The phone app now names itself; the device row was written before it did.
     let ua = "Kroma/1.0 (iPhone 17 Pro; iOS 26.0)";
     let (status, _, body) = raw(
         &t.app,
@@ -91,8 +87,6 @@ async fn exchanging_a_token_relabels_the_device() {
 
     let (_, sessions) = t.owner().get("/api/auth/me/sessions").await;
     let rows = sessions.as_array().expect("sessions array");
-    // Two devices now (the seeded session's, and the one just exchanged); only
-    // the exchanged one was re-labelled.
     let labels: Vec<_> = rows.iter().map(|s| s["userAgent"].clone()).collect();
     assert!(
         labels.contains(&json!(ua)),
@@ -116,7 +110,6 @@ async fn sessions_list_requires_auth() {
 async fn user_roster_is_private_by_default_and_opens_with_the_setting() {
     let t = test_app();
 
-    // Off by default: the roster is not enumerable (empty list, not every account).
     let (status, body) = t.signed_out().get("/api/users").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body.as_array().map(Vec::len), Some(0));
@@ -127,7 +120,6 @@ async fn user_roster_is_private_by_default_and_opens_with_the_setting() {
     let users = body.as_array().expect("users array");
     assert_eq!(users.len(), 1);
     assert_eq!(users[0]["username"], json!("owner"));
-    // The public projection never leaks the email.
     assert!(users[0].get("email").is_none());
 }
 

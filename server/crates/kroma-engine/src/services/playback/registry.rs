@@ -188,10 +188,8 @@ impl Registry {
                 played_ms: 0,
             }
         });
-        // The interval that just closed was spent in the state the PREVIOUS beat
-        // reported, so this is folded in before the new one overwrites it. A gap
-        // longer than the TTL is capped: past it the server had already given up
-        // on the session, and counting the whole silence as viewing is a guess.
+        // The interval that just ended was spent in the state the previous beat gave. Past the
+        // lifetime the server had given up on the session, so a longer gap is capped.
         if entry.state == PLAYING {
             let gap = now.duration_since(entry.last_seen).min(SESSION_TTL);
             entry.played_ms += gap.as_millis() as i64;

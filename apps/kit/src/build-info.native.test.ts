@@ -1,3 +1,4 @@
+import { resolveBuildInfo } from '@kromatv/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const expoConfig = vi.hoisted(() => ({ value: null as Record<string, unknown> | null }));
@@ -9,41 +10,21 @@ vi.mock('expo-constants', () => ({
   },
 }));
 
-import type { BuildInfo } from './build-info.types';
-
-type Half = { BUILD: BuildInfo };
-
-async function metro(config: Record<string, unknown> | null): Promise<Half> {
+async function metro(config: Record<string, unknown> | null) {
   expoConfig.value = config;
   vi.resetModules();
   return await import('./build-info');
 }
 
-async function vite(defined?: BuildInfo): Promise<Half> {
+async function vite(defined?: unknown) {
   vi.stubGlobal('__KROMA_BUILD__', defined);
   vi.resetModules();
   return await import('./build-info.web');
 }
 
-const STAMPED: BuildInfo = {
-  version: '0.1.36',
-  commit: 'a1b2c3d',
-  commitFull: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678',
-  branch: 'main',
-  dirty: false,
-  buildDate: '2026-07-01T10:00:00Z',
-  repository: 'https://github.com/kromatv/kroma',
-};
+const STAMPED = resolveBuildInfo({ commit: 'a1b2c3d', branch: 'main' }, '0.1.36');
 
-const EMPTY: BuildInfo = {
-  version: '',
-  commit: null,
-  commitFull: null,
-  branch: null,
-  dirty: false,
-  buildDate: null,
-  repository: null,
-};
+const EMPTY = resolveBuildInfo(null, '');
 
 beforeEach(() => {
   vi.unstubAllGlobals();
@@ -64,16 +45,6 @@ describe('the Metro half', () => {
     const { BUILD } = await metro(null);
     expect(BUILD).toEqual(EMPTY);
   });
-
-  it('nulls each git field rather than inventing one', async () => {
-    const { BUILD } = await metro({ version: '0.1.35' });
-    expect(BUILD.commit).toBeNull();
-    expect(BUILD.commitFull).toBeNull();
-    expect(BUILD.branch).toBeNull();
-    expect(BUILD.buildDate).toBeNull();
-    expect(BUILD.repository).toBeNull();
-    expect(BUILD.dirty).toBe(false);
-  });
 });
 
 describe('the Vite half', () => {
@@ -87,36 +58,8 @@ describe('the Vite half', () => {
     expect(BUILD).toEqual(EMPTY);
   });
 
-  it('degrades on a define that is not an object', async () => {
-    vi.stubGlobal('__KROMA_BUILD__', 'nonsense');
-    vi.resetModules();
-    const { BUILD } = (await import('./build-info.web')) as Half;
+  it.each(['nonsense', null])('degrades on a define of %j', async (defined) => {
+    const { BUILD } = await vite(defined);
     expect(BUILD).toEqual(EMPTY);
-  });
-
-  it('degrades on a null define', async () => {
-    vi.stubGlobal('__KROMA_BUILD__', null);
-    vi.resetModules();
-    const { BUILD } = (await import('./build-info.web')) as Half;
-    expect(BUILD).toEqual(EMPTY);
-  });
-});
-
-describe('the two halves together', () => {
-  it('produce the same SHAPE, which is the whole point of the pair', async () => {
-    const native = await metro({ version: '0.1.36', extra: { buildInfo: STAMPED } });
-    const web = await vite(STAMPED);
-    expect(Object.keys(native.BUILD).sort()).toEqual(Object.keys(web.BUILD).sort());
-  });
-
-  it('agree on what an unstamped build looks like', async () => {
-    const native = await metro(null);
-    const web = await vite(undefined);
-    expect(native.BUILD).toEqual(web.BUILD);
-  });
-
-  it('never throw at import, on either road', async () => {
-    await expect(metro(null)).resolves.toBeDefined();
-    await expect(vite(undefined)).resolves.toBeDefined();
   });
 });

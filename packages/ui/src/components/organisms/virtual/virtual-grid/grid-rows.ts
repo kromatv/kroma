@@ -1,12 +1,4 @@
-// Where a windowed grid's rows sit, and which of them are mounted.
-//
-// A grid does not scroll: the strip is translated, and it only moves once the
-// selection leaves the page on screen. That is the difference from a rail (see
-// edge-scroll), whose highlight travels to an edge and pushes the row along -
-// a rail's focused tile belongs at the left edge, while a grid has rows above
-// and below worth seeing.
-//
-// Every index here is a row of the LIST, which counts a header as row 0.
+// Every index here is a row of the list, which counts a header as row 0.
 
 /** A windowed grid's rows, as its one outside caller sees them. */
 export interface GridRows {

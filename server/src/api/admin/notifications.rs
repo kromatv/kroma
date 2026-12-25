@@ -40,11 +40,8 @@ use samples::sample;
 // Matches the avatar upload's cap.
 const MAX_IMAGE_BYTES: usize = 8 * 1024 * 1024;
 
-// The relay's own limits on a push (`packages/push-relay/worker/schemas.ts`),
-// enforced here too: the relay rejects an over-long push with a 400 per
-// recipient rather than dropping it, which can trip a device's unsubscribe
-// threshold - and the admin endpoint would still report success (it counts
-// in-app rows). Refusing at the console turns that into one 400 up front.
+// The relay's own limits (`packages/push-relay/worker/schemas.ts`): it answers 400 for each
+// recipient, which can unsubscribe a device, while the console reports success.
 const MAX_TITLE: usize = 256;
 const MAX_BODY: usize = 1024;
 const MAX_LINK: usize = 1024;

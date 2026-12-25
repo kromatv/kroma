@@ -362,7 +362,6 @@ mod tests {
         }
     }
 
-    // Big enough that a collection can clear MIN_ITEMS.
     fn catalog() -> Vec<curate::CatalogEntry> {
         (1..=8)
             .map(|n| entry(&format!("itm-{n}"), &format!("Title {n}")))
@@ -421,7 +420,6 @@ mod tests {
 
     #[test]
     fn the_prompt_path_matches_members_back_by_title() {
-        // Matching is case- and punctuation-insensitive, hence the mixed casing.
         let state = test_state();
         let ctx = JobContext::for_test(state);
         let llm = ScriptedLlm::saying(&reply_with(&[
@@ -449,7 +447,6 @@ mod tests {
             "Title 4",
             "A Film We Do Not Have",
         ]));
-        // Only four matched, so the whole collection goes.
         assert_eq!(
             curate_with_prompt(&ctx, &llm, &catalog(), 4096).map(|rows| rows.len()),
             Some(0)
@@ -458,8 +455,6 @@ mod tests {
 
     #[test]
     fn a_reply_that_is_not_json_is_logged_not_propagated() {
-        // This path is already the fallback; failing hard would lose the
-        // deterministic director collections too.
         let state = test_state();
         let ctx = JobContext::for_test(state);
         let llm = ScriptedLlm::saying("I'm sorry, I can't help with that.");
@@ -560,7 +555,6 @@ mod tests {
 
     #[test]
     fn a_reply_wrapped_in_prose_or_fences_is_still_read() {
-        // Small local models routinely do both.
         let state = test_state();
         let ctx = JobContext::for_test(state);
         let inner = reply_with(&["itm-1", "itm-2", "itm-3", "itm-4", "itm-5"]);

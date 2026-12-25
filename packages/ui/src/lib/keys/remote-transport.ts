@@ -16,11 +16,9 @@ export function createRemoteTransport({ enabled }: RemoteTransportOptions) {
     enabled,
     typists,
     remoteKeys,
-    /** Whether this OK key-down is the auto-repeat of one still held. Android
-     *  repeats a held key as more key-downs that say nothing of being repeats,
-     *  and sends them to whichever screen holds the focus by then, so the
-     *  memory is the transport's. A hold whose key-up never came stops counting
-     *  once the repeats have been silent for {@link HELD_OK_MS}. */
+    /** Android repeats a held key as key-downs that do not say they repeat, and sends them to
+     * whichever screen has the focus by then. A hold whose key-up never came stops counting after
+     * {@link HELD_OK_MS}. */
     okRepeats(): boolean {
       const now = Date.now();
       const held = okDownAt !== null && now - okDownAt < HELD_OK_MS;

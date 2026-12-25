@@ -22,7 +22,6 @@ fn a_grant_round_trips_through_the_manifest_shape() {
         serde_json::from_value::<Grant>(serde_json::to_value(&g).unwrap()).unwrap(),
         g
     );
-    // An absent object is the empty grant, not an error.
     assert_eq!(serde_json::from_str::<Grant>("{}").unwrap(), Grant::none());
 }
 
@@ -30,7 +29,6 @@ fn a_grant_round_trips_through_the_manifest_shape() {
 fn table_and_column_entries_for_one_table_keep_the_wider_grant() {
     let compiled = compile(&grant(&["users.username", "users"], &[]));
     assert!(allows(&compiled.read, "users", "email"));
-    // Order must not matter.
     let compiled = compile(&grant(&["users", "users.username"], &[]));
     assert!(allows(&compiled.read, "users", "email"));
 }

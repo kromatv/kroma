@@ -8,8 +8,7 @@ import { type Subject, selfSignedCertificate, toPem } from '../../../shared/x509
 
 const KEY_BITS = 2048;
 const VALID_DAYS = 1825;
-// Java reads a PKCS#12 written this way without an argument. OpenSSL 3 defaults
-// to AES-256 with PBKDF2, which the JRE bundled with Tizen Studio refuses.
+// OpenSSL 3 writes AES-256 with PBKDF2, which Tizen Studio's Java refuses.
 const JAVA_READABLE = ['-certpbe', 'PBE-SHA1-3DES', '-keypbe', 'PBE-SHA1-3DES', '-macalg', 'sha1'];
 
 export interface AuthorCertificate {

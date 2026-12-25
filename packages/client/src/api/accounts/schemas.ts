@@ -86,10 +86,8 @@ export const SignInMethod = z.object({
   kind: z.string(),
   label: z.string().optional(),
   icon: z.string().optional(),
-  /** A server path to the provider's mark, when the server knows one. */
   image: z.string().optional(),
-  /** The look the provider's owner asks for its button. One this client
-   * cannot read is dropped, and the button looks like the others. */
+  /** A look this client cannot read is dropped, and the button looks like the others. */
   brand: ButtonBrand.optional().catch(undefined),
 });
 export type SignInMethod = z.infer<typeof SignInMethod>;
@@ -144,8 +142,7 @@ export const AuthConfig = z.object({
   publicUserList: z.boolean(),
   hasAccounts: z.boolean(),
   serverName: z.string().optional(),
-  /** Where the activation page posts the owner's yes: present only while
-   * account email goes through the kroma.tv relay. */
+  /** Present only while the account mail goes through the kroma.tv relay. */
   mailRelayUrl: z.string().optional(),
   /** Absent from a server too old to know providers. */
   signIn: SignInMethods.optional(),
@@ -223,9 +220,8 @@ export const PairingStatus = z.discriminatedUnion('status', [
 ]);
 export type PairingStatus = z.infer<typeof PairingStatus>;
 
-/** How a minted link left the server. `inactive`: the kroma.tv relay is
- * chosen but nobody has allowed this server there yet, so nothing went out.
- * `refused`: the mailbox is closed to this server on the relay. */
+/** `inactive`: nobody has allowed this server at the relay yet, so nothing went out. `refused`: the
+ * mailbox is closed to this server there. */
 const Delivery = z.enum(['manual', 'smtp', 'relay', 'inactive', 'refused']).catch('manual');
 export type Delivery = z.infer<typeof Delivery>;
 

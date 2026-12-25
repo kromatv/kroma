@@ -39,7 +39,7 @@ export const TestReport = z.object({
   email: z.string().nullish(),
   name: z.string().nullish(),
   groups: z.array(z.string()),
-  /** Whether this person passes the provider's required groups. */
+  /** Passes the provider's required groups. */
   admitted: z.boolean(),
 });
 export type TestReport = z.infer<typeof TestReport>;
@@ -83,7 +83,7 @@ export const ProviderView = z.object({
   id: ProviderId,
   enabled: z.boolean(),
   label: z.string(),
-  /** Which known provider this is (`keycloak`, `authentik`, ...), or blank. */
+  /** A known provider (`keycloak`, `authentik`), or blank. */
   preset: z.string(),
   icon: z.string(),
   issuer: z.string(),
@@ -98,7 +98,7 @@ export const ProviderView = z.object({
   libraries: z.array(LibraryId).nullable(),
   tested: z.boolean(),
   live: z.boolean(),
-  /** Its connection comes from `KROMA_OIDC_*` and cannot be edited here. */
+  /** From `KROMA_OIDC_*`, so it cannot be edited. */
   fromEnv: z.boolean(),
 });
 export type ProviderView = z.infer<typeof ProviderView>;
@@ -157,11 +157,9 @@ export type PresetView = z.infer<typeof PresetView>;
  * them. */
 export const SignInAdmin = z.object({
   methods: z.array(MethodView),
-  /** What to register at a provider as this server's redirect URI, for each
-   * origin the operator named. Empty when they named none: the redirect URI is
-   * then {@link SSO_CALLBACK_PATH} under whatever origin the browser is on. */
+  /** One for each origin the operator named. Empty when they named none: it is then {@link
+   * SSO_CALLBACK_PATH} under the browser's origin. */
   redirectUris: z.array(z.string()),
-  /** Every provider the server knows by name, by name. */
   presets: z.array(PresetView).default([]),
 });
 export type SignInAdmin = z.infer<typeof SignInAdmin>;

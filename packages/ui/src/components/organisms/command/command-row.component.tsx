@@ -1,5 +1,4 @@
 import { fontSizes as textSizes } from '#ui/core/tokens';
-// One row of the palette, and the empty face the list falls back to.
 
 import type { StyleProp, TextStyle } from 'react-native';
 import { Badge } from '#ui/components/atoms/badge';
@@ -48,9 +47,8 @@ function CommandRow({ item, query, open, cursor, onHover, onPress }: Readonly<Co
     <Focusable
       label={item.label}
       ring={false}
-      // The pointer moves the SAME cursor the arrows do, rather than lighting a
-      // second row of its own: with two highlights on screen, Enter opens
-      // whichever one the reader was not looking at.
+      // The pointer moves the cursor the arrows move: with two highlights, Enter opens the wrong
+      // row.
       onHoverIn={() => onHover(item)}
       onPress={() => onPress(item)}
       sv={row}
@@ -166,9 +164,6 @@ const s = styles({
   metaHit: { fontSize: textSizes.overlineRaised },
 });
 
-// The sheet is a lifted surface, where the chrome's plain focus wash reads as
-// nothing; the keyboard cursor wears the same coat as focus, since only one of
-// the two drives at a time.
 const row = sv({
   slots: {
     root: {

@@ -30,10 +30,7 @@ async fn a_beacon_already_granted_is_neither_listed_nor_grantable_again() {
     assert_eq!(poll_status(&t, &beacon).await, "authorized");
 }
 
-// Fills the store to its global bound through the service instead of the API,
-// so that nothing drains what the last announce crowds out. That last one finds
-// every network holding its full share, and the slot it takes is the
-// least-recently-seen beacon of the fullest: the very first one announced.
+// Through the service, because every route drains what an announce crowds out.
 fn crowd_the_store_out(t: &TestApp) {
     let fill = |device_id: String, ip: String| {
         let (announcement, _) = t.state.handoff.announce(Announce {
@@ -64,10 +61,7 @@ fn crowd_the_store_out(t: &TestApp) {
 
 #[tokio::test]
 async fn the_rows_of_a_beacon_that_left_uncollected_go_with_the_next_listing() {
-    // A beacon granted and never polled for holds a session and a 90-day access
-    // token that nothing else in the server deletes. The store surrenders them
-    // whenever it is next touched, and every route touches it: here the only
-    // request after the beacon goes is a phone asking what is nearby.
+    // Nothing else deletes the session and the 90-day token of a beacon that is never polled for.
     let t = test_app();
     let beacon = announce(&t, "tv-salon-01", "Salon", TV_IP).await;
     let status = grant(&t, approval(&beacon), PHONE_IP).await;
@@ -103,7 +97,6 @@ async fn a_beacon_lives_while_the_tv_polls_and_ends_when_it_leaves() {
     let t = test_app();
     let beacon = announce(&t, "tv-salon-01", "Salon", TV_IP).await;
 
-    // Polling is the liveness signal: still pending, still listed.
     assert_eq!(poll_status(&t, &beacon).await, "pending");
     let list = listed(&t, PHONE_IP).await;
     assert_eq!(list.len(), 1);
@@ -145,7 +138,6 @@ async fn an_unknown_secret_polls_expired() {
         .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["status"], "expired");
-    // Leaving with a secret nobody holds is a no-op, not an error.
     let (status, _) = t
         .signed_out()
         .post("/api/handoff/leave", json!({ "secret": "nope" }))
@@ -153,13 +145,8 @@ async fn an_unknown_secret_polls_expired() {
     assert_eq!(status, StatusCode::NO_CONTENT);
 }
 
-// The session is minted BEFORE the beacon is handed over, so the one failure
-// that branch exists for has to leave the beacon standing: a television that is
-// still waiting is recoverable, and one consumed against a session that was
-// never created is a set that has to be restarted.
-//
-// Forced the only way a test can force it, by taking the table the mint writes
-// into out from under the handler.
+// The session is minted before the beacon is handed over, so a failed mint has to leave the beacon
+// standing. Taking its table away is the only way to make it fail here.
 #[tokio::test]
 async fn a_grant_that_cannot_mint_a_session_refuses_and_leaves_the_beacon_waiting() {
     let t = test_app();
@@ -170,6 +157,5 @@ async fn a_grant_that_cannot_mint_a_session_refuses_and_leaves_the_beacon_waitin
     let status = grant(&t, approval(&beacon), PHONE_IP).await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
 
-    // Still waiting, and still its own beacon: nothing was spent on the attempt.
     assert_eq!(poll_status(&t, &beacon).await, "pending");
 }

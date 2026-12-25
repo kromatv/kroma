@@ -1,7 +1,5 @@
-// The shared 10-foot experience, as every shell sees it. Renderer-agnostic on
-// purpose, so nothing here may import `react-dom`; see `mount.web.tsx`.
+// Nothing here may import `react-dom`: see `mount.web.tsx`.
 
-export type { BuildInfo } from '#tv/shared/device/build-metadata';
 export type { DeviceNameSource } from '#tv/shared/device/device-name';
 export { lateDeviceName } from '#tv/shared/device/device-name';
 export type { WakeHintSource } from '#tv/features/cast/wake-hint';

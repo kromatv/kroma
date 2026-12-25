@@ -105,7 +105,6 @@ mod tests {
 
     #[test]
     fn the_payload_fits_a_single_push_record() {
-        // Push services cap a message around 4 KiB.
         let raw = payload_of(&notification(NotificationCategory::Requests));
         assert!(
             raw.len() < kroma_push::webpush::MAX_PAYLOAD,
@@ -139,7 +138,6 @@ mod tests {
             "trailing slash trimmed"
         );
 
-        // A bare hostname is not a valid `sub`.
         state.set_settings(std::collections::BTreeMap::from([(
             "remoteUrl".to_string(),
             json!("kroma.example.com"),

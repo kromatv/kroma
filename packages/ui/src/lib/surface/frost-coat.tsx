@@ -27,9 +27,8 @@ function clippedTo(corner: number | null, scope: StyleScope) {
   return corner === null ? null : sharedStyle(`frost:corner:${corner}`, { radius: corner }, scope);
 }
 
-/** A registered platform blur drawn as the surface's first layer, clipped to the
- *  inside of its edge. A surface with a uniform border also gets that border
- *  back above the blur, and `style` takes the surface's own one off. */
+/** Clipped to the inside of the edge. A uniform border is drawn again above the blur, and `style`
+ * takes the surface's own off. */
 function blurCoat(
   surface: StyleProp<ViewStyle>,
   Backdrop: ComponentType<FrostBackdropProps>,

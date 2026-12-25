@@ -22,10 +22,8 @@ export function createCastBridge() {
   const listeners = new Set<() => void>();
   let signature = '';
 
-  /** Fires on a material change (title, transport state, track selection) and
-   * when the playhead jumps, which is a seek from any source. It does not fire
-   * for the playhead simply advancing, which it does ~4 times a second: senders
-   * interpolate that from the clock themselves. */
+  /** On a change, and when the playhead jumps. Not for its advance, about four times a second,
+   * which the senders work out themselves. */
   function onCastReportChange(listener: () => void): () => void {
     listeners.add(listener);
     return () => listeners.delete(listener);
@@ -35,11 +33,8 @@ export function createCastBridge() {
 
   let notifyQueued = false;
 
-  // The player re-registers on every render, and React runs the previous
-  // effect's cleanup first, so each tick is `setCastTarget(null)` immediately
-  // followed by `setCastTarget(player)`. Notifying on both would flap the
-  // reported state several times a second; deferring to a microtask collapses
-  // the pair into the one state true at the end of the tick.
+  // The player registers again on every render, null first: a microtask joins the pair, or the
+  // state would flap.
   function notifyChange(): void {
     if (notifyQueued) {
       return;
@@ -58,20 +53,16 @@ export function createCastBridge() {
     });
   }
 
-  /** Register the running player as the cast target (called by the player). */
   function setCastTarget(next: CastTarget | null): void {
     target = next;
     notifyChange();
   }
 
-  /** The running player, or null when the TV is not on the player screen. */
   function castTarget(): CastTarget | null {
     return target;
   }
 
-  /** Remember where a freshly-cast title should start; consumed once its player
-   * reports ready. A cast `play` arrives *before* that player exists, so the
-   * position cannot simply be seeked at command time. */
+  /** A cast `play` arrives before the player exists, so its position waits here. */
   function requestCastSeek(itemId: string, positionMs: number): void {
     pendingSeek = positionMs > 0 ? { itemId, positionMs } : null;
   }
@@ -85,7 +76,6 @@ export function createCastBridge() {
     return positionMs;
   }
 
-  /** What the receiver reports about the running player, or null when idle. */
   function castReport(t: Translate): CastPlaybackReport | null {
     return target && reportOf(target, t);
   }
@@ -115,8 +105,7 @@ export function useCastBridge(): CastBridge {
  * honour it. */
 export function useCastTarget({ item, controller, room }: CastTarget): void {
   const { setCastTarget, takeCastSeek } = useCastBridge();
-  // No dependency array: `controller` is a new object every playback tick, so
-  // this re-registers as a plain assignment rather than a diffed effect.
+  // No dependency array: `controller` is new on every tick, so this is a plain assignment.
   useEffect(() => {
     setCastTarget({ item, controller, room });
     return () => setCastTarget(null);

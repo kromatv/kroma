@@ -146,7 +146,6 @@ mod tests {
         assert!(!ct_eq(b"abc", b"xbc"), "first byte differs");
         assert!(!ct_eq(b"abc", b"ab"), "shorter");
         assert!(!ct_eq(b"ab", b"abc"), "longer");
-        // Non-UTF8 bytes compare the same way; the token is bytes, not text.
         assert!(ct_eq(&[0xff, 0x00, 0x7f], &[0xff, 0x00, 0x7f]));
         assert!(!ct_eq(&[0xff, 0x00], &[0xff, 0x01]));
     }

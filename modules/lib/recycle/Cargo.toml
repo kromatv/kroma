@@ -1,0 +1,17 @@
+[package]
+name = "kroma-recycle"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The recycle bin an admin chose: a file taken out of the library waits there under the day it left, and is cleared after a number of days."
+license.workspace = true
+
+[dependencies]
+kroma-module-host = { path = "../../../server/crates/kroma-module-host" }
+kroma-primitives = { path = "../../../server/crates/kroma-primitives" }
+tracing = "0.1"
+
+[dev-dependencies]
+kroma-module-host = { path = "../../../server/crates/kroma-module-host", features = ["testing"] }
+kroma-testing = { path = "../../../server/crates/kroma-testing" }
+serde_json = { workspace = true }

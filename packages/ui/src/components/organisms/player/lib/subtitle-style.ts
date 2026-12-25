@@ -13,12 +13,8 @@ import {
 
 const SIZE_PX: Record<SubSize, number> = { sm: 26, md: 36, lg: 48, xl: 62 };
 
-/** The app's own UI face. `smallCaps` is a variant of it via `fontVariant`,
- * not a separate family. */
 const UI_SANS = "'Hanken Grotesk', system-ui, sans-serif";
 
-/** CEA-708's font styles mapped onto stacks a TV browser actually has, falling
- * back through generics: a television ships few fonts. */
 const FONT_STACK: Record<SubFont, string> = {
   default: UI_SANS,
   monoSerif: "'Courier New', Courier, monospace",
@@ -38,8 +34,7 @@ export function withOpacity(hex: string, pct: number): string {
   return `rgba(${r}, ${g}, ${b}, ${clampPct(pct) / 100})`;
 }
 
-// Interned: the default appearance has no window, and the cue re-renders at
-// playback cadence. A fresh `{}` each time defeats Box's own style caching.
+// Shared: the cue re-renders with playback, and a fresh `{}` each time defeats Box's style cache.
 const NO_WINDOW: ViewStyle = Object.freeze({});
 
 /** The caption window's style: the band the cue block sits in. A ViewStyle,
@@ -84,13 +79,12 @@ export function subtitleStyle(
   return sharedStyle(
     `subtitle:text:${JSON.stringify(style)}`,
     {
-      // Folded into the colour, not node opacity: the node also carries the
-      // background box, so `opacity` would dim it too, and the window (a
-      // separate View) wouldn't dim at all. CEA-708 gives each layer its own opacity.
+      // In the color, not the node's opacity, which would dim the background box too: CEA-708
+      // gives each layer its own.
       color: withOpacity(style.color, Math.max(MIN_TEXT_OPACITY, style.opacity)),
       fontSize: size,
       fontWeight: '600',
-      // React Native needs an absolute line height, not the design's 1.3 ratio.
+      // React Native needs an absolute line height.
       lineHeight: Math.round(size * 1.3),
       fontFamily: FONT_STACK[style.font],
       ...(style.font === 'smallCaps' ? { fontVariant: ['small-caps'] } : null),

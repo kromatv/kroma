@@ -12,9 +12,8 @@ import { seam } from './resizable-seam-variants';
 const STEP = 24;
 const DOUBLE_PRESS_MS = 350;
 
-// react-native-web paints a real cursor; React Native's own `CursorValue` knows
-// `auto` and `pointer` and nothing else, so the two resize cursors are stated
-// as plain style rather than through the shorthand vocabulary.
+// React Native's `CursorValue` knows `auto` and `pointer` only, so the resize cursors are plain
+// style.
 const CURSOR = styles({
   horizontal: { cursor: 'col-resize' },
   vertical: { cursor: 'row-resize' },
@@ -72,8 +71,7 @@ function Seam(props: Readonly<SeamProps>) {
     onRelease: letGo,
   });
 
-  // Worn by the control as well as by the strip around it: react-native-web
-  // gives a pressable a pointer of its own.
+  // On the control too: react-native-web gives a pressable a pointer of its own.
   const cursor = disabled ? undefined : CURSOR[orientation];
   return (
     <Box

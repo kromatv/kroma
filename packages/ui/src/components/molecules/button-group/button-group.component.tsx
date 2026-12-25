@@ -1,16 +1,8 @@
 import { activeTheme, type CornerValue, radiusValue, styles, useStyleScope } from '#ui/core';
 
-// <ButtonGroup>: a row (or a column) of related controls rendered as ONE
-// control. Adjacent members share a single border line and their inner corners
-// are flattened, so three buttons read as one segmented object: a split button,
-// a toolbar cluster, a value with its unit welded to the end.
-//
-// The web builds this out of `:first-child` / `:last-child` and a collapsed
-// border. React Native has none of those selectors, so the group counts its
-// children and publishes each one's position through a context (see
-// lib/group-shape); the members shape themselves from it. A context rather than
-// `cloneElement` because a member is routinely wrapped - a <Tooltip> trigger, a
-// <Menu> trigger - and cloned props would land on the wrapper, not the control.
+// React Native has no `:first-child`, so the group counts its children and gives each its position
+// through a context (lib/group-shape). Not `cloneElement`: a member is often wrapped in a
+// <Tooltip> or a <Menu> trigger, which would take the props.
 
 import { Children, isValidElement, type ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
@@ -28,8 +20,6 @@ import {
   useGroupSlot,
 } from '#ui/lib/parts/group-shape';
 
-// What separates two clusters once a group holds groups. Wide enough to read as
-// a break in the row, narrow enough that the clusters still read as one bar.
 const CLUSTER_GAP = 8;
 
 interface ButtonGroupRootProps {
@@ -46,10 +36,8 @@ interface ButtonGroupRootProps {
   children: ReactNode;
 }
 
-// The slot a surrounding group handed this one supplies the size and the
-// corner, and nothing else: a nested group SWALLOWS the position it was given
-// and hands its own children fresh ones, which is what keeps a cluster's own
-// ends rounded.
+// A nested group takes only the size and the corner from the slot it was given, so its own ends
+// stay rounded.
 function useGroupShell({ size, radius }: Pick<ButtonGroupRootProps, 'size' | 'radius'>) {
   const scope = useStyleScope();
   const entryDefaults = useEntryDefaults();
@@ -69,17 +57,14 @@ function Root({
 }: Readonly<ButtonGroupRootProps>) {
   const { shell, corner } = useGroupShell({ size, radius });
   const items = Children.toArray(children);
-  // A group inside a group is a cluster of its own: the outer group stops
-  // collapsing borders and spaces the clusters instead, which is how a toolbar
-  // of clusters is written.
   const clustered = items.some(isGroup);
   return (
     <Box
       row={orientation === 'horizontal'}
       self="flex-start"
       gap={clustered ? CLUSTER_GAP : 0}
-      // `role` and a label, and deliberately not `accessible`: iOS would merge
-      // the members into one element and destroy their individual labels.
+      // Deliberately not `accessible`: iOS would merge the members into one element and lose their
+      // labels.
       role="group"
       accessibilityLabel={label}
       style={[HAND, style]}
@@ -139,8 +124,6 @@ function Separator() {
   return <Box bg="borderStrong" style={vertical ? s.horizontalLine : s.verticalLine} />;
 }
 
-// One px, not a hairline: the separator has to read as the same line that two
-// bordered members collapse into.
 const s = styles({
   verticalLine: { w: 1, self: 'stretch' },
   horizontalLine: { h: 1, self: 'stretch' },

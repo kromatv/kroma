@@ -1,6 +1,3 @@
-// Shared <Icon> logic: the default size and outline weight, and turning a palette
-// token into a colour. Which component draws a name lives in icons/glyphs.ts.
-
 import { type StyleProp, StyleSheet } from 'react-native';
 import { activeTheme, DEFAULT_STYLE_SCOPE, color as resolveColor, type StyleScope } from '#ui/core';
 import { scopedCache } from '#ui/core/style-scope';
@@ -40,8 +37,7 @@ export const DEFAULT_ICON_THICKNESS = 2;
 
 type Paint = { color: string; opacity: number | string };
 
-// A custom property is opaque to `splitAlpha`, so a token that resolves to one
-// is looked up rather than parsed.
+// `splitAlpha` cannot read a custom property, so its token is looked up.
 function cascadePaint(authored: string, scope: StyleScope): Paint | null {
   const faded = CSS_FADED[authored];
   if (faded) {
@@ -60,8 +56,6 @@ function cascadePaint(authored: string, scope: StyleScope): Paint | null {
   return color.startsWith('var(') ? { color, opacity: alpha / 100 } : null;
 }
 
-// Icons re-render on every focus move, and the input space is the palette plus a
-// handful of raw strings, so memoising outright stays bounded.
 const paints = scopedCache<Paint>();
 
 function paintFor(authored: string, scope: StyleScope): Paint {

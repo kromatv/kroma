@@ -26,7 +26,6 @@ type CommandTarget =
     }
   | { run: () => unknown; to?: never; params?: never; search?: never; hash?: never };
 
-/** What is typed in place of a row or an action when it is left out. */
 type Skipped = false | null | undefined | '';
 
 /**

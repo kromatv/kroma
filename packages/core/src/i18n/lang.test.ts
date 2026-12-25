@@ -29,8 +29,6 @@ describe('langBase', () => {
   });
 
   it('leaves an unknown 3-letter code alone rather than truncating it', () => {
-    // "fil" (Filipino) chopped to "fi" would claim it is Finnish; an unmatched
-    // code is far better than one that matches the wrong language.
     expect(langBase('fil')).toBe('fil');
     expect(langBase('xyz')).toBe('xyz');
   });
@@ -124,7 +122,6 @@ describe('preferredSubIndex', () => {
 
   it('returns null when no selectable embedded track matches', () => {
     expect(preferredSubIndex(subs, 'de')).toBeNull();
-    // Only an AI track and a picture sub match here, so neither is auto-picked.
     expect(
       preferredSubIndex([sub(1, 'fra', { generated: true }), sub(2, 'fra', { url: null })], 'fr'),
     ).toBeNull();

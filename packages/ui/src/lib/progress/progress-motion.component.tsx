@@ -1,9 +1,4 @@
-// How a determinate bar and ring reach a new value, native (Apple TV /
-// Android TV / phone).
-//
-// The JS driver, unavoidably: neither a percentage inset nor an SVG dash offset
-// is a native-driver property. See progress-motion.component.web.tsx for the browser half,
-// which spells both as CSS transitions.
+// The JS driver: neither a percentage inset nor an SVG dash offset is a native-driver property.
 
 import { useEffect, useRef, useState } from 'react';
 import { Animated, type StyleProp, type ViewStyle } from 'react-native';
@@ -28,8 +23,8 @@ function useSettling(to: number): Animated.Value {
   const target = useRef(to);
 
   useEffect(() => {
-    // A first render mounts AT the value: a browse grid of half-watched tiles
-    // must not animate two dozen bars into place.
+    // The first render is at the value: a grid of half-watched tiles must not animate two dozen
+    // bars.
     if (target.current === to) {
       return undefined;
     }

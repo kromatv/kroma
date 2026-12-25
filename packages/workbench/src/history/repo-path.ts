@@ -1,7 +1,5 @@
-// Where a discovered file sits in the repository. A bundler hands the workbench
-// whatever path it globbed from - Vite a path relative to the host, Metro one
-// relative to the directory its context was opened on - and both have to name
-// the same file to git and to a link.
+// Vite gives a path relative to the host, Metro one relative to its context, and both must name
+// the same file.
 
 /** A discovered path as the repository spells it: one that already contains
  * `root` is cut there, one relative to it is joined onto it. */

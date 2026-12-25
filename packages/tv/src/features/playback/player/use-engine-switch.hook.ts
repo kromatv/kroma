@@ -24,9 +24,7 @@ export function useEngineSwitch({
 }: EngineSwitchParts) {
   const { pref, choose, takeVlc, failure } = choice;
 
-  // Both ways a title can die end here: the engine reporting an error, and the load
-  // watchdog giving up on one that never errors and never becomes ready - which is
-  // precisely the silently-undecodable case this engine exists for.
+  // An error of the engine, or the watchdog giving up on one that never errs and never gets ready.
   const giveUp = () => {
     if (!takeVlc()) {
       setError(failure);
@@ -38,7 +36,7 @@ export function useEngineSwitch({
     }
   };
 
-  // Re-anchor the resume position so the rebuilt engine resumes here, not at 0.
+  // The new engine opens here, not at 0.
   const setEngine = useCallback(
     (wanted: EnginePref) => {
       if (wanted === pref) {

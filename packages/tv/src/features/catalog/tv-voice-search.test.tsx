@@ -12,7 +12,6 @@ import { TvVoiceSearch } from '#tv/features/catalog/tv-voice-search.component';
 
 const inputHost = createInputTestHost();
 
-// Kit controls are spatial-navigator nodes, and a node needs a navigator scope.
 const render = (ui: ReactElement) => inputHost.render(onScreen(ui));
 
 afterEach(() => {
@@ -89,7 +88,7 @@ describe('TvVoiceSearch', () => {
   it('closes on cancel', () => {
     const onDone = vi.fn();
     withI18n(<TvVoiceSearch backend={fakeBackend()} onText={() => {}} onDone={onDone} />);
-    // The panel arms the press guard as it opens, so a test press must clear it.
+    // The panel arms the press guard as it opens.
     inputHost.clearPressGuard();
     fireEvent.click(screen.getByText('Annuler'));
     expect(onDone).toHaveBeenCalledTimes(1);

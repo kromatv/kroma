@@ -13,7 +13,6 @@ export interface PaneRowEvents {
 
 const idOf = (pane: SettingsPane | undefined) => (pane ? paneId(pane) : '');
 
-/** Which pane the left column is on, and whether the focus is in it. */
 function useLeftPane(panes: readonly SettingsPane[]) {
   const [activeId, setActiveId] = useState(() => idOf(panes[0]));
   const rows = useRef(new Map<string, FocusHandle>());

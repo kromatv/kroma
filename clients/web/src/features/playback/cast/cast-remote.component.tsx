@@ -1,7 +1,3 @@
-// The keys and the seek line of the docked remote, for a film that is playing
-// on a television. Seeking is the player's own: the same seek bar, the same
-// coalesced skips and the same storyboard, driven through `useCastScrub`.
-
 import type { CastNowPlaying } from '@kromatv/client/cast';
 import {
   type Cast,
@@ -29,7 +25,6 @@ const TIMECODE = { variant: 'meta', color: 'textDim', shrink: 0 } as const;
 interface CastRemoteProps {
   playing: CastNowPlaying;
   send: Cast['send'];
-  /** Whether there is room for the seek line under the keys. */
   scrub: boolean;
 }
 
@@ -121,8 +116,6 @@ interface TrackProps {
   elapsed: string;
 }
 
-// The player's own seek bar, drawn alone: the times are printed beside it, and
-// a remote has no chapters and no focus ring to report.
 function Track({ playing, target, nudge, elapsed }: Readonly<TrackProps>) {
   const storyboard = useStoryboard(useWebRuntime().client, playing.item.id);
   const { bufferedMs } = playing;

@@ -41,8 +41,7 @@ export function sizedImageUrl(
   return `${url}?w=${artworkWidth(displayWidth, scale)}`;
 }
 
-// Schemes an <img> may load. `data:` is narrowed to images: a bare `data:` allow-list would
-// also admit `data:text/html`, which is a navigation payload rather than artwork.
+// `data:` for images only: a bare `data:` would admit `data:text/html`.
 
 /** Rolling 31x unsigned hash, exposed raw so every derived colour (hue, avatar
  * gradients, placeholder tilts) keys off the same value for the same string. */
@@ -199,9 +198,6 @@ export function channelLabel(ch: number | null | undefined): string | null {
   }
   return `${ch}.0`;
 }
-
-// Build-identity helpers take primitives rather than a BuildInfo, since each
-// shell reads that record from its own bundler (Expo's manifest, a Vite define).
 
 /** The commit as it should be READ - flagged when the tree it was built from had
  * uncommitted changes, since that hash alone no longer describes the binary. */

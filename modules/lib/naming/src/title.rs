@@ -56,9 +56,7 @@ mod tests {
             title_the("An Officer and a Gentleman"),
             "Officer and a Gentleman, An"
         );
-        // No leading article: unchanged.
         assert_eq!(title_the("Blade Runner"), "Blade Runner");
-        // First-character bucket uses the sort title (article moved to the end).
         assert_eq!(first_character("A Bug's Life"), "B");
         assert_eq!(first_character("2001: A Space Odyssey"), "2");
         assert_eq!(first_character(""), "");

@@ -13,8 +13,7 @@ const ACTIONS: PosterAction[] = [
   { key: 'list', icon: 'bookmark', label: 'Add to list', onSelect: () => {} },
 ];
 
-// Deliberately not the kit's `onScreen`, which mounts a <FocusScope>: the web
-// client has none, so an unscoped tile is the path a browser takes.
+// Not the kit's `onScreen`: the web client mounts no <FocusScope>.
 function tile(watched: boolean) {
   return render(
     <I18nProvider locale="en">

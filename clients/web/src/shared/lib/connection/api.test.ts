@@ -209,7 +209,6 @@ describe('toMovieView / toShowView', () => {
     expect(v.poster).toBe('http://kroma.test/api/p.webp');
     expect(v.stream).toBe('http://kroma.test/api/items/i1/stream');
     expect(v.backdrop).toBeNull();
-    // Text sub -> a WebVTT url; PGS image sub -> null.
     expect(v.subs[0]?.url).toBe('http://kroma.test/api/items/i1/subtitles/0.vtt');
     expect(v.subs[1]?.url).toBeNull();
     expect(v.subs[1]?.language).toBe('fr');

@@ -1,7 +1,6 @@
 export type Concurrency = 'share' | 'latest';
 
-// Two signals, one abort: the policy's and the caller's. Built by hand rather
-// than with `AbortSignal.any`, which the legacy webOS tier has not got.
+// By hand: the legacy webOS tier has no `AbortSignal.any`.
 function linked(policy: AbortSignal, caller?: AbortSignal): AbortSignal {
   if (!caller) {
     return policy;

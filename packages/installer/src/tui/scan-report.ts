@@ -3,8 +3,8 @@ import { isReady, runtimeLabel, type Television } from '../shared/television';
 import type { LiveMultiselect } from './live-multiselect';
 import type { LiveOption } from './live-multiselect-frame';
 
-// A sweep reports progress once per host, which is a hundred redraws a pass for
-// a line that says the same thing. The terminal keeps every one of them.
+// A sweep reports once per host: a hundred redraws of the same line, and the terminal keeps them
+// all.
 const REDRAW_MS = 150;
 const QUIET_ROUNDS_BEFORE_NOTICE = 2;
 const WHY_SILENT = 'a TV that has not answered by now is off, or its developer mode is off';

@@ -88,8 +88,7 @@ pub struct TestApp {
     pub token: String,
     pub user_id: String,
     pub supervisor: Arc<kroma_module_supervisor::Supervisor>,
-    // Owns the temp `data_dir`: dropping the harness removes it. Keep this last
-    // so the DB pool and the router let go of the files before the dir goes.
+    // Last, so the pool and the router let go of the files before the directory goes.
     _data_dir: TempDir,
 }
 
@@ -307,8 +306,7 @@ fn build_app_answering(
     db::sync_all(&db, &data.libraries, &data.shows, &data.items, &data.mtimes).expect("seed demo");
     state.search.reindex_from_db(&db).expect("reindex search");
 
-    // No delivery task: a handler test publishes nothing a module would hear, and
-    // spawning one would need a runtime the plain `#[test]` cases do not have.
+    // No delivery task: it would need a runtime that a plain `#[test]` does not have.
     let subscriptions = std::sync::Arc::new(crate::api::host_events::Subscriptions::default());
     let app = crate::api::router(state.clone(), supervisor.clone());
     let seam = crate::api::seam::router(state.clone(), supervisor.clone(), subscriptions);

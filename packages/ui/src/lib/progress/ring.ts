@@ -1,6 +1,3 @@
-// Geometry for <ProgressRing>, shared by both renderers so the arc is identical
-// on every target. Pure maths, so it is unit-tested rather than eyeballed.
-
 import { clamp01 } from '#ui/components/atoms/progress';
 import type { ColorValue } from '#ui/core/color';
 
@@ -33,8 +30,7 @@ export function ringGeometry({
   track = 'rgba(255, 255, 255, 0.12)',
   fill = 'rgba(255, 255, 255, 0.6)',
 }: Readonly<RingProps>): RingGeometry {
-  // The arc straddles the path, so the radius is inset by half its thickness or
-  // the ring would be clipped by the viewBox.
+  // The arc straddles the path, so half its thickness is taken off or the viewBox clips it.
   const radius = (size - thickness) / 2;
   const circumference = 2 * Math.PI * radius;
   return {

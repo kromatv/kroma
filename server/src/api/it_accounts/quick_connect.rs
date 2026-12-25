@@ -34,7 +34,6 @@ async fn quick_connect_initiate_then_poll_states() {
     let issued = initiate(&t, None).await;
 
     assert!(!issued["code"].as_str().unwrap_or_default().is_empty());
-    // No web_url in the test config and no remoteUrl setting -> no authorize URL.
     assert!(issued["authorizeUrl"].is_null());
     assert_eq!(poll(&t, &issued).await["status"], json!("pending"));
     let nobodys = json!({ "secret": "nope" });
@@ -43,9 +42,6 @@ async fn quick_connect_initiate_then_poll_states() {
 
 #[tokio::test]
 async fn the_poll_secret_can_travel_in_a_header_instead_of_the_url() {
-    // A URL is written into every access log the request passes through, so
-    // newer devices send the secret as a header and no query at all. A required
-    // query field would reject them before the handler ever looked.
     let t = test_app();
     let issued = initiate(&t, None).await;
     let secret = issued["secret"].as_str().expect("a poll secret");
@@ -73,17 +69,11 @@ async fn a_poll_with_neither_header_nor_query_is_simply_unknown() {
     assert_eq!(body["status"], "expired");
 }
 
-// Nobody authenticates to initiate, so the pending codes are bounded, and the
-// bound REFUSES rather than evicting: evicting would let whoever asks most often
-// decide whose code silently stops working. A device that is refused says so and
-// the person tries again, which is the better failure by a distance.
 #[tokio::test]
 async fn quick_connect_refuses_a_new_code_rather_than_evicting_a_waiting_one() {
     let t = test_app();
     let first = initiate(&t, None).await;
 
-    // Counted rather than compared against the constant, so the ceiling can
-    // move without this test lying about what it proved.
     let mut refused = StatusCode::OK;
     for _ in 0..1000 {
         refused = t.signed_out().post(INITIATE, None).await.0;
@@ -99,8 +89,6 @@ async fn quick_connect_refuses_a_new_code_rather_than_evicting_a_waiting_one() {
 #[tokio::test]
 async fn quick_connect_initiate_falls_back_to_the_public_url_setting() {
     let t = test_app();
-    // Without KROMA_WEB_URL, the admin "Remote access" public URL feeds the QR
-    // (trailing slash trimmed) so a tunnel install still gets a scannable link.
     store_settings(&t, &[("remoteUrl", json!("https://kroma.example.com/"))]);
 
     let issued = initiate(&t, None).await;

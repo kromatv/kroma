@@ -1,14 +1,4 @@
 // @vitest-environment jsdom
-//
-// The browser half: the remote arrives as ordinary key events on the document.
-//
-// Two rules are pinned here because breaking either produces a television that
-// looks fine and cannot be driven. ONE focus, and it is the navigator's: a
-// click parks DOM focus on whatever was clicked (react-native-web makes every
-// pressable tabbable) and the CSS focus rules then draw a second ring nothing
-// on a remote can move, so the next key takes that focus back. And Tab is
-// reading order rather than the browser's own focus walk, which would move that
-// second focus to a different control from the navigator's.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -20,7 +10,6 @@ import { createFocusServices } from './focus-services';
 let services = createFocusServices(true);
 const mirrorFocus = (view: unknown) => services.mirror.mirrorFocus(view);
 
-/** Wires the remote up and hands back what the navigator would hold. */
 function mount() {
   const handle = vi.fn();
   const stop = services.remote.subscribe(handle);
@@ -33,7 +22,6 @@ function press(key: string, init: KeyboardEventInit = {}) {
   return event;
 }
 
-/** A focused element of the given tag, as a click would have left it. */
 function focus(tag: string, editable = false) {
   const el = document.createElement(tag);
   if (editable) {
@@ -66,9 +54,7 @@ function legacyPress(keyCode: number) {
   return event;
 }
 
-// An engine below Chrome 51 has no `KeyboardEvent.key` at all, which is the
-// deep tier's floor and also what Samsung's simulator remote posts. Without the
-// keyCode fallback the television paints correctly and cannot be driven.
+// No `KeyboardEvent.key` below Chrome 51, nor from Samsung's simulator remote.
 describe('a remote that sends only a keyCode', () => {
   it.each([
     [37, 'left'],
@@ -91,8 +77,6 @@ describe('a remote that sends only a keyCode', () => {
   });
 
   it('leaves a keyCode alone when the engine did report a key', () => {
-    // Modern tiers and the web client: a button that reports `Unidentified`
-    // while still carrying a legacy keyCode must not steer the navigator.
     const { handle, stop } = mount();
     const event = new KeyboardEvent('keydown', { key: 'Unidentified', cancelable: true });
     Object.defineProperty(event, 'keyCode', { value: 40 });
@@ -135,8 +119,6 @@ describe('arrow keys', () => {
     stop();
   });
 
-  // Without this a television's browser scrolls the page and the focused
-  // control walks out of the viewport.
   it('releases the press when Enter comes back up', () => {
     const { handle, stop } = mount();
 
@@ -230,7 +212,7 @@ describe('the stray focus a click leaves behind', () => {
 
   it('does nothing when the focus is already nowhere', () => {
     const { handle, stop } = mount();
-    // jsdom parks the focus on <body> with nothing focused.
+    // jsdom parks the focus on <body>.
     expect(() => press('ArrowDown')).not.toThrow();
     expect(handle).toHaveBeenCalledWith('down');
     stop();
@@ -245,7 +227,6 @@ describe('Tab', () => {
     expect(tab.walk).toHaveBeenCalledTimes(1);
     expect(tab.walk.mock.calls[0]?.[0]).toBe(handle);
     expect(tab.walk.mock.calls[0]?.[2]).toBe(false);
-    // The navigator moved the focus, so nothing else may have been sent.
     expect(handle).not.toHaveBeenCalled();
     stop();
   });

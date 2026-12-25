@@ -47,8 +47,6 @@ export interface ChartTrace {
   dot: { x: number; y: number } | null;
 }
 
-// Closes an open trace down to the baseline so one path can be filled as an
-// area: cheaper, and exactly aligned with the line it sits under.
 function closeToBaseline(d: string, box: ChartBox): string {
   const [, start] = /^M([\d.]+) /.exec(d) ?? [];
   return start ? `${d}L${box.width} ${box.height}L${start} ${box.height}Z` : '';
@@ -77,8 +75,7 @@ export function drawChart(
   const alone = traces.length === 1 ? traces[0] : undefined;
   return {
     traces,
-    // Under a LONE trace only: a pair has the band between them carrying the
-    // fill, and a second wash there turns the plot to mud.
+    // Under a lone trace only: a pair already fills the band between them.
     area: alone ? closeToBaseline(alone.line, box) : '',
     band: band ? bandOf(series, extent, box) : '',
     referenceY: reference == null ? null : px(yAt(reference, extent, box)),

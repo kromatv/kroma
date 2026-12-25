@@ -72,6 +72,21 @@ fn match_one_movie_flips_wanted_and_request_to_available() {
 }
 
 #[test]
+fn a_film_whose_file_is_gone_leaves_the_request_pending() {
+    let host = test_host();
+    seed_movie_item(&host, "m1", 603);
+    host.db()
+        .execute("UPDATE items SET absent_since = 1", [])
+        .unwrap();
+    film_req(&host, "r1", RequestStatus::Approved);
+
+    let status = match_one(&host, "r1").unwrap();
+
+    assert_eq!(status, None);
+    assert_eq!(status_of_req(&host, "r1"), RequestStatus::Approved);
+}
+
+#[test]
 fn a_film_held_only_in_a_library_hidden_from_the_requester_leaves_the_request_pending() {
     let host = test_host();
     seed_movie_item(&host, "m1", 603);

@@ -1,10 +1,5 @@
 import { Icon, styles, Text } from '@kromatv/ui/kit';
 
-// Audio / subtitle picker for the remote.
-//
-// Rows come from the receiver's own track list (sent with its heartbeat), so
-// only tracks the TV can actually switch to are ever offered.
-
 import type { CastTrack } from '@kromatv/client/cast';
 
 import type { Ref } from 'react';
@@ -33,9 +28,6 @@ export function TrackPickerSheet({
     <SheetModal ref={ref} title={title}>
       <SheetBody>
         <SheetTitle>{title}</SheetTitle>
-        {/* Bounded: a long-dubbed film can carry a dozen tracks, so the sheet
-              stops short of the full screen; <SheetBody>'s drawer floor covers
-              the other end. */}
         <ScrollView style={s.list} bounces={false}>
           {offLabel ? (
             <Row

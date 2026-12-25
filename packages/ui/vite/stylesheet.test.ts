@@ -20,8 +20,7 @@ const served = (id: string, command: 'serve' | 'build' = 'build', base?: string)
   return plugin.load.call({}, id);
 };
 
-// The first call walks every source root in the repo. Paid once here, so no test
-// carries a 1.3s scan against the runner's 5s default.
+// The first call walks every source root: 1.3 s, paid once here.
 beforeAll(() => {
   tokensCss();
 }, 30_000);

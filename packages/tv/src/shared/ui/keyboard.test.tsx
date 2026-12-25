@@ -35,7 +35,6 @@ describe('SearchKeyboard', () => {
   it('lays the letters out in the order this device saved', () => {
     setKeyboardLayoutPref('qwerty');
     show(<SearchKeyboard value="" onValueChange={vi.fn()} />);
-    // A key wears no ring, so the grid's first letter is the one focus scales.
     expect(declared(screen.getByLabelText('Q'), 'transform') ?? '').toContain('scale(1.08)');
     expect(declared(screen.getByLabelText('A'), 'transform') ?? '').not.toContain('scale(1.08)');
   });

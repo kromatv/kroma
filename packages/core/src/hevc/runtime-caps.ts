@@ -12,8 +12,7 @@ const MSE_AUDIO: AudioCapabilities = {
   vorbis: true,
 };
 
-// Chromium draws an HDR10 or HLG picture on a wide display but has no Dolby
-// Vision decoder, so a profile-5 stream arrives with the wrong colours.
+// Chromium has no Dolby Vision decoder, so a profile 5 stream comes out in the wrong colours.
 const MSE_HDR: HdrCapabilities = {
   hdr10: true,
   hdr10Plus: false,
@@ -73,10 +72,8 @@ export const NATIVE_TV_CAPS: PlaybackCapabilities = {
   source: 'platform-tv',
 };
 
-// Measured on a Tizen 9.0 set (AVPlay, HLS fMP4): AAC, AC-3, E-AC-3 and MPEG
-// audio prepare and play, while FLAC, DTS and TrueHD fail `prepareAsync` outright
-// and Opus prepares with a zero-channel track. The same silicon reads all of them
-// out of a file, which is why this is not NATIVE_TV_CAPS.
+// Measured on a Tizen 9.0 set over HLS: FLAC, DTS and TrueHD fail `prepareAsync` and Opus has no
+// channels, though the set reads them all from a file.
 const AVPLAY_HLS_AUDIO: AudioCapabilities = {
   aac: true,
   ac3: true,

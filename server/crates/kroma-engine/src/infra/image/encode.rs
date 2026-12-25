@@ -37,10 +37,8 @@ pub(super) fn encode_upload(src: Picture<'_>, out: &Path, max_width: Option<u32>
     }
 }
 
-// cwebp has no "shrink only" flag: `-resize 1280 0` blows a 320px logo up to a
-// blurry 1280. The source is measured first and resize only added when it
-// would actually shrink. ffmpeg is the fallback (`min(iw,W)` expresses the
-// same rule) since some ffmpeg builds lack the libwebp encoder.
+// `cwebp -resize` blows a small logo up, so the source is measured first. `min(iw,W)` says the
+// same to ffmpeg, the fallback: some of its builds have no libwebp.
 fn encode_capped(picture: Picture<'_>, out: &Path, max_width: u32) -> bool {
     let src = picture.path;
     // `is_some_and`, not `is_none_or`: an unreadable width must mean "do not

@@ -1,13 +1,5 @@
-// Under a pointer or a finger the row is a REAL horizontal scroller and the
-// platform owns every gesture: a vertical wheel chains to the page with its
-// momentum intact, a sideways swipe or shift+wheel pans the row. Only under a
-// D-pad, where no wheel exists, is the row translated by hand.
-//
-// A tile registers with the navigator wherever the row puts it and declares no
-// slot of its own, so a tile mounting at the head of a sliding window would
-// register LAST and walking left would die at the window's edge. The row
-// therefore GROWS and never shrinks: tiles are mounted from the start of the
-// data up to the furthest the selection has reached.
+// The row grows and never shrinks: a tile mounting at the head of a sliding window would register
+// last, and walking left would die there.
 
 import { NavigatorView } from '@kromatv/spatial-nav/react';
 import type { ReactElement } from 'react';
@@ -26,8 +18,7 @@ import { useRailGrid, useRailWindow } from './use-rail-window.hook';
 const pulledOf = (pull: number, scope: StyleScope) =>
   sharedStyle(`virtual-rail:pull:${pull}`, { marginHorizontal: -pull }, scope);
 
-// Every cell is the same box, so it is the same OBJECT: the tiles rebuild on
-// every pan, and a fresh style per tile is a styleq cache miss on each of them.
+// One object for every cell: a fresh style per tile misses the style cache on each pan.
 const cellOf = (pitch: number, gap: number, scope: StyleScope) =>
   sharedStyle(
     `virtual-rail:cell:${pitch}:${gap}`,

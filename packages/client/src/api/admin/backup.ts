@@ -58,11 +58,9 @@ function headers(opts?: BackupImportOptions) {
 /** Portable backup: take one out, put one back. Requires `settings.manage`. */
 export function backupApi(ctx: RequestContext) {
   return {
-    /** The scheduled backups as the server holds them. */
     schedule: () => ctx.get('/admin/backup/schedule', BackupSchedule),
 
-    /** Turns the scheduled backups on or off, picks their folder or how many to
-     * keep. The server refuses a folder its folder picker would not offer. */
+    /** The server refuses a folder its picker would not offer. */
     changeSchedule: (change: BackupScheduleChange) =>
       ctx.put('/admin/backup/schedule', BackupSchedule, { body: change }),
 
@@ -70,12 +68,11 @@ export function backupApi(ctx: RequestContext) {
     export: (password?: string) =>
       ctx.blob('/admin/backup/export', { headers: { 'x-backup-password': hexUtf8(password) } }),
 
-    /** Restores a `.zip`/`.kroma`/legacy `.json`, then triggers a re-scan so the
-     * catalogue regenerates with matching item ids. */
+    /** Restores a `.zip`, a `.kroma` or an old `.json`, then scans again so the ids match. */
     import: (file: Blob, opts?: BackupImportOptions) =>
       ctx.upload('/admin/backup/import', file, BackupImportResult, { headers: headers(opts) }),
 
-    /** What `import` with the same file and options would remove, restoring nothing. */
+    /** What `import` would remove, restoring nothing. */
     preview: (file: Blob, opts?: BackupImportOptions) =>
       ctx.upload('/admin/backup/import/preview', file, BackupPreview, { headers: headers(opts) }),
   };

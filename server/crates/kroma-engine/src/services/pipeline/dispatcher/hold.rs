@@ -59,8 +59,6 @@ mod tests {
         let state = test_support::test_state();
         let ctx = JobContext::for_test(state);
         let paused = AtomicBool::new(false);
-        // Nothing held (no admin pause, playback ignored) -> returns at once and
-        // leaves the local CAS flag cleared.
         wait_while_held(&ctx, &paused, false);
         assert!(!paused.load(Ordering::Relaxed));
     }
@@ -84,8 +82,6 @@ mod tests {
         let state = test_support::test_state();
         let handle = std::sync::Arc::new(RunHandle::new("r".into(), "k".into()));
         let ctx = JobContext::from_handle(state.clone(), handle.clone());
-        // Hold the whole pipeline, then request cancel: the cancel check wins, so
-        // the call returns instead of parking forever on the paused poll loop.
         state.jobs.set_pipeline_paused(true);
         handle.request_cancel();
         let paused = AtomicBool::new(false);

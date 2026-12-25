@@ -73,7 +73,6 @@ function readNow(statement: string, key: string, tmp: string): Read {
   return { names, text: rewrite(statement, readOf(key, names), tmp) };
 }
 
-/** `{ a, b as c }` → the destructuring pattern that reads it off a namespace. */
 function pattern(braces: string): string {
   const fields = fieldsOf(braces).map(([name, alias]) => (alias ? `${name}: ${alias}` : name));
   return `{ ${fields.join(', ')} }`;

@@ -15,10 +15,7 @@ pub(super) struct JobBody {
     reason: String,
 }
 
-// `trigger_job` takes `&'static str` for in-process callers passing literals, so
-// a key off the wire has to be leaked. Job keys are a small fixed vocabulary;
-// this ceiling is what keeps a module sending unbounded new ones from growing
-// the core's memory one callback at a time.
+// `trigger_job` takes a `&'static str`, so a key off the wire is leaked: this caps how many.
 const MAX_INTERNED: usize = 512;
 
 type InternPool = RwLock<HashMap<String, &'static str>>;

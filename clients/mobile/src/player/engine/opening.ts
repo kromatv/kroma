@@ -9,8 +9,7 @@ export interface Opening {
   subtitle: string | null;
 }
 
-// Direct play always carries the container's default audio and no burned-in
-// subtitle, so anything else opens on the server's master.
+// Direct play carries the file's default audio and no burned-in subtitle.
 function opensDirect({ decision, localUri, audioIndex, subtitle }: Opening): boolean {
   return Boolean(localUri) || (decision.direct && audioIndex === 0 && !subtitle);
 }

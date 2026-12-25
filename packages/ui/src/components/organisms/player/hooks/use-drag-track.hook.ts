@@ -1,7 +1,4 @@
-// A horizontal track you can drag along (seek bar, volume slider). The 10-foot
-// canvas is authored at a fixed 1920 width and scaled to whatever window it
-// lands in, so the track measures itself both in canvas units and on-screen
-// pixels and uses the ratio to convert a pointer offset correctly.
+// The stage is scaled to its window, so the track measures itself in canvas units and in pixels.
 
 import { useRef, useState } from 'react';
 import type { LayoutChangeEvent, View } from 'react-native';

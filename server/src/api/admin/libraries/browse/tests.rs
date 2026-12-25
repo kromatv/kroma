@@ -2,8 +2,7 @@ use super::*;
 
 use super::super::tests::admin;
 
-// The name carries a counter as well as the pid: `cargo test` runs these in
-// threads of one process, so a pid alone collides between two tests here.
+// Several tests of one process: the pid alone collides.
 struct Tree(PathBuf);
 
 impl Tree {
@@ -104,8 +103,6 @@ fn an_entry_carries_the_full_path_the_scanner_will_use() {
 
 #[test]
 fn the_path_returned_is_the_resolved_one_not_the_one_asked_for() {
-    // macOS hands out `/var/...` symlinks for temp dirs, and a NAS share is
-    // routinely a link into `/volume1`.
     let t = Tree::new("canon");
     t.dir("Films");
     let asked = format!("{}/./Films/.", t.path());
@@ -135,7 +132,6 @@ fn a_child_points_back_at_its_parent_so_the_picker_can_go_up() {
 fn browsing_with_no_path_lands_on_a_root_with_nowhere_above_it() {
     let body = browse("");
     assert!(body["parent"].is_null(), "{body}");
-    // Either the Synology volumes (path "") or the dev fallback ("/").
     let path = body["path"].as_str().unwrap();
     assert!(path.is_empty() || path == "/", "{path}");
 }
@@ -193,8 +189,6 @@ fn an_empty_directory_browses_to_an_empty_list() {
 
 #[tokio::test]
 async fn a_traversal_segment_is_refused_before_the_filesystem_is_touched() {
-    // `canonicalize` would resolve `..`, and the confinement check then
-    // passes on a dev box with no volumes.
     let err = browse_libraries(
         LibraryManager(admin()),
         Query(BrowseQuery {

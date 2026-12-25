@@ -16,7 +16,6 @@ async fn any_user_can_file_a_report_and_the_title_is_resolved() {
     let (status, body) = t.signed_in(&m).post("/api/reports", json!({ "subjectKind": "movie", "subjectId": movie, "category": "audio", "message": "  no sound  " }))
     .await;
     assert_eq!(status, StatusCode::OK);
-    // The server resolves + snapshots the real title and trims the message.
     assert_eq!(body["subjectTitle"], json!("The Matrix"));
     assert_eq!(body["category"], json!("audio"));
     assert_eq!(body["status"], json!("open"));
@@ -56,7 +55,6 @@ async fn a_show_report_resolves_the_show_title() {
         .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["subjectTitle"], json!("The Office"));
-    // No message is fine (optional).
     assert_eq!(body["message"], json!(null));
 }
 
@@ -64,7 +62,6 @@ async fn a_show_report_resolves_the_show_title() {
 async fn triage_queue_requires_reports_manage() {
     let t = test_app();
     let m = t.member("peon").1;
-    // A plain member can't reach the admin queue or its actions.
     let (status, _) = t.signed_in(&m).get("/api/admin/reports").await;
     assert_eq!(status, StatusCode::FORBIDDEN);
     let (status, _) = t
@@ -136,7 +133,6 @@ async fn queue_filters_by_status_and_category() {
             .await;
     }
 
-    // Counts reflect the whole queue regardless of the active filter.
     let (_, body) = t.owner().get("/api/admin/reports?category=audio").await;
     assert_eq!(body["counts"]["total"], json!(2));
     assert_eq!(body["counts"]["open"], json!(2));

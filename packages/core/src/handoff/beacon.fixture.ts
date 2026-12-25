@@ -79,7 +79,6 @@ export function run(client: KromaClient, options: Partial<HandoffLoopOptions> = 
   return { ...handoff, beacons, signedIn };
 }
 
-// Let every already-resolved promise settle, then advance to the next timer.
 export async function tick(ms = 0) {
   await vi.advanceTimersByTimeAsync(ms);
 }

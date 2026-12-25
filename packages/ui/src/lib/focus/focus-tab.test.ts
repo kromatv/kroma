@@ -7,8 +7,6 @@ const COLS = 3;
 const ROWS = 2;
 const TILE = { w: 100, h: 50 };
 
-/** A grid the navigator would give us: arrows stop at the walls, and a move
- *  bumps the counter exactly as a real focus does. */
 function grid(start: { row: number; col: number }) {
   const at = { ...start };
   let seq = 0;
@@ -45,17 +43,9 @@ function grid(start: { row: number; col: number }) {
   };
 }
 
-// A box the platform will not measure - a node that has just unmounted, a view
-// with no layout yet - leaves the walk unable to tell one line from the next.
-// Guessing there is how a Tab lands somewhere the eye is not, so it stops.
-//
-// Both sides matter: the box is read BEFORE the rewind and again after it, and
-// either read can come back empty.
 function refusesAlong() {
   let seq = 0;
   const sent: Direction[] = [];
-  // The line has ended (RIGHT refused), so the walk drops to the next one and
-  // starts rewinding: every other direction moves.
   const send = (d: Direction) => {
     sent.push(d);
     if (d !== Directions.RIGHT) {
@@ -67,8 +57,6 @@ function refusesAlong() {
 
 const BOX: FocusBox = { top: 50, left: 0, height: 50 };
 
-/** The end of a line, and under it one whose every step back lands on `boxes`
- *  in turn, then is refused. */
 function under(boxes: readonly FocusBox[]) {
   const line = [...boxes];
   const sent: Direction[] = [];
@@ -156,8 +144,6 @@ describe('walkTab', () => {
   });
 
   it('stops at the start of the line rather than rewinding off it', () => {
-    // A row with something to its left that is NOT part of it - a sidebar - is
-    // what the box test is for: the rewind must not fall into it.
     type Id = 'last' | 'end' | 'start' | 'menu';
     const NODES: Record<Id, { box: FocusBox; to: Partial<Record<Direction, Id>> }> = {
       last: { box: { top: 0, left: 100, height: 50 }, to: { [Directions.DOWN]: 'end' } },
@@ -183,9 +169,6 @@ describe('walkTab', () => {
   });
 
   it('stops when the row it dropped into loops instead of ending', () => {
-    // A looping rail answers LEFT at its first tile with its LAST tile: the
-    // rewind is refused nothing and the box never leaves the line, so "keep
-    // going while the line goes backwards" is the only thing that ends the walk.
     type Id = 'above' | 'first' | 'last';
     const NODES: Record<Id, { box: FocusBox; to: Partial<Record<Direction, Id>> }> = {
       above: { box: { top: 0, left: 200, height: 50 }, to: { [Directions.DOWN]: 'last' } },
@@ -205,8 +188,6 @@ describe('walkTab', () => {
       at = next;
       seq += 1;
     }, probe);
-    // It walked back to the first tile, saw the next step wrap forward, and
-    // stopped there rather than riding the loop to MAX_STEPS.
     expect(at).toBe('last');
     expect(sends).toBeLessThan(6);
   });

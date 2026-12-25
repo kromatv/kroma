@@ -48,14 +48,13 @@ function developerModeOf(info: SamsungInfo, openPorts: ReadonlySet<number>): Sam
   };
 }
 
-// A Samsung soundbar answers the same API and calls itself a SmartTV. The audio
-// range is the HW- models, and their internal model name ends in SPK.
+// A Samsung soundbar answers the same API and calls itself a SmartTV: HW- models, SPK inside.
 function isTelevision(info: SamsungInfo): boolean {
   const { ModelNumber = '', model = '' } = info.device;
   return !ModelNumber.startsWith('HW-') && !/SPK/i.test(model);
 }
 
-// The set reports the name its owner typed, HTML-escaped: `75&quot; The Frame`.
+// The set reports its owner's name HTML-escaped: `75&quot; The Frame`.
 function unescapeName(name: string | undefined): string {
   const entities: Record<string, string> = {
     '&quot;': '"',

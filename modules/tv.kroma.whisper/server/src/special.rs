@@ -5,7 +5,6 @@ use tokenizers::Tokenizer;
 
 use crate::cues::Heard;
 
-// What one step of a timestamp token is worth, in seconds.
 const TICK: f64 = 0.02;
 
 pub struct Special {

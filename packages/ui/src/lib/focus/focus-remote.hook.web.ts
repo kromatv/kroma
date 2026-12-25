@@ -1,6 +1,3 @@
-// Wiring the remote into the spatial navigator, on the browser targets, where
-// it arrives as ordinary key events on the document.
-
 import { usePerfSampler } from '../perf/perf-provider.component';
 import { useCapturedKeys } from '../keys/captured-keys.hook';
 import { CODES, KEYS, legacyCode, TAB_CODE } from '../keys/remote-transport.web';

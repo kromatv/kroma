@@ -114,8 +114,8 @@ function useSteps(steps: readonly string[], options: StepperFlowOptions = {}): S
     flow.reset();
   });
 
-  // `complete` and `reachable` are plain callbacks: a part reads them while it
-  // renders, and a stable one would answer from the render before.
+  // Plain callbacks: a part reads them while it renders, and a stable one would answer from the
+  // render before.
   return {
     steps,
     value: steps[index] ?? '',

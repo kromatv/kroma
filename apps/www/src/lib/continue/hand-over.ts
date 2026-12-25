@@ -6,7 +6,6 @@ export const FRAMINGS: Framings = {
   tall: { across: 3.1, tall: 2.4, middle: 0.66 },
 };
 
-/** Seconds of the film on the television, then on the phone, then once more. */
 const PERIOD = 13;
 const LEAVES = 4.6;
 const RETURNS = 11.4;
@@ -25,7 +24,6 @@ export function doneAt(seconds: number): number {
   return 0.34 + 0.3 * ((seconds % (4 * PERIOD)) / (4 * PERIOD));
 }
 
-/** How bright the screen is that the film is not on. */
 const DARK = 0.05;
 
 /** A film on its way from a television to a phone and back. */

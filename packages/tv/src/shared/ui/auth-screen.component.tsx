@@ -26,11 +26,8 @@ export const RADIAL_GROUND = gradient(
   `radial-gradient(120% 90% at 50% 0%, #15131C, ${colors.bg} 68%)`,
 );
 
-// ONE instance for the whole gate, mounted by the outlet rather than by each
-// screen (see `TvChrome`). That is what makes the sign-in read as one room the
-// viewer moves through: fetched once, so `/api/splash` - which answers with a
-// fresh RANDOM sample every call - cannot deal a different cover on the next
-// step, and its slideshow and pan keep running instead of restarting.
+// One for the whole gate, drawn by the outlet: `/api/splash` answers a new random sample every
+// time, and the covers would change at each step.
 const GateBackdrop = memo(function GateBackdrop() {
   const covers = useSplashCovers();
   return (
@@ -66,13 +63,8 @@ export function AuthScreen({ children }: Readonly<{ children: ReactNode }>) {
   const t = useT();
   return (
     <Box fill z={10}>
-      {/* Before the scroll, not after it: this navigator has no geometry, so a
-          control is where the TREE puts it. Drawn at the top-left but rendered
-          last, the button was the last stop of the screen's vertical chain -
-          reachable only by pressing Down past every row. First, it is one Up
-          from the top of the content, which is where it looks like it is. It
-          still does not open the screen: entry belongs to whichever control
-          carries `autoFocus`. */}
+      {/* Before the scroll: the navigator goes by the tree, and drawn last this button would be
+          below every row. */}
       {nav.canGoBack ? (
         <Box absolute start={64} top={0} h={140} justify="center" z={20}>
           <BackButton onPress={nav.back} label={t('common.back')} />
@@ -111,8 +103,7 @@ export function BeaconMark() {
 
 const s = styles({
   scroll: { flex: true },
-  // Growth and centring sit on the content, not the box, so it centres when it
-  // fits and scrolls from the top when it does not.
+  // On the content, so it centres when it fits and scrolls from the top when it does not.
   content: { grow: 1, center: true, px: 40, py: 48 },
   beacon: {
     absolute: true,

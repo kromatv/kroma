@@ -1,14 +1,11 @@
-// A held seam, on the browser targets: the four directions arrive as key events
-// on the document, and the spatial navigator reads them there too (see
-// lib/remote-transport.web). It listens on the bubble phase, so taking the keys
-// means listening on the CAPTURE phase and stopping them there - the navigator
-// then never sees the press that moved a seam.
+// Taken on the capture phase: the navigator listens on the bubble phase and never sees the press
+// that moved a seam.
 
 import { useCapturedKeys } from '#ui/lib/keys/captured-keys.hook';
 import type { GroupOrientation } from '#ui/lib/parts/group-shape';
 import type { ResizableKeysOptions } from './seam-keys-types';
 
-// Tizen and webOS name the four directions without the `Arrow` prefix.
+// Tizen and webOS name the directions without the `Arrow` prefix.
 const MOVES: Record<string, { orientation: GroupOrientation; towards: -1 | 1 }> = {
   ArrowLeft: { orientation: 'horizontal', towards: -1 },
   ArrowRight: { orientation: 'horizontal', towards: 1 },
@@ -30,9 +27,7 @@ function useResizableKeys({ held, orientation, onNudge, onRelease }: ResizableKe
         return;
       }
       event.preventDefault();
-      // Every direction is swallowed while the seam is held, not only the two
-      // it acts on: focus moving out from under a held seam would leave it
-      // holding the keys of a group nobody is looking at.
+      // All four directions: focus must not leave a seam that is still held.
       event.stopPropagation();
       if (!move) {
         onRelease();

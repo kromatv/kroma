@@ -1,7 +1,3 @@
-// The television's loop, driven on fake timers against a stub client. What it
-// has to do: publish and wait, sign in on a grant, start over when the beacon
-// lapses, and keep its DNS-SD record in step with whichever beacon is current.
-
 import type { PairingStatus } from '@kromatv/client/accounts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEVICE, localLink, run, stubClient, tick, USER } from './beacon.fixture';
@@ -53,11 +49,8 @@ describe('publishing on this television s own link', () => {
 
     expect(published).toHaveLength(1);
     expect(published[0]?.name).toBe('Apple TV');
-    // The record carries what a phone needs to name the row and to prove it
-    // heard this television.
     expect(published[0]?.txt.handle).toBe('h1');
     expect(published[0]?.txt.proof).toBe('p1');
-    // Which install minted the handle, so a phone on another server can tell.
     expect(published[0]?.txt.server).toBe('srv-1');
     expect(published[0]?.txt.check).toBe('K7QMR');
 
@@ -80,9 +73,6 @@ describe('publishing on this television s own link', () => {
   });
 
   it('keeps the record up across polls, rather than taking it down after one', async () => {
-    // The record is the whole point of publishing: a beacon that is announced
-    // and then goes silent on the link is worse than one never published, since
-    // the phone saw it once and will not see it go.
     const { publish, published, unpublish } = localLink();
     const { client } = stubClient();
     const { stop } = run(client, { publish });
@@ -90,7 +80,6 @@ describe('publishing on this television s own link', () => {
     await tick();
     expect(published).toHaveLength(1);
 
-    // Several polls, all pending.
     for (let i = 0; i < 4; i++) {
       await tick(3000);
     }
@@ -110,7 +99,6 @@ describe('publishing on this television s own link', () => {
       publish,
     });
     await tick();
-    // A DNS-SD record needs an instance name, and an empty one is not a name.
     expect(published[0]?.name).toBe('KROMA');
     stop();
   });
@@ -126,7 +114,6 @@ describe('publishing on this television s own link', () => {
     await tick();
 
     expect(publish).toHaveBeenCalled();
-    // The screen still shows the beacon: the server half worked.
     expect(beacons.at(-1)).toEqual({ name: 'Apple TV', check: 'K7QMR' });
     expect(() => stop()).not.toThrow();
   });
@@ -148,11 +135,9 @@ describe('a phone granting the account', () => {
     await tick(3000);
 
     expect(signedIn).toEqual([{ token: 'tok' }]);
-    // The beacon was consumed server-side, so nothing is taken down.
     expect(beacons.at(-1)).toBeNull();
     expect(client.handoff.leave).not.toHaveBeenCalled();
 
-    // And the loop is done: no further polling.
     await tick(30_000);
     expect(client.handoff.poll).toHaveBeenCalledTimes(1);
     stop();
@@ -246,8 +231,6 @@ describe('a name the platform only got round to later', () => {
     await tick();
 
     expect(announces.map((a) => a.name)).toEqual(['Apple TV', 'Salon']);
-    // The superseded beacon is taken down instead of sitting in every picker
-    // for its TTL under a name this television no longer answers to.
     expect(left).toEqual(['s1']);
 
     await tick(3000);

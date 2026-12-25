@@ -1,11 +1,3 @@
-// What git says about one component or one article, drawn the same way
-// wherever it is shown: over the canvas for a story, under the article for a
-// guide.
-//
-// The commits ARE a timeline, so they are drawn by the kit's <Timeline> rather
-// than by a list of rows this package would have to style itself - the workbench
-// is built out of the design system it shows.
-
 import { Box, Text, Timeline } from '@kromatv/ui/kit';
 import { agoLabel, commitUrl, dayLabel, type HistoryEntry } from './history';
 import { openWebLink } from '../link';

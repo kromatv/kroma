@@ -1,10 +1,6 @@
-// Rewrite a WireGuard config so the tunnel is IPv4-only: drop IPv6 entries from
-// `Address` and `DNS`, and reduce `AllowedIPs` to IPv4. Everything else (keys,
-// `Endpoint`, `PersistentKeepalive`) is left untouched. This keeps torrent
-// traffic on IPv4, which the wireproxy bridge relays reliably (IPv6 peer
-// connections stall mid-handshake) and which makes trackers hand back IPv4
-// peers. Guard: if a line has no IPv4 value at all it is kept verbatim, so an
-// (unusual) IPv6-only config is never left with an empty address.
+// wireproxy stalls IPv6 peer connections mid-handshake, and trackers answer an IPv4-only client
+// with IPv4 peers. A line with no IPv4 value stays as it is, so an IPv6-only config keeps its
+// address.
 pub(crate) fn ipv4_only_wg(config: &str) -> String {
     let is_v4 = |s: &str| !s.contains(':');
     let keep_v4 = |val: &str| -> Option<String> {
@@ -89,7 +85,6 @@ mod tests {
         assert!(out.contains("DNS = 10.2.0.1"));
         assert!(out.contains("AllowedIPs = 0.0.0.0/0"));
         assert!(!out.contains("::/0"));
-        // Untouched lines survive.
         assert!(out.contains("Endpoint = 89.222.96.158:51820"));
         assert!(out.contains("PersistentKeepalive = 25"));
         assert!(out.contains("PrivateKey = KEY"));
@@ -107,7 +102,6 @@ mod tests {
 
     #[test]
     fn ipv6_only_address_is_kept_verbatim() {
-        // No IPv4 to fall back to: don't strip to an empty Address.
         let cfg = "[Interface]\nAddress = 2a07:b944::2:2/128\n[Peer]\nAllowedIPs = ::/0";
         let out = ipv4_only_wg(cfg);
         assert!(out.contains("Address = 2a07:b944::2:2/128"));

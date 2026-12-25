@@ -2,7 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { whenCompiled } from '#site/lib/scene/when-compiled';
 
-/** Frames drawn before the scene is shown: the first ones hand its shapes to the graphics card. */
+/** The first frames hand the shapes to the graphics card. */
 const REHEARSALS = 3;
 
 export interface OpeningProps {

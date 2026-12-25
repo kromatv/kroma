@@ -45,8 +45,6 @@ describe('the fiber behind a stage', () => {
   });
 
   it('is taken as handed where its root names no committed tree', () => {
-    // The double-buffer check needs a root to compare against; a tree built by a
-    // renderer this does not know is read as it stands rather than not at all.
     const orphan = {
       type: 'View',
       memoizedProps: null,
@@ -110,9 +108,6 @@ describe('what the walker reads', () => {
   });
 });
 
-// React Native hands a `ref` a host instance rather than a node, and keeps the
-// fiber on it under a name of its own. There is no Metro resolution under this
-// runner, so the instance is built around a real tree rather than rendered.
 describe('a stage React Native shaped', () => {
   it('reads the fiber off the host instance', async () => {
     const stage = mount(

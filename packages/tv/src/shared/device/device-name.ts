@@ -1,26 +1,6 @@
-// What this television calls itself, when the platform will say.
-//
-// A shell hands its own source in, the way it hands in its DNS-SD stack: only
-// the shell knows which vendor API answers, and none of them look alike.
-// Nothing here imports a platform.
-//
-// WHAT EACH PLATFORM CAN ACTUALLY RETURN, because the answers differ in kind
-// and a caller should not expect the name on the box:
-//
-// - Tizen: the owner's own name, from `webapis.network.getTVName()` - Samsung
-//   documents it as the set's configured network name, the one it already
-//   announces to AirPlay and Smart View.
-// - Android TV: the owner's own name, typed in setup
-//   (`Settings.Global.DEVICE_NAME`).
-// - webOS: the owner's own name, from the preferences service's
-//   `com.webos.service.properties.deviceName`. NOT the settings service, which
-//   documents no such key, and not `webOS.deviceInfo()`, which is the model.
-// - tvOS: the model ("Apple TV") unless the app carries Apple's user-assigned
-//   device-name entitlement, which is requested from Apple, not switched on.
-//
-// So three of the four give the real thing, and tvOS gives a model until that
-// entitlement lands. A source that cannot do better answers null and the caller
-// keeps the platform label.
+// Tizen, Android TV and webOS answer the owner's own name (on webOS from the preferences service,
+// not the settings one). tvOS answers the model, unless the app has Apple's device-name
+// entitlement. A source with no better answer gives null.
 
 import { safeLabel } from '@kromatv/core';
 import { useSyncExternalStore } from 'react';
@@ -66,10 +46,8 @@ export function lateDeviceName(): LateDeviceName {
   };
 }
 
-// The server's own rule for a device name (MAX_NAME 48 in
-// services/pairing/handoff.rs), applied here so a vendor string that is longer,
-// padded or carrying control characters is trimmed to something a picker can
-// draw rather than refused by the server after the fact.
+// The server's own rule for a name (MAX_NAME in services/pairing/handoff.rs), so a long one is
+// trimmed and not refused.
 const MAX = 48;
 
 function clean(value: string | null | undefined): string | null {

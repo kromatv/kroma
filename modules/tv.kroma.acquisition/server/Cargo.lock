@@ -517,6 +517,7 @@ dependencies = [
  "kroma",
  "kroma-module-sdk",
  "kroma-naming",
+ "kroma-recycle",
  "kroma-scene",
  "kroma-sqlite-guest",
  "rusqlite",
@@ -693,6 +694,15 @@ dependencies = [
  "hex",
  "sha2",
  "time",
+]
+
+[[package]]
+name = "kroma-recycle"
+version = "0.1.0"
+dependencies = [
+ "kroma-module-host",
+ "kroma-primitives",
+ "tracing",
 ]
 
 [[package]]

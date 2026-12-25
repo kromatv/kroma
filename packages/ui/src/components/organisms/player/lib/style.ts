@@ -1,8 +1,3 @@
-// Shared React Native styles for the unified player chrome.
-//
-// Focus is state-driven, never CSS :hover / :focus: a pointer moves focus exactly
-// like the D-pad does, so the chrome always has exactly one focused control.
-
 import { type ColorValue, styles, themed, withAlpha } from '#ui/core';
 
 export const FOCUS_SCALE = 1.07;

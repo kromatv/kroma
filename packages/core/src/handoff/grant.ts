@@ -1,8 +1,4 @@
-// What a refused grant means, and whether the person can do anything about it.
-//
-// Told apart by status and never by the message: the server localizes before it
-// answers, so a client reading the text would work in English and stop working
-// in French.
+// Read from the status: the message is translated by the server.
 
 import { KromaApiError } from '@kromatv/client';
 

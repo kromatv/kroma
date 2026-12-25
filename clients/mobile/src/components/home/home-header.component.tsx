@@ -85,8 +85,6 @@ export function HomeHeader({ fade }: Readonly<{ fade: BarFade }>) {
 const s = styles({
   header: { row: true, between: true, align: 'center' },
   brandRow: { row: true, align: 'center' },
-  // The buttons carry their own 40pt targets, so this gap spaces glyphs, not
-  // touch areas.
   headerActions: { row: true, align: 'center', gap: 6 },
   dlGlyph: { center: true, w: 26, h: 26 },
   dlArrow: { absolute: true, top: 0, end: 0, bottom: 0, start: 0, center: true },

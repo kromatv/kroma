@@ -1,11 +1,4 @@
-// Which TV runtime is this? ONE spelling of each platform sniff, shared by every
-// caller (codec probing in hevc/capabilities, the TV app's input environment and
-// engine picker) so a shell is never identified two different ways.
-//
-// Each probe takes the user agent as an argument rather than reading `navigator`
-// itself: callers disagree on what a missing `navigator` means (the codec probe
-// treats it as "unknown browser", the TV input environment as "assume the TV"),
-// so that decision stays with them.
+// Each takes the user agent as an argument: callers disagree on what a missing `navigator` means.
 
 function hasGlobal(name: string): boolean {
   return Reflect.get(globalThis, name) !== undefined;

@@ -1,7 +1,5 @@
 import { useKitSettings } from '../kit-settings';
-// Which decoder <Img> loads bytes with on the native targets. React Native's own
-// <Image> by default; an app registers another (expo-image, on the Expo targets)
-// at its root, so a target that does not install expo-image never sees it.
+// React Native's <Image> by default; an app registers another (expo-image) at its root.
 
 import type { ReactElement } from 'react';
 import { Animated, type ImageStyle, type StyleProp } from 'react-native';
@@ -31,9 +29,8 @@ export interface ImageBackend {
   prefetch?: (uri: string) => Promise<boolean>;
 }
 
-// `Animated.Image`, not the plain one: <Img> hands its fade in as an
-// `Animated.Value`, and on the New Architecture a plain component logs "Error
-// while converting prop 'opacity'" for every frame of every visible image.
+// `Animated.Image`: on the New Architecture a plain one logs "Error while converting prop
+// 'opacity'" on every frame of the fade.
 const reactNativeImage: ImageBackend = {
   fades: false,
   render: ({ uri, fit, style, accessibilityLabel, onLoad, onError }) => (

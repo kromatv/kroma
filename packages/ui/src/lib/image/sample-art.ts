@@ -1,20 +1,6 @@
-// Sample artwork for the workbench, and ONLY for the workbench.
-//
-// Real photographs rather than `art={null}`: a placeholder gradient leaves
-// PosterCard, MediaCard and Img all looking like empty boxes, hiding the one
-// thing those components exist to show.
-//
-// From Lorem Picsum (which serves Unsplash-licensed images), pinned by `seed`
-// so a given tile always gets the same picture: a workbench whose artwork
-// reshuffles on every reload makes visual comparison impossible. No film
-// posters - nothing licensed to a studio belongs in a repo.
-//
-// They are URLs rather than files in the repo because the kit's `src` prop is a
-// STRING. Metro's `require` of a .jpg yields an opaque asset id, not a string,
-// so a committed file would work on the web and break on the native workbench.
-//
-// The cost is honest: with no network the stories fall back to `<Img>`'s
-// gradient placeholder, which is exactly what that placeholder is for.
+// For the workbench only. Pinned by `seed`, so a tile keeps its picture, and from Lorem Picsum, so
+// nothing licensed to a studio is in the repo. URLs, as Metro's `require` of a .jpg gives an asset
+// id and not a string.
 
 const PICSUM = 'https://picsum.photos/seed';
 

@@ -1,8 +1,3 @@
-// @kromatv/workbench: a component atelier, and the SDK for the stories it shows.
-//
-// A host mounts `Workbench` (or `defineWorkbench`); the sidebar, toolbar, panel
-// and canvas frames are internal and deliberately not exported.
-
 export type { ProviderSpec, WorkbenchDefinition } from './define';
 export { defineWorkbench } from './define';
 export type { DemoFile, DiscoveredDemo } from './discovery/demos';
@@ -60,8 +55,7 @@ export type {
   StoryDef,
 } from './story/story';
 export { controlsRole, defineStory, story } from './story/story';
-// The Scene/Do/Dont components themselves travel inside STORY_COMPONENTS; a
-// bare `Scene` here would collide with the compiled scene's type above.
+// The components travel in STORY_COMPONENTS: a `Scene` here would clash with the type above.
 export type { StoryDocScope } from './mdx/story-blocks.component';
 export { StoryDocContext } from './mdx/story-blocks.component';
 export type { StoryCode, StoryCodes } from './discovery/story-code';

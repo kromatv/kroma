@@ -1,7 +1,3 @@
-// `Player` is deliberately left out of components/organisms/index.ts: adding it
-// makes both entry points export the same symbol, which is a duplicate-identifier
-// build error for a consumer importing from both and a doubled bundle otherwise.
-
 import { describe, expect, it } from 'vitest';
 import * as services from './index';
 import * as kit from './kit';

@@ -1,6 +1,3 @@
-// A person's provider profile (from `GET /api/people/details`) turned into the
-// localized lines a client shows above their filmography.
-
 import { intlLocale, type Translate } from '@kromatv/i18n';
 
 /** Whole years between two `YYYY-MM-DD` dates, null when unparseable. */
@@ -22,8 +19,7 @@ export function personAge(
   return age >= 0 ? age : null;
 }
 
-// Local midnight, never UTC: `new Date('1988-04-30')` is UTC midnight, which is
-// the day before in the Americas.
+// `new Date('1988-04-30')` is midnight in UTC, the day before in the Americas.
 function parseDay(day: string | null | undefined): Date | null {
   if (!day) {
     return null;
@@ -74,8 +70,7 @@ export function personFacts(
   const born = formatDay(birthday, locale);
   const died = formatDay(deathday, locale);
   const age = personAge(birthday, deathday);
-  // The age belongs to the birth line while they live, to the death line once
-  // they don't.
+  // The age is on the birth line of the living and on the death line of the others.
   const lines: Array<Omit<PersonFact, 'value'> & { value: string | null | undefined }> = [
     {
       key: 'born',

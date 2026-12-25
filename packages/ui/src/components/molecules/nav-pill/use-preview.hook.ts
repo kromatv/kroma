@@ -7,13 +7,11 @@ import type { LensOwner } from './use-lens-owner.hook';
  *  preview, `preview` moves it and says so. */
 export function usePreview(onPreview: ((label: string | null) => void) | undefined) {
   const targets = useRef(new Map<string, SlideTarget>());
-  // The finger's own copy of the preview owner: a slide crosses items faster
-  // than the state behind it commits.
+  // The finger's own copy: a slide crosses items faster than the state commits.
   const under = useRef<string | null>(null);
   const [hover, setHover] = useState<LensOwner | null>(null);
 
-  // The rect is read once, as the preview lands: item geometry cannot move
-  // under a finger mid-slide.
+  // Read once, as the preview lands: item geometry cannot move under a finger mid-slide.
   const show = useStableCallback((id: string | null) => {
     under.current = id;
     setHover(id === null ? null : { id, rect: targets.current.get(id)?.rect() ?? null });

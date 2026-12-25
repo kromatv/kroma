@@ -1,9 +1,3 @@
-// Focus transition, native (Apple TV / Android TV).
-//
-// Driven by Animated with `useNativeDriver`, so the scale runs on the UI thread
-// and never crosses the bridge: the same compositor-only guarantee the web tier
-// gets from a CSS transition. See transition.web.ts for the web half.
-
 import { useCallback, useEffect, useState } from 'react';
 import { Animated } from 'react-native';
 import { motion } from '#ui/core/tokens';
@@ -12,7 +6,7 @@ import { ease } from '../motion/ease';
 
 const EASE = ease.out.native;
 
-/** Nothing to animate: the control adds no animated node at all. */
+/** Nothing to animate: the control adds no animated node. */
 const STILL: Record<string, unknown> = {};
 
 /** An animated `transform: scale()` that eases to `to` while focused. A control
@@ -56,7 +50,6 @@ export function usePressScale(): PressScale {
 
   const onPressIn = useCallback(() => {
     setTouch('down');
-    // The dip is immediate feedback, so it eases fast and never bounces.
     Animated.timing(value, {
       toValue: pressScaleFor(longest.current),
       duration: motion.duration.fast,
@@ -67,7 +60,6 @@ export function usePressScale(): PressScale {
 
   const onPressOut = useCallback(() => {
     setTouch('up');
-    // The release is where the life is: the house spring overshoot.
     Animated.spring(value, { toValue: 1, speed: 30, bounciness: 9, useNativeDriver: true }).start();
   }, [value]);
 

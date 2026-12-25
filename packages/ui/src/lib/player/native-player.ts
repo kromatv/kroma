@@ -1,11 +1,6 @@
-// What the platform player may hold while it plays.
-//
-// Media3's allocator takes its 64 KB segments from the JAVA heap, and its
-// default ceiling is 2200 of them (about 137 MiB) against a growth limit that
-// is 48 MB on the smaller Android TV boxes. Only the 50 second forward buffer
-// bounds it, so a direct-played file reaches the limit long before the buffer
-// is full and the loader dies with an OutOfMemoryError. AVFoundation buffers
-// outside any such limit, so Apple keeps its own defaults.
+// Media3 takes its buffer from the Java heap and allows itself about 137 MiB, where the smaller
+// Android TV boxes have 48: a direct-played file ran out of memory before the 50 second buffer was
+// full. AVFoundation has no such limit.
 
 import { Platform } from 'react-native';
 

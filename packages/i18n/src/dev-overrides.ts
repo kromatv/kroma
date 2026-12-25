@@ -32,9 +32,8 @@ interface Overrides {
   readonly listeners: Set<() => void>;
 }
 
-// One record for the page, not one per copy of this module. A module's front
-// end is its own bundle carrying its own engine, so a switch held in a module
-// variable would reach the core's strings and stop at the module's.
+// One record for the page: a module's frontend carries an engine of its own, which a module
+// variable would not reach.
 const SHARED = '__kromaI18nOverrides';
 
 function overrides(): Overrides {

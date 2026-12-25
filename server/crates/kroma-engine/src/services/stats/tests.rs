@@ -115,10 +115,8 @@ fn a_wobble_at_the_far_end_defers_rather_than_pretending_it_landed() {
     assert_eq!(state.settings.get_str(SENT_KEY, ""), "");
 }
 
-// The one seam the tests above stub out: `post` actually speaking HTTP.
-// Ignored because it needs a collector; run it against a local one with
-//   cd packages/stats-relay/worker && bunx wrangler dev
-//   cargo test -p kroma-engine stats -- --ignored --nocapture
+// Needs a collector: `cd packages/stats-relay/worker && bunx wrangler dev`, then `cargo test -p
+// kroma-engine stats -- --ignored --nocapture`.
 #[test]
 #[ignore = "needs a collector at KROMA_STATS_URL"]
 fn a_real_collector_accepts_what_this_server_actually_sends() {

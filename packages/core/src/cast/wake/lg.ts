@@ -6,15 +6,14 @@ import { type LanSocket, sendPacket, type WakeReach, type WakeResult } from './r
 
 type LgStep = Extract<CastWakeStep, { type: 'lg' }>;
 
-// LG's own control service. Newer sets answer on the encrypted port alone, with
-// a certificate the set signed for itself; older ones on the plain port alone.
+// Newer LG sets answer on the encrypted port only, with a certificate they signed themselves;
+// older ones on the plain port only.
 const ENCRYPTED_PORT = 3001;
 const PLAIN_PORT = 3000;
 const LAUNCH_URI = 'ssap://system.launcher/launch';
 const REGISTER_ID = 'register';
 const LAUNCH_ID = 'launch';
-// Long enough for somebody to accept the prompt the set shows the first time;
-// a set that already gave a key answers at once.
+// Time for somebody to accept the prompt the set shows the first time.
 const PAIR_WITHIN_MS = 60_000;
 const ANSWER_WITHIN_MS = 8000;
 
@@ -55,8 +54,8 @@ function registering(key: string | null): string {
   });
 }
 
-// The set says `registered` when it accepts, with the key it wants sent back
-// the next time. Before that it may say that it is showing a prompt.
+// `registered` carries the key to send back the next time. The set may first say that it is
+// showing a prompt.
 function registered(frame: unknown): { key: string | undefined } | undefined {
   const said = Frame.safeParse(frame);
   if (!said.success) {
@@ -68,8 +67,6 @@ function registered(frame: unknown): { key: string | undefined } | undefined {
   return said.data.type === 'registered' ? { key: said.data.payload?.['client-key'] } : undefined;
 }
 
-// The set answers a known key at once. An unknown one makes it show a prompt
-// and wait for somebody to accept.
 async function register(held: Held, address: string, reach: WakeReach): Promise<void> {
   const { given } = held.known;
   await held.socket.send(registering(given));

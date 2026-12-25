@@ -83,11 +83,7 @@ pub(super) fn dump_store(
     Ok(out)
 }
 
-// A module's rows go back into that module's own database, and only into tables
-// it has already created. A module absent from this server (or one that has
-// never started, so its schema does not exist yet) is skipped: its rows stay in
-// the document and land the next time the same backup is restored somewhere the
-// module IS installed.
+// A module that is absent, or never started, has no table yet: its rows wait in the document.
 pub(super) fn restore_modules(
     data_dir: &std::path::Path,
     doc: &BackupDoc,

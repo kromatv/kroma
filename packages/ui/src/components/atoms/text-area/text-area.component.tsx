@@ -1,6 +1,3 @@
-// <TextArea>: the multi-line entry. A real TextInput where there is a physical
-// keyboard, a non-focusable display plus caret on a television.
-
 import { useRef } from 'react';
 import type { TextInput } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
@@ -38,14 +35,12 @@ function TextArea(props: Readonly<TextAreaProps>) {
   const written = { value, placeholder, rows, maxRows, textStyle };
   return (
     <Box
-      // Top, not centre: a field that grows downwards keeps its first line put.
       align="flex-start"
       px={metrics.px}
       py={metrics.py}
       {...well.box}
       {...box}
-      // The whole field lands the caret, padding included. A drag taken by the
-      // list around it never releases here.
+      // A drag taken by the list around it never releases here.
       onStartShouldSetResponder={() => typed}
       onResponderRelease={() => input.current?.focus()}
       style={[well.edge, box.style]}

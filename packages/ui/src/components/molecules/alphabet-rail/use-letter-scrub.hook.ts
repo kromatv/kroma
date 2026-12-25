@@ -1,13 +1,9 @@
-// The rail's gesture layer: dragging along the letters jumps as the finger
-// crosses rows, and the bubble follows it.
-
 import { type RefObject, useRef, useState } from 'react';
 import type { View } from 'react-native';
 import { useFrameThrottle } from '#ui/lib/pointer/frame-throttle.hook';
 import { useScrubGesture } from '#ui/lib/pointer/scrub-gesture.hook';
 import { PAD } from './alphabet-rail-context';
 
-// Inside the slop a touch is a tap and belongs to the letter's own pressable.
 const SCRUB_SLOP = 8;
 
 interface Slot {
@@ -22,7 +18,6 @@ interface Bubble {
 
 const clampNum = (min: number, v: number, max: number) => Math.min(max, Math.max(min, v));
 
-/** The nearest PRESENT row to the one under the finger, or -1 in an empty rail. */
 function nearestPresent(slots: readonly Slot[], at: number): number {
   let best = -1;
   let gap = Number.POSITIVE_INFINITY;
@@ -46,7 +41,6 @@ function useLetterScrub(
   const scrubbed = useRef<string | null>(null);
   const jump = useFrameThrottle(onJump);
 
-  // offsetY is measured from the rail's top edge.
   const scrubAt = (offsetY: number) => {
     const at = clampNum(0, Math.floor((offsetY - PAD) / rowH), slots.length - 1);
     const best = nearestPresent(slots, at);

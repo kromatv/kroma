@@ -337,7 +337,6 @@ mod tests {
         let conn = p.get().unwrap();
         let rows = wanted_for_request(&conn, "r1").unwrap();
         assert_eq!(rows.len(), 2);
-        // The point of pruning over replacing: what was downloaded stays known.
         assert_eq!(
             rows.iter().find(|w| w.id == "w1").unwrap().status,
             "available"

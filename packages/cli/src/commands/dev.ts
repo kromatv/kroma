@@ -37,8 +37,6 @@ export async function finishDev(
   await loop.idle();
 }
 
-/** Prints where to look at the module once it is installed: its pages with a
- *  link in the app, else its own page in the admin. */
 async function sayWhereToLook(project: Project, web: string): Promise<void> {
   const pages = await builtPages(feOutDir(project));
   const paths = pages.length > 0 ? pages : [`/admin/modules/${project.manifest.id}`];

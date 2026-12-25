@@ -1,16 +1,6 @@
-// <OtpField>: the one-time-code entry, as a row of individual character slots.
-// Replaces the web client's `input-otp` (a hidden <input> plus a render prop),
-// a shape that can't exist on Apple TV: one off-screen TextInput owns the text
-// here (so paste, SMS autofill and hardware typing keep working), while on a
-// television there is no hidden input at all: the on-screen keypad feeds
-// `onValueChange`, as <PinField> does.
-//
-// The parts follow shadcn's InputOTP anatomy (Root / Group / Slot / Separator)
-// and the same `maxLength`, `pattern`, `onComplete` and REGEXP_* names, so a
-// ported screen reads unchanged.
-//
-// Sibling: <PinField> is the masked-dots spelling of the same job, for a
-// 10-foot secret PIN, and it is built out of these parts.
+// One off-screen TextInput owns the text, so paste, SMS autofill and a keyboard work. A television
+// mounts none: its keypad feeds `onValueChange`. The parts and the REGEXP_* names are shadcn's
+// InputOTP.
 
 import { Children, isValidElement, type ReactNode, useEffect, useMemo } from 'react';
 import { Box, type BoxProps } from '#ui/components/atoms/box';
@@ -66,8 +56,6 @@ interface Face extends Omit<OtpFieldState, 'at' | 'disabled'> {
   focused: boolean;
 }
 
-// The caret follows the focus: of several codes on one screen, only the one that
-// would take the keystroke blinks.
 function useSlots({ value, maxLength, disabled }: OtpCode, face: Readonly<Face>) {
   const { size, mask, invalid, focused } = face;
   const caretAt = focused && !disabled ? value.length : -1;
@@ -122,8 +110,8 @@ function Root({
   );
 }
 
-// Yoga has no `order` and a context cannot be read backwards, so the Root walks
-// its direct children once and tells each group where in the code it starts.
+// A context cannot be read backwards, so the Root walks its direct children once and tells each
+// group where it starts.
 function placed(children: ReactNode): ReactNode {
   let start = 0;
   return Children.map(children, (child) => {
@@ -136,9 +124,8 @@ function placed(children: ReactNode): ReactNode {
   });
 }
 
-// The unbroken row, for a code nobody asked to arrange. A bare element rather
-// than a fragment: `placed` reads the Root's DIRECT children, and a fragment
-// around the group would hide it and leave it at zero.
+// An element and not a fragment: `placed` reads the Root's direct children, and a fragment would
+// hide the group.
 function oneGroup(maxLength: number): ReactNode {
   return (
     <Group>

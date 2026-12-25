@@ -29,10 +29,16 @@ describe('dependencyGraph', () => {
     expect(hit).toEqual(expect.arrayContaining(linked));
   });
 
-  it('leaves the pure libraries alone when the SDK changes', () => {
+  it('leaves a module that links no crate of the SDK alone when the SDK changes', () => {
     const hit = affected(['server/crates/kroma-module-wire/src/lib.rs'], graph);
 
     expect(hit).not.toContain('tv.kroma.scene');
-    expect(hit).not.toContain('lib');
+  });
+
+  it('checks the shared libraries when the SDK changes, for the recycle bin links it', () => {
+    const hit = affected(['server/crates/kroma-module-wire/src/lib.rs'], graph);
+
+    expect(graph.lib).toContain('server:kroma-module-host');
+    expect(hit).toContain('lib');
   });
 });

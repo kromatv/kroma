@@ -1,8 +1,5 @@
 import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 
-// The sheet's three bands, and what the surface tells them: only the middle one
-// scrolls, the other two stay put behind a hairline.
-
 import { createContext, type ReactNode, useContext } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
@@ -34,8 +31,6 @@ interface DrawerBandProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** The pinned top of the sheet: it stays put while the panel scrolls under it. */
-
 const bandOf = (pad: number, scope: StyleScope) =>
   sharedStyle(
     `drawer:band:${pad}`,
@@ -65,12 +60,7 @@ function Panel({ children, style }: Readonly<DrawerBandProps>) {
   const { pad } = useShell();
   return (
     <SurfaceBand part="Drawer.Panel">
-      <FocusScrollView
-        style={[s.panel, style]}
-        // Grows to the sheet's height so a short body can still pin something to
-        // its bottom edge with `mt="auto"`, as the navigation sheets do.
-        contentContainerStyle={bandOf(pad, scope)}
-      >
+      <FocusScrollView style={[s.panel, style]} contentContainerStyle={bandOf(pad, scope)}>
         {children}
       </FocusScrollView>
     </SurfaceBand>

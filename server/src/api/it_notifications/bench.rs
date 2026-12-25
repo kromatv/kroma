@@ -19,28 +19,22 @@ async fn the_bench_sends_a_real_notification_to_the_admin_who_asked() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["delivered"], json!(1));
 
-    // It is a REAL notification: rendered, categorised, in the sender's own inbox.
     let (_, inbox) = t.owner().get("/api/notifications").await;
     assert_eq!(inbox["unread"], json!(1));
     let row = &inbox["notifications"][0];
     assert_eq!(row["event"], json!("request.available"));
     assert_eq!(row["category"], json!("requests"));
     assert!(!row["title"].as_str().unwrap().starts_with("notifications."));
-    // A test button must never leave a live "Approve" behind: actions only link.
     for action in row["actions"].as_array().unwrap() {
         assert_eq!(action["kind"], json!("link"), "action: {action}");
     }
 
-    // "Me" means me. Nobody else's inbox was touched.
     assert_eq!(unread(&t, &member).await, json!(0));
 }
 
 #[tokio::test]
 async fn the_bench_refuses_a_notification_the_relay_would_reject() {
-    // The relay caps a push title at 256 and a body at 1024, answering 400 to
-    // anything longer. Caught here, not after send: `delivered` counts in-app
-    // rows, so an oversized push would still report success while every phone's
-    // send fails.
+    // The relay's own limits on a title and a body.
     let t = test_app();
     let titled = |title: String| json!({ "title": title, "target": "me" });
     let long_body = json!({ "title": "Fine", "body": "y".repeat(1025), "target": "me" });
@@ -66,7 +60,6 @@ async fn the_bench_can_reach_everyone_and_refuses_an_unknown_event() {
 
     let (status, body) = bench(&t, json!({ "event": "media.added", "target": "everyone" })).await;
     assert_eq!(status, StatusCode::OK);
-    // The owner and the member: a row each.
     assert_eq!(body["delivered"], json!(2));
     assert_eq!(unread(&t, &member).await, json!(1));
 
@@ -87,7 +80,6 @@ async fn the_bench_is_closed_to_anyone_who_cannot_manage_the_server() {
         )
         .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
-    // And it delivered nothing on its way out.
     assert_eq!(unread(&t, &plain).await, json!(0));
 }
 

@@ -62,8 +62,6 @@ async fn pinning_a_match_stores_it_and_clears_the_stale_metadata() {
         db::tmdb_pin::get(&conn, db::metadata_core::ITEM, &id).unwrap(),
         Some(438631)
     );
-    // The old identity is gone, so nothing can serve the wrong title while the
-    // re-enrichment runs.
     assert!(db::get_item(&t.state.db, &id)
         .unwrap()
         .unwrap()
@@ -116,7 +114,6 @@ async fn a_show_pins_under_its_own_subject_kind() {
         db::tmdb_pin::get(&conn, db::metadata_core::SHOW, &id).unwrap(),
         Some(95396)
     );
-    // A show and a movie never collide, even on an identical subject id.
     assert_eq!(
         db::tmdb_pin::get(&conn, db::metadata_core::ITEM, &id).unwrap(),
         None

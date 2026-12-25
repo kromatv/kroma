@@ -17,8 +17,7 @@ export function TvProfileRow({ onMenu }: Readonly<{ onMenu: (account: StoredSess
   const serverOf = usePickerServers(accounts);
   const kids = useDeviceKids(accounts);
   return (
-    // No own scroll or clip: the page scrolls, so a focused tile's zoom and
-    // ring are never cropped.
+    // No scroll or clip of its own, which would crop a focused tile's ring.
     <FocusRegion style={s.profileRow}>
       {accounts.map((account, index) => (
         <RememberedTile
@@ -26,8 +25,7 @@ export function TvProfileRow({ onMenu }: Readonly<{ onMenu: (account: StoredSess
           account={account}
           server={serverOf(account.serverUrl)}
           kids={kids.isKids(account)}
-          // tvOS picks the entry point by geometry and the web by DOM order,
-          // so it is not left to chance.
+          // tvOS picks an entry point by geometry and the web by DOM order, so it is stated.
           autoFocus={index === 0}
           onMenu={onMenu}
         />

@@ -1,8 +1,5 @@
-// Repair for react-native-web 0.21's ModalPortal under React StrictMode: the
-// container div is appended to `document.body` during RENDER and removed in an
-// effect cleanup, so StrictMode's mount -> cleanup -> mount leaves the modal
-// rendering into a detached node, silently. One extra render after mount makes
-// ModalPortal rebuild the container, and is a no-op once upstream is fixed.
+// react-native-web 0.21 appends the modal's container during render and removes it in a cleanup,
+// so StrictMode leaves the modal in a detached node. One more render builds it again.
 
 import { useEffect, useReducer } from 'react';
 
@@ -13,8 +10,6 @@ import { useEffect, useReducer } from 'react';
  * only on first mount.
  */
 function useModalPortalRepair(mounted: boolean): void {
-  // useReducer, not useState: nothing reads the value, and a discarded state
-  // value reads as a mistake. This is a re-render request and says so.
   const [, repair] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     if (mounted) {

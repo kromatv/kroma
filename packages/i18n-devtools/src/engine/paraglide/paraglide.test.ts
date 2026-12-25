@@ -37,8 +37,7 @@ function adapter(resolved: Locale = 'en') {
   return paraglide({ runtime, messages: messagesFor(runtime) });
 }
 
-// What the adapter holds outlives a module reload on purpose, so a test that
-// wants a fresh page has to say so.
+// The adapter outlives a module reload, so a fresh page is asked for.
 async function reloaded({ page = 'fresh' }: { page?: 'fresh' | 'same' } = {}) {
   if (page === 'fresh') {
     Reflect.deleteProperty(globalThis, '__kromaI18nParaglide');

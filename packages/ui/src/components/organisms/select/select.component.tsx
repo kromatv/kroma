@@ -1,10 +1,3 @@
-// <Select>: one value from a list, or a set of them under `multiple`. The
-// trigger is shared; where the options appear is the shell's decision (see
-// ./select-options): a <Dialog> under a D-pad (on tvOS a modal is its own view
-// controller, so the remote is confined to the options) and an anchored listbox
-// popover under a pointer, with the combobox keyboard the browser's native
-// select taught everyone.
-
 import { Children, type ReactNode, useContext, useMemo, useRef } from 'react';
 import type { StyleProp, View, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
@@ -38,8 +31,6 @@ import {
 } from './select-control.hook';
 import type { SelectPresentation } from './select-surface';
 
-// The trigger IS a field: same well, same metrics table, so a select and an
-// entry on one row are the same shape and height (see lib/field-shell).
 const PLAIN_INSET = 10;
 const PLAIN_REACH = 8;
 const PLAIN_GAP = 4;

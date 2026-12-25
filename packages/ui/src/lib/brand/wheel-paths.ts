@@ -1,6 +1,3 @@
-// The KROMA chromatic wheel: geometry and palette only, so both the universal
-// <Wheel> and the DOM <KromaMark> draw from one source.
-
 // Clockwise from 12 o'clock.
 export const KROMA_WHEEL_COLORS = [
   '#F2685C',
@@ -11,8 +8,8 @@ export const KROMA_WHEEL_COLORS = [
   '#A855F7',
 ] as const;
 
-// Annular sectors (outer r 44, inner r 15, centre 50,50): the hub is a real hole,
-// so the mark sits on any surface with no background-matched fill.
+// Annular sectors (outer r 44, inner r 15, centre 50,50): the hub is a real hole, so the mark sits
+// on any surface.
 export const KROMA_WHEEL_SEGMENTS = [
   'M50 35 L50 6 A44 44 0 0 1 88 28 L62.99 42.5 A15 15 0 0 0 50 35 Z',
   'M62.99 42.5 L88 28 A44 44 0 0 1 88 72 L62.99 57.5 A15 15 0 0 0 62.99 42.5 Z',

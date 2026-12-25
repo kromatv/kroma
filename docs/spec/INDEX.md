@@ -631,6 +631,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **LIB-120** (SHIPPED) - A season folder may use the word for a season in another language: <sub>[README.md](library/README.md)</sub>
 - **LIB-121** (SHIPPED) - When a new version of KROMA reads another title in the name of a file <sub>[README.md](library/README.md)</sub>
 - **LIB-122** (SHIPPED) - A title is compared over all of its letters, whatever script it is <sub>[README.md](library/README.md)</sub>
+- **LIB-123** (AGREED) - A monitored title reads as complete only when the library holds something <sub>[monitoring.md](library/monitoring.md)</sub>
 
 ## MEDIA - [media](media/)
 

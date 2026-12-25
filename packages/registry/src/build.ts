@@ -1,7 +1,3 @@
-// Build the RFC-110 documents from catalog entries. Pure: entries in, JSON-able
-// values out, so both the publish pipeline and the reference registry's worker
-// derive the same bytes from the same input.
-
 import {
   type ModuleRecord,
   REGISTRY_API_VERSION,
@@ -31,9 +27,7 @@ const some = <T>(list: T[] | null | undefined) => (list && list.length > 0 ? lis
 const someMap = <T>(map: Record<string, T> | null | undefined) =>
   map && Object.keys(map).length > 0 ? map : undefined;
 
-// Explicit manifest tags, else the points it answers, so a store can filter by
-// "download-client" without hand-authored tags. The local half of the point name
-// is the filterable word; the defining module's id is not what someone browses by.
+// The local half of a point's name is what someone browses by, not the module that defines it.
 function tagsOf(entry: DescribedModule): string[] | undefined {
   const explicit = some(entry.tags);
   if (explicit) {

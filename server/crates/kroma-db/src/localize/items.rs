@@ -155,8 +155,6 @@ mod tests {
         let mut items = vec![ep];
         overlay_items(&p, &mut items, "en").unwrap();
 
-        // A row prints the show's name beside the episode's, and falls back to
-        // `episodeTitle` over `title`, so all three have to move together.
         assert_eq!(items[0].title, "Ozymandias");
         assert_eq!(items[0].episode_title.as_deref(), Some("Ozymandias"));
         assert_eq!(items[0].show_title.as_deref(), Some("Breaking Bad"));
@@ -233,7 +231,6 @@ mod tests {
         let m = items[0].metadata.as_ref().unwrap();
         assert_eq!(m.title.as_deref(), Some("Titre FR"));
         assert_eq!(m.cast[0].character.as_deref(), Some("Perso FR"));
-        // Untranslated fields keep the blob's original text.
         assert_eq!(m.tagline.as_deref(), Some("orig tagline"));
         assert_eq!(m.genres, vec!["Original".to_string()]);
         assert_eq!(
@@ -241,7 +238,6 @@ mod tests {
             Some("Episode FR")
         );
 
-        // Empty slice is a clean no-op.
         overlay_items(&p, &mut [], "fr").unwrap();
     }
 

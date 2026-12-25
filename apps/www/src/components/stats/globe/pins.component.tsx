@@ -130,8 +130,6 @@ function Sonar({ ringRef, radius, color }: Readonly<SonarProps>) {
   );
 }
 
-// Two sonar rings half a cycle apart: one is always mid-flight, so a pin never
-// goes quiet between pulses.
 function Pin({ pin, color, halo, pulse, phase }: Readonly<PinProps>) {
   const first = useRef<Ring>({ mesh: null, material: null });
   const second = useRef<Ring>({ mesh: null, material: null });

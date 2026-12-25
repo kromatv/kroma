@@ -28,8 +28,7 @@ html[data-tv-frame="on"] #root {
   transition: opacity 0.4s ease;
 }`;
 
-// Classic (non-module) inline script in <head>: runs during head parse, before
-// the deferred app module mounts, so the stage is in place with no layout flash.
+// A classic script in <head> runs before the app mounts, so the stage never jumps.
 const STAGE_SCRIPT = String.raw`(function (W, H) {
   var KEY = 'kroma.tvFrame', root = document.documentElement;
   function fit() {

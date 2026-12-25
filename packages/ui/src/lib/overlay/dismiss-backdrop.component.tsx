@@ -26,15 +26,12 @@ function DismissBackdrop({ onPress }: Readonly<{ onPress?: () => void }>) {
       ref={backdrop}
       accessibilityLabel={t('common.close')}
       onPress={onPress}
-      // The backdrop must never hold the DOM focus: react-native-web 0.21's
-      // Pressable ignores `focusable` and defaults to `tabindex="0"`, and
-      // <Modal>'s focus trap focuses the first node inside it on open. A
-      // browser TV shell then delivers the remote's OK as Enter on that
-      // element, closing the dialog instead of choosing the ringed row.
+      // react-native-web's Pressable ignores `focusable`, and <Modal>'s focus trap takes the first
+      // node inside it: a TV browser's OK would close the dialog instead of choosing the ringed
+      // row.
       tabIndex={-1}
       onFocus={() => (backdrop.current as unknown as HTMLElement | null)?.blur()}
-      // A backdrop is pressable so a click outside dismisses, but it is not a
-      // control anyone aims at: the hand would invite a press on the whole page.
+      // A click outside dismisses, but a hand would invite a press on the whole page.
       style={[StyleSheet.absoluteFill, ARROW]}
     />
   );

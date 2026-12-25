@@ -81,9 +81,8 @@ function ServerList({
     nav.go('quick');
   };
 
-  // The navigator orders a group by when its children registered, not by where
-  // they are: the group keeps the servers above "Add manually", and a row is
-  // keyed by its place in the list for the same reason.
+  // The navigator orders a group by when its children registered, so the group keeps the servers
+  // above "Add manually".
   return (
     <FocusColumn style={s.list}>
       {entries.map((entry, index) => (

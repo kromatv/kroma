@@ -23,8 +23,7 @@ export interface LegacyBuild {
   gate: GateTier[] | undefined;
 }
 
-// Custom properties are the M49 line, which is exactly what splits a 2017 Tizen
-// 3.0 set (M47) from every set the ordinary legacy tier was built for.
+// Chromium 49: what separates a 2017 Tizen 3.0 set from every later one.
 const SUPPORTS_CUSTOM_PROPERTIES =
   "window.CSS && window.CSS.supports && window.CSS.supports('color', 'var(--k)')";
 
@@ -36,8 +35,7 @@ function floorOf(target: TvTarget, tier: LegacyTier): number {
   return chrome;
 }
 
-/** The tiers below the modern one, newest engine first: each but the last needs
- *  a probe for what separates it from the next, and the last is the fallback. */
+/** Newest first. Each but the last needs a probe, and the last is the fallback. */
 function gateOf({ deepLegacyChrome }: TvTarget): GateTier[] {
   return deepLegacyChrome
     ? [{ dir: 'legacy', probe: SUPPORTS_CUSTOM_PROPERTIES }, { dir: 'deep' }]

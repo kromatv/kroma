@@ -5,10 +5,8 @@ const RULES = new Map<string, Intl.PluralRules | null>();
 const SUFFIX = /_(zero|one|two|few|many|other)$/;
 const STEMS = new WeakMap<Catalog, ReadonlySet<string>>();
 
-// Which keys in a catalog have plural variants at all. Roughly one key in a
-// hundred does, so without this every message carrying a number probes two or
-// three keys that were never going to exist, in every catalog of the chain.
-// Walked once per catalog, on first use.
+// About one key in a hundred has plurals, and without this every message with a number probes for
+// them.
 function stemsOf(catalog: Catalog): ReadonlySet<string> {
   let stems = STEMS.get(catalog);
   if (!stems) {
@@ -79,8 +77,7 @@ function variantIn(
   if (!stemsOf(catalog).has(stem)) {
     return undefined;
   }
-  // An explicit `_zero` wins at zero even where CLDR has no `zero` category,
-  // because "no results" is usually its own sentence rather than a plural.
+  // `_zero` wins even where CLDR has no such category: "no results" is a sentence of its own.
   if (n === 0 && catalog[`${stem}_zero`] !== undefined) {
     return `${stem}_zero`;
   }

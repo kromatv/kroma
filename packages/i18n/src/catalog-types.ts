@@ -38,10 +38,8 @@ function messageLines(source: Catalog): string[] {
 
 interface Declared {
   header: string;
-  /** The package the declaration augments. */
   target: string;
   register: string;
-  /** What the interface carries before its messages. */
   first?: readonly string[];
 }
 

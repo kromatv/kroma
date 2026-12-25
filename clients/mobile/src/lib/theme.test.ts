@@ -1,7 +1,3 @@
-// The two dim names cross on purpose: this app's `textDim` is the kit's
-// `textMuted` (62% ink) and its `textFaint` is the kit's `textDim` (45% ink).
-// Aligning them would silently degrade contrast across the whole app.
-
 import {
   KROMA,
   KROMA_KIDS,
@@ -35,10 +31,7 @@ vi.mock('react-native', async (importOriginal) => ({
   Platform: { OS: 'ios', select: (o: Record<string, unknown>) => o.ios ?? o.default },
 }));
 
-// The kit reads its platform from ONE place now (`#ui/lib/platform`), because a
-// literal is what a bundler can prune a branch on. A test standing in for a
-// phone has to say so there as well as to React Native, or the palette answers
-// as the browser's and the ground twins stop being twins.
+// The kit reads its platform from `#ui/lib/platform` alone, so a phone is said there too.
 vi.mock('#ui/lib/platform', () => ({ WEB: false }));
 
 afterEach(() => {
@@ -77,8 +70,6 @@ describe('the colour mapping', () => {
 
 describe('the type ramp', () => {
   it('inks EVERY role', () => {
-    // React Native's silent default is black, and this app's surfaces are
-    // near-black: a role with no colour is an invisible heading.
     for (const [role, style] of Object.entries(type)) {
       expect(style.color, `${role} has no colour`).toBeTruthy();
     }

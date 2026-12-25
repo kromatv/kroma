@@ -49,7 +49,6 @@ function useShakaAhead(stream: AnchoredStream): void {
   }, [ahead]);
 }
 
-/** What the engine is attached with, or `null` until the server has answered. */
 function useSource(item: MovieView, stream: AnchoredStream) {
   const { decision, nativeHls, anchor, audioIndex, bootAnchor, srcReady, master } = stream;
   const { throughShaka: useShaka } = stream;

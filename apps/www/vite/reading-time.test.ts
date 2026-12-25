@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { remarkReadingTime } from './reading-time';
 
-// These tests read the injected node directly rather than compiling MDX: the
-// number and the shape of the ESM node it hands to the MDX compiler are the
-// whole contract.
-
 interface TestNode {
   type: string;
   value?: string;

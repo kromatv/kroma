@@ -1,6 +1,3 @@
-// Which backend a browser target should build for an item, and the three labels
-// a plan carries. No engine is constructed here and nothing reads the DOM.
-
 import type { MediaItem } from '@kromatv/client/media';
 import {
   audioTracksOf,
@@ -15,8 +12,7 @@ import { avplayAvailable, mpvAvailable, type Surface } from '#tv/shared/playback
 /** The concrete backend to build for this item. */
 export type Engine = 'mpv' | 'avplay' | 'video-direct' | 'video-remux';
 
-// The backend the user explicitly asked for, or null when the pref is `auto`
-// or names an engine this platform can't run. Both fall through to automatic.
+// Null for `auto` and for an engine this platform cannot run.
 function manualEngine(pref: EnginePref, tizenNative: boolean): Engine | null {
   if (pref === 'avplay' && tizenNative) {
     return 'avplay';
@@ -27,8 +23,7 @@ function manualEngine(pref: EnginePref, tizenNative: boolean): Engine | null {
   if (pref === 'remux') {
     return 'video-remux';
   }
-  // Forces the master even for a direct-play-able file, like the web client's
-  // `shaka` preference; which MSE library plays it is the plan's `masterShaka`.
+  // Forces the master, even for a file that plays direct.
   if (pref === 'shaka') {
     return 'video-remux';
   }
@@ -38,8 +33,6 @@ function manualEngine(pref: EnginePref, tizenNative: boolean): Engine | null {
   return null;
 }
 
-// Native planes where they exist (AVPlay on Tizen for hardware surround, mpv
-// on the desktop shell), else `<video>` direct-play or the server remux.
 function autoEngine(env: PlayEnv, tizenNative: boolean, autoDirect: boolean): Engine {
   if (tizenNative) {
     return 'avplay';
@@ -51,8 +44,7 @@ function autoEngine(env: PlayEnv, tizenNative: boolean, autoDirect: boolean): En
 }
 
 export function resolveEngine(pref: EnginePref, env: PlayEnv, autoDirect: boolean): Engine {
-  // A stored engine no longer offered on this platform must not strand
-  // playback on a dead engine: degrade it to `auto`.
+  // A stored engine this platform no longer offers falls back to `auto`.
   const wanted = pref !== 'auto' && availableEngines().includes(pref) ? pref : 'auto';
   const tizenNative = env.platform === 'tizen' && avplayAvailable();
   return manualEngine(wanted, tizenNative) ?? autoEngine(env, tizenNative, autoDirect);
@@ -70,8 +62,7 @@ export function tvDirectPlay(item: MediaItem, set?: Av1Files): boolean {
   return audioTracksOf(item).length <= 1;
 }
 
-// Browser targets have to sniff the user agent, because Tizen / webOS / a
-// desktop shell are all "a Chromium".
+// Tizen, webOS and a desktop shell are all Chromium.
 export function deviceLabelFor(useMpv: boolean): string {
   if (useMpv) {
     return 'Desktop';

@@ -1,8 +1,6 @@
-// The corner radius the video surface should currently be drawn with. It must
-// reach the surface itself: on Apple TV the surface is an AVPlayer-backed native
-// view, and a rounded parent does not clip its layer. The provider renders no
-// element of its own: the player's stylesheet sizes the in-page `<video>`
-// through a direct-child selector that any wrapper would break.
+// The radius must reach the surface itself: on Apple TV it is a native view that a rounded parent
+// does not clip. The provider renders no element, as the stylesheet sizes the <video> through a
+// direct-child selector.
 
 import { createContext, type ReactNode, useContext } from 'react';
 import type { Animated } from 'react-native';

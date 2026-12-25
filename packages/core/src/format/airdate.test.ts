@@ -10,7 +10,7 @@ import {
 
 afterEach(() => vi.unstubAllGlobals());
 
-// A fixed "now" (a Wednesday, mid-month) keeps every relative result stable.
+// A Wednesday, in the middle of a month.
 const NOW = new Date('2026-07-15T14:30:00');
 
 describe('daysFromToday', () => {
@@ -75,8 +75,7 @@ describe('sentenceCase', () => {
   });
 
   it('capitalises the way the locale does, not the way ASCII does', () => {
-    // Turkish is the case where a locale-blind uppercase is visibly wrong: the
-    // capital of a dotted "i" keeps its dot.
+    // The capital of a Turkish dotted "i" keeps its dot.
     expect(sentenceCase('istanbul', 'tr')).toBe('İstanbul');
     expect(sentenceCase('istanbul', 'en')).toBe('Istanbul');
   });

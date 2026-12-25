@@ -1,7 +1,3 @@
-// The standalone biometric lock, at boot: a SECURITY decision, not a
-// convenience: this function returning false is the only thing standing
-// between someone holding the phone and someone else's profile.
-
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const isBiometricLockEnabled = vi.hoisted(() =>
@@ -69,7 +65,6 @@ describe('passProfileBiometricGate', () => {
   it('asks about the profile it was handed, not the device', async () => {
     isBiometricLockEnabled.mockResolvedValue(true);
     await passProfileBiometricGate(account({ id: 'u2', serverUrl: 'https://attic' }), 'Unlock');
-    // The lock is per (server, user): two profiles on one phone are two locks.
     expect(isBiometricLockEnabled).toHaveBeenCalledWith('https://attic', 'u2');
     expect(passBiometricLock).toHaveBeenCalledWith('https://attic', 'u2', 'Unlock');
   });
@@ -82,8 +77,6 @@ describe('passBootBiometricGate', () => {
     await passBootBiometricGate(account());
 
     const prompt = promptShown();
-    // A real translation, not the key: this string is what the OS shows on the
-    // Face ID sheet, and there is no I18nProvider mounted this early.
     expect(prompt).toBeTypeOf('string');
     expect(prompt).not.toBe('auth.faceUnlock');
     expect(prompt).not.toBe('');
@@ -100,7 +93,6 @@ describe('passBootBiometricGate', () => {
 
   it('skips an unrecognised language rather than failing on it', async () => {
     isBiometricLockEnabled.mockResolvedValue(true);
-    // A tag KROMA has no catalog for, ahead of one it does.
     getLocales.mockReturnValue([{ languageTag: 'xx-YY' }, { languageTag: 'fr-CH' }]);
     await expect(passBootBiometricGate(account())).resolves.toBe(true);
   });

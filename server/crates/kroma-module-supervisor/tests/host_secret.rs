@@ -28,8 +28,6 @@ async fn a_configured_secret_comes_back_by_name() {
     assert_eq!(body, r#""abc123""#);
 }
 
-// The whole reason the method is named: a host that does not know a name says so,
-// and cannot accidentally hand back the one secret it does have.
 #[tokio::test]
 async fn a_name_the_host_does_not_know_is_null_and_not_another_secret() {
     let host = StubHost::new().with_tmdb_key("abc123");
@@ -68,8 +66,6 @@ async fn asking_with_no_name_at_all_is_rejected() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
-// The other half of what `tmdb_api_key` used to carry. A core fact, so it stays a
-// method of its own rather than becoming a named secret.
 #[tokio::test]
 async fn the_metadata_language_is_served_beside_it() {
     let host = StubHost::new().with_metadata_language("fr-FR");

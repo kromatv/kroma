@@ -1,6 +1,3 @@
-// Siri launches a cold app to handle a request, so a query routinely exists
-// before anything is listening for it.
-
 import { describe, expect, it, vi } from 'vitest';
 import { createSearchRequests } from '#tv/shared/search/search-request';
 

@@ -6,13 +6,9 @@ import { a11yState } from '#ui/lib/a11y/a11y';
 export const GROW_MS = motion.duration.base;
 
 interface Expansion {
-  /** What the paragraph answers to: a button only where there is more to show. */
   press: Pick<PressableProps, 'onPress' | 'accessibilityRole'>;
-  /** Whether the text is held to its few lines right now. */
   clamped: boolean;
-  /** Whether the rest is offered: there is more, and it is not on screen. */
   offered: boolean;
-  /** What the box glides to; `undefined` sizes it to its content. */
   height: number | undefined;
   onShown: (event: LayoutChangeEvent) => void;
   onFull: (event: LayoutChangeEvent) => void;
@@ -20,9 +16,8 @@ interface Expansion {
 
 const heightOf = (event: LayoutChangeEvent) => event.nativeEvent.layout.height;
 
-// The text is unclamped for the whole growth, there is nothing to reveal
-// otherwise, and stays that way until a collapse has finished shrinking, or the
-// last lines would vanish before the box reached them.
+// Unclamped for the whole growth and until a collapse has finished, or the last lines vanish
+// before the box reaches them.
 function useClosing() {
   const [closing, setClosing] = useState(false);
   useEffect(() => {
@@ -35,10 +30,8 @@ function useClosing() {
   return [closing, setClosing] as const;
 }
 
-// A clamped <Text> reports its clamped geometry, so overflow is measured
-// against a hidden, unclamped ghost by height (`onLayout`), since
-// react-native-web never fires `onTextLayout`. Overflow is a ghost taller than
-// the clamped copy, with a pixel of slack for sub-pixel line metrics.
+// Measured on a hidden, unclamped ghost, because react-native-web never fires `onTextLayout`. One
+// pixel of slack for sub-pixel lines.
 function useOverflow({ clamped, expanded }: Readonly<{ clamped: boolean; expanded: boolean }>) {
   const [shown, setShown] = useState(0);
   const [full, setFull] = useState(0);

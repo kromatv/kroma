@@ -66,9 +66,7 @@ function WizardHead({ form, caps, onClose }: Readonly<WizardHeadProps>) {
     <>
       <Box row align="center" between gap={16} mb={24}>
         <Text style={text.heading}>{t('player.subGenerate')}</Text>
-        {/* Pointer-only close: controlled at `false` so it never becomes a
-            platform focus target (see ../../lib/virtual-focus.ts); not in the
-            field list. */}
+        {/* Pointer only: `false` keeps it out of the platform's focus. */}
         <IconButton
           variant="glass"
           diameter={36}

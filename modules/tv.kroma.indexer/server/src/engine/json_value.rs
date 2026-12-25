@@ -55,7 +55,6 @@ mod tests {
         assert_eq!(json_get(&v, "a.b[2].c").unwrap().as_str(), Some("deep"));
         assert!(json_get(&v, "a.x").is_none());
         assert!(json_get(&v, "a.b[9]").is_none());
-        // Empty / bare-$ path resolves to the whole value.
         assert!(std::ptr::eq(json_get(&v, "").unwrap(), &v));
         assert!(std::ptr::eq(json_get(&v, "$").unwrap(), &v));
     }

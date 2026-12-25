@@ -67,9 +67,7 @@ export function decimal({ locale, t }: Language, n: number, digits = 1): string 
  *  Zero and negatives render as the smallest unit rather than empty. */
 export function formatBytes(language: Language, bytes: number): string {
   const counted = Math.max(bytes || 0, 0);
-  // Clamped at both ends: a fractional byte count logs negative, and an
-  // unclamped index would divide by 1024 to the minus one and read a
-  // half-byte transfer rate back as 512.
+  // Clamped: a fractional byte count logs negative, and would read half a byte back as 512.
   const step = Math.floor(Math.log(counted) / Math.log(1024));
   const i = Math.max(0, Math.min(SIZES.length - 1, step));
   const v = counted / 1024 ** i;

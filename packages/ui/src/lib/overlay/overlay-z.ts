@@ -1,7 +1,5 @@
-// What a layer portalled to the document has to clear to be usable inside a
-// dialog. react-native-web's <Modal> pins its own layer at 9999, and a popup
-// that left for the document root is its sibling rather than its child, so
-// anything below that draws under the scrim and cannot be clicked.
+// react-native-web's <Modal> pins its layer at 9999, and a popup in the document root is its
+// sibling: lower, it draws under the scrim.
 
 const MODAL_LAYER = 9999;
 

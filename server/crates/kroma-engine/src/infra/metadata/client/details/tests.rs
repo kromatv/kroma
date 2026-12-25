@@ -1,7 +1,5 @@
 use super::*;
 
-// Network is not exercised in tests; we validate the JSON→Metadata mapping
-// against representative TMDB payloads instead.
 #[test]
 fn a_movie_keeps_the_genre_ids_beside_the_names_they_came_with() {
     let raw = r#"{

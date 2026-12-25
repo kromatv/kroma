@@ -4,8 +4,7 @@ use kroma::db::testing::TempPool;
 
 use super::{apply_migrations, DownloadClientRow, DownloadRow, Pool, Run, MIGRATIONS, STEPS};
 
-// A fresh temp DB with the core schema (via `temp_pool`, so the `requests`
-// table the downloads FK points at exists) plus this module's own tables.
+// The downloads' foreign key points at the core's `requests`, so both schemas are here.
 pub(crate) fn test_db() -> TempPool {
     let pool = kroma::db::testing::temp_pool("torrents-test");
     own_schema(&pool.get().unwrap());
@@ -56,7 +55,6 @@ pub(crate) fn download(id: &str, status: &str, grabbed_at: i64) -> DownloadRow {
     }
 }
 
-// Seeds a bare `requests` row so a download's `request_id` FK is satisfiable.
 pub(super) fn seed_request(pool: &Pool, id: &str, title: &str) {
     pool.execute(
         "INSERT INTO requests (id,kind,tmdb_id,title,status,created_at,updated_at) \

@@ -1,5 +1,4 @@
-// LAN auto-discovery for the KROMA server. Browsers and TV webviews cannot
-// browse mDNS from JavaScript, hence the named candidates and the /24 sweep.
+// A browser cannot browse mDNS, hence the named candidates and the /24 sweep.
 
 import {
   type HealthProbe,
@@ -59,9 +58,8 @@ export async function discoverServer(opts: DiscoverOptions = {}): Promise<string
   if (!fetchFn) {
     return null;
   }
-  // Browse and named candidates run concurrently: wifi that blocks multicast
-  // makes the browse cost its full timeout, so the worst case is the slower of
-  // the two rather than their sum. A browse hit still wins when it answers.
+  // At the same time: a network that blocks multicast makes the browse cost its whole timeout. A
+  // browse that answers still wins.
   const [announced, named] = await Promise.all([
     browsedOrigins(opts, fetchFn),
     raceForServer(namedOrigins(opts), knownHosts(opts, fetchFn)),
@@ -71,8 +69,7 @@ export async function discoverServer(opts: DiscoverOptions = {}): Promise<string
   );
 }
 
-// A browse that throws is a browse that found nothing: it sits in front of two
-// working fallbacks and must never be the reason discovery fails.
+// A browse that throws found nothing: two other ways stand behind it.
 async function browsedOrigins(
   opts: DiscoverOptions,
   fetchFn: typeof globalThis.fetch,
@@ -104,8 +101,7 @@ export interface DiscoveredServer {
   instanceId?: string;
 }
 
-// The fingerprint fallback (servers too old to send an `instanceId`) is a guess,
-// so it is namespaced and cannot collide with a real id.
+// For a server too old to send an `instanceId`. A guess, so it has a namespace of its own.
 function identityOf(body: HealthProbe): string {
   if (body.instanceId) {
     return `id:${body.instanceId}`;
@@ -126,9 +122,8 @@ export async function discoverServers(opts: DiscoverOptions = {}): Promise<Disco
     probeAll(namedOrigins(opts), known),
     subnetOrigins(opts).then((origins) => probeAll(origins, subnetSweep(opts, fetchFn))),
   ]);
-  // Announced servers come first: a published origin is the only one that can
-  // carry a non-default port or a TLS front door. Named candidates stay ahead of
-  // the sweep so a `.local` origin wins over the bare IP for the same server.
+  // Announced first: only that origin can have another port or TLS. Named before the sweep, so
+  // `.local` wins over the bare address.
   return distinctServers([...announced, ...named, ...swept]);
 }
 

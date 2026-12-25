@@ -1,6 +1,3 @@
-// Device persistence: remembered accounts (in SecureStore, they hold device
-// credentials), saved servers and small prefs.
-
 import { User } from '@kromatv/client/accounts';
 import * as SecureStore from 'expo-secure-store';
 import { z } from 'zod';
@@ -9,8 +6,7 @@ const ACCOUNTS_KEY = 'kroma.mobile.accounts';
 const LEGACY_SESSION_KEY = 'kroma.mobile.session';
 const PREF_PREFIX = 'kroma.mobile.pref.';
 
-// `id` decides the account; the rest fall back rather than failing, so a blob
-// written before `User` gained a field is not signed out on upgrade.
+// Only `id` is required, so a blob from before a new field of `User` does not sign anyone out.
 const SlimUser = User.pick({
   id: true,
   username: true,
@@ -89,7 +85,7 @@ export async function loadAccounts(): Promise<MobileAccount[]> {
     if (accounts) {
       return accounts;
     }
-    // One-time migration from the single-session era.
+    // From when the app kept one session.
     const legacy = stored(MobileAccount, await SecureStore.getItemAsync(LEGACY_SESSION_KEY));
     if (legacy) {
       await saveAccounts([legacy]);
@@ -122,9 +118,6 @@ export async function loadActive(): Promise<ActivePointer | null> {
 export async function saveActive(active: ActivePointer | null): Promise<void> {
   await savePref('active', active ? JSON.stringify(active) : null);
 }
-
-// A PIN-locked profile's PIN, stored behind device biometrics: unlocking reads
-// it with a biometric prompt instead of the pad.
 
 const PIN_KEY_PREFIX = 'kroma.mobile.pin.';
 
@@ -175,10 +168,6 @@ export async function readPinBehindBiometrics(
 export async function deletePinBehindBiometrics(serverUrl: string, userId: string): Promise<void> {
   await SecureStore.deleteItemAsync(pinStoreKey(serverUrl, userId)).catch(() => undefined);
 }
-
-// Standalone biometric lock for profiles WITHOUT a server PIN (default OFF).
-// Passing it = reading a keychain sentinel stored behind biometrics; the flag
-// itself is a plain pref so the UI can render without prompting.
 
 const BIOLOCK_SENTINEL_PREFIX = 'kroma.mobile.biolock.';
 
@@ -240,8 +229,6 @@ export async function passBiometricLock(
     return false;
   }
 }
-
-// Per-account opt-out of the biometric vault, default ON.
 
 function bioPrefKey(serverUrl: string, userId: string): string {
   return `bio.${accountSlug(serverUrl, userId)}`;

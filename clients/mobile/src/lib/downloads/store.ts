@@ -1,6 +1,3 @@
-// On-disk side of offline downloads: where files live, the JSON manifest that
-// indexes them, and the startup reconciliation between the two.
-
 import type { MediaItem, StoryboardManifest } from '@kromatv/client/media';
 import * as FileSystem from 'expo-file-system/legacy';
 import { z } from 'zod';
@@ -151,8 +148,7 @@ export async function sweepOrphans(
     }
     for (const uri of live) {
       known.add(nameOf(uri));
-      // The Android downloader stages into a sibling temp file until the
-      // transfer completes.
+      // Android's downloader writes to a sibling temp file until the end.
       known.add(`${nameOf(uri)}.tmp`);
     }
     const names = await FileSystem.readDirectoryAsync(DIR);

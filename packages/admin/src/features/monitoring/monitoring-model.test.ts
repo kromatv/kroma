@@ -10,6 +10,7 @@ import {
   seasonFollow,
   seasonToOpen,
   showTotals,
+  titleStanding,
 } from './monitoring-model';
 
 function episode(over: Partial<Parameters<typeof episodeState>[0]> = {}) {
@@ -33,6 +34,44 @@ function catalogTitle(tmdbId: number | null, title: string, year: number | null 
     metadata: tmdbId == null ? null : { tmdbId, posterUrl: `/api/images/${tmdbId}` },
   };
 }
+
+function followed(over: Partial<Parameters<typeof titleStanding>[0]> = {}) {
+  return {
+    monitored: true,
+    monitoredUnits: 1,
+    available: 0,
+    missing: 0,
+    grabbed: 0,
+    onDisk: 0,
+    ...over,
+  };
+}
+
+describe('titleStanding', () => {
+  it('reads a followed film with no file that is not released as not out', () => {
+    expect(titleStanding(followed())).toBe('notOut');
+  });
+
+  it('reads a title with every released unit on disk as complete', () => {
+    expect(titleStanding(followed({ monitoredUnits: 10, available: 8, onDisk: 8 }))).toBe(
+      'complete',
+    );
+  });
+
+  it('puts a gap before a download on its way, and both before the rest', () => {
+    expect(titleStanding(followed({ missing: 2, grabbed: 1 }))).toBe('missing');
+    expect(titleStanding(followed({ grabbed: 1 }))).toBe('grabbed');
+  });
+
+  it('calls a show followed for no episode complete only with files on disk', () => {
+    expect(titleStanding(followed({ monitoredUnits: 0, onDisk: 6 }))).toBe('complete');
+    expect(titleStanding(followed({ monitoredUnits: 0 }))).toBeNull();
+  });
+
+  it('says nothing of a title nobody follows', () => {
+    expect(titleStanding(followed({ monitored: false, monitoredUnits: 0, onDisk: 1 }))).toBeNull();
+  });
+});
 
 describe('episodeState', () => {
   it('reads an episode on disk as available whatever its row says', () => {

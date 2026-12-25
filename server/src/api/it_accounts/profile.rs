@@ -49,7 +49,6 @@ async fn audio_and_subtitle_languages_round_trip() {
     let (_, cleared) = patch_me(&t, &session, json!({ "audioLanguage": "" })).await;
 
     assert_eq!(status, StatusCode::OK);
-    // "off" is a choice of its own: no subtitles, rather than no preference.
     assert_eq!(saved["user"]["audioLanguage"], json!("ja"));
     assert_eq!(saved["user"]["subtitleLanguage"], json!("off"));
     assert!(cleared["user"].get("audioLanguage").is_none());
@@ -128,16 +127,11 @@ async fn an_account_wears_the_avatar_it_chose_until_it_takes_it_off() {
 
 #[tokio::test]
 async fn an_empty_avatar_upload_is_refused_before_any_decoding() {
-    // The handler takes raw image bytes, so an empty body is the shape a client
-    // sends when its file picker was cancelled. Naming it beats handing an empty
-    // buffer to the encoder and reporting "unreadable image".
     let t = test_app();
     let (_uid, token) = t.member("ana");
 
     let (status, body) = t.signed_in(&token).post("/api/users/avatar", None).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    // The message is rendered in the caller's locale (the harness defaults to
-    // French), so this pins that a reason was returned, not its wording.
     assert!(
         body["error"].as_str().is_some_and(|m| !m.is_empty()),
         "{body}"
@@ -146,8 +140,6 @@ async fn an_empty_avatar_upload_is_refused_before_any_decoding() {
 
 #[tokio::test]
 async fn an_avatar_upload_needs_a_signed_in_account() {
-    // The avatar is written against the caller's own id; there is no id without
-    // a session.
     let t = test_app();
     let (status, _) = t.signed_out().post("/api/users/avatar", None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
@@ -155,8 +147,6 @@ async fn an_avatar_upload_needs_a_signed_in_account() {
 
 #[tokio::test]
 async fn an_oversized_avatar_is_rejected_by_the_body_limit() {
-    // The layer answers before the handler, which is the point: the whole body
-    // would otherwise be buffered in memory first.
     let t = test_app();
     let (_uid, token) = t.member("ana");
 
@@ -167,9 +157,6 @@ async fn an_oversized_avatar_is_rejected_by_the_body_limit() {
 
 #[tokio::test]
 async fn an_avatar_the_encoder_cannot_read_is_refused_as_unsupported_media() {
-    // Past the length checks and into the encoder, which is the only path that
-    // reaches the store. The bytes are not an image, so the answer is the same
-    // whether or not the machine running this has cwebp: nothing was stored.
     let t = test_app();
     let (_uid, token) = t.member("ana");
 

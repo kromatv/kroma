@@ -1,12 +1,8 @@
-// Reaching `/api/health` on a candidate origin: the schema the answer is held
-// to, and the bounded races the discovery entry points run over a host list.
-
 import { Health } from '@kromatv/client/media';
 import { z } from 'zod';
 
-// Any host on the link can answer a probe, so what comes back is validated
-// before it is believed. Every field but `status` is optional: a server older
-// than a field still is one, and discovery reads only what it shows in a picker.
+// Anything on the network can answer, so the answer is checked. Only `status` is required: an
+// older server lacks the rest.
 export const HealthProbe = Health.partial().extend({ status: z.string() });
 export type HealthProbe = z.infer<typeof HealthProbe>;
 
@@ -92,8 +88,7 @@ async function askHealth(
   timeoutMs: number,
 ): Promise<LiveServer | null> {
   const ctrl = new AbortController();
-  // Cleared in `finally`, or a /24 sweep leaves 253 timers armed on the throw
-  // path (abort, DNS failure, connection refused).
+  // In `finally`, or a sweep leaves 253 timers behind.
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetchFn(`${base}/api/health`, { signal: ctrl.signal });

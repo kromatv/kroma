@@ -7,14 +7,8 @@ import {
   useStyleScope,
 } from '#ui/core';
 
-// <Timeline>: a sequence of events down a rail - a history, an activity feed,
-// the steps a job went through.
-//
-// The rail is drawn by the entries themselves, each running a line from its own
-// node into the next one's, because Yoga has no way to stretch one line behind a
-// column of unequal rows. The Root walks its direct children once to tell the
-// last entry to stop drawing, which is the only thing an entry cannot know about
-// itself.
+// Each entry draws its own piece of the rail, because Yoga cannot stretch a line behind a column
+// of unequal rows. The Root tells the last one to stop.
 
 import { Children, isValidElement, type ReactNode, useMemo } from 'react';
 import { Box } from '#ui/components/atoms/box';
@@ -32,13 +26,10 @@ type TimelineTone = 'event' | 'current' | 'origin';
 interface Shape {
   title: TypeRole;
   detail: TypeRole;
-  /** The rail column's width, which is also the node's box. */
   rail: number;
   dot: number;
   glyph: number;
-  /** Between the rail and the entry's own wash. */
   gap: number;
-  /** Between one entry and the next. */
   step: number;
 }
 
@@ -54,8 +45,6 @@ const INK: Record<TimelineTone, ColorValue> = {
   origin: 'textDim',
 };
 
-// The entry's own inset, so its hover wash is a block around the words rather
-// than a stripe against them.
 const WASH = 8;
 
 interface Context {
@@ -80,8 +69,6 @@ function Root({ size, children }: Readonly<TimelineRootProps>) {
   const entryDefaults = useEntryDefaults();
   const shape = SHAPE[size ?? entryDefaults.size];
   const items = Children.toArray(children).filter((child) => isValidElement(child));
-  // One value per position rather than one per render: a fresh object in the
-  // provider re-renders every entry whenever the rail does.
   const rail = useMemo(
     () => items.map((_, at) => ({ shape, last: at === items.length - 1 })),
     [shape, items],
@@ -145,8 +132,7 @@ function Item({
   return (
     <Box row pb={last ? 0 : shape.step}>
       <Rail tone={tone} icon={icon} shape={shape} last={last} />
-      {/* The entry's own column IS its wash, pressable or not. `minW: 0`: without
-          it a long line widens the entry instead of wrapping inside it. */}
+      {/* Without `minW` 0 a long line widens the entry instead of wrapping. */}
       {onPress ? (
         <Focusable
           label={label ?? (typeof title === 'string' ? title : undefined)}
@@ -186,7 +172,6 @@ function Rail({
   );
 }
 
-// The origin is hollow: the sequence STARTS there rather than happening there.
 function Node({ tone, size }: Readonly<{ tone: TimelineTone; size: number }>) {
   if (tone === 'origin') {
     return <Box w={size} h={size} radius="pill" borderWidth={1.5} border="textDim" />;

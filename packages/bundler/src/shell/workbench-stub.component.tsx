@@ -1,7 +1,5 @@
-// `tvShellLegacyConfig` aliases `#tv/workbench.component` to this file: the legacy bundle
-// is one IIFE with `inlineDynamicImports`, so the lazy workbench import would
-// inline every story, and story prose like `probe?.online` reads as optional
-// chaining to `check-legacy.ts`'s syntax grep.
+// In place of the workbench in the legacy bundle, which is one file: it would carry every story,
+// and their prose reads as modern syntax to check-legacy.ts.
 
 export function Workbench(): null {
   return null;

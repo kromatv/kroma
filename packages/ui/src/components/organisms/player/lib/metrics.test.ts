@@ -28,8 +28,6 @@ import { controlOrder } from './nav';
 const WEB = controlOrder({ ...WEB_FLAGS, cast: true }, true);
 const TV = controlOrder(TV_FLAGS, true);
 
-// Computed the long way round so the test does not restate `chromeMetrics`' own
-// arithmetic.
 function designWidth(
   controls: readonly ReturnType<typeof controlOrder>[number][],
   { rail = true, clusters = 1 } = {},
@@ -55,8 +53,6 @@ function designWidth(
   );
 }
 
-// `cast` outlives `audio` and `subtitles` (already rows of the settings
-// panel), which outlive `pip`.
 const widthOf = (id: (typeof WEB)[number]) => {
   for (let w = 240; w <= 1400; w += 2) {
     if (chromeMetrics(WEB, { width: w }).controls.includes(id)) {
@@ -101,7 +97,6 @@ describe('chromeMetrics', () => {
   });
 
   it('gives up the volume rail before it gives up size', () => {
-    // One pixel under what the full row needs at the floor.
     const railless = chromeMetrics(WEB, { width: Math.round(designWidth(WEB) * MIN_SCALE) - 1 });
     expect(railless.rail).toBe(false);
     expect(railless.controls).toEqual(WEB);
@@ -192,15 +187,12 @@ describe('chromeMetrics', () => {
     expect(design.scale).toBe(1);
     const tight = chromeMetrics(WEB, { width: 900 });
     expect(tight.scale).toBeLessThan(1);
-    // 900 is still wide enough for the whole row, so only the scale differs.
     expect(tight.controls).toEqual(design.controls);
     expect(tight.rail).toBe(design.rail);
     expect(tight.clusterWidth).toBe(Math.round(design.clusterWidth * tight.scale));
   });
 
   it('survives a stage it has not been measured on yet', () => {
-    // Width 0 is the first frame, before the stage has measured; it must not
-    // flash a shed row.
     expect(chromeMetrics(WEB, { width: 0 })).toMatchObject({ scale: 1, controls: WEB, rail: true });
   });
 
@@ -263,7 +255,6 @@ describe('panelGeometry', () => {
   });
 
   it('holds a readable floor rather than shrinking with the stage', () => {
-    // 44% of 800 is 352, which set the menu's labels one letter per line.
     expect(panelGeometry(800).width).toBe(PANEL_MIN);
   });
 
@@ -274,8 +265,6 @@ describe('panelGeometry', () => {
   });
 
   it('covers the stage rather than leaving the card no width at all', () => {
-    // The band where a non-covering panel plus the card's margins used to leave
-    // the picture a negative width, clamped to a scale of 0.
     for (const stage of [526, 540, 548, 600, 650]) {
       const panel = panelGeometry(stage);
       const card = stage - panel.width - CARD_MARGIN * 2;
@@ -284,7 +273,6 @@ describe('panelGeometry', () => {
   });
 
   it('leaves a picture worth looking at whenever it does not cover', () => {
-    // Below a fifth of the stage the picture is a postage stamp.
     for (const stage of [700, 834, 960, 1400, 1920, 2560]) {
       const panel = panelGeometry(stage);
       if (panel.covers) {
@@ -296,7 +284,6 @@ describe('panelGeometry', () => {
   });
 
   it('covers rather than leaving a slit of film beside it', () => {
-    // 420 of a 500 stage is a panel with 80px of picture next to it: take it all.
     const narrow = panelGeometry(500);
     expect(narrow.covers).toBe(true);
     expect(narrow.width).toBe(500);

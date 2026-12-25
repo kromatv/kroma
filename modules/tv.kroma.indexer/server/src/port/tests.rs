@@ -74,8 +74,7 @@ async fn the_list_answers_every_row_and_the_enabled_one_only_the_live_ones() {
     assert_eq!(live[0]["id"], "a");
 }
 
-// The reason this point takes an id: a consumer must never receive an
-// indexer's credentials, and this is the assertion that keeps it that way.
+// A consumer must never receive an indexer's credentials.
 #[kroma::test]
 async fn no_answer_carries_the_url_or_the_api_key() {
     let host = host_with(&[("a", "torznab", true, 30)]);
@@ -184,8 +183,6 @@ async fn a_magnet_resolves_without_touching_a_session() {
     assert_eq!(answer["Ok"]["Magnet"], "magnet:?xt=urn:btih:AB");
 }
 
-// An external endpoint needs no authenticated fetch, so the caller is told to
-// do a plain GET rather than handed an error.
 #[kroma::test]
 async fn fetching_for_a_non_builtin_indexer_is_null_not_an_error() {
     let host = host_with(&[("a", "torznab", true, 30)]);

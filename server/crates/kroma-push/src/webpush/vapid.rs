@@ -112,12 +112,10 @@ mod tests {
             origin_of("https://updates.push.services.mozilla.com/wpush/v2/gAAA").unwrap(),
             "https://updates.push.services.mozilla.com"
         );
-        // A port is part of the origin.
         assert_eq!(
             origin_of("https://push.example:8443/x").unwrap(),
             "https://push.example:8443"
         );
-        // No path at all is fine.
         assert_eq!(
             origin_of("https://push.example").unwrap(),
             "https://push.example"
@@ -170,7 +168,6 @@ mod tests {
             .expect("header is `vapid t=<jwt>, k=<key>`");
         assert_eq!(k, key.public_base64url());
 
-        // Three segments, and the signature verifies over `header.claims`.
         let parts: Vec<&str> = t.split('.').collect();
         assert_eq!(parts.len(), 3);
         let verifying = VerifyingKey::from(SigningKey::from(&key.secret));
@@ -205,7 +202,6 @@ mod tests {
         assert_eq!(claims["aud"], "https://push.example");
         assert_eq!(claims["sub"], "mailto:ops@example.com");
         assert_eq!(claims["exp"], now + TOKEN_LIFETIME_SECS);
-        // Well inside the RFC 8292 24-hour ceiling.
         assert!(claims["exp"].as_i64().unwrap() - now <= 24 * 60 * 60);
     }
 

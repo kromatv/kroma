@@ -307,7 +307,6 @@ mod tests {
         assert_eq!(i.t("en", "seasons", &[("count", "0")]), "0 seasons");
         assert_eq!(i.t("fr", "seasons", &[("count", "1")]), "1 saison");
         assert_eq!(i.t("fr", "seasons", &[("count", "2")]), "2 saisons");
-        // A key with no `_one` variant just uses the base key (no rule needed).
         assert_eq!(i.t("en", "hi", &[("name", "A"), ("count", "1")]), "Hi A");
     }
 
@@ -323,8 +322,8 @@ mod tests {
 
     #[test]
     fn plural_rule_is_pluggable() {
-        // No baked-in language table: making French treat 0 as singular takes a
-        // custom rule, proving the engine doesn't hardcode CLDR.
+        // The engine has no language table: French reads 0 as singular only through a rule of its
+        // own.
         fn fr_zero_is_one(locale: &str, count: i64) -> Category {
             if locale.starts_with("fr") && count == 0 {
                 Category::One
@@ -358,8 +357,6 @@ mod tests {
 
     #[test]
     fn the_supported_list_puts_the_default_first() {
-        // The picker renders in this order, and the default is what an
-        // unconfigured client gets - showing it first is the point.
         let i18n = fixture();
         let codes: Vec<&str> = i18n.supported().collect();
         assert_eq!(codes.first(), Some(&"fr"));

@@ -47,17 +47,14 @@ fn the_grant_covers_every_core_query_this_module_makes() {
     seed(&core);
     let conn = scoped.get().unwrap();
 
-    // The request / wanted ledger: read (auto.rs, search/, import.rs).
     assert!(db::get_request(&conn, "rq1").unwrap().is_some());
     db::wanted_searchable(&conn, "2024-01-01", 1, 50).unwrap();
     assert_eq!(db::wanted_for_request(&conn, "rq1").unwrap().len(), 1);
 
-    // The catalog, for availability matching and replace-on-upgrade.
     db::show_by_tmdb(&conn, 603).unwrap();
     db::movie_files_by_tmdb(&conn, 603, Some("lib1")).unwrap();
     db::episode_files(&conn, "sh1", 1, 1, Some("lib1")).unwrap();
 
-    // The shared download ledger, as the failure pass reads it (failures.rs).
     conn.prepare(
         "SELECT id, kind, tmdb_id, season, episodes, release_title, info_hash, indexer_id, \
                 status, error, progress, grabbed_at FROM downloads",
@@ -65,7 +62,6 @@ fn the_grant_covers_every_core_query_this_module_makes() {
     .unwrap();
     drop(conn);
 
-    // ...and the two writes: the search backoff and the import's TMDB hint.
     db::schedule_next_search(&scoped, &["wt1".to_string()], 1, 60_000).unwrap();
     db::set_file_tmdb(&scoped, "/media/films/The Matrix.mkv", 603).unwrap();
 }
@@ -129,8 +125,6 @@ fn the_grant_lets_availability_read_which_libraries_the_requester_sees() {
 #[test]
 #[cfg_attr(target_family = "wasm", ignore = "the host enforces the grant, not a component's own pool")]
 fn the_grant_stops_at_the_tables_this_module_has_no_business_in() {
-    // The point of declaring one. A module used to be handed the whole database
-    // ambiently, session token hashes included.
     let (core, scoped) = scoped();
     seed(&core);
     let conn = scoped.get().unwrap();
@@ -149,7 +143,6 @@ fn the_grant_stops_at_the_tables_this_module_has_no_business_in() {
         );
     }
 
-    // Reading a request is not editing an account.
     assert!(
         conn.execute("UPDATE users SET username = 'x' WHERE id = 'u1'", [])
             .is_err()

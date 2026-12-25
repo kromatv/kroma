@@ -55,8 +55,6 @@ describe('browsableRemote', () => {
   });
 
   it('DROPS an embedded credential', () => {
-    // A CI checkout's origin looks exactly like this, and the result is shown on
-    // a settings screen and handed to the system browser.
     expect(browsableRemote('https://x-access-token:ghs_SECRET@github.com/owner/repo')).toBe(
       'https://github.com/owner/repo',
     );
@@ -101,7 +99,6 @@ describe('browsableRemote', () => {
   });
 
   it('strips only a TRAILING .git', () => {
-    // A repository legitimately named `repo.github` must survive.
     expect(browsableRemote('git@github.com:owner/repo.github')).toBe(
       'https://github.com/owner/repo.github',
     );

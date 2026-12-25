@@ -78,8 +78,6 @@ describe('mirroring the choice into the local user', () => {
 
   it('does NOTHING when there is no user', () => {
     session.user = null;
-    // The player's track sheet mounts this hook and can outlive a sign-out by a
-    // frame; spreading onto null is a crash on the way out of the screen.
     expect(() => host().updateUser({ audioLang: 'fr' })).not.toThrow();
     expect(session.setUser).not.toHaveBeenCalled();
   });

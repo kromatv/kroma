@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createEventBus, type EventBus } from './bus';
 
-// The bus is typed against KromaEvents; tests use loose keys via casts.
 type LooseBus = {
   emit(key: string, payload: unknown): void;
   on(key: string, handler: (payload: unknown) => void): () => void;

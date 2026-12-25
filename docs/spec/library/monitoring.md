@@ -106,6 +106,9 @@ aired.
 **LIB-64** (AGREED) - The missing list shows monitored units, and beside them, kept apart, the
 aired episodes of shows nobody monitors, which a person can still turn into a request.
 
+**LIB-123** (AGREED) - A monitored title reads as complete only when the library holds something
+of it. A title with nothing on disk because nothing of it is out yet says that instead.
+
 **LIB-65** (AGREED) - What is missing stays true in both directions: a file that lands makes
 its unit available, and a unit whose file vanished from a title still in the library is missing
 again, so it gets searched. The file is absent at once (LIB-45); the unit is missing only once

@@ -1,6 +1,3 @@
-// How the player chrome fits itself to the stage it is drawn on. Every number
-// below is at design scale; `chromeMetrics` returns the multiplier to draw at.
-
 import { breakpoint, gutter } from '#ui/core/tokens';
 import type { ControlId } from './nav';
 
@@ -22,8 +19,7 @@ export const VOLUME_RAIL = 96;
 export const TRANSPORT_GAP = 20;
 export const CLUSTER_GAP = 14;
 export const GUTTER = 34;
-// Fallback for the measured transport height until `onLayout` first answers: a
-// zero here would draw the skip-intro pill through the seek bar.
+// Until `onLayout` answers: a zero would draw the skip pill through the seek bar.
 export const TRANSPORT_HEIGHT = 164;
 export const ROW_GAP = 24;
 export const TOP_BAR_HEIGHT = 96;
@@ -39,12 +35,11 @@ const TRANSPORT: ReadonlySet<ControlId> = new Set<ControlId>(['rewind', 'play', 
 
 export const isTransport = (id: ControlId): boolean => TRANSPORT.has(id);
 
-// The floor the chrome may shrink to: 56 × 0.78 ≈ 44px, the smallest
-// comfortable touch target. Below this the row sheds instead of shrinking.
+// 56 × 0.78 is about 44 px, the smallest comfortable touch target: below it the row sheds controls
+// instead.
 export const MIN_SCALE = 0.78;
 
-// Quantized so a window drag neither mints a <Box> style-cache entry per pixel
-// nor re-lays-out the row on every one of them.
+// In steps, so a window drag does not mint a style per pixel.
 const STEP = 0.02;
 
 export interface ChromeMetrics {
@@ -57,9 +52,7 @@ export interface ChromeMetrics {
   clusterWidth: number;
 }
 
-// What the row moves into the settings panel, in order, once shrinking would
-// take a circle below the touch-target floor. Ordered by how often a control is
-// reached for; nothing is lost, it is all reported as `overflow`.
+// In the order they leave for the settings panel, the least used first.
 const SHED: readonly (readonly ControlId[])[] = [
   ['pip'],
   ['audio'],
@@ -106,8 +99,6 @@ function clusterWidth({ controls, rail }: Omit<RowFit, 'clusters'>): number {
   );
 }
 
-// Every way this row can be drawn, widest first: the design, the rail
-// collapsed, then one SHED step after another.
 function rowFits(row: readonly ControlId[], clusters: Clusters): [RowFit, ...RowFit[]] {
   let controls = [...row];
   const fits: [RowFit, ...RowFit[]] = [{ controls, rail: true, clusters }];
@@ -116,7 +107,6 @@ function rowFits(row: readonly ControlId[], clusters: Clusters): [RowFit, ...Row
   }
   for (const shed of SHED) {
     const next = controls.filter((id) => !shed.includes(id));
-    // A control the flags already left out is not a step.
     if (next.length === controls.length) {
       continue;
     }
@@ -129,8 +119,7 @@ function rowFits(row: readonly ControlId[], clusters: Clusters): [RowFit, ...Row
   return fits;
 }
 
-// Two row gaps, not one: the gap falls on both sides of the transport
-// (spacer | transport | cluster), which is what keeps the transport centred.
+// Two gaps, one on each side of the transport, keep it centred.
 function designWidth(fit: RowFit): number {
   const transport = rowWidth(fit.controls.filter(isTransport), {
     gap: TRANSPORT_GAP,
@@ -139,8 +128,7 @@ function designWidth(fit: RowFit): number {
   return GUTTER * 2 + transport + ROW_GAP * 2 + clusterWidth(fit) * fit.clusters;
 }
 
-// An unmeasured stage (0) is treated as roomy, so the first frame draws the
-// full row rather than the floor.
+// An unmeasured stage (0) counts as roomy, so the first frame draws the full row.
 function scaleFor(fit: RowFit, stageWidth: number): number {
   const needed = designWidth(fit);
   if (stageWidth <= 0 || needed <= 0) {
@@ -155,7 +143,6 @@ function scaleFor(fit: RowFit, stageWidth: number): number {
 const heightRatio = (stageHeight: number): number =>
   (stageHeight - BAR_BUTTON) / (TOP_BAR_PADDING + TRANSPORT_HEIGHT + CONTROLS_FOOT);
 
-// An unmeasured stage (0) is roomy here too.
 function heightScale(stageHeight: number): number {
   if (stageHeight <= 0) {
     return 1;
@@ -184,7 +171,7 @@ function measure(
   };
 }
 
-// Rounded away from float noise: 0.02 × 39 is not 0.78 in binary floating point.
+// 0.02 × 39 is not 0.78 in binary floating point.
 function quantize(scale: number): number {
   return Math.round(Math.floor(scale / STEP) * STEP * 100) / 100;
 }
@@ -214,7 +201,6 @@ export function chromeMetrics(row: readonly ControlId[], stage: Stage): ChromeMe
       return { ...measure(fit, shown, drawn), settingsInBar };
     }
   }
-  // Narrower than even the last row: hold the floor rather than shed play itself.
   return { ...measure(last, MIN_SCALE, drawn), settingsInBar };
 }
 
@@ -255,12 +241,9 @@ export const scaler =
 
 export const PANEL_FRACTION = 0.44;
 export const PANEL_MAX = 720;
-// The width below which the panel covers the whole stage instead: 44% of a
-// phone-width browser is 170px, which sets every row label one letter per line.
+// Narrower, the panel covers the stage: 44% of a phone is 170 px, one letter per line.
 export const PANEL_MIN = 420;
 
-// The gap kept on each side of the shrunken picture. Shared with panelGeometry
-// rather than duplicated, so the two constraints can't disagree on it.
 export const CARD_MARGIN = 64;
 
 export const MIN_CARD_SCALE = 0.2;
@@ -278,8 +261,6 @@ export function panelGeometry(stageWidth: number): PanelGeometry {
   }
   const share = Math.min(stageWidth * PANEL_FRACTION, PANEL_MAX);
   const wanted = Math.max(share, PANEL_MIN);
-  // Asked in the same terms the card is laid out in, margins included: a rule
-  // stated as a bare fraction of the stage leaves the card nothing to occupy.
   const card = stageWidth - wanted - CARD_MARGIN * 2;
   const covers = card < stageWidth * MIN_CARD_SCALE;
   return { width: covers ? stageWidth : wanted, covers };

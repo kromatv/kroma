@@ -33,7 +33,6 @@ fn openai_parse_turn_reads_tool_calls_then_results() {
     assert_eq!(turn.tool_calls[0].id, "call_1");
     assert_eq!(turn.tool_calls[0].name, "find_titles");
     assert_eq!(turn.tool_calls[0].args["genre"], "Horror");
-    // The raw assistant message is echoed back as the next turn's history.
     assert_eq!(turn.assistant_msg["tool_calls"][0]["id"], "call_1");
 
     let results = vec![(turn.tool_calls[0].clone(), "ok".to_string())];
@@ -46,8 +45,7 @@ fn openai_parse_turn_reads_tool_calls_then_results() {
 
 #[test]
 fn openai_parse_turn_accepts_object_form_arguments() {
-    // Ollama / llama.cpp / LM Studio hand back `arguments` as an object, not
-    // a JSON string must still parse, not silently drop the args.
+    // Ollama, llama.cpp and LM Studio send `arguments` as an object, not a JSON string.
     let resp = json!({ "choices": [{ "message": {
         "role": "assistant",
         "tool_calls": [{ "id": "c1", "type": "function",
@@ -66,7 +64,6 @@ fn openai_parse_turn_final_text_stops_loop() {
     assert_eq!(turn.text.as_deref(), Some("done"));
 }
 
-// Simulates the inner round-trip `run_tools_loop` performs, minus the HTTP call.
 #[test]
 fn simulated_round_trip_dispatches_through_toolbox() {
     let tb = EchoBox;

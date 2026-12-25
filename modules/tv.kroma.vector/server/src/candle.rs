@@ -222,7 +222,6 @@ mod tests {
         let holiday = e.embed("a festive holiday film with father christmas giving gifts");
         let war = e.embed("a brutal documentary about tank warfare and combat");
 
-        // L2-normalized (so cosine == dot downstream).
         let norm = christmas.iter().map(|x| x * x).sum::<f32>().sqrt();
         assert_eq!(christmas.len(), 384);
         assert!(
@@ -233,7 +232,6 @@ mod tests {
         let dot = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(x, y)| x * y).sum::<f32>();
         let near = dot(&christmas, &holiday); // same vibe, different words
         let far = dot(&christmas, &war); // different vibe
-                                         // Semantics, not keywords: christmas≈holiday must clearly beat christmas≈war.
         assert!(
             near > far + 0.1,
             "christmas~holiday {near:.3} should ≫ christmas~war {far:.3}"

@@ -1,8 +1,3 @@
-// The browser takes a comma-separated shadow list and draws each CEA-708 treatment
-// as the standard describes it; React Native supports only ONE text shadow, so the
-// native half approximates. The background is a separate CEA-708 layer that lives
-// in subtitle-appearance.ts, so no edge may paint one.
-
 import { describe, expect, it } from 'vitest';
 import type { SubEdge } from '#ui/components/organisms/player/lib/subtitle-appearance';
 import * as native from './subtitle-edge';
@@ -32,8 +27,7 @@ describe('the native half', () => {
     const depressed = native.edgeStyle('depressed');
     expect(raised.textShadowOffset).toEqual({ width: 2, height: 2 });
     expect(depressed.textShadowOffset).toEqual({ width: -2, height: -2 });
-    // Near-zero, never zero: Android's Paint drops the shadow layer outright at
-    // radius 0, rendering both of these exactly like `none`.
+    // Android draws no shadow at radius 0.
     for (const r of [raised.textShadowRadius, depressed.textShadowRadius]) {
       expect(r).toBeGreaterThan(0);
       expect(r).toBeLessThan(0.5);
@@ -53,8 +47,6 @@ describe('the web half', () => {
 
   it('draws the uniform stroke as four real corners plus a soft drop', () => {
     const { textShadow } = web.edgeStyle('uniform') as { textShadow: string };
-    // Counted by corner rather than by splitting on commas, which would also split
-    // the rgba() of the drop shadow that follows them.
     for (const x of ['-1.5px', '1.5px']) {
       for (const y of ['-1.5px', '1.5px']) {
         expect(textShadow).toContain(`${x} ${y} 0 #000`);

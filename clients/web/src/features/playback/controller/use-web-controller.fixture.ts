@@ -127,7 +127,6 @@ vi.doMock('@kromatv/ui', () => ({
   useLocale: () => 'en',
   useT: () => (k: string) => k,
 }));
-// `refineTrackLang` stays REAL: a stubbed matcher would only assert the stub.
 vi.doMock('@kromatv/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/core')>()),
   audioTrackLabel: () => 'English 5.1',

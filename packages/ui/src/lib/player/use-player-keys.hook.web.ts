@@ -1,8 +1,3 @@
-// Web / browser-TV key source: one window keydown listener. Tizen, webOS, the
-// desktop shell and the browser all deliver the remote as keyboard events,
-// normalized by `resolveRemoteKey` (@kromatv/core). The native counterpart is
-// `usePlayerKeys.ts`; Vite resolves `.web` first, Metro takes the plain file.
-
 import { useEffect, useEffectEvent } from 'react';
 import type { SeekPress } from '#ui/components/organisms/player/hooks/use-seek-nudge.hook';
 import { volumeStep } from '#ui/components/organisms/player/lib/fmt';
@@ -30,8 +25,7 @@ function isImmersive({ nav, controller, flags }: Params): boolean {
   return flags.fullscreen && controller.fullscreen && !nav.revealed;
 }
 
-// In immersive mode (fullscreen + chrome hidden) a media shortcut keeps the UI
-// dark, the stage echoing what happened instead; elsewhere it reveals the chrome.
+// With the chrome hidden in fullscreen, a media key keeps it hidden.
 function keepChrome(params: Params): void {
   if (isImmersive(params)) {
     params.nav.rearmHide();
@@ -86,9 +80,7 @@ const letterShortcut: Shortcut = (params, e) => {
   return LETTERS.get(letter)?.(params, e) ?? false;
 };
 
-// On the web (flags.volume = true), ArrowUp/Down adjust volume globally: no
-// need to focus the volume control first. Skipped when a panel is open so
-// D-pad navigation inside the panel still works.
+// Not while a panel is open: the D-pad walks it.
 const arrowVolumeShortcut: Shortcut = (params, e) => {
   const { nav, controller, flags } = params;
   if (!flags.volume || nav.overlay) {
@@ -109,11 +101,8 @@ function hasPrompt({ nav, credits, resume, postPlay }: Params): boolean {
   return Boolean(nav.overlay || credits?.active || resume?.active || postPlay?.active);
 }
 
-// ArrowLeft/Right seek like YouTube's: a tap is 10 s, taps add up, a held key
-// ramps (see useSeekNudge). Where the flags ask for it (the web client), the
-// arrows are always a seek: hovering moves the focus and Tab walks the row, so
-// the D-pad never needs them. The 10-foot app keeps them for walking the
-// controls, and only gets the seek in immersive mode (fullscreen + chrome hidden).
+// The web client's arrows always seek. The 10-foot app needs them to walk the controls, so they
+// seek only with the chrome hidden in fullscreen.
 const arrowSeekShortcut: Shortcut = (params, e) => {
   const key = resolveRemoteKey(e);
   if (key !== 'Left' && key !== 'Right') {

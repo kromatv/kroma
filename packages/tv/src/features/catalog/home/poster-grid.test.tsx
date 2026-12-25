@@ -8,8 +8,6 @@ import { type GridCard, PosterGrid } from '#tv/features/catalog/home/poster-grid
 
 const inputHost = createInputTestHost();
 
-// Every kit control is a node of the spatial navigator; render inside the
-// same scope the router gives a real screen.
 const render = (ui: ReactElement) => inputHost.render(onScreen(ui));
 
 afterEach(() => {
@@ -35,8 +33,6 @@ describe('PosterGrid', () => {
     expect(screen.getByLabelText('Film 0')).toBeTruthy();
   });
 
-  // What a 2000-title library costs is what a screenful costs; this pins
-  // that the mounted window is bounded and far below the data, not its exact size.
   it('renders a bounded window, not the whole library', () => {
     const { container } = render(<PosterGrid cards={cards(500)} />);
     const mounted = container.querySelectorAll('[role="button"]').length;

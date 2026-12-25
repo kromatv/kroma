@@ -70,15 +70,15 @@ export function bindMediaEvents(v: HTMLVideoElement, binding: MediaBinding): () 
   const onTime = () => setters.setCur(baseSec + v.currentTime);
   const onProgress = () => reportBuffer(v, binding);
 
-  // `timeupdate` fires about four times a second, so waiting for one would
-  // report the clock against the anchor the PREVIOUS binding had.
+  // `timeupdate` fires about four times a second: until then the clock reads against the previous
+  // anchor.
   onTime();
   return addMediaListeners(v, [
     ['timeupdate', onTime],
     ['durationchange', () => reportDuration(v, binding)],
     ['progress', onProgress],
-    // Also on `timeupdate`: the reachable end jumps when the playhead crosses a
-    // hole, and nothing is downloading at that moment for `progress` to fire.
+    // The reachable end jumps when the playhead crosses a hole, with nothing downloading for
+    // `progress` to fire.
     ['timeupdate', onProgress],
     ['play', onStarted],
     ['pause', () => setters.setPlaying(false)],

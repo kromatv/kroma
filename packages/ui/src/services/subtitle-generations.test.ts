@@ -1,12 +1,4 @@
 // @vitest-environment jsdom
-//
-// The subtitle-generation poll loop.
-//
-// Two behaviours here are the difference between a usable feature and an
-// annoying one: `onComplete` must fire ONCE per generation (it selects the new
-// track, so a second firing yanks the viewer's selection mid-film), and the
-// loop must STOP once nothing is in flight rather than polling a finished item
-// forever on a television.
 
 import { ItemId } from '@kromatv/client/media';
 import { GenerationId, type SubtitleGeneration, SubtitleId } from '@kromatv/client/subtitles';
@@ -21,7 +13,6 @@ const OTHER_ITEM = ItemId.parse('item-2');
 const gen = (over: Partial<SubtitleGeneration> = {}): SubtitleGeneration =>
   ({ id: GenerationId.parse('g1'), status: 'running', subId: null, ...over }) as SubtitleGeneration;
 
-/** A client whose poll answers a scripted sequence, repeating the last entry. */
 function clientServing(...pages: SubtitleGeneration[][]) {
   let at = 0;
   const poll = vi.fn(async () => pages[Math.min(at++, pages.length - 1)] ?? []);
@@ -38,7 +29,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Let the pending poll promise settle. */
 const settle = () => act(async () => undefined);
 
 describe('polling', () => {
@@ -70,7 +60,6 @@ describe('polling', () => {
     expect(poll).toHaveBeenCalledTimes(2);
   });
 
-  // A television left on a finished title would otherwise poll for hours.
   it('stops once nothing is in flight', async () => {
     const { client, poll } = clientServing([
       gen({ status: 'done', subId: SubtitleId.parse('s1') }),
@@ -129,12 +118,9 @@ describe('onComplete', () => {
     expect(onComplete).toHaveBeenCalledWith(SubtitleId.parse('sub-9'));
   });
 
-  // It selects the new track, so a repeat would yank the viewer's own choice
-  // out from under them later in the film.
   it('fires only once for the same generation', async () => {
     const onComplete = vi.fn();
     const done = gen({ status: 'done', subId: SubtitleId.parse('sub-9') });
-    // Still something in flight, so the loop keeps running past the finish.
     const { client } = clientServing([done, gen({ id: GenerationId.parse('g2') })]);
     renderHook(() => useSubtitleGenerations(client, ITEM, { onComplete }));
     await settle();
@@ -163,7 +149,6 @@ describe('onComplete', () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
     rerender({ id: OTHER_ITEM });
     await settle();
-    // The same generation id counts again: it belongs to a different title now.
     expect(onComplete).toHaveBeenCalledTimes(2);
   });
 });
@@ -197,8 +182,6 @@ describe('cancel and refresh', () => {
     expect(result.current.generations).toHaveLength(0);
   });
 
-  // The loop stops itself when idle, so kicking off a new generation has to be
-  // able to wake it back up.
   it('re-arms a stopped loop', async () => {
     const { client, poll } = clientServing([]);
     const { result } = renderHook(() =>

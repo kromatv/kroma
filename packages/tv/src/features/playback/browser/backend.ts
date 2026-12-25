@@ -1,8 +1,3 @@
-// The web playback backend: which engine to build for an item on a browser
-// target, and how to build it: a bare <video> plus hls.js, Samsung's AVPlay
-// plane, or mpv on the desktop shell. The hook that drives playback never
-// learns which one it got.
-
 import type { MediaItem } from '@kromatv/client/media';
 import {
   avplayDirectPlayable,
@@ -26,8 +21,6 @@ import {
 import { HtmlEngine } from '#tv/features/playback/player/html-engine';
 import { MpvEngine } from '#tv/features/playback/player/mpv-engine';
 
-// The video surface an engine renders to. `video` is an in-tree element the
-// chrome can transform; the others are planes behind a transparent page.
 export type { Engine, Surface };
 
 const CONTAINER_MIME: Record<string, string> = {
@@ -37,9 +30,7 @@ const CONTAINER_MIME: Record<string, string> = {
   webm: 'video/webm',
 };
 
-// Safari / WKWebView has no Matroska or AVI demuxer, so a forced direct-play
-// on one loads forever at HAVE_NOTHING with no error. Callers fall back to
-// the server remux instead.
+// Safari has no Matroska or AVI demuxer: a forced direct play loads for ever with no error.
 function webviewCanDirectPlay(item: MediaItem): boolean {
   const doc = webDocument();
   if (!doc) {
@@ -77,11 +68,8 @@ export function planEngine(
 ): EnginePlan {
   const decision = selectEngine(item, env);
   const autoDirect = decision.kind === 'direct' || tvDirectPlay(item, capabilities);
-  // The user can override the automatic engine (profile menu -> Playback engine);
-  // `auto` follows selectEngine.
   let eng = resolveEngine(pref, env, autoDirect);
-  // A direct `<video>` on a container the webview can't demux (MKV/AVI in Safari)
-  // would spin forever, so fall back to the server remux which repackages it.
+  // Safari would load a container it cannot open for ever.
   if (eng === 'video-direct' && !webviewCanDirectPlay(item)) {
     eng = 'video-remux';
   }
@@ -89,8 +77,7 @@ export function planEngine(
   const useAvplay = eng === 'avplay';
   const avplayDirect = useAvplay && avplayDirectPlayable(item, capabilities);
   const direct = eng === 'video-direct';
-  // Shaka drives the MSE master wherever it ships, like the web client; only
-  // the explicit `remux` preference keeps hls.js.
+  // Shaka wherever it ships; only the `remux` preference keeps hls.js.
   const masterShaka = shakaAvailable() && pref !== 'remux';
   return {
     eng,
@@ -99,8 +86,8 @@ export function planEngine(
     useAvplay,
     avplayDirect,
     direct,
-    // Env-aware: Safari's native HLS decodes AC3/E-AC3 so its master is stream-copied
-    // (5.1 kept); Chromium/webOS MSE can't, so `selectEngine` marks those AAC.
+    // Safari's HLS decodes AC3 and E-AC3, so its master is copied; Chromium and webOS cannot, and
+    // get AAC.
     masterAac: decision.aacMaster,
     masterShaka,
     playbackMode: playbackModeFor({
@@ -111,8 +98,7 @@ export function planEngine(
       aacMaster: decision.aacMaster,
     }),
     deviceLabel: deviceLabelFor(useMpv),
-    // Every flag that reaches an engine constructor, so the hook rebuilds on
-    // exactly those and nothing else.
+    // Every flag an engine's constructor gets, so it is rebuilt for those and nothing else.
     rebuildKey: [eng, direct, avplayDirect, decision.aacMaster, masterShaka].join(':'),
   };
 }
@@ -130,10 +116,9 @@ export function createTvEngine({
 }: CreateEngineArgs<EnginePlan>): TvEngine | null {
   const planned = { ...rest, initialRendition };
   if (eng === 'mpv') {
-    // Native mpv opens the original file directly (VA-API decode); an internal
-    // direct->master fallback covers the rare file it cannot demux.
+    // mpv opens the original file; a file it cannot open falls back to the master.
     const engine = new MpvEngine({ ...planned, capabilities, audioFilter, direct: true });
-    engine.start(); // async subscribe/open kept out of the constructor
+    engine.start();
     return engine;
   }
   if (eng === 'avplay') {

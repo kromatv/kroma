@@ -2,17 +2,12 @@ import { useRequiredContext } from '@kromatv/ui/kit';
 import { createContext, type ReactNode, useMemo, useState } from 'react';
 
 interface Picks {
-  /** The modules the owner selected and the server does not hold yet. */
   picked: readonly string[];
-  /** The modules the server holds and the owner deselected. */
   dropped: readonly string[];
-  /** The modules whose install the owner started in this setup. */
   started: readonly string[];
   setPicked: (ids: string[]) => void;
   setDropped: (ids: string[]) => void;
-  /** Hands every choice over to be applied: none stays picked or dropped. */
   start: () => void;
-  /** Takes back a module whose install failed, so that it can be picked again. */
   giveUp: (id: string) => void;
 }
 

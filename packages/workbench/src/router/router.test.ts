@@ -42,7 +42,6 @@ describe('viewPath', () => {
     expect(viewPath('matrix')).toBe('matrix');
     expect(viewPath('scene:1')).toBe('scene-1');
     expect(viewPath('demo:0')).toBe('demo-0');
-    // `preview` is spelled by being absent.
     expect(viewPath('preview')).toBeNull();
     expect(viewPath(undefined)).toBeNull();
   });
@@ -150,9 +149,6 @@ describe('pathRouter', () => {
     expect(result.current[0]).toMatchObject({ page: 'icons' });
   });
 
-  // The two ways a root segment is NOT an article, both of which the fallback
-  // above owns: a path with more in it, and one carrying the query the
-  // screenshot runner writes.
   it('leaves a deeper path and a ?story= query to the fallback', () => {
     at('/icons?story=card');
     const { result } = renderHook(pathRouter());

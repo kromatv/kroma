@@ -1,9 +1,3 @@
-// The splash backdrop's slow drift, native (iOS / tvOS / Android / Android TV).
-//
-// One API, two files: the caller hands over the geometry and gets a style back,
-// and never asks which platform it is on. See splash-motion.hook.web.ts for the
-// half that compiles to @keyframes.
-
 import { useEffect, useState } from 'react';
 import { Animated, Easing, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -44,10 +38,6 @@ export function useDrift(spec: Readonly<DriftSpec>): StyleProp<ViewStyle> {
     return () => anim.stop();
   }, [clock, ms]);
 
-  // Memoised: a fresh transform array hands <Animated.View> a new node graph to
-  // tear down and re-attach, and that is bridge traffic for every node in it -
-  // re-issued mid-animation on every render of whatever holds the backdrop. The
-  // deps only move on a genuine resize.
   return {
     transform: [
       {

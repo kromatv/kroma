@@ -18,8 +18,7 @@ import { PageFrame } from '#web/shared/ui';
 
 export const Route = createFileRoute('/_app/')({
   loader: ({ context: { runtime: webRuntime, queryClient } }) => {
-    // The catalogue is auth-gated: skip until signed in (the gate covers the UI;
-    // the root invalidates queries on login so these prefetch then).
+    // The root invalidates the queries on login, so these load then.
     if (!isAuthed()) {
       return;
     }

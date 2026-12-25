@@ -1,9 +1,7 @@
 export type Centroid = readonly [lat: number, lng: number];
 
-// Where a pin reads as "that country": a point on the mainland rather than the
-// geometric centre, which for France would fall in the Atlantic once its
-// overseas departments are counted in. ISO 3166-1 alpha-2, plus Kosovo's XK,
-// which is what Cloudflare's edge sends.
+// On the mainland: the geometric centre of France, its overseas departments counted, is in the
+// Atlantic. ISO 3166-1 alpha-2, plus Kosovo's XK, which Cloudflare sends.
 const CENTROIDS = new Map<string, Centroid>([
   ['AD', [42.5, 1.6]],
   ['AE', [24.0, 54.0]],

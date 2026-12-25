@@ -1,7 +1,4 @@
-// One small SVG per ISO 3166-1 code, bundled with the site so a flag never
-// costs a request to a third party. Each stays its own hashed asset, fetched
-// only for the countries a reader actually sees: left to `?url`, Vite would
-// inline every flag under 4 KB into the page's chunk as a data URI.
+// An asset each: with `?url`, Vite would inline every flag under 4 KB into the page's chunk.
 function byCode(urls: Record<string, string>): ReadonlyMap<string, string> {
   return new Map(
     Object.entries(urls).map(([path, url]) => [

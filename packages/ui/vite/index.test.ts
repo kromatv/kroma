@@ -57,7 +57,6 @@ describe('kromaUI', () => {
 
     scan.buildStart();
 
-    // Null on both sides is the walk each would otherwise have made itself.
     expect(alphaPass(SOURCE_ROOTS, KNOWN_COLOR_NAMES)).toBeNull();
     expect(bundler.iconPass(REPO)).toBeNull();
   }, 30_000);
@@ -79,8 +78,6 @@ describe('kromaUI', () => {
       throw new Error('kromaUI() lost its scan');
     }
 
-    // Reaching Tabler from a root that has none is what the subset would do
-    // here, and the walk carries no icon collector to do it.
     expect(() => scan.buildStart()).not.toThrow();
     expect(() => iconPass('/no/such/workspace')).toThrow();
   });

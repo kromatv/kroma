@@ -1,15 +1,6 @@
-// The beacon a television raises when it has no DNS-SD API of its own.
-//
-// Apple TV and Android TV publish `_kroma-tv._tcp` through the platform
-// (@kromatv/lan-beacon). A webOS or Tizen set runs its UI in a browser, which has
-// no such API at all - but both platforms let an app ship a service beside that
-// browser, and a service has a UDP socket. That is all multicast DNS is, so the
-// beacon is the same on every television and only the thing that HOSTS it
-// differs (see docs/tv-pairing.md).
-//
-// Node's `dgram` and nothing else: a service bundle that has to carry a
-// dependency tree is one more thing to package, sign and keep current on a
-// platform where updating is slow.
+// For a television whose app is a browser, with no DNS-SD: a service beside it has a UDP socket,
+// which is all multicast DNS is (docs/tv-pairing.md). `dgram` only, so the service stays one file
+// to sign.
 
 import { createSocket, type RemoteInfo, type Socket } from 'node:dgram';
 import { networkInterfaces } from 'node:os';
@@ -22,13 +13,10 @@ import {
   type ServiceRecord,
 } from './wire';
 
-/** How long a resolver may cache the records, in seconds. */
 const TTL = 120;
-// Re-announced well inside the TTL, so a set that was asleep during a browse is
-// still found without anyone asking again.
+// Well inside the TTL, so a set that slept during a browse is still found.
 const REANNOUNCE_MS = 45_000;
-// The first announcement is sent three times: multicast is lossy, and the whole
-// point is to be heard the moment the television appears.
+// Three times: multicast is lossy.
 const ANNOUNCE_BURST = [0, 250, 1000];
 
 export interface BeaconOptions {
@@ -121,16 +109,15 @@ export function publish(options: Readonly<BeaconOptions>): Beacon {
     if (!readQuestions(message).some((question) => asksAbout(question, service))) {
       return;
     }
-    // Answered to the group rather than to the asker: every other phone in the
-    // room is looking for the same thing, and one packet serves them all.
+    // To the group: every phone in the room looks for the same thing.
     announce();
     if (asker.port !== MDNS_PORT) {
       send(service, asker);
     }
   });
 
-  // A socket that cannot bind must not take the app down with it: a television
-  // whose beacon fails is one a phone finds through the server instead.
+  // A socket that cannot bind must not take the app down: the phone then finds the set through the
+  // server.
   socket.on('error', () => undefined);
 
   socket.bind(MDNS_PORT, () => {
@@ -146,8 +133,7 @@ export function publish(options: Readonly<BeaconOptions>): Beacon {
       if (stopped) {
         return;
       }
-      // The goodbye goes out BEFORE the flag: a phone that keeps a departed
-      // television on screen is worse than one that finds it a moment late.
+      // Before the flag: a phone must not keep a departed television on screen.
       send({ ...service, ttl: 0 }, GROUP);
       stopped = true;
       timers.forEach(clearTimeout);

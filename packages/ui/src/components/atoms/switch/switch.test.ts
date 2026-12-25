@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { switchVariants } from './switch.component';
 
-// Mirrors the module's own geometry, so a drift between the two shows up here
-// rather than as a thumb that sits closer to one end than the other.
 const GEOM = {
   sm: { w: 46, h: 28, pad: 3, thumb: 20 },
   tv: { w: 64, h: 36, pad: 4, thumb: 26 },
@@ -23,9 +21,7 @@ describe('switch geometry', () => {
   });
 
   it('leaves the thumb the same gap at both ends of its run', () => {
-    // React Native sizes border-box: the hairline is inside the declared width
-    // and the padding inside that. A travel that ignores the edge parks the
-    // thumb 2px past the padding at the ON end.
+    // React Native sizes border-box: the hairline and the padding are inside the width.
     for (const size of SIZES) {
       const root = switchVariants({ size }).root;
       const edge = root.borderWidth as number;

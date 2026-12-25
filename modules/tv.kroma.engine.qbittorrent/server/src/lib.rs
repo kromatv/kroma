@@ -171,9 +171,7 @@ mod tests {
     use super::*;
     use crate::torrents::{AddArgs, State};
 
-    // `Fetch` shells out to curl, so this has to be a real socket rather than a
-    // mocked client - which exercises the connector's actual request/response
-    // handling, cookie jar included.
+    // `Fetch` shells out to curl, so only a real socket drives the connector as it ships.
     struct FakeQbit {
         base: String,
         seen: Arc<Mutex<Vec<String>>>,
@@ -182,7 +180,6 @@ mod tests {
         jar_dir: kroma::testing::TempDir,
     }
 
-    // (status, body)
     type Reply = (u16, String);
 
     fn read_request(reader: &mut impl BufRead) -> Option<(String, String, usize)> {
@@ -190,7 +187,6 @@ mod tests {
         if reader.read_line(&mut first).unwrap_or(0) == 0 {
             return None;
         }
-        // "GET /path?query HTTP/1.1" -> "GET /path"
         let mut parts = first.split_whitespace();
         let method = parts.next().unwrap_or("").to_string();
         let target = parts.next().unwrap_or("").to_string();
@@ -219,8 +215,6 @@ mod tests {
     }
 
     impl FakeQbit {
-        // `route` maps a request line ("POST /api/v2/auth/login") plus the 1-based
-        // call count for that route to a reply.
         fn start(route: impl Fn(&str, usize) -> Reply + Send + 'static) -> Self {
             let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
             let port = listener.local_addr().unwrap().port();
@@ -313,7 +307,6 @@ mod tests {
     #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn test_reports_the_server_version() {
         let s = FakeQbit::start(healthy);
-        // Exercises login + GET over a real socket, cookie jar included.
         assert_eq!(s.client().test().unwrap(), "qBittorrent v4.6.0");
         assert!(s
             .requests()
@@ -352,7 +345,6 @@ mod tests {
     #[test]
     #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_204_login_response_is_success() {
-        // qBittorrent >= 4.6 returns 204 No Content (empty body) on success.
         let s = FakeQbit::start(|key, _| match key {
             "POST /api/v2/auth/login" => (204, String::new()),
             "GET /api/v2/app/version" => (200, "v5.0.0".into()),
@@ -378,7 +370,6 @@ mod tests {
         assert!(status.is_some(), "the replay after re-login must succeed");
 
         let reqs = s.requests();
-        // Exactly the shape of the recovery: 403, login, retry.
         assert_eq!(reqs[0], "GET /api/v2/torrents/info");
         assert_eq!(reqs[1], "POST /api/v2/auth/login");
         assert_eq!(reqs[2], "GET /api/v2/torrents/info");
@@ -410,8 +401,6 @@ mod tests {
             "GET /api/v2/torrents/info" => (200, "[]".into()),
             _ => (200, "Ok.".into()),
         });
-        // None, not an error: a torrent removed out of band is a normal state the
-        // caller reconciles, not a failure.
         assert!(s.client().status("gone").unwrap().is_none());
     }
 
@@ -442,8 +431,6 @@ mod tests {
         let hash = s.client().add(&req).unwrap();
 
         assert_eq!(hash, "0123456789abcdef0123456789abcdef01234567");
-        // A known hash means NO before/after category diff - that polling loop
-        // sleeps for seconds and is only for .torrent URLs.
         assert!(!s
             .requests()
             .iter()
@@ -461,8 +448,6 @@ mod tests {
             magnet_or_url: "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567".into(),
             ..torrent_link("kroma")
         };
-        // Another 200-with-a-failure-body: silently returning a hash here would
-        // leave the ledger tracking a download that never started.
         let err = s.client().add(&req).unwrap_err().to_string();
         assert!(err.contains("rejected"), "{err}");
     }
@@ -729,13 +714,11 @@ mod tests {
         let dir = std::path::Path::new("/tmp");
         assert_eq!(cookie_jar_path(dir, &a), cookie_jar_path(dir, &a));
         assert_ne!(cookie_jar_path(dir, &a), cookie_jar_path(dir, &b));
-        // Same URL, different user -> a distinct jar.
         let c = Client {
             username: "other".into(),
             ..a.clone()
         };
         assert_ne!(cookie_jar_path(dir, &a), cookie_jar_path(dir, &c));
-        // The tag is a 16-hex suffix on the `qbit-` prefix.
         let name = cookie_jar_path(dir, &a)
             .file_name()
             .unwrap()
@@ -743,7 +726,6 @@ mod tests {
             .into_owned();
         assert!(name.starts_with("qbit-") && name.ends_with(".cookies"));
     }
-
 
     #[test]
     fn new_trims_trailing_slash_from_base() {
@@ -761,19 +743,16 @@ mod tests {
 
     #[test]
     fn magnet_hash_extraction() {
-        // 40-char hex info-hash, returned lowercased.
         let h =
             magnet_info_hash("magnet:?xt=urn:btih:ABCDEF0123456789ABCDEF0123456789ABCDEF01&dn=x");
         assert_eq!(
             h.as_deref(),
             Some("abcdef0123456789abcdef0123456789abcdef01")
         );
-        // 32-char base32 info-hash is also accepted.
         assert_eq!(
             magnet_info_hash("magnet:?xt=urn:btih:ABCDEFGHIJKLMNOPQRSTUVWXYZ234567").as_deref(),
             Some("abcdefghijklmnopqrstuvwxyz234567")
         );
-        // A plain http URL / a wrong-length hash -> None.
         assert_eq!(magnet_info_hash("http://x/a.torrent"), None);
         assert_eq!(magnet_info_hash("magnet:?xt=urn:btih:tooShort"), None);
     }

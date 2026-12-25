@@ -47,7 +47,6 @@ async fn a_muted_category_stops_landing_in_the_inbox() {
         )
         .await;
 
-    // Same spec as everywhere else, but this user muted `requests`.
     let spec = NotificationSpec::new(
         NotificationEvent::RequestAvailable,
         "notifications.request.available.title",

@@ -1,7 +1,6 @@
 import { STALL_POLL_MS, type StallSample, type StallStep, stallWatch } from './stall-watch';
 
-// A restart re-anchors the stream, which costs a fresh remux session on the
-// server (one ffmpeg per program + anchor).
+// A restart costs the server a new ffmpeg.
 const RESTART_COOLDOWN_MS = 30_000;
 
 /**

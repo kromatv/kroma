@@ -1,9 +1,5 @@
-// The inline half of the element map: everything that lives INSIDE a line of
-// prose, and the rule that decides what a line is.
-//
-// React Native's <Text> inherits from its parent, but the kit's <Text> defaults
-// both `variant` and `color` rather than leaving them unset, so a nested mark has
-// to be TOLD what it sits in. That is what `Prose` publishes and `Mark` reads.
+// The kit's <Text> sets both `variant` and `color`, so a nested mark must be told what it sits in:
+// `Prose` publishes it and `Mark` reads it.
 
 import { Box, CheckboxFace, Img, styles, Text, type TextProps } from '@kromatv/ui/kit';
 import { space } from '@kromatv/ui/tokens';
@@ -54,7 +50,6 @@ interface MarkProps {
   children?: ReactNode;
 }
 
-/** One inline mark, in the ink of the block it sits in. */
 function Mark({ face, color, onPress, children }: Readonly<MarkProps>) {
   const ink = useContext(InkContext);
   return (
@@ -105,9 +100,7 @@ function LineBreak() {
   return <Mark>{'\n'}</Mark>;
 }
 
-// A GFM task box: the kit's checkbox FACE, which is the drawing without the
-// control. A rendering of a document is not a form, so the box has to look like
-// a checkbox and have nothing about it anyone can tick.
+// The checkbox's face, with nothing to tick.
 function TaskBox({ checked }: Readonly<{ checked?: boolean }>) {
   return (
     <Box style={s.task}>
@@ -166,9 +159,7 @@ function runs(children: ReactNode): ReactNode[] {
   return out;
 }
 
-// The mono stack is a system one and has no role on the ramp, so its size is
-// written here: a shade under the running text, which is where a monospaced face
-// stops looking a size larger than the prose around it.
+// A shade under the text around it, as a monospaced face looks larger.
 const CODE_SIZE = 14;
 
 const TASK_DROP = 5;
@@ -181,9 +172,7 @@ const s = styles({
   link: { textDecorationLine: 'underline' },
   code: { font: 'mono', fontSize: CODE_SIZE, bg: 'white/6' },
   image: { h: 140 },
-  // A box on a text line sits on the baseline, which puts it a couple of points
-  // high against the letters beside it; the drop lands it on their optical
-  // centre, on the first line of a wrapped item as much as on a short one.
+  // A box sits on the baseline, a little high beside the letters.
   task: { me: space[2], mb: -TASK_DROP },
 });
 

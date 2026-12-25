@@ -1,28 +1,6 @@
-// The recorder: start it, do something, stop it, read the result.
-//
-//   const run = record();
-//   render(<Keyboard />);
-//   fireEvent.click(key);
-//   const result = run.stop();
-//
-//   result.churn      // [['Key', 42]]  destroyed and rebuilt by that click
-//   result.rerenders  // fibers that ran again
-//   result.elements   // host elements on screen, by type
-//
-// Start BEFORE rendering. The first commit is the mount, and `churn` needs it.
-//
-// HOW IT KNOWS WHAT REACT DID, which is the only subtle thing in this library.
-// React clones a fiber only when it works on one, and cloning is also the only
-// time `flags` is reset and an `alternate` linked. So a subtree that bails out
-// keeps the flags and the null alternate it was BORN with, and reading either
-// one directly reports every deep bail-out as a fresh mount. In a 766-fiber
-// keyboard that is 691 false positives, every commit, forever.
-//
-// The fix is to establish WHICH fibers React just wrote before reading anything
-// off them. A clone swaps a fiber's identity for its alternate, so a fiber that
-// is in this commit's tree and was not in the previous one is exactly a fiber
-// React has touched. On those, and only those, `flags` and `alternate` mean what
-// they look like they mean.
+// Start before rendering: `churn` needs the commit that mounts. A clone swaps a fiber for its
+// alternate, so a fiber in this tree and not in the previous one is one React has touched, and
+// only there do `flags` and `alternate` mean anything.
 
 import { type Commit, churn, components, hosts, rerenders, type Work } from './analyse';
 import { type Fiber, isHost, nameOf, performedWork, type Root, walk } from './fiber';
@@ -80,9 +58,7 @@ function workOf(written: readonly Fiber[]): Record<string, Work> {
   return work;
 }
 
-// A fiber that was already in the previous tree was not written this commit:
-// whatever its flags say is left over from whenever React last cloned it, which
-// may be its original mount.
+// A fiber of the previous tree was not written in this commit, so its flags are left over.
 function readCommit(root: Root, previous: Set<Fiber>, deleted: Record<string, number>): Pass {
   const live = new Set(walk(root));
   const written = [...live].filter((fiber) => !previous.has(fiber) && performedWork(fiber));
@@ -124,8 +100,7 @@ function resultOf(commits: readonly Commit[]): Result {
 function record(): { stop: () => Result } {
   const commits: Commit[] = [];
   let previous = new Set<Fiber>();
-  // React deletes fibers during the commit phase, before it announces the
-  // commit, so they arrive first and belong to the commit that follows them.
+  // React deletes fibers before it announces the commit they belong to.
   let pending: Record<string, number> = {};
 
   const offUnmount = onUnmount((fiber) => {

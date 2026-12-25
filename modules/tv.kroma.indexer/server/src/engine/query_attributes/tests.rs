@@ -54,8 +54,6 @@ fn an_episode_query_sets_both_spellings_of_the_episode_variable() {
 
 #[test]
 fn a_season_query_sets_no_episode_at_all() {
-    // A season pack is not episode 0. Setting an episode here would turn a
-    // whole-season search into a search for one file that may not exist.
     let vars = echoed(&Query::Season {
         tmdb_id: Some(1396),
         title: "Breaking Bad".into(),
@@ -63,15 +61,12 @@ fn a_season_query_sets_no_episode_at_all() {
     });
     assert_eq!(vars.get("type").map(String::as_str), Some("tvsearch"));
     assert_eq!(vars.get("season").map(String::as_str), Some("2"));
-    // `set` skips empties, so the variables are absent rather than "".
     assert_eq!(vars.get("ep").map(String::as_str), Some(""));
     assert_eq!(vars.get("episode").map(String::as_str), Some(""));
 }
 
 #[test]
 fn a_movie_query_carries_both_imdb_spellings_and_the_year() {
-    // Trackers differ on whether they want the `tt` prefix, so both are
-    // offered and the definition picks.
     let vars = echoed(&Query::Movie {
         tmdb_id: Some(603),
         imdb_id: Some("0133093".into()),
@@ -90,13 +85,11 @@ fn a_movie_query_carries_both_imdb_spellings_and_the_year() {
         "bare"
     );
     assert_eq!(vars.get("year").map(String::as_str), Some("1999"));
-    // A tv-only variable is not invented for a movie.
     assert_eq!(vars.get("season").map(String::as_str), Some(""));
 }
 
 #[test]
 fn an_imdb_id_that_already_has_its_prefix_is_not_doubled() {
-    // Callers pass both spellings; `tttt0133093` matches nothing.
     let vars = echoed(&Query::Movie {
         tmdb_id: None,
         imdb_id: Some("tt0133093".into()),
@@ -109,8 +102,6 @@ fn an_imdb_id_that_already_has_its_prefix_is_not_doubled() {
 
 #[test]
 fn a_free_text_query_is_typed_as_a_plain_search() {
-    // `Type` picks the tracker's search MODE, so a text query must not
-    // present itself as a movie or tv lookup with no ids attached.
     let vars = echoed(&Query::Text {
         query: "some release".into(),
     });
@@ -120,10 +111,6 @@ fn a_free_text_query_is_typed_as_a_plain_search() {
 
 #[test]
 fn every_query_type_is_a_torznab_function_name() {
-    // Ten shipped definitions splice `.Query.Type` straight into `t=`, so the
-    // only legal values are the ones the torznab API defines. A word that
-    // reads right to a human ("tv") is answered with "unsupported function"
-    // and the search returns nothing, silently.
     const TORZNAB_FUNCTIONS: [&str; 5] = ["search", "tvsearch", "movie", "music", "book"];
     let queries = [
         Query::Text { query: "q".into() },

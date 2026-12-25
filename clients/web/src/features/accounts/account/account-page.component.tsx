@@ -68,7 +68,6 @@ export function AccountPage({ pinAsked, ...tabs }: Readonly<AccountTabsProps & S
       <SettingsColumn>
         <AccountHeader />
         <AccountTabs {...tabs} />
-        {/* Keyed by account id so switching profiles re-seeds every form. */}
         <Box key={user.id} gap={28}>
           <Section pinAsked={pinAsked} />
         </Box>

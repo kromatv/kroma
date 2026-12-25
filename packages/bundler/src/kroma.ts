@@ -69,8 +69,7 @@ function shell({ alias = {}, dedupe }: KromaOptions): Plugin {
       return {
         define: { ...RNW_DEFINE, ...buildDefine(root) },
         resolve: webResolve(absolute, dedupe),
-        // The kit ships raw TypeScript, and the aliases land two transitive
-        // deps on ESM builds Node cannot resolve on its own.
+        // The kit ships TypeScript, and the aliases lead to two ESM builds Node cannot resolve.
         ssr: { noExternal: [...KROMA_SOURCE_PACKAGES, ...RNW_SSR_NO_EXTERNAL] },
         optimizeDeps: RNW_OPTIMIZE_DEPS,
         server: { fs: { allow: [REPO_ROOT] } },

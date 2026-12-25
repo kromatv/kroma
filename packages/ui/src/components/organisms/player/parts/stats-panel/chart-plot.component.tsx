@@ -2,14 +2,10 @@ import { color as tokenColor } from '#ui/core/color';
 import { Circle, Line, Path, Svg } from '#ui/lib/host/svg.component';
 import { type ChartSeries, type ChartTrace, drawChart } from './chart-drawing';
 
-// Tall enough for a trend to have shape, short enough that two charts and
-// twenty text rows still clear a 1080p frame.
 const PLOT_HEIGHT = 44;
 const PAD_Y = 6;
-// So the end dot and its ring are never half-drawn at the edge.
 const DOT_ROOM = 7;
 
-// The panel's own background, so a dot stays legible over a trace it crosses.
 const SURFACE = '#0C0C0E';
 
 interface ChartPlotProps {

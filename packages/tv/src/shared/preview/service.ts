@@ -1,6 +1,5 @@
-// Foreground half of the Tizen Smart Hub preview: the carousel is published by a
-// background service (config.xml `use.preview = bg_service`) that cannot reach
-// KROMA itself, so this writes the tile JSON where that service can read it.
+// Samsung's background service publishes the carousel and cannot reach KROMA, so the tiles are
+// written where it can read them.
 
 import type { KromaClient } from '@kromatv/client';
 import type { ContinueItem, MediaCard } from '@kromatv/client/media';
@@ -11,18 +10,15 @@ import { type Tizen, type TizenFile, tizen } from '#tv/shared/preview/tizen';
 const SERVICE_ID = 'KromaTV001.PreviewSvc';
 const PRIVATE_DIR = 'wgt-private';
 const PREVIEW_FILE = 'preview.json';
-// Samsung policy: preview data should not refresh more than ~once per 10 min.
+// Samsung asks for at most one refresh every 10 minutes.
 const REPUBLISH_MS = 10 * 60 * 1000;
 
 function writePrivateFile(t: Tizen, name: string, data: string): Promise<void> {
   return new Promise((resolve, reject) => {
     t.filesystem.resolve(
       PRIVATE_DIR,
-      // Anything thrown in here is thrown inside the platform's callback, not
-      // inside the executor, so without this it escapes as an uncaught error and
-      // the promise never settles: the caller waits forever. A firmware that
-      // answers `resolve` and then hands back nothing usable is exactly the
-      // shape an older set fails in.
+      // Thrown inside the platform's callback, an error escapes the promise, which then never
+      // settles.
       (dir) => {
         try {
           let file: TizenFile | null;
@@ -36,9 +32,7 @@ function writePrivateFile(t: Tizen, name: string, data: string): Promise<void> {
           }
           file.openStream(
             'w',
-            // Its own callback, on its own turn of the platform's stack, so it
-            // needs its own guard: a write that throws would otherwise escape
-            // exactly the way the one above does.
+            // Its own callback, so it needs its own guard.
             (stream) => {
               try {
                 try {
@@ -64,8 +58,7 @@ function writePrivateFile(t: Tizen, name: string, data: string): Promise<void> {
   });
 }
 
-// Best-effort: the TV polls the service on its own schedule too, so a failure
-// here only delays the refresh.
+// The television also polls the service, so a failure only delays the refresh.
 function nudgeService(t: Tizen): void {
   try {
     const ctl = new t.ApplicationControl('http://tizen.org/appcontrol/operation/pick');
@@ -79,8 +72,6 @@ function nudgeService(t: Tizen): void {
 export function createPreviewPublisher() {
   let lastNudge = 0;
 
-  /** Persist the carousel and (throttled) ask the service to publish it. No-op
-   *  off Tizen. */
   return async function publishPreview(client: KromaClient, movies: MediaCard[]): Promise<void> {
     const t = tizen();
     if (!t) {

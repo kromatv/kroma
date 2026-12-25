@@ -2,15 +2,6 @@
 import { loadLocalePref, saveLocalePref as persistLocale } from '@kromatv/client';
 import { createStyleTestHost } from '#ui/testing-style';
 
-//
-// Which language the app comes up in.
-//
-// The precedence is the whole of it: the signed-in account wins (so the choice
-// follows a viewer between their TV and their phone), then the device override,
-// then the browser. Getting the order wrong means a profile switch silently
-// keeps the previous person's language, which is the kind of bug nobody reports
-// and everybody notices.
-
 import { act } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,7 +9,6 @@ import { mapStore } from '#ui/map-store.fixture';
 import { useLocale, useSetLocale } from './i18n';
 import { LocaleProvider } from './locale.component';
 
-/** Prints the active locale, so an assertion can read it off the tree. */
 function Probe() {
   return <>{useLocale()}</>;
 }
@@ -62,8 +52,6 @@ describe('LocaleProvider', () => {
     expect(container.textContent).toBe('en');
   });
 
-  // The account is authoritative: it is what makes the choice follow a viewer
-  // from the television to the phone.
   it("prefers the account's language over the device override", () => {
     saveLocalePref('en');
     const { container } = render(
@@ -95,7 +83,6 @@ describe('LocaleProvider', () => {
         <Probe />
       </LocaleProvider>,
     );
-    // Falls through to the device/browser resolution rather than rendering keys.
     expect(container.textContent).not.toBe('klingon');
   });
 
@@ -135,8 +122,6 @@ describe('LocaleProvider', () => {
     expect(seen.at(-1)).toBe('en/en');
   });
 
-  // The TV's connect screen renders before any server is reached, and its copy
-  // still has to be translated.
   it('works with no client at all', () => {
     saveLocalePref('en');
     const { container } = render(

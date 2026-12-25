@@ -1,6 +1,3 @@
-// Cold start: restore the saved servers and remembered accounts, then decide
-// whether this launch may silently re-enter the last active profile.
-
 import { apiErrorBody, KromaApiError, type KromaClient } from '@kromatv/client';
 import { normalizeServerUrl } from '@kromatv/client/accounts';
 import { useEffect } from 'react';
@@ -21,13 +18,11 @@ interface BootDeps {
   setSignedOut(): void;
 }
 
-// True once the component unmounted; every `await` must re-check it.
 type Cancelled = () => boolean;
 
 const PinGate = z.object({ pinRequired: z.literal(true) });
 
-// A PIN-locked profile answers 401 with `{ pinRequired: true }`, which must
-// NOT be treated as a dead credential.
+// A PIN-locked profile's 401 is not a dead credential.
 function isPinGated(err: unknown): boolean {
   return err instanceof KromaApiError && PinGate.safeParse(err.body).success;
 }
@@ -57,12 +52,11 @@ async function withinDeadline<T>(work: Promise<T>): Promise<T> {
   }
 }
 
-// __DEV__-gated so release builds never bake in the .env.local rig.
+// Gated on __DEV__, so a release never carries the values of .env.local.
 function devServer(): string | undefined {
   return __DEV__ ? process.env.EXPO_PUBLIC_KROMA_SERVER : undefined;
 }
 
-// Mirrors the TV preview auth: dev-only auto sign-in on a fresh app.
 async function devAutoLogin(deps: BootDeps, cancelled: Cancelled): Promise<boolean> {
   const server = devServer();
   const devLogin = __DEV__ ? process.env.EXPO_PUBLIC_KROMA_DEV_LOGIN : undefined;
@@ -83,12 +77,10 @@ async function devAutoLogin(deps: BootDeps, cancelled: Cancelled): Promise<boole
   }
 }
 
-// A revoked credential is dropped; any other failure keeps the account so the
-// next launch can retry. A PIN-gated 401 is not a revocation.
+// Any failure but a revoked credential keeps the account for the next launch.
 function onResumeFailed(deps: BootDeps, account: MobileAccount, err: unknown): void {
   if (isPinGated(err)) {
-    // The gate learned this profile is PIN-locked; reflect it on the stored
-    // account (its cached user may predate the PIN).
+    // The stored account may predate the PIN.
     deps.accounts.persist(
       deps.accounts.ref.current.map((a) =>
         sameAccount(a, account.serverUrl, account.user.id)
@@ -136,9 +128,7 @@ async function resumeAccount(
   }
 }
 
-// Standalone Face ID / Touch ID lock (no server PIN): a cold start may not
-// silently resume into the locked profile; failing the biometric check lands
-// on the profile gate instead.
+// A cold start must not resume into a locked profile.
 async function reopenAccount(
   deps: BootDeps,
   account: MobileAccount,

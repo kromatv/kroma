@@ -18,7 +18,6 @@ export function boxAt({ x, y, width, height }: StageRect) {
   return { start: pct(x), top: pct(y), width: pct(width), height: pct(height) };
 }
 
-// Clipped, so the card's corners round whatever the host mounted.
 const clipped = (rect: StageRect): ViewStyle => ({
   position: 'absolute',
   overflow: 'hidden',
@@ -34,9 +33,7 @@ export function cardRect({ rect }: StageCard): StageRect {
  * `whole` is the box of the full stage. */
 export function stageBoxes(card: StageCard, hold: CardHold, whole: ViewStyle): StageBoxes {
   const picture = card.picture ? clipped(card.picture) : whole;
-  // The stage stays put under a plane, and the picture's box moves to the card:
-  // a shell that measures the box to place the plane lands it there too. The
-  // content then takes the scale the stage would have taken.
+  // The picture's box moves to the card, because a shell measures it to place the hardware plane.
   if (hold === 'plane') {
     const onCard = {
       transformOrigin: `${pct(card.origin)} 50%`,
@@ -44,7 +41,7 @@ export function stageBoxes(card: StageCard, hold: CardHold, whole: ViewStyle): S
     };
     return { picture: clipped(cardRect(card)), content: { ...picture, ...onCard } };
   }
-  // On the card a caption is anchored to the PICTURE: left on the stage's bottom
-  // edge it would sit outside the card on a letterboxed film.
+  // Captions follow the picture: on the stage's edge they would leave the card of a letterboxed
+  // film.
   return { picture, content: hold ? picture : whole };
 }

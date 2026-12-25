@@ -56,8 +56,6 @@ function git(dir: string, args: readonly string[]): string | null {
   return run.status === 0 ? run.stdout : null;
 }
 
-/** The definer's contract at its latest release tag, `<id>@<version>`, when
- *  the module is in a git repository that has one. */
 function released(project: Project): { tag: string; file: PointsFile } | null {
   const { id } = project.manifest;
   const tags = git(project.dir, ['tag', '--list', `${id}@*`]) ?? '';

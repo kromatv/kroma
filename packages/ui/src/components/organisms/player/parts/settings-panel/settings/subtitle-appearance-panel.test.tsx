@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-//
-// The caption panel is what a certification lab actually opens: Samsung grades an
-// "App UI" caption declaration on whether the viewer can reach CEA-708's
-// attributes, not on whether the renderer could draw them. So these assertions
-// are about REACHABILITY - every edge treatment, every font style, and a colour
-// row for each of the three layers.
 
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { useState } from 'react';
@@ -55,8 +49,6 @@ describe('SubtitleAppearancePanel', () => {
     expect(screen.getByText('Window opacity')).toBeTruthy();
   });
 
-  // A swatch row for a layer nobody can see is noise on a ten-foot panel; a
-  // swatch row that never appears is a missing CEA-708 attribute.
   it('reveals each layer’s colour row once that layer is visible', () => {
     panel();
     expect(screen.queryByText('Background color')).toBeNull();
@@ -105,14 +97,8 @@ describe('SubtitleAppearancePanel', () => {
 
   it('offers all eight CEA-708 colours on a visible layer', () => {
     panel({ bgOpacity: 50 });
-    // Driven from SUB_COLORS itself rather than a copied list, so dropping a
-    // colour from the model fails HERE too - a hand-typed subset of the eight is
-    // exactly the regression this is supposed to catch.
     expect(SUB_COLORS).toHaveLength(8);
     for (const hex of SUB_COLORS) {
-      // Two rows are visible (text + background), so each swatch appears twice;
-      // asserting the count is what makes this fail if a row stops rendering,
-      // where `getAllByLabelText(...).length > 0` never could.
       expect(screen.getAllByLabelText(hex)).toHaveLength(2);
     }
   });

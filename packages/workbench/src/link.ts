@@ -1,11 +1,6 @@
-// The one door out of the workbench to the platform's browser - a doc's links
-// and the toolbar's source link - and the permalinks that go through it.
-
 import { Linking } from 'react-native';
 
-// `openURL` hands any scheme it is given to the platform: `javascript:` runs on
-// a webview, `file:` reads the disk. The two the workbench ever needs are the
-// two allowed.
+// `openURL` takes any scheme: `javascript:` runs in a webview and `file:` reads the disk.
 const WEB_LINK = /^https?:\/\//i;
 
 /** Opens `href` in the platform's browser. A URL that is not http(s) opens
@@ -17,7 +12,6 @@ function openWebLink(href: string): void {
   Linking.openURL(href).catch(() => undefined);
 }
 
-/** What a permalink points at: a folder, a file, or a commit. */
 type LinkTarget = 'tree' | 'blob' | 'commit';
 
 const SHA = /^[0-9a-f]{7,40}$/i;

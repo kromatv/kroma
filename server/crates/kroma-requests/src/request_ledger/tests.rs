@@ -289,7 +289,6 @@ fn preview_rows_describe_a_season_the_request_never_covered() {
         rows.iter()
             .all(|r| r.season == Some(2) && r.status == "wanted")
     );
-    // Never persisted: the request still covers only what it covered.
     let conn = host.db().get().unwrap();
     assert!(db::wanted_for_request(&conn, "r1").unwrap().is_empty());
 }

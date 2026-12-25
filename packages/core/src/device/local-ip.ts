@@ -1,6 +1,3 @@
-// Best-effort local IPv4 through whatever the platform offers: the Tizen and
-// webOS network bridges, then WebRTC.
-
 /** Best-effort local IPv4: Tizen/webOS network APIs, then a WebRTC fallback. */
 export async function getLocalIPv4(): Promise<string | null> {
   return (await tizenLocalIp()) ?? (await webosLocalIp()) ?? (await webrtcLocalIp());
@@ -86,7 +83,7 @@ function offeredAddress(connection: RTCPeerConnection): Promise<string | null> {
   });
 }
 
-// An mDNS-obfuscated candidate (`*.local`) carries no address at all.
+// A `*.local` candidate carries no address.
 function privateAddressIn(candidate: string): string | null {
   const ip = /\b\d{1,3}(?:\.\d{1,3}){3}\b/.exec(candidate)?.[0];
   return ip && isPrivateIPv4(ip) ? ip : null;

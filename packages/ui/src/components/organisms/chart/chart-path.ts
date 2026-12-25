@@ -1,10 +1,5 @@
-// How a trace gets from one sample to the next, and the two shapes a mark draws
-// from that: the open trace, and the same trace closed to the baseline.
-//
-// The smoothing is a monotone cubic (Fritsch-Carlson, ACM TOMS 1980) rather than
-// a Catmull-Rom or a naive bezier, and that is the whole point: a Catmull-Rom
-// overshoots, so a metric resting at 0.0 between two samples dips BELOW zero and
-// the curve says something the data never did.
+// A monotone cubic (Fritsch-Carlson, 1980): a Catmull-Rom overshoots, and a metric at rest would
+// dip below zero.
 
 import { knotsOf, pairsOf, type Point } from './chart-knots';
 import { baselineOf, type ChartBox, type ChartDomain, px, xAt, yAt } from './chart-scale';

@@ -1,8 +1,4 @@
-// `expo-notifications` calls `requireNativeModule()` at module scope, which
-// throws when the module is not in the running binary. The runner is such an
-// environment, so these tests exercise the absent branch for real; the present
-// branch cannot be simulated in node, since `vi.mock` does not intercept the
-// CommonJS `require` this module must use.
+// `expo-notifications` throws at import when the binary lacks its native module.
 
 import { describe, expect, it } from 'vitest';
 

@@ -5,8 +5,8 @@ Web Sender SDK and the Default Media Receiver. The bridge is
 `clients/web/src/shared/lib/cast/google-cast/`; what to load and what the TV's
 status means is the same on every platform, in
 `packages/core/src/cast/google-cast/`. This page records the SDK facts that code
-depends on, with sources. Read 2026-12-18; nothing here was verified on a
-device.
+depends on, with sources. Read 2026-12-18 unless a date says otherwise; nothing
+here was verified on a TV.
 
 ## Loading the SDK
 
@@ -49,8 +49,18 @@ Sources: [CastContext](https://developers.google.com/cast/docs/reference/web_sen
   [a few seconds](https://html.spec.whatwg.org/multipage/interaction.html#transient-activation-duration)
   after the press. That the Web Sender goes through this check is inferred from
   the overview tying it to the Presentation API, not stated on a Cast page.
-- `CAST_STATE_CHANGED` carries `NO_DEVICES_AVAILABLE`, `NOT_CONNECTED`,
-  `CONNECTING` or `CONNECTED`; a Cast control shows for anything but the first.
+- `getCastState()` is `NO_DEVICES_AVAILABLE`, `NOT_CONNECTED`, `CONNECTING` or
+  `CONNECTED`, and the first says nothing on macOS and Windows. Chrome does not
+  look for devices there when a page asks whether there is one, since looking
+  may bring up the system's local network prompt: it starts once its own Cast
+  dialog is open
+  ([`RegisterMediaSinksObserver`](https://source.chromium.org/chromium/chromium/src/+/main:chrome/browser/media/router/mojo/media_router_desktop.cc)
+  and `OnUserGesture` in the same file). A page that hides its Cast button for
+  `NO_DEVICES_AVAILABLE` hides the only way to find the TV, so KROMA shows the
+  row wherever the SDK is up. Seen on Chrome for macOS, 2026-12-25.
+- From macOS 15, Chrome finds devices only with System Settings, Privacy &
+  Security, Local Network turned on for it
+  ([Chromecast Help](https://support.google.com/chromecast/answer/3249268)).
 - `getCastDevice().friendlyName` is the name the user gave the device,
   URI-escaped; `label` identifies it for this profile and origin.
 - `endCurrentSession(true)` stops the receiver app; `false` only disconnects.

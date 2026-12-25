@@ -45,34 +45,24 @@ const chipVariants = svFor<{
         label: { color: 'text' },
         count: { color: 'text' },
       },
-      /** `subtle` is the strip that floats over the browse screens' ambient art:
-       *  a fainter wash, no border, and muted text so it recedes until focused. */
       subtle: {
         root: { bg: 'tint/8', borderWidth: 0, ':hover': { bg: 'tint/14' } },
         label: { color: 'textMuted' },
         count: { color: 'textMuted' },
         icon: { color: 'textMuted' },
       },
-      /** An opaque raised chip, for strips that sit on the page rather than over
-       *  artwork (the season picker on a series detail screen). */
       surface: {
         root: { bg: 'surface2', borderWidth: 0, ':hover': { bg: 'surface3' } },
         label: { color: 'textMuted' },
         count: { color: 'textMuted' },
         icon: { color: 'textMuted' },
       },
-      /** An edge and nothing else, on a screen whose amber is already spoken
-       *  for by a Play button: selected fills with ink instead of accent (see
-       *  the compound below), so the row never competes with the action. */
       outline: {
         root: { bg: 'transparent', border: 'tint/14', minH: 36, ':hover': { bg: 'tint/8' } },
         label: { text: 'label', color: 'text' },
         count: { color: 'text' },
       },
     },
-    /** Declared after `variant` so the accent fill and ink beat whatever idle
-     *  colours the variant declared. A filled chip hovers up the amber ladder
-     *  rather than back down to a white wash. */
     active: {
       true: {
         root: { bg: 'accent', ':hover': { bg: 'accentHover' } },
@@ -131,7 +121,6 @@ interface ChipProps extends Omit<FocusableProps, 'children' | 'style' | 'label'>
   style?: StyleProp<ViewStyle>;
 }
 
-// A chip that can be pressed says whether it is on, unless the call site says it.
 function pressedOf({ pressed, selected, onPress, active }: Readonly<ChipProps>) {
   const toggles = onPress !== undefined && selected === undefined;
   return pressed ?? (toggles ? active : undefined);

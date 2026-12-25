@@ -3,12 +3,7 @@ import { Veil } from '#ui/components/atoms/veil';
 import { styles, WHEEL_COLORS } from '#ui/core';
 import { gradient, promote } from '#ui/lib/style/css';
 
-// The grade that keeps a centred form readable over ANY artwork, in two parts:
-// a vertical veil that seats the frame top and bottom, and a radial one that
-// sinks the middle, where the form is. Two layers rather than one
-// comma-separated background, which React Native's gradients cannot express;
-// the veil is a stretched <Veil> bitmap and the radial one is promoted, so
-// neither full-screen gradient is rasterised more than once.
+// Two layers: React Native cannot stack two gradients in one background.
 const VEIL =
   'linear-gradient(180deg, rgba(8, 8, 10, 0.86) 0%, rgba(8, 8, 10, 0.5) 20%, rgba(8, 8, 10, 0.3) 38%, rgba(8, 8, 10, 0.72) 62%, rgba(8, 8, 10, 0.97) 88%)';
 const layers = styles({
@@ -22,8 +17,6 @@ const layers = styles({
     'linear-gradient(0deg, rgba(244, 180, 66, 0.07) 0%, rgba(79, 157, 224, 0.05) 46%, rgba(79, 157, 224, 0) 100%)',
   ),
 });
-// The wheel's warm and cool ends breathed back into the foot of the frame, so
-// the rule below reads as where a gradient lands rather than as a sticker.
 const FOOT_H = 190;
 const RULE_H = 3;
 

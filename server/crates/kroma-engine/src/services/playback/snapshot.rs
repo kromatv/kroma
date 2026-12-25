@@ -255,7 +255,6 @@ mod tests {
         let mut it = base_item();
         it.duration_ms = Some(0);
         assert_eq!(bitrate_mbps(&it), 0.0);
-        // Has duration but no file size.
         it.duration_ms = Some(1000);
         it.files = Vec::new();
         assert_eq!(bitrate_mbps(&it), 0.0);

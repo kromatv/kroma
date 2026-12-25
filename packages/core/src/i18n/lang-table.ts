@@ -1,9 +1,7 @@
-// The CLDR-derived tables the language matcher and the pickers read.
-
 import type { MessageKey } from '@kromatv/i18n';
 
-// Generated from CLDR: ISO 639-2/B and /T, 639-3 macrolanguage members, and the
-// deprecated two-letter tags still in the wild.
+// Generated from CLDR: ISO 639-2/B and /T, 639-3 members of a macrolanguage, and the old
+// two-letter tags still in use.
 export const LANG_ALIAS: Record<string, string> = {
   aar: 'aa',
   abk: 'ab',
@@ -269,8 +267,7 @@ export const LANG_ALIAS: Record<string, string> = {
  * keys so the list and the catalog cannot drift. */
 export type LangCode = LangSuffix<MessageKey>;
 
-// Naked type parameter: required so the conditional distributes over the
-// MessageKey union instead of matching it whole.
+// A naked type parameter, or the condition would not spread over the union.
 type LangSuffix<K> = K extends `lang.${infer C}` ? C : never;
 
 /** Every language a client offers as an audio or subtitle preference. The six

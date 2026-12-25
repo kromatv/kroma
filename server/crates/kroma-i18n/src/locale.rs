@@ -102,31 +102,21 @@ mod tests {
 
     #[test]
     fn a_browser_header_picks_the_first_locale_we_actually_have() {
-        // Accept-Language is a ranked list of things the browser wants, most of
-        // which we will not have. Taking the first ENTRY rather than the first
-        // SUPPORTED one would drop everyone whose top choice we lack to the
-        // default.
         let i18n = fixture();
         assert_eq!(
             i18n.detect_locale(None, Some("de-DE,de;q=0.9,en;q=0.8")),
             "en"
         );
-        // Quality values are stripped before matching.
         assert_eq!(i18n.detect_locale(None, Some("en;q=0.8")), "en");
-        // Region and case are normalized away.
         assert_eq!(i18n.detect_locale(None, Some("EN-GB")), "en");
-        // Nothing we have -> the default.
         assert_eq!(i18n.detect_locale(None, Some("de,it,ja")), "fr");
         assert_eq!(i18n.detect_locale(None, None), "fr");
     }
 
     #[test]
     fn an_account_preference_outranks_the_browser() {
-        // The user chose this in their profile; the browser's header is a guess.
         let i18n = fixture();
         assert_eq!(i18n.detect_locale(Some("en"), Some("fr")), "en");
-        // ...but a preference we cannot serve falls through to the header
-        // rather than to the default.
         assert_eq!(i18n.detect_locale(Some("de"), Some("en")), "en");
         assert_eq!(i18n.detect_locale(Some(""), Some("en")), "en");
     }

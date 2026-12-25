@@ -37,7 +37,6 @@ fn collection_below_min_is_dropped() {
 
 #[test]
 fn resolve_by_id_matches_catalog_ids() {
-    // Tool-driven path: members are catalog ids; unknown ids are dropped.
     let specs = parse_curate(
         r#"[{"title":{"en":"Nolan","fr":"Nolan"},"members":["a","b","c","zzz","d","e"]}]"#,
     )
@@ -90,16 +89,13 @@ fn a_title_that_slugs_to_nothing_is_not_a_collection() {
 fn normalize_title_and_strip_year() {
     assert_eq!(normalize_title("Le Parrain (1972)"), "leparrain");
     assert_eq!(normalize_title("Le Parrain"), "leparrain");
-    // Punctuation and separators are stripped; letters lowercased.
     assert_eq!(
         normalize_title("The Godfather: Part II"),
         "thegodfatherpartii"
     );
-    // A bare-number title keeps its digits (only a parenthesized year is dropped).
     assert_eq!(normalize_title("1917"), "1917");
     assert_eq!(strip_year("Alien (1979)"), "Alien");
     assert_eq!(strip_year("Se7en"), "Se7en");
-    // Non-4-digit parenthetical is not treated as a year.
     assert_eq!(strip_year("Movie (12)"), "Movie (12)");
 }
 
@@ -144,7 +140,6 @@ fn a_reply_with_a_broken_collection_before_its_end_is_still_refused() {
 
 #[test]
 fn resolve_members_dedups_within_a_collection() {
-    // Same id twice in members -> counted once.
     let specs =
         parse_curate(r#"[{"title":{"en":"Dup"},"members":["a","a","b","c","d","e"]}]"#).unwrap();
     let cat: Vec<CatalogEntry> = ["a", "b", "c", "d", "e"]

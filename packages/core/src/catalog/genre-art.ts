@@ -1,14 +1,8 @@
-// Art + colour for the genre cards on the Genres screens (web + TV): pick a
-// library title to front each genre, and give every genre a stable signature
-// colour. Works over the catalogue already in memory, like `browse.ts`.
-
 import { compareTitles, type Sortable } from './browse';
 import { hueFromString } from '../format/format';
 import { genreSlug, genreSlugs } from './genre';
 
-// A linear scan, not a sort: only one title per genre is ever read. Ties keep
-// the earliest candidate, so the pick stays deterministic on engines with an
-// unstable Array.sort (legacy webOS).
+// Ties keep the earliest one, so the pick is the same on an engine with no stable sort.
 function bestUnused<T extends Sortable>(
   list: readonly T[],
   used: ReadonlySet<T>,
@@ -63,9 +57,7 @@ export function genreShowcases<T extends Sortable>(items: readonly T[]): Map<str
   return picks;
 }
 
-/** Signature hues for the common TMDB genres, spread around the colour wheel
- * (the chromatic nod to the KROMA brand). Keyed by slug, so a genre keeps its
- * colour whichever language the library stored its name in. */
+/** By slug, so a genre keeps its colour in every language. */
 const GENRE_HUES: Readonly<Record<string, number>> = {
   action: 12,
   'action-adventure': 20,
@@ -99,7 +91,6 @@ const GENRE_HUES: Readonly<Record<string, number>> = {
  * the same colour whatever it was called when it reached us. */
 export function genreHue(nameOrSlug: string): number {
   const slug = genreSlug(nameOrSlug);
-  // Same hash the key-art gradients use, so both palettes stay one implementation.
   return GENRE_HUES[slug] ?? hueFromString(slug);
 }
 

@@ -150,7 +150,6 @@ mod tests {
     fn provenance_precedence() {
         let p = pool_with_item();
         set_marker(&p, "e1", MarkerKind::Intro, 0, 5_000, "fingerprint").unwrap();
-        // Lower-ranked source: must not clobber the fingerprint marker.
         set_marker(&p, "e1", MarkerKind::Intro, 999, 1_000, "chapters").unwrap();
         let conn = p.get().unwrap();
         assert_eq!(markers_for_item(&conn, "e1").unwrap()[0].end_ms, 5_000);

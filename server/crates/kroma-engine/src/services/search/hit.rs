@@ -20,10 +20,8 @@ pub struct Hit {
 // matches the whole season list. Collect several pages' worth of raw hits, fold
 // the episodes back under their show, and only then cut to `limit`.
 pub(super) const CANDIDATE_FACTOR: usize = 8;
-// tantivy cuts to this on raw score, before anything here has weighed a hit by
-// what kind of thing it is. A film that lost that race to a wall of episodes
-// matching on show_title is gone before the weighing runs, and no multiplier
-// brings back a document that was never collected, so the window is generous.
+// tantivy cuts here on the raw score, before a hit is weighed by its kind, so the window has to
+// hold a film behind a wall of episodes.
 pub(super) const MAX_CANDIDATES: usize = 1200;
 // A show that did NOT match itself is represented by its best few episodes.
 pub(super) const MAX_EPISODES_PER_SHOW: usize = 3;

@@ -1,6 +1,5 @@
-// Renders a full-screen overlay at the document root: `position: fixed` is only
-// fixed to the VIEWPORT while no ancestor carries a transform, a filter or a
-// perspective, and the kit's overlays sit under a scaled `<TvStage>`.
+// `position: fixed` is fixed to the viewport only while no ancestor has a transform, and the
+// overlays sit under a scaled <TvStage>.
 
 import { createContext, type ReactNode, useContext } from 'react';
 import { createPortal } from 'react-dom';
@@ -10,7 +9,7 @@ const Container = createContext<Element | null>(null);
 
 function Portal({ children }: Readonly<{ children: ReactNode }>) {
   const container = useContext(Container);
-  // No mount-effect SSR guard: the one-frame delay would show on an intro film.
+  // No effect to guard the server render: its one-frame delay would show on the intro film.
   if (typeof document === 'undefined') {
     return <>{children}</>;
   }

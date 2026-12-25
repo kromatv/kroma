@@ -62,9 +62,6 @@ describe('segments', () => {
     ]);
   });
 
-  // The scanner looks a fixed window ahead for a closing delimiter, which is
-  // what keeps a line of unclosed brackets from being quadratic. Past it the
-  // mark is prose.
   it('stops looking for a close after a span, however well-formed the rest is', () => {
     const long = 'x'.repeat(401);
     expect(segments(`\`${long}\``)).toEqual([{ text: `\`${long}\``, mark: 'plain' }]);
@@ -138,8 +135,6 @@ describe('blocks', () => {
   });
 
   it('reads an unclosed mark in linear time rather than rescanning per start', () => {
-    // The shape that backtracks: an opener whose closer never arrives, so every
-    // start position would otherwise scan to the end of the line.
     const started = performance.now();
     blocks(`**${'a'.repeat(60_000)}`);
     expect(performance.now() - started).toBeLessThan(1_000);

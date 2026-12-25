@@ -113,7 +113,6 @@ function whileWatched({ start, halt }: Loop) {
   };
 }
 
-/** Gives back the pixels of a canvas that nobody sees. */
 function empty(canvas: HTMLCanvasElement) {
   canvas.width = 1;
   canvas.height = 1;

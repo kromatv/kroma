@@ -153,7 +153,6 @@ describe('the lifted scenes', () => {
     const code = await compileStory('<Do>\n- Keep it.\n</Do>\n\n<Dont>\n- Lose it.\n</Dont>\n');
 
     expect(code).toContain('Guidance');
-    // One wrapper holding both, rather than two loose siblings.
     expect(code.match(/_components\.Guidance|Guidance,/g)?.length).toBeGreaterThan(0);
     expect(code.indexOf('Guidance')).toBeLessThan(code.indexOf('Keep it.'));
   });

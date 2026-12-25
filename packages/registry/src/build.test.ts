@@ -46,8 +46,6 @@ describe('buildModuleRecord', () => {
   });
 
   it('carries the contract the bundle was built against, so a client can judge it', () => {
-    // Without this on the wire, every compatibility check downstream has to
-    // download the bundle to find out it cannot install it.
     const record = buildModuleRecord(entry({ schemaVersion: 2 }));
     expect(record.versions['0.1.7']?.schemaVersion).toBe(2);
     expect(buildIndex([entry({ schemaVersion: 2 })])[0]?.schemaVersion).toBe(2);

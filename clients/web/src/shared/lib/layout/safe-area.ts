@@ -1,8 +1,6 @@
 import type { ViewStyle } from 'react-native';
 
-// A CSS `env()` string in a React Native style, which the types do not admit.
-// The native spelling is `useSafeAreaInsets()`, and reaching for it means adding
-// `react-native-safe-area-context` to this client and a provider at its root.
+// A CSS `env()` string, which React Native's types do not admit.
 const topInset = (min: number): Record<string, string> => ({
   paddingTop: `max(${min}px, env(safe-area-inset-top))`,
 });

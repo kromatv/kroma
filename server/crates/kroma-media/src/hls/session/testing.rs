@@ -84,8 +84,6 @@ pub(in crate::hls) fn fake_session(
     })
 }
 
-// `budget = 0` so only the concurrency cap is exercised. The guard comes back
-// with the registry: its segment directories live under that temp root.
 pub(in crate::hls) async fn registry(
     name: &str,
     cap: usize,

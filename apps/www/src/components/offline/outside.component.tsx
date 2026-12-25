@@ -28,7 +28,6 @@ function Sky() {
 interface PassingBankProps {
   banks: Texture;
   bank: Bank;
-  /** How many banks are farther away. */
   before: number;
 }
 

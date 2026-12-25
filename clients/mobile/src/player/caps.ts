@@ -19,11 +19,9 @@ import {
 import { Platform } from 'react-native';
 import { decodesAv1 } from '../../modules/video-decoders';
 
-// AVPlayer: HEVC/H264 hardware decode, Dolby (AC3/EAC3) native, no VP9, no
-// DTS/TrueHD. AV1 is A17 Pro and later only, so the table says no and
-// `streamingCaps` asks the phone.
-// VideoToolbox's H.264 block is 8-bit 4:2:0 only, whatever its HEVC block does
-// with Main10, and a 10-bit stream handed to it plays black.
+// AVPlayer decodes AC3/EAC3, no VP9, no DTS/TrueHD, and AV1 from the A17 Pro on, which
+// `streamingCaps` asks the phone. VideoToolbox's H.264 is 8-bit 4:2:0 only: a 10-bit stream plays
+// black.
 export const IOS_CAPS: PlaybackCapabilities = {
   hevc: true,
   hevc10bit: true,
@@ -46,11 +44,9 @@ export const IOS_CAPS: PlaybackCapabilities = {
   source: 'unknown',
 };
 
-// ExoPlayer: wide container/codec demux; HEVC/VP9 hardware decode is
-// ubiquitous on phones, AV1 is not (`streamingCaps` asks the phone). Dolby/DTS decoders are TV
-// licenses phones usually lack, so surround masters transcode to AAC. Dolby
-// Vision is per-device and nothing here can ask, so it claims support rather
-// than forcing a transcode on a handset that would have decoded it.
+// ExoPlayer: phones usually lack the Dolby and DTS licenses, and AV1 varies, which `streamingCaps`
+// asks the phone. Nothing here can ask about Dolby Vision, so it is claimed rather than transcoded
+// for a handset that decodes it.
 export const ANDROID_CAPS: PlaybackCapabilities = {
   hevc: true,
   hevc10bit: true,
@@ -81,13 +77,11 @@ function streamingCaps(): PlaybackCapabilities {
   return { ...mobileCaps(), av1: decodesAv1() };
 }
 
-// Containers AVPlayer demuxes from a plain ranged URL (no MKV, ever).
+// AVPlayer demuxes no MKV, ever.
 const IOS_CONTAINERS = new Set(['mp4', 'mov', 'm4v', 'isom']);
-// Containers ExoPlayer demuxes from a plain ranged URL.
 const ANDROID_CONTAINERS = new Set(['mp4', 'mov', 'm4v', 'isom', 'mkv', 'webm', 'ts', 'm2ts']);
 
-// Strict, unlike `canDecodeAudioCodec`: a codec the runtime does not name is
-// not decodable, because an offline file has no master to fall back to.
+// An offline file has no master to fall back to, so a codec the runtime does not name is out.
 function decodableAudioCodecs(caps: PlaybackCapabilities): Set<string> {
   return new Set(Object.entries(caps.audio).flatMap(([codec, ok]) => (ok ? [codec] : [])));
 }
@@ -121,8 +115,6 @@ export function streamingVideoCodecs(): string[] {
   return decodableVideoCodecs(streamingCaps());
 }
 
-// The original's container and picture play as they are. Its sound is each
-// caller's business.
 function picturePlays(item: MediaItem, caps: PlaybackCapabilities): boolean {
   const containers = Platform.OS === 'ios' ? IOS_CONTAINERS : ANDROID_CONTAINERS;
   const container = (item.container ?? '').toLowerCase();

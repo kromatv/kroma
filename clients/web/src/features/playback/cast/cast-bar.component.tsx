@@ -1,8 +1,3 @@
-// The docked remote, pinned to the bottom of the app shell while this browser
-// drives a TV. Three zones: what is playing, the remote, and the television
-// being driven. It shows what the TV last reported, not what was last asked of
-// it, with the position interpolated between the receiver's heartbeats.
-
 import type { CastReceiver } from '@kromatv/client/cast';
 import type { MediaItem } from '@kromatv/client/media';
 import { type Cast, castRowState, useCast, useT } from '@kromatv/ui';
@@ -88,8 +83,6 @@ interface MiddleProps {
   scrub: boolean;
 }
 
-// What the middle of the bar is, by what the television is doing: coming back,
-// waiting for somebody to switch it on, idle, or playing.
 function Middle({ active, cast, scrub }: Readonly<MiddleProps>) {
   const t = useT();
   const state = castRowState(active, cast);

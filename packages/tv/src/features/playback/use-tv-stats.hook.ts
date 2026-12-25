@@ -3,8 +3,7 @@ import { buildLeanStats, useT } from '@kromatv/ui';
 import { useEffect, useRef } from 'react';
 import type { Playback } from '#tv/features/playback/player/use-direct-playback.hook';
 
-/** The seconds held ahead that count as healthy, where the default is too many:
- * libVLC is opened with a 1.5 s cache on purpose. */
+/** libVLC is opened with a 1.5 s cache on purpose. */
 const BUFFER_TARGET_SEC: Partial<Record<Playback['surface'], number>> = { vlc: 1.5 };
 
 const engineRows = (pb: Playback) =>

@@ -1,10 +1,5 @@
-// Everything the theme-audio design specifies, shared by both halves.
-//
-// The browser plays a theme with an <audio> element and the native targets with
-// an expo-video player, but the DESIGN is one: the same quiet level, the same
-// fade in and out, the same mute preference on the same key. Keeping those here
-// is what stops a television and a browser from disagreeing about how loud a
-// series page is.
+// One level, one fade and one mute key for both halves, so a television and a browser play a theme
+// alike.
 
 import { deviceStorage, type SessionStorage } from '@kromatv/client';
 
@@ -28,6 +23,6 @@ export function writeThemeMuted(muted: boolean, storage?: SessionStorage | null)
   try {
     deviceStorage(storage)?.setItem(MUTE_KEY, muted ? '1' : '0');
   } catch {
-    // A device that cannot persist still honours the choice for this session.
+    // A device that cannot save still honours the choice for this session.
   }
 }

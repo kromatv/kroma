@@ -13,7 +13,6 @@ const s = styles({
 
 interface FileCardProps {
   file: MediaFile;
-  /** The file's place among the title's own, from 1, where it has several. */
   number?: number;
 }
 

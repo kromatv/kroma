@@ -20,7 +20,6 @@ describe('the options', () => {
   });
 
   it('lets a caller override any of them, including the defaults', () => {
-    // Tizen's service worker wants CJS on a neutral platform at an older target.
     const o = standaloneOptions({
       ...OPTS,
       esbuild: { format: 'cjs', platform: 'neutral', target: 'chrome76', minify: false },
@@ -43,8 +42,7 @@ describe('the plugin', () => {
   });
 
   it('runs for the client environment only', () => {
-    // `buildStart` fires once per Vite environment; without this the worker is
-    // bundled again for the SSR pass.
+    // `buildStart` fires once per Vite environment.
     const applyTo = standaloneScript(OPTS).applyToEnvironment;
     if (typeof applyTo !== 'function') {
       throw new Error('the plugin must scope itself');

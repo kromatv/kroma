@@ -125,12 +125,10 @@ mod tests {
         assert!(vector_dim(&p, "ghost").unwrap().is_none());
         assert_eq!(vector_dims(&p).unwrap().len(), 3);
 
-        // Blob roundtrip is bit-exact.
         let loaded: std::collections::HashMap<String, Vec<f32>> =
             load_vectors(&p).unwrap().into_iter().collect();
         assert_eq!(loaded["b"], vec![0.8, 0.6]);
 
-        // Upsert overwrites in place (dim can change).
         set_item_vector(&p, "a", &[0.0, 0.0, 1.0]).unwrap();
         assert_eq!(vector_dim(&p, "a").unwrap(), Some(3));
 
@@ -154,7 +152,6 @@ mod tests {
     #[test]
     fn prune_orphans_drops_vectors_without_a_title() {
         let p = seeded();
-        // Add a vector for an id that is neither an item nor a show.
         set_item_vector(&p, "orphan", &[1.0, 1.0]).unwrap();
         assert_eq!(prune_orphan_vectors(&p).unwrap(), 1);
         assert!(!has_vector(&p, "orphan").unwrap());

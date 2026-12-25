@@ -1,7 +1,3 @@
-// The browser-specific half of push: capability check, service worker
-// registration, and `PushSubscription` → `SubscribeBody`. The shared flow lives
-// in `enablePush` / `disablePush` in `@kromatv/client/notifications`.
-
 import type {
   PushBlocker,
   PushCapability,
@@ -21,7 +17,7 @@ function isIos(): boolean {
 function isStandalone(): boolean {
   return (
     window.matchMedia?.('(display-mode: standalone)').matches ||
-    // iOS Safari's non-standard flag for home-screen installs.
+    // iOS Safari's own flag for a home-screen install.
     (navigator as { standalone?: boolean }).standalone === true
   );
 }
@@ -35,14 +31,12 @@ export function pushBlocker(): PushBlocker | null {
   if (typeof window === 'undefined') {
     return 'unsupported';
   }
-  // Service workers need a secure context: http://localhost qualifies, a LAN IP
-  // over plain http does not.
+  // Service workers need a secure context: localhost qualifies, a LAN address over http does not.
   if (!window.isSecureContext) {
     return 'insecure';
   }
   if (!supported()) {
-    // iOS exposes PushManager only to home-screen installs, so distinguish
-    // "your browser can't" from "install it first and it can".
+    // iOS has PushManager in a home-screen install only.
     return isIos() && !isStandalone() ? 'needs-install' : 'unsupported';
   }
   return globalThis.Notification?.permission === 'denied' ? 'denied' : null;
@@ -52,8 +46,7 @@ const kept = createSealing({ channel: 'push', ...pushKeys });
 
 const sealing: PushSealing = {
   ...kept,
-  // The worker this browser runs may be from before it could open a sealed
-  // push, so the server's current one is fetched before a key is agreed on.
+  // The worker installed here may be too old to open a sealed push.
   async offer() {
     const registration = await navigator.serviceWorker.getRegistration('/');
     await registration?.update();
@@ -69,16 +62,14 @@ export const webPush: PushCapability = {
   },
 
   async subscribe({ applicationServerKey }: PushSubscribeContext): Promise<SubscribeBody> {
-    // Requested inside the user's click, never on page load: a prompt fired at
-    // startup is the fastest way to get denied forever.
+    // Asked in the reader's click: a prompt at page load gets denied for good.
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') {
       throw new Error('denied');
     }
 
     const registration = await registerWorker();
-    // Re-subscribing with a different applicationServerKey throws, so drop any
-    // stale subscription first.
+    // Subscribing again with another applicationServerKey throws.
     const existing = await registration.pushManager.getSubscription();
     if (existing) {
       await existing.unsubscribe();

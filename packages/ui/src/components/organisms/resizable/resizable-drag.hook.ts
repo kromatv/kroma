@@ -17,7 +17,6 @@ const AFTER_DRAG_MS = 300;
 
 const nothingHeld = () => undefined;
 
-// A press is the child's until it turns into a drag, and nothing takes a drag back.
 function useResponder(
   on: Record<'start' | 'move' | 'end', (gesture: Gesture) => void> & {
     isDrag: (gesture: Gesture) => boolean;

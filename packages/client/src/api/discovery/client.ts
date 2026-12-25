@@ -41,8 +41,7 @@ export default function discoveryApi(ctx: RequestContext) {
         concurrency: 'share',
       }),
 
-    /** One title's request-flow detail. `kind` follows the route vocabulary
-     * (`movie` | `tv`); the response speaks the catalog's (`movie` | `show`). */
+    /** `kind` is the route's word (`tv`); the answer has the catalogue's (`show`). */
     detail: (kind: TmdbKind, tmdbId: number) =>
       ctx.get('/discover/:kind/:tmdbId', DiscoverDetail, { params: { kind, tmdbId } }),
 

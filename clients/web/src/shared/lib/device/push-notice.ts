@@ -2,10 +2,7 @@ import * as z from 'zod/mini';
 import { deviceLanguageTags, matchLocale } from '@kromatv/i18n/locales';
 import { openKept } from '@kromatv/seal';
 
-// Every field degrades on its own rather than failing the whole payload: a
-// push that shows nothing breaches the "must be user-visible" rule that gets
-// a site's push permission revoked. `catch` is what buys that: absent, wrong
-// type and empty all land on `undefined`, and the caller's fallback takes over.
+// Every field degrades on its own: a push that shows nothing gets the site's permission revoked.
 const text = z.catch(z.optional(z.string().check(z.minLength(1))), undefined);
 
 const Action = z.object({
@@ -34,11 +31,7 @@ const EMPTY = PushPayload.parse({});
 /** What a banner keeps of its push, for the click that comes later. */
 export const PushRow = z.pick(PushPayload, { id: true, link: true, actions: true });
 
-// Three fields lib.dom omits because they are only specified for persistent
-// (service-worker) notifications, which is exactly what these are: `image` is
-// the big-picture poster, `renotify` re-alerts when a `tag` replaces an
-// existing notification instead of swapping it silently, and `actions` is the
-// buttons. Engines that lack them ignore them.
+// lib.dom omits these three, specified for a service worker's notifications only.
 interface KromaNotificationOptions extends NotificationOptions {
   image?: string;
   renotify?: boolean;
@@ -65,8 +58,7 @@ async function payloadOf(push: { json: () => unknown } | null, keys: Keys): Prom
   try {
     return PushPayload.safeParse(await unsealed(push?.json(), keys)).data ?? EMPTY;
   } catch {
-    // Browsers may strip the body under storage pressure, and a sealed one may
-    // name a key this browser no longer has; still show something.
+    // The browser may strip the body under storage pressure; still show something.
     return EMPTY;
   }
 }
@@ -86,7 +78,6 @@ export async function noticeOf(
   unopened: Readonly<Record<string, string>>,
 ): Promise<PushNotice> {
   const data = await payloadOf(push, keys);
-  // Collapse a repeat, and a retried delivery, instead of stacking them.
   const tag = data.groupKey ?? data.id;
   const missing = data.title === undefined ? inReadersLanguage(unopened) : undefined;
   return {
@@ -99,7 +90,7 @@ export async function noticeOf(
       tag,
       renotify: Boolean(tag),
       data: { id: data.id, link: data.link, actions: data.actions },
-      // Chrome shows at most two; the server orders them most-useful-first.
+      // Chrome shows two at most.
       actions: data.actions.slice(0, 2).map((a) => ({ action: a.id, title: a.label })),
     },
   };

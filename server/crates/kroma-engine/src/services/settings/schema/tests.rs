@@ -70,9 +70,6 @@ fn every_row_the_console_offers_is_a_key_the_store_will_keep() {
     let orphans: Vec<String> = Console::new()
         .every_row("en")
         .into_iter()
-        // `value` displays what the server was started with and `action` is a
-        // button: neither is a control a person can change, so neither belongs
-        // in the store.
         .filter(|row| row.kind != "action" && row.kind != "value")
         .map(|row| row.key)
         .filter(|key| !known.contains_key(key))
@@ -134,8 +131,6 @@ fn no_view_offers_push_configuration_or_leaks_a_stored_credential() {
 
     assert!(console.view("notifications").is_empty());
 
-    // A credential a fork stored via the API must never come back out of any
-    // view, not just the one that used to display them.
     let wire = serde_json::to_string(&console.every_row("en")).unwrap();
     for secret in [
         "BEGIN PRIVATE KEY",

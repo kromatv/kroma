@@ -4,8 +4,7 @@ use serde_json::json;
 
 use crate::api::test_support::{demo_item_id, fetch, raw, seed_playable_item, test_app, TestApp};
 
-// A decoder that stops at 1920 on both axes, which is how a Chromecast HD
-// declares itself: one number for both, not a 16:9 shape.
+// A Chromecast HD declares one limit for both axes.
 const HD_ONLY: &str = "maxw=1920&maxh=1920";
 
 async fn location(t: &TestApp, uri: &str) -> (StatusCode, String) {
@@ -67,8 +66,6 @@ async fn a_client_that_declares_nothing_is_never_sent_to_a_re_encode() {
     let t = test_app();
     let id = demo_item_id("Blade Runner 2049");
 
-    // No `maxw`/`maxh` and no codec sets: the requested mode stands, the handler
-    // falls through to the session, and the demo item's path is not a real file.
     let (status, _) = location(&t, &master(&id, "copy", "")).await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);

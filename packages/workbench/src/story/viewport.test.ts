@@ -40,8 +40,6 @@ describe('canRotate', () => {
 
 describe('hairline', () => {
   it('comes out one real pixel after the stage has scaled it', () => {
-    // The border is drawn inside the same transform as the frame, so its width
-    // is pre-divided by the scale.
     for (const scale of [1, 0.72, 0.5, 0.34]) {
       expect(hairline(scale) * scale).toBeCloseTo(1, 5);
     }
@@ -115,8 +113,6 @@ describe('stageWidth', () => {
 
   it('gives a fixed width exactly that, and scrolls when it will not fit', () => {
     expect(stageWidth(1100, 1400)).toEqual({ width: 1100, scroll: false });
-    // Never scaled: a component that measures itself would be told the scaled
-    // number while its children laid out against the real one.
     expect(stageWidth(1100, 900)).toEqual({ width: 1100, scroll: true });
   });
 
@@ -136,7 +132,7 @@ describe('stageWidth', () => {
   });
 
   it('waits rather than pinning a story to zero before the first layout', () => {
-    // jsdom and a first frame both report 0, so `available` is not yet an answer.
+    // jsdom and a first frame report 0.
     expect(stageWidth('fill', 0)).toEqual({ width: undefined, scroll: false });
     expect(stageWidth({ min: 480 }, 0)).toEqual({ width: 480, scroll: false });
     expect(stageWidth(1100, 0)).toEqual({ width: 1100, scroll: false });

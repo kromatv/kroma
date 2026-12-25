@@ -19,8 +19,7 @@ function Regions({ bench }: Readonly<RegionProps>) {
   const column = regions.list === 'column';
   const side = regions.inspector === 'side';
   return (
-    // A group reads its direct children to find its panels and seams, so a
-    // fragment around a pair would hide both from it.
+    // A group reads its direct children, and a fragment would hide them.
     <Resizable.Root autoSaveId={COLUMN_STORE}>
       {column ? (
         <Resizable.Panel defaultSize={`${layout.navWidth}px`} minSize={`${REGION_MIN.nav}px`}>
@@ -104,8 +103,8 @@ function ComponentList({ bench, onClose }: Readonly<RegionProps & { onClose?: ()
 function ListDrawer({ bench }: Readonly<RegionProps>) {
   const { close } = bench.drawer;
   return (
-    // Above the toolbar (30) and below the palette (40). A box around the list
-    // would collapse it: this row stretches its direct children only.
+    // Above the toolbar (30) and below the palette (40). No box around the list: this row
+    // stretches only its direct children.
     <Box absolute top={0} end={0} bottom={0} start={0} row z={35}>
       <ComponentList bench={bench} onClose={close} />
       <Focusable label="Close component list" ring={false} onPress={close} style={s.scrim} />
