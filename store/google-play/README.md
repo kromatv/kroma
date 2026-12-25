@@ -44,5 +44,5 @@ CC BY 4.0.
 
 Upload the default English metadata and images first, then add the French
 translation. Keep the screenshots in their numbered order. The phone images
-belong only in the phone slots, the tablet ones in the 10-inch slot. These files
+belong only in the phone slots, the tablet ones in the 7-inch and the 10-inch slot. These files
 prepare the listing; they do not publish a release or enroll testers.

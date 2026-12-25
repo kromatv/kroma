@@ -1,18 +1,13 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { inputHost } from '#ui/input-host.fixture';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared, layout } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
 import { Select, type SelectPresentation } from './select.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = inputHost();
 
 const ROW_HEIGHT = 40;
 const FOLD = 120;

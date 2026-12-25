@@ -1,17 +1,13 @@
 // @vitest-environment jsdom
 
-import type { HlsMasterDeclaration, MediaItem } from '@kromatv/client/media';
-import { fakeClient } from '@kromatv/client/test';
+import type { HlsMasterDeclaration } from '@kromatv/client/media';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AvplayEngine } from './avplay-engine';
 import type { EngineOptions } from './base-engine';
-import type {
-  AvplayApi,
-  AvplayListeners,
-  AvplayTrack,
-  EngineListeners,
-} from '#tv/shared/playback/engine';
-import { bilingual } from '#tv/shared/playback/engine.fixture';
+import { echoClient, optionsFor } from './engine-options.fixture';
+import { mediaItem } from '#tv/shared/media.fixtures';
+import type { AvplayApi, AvplayListeners, AvplayTrack } from '#tv/shared/playback/engine';
+import { bilingual, fakeListeners } from '#tv/shared/playback/engine.fixture';
 
 const noop = () => undefined;
 
@@ -123,39 +119,9 @@ function fakeAvplay(refuses: string[] = []): FakeAvplay {
   };
 }
 
-function mkListeners(): EngineListeners {
-  return {
-    onTime: vi.fn(),
-    onDuration: vi.fn(),
-    onBuffered: vi.fn(),
-    onPlay: vi.fn(),
-    onPause: vi.fn(),
-    onWaiting: vi.fn(),
-    onPlaying: vi.fn(),
-    onEnded: vi.fn(),
-    onError: vi.fn(),
-    onReady: vi.fn(),
-  };
-}
-
 const declared: HlsMasterDeclaration[] = [];
-const client = fakeClient({
-  media: {
-    streamUrl: (id: string) => `stream:${id}`,
-    hlsMasterUrl: (
-      id: string,
-      aac = false,
-      startSec = 0,
-      audio = 0,
-      decl: HlsMasterDeclaration = {},
-    ) => {
-      declared.push(decl);
-      const filterSuffix = decl.filter ? `:${decl.filter}` : '';
-      return `master:${id}:${aac}:${startSec}:${audio}${filterSuffix}`;
-    },
-  },
-});
-const item = { id: 'sm1' } as unknown as MediaItem;
+const item = mediaItem({ id: 'sm1' });
+const opts = optionsFor(echoClient(declared), item);
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
 
 function masterArrivedTo(arrivedSec: number) {
@@ -178,23 +144,10 @@ const spoken = (index: number, language: string): AvplayTrack => ({
   extra_info: JSON.stringify({ language, channels: '2', sample_rate: '48000', fourCC: 'EAC3' }),
 });
 
-function opts(over: Partial<EngineOptions> = {}): EngineOptions {
-  return {
-    client,
-    item,
-    durationSec: 100,
-    initialRendition: 0,
-    startSec: 0,
-    direct: true,
-    listeners: mkListeners(),
-    ...over,
-  };
-}
-
 function make(over: Partial<EngineOptions> = {}, refuses: string[] = []) {
   const a = fakeAvplay(refuses);
   vi.stubGlobal('webapis', { avplay: a.api });
-  const listeners = over.listeners ?? mkListeners();
+  const listeners = over.listeners ?? fakeListeners();
   const e = new AvplayEngine(opts({ ...over, listeners }));
   const names = () => a.calls().map((c) => c.m);
   const lastArgs = (m: string) => [...a.calls()].reverse().find((c) => c.m === m)?.args;

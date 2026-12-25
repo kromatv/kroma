@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { SvgXml } from '#ui/lib/host/svg.component';
-
-afterEach(cleanup);
 
 describe('SvgXml', () => {
   it('sizes a document that only declares a viewBox to its box', () => {

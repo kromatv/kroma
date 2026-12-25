@@ -3,6 +3,7 @@ import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { CHAMBRE } from '../../shared/television.fixture';
 import type { InstallContext } from '../platform';
 import {
   devModeKeys,
@@ -35,17 +36,7 @@ const context = (
   options: InstallContext['options'] = { passphrase: PASSPHRASE },
   launch = true,
 ): InstallContext => ({
-  tv: {
-    host: set.host,
-    platform: 'webos',
-    vendor: 'LG',
-    name: 'Chambre',
-    model: 'OLED55C1',
-    developerMode: 'on',
-    sideloadable: true,
-    note: '',
-    runtime: null,
-  },
+  tv: { ...CHAMBRE, host: set.host },
   artifact: ipk,
   log: (line) => logged.push(line),
   launch,

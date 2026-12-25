@@ -1,19 +1,19 @@
 import { type Flow, type Rule, UNDECLARED_RULE } from '@kromatv/client/network';
-import type { MessageKey } from '@kromatv/i18n';
 import { TABULAR } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
-import { Badge, Box, Table, type TableColumn, Text } from '@kromatv/ui/kit';
+import { Badge, Box, Table, Text } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
 import { useCallerName } from '#admin/shared/network/network-callers.hook';
 import { useFlowClock } from '#admin/shared/network/network-flow-clock.hook';
 import { destination, flowDuration, flowVolume } from '#admin/shared/network/network-format';
 import { RouteBadge } from '#admin/shared/network/network-route-badge.component';
+import {
+  type HeadedColumn,
+  HeadedTable,
+  TextCell,
+} from '#admin/shared/console/headed-table.component';
 
-interface FlowColumn extends TableColumn {
-  labelKey: MessageKey;
-}
-
-const COLUMNS: readonly FlowColumn[] = [
+const COLUMNS: readonly HeadedColumn[] = [
   { labelKey: 'network.colTime', width: 88 },
   { labelKey: 'network.colCaller', flex: 1.2, min: 120 },
   { labelKey: 'network.colPurpose', flex: 0.8, min: 110 },
@@ -87,42 +87,30 @@ function FlowRow({ flow, clock, rules, callerName }: Readonly<FlowRowProps>) {
   const fmt = useFormat();
   return (
     <Table.Row>
-      <Table.Cell>
-        <Text variant="meta" color="textDim" style={TABULAR}>
-          {clock.format(flow.at)}
-        </Text>
-      </Table.Cell>
-      <Table.Cell>
-        <Text variant="label" lines={2}>
-          {callerName(flow.caller)}
-        </Text>
-      </Table.Cell>
-      <Table.Cell>
-        <Text variant="meta" color="textMuted" lines={1}>
-          {flow.purpose}
-        </Text>
-      </Table.Cell>
+      <TextCell color="textDim" style={TABULAR}>
+        {clock.format(flow.at)}
+      </TextCell>
+      <TextCell variant="label" lines={2}>
+        {callerName(flow.caller)}
+      </TextCell>
+      <TextCell color="textMuted" lines={1}>
+        {flow.purpose}
+      </TextCell>
       <Table.Cell>
         <DestinationCell flow={flow} />
       </Table.Cell>
       <Table.Cell>
         <RouteBadge route={flow.route} />
       </Table.Cell>
-      <Table.Cell>
-        <Text variant="meta" color="textMuted" style={TABULAR}>
-          {flow.status ?? ABSENT}
-        </Text>
-      </Table.Cell>
-      <Table.Cell>
-        <Text variant="meta" color="textMuted" style={TABULAR} lines={1}>
-          {flowVolume(flow, fmt)}
-        </Text>
-      </Table.Cell>
-      <Table.Cell>
-        <Text variant="meta" color="textMuted" style={TABULAR}>
-          {flowDuration(flow.durationMs, fmt)}
-        </Text>
-      </Table.Cell>
+      <TextCell color="textMuted" style={TABULAR}>
+        {flow.status ?? ABSENT}
+      </TextCell>
+      <TextCell color="textMuted" style={TABULAR} lines={1}>
+        {flowVolume(flow, fmt)}
+      </TextCell>
+      <TextCell color="textMuted" style={TABULAR}>
+        {flowDuration(flow.durationMs, fmt)}
+      </TextCell>
       <Table.Cell>
         <RuleCell id={flow.rule} rules={rules} />
       </Table.Cell>
@@ -138,7 +126,6 @@ interface FlowTableProps {
 /** Connections from the server's journal, one row each, with the rule that
  *  decided each one numbered as it stands in `rules`. */
 export function FlowTable({ flows, rules }: Readonly<FlowTableProps>) {
-  const t = useT();
   const callerName = useCallerName();
   const clock = useFlowClock();
   const byId = useMemo(
@@ -146,19 +133,10 @@ export function FlowTable({ flows, rules }: Readonly<FlowTableProps>) {
     [rules],
   );
   return (
-    <Table.Root label={t('network.tabConnections')} columns={COLUMNS}>
-      <Table.Header>
-        <Table.Row>
-          {COLUMNS.map((column) => (
-            <Table.Cell key={column.labelKey}>{t(column.labelKey)}</Table.Cell>
-          ))}
-        </Table.Row>
-      </Table.Header>
-      <Table.Body>
-        {flows.map((flow) => (
-          <FlowRow key={flow.id} flow={flow} clock={clock} rules={byId} callerName={callerName} />
-        ))}
-      </Table.Body>
-    </Table.Root>
+    <HeadedTable labelKey="network.tabConnections" columns={COLUMNS}>
+      {flows.map((flow) => (
+        <FlowRow key={flow.id} flow={flow} clock={clock} rules={byId} callerName={callerName} />
+      ))}
+    </HeadedTable>
   );
 }

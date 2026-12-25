@@ -10,22 +10,17 @@
 // - rather than by poking React state, so what is tested is the whole path a
 // press actually takes.
 
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { act, createRef } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { activeTheme } from '#ui/core';
+import { inputHost, press } from '#ui/input-host.fixture';
 
 import { FocusRegion, FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared, wearsRing } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
 import { Focusable, type FocusHandle } from './focusable.component';
 
-const { armPressGuard, clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { armPressGuard, clearPressGuard, render } = inputHost();
 
 const host = (label: string) => screen.getByLabelText(label);
 
@@ -37,12 +32,6 @@ const painted = (label: string) => host(label);
 // question "is this the focus?" is asked of the outline and not of a shadow -
 // several controls carry a shadow when nothing is focused at all.
 const ringed = (label: string) => wearsRing(painted(label));
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 function screenWith(children: React.ReactNode) {
   return render(<FocusScope>{children}</FocusScope>);

@@ -1,25 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { saveConfirms } from './confirms';
 import { discardDrafts } from './discard';
 import { saveEdit } from './edits';
 import { startLanguage } from './locales';
-import { ada, seededStore } from './test-support';
+import { ada, confirmTitle, draftPlay, seededStore } from './test-support';
 import { pendingOf, viewerWork } from './work';
 import { openProject } from './workspace';
 
 describe('discardDrafts', () => {
   it('throws away the unsent edits and confirms of one language, and keeps the language', async () => {
     const store = await seededStore();
-    await saveEdit(
-      store,
-      { user: ada, now: 2 },
-      { project: 'o/r', locale: 'fr', file: 'p', key: 'p.play', value: 'Voir {title}' },
-    );
-    await saveConfirms(
-      store,
-      { user: ada, now: 2 },
-      { project: 'o/r', locale: 'fr', keys: ['admin.backup.title'] },
-    );
+    await draftPlay(store);
+    await confirmTitle(store);
 
     const result = await discardDrafts(store, ada, { project: 'o/r', locale: 'fr' });
 

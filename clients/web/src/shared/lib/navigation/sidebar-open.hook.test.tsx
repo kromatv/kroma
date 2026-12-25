@@ -1,14 +1,8 @@
 // @vitest-environment jsdom
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NOWHERE, showPages } from '#web/shared/lib/navigation/memory-router.fixture';
 import { useSidebarOpen } from '#web/shared/lib/navigation/sidebar-open.hook';
 
 const hold = vi.hoisted(() => ({ step: 'lg' }));
@@ -34,17 +28,7 @@ function seen() {
   return probe.state;
 }
 
-async function stage() {
-  const root = createRootRoute({ component: Probe });
-  const page = createRoute({ getParentRoute: () => root, path: '$' });
-  const router = createRouter({
-    routeTree: root.addChildren([page]),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
-  });
-  await router.load();
-  render(<RouterProvider router={router} />);
-  return router;
-}
+const stage = () => showPages(NOWHERE, { frame: Probe });
 
 beforeEach(() => {
   hold.step = 'lg';

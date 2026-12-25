@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { docsCommand, installCommand, scanCommand } from './commands';
 import type { DeployOptions } from '../install/deploy';
 import type { Television } from '../shared/television';
+import { SALON } from '../shared/television.fixture';
 import { injectUsage, renderUsage, type UsageCommand } from './usage';
 
 const { checkout, scan, deployTo, askForLocalNetwork, diagnoseEmptyScan } = await vi.hoisted(
@@ -31,17 +32,7 @@ vi.mock('../shared/root', () => ({ root: checkout }));
 
 const readme = join(checkout, 'packages', 'installer', 'README.md');
 
-const salon: Television = {
-  host: '192.168.1.31',
-  platform: 'tizen',
-  vendor: 'Samsung',
-  name: '[TV] Salon',
-  model: 'UE50AU7172',
-  developerMode: 'on',
-  sideloadable: true,
-  note: 'developer mode off',
-  runtime: null,
-};
+const salon = { ...SALON, name: '[TV] Salon', note: 'developer mode off' };
 
 const cuisine: Television = {
   ...salon,

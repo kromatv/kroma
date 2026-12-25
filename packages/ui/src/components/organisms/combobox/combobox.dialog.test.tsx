@@ -1,18 +1,13 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { KitProvider } from '#ui/configure';
+import { inputHost } from '#ui/input-host.fixture';
 import { onScreen } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
 import { Combobox, type ComboboxRootProps } from './combobox.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { clearPressGuard, render } = inputHost();
 
 function Actor(props: Readonly<Omit<ComboboxRootProps, 'label'>>) {
   return (

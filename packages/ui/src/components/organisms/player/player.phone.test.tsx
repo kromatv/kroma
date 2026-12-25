@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { declared, windowWidth } from '#ui/testing';
 import { Player } from './player.component';
 import { media, player } from './player-screen.fixture';
@@ -20,8 +20,6 @@ const follows = (node: Element, other: Element) =>
 beforeEach(() => {
   windowWidth(390);
 });
-
-afterEach(cleanup);
 
 describe('the controls of a player on a phone', () => {
   it('stand the settings at the end of the top bar, the size of the way back', () => {

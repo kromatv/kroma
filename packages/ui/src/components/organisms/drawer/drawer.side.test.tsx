@@ -1,28 +1,17 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { Text } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
+import { inputHost, press } from '#ui/input-host.fixture';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { fireKeyboard, listenToKeyboard } from '#ui/lib/layout/keyboard-inset.fixture';
 import { OverlayHost } from '#ui/lib/overlay/overlay-host.component';
-import { createInputTestHost } from '#ui/testing-input';
 
 import { Drawer } from './drawer.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
+const { render } = inputHost();
 
 const sheet = (name: string) => getComputedStyle(screen.getByLabelText(name));
 

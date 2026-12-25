@@ -1,25 +1,18 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
+import { inputHost, press } from '#ui/input-host.fixture';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { wearsRing } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
+import { fakeTimers, pass as wait } from '#ui/timers.fixture';
 import { HoverCard, type HoverCardRootProps } from './hover-card.component';
 
-const { clearPressGuard, render } = createInputTestHost();
+fakeTimers();
 
-beforeEach(() => {
-  vi.useFakeTimers();
-});
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-  vi.useRealTimers();
-});
+const { render } = inputHost();
 
 function Profile(props: Readonly<Omit<HoverCardRootProps, 'children'>>) {
   return (
@@ -38,12 +31,6 @@ function trigger() {
 
 function card() {
   return screen.queryByText('@nextjs');
-}
-
-function wait(ms: number) {
-  act(() => {
-    vi.advanceTimersByTime(ms);
-  });
 }
 
 function rest() {
@@ -138,12 +125,6 @@ describe('<HoverCard> under a keyboard', () => {
     ]);
   });
 });
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 describe('<HoverCard> under a D-pad', () => {
   it('opens while the ring rests on the trigger', () => {

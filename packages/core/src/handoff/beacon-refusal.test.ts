@@ -117,7 +117,7 @@ describe('a server this television may never raise a beacon on', () => {
   it('stops polling one it did raise, taking its record off the link', async () => {
     const unpublish = vi.fn();
     const { client } = stubClient({ poll: refusing(403, '/handoff/poll') });
-    const { beacons, stop } = run(client, () => unpublish);
+    const { beacons, stop } = run(client, { publish: () => unpublish });
     await tick();
     await tick(3000);
 
@@ -146,7 +146,7 @@ describe('a television whose origin the server cannot place', () => {
     const announce = vi.fn(async () => ({ ...BEACON, confirmRequired: true }));
     const unpublish = vi.fn();
     const { client } = stubClient({ announce });
-    const { beacons, stop } = run(client, () => unpublish);
+    const { beacons, stop } = run(client, { publish: () => unpublish });
     await tick();
 
     expect(announce).toHaveBeenCalledTimes(1);

@@ -29,69 +29,93 @@ KROMA
 *(Samsung: summary, 200 char max. LG: shown under the title.)*
 
 ```
-The living-room client for your own KROMA media server. Direct-play HEVC, built for the remote.
+Turn the movies and shows you own into your own streaming app, on the big screen. Runs on your server at home. No ads, no tracking.
 ```
 
 French:
 
 ```
-Le client salon de votre propre serveur multimédia KROMA. Lecture directe HEVC, pensée pour la télécommande.
+Vos films et vos séries, comme sur un service de streaming, mais chez vous et sur grand écran. Pas de publicité, pas de pistage.
 ```
 
 ## Long description (English, mandatory default language)
 
 ```
-KROMA turns your television into the front end for a media server you run yourself.
+Your movies belong on the big screen.
 
-Point it at your KROMA server (on your home network, or anywhere you can reach it) and your own library is on the big screen: films, series, where you left off, and per-profile suggestions, in a calm amber-on-charcoal interface designed for a remote control rather than a mouse.
+KROMA turns the movies and shows you own into your own streaming app. Keep them on a computer or a NAS at home, open KROMA and press play on your television.
 
-DIRECT PLAY, NOT TRANSCODING
-KROMA hands your files to the television untouched and lets the panel's own decoder do the work. HEVC/H.265, 10-bit and HDR included, plays at full quality: no server sweating over a re-encode, no quality lost on the way to the screen.
+No ads. No tracking. And no title disappears at the end of the month.
 
-BUILT FOR THE REMOTE
-Every screen is driven by the D-pad. Arrows move, OK opens, Back returns; the media keys drive the player. Focus is always visible and always somewhere, so the remote never stops working.
+A HOME SCREEN YOU WILL WANT TO OPEN
+Posters, seasons and stories, all in order, and you sorted nothing by hand. Pick up where you stopped, see what is new and get an idea for tonight.
 
-PROFILES THAT STAY SEPARATE
-Each profile keeps its own progress, its own list and its own language and subtitle preferences. A profile can be PIN-locked. Pair one on this television in seconds with Quick Connect, from a device already signed in.
+THE PICTURE YOU PAID FOR
+When your television can play the original file, KROMA sends it untouched, 4K and HDR included. When it cannot, your server converts it while you watch. You choose the audio, the subtitles and how they look.
 
-MORE THAN ONE SERVER
-Add as many servers as you like and switch between them; the app shows which are reachable before you pick one.
+SIGN IN WITHOUT SPELLING A PASSWORD
+The television shows a code. Type it on your phone, and the remote can stay on the sofa.
 
-CAST FROM YOUR PHONE
-Send a title from the KROMA mobile app to this television and drive playback from your hand.
+STOP ON THE TV, FINISH IN BED
+Pause in the living room and go on from the same second on your phone or tablet. KROMA remembers where each person was, on every device.
 
-WHAT KROMA IS NOT
-It is not a streaming service. There is no catalogue to subscribe to, nothing to buy, and no account to create with us. The app shows only what your own server serves. It collects nothing about you: no analytics, no tracking, no advertising.
+SEND IT FROM YOUR PHONE
+Pick a movie in the KROMA app on your phone and it starts on the television. The phone becomes the remote.
 
-Requires a KROMA server, which is free and open source. See kroma.tv.
+MOVIE NIGHT IN TWO HOMES
+Watch the same movie with someone who lives far away. When one of you pauses, it pauses for everyone.
+
+A PROFILE FOR EACH PERSON
+Everyone has their own list, their own progress and their own suggestions. A PIN locks a profile, and a Kids profile only shows what suits their age.
+
+IT STAYS AT YOUR PLACE
+KROMA is free and open source. There is no catalogue to subscribe to and no KROMA account. Your movies, your profiles and what you watch stay on your own machine.
+
+WHAT YOU NEED
+KROMA contains no movies or shows. It plays yours, from a KROMA server that you install on a computer or a NAS, or from the server of someone who invited you. The server is free too.
+
+Set up your server: kroma.tv
+Questions: support@kroma.tv
 ```
 
 ## Long description (French, second service language)
 
 ```
-KROMA fait de votre téléviseur la façade d'un serveur multimédia que vous hébergez vous-même.
+La place de vos films est sur le grand écran.
 
-Indiquez l'adresse de votre serveur KROMA (sur votre réseau, ou partout où vous pouvez l'atteindre) et votre bibliothèque s'affiche sur grand écran : films, séries, reprise de lecture et suggestions par profil, dans une interface ambre sur charbon pensée pour une télécommande plutôt que pour une souris.
+Avec KROMA, vos films et vos séries ont enfin leur propre application. Gardez-les chez vous, sur un ordinateur ou un NAS, ouvrez KROMA et lancez la lecture sur votre téléviseur.
 
-LECTURE DIRECTE, SANS TRANSCODAGE
-KROMA transmet vos fichiers tels quels au téléviseur et laisse son décodeur faire le travail. Le HEVC/H.265, 10 bits et HDR compris, est lu en pleine qualité, sans serveur qui s'épuise à réencoder.
+Pas de publicité. Pas de pistage. Et aucun titre ne disparaît à la fin du mois.
 
-PENSÉE POUR LA TÉLÉCOMMANDE
-Chaque écran se pilote à la croix directionnelle. Les flèches déplacent, OK ouvre, Retour revient ; les touches multimédia pilotent le lecteur.
+UN ACCUEIL QUI DONNE ENVIE
+Les affiches, les saisons, les résumés : tout est en place, sans rien classer à la main. Reprenez là où vous en étiez, voyez ce qui vient d'arriver et trouvez une idée pour ce soir.
 
-DES PROFILS QUI RESTENT SÉPARÉS
-Chaque profil conserve sa progression, sa liste et ses préférences de langue et de sous-titres, et peut être protégé par un code. Associez-en un sur ce téléviseur en quelques secondes avec la connexion rapide.
+TOUTE LA QUALITÉ DE VOS FICHIERS
+Quand votre téléviseur sait lire le fichier d'origine, KROMA l'envoie tel quel, 4K et HDR compris. Sinon, votre serveur le convertit pendant que vous regardez. Vous choisissez la langue, les sous-titres et leur apparence.
 
-PLUSIEURS SERVEURS
-Ajoutez autant de serveurs que vous voulez et passez de l'un à l'autre ; l'application indique lesquels répondent avant que vous choisissiez.
+CONNECTEZ-VOUS SANS TAPER DE MOT DE PASSE
+Le téléviseur affiche un code. Tapez-le sur votre téléphone, et la télécommande peut rester sur le canapé.
 
-DEPUIS VOTRE TÉLÉPHONE
-Envoyez un titre depuis l'application mobile KROMA vers ce téléviseur et pilotez la lecture depuis votre main.
+COMMENCÉ AU SALON, FINI AU LIT
+Mettez en pause sur le téléviseur et reprenez à la même seconde sur votre téléphone ou votre tablette. KROMA retient où en est chaque personne, sur tous vos appareils.
 
-CE QUE KROMA N'EST PAS
-Ce n'est pas un service de streaming. Aucun catalogue auquel s'abonner, rien à acheter, aucun compte à créer chez nous : l'application n'affiche que ce que votre propre serveur lui sert. Elle ne collecte rien : aucune analyse d'usage, aucun traçage, aucune publicité.
+LANCEZ-LE DEPUIS VOTRE TÉLÉPHONE
+Choisissez un film dans l'application KROMA de votre téléphone, il démarre sur le téléviseur. Le téléphone devient la télécommande.
 
-Nécessite un serveur KROMA, libre et open source. Voir kroma.tv.
+UNE SOIRÉE CINÉMA DANS DEUX MAISONS
+Regardez le même film avec quelqu'un qui habite loin. Quand l'un met en pause, tout le monde s'arrête.
+
+UN PROFIL PAR PERSONNE
+Chaque personne a sa liste, sa progression et ses suggestions. Un code PIN verrouille un profil, et un profil Kids ne montre que ce qui convient à l'âge de l'enfant.
+
+TOUT RESTE CHEZ VOUS
+KROMA est gratuit et open source. Il n'y a ni catalogue auquel s'abonner, ni compte KROMA à créer. Vos films, vos profils et ce que vous regardez restent sur votre machine.
+
+CE QU'IL VOUS FAUT
+KROMA ne contient aucun film ni aucune série. L'application lit les vôtres depuis un serveur KROMA, que vous installez sur un ordinateur ou un NAS, ou depuis celui d'un proche qui vous invite. Le serveur est gratuit lui aussi.
+
+Installer votre serveur : kroma.tv
+Une question : support@kroma.tv
 ```
 
 ## Keywords
@@ -101,22 +125,23 @@ attract a content-test question, and they describe someone else's product anyway
 
 Samsung takes at least 3 tags per language, and its form accepts **letters,
 digits and commas only**: no spaces, no hyphens, and 50 bytes for the whole
-field. Accented letters pass. So each tag is one word:
+field. Accented letters pass. So each tag is one word. The TV shows the **first
+three** under the app's title, so those say what it is for:
 
 ```
-media,server,player,video,library,HEVC,HDR
+movies,series,cinema,4K,HDR,subtitles,server,home
 ```
 
 French:
 
 ```
-multimédia,serveur,lecteur,vidéo,HEVC,HDR
+films,séries,cinéma,4K,HDR,serveur,maison,vidéo
 ```
 
 LG separates keywords with **spaces** and takes the longer list:
 
 ```
-media server self-hosted home media personal library video player direct play HEVC HDR subtitles home network
+movies series home cinema 4K HDR HEVC subtitles media server self-hosted personal library video player direct play home network
 ```
 
 ## Category

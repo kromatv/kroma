@@ -7,31 +7,16 @@ import { useAdminHost } from './context';
 
 const OFF: QueryKey = ['module-sdk', 'idle'];
 
-/** Polls `fn` every `intervalMs` through TanStack Query. Prefix `key` with `'admin'`
- * so `invalidateQueries(['admin'])` refreshes it, and put varying inputs in `key`.
- *
- * `loading` is true only until the FIRST answer; a later poll that fails leaves
- * the last good `data` in place and raises `failed`. `error` is that failure's
- * cause, for a page that says WHY rather than only that it failed. */
-export function usePoll<T>(
-  key: QueryKey,
-  fn: () => Promise<T>,
-  intervalMs: number,
-): {
+interface Answer<T> {
   data: T | null;
   loading: boolean;
   failed: boolean;
   error: unknown;
   reload: () => Promise<void>;
-} {
+}
+
+function useReload(key: QueryKey | null): () => Promise<void> {
   const queryClient = useQueryClient();
-  const { data, isPending, isError, error } = useQuery({
-    queryKey: key,
-    queryFn: fn,
-    refetchInterval: intervalMs,
-    // Admin data is live: always stale, so a mount/reload refetches.
-    staleTime: 0,
-  });
   // Callers put `reload` in effect deps, so its identity must stay stable.
   const keyRef = useRef(key);
   useEffect(() => {
@@ -39,10 +24,28 @@ export function usePoll<T>(
   });
   // Returns the refetch so a caller that must not show stale rows can await it;
   // ignoring it is fine and is what most call sites do.
-  const reload = useCallback(
-    () => queryClient.invalidateQueries({ queryKey: keyRef.current }),
-    [queryClient],
-  );
+  return useCallback(async () => {
+    if (keyRef.current) {
+      await queryClient.invalidateQueries({ queryKey: keyRef.current });
+    }
+  }, [queryClient]);
+}
+
+/** Polls `fn` every `intervalMs` through TanStack Query. Prefix `key` with `'admin'`
+ * so `invalidateQueries(['admin'])` refreshes it, and put varying inputs in `key`.
+ *
+ * `loading` is true only until the FIRST answer; a later poll that fails leaves
+ * the last good `data` in place and raises `failed`. `error` is that failure's
+ * cause, for a page that says WHY rather than only that it failed. */
+export function usePoll<T>(key: QueryKey, fn: () => Promise<T>, intervalMs: number): Answer<T> {
+  const { data, isPending, isError, error } = useQuery({
+    queryKey: key,
+    queryFn: fn,
+    refetchInterval: intervalMs,
+    // Admin data is live: always stale, so a mount/reload refetches.
+    staleTime: 0,
+  });
+  const reload = useReload(key);
   // `loading` and `failed` are what a page needs to avoid answering with a
   // LIE while the first fetch is out: an empty list and "not configured" are
   // both statements about the data, and neither is true yet.
@@ -55,17 +58,7 @@ export function usePoll<T>(
  *
  * A `null` key holds the request back until the inputs it needs exist, and
  * reports `loading: false` while it waits, because nothing is in flight. */
-export function useFetch<T>(
-  key: QueryKey | null,
-  fn: () => Promise<T>,
-): {
-  data: T | null;
-  loading: boolean;
-  failed: boolean;
-  error: unknown;
-  reload: () => Promise<void>;
-} {
-  const queryClient = useQueryClient();
+export function useFetch<T>(key: QueryKey | null, fn: () => Promise<T>): Answer<T> {
   const asked = key !== null;
   const { data, isPending, isError, error } = useQuery({
     queryKey: key ?? OFF,
@@ -73,15 +66,7 @@ export function useFetch<T>(
     enabled: asked,
     staleTime: Number.POSITIVE_INFINITY,
   });
-  const keyRef = useRef(key);
-  useEffect(() => {
-    keyRef.current = key;
-  });
-  const reload = useCallback(async () => {
-    if (keyRef.current) {
-      await queryClient.invalidateQueries({ queryKey: keyRef.current });
-    }
-  }, [queryClient]);
+  const reload = useReload(key);
   return { data: data ?? null, loading: asked && isPending, failed: isError, error, reload };
 }
 
@@ -98,9 +83,9 @@ export function useAsyncAction(): {
     setError(null);
     try {
       await fn();
-    } catch (e) {
+    } catch (error_) {
       if (onError) {
-        setError(onError(e));
+        setError(onError(error_));
       }
     } finally {
       setBusy(false);

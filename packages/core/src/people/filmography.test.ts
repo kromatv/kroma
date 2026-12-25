@@ -1,63 +1,27 @@
-import { Metadata, SearchHit, TmdbCredit } from '@kromatv/client/media';
+import { type SearchHit, TmdbCredit } from '@kromatv/client/media';
+import { mediaItem, mediaShow, metadata } from '@kromatv/client/test';
 import type { Translate } from '@kromatv/i18n';
 import { describe, expect, it } from 'vitest';
 import { creditLine, creditRole, creditsOutsideLibrary } from './filmography';
 
 const t: Translate = (key: string, _vars?: unknown) => key;
 
-const known = (tmdbId: number) =>
-  Metadata.parse({
-    provider: 'tmdb',
-    tmdbId,
-    title: null,
-    overview: null,
-    genres: [],
-    tmdbUrl: `https://tmdb.test/${tmdbId}`,
-  });
+const known = (tmdbId: number) => metadata({ tmdbId });
 
-const catalog = (id: string, metadata: Metadata | null) => ({
-  id,
-  title: id,
-  year: null,
-  library: 'lib',
-  video: null,
-  addedAt: '2026-01-01T00:00:00Z',
-  metadata,
+const film = (tmdbId: number | null): SearchHit => ({
+  type: 'movie',
+  item: mediaItem(`itm_${tmdbId}`, { metadata: tmdbId ? known(tmdbId) : null }),
 });
 
-const item = (id: string, metadata: Metadata | null) => ({
-  ...catalog(id, metadata),
-  kind: 'movie',
-  container: 'mkv',
-  durationMs: null,
-  relPath: null,
-  audio: null,
-  audioTracks: [],
-  subtitles: [],
-  showId: null,
-  showTitle: null,
-  season: null,
-  episode: null,
-  episodeEnd: null,
-  episodeTitle: null,
-  files: [],
+const episode = (tmdbId: number): SearchHit => ({
+  type: 'episode',
+  item: mediaItem(`itm_ep${tmdbId}`, { metadata: known(tmdbId) }),
 });
 
-const film = (tmdbId: number | null) =>
-  SearchHit.parse({ type: 'movie', item: item(`itm_${tmdbId}`, tmdbId ? known(tmdbId) : null) });
-
-const episode = (tmdbId: number) =>
-  SearchHit.parse({ type: 'episode', item: item(`itm_ep${tmdbId}`, known(tmdbId)) });
-
-const series = (tmdbId: number | null) =>
-  SearchHit.parse({
-    type: 'show',
-    show: {
-      ...catalog(`shw_${tmdbId}`, tmdbId ? known(tmdbId) : null),
-      seasonCount: 1,
-      episodeCount: 1,
-    },
-  });
+const series = (tmdbId: number | null): SearchHit => ({
+  type: 'show',
+  show: mediaShow(`shw_${tmdbId}`, { metadata: tmdbId ? known(tmdbId) : null }),
+});
 
 const credit = (mediaType: 'movie' | 'tv', tmdbId: number) =>
   TmdbCredit.parse({ tmdbId, mediaType, title: `${mediaType} ${tmdbId}` });

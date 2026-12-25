@@ -95,29 +95,13 @@ export function planEngine(
 /** Build the backend for a resolved plan. Always succeeds: unlike the web
  * `<video>` path there is no element to wait for, the player owns its surface -
  * which is also why `dom` is ignored here. */
-export function createTvEngine(args: CreateEngineArgs<EnginePlan>): TvEngine | null {
-  if (args.plan.eng === 'vlc') {
-    return new VlcEngine({
-      capabilities: args.capabilities,
-      client: args.client,
-      item: args.item,
-      durationSec: args.durationSec,
-      initialRendition: args.rendition,
-      startSec: args.startSec,
-      direct: true,
-      audioFilter: args.audioFilter,
-      listeners: args.listeners,
-    });
+export function createTvEngine({
+  plan: { eng },
+  rendition: initialRendition,
+  ...args
+}: CreateEngineArgs<EnginePlan>): TvEngine | null {
+  if (eng === 'vlc') {
+    return new VlcEngine({ ...args, initialRendition, direct: true });
   }
-  return new ExpoVideoEngine({
-    capabilities: args.capabilities,
-    client: args.client,
-    item: args.item,
-    durationSec: args.durationSec,
-    initialRendition: args.rendition,
-    startSec: args.startSec,
-    direct: args.plan.eng === 'expo-direct',
-    audioFilter: args.audioFilter,
-    listeners: args.listeners,
-  });
+  return new ExpoVideoEngine({ ...args, initialRendition, direct: eng === 'expo-direct' });
 }

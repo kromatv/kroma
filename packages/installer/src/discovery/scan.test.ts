@@ -9,6 +9,7 @@ import {
   sweepPorts,
 } from '../platforms/registry';
 import type { Television } from '../shared/television';
+import { CHAMBRE } from '../shared/television.fixture';
 import { arpHosts } from './arp';
 import { localSubnets } from './lan';
 import { mdnsBrowse } from './mdns';
@@ -35,17 +36,7 @@ vi.mock('./lan', async (original) => ({
   localSubnets: vi.fn(),
 }));
 
-const television = (host: string, name = 'Salon'): Television => ({
-  host,
-  platform: 'webos',
-  vendor: 'LG',
-  name,
-  model: 'OLED55C1',
-  developerMode: 'on',
-  sideloadable: true,
-  note: '',
-  runtime: null,
-});
+const television = (host: string, name = 'Salon'): Television => ({ ...CHAMBRE, host, name });
 
 const tvModule = (sets?: readonly Television[]): Platform => ({
   id: 'appletv',

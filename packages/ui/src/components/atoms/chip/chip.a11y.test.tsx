@@ -1,14 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, render as renderRaw, screen } from '@testing-library/react';
+import { render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { onScreen } from '#ui/testing';
 import { Chip } from './chip.component';
 
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
-
-afterEach(cleanup);
 
 const state = (name: string, claim: string) =>
   screen.getByRole('button', { name }).getAttribute(claim);

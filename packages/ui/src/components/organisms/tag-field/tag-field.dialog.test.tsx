@@ -1,18 +1,14 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { KitProvider } from '#ui/configure';
+import { inputHost } from '#ui/input-host.fixture';
 import { onScreen } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
+import { tags } from '#ui/components/organisms/suggestions/suggestions.fixture';
 import { TagField, type TagFieldRootProps } from './tag-field.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { clearPressGuard, render } = inputHost();
 
 function Genres(props: Readonly<Omit<TagFieldRootProps, 'label'>>) {
   return (
@@ -23,11 +19,6 @@ function Genres(props: Readonly<Omit<TagFieldRootProps, 'label'>>) {
     </TagField.Root>
   );
 }
-
-const tags = () =>
-  screen
-    .queryAllByLabelText(/^Remove /)
-    .map((remove) => remove.getAttribute('aria-label')?.slice(7));
 
 function press(element: HTMLElement) {
   clearPressGuard();

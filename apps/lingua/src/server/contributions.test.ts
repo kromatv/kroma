@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { languageOf } from '#site/lib/language';
 import { contributionsView } from './contributions';
-import { saveConfirms } from './confirms';
 import { saveEdit } from './edits';
 import { startLanguage } from './locales';
-import { ada, pageContext, seededStore } from './test-support';
+import { ada, confirmTitle, draftPlay, pageContext, seededStore } from './test-support';
 
 const PR = {
   branch: 'ada:lingua/fr',
@@ -24,11 +23,7 @@ describe('contributionsView', () => {
 
   it('lists each language the viewer has changes in, with the files their edits wait in', async () => {
     const store = await seededStore();
-    await saveEdit(
-      store,
-      { user: ada, now: 2 },
-      { project: 'o/r', locale: 'fr', file: 'p', key: 'p.play', value: 'Voir {title}' },
-    );
+    await draftPlay(store);
     await saveEdit(
       store,
       { user: ada, now: 2 },
@@ -40,11 +35,7 @@ describe('contributionsView', () => {
         value: 'Lancer',
       },
     );
-    await saveConfirms(
-      store,
-      { user: ada, now: 2 },
-      { project: 'o/r', locale: 'fr', keys: ['admin.backup.title'] },
-    );
+    await confirmTitle(store);
 
     const view = await contributionsView(pageContext(store, ada));
 
@@ -66,11 +57,7 @@ describe('contributionsView', () => {
 
   it('shows the pull request a sent language waits in, and a language the viewer started', async () => {
     const store = await seededStore();
-    await saveEdit(
-      store,
-      { user: ada, now: 2 },
-      { project: 'o/r', locale: 'fr', file: 'p', key: 'p.play', value: 'Voir {title}' },
-    );
+    await draftPlay(store);
     await store.markProposed('o/r', ada.id, 'fr');
     await store.saveProposal({ project: 'o/r', userId: ada.id, locale: 'fr', ...PR });
     await startLanguage(store, { user: ada, now: 4 }, { project: 'o/r', locale: 'de' });

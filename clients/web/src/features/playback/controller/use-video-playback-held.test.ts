@@ -3,51 +3,17 @@ import { fakeVideo } from '@kromatv/core/test';
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  attachMediaSource,
+  bindMediaEvents,
+  useVideoPlayback,
+} from '#web/features/playback/controller/mocked-video-playback.fixture';
+import {
   H,
   installHarness,
-  kromaClientStub,
   movie,
   settle,
 } from '#web/features/playback/controller/use-video-playback.fixture';
 import type { HeldStart } from '#web/features/playback/engine/video-engine';
-
-vi.mock('@kromatv/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@kromatv/core')>()),
-  audioTracksOf: () => H.tracks,
-  capabilities: () => ({}),
-  MSE_CAPS: H.mseCaps,
-  SAFARI_CAPS: H.safariCaps,
-  masterNeedsAac: H.masterNeedsAac,
-  selectEngine: () => H.decision,
-}));
-
-vi.mock('#web/features/playback/element/media-events', () => ({
-  bindMediaEvents: vi.fn(() => () => {}),
-}));
-
-vi.mock('#web/features/playback/engine/video-engine', () => ({
-  attachMediaSource: vi.fn(() => () => {}),
-}));
-
-vi.mock('#web/shared/lib/connection/api', () => ({ kromaClient: kromaClientStub }));
-vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
-  const { QueryClient } =
-    await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
-  const cache = new QueryClient();
-  const runtime = createWebTestRuntime(kromaClientStub(), () => cache);
-  return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
-});
-
-vi.mock('#web/shared/lib/providers/auth', () => ({
-  useAuth: () => ({ client: H.client, user: H.user }),
-}));
-
-const { useVideoPlayback } =
-  await import('#web/features/playback/controller/use-video-playback.hook');
-const { attachMediaSource } = await import('#web/features/playback/engine/video-engine');
-const { bindMediaEvents } = await import('#web/features/playback/element/media-events');
 
 installHarness();
 

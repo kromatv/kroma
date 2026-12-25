@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { a11yState, a11yValue } from './a11y';
+import { describe, expect, it, vi } from 'vitest';
+import { a11yActions, a11yState, a11yValue } from './a11y';
 
 describe('a11yState', () => {
   it('hands React Native the state object it reads', () => {
@@ -27,5 +27,28 @@ describe('a11yValue', () => {
   it('keeps the orientation off the object, which React Native has no field for', () => {
     const value = a11yValue({ min: 0, max: 100, now: 30, orientation: 'vertical' });
     expect(value.accessibilityValue).not.toHaveProperty('orientation');
+  });
+});
+
+describe('a11yActions', () => {
+  it('lists what a control does, and runs the one picked', () => {
+    const [read, archive] = [vi.fn(), vi.fn()];
+    const { accessibilityActions, onAccessibilityAction } = a11yActions([
+      { key: 'read', label: 'Mark as read', onSelect: read },
+      { key: 'archive', label: 'Archive', onSelect: archive },
+    ]);
+
+    onAccessibilityAction?.({ nativeEvent: { actionName: 'archive' } });
+
+    expect(accessibilityActions).toEqual([
+      { name: 'read', label: 'Mark as read' },
+      { name: 'archive', label: 'Archive' },
+    ]);
+    expect(archive).toHaveBeenCalledOnce();
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('claims no menu for a control with nothing to list', () => {
+    expect(a11yActions([])).toEqual({});
   });
 });

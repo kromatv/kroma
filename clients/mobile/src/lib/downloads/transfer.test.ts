@@ -1,4 +1,4 @@
-import { fakeClient } from '@kromatv/client/test';
+import { fakeClient, mediaItem } from '@kromatv/client/test';
 import { MediaItem, type PreparedDownload } from '@kromatv/client/media';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -93,21 +93,8 @@ const tracks = {
   subtitles: [],
 };
 
-const item = MediaItem.parse({
-  ...tracks,
-  id: 'i1',
+const item = mediaItem('i1', {
   title: 'Heat',
-  kind: 'movie',
-  year: null,
-  library: 'lib',
-  addedAt: '2026-01-01T00:00:00Z',
-  metadata: null,
-  showId: null,
-  showTitle: null,
-  season: null,
-  episode: null,
-  episodeEnd: null,
-  episodeTitle: null,
   files: [{ ...tracks, id: 'f1', size: 4_000_000, probed: true }],
   defaultFileId: 'f1',
 });

@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { PostPlayItem } from './parts/post-play';
 import { fakeController } from './player.fixture';
 import { media, player } from './player-screen.fixture';
-
-afterEach(cleanup);
 
 const OFFER: PostPlayItem = {
   id: 'br',

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { User } from '@kromatv/client/accounts';
+import type { User } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import { ImporterList } from '@kromatv/client/importers';
 import { ImportList } from '@kromatv/client/imports';
 import { I18nProvider } from '@kromatv/ui';
@@ -45,18 +46,7 @@ function importOf(signIn?: string) {
   };
 }
 
-function account(permissions: string[]) {
-  return User.parse({
-    id: 'u-0',
-    email: 'owner@example.test',
-    username: 'owner',
-    permissions,
-    createdAt: '2026-01-01T00:00:00Z',
-    hasPin: false,
-  });
-}
-
-const OWNER = account(['settings.manage']);
+const OWNER = signedInUser({ permissions: ['settings.manage'] });
 
 function show({ locale = 'en', user = OWNER }: { locale?: 'en' | 'fr'; user?: User } = {}) {
   inputHost.render(
@@ -96,7 +86,7 @@ afterEach(() => {
 
 describe('the import in the admin console', () => {
   it('is refused to an account that may not change the settings', async () => {
-    show({ user: account([]) });
+    show({ user: signedInUser({ permissions: [] }) });
     await settle();
 
     expect(screen.getByText('Access denied')).toBeTruthy();

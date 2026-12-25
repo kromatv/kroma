@@ -1,5 +1,5 @@
-import { type RefObject, useEffect, useEffectEvent } from 'react';
-import { webDocument } from '#ui/lib/dom/dom';
+import type { RefObject } from 'react';
+import { useCapturedKeys } from '#ui/lib/keys/captured-keys.hook';
 import { armEscapeGuard } from '#ui/lib/keys/escape-guard';
 
 function holds(within: RefObject<unknown>, target: EventTarget | null): boolean {
@@ -14,23 +14,16 @@ function holds(within: RefObject<unknown>, target: EventTarget | null): boolean 
  * Browser targets only.
  */
 export function useEscapeKey(within: RefObject<unknown>, onEscape: (() => void) | null): void {
-  const escape = useEffectEvent(() => onEscape?.());
-  const listening = onEscape !== null;
-  useEffect(() => {
-    const document = webDocument();
-    if (!document || !listening) {
-      return undefined;
-    }
-    const onKey = (event: KeyboardEvent) => {
+  useCapturedKeys(
+    (event) => {
       if (event.key !== 'Escape' || !holds(within, event.target)) {
         return;
       }
       event.preventDefault();
       event.stopPropagation();
       armEscapeGuard();
-      escape();
-    };
-    document.addEventListener('keydown', onKey, true);
-    return () => document.removeEventListener('keydown', onKey, true);
-  }, [within, listening]);
+      onEscape?.();
+    },
+    { listening: onEscape !== null },
+  );
 }

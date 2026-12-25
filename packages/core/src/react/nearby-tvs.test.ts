@@ -72,6 +72,28 @@ function stubLan(services: LanService[]) {
   };
 }
 
+type WaitingRecord = Extract<Parameters<typeof beaconTxt>[0], { state: 'waiting' }>;
+
+const heard = (name: string, over: Partial<WaitingRecord> = {}): LanService => ({
+  name,
+  txt: beaconTxt({
+    state: 'waiting',
+    server: 'srv-1',
+    handle: 'h-salon',
+    name,
+    platform: 'tvOS',
+    check: 'K7QMR',
+    proof: 'heard-it',
+    ...over,
+  }),
+});
+
+async function opened(client: ReturnType<typeof stubClient>) {
+  const { result } = renderHook(() => useNearbyTvs({ client }));
+  await waitFor(() => expect(result.current.devices).toHaveLength(2));
+  return result;
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -132,20 +154,7 @@ describe('while the picker is open', () => {
 describe('a phone that can hear its own link', () => {
   it('merges what it heard with what the server listed, and prefers what it heard', async () => {
     const client = stubClient({ rows: [SALON] });
-    const lan = stubLan([
-      {
-        name: 'Salon',
-        txt: beaconTxt({
-          state: 'waiting',
-          server: 'srv-1',
-          handle: 'h-salon',
-          name: 'Salon',
-          platform: 'tvOS',
-          check: 'K7QMR',
-          proof: 'heard-it',
-        }),
-      },
-    ]);
+    const lan = stubLan([heard('Salon')]);
     const { result } = renderHook(() => useNearbyTvs({ client, lan }));
     // The link answers on the spot and the server a request later, so waiting
     // for one row would be waiting for the heard copy alone. The server's word
@@ -159,20 +168,7 @@ describe('a phone that can hear its own link', () => {
 
   it('leaves the code to the grant on a television the server never listed', async () => {
     const client = stubClient({ rows: [] });
-    const lan = stubLan([
-      {
-        name: 'Salon',
-        txt: beaconTxt({
-          state: 'waiting',
-          server: 'srv-1',
-          handle: 'h-salon',
-          name: 'Salon',
-          platform: 'tvOS',
-          check: 'K7QMR',
-          proof: 'heard-it',
-        }),
-      },
-    ]);
+    const lan = stubLan([heard('Salon')]);
     const { result } = renderHook(() => useNearbyTvs({ client, lan }));
     await waitFor(() => expect(result.current.devices).toHaveLength(1));
 
@@ -191,30 +187,8 @@ describe('a phone that can hear its own link', () => {
     // would pass before the filter had done anything at all.
     const client = stubClient({ rows: [] });
     const lan = stubLan([
-      {
-        name: 'Salon',
-        txt: beaconTxt({
-          state: 'waiting',
-          server: 'some-other-server',
-          handle: 'h-theirs',
-          name: 'Salon',
-          platform: 'tvOS',
-          check: 'K7QMR',
-          proof: 'heard-it',
-        }),
-      },
-      {
-        name: 'Chambre',
-        txt: beaconTxt({
-          state: 'waiting',
-          server: 'srv-1',
-          handle: 'h-ours',
-          name: 'Chambre',
-          platform: 'tvOS',
-          check: 'B4XRT',
-          proof: 'heard-it-too',
-        }),
-      },
+      heard('Salon', { server: 'some-other-server', handle: 'h-theirs' }),
+      heard('Chambre', { handle: 'h-ours', check: 'B4XRT', proof: 'heard-it-too' }),
     ]);
     const { result } = renderHook(() => useNearbyTvs({ client, lan }));
 
@@ -232,18 +206,7 @@ describe('a phone that can hear its own link', () => {
       browse(onFound: (found: LanService[]) => void) {
         browses += 1;
         onFound([
-          {
-            name: 'Cuisine',
-            txt: beaconTxt({
-              state: 'waiting',
-              server: 'some-other-server',
-              handle: 'h-theirs',
-              name: 'Cuisine',
-              platform: 'tvOS',
-              check: 'B4XRT',
-              proof: 'heard-it',
-            }),
-          },
+          heard('Cuisine', { server: 'some-other-server', handle: 'h-theirs', check: 'B4XRT' }),
         ]);
         return () => undefined;
       },
@@ -259,29 +222,16 @@ describe('a phone that can hear its own link', () => {
 
   it('sends the proof it heard along with the grant', async () => {
     const client = stubClient({ rows: [] });
-    const lan = stubLan([
-      {
-        name: 'Salon',
-        txt: beaconTxt({
-          state: 'waiting',
-          server: 'srv-1',
-          handle: 'h-salon',
-          name: 'Salon',
-          platform: 'tvOS',
-          check: 'K7QMR',
-          proof: 'heard-it',
-        }),
-      },
-    ]);
+    const lan = stubLan([heard('Salon')]);
     const { result } = renderHook(() => useNearbyTvs({ client, lan }));
     await waitFor(() => expect(result.current.devices).toHaveLength(1));
 
-    const heard = result.current.devices[0];
-    if (!heard) {
+    const row = result.current.devices[0];
+    if (!row) {
       throw new Error('expected the heard row');
     }
     await act(async () => {
-      await result.current.connect(heard);
+      await result.current.connect(row);
     });
     expect(client.handoff.grant).toHaveBeenCalledWith('h-salon', {
       proof: 'heard-it',
@@ -293,8 +243,7 @@ describe('a phone that can hear its own link', () => {
 describe('tapping a TV', () => {
   it('grants that TV and drops its row, because it is no longer waiting', async () => {
     const client = stubClient();
-    const { result } = renderHook(() => useNearbyTvs({ client }));
-    await waitFor(() => expect(result.current.devices).toHaveLength(2));
+    const result = await opened(client);
 
     let granted: string | undefined;
     await act(async () => {
@@ -312,8 +261,7 @@ describe('tapping a TV', () => {
 
   it('carries the code a person read off the television', async () => {
     const client = stubClient();
-    const { result } = renderHook(() => useNearbyTvs({ client }));
-    await waitFor(() => expect(result.current.devices).toHaveLength(2));
+    const result = await opened(client);
 
     await act(async () => {
       await result.current.connect(CHAMBRE, 'B4XRT');
@@ -327,8 +275,7 @@ describe('tapping a TV', () => {
   it('says so when that TV stopped waiting, and keeps the list usable', async () => {
     const client = stubClient();
     vi.mocked(client.handoff.grant).mockRejectedValue(refused(404));
-    const { result } = renderHook(() => useNearbyTvs({ client }));
-    await waitFor(() => expect(result.current.devices).toHaveLength(2));
+    const result = await opened(client);
 
     let outcome: string | undefined;
     await act(async () => {
@@ -346,8 +293,7 @@ describe('tapping a TV', () => {
     // The whole point of answering per call: a wrong code that read as anything
     // else would either lose the retry or claim a sign-in nobody got.
     const client = stubClient();
-    const { result } = renderHook(() => useNearbyTvs({ client }));
-    await waitFor(() => expect(result.current.devices).toHaveLength(2));
+    const result = await opened(client);
 
     for (const [status, expected] of [
       [400, 'checkRequired'],
@@ -369,13 +315,14 @@ describe('tapping a TV', () => {
   it('answers every attempt, so two wrong codes in a row are two answers', async () => {
     const client = stubClient();
     vi.mocked(client.handoff.grant).mockRejectedValue(refused(403));
-    const { result } = renderHook(() => useNearbyTvs({ client }));
-    await waitFor(() => expect(result.current.devices).toHaveLength(2));
+    const result = await opened(client);
 
     const answers: string[] = [];
     await act(async () => {
-      answers.push(await result.current.connect(CHAMBRE, 'AAAAA'));
-      answers.push(await result.current.connect(CHAMBRE, 'BBBBB'));
+      answers.push(
+        await result.current.connect(CHAMBRE, 'AAAAA'),
+        await result.current.connect(CHAMBRE, 'BBBBB'),
+      );
     });
     expect(answers).toEqual(['checkWrong', 'checkWrong']);
   });
@@ -390,8 +337,7 @@ describe('tapping a TV', () => {
           release = () => resolve();
         }),
     );
-    const { result } = renderHook(() => useNearbyTvs({ client }));
-    await waitFor(() => expect(result.current.devices).toHaveLength(2));
+    const result = await opened(client);
 
     let first: Promise<string> | undefined;
     let second: string | undefined;

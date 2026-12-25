@@ -120,62 +120,27 @@ export function planEngine(
 /** Build the concrete backend for a resolved plan. Returns `null` only when the
  * in-page `<video>` surface isn't mounted yet (the caller retries next render); the
  * native-plane engines are always constructed. */
-export function createTvEngine(args: CreateEngineArgs<EnginePlan>): TvEngine | null {
-  const {
-    plan: { eng, avplayDirect, direct, masterAac: aacMaster, masterShaka },
-    client,
-    item,
-    durationSec,
-    rendition,
-    startSec,
-    audioFilter,
-    dom: { video, nativeHls: forceNativeHls },
-    listeners,
-  } = args;
+export function createTvEngine({
+  plan: { eng, avplayDirect, direct, masterAac, masterShaka },
+  rendition: initialRendition,
+  dom: { video, nativeHls: forceNativeHls },
+  capabilities,
+  audioFilter,
+  ...rest
+}: CreateEngineArgs<EnginePlan>): TvEngine | null {
+  const planned = { ...rest, initialRendition };
   if (eng === 'mpv') {
     // Native mpv opens the original file directly (VA-API decode); an internal
     // direct->master fallback covers the rare file it cannot demux.
-    const engine = new MpvEngine({
-      capabilities: args.capabilities,
-      client,
-      item,
-      durationSec,
-      initialRendition: rendition,
-      startSec,
-      direct: true,
-      audioFilter,
-      listeners,
-    });
+    const engine = new MpvEngine({ ...planned, capabilities, audioFilter, direct: true });
     engine.start(); // async subscribe/open kept out of the constructor
     return engine;
   }
   if (eng === 'avplay') {
-    return new AvplayEngine({
-      capabilities: args.capabilities,
-      client,
-      item,
-      durationSec,
-      initialRendition: rendition,
-      startSec,
-      direct: avplayDirect,
-      audioFilter,
-      listeners,
-    });
+    return new AvplayEngine({ ...planned, capabilities, audioFilter, direct: avplayDirect });
   }
   if (!video) {
     return null;
   }
-  return new HtmlEngine({
-    video,
-    client,
-    item,
-    direct,
-    masterAac: aacMaster,
-    masterShaka,
-    forceNativeHls,
-    initialRendition: rendition,
-    durationSec,
-    startSec,
-    listeners,
-  });
+  return new HtmlEngine({ ...planned, video, direct, masterAac, masterShaka, forceNativeHls });
 }

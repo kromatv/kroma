@@ -1,7 +1,6 @@
 import { holds } from '#ui/components/organisms/suggestions/suggestions-of';
 import { defineControl, typed } from '#ui/lib/control';
-
-const NONE: readonly string[] = [];
+import { NONE } from '#ui/lib/parts/one-or-many';
 
 function withNames(
   value: readonly string[],

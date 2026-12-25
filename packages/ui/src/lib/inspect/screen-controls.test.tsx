@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { nameComponent } from '../parts/component-names';
 import { defineControl, useControl } from '../control';
 import { Counter, Languages, mount, Tally } from './control.fixtures';
@@ -9,8 +8,6 @@ import { describeScreen } from './describe-screen';
 import { find } from './inspect.fixtures';
 import { snapshot } from './screen-snapshot';
 import { screenText } from './screen-text';
-
-afterEach(cleanup);
 
 const code = defineControl('code', { state: { value: '' } });
 

@@ -1,25 +1,20 @@
 import type { ReactElement } from 'react';
-import { createInputTestHost } from '#ui/testing-input';
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { cellWidth } from '#ui/components/atoms/grid';
 import { Text } from '#ui/components/atoms/text';
+import { inputHost } from '#ui/input-host.fixture';
 
 import { declared, onScreen } from '#ui/testing';
 import { MediaCard, tintGradient } from './media-card';
 import { PosterCard } from './poster-card';
 
-const { clearPressGuard, render: renderRaw } = createInputTestHost();
+const { render: renderRaw } = inputHost();
 
 // Every kit control is a node of the spatial navigator, and a node needs one.
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
 
 const TINT = ['#3A2E4F', '#1B1524'] as const;
 const css = (el: Element) => getComputedStyle(el);

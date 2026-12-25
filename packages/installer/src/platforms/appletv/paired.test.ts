@@ -1,23 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { AppleTv } from './index';
+import type { AppleTv } from './devices';
 import { pairedTelevisions } from './paired';
-
-const salon: AppleTv = {
-  identifier: '54519807-3629-5FCC-9B92-0FE3B890595A',
-  udid: 'bdbf82b2ced94649fea4fcdb41e52cafb560362b',
-  hostname: 'Salon.coredevice.local',
-  name: 'Salon',
-  model: 'Apple TV 4K (2nd generation)',
-  osVersion: '27.0',
-  reachable: true,
-  note: 'reachable over localNetwork',
-};
+import { salon } from './salon.fixture';
 
 const { listAppleTvs, locateAppleTvTool } = vi.hoisted(() => ({
   listAppleTvs: vi.fn(async (): Promise<AppleTv[]> => []),
   locateAppleTvTool: vi.fn((): string | null => '/usr/bin/devicectl'),
 }));
-vi.mock('./index', () => ({ listAppleTvs, locateAppleTvTool }));
+vi.mock('./devices', () => ({ listAppleTvs }));
+vi.mock('./toolchain', () => ({ locateAppleTvTool }));
 
 describe('pairedTelevisions', () => {
   it('lists a paired set under the hostname its tools address it by', async () => {

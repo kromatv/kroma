@@ -18,79 +18,63 @@ export const WIDGET_FILES: Record<string, string> = {
 `,
 };
 
-export const AUTHOR_SIGNATURE = `<Signature xmlns="http://www.w3.org/2000/09/xmldsig#" Id="AuthorSignature">
+const reference = (uri: string, digest: string) => `<Reference URI="${uri}">
+<DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
+<DigestValue>${digest}</DigestValue>
+</Reference>
+`;
+
+const APP = reference(
+  'assets%2Fapp%20main.js',
+  `ghTRLHaKyWpXopaRzqX0gVvYYGh7KgDXzz5qlyPsCZxuJ/p0tGgb1gKmxPoJNZDBgKxNIiHETqxu
+Kv8z8lOAaA==`,
+);
+const AUTHOR = reference('author-signature.xml', 'SIGNER');
+const CONFIG = reference(
+  'config.xml',
+  `E9IieFtveRQ9PQK+bopWRxrrd911oq/yw+VT8OVCZOH/Gm6dhK9hhKmdXHncV6W6M/gMekWYXAaN
+5owExF6WyQ==`,
+);
+const PAGE = reference(
+  'index.html',
+  `DbDCOYg9U+gHT4ohlUF28q+iWQCcj1LpGGq7SHUcXexKuKQq8N7tqqE//oyLgIfkUkpgACPLv978
+llyC80222w==`,
+);
+
+const signature = (role: 'Author' | 'Distributor', files: string, digest: string) =>
+  `<Signature xmlns="http://www.w3.org/2000/09/xmldsig#" Id="${role}Signature">
 <SignedInfo>
 <CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"></CanonicalizationMethod>
 <SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha512"></SignatureMethod>
-<Reference URI="assets%2Fapp%20main.js">
-<DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
-<DigestValue>ghTRLHaKyWpXopaRzqX0gVvYYGh7KgDXzz5qlyPsCZxuJ/p0tGgb1gKmxPoJNZDBgKxNIiHETqxu
-Kv8z8lOAaA==</DigestValue>
-</Reference>
-<Reference URI="config.xml">
-<DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
-<DigestValue>E9IieFtveRQ9PQK+bopWRxrrd911oq/yw+VT8OVCZOH/Gm6dhK9hhKmdXHncV6W6M/gMekWYXAaN
-5owExF6WyQ==</DigestValue>
-</Reference>
-<Reference URI="index.html">
-<DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
-<DigestValue>DbDCOYg9U+gHT4ohlUF28q+iWQCcj1LpGGq7SHUcXexKuKQq8N7tqqE//oyLgIfkUkpgACPLv978
-llyC80222w==</DigestValue>
-</Reference>
-<Reference URI="#prop">
+${files}<Reference URI="#prop">
 <Transforms>
 <Transform Algorithm="http://www.w3.org/2006/12/xml-c14n11"></Transform>
 </Transforms>
 <DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
-<DigestValue>aXbSAVgmAz0GsBUeZ1UmNDRrxkWhDUVGb45dZcNRq429wX3X+x6kaXT3NdNDTSNVTU+ypkysPMGv
-QY10fG1EWQ==</DigestValue>
+<DigestValue>${digest}</DigestValue>
 </Reference>
 </SignedInfo>
 <SignatureValue>SIGNER</SignatureValue>
 <KeyInfo>
 <X509Data>SIGNER</X509Data>
 </KeyInfo>
-<Object Id="prop"><SignatureProperties xmlns:dsp="http://www.w3.org/2009/xmldsig-properties"><SignatureProperty Id="profile" Target="#AuthorSignature"><dsp:Profile URI="http://www.w3.org/ns/widgets-digsig#profile"></dsp:Profile></SignatureProperty><SignatureProperty Id="role" Target="#AuthorSignature"><dsp:Role URI="http://www.w3.org/ns/widgets-digsig#role-author"></dsp:Role></SignatureProperty><SignatureProperty Id="identifier" Target="#AuthorSignature"><dsp:Identifier></dsp:Identifier></SignatureProperty></SignatureProperties></Object>
+<Object Id="prop"><SignatureProperties xmlns:dsp="http://www.w3.org/2009/xmldsig-properties"><SignatureProperty Id="profile" Target="#${role}Signature"><dsp:Profile URI="http://www.w3.org/ns/widgets-digsig#profile"></dsp:Profile></SignatureProperty><SignatureProperty Id="role" Target="#${role}Signature"><dsp:Role URI="http://www.w3.org/ns/widgets-digsig#role-${role.toLowerCase()}"></dsp:Role></SignatureProperty><SignatureProperty Id="identifier" Target="#${role}Signature"><dsp:Identifier></dsp:Identifier></SignatureProperty></SignatureProperties></Object>
 </Signature>`;
 
-export const DISTRIBUTOR_SIGNATURE = `<Signature xmlns="http://www.w3.org/2000/09/xmldsig#" Id="DistributorSignature">
-<SignedInfo>
-<CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"></CanonicalizationMethod>
-<SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha512"></SignatureMethod>
-<Reference URI="assets%2Fapp%20main.js">
-<DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
-<DigestValue>ghTRLHaKyWpXopaRzqX0gVvYYGh7KgDXzz5qlyPsCZxuJ/p0tGgb1gKmxPoJNZDBgKxNIiHETqxu
-Kv8z8lOAaA==</DigestValue>
-</Reference>
-<Reference URI="author-signature.xml">
-<DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
-<DigestValue>SIGNER</DigestValue>
-</Reference>
-<Reference URI="config.xml">
-<DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
-<DigestValue>E9IieFtveRQ9PQK+bopWRxrrd911oq/yw+VT8OVCZOH/Gm6dhK9hhKmdXHncV6W6M/gMekWYXAaN
-5owExF6WyQ==</DigestValue>
-</Reference>
-<Reference URI="index.html">
-<DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
-<DigestValue>DbDCOYg9U+gHT4ohlUF28q+iWQCcj1LpGGq7SHUcXexKuKQq8N7tqqE//oyLgIfkUkpgACPLv978
-llyC80222w==</DigestValue>
-</Reference>
-<Reference URI="#prop">
-<Transforms>
-<Transform Algorithm="http://www.w3.org/2006/12/xml-c14n11"></Transform>
-</Transforms>
-<DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"></DigestMethod>
-<DigestValue>/r5npk2VVA46QFJnejgONBEh4BWtjrtu9x/IFeLksjWyGmB/cMWKSJWQl7aU3YRQRZ3AesG8gF7q
-GyvKX9Snig==</DigestValue>
-</Reference>
-</SignedInfo>
-<SignatureValue>SIGNER</SignatureValue>
-<KeyInfo>
-<X509Data>SIGNER</X509Data>
-</KeyInfo>
-<Object Id="prop"><SignatureProperties xmlns:dsp="http://www.w3.org/2009/xmldsig-properties"><SignatureProperty Id="profile" Target="#DistributorSignature"><dsp:Profile URI="http://www.w3.org/ns/widgets-digsig#profile"></dsp:Profile></SignatureProperty><SignatureProperty Id="role" Target="#DistributorSignature"><dsp:Role URI="http://www.w3.org/ns/widgets-digsig#role-distributor"></dsp:Role></SignatureProperty><SignatureProperty Id="identifier" Target="#DistributorSignature"><dsp:Identifier></dsp:Identifier></SignatureProperty></SignatureProperties></Object>
-</Signature>`;
+export const AUTHOR_SIGNATURE = signature(
+  'Author',
+  APP + CONFIG + PAGE,
+  `aXbSAVgmAz0GsBUeZ1UmNDRrxkWhDUVGb45dZcNRq429wX3X+x6kaXT3NdNDTSNVTU+ypkysPMGv
+QY10fG1EWQ==`,
+);
+
+export const DISTRIBUTOR_SIGNATURE = signature(
+  'Distributor',
+  APP + AUTHOR + CONFIG + PAGE,
+  `/r5npk2VVA46QFJnejgONBEh4BWtjrtu9x/IFeLksjWyGmB/cMWKSJWQl7aU3YRQRZ3AesG8gF7q
+GyvKX9Snig==`,
+);
+
 /** Writes the files into a fresh temporary directory and returns its path. */
 export function writeWidget(files: Record<string, string>): string {
   const directory = mkdtempSync(join(tmpdir(), 'kroma-widget-'));

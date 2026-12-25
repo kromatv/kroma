@@ -1,15 +1,13 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FocusPresenceProvider, useInsideFocusScope } from '#ui/lib/focus/focus-presence';
 import type { FocusHold } from './held-focus.component';
 import { HeldFocus } from './held-focus.component';
 import { useModalSurface } from './modal-surface.hook';
 import { OverlayHost } from './overlay-host.component';
-
-afterEach(cleanup);
 
 interface Asked {
   open?: boolean;

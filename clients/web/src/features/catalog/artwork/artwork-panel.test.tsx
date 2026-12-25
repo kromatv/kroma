@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { createCallable } from 'react-call';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { NOTHING_SHOWN } from '#web/features/catalog/title-info/title-shown';
 import { ArtworkPanel } from './artwork-panel.component';
 
 const ArtworkDialog = createCallable(ArtworkPanel);
@@ -48,20 +49,9 @@ afterEach(() => {
 });
 
 const SHOWN = {
+  ...NOTHING_SHOWN,
   title: 'Heat',
-  originalTitle: null,
-  tagline: null,
-  directors: [],
-  cast: [],
-  studios: [],
-  countries: [],
-  tags: [],
-  originalLanguage: null,
-  runtimeMin: null,
-  ageRating: null,
   year: 1995,
-  overview: null,
-  genres: [],
   poster: '/api/images/beside-poster.webp',
   backdrop: '/api/images/beside-backdrop.webp',
 };

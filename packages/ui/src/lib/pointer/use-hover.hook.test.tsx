@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { canHover, useHover } from './use-hover.hook';
-
-afterEach(cleanup);
 
 const from = (pointerType: string) => ({ nativeEvent: { pointerType } });
 

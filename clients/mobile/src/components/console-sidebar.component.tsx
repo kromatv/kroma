@@ -4,6 +4,7 @@ import { useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConsoleTitle } from '#mobile/components/console-title.component';
 import { useSidebarAdminPlatform } from '#mobile/lib/admin-platform.hook';
+import { CONSOLE_SIDEBAR } from '#mobile/lib/console-layout';
 import { useT } from '#mobile/lib/i18n';
 import { spacing } from '#mobile/lib/theme';
 
@@ -55,7 +56,7 @@ export function ConsoleSidebar({ serverUrl }: Readonly<{ serverUrl: string }>) {
 }
 
 const s = styles({
-  sidebar: { w: { base: 304, lg: 320 }, h: '100%' },
+  sidebar: { w: { base: 304, lg: CONSOLE_SIDEBAR }, h: '100%' },
   header: { pb: spacing.md },
   bar: { row: true, align: 'center', minH: 44, px: spacing.xs },
   title: { px: spacing.md },

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
 import { renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { fakeTimers } from '#ui/timers.fixture';
 import { useOneTimer } from './use-one-timer.hook';
 
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+fakeTimers();
 
 describe('useOneTimer', () => {
   it('runs only what was started last', () => {

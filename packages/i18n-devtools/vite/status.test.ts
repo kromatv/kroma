@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { CatalogSet } from '@kromatv/i18n-tools';
 import { afterEach, describe, expect, it } from 'vitest';
 import { removeSets, standing, vpn } from './sets.fixture.ts';
 import { confirmMessage, describeStatus } from './status.ts';
@@ -78,15 +79,14 @@ describe('how a locale stands', () => {
   });
 });
 
+const confirm = (set: CatalogSet, key: string, locale = 'en') =>
+  confirmMessage(() => [set], { scope: null, locale, key });
+
 describe('confirming a translation as it reads', () => {
   it('settles an outdated translation and leaves every other one as it stood', () => {
     const set = standing();
 
-    const answer = confirmMessage(() => [set], {
-      scope: null,
-      locale: 'en',
-      key: 'state.outdated',
-    });
+    const answer = confirm(set, 'state.outdated');
 
     expect(answer).toEqual({ settled: ['state.outdated'], refused: null });
     expect(describeStatus(() => [set], { locale: 'en' }).status).toMatchObject({
@@ -99,7 +99,7 @@ describe('confirming a translation as it reads', () => {
   it('counts a machine translation as reviewed', () => {
     const set = standing();
 
-    confirmMessage(() => [set], { scope: null, locale: 'en', key: 'state.machine' });
+    confirm(set, 'state.machine');
 
     expect(describeStatus(() => [set], { locale: 'en' }).status).toMatchObject({
       outdated: 1,
@@ -110,7 +110,7 @@ describe('confirming a translation as it reads', () => {
   it('settles nothing for a translation that was already current', () => {
     const set = standing();
 
-    const answer = confirmMessage(() => [set], { scope: null, locale: 'en', key: 'state.current' });
+    const answer = confirm(set, 'state.current');
 
     expect(answer).toEqual({ settled: [], refused: null });
   });
@@ -118,7 +118,7 @@ describe('confirming a translation as it reads', () => {
   it('refuses a key the source language has no message for', () => {
     const set = standing();
 
-    const answer = confirmMessage(() => [set], { scope: null, locale: 'en', key: 'state.gone' });
+    const answer = confirm(set, 'state.gone');
 
     expect(answer).toEqual({ settled: [], refused: 'state.gone is not a message of core' });
   });
@@ -126,11 +126,7 @@ describe('confirming a translation as it reads', () => {
   it('refuses a locale the set keeps no catalog for', () => {
     const set = standing();
 
-    const answer = confirmMessage(() => [set], {
-      scope: null,
-      locale: 'de',
-      key: 'state.outdated',
-    });
+    const answer = confirm(set, 'state.outdated', 'de');
 
     expect(answer).toEqual({ settled: [], refused: 'core has no catalog for de' });
   });
@@ -138,11 +134,7 @@ describe('confirming a translation as it reads', () => {
   it('refuses the source language, which has no translation to vouch for', () => {
     const set = standing();
 
-    const answer = confirmMessage(() => [set], {
-      scope: null,
-      locale: 'fr',
-      key: 'state.outdated',
-    });
+    const answer = confirm(set, 'state.outdated', 'fr');
 
     expect(answer).toEqual({ settled: [], refused: 'fr is the source language' });
   });
@@ -165,11 +157,7 @@ describe('confirming a translation as it reads', () => {
     const set = standing();
     writeFileSync(join(set.dir, 'fr/state.json'), '[]');
 
-    const answer = confirmMessage(() => [set], {
-      scope: null,
-      locale: 'en',
-      key: 'state.outdated',
-    });
+    const answer = confirm(set, 'state.outdated');
 
     expect(answer.refused).toContain('is not a flat map of strings');
   });

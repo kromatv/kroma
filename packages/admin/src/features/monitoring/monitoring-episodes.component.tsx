@@ -1,15 +1,19 @@
 import type { LedgerEpisode } from '@kromatv/client/requests';
 import { datedDayLabel, episodeTag, resolveImageUrl, sizedImageUrl } from '@kromatv/core';
-import type { MessageKey } from '@kromatv/i18n';
 import { ModuleSlot, useAdminHost } from '@kromatv/module-sdk';
 import { useLocale, useT } from '@kromatv/ui';
-import { Badge, Box, Icon, Img, Row, styles, Table, Text } from '@kromatv/ui/kit';
+import { Badge, Box, Icon, Img, Row, styles, Table } from '@kromatv/ui/kit';
 import { FollowToggle } from '#admin/features/monitoring/monitoring-follow-toggle.component';
 import {
   type EpisodeState,
   episodeState,
   fileLabel,
 } from '#admin/features/monitoring/monitoring-model';
+import {
+  type HeadedColumn,
+  HeadedTable,
+  TextCell,
+} from '#admin/shared/console/headed-table.component';
 
 const STATE_TONES = {
   available: 'success',
@@ -21,26 +25,15 @@ const STATE_TONES = {
 
 const STILL_H = 54;
 
-const COLUMNS = [
-  { width: 60 },
-  { width: 96, from: 'md' },
-  { width: 76 },
-  { flex: 1, min: 180 },
-  { width: 112, from: 'md' },
-  { width: 124, from: 'md' },
-  { width: 104, align: 'end' },
-  { width: 88 },
-] as const;
-
-const HEADINGS: readonly (MessageKey | null)[] = [
-  'monitoring.colFollowed',
-  null,
-  'monitoring.colEpisode',
-  'monitoring.colName',
-  'monitoring.colAired',
-  'monitoring.colFile',
-  'monitoring.colState',
-  null,
+const COLUMNS: readonly HeadedColumn[] = [
+  { labelKey: 'monitoring.colFollowed', width: 60 },
+  { labelKey: null, width: 96, from: 'md' },
+  { labelKey: 'monitoring.colEpisode', width: 76 },
+  { labelKey: 'monitoring.colName', flex: 1, min: 180 },
+  { labelKey: 'monitoring.colAired', width: 112, from: 'md' },
+  { labelKey: 'monitoring.colFile', width: 124, from: 'md' },
+  { labelKey: 'monitoring.colState', width: 104, align: 'end' },
+  { labelKey: null, width: 88 },
 ];
 
 const s = styles({
@@ -67,27 +60,17 @@ interface RowProps extends EpisodeProps {
 }
 
 export function EpisodeTable({ episodes, isSaving, ...row }: Readonly<TableProps>) {
-  const t = useT();
   return (
-    <Table.Root variant="plain" label={t('monitoring.episodes')} columns={COLUMNS}>
-      <Table.Header>
-        <Table.Row>
-          {HEADINGS.map((heading, at) => (
-            <Table.Cell key={heading ?? `blank-${at}`}>{heading ? t(heading) : null}</Table.Cell>
-          ))}
-        </Table.Row>
-      </Table.Header>
-      <Table.Body>
-        {episodes.map((episode) => (
-          <EpisodeRow
-            key={`${episode.season}-${episode.episode}`}
-            {...row}
-            episode={episode}
-            saving={isSaving(episode)}
-          />
-        ))}
-      </Table.Body>
-    </Table.Root>
+    <HeadedTable variant="plain" labelKey="monitoring.episodes" columns={COLUMNS}>
+      {episodes.map((episode) => (
+        <EpisodeRow
+          key={`${episode.season}-${episode.episode}`}
+          {...row}
+          episode={episode}
+          saving={isSaving(episode)}
+        />
+      ))}
+    </HeadedTable>
   );
 }
 
@@ -132,39 +115,23 @@ function NameCell({ episode }: Readonly<{ episode: LedgerEpisode }>) {
   const t = useT();
   if (!episode.name) {
     return (
-      <Table.Cell>
-        <Text variant="meta" color="textMuted" lines={1} style={s.unnamed}>
-          {t('monitoring.episodeUnnamed')}
-        </Text>
-      </Table.Cell>
+      <TextCell color="textMuted" lines={1} style={s.unnamed}>
+        {t('monitoring.episodeUnnamed')}
+      </TextCell>
     );
   }
   return (
-    <Table.Cell>
-      <Text variant="meta" color={episode.wantedId === null ? 'textMuted' : 'text'} lines={1}>
-        {episode.name}
-      </Text>
-    </Table.Cell>
+    <TextCell color={episode.wantedId === null ? 'textMuted' : 'text'} lines={1}>
+      {episode.name}
+    </TextCell>
   );
 }
 
 function TagCell({ episode }: Readonly<{ episode: LedgerEpisode }>) {
   return (
-    <Table.Cell>
-      <Text variant="meta" font="mono" color="textDim" style={s.tag}>
-        {episodeTag(episode)}
-      </Text>
-    </Table.Cell>
-  );
-}
-
-function DimCell({ children }: Readonly<{ children: string }>) {
-  return (
-    <Table.Cell>
-      <Text variant="meta" color="textDim" lines={1}>
-        {children}
-      </Text>
-    </Table.Cell>
+    <TextCell font="mono" color="textDim" style={s.tag}>
+      {episodeTag(episode)}
+    </TextCell>
   );
 }
 
@@ -172,21 +139,11 @@ function AiredCell({ episode }: Readonly<{ episode: LedgerEpisode }>) {
   const t = useT();
   const locale = useLocale();
   return (
-    <DimCell>
+    <TextCell color="textDim" lines={1}>
       {episode.airDate
         ? datedDayLabel(episode.airDate, locale)
         : t('monitoring.episodeDateUnknown')}
-    </DimCell>
-  );
-}
-
-function FileCell({ episode }: Readonly<{ episode: LedgerEpisode }>) {
-  return (
-    <Table.Cell>
-      <Text variant="meta" color="textMuted" lines={1}>
-        {fileLabel(episode.video) ?? ''}
-      </Text>
-    </Table.Cell>
+    </TextCell>
   );
 }
 
@@ -212,7 +169,9 @@ function EpisodeRow(props: Readonly<RowProps>) {
       <TagCell episode={episode} />
       <NameCell episode={episode} />
       <AiredCell episode={episode} />
-      <FileCell episode={episode} />
+      <TextCell color="textMuted" lines={1}>
+        {fileLabel(episode.video) ?? ''}
+      </TextCell>
       <StateCell episode={episode} today={props.today} />
       <Table.Cell>
         <Box align="flex-end">

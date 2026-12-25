@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared } from '#ui/testing';
 import { Focusable } from './focusable.component';
@@ -22,8 +22,6 @@ vi.mock('react-native', async (importOriginal) => {
     Platform: { ...actual.Platform, OS: 'ios', isTV: true },
   };
 });
-
-afterEach(cleanup);
 
 const control = (label: string) => screen.getByLabelText(label);
 

@@ -3,12 +3,12 @@ import type { LayoutChangeEvent } from 'react-native';
 import type { AnchorRect } from '#ui/lib/popup/anchor';
 import { followWindow, measureAnchor, viewport } from '#ui/lib/popup/anchored-panel';
 import { useDirection } from '#ui/lib/language/direction';
+import type { Size } from '#ui/lib/layout/size';
 import { useWindowZoom } from '#ui/lib/layout/window-zoom';
 import {
   type AnchorAlign,
   type AnchorPoint,
   type AnchorSide,
-  type AnchorSize,
   placeBeside,
 } from '#ui/lib/popup/place-beside';
 
@@ -27,7 +27,7 @@ function laidOut({ left, top, width, height }: AnchorRect, zoom: number): Anchor
 function useMeasured(anchor: RefObject<unknown>, popup?: RefObject<unknown>) {
   const zoom = useWindowZoom();
   const [trigger, setTrigger] = useState<AnchorRect | null>(null);
-  const [size, setSize] = useState<AnchorSize | null>(null);
+  const [size, setSize] = useState<Size | null>(null);
   useLayoutEffect(() => {
     let live = true;
     const stop = followWindow(() => {

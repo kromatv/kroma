@@ -1,0 +1,39 @@
+Vos films méritent mieux qu'un dossier.
+
+Avec KROMA, vos films et vos séries ont enfin leur propre application. Gardez-les chez vous, sur un ordinateur ou un NAS, ouvrez KROMA et lancez la lecture sur votre iPhone, votre iPad ou votre Apple TV.
+
+Pas de publicité. Pas de pistage. Et aucun titre ne disparaît à la fin du mois.
+
+UN ACCUEIL QUI DONNE ENVIE
+Les affiches, les saisons, les résumés : tout est en place, sans rien classer à la main. Reprenez là où vous en étiez, voyez ce qui vient d'arriver et trouvez une idée pour ce soir.
+
+TOUTE LA QUALITÉ DE VOS FICHIERS
+Quand votre appareil sait lire le fichier d'origine, KROMA l'envoie tel quel, 4K et HDR compris. Sinon, votre serveur le convertit pendant que vous regardez. Vous choisissez la langue, les sous-titres et leur apparence.
+
+COMMENCÉ AU SALON, FINI AU LIT
+Mettez en pause sur le téléviseur et reprenez à la même seconde sur votre iPhone. KROMA retient où en est chaque personne, sur tous vos appareils.
+
+UNE SOIRÉE CINÉMA DANS DEUX MAISONS
+Regardez le même film avec quelqu'un qui habite loin. Quand l'un met en pause, tout le monde s'arrête. Parlez, écrivez ou réagissez pendant le film.
+
+UN FILM POUR L'AVION
+Téléchargez des films et des épisodes sur votre iPhone ou votre iPad, et regardez-les sans connexion.
+
+FAIT POUR L'IPHONE
+Reprenez votre série depuis un widget. Gardez l'image dans un coin pendant que vous répondez à un message. Envoyez-la sur le grand écran avec AirPlay, et ouvrez votre profil avec Face ID.
+
+UN PROFIL PAR PERSONNE
+Chaque personne a sa liste, sa progression et ses suggestions. Un code PIN verrouille un profil, et un profil Kids ne montre que ce qui convient à l'âge de l'enfant.
+
+PAS DE MOT DE PASSE À TAPER À LA TÉLÉCOMMANDE
+Votre Apple TV affiche un code. Tapez-le sur votre iPhone, et elle est connectée.
+
+TOUT RESTE CHEZ VOUS
+KROMA est gratuit et open source. Il n'y a pas de compte KROMA à créer. Vos films, vos profils et ce que vous regardez restent sur votre machine.
+
+CE QU'IL VOUS FAUT
+KROMA ne contient aucun film ni aucune série. L'application lit les vôtres depuis un serveur KROMA, que vous installez sur un ordinateur ou un NAS, ou depuis celui d'un proche qui vous invite. Le serveur est gratuit lui aussi.
+
+Installer votre serveur : https://kroma.tv/fr/download
+Une question : support@kroma.tv
+Confidentialité : https://kroma.tv/fr/privacy

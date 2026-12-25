@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import {
   Color,
   type Mesh,
@@ -103,6 +103,33 @@ function pose(ring: Ring, t: number): void {
   ring.material.opacity = (1 - t) ** 1.6 * RING_OPACITY;
 }
 
+interface SonarProps {
+  ringRef: RefObject<Ring>;
+  radius: number;
+  color: string;
+}
+
+function Sonar({ ringRef, radius, color }: Readonly<SonarProps>) {
+  return (
+    <mesh
+      ref={(mesh) => {
+        ringRef.current.mesh = mesh;
+      }}
+    >
+      <ringGeometry args={[radius * RING_INNER, radius * RING_OUTER, 48]} />
+      <meshBasicMaterial
+        ref={(material) => {
+          ringRef.current.material = material;
+        }}
+        color={color}
+        transparent
+        opacity={0}
+        depthWrite={false}
+      />
+    </mesh>
+  );
+}
+
 // Two sonar rings half a cycle apart: one is always mid-flight, so a pin never
 // goes quiet between pulses.
 function Pin({ pin, color, halo, pulse, phase }: Readonly<PinProps>) {
@@ -129,38 +156,8 @@ function Pin({ pin, color, halo, pulse, phase }: Readonly<PinProps>) {
         <sphereGeometry args={[radius, 16, 12]} />
         <meshBasicMaterial color={color} />
       </mesh>
-      <mesh
-        ref={(mesh) => {
-          first.current.mesh = mesh;
-        }}
-      >
-        <ringGeometry args={[radius * RING_INNER, radius * RING_OUTER, 48]} />
-        <meshBasicMaterial
-          ref={(material) => {
-            first.current.material = material;
-          }}
-          color={color}
-          transparent
-          opacity={0}
-          depthWrite={false}
-        />
-      </mesh>
-      <mesh
-        ref={(mesh) => {
-          second.current.mesh = mesh;
-        }}
-      >
-        <ringGeometry args={[radius * RING_INNER, radius * RING_OUTER, 48]} />
-        <meshBasicMaterial
-          ref={(material) => {
-            second.current.material = material;
-          }}
-          color={color}
-          transparent
-          opacity={0}
-          depthWrite={false}
-        />
-      </mesh>
+      <Sonar ringRef={first} radius={radius} color={color} />
+      <Sonar ringRef={second} radius={radius} color={color} />
     </group>
   );
 }

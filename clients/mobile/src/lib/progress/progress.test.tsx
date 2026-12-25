@@ -95,21 +95,24 @@ describe('a position the server refused', () => {
   });
 });
 
+const heldPosition = () =>
+  JSON.stringify([
+    {
+      serverUrl: SERVER,
+      userId: 'usr-1',
+      itemId: ITEM,
+      positionMs: 900_000,
+      durationMs: 3_600_000,
+      reachedEnd: false,
+      capturedAt: Date.now(),
+      attempts: 0,
+    },
+  ]);
+
 describe('replaying what the device was holding', () => {
   it('sends it at launch and forgets it once the server answers', async () => {
     const saved: number[] = [];
-    disk.held = JSON.stringify([
-      {
-        serverUrl: SERVER,
-        userId: 'usr-1',
-        itemId: ITEM,
-        positionMs: 900_000,
-        durationMs: 3_600_000,
-        reachedEnd: false,
-        capturedAt: Date.now(),
-        attempts: 0,
-      },
-    ]);
+    disk.held = heldPosition();
 
     mounted(
       fakeClient(async (_itemId, positionMs) => {
@@ -123,18 +126,7 @@ describe('replaying what the device was holding', () => {
 
   it('leaves nothing waiting once the account is gone, though the network came back meanwhile', async () => {
     vi.useFakeTimers();
-    disk.held = JSON.stringify([
-      {
-        serverUrl: SERVER,
-        userId: 'usr-1',
-        itemId: ITEM,
-        positionMs: 900_000,
-        durationMs: 3_600_000,
-        reachedEnd: false,
-        capturedAt: Date.now(),
-        attempts: 0,
-      },
-    ]);
+    disk.held = heldPosition();
     const screen = mounted(fakeClient(() => Promise.reject(new TypeError('unreachable'))));
     network.listener?.({ isConnected: true });
     network.listener?.({ isConnected: false });
@@ -148,18 +140,7 @@ describe('replaying what the device was holding', () => {
   it('keeps it and tries again when the device says it is back online', async () => {
     const saved: number[] = [];
     let reachable = false;
-    disk.held = JSON.stringify([
-      {
-        serverUrl: SERVER,
-        userId: 'usr-1',
-        itemId: ITEM,
-        positionMs: 900_000,
-        durationMs: 3_600_000,
-        reachedEnd: false,
-        capturedAt: Date.now(),
-        attempts: 0,
-      },
-    ]);
+    disk.held = heldPosition();
 
     mounted(
       fakeClient(async (_itemId, positionMs) => {

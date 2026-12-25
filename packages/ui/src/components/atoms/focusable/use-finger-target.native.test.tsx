@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { Insets, LayoutChangeEvent } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { layout } from '#ui/testing';
 
 const rn = vi.hoisted(() => ({ isTV: false }));
@@ -21,8 +21,6 @@ vi.mock('react-native', async (importOriginal) => {
     },
   };
 });
-
-afterEach(cleanup);
 
 const PHONE = { isTV: false };
 const TELEVISION = { isTV: true };

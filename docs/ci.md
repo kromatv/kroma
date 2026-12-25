@@ -460,6 +460,9 @@ JavaScript error) and the first frames of each backtrace. It never asks
 Apple for the tester's email or comment, since a public repository's run logs
 are public.
 
+The App Store page itself, texts and screenshots, is sent by `app-store.yml`: see
+[app-store.md](app-store.md).
+
 The internal group still gets every upload. What Apple documents about groups,
 review and the API calls is in
 [reference/testflight.md](reference/testflight.md).
@@ -639,7 +642,7 @@ environment secrets, and every environment but `npm` allows one branch, `main`:
 
 | environment | holds | read by |
 |---|---|---|
-| `release` | the Apple certificates, profiles and App Store Connect key, the Android keystore, the desktop update key, the Play service account | the build and TestFlight jobs of `release.yml` and `deploy.yml`, `testflight.yml`, `testflight-crashes.yml`, `desktop-autoupdate.yml`, `apple-signing-doctor.yml` |
+| `release` | the Apple certificates, profiles and App Store Connect key, the Android keystore, the desktop update key, the Play service account | the build and TestFlight jobs of `release.yml` and `deploy.yml`, `testflight.yml`, `testflight-crashes.yml`, `app-store.yml`, `desktop-autoupdate.yml`, `apple-signing-doctor.yml` |
 | `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `tv-web.yml`, `repo-worker.yml`, `status.yml` |
 | `production` | nothing: it is the approval before a Release | `deploy.yml`'s `publish` |
 | `snyk` | `SNYK_TOKEN` | `snyk.yml` |

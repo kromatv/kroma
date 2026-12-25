@@ -1,24 +1,19 @@
 import { join } from 'node:path';
+import type { ArtifactRequest, PackageKind, Source } from '../../install/artifact';
 import {
-  type ArtifactRequest,
-  localArtifact,
-  type PackageKind,
-  resolveArtifact,
-  type Source,
-} from '../../install/artifact';
-import {
-  buildNativeApp,
+  buildWebBundle,
   nativeOrWebSources,
   type NativeOrWebApp,
+  resolveNativeOrWeb,
+  resolveWebApp,
   TV_NATIVE,
 } from '../../install/build';
 import { root } from '../../shared/root';
-import { type LogLine, runOk } from '../../shared/run';
+import type { LogLine } from '../../shared/run';
 import type { Television } from '../../shared/television';
 import { wantsWeb } from '../platform';
 
 export const TIZEN_SHELL = 'clients/tizen';
-const BUILD_TIMEOUT_MS = 900_000;
 const NATIVE_FLOOR = 6;
 
 export const TIZEN_NATIVE_PACKAGE: PackageKind = {
@@ -41,6 +36,7 @@ const TIZEN_APP: NativeOrWebApp = {
   native: TIZEN_NATIVE_PACKAGE,
   web: TIZEN_WEB_PACKAGE,
   webShell: TIZEN_SHELL,
+  buildWeb: buildTizen,
 };
 
 export function tizenSources(): Source[] {
@@ -52,26 +48,13 @@ export function tizenSources(): Source[] {
  * Samsung before Tizen 6.0 refuses the native library a `.tpk` carries.
  */
 export function resolveTizenArtifact(request: ArtifactRequest): Promise<string> {
-  if (wantsWeb(request.options)) {
-    return resolveWeb(request);
-  }
-  if (belowNativeFloor(request.tv)) {
+  if (!wantsWeb(request.options) && belowNativeFloor(request.tv)) {
     request.log(
       `Tizen ${request.tv.runtime?.version} is older than ${NATIVE_FLOOR}.0, the oldest the native app runs on: installing the web app`,
     );
-    return resolveWeb(request);
+    return resolveWebApp(TIZEN_APP, request);
   }
-  if (request.source === 'local' && !localArtifact(TIZEN_NATIVE_PACKAGE)) {
-    return resolveWeb(request);
-  }
-  return resolveArtifact(
-    { id: 'tizen', kind: TIZEN_NATIVE_PACKAGE, build: (log) => buildNativeApp(TIZEN_APP, log) },
-    request,
-  );
-}
-
-function resolveWeb(request: ArtifactRequest): Promise<string> {
-  return resolveArtifact({ id: 'tizen-web', kind: TIZEN_WEB_PACKAGE, build: buildTizen }, request);
+  return resolveNativeOrWeb(TIZEN_APP, request);
 }
 
 function belowNativeFloor(tv: Television): boolean {
@@ -80,8 +63,7 @@ function belowNativeFloor(tv: Television): boolean {
 }
 
 async function buildTizen(log: LogLine): Promise<string> {
-  log('building the Tizen bundle');
-  await runOk(['bun', 'run', 'build:tizen'], { log, cwd: root, timeoutMs: BUILD_TIMEOUT_MS });
+  await buildWebBundle('tizen', 'Tizen', log);
   // Left unsigned on purpose: installTizen signs with this machine's profile,
   // which is the only signature a retail set accepts.
   return join(root, `${TIZEN_SHELL}/dist`);

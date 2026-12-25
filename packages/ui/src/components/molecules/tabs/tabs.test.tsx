@@ -1,16 +1,14 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render as renderRaw, screen } from '@testing-library/react';
+import { fireEvent, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { onScreen } from '#ui/testing';
 import { Tabs, type TabsRootProps } from './tabs.component';
 
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
-
-afterEach(cleanup);
 
 function Account(props: Readonly<Omit<TabsRootProps, 'children'>>) {
   return (

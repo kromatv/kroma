@@ -3,22 +3,18 @@ import { SetupAnswer } from '@kromatv/client/setup';
 import { StoreCatalog } from '@kromatv/client/modules';
 import { clearSession, saveSession, type User } from '@kromatv/client/accounts';
 import { windowWidth } from '@kromatv/ui/testing';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
+import { RouterProvider } from '@tanstack/react-router';
 import { cleanup, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { memoryRouter } from '#web/shared/lib/navigation/memory-router.fixture';
 import { openedSockets } from '#web/shared/lib/events/event-socket.fixture';
 import { pendingAnswer } from '#web/shared/lib/providers/page-stage.fixture';
 import { OWNER, press, showScreen } from './setup-screen.fixture';
 import { laterStep, type SetupStart, type SetupStep } from './setup-steps';
 import { Setup } from './setup.component';
 import type { ImportMoves } from './step-views';
+import { storeRow } from './store-row.fixture';
 
 const WIDE = 1440;
 
@@ -41,23 +37,7 @@ const CATALOG = StoreCatalog.parse({
   registryUrl: 'https://modules.kroma.tv/registry.json',
   registries: [],
   setup: ['tv.kroma.remote'],
-  modules: [
-    {
-      id: 'tv.kroma.remote',
-      version: '1.0.0',
-      name: 'Remote access',
-      description: 'Public HTTPS access',
-      library: false,
-      dependencies: {},
-      optionalDependencies: {},
-      contributes: [],
-      consumes: [],
-      updateAvailable: false,
-      compatible: true,
-      source: 'Official',
-      official: true,
-    },
-  ],
+  modules: [storeRow('tv.kroma.remote')],
 });
 
 function ImportStep({ onBack, onSkip, onContinue }: Readonly<ImportMoves>) {
@@ -98,24 +78,6 @@ function Journey({ from }: Readonly<{ from: Address }>) {
   );
 }
 
-function routerFor(from: Address) {
-  const root = createRootRoute();
-  const setup = createRoute({
-    getParentRoute: () => root,
-    path: '/setup',
-    component: () => <Journey from={from} />,
-  });
-  const login = createRoute({
-    getParentRoute: () => root,
-    path: '/login',
-    component: () => <h1>Sign in</h1>,
-  });
-  return createRouter({
-    routeTree: root.addChildren([setup, login]),
-    history: createMemoryHistory({ initialEntries: ['/setup'] }),
-  });
-}
-
 interface Visit extends Partial<Address> {
   user?: User | null;
   ready?: boolean;
@@ -125,8 +87,11 @@ async function visit({ user = OWNER, ready = true, step = 'language', ...rest }:
   if (user) {
     saveSession({ accessToken: 'owner-access', user });
   }
-  const router = routerFor({ start: 'fresh', reached: step, step, ...rest });
-  await router.load();
+  const from: Address = { start: 'fresh', reached: step, step, ...rest };
+  const router = await memoryRouter(
+    { '/setup': () => <Journey from={from} />, '/login': () => <h1>Sign in</h1> },
+    { at: '/setup' },
+  );
   await showScreen(<RouterProvider router={router} />, {
     server,
     modules,

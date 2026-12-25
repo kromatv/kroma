@@ -11,10 +11,8 @@ const auth = vi.hoisted((): { user: null | { permissions: string[] } } => ({ use
 
 vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => auth }));
 vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
-  const runtime = createWebTestRuntime({ setup });
-  return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
+  const { runtimeModule } = await import('#web/shared/lib/providers/web-runtime.fixture');
+  return runtimeModule(await importOriginal(), { setup });
 });
 
 import { resumeAt, setupAddress, useSetupState } from './setup-state';

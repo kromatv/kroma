@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { webDocument } from '../dom/dom';
+import { useRef } from 'react';
+import { useCapturedKeys } from './captured-keys.hook';
 import { resolveRemoteKey } from './remote-keys';
 
 const KEY_GRACE_MS = 400;
@@ -8,20 +8,15 @@ const KEY_GRACE_MS = 400;
 export function useKeyGrace(scoped: boolean): () => boolean {
   const keyAt = useRef(0);
 
-  useEffect(() => {
-    const dom = webDocument();
-    if (!scoped || !dom) {
-      return undefined;
-    }
-    const onKey = (e: KeyboardEvent) => {
-      const key = resolveRemoteKey(e);
+  useCapturedKeys(
+    (event) => {
+      const key = resolveRemoteKey(event);
       if (key === 'Left' || key === 'Right') {
         keyAt.current = Date.now();
       }
-    };
-    dom.addEventListener('keydown', onKey, true);
-    return () => dom.removeEventListener('keydown', onKey, true);
-  }, [scoped]);
+    },
+    { listening: scoped },
+  );
 
   return () => Date.now() - keyAt.current <= KEY_GRACE_MS;
 }

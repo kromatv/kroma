@@ -1,16 +1,14 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render as renderRaw, screen } from '@testing-library/react';
+import { fireEvent, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { I18nProvider } from '#ui/services/i18n';
 import { onScreen } from '#ui/testing';
 import { Stepper, type StepperRootProps } from './stepper.component';
 
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
-
-afterEach(cleanup);
 
 function Flow({
   children,

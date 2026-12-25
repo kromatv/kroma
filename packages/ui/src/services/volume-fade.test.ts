@@ -1,13 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { fakeTimers } from '#ui/timers.fixture';
 import { fadeVolume } from './volume-fade';
 
-beforeEach(() => {
-  vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-});
+fakeTimers();
 
 describe('a volume that fades', () => {
   it('walks to its level in even steps, then says it is there once', () => {

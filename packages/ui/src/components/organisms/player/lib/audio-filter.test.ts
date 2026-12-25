@@ -2,7 +2,8 @@
 
 import type { Translate } from '@kromatv/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeContext, memoryStorage, stubAudio, stubAudioContext } from './audio.fixture';
+import { memoryStorage } from '#ui/map-store.fixture';
+import { fakeContext, stubAudio, stubAudioContext } from './audio.fixture';
 import {
   AUDIO_FILTER_KEY,
   audioFilterLabels,
@@ -30,7 +31,12 @@ afterEach(() => {
 
 describe('AUDIO_FILTER_KEY', () => {
   it('names every mode exactly once', () => {
-    expect(Object.keys(AUDIO_FILTER_KEY).sort()).toEqual(['boost', 'night', 'off', 'standard']);
+    expect(Object.keys(AUDIO_FILTER_KEY).sort((a, b) => a.localeCompare(b))).toEqual([
+      'boost',
+      'night',
+      'off',
+      'standard',
+    ]);
     expect(new Set(Object.values(AUDIO_FILTER_KEY)).size).toBe(4);
   });
 

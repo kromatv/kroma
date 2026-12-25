@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '#ui/services/i18n';
 import { AmbientPanel } from './ambient-panel.component';
-
-afterEach(cleanup);
 
 describe('AmbientPanel', () => {
   it('offers off and the four speeds, and says what the light does', () => {

@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { color } from '#ui/core';
 import { Legend } from './legend.component';
-
-afterEach(cleanup);
 
 describe('<Legend>', () => {
   it('paints each dot with the colour its entry was given', () => {

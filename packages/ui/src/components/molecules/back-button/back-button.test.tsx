@@ -1,16 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createInputTestHost, declared, onScreen } from '#ui/testing';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { inputHost } from '#ui/input-host.fixture';
+import { declared, onScreen } from '#ui/testing';
 import { BackButton, type BackButtonProps } from './back-button.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = inputHost();
 
 const show = (props: BackButtonProps = {}) => render(onScreen(<BackButton {...props} />));
 

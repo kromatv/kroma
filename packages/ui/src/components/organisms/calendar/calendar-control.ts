@@ -1,15 +1,11 @@
 import { defineControl, typed } from '#ui/lib/control';
+import { NONE, only } from '#ui/lib/parts/one-or-many';
 import { monthAfter } from './calendar-dates';
-
-const NONE: readonly string[] = [];
 
 const toggled = (values: readonly string[], date: string) =>
   values.includes(date)
     ? values.filter((held) => held !== date)
     : [...values, date].sort((a, b) => a.localeCompare(b));
-
-const only = (values: readonly string[], date: string) =>
-  values.length === 1 && values[0] === date ? values : [date];
 
 function spanned(values: readonly string[], from: string, to: string) {
   const [start, end] = from <= to ? [from, to] : [to, from];
@@ -34,4 +30,4 @@ const calendarControl = defineControl('calendar', {
   reasons: ['keys', 'select'],
 });
 
-export { calendarControl, NONE };
+export { calendarControl };

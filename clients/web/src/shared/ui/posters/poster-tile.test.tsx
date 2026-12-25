@@ -1,14 +1,8 @@
 // @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { showPages } from '#web/shared/lib/navigation/memory-router.fixture';
 import type { PosterAction } from './poster-action-bar.component';
 import { PosterTile } from './poster-tile.component';
 import { RouteLink } from '../navigation/route-link.component';
@@ -45,18 +39,7 @@ function Tile() {
   );
 }
 
-async function routedTile() {
-  const root = createRootRoute();
-  const home = createRoute({ getParentRoute: () => root, path: '/', component: Tile });
-  const fiche = createRoute({ getParentRoute: () => root, path: '/movies/$id', component: Tile });
-  const router = createRouter({
-    routeTree: root.addChildren([home, fiche]),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
-  });
-  await router.load();
-  render(<RouterProvider router={router} />);
-  return router;
-}
+const routedTile = () => showPages({ '/': Tile, '/movies/$id': Tile });
 
 const art = () => screen.getByLabelText('Dune');
 

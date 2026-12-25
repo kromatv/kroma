@@ -1,21 +1,17 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { KitProvider } from '#ui/configure';
+import { inputHost } from '#ui/input-host.fixture';
 import { act } from '#ui/lib/inspect';
 import { I18nProvider } from '#ui/services/i18n';
-import { createInputTestHost } from '#ui/testing-input';
+import { entry, tags } from '#ui/components/organisms/suggestions/suggestions.fixture';
 import type { TagFieldDetails } from './tag-field-context';
 import { TagField, type TagFieldRootProps } from './tag-field.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = inputHost();
 
 function Names(props: Readonly<Omit<TagFieldRootProps, 'label'>>) {
   return (
@@ -32,13 +28,6 @@ function Owner() {
   const [names, setNames] = useState<string[]>([]);
   return <Names value={names} onValueChange={setNames} />;
 }
-
-const entry = () => screen.getByRole('combobox');
-
-const tags = () =>
-  screen
-    .queryAllByLabelText(/^Remove /)
-    .map((remove) => remove.getAttribute('aria-label')?.slice(7));
 
 function add(text: string) {
   fireEvent.change(entry(), { target: { value: text } });

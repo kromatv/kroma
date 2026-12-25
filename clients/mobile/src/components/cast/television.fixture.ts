@@ -1,5 +1,6 @@
 import { CastNowPlaying, CastReceiver } from '@kromatv/client/cast';
-import { MediaItem } from '@kromatv/client/media';
+import type { MediaItem } from '@kromatv/client/media';
+import { mediaItem } from '@kromatv/client/test';
 import { movieCard } from '#mobile/lib/home-entry.fixture';
 
 interface Playing {
@@ -21,20 +22,10 @@ export const television = (over: { nowPlaying?: CastNowPlaying } = {}): CastRece
 
 /** The film "Dune", with the page of a matched one when `matched` names it. */
 export const film = (over: { matched?: string; showTitle?: string } = {}): MediaItem =>
-  MediaItem.parse({
+  mediaItem('dune', {
     ...movieCard('dune', { title: 'Dune', matched: over.matched }),
     showId: null,
     showTitle: over.showTitle ?? null,
-    season: null,
-    episode: null,
-    episodeEnd: null,
-    episodeTitle: null,
-    container: 'mkv',
-    relPath: null,
-    audio: null,
-    audioTracks: [],
-    subtitles: [],
-    files: [],
   });
 
 /** "Dune" on a television. */

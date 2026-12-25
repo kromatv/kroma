@@ -12,25 +12,12 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startGamepadBridge } from './gamepad';
+import { pad as padAt } from './pad.fixture';
 
 const REPEAT_DELAY_MS = 400;
 const REPEAT_EVERY_MS = 120;
 
-function pad(pressed: number[] = [], id = 'Test Pad', index = 0): Gamepad {
-  return {
-    id,
-    index,
-    mapping: 'standard',
-    connected: true,
-    timestamp: 0,
-    axes: [0, 0, 0, 0],
-    buttons: Array.from({ length: 17 }, (_, i) => ({
-      pressed: pressed.includes(i),
-      touched: pressed.includes(i),
-      value: pressed.includes(i) ? 1 : 0,
-    })),
-  } as unknown as Gamepad;
-}
+const pad = (pressed: number[] = [], id = 'Test Pad', index = 0) => padAt(index, pressed, id);
 
 const A = 0;
 const B = 1;
@@ -279,7 +266,7 @@ describe('startGamepadBridge', () => {
 
   it('names an unmapped pad in the connect log', () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
-    setPads(Object.assign({}, pad([], 'Raw Pad', 0), { mapping: '' }));
+    setPads(Object.assign(pad([], 'Raw Pad', 0), { mapping: '' }));
     startGamepadBridge();
     tick();
     expect(info.mock.calls.map(([line]) => String(line)).join(' ')).toContain('mapping=none');

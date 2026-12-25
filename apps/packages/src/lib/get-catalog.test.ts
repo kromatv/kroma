@@ -1,28 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_REPO } from './catalog';
-import { answerRelease } from './github-releases.fixture';
-import { requestUrl } from './request-url.fixture';
+import { asset, ghServing, releaseOf } from './github-releases.fixture';
 
 vi.mock('@tanstack/react-start/server', () => ({
   getRequest: () => new Request('https://packages.kroma.tv/browse?channel=canary'),
 }));
 
 const RELEASES = [
-  {
-    tag_name: 'v1.0.0',
-    name: 'KROMA 1.0.0',
-    draft: false,
-    prerelease: false,
-    published_at: '2026-07-01T00:00:00Z',
-    html_url: 'https://github.com/o/r/releases/v1.0.0',
-    assets: [
-      {
-        name: 'kroma-1.0.0-1-x86_64.spk',
-        size: 2097152,
-        browser_download_url: 'https://dl.test/kroma.spk',
-      },
-    ],
-  },
+  releaseOf('1.0.0-1', {
+    assets: [{ ...asset('kroma-1.0.0-1-x86_64.spk', 'https://dl.test/kroma.spk'), size: 2097152 }],
+  }),
 ];
 
 // The in-memory catalog cache is keyed on the env object, which is the same one
@@ -33,20 +20,6 @@ async function payload(source: string) {
   return catalogPayload(source);
 }
 
-function ghServing(releases: { tag_name: string }[]) {
-  vi.stubGlobal('caches', undefined);
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (input: RequestInfo | URL) => {
-      const url = requestUrl(input);
-      if (new URL(url).hostname === 'api.github.com') {
-        return answerRelease(releases, url);
-      }
-      return new Response('', { status: 404 });
-    }),
-  );
-}
-
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -54,6 +27,7 @@ afterEach(() => {
 
 describe('catalogPayload', () => {
   it('turns the release on offer into a row DSM and the page agree on', async () => {
+    vi.stubGlobal('caches', undefined);
     ghServing(RELEASES);
     const { source, repo, fetchedAt, rows } = await payload('https://packages.kroma.tv/');
     expect(source).toBe('https://packages.kroma.tv/');
@@ -96,6 +70,7 @@ describe('catalogPayload', () => {
 
 describe('catalogForRequest', () => {
   it('sources the catalog at the origin the page was reached at, path and query dropped', async () => {
+    vi.stubGlobal('caches', undefined);
     ghServing(RELEASES);
     vi.resetModules();
     const { catalogForRequest } = await import('./get-catalog');

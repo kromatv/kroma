@@ -1,32 +1,26 @@
 // Wiring the remote into the spatial navigator, on the browser targets, where
 // it arrives as ordinary key events on the document.
 
-import { useEffect } from 'react';
-import { webDocument } from '../dom/dom';
 import { usePerfSampler } from '../perf/perf-provider.component';
+import { useCapturedKeys } from '../keys/captured-keys.hook';
 import { CODES, KEYS, legacyCode, TAB_CODE } from '../keys/remote-transport.web';
 
 /** A screen records its own remote latency through its app's sampler. */
 export function useRemoteBridge(on = true): void {
   const perf = usePerfSampler();
-  useEffect(() => {
-    const document = webDocument();
-    if (!on || !perf || !document) {
-      return undefined;
-    }
-    const pressed = (event: KeyboardEvent) => {
+  useCapturedKeys(
+    (event) => {
       if (
         KEYS[event.key] ||
         CODES[legacyCode(event)] ||
         event.key === 'Tab' ||
         legacyCode(event) === TAB_CODE
       ) {
-        perf.markPress();
+        perf?.markPress();
       }
-    };
-    document.addEventListener('keydown', pressed, true);
-    return () => document.removeEventListener('keydown', pressed, true);
-  }, [on, perf]);
+    },
+    { listening: on && perf !== null },
+  );
 }
 
 /** Nothing to subscribe to: a browser shell already reads its hardware keyboard

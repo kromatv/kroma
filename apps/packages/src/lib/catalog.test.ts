@@ -1,21 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Catalog, DEFAULT_REPO, loadCatalog } from './catalog';
-import type { SpkInfo } from './catalog-entry';
-import { entry } from './entry.fixture';
-import { answerRelease } from './github-releases.fixture';
+import { entry, info } from './entry.fixture';
+import { answerRelease, asset, releaseOf, stubEdgeCache } from './github-releases.fixture';
+import type { GhRelease } from './release-entries';
 import { requestUrl } from './request-url.fixture';
-
-const info: SpkInfo = {
-  package: 'kroma',
-  version: '0.1.25-3439372',
-  dname: 'KROMA',
-  desc: 'desc',
-  arch: 'x86_64',
-  firmware: '7.0-40000',
-  size: 2097152,
-  md5: 'abc123',
-  beta: false,
-};
 
 describe('DEFAULT_REPO', () => {
   it('points at the kroma repo', () => {
@@ -23,22 +11,7 @@ describe('DEFAULT_REPO', () => {
   });
 });
 
-const asset = (name: string, url = `https://dl/${name}`) => ({
-  name,
-  size: 1024,
-  browser_download_url: url,
-});
-
-const release = (over: Record<string, unknown> = {}) => ({
-  tag_name: 'v1.0.0',
-  name: 'KROMA 1.0.0',
-  draft: false,
-  prerelease: false,
-  published_at: '2026-07-01T00:00:00Z',
-  html_url: 'https://github.com/o/r/releases/v1.0.0',
-  assets: [asset('kroma-1.0.0-1-x86_64.spk')],
-  ...over,
-});
+const release = (over: Partial<GhRelease> = {}) => releaseOf('1.0.0-1', over);
 
 function ghServing(releases: { tag_name: string }[], sidecars: Record<string, unknown> = {}) {
   const calls: { url: string; init?: RequestInit }[] = [];
@@ -61,21 +34,6 @@ function ghServing(releases: { tag_name: string }[], sidecars: Record<string, un
     }),
   );
   return calls;
-}
-
-function stubEdgeCache(seed: Record<string, string> = {}) {
-  const store = new Map(Object.entries(seed));
-  const cache = {
-    match: vi.fn(async (key: string) => {
-      const body = store.get(key);
-      return body === undefined ? undefined : new Response(body);
-    }),
-    put: vi.fn(async (key: string, res: Response) => {
-      store.set(key, await res.text());
-    }),
-  };
-  vi.stubGlobal('caches', { default: cache });
-  return { cache, store };
 }
 
 const drain = () => {

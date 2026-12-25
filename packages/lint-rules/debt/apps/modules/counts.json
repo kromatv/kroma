@@ -5,7 +5,6 @@
   },
   "eslint/max-lines-per-function": {
     "apps/modules/src/components/module-card.component.tsx": 1,
-    "apps/modules/src/components/module-search.component.tsx": 1,
     "apps/modules/src/routes/index.tsx": 1,
     "apps/modules/src/routes/module.$id.tsx": 1
   },

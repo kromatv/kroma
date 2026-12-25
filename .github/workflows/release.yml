@@ -92,6 +92,8 @@ on:
       - '!.github/workflows/deploy.yml'
       - '!.github/workflows/testflight.yml'
       - '!.github/workflows/testflight-crashes.yml'
+      - '!.github/workflows/app-store.yml'
+      - '!fastlane/**'
       - '!.github/workflows/unstarted-jobs.yml'
       - 'releases/**'
   workflow_dispatch:

@@ -1,4 +1,5 @@
-import { type MediaItem, Metadata, type VideoTrack } from '@kromatv/client/media';
+import type { MediaItem, VideoTrack } from '@kromatv/client/media';
+import { metadata } from '@kromatv/client/test';
 import type { Translate, TVars } from '@kromatv/i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -77,16 +78,7 @@ describe('metaLine', () => {
   });
 
   it('reads the runtime its provider gave when the file has no length', () => {
-    const metadata = Metadata.parse({
-      provider: 'tmdb',
-      tmdbId: 78,
-      title: 'Blade Runner',
-      overview: null,
-      genres: [],
-      tmdbUrl: 'https://www.themoviedb.org/movie/78',
-      runtime: 117,
-    });
-    const unprobed = { ...MOVIE, durationMs: null, metadata };
+    const unprobed = { ...MOVIE, durationMs: null, metadata: metadata({ runtime: 117 }) };
 
     expect(metaLine(fr, unprobed)).toBe('1982 · 1h57 · H.265 · 4K · HDR');
   });

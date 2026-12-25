@@ -1,25 +1,36 @@
-Vos films et vos séries méritent mieux qu’un dossier.
+Vos films méritent mieux qu'un dossier.
 
-KROMA rassemble votre collection dans une app gratuite et open source, sur téléphone, tablette et Android TV. Connectez-vous à votre serveur KROMA, choisissez un film et installez-vous.
+Avec KROMA, vos films et vos séries ont enfin leur propre application. Gardez-les chez vous, sur un ordinateur ou un NAS, ouvrez KROMA et lancez la lecture sur votre téléphone, votre tablette ou votre téléviseur.
 
-PARCOUREZ VOTRE COLLECTION
-Affiche, résumé, distribution : chaque titre a sa fiche. La recherche retrouve un film en quelques lettres, et votre liste garde ce que vous voulez voir plus tard.
+Pas de publicité. Pas de pistage. Et aucun titre ne disparaît à la fin du mois.
 
-UNE INTERFACE POUR CHAQUE ÉCRAN
-Naviguez au doigt sur téléphone et tablette, à la télécommande sur Android TV et Google TV.
+UN ACCUEIL QUI DONNE ENVIE
+Les affiches, les saisons, les résumés : tout est en place, sans rien classer à la main. Reprenez là où vous en étiez, voyez ce qui vient d'arriver et trouvez une idée pour ce soir.
 
-REPRENEZ OÙ VOUS EN ÉTIEZ
-Votre progression est enregistrée sur votre compte KROMA. Commencez un film sur un appareil et terminez-le sur un autre, tant qu’ils sont compatibles et connectés au même serveur.
+TOUTE LA QUALITÉ DE VOS FICHIERS
+Quand votre appareil sait lire le fichier d'origine, KROMA l'envoie tel quel, 4K et HDR compris. Sinon, votre serveur le convertit pendant que vous regardez. Vous choisissez la langue, les sous-titres et leur apparence.
 
-EMPORTEZ VOS FILMS
-Sur téléphone et tablette, téléchargez les médias compatibles pour les regarder sans connexion. Les options de lecture dépendent de votre serveur, de vos fichiers et de votre appareil.
+COMMENCÉ AU SALON, FINI AU LIT
+Mettez en pause sur le téléviseur et reprenez à la même seconde sur votre téléphone. KROMA retient où en est chaque personne, sur tous vos appareils.
 
-GRATUIT ET OPEN SOURCE
-Le code de KROMA est public. Consultez-le, donnez votre avis ou participez sur https://github.com/kromatv/kroma.
+UNE SOIRÉE CINÉMA DANS DEUX MAISONS
+Regardez le même film avec quelqu'un qui habite loin. Quand l'un met en pause, tout le monde s'arrête. Parlez, écrivez ou réagissez pendant le film.
 
-CE QU’IL VOUS FAUT
-KROMA se connecte à un serveur KROMA : il vous faut donc l’accès à un serveur compatible et vos propres fichiers. L’app ne contient ni film, ni série, ni chaîne TV, ni abonnement de streaming. Une connexion à votre serveur est nécessaire pour parcourir votre bibliothèque et regarder en streaming. L’accès à distance dépend de la configuration de votre serveur.
+UN FILM POUR L'AVION
+Téléchargez des films et des épisodes sur votre téléphone ou votre tablette, et regardez-les sans connexion.
 
-Pour commencer : https://kroma.tv/fr/download
-Aide : support@kroma.tv
-Confidentialité : https://kroma.tv/fr/privacy
+UN PROFIL PAR PERSONNE
+Chaque personne a sa liste, sa progression et ses suggestions. Un code PIN verrouille un profil, et un profil Kids ne montre que ce qui convient à l'âge de l'enfant.
+
+PAS DE MOT DE PASSE À TAPER À LA TÉLÉCOMMANDE
+Votre téléviseur Android TV ou Google TV affiche un code. Tapez-le sur votre téléphone, et le téléviseur est connecté.
+
+TOUT RESTE CHEZ VOUS
+KROMA est gratuit et open source. Il n'y a pas de compte KROMA à créer. Vos films, vos profils et ce que vous regardez restent sur votre machine.
+
+CE QU'IL VOUS FAUT
+KROMA ne contient aucun film ni aucune série. L'application lit les vôtres depuis un serveur KROMA, que vous installez sur un ordinateur ou un NAS, ou depuis celui d'un proche qui vous invite. Le serveur est gratuit lui aussi.
+
+Installer votre serveur : https://kroma.tv/fr/download
+Une question : support@kroma.tv
+Confidentialité : https://kroma.tv/fr/privacy

@@ -1,14 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { AspectRatio } from '#ui/components/atoms/aspect-ratio';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { declared } from '#ui/testing';
 import { Card } from './card.component';
-
-afterEach(cleanup);
 
 function insetOf(el: HTMLElement): string | null {
   for (let at: HTMLElement | null = el; at; at = at.parentElement) {

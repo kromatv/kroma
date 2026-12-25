@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, vi } from 'vitest';
 import type { EngineListeners } from '#tv/shared/playback/engine';
 
 const written = (value: unknown): string =>
@@ -52,19 +53,26 @@ export function read(journal: string[]): string[] {
   return journal.splice(0);
 }
 
-/** A `fetch` whose answers wait: `answer` names the start of the oldest master
- * still waiting. */
-export function heldMasterStarts() {
+/** Gives each test of the file a `fetch` whose answers wait: `answer` names the
+ * start of the oldest master still waiting. */
+export function holdMasterStarts() {
   const waiting: Array<(start: string) => void> = [];
   const fetch = () =>
     new Promise((resolve) => {
       waiting.push((start) => resolve({ status: 200, headers: { get: () => start } }));
     });
+  beforeEach(() => {
+    waiting.length = 0;
+    vi.stubGlobal('fetch', fetch);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
   const answer = async (start: string) => {
     waiting.shift()?.(start);
     await new Promise((resolve) => {
       setTimeout(resolve, 0);
     });
   };
-  return { fetch, answer };
+  return { answer };
 }

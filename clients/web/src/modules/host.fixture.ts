@@ -51,6 +51,29 @@ export const fetchMock = vi.fn();
 export const answers = (body: unknown, ok = true, status = 200) =>
   fetchMock.mockResolvedValue({ ok, status, json: () => Promise.resolve(body) });
 
+vi.doMock('@kromatv/module-sdk', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  createEventBus,
+}));
+vi.doMock('@kromatv/ui', () => ({
+  useT: () => t,
+  useLocale: () => locale.value,
+}));
+vi.doMock('@tanstack/react-router', () => ({ useNavigate: () => navigate }));
+vi.doMock('#web/modules/registry', () => ({
+  createModuleRuntime: () => ({
+    registry,
+    bus: createEventBus(),
+    remotes: { loadRuntimeRemotes },
+    listModules,
+    retain: () => () => {},
+  }),
+}));
+vi.doMock('#web/shared/lib/connection/api', () => ({ apiBase: () => 'https://kroma.test' }));
+vi.doMock('#web/shared/lib/providers/auth', () => ({ useAuth: () => auth }));
+
+export const { useModuleHost } = await import('./host.hook');
+
 /** Registers the per-test reset every `useModuleHost` suite shares. */
 export function installHarness(): void {
   beforeEach(() => {

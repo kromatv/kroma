@@ -10,6 +10,7 @@ import type {
   NotificationCategory,
 } from '@kromatv/client/notifications';
 import type { MessageKey } from '@kromatv/i18n';
+import { awaitsAnswer } from './notification-actions';
 
 /** The five preference buckets, named as a reader sees them in their settings. */
 export const NOTIFICATION_CATEGORY_LABEL: Record<NotificationCategory, MessageKey> = {
@@ -38,10 +39,14 @@ export const DELIVERY_STATUS_TONE: Record<DeliveryStatus, 'success' | 'danger' |
   gone: 'danger',
 };
 
-/** Which heading a row sits under. */
+/** Which day a row sits under. */
 export type NotificationDay = 'today' | 'yesterday' | 'earlier';
 
-export const NOTIFICATION_DAY_LABEL: Record<NotificationDay, MessageKey> = {
+/** A heading of the inbox: a day, or the rows that wait for an answer. */
+export type InboxHeading = 'waiting' | NotificationDay;
+
+export const INBOX_HEADING_LABEL: Record<InboxHeading, MessageKey> = {
+  waiting: 'notifications.groupWaiting',
   today: 'notifications.groupToday',
   yesterday: 'notifications.groupYesterday',
   earlier: 'notifications.groupEarlier',
@@ -73,21 +78,35 @@ export function notificationUpdatedAt(item: Notification): number {
   return item.updatedAt ?? item.createdAt;
 }
 
+/** The rows one heading of an inbox stands over. */
+export interface NotificationGroup<Heading extends InboxHeading = InboxHeading> {
+  heading: Heading;
+  items: Notification[];
+}
+
 /** Runs of consecutive same-day rows, in the order the server sent them: the
  * list stays newest-first and is never re-sorted underneath the reader. */
 export function groupNotificationsByDay(
-  items: Notification[],
-): { day: NotificationDay; items: Notification[] }[] {
+  items: readonly Notification[],
+): NotificationGroup<NotificationDay>[] {
   const now = Date.now();
-  const groups: { day: NotificationDay; items: Notification[] }[] = [];
+  const groups: NotificationGroup<NotificationDay>[] = [];
   for (const item of items) {
     const day = notificationDayOf(notificationUpdatedAt(item), now);
     const last = groups.at(-1);
-    if (last?.day === day) {
+    if (last?.heading === day) {
       last.items.push(item);
     } else {
-      groups.push({ day, items: [item] });
+      groups.push({ heading: day, items: [item] });
     }
   }
   return groups;
+}
+
+/** An inbox under its headings: first what waits for the reader's answer,
+ * whatever its age, then the rest by day. */
+export function groupInbox(items: readonly Notification[]): NotificationGroup[] {
+  const waiting = items.filter(awaitsAnswer);
+  const days = groupNotificationsByDay(items.filter((item) => !awaitsAnswer(item)));
+  return waiting.length > 0 ? [{ heading: 'waiting', items: waiting }, ...days] : days;
 }

@@ -15,10 +15,8 @@ vi.mock('#web/shared/lib/connection/api', async (importOriginal) => {
   return { ...original, isAuthed: () => session.authed };
 });
 vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
-  const runtime = createWebTestRuntime({ setup });
-  return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
+  const { runtimeModule } = await import('#web/shared/lib/providers/web-runtime.fixture');
+  return runtimeModule(await importOriginal(), { setup });
 });
 
 import { useSetupMemory } from './use-setup-memory.hook';

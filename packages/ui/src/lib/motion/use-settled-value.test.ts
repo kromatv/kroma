@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { fakeTimers } from '#ui/timers.fixture';
 import { useSettledValue } from './use-settled-value.hook';
 
 const walk = (delayMs = 400) =>
   renderHook(({ value }) => useSettledValue(value, delayMs), { initialProps: { value: 'a' } });
 
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+fakeTimers();
 
 describe('useSettledValue', () => {
   it('takes the first value without waiting for it', () => {

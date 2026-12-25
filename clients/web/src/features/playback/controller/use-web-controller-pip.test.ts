@@ -1,56 +1,16 @@
 // @vitest-environment jsdom
 
-import { act, renderHook } from '@testing-library/react';
-import { createElement, type ReactNode } from 'react';
+import { act } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   H,
   installHarness,
   item,
   makePb,
+  renderController,
 } from '#web/features/playback/controller/use-web-controller.fixture';
-import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
-import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
-
-vi.mock('#web/features/playback/controller/use-video-playback.hook', () => ({
-  useVideoPlayback: () => H.pb,
-}));
-vi.mock('#web/features/playback/subtitles/use-web-subtitles.hook', () => ({
-  useWebSubtitles: () => H.subs,
-}));
-vi.mock('#web/features/playback/stats/web-stats', () => ({
-  buildWebStats: (s: Record<string, unknown>) => {
-    H.statsInput = s;
-    return { mode: 'stub' };
-  },
-}));
-vi.mock('@kromatv/ui', () => ({
-  useAudioFilter: () => H.filter,
-  useLocale: () => 'en',
-  useT: () => (k: string) => k,
-}));
-// `refineTrackLang` stays REAL: a stubbed matcher would only assert the stub.
-vi.mock('@kromatv/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@kromatv/core')>()),
-  audioTrackLabel: () => 'English 5.1',
-  pictureBadge: () => H.badge,
-}));
-vi.mock('#web/shared/lib/settings/lang-pref.hook', () => ({
-  useLangPrefs: () => ({ setAudio: H.rememberAudio }),
-}));
-
-const { useWebController } =
-  await import('#web/features/playback/controller/use-web-controller.hook');
 
 installHarness();
-
-function render() {
-  const runtime = createWebTestRuntime({});
-  return renderHook(() => useWebController(item), {
-    wrapper: ({ children }: { children: ReactNode }) =>
-      createElement(WebRuntimeProvider, { value: runtime }, children),
-  });
-}
 
 const refuse = () => Promise.reject(new Error('user gesture required'));
 
@@ -64,7 +24,7 @@ describe('useWebController picture-in-picture', () => {
   });
 
   it('follows the browser floating window in and out', () => {
-    const { result } = render();
+    const { result } = renderController();
     expect(result.current.controller.pipActive).toBe(false);
     act(() => H.handlers.enterpictureinpicture?.());
     expect(result.current.controller.pipActive).toBe(true);
@@ -73,7 +33,7 @@ describe('useWebController picture-in-picture', () => {
   });
 
   it('does nothing where the browser has no picture-in-picture', () => {
-    const { result } = render();
+    const { result } = renderController();
     const v = H.pb?.videoRef as { current: { requestPictureInPicture: ReturnType<typeof vi.fn> } };
     act(() => result.current.controller.togglePip());
     expect(v.current.requestPictureInPicture).not.toHaveBeenCalled();
@@ -81,7 +41,7 @@ describe('useWebController picture-in-picture', () => {
 
   it('opens the floating window, and closes it when it is already open', () => {
     setDoc('pictureInPictureEnabled', true);
-    const { result } = render();
+    const { result } = renderController();
     const v = H.pb?.videoRef as { current: { requestPictureInPicture: ReturnType<typeof vi.fn> } };
     act(() => result.current.controller.togglePip());
     expect(v.current.requestPictureInPicture).toHaveBeenCalledTimes(1);
@@ -99,7 +59,7 @@ describe('useWebController picture-in-picture', () => {
     H.pb = makePb();
     const v = H.pb.videoRef as { current: { requestPictureInPicture: () => Promise<void> } };
     v.current.requestPictureInPicture = vi.fn(refuse);
-    const { result } = render();
+    const { result } = renderController();
 
     await act(async () => {
       result.current.controller.togglePip();
@@ -132,7 +92,7 @@ describe('useWebController stream size probe', () => {
       'fetch',
       vi.fn(async () => headers({ 'Content-Range': 'bytes 0-1/1234567' })),
     );
-    const { result } = render();
+    const { result } = renderController();
     await settle();
     result.current.controller.getStats();
     expect(H.statsInput).toMatchObject({ bytes: 1234567, item, audioIndex: 0, useHls: false });
@@ -143,7 +103,7 @@ describe('useWebController stream size probe', () => {
       'fetch',
       vi.fn(async () => headers({ 'Content-Length': '999' })),
     );
-    const { result } = render();
+    const { result } = renderController();
     await settle();
     result.current.controller.getStats();
     expect(H.statsInput).toMatchObject({ bytes: 999 });
@@ -156,7 +116,7 @@ describe('useWebController stream size probe', () => {
         throw new Error('offline');
       }),
     );
-    const { result } = render();
+    const { result } = renderController();
     await settle();
     result.current.controller.getStats();
     expect(H.statsInput).toMatchObject({ bytes: 0 });

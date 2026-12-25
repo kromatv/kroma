@@ -1,17 +1,12 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { inputHost, press } from '#ui/input-host.fixture';
 import { onScreen, wearsRing } from '#ui/testing';
-import { createInputTestHost } from '#ui/testing-input';
 import { NavigationMenu, type NavigationMenuRootProps } from './navigation-menu.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { clearPressGuard, render } = inputHost();
 
 function Docs(props: Readonly<Omit<NavigationMenuRootProps, 'children'>>) {
   return (
@@ -31,12 +26,6 @@ function Docs(props: Readonly<Omit<NavigationMenuRootProps, 'children'>>) {
       </NavigationMenu.Item>
     </NavigationMenu.Root>
   );
-}
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
 }
 
 const lit = (name: string) => wearsRing(screen.queryByLabelText(name));

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { FocusRegion, FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { Focusable } from './focusable.component';
 
@@ -14,8 +14,6 @@ vi.mock('react-native', async (importOriginal) => {
     Platform: { ...actual.Platform, OS: 'ios', isTV: true },
   };
 });
-
-afterEach(cleanup);
 
 const box = (label: string) => screen.getByLabelText(label);
 const face = (label: string) => box(label).firstElementChild as HTMLElement;

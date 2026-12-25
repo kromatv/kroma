@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { OtpField, REGEXP_ONLY_CHARS } from './otp-field.component';
-
-afterEach(cleanup);
 
 const row = (container: HTMLElement) => container.firstElementChild as HTMLElement;
 const entry = (container: HTMLElement) => container.querySelector('input');
@@ -36,7 +34,12 @@ const carets = (container: HTMLElement) =>
 describe('OtpField', () => {
   it('is a namespace of parts, not a component', () => {
     expect(typeof OtpField).toBe('object');
-    expect(Object.keys(OtpField).sort()).toEqual(['Group', 'Root', 'Separator', 'Slot']);
+    expect(Object.keys(OtpField).sort((a, b) => a.localeCompare(b))).toEqual([
+      'Group',
+      'Root',
+      'Separator',
+      'Slot',
+    ]);
   });
 
   it('gives a slot its place in the code from where it sits, across groups', () => {

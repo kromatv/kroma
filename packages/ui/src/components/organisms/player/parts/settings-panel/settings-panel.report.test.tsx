@@ -1,14 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '#ui/services/i18n';
 import type { PlayerReportCategory } from '../../media-types';
 import { SettingsPanel } from './settings-panel.component';
 import { APPEARANCE, controller, GEN } from './settings-panel.fixture';
-
-afterEach(cleanup);
 
 function panel(onReport?: (category: PlayerReportCategory) => Promise<void>): ReactElement {
   return (

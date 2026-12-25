@@ -1,9 +1,8 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { CompiledParent } from './react-compiler-identity.fixture';
 
-afterEach(cleanup);
 it('keeps compiled child props stable through unrelated parent updates', () => {
   const visited = vi.fn();
   function Child({ payload }: { payload: { value: number } }) {

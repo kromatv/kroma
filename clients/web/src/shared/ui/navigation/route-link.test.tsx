@@ -1,14 +1,8 @@
 // @vitest-environment jsdom
 import { Focusable } from '@kromatv/ui/kit';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { showPages } from '#web/shared/lib/navigation/memory-router.fixture';
 import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
 afterEach(cleanup);
@@ -21,18 +15,7 @@ function Nav() {
   );
 }
 
-async function stage() {
-  const root = createRootRoute();
-  const home = createRoute({ getParentRoute: () => root, path: '/', component: Nav });
-  const genres = createRoute({ getParentRoute: () => root, path: '/genres', component: Nav });
-  const router = createRouter({
-    routeTree: root.addChildren([home, genres]),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
-  });
-  await router.load();
-  render(<RouterProvider router={router} />);
-  return router;
-}
+const stage = () => showPages({ '/': Nav, '/genres': Nav });
 
 const link = () => screen.getByLabelText('Genres');
 

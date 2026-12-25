@@ -8,7 +8,7 @@ import {
   serveInbox,
   showBell,
 } from '#web/features/notifications/inbox-stage.fixture';
-import { arrived } from '#web/features/notifications/notification.fixture';
+import { APPROVE, arrived } from '#web/features/notifications/notification.fixture';
 import { press } from '#web/shared/lib/providers/page-stage.fixture';
 
 const DAY = 86_400_000;
@@ -63,6 +63,16 @@ describe('the bell', () => {
 });
 
 describe('the drawer', () => {
+  it('puts what waits for an answer first', async () => {
+    serveInbox([arrived('a'), arrived('b', { actions: [APPROVE] })]);
+
+    await openDrawer();
+
+    await row(/^Title b/);
+    const headings = screen.getAllByRole('heading', { level: 3 });
+    expect(headings.map((one) => one.textContent)).toEqual(['Waiting for your answer', 'Today']);
+  });
+
   it('files the rows under the day they last arrived', async () => {
     serveInbox([
       arrived('a'),
@@ -161,7 +171,7 @@ describe('what the drawer is showing', () => {
   });
 
   it('brings an archived row back to the inbox', async () => {
-    const server = serveInbox([], [arrived('old', { read: true, actions: [approve] })]);
+    const server = serveInbox([], [arrived('old', { read: true, actions: [APPROVE] })]);
 
     await openDrawer();
     await filterBy(/^Archived/);
@@ -176,8 +186,6 @@ describe('what the drawer is showing', () => {
     });
   });
 });
-
-const approve = { id: 'approve', label: 'Approve', kind: 'api', href: '/api/requests/r1/approve' };
 
 describe('acting on the whole inbox', () => {
   it('marks every row read', async () => {
@@ -228,112 +236,5 @@ describe('acting on the whole inbox', () => {
 
     expect(isOff(name)).toBe(true);
     expect(within(screen.getByRole('button', { name })).getByRole('progressbar')).toBeTruthy();
-  });
-});
-
-describe('one row', () => {
-  it('opens what it is about, reads as read and closes the drawer', async () => {
-    const server = serveInbox([arrived('a', { link: '/movies/ab12' })]);
-
-    const router = await openDrawer();
-    const opener = await screen.findByRole('link', { name: /^Title a/ });
-    expect(opener.getAttribute('href')).toBe('/movies/ab12');
-    await press(/^Title a/, 'link');
-
-    await waitFor(() => expect(router.state.location.pathname).toBe('/movies/ab12'));
-    expect(server.sent).toHaveBeenCalledWith('POST /api/notifications/read', { ids: ['a'] });
-    await waitFor(() => expect(drawer()).toBeNull());
-  });
-
-  it('keeps the tab its address asks for', async () => {
-    serveInbox([arrived('a', { link: '/admin/monitoring?tab=requests' })]);
-
-    const router = await openDrawer();
-    await screen.findByRole('link', { name: /^Title a/ });
-    await press(/^Title a/, 'link');
-
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/monitoring'));
-    expect(router.state.location.search).toEqual({ tab: 'requests' });
-  });
-
-  it('stays in the drawer when it leads nowhere', async () => {
-    const server = serveInbox([arrived('a')]);
-
-    const router = await openDrawer();
-    await row(/^Title a/);
-    await press(/^Title a/);
-
-    expect(server.sent).toHaveBeenCalledWith('POST /api/notifications/read', { ids: ['a'] });
-    expect(router.state.location.pathname).toBe('/start');
-    expect(drawer()).not.toBeNull();
-  });
-
-  it('goes back to unread from its toggle', async () => {
-    const server = serveInbox([arrived('a', { read: true })]);
-
-    await openDrawer();
-    await row(/^Title a/);
-    await press('Mark as unread · Title a');
-
-    expect(server.sent).toHaveBeenCalledWith('POST /api/notifications/unread', { ids: ['a'] });
-  });
-
-  it('says how often it repeated, and over how long', async () => {
-    const now = Date.now();
-    serveInbox([arrived('a', { count: 3, createdAt: now - 7_200_000, updatedAt: now })]);
-
-    await openDrawer();
-
-    expect(await row(/^Title a · 3 times · From .+ to .+$/)).toBeTruthy();
-    expect(screen.getByText('3 times')).toBeTruthy();
-  });
-
-  it('gives no span to repeats that came at once', async () => {
-    serveInbox([arrived('a', { count: 2 })]);
-
-    await openDrawer();
-
-    expect(await row('Title a · 2 times')).toBeTruthy();
-  });
-
-  it.each([
-    ['Settled by Ana', { resolvedBy: { id: 'u2', name: 'Ana' } }],
-    ['Settled', {}],
-  ])('says "%s" once nobody has to act', async (text, by) => {
-    serveInbox([arrived('a', { resolved: true, ...by })]);
-
-    await openDrawer();
-
-    expect(await row(`Title a · ${text}`)).toBeTruthy();
-    expect(screen.getByText(text)).toBeTruthy();
-  });
-
-  it('presses its button on the server without opening the row', async () => {
-    const server = serveInbox([arrived('a', { link: '/requests', actions: [approve] })]);
-
-    const router = await openDrawer();
-    await row('Approve');
-    await press('Approve');
-
-    await waitFor(() =>
-      expect(server.sent).toHaveBeenCalledWith(
-        'POST /api/notifications/a/actions/approve',
-        undefined,
-      ),
-    );
-    expect(router.state.location.pathname).toBe('/start');
-  });
-
-  it('follows a link button, tells the server and closes the drawer', async () => {
-    const watch = { id: 'watch', label: 'Watch', kind: 'link', href: '/movies/ab12' };
-    const server = serveInbox([arrived('a', { actions: [watch] })]);
-
-    const router = await openDrawer();
-    await screen.findByRole('link', { name: 'Watch' });
-    await press('Watch', 'link');
-
-    await waitFor(() => expect(router.state.location.pathname).toBe('/movies/ab12'));
-    expect(server.sent).toHaveBeenCalledWith('POST /api/notifications/a/actions/watch', undefined);
-    await waitFor(() => expect(drawer()).toBeNull());
   });
 });

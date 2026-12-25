@@ -1,14 +1,13 @@
 import type { SessionStorage } from '@kromatv/client';
-import { useDeviceStore } from '@kromatv/ui/device-store';
-import { createContext, useContext, useState } from 'react';
+import { createContext } from 'react';
 // User-selectable playback engine: a manual override of the automatic
 // `selectEngine` decision, persisted per device.
 
 import { isTizenRuntime } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
 import { htmlVideoEngines } from '@kromatv/ui/kit';
-import { devicePref } from '#tv/shared/settings/device-pref';
-import type { ReactivePref } from '#tv/shared/settings/store';
+import { type ReactivePref, reactivePref } from '#tv/shared/settings/store';
+import { useOwned } from '#tv/shared/settings/owned.hook';
 import { mpvAvailable, shakaAvailable } from '#tv/shared/playback/engine';
 import { vlcAvailable } from '#tv/shared/playback/vlc-plane';
 
@@ -18,46 +17,12 @@ const ALL: readonly EnginePref[] = ['auto', 'avplay', 'webview', 'shaka', 'remux
 
 /** The preference and failed-write fallback belong to one television root. */
 export function createEnginePref(storage?: SessionStorage | null): ReactivePref<EnginePref> {
-  const stored = devicePref('kroma:engine', ALL, 'auto', storage);
-  const listeners = new Set<() => void>();
-  let chosen: EnginePref | null = null;
-
-  /** Reads through to the device store until this session picks an engine, because
-   * the native shells install that store only once the session file has been read:
-   * a value snapshot taken while this module is evaluated is always the `auto`
-   * fallback, and would pin the engine to it for the life of the process. A choice
-   * made here wins from then on, so it still holds where the write could not land. */
-  const store: ReactivePref<EnginePref> = {
-    get: () => chosen ?? stored.get(),
-    set(value: EnginePref) {
-      if (value === (chosen ?? stored.get())) {
-        return;
-      }
-      chosen = value;
-      stored.set(value);
-      for (const listener of listeners) {
-        listener();
-      }
-    },
-    subscribe(listener: () => void) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  };
-
-  return store;
+  return reactivePref('kroma:engine', ALL, 'auto', storage);
 }
 const Context = createContext<ReactivePref<EnginePref> | null>(null);
 export const EnginePrefProvider = Context.Provider;
 export function useEnginePref(): ReactivePref<EnginePref> {
-  const storage = useDeviceStore();
-  const provided = useContext(Context);
-  const [owned] = useState(() => (provided ? null : createEnginePref(storage)));
-  const store = provided ?? owned;
-  if (!store) {
-    throw new Error('Engine preference requires its owning root');
-  }
-  return store;
+  return useOwned(Context, createEnginePref);
 }
 
 /** Engines choosable on THIS platform, always starting with `auto`. An empty

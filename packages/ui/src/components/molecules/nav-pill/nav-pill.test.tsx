@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { color } from '#ui/core';
 import { declared, layout } from '#ui/testing';
 import { NavPill, type NavPillRootProps } from './nav-pill.component';
-
-afterEach(cleanup);
 
 function bar(props: Partial<NavPillRootProps> = {}, onPress = vi.fn()): ReactElement {
   return (
@@ -22,7 +20,11 @@ function bar(props: Partial<NavPillRootProps> = {}, onPress = vi.fn()): ReactEle
 describe('NavPill parts', () => {
   it('is a namespace of parts, not a component', () => {
     expect(typeof NavPill).toBe('object');
-    expect(Object.keys(NavPill).sort()).toEqual(['Backdrop', 'Item', 'Root']);
+    expect(Object.keys(NavPill).sort((a, b) => a.localeCompare(b))).toEqual([
+      'Backdrop',
+      'Item',
+      'Root',
+    ]);
   });
 
   it('refuses a part written outside a capsule', () => {

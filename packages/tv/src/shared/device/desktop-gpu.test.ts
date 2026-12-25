@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getGpuRendering, gpuToggleAvailable, setGpuRendering } from './desktop-gpu';
+import { isLinuxDesktopShell } from '#tv/shared/playback/engine';
+import { getGpuRendering, setGpuRendering } from './desktop-gpu';
 
 type Invoke = (command: string, args?: Record<string, unknown>) => Promise<unknown>;
 
@@ -14,15 +15,15 @@ function desktop(invoke: Invoke = async () => undefined) {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('gpuToggleAvailable', () => {
+describe('isLinuxDesktopShell', () => {
   it('is offered on the Linux desktop shell, the only one with the knob', () => {
     desktop();
-    expect(gpuToggleAvailable()).toBe(true);
+    expect(isLinuxDesktopShell()).toBe(true);
   });
 
   it('is hidden in a browser shell, Tauri or not', () => {
     vi.stubGlobal('navigator', { userAgent: LINUX });
-    expect(gpuToggleAvailable()).toBe(false);
+    expect(isLinuxDesktopShell()).toBe(false);
   });
 
   it('is hidden on a Tauri Android shell, which is Linux without WebKitGTK', () => {
@@ -31,7 +32,7 @@ describe('gpuToggleAvailable', () => {
       shell(async () => undefined),
     );
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 12) Tauri' });
-    expect(gpuToggleAvailable()).toBe(false);
+    expect(isLinuxDesktopShell()).toBe(false);
   });
 
   it('is hidden on a Tauri macOS shell', () => {
@@ -40,7 +41,7 @@ describe('gpuToggleAvailable', () => {
       shell(async () => undefined),
     );
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X) Tauri' });
-    expect(gpuToggleAvailable()).toBe(false);
+    expect(isLinuxDesktopShell()).toBe(false);
   });
 
   it('is hidden where there is no navigator to read', () => {
@@ -49,7 +50,7 @@ describe('gpuToggleAvailable', () => {
       shell(async () => undefined),
     );
     vi.stubGlobal('navigator', undefined);
-    expect(gpuToggleAvailable()).toBe(false);
+    expect(isLinuxDesktopShell()).toBe(false);
   });
 });
 

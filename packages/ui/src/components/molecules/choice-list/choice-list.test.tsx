@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { declared, onScreen } from '#ui/testing';
 import type { RowGround } from '#ui/components/molecules/list-row';
 import { ChoiceList } from './choice-list.component';
-
-afterEach(cleanup);
 
 interface SourcesProps {
   ground?: RowGround;

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { Permission, User } from '@kromatv/client/accounts';
+import { Permission } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import { createQueryClient } from '@kromatv/client/query';
 import { brandedId } from '@kromatv/module-sdk';
 import { KitProvider } from '@kromatv/ui/kit';
@@ -33,14 +34,7 @@ import { ConsoleStage } from '#admin/shared/platform/console.fixture';
 
 const REASON = 'The disk is full';
 
-const OWNER = User.parse({
-  id: 'u1',
-  email: 'owner@kroma.test',
-  username: 'owner',
-  permissions: Permission.options,
-  createdAt: '2026-01-01T00:00:00Z',
-  hasPin: false,
-});
+const OWNER = signedInUser({ permissions: Permission.options });
 
 const JOB = brandedId('JobKey').parse('library.scan');
 const REQUEST = brandedId('RequestId').parse('r1');

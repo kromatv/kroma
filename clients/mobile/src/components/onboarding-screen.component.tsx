@@ -14,12 +14,12 @@ import {
 // Shared scaffold for the onboarding/login surfaces. The lockup is the one
 // anchor: same size and position on every phase, with content swapping beneath.
 
-import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, type KeyboardAvoidingViewProps, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth, useIsWide } from '#mobile/lib/layout';
+import { rampTo } from '#mobile/lib/ramp';
 import { groundShade, spacing, type } from '#mobile/lib/theme';
 import { GateSettings } from './gate-settings.component';
 import { KromaLockup } from './kroma-lockup.component';
@@ -58,12 +58,14 @@ export function OnboardingScreen({
   return (
     <Box style={s.screen}>
       {covers && covers.length > 0 ? <SplashBackdrop covers={covers} /> : null}
-      <LinearGradient
-        colors={[
-          color('accentSoft', activeTheme(scope.theme)),
-          groundShade(0, activeTheme(scope.theme)),
+      <Box
+        style={[
+          s.wash,
+          rampTo('bottom', [
+            color('accentSoft', activeTheme(scope.theme)),
+            groundShade(0, activeTheme(scope.theme)),
+          ]),
         ]}
-        style={s.wash}
         pointerEvents="none"
       />
       {onBack ? (

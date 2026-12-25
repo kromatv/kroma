@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { controlOrder } from '#ui/components/organisms/player/lib/nav';
 import { WEB_FLAGS } from '#ui/components/organisms/player/types';
+import { fakeTimers } from '#ui/timers.fixture';
 import { usePlayerNav } from './use-player-nav.hook';
 import { makeActions, nav } from './use-player-nav.fixture';
 
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+fakeTimers();
 
 function hidden(actions = makeActions()) {
   const view = nav({ playing: true, actions });

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Television } from '../../shared/television';
+import { SHIELD } from '../../shared/television.fixture';
 import type { InstallContext } from '../platform';
 import { AdbConnection } from './adb/connection';
 import {
@@ -38,17 +38,7 @@ const ours: AdbKey = { privateKey, publicKey: androidPublicKey(privateKey, 'krom
 const LAUNCH = 'shell:monkey -p tv.kroma.tv -c android.intent.category.LEANBACK_LAUNCHER 1';
 const INSTALL = "exec:cmd package 'install' '-r' -S 10000";
 
-const shield: Television = {
-  host: '192.168.1.34',
-  platform: 'androidtv',
-  vendor: 'Nvidia',
-  name: 'Shield',
-  model: 'SHIELD Android TV',
-  developerMode: 'on',
-  sideloadable: true,
-  note: 'network debugging open on 5555',
-  runtime: null,
-};
+const shield = { ...SHIELD, host: '192.168.1.34' };
 
 let fake: FakeAdbd | null = null;
 const lines: string[] = [];

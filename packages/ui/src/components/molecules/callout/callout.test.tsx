@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { CONTROL } from '#ui/lib/field/field-shell';
 import { Callout, type CalloutTone } from './callout.component';
-
-afterEach(cleanup);
 
 const TONES: readonly CalloutTone[] = ['neutral', 'accent', 'success', 'danger'];
 

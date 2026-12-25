@@ -7,6 +7,7 @@ import {
   useEffect,
   useSyncExternalStore,
 } from 'react';
+import { createListeners } from '#ui/core/listeners';
 import {
   createIconCatalog,
   EMPTY_ICON_CATALOG,
@@ -38,19 +39,8 @@ export function createIconLibrary({
     ready: loadCatalog === null && loadGlyphs === null,
   };
   let fetching: Promise<void> | null = null;
-  const listeners = new Set<() => void>();
+  const { subscribe, notify } = createListeners();
   const read = () => current;
-  const subscribe = (listener: () => void) => {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  };
-  const notify = () => {
-    for (const listener of listeners) {
-      listener();
-    }
-  };
   const load = () => {
     if (current.ready) {
       return Promise.resolve();

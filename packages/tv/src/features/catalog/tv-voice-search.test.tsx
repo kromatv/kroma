@@ -5,11 +5,8 @@ import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  type VoiceSearchBackend,
-  type VoiceSessionProps,
-  voiceSearchBackend,
-} from '#tv/shared/search/voice-search';
+import type { VoiceSearchBackend, VoiceSessionProps } from '#tv/shared/search/voice-search';
+import { whenAvailable } from '#tv/shared/search/when-available';
 
 import { TvVoiceSearch } from '#tv/features/catalog/tv-voice-search.component';
 
@@ -37,11 +34,11 @@ const withI18n = (ui: ReactElement) => render(<I18nProvider locale="fr">{ui}</I1
 
 describe('voiceSearchBackend', () => {
   it('is null until a shell registers one', () => {
-    expect(voiceSearchBackend()).toBeNull();
+    expect(whenAvailable()).toBeNull();
   });
 
   it('hides a backend that reports itself unavailable', () => {
-    expect(voiceSearchBackend({ ...fakeBackend(), available: () => false })).toBeNull();
+    expect(whenAvailable({ ...fakeBackend(), available: () => false })).toBeNull();
   });
 
   it('treats a throwing probe as no capability at all', () => {
@@ -51,12 +48,12 @@ describe('voiceSearchBackend', () => {
         throw new Error('native module blew up');
       },
     };
-    expect(voiceSearchBackend(backend)).toBeNull();
+    expect(whenAvailable(backend)).toBeNull();
   });
 
   it('returns the backend once it is available', () => {
     const backend = fakeBackend();
-    expect(voiceSearchBackend(backend)).toBe(backend);
+    expect(whenAvailable(backend)).toBe(backend);
   });
 });
 

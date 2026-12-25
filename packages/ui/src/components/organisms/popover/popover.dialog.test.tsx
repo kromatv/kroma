@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
 import { cleanup, screen } from '@testing-library/react';
-import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { Focusable } from '#ui/components/atoms/focusable';
+import { press } from '#ui/input-host.fixture';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared, wearsRing, windowWidth } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
@@ -17,12 +17,6 @@ afterEach(() => {
   clearPressGuard();
   windowWidth(1024);
 });
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 function lit(label: string): boolean {
   return wearsRing(screen.queryByLabelText(label));

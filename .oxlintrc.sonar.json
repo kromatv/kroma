@@ -398,7 +398,7 @@
       }
     },
     {
-      "files": ["packages/synology-repo/src/spk.ts"],
+      "files": ["packages/ci-tools/src/app-store/listing.ts", "packages/synology-repo/src/spk.ts"],
       "rules": {
         "sonarjs/hashing": "off"
       }

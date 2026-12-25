@@ -22,7 +22,7 @@ import { BaseTvEngine, type EngineOptions } from '#tv/features/playback/player/b
 import { isAudioTrack, MPV_AF } from '#tv/features/playback/player/mpv-audio';
 import { planeMargins } from '#tv/features/playback/player/mpv-plane';
 import { MpvShell } from '#tv/features/playback/player/mpv-shell';
-import { getTauri, shellOwnsPlaneGeometry } from '#tv/shared/playback/engine';
+import { getTauri, isLinuxDesktopShell } from '#tv/shared/playback/engine';
 
 const whenNumber = (on: (value: number) => void) => (data: unknown) => {
   if (typeof data === 'number') {
@@ -252,7 +252,7 @@ export class MpvEngine extends BaseTvEngine {
   }
 
   setRect(rect: PlaneRect | null): void {
-    if (shellOwnsPlaneGeometry()) {
+    if (isLinuxDesktopShell()) {
       return;
     }
     for (const [property, ratio] of planeMargins(rect)) {

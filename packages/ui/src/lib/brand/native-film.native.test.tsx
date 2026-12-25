@@ -39,6 +39,7 @@ vi.mock('react-native', async (importOriginal) => ({
   },
 }));
 
+import { pass as elapse } from '#ui/timers.fixture';
 import { NativeFilm } from './native-film.component';
 
 const PORTRAIT = 'portrait.mp4';
@@ -55,12 +56,6 @@ function emit(name: string, payload: unknown) {
 
 function loaded(...supported: boolean[]) {
   emit('sourceLoad', { availableVideoTracks: supported.map((isSupported) => ({ isSupported })) });
-}
-
-function elapse(ms: number) {
-  act(() => {
-    vi.advanceTimersByTime(ms);
-  });
 }
 
 function failed() {

@@ -8,14 +8,12 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { PlayerSubtitleGeneration } from '#ui/components/organisms/player/media-types';
 import type { PlayerSub } from '#ui/components/organisms/player/types';
 import { I18nProvider } from '#ui/services/i18n';
-import type { SubtitleGenBundle } from './gen';
+import { genBundle as bundle } from '#ui/components/organisms/player/parts/settings-panel/settings-panel.fixture';
 import { SubtitlesPanel } from './subtitles-panel.component';
-
-afterEach(cleanup);
 
 // The last control in the tree: the trash beside a generated track or
 // generation row. Asserted rather than indexed (see file header).
@@ -35,17 +33,6 @@ const sub = (over: Partial<PlayerSub> & { index: number }): PlayerSub => ({
   codec: 'subrip',
   url: `/sub/${over.index}.vtt`,
   selectable: true,
-  ...over,
-});
-
-const bundle = (over: Partial<SubtitleGenBundle> = {}): SubtitleGenBundle => ({
-  canCreate: false,
-  canDelete: true,
-  caps: null,
-  pending: [],
-  onCancel: vi.fn(),
-  onDelete: vi.fn(),
-  onStart: vi.fn(),
   ...over,
 });
 

@@ -2,16 +2,10 @@
 
 import { I18nProvider } from '@kromatv/ui';
 import { declared } from '@kromatv/ui/testing';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { Animated } from 'react-native';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { showPages } from '#web/shared/lib/navigation/memory-router.fixture';
 import { GenreTile } from './genre-tile.component';
 
 // Two react-native-web facts this file is built on: it picks a mock Animated
@@ -42,25 +36,15 @@ function Wall() {
   );
 }
 
-async function wall() {
-  const root = createRootRoute();
-  const home = createRoute({ getParentRoute: () => root, path: '/', component: Wall });
-  const genre = createRoute({ getParentRoute: () => root, path: '/genres/$id', component: Wall });
-  const router = createRouter({
-    routeTree: root.addChildren([home, genre]),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
-  });
-  await router.load();
-  return render(<RouterProvider router={router} />);
-}
+const wall = () => showPages({ '/': Wall, '/genres/$id': Wall });
 
-const art = (container: HTMLElement) =>
-  [...container.querySelectorAll<HTMLElement>('div')].find(
+const art = () =>
+  [...document.querySelectorAll<HTMLElement>('div')].find(
     (el) => declared(el, 'transition-property') === 'transform',
   );
 
-const scaleOf = (container: HTMLElement) => {
-  const el = art(container);
+const scaleOf = () => {
+  const el = art();
   return el ? declared(el, 'transform') : undefined;
 };
 
@@ -79,20 +63,20 @@ describe('the genre tile zooming under the pointer', () => {
   it('zooms the art on a CSS transition rather than a per-frame JS timing', async () => {
     const timing = vi.spyOn(Animated, 'timing');
 
-    const { container } = await wall();
+    await wall();
 
     expect(timing).not.toHaveBeenCalled();
-    expect(scaleOf(container)).toBe('scale(1)');
+    expect(scaleOf()).toBe('scale(1)');
   });
 
   it('grows the art while the pointer is over the tile and lets it back down after', async () => {
-    const { container } = await wall();
+    await wall();
     const tile = screen.getByLabelText('Science Fiction');
 
     fireEvent.pointerOver(tile);
-    expect(scaleOf(container)).toBe('scale(1.05)');
+    expect(scaleOf()).toBe('scale(1.05)');
 
     fireEvent.pointerOut(tile);
-    expect(scaleOf(container)).toBe('scale(1)');
+    expect(scaleOf()).toBe('scale(1)');
   });
 });

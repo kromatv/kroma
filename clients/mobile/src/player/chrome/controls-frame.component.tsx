@@ -1,28 +1,23 @@
 import { Box, SHADE, shade, styles } from '@kromatv/ui/kit';
-import { LinearGradient } from 'expo-linear-gradient';
 import type { ComponentProps, ReactNode } from 'react';
 import { type GestureResponderEvent, StyleSheet, View } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
+import { rampTo } from '#mobile/lib/ramp';
 import { spacing } from '#mobile/lib/theme';
 import { PlayerScrubRow } from './scrub-row.component';
 import { TitleBar } from './title-bar.component';
 import { TransportControls } from './transport-controls.component';
 import { useControlsHold } from './use-controls-hold.hook';
 
+const FROM_TOP = rampTo('bottom', [shade(0.65), SHADE.transparent]);
+const TO_BOTTOM = rampTo('bottom', [SHADE.transparent, shade(0.85)]);
+
 function Scrims() {
   return (
     <>
       <Box style={s.scrim} pointerEvents="none" />
-      <LinearGradient
-        colors={[shade(0.65), SHADE.transparent]}
-        style={s.scrimTop}
-        pointerEvents="none"
-      />
-      <LinearGradient
-        colors={[SHADE.transparent, shade(0.85)]}
-        style={s.scrimBottom}
-        pointerEvents="none"
-      />
+      <Box style={[s.scrimTop, FROM_TOP]} pointerEvents="none" />
+      <Box style={[s.scrimBottom, TO_BOTTOM]} pointerEvents="none" />
     </>
   );
 }

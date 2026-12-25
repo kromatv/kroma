@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { PlayerController } from '#ui/components/organisms/player/types';
 import { I18nProvider } from '#ui/services/i18n';
 import { SettingsPanel } from './settings-panel.component';
 import { APPEARANCE, controller, GEN } from './settings-panel.fixture';
-
-afterEach(cleanup);
 
 function settings(over: Partial<PlayerController>) {
   render(

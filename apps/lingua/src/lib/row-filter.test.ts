@@ -16,23 +16,9 @@ import {
   statusOf,
   translatedCount,
 } from './row-filter';
+import { rowOf } from './views.fixture';
 
-function row(over: Partial<RowView> = {}): RowView {
-  return {
-    key: 'title',
-    source: 'Title',
-    references: [],
-    current: null,
-    draft: null,
-    proposed: false,
-    plural: null,
-    issues: [],
-    state: 'missing',
-    notes: [],
-    confirmed: false,
-    ...over,
-  };
-}
+const row = (over: Partial<RowView> = {}) => rowOf('title', { source: 'Title', ...over });
 
 const group = (...rows: RowView[]): MessageGroup => ({ key: rows[0]?.key ?? '', rows });
 

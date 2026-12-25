@@ -1,14 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { onScreen } from '#ui/testing';
 import { Kbd } from './kbd.component';
 
 const glyphs = (container: Element) => container.querySelectorAll('svg').length;
-
-afterEach(cleanup);
 
 describe('Kbd', () => {
   it('spells a key out', () => {

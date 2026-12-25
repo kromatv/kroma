@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { MediaItem } from '@kromatv/client/media';
+import type { MediaItem } from '@kromatv/client/media';
+import { mediaItem } from '@kromatv/client/test';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode, Ref } from 'react';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
@@ -62,29 +63,7 @@ vi.mock('@kromatv/ui', () => ({ useCast: () => ({ playOn: vi.fn() }) }));
 const { DetailActions } = await import('./detail-actions.component');
 
 function title(kind: 'movie' | 'episode', showId: string | null = null): MediaItem {
-  return MediaItem.parse({
-    id: 'itm_1',
-    title: 'Dune',
-    kind,
-    year: null,
-    library: 'lib',
-    video: null,
-    addedAt: '2026-01-01T00:00:00Z',
-    metadata: null,
-    showId,
-    showTitle: null,
-    season: null,
-    episode: null,
-    episodeEnd: null,
-    episodeTitle: null,
-    container: 'mkv',
-    durationMs: null,
-    relPath: null,
-    audio: null,
-    audioTracks: [],
-    subtitles: [],
-    files: [],
-  });
+  return mediaItem('itm_1', { title: 'Dune', kind, showId });
 }
 
 function actions(

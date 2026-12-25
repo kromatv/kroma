@@ -1,5 +1,4 @@
 {
-  "notifications.actions": "通知操作",
   "notifications.archive": "归档",
   "notifications.archiveRead": "归档已读通知",
   "notifications.category.downloads": "下载",
@@ -44,6 +43,7 @@
   "notifications.filterUnreadCount": "未读 {count}",
   "notifications.groupEarlier": "更早",
   "notifications.groupToday": "今天",
+  "notifications.groupWaiting": "等待你的答复",
   "notifications.groupYesterday": "昨天",
   "notifications.kids.created.body": "使用儿童个人资料的人可以在个人资料选择页打开你的个人资料。为你的个人资料设置 PIN 码，即可不让他们进入。",
   "notifications.kids.created.title": "已创建儿童个人资料",
@@ -94,5 +94,6 @@
   "notifications.together.invited.label": "一起看的邀请",
   "notifications.together.invited.title": "{name} 邀请你一起看",
   "notifications.unarchive": "移回收件箱",
+  "notifications.unread": "未读",
   "notifications.viewAll": "查看全部"
 }

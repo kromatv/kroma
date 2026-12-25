@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, screenText, snapshot } from '#ui/lib/inspect';
 import { onScreen } from '#ui/testing';
 import { OtpField, type OtpFieldRootProps } from './otp-field.component';
@@ -9,8 +9,6 @@ import { OtpField, type OtpFieldRootProps } from './otp-field.component';
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
 });
-
-afterEach(cleanup);
 
 const show = (props: OtpFieldRootProps) =>
   render(onScreen(<OtpField.Root maxLength={4} physicalKeyboard {...props} />)).container;

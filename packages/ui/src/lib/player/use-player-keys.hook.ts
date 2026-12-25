@@ -4,12 +4,13 @@
 // unlike the web half which listens on it.
 
 import { useEffect, useEffectEvent, useRef } from 'react';
-import { BackHandler, type HWEvent, Platform, useTVEventHandler } from 'react-native';
+import { BackHandler, type HWEvent, Platform } from 'react-native';
 import {
   type PlayerKeysParams,
   routeRemoteKey,
 } from '#ui/components/organisms/player/lib/player-keys';
 import { useRemoteKeys } from '#ui/lib/focus/focus-remote.hook';
+import { useRemoteEvents } from '#ui/lib/keys/remote-events.hook';
 import type { RemoteKey } from '#ui/lib/keys/remote-keys';
 import { backThroughBackHandler, isRemoteKeyUp } from '#ui/lib/keys/tv-remote';
 import { useMenuKeys } from '#ui/lib/keys/use-menu-keys.hook';
@@ -40,11 +41,6 @@ const REMOTE_KEYS: Record<string, RemoteKey> = {
   nextTrack: 'Next',
   previousTrack: 'Prev',
 };
-
-// Only exists in the react-native-tvos fork; on mainline RN (mobile) it's
-// undefined, so this falls back to a no-op rather than changing hook count.
-const useRemoteEvents: (handler: (event: HWEvent) => void) => void =
-  typeof useTVEventHandler === 'function' ? useTVEventHandler : () => {};
 
 // A press arrives here from two transports: tvOS reads it off the event stream,
 // Android's new architecture off the focus root's key host. WHICH of them is

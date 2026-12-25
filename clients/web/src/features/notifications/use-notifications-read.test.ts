@@ -2,54 +2,20 @@
 import { NotificationId, type NotificationsView } from '@kromatv/client/notifications';
 import { useQuery } from '@tanstack/react-query';
 import { act, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { arrived } from '#web/features/notifications/notification.fixture';
 import {
-  BASE_URL,
   client,
   H,
   inbox,
   installHarness,
-  type Listener,
   listNotifications,
   markNotificationsRead,
   markNotificationsUnread,
   render,
+  useReadState,
 } from '#web/features/notifications/use-notifications.fixture';
 
-vi.mock('@kromatv/core', async (importOriginal) => {
-  class KromaEvents {
-    private readonly self: { url: string; emit: Listener; closed: boolean };
-    constructor(url: string, opts: { onEvent: Listener }) {
-      this.self = { url, emit: opts.onEvent, closed: false };
-    }
-    connect() {
-      H.streams.push(this.self);
-    }
-    close() {
-      this.self.closed = true;
-    }
-  }
-  return { ...(await importOriginal<typeof import('@kromatv/core')>()), KromaEvents };
-});
-
-vi.mock('#web/shared/lib/connection/api', () => ({
-  apiBase: () => BASE_URL,
-  kromaClient: () => client,
-  toMovieView: (v: unknown) => v,
-  toShowView: (v: unknown) => v,
-}));
-vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#web/shared/lib/providers/web-runtime')>();
-  const { createWebTestRuntime } = await import('#web/shared/lib/providers/web-runtime.fixture');
-  const { QueryClient } =
-    await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
-  const queryCache = new QueryClient();
-  const runtime = createWebTestRuntime(client, () => queryCache);
-  return { ...original, useWebRuntime: () => runtime, useKromaClient: () => runtime.client };
-});
-
-const { useReadState } = await import('#web/features/notifications/use-notifications.hook');
 const { createQueries } = await import('#web/shared/lib/catalog/queries');
 const { createWebTestClient } = await import('#web/shared/lib/providers/web-runtime.fixture');
 const { userQueries } = createQueries(createWebTestClient(client));

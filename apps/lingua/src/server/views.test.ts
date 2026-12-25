@@ -1,24 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Store } from '#site/store/store';
-import { saveConfirms } from './confirms';
-import { saveEdit } from './edits';
 import { startLanguage } from './locales';
-import { ada, pageContext, seededStore } from './test-support';
+import { ada, confirmTitle, draftPlay, pageContext, seededStore } from './test-support';
 import { languageOf } from '#site/lib/language';
 import { homeView, localeView, namespaceView, projectView, siteView } from './views';
 
 async function storeWithWork(): Promise<Store> {
   const store = await seededStore();
-  await saveEdit(
-    store,
-    { user: ada, now: 2 },
-    { project: 'o/r', locale: 'fr', file: 'p', key: 'p.play', value: 'Voir {title}' },
-  );
-  await saveConfirms(
-    store,
-    { user: ada, now: 2 },
-    { project: 'o/r', locale: 'fr', keys: ['admin.backup.title'] },
-  );
+  await draftPlay(store);
+  await confirmTitle(store);
   return store;
 }
 

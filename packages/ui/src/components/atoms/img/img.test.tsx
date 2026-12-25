@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { markImageReady, resetImageReady } from '#ui/lib/image/image-ready';
@@ -12,7 +12,6 @@ const main = (root: HTMLElement) =>
 const under = (root: HTMLElement) =>
   root.querySelector('img[aria-hidden="true"]') as HTMLImageElement | null;
 
-afterEach(cleanup);
 afterEach(() => vi.restoreAllMocks());
 
 const alreadyDecoded = () => {

@@ -1,14 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { View } from 'react-native';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { Anchor } from '#ui/anchor.fixture';
 import { Table } from './table.component';
-
-afterEach(cleanup);
-
-function Anchor({ to, ...host }: Readonly<Record<string, unknown>>) {
-  return <View {...host} {...({ href: to } as object)} />;
-}
+import { isRule } from './table-rules.fixture';
 
 function Log() {
   return (
@@ -38,11 +33,6 @@ function Log() {
 const rows = () => screen.getAllByRole('row');
 
 const row = (at: number) => rows()[at] as HTMLElement;
-
-const isRule = (node: Element) => {
-  const style = getComputedStyle(node);
-  return style.position === 'absolute' && style.height === '1px';
-};
 
 describe('a table row that goes somewhere', () => {
   it('renders the row itself as the anchor carrying the route', () => {

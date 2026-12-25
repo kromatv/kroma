@@ -2,6 +2,8 @@ import { placeOf } from '#site/core/config';
 import { digest } from '#site/core/lock';
 import { memoryStore } from '#site/store/memory-store';
 import type { FileRow, Store, User } from '#site/store/store';
+import { saveConfirms } from './confirms';
+import { saveEdit } from './edits';
 import type { Context } from './views';
 
 /** The contributor every server test signs in as. */
@@ -67,3 +69,19 @@ export async function seededStore(): Promise<Store> {
 export function pageContext(store: Store, viewer: User | null): Context {
   return { env: {}, store, viewer };
 }
+
+const asAda = { user: ada, now: 2 };
+
+/** Save an unsent French wording of `p.play` from the contributor. */
+export const draftPlay = (store: Store) =>
+  saveEdit(store, asAda, {
+    project: 'o/r',
+    locale: 'fr',
+    file: 'p',
+    key: 'p.play',
+    value: 'Voir {title}',
+  });
+
+/** Confirm the French `admin.backup.title` as the contributor. */
+export const confirmTitle = (store: Store) =>
+  saveConfirms(store, asAda, { project: 'o/r', locale: 'fr', keys: ['admin.backup.title'] });

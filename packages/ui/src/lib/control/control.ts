@@ -1,3 +1,4 @@
+import { createListeners } from '#ui/core/listeners';
 import { type ControlEngine, createControlEngine } from './control-engine';
 import {
   type Bag,
@@ -70,7 +71,7 @@ function createDetails(reason: string, source: ChangeSource): ChangeDetails {
 
 function createStore(definition: AnyDefinition, first: object) {
   const controlled = controlledKeys(definition, first);
-  const listeners = new Set<() => void>();
+  const { subscribe, notify } = createListeners();
   let props = first;
   let own = initialState(definition, first);
   return {
@@ -86,16 +87,9 @@ function createStore(definition: AnyDefinition, first: object) {
         return;
       }
       own = { ...own, [key]: next };
-      for (const listener of listeners) {
-        listener();
-      }
+      notify();
     },
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe,
   };
 }
 

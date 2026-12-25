@@ -1,5 +1,6 @@
 import { createKromaClient } from '@kromatv/client';
-import { ContinueItem, type MediaItem } from '@kromatv/client/media';
+import type { ContinueItem, MediaItem } from '@kromatv/client/media';
+import { resumeAt } from '@kromatv/client/test';
 import { film } from '#app/shared/catalog/film.fixture';
 
 const MINUTE = 60_000;
@@ -17,12 +18,7 @@ export function episode(id: string, show: string, [season, number]: [number, num
 }
 
 export function resume(item: MediaItem, minutes: number, of: number): ContinueItem {
-  return ContinueItem.parse({
-    item,
-    positionMs: minutes * MINUTE,
-    durationMs: of * MINUTE,
-    updatedAt: '2026-12-18T10:00:00Z',
-  });
+  return resumeAt(item, minutes * MINUTE, of * MINUTE);
 }
 
 export const WATCHING = [

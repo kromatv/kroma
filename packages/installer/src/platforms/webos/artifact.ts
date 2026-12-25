@@ -1,24 +1,17 @@
 import { join } from 'node:path';
+import type { ArtifactRequest, PackageKind, Source } from '../../install/artifact';
 import {
-  type ArtifactRequest,
-  localArtifact,
-  type PackageKind,
-  resolveArtifact,
-  type Source,
-} from '../../install/artifact';
-import {
-  buildNativeApp,
+  buildWebBundle,
   nativeOrWebSources,
   type NativeOrWebApp,
+  resolveNativeOrWeb,
   TV_NATIVE,
 } from '../../install/build';
 import { matchingPaths } from '../../install/matching-paths';
 import { root } from '../../shared/root';
 import { type LogLine, runOk } from '../../shared/run';
-import { wantsWeb } from '../platform';
 
 export const WEBOS_SHELL = 'clients/webos';
-const BUILD_TIMEOUT_MS = 900_000;
 const ARES_CLI = '@webos-tools/cli';
 
 export const WEBOS_NATIVE_PACKAGE: PackageKind = {
@@ -39,32 +32,19 @@ const WEBOS_APP: NativeOrWebApp = {
   native: WEBOS_NATIVE_PACKAGE,
   web: WEBOS_WEB_PACKAGE,
   webShell: WEBOS_SHELL,
+  buildWeb: buildWebos,
 };
 
 export function webosSources(): Source[] {
   return nativeOrWebSources(WEBOS_APP);
 }
 
-/** The native app, unless the install asked for the web one. */
 export function resolveWebosArtifact(request: ArtifactRequest): Promise<string> {
-  const web =
-    wantsWeb(request.options) ||
-    (request.source === 'local' && !localArtifact(WEBOS_NATIVE_PACKAGE));
-  if (web) {
-    return resolveArtifact(
-      { id: 'webos-web', kind: WEBOS_WEB_PACKAGE, build: buildWebos },
-      request,
-    );
-  }
-  return resolveArtifact(
-    { id: 'webos', kind: WEBOS_NATIVE_PACKAGE, build: (log) => buildNativeApp(WEBOS_APP, log) },
-    request,
-  );
+  return resolveNativeOrWeb(WEBOS_APP, request);
 }
 
 async function buildWebos(log: LogLine): Promise<string> {
-  log('building the webOS bundle');
-  await runOk(['bun', 'run', 'build:webos'], { log, cwd: root, timeoutMs: BUILD_TIMEOUT_MS });
+  await buildWebBundle('webos', 'webOS', log);
 
   const out = join(root, `${WEBOS_SHELL}/out`);
   const shell = join(root, `${WEBOS_SHELL}/dist`);

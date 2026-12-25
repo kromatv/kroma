@@ -13,12 +13,6 @@ export {
   splitPoint,
   TypeDef,
 } from './file.ts';
-export {
-  definerFindings,
-  type Finding,
-  pinAgainstSource,
-  pinFindings,
-  releaseFindings,
-} from './problems.ts';
+export * from './problems.ts';
 export { slotLookup, slotPropsType } from './module-slots.ts';
 export { fileProblems } from './validate.ts';

@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '#ui/services/i18n';
 import { ReportPanel } from './report-panel.component';
-
-afterEach(cleanup);
 
 const show = (ui: ReactElement) => render(<I18nProvider locale="en">{ui}</I18nProvider>);
 

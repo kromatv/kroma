@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { type Anchor, PageScrollContext, RailScrollContext, RowContext } from './reveal-contexts';
-import { useRevealOnFocusBy, useRevealWhenFocused } from './use-reveal-on-focus.hook';
+import { useRevealOnFocusBy } from './use-reveal-on-focus.hook';
 
 function setup() {
   const page = vi.fn();
@@ -57,19 +57,5 @@ describe('useRevealOnFocusBy', () => {
     result.current();
 
     expect(page).toHaveBeenCalledWith(self);
-  });
-});
-
-describe('useRevealWhenFocused', () => {
-  it('reveals once focused turns true', () => {
-    const { page, wrapper } = setup();
-    const { rerender } = renderHook(({ focused }) => useRevealWhenFocused(focused), {
-      wrapper,
-      initialProps: { focused: false },
-    });
-
-    rerender({ focused: true });
-
-    expect(page).toHaveBeenCalledTimes(1);
   });
 });

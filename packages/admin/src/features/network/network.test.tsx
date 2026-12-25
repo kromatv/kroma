@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { User } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import { ConfirmHost, KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -22,18 +23,7 @@ beforeEach(() => {
 
 const inputHost = createInputTestHost();
 
-function account(permissions: string[]) {
-  return User.parse({
-    id: 'u-0',
-    email: 'owner@example.test',
-    username: 'owner',
-    permissions,
-    createdAt: '2026-01-01T00:00:00Z',
-    hasPin: false,
-  });
-}
-
-const OWNER = account(['settings.manage']);
+const OWNER = signedInUser({ permissions: ['settings.manage'] });
 const KEYBOARD = { entry: { physicalKeyboard: true } };
 const SINCE = 1_761_782_400_000;
 
@@ -96,7 +86,7 @@ describe('the network page', () => {
   });
 
   it('turns away an account that may not change settings', () => {
-    network({ user: account([]) });
+    network({ user: signedInUser({ permissions: [] }) });
 
     expect(screen.getByText('Access denied')).toBeTruthy();
   });

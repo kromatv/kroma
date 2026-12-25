@@ -45,8 +45,6 @@ export interface Doc {
   Component: DocModule['default'];
 }
 
-export type DocMeta = Omit<Doc, 'Component'>;
-
 /** The site path of a guide: `/docs` for the index, `/docs/<slug>` otherwise. */
 export const docPath = (slug: DocSlug): string => (slug === 'index' ? '/docs' : `/docs/${slug}`);
 

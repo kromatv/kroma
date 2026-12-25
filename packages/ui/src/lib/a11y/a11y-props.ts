@@ -2,7 +2,12 @@
 // control can claim about itself, and the two prop shapes those claims take.
 // Shared rather than declared twice, so the twins cannot drift.
 
-import type { AccessibilityState, AccessibilityValue } from 'react-native';
+import type {
+  AccessibilityActionEvent,
+  AccessibilityActionInfo,
+  AccessibilityState,
+  AccessibilityValue,
+} from 'react-native';
 
 /** What a control claims about itself. `pressed` is a toggle button's on state,
  *  which ARIA spells `aria-pressed` and React Native does not have: its
@@ -19,6 +24,8 @@ export interface A11yFlags extends AccessibilityState {
 export interface A11yProps {
   accessibilityState?: AccessibilityState;
   accessibilityValue?: AccessibilityValue;
+  accessibilityActions?: AccessibilityActionInfo[];
+  onAccessibilityAction?: (event: Pick<AccessibilityActionEvent, 'nativeEvent'>) => void;
   'aria-busy'?: boolean;
   /** Browser targets only: React Native has no equivalent claim. */
   'aria-current'?: 'page' | 'step';
@@ -33,6 +40,13 @@ export interface A11yProps {
   'aria-valuenow'?: number;
   'aria-valuetext'?: string;
   'aria-orientation'?: 'horizontal' | 'vertical';
+}
+
+/** One more thing a control does, beside its press. */
+export interface A11yAction {
+  key: string;
+  label: string;
+  onSelect: () => void;
 }
 
 /** Where an `adjustable` control sits in its range, and which way the range

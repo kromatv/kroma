@@ -4,8 +4,8 @@
 // motion: a transitioned inset and dash offset, and a compiled keyframe for the
 // indeterminate sweep, never a per-frame JS write.
 
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Progress } from '#ui/components/atoms/progress';
 import { ProgressRing } from '#ui/components/atoms/progress-ring';
 import { color } from '#ui/core/color';
@@ -13,8 +13,6 @@ import { DirectionRoot } from '#ui/lib/language/direction-root.component';
 import { declared } from '#ui/testing';
 import { ProgressFill } from './progress-motion.component';
 import { ringGeometry } from './ring';
-
-afterEach(cleanup);
 
 function only(container: HTMLElement, selector: string): HTMLElement & SVGElement {
   const el = container.querySelector(selector);

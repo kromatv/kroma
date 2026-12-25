@@ -1,25 +1,12 @@
-import { DiscoverDetail, DiscoverEntry, DiscoverSeason } from '@kromatv/client/discovery';
+import { DiscoverDetail, DiscoverSeason } from '@kromatv/client/discovery';
 import { createTranslator } from '@kromatv/core';
 import { describe, expect, it } from 'vitest';
 import { discoverKind, discoverMeta } from '#tv/features/catalog/discover/discover-facts';
+import { sintel } from '#tv/features/catalog/discover/sintel.fixture';
 
 const t = createTranslator('en');
 
-const ENTRY = DiscoverEntry.parse({
-  kind: 'movie',
-  tmdbId: 45_745,
-  title: 'Sintel',
-  year: 2010,
-  posterUrl: null,
-  backdropUrl: null,
-  overview: null,
-  rating: null,
-  inLibrary: false,
-  localId: null,
-  requestId: null,
-  requestStatus: null,
-  requestProgress: null,
-});
+const ENTRY = sintel();
 
 const DETAIL = DiscoverDetail.parse({
   ...ENTRY,

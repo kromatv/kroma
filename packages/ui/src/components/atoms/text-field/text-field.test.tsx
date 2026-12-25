@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { act, type ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { activeTheme } from '#ui/core';
 
 import type { ChangeDetails } from '#ui/lib/control';
@@ -13,8 +13,6 @@ import { CONTROL } from '#ui/lib/field/field-shell';
 import { I18nProvider } from '#ui/services/i18n';
 import { declared, onScreen, wearsRing } from '#ui/testing';
 import { TextField } from './text-field.component';
-
-afterEach(cleanup);
 
 function passwordField() {
   return render(

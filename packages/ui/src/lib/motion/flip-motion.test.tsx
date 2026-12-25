@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { View } from 'react-native';
 import { DirectionRoot } from '#ui/lib/language/direction-root.component';
 import { declared } from '#ui/testing';
 import { useFlipMotion } from './flip-motion.hook';
-
-afterEach(cleanup);
 
 function Thumb({ on }: Readonly<{ on: boolean }>) {
   const flip = useFlipMotion(on, 20, 0);

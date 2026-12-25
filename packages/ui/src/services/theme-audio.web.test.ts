@@ -13,6 +13,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FADE_IN_MS, FADE_OUT_MS, TARGET_VOLUME } from '#ui/lib/theme-audio';
+import { memoryStorage } from '#ui/map-store.fixture';
 import { useThemeAudio } from './theme-audio.hook';
 
 /** The slice of HTMLAudioElement the hook drives. */
@@ -51,16 +52,6 @@ function stubAudio(playImpl: () => unknown = () => Promise.resolve()) {
     created.push(a);
     return a;
   });
-}
-
-function memoryStorage(initial: Record<string, string> = {}) {
-  const map = new Map(Object.entries(initial));
-  vi.stubGlobal('localStorage', {
-    getItem: (k: string) => map.get(k) ?? null,
-    setItem: (k: string, v: string) => void map.set(k, v),
-    removeItem: (k: string) => void map.delete(k),
-  });
-  return map;
 }
 
 /** The element from the nth `new Audio()`. Asserted rather than indexed:
