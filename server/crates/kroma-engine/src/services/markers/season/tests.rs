@@ -138,6 +138,22 @@ fn a_theme_whose_start_each_sibling_hears_a_little_differently_beats_the_logo() 
 }
 
 #[test]
+fn of_two_segments_as_many_siblings_share_the_longer_wins_wherever_it_is() {
+    let early = (0.0, 60.0);
+    let late = (200.0, 230.0);
+    let candidates = [
+        heard(1, early),
+        heard(2, early),
+        heard(1, late),
+        heard(2, late),
+    ];
+
+    let pick = choose(&candidates, INTRO).unwrap();
+
+    assert_eq!((pick.start_s, pick.end_s), early);
+}
+
+#[test]
 fn a_lone_episode_has_no_sibling_to_agree_with() {
     let season = season_with_theme_after(&[80], 480);
 

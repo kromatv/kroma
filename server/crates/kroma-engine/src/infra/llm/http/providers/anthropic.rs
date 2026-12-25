@@ -40,24 +40,8 @@ impl Provider for Anthropic {
         body
     }
     fn parse_reply(&self, v: &Value) -> Result<String> {
-        // Safety classifiers can decline with a 200 + stop_reason "refusal".
-        if v.get("stop_reason").and_then(Value::as_str) == Some("refusal") {
-            bail!("Anthropic declined the request (stop_reason=refusal)");
-        }
-        let text = v
-            .get("content")
-            .and_then(Value::as_array)
-            .and_then(|blocks| {
-                blocks
-                    .iter()
-                    .find(|b| b.get("type").and_then(Value::as_str) == Some("text"))
-                    .and_then(|b| b.get("text").and_then(Value::as_str))
-            });
-        match (text, CutShort::anthropic(v)) {
-            (Some(text), _) => Ok(text.to_string()),
-            (None, Some(cut)) => Err(cut.into()),
-            (None, None) => Err(anyhow!("Anthropic response had no text block")),
-        }
+        let said = self.parse_turn(v)?.text;
+        said.ok_or_else(|| anyhow!("Anthropic response had no text block"))
     }
     fn controls_reasoning(&self) -> bool {
         true
@@ -85,6 +69,7 @@ impl Provider for Anthropic {
         body
     }
     fn parse_turn(&self, v: &Value) -> Result<Turn> {
+        // Safety classifiers can decline with a 200 + stop_reason "refusal".
         if v.get("stop_reason").and_then(Value::as_str) == Some("refusal") {
             bail!("Anthropic declined the request (stop_reason=refusal)");
         }
@@ -181,10 +166,27 @@ mod tests {
     }
 
     #[test]
-    fn anthropic_refusal_errors() {
-        assert!(Anthropic
-            .parse_turn(&json!({ "stop_reason": "refusal", "content": [] }))
-            .is_err());
+    fn a_refusal_fails_whatever_was_said_before_it() {
+        let resp =
+            json!({ "stop_reason": "refusal", "content": [{ "type": "text", "text": "I" }] });
+
+        for failed in [
+            Anthropic.parse_reply(&resp).err(),
+            Anthropic.parse_turn(&resp).err(),
+        ] {
+            assert!(failed.unwrap().to_string().contains("declined"));
+        }
+    }
+
+    #[test]
+    fn what_was_said_or_called_before_the_budget_ran_out_is_kept() {
+        let cut = |block: Value| json!({ "stop_reason": "max_tokens", "content": [block] });
+        let text = cut(json!({ "type": "text", "text": "Half an ans" }));
+        let call = cut(json!({ "type": "tool_use", "id": "1", "name": "find", "input": {} }));
+
+        assert_eq!(Anthropic.parse_reply(&text).unwrap(), "Half an ans");
+        assert_eq!(Anthropic.parse_turn(&call).unwrap().tool_calls.len(), 1);
+        assert!(Anthropic.parse_reply(&json!({ "content": [] })).is_err());
     }
 
     #[test]

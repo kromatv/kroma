@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use crate::db;
 use crate::services::embeddings::Meta;
 use crate::services::reco::rank::{rank, spread};
+use crate::services::reco::catalog::Title;
 use crate::services::reco::{Scored, Signals};
 
 use super::board::{Board, Draft, CLAIM_THEME, FETCH, MIN_ITEMS};
@@ -25,24 +26,47 @@ impl Board<'_> {
     /// whose best members suit the viewer most.
     pub(super) fn themes(&self) -> Vec<Draft> {
         let embedder = self.state.home.phrases.meta(self.state);
-        let embeds = embedder.relevance_floor < 1.0;
         let mut rows: Vec<(f32, Draft)> = themes::eligible(self.ctx)
             .into_iter()
-            .filter(|theme| embeds || !theme.is_a_mood())
-            .filter_map(|theme| self.theme(theme, embeds.then_some(embedder)))
+            .filter_map(|theme| self.theme(theme, embedder))
             .collect();
         rows.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.id.cmp(&b.1.id)));
         rows.into_iter().take(MAX_THEMED).map(|(_, draft)| draft).collect()
     }
 
-    fn theme(&self, theme: &Theme, embedder: Option<Meta>) -> Option<(f32, Draft)> {
+    fn theme(&self, theme: &Theme, embedder: Meta) -> Option<(f32, Draft)> {
         let pool = self.ranked.iter().map(|s| s.title);
-        let mut members = theme.members(pool, &self.state.search);
+        let members = theme.members(pool, &self.state.search);
         if members.len() < MIN_THEME_ITEMS {
             return None;
         }
-        let near = self.near(theme, embedder);
-        if let (true, Some(floor)) = (theme.is_a_mood(), embedder.map(|e| e.relevance_floor)) {
+        let scored = self.suited(theme, members, embedder);
+        if scored.len() < MIN_THEME_ITEMS {
+            return None;
+        }
+        let head = scored.iter().take(HEAD).map(|s| s.score).sum::<f32>() / HEAD as f32;
+        let lead = if theme.seasonal() { SEASONAL_LEAD } else { 0.0 };
+        let draft = Draft::rail(
+            format!("themed:{}", theme.key),
+            self.t(theme.title_key, &[]),
+            Self::ids(spread(&scored, FETCH), FETCH),
+        )
+        .at_least(MIN_THEME_ITEMS)
+        .claiming(CLAIM_THEME);
+        Some((head + lead, self.said(theme, draft)))
+    }
+
+    // A theme's titles, the ones that suit the viewer most first.
+    fn suited<'t>(
+        &self,
+        theme: &Theme,
+        mut members: Vec<(&'t Title, f32)>,
+        embedder: Meta,
+    ) -> Vec<Scored<'t>> {
+        let vibe = theme.vibe.map(|vibe| self.nearest(embedder, vibe, usize::MAX));
+        let near: HashMap<String, f32> = vibe.into_iter().flatten().collect();
+        if theme.is_a_mood() {
+            let floor = embedder.relevance_floor;
             members.retain(|(title, _)| near.get(&title.facts.id).is_some_and(|c| *c >= floor));
         }
         let strength: HashMap<&str, f32> = members
@@ -59,38 +83,16 @@ impl Board<'_> {
             entry.score *= 1.0 - SAID_IN_TITLE + SAID_IN_TITLE * said;
         }
         scored.sort_by(|a, b| b.score.total_cmp(&a.score).then_with(|| a.title.facts.id.cmp(&b.title.facts.id)));
-        if scored.len() < MIN_THEME_ITEMS {
-            return None;
-        }
-        let head = scored.iter().take(HEAD).map(|s| s.score).sum::<f32>() / HEAD as f32;
-        let lead = if theme.seasonal() { SEASONAL_LEAD } else { 0.0 };
-        let draft = Draft::rail(
-            format!("themed:{}", theme.key),
-            self.t(theme.title_key, &[]),
-            Self::ids(spread(&scored, FETCH), FETCH),
-        )
-        .at_least(MIN_THEME_ITEMS)
-        .claiming(CLAIM_THEME);
-        Some((head + lead, self.said(theme, draft)))
+        scored
     }
 
     fn said(&self, theme: &Theme, draft: Draft) -> Draft {
         draft.explained(theme.blurb.map(|blurb| self.t(blurb, &[])))
     }
 
-    fn near(&self, theme: &Theme, embedder: Option<Meta>) -> HashMap<String, f32> {
-        let (Some(vibe), Some(embedder)) = (theme.vibe, embedder) else {
-            return HashMap::new();
-        };
-        let query = self.state.home.phrases.vector(self.state, embedder.dim, vibe);
-        if query.is_empty() {
-            return HashMap::new();
-        }
-        self.state
-            .vectors
-            .nearest(&query, usize::MAX, &HashSet::new())
-            .into_iter()
-            .collect()
+    fn nearest(&self, embedder: Meta, phrase: &str, most: usize) -> Vec<(String, f32)> {
+        let query = self.state.home.phrases.vector(self.state, embedder.dim, phrase);
+        self.state.vectors.nearest(&query, most, &HashSet::new())
     }
 
     /// Rows a model named for this viewer. The model only names a row and its
@@ -98,16 +100,14 @@ impl Board<'_> {
     /// the embedder puts them.
     pub(super) fn authored(&self) -> Vec<Draft> {
         let embedder = self.state.home.phrases.meta(self.state);
-        let floor = embedder.relevance_floor;
         let open: HashSet<&str> = self.ranked.iter().map(|s| s.title.facts.id.as_str()).collect();
         generate::shown(self.pool, &self.viewer.user_id)
             .into_iter()
             .map(|row| {
-                let query = self.state.home.phrases.vector(self.state, embedder.dim, &row.query);
-                let near = self.state.vectors.nearest(&query, FETCH * 2, &HashSet::new());
+                let near = self.nearest(embedder, &row.query, FETCH * 2);
                 let ids: Vec<String> = db::keep_shelf(self.pool, near, &row.genres, row.form.kinds())
                     .into_iter()
-                    .filter(|(id, score)| *score >= floor && open.contains(id.as_str()))
+                    .filter(|(id, score)| *score >= embedder.relevance_floor && open.contains(id.as_str()))
                     .map(|(id, _)| id)
                     .collect();
                 let mut draft = Draft::rail(

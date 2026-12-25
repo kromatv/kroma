@@ -44,6 +44,7 @@ describe('planStream', () => {
         videoCodecs: ['hevc', 'h264', 'vp9'],
         copyCodecs: ['aac'],
         maxFrame: undefined,
+        cast: true,
         subtitle: undefined,
       },
     });

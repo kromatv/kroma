@@ -111,9 +111,17 @@ impl FromRequestParts<SharedState> for HlsWanted {
             credential: query.ticket.credential(),
             sink: byte_sink(state, &parts.headers, &addr),
             asked,
-            opener: opener(&state.media_ticket_key, &parts.headers, &query.ticket),
+            opener: opener(&state.media_ticket_key, &parts.headers, &query.ticket)
+                .map(|device| player_of(device, query.cast)),
             query,
         })
+    }
+}
+
+fn player_of(device: String, cast: bool) -> String {
+    match cast {
+        true => format!("{device}:google-cast"),
+        false => device,
     }
 }
 

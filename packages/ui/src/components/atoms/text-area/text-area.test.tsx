@@ -2,6 +2,7 @@
 
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { activeTheme } from '#ui/core';
 import type { ChangeDetails } from '#ui/lib/control';
 import { act as call, snapshot } from '#ui/lib/inspect';
 import { declared, onScreen } from '#ui/testing';
@@ -14,6 +15,12 @@ const type = (text: string) => fireEvent.change(entry(), { target: { value: text
 const refuse = (_next: string, details: ChangeDetails) => details.cancel();
 
 describe('the value of a text area', () => {
+  it('is written in the typeface of the interface', () => {
+    render(<TextArea label="Message" defaultValue="Bonjour" physicalKeyboard />);
+
+    expect(declared(entry(), 'fontFamily')).toContain(activeTheme().fonts.ui);
+  });
+
   it('takes what is typed when nobody owns it', () => {
     render(<TextArea label="Message" defaultValue="Bonjour" physicalKeyboard />);
 

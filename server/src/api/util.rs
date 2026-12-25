@@ -2,6 +2,7 @@
 //! module host seam; the ones here carry the request's profiling scope to the
 //! thread the work runs on.
 
+use std::collections::HashSet;
 use std::net::{IpAddr, SocketAddr};
 
 use axum::http::{HeaderMap, StatusCode};
@@ -22,6 +23,13 @@ where
     T: Send + 'static,
 {
     kroma_module_host::blocking(kroma_perf::carry(f)).await
+}
+
+/// The ids `p0`, `p1`, `p2`… that are not `taken`, the lowest first.
+pub(crate) fn free_ids(taken: HashSet<String>) -> impl Iterator<Item = String> {
+    (0u32..)
+        .map(|n| format!("p{n}"))
+        .filter(move |id| !taken.contains(id))
 }
 
 /// What a route answers, or the refusal it answers instead.

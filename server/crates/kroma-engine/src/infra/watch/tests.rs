@@ -1,11 +1,15 @@
 use std::path::Path;
-use std::sync::mpsc::RecvTimeoutError;
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::Duration;
 
-use super::signature;
+use serde_json::json;
+
 use super::watched::Watched;
+use super::{is_taken, signature, trigger_if_changed, watch_interval, woken};
+use crate::services::jobs::TriggerError;
 use crate::services::scan::scan_all;
 use crate::services::settings::LibraryDef;
+use crate::test_support::{test_state, test_state_reading};
 
 fn library(root: &Path) -> Vec<LibraryDef> {
     vec![LibraryDef {
@@ -175,4 +179,64 @@ fn a_file_added_to_a_folder_made_after_the_watcher_started_wakes_it() {
     put(root.path(), "New Show/Season 1/New Show S01E01.mkv", b"one");
 
     assert!(wakes(&watched));
+}
+
+#[tokio::test]
+async fn a_change_of_the_files_is_taken_once_and_only_while_the_watch_is_on() {
+    let root = kroma_testing::temp_dir("watch-taken");
+    put(root.path(), "Film (2020).mkv", b"film");
+    let state = test_state_reading(root.path());
+    let set = |on: bool| {
+        let changed = [("watchAutoScan".to_string(), json!(on))].into();
+        state.settings.set_patch(&state.db, changed);
+    };
+    let mut last = 0;
+
+    set(false);
+    trigger_if_changed(&state, &mut last);
+    assert_eq!(last, 0);
+
+    set(true);
+    trigger_if_changed(&state, &mut last);
+    assert_ne!(last, 0);
+}
+
+#[test]
+fn a_change_seen_while_its_jobs_run_waits_for_the_next_tick() {
+    let started = || Ok("run".to_string());
+    let (busy, unknown) = (
+        Err(TriggerError::AlreadyRunning),
+        Err(TriggerError::Unknown),
+    );
+
+    assert!(!is_taken(std::slice::from_ref(&busy)));
+    assert!(!is_taken(&[unknown.clone(), busy.clone()]));
+    assert!(is_taken(&[busy, started()]));
+    assert!(is_taken(&[unknown]));
+    assert!(is_taken(&[]));
+}
+
+#[test]
+fn the_loop_wakes_for_an_event_or_a_tick_and_ends_with_the_watcher() {
+    let (events, heard) = mpsc::channel();
+    let tick = Duration::from_millis(1);
+
+    assert!(woken(&heard, tick));
+    events.send(()).unwrap();
+    assert!(woken(&heard, Duration::ZERO));
+    drop(events);
+    assert!(!woken(&heard, Duration::ZERO));
+    assert!(!woken(&heard, tick));
+}
+
+#[test]
+fn the_tick_follows_the_setting_and_a_negative_one_leaves_it_to_the_default() {
+    let state = test_state();
+    let every = |secs: i64| {
+        let changed = [("watchIntervalSecs".to_string(), json!(secs))].into();
+        state.settings.set_patch(&state.db, changed);
+        watch_interval(&state).as_secs()
+    };
+
+    assert_eq!([every(-1), every(0), every(60)], [300, 0, 60]);
 }

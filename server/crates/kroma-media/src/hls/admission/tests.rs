@@ -68,6 +68,16 @@ async fn a_film_that_was_left_takes_no_room_from_the_beginning_of_the_next() {
 }
 
 #[tokio::test]
+async fn a_film_its_viewer_stopped_takes_no_room_from_the_beginning_of_the_next() {
+    let (s, _dir) = two_films_last_read([LIVE, LIVE]).await;
+    s.rest_item("itA").await;
+
+    assert!(s.has_room_ahead().await);
+
+    assert_eq!(keys(&s).await, FILMS);
+}
+
+#[tokio::test]
 async fn the_oldest_beginning_nobody_played_gives_its_place_to_the_next() {
     let (s, _dir) = two_films_last_read([LIVE, LIVE * 2]).await;
     for key in FILMS {

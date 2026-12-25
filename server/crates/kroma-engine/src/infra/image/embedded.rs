@@ -1,11 +1,10 @@
 use std::path::Path;
-use std::process::Command;
 
-use kroma_media::input;
-use kroma_media::tmp_file::unique_tmp;
+use kroma_media::tmp_file::{publish, with_tmp};
 use kroma_primitives::short_hash;
 
-use super::beside::{cache_picture_beside, file_key};
+use super::beside::file_key;
+use super::encode::{encode_webp, still, Picture, Webp};
 
 /// What the name of every cached picture found inside a video starts with.
 pub const EMBEDDED_PREFIX: &str = "embedded-";
@@ -28,27 +27,14 @@ pub fn embedded_name(picture: Attached<'_>) -> Option<String> {
 /// Caches `picture` at `out` as a WebP no wider than `max_width`. Whether
 /// `out` holds it now: false when the picture cannot be read or encoded.
 pub fn cache_picture_embedded(picture: Attached<'_>, out: &Path, max_width: u32) -> bool {
-    if out.exists() {
-        return true;
-    }
-    if let Some(dir) = out.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
-    let drawn = unique_tmp(&out.with_extension("png"));
-    let cached = draw(picture, &drawn) && cache_picture_beside(&drawn, out, max_width);
-    let _ = std::fs::remove_file(&drawn);
-    cached
-}
-
-fn draw(picture: Attached<'_>, out: &Path) -> bool {
-    let status = Command::new("ffmpeg")
-        .args(["-y", "-loglevel", "error", "-threads", "1"])
-        .args(input::file(picture.video))
-        .args(["-map", &format!("0:{}", picture.stream)])
-        .args(["-frames:v", "1", "-c:v", "png"])
-        .arg(out)
-        .status();
-    matches!(status, Ok(s) if s.success()) && out.is_file()
+    let stream = format!("0:{}", picture.stream);
+    let encode = |tmp: &Path| {
+        with_tmp(&out.with_extension("png"), |drawn| {
+            still(Picture::at(picture.video), &["-map", &stream], drawn)
+                && encode_webp(Picture::at(drawn), tmp, Webp::within(Some(max_width)))
+        })
+    };
+    out.exists() || publish(out, encode)
 }
 
 #[cfg(test)]

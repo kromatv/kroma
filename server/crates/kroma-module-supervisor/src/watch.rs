@@ -3,6 +3,8 @@
 //! whose library or download folders moved.
 
 use std::collections::HashMap;
+#[cfg(unix)]
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -15,6 +17,11 @@ const HOT_RELOAD_POLL: Duration = Duration::from_millis(400);
 
 #[cfg(unix)]
 const FOLDERS_CHECK: Duration = Duration::from_secs(30);
+
+#[cfg(unix)]
+fn moved(held: Option<&Vec<PathBuf>>, now: &[PathBuf]) -> bool {
+    held.is_some_and(|held| held != now)
+}
 
 impl Supervisor {
     /// Watch every running module's component and restart the ones that change.
@@ -126,10 +133,7 @@ impl Supervisor {
             .unwrap()
             .iter()
             .filter(|(_, proc)| {
-                proc.media
-                    .as_ref()
-                    .is_some_and(|held| !held.is_empty() && *held != media)
-                    || proc.downloads.as_ref().is_some_and(|held| *held != downloads)
+                moved(proc.media.as_ref(), &media) || moved(proc.downloads.as_ref(), &downloads)
             })
             .map(|(id, _)| id.clone())
             .collect();
@@ -156,5 +160,20 @@ impl Supervisor {
                 self.say(id, &format!("ERROR module did not start: {e:#}"));
             }
         }
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_module_that_started_before_the_first_library_starts_again_once_it_is_there() {
+        let library = vec![PathBuf::from("/films")];
+
+        assert!(moved(Some(&Vec::new()), &library));
+        assert!(moved(Some(&library), &[]));
+        assert!(!moved(Some(&library), &library));
+        assert!(!moved(None, &library));
     }
 }

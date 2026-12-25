@@ -91,27 +91,28 @@ struct Prints<'p> {
     b: &'p [u32],
 }
 
-fn bridged(prints: Prints, mut runs: Vec<Run>) -> Vec<Run> {
-    let mut i = 0;
-    while i < runs.len() {
-        match (i + 1..runs.len()).find(|&j| bridges(prints, &runs[i], &runs[j])) {
-            Some(j) => {
-                let after = runs.remove(j);
-                runs[i].a.end = after.a.end;
-                runs[i].b.end = after.b.end;
+fn bridged(prints: Prints, runs: Vec<Run>) -> Vec<Run> {
+    let mut out: Vec<Run> = Vec::new();
+    for run in runs {
+        match out.iter_mut().find(|before| bridges(prints, before, &run)) {
+            Some(before) => {
+                before.a.end = run.a.end;
+                before.b.end = run.b.end;
             }
-            None => i += 1,
+            None => out.push(run),
         }
     }
-    runs
+    out
 }
 
 fn bridges(prints: Prints, before: &Run, after: &Run) -> bool {
     let (from, to) = (shift_of(before), shift_of(after));
     let hole = before.a.end..after.a.start;
-    after.b.start > before.b.end
+    let hole_in_b = before.b.end..after.b.start;
+    !hole.is_empty()
+        && !hole_in_b.is_empty()
+        && hole.len() <= BRIDGE_HOLE
         && (from - to).abs() <= BRIDGE_SHIFT
-        && (1..=BRIDGE_HOLE).contains(&hole.len())
         && covered(
             &hole,
             &hole_pieces(prints, &hole, from.min(to)..=from.max(to)),
@@ -154,13 +155,14 @@ fn overlaps(x: &Range<usize>, y: &Range<usize>) -> bool {
 }
 
 fn peak_shifts(a: &[u32], b: &[u32]) -> Vec<isize> {
-    let votes = offset_votes(a, b);
-    let mut order: Vec<usize> = (0..votes.len())
-        .filter(|&i| votes[i] >= MIN_VOTES)
+    let mut order: Vec<(usize, u32)> = offset_votes(a, b)
+        .into_iter()
+        .enumerate()
+        .filter(|&(_, votes)| votes >= MIN_VOTES)
         .collect();
-    order.sort_unstable_by_key(|&i| std::cmp::Reverse(votes[i]));
+    order.sort_by_key(|&(_, votes)| std::cmp::Reverse(votes));
     let mut peaks: Vec<usize> = Vec::new();
-    for i in order {
+    for (i, _) in order {
         if peaks.len() == PEAKS {
             break;
         }
@@ -195,9 +197,6 @@ fn varies(items: &[u32], i: usize) -> bool {
 fn runs_at(a: &[u32], b: &[u32], shift: isize) -> Vec<Run> {
     let first = shift.max(0) as usize;
     let last = a.len().min((b.len() as isize + shift).max(0) as usize);
-    if last <= first {
-        return Vec::new();
-    }
     let errors: Vec<u32> = (first..last)
         .map(|i| (a[i] ^ b[(i as isize - shift) as usize]).count_ones())
         .collect();
@@ -240,9 +239,7 @@ fn smoothed_below(errors: &[u32]) -> Vec<bool> {
 }
 
 fn variety(items: &[u32]) -> f32 {
-    let changes = (1..items.len())
-        .filter(|&i| items[i] != items[i - 1])
-        .count();
+    let changes = items.windows(2).filter(|pair| pair[0] != pair[1]).count();
     changes as f32 / items.len().max(1) as f32
 }
 

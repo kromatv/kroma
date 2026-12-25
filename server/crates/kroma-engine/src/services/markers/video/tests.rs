@@ -138,6 +138,13 @@ fn a_short_title_card_or_a_dark_ending_is_not_the_credits() {
 }
 
 #[test]
+fn a_fifth_of_a_film_is_read_from_five_minutes_to_twenty_five() {
+    let read = [200.0, 1_200.0, 5_000.0, 9_000.0].map(tail_length_s);
+
+    assert_eq!(read, [200.0, 300.0, 1_000.0, 1_500.0]);
+}
+
+#[test]
 fn a_picture_of_nothing_but_credits_is_read_as_credits_from_its_first_frame() {
     let dir = kroma_testing::temp_dir("credits-scan");
     let clip = credits_clip(dir.path(), 70);

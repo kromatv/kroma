@@ -4,7 +4,6 @@ use std::time::{Duration, Instant};
 
 use tokio::time::sleep;
 
-use super::reclaim::is_quiet;
 use super::session::{Session, Sessions};
 use crate::machine;
 
@@ -41,7 +40,7 @@ impl Sessions {
         for (key, session) in map.iter() {
             if session.rest.awaits_play() {
                 waiting.push((session.opened_at, key.clone()));
-            } else if !is_quiet(*session.last_access.lock().await, Instant::now()) {
+            } else if session.is_being_played(Instant::now()).await {
                 played += 1;
             }
         }

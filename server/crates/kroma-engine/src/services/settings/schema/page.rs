@@ -69,7 +69,7 @@ impl Page<'_> {
     pub fn password(&self, key: &str) -> SettingRow {
         SettingRow {
             value: Value::Null,
-            configured: Some(!self.settings.get_str(key, "").is_empty()),
+            configured: Some(!self.settings.get_str(key).is_empty()),
             ..self.row(key, key, "password")
         }
     }

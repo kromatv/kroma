@@ -19,7 +19,7 @@ fn stamp() -> String {
 }
 
 pub(super) fn run(ctx: &JobContext) -> Result<()> {
-    if !ctx.state.settings.get_bool(schedule::ENABLED_KEY, false) {
+    if !ctx.state.settings.get_bool(schedule::ENABLED_KEY) {
         ctx.info("scheduled backups are off; nothing was saved");
         return Ok(());
     }

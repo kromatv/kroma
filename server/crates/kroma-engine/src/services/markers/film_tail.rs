@@ -129,16 +129,11 @@ fn dark_tail_start(frames: &[FrameStats]) -> Option<usize> {
 }
 
 fn stretch_start(frames: &[FrameStats]) -> usize {
-    let mut start = frames.len().saturating_sub(1);
-    let mut gap = 0usize;
+    let mut start = frames.len();
     for (i, f) in frames.iter().enumerate().rev() {
         if dark(f) {
             start = i;
-            gap = 0;
-            continue;
-        }
-        gap += 1;
-        if gap > MAX_GAP_S {
+        } else if start - i > MAX_GAP_S {
             break;
         }
     }

@@ -101,6 +101,17 @@ fn the_picture_pass_writes_where_the_credits_it_found_begin() {
 }
 
 #[test]
+fn a_film_no_length_was_kept_for_is_read_at_the_length_its_file_has() {
+    let dir = kroma_testing::temp_dir("credits-length");
+    let ctx = detecting("fingerprint");
+    let item = film(&ctx.state, &credits_clip(dir.path(), 70), 0);
+
+    let found = detect_movie(&ctx, &item).unwrap();
+
+    assert_eq!(found, ctx.state.ffprobe_available);
+}
+
+#[test]
 fn a_film_whose_picture_never_looks_like_credits_keeps_no_marker() {
     let dir = kroma_testing::temp_dir("credits-none");
     let ctx = detecting("fingerprint");

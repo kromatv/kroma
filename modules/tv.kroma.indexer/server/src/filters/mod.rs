@@ -14,7 +14,7 @@ mod encoding;
 mod text;
 
 use crate::context::Context;
-use crate::definition::Filter;
+use crate::definition::{Filter, TextEncoding};
 use crate::template;
 
 use date::{date_parse, reltime};
@@ -25,6 +25,8 @@ use text::{regexp_extract, remove_diacritics, replace, split, trim, valid_filena
 
 enum Filtering {
     Value(fn(&str) -> String),
+    Encoded(fn(&str, TextEncoding) -> String),
+    EncodedWith(fn(&str, &str, TextEncoding) -> String),
     With(fn(&str, &str) -> String),
     WithTwo(fn(&str, &str, &str) -> String),
     WithAll(fn(&str, &[String]) -> String),
@@ -56,12 +58,12 @@ const FILTERS: &[(&[&str], Filtering)] = &[
     (&["regexp"], Filtering::With(regexp_extract)),
     (&["htmldecode"], Filtering::Value(html_decode)),
     (&["htmlencode"], Filtering::Value(html_encode)),
-    (&["urldecode"], Filtering::Value(url_decode)),
-    (&["urlencode"], Filtering::Value(url_encode)),
+    (&["urldecode"], Filtering::Encoded(url_decode)),
+    (&["urlencode"], Filtering::Encoded(url_encode)),
     (&["validate"], Filtering::With(validate)),
     (&["validfilename"], Filtering::Value(valid_filename)),
     (&["diacritics"], Filtering::Value(remove_diacritics)),
-    (&["querystring"], Filtering::With(query_param)),
+    (&["querystring"], Filtering::EncodedWith(query_param)),
     (&["dateparse", "date"], Filtering::WithAll(date_parse)),
     (
         &["timeago", "reltime", "fuzzytime", "timeparse"],
@@ -71,22 +73,28 @@ const FILTERS: &[(&[&str], Filtering)] = &[
 
 /// Run a filter chain over `value`.
 pub fn apply(value: &str, filters: &[Filter], ctx: &Context) -> String {
-    let mut v = value.to_string();
-    for f in filters {
-        let args: Vec<String> = f.args.iter().map(|a| template::render(a, ctx)).collect();
-        v = apply_one(&f.name, &v, &args);
-    }
-    v
+    filters.iter().fold(value.to_string(), |value, filter| {
+        apply_one(&value, filter, ctx)
+    })
 }
 
-fn apply_one(name: &str, value: &str, args: &[String]) -> String {
+fn apply_one(value: &str, filter: &Filter, ctx: &Context) -> String {
+    let args: Vec<String> = filter
+        .args
+        .iter()
+        .map(|a| template::render(a, ctx))
+        .collect();
     let arg = |i: usize| args.get(i).map(String::as_str).unwrap_or_default();
-    let named = FILTERS.iter().find(|(names, _)| names.contains(&name));
+    let named = FILTERS
+        .iter()
+        .find(|(names, _)| names.contains(&filter.name.as_str()));
     match named {
         Some((_, Filtering::Value(run))) => run(value),
+        Some((_, Filtering::Encoded(run))) => run(value, ctx.encoding),
+        Some((_, Filtering::EncodedWith(run))) => run(value, arg(0), ctx.encoding),
         Some((_, Filtering::With(run))) => run(value, arg(0)),
         Some((_, Filtering::WithTwo(run))) => run(value, arg(0), arg(1)),
-        Some((_, Filtering::WithAll(run))) => run(value, args),
+        Some((_, Filtering::WithAll(run))) => run(value, &args),
         None => value.to_string(),
     }
 }

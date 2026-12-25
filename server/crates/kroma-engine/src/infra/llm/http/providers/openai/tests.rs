@@ -186,3 +186,56 @@ fn a_turn_of_blank_text_says_nothing_and_a_reply_with_no_message_is_an_error() {
         .parse_turn(&json!({ "choices": [] }))
         .is_err());
 }
+
+#[test]
+fn a_question_is_asked_whole_after_the_system_s_words() {
+    let body = OpenAi::openai().chat_body(&ask(Reasoning::Off, 100), "hi");
+
+    assert_eq!(
+        body,
+        json!({
+            "model": "m",
+            "temperature": 0.5,
+            "stream": false,
+            "messages": [{ "role": "system", "content": "SYS" }, { "role": "user", "content": "hi" }],
+            "max_tokens": 100,
+        })
+    );
+}
+
+#[test]
+fn a_server_without_a_key_is_sent_none() {
+    let bearer = ("authorization", "Bearer k".to_string());
+
+    assert_eq!(OpenAi::openai().headers("k"), std::slice::from_ref(&bearer));
+    assert!(OpenAi::openai().headers("").is_empty());
+    assert_eq!(
+        OpenAi::openrouter().headers("k"),
+        [bearer, ("x-title", "KROMA".to_string())]
+    );
+}
+
+#[test]
+fn a_turn_cut_short_after_it_said_something_or_asked_for_a_tool_is_kept() {
+    let cut = |message: Value| {
+        let reply = json!({ "choices": [{ "finish_reason": "length", "message": message }] });
+        OpenAi::openai().parse_turn(&reply)
+    };
+
+    assert_eq!(
+        cut(json!({ "content": "Half an ans" }))
+            .unwrap()
+            .text
+            .as_deref(),
+        Some("Half an ans")
+    );
+    let call = json!({ "id": "c", "function": { "name": "find_titles", "arguments": "{}" } });
+    assert_eq!(
+        cut(json!({ "content": "", "tool_calls": [call] }))
+            .unwrap()
+            .tool_calls
+            .len(),
+        1
+    );
+    assert!(cut(json!({ "content": "" })).is_err());
+}

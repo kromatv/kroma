@@ -4,6 +4,8 @@
 
 use std::sync::Arc;
 
+use kroma_primitives::excerpt;
+
 use crate::services::settings::{LlmProvider, Settings};
 
 mod failover;
@@ -54,7 +56,7 @@ pub trait LlmClient: Send + Sync {
 /// can always call `complete` and check `available()` first. Several configured
 /// providers yield a failover chain, default first.
 pub fn from_settings(settings: &Settings) -> Arc<dyn LlmClient> {
-    if !settings.get_bool("llmEnabled", false) {
+    if !settings.get_bool("llmEnabled") {
         return Arc::new(Disabled);
     }
     let providers = crate::services::settings::ordered_providers(settings);
@@ -81,6 +83,15 @@ fn spare_of(provider: &LlmProvider) -> Option<Arc<dyn LlmClient>> {
     }
     let chosen = http::HttpLlm::of(&provider.with_model(spare))?;
     Some(Arc::new(chosen))
+}
+
+const SNIPPET_CHARS: usize = 500;
+
+/// How a model's reply begins, on one line, for the log of one that could not
+/// be read.
+pub(crate) fn snippet(reply: &str) -> String {
+    let one_line = reply.split_whitespace().collect::<Vec<_>>().join(" ");
+    excerpt(&one_line, SNIPPET_CHARS)
 }
 
 /// The client used when no LLM is configured: `available()` is false and

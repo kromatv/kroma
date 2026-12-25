@@ -62,7 +62,7 @@ pub(super) fn bucket(samples: &[MetricSample], window: &Window) -> History {
 }
 
 fn averaged(samples: &[MetricSample], window: &Window) -> (Vec<Option<Means>>, Means) {
-    let count = ((window.to - window.from) / window.step).max(0) as usize;
+    let count = ((window.to - window.from) / window.step) as usize;
     let mut buckets = vec![Mean::default(); count];
     let mut whole = Mean::default();
     for sample in samples {
@@ -195,10 +195,16 @@ mod tests {
 
     #[test]
     fn a_short_record_reads_at_one_day_a_point() {
-        let w = super::window(Range::All, 30 * DAY, Some(0)).unwrap();
+        let points = |days: i64, started: i64| {
+            let w = super::window(Range::All, days * DAY, Some(started * DAY)).unwrap();
+            assert_eq!(w.step, DAY);
+            (w.to - w.from) / w.step
+        };
 
-        assert_eq!(w.step, DAY);
-        assert_eq!((w.to - w.from) / w.step, 30);
+        assert_eq!(points(30, 0), 30);
+        assert_eq!(points(130, 100), 30);
+        assert_eq!(points(100, 100), 1);
+        assert_eq!(points(99, 100), 1);
     }
 
     #[test]

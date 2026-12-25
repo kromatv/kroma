@@ -32,7 +32,8 @@ export interface GoogleCastMediaStatus {
 /** Everything a sender knows about Google Cast at one moment. A bridge hands
  *  out the same object until something in it changes. */
 export interface GoogleCastSnapshot {
-  /** Whether a Cast device is in reach, so a cast control may show. */
+  /** Whether a cast control may show: a device is in reach, or the browser's
+   *  chooser is what looks for one. */
   available: boolean;
   devices: GoogleCastDevice[];
   /** The device a session is open with, or null. */

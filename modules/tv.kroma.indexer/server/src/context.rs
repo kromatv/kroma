@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use crate::definition::Definition;
+use crate::definition::{Definition, TextEncoding};
 use crate::IndexerConfig;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -43,6 +43,7 @@ pub struct Context {
     pub query: HashMap<String, String>,
     pub result: HashMap<String, String>,
     pub dot: Option<Value>,
+    pub encoding: TextEncoding,
 }
 
 impl Context {
@@ -70,6 +71,7 @@ impl Context {
         config.insert("sitelink".to_string(), Value::Str(cfg.base_url.clone()));
         Context {
             config,
+            encoding: def.encoding,
             ..Default::default()
         }
     }
@@ -99,6 +101,7 @@ impl Context {
             "Config" => self.config.get(key).cloned().unwrap_or(Value::Nil),
             "Query" => text_at(&self.query, key),
             "Result" => text_at(&self.result, key),
+            "Today" if key == "Year" => Value::Str(chrono::Utc::now().format("%Y").to_string()),
             _ => Value::Nil,
         }
     }
@@ -150,5 +153,14 @@ mod tests {
 
         assert_eq!(ctx.resolve(&["True"]), Value::Bool(true));
         assert_eq!(ctx.resolve(&["False"]), Value::Bool(false));
+    }
+
+    #[test]
+    fn today_knows_its_year_and_nothing_else() {
+        let ctx = Context::default();
+        let year = chrono::Utc::now().format("%Y").to_string();
+
+        assert_eq!(ctx.resolve(&["Today", "Year"]), Value::Str(year));
+        assert_eq!(ctx.resolve(&["Today", "Month"]), Value::Nil);
     }
 }

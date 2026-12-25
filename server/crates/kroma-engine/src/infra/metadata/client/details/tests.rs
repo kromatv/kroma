@@ -228,3 +228,41 @@ fn a_show_is_made_by_the_networks_that_air_it() {
 
     assert_eq!(meta.studios, vec!["AMC"]);
 }
+
+#[test]
+fn what_the_provider_leaves_blank_or_at_nothing_is_not_known() {
+    let read = |raw: &str| {
+        metadata_from(
+            serde_json::from_str(raw).unwrap(),
+            Target::Movie,
+            1,
+            "en",
+            "US",
+        )
+    };
+
+    let blank = read(
+        r#"{"id": 1, "title": "Heat", "tagline": "", "overview": "", "release_date": "", "vote_average": 0.0,
+            "imdb_id": "", "external_ids": {"tvdb_id": 0}}"#,
+    );
+    let told = read(
+        r#"{"id": 1, "title": "Heat", "tagline": "A saga", "overview": "A thief.", "release_date": "1995-12-15",
+            "vote_average": 0.5, "imdb_id": "tt0113277", "external_ids": {"tvdb_id": 1}}"#,
+    );
+
+    assert_eq!(
+        (blank.tagline, blank.overview, blank.release_date),
+        (None, None, None)
+    );
+    assert_eq!(
+        (blank.rating, blank.imdb_id, blank.tvdb_id),
+        (None, None, None)
+    );
+    assert_eq!(told.tagline.as_deref(), Some("A saga"));
+    assert_eq!(told.overview.as_deref(), Some("A thief."));
+    assert_eq!(told.release_date.as_deref(), Some("1995-12-15"));
+    assert_eq!(
+        (told.rating, told.imdb_id.as_deref(), told.tvdb_id),
+        (Some(0.5), Some("tt0113277"), Some(1))
+    );
+}

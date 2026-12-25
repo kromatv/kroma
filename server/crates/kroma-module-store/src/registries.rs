@@ -245,7 +245,7 @@ pub async fn fetch_all(state: &SharedState, sup: &Supervisor) -> Vec<Fetched> {
 }
 
 fn community_on(state: &SharedState) -> bool {
-    state.settings.get_bool(COMMUNITY_SETTING, false)
+    state.settings.get_bool(COMMUNITY_SETTING)
 }
 
 /// The merged catalog for install and update resolution.

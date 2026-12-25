@@ -35,7 +35,7 @@ struct World {
 
 #[derive(Default)]
 pub struct WorldTrending {
-    held: Mutex<Option<(i64, World)>>,
+    held: Mutex<(i64, World)>,
     fetching: AtomicBool,
 }
 
@@ -55,13 +55,8 @@ impl WorldTrending {
     }
 
     fn world(&self, state: &SharedState) -> World {
-        let now = now_ms();
-        let held = self.held.lock().unwrap_or_else(PoisonError::into_inner).clone();
-        let (due, world) = match held {
-            Some((until, world)) => (now >= until, world),
-            None => (true, World::default()),
-        };
-        if due {
+        let (until, world) = self.held.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        if now_ms() >= until {
             self.refresh(state);
         }
         world
@@ -80,11 +75,10 @@ impl WorldTrending {
 
     fn settle(&self, fetched: Option<World>, now: i64) {
         let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
-        let previous = held.take().map(|(_, world)| world).unwrap_or_default();
-        *held = Some(match fetched {
+        *held = match fetched {
             Some(read) => (now + FRESH_FOR_MS, read),
-            None => (now + RETRY_AFTER_MS, previous),
-        });
+            None => (now + RETRY_AFTER_MS, std::mem::take(&mut held.1)),
+        };
         self.fetching.store(false, Ordering::Release);
     }
 
@@ -99,7 +93,7 @@ impl WorldTrending {
             ranked: Arc::new(ranked),
             covers: Arc::new(covers),
         };
-        *self.held.lock().unwrap() = Some((i64::MAX, world));
+        *self.held.lock().unwrap() = (i64::MAX, world);
     }
 }
 
@@ -107,12 +101,8 @@ impl WorldTrending {
 /// the world watches this week. A library that fills the sample alone keeps
 /// it whole.
 pub fn with_world(state: &SharedState, mut held: Vec<SplashEntry>, cap: usize) -> Vec<SplashEntry> {
-    if held.len() >= cap {
-        return held;
-    }
-    let world = state.home.world.covers(state);
-    let missing = cap - held.len();
-    held.extend(world.iter().take(missing).cloned());
+    let missing = cap.saturating_sub(held.len());
+    held.extend(state.home.world.covers(state).iter().take(missing).cloned());
     held
 }
 
@@ -173,16 +163,13 @@ fn read_pages(mut read: impl FnMut(u32) -> Result<DiscoverPage, ()>) -> Vec<Disc
 }
 
 fn interleave<T>(films: Vec<T>, shows: Vec<T>) -> Vec<T> {
-    let mut ranked = Vec::with_capacity(films.len() + shows.len());
     let (mut films, mut shows) = (films.into_iter(), shows.into_iter());
-    loop {
-        let (film, show) = (films.next(), shows.next());
-        if film.is_none() && show.is_none() {
-            return ranked;
-        }
-        ranked.extend(film);
-        ranked.extend(show);
+    let mut ranked = Vec::new();
+    while films.len() + shows.len() > 0 {
+        ranked.extend(films.next());
+        ranked.extend(shows.next());
     }
+    ranked
 }
 
 /// The top `cap` of a trending row. A household of several leads with what it
@@ -190,15 +177,12 @@ fn interleave<T>(films: Vec<T>, shows: Vec<T>) -> Vec<T> {
 /// one is given the world's ranking alone.
 pub fn blend(household: Vec<String>, viewers: usize, world: &[String], cap: usize) -> Vec<String> {
     let mut row = if viewers > 1 { household } else { Vec::new() };
-    row.truncate(cap);
     for id in world {
-        if row.len() >= cap {
-            break;
-        }
         if !row.contains(id) {
             row.push(id.clone());
         }
     }
+    row.truncate(cap);
     row
 }
 

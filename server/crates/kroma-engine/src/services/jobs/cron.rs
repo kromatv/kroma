@@ -3,8 +3,10 @@
 //! `@hourly` macros. When day-of-month and day-of-week are both restricted, a
 //! day matches if either matches.
 
-use anyhow::{bail, Result};
-use time::{Date, Duration, Month, OffsetDateTime, Time};
+use std::num::NonZeroU8;
+
+use anyhow::{anyhow, bail, Result};
+use time::{Duration, OffsetDateTime};
 
 #[derive(Debug, Clone)]
 pub struct Cron {
@@ -40,9 +42,7 @@ impl Cron {
         let (months, _) = MONTHS.parse(rest[3])?;
         let (mut dow, dow_star) = WEEKDAYS.parse(rest[4])?;
         // Cron allows 7 for Sunday: fold it onto bit 0.
-        if dow & (1 << 7) != 0 {
-            dow = (dow & !(1 << 7)) | 1;
-        }
+        dow |= dow >> 7;
 
         Ok(Cron {
             seconds,
@@ -63,33 +63,28 @@ impl Cron {
     /// The first instant strictly after `after` that matches, preserving its UTC
     /// offset, so callers can evaluate in any timezone by shifting `after` to it.
     pub fn next_after(&self, after: OffsetDateTime) -> Option<OffsetDateTime> {
-        let offset = after.offset();
-        let mut t = after - Duration::nanoseconds(after.nanosecond() as i64) + Duration::seconds(1);
-
+        let mut t = after.replace_nanosecond(0).ok()? + Duration::SECOND;
         for _ in 0..MAX_STEPS {
-            if !bit(self.months, u8::from(t.month())) {
-                t = first_of_next_month(t, offset)?;
-                continue;
-            }
-            if !self.day_matches(t) {
-                t = next_midnight(t, offset)?;
-                continue;
-            }
-            if !bit(self.hours, t.hour()) {
-                t = next_hour(t, offset)?;
-                continue;
-            }
-            if !bit(self.minutes, t.minute()) {
-                t = next_minute(t, offset)?;
-                continue;
-            }
-            if !bit(self.seconds, t.second()) {
-                t += Duration::seconds(1);
-                continue;
-            }
-            return Some(t);
+            let Some(skip) = self.skip(t) else {
+                return Some(t);
+            };
+            t = skip(t)?;
         }
         None
+    }
+
+    fn skip(&self, t: OffsetDateTime) -> Option<Skip> {
+        let fields: [(bool, Skip); 5] = [
+            (bit(self.months, u8::from(t.month())), next_month),
+            (self.day_matches(t), next_midnight),
+            (bit(self.hours, t.hour()), next_hour),
+            (bit(self.minutes, t.minute()), next_minute),
+            (bit(self.seconds, t.second()), |t| {
+                Some(t + Duration::SECOND)
+            }),
+        ];
+        let first = fields.into_iter().find(|(matches, _)| !matches);
+        first.map(|(_, skip)| skip)
     }
 
     fn day_matches(&self, t: OffsetDateTime) -> bool {
@@ -104,133 +99,61 @@ impl Cron {
     }
 }
 
+type Skip = fn(OffsetDateTime) -> Option<OffsetDateTime>;
+
 #[inline]
 fn bit(mask: u64, v: u8) -> bool {
     mask & (1u64 << v) != 0
 }
 
-fn make(
-    offset: time::UtcOffset,
-    y: i32,
-    mo: u8,
-    d: u8,
-    h: u8,
-    mi: u8,
-    s: u8,
-) -> Option<OffsetDateTime> {
-    let date = Date::from_calendar_date(y, Month::try_from(mo).ok()?, d).ok()?;
-    let time = Time::from_hms(h, mi, s).ok()?;
-    Some(date.with_time(time).assume_offset(offset))
+fn next_month(t: OffsetDateTime) -> Option<OffsetDateTime> {
+    let within_next = t.date().replace_day(1).ok()? + Duration::days(31);
+    let first = within_next.replace_day(1).ok()?;
+    Some(first.midnight().assume_offset(t.offset()))
 }
 
-fn first_of_next_month(t: OffsetDateTime, offset: time::UtcOffset) -> Option<OffsetDateTime> {
-    let (y, m) = (t.year(), u8::from(t.month()));
-    let (ny, nm) = if m == 12 { (y + 1, 1) } else { (y, m + 1) };
-    make(offset, ny, nm, 1, 0, 0, 0)
+fn next_hour(t: OffsetDateTime) -> Option<OffsetDateTime> {
+    Some(t.replace_minute(0).ok()?.replace_second(0).ok()? + Duration::HOUR)
 }
 
-fn next_midnight(t: OffsetDateTime, offset: time::UtcOffset) -> Option<OffsetDateTime> {
+fn next_minute(t: OffsetDateTime) -> Option<OffsetDateTime> {
+    Some(t.replace_second(0).ok()? + Duration::MINUTE)
+}
+
+fn next_midnight(t: OffsetDateTime) -> Option<OffsetDateTime> {
     let next = t.date().next_day()?;
-    make(
-        offset,
-        next.year(),
-        u8::from(next.month()),
-        next.day(),
-        0,
-        0,
-        0,
-    )
+    Some(next.midnight().assume_offset(t.offset()))
 }
 
-fn next_hour(t: OffsetDateTime, offset: time::UtcOffset) -> Option<OffsetDateTime> {
-    if t.hour() == 23 {
-        return next_midnight(t, offset);
-    }
-    make(
-        offset,
-        t.year(),
-        u8::from(t.month()),
-        t.day(),
-        t.hour() + 1,
-        0,
-        0,
-    )
-}
-
-fn next_minute(t: OffsetDateTime, offset: time::UtcOffset) -> Option<OffsetDateTime> {
-    if t.minute() == 59 {
-        return next_hour(t, offset);
-    }
-    make(
-        offset,
-        t.year(),
-        u8::from(t.month()),
-        t.day(),
-        t.hour(),
-        t.minute() + 1,
-        0,
-    )
-}
-
-type NameMap = &'static [(&'static str, u8)];
-const NO_NAMES: NameMap = &[];
-const MONTH_NAMES: NameMap = &[
-    ("jan", 1),
-    ("feb", 2),
-    ("mar", 3),
-    ("apr", 4),
-    ("may", 5),
-    ("jun", 6),
-    ("jul", 7),
-    ("aug", 8),
-    ("sep", 9),
-    ("oct", 10),
-    ("nov", 11),
-    ("dec", 12),
-];
-const DOW_NAMES: NameMap = &[
-    ("sun", 0),
-    ("mon", 1),
-    ("tue", 2),
-    ("wed", 3),
-    ("thu", 4),
-    ("fri", 5),
-    ("sat", 6),
-];
-
-/// The values a field of the spec may take, and the names it knows for them.
+/// The values a field of the spec may take, and the names of the first ones.
 struct Field {
     min: u8,
     max: u8,
-    names: NameMap,
+    names: &'static [&'static str],
 }
 
-const SECONDS: Field = Field {
-    min: 0,
-    max: 59,
-    names: NO_NAMES,
-};
-const MINUTES: Field = SECONDS;
-const HOURS: Field = Field {
-    min: 0,
-    max: 23,
-    names: NO_NAMES,
-};
-const DAYS: Field = Field {
-    min: 1,
-    max: 31,
-    names: NO_NAMES,
-};
+const SECONDS: Field = numbers(0, 59);
+const MINUTES: Field = numbers(0, 59);
+const HOURS: Field = numbers(0, 23);
+const DAYS: Field = numbers(1, 31);
 const MONTHS: Field = Field {
-    min: 1,
-    max: 12,
-    names: MONTH_NAMES,
+    names: &[
+        "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
+    ],
+    ..numbers(1, 12)
 };
 const WEEKDAYS: Field = Field {
-    min: 0,
-    max: 7,
-    names: DOW_NAMES,
+    names: &["sun", "mon", "tue", "wed", "thu", "fri", "sat"],
+    ..numbers(0, 7)
 };
+
+const fn numbers(min: u8, max: u8) -> Field {
+    Field {
+        min,
+        max,
+        names: &[],
+    }
+}
 
 impl Field {
     // The returned flag is whether the field was a bare `*`, which the dom/dow
@@ -249,9 +172,13 @@ impl Field {
 
     fn part(&self, part: &str) -> Result<u64> {
         let (range, step) = match part.split_once('/') {
-            Some((range, step)) => (range, step_of(step, part)?),
-            None => (part, 1),
+            Some((range, step)) => (range, step.parse::<NonZeroU8>()),
+            None => (part, Ok(NonZeroU8::MIN)),
         };
+        let step = step
+            .map_err(|_| anyhow!("bad step in {part:?}"))?
+            .get()
+            .into();
         let (lo, hi) = self.bounds(range, step)?;
         if lo > hi {
             bail!("range start {lo} > end {hi} in {part:?}");
@@ -273,31 +200,18 @@ impl Field {
 
     fn value(&self, tok: &str) -> Result<u8> {
         let tok = tok.trim();
-        let named = self
-            .names
-            .iter()
-            .find(|(name, _)| name.eq_ignore_ascii_case(tok));
+        let named = (self.min..)
+            .zip(self.names)
+            .find(|(_, name)| name.eq_ignore_ascii_case(tok));
         let v = match named {
-            Some(&(_, n)) => n,
-            None => tok
-                .parse()
-                .map_err(|_| anyhow::anyhow!("bad cron value {tok:?}"))?,
+            Some((v, _)) => v,
+            None => tok.parse().map_err(|_| anyhow!("bad cron value {tok:?}"))?,
         };
         if !(self.min..=self.max).contains(&v) {
             bail!("value {v} out of range {}-{}", self.min, self.max);
         }
         Ok(v)
     }
-}
-
-fn step_of(step: &str, part: &str) -> Result<usize> {
-    let step: u8 = step
-        .parse()
-        .map_err(|_| anyhow::anyhow!("bad step {step:?} in {part:?}"))?;
-    if step == 0 {
-        bail!("step must be > 0 in {part:?}");
-    }
-    Ok(step.into())
 }
 
 fn expand_macro(expr: &str) -> String {

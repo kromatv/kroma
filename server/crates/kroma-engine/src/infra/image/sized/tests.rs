@@ -88,11 +88,11 @@ fn a_missing_master_has_nothing_and_a_narrower_one_answers_itself() {
     let dir = scoped_dir();
     put_image(dir.path(), "narrow.webp", "300");
 
-    let missing = sized_rendition(dir.path(), "gone.webp", 400);
-    let narrow = sized_rendition(dir.path(), "narrow.webp", 400);
+    let sized = |name, width| sized_rendition(dir.path(), name, width);
 
-    assert_eq!(missing, None);
-    assert_eq!(narrow, Some(SizedRendition::Master));
+    assert_eq!(sized("gone.webp", 400), None);
+    assert_eq!(sized("narrow.webp", 300), Some(SizedRendition::Master));
+    assert_eq!(sized("narrow.webp", 299), Some(SizedRendition::Unmade));
 }
 
 #[test]

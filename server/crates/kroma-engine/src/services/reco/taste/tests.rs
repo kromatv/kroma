@@ -293,3 +293,30 @@ fn what_a_viewer_leans_to_most_in_a_title_is_never_its_form_or_its_decade() {
     assert_eq!(taste.strongest(&catalog.titles[1]), None);
     assert_eq!(taste.last_at("never seen"), 0);
 }
+
+#[test]
+fn a_viewer_leans_most_to_what_is_rare_in_a_title_they_liked_and_to_nothing_in_a_title_like_none() {
+    let catalog = Catalog::build(vec![
+        film("seen", &[HORROR], &[], "Ari Aster"),
+        film("other", &[HORROR], &[], ""),
+        film("another", &[HORROR], &[], ""),
+        film("far", &[COMEDY], &[], ""),
+    ]);
+    let taste = Taste::read(&catalog, &[("seen".to_string(), finished(0))].into(), NOW);
+    let strongest = |id: &str| taste.strongest(catalog.get(id).unwrap());
+
+    assert_eq!(strongest("seen"), Some(&Feature::Director("ari aster".into())));
+    assert_eq!(strongest("other"), Some(&Feature::Genre(HORROR)));
+    assert_eq!(strongest("far"), None);
+}
+
+#[test]
+fn a_film_only_just_started_is_not_liked_and_is_seen() {
+    let catalog = Catalog::build(vec![film("seen", &[HORROR], &[], "")]);
+
+    let taste = Taste::read(&catalog, &[("seen".to_string(), sampled(0.3, 0))].into(), NOW);
+
+    assert!(taste.liked.is_empty() && taste.is_blank());
+    assert!(taste.seen.contains("seen"));
+    assert_eq!(taste.last_at("seen"), NOW);
+}

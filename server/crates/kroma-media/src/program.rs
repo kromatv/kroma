@@ -119,10 +119,19 @@ impl Program<'_> {
             opener,
             credential,
         };
-        let (playlist, start) = engine.master(self.asked(&wanted)).await?;
-        let playlist = playlist::with_credential(&playlist, credential);
-        let answer = playlist_response(playlist, meter);
-        Ok(timed(answer, start, self.length(engine, input).await))
+        let listed = engine.master(self.asked(&wanted)).await?;
+        Ok(self.answer(engine, &wanted, (listed, meter)).await)
+    }
+
+    /// [`Self::master`] for a Google Cast TV: [`HlsEngine::stocked`].
+    pub async fn stocked<M: ByteMeter>(
+        &self,
+        engine: &HlsEngine,
+        wanted: &Wanted<'_>,
+        meter: M,
+    ) -> Result<Response, Refusal> {
+        let listed = engine.stocked(self.asked(wanted)).await?;
+        Ok(self.answer(engine, wanted, (listed, meter)).await)
     }
 
     /// [`Self::master`] with the opening of the film listed in parts of half a
@@ -133,10 +142,8 @@ impl Program<'_> {
         wanted: &Wanted<'_>,
         meter: M,
     ) -> Result<Response, Refusal> {
-        let (playlist, start) = engine.parts(self.asked(wanted)).await?;
-        let playlist = playlist::with_credential(&playlist, wanted.credential);
-        let answer = playlist_response(playlist, meter);
-        Ok(timed(answer, start, self.length(engine, wanted.input).await))
+        let listed = engine.parts(self.asked(wanted)).await?;
+        Ok(self.answer(engine, wanted, (listed, meter)).await)
     }
 
     /// The first seconds of the film in one answer: the playlist of
@@ -167,6 +174,17 @@ impl Program<'_> {
         all.extend(files);
         let answer = uncached(BEGINNING, packed(&all), meter);
         Ok(timed(answer, start, self.length(engine, wanted.input).await))
+    }
+
+    async fn answer<M: ByteMeter>(
+        &self,
+        engine: &HlsEngine,
+        wanted: &Wanted<'_>,
+        ((playlist, start), meter): ((String, f64), M),
+    ) -> Response {
+        let playlist = playlist::with_credential(&playlist, wanted.credential);
+        let answer = playlist_response(playlist, meter);
+        timed(answer, start, self.length(engine, wanted.input).await)
     }
 
     fn asked<'a>(&'a self, wanted: &Wanted<'a>) -> Asked<'a> {

@@ -117,14 +117,13 @@ pub fn keep_shelf(
     kinds: &[&str],
 ) -> Vec<(String, f32)> {
     let ids: Vec<String> = ranked.iter().map(|(id, _)| id.clone()).collect();
-    match ids_with_genres(pool, &ids, genres, kinds) {
-        Ok(Some(keep)) => ranked
-            .into_iter()
-            .filter(|(id, _)| keep.contains(id))
-            .collect(),
-        Ok(None) => ranked,
-        Err(_) => ranked,
-    }
+    let Ok(Some(keep)) = ids_with_genres(pool, &ids, genres, kinds) else {
+        return ranked;
+    };
+    ranked
+        .into_iter()
+        .filter(|(id, _)| keep.contains(id))
+        .collect()
 }
 
 #[cfg(test)]

@@ -374,3 +374,21 @@ fn two_titles_share_the_genres_they_have_in_common_out_of_all_they_have() {
     assert!(close(shared_genres(title("a"), title("b")), 1.0 / 3.0));
     assert_eq!(shared_genres(title("c"), title("c")), 0.0);
 }
+
+#[test]
+fn scores_are_measured_against_the_highest_and_stay_at_nothing_when_none_has_any() {
+    let of = |a: f32, b: f32| {
+        let top = to_top([("a".to_string(), a), ("b".to_string(), b)].into());
+        (top["a"], top["b"])
+    };
+
+    assert_eq!(of(4.0, 1.0), (1.0, 0.25));
+    assert_eq!(of(0.0, 0.0), (0.0, 0.0));
+}
+
+#[test]
+fn a_rating_nobody_voted_for_stands_as_it_is() {
+    let title = TitleFacts { rating: Some(9.0), votes: Some(0), ..film("a", &[], &[], "") };
+
+    assert!(close(trusted(&Catalog::build(vec![title]).titles[0], 0.0), 0.9));
+}
