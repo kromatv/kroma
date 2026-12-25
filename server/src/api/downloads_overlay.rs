@@ -7,38 +7,45 @@ use std::collections::HashMap;
 
 use rusqlite::Connection;
 
-/// A request with a live grab. `importing` = a completed grab is being imported
-/// (vs still downloading); `progress` = mean progress (0..1) across its rows.
+use crate::model::RequestStatus;
+
+/// What a request with a live grab is at.
 #[derive(Debug, Clone)]
 pub struct ActiveDownload {
-    pub request_id: String,
-    pub importing: bool,
+    importing: bool,
+    /// From 0 to 1, the mean of its rows.
     pub progress: f64,
+}
+
+impl ActiveDownload {
+    /// A completed grab is being imported.
+    pub fn status(&self) -> RequestStatus {
+        if self.importing {
+            RequestStatus::Importing
+        } else {
+            RequestStatus::Downloading
+        }
+    }
 }
 
 /// The active-download rows keyed by request id. Empty (not an error) when the
 /// `downloads` table is absent -- i.e. the Downloads module isn't installed.
 pub fn active_downloads(conn: &Connection) -> HashMap<String, ActiveDownload> {
-    let mut out = HashMap::new();
     let Ok(mut stmt) = conn.prepare(
         "SELECT request_id, MAX(status = 'completed'), AVG(progress) FROM downloads \
          WHERE request_id IS NOT NULL \
            AND status IN ('queued', 'downloading', 'seeding', 'completed', 'paused') \
          GROUP BY request_id",
     ) else {
-        return out;
+        return HashMap::new();
     };
     let rows = stmt.query_map([], |r| {
-        Ok(ActiveDownload {
-            request_id: r.get::<_, String>(0)?,
+        let live = ActiveDownload {
             importing: r.get::<_, i64>(1)? != 0,
             progress: r.get::<_, Option<f64>>(2)?.unwrap_or(0.0),
-        })
+        };
+        Ok((r.get(0)?, live))
     });
-    if let Ok(rows) = rows {
-        for a in rows.flatten() {
-            out.insert(a.request_id.clone(), a);
-        }
-    }
-    out
+    rows.map(|rows| rows.flatten().collect())
+        .unwrap_or_default()
 }

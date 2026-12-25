@@ -77,10 +77,36 @@ fn is_json(headers: &HeaderMap) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use axum::middleware::from_fn;
+    use axum::routing::get;
+    use axum::{Json, Router};
+    use tower::ServiceExt;
+
     use super::*;
 
     fn value(s: &str) -> HeaderValue {
         HeaderValue::from_str(s).unwrap()
+    }
+
+    #[tokio::test]
+    async fn only_a_json_answer_that_went_well_is_tagged() {
+        let app = Router::new()
+            .route("/list", get(|| async { Json([1, 2]) }))
+            .route("/page", get(|| async { "words" }))
+            .route(
+                "/gone",
+                get(|| async { json_error(StatusCode::NOT_FOUND, "gone") }),
+            )
+            .layer(from_fn(revalidate));
+        let tagged = async |uri: &str| {
+            let asked = Request::builder().uri(uri).body(Body::empty()).unwrap();
+            let answer = app.clone().oneshot(asked).await.unwrap();
+            answer.headers().contains_key(header::ETAG)
+        };
+
+        assert!(tagged("/list").await);
+        assert!(!tagged("/page").await);
+        assert!(!tagged("/gone").await);
     }
 
     #[test]

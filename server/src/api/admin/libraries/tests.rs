@@ -318,16 +318,13 @@ async fn the_list_reports_every_library_with_a_zeroed_card() {
 #[test]
 fn a_library_kind_becomes_the_icon_the_card_renders() {
     let of = |kind: &str| {
-        kind_label(
-            &LibraryDef {
-                id: "l1".into(),
-                name: "L".into(),
-                kind: kind.into(),
-                folders: Vec::new(),
-                auto_scan: true,
-            },
-            None,
-        )
+        kind_label(&LibraryDef {
+            id: "l1".into(),
+            name: "L".into(),
+            kind: kind.into(),
+            folders: Vec::new(),
+            auto_scan: true,
+        })
     };
     assert_eq!(of("shows"), "tv");
     assert_eq!(of("movies"), "film");

@@ -67,7 +67,7 @@ pub async fn list_libraries(
             crate::api::dto::AdminLibrary {
                 id: d.id.clone(),
                 name: d.name.clone(),
-                kind: kind_label(d, st),
+                kind: kind_label(d),
                 folders: d.folders.clone(),
                 item_count: st.map(|s| s.item_count).unwrap_or(0),
                 size_bytes: st.map(|s| s.total_bytes).unwrap_or(0),
@@ -80,7 +80,7 @@ pub async fn list_libraries(
     Ok(Json(json!({ "libraries": libraries })).into_response())
 }
 
-fn kind_label(def: &LibraryDef, _st: Option<&crate::model::LibraryStat>) -> String {
+fn kind_label(def: &LibraryDef) -> String {
     match def.kind.as_str() {
         "shows" => "tv",
         "movies" => "film",

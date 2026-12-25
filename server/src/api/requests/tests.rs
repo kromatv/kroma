@@ -133,3 +133,50 @@ async fn the_queue_counts_every_outcome() {
         })
     );
 }
+
+#[tokio::test]
+async fn a_live_download_is_the_status_of_a_request_somebody_approved_and_of_no_other() {
+    let t = test_app();
+    for (id, status, grab) in [
+        ("arriving", RequestStatus::Approved, "downloading"),
+        ("landing", RequestStatus::Available, "completed"),
+        ("waiting", RequestStatus::Pending, "downloading"),
+    ] {
+        asked_for(&t, &t.user_id, (id, status));
+        t.sql(&format!(
+            "INSERT INTO downloads \
+             (id,client_id,client_ref,request_id,kind,tmdb_id,release_title,magnet_or_url,status,progress,grabbed_at) \
+             VALUES ('{id}','c1','{id}','{id}','movie',603,'The.Matrix','magnet:?x','{grab}',0.5,1)"
+        ));
+    }
+
+    let (_, view) = t.owner().get("/api/requests").await;
+
+    let shown = |id: &str| {
+        let requests = view["requests"].as_array().unwrap();
+        let request = requests.iter().find(|r| r["id"] == id).unwrap();
+        (request["status"].clone(), request["progress"].clone())
+    };
+    assert_eq!(shown("arriving"), (json!("downloading"), json!(0.5)));
+    assert_eq!(shown("landing"), (json!("importing"), json!(0.5)));
+    assert_eq!(shown("waiting"), (json!("pending"), Value::Null));
+}
+
+#[tokio::test]
+async fn a_denial_keeps_the_managers_note_and_a_blank_one_is_no_note() {
+    let t = test_app();
+    asked_for(&t, &t.user_id, ("why", RequestStatus::Pending));
+    asked_for(&t, &t.user_id, ("blank", RequestStatus::Pending));
+    let owner = t.owner();
+    let denied = async |id: &str, note: &str| {
+        let uri = format!("/api/requests/{id}/deny");
+        owner.post(&uri, json!({ "note": note })).await.1
+    };
+
+    let why = denied("why", "not this year").await;
+    let blank = denied("blank", "  ").await;
+
+    assert_eq!(why["status"], json!("denied"));
+    assert_eq!(why["note"], json!("not this year"));
+    assert_eq!(blank["note"], Value::Null);
+}

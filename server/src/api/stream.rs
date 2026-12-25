@@ -160,3 +160,28 @@ fn json_no_store(status: StatusCode, body: Vec<u8>) -> Response {
         .body(Body::from(body))
         .unwrap()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::MediaFile;
+
+    #[test]
+    fn a_version_asked_for_by_its_file_is_the_one_streamed() {
+        let version = |id: &str| MediaFile {
+            id: id.into(),
+            abs_path: Some(format!("/films/{id}.mkv")),
+            ..MediaFile::default()
+        };
+        let item = MediaItem {
+            abs_path: Some("/films/4k.mkv".into()),
+            files: vec![version("4k"), version("hd")],
+            ..MediaItem::default()
+        };
+        let picked = |file| pick_file_path(&item, file).unwrap();
+
+        assert_eq!(picked(Some("hd")), "/films/hd.mkv");
+        assert_eq!(picked(None), "/films/4k.mkv");
+        assert_eq!(picked(Some("gone")), "/films/4k.mkv");
+    }
+}

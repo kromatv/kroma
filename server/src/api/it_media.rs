@@ -5,9 +5,13 @@
 //! assets are reached.
 
 use axum::http::StatusCode;
+use kroma_requests::testing::FakeTmdb;
 use serde_json::json;
 
-use crate::api::test_support::{demo_item_id, raw, store_settings, test_app};
+use crate::api::test_support::{
+    demo_item_id, demo_show_id, raw, store_settings, test_app, test_app_with_tmdb,
+};
+use crate::db;
 
 mod bearer;
 mod ticket;
@@ -133,6 +137,28 @@ async fn show_metadata_is_unavailable_without_a_tmdb_key() {
     let id = crate::api::test_support::demo_show_id("The Office");
     let (status, _) = t.owner().get(&format!("/api/shows/{id}/metadata")).await;
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+}
+
+#[tokio::test]
+async fn an_episode_is_looked_up_as_its_show_and_a_film_as_a_film() {
+    let t = test_app_with_tmdb();
+    let tmdb = FakeTmdb::start_shared(|_| (200, json!({ "results": [] })));
+    let shown = db::get_show(&t.state.db, &demo_show_id("The Office"))
+        .unwrap()
+        .unwrap();
+    let episode = shown.seasons[0].episodes[0].id.clone();
+
+    for id in [episode, demo_item_id("The Matrix")] {
+        t.owner().get(&format!("/api/items/{id}/metadata")).await;
+    }
+
+    let asked = tmdb.requests();
+    let searched = |list: &str, title: &str| {
+        let found = |target: &String| target.starts_with(list) && target.contains(title);
+        asked.iter().any(found)
+    };
+    assert!(searched("/search/tv", "Office"), "{asked:?}");
+    assert!(searched("/search/movie", "Matrix"), "{asked:?}");
 }
 
 #[tokio::test]
