@@ -2556,6 +2556,7 @@
     "monitoring.noSeasons": "88c34959 b0b984fc mt",
     "monitoring.noTmdbMatch": "3773166b 36830ea6 mt",
     "monitoring.notMonitored": "5487c38e 5319380d mt",
+    "monitoring.notOut": "5b482f3f cb99f833 mt",
     "monitoring.onDiskCount": "1a7349bd 436e56db mt",
     "monitoring.openInLibrary": "ab8d49e6 cc3babfe mt",
     "monitoring.preset": "4185755e 12285fd9 mt",

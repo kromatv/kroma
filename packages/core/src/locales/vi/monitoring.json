@@ -83,6 +83,7 @@
   "monitoring.noSeasons": "Chưa có thông tin phần nào",
   "monitoring.noTmdbMatch": "Không khớp với TMDB nên không thể theo dõi",
   "monitoring.notMonitored": "Phim này chưa được theo dõi",
+  "monitoring.notOut": "Chưa phát hành",
   "monitoring.onDiskCount": "{count} trên ổ đĩa",
   "monitoring.openInLibrary": "Mở trong thư viện",
   "monitoring.preset": "Các tập được theo dõi",
