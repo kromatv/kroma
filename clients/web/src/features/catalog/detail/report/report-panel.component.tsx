@@ -1,3 +1,4 @@
+import { type ReportDraft, type ReportSubject, useReportDraft } from '@kromatv/core/react';
 import { useT } from '@kromatv/ui';
 import {
   Box,
@@ -13,11 +14,7 @@ import {
 } from '@kromatv/ui/kit';
 import { ReportHeading } from '#web/features/catalog/detail/report/report-heading.component';
 import { ReportSent } from '#web/features/catalog/detail/report/report-sent.component';
-import {
-  type ReportDraft,
-  type ReportSubject,
-  useReport,
-} from '#web/features/catalog/detail/report/use-report.hook';
+import { useAuth } from '#web/shared/lib/providers/auth';
 import type { DialogProps } from '#web/shared/ui/dialog/dialog-on-demand';
 
 const categoryRow = sv({
@@ -145,7 +142,14 @@ function ReportActions({ draft, onClose }: Readonly<{ draft: ReportDraft; onClos
 export type ReportProps = ReportSubject & { subjectTitle: string };
 
 export function ReportPanel({ call, subjectTitle, ...subject }: DialogProps<ReportProps>) {
-  const draft = useReport(subject);
+  const t = useT();
+  const { client } = useAuth();
+  const draft = useReportDraft({
+    client,
+    subject,
+    failed: t('report.failed'),
+    category: 'metadata',
+  });
   const close = () => call.end();
   return (
     <Dialog.Root open title={subjectTitle} width="md" onClose={close}>

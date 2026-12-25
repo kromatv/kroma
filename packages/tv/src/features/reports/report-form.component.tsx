@@ -13,20 +13,19 @@ interface ReportFormProps {
 /** What is affected, what kind of problem it is, and the button that sends it. */
 export function ReportForm({ subject, report, onWrite }: Readonly<ReportFormProps>) {
   const { id, title, episodes = [] } = subject;
-  const { draft, change } = report;
   return (
     <Box w="100%" maxW={720} gap={24}>
       <FormHeading title={title} />
       {episodes.length > 0 ? (
         <SubjectRow
           episodes={episodes}
-          selectedId={draft.subjectId}
+          selectedId={report.subjectId}
           wholeId={id}
-          onSelect={(subjectId) => change({ subjectId })}
+          onSelect={report.setSubjectId}
         />
       ) : null}
-      <CategoryRows selected={draft.category} onSelect={(category) => change({ category })} />
-      <DetailsRow message={draft.message} onWrite={onWrite} />
+      <CategoryRows selected={report.category} onSelect={report.setCategory} />
+      <DetailsRow message={report.message} onWrite={onWrite} />
       <SendRow report={report} />
     </Box>
   );
@@ -59,7 +58,7 @@ function DetailsRow({ message, onWrite }: Readonly<{ message: string; onWrite: (
 
 function SendRow({ report }: Readonly<{ report: Report }>) {
   const t = useT();
-  const { draft, state, error, submit } = report;
+  const { category, phase, error, send } = report;
   return (
     <>
       {error ? (
@@ -71,9 +70,9 @@ function SendRow({ report }: Readonly<{ report: Report }>) {
         size="tv"
         block
         icon="flag"
-        disabled={!draft.category || state === 'busy'}
+        disabled={!category || phase === 'sending'}
         label={t('report.submit')}
-        onPress={submit}
+        onPress={send}
       />
     </>
   );

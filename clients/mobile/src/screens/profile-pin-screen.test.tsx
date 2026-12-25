@@ -122,7 +122,7 @@ describe('a profile without a PIN', () => {
     enter('1234');
     enter('9999');
 
-    expect(screen.getByText('account.pinMismatch')).toBeTruthy();
+    expect(screen.getByText('pin.mismatch')).toBeTruthy();
     expect(screen.getByText('pin.setSubtitle')).toBeTruthy();
     expect(server.pin).toBeNull();
   });

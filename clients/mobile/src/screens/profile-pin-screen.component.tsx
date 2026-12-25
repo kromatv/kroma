@@ -1,6 +1,6 @@
+import { stepSubtitle } from '@kromatv/core';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { LockMenu } from '#mobile/components/profile/lock-menu.component';
-import { stepSubtitle } from '#mobile/components/profile/pin-steps';
 import { useProfileLock } from '#mobile/components/profile/use-profile-lock.hook';
 import { PinWizard } from '#mobile/components/profile-lock.component';
 import { Screen } from '#mobile/components/ui';

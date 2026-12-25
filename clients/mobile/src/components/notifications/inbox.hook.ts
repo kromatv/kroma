@@ -1,10 +1,11 @@
+import type { NotificationsView } from '@kromatv/client/notifications';
 import { useIsFocused } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useArchivedNotifications, useMarkSeen, useNotifications } from '#mobile/lib/notifications';
 
 export type InboxFilter = 'all' | 'unread' | 'archived';
 
-const EMPTY = { canArchive: false, unread: 0, unseen: 0 };
+const EMPTY = { canArchive: false, unread: 0 };
 
 export type Inbox = ReturnType<typeof useInbox>;
 
@@ -14,19 +15,22 @@ export type Inbox = ReturnType<typeof useInbox>;
 export function useInbox() {
   const [filter, setFilter] = useState<InboxFilter>('all');
   const inbox = useNotifications();
-  const { canArchive, unread, unseen } = inbox.data ?? EMPTY;
+  const { canArchive, unread } = inbox.data ?? EMPTY;
   const archived = canArchive && filter === 'archived';
   const archive = useArchivedNotifications(archived);
-  useSeenInFront(unseen);
+  useSeenInFront(inbox.data);
   return { filter, setFilter, canArchive, unread, archived, lookup: archived ? archive : inbox };
 }
 
-function useSeenInFront(unseen: number): void {
+// Once per arrival: a server that refuses the write counts the same rows again.
+function useSeenInFront(inbox: NotificationsView | undefined): void {
   const focused = useIsFocused();
-  const markSeen = useMarkSeen();
+  const markSeen = useEffectEvent(useMarkSeen());
+  const newest = inbox?.notifications[0];
+  const arrival = newest ? `${newest.id} ${newest.updatedAt}` : null;
   useEffect(() => {
-    if (focused && unseen > 0) {
+    if (focused && arrival) {
       markSeen();
     }
-  }, [focused, unseen, markSeen]);
+  }, [focused, arrival]);
 }

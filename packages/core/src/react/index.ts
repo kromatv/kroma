@@ -25,6 +25,8 @@ export type { LangPatch, LangPrefs, LangPrefsHost, LangPrefUser } from './lang-p
 export { normalizeLangPref, prefValue, useLangPrefs } from './lang-prefs';
 export type { NearbyTvs } from './nearby-tvs.hook';
 export { useNearbyTvs } from './nearby-tvs.hook';
+export type { ReportDraft, ReportOpening, ReportSubject } from './report-draft.hook';
+export { useLeaveOnceSent, useReportDraft } from './report-draft.hook';
 export type { HeldSeekTransport } from './seek-hold.hook';
 export { useHeldSeek } from './seek-hold.hook';
 export { useBriefly } from './together/briefly.hook';

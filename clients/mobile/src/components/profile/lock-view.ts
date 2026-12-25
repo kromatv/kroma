@@ -1,4 +1,4 @@
-import type { PinStep } from './pin-steps';
+import type { PinStep } from '@kromatv/core';
 
 /** What the profile lock page shows: its menu while `step` is null, a code to
  *  type otherwise. */

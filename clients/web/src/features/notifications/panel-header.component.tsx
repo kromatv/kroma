@@ -1,3 +1,4 @@
+import { useInboxCount } from '@kromatv/app';
 import { useT } from '@kromatv/ui';
 import {
   Badge,
@@ -18,7 +19,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { NotificationFilter } from '#web/features/notifications/read-state';
 import { useArchive } from '#web/features/notifications/use-archive.hook';
-import { useReadState, useUnreadCount } from '#web/features/notifications/use-notifications.hook';
+import { useReadState } from '#web/features/notifications/use-notifications.hook';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 type FilterProps = Readonly<{
@@ -49,12 +50,12 @@ export function PanelHeader(filtering: FilterProps) {
 
 function InboxActions() {
   const t = useT();
-  const { userQueries } = useWebRuntime().queries;
-  const unread = useUnreadCount();
+  const { client, queries } = useWebRuntime();
+  const unread = useInboxCount(client, 'unread');
   const { markAllRead } = useReadState();
   const { archiveRead } = useArchive();
   const { data: anyRead = false } = useQuery({
-    ...userQueries.notifications(),
+    ...queries.userQueries.notifications(),
     select: (inbox) => inbox.notifications.some((one) => one.read),
   });
   return (
@@ -106,7 +107,7 @@ function InboxAction({ label, icon, idle, run }: InboxActionProps) {
 
 function FilterChoice({ filter, onFilterChange }: FilterProps) {
   const t = useT();
-  const unread = useUnreadCount();
+  const unread = useInboxCount(useWebRuntime().client, 'unread');
   const label = t('notifications.filterUnread');
   return (
     <SegmentGroup.Root<NotificationFilter>

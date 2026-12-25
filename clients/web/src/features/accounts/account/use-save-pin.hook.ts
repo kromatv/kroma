@@ -1,7 +1,7 @@
 import { apiErrorText } from '@kromatv/client';
+import { type PinCall, sendPin } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { useState } from 'react';
-import type { PinTask } from '#web/features/accounts/account/pin-task';
 import { useAuth } from '#web/shared/lib/providers/auth';
 
 interface SavePinEnding {
@@ -9,20 +9,16 @@ interface SavePinEnding {
   onRefused: (why: string) => void;
 }
 
-/** Sends the PIN `task` is about: `code` is the current one to remove, or the
- *  new one, which `current` proves the right to change. */
-export function useSavePin(task: PinTask, { onSaved, onRefused }: SavePinEnding) {
+/** Saves the PIN the person typed, or takes the one in place off. */
+export function useSavePin({ onSaved, onRefused }: SavePinEnding) {
   const t = useT();
   const { client, updateUser } = useAuth();
   const [busy, setBusy] = useState(false);
 
-  const send = (code: string, current?: string) =>
-    task === 'remove' ? client.accounts.clearPin(code) : client.accounts.setPin(code, current);
-
-  const save = async (code: string, current?: string) => {
+  const save = async (call: PinCall) => {
     setBusy(true);
     try {
-      const { user } = await send(code, current);
+      const { user } = await sendPin(client.accounts, call);
       updateUser({ hasPin: user.hasPin });
       onSaved();
     } catch (error) {

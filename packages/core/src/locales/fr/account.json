@@ -73,7 +73,6 @@
   "account.pinForgotConfirm": "Désactiver le verrouillage",
   "account.pinForgotHint": "Saisissez votre mot de passe pour désactiver le verrouillage. Vous pourrez ensuite définir un nouveau code.",
   "account.pinForgotTitle": "Utilisez votre mot de passe",
-  "account.pinMismatch": "Les codes PIN ne correspondent pas",
   "account.pinStepConfirm": "Confirmez votre code",
   "account.pinStepConfirmHint": "Saisissez-le une seconde fois pour éviter toute erreur.",
   "account.pinStepCurrent": "Saisissez votre code actuel",

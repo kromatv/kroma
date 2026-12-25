@@ -54,6 +54,33 @@ describe('one row', () => {
     expect(server.sent).toHaveBeenCalledWith('POST /api/notifications/unread', { ids: ['a'] });
   });
 
+  it('answers a press before the server does', async () => {
+    const server = serveInbox([arrived('a')]);
+    server.held.add('POST /api/notifications/read');
+    await openDrawer();
+    await row(/^Title a/);
+
+    await press('Mark as read · Title a');
+
+    expect(await row('Mark as unread · Title a')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Unread' })).toBeTruthy();
+  });
+
+  it('is put back at once when the server refuses the mark', async () => {
+    const server = serveInbox([arrived('a', { read: true })]);
+    server.refused.add('POST /api/notifications/unread');
+    await openDrawer();
+    await row(/^Title a/);
+    server.held.add('GET /api/notifications');
+
+    await press('Mark as unread · Title a');
+
+    await waitFor(() =>
+      expect(server.sent).toHaveBeenLastCalledWith('GET /api/notifications', undefined),
+    );
+    expect(screen.getByRole('button', { name: 'Mark as unread · Title a' })).toBeTruthy();
+  });
+
   it('says how often it repeated, and over how long', async () => {
     const now = Date.now();
     serveInbox([arrived('a', { count: 3, createdAt: now - 7_200_000, updatedAt: now })]);

@@ -73,7 +73,6 @@
   "account.pinForgotConfirm": "Tắt khóa",
   "account.pinForgotHint": "Nhập mật khẩu để tắt khóa hồ sơ, rồi đặt mã PIN mới ngay sau đó.",
   "account.pinForgotTitle": "Dùng mật khẩu thay thế",
-  "account.pinMismatch": "Mã PIN không khớp",
   "account.pinStepConfirm": "Nhập lại một lần nữa",
   "account.pinStepConfirmHint": "Để chắc chắn bạn không nhập nhầm.",
   "account.pinStepCurrent": "Nhập mã PIN hiện tại",

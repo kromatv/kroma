@@ -73,7 +73,6 @@
   "account.pinForgotConfirm": "ロックをオフにする",
   "account.pinForgotHint": "パスワードを入力すると、プロフィールのロックがオフになります。その後すぐに新しいPINを設定できます。",
   "account.pinForgotTitle": "パスワードを使用",
-  "account.pinMismatch": "PINが一致しません",
   "account.pinStepConfirm": "もう一度入力してください",
   "account.pinStepConfirmHint": "入力ミスがないか確認します。",
   "account.pinStepCurrent": "現在のPINを入力してください",

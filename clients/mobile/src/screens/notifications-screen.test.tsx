@@ -1,5 +1,5 @@
 import type { Notification } from '@kromatv/client/notifications';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { openScreen, resetSignedInPhone, signedInPhone } from './signed-in-phone.fixture';
 
@@ -50,6 +50,10 @@ const inbox = (notifications: unknown[], counts: { unread: number; unseen?: numb
   notifications,
   ...counts,
 });
+
+const after = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const reads = () => signedInPhone.asked.filter((path) => path === '/notifications');
 
 const markAll = () => screen.queryByRole('button', { name: 'notifications.markAllRead' });
 
@@ -202,6 +206,25 @@ describe('reading the inbox', () => {
     await screen.findByText(/^Dune/);
 
     expect(signedInPhone.asked).not.toContain('/notifications/seen');
+  });
+
+  it('tells a server that refuses to hear it only once', async () => {
+    signedInPhone.answers['/notifications'] = inbox([row('Dune')], { unread: 2, unseen: 2 });
+    Object.defineProperty(signedInPhone.answers, '/notifications/seen', {
+      get: () => after(15),
+      configurable: true,
+      enumerable: true,
+    });
+
+    openScreen(<Notifications />);
+    await waitFor(() => expect(reads()).toHaveLength(2));
+    await act(() => after(30));
+
+    expect(signedInPhone.asked).toEqual([
+      '/notifications',
+      '/notifications/seen',
+      '/notifications',
+    ]);
   });
 
   it('marks every row read, then asks for the inbox again', async () => {

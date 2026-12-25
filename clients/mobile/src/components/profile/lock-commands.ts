@@ -1,5 +1,6 @@
 import { apiErrorText, type KromaClient } from '@kromatv/client';
 import type { User } from '@kromatv/client/accounts';
+import type { PinCall } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import {
   followNewPin,
@@ -9,7 +10,6 @@ import {
 } from '#mobile/lib/profile-lock';
 import { deletePinBehindBiometrics } from '#mobile/lib/storage';
 import { askAgain, type NextView, showFailure, showSaved } from './lock-view';
-import type { PinTurn } from './pin-steps';
 
 export interface LockDeps {
   profile: LockedProfile;
@@ -57,14 +57,11 @@ async function unlockByFace({ profile, accounts, setBiometric, t }: LockDeps, pi
 }
 
 /** Does what a typed PIN was asked for, and says what the page shows next. */
-export function spendPin(
-  deps: LockDeps,
-  turn: Exclude<PinTurn, { kind: 'ask' }>,
-): Promise<NextView> {
-  if (turn.kind === 'save') {
-    return savePin(deps, turn.pin, turn.current);
+export function spendPin(deps: LockDeps, call: PinCall): Promise<NextView> {
+  if (call.kind === 'save') {
+    return savePin(deps, call.pin, call.current);
   }
-  return turn.kind === 'remove' ? removePin(deps, turn.pin) : unlockByFace(deps, turn.pin);
+  return call.kind === 'remove' ? removePin(deps, call.pin) : unlockByFace(deps, call.pin);
 }
 
 /** Locks a profile without a PIN behind biometrics, asked for on the spot. */

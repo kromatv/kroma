@@ -1,18 +1,16 @@
+import { useInboxCount, useMarkInboxSeen } from '@kromatv/app';
 import { useT } from '@kromatv/ui';
 import { Box, Drawer, Icon, IconButton, styles, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { PanelBody } from '#web/features/notifications/panel-body.component';
 import { PanelHeader } from '#web/features/notifications/panel-header.component';
 import type { NotificationFilter } from '#web/features/notifications/read-state';
-import {
-  useMarkSeen,
-  usePanelState,
-  useUnseenCount,
-} from '#web/features/notifications/use-notifications.hook';
+import { usePanelState } from '#web/features/notifications/use-notifications.hook';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 /** Bell + badge + drawer. Mounted in the sidebar (desktop) and topbar (mobile). */
 export function NotificationBell() {
-  const markSeen = useMarkSeen();
+  const markSeen = useMarkInboxSeen(useWebRuntime().client);
   const { open, show, hide, everOpened } = usePanelState();
   return (
     <>
@@ -37,7 +35,7 @@ export function NotificationBell() {
 
 function Bell({ open, onPress }: Readonly<{ open: boolean; onPress: () => void }>) {
   const t = useT();
-  const unseen = useUnseenCount();
+  const unseen = useInboxCount(useWebRuntime().client, 'unseen');
   return (
     <IconButton
       variant={open ? 'glass' : 'ghost'}

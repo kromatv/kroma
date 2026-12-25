@@ -21,7 +21,7 @@ export function TvReport() {
   const onBack = useStableCallback(() => (typing ? stopTyping() : nav.back()));
   useFocusNav({ onBack, resetKey: typing ? 'typing' : 'form' });
 
-  if (report.state === 'done') {
+  if (report.phase === 'sent') {
     return (
       <AuthScreen>
         <ReportSent />
@@ -31,11 +31,7 @@ export function TvReport() {
   return (
     <AuthScreen>
       {typing ? (
-        <DetailsStep
-          message={report.draft.message}
-          onMessage={(message) => report.change({ message })}
-          onDone={stopTyping}
-        />
+        <DetailsStep message={report.message} onMessage={report.setMessage} onDone={stopTyping} />
       ) : (
         <ReportForm subject={subject} report={report} onWrite={() => setTyping(true)} />
       )}
