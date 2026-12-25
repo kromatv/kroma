@@ -121,3 +121,25 @@ fn a_link_or_a_shared_file_in_an_old_install_is_not_carried_over() {
     assert!(!sup.origin(ID).official);
     assert!(manifest.contains(r#""version": "1.0.0""#), "{manifest}");
 }
+
+#[test]
+fn only_a_folder_named_like_a_module_and_holding_a_manifest_is_an_old_install() {
+    let dir = kroma_testing::temp_dir("layout-others");
+    let old = old_install(dir.path(), "{}");
+    let modules = dir.path().join("modules");
+    std::fs::create_dir_all(modules.join(".kept")).unwrap();
+    std::fs::copy(old.join("module.json"), modules.join(".kept/module.json")).unwrap();
+    std::fs::create_dir_all(modules.join("com.example.data")).unwrap();
+    std::fs::write(modules.join("notes.txt"), "not a folder").unwrap();
+
+    let sup = supervisor(dir.path());
+
+    assert_eq!(sup.installed_ids(), [ID]);
+    let mut carried: Vec<_> = std::fs::read_dir(dir.path().join(INSTALLED_DIR))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect();
+    carried.sort();
+    assert_eq!(carried, [ID]);
+    assert!(modules.join(".kept/module.json").is_file());
+}

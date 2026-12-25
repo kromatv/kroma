@@ -7,6 +7,7 @@ mod tally;
 
 use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Instant;
 
 use kroma_module_host::{NetworkFlow, NetworkPolicy, NetworkRoute};
 use kroma_module_manifest::{ModuleManifest, Proto};
@@ -96,13 +97,9 @@ fn flow(filed: &Filed<'_>, answer: &Result<String, SocketRefused>) -> NetworkFlo
         host: filed.host.to_string(),
         port: filed.port,
         route,
-        status: None,
-        bytes_in: 0,
-        bytes_out: 0,
-        duration_ms: 0,
         error,
         rule,
-        carried: false,
+        ..NetworkFlow::default()
     }
 }
 
@@ -122,8 +119,12 @@ impl ModuleSockets {
                 names: call.names,
             },
         );
-        let filed_now = answer.is_err() || call.using == SocketUse::Connect;
-        if filed_now && call.using != SocketUse::Receive {
+        let filed_now = match call.using {
+            SocketUse::Connect => true,
+            SocketUse::Send => answer.is_err(),
+            SocketUse::Receive => false,
+        };
+        if filed_now {
             let filed = Filed {
                 method: format!("{:?}", call.proto).to_ascii_uppercase(),
                 host: &host_of(call),
@@ -136,13 +137,14 @@ impl ModuleSockets {
 
     fn purpose_of(&self, call: &SocketCall<'_>) -> Option<String> {
         let ruled = self.ruled.lock().unwrap_or_else(PoisonError::into_inner);
-        ruled.remembered(call).flatten()
+        ruled.remembered(call, Instant::now()).flatten()
     }
 }
 
 impl Sockets for ModuleSockets {
     fn allows(&self, call: &SocketCall<'_>) -> bool {
-        if let Some(purpose) = self.ruled.lock().unwrap_or_else(PoisonError::into_inner).remembered(call) {
+        let now = Instant::now();
+        if let Some(purpose) = self.ruled.lock().unwrap_or_else(PoisonError::into_inner).remembered(call, now) {
             return purpose.is_some();
         }
         let purpose = self.rule(call).ok();
@@ -150,7 +152,7 @@ impl Sockets for ModuleSockets {
         self.ruled
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .remember(call, purpose);
+            .remember(call, purpose, now);
         allowed
     }
 

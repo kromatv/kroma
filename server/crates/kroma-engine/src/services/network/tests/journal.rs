@@ -80,12 +80,8 @@ fn flows_a_module_reports_are_journaled_under_that_module() {
         port: 443,
         route: NetworkRoute::Proxy,
         status: Some(200),
-        bytes_in: 5,
-        bytes_out: 0,
-        duration_ms: 3,
-        error: None,
         rule: Some("all".to_string()),
-        carried: false,
+        ..NetworkFlow::default()
     };
 
     network.record_flows("tv.kroma.torznab", vec![flow]);
@@ -112,10 +108,8 @@ fn a_report_of_a_carried_call_files_no_second_flow() {
         status,
         bytes_in: 10,
         bytes_out: 5,
-        duration_ms: 1,
-        error: None,
-        rule: None,
         carried,
+        ..NetworkFlow::default()
     };
 
     NetworkPolicy::record_flows(&network, "tv.kroma.indexer", vec![flow(false, CARRIED_METHOD, None)]);

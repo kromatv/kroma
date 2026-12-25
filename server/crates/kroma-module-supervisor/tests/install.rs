@@ -3,7 +3,7 @@
 //! in-memory as raw tars (the installer accepts zstd / gzip / raw, dispatched
 //! by magic bytes) and use `library: true` manifests so nothing is spawned.
 
-use kroma_module_supervisor::{Accept, Source, verify_sha256};
+use kroma_module_supervisor::{Source, verify_sha256};
 
 mod install_support;
 
@@ -97,12 +97,8 @@ fn install_reports_an_id_mismatch_before_the_contract_it_was_built_against() {
             Some("com.example.demo"),
             Source {
                 kind: "registry",
-                url: None,
                 official: true,
-                registry: None,
-                signer: None,
-                accept: Accept::Anything,
-                dev: false,
+                ..Source::default()
             },
         )
         .unwrap_err()

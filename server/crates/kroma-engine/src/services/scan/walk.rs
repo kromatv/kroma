@@ -189,14 +189,8 @@ pub fn takes(below: &Path) -> bool {
 
 // `stat` one file (run inside the parallel walk pool): (size, mtime-as-unix-secs).
 fn file_meta(path: &Path) -> FileMeta {
-    let md = std::fs::metadata(path).ok()?;
-    let mtime = md
-        .modified()
-        .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0);
-    Some((md.len(), mtime))
+    let meta = std::fs::metadata(path).ok()?;
+    Some((meta.len(), kroma_primitives::changed_secs(&meta)))
 }
 
 #[cfg(test)]

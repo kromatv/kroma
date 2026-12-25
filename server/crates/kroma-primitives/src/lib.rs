@@ -10,7 +10,7 @@ pub mod language;
 pub mod pcm;
 pub mod video;
 
-use std::fs::File;
+use std::fs::{File, Metadata};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -34,6 +34,30 @@ pub fn epoch_ms(at: SystemTime) -> i64 {
     at.duration_since(UNIX_EPOCH).map_or(0, |since| {
         i64::try_from(since.as_millis()).unwrap_or(i64::MAX)
     })
+}
+
+/// When a file last changed, in epoch milliseconds. 0 on a disk that keeps no
+/// date.
+pub fn changed_ms(file: &Metadata) -> i64 {
+    file.modified().map_or(0, epoch_ms)
+}
+
+/// When a file last changed, in epoch seconds, as [`changed_ms`] says it.
+pub fn changed_secs(file: &Metadata) -> i64 {
+    changed_ms(file) / 1000
+}
+
+/// What tells the file at `path` from any other and from itself before a
+/// change: its path, its size and its date. `None` when it cannot be read.
+pub fn file_stamp(path: &Path) -> Option<String> {
+    let meta = std::fs::metadata(path).ok()?;
+    let changed = meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
+    Some(format!(
+        "{}|{}|{}",
+        path.display(),
+        meta.len(),
+        changed.as_nanos()
+    ))
 }
 
 const EPOCH_ISO8601: &str = "1970-01-01T00:00:00Z";
@@ -189,6 +213,26 @@ mod tests {
         let at = UNIX_EPOCH - Duration::from_secs(1);
 
         assert_eq!(epoch_ms(at), 0);
+    }
+
+    #[test]
+    fn a_file_is_told_from_itself_before_a_change_by_its_date() {
+        let dir = kroma_testing::temp_dir("file-stamp");
+        let path = dir.path().join("film");
+        let file = File::create(&path).unwrap();
+        let changed_at = |ms: u64| {
+            file.set_modified(UNIX_EPOCH + Duration::from_millis(ms)).unwrap();
+            let meta = file.metadata().unwrap();
+            (changed_ms(&meta), changed_secs(&meta), file_stamp(&path).unwrap())
+        };
+
+        let first = changed_at(1_700_000_000_123);
+        let second = changed_at(1_700_000_001_999);
+
+        let name = path.display();
+        assert_eq!(first, (1_700_000_000_123, 1_700_000_000, format!("{name}|0|1700000000123000000")));
+        assert_eq!(second, (1_700_000_001_999, 1_700_000_001, format!("{name}|0|1700000001999000000")));
+        assert_eq!(file_stamp(&dir.path().join("none")), None);
     }
 
     #[test]

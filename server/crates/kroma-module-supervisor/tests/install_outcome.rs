@@ -37,15 +37,11 @@ fn a_module_remembers_whether_the_official_catalog_served_it() {
     sup.install(
         &bundle,
         Some("com.example.demo"),
-        Source {
-            kind: "registry",
-            url: Some("https://github.com/owner/repo/releases/download/x/demo.kmod"),
-            official: true,
-            registry: None,
-            signer: None,
-            accept: Accept::Anything,
-            dev: false,
-        },
+        Source::registry(
+            "https://github.com/owner/repo/releases/download/x/demo.kmod",
+            true,
+            Accept::Anything,
+        ),
     )
     .unwrap();
 

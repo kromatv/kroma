@@ -58,18 +58,25 @@ fn target(endpoint: &Endpoint, path_and_query: &str) -> Option<(reqwest::Client,
 // RFC 9110 section 7.6.1: a connection-scoped header describes the hop it
 // arrived on, so forwarding one describes a framing the proxied request does not
 // have. `content-length` is the same story - the body is re-framed here.
-fn is_hop_by_hop(name: &axum::http::HeaderName) -> bool {
-    use axum::http::header;
-    name == header::CONNECTION
-        || name == header::HOST
-        || name == header::CONTENT_LENGTH
-        || name == header::TRANSFER_ENCODING
-        || name == header::UPGRADE
-        || name == header::PROXY_AUTHENTICATE
-        || name == header::PROXY_AUTHORIZATION
-        || name == header::TE
-        || name == header::TRAILER
-        || name == "keep-alive"
+const HOP_BY_HOP: [&str; 10] = [
+    "connection",
+    "content-length",
+    "host",
+    "keep-alive",
+    "proxy-authenticate",
+    "proxy-authorization",
+    "te",
+    "trailer",
+    "transfer-encoding",
+    "upgrade",
+];
+
+fn end_to_end(headers: &HeaderMap) -> HeaderMap {
+    let mut kept = headers.clone();
+    for name in HOP_BY_HOP {
+        kept.remove(name);
+    }
+    kept
 }
 
 pub(crate) fn forwarded(
@@ -78,13 +85,7 @@ pub(crate) fn forwarded(
     headers: &HeaderMap,
 ) -> Option<reqwest::RequestBuilder> {
     let (client, url) = target(endpoint, path_and_query)?;
-    let mut out = client.request(method, &url);
-    for (name, value) in headers {
-        if !is_hop_by_hop(name) {
-            out = out.header(name.as_str(), value.as_bytes());
-        }
-    }
-    Some(out)
+    Some(client.request(method, &url).headers(end_to_end(headers)))
 }
 
 /// Reverse-proxy `req` (its path already rewritten to the module-local path) to
@@ -103,21 +104,14 @@ pub async fn proxy_to(endpoint: &Endpoint, path_and_query: &str, req: Request) -
             return (StatusCode::BAD_GATEWAY, "module unavailable").into_response();
         }
     };
-    let mut builder = Response::builder().status(resp.status());
-    for (name, value) in resp.headers() {
-        if !is_hop_by_hop(name) {
-            builder = builder.header(name, value);
-        }
-    }
+    let (status, headers) = (resp.status(), end_to_end(resp.headers()));
     // The status line is already sent, so a body that dies here cannot be
     // answered with a 502; the log is the only place the cause survives.
     let endpoint = endpoint.clone();
     let body = resp.bytes_stream().inspect_err(move |e| {
         tracing::warn!(?endpoint, error = %e, "module response body failed mid-stream");
     });
-    builder
-        .body(Body::from_stream(body))
-        .unwrap_or_else(|_| (StatusCode::BAD_GATEWAY, "bad upstream response").into_response())
+    (status, headers, Body::from_stream(body)).into_response()
 }
 
 #[cfg(test)]
@@ -197,6 +191,36 @@ mod tests {
         assert_eq!(resp.status(), StatusCode::OK);
         let body = axum::body::to_bytes(resp.into_body(), 1024).await.unwrap();
         assert_eq!(body, "Bearer port-token k=v");
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_header_of_one_hop_stays_on_it_both_ways() {
+        let dir = kroma_testing::temp_dir("proxy-hops");
+        let app = Router::new().route(
+            "/hop",
+            get(|headers: HeaderMap| async move {
+                let kept = headers.contains_key("x-kept");
+                let te = headers.contains_key("te");
+                (
+                    [("keep-alive", "timeout=5"), ("x-told", "yes")],
+                    format!("{kept} {te}"),
+                )
+            }),
+        );
+        let endpoint = crate::testing::serve_on(app, &dir.path().join("m.sock"));
+        let req = Request::builder()
+            .header("x-kept", "1")
+            .header("te", "trailers")
+            .body(Body::empty())
+            .unwrap();
+
+        let resp = proxy_to(&endpoint, "/hop", req).await;
+
+        assert_eq!(resp.headers()["x-told"], "yes");
+        assert!(!resp.headers().contains_key("keep-alive"));
+        let body = axum::body::to_bytes(resp.into_body(), 1024).await.unwrap();
+        assert_eq!(body, "true false");
     }
 
     #[tokio::test]

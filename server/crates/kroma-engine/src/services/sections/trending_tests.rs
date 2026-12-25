@@ -2,7 +2,8 @@ use super::fixtures::{film, ids_of, row, seed, seed_many, viewer, Film};
 use super::{build_home, trending_ids};
 use crate::model::Layout;
 use crate::services::reco::genre::COMEDY;
-use crate::test_support::{self, now_secs};
+use crate::test_support;
+use kroma_primitives::now_secs;
 
 #[test]
 fn somebody_alone_on_a_server_is_shown_what_the_world_watches_among_their_titles() {

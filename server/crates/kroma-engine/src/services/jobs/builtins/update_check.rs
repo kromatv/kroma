@@ -68,10 +68,7 @@ mod tests {
         let state = test_state_with_updater(&release_feed("v999.0.0", built()));
         let dir = state.config.update_dir.clone().unwrap();
         std::fs::create_dir_all(&dir).unwrap();
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_secs();
+        let now = kroma_primitives::now_secs();
         let beat = json!({ "protocol": 1, "platform": "docker", "timestamp": now });
         std::fs::write(dir.join("heartbeat.json"), beat.to_string()).unwrap();
         state.settings.set_patch(

@@ -1,9 +1,9 @@
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime};
 
-use kroma_primitives::short_hash;
+use kroma_primitives::{file_stamp, short_hash};
 
 use super::recipe::Recipe;
 
@@ -40,7 +40,7 @@ pub(super) struct Place {
 impl Place {
     /// `None` where the title's file cannot be read.
     pub(super) fn of(root: &Path, input: &Path) -> Option<Self> {
-        let key = short_hash(&format!("{VERSION}|{}", source_of(input)?));
+        let key = short_hash(&format!("{VERSION}|{}", file_stamp(input)?));
         Some(Self {
             picture: root.join(format!("{key}.{PICTURE}")),
             pieces: root.join(format!("{key}.{PIECES}")),
@@ -58,22 +58,11 @@ impl Place {
 }
 
 pub(super) fn key(recipe: &Recipe) -> Option<String> {
-    let source = source_of(&recipe.input)?;
+    let source = file_stamp(&recipe.input)?;
     Some(short_hash(&format!(
         "{VERSION}|{source}|{}",
         recipe.token()
     )))
-}
-
-fn source_of(input: &Path) -> Option<String> {
-    let meta = fs::metadata(input).ok()?;
-    let modified = meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
-    Some(format!(
-        "{}|{}|{}",
-        input.display(),
-        meta.len(),
-        modified.as_nanos()
-    ))
 }
 
 pub(super) fn finished(root: &Path, key: &str) -> PathBuf {

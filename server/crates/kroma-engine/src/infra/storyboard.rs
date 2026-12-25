@@ -77,11 +77,7 @@ impl Storyboard {
     // instead of serving a stale sheet.
     #[tracing::instrument(level = "trace", skip_all, name = "Storyboard::key")]
     fn key(abs: &str, tiles: &str) -> String {
-        let mtime = std::fs::metadata(abs)
-            .ok()
-            .and_then(|m| m.modified().ok())
-            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-            .map_or(0, |d| d.as_secs());
+        let mtime = std::fs::metadata(abs).map_or(0, |meta| kroma_primitives::changed_secs(&meta));
         short_hash(&format!("{abs}:{mtime}:v{VERSION}{tiles}"))
     }
 

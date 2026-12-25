@@ -11,7 +11,8 @@ use crate::services::reco::catalog::test_support as facts;
 use crate::services::reco::genre::COMEDY;
 use crate::services::reco::{Catalog, Taste, Viewer};
 use crate::state::SharedState;
-use crate::test_support::{self, now_secs};
+use crate::test_support;
+use kroma_primitives::now_secs;
 
 static TMDB: AtomicU64 = AtomicU64::new(1000);
 

@@ -184,7 +184,7 @@ mod tests {
             seed_movie(state, &id);
             let v = if n < 4 { [1.0f32, 0.0] } else { [0.0f32, 1.0] };
             crate::db::set_item_vector(&state.db, &id, &v).unwrap();
-            seed_play(state, user, &id, crate::test_support::now_secs() - n);
+            seed_play(state, user, &id, kroma_primitives::now_secs() - n);
         }
     }
 
@@ -344,7 +344,7 @@ mod tests {
                 &state,
                 &bo,
                 &format!("itm-{n}"),
-                crate::test_support::now_secs() - n,
+                kroma_primitives::now_secs() - n,
             );
         }
         let calls = std::sync::atomic::AtomicUsize::new(0);

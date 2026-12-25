@@ -77,7 +77,7 @@ fn a_second_import_asks_only_for_what_changed_since_the_first_read_everything() 
     import(&state, &stages, &kept(&["1"], &["42"]));
     let first: Vec<Value> = [server.asked("states"), server.asked("plays")].concat();
     server.forget_what_was_asked();
-    let a_day_before_now = crate::test_support::now_secs() - 24 * 60 * 60;
+    let a_day_before_now = kroma_primitives::now_secs() - 24 * 60 * 60;
 
     import(&state, &stages, &kept(&["1"], &["42"]));
 

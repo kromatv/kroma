@@ -48,12 +48,7 @@ fn read_member<T>(
     let found = entries.entries().map_err(|error| error.to_string())?;
     for entry in found {
         let mut entry = entry.map_err(|error| error.to_string())?;
-        let is_it = entry
-            .path()
-            .ok()
-            .and_then(|path| path.file_name().map(|name| name == member))
-            .unwrap_or(false);
-        if is_it {
+        if entry.path().is_ok_and(|path| path.file_name() == Some(member.as_ref())) {
             return read(&mut entry).map_err(|error| error.to_string());
         }
     }

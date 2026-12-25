@@ -87,6 +87,22 @@ fn a_declaration_that_is_not_one_is_left_out_rather_than_guessed() {
 }
 
 #[test]
+fn a_declaration_past_its_ceiling_is_left_out() {
+    let scratch = temp_modules_dir("fe-long-shared");
+    let sup = supervisor(scratch.path(), "0.1.4");
+    let declared = |size: usize| {
+        let shared = r#"{ "react": ["useState"] }"#;
+        let shared = shared.to_string() + &" ".repeat(size - shared.len());
+        let files = [("fe/remoteEntry.js", "export default 1;"), ("fe/shared.json", &shared)];
+        sup.install(&bundle(&files), None, uploaded()).unwrap();
+        sup.frontend(ID).unwrap().shared.is_some()
+    };
+
+    assert!(declared(64 * 1024));
+    assert!(!declared(64 * 1024 + 1));
+}
+
+#[test]
 fn the_revision_moves_with_any_file_and_holds_while_none_does() {
     let scratch = temp_modules_dir("fe-revision");
     let sup = supervisor(scratch.path(), "0.1.4");

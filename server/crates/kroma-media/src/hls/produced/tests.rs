@@ -17,6 +17,12 @@ fn session(name: &str) -> (Arc<Session>, kroma_testing::TempDir) {
     (session, dir)
 }
 
+fn written_as_ffmpeg_does(at: &Path, bytes: &[u8]) {
+    let aside = at.with_extension("tmp");
+    std::fs::write(&aside, bytes).expect("write it aside");
+    std::fs::rename(aside, at).expect("put it in place");
+}
+
 async fn halfway(then: impl FnOnce()) {
     sleep(FILE_WAIT / 2).await;
     then();
@@ -29,7 +35,7 @@ async fn a_segment_not_written_yet_is_waited_for() {
 
     let (bytes, ()) = tokio::join!(
         session.produced(SEGMENT, Some(3)),
-        halfway(|| std::fs::write(at, b"film").expect("write the segment")),
+        halfway(|| written_as_ffmpeg_does(&at, b"film")),
     );
 
     assert_eq!(bytes, Some(b"film".to_vec()));
@@ -70,7 +76,7 @@ async fn a_playlist_is_held_until_its_opening_is_there() {
 
     let (written, ()) = tokio::join!(
         session.opening(),
-        halfway(|| std::fs::write(at, &whole).expect("write the playlist")),
+        halfway(|| written_as_ffmpeg_does(&at, whole.as_bytes())),
     );
 
     assert_eq!(written, Some(whole));
@@ -88,7 +94,7 @@ async fn a_playlist_is_held_until_there_is_a_stock_past_the_second_asked_for() {
 
     let (written, ()) = tokio::join!(session.stocked(3.0), async {
         sleep(STOCK_WAIT / 2).await;
-        std::fs::write(at, &stocked).expect("write the playlist");
+        written_as_ffmpeg_does(&at, stocked.as_bytes());
     });
 
     assert_eq!(written, Some(stocked));

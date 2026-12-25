@@ -3,7 +3,7 @@
 
 #![expect(
     clippy::disallowed_types,
-    reason = "the module registry client: fetch_bounded asks the egress gate before every request and records its exchange"
+    reason = "the module registry client: Bounded::fetch asks the egress gate before every request and records its exchange"
 )]
 
 use kroma_http::egress::{self, Exchange};
@@ -19,6 +19,7 @@ const NO_PROXY: &str = "the module registry cannot be reached through a proxy";
 // A registry catalog is a small JSON index (the first-party one is a few kB);
 // anything approaching this is a misconfigured or hostile host, not a catalog.
 const MAX_CATALOG_BYTES: u64 = 4 * 1024 * 1024;
+const MAX_REDIRECTS: usize = 10;
 const CATALOG_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
 /// Ceiling on an installable `.kmod`: a component plus a small frontend
 /// bundle. The upload route bounds its body with this too, so a bundle that can
@@ -39,74 +40,72 @@ pub(crate) struct Clients {
     artifact: std::sync::OnceLock<reqwest::Client>,
 }
 
-async fn fetch_bounded(
-    client: &reqwest::Client,
-    url: &str,
+struct Bounded<'a> {
+    client: &'a reqwest::Client,
+    url: &'a str,
     max_bytes: u64,
-    on_progress: Option<FetchProgress<'_>>,
-) -> anyhow::Result<Vec<u8>> {
-    let started = std::time::Instant::now();
-    let (target, ruling) = egress::rule_url(PURPOSE, "GET", url);
-    let (host, port) = target.map_or((String::new(), 0), |t| (t.host, t.port));
-    let (mut exchange, refusal) =
-        Exchange::direct_only(PURPOSE, "GET", host, port, ruling, NO_PROXY);
-    let outcome = match refusal {
-        Some(refusal) => Err(anyhow::anyhow!(refusal)),
-        None => read_bounded(client, url, max_bytes, on_progress, &mut exchange.status).await,
-    };
-    exchange.bytes_in = outcome.as_ref().map_or(0, |body| body.len() as u64);
-    exchange.duration_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
-    exchange.error = outcome
-        .as_ref()
-        .err()
-        .map(|e| egress::scrubbed(&format!("{e:#}"), url, &exchange.host));
-    egress::record(exchange);
-    outcome
+    on_progress: Option<FetchProgress<'a>>,
 }
 
-/// Read a response body with a hard ceiling, enforced as it arrives.
-///
-/// Content-Length is advisory (absent under chunked encoding), so the header
-/// check is only an early exit; the running total is what actually bounds it.
-async fn read_bounded(
-    client: &reqwest::Client,
-    url: &str,
-    max_bytes: u64,
-    on_progress: Option<FetchProgress<'_>>,
-    status: &mut Option<u16>,
-) -> anyhow::Result<Vec<u8>> {
-    let response = client.get(url).send().await?;
-    *status = Some(response.status().as_u16());
-    let mut response = response.error_for_status()?;
-    let total = response.content_length();
-    if let Some(len) = total {
-        if len > max_bytes {
+impl Bounded<'_> {
+    async fn fetch(&self) -> anyhow::Result<Vec<u8>> {
+        let started = std::time::Instant::now();
+        let (target, ruling) = egress::rule_url(PURPOSE, "GET", self.url);
+        let (host, port) = target.map(|t| (t.host, t.port)).unwrap_or_default();
+        let (mut exchange, refusal) =
+            Exchange::direct_only(PURPOSE, "GET", host, port, ruling, NO_PROXY);
+        let outcome = match refusal {
+            Some(refusal) => Err(anyhow::anyhow!(refusal)),
+            None => self.read(&mut exchange.status).await,
+        };
+        exchange.bytes_in = outcome.as_ref().map_or(0, |body| body.len() as u64);
+        exchange.duration_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+        exchange.error = outcome
+            .as_ref()
+            .err()
+            .map(|e| egress::scrubbed(&format!("{e:#}"), self.url, &exchange.host));
+        egress::record(exchange);
+        outcome
+    }
+
+    // Content-Length is advisory (absent under chunked encoding), so the header
+    // check is only an early exit; the running total is what bounds the body.
+    async fn read(&self, status: &mut Option<u16>) -> anyhow::Result<Vec<u8>> {
+        let max_bytes = self.max_bytes;
+        let response = self.client.get(self.url).send().await?;
+        *status = Some(response.status().as_u16());
+        let mut response = response.error_for_status()?;
+        let total = response.content_length();
+        if let Some(len) = total.filter(|len| *len > max_bytes) {
             anyhow::bail!("response is {len} bytes (max {max_bytes})");
         }
-    }
-    let mut body = Vec::new();
-    while let Some(chunk) = response.chunk().await? {
-        body.extend_from_slice(&chunk);
-        if body.len() as u64 > max_bytes {
-            anyhow::bail!("response exceeds {max_bytes} bytes");
+        let mut body = Vec::new();
+        while let Some(chunk) = response.chunk().await? {
+            body.extend_from_slice(&chunk);
+            if body.len() as u64 > max_bytes {
+                anyhow::bail!("response exceeds {max_bytes} bytes");
+            }
+            if let Some(progress) = self.on_progress {
+                progress(body.len() as u64, total);
+            }
         }
-        if let Some(progress) = on_progress {
-            progress(body.len() as u64, total);
-        }
+        Ok(body)
     }
-    Ok(body)
 }
 
-/// Follow redirects, but never from https down to http: the catalog carries
-/// both an artifact URL and the checksum that vouches for it, so a downgrade
-/// would hand an on-path attacker each half and make the verification empty.
+// The catalog carries both an artifact URL and the checksum that vouches for
+// it, so a step down from https would hand an on-path attacker each half and
+// make the verification empty.
+fn downgraded(previous: &[reqwest::Url], next: &reqwest::Url) -> bool {
+    next.scheme() != "https" && previous.iter().any(|url| url.scheme() == "https")
+}
+
 fn no_downgrade() -> reqwest::redirect::Policy {
     reqwest::redirect::Policy::custom(|attempt| {
-        let came_from_https = attempt.previous().iter().any(|u| u.scheme() == "https");
-        if came_from_https && attempt.url().scheme() != "https" {
+        if downgraded(attempt.previous(), attempt.url()) {
             return attempt.error("redirect from https to http refused");
         }
-        if attempt.previous().len() > 10 {
+        if attempt.previous().len() > MAX_REDIRECTS {
             return attempt.stop();
         }
         attempt.follow()
@@ -124,13 +123,13 @@ impl Supervisor {
         expected_sha256: Option<&str>,
         on_progress: FetchProgress<'_>,
     ) -> anyhow::Result<Vec<u8>> {
-        let bytes = fetch_bounded(
-            self.artifact_client(),
+        let bundle = Bounded {
+            client: self.artifact_client(),
             url,
-            MAX_BUNDLE_BYTES,
-            Some(on_progress),
-        )
-        .await?;
+            max_bytes: MAX_BUNDLE_BYTES,
+            on_progress: Some(on_progress),
+        };
+        let bytes = bundle.fetch().await?;
         if let Some(expected) = expected_sha256.map(str::trim).filter(|s| !s.is_empty()) {
             verify_sha256(&bytes, expected)?;
         }
@@ -165,7 +164,13 @@ impl Supervisor {
 
     async fn fetch_catalog_uncached(&self, url: &str) -> anyhow::Result<Value> {
         let target = registry_document_url(url);
-        let body = fetch_bounded(self.catalog_client(), &target, MAX_CATALOG_BYTES, None).await?;
+        let document = Bounded {
+            client: self.catalog_client(),
+            url: &target,
+            max_bytes: MAX_CATALOG_BYTES,
+            on_progress: None,
+        };
+        let body = document.fetch().await?;
         serde_json::from_slice(&body)
             .map_err(|e| anyhow::anyhow!("{target} is not a registry document: {e}"))
     }
@@ -233,35 +238,4 @@ pub fn verify_sha256(bytes: &[u8], expected: &str) -> anyhow::Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::registry_document_url;
-
-    #[test]
-    fn a_registry_root_resolves_to_the_descriptor_at_the_well_known_path() {
-        for root in [
-            "https://mods.example.com",
-            "https://mods.example.com/",
-            "  https://mods.example.com  ",
-        ] {
-            assert_eq!(
-                registry_document_url(root),
-                "https://mods.example.com/registry.json"
-            );
-        }
-        assert_eq!(
-            registry_document_url("https://example.com/kroma/"),
-            "https://example.com/kroma/registry.json",
-        );
-    }
-
-    #[test]
-    fn a_url_that_already_names_a_document_is_left_alone() {
-        for doc in [
-            "https://mods.example.com/registry.json",
-            "https://mods.example.com/index.json",
-            "https://mods.example.com/m/tv.kroma.torrents.json",
-        ] {
-            assert_eq!(registry_document_url(doc), doc);
-        }
-    }
-}
+mod tests;
