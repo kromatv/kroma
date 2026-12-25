@@ -62,10 +62,7 @@
       }
     },
     {
-      "files": [
-        "clients/mobile/src/lib/progress/progress.tsx",
-        "clients/mobile/src/player/use-physical-orientation.test.ts"
-      ],
+      "files": ["clients/mobile/src/player/use-physical-orientation.test.ts"],
       "rules": {
         "eslint/max-params": "off"
       }
