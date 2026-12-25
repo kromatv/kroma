@@ -3,7 +3,7 @@ use std::str::FromStr;
 
 use crate::category;
 use crate::definition::{Definition, TextEncoding};
-use crate::filters::{published_at, url_encode};
+use crate::filters::url_encode;
 use crate::{IndexerConfig, Release};
 
 use super::size::parse_size;
@@ -33,7 +33,7 @@ pub fn to_release(def: &Definition, cfg: &IndexerConfig, r: &HashMap<String, Str
         grabs: fields.count("grabs"),
         imdb_id: fields.get("imdbid").map(prefixed_imdb_id),
         tmdb_id: fields.parsed("tmdbid"),
-        published_at: fields.get("date").and_then(published_at),
+        published_at: fields.owned("date"),
         details_url,
         categories: Vec::from_iter(category::newznab_for_tracker_id(def, category)),
         download_volume_factor: fields.parsed("downloadvolumefactor"),

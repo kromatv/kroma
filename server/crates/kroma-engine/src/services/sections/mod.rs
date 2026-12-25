@@ -86,7 +86,7 @@ impl Grounds {
 pub fn build_home(state: &SharedState, pool: &Pool, locale: &str, user_id: &str) -> Vec<Section> {
     let grounds = Grounds::read(state, pool, user_id);
     let board = grounds.board(state, pool, locale);
-    page::compose(&board, state.settings.get_bool("showRecentHome", true))
+    page::compose(&board, state.settings.get_bool("showRecentHome"))
 }
 
 /// The sections laid across the films or the series grid for one viewer, in
@@ -119,11 +119,11 @@ fn curated_rows(
     }
     // Rotate the window once per day (no per-request RNG → stable within a day).
     let day = (crate::services::jobs::now_ms() / 86_400_000) as usize;
-    let offset = day % all.len();
-    let n = max.min(all.len());
-    (0..n)
-        .map(|i| {
-            let row = &all[(offset + i) % all.len()];
+    all.iter()
+        .cycle()
+        .skip(day % all.len())
+        .take(max.min(all.len()))
+        .map(|row| {
             let title = i18n::pick(&row.titles, locale).unwrap_or(&row.key).clone();
             let reason = i18n::pick(&row.reasons, locale).cloned();
             (row.key.clone(), title, reason, row.item_ids.clone())
@@ -147,5 +147,7 @@ mod shelves_tests;
 mod strips_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod themed_tests;
 #[cfg(test)]
 mod trending_tests;

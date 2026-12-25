@@ -9,14 +9,8 @@ use super::{Builtin, Cron, JobKey, JobManager, RemoteJob, RemoteRun, ScheduleSta
 impl JobManager {
     /// Call during startup only, before wrapping in `Arc`.
     pub fn register(&mut self, b: &'static Builtin) {
-        self.schedules.write().unwrap().insert(
-            b.key,
-            ScheduleState {
-                schedule: b.schedule.map(str::to_string),
-                enabled: true,
-                customized: false,
-            },
-        );
+        let schedule = ScheduleState::by_default(b.schedule.map(str::to_string));
+        self.schedules.write().unwrap().insert(b.key, schedule);
         self.order.push(b.key);
         self.jobs.insert(b.key, b);
     }
@@ -38,11 +32,7 @@ impl JobManager {
             .write()
             .unwrap()
             .entry(job)
-            .or_insert_with(|| ScheduleState {
-                schedule: schedule.clone(),
-                enabled: true,
-                customized: false,
-            });
+            .or_insert_with(|| ScheduleState::by_default(schedule.clone()));
         {
             let mut order = self.remote_order.write().unwrap();
             if !order.contains(&job) {
@@ -104,11 +94,7 @@ impl JobManager {
                 Some(b) => b.schedule.map(str::to_string),
                 None => remote.get(job.as_str()).cloned().flatten(),
             };
-            *st = ScheduleState {
-                schedule,
-                enabled: true,
-                customized: false,
-            };
+            *st = ScheduleState::by_default(schedule);
         }
         self.load_schedules(pool);
     }
@@ -164,7 +150,7 @@ mod tests {
     #[test]
     fn reloading_puts_a_job_whose_override_is_gone_back_on_its_default() {
         let pool = test_pool();
-        let mut m = JobManager::new();
+        let mut m = JobManager::default();
         m.register(&TEST_BUILTIN);
         m.update_schedule(&pool, JobKey("test.job"), None, Some(false))
             .unwrap();
@@ -181,7 +167,7 @@ mod tests {
     #[test]
     fn reloading_puts_a_module_job_back_on_the_schedule_it_registered_with() {
         let pool = test_pool();
-        let m = JobManager::new();
+        let m = JobManager::default();
         let run: RemoteRun = Arc::new(|_ctx: &JobContext| Ok(()));
         m.register_remote(
             "mod.job",
@@ -201,15 +187,15 @@ mod tests {
         m.reload_schedules(&pool);
 
         let schedules = m.schedules.read().unwrap();
-        assert_eq!(
-            schedules[&JobKey("mod.job")].schedule.as_deref(),
-            Some("0 4 * * *")
-        );
+        let back = &schedules[&JobKey("mod.job")];
+        assert_eq!(back.schedule.as_deref(), Some("0 4 * * *"));
+        assert!(back.enabled);
+        assert!(!back.customized);
     }
 
     #[test]
     fn register_remote_is_resolvable() {
-        let m = JobManager::new();
+        let m = JobManager::default();
         let run: RemoteRun = Arc::new(|_ctx: &JobContext| Ok(()));
         m.register_remote(
             "mod.job",
@@ -224,7 +210,7 @@ mod tests {
     #[test]
     fn update_schedule_validates_and_persists() {
         let pool = test_pool();
-        let m = JobManager::new();
+        let m = JobManager::default();
         assert!(m
             .update_schedule(&pool, JobKey("ghost.job"), None, None)
             .is_err());
@@ -258,7 +244,7 @@ mod tests {
 
     #[test]
     fn register_builtin_is_resolvable_and_lists_for_its_trigger() {
-        let mut m = JobManager::new();
+        let mut m = JobManager::default();
         m.register(&TEST_BUILTIN);
         assert_eq!(m.resolve("test.job"), Some(JobKey("test.job")));
         assert_eq!(
@@ -273,7 +259,7 @@ mod tests {
     #[test]
     fn load_schedules_overlays_overrides_and_ignores_unknown() {
         let pool = test_pool();
-        let mut m = JobManager::new();
+        let mut m = JobManager::default();
         m.register(&TEST_BUILTIN);
         db::upsert_job_schedule(&pool, "test.job", Some("0 6 * * *"), false).unwrap();
         db::upsert_job_schedule(&pool, "ghost.job", Some("0 1 * * *"), true).unwrap();
@@ -284,7 +270,7 @@ mod tests {
     #[test]
     fn schedules_that_cannot_be_read_leave_the_built_in_defaults_in_place() {
         let pool = test_pool();
-        let mut m = JobManager::new();
+        let mut m = JobManager::default();
         m.register(&TEST_BUILTIN);
         pool.sql("DROP TABLE job_schedules");
 
@@ -298,7 +284,7 @@ mod tests {
     #[test]
     fn update_schedule_clears_builtin_to_manual_only() {
         let pool = test_pool();
-        let mut m = JobManager::new();
+        let mut m = JobManager::default();
         m.register(&TEST_BUILTIN);
         m.update_schedule(&pool, JobKey("test.job"), Some(None), None)
             .unwrap();
@@ -313,7 +299,7 @@ mod tests {
 
     #[test]
     fn register_remote_reregistration_stays_resolvable() {
-        let m = JobManager::new();
+        let m = JobManager::default();
         let run: RemoteRun = Arc::new(|_ctx: &JobContext| Ok(()));
         m.register_remote(
             "mod.job",

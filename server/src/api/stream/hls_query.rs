@@ -12,8 +12,10 @@ use serde::Deserialize;
 struct PlaylistQuery {
     subtitle: Option<String>,
     ahead: Option<u8>,
+    cast: Option<u8>,
 }
 
+use crate::api::google_cast;
 use crate::api::media_ticket::TicketQuery;
 use crate::state::SharedState;
 
@@ -25,6 +27,9 @@ pub struct HlsQuery {
     pub ticket: TicketQuery,
     pub subtitle: Option<String>,
     pub ahead: bool,
+    /// Whether it is asked for a Google Cast TV, by the app that casts to it or
+    /// by the TV itself.
+    pub cast: bool,
 }
 
 impl FromRequestParts<SharedState> for HlsQuery {
@@ -48,6 +53,7 @@ impl FromRequestParts<SharedState> for HlsQuery {
             ticket,
             subtitle: playlist.subtitle,
             ahead: playlist.ahead == Some(1),
+            cast: playlist.cast == Some(1) || google_cast::is_asking(&parts.headers),
         })
     }
 }

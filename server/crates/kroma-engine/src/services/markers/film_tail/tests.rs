@@ -168,6 +168,24 @@ fn a_chapter_opens_the_credits_when_its_first_minute_is_mostly_dark() {
 }
 
 #[test]
+fn a_chapter_half_a_minute_before_the_roll_opens_it_whatever_lies_between() {
+    let tail = tail(&[(169, SCENE), (7, NIGHT), (24, SCENE), (100, TEXT)]);
+
+    assert_eq!(source(&tail, &[170_000], None), (170_000, "chapters"));
+    assert_eq!(source(&tail, &[169_000], None), (200_000, "video"));
+}
+
+#[test]
+fn a_frame_as_dark_and_as_textured_as_the_limits_counts() {
+    let faintest = FrameStats {
+        dark: MIN_DARK,
+        edges: MIN_TEXTURE,
+    };
+
+    assert_eq!(tail(&[(60, faintest)]).credits_ms(), Some(0));
+}
+
+#[test]
 fn a_chapter_well_before_the_roll_opens_it_when_seven_tenths_of_the_way_there_are_dark() {
     let after = |lit: usize| {
         let tail = tail(&[

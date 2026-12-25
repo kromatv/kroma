@@ -7,18 +7,12 @@
 //! honest answer to "is the server the thing eating this machine".
 //!
 //! Enumerating every process is the expensive half on a weak NAS, so the child
-//! set is rediscovered on a slower beat than it is sampled: an ffmpeg lives for
+//! set is rediscovered every other time it is sampled: an ffmpeg lives for
 //! minutes, and a few seconds of latency in noticing one costs nothing.
 
 use std::collections::{HashMap, HashSet};
-use std::time::{Duration, Instant};
 
 use sysinfo::{Pid, ProcessesToUpdate, System};
-
-// Two sampler ticks. A walk of a few hundred /proc entries is negligible beside
-// the ffmpeg it is there to measure, and the dashboard has to name a transcode's
-// cost while someone is still looking at it, not half a minute later.
-const RESCAN: Duration = Duration::from_secs(6);
 
 /// This process and its descendants, as one reading.
 #[derive(Clone, Default)]
@@ -35,19 +29,34 @@ pub(super) struct Usage {
     pub by_pid: HashMap<u32, f32>,
 }
 
+impl Usage {
+    fn of(root: Pid, readings: impl Iterator<Item = (Pid, f32, u64)>) -> Self {
+        let mut usage = Self::default();
+        for (pid, cpu, ram_bytes) in readings {
+            usage.cpu = (usage.cpu + cpu).min(100.0);
+            usage.ram_bytes += ram_bytes;
+            if pid != root {
+                usage.children += 1;
+                usage.children_cpu = (usage.children_cpu + cpu).min(100.0);
+            }
+            usage.by_pid.insert(pid.as_u32(), cpu);
+        }
+        usage
+    }
+}
+
 pub(super) struct Tree {
     root: Option<Pid>,
     members: Vec<Pid>,
-    scanned_at: Option<Instant>,
+    walk_next: bool,
 }
 
 impl Tree {
     pub(super) fn new() -> Self {
-        let root = sysinfo::get_current_pid().ok();
-        Tree {
-            root,
-            members: root.into_iter().collect(),
-            scanned_at: None,
+        Self {
+            root: sysinfo::get_current_pid().ok(),
+            members: Vec::new(),
+            walk_next: true,
         }
     }
 
@@ -57,44 +66,37 @@ impl Tree {
         let Some(root) = self.root else {
             return Usage::default();
         };
-        if self.due_for_rescan() {
+        let walks = self.walk_next;
+        if walks {
             sys.refresh_processes(ProcessesToUpdate::All, true);
             self.members = descendants(sys, root);
-            self.scanned_at = Some(Instant::now());
         } else {
             sys.refresh_processes(ProcessesToUpdate::Some(&self.members), true);
         }
         // A member that has gone means the set has moved, and on this server a
-        // remux ending is usually another one starting: look again next tick
-        // rather than waiting out the interval.
-        if self.members.iter().any(|pid| sys.process(*pid).is_none()) {
-            self.scanned_at = None;
-        }
-
-        let mut usage = Usage {
-            children: self.members.len().saturating_sub(1),
-            ..Usage::default()
-        };
-        for pid in &self.members {
-            let Some(proc) = sys.process(*pid) else {
-                continue;
-            };
-            let cpu = (proc.cpu_usage() / cores).clamp(0.0, 100.0);
-            usage.cpu += cpu;
-            usage.ram_bytes += proc.memory();
-            if *pid != root {
-                usage.children_cpu += cpu;
-            }
-            usage.by_pid.insert(pid.as_u32(), cpu);
-        }
-        usage.cpu = usage.cpu.min(100.0);
-        usage.children_cpu = usage.children_cpu.min(100.0);
-        usage
+        // remux ending is usually another one starting: walk again next time
+        // rather than every other time.
+        let one_is_gone = self.members.iter().any(|pid| sys.process(*pid).is_none());
+        self.walk_next = !walks || one_is_gone;
+        let alive = self
+            .members
+            .iter()
+            .filter_map(|pid| Some((*pid, sys.process(*pid)?)));
+        Usage::of(
+            root,
+            alive.map(|(pid, process)| {
+                (
+                    pid,
+                    share_of_box(process.cpu_usage(), cores),
+                    process.memory(),
+                )
+            }),
+        )
     }
+}
 
-    fn due_for_rescan(&self) -> bool {
-        self.scanned_at.is_none_or(|at| at.elapsed() >= RESCAN)
-    }
+fn share_of_box(cpu: f32, cores: f32) -> f32 {
+    (cpu / cores).clamp(0.0, 100.0)
 }
 
 // Breadth-first over the parent links, so a grandchild (ffmpeg under a shell)
@@ -125,62 +127,79 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_tree_finds_this_process_and_the_children_it_spawned() {
+    fn a_child_is_counted_from_the_first_look_and_no_more_once_it_has_gone() {
         let mut sys = System::new();
+        let mut tree = Tree::new();
         let mut child = std::process::Command::new("sleep")
             .arg("30")
             .spawn()
-            .expect("a stand-in child");
-        let mut tree = Tree::new();
+            .unwrap();
 
-        let usage = tree.sample(&mut sys, 1.0);
+        let with_it = tree.sample(&mut sys, 1.0);
+        let walks_after_a_walk = tree.walk_next;
+        child.kill().unwrap();
+        child.wait().unwrap();
+        let without = tree.sample(&mut sys, 1.0);
 
-        assert!(
-            usage.by_pid.contains_key(&child.id()),
-            "the child's own cost is attributed to it"
-        );
-        assert!(usage.children >= 1);
-        assert!(usage.ram_bytes > 0, "the tree holds at least our own pages");
-        let _ = child.kill();
-        let _ = child.wait();
+        assert!(with_it.by_pid.contains_key(&child.id()) && with_it.ram_bytes > 0);
+        assert!(!walks_after_a_walk);
+        assert!(!without.by_pid.contains_key(&child.id()));
+        assert!(tree.walk_next);
     }
 
     #[test]
-    fn a_reading_never_claims_more_than_the_whole_box() {
+    fn a_tree_is_walked_every_other_time() {
         let mut sys = System::new();
-        let mut tree = Tree::new();
+        let nobody = Pid::from_u32(u32::MAX);
+        let mut tree = Tree {
+            root: Some(nobody),
+            members: Vec::new(),
+            walk_next: false,
+        };
 
-        let usage = tree.sample(&mut sys, 0.5);
+        tree.sample(&mut sys, 1.0);
 
-        assert!(usage.cpu <= 100.0);
-        assert!(usage.children_cpu <= usage.cpu.max(usage.children_cpu));
+        assert!(tree.walk_next && tree.members.is_empty());
     }
 
     #[test]
-    fn the_walk_is_not_repeated_on_every_sample() {
-        let mut tree = Tree::new();
-        assert!(
-            tree.due_for_rescan(),
-            "the first sample has to discover the tree"
+    fn a_reading_totals_the_tree_and_its_children_and_never_claims_more_than_the_box() {
+        let [server, ffmpeg, other] = [1, 2, 3].map(Pid::from_u32);
+        let calm = [(server, 10.0, 100), (ffmpeg, 30.0, 40), (other, 20.0, 2)];
+        let busy = [(server, 10.0, 100), (ffmpeg, 80.0, 40), (other, 60.0, 2)];
+
+        let calm = Usage::of(server, calm.into_iter());
+        let busy = Usage::of(server, busy.into_iter());
+
+        assert_eq!(
+            (calm.cpu, calm.children_cpu, calm.children, calm.ram_bytes),
+            (60.0, 50.0, 2, 142)
         );
+        assert_eq!(
+            calm.by_pid,
+            HashMap::from([(1, 10.0), (2, 30.0), (3, 20.0)])
+        );
+        assert_eq!((busy.cpu, busy.children_cpu), (100.0, 100.0));
+    }
 
-        tree.scanned_at = Some(Instant::now());
-
-        assert!(!tree.due_for_rescan());
+    #[test]
+    fn a_process_that_fills_one_core_of_four_costs_a_quarter_of_the_box() {
+        assert_eq!(
+            [100.0, 400.0, 900.0].map(|cpu| share_of_box(cpu, 4.0)),
+            [25.0, 100.0, 100.0]
+        );
     }
 
     #[test]
     fn a_host_that_will_not_name_our_pid_reports_nothing_rather_than_guessing() {
-        let mut sys = System::new();
         let mut tree = Tree {
             root: None,
             members: Vec::new(),
-            scanned_at: None,
+            walk_next: true,
         };
 
-        let usage = tree.sample(&mut sys, 4.0);
+        let usage = tree.sample(&mut System::new(), 4.0);
 
-        assert_eq!(usage.cpu, 0.0);
-        assert_eq!(usage.children, 0);
+        assert_eq!((usage.cpu, usage.children, usage.ram_bytes), (0.0, 0, 0));
     }
 }

@@ -171,3 +171,26 @@ fn a_report_with_no_variant_has_nothing_to_say() {
 
     assert!(report.lines(180).is_empty());
 }
+
+#[test]
+fn a_row_is_as_varied_as_the_share_of_genres_its_titles_do_not_have_in_common() {
+    let catalog = Catalog::build(vec![
+        film("a", &[COMEDY], &[], ""),
+        film("b", &[COMEDY], &[], ""),
+        film("c", &[ADVENTURE], &[], ""),
+    ]);
+    let row: Vec<&Title> = catalog.titles.iter().collect();
+
+    assert_eq!(variety(&row), Some(2.0 / 3.0));
+    assert_eq!(variety(&row[..1]), None);
+}
+
+#[test]
+fn a_title_added_the_very_moment_it_was_watched_is_replayed() {
+    let mut library = library();
+    library[1].added_at = 101 * DAY;
+    let events = saga();
+    let targets = replay::targets(&events, 101 * DAY);
+
+    assert_eq!(home(&report(&library, &events, &targets)).replays, 2);
+}

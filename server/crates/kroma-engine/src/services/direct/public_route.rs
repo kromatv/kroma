@@ -48,7 +48,7 @@ impl PublicRoute {
 /// port a certificate authority checks an address on.
 pub fn internet_address(settings: &Settings) -> Option<IpAddr> {
     settings
-        .get_str(ADDRESS_KEY, "")
+        .get_str(ADDRESS_KEY)
         .parse::<SocketAddr>()
         .ok()
         .filter(|at| at.port() == HTTPS && kroma_http::address::is_public(at.ip()))

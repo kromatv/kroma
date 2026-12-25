@@ -68,7 +68,7 @@ fn the_household_counts_only_the_plays_before_the_cutoff() {
         event("ana", "dune", "dune", 10, Viewing::Play),
         event("ana", "dune", "dune", 20, Viewing::Play),
         finished("bob", "heat", 30),
-        event("bob", "arrival", "arrival", 300, Viewing::Play),
+        event("bob", "arrival", "arrival", 100, Viewing::Play),
     ];
 
     let mut played = household_before(&events, 100);

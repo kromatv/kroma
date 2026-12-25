@@ -39,10 +39,7 @@ pub struct EnrichSummary {
 
 // TMDB allows ~50 rps; every worker is another SQLite writer.
 pub(super) fn workers() -> usize {
-    thread::available_parallelism()
-        .map(std::num::NonZeroUsize::get)
-        .unwrap_or(4)
-        .clamp(2, 8)
+    kroma_media::machine::cores().clamp(2, 8)
 }
 
 impl<'p> Pass<'p> {

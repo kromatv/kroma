@@ -224,9 +224,9 @@ async fn testing_a_torznab_indexer_nobody_answers_for_reports_the_failure() {
 async fn testing_a_builtin_indexer_whose_site_does_not_answer_its_login_reports_the_failure() {
     let login = "login: {method: post, path: /login, inputs: {user: ana}}\n";
     let app = with_yaml(admin(), &format!("{DEFINITION}{login}"));
-    seed(&app, &row("silent", KIND_BUILTIN));
+    seed(&app, &row("login", KIND_BUILTIN));
 
-    let body: Value = app.post("/indexers/silent/test", json!({})).await.json();
+    let body: Value = app.post("/indexers/login/test", json!({})).await.json();
 
     assert_eq!(body["ok"], false);
 }
@@ -235,9 +235,9 @@ async fn testing_a_builtin_indexer_whose_site_does_not_answer_its_login_reports_
 async fn an_indexer_that_finds_films_by_their_tmdb_id_says_so() {
     let modes = "search: [q]\n    movie-search: [q, tmdbid]";
     let app = with_yaml(admin(), &DEFINITION.replace("search: [q]", modes));
-    seed(&app, &row("by-tmdb", KIND_BUILTIN));
+    seed(&app, &row("b", KIND_BUILTIN));
 
-    let body: Value = app.post("/indexers/by-tmdb/test", json!({})).await.json();
+    let body: Value = app.post("/indexers/b/test", json!({})).await.json();
 
     assert_eq!(body["supportsTmdb"], true);
 }

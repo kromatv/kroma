@@ -17,11 +17,11 @@ pub struct Preferences {
 
 impl Preferences {
     pub fn read(settings: &Settings) -> Self {
-        let base = settings.get_bool(ENABLED_KEY, false);
+        let base = settings.get_bool(ENABLED_KEY);
         Self {
             base,
-            usage: base && settings.get_bool(USAGE_KEY, false),
-            statistics: base && settings.get_bool(STATISTICS_KEY, false),
+            usage: base && settings.get_bool(USAGE_KEY),
+            statistics: base && settings.get_bool(STATISTICS_KEY),
         }
     }
 }

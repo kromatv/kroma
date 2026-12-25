@@ -141,8 +141,8 @@ fn an_upload_is_stored_once_under_a_content_addressed_name() {
 fn an_upload_is_resized_only_when_it_exceeds_the_cap() {
     let dir = scoped_dir();
 
-    let wide = store_upload(dir.path(), &png("2000"), Some(1280), "").unwrap();
-    let narrow = store_upload(dir.path(), &png("320"), Some(1280), "").unwrap();
+    let wide = store_upload(dir.path(), &png("1281"), Some(1280), "").unwrap();
+    let narrow = store_upload(dir.path(), &png("1280"), Some(1280), "").unwrap();
     let unknown = store_upload(dir.path(), &png("not a number"), Some(1280), "").unwrap();
 
     let stored =
@@ -180,6 +180,8 @@ fn an_upload_neither_encoder_can_read_is_not_stored() {
 
     assert!(capped.is_none());
     assert!(plain.is_none());
+    let left = std::fs::read_dir(images_dir(dir.path())).unwrap().count();
+    assert_eq!(left, 0);
 }
 
 #[test]
@@ -189,11 +191,13 @@ fn an_upload_that_is_a_playlist_a_manifest_or_a_script_is_refused_and_leaves_not
         "#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXTINF:10,\n/media/b/clip.mp4\n#EXT-X-ENDLIST\n",
         "<?xml version=\"1.0\"?><MPD profiles=\"urn:mpeg:dash:profile:isoff-on-demand:2011\"/>",
         "ffconcat version 1.0\nfile clip.mp4\n",
+        "RIFF\x10\x00\x00\x00WAVEfmt ",
+        "RIFX\x10\x00\x00\x00WEBPVP8 ",
     ];
 
     let stored = bodies.map(|body| store_upload(dir.path(), body.as_bytes(), None, "cwebp-fails-"));
 
-    assert_eq!(stored, [None, None, None]);
+    assert_eq!(stored, [const { None }; 5]);
     assert!(!images_dir(dir.path()).exists());
 }
 

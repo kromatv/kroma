@@ -61,8 +61,8 @@ fn a_season_query_sets_no_episode_at_all() {
     });
     assert_eq!(vars.get("type").map(String::as_str), Some("tvsearch"));
     assert_eq!(vars.get("season").map(String::as_str), Some("2"));
-    assert_eq!(vars.get("ep"), None);
-    assert_eq!(vars.get("episode"), None);
+    assert_eq!(vars.get("ep").map(String::as_str), Some(""));
+    assert_eq!(vars.get("episode").map(String::as_str), Some(""));
 }
 
 #[test]
@@ -85,8 +85,7 @@ fn a_movie_query_carries_both_imdb_spellings_and_the_year() {
         "bare"
     );
     assert_eq!(vars.get("year").map(String::as_str), Some("1999"));
-    // A tv-only variable is not invented for a movie.
-    assert_eq!(vars.get("season"), None);
+    assert_eq!(vars.get("season").map(String::as_str), Some(""));
 }
 
 #[test]
@@ -128,7 +127,7 @@ fn a_free_text_query_is_typed_as_a_plain_search() {
         query: "some release".into(),
     });
     assert_eq!(vars.get("type").map(String::as_str), Some("search"));
-    assert_eq!(vars.get("tmdb"), None);
+    assert_eq!(vars.get("tmdb").map(String::as_str), Some(""));
 }
 
 #[test]

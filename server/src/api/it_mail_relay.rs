@@ -43,12 +43,7 @@ async fn the_relay_probe_registers_then_asks_the_owner_to_activate_the_server() 
     );
     assert!(!question["text"].as_str().unwrap().contains("kroma.test"));
     assert_eq!(question["attachments"][0]["contentId"], json!("logo"));
-    assert!(
-        !t.state
-            .settings
-            .get_str("mailRelay.instance", "")
-            .is_empty()
-    );
+    assert!(!t.state.settings.get_str("mailRelay.instance").is_empty());
 }
 
 #[tokio::test]

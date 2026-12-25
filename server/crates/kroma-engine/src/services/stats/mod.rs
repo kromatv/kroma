@@ -73,7 +73,7 @@ fn report(
         return Ok(Report::Off);
     }
     let id = ensure_stats_id(&state.settings, &state.db);
-    let last = state.settings.get_str(SENT_KEY, "");
+    let last = state.settings.get_str(SENT_KEY);
     if !due(&id, &last, OffsetDateTime::now_utc()) {
         return Ok(Report::NotYet);
     }
@@ -107,7 +107,7 @@ pub fn ensure_identity(settings: &Settings, pool: &Pool) -> String {
 }
 
 fn ensure_stats_id(settings: &Settings, pool: &Pool) -> String {
-    let existing = settings.get_str(ID_KEY, "");
+    let existing = settings.get_str(ID_KEY);
     if !existing.trim().is_empty() {
         return existing;
     }

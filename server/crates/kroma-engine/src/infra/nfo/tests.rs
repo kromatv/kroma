@@ -329,3 +329,23 @@ fn a_file_gives_the_cast_in_the_order_it_numbers_with_the_part_each_one_plays() 
         ]
     );
 }
+
+#[test]
+fn an_id_is_a_number_above_nothing() {
+    let read = ["1", " 949 ", "0", "", "tt1"].map(id_in);
+
+    assert_eq!(read, [Some(1), Some(949), None, None, None]);
+}
+
+#[test]
+fn a_file_of_exactly_the_largest_size_is_read_and_one_byte_more_is_not() {
+    let dir = kroma_testing::temp_dir("nfo-size");
+    let path = dir.path().join("film.nfo");
+    let sized = |bytes: u64| {
+        std::fs::write(&path, vec![b'a'; bytes as usize]).unwrap();
+        text_in(&path).map(|text| text.len() as u64)
+    };
+
+    assert_eq!(sized(MAX_BYTES), Some(MAX_BYTES));
+    assert_eq!(sized(MAX_BYTES + 1), None);
+}

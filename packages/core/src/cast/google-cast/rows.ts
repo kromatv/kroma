@@ -5,6 +5,7 @@ import type { Translate } from '@kromatv/i18n';
 import type { GoogleCastDevice, GoogleCastSnapshot } from './bridge';
 import type { Playhead } from './casting';
 import type { GoogleCastChoice } from './plan';
+import { isOnItsWay } from './status';
 import { audioChoices, subtitleChoices } from './tracks';
 
 const GOOGLE_CAST_PLATFORM = 'googlecast';
@@ -64,8 +65,8 @@ export interface GoogleCastRowsInput {
 }
 
 function castState(input: GoogleCastRowsInput): CastState {
-  const state = input.snapshot.media?.state;
-  return input.loading || !state ? 'buffering' : state;
+  const { media } = input.snapshot;
+  return input.loading || !media || isOnItsWay(media) ? 'buffering' : media.state;
 }
 
 function nowPlaying(input: GoogleCastRowsInput, shown: GoogleCastShown): CastNowPlaying {

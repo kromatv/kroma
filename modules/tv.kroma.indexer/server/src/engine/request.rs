@@ -10,9 +10,6 @@ use super::on_site::on_site;
 use super::query_attributes::{query_attributes, sends_episode_inputs};
 use super::url::join_url;
 
-// The input that holds a piece of query string rather than one value.
-const RAW: &str = "$raw";
-
 /// One prepared search request against the tracker.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchRequest {
@@ -91,29 +88,11 @@ fn query_encoded(url: &str, encoding: TextEncoding) -> String {
 }
 
 fn inputs_for(def: &Definition, path: &SearchPath, ctx: &Context) -> Vec<(String, String)> {
-    let shared = (path.inheritinputs != Some(false)).then_some(&def.search.inputs);
-    let sent = |value: &String| def.search.allow_empty_inputs || !value.trim().is_empty();
-    shared
-        .into_iter()
-        .flatten()
-        .chain(&path.inputs)
-        .map(|(name, value)| (name, template::render(value, ctx)))
-        .flat_map(|(name, value)| match name.as_str() {
-            RAW => raw_inputs(&value),
-            _ => Some((name.clone(), value))
-                .filter(|(_, value)| sent(value))
-                .into_iter()
-                .collect(),
-        })
-        .collect()
-}
-
-fn raw_inputs(query: &str) -> Vec<(String, String)> {
-    query
-        .split('&')
-        .map(|pair| pair.split_once('=').unwrap_or((pair, "")))
-        .filter(|(name, _)| !name.is_empty())
-        .map(|(name, value)| (name.to_string(), value.to_string()))
+    def.search
+        .inputs
+        .iter()
+        .chain(path.inputs.iter())
+        .map(|(k, v)| (k.clone(), template::render(v, ctx)))
         .collect()
 }
 
@@ -151,4 +130,145 @@ fn on_site_only(requests: Vec<SearchRequest>, base: &str, indexer: &str) -> Vec<
 }
 
 #[cfg(test)]
-mod tests;
+mod tests {
+    use super::super::test_support::{build_def, cfg};
+    use super::*;
+
+    #[test]
+    fn build_requests_get_movie_with_imdb_and_categories() {
+        let def = build_def(
+            r#"
+id: t
+name: T
+caps:
+  categorymappings:
+    - {id: "42", cat: "Movies/HD"}
+  modes:
+    search: [q]
+    movie-search: [q, imdbid, tmdbid]
+search:
+  paths:
+    - path: "/search?q={{ .Keywords }}"
+      inputs:
+        cat: "{{ join .Categories \",\" }}"
+  inputs:
+    imdb: "{{ .Query.IMDBID }}"
+  rows:
+    selector: "tr"
+"#,
+        );
+        let cfg = cfg("https://site.to/");
+        let q = Query::Movie {
+            tmdb_id: None,
+            imdb_id: Some("tt0133093".into()),
+            title: "The Matrix".into(),
+            year: Some(1999),
+        };
+        let reqs = build_requests(&def, &cfg, &q, &[2000]);
+        assert_eq!(reqs.len(), 1);
+        assert_eq!(reqs[0].url, "https://site.to/search?q=The%20Matrix%201999");
+        assert_eq!(reqs[0].method, "get");
+        assert_eq!(reqs[0].response_kind, "html");
+        assert!(reqs[0]
+            .inputs
+            .contains(&("imdb".to_string(), "tt0133093".to_string())));
+        assert!(reqs[0]
+            .inputs
+            .contains(&("cat".to_string(), "42".to_string())));
+    }
+
+    #[test]
+    fn build_requests_post_json_path() {
+        let def = build_def(
+            r#"
+id: t
+name: T
+caps: {}
+search:
+  paths:
+    - path: /api
+      method: POST
+      response:
+        type: json
+  rows:
+    selector: "$.rows"
+"#,
+        );
+        let reqs = build_requests(
+            &def,
+            &cfg("https://api.x/"),
+            &Query::Text { query: "hi".into() },
+            &[],
+        );
+        assert_eq!(reqs.len(), 1);
+        assert_eq!(reqs[0].url, "https://api.x/api");
+        assert_eq!(reqs[0].method, "post");
+        assert_eq!(reqs[0].response_kind, "json");
+    }
+
+    #[test]
+    fn build_requests_encodes_keywords_in_a_path_segment() {
+        let def = build_def(
+            r#"
+id: t
+name: T
+caps: {}
+search:
+  paths:
+    - path: "/sort-search/{{ .Keywords }}/time/desc/1/"
+  rows:
+    selector: "tr"
+"#,
+        );
+        let q = Query::Movie {
+            tmdb_id: None,
+            imdb_id: None,
+            title: "The Matrix".into(),
+            year: Some(1999),
+        };
+        let reqs = build_requests(&def, &cfg("https://1337x.to"), &q, &[]);
+        assert_eq!(reqs.len(), 1);
+        assert_eq!(
+            reqs[0].url,
+            "https://1337x.to/sort-search/The%20Matrix%201999/time/desc/1/"
+        );
+    }
+
+    #[test]
+    fn only_the_query_of_a_path_is_written_in_the_encoding_of_the_tracker() {
+        let latin = TextEncoding::named("iso-8859-1");
+
+        assert_eq!(query_encoded("https://x.to/é", latin), "https://x.to/é");
+        assert_eq!(
+            query_encoded("https://x.to/é?q=é&w=д%20", latin),
+            "https://x.to/é?q=%E9&w=%26%231076%3B%20"
+        );
+    }
+
+    #[test]
+    fn build_requests_post_inputs_keep_raw_values() {
+        let def = build_def(
+            r#"
+id: t
+name: T
+caps: {}
+search:
+  paths:
+    - path: /api
+      method: POST
+      inputs:
+        q: "{{ .Keywords }}"
+  rows:
+    selector: "$.rows"
+"#,
+        );
+        let q = Query::Text {
+            query: "The Matrix".into(),
+        };
+        let reqs = build_requests(&def, &cfg("https://api.x/"), &q, &[]);
+        assert_eq!(reqs[0].url, "https://api.x/api");
+        assert!(reqs[0]
+            .inputs
+            .contains(&("q".to_string(), "The Matrix".to_string())));
+    }
+}

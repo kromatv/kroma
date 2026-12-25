@@ -1,10 +1,9 @@
 use std::path::Path;
 
-use kroma_media::tmp_file::unique_tmp;
+use kroma_media::tmp_file::with_tmp;
 
-use super::encode::{encode_upload, Picture};
-use super::scratch::finalize;
-use super::{images_dir, PUBLIC_PREFIX};
+use super::cache::stored;
+use super::encode::{encode_webp, Picture, Webp};
 
 /// Stores an uploaded image as a content-addressed WebP, returning its public
 /// path. `max_width`, if given, caps the stored master in pixels (shrinking
@@ -20,35 +19,20 @@ pub fn store_upload(
     name_prefix: &str,
 ) -> Option<String> {
     let format = still_format(bytes)?;
-    let dir = images_dir(data_dir);
-    std::fs::create_dir_all(&dir).ok()?;
-
     // Hash covers the cap too: the same photo stored for two different caps
     // is two different images, so reusing one hash would serve the wrong crop.
     let name = match max_width {
         Some(w) => format!("{name_prefix}{}-w{w}.webp", content_hash(bytes)),
         None => format!("{name_prefix}{}.webp", content_hash(bytes)),
     };
-    let out = dir.join(&name);
-    if !out.exists() {
-        // cwebp/ffmpeg read from disk, not stdin, so the raw bytes go to a temp
-        // file first.
-        let src_tmp = unique_tmp(&out);
-        if std::fs::write(&src_tmp, bytes).is_err() {
-            let _ = std::fs::remove_file(&src_tmp);
-            return None;
-        }
-        let out_tmp = unique_tmp(&out);
-        let ok = encode_upload(Picture::read_as(&src_tmp, format), &out_tmp, max_width)
-            && out_tmp.exists();
-        let _ = std::fs::remove_file(&src_tmp);
-        if !ok {
-            let _ = std::fs::remove_file(&out_tmp);
-            return None;
-        }
-        finalize(&out_tmp, &out)?;
-    }
-    Some(format!("{PUBLIC_PREFIX}{name}"))
+    // cwebp/ffmpeg read from disk, not stdin, so the raw bytes go to a temp
+    // file first.
+    stored(data_dir, &name, |out| {
+        with_tmp(out, |raw| {
+            let picture = Picture::read_as(raw, format);
+            std::fs::write(raw, bytes).is_ok() && encode_webp(picture, out, Webp::within(max_width))
+        })
+    })
 }
 
 const SIGNATURES: [(&[u8], &str); 5] = [

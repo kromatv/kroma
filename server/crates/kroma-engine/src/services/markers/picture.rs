@@ -24,8 +24,9 @@ pub(super) fn picture_credits(
     eps: &[&MediaItem],
     wanted: &[Option<u64>],
 ) -> Vec<Option<(u64, u64)>> {
-    pool.run(eps.len(), |i| {
-        wanted[i].and_then(|duration_ms| scan(pool, eps[i], duration_ms))
+    let asked: Vec<_> = eps.iter().zip(wanted).collect();
+    pool.run(&asked, |(e, wanted)| {
+        wanted.and_then(|duration_ms| scan(pool, e, duration_ms))
     })
 }
 

@@ -84,14 +84,15 @@ describe('setting the SDK up', () => {
 });
 
 describe('what the bridge says', () => {
-  it('is unavailable until a Cast device is in reach', () => {
-    const { bridge, context } = setup();
-    expect(bridge.snapshot().available).toBe(false);
+  it('is available before any device is found, since the chooser is what looks for one', () => {
+    const { bridge } = setup();
 
-    context.reach('NOT_CONNECTED');
-
-    expect(bridge.snapshot().available).toBe(true);
-    expect(bridge.snapshot().devices).toEqual([]);
+    expect(bridge.snapshot()).toEqual({
+      available: true,
+      devices: [],
+      connected: null,
+      media: null,
+    });
   });
 
   it('hands out the same snapshot until something changes', () => {
@@ -100,7 +101,7 @@ describe('what the bridge says', () => {
     bridge.subscribe(heard);
     const first = bridge.snapshot();
 
-    context.emit('caststatechanged');
+    context.emit('sessionstatechanged');
 
     expect(bridge.snapshot()).toBe(first);
     expect(heard).not.toHaveBeenCalled();
@@ -111,7 +112,7 @@ describe('what the bridge says', () => {
     const heard = vi.fn();
     bridge.subscribe(heard)();
 
-    context.reach('NOT_CONNECTED');
+    context.open({ friendlyName: 'Salon', label: 'abc123' });
 
     expect(heard).not.toHaveBeenCalled();
   });

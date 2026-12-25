@@ -1,19 +1,23 @@
 //! Element selection + text/attribute extraction over parsed HTML.
 //!
 //! Definitions target the DOM the way jQuery/AngleSharp do, which is a superset
-//! of the CSS that [`scraper`] parses: `:contains("text")` picks an element by
-//! the text in it, and can stand anywhere in a selector.
+//! of what the pure-CSS [`scraper`] engine parses. The two extensions that
+//! actually appear in real definitions are handled here:
+//!
+//! - `:contains("text")` - not standard CSS; emulated by stripping it from the
+//!   selector and post-filtering matched elements by their text content.
+//! - `:has(sub)` - supported natively by recent `selectors`; left in the
+//!   selector and only stripped if parsing fails.
 //!
 //! XPath selectors (a minority of definitions) are handled by the optional
 //! [`crate::xpath`] module; without the `xpath` feature they select nothing and
 //! the engine reports the definition as unsupported.
 
 use std::collections::HashSet;
-use std::iter;
 
-use scraper::{ElementRef, Html};
+use scraper::{ElementRef, Html, Selector};
 
-use pseudo::Pattern;
+use pseudo::{strip_contains, strip_has};
 
 mod pseudo;
 
@@ -24,12 +28,16 @@ pub fn is_xpath(sel: &str) -> bool {
     s.starts_with('/') || s.starts_with("./") || s.starts_with("(/")
 }
 
-/// Select all elements matching `sel` within `scope` (descendants only).
+/// Select all elements matching `sel` within `scope` (descendants only), with
+/// `:contains()` emulation.
 pub fn select_all<'a>(scope: ElementRef<'a>, sel: &str) -> Vec<ElementRef<'a>> {
     let Some(pattern) = Pattern::parse(sel) else {
         return Vec::new();
     };
-    below(scope).filter(|el| pattern.matches(*el)).collect()
+    scope
+        .select(&pattern.css)
+        .filter(|el| pattern.holds_terms(*el))
+        .collect()
 }
 
 /// `el` when `sel` names it, else the first element it names below. One that
@@ -40,19 +48,45 @@ pub fn find<'a>(el: ElementRef<'a>, sel: &str) -> Option<ElementRef<'a>> {
         return select_first(root, sel);
     }
     let pattern = Pattern::parse(sel)?;
-    iter::once(el)
-        .chain(below(el))
-        .find(|el| pattern.matches(*el))
+    let named = pattern.css.matches(&el) && pattern.holds_terms(el);
+    named.then_some(el).or_else(|| select_first(el, sel))
 }
 
-fn below(scope: ElementRef) -> impl Iterator<Item = ElementRef> {
-    scope.descendent_elements().filter(move |el| *el != scope)
+struct Pattern {
+    css: Selector,
+    terms: Vec<String>,
+}
+
+impl Pattern {
+    // In jQuery a bare `:contains("x")` matches any element holding the text.
+    fn parse(sel: &str) -> Option<Self> {
+        let (clean, terms) = strip_contains(sel);
+        let css = match clean.trim() {
+            "" if !terms.is_empty() => "*",
+            css => css,
+        };
+        Some(Pattern {
+            css: parse_css(css)?,
+            terms,
+        })
+    }
+
+    fn holds_terms(&self, el: ElementRef) -> bool {
+        self.terms
+            .iter()
+            .all(|term| element_text(el).contains(term.as_str()))
+    }
+}
+
+fn parse_css(css: &str) -> Option<Selector> {
+    Selector::parse(css)
+        .or_else(|_| Selector::parse(strip_has(css).trim()))
+        .ok()
 }
 
 /// First element matching `sel` within `scope`.
 pub fn select_first<'a>(scope: ElementRef<'a>, sel: &str) -> Option<ElementRef<'a>> {
-    let pattern = Pattern::parse(sel)?;
-    below(scope).find(|el| pattern.matches(*el))
+    select_all(scope, sel).into_iter().next()
 }
 
 /// The normalized visible text of an element: all descendant text, trimmed with

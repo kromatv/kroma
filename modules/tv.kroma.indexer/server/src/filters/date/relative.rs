@@ -3,44 +3,21 @@ use std::sync::LazyLock;
 use chrono::{Duration, Months, NaiveDateTime, NaiveTime};
 use regex::Regex;
 
-use super::layout::read_as;
-
-const TIMES: &[&str] = &[
-    "HH:mm:ss",
-    "HH:mm",
-    "HH:mm:ss zzz",
-    "HH:mm zzz",
-    "hh:mm tt",
-    "hh:mm tt zzz",
-    "zzz",
-];
-
 static AGO: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?:(\d+)|a|an)\s*(sec|min|hour|day|week|month|year)").expect("a constant pattern")
 });
 
 pub(super) fn parse_relative(v: &str, now: NaiveDateTime) -> Option<NaiveDateTime> {
-    let phrase = v.trim().to_lowercase();
-    if matches!(phrase.as_str(), "just now" | "now") {
-        return Some(now);
+    match v.to_lowercase().trim() {
+        "just now" | "now" => Some(now),
+        "today" => Some(midnight(now)),
+        "yesterday" => Some(midnight(now - Duration::days(1))),
+        phrase => some_time_ago(phrase, now),
     }
-    [("today", 0), ("yesterday", 1)]
-        .into_iter()
-        .find_map(|(name, days)| {
-            let time = phrase.strip_prefix(name)?;
-            at_time(now - Duration::days(days), time)
-        })
-        .or_else(|| some_time_ago(&phrase, now))
 }
 
-// `day` at the time a page writes after it: `, 14:02`, ` at 2:02 pm +01:00`.
-fn at_time(day: NaiveDateTime, time: &str) -> Option<NaiveDateTime> {
-    let time = time.trim_start_matches([' ', ',', '-']);
-    let time = time.trim_prefix("at ").trim();
-    if time.is_empty() {
-        return Some(day.date().and_time(NaiveTime::MIN));
-    }
-    TIMES.iter().find_map(|layout| read_as(time, layout, day))
+fn midnight(at: NaiveDateTime) -> NaiveDateTime {
+    at.date().and_time(NaiveTime::MIN)
 }
 
 fn some_time_ago(phrase: &str, now: NaiveDateTime) -> Option<NaiveDateTime> {
@@ -94,15 +71,6 @@ mod tests {
     fn today_and_yesterday_start_at_midnight() {
         reads("Today", at((2024, 3, 15), (0, 0, 0)));
         reads("yesterday", at((2024, 3, 14), (0, 0, 0)));
-    }
-
-    #[test]
-    fn today_and_yesterday_are_read_with_the_time_written_after_them() {
-        reads("Today 14:02", at((2024, 3, 15), (14, 2, 0)));
-        reads("Yesterday, 08:15:30", at((2024, 3, 14), (8, 15, 30)));
-        reads("Today at 2:02 PM", at((2024, 3, 15), (14, 2, 0)));
-        reads("Today 01:30 +02:00", at((2024, 3, 14), (23, 30, 0)));
-        reads("Yesterday +00:00", at((2024, 3, 14), (0, 0, 0)));
     }
 
     #[test]

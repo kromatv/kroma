@@ -5,12 +5,13 @@ import { ItemId, type MediaItem } from '@kromatv/client/media';
 import { isFarAway } from '@kromatv/core';
 import type { Cast } from '@kromatv/ui';
 import { act, cleanup } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { askWithPage } from '#web/features/playback/ahead/ask-with-page';
 import { FilmAhead } from '#web/features/playback/ahead/film-ahead.component';
 import { setWebEnginePref } from '#web/features/playback/engine/engine-pref';
 import { castSession, mediaItem, receiver } from '#web/shared/lib/cast/cast.fixture';
-import { person, showOnStage } from '#web/shared/lib/providers/page-stage.fixture';
+import { person, press, showOnStage } from '#web/shared/lib/providers/page-stage.fixture';
 import { mediaFile } from '#web/shared/ui/media/file.fixture';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 
@@ -27,6 +28,7 @@ vi.mock('@kromatv/ui', async (importOriginal) => {
 vi.mock('#web/features/playback/engine/shaka-engine', () => ({ prepareShaka: seen.prepareShaka }));
 
 const FILM = ItemId.parse('it1');
+const NEXT = ItemId.parse('it2');
 const PLAIN_MP4: Partial<MediaItem> = {
   container: 'mp4',
   video: { codec: 'h264', bitDepth: 8, width: 1280, height: 720, hdr: false },
@@ -71,6 +73,7 @@ function serving(far: Server = {}) {
   const answers: Record<string, () => unknown> = {
     '/api/items/it1': () => mediaItem(item),
     '/api/items/it1/following': () => [],
+    '/api/items/it2': () => mediaItem({ id: 'it2' }),
     '/api/progress/it1': () => placeAt(far.positionMs ?? 0),
     '/api/health': () => ({ status: 'ok' }),
   };
@@ -95,8 +98,21 @@ async function arrive(runtime = signedIn()) {
   await showOnStage(<FilmAhead id={FILM} />, { runtime, auth: { user: person('ana') } });
 }
 
+function PointedAt() {
+  const [id, setId] = useState(FILM);
+  return (
+    <>
+      <button type="button" onClick={() => setId(NEXT)}>
+        Next
+      </button>
+      <FilmAhead id={id} />
+    </>
+  );
+}
+
 async function show() {
   await arrive();
+  await pass(1000);
   await pass(1000);
   await pass(2000);
 }
@@ -124,6 +140,7 @@ it('asks for it as well when a busy line keeps the server from saying how far it
   const beginnings = serving({ roundTripMs: 4000 });
 
   await show();
+  await pass(5000);
   await pass(10_000);
 
   expect(beginnings()).toHaveLength(1);
@@ -204,6 +221,21 @@ it('asks for no film whose page was only passed by', async () => {
   await pass(3000);
 
   expect(beginnings()).toEqual([]);
+});
+
+it('leaves its answer to the page that opens a film pointed at a moment before', async () => {
+  serving();
+  const runtime = signedIn();
+  await showOnStage(<PointedAt />, { runtime, auth: { user: person('ana') } });
+  await pass(1000);
+  await pass(1000);
+
+  const opened = runtime.queryClient.query(runtime.queries.catalogQueries.item(NEXT));
+  await press('Next');
+  cleanup();
+  await pass(1000);
+
+  await expect(opened).resolves.toMatchObject({ id: 'it2' });
 });
 
 it('does nothing while a television is driven', async () => {

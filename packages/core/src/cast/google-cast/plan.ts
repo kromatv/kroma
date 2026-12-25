@@ -39,6 +39,7 @@ function remuxDeclaration(rung: GoogleCastRung, choice: GoogleCastChoice): HlsMa
     videoCodecs: decodableVideoCodecs(rung.caps),
     copyCodecs: decodableAudioCodecs(rung.caps).filter((codec) => FMP4_COPY_CODECS.has(codec)),
     maxFrame: rung.maxFrame,
+    cast: true,
     subtitle: choice.subtitleIndex === null ? undefined : String(choice.subtitleIndex),
   };
 }

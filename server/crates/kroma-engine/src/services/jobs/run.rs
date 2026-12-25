@@ -200,7 +200,7 @@ fn finalize_run(pool: &db::Pool, end: &db::RunEnd<'_>) -> bool {
 }
 
 fn already_failing(pool: &db::Pool, key: &str, run_id: &str) -> bool {
-    db::previous_run_failed(pool, key, run_id).unwrap_or(false)
+    db::previous_run_failed(pool, key, run_id).unwrap_or_default()
 }
 
 // A failed or cancelled upstream must not start its dependents: they consume its
