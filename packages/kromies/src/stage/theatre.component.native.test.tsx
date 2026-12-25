@@ -10,6 +10,7 @@ import { Theatre } from './theatre.component';
 import { usePointer } from './use-pointer.hook';
 
 const chip = vi.hoisted(() => ({
+  begin: vi.fn(),
   set: vi.fn((_scene: ReactNode, _frameloop: string): void => undefined),
   open: vi.fn((): Promise<Sight> => Promise.resolve('open')),
   stop: vi.fn(),
@@ -20,7 +21,12 @@ const chip = vi.hoisted(() => ({
 /** The view of a phone, which makes another context when it comes back to the screen. */
 const view = vi.hoisted(() => ({ comesBack: (): void => undefined }));
 
-vi.mock('./gl-root', () => ({ openRoot: () => ({ ...chip }) }));
+vi.mock('./gl-root', () => ({
+  openRoot: () => {
+    chip.begin();
+    return { ...chip };
+  },
+}));
 
 vi.mock('expo-gl', async () => {
   const { useEffect, useState } = await import('react');
@@ -171,7 +177,7 @@ describe('Theatre in an app', () => {
     expect(chip.set.mock.calls.map(([, frameloop]) => frameloop)).not.toContain('demand');
   });
 
-  it('plants fewer hairs, and looks at the finger until it is lifted', () => {
+  it('plants fewer hairs, and looks at the finger until it is lifted', async () => {
     const seen = vi.fn();
     function Watcher() {
       const { hairs } = use(LookContext);
@@ -179,6 +185,7 @@ describe('Theatre in an app', () => {
       return null;
     }
     const { box } = open(<Watcher />);
+    await waitFor(() => expect(chip.set).toHaveBeenCalled());
     const look = () => {
       render(<>{lastScene()}</>);
       return seen.mock.lastCall?.[0];
@@ -205,6 +212,7 @@ describe('Theatre in an app', () => {
     chip.open.mockReturnValueOnce(new Promise((done) => opening.push(done)));
     vi.spyOn(console, 'error').mockReturnValue(undefined);
     const { picture } = open(<Breaks />);
+    await waitFor(() => expect(chip.open).toHaveBeenCalledOnce());
 
     render(<>{lastScene()}</>);
     opening.forEach((done) => done('open'));
@@ -220,8 +228,9 @@ describe('Theatre in an app', () => {
     chip.open.mockReturnValueOnce(new Promise(() => undefined));
 
     layout(box, { width: 320, height: 320 });
+    await waitFor(() => expect(chip.open).toHaveBeenCalledTimes(2));
 
-    await waitFor(() => expect(picture()).toBe(1));
+    expect(picture()).toBe(1);
   });
 
   it('is the picture while the phone has the view back, and opens again in the next one', async () => {
@@ -236,6 +245,39 @@ describe('Theatre in an app', () => {
     expect(chip.open).toHaveBeenCalledTimes(2);
     expect(chip.close).toHaveBeenCalledOnce();
     expect(playing()).toBe(1);
+  });
+
+  it('is the picture again before it begins in another view, which holds the app', async () => {
+    const { picture } = open();
+    await waitFor(() => expect(picture()).toBe(0));
+    const seen = vi.fn();
+    chip.begin.mockImplementationOnce(() => seen(picture()));
+
+    act(() => view.comesBack());
+
+    await waitFor(() => expect(seen).toHaveBeenCalledWith(1));
+  });
+
+  it('begins nothing in a view that is gone at once', async () => {
+    const { unmount } = open();
+
+    unmount();
+    await fadeTime();
+
+    expect(chip.begin).not.toHaveBeenCalled();
+  });
+
+  it('stays the picture when it cannot begin', async () => {
+    vi.spyOn(console, 'error').mockReturnValue(undefined);
+    chip.begin.mockImplementationOnce(() => {
+      throw new Error('no context');
+    });
+
+    const { picture } = open();
+    await fadeTime();
+
+    expect(picture()).toBe(1);
+    expect(chip.open).not.toHaveBeenCalled();
   });
 
   it('stays the picture when the view goes before its first frame', async () => {
@@ -259,8 +301,9 @@ describe('Theatre in an app', () => {
     expect(chip.close).toHaveBeenCalledOnce();
   });
 
-  it('closes the scene with the page', () => {
+  it('closes the scene with the page', async () => {
     const { unmount } = open();
+    await waitFor(() => expect(chip.set).toHaveBeenCalled());
 
     unmount();
 
