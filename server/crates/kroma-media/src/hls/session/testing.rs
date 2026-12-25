@@ -46,6 +46,10 @@ fn mode_of(key: &str) -> StreamMode {
         .unwrap_or(StreamMode::new(VideoMode::Copy, AudioMode::Copy))
 }
 
+pub(in crate::hls) fn film_of(key: &str) -> PathBuf {
+    PathBuf::from(key.split(':').next().unwrap_or(key))
+}
+
 fn stand_in() -> Child {
     Command::new("sleep")
         .arg("30")
@@ -69,6 +73,7 @@ pub(in crate::hls) fn fake_session(
         .expect("monotonic clock older than the test window");
     let plan = Plan::new(key, 0, mode_of(key), ON_THE_CPU, None, child.id(), 0.0);
     Arc::new(Session {
+        input: film_of(key),
         dir,
         child: Mutex::new(child),
         opened_at: last,

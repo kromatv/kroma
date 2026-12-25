@@ -35,6 +35,7 @@ use super::{StreamMode, VideoMode};
 use crate::ffmpeg_gate;
 
 pub(super) struct Session {
+    pub(super) input: PathBuf,
     pub(super) dir: PathBuf,
     pub(super) child: Mutex<Child>,
     pub(super) opened_at: Instant,
@@ -64,7 +65,7 @@ struct Begun<'a> {
 impl Session {
     fn of(asked: &Asked<'_>, begun: Begun<'_>) -> Self {
         let Begun { remux, start, child, dir } = begun;
-        let Remux { audio, mode, pipeline, .. } = remux;
+        let Remux { input, audio, mode, pipeline, .. } = remux;
         let (key, anchor, opened_at) = (asked.key(), asked.anchor as f64, Instant::now());
         info!(session = %key, audio, mode = ?mode, anchor, start, accel = pipeline.accel.label(), effort = pipeline.effort.label(), "started HLS remux");
         // The one case worth taking the box away from background work: no device,
@@ -72,6 +73,7 @@ impl Session {
         let on_the_cpu = pipeline.on_the_cpu() && !remux.copies_the_picture();
         Session {
             plan: Plan::new(&key, audio, mode, pipeline, asked.source, child.id(), anchor),
+            input: input.to_path_buf(),
             dir,
             child: Mutex::new(child),
             opened_at,

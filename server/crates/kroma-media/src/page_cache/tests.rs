@@ -1,5 +1,7 @@
 use std::time::Duration;
 
+#[cfg(target_os = "linux")]
+use super::testing::{film_in_memory, is_on_a_disk, pages_held};
 use super::*;
 
 fn written(name: &str) -> (kroma_testing::TempDir, std::path::PathBuf) {
@@ -73,4 +75,18 @@ fn a_file_not_written_yet_is_waited_for_rather_than_left_to_the_cache() {
 
     assert!(releasing.stop.is_some());
     assert!(releasing.thread.is_some());
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_file_released_once_leaves_the_page_cache() {
+    let dir = kroma_testing::temp_dir("page-release-read");
+    let film = dir.path().join("film.mkv");
+    film_in_memory(&film);
+    let before = pages_held(&film);
+
+    release_read(&film);
+
+    assert_ne!(before, 0);
+    assert!(!is_on_a_disk(dir.path()) || pages_held(&film) == 0);
 }

@@ -1,35 +1,46 @@
-//! Every minute the database file and its write-ahead log are read through once,
-//! so the pages a request needs are still in the kernel's cache after other
-//! programs on the machine streamed gigabytes of media through it. The database
-//! file stays open from one pass to the next: closing it would drop the lock
-//! SQLite holds on it for the whole process.
+//! Every ten seconds the database file and its write-ahead log are read through
+//! once, so the pages a request needs are still in the kernel's cache while films
+//! stream gigabytes through it: a page read less often than the cache turns over
+//! is gone, and costs a request a wait for the disk. The database file stays open
+//! from one pass to the next: closing it would drop the lock SQLite holds on it
+//! for the whole process.
 
 use std::fs::File;
 use std::io::{self, Read, Seek};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use tokio::time::{sleep_until, Instant};
+
 use crate::db::{journal_of, MAPPED_BYTES};
 
-const EVERY: Duration = Duration::from_secs(60);
+const EVERY: Duration = Duration::from_secs(10);
+const LONGEST_REST: Duration = Duration::from_secs(60);
+const RESTS_PER_PASS: u32 = 9;
 const CHUNK: usize = 1024 * 1024;
 
 /// Reads the database at `path` through on a timer for as long as the server
 /// runs, the first time one period after boot, up to the bytes each connection
-/// maps.
+/// maps. Where the machine cannot hold it and each pass reads the disk again,
+/// the passes come further apart.
 pub fn spawn(path: PathBuf) {
-    let first = tokio::time::Instant::now() + EVERY;
+    let mut next = Instant::now() + EVERY;
     tokio::spawn(async move {
-        let mut every = tokio::time::interval_at(first, EVERY);
         let mut database = None;
         loop {
-            every.tick().await;
+            sleep_until(next).await;
+            let started = Instant::now();
             let (path, held) = (path.clone(), database.take());
             let pass = move || kroma_perf::job("database.warm", || warm(&path, held));
             let passed = tokio::task::spawn_blocking(pass).await.ok().flatten();
             database = passed.map(Passed::keep);
+            next = Instant::now() + rest_after(started.elapsed());
         }
     });
+}
+
+fn rest_after(pass: Duration) -> Duration {
+    pass.saturating_mul(RESTS_PER_PASS).clamp(EVERY, LONGEST_REST)
 }
 
 struct Passed {

@@ -33,6 +33,7 @@ mod part;
 mod produced;
 pub(crate) mod progress;
 mod reclaim;
+mod release;
 mod rest;
 mod restate;
 mod retime;
@@ -120,6 +121,7 @@ impl HlsEngine {
     pub fn spawn_reaper(&self) {
         self.sessions.spawn_reaper();
         self.sessions.keep_resting_unread();
+        self.sessions.keep_releasing_films();
     }
 
     /// Pauses the remuxes of `item_id`, for when its last viewer has left. They
