@@ -9,8 +9,10 @@ import { useQuery } from '@tanstack/react-query';
 import { bundledLicenses } from '#web/features/about/bundled-licenses';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
-const build = (surface: LicenseSurface, licenses: Licenses | null | undefined): SurfaceLicenses[] =>
-  licenses ? [{ surface, licenses }] : [];
+const build = (
+  surface: LicenseSurface,
+  licenses: Licenses | null | undefined,
+): SurfaceLicenses[] => (licenses ? [{ surface, licenses }] : []);
 
 /** Every third-party package the server and this web build ship, merged. */
 export function useShippedPackages(): {
