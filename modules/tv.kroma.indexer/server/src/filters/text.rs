@@ -1,6 +1,16 @@
+use std::sync::LazyLock;
+
+use regex::Regex;
+
+static GROUP_NUMBER: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\$(\d+)").expect("a constant pattern"));
+
 pub(crate) fn re_replace(value: &str, pattern: &str, replacement: &str) -> String {
-    match regex::Regex::new(pattern) {
-        Ok(re) => re.replace_all(value, replacement).into_owned(),
+    // `S$1E$2` is written for .NET, which ends a group's number at the first
+    // letter. The regex crate reads `$1E` as a group named `1E`.
+    let replacement = GROUP_NUMBER.replace_all(replacement, "$${$1}");
+    match Regex::new(pattern) {
+        Ok(re) => re.replace_all(value, &*replacement).into_owned(),
         Err(_) => value.to_string(),
     }
 }
@@ -40,7 +50,7 @@ pub(super) fn split(value: &str, sep: &str, index: &str) -> String {
 // Returns the first capture group of `pattern` (or the whole match if the
 // pattern has no groups), else empty.
 pub(super) fn regexp_extract(value: &str, pattern: &str) -> String {
-    match regex::Regex::new(pattern) {
+    match Regex::new(pattern) {
         Ok(re) => match re.captures(value) {
             Some(caps) => caps
                 .get(1)
@@ -114,6 +124,19 @@ mod tests {
         );
         assert_eq!(run("Nope", &[f("validate", &["Action, Drama"])]), "");
         assert_eq!(run("a/b:c", &[f("validfilename", &[])]), "abc");
+    }
+
+    #[test]
+    fn a_letter_after_the_number_of_a_group_is_written_as_it_is() {
+        let pattern = r"Сезон: (\d+) / Серии: (\d+(?:-\d+)?) из (\d+)";
+        let season_and_episodes = f("re_replace", &[pattern, "S$1E$2 of $3"]);
+
+        let title = run(
+            "Дюна: Пророчество (Сезон: 1 / Серии: 1-6 из 6)",
+            &[season_and_episodes],
+        );
+
+        assert_eq!(title, "Дюна: Пророчество (S1E1-6 of 6)");
     }
 
     #[test]
