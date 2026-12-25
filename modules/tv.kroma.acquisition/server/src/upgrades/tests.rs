@@ -4,7 +4,7 @@ use kroma::testing::blocking;
 
 use super::*;
 use crate::search::best::test_world::{
-    host, hold_file, monitor, monitored, want, wanted_row, Fakes,
+    following, host, hold_file, monitor, monitored, want, wanted_row, Fakes,
 };
 
 mod spans;
@@ -173,26 +173,45 @@ async fn an_upgrade_does_not_grab_a_pack_already_downloading() {
     assert!(fakes.grabbed_rows().is_empty());
 }
 
-#[tokio::test]
-async fn a_season_held_below_its_cutoff_is_upgraded_by_its_pack() {
-    let fakes = Fakes::new().offering(&["Show.S01.1080p.BluRay.x264-GRP"]);
-    let host = host(&fakes).await;
+fn season_one_in_720p(host: &StubHost, listed: u32) {
     let show = monitored(RequestKind::Show, 1, "Show", None);
-    monitor(&host, &show);
+    monitor(host, &following(&show, listed));
     want(
-        &host,
+        host,
         &[
             wanted_row("a", &show, Some(1), Some(1), "available"),
             wanted_row("b", &show, Some(1), Some(2), "available"),
         ],
     );
-    hold_file(&host, &show, Some(1), Some(1), "Show.S01E01.720p.WEB-DL.x264-GRP.mkv");
-    hold_file(&host, &show, Some(1), Some(2), "Show.S01E02.720p.WEB-DL.x264-GRP.mkv");
+    hold_file(host, &show, Some(1), Some(1), "Show.S01E01.720p.WEB-DL.x264-GRP.mkv");
+    hold_file(host, &show, Some(1), Some(2), "Show.S01E02.720p.WEB-DL.x264-GRP.mkv");
+}
+
+#[tokio::test]
+async fn a_season_held_below_its_cutoff_is_upgraded_by_its_pack() {
+    let fakes = Fakes::new().offering(&["Show.S01.1080p.BluRay.x264-GRP"]);
+    let host = host(&fakes).await;
+    season_one_in_720p(&host, 2);
 
     let summary = pass(host, Sweep::scheduled(), false).await;
 
     assert_eq!(summary.upgrades, 1);
     assert_eq!(fakes.grabbed_rows(), [["a", "b"]]);
+}
+
+#[tokio::test]
+async fn a_season_with_an_episode_switched_off_is_upgraded_one_episode_at_a_time() {
+    let fakes = Fakes::new().offering(&[
+        "Show.S01.1080p.BluRay.x264-GRP",
+        "Show.S01E02.1080p.BluRay.x264-GRP",
+    ]);
+    let host = host(&fakes).await;
+    season_one_in_720p(&host, 3);
+
+    let summary = pass(host, Sweep::scheduled(), false).await;
+
+    assert_eq!((summary.targets, summary.upgrades), (2, 1));
+    assert_eq!(fakes.grabbed_rows(), [["b"]]);
 }
 
 #[tokio::test]

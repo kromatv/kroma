@@ -6,7 +6,9 @@ use serde_json::json;
 
 use super::*;
 use crate::rules::blocklist::{self, Blocked};
-use crate::search::best::test_world::{host, hold_file, monitor, monitored, want, wanted_row, Fakes};
+use crate::search::best::test_world::{
+    following, hold_file, host, monitor, monitored, want, wanted_row, Fakes,
+};
 
 fn title(
     kind: RequestKind,
@@ -470,7 +472,7 @@ async fn a_season_pack_is_grabbed_for_every_row_of_its_season() {
     let fakes = Fakes::new().offering(&["Show.S01.1080p.BluRay.x264-GRP"]);
     let host = host(&fakes).await;
     let show = monitored(RequestKind::Show, 1, "Show", None);
-    monitor(&host, &show);
+    monitor(&host, &following(&show, 2));
     want(
         &host,
         &[
@@ -483,6 +485,20 @@ async fn a_season_pack_is_grabbed_for_every_row_of_its_season() {
 
     assert_eq!(summary.grabbed, 1);
     assert_eq!(fakes.grabbed_rows(), [["a", "b"]]);
+}
+
+#[tokio::test]
+async fn a_season_pack_that_holds_an_episode_switched_off_is_left() {
+    let fakes = Fakes::new().offering(&["Show.S01.1080p.BluRay.x264-GRP"]);
+    let host = host(&fakes).await;
+    let show = monitored(RequestKind::Show, 1, "Show", None);
+    monitor(&host, &following(&show, 2));
+    want(&host, &[wanted_row("b", &show, Some(1), Some(2), "wanted")]);
+
+    let (summary, _) = rss(host).await;
+
+    assert_eq!((summary.matched, summary.grabbed), (1, 0));
+    assert!(fakes.grabbed_titles().is_empty());
 }
 
 #[test]

@@ -11,7 +11,7 @@ use serde_json::json;
 use super::fill::BATCH;
 use super::*;
 use crate::search::best::test_world::{
-    hold_file, host, monitor, monitored, want, wanted_row, Fakes,
+    following, hold_file, host, monitor, monitored, want, wanted_row, Fakes,
 };
 
 const DUNE_1080: &str = "Dune.2021.1080p.BluRay.x264-GRP";
@@ -197,13 +197,32 @@ async fn a_refused_grab_is_reported_and_not_counted() {
 async fn a_pack_covers_its_episodes_so_none_of_them_is_searched_again() {
     let fakes = Fakes::new().offering(&["Show.S01.1080p.BluRay.x264-GRP"]);
     let host = host(&fakes).await;
-    monitor(&host, &show());
+    monitor(&host, &following(&show(), 2));
     want(&host, &[aired("a", 1), aired("b", 2)]);
 
     let (summary, _) = pass(host).await;
 
     assert_eq!((summary.targets, summary.grabbed), (1, 1));
     assert_eq!(fakes.grabbed_rows(), [["a", "b"]]);
+}
+
+#[tokio::test]
+async fn a_season_with_an_episode_switched_off_is_searched_one_episode_at_a_time() {
+    let fakes = Fakes::new().offering(&[
+        "Show.S01.1080p.BluRay.x264-GRP",
+        "Show.S01E02.1080p.WEB-DL.x264-GRP",
+    ]);
+    let host = host(&fakes).await;
+    monitor(&host, &following(&show(), 2));
+    want(&host, &[aired("b", 2)]);
+
+    let (summary, _) = pass(host).await;
+
+    assert_eq!(summary.grabbed, 1);
+    assert_eq!(
+        fakes.grabbed_titles(),
+        ["Show.S01E02.1080p.WEB-DL.x264-GRP"]
+    );
 }
 
 #[tokio::test]

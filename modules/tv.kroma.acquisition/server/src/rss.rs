@@ -24,6 +24,7 @@ use crate::points::indexer::{IndexerRef, Query, Release};
 use crate::rules::RuleBook;
 use crate::search::same_title::clean_title;
 use crate::search::standing::{monitored_titles, TitleKey};
+use crate::search::whole_season::brings_only_monitored;
 
 const LAST_RUN: &str = "rss_last_at";
 
@@ -130,7 +131,11 @@ impl<'a, S: HostStorage> Feed<'a, S> {
         if any_grabbed(&rows, &covered) {
             return Ok(None);
         }
-        Ok(offer.wanted_by(&standing, &target).map(|candidate| Pick {
+        let Some(candidate) = offer.wanted_by(&standing, &target) else {
+            return Ok(None);
+        };
+        let whole = brings_only_monitored(self.state, key, &target)?;
+        Ok(whole.then_some(Pick {
             candidate,
             rows: covered,
         }))
