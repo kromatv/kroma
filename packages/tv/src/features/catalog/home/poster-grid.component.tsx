@@ -1,5 +1,4 @@
 import { Grid, PosterCard, VirtualGrid } from '@kromatv/ui/kit';
-import { memo } from 'react';
 import { CONTENT_W, SCREEN_PAD, STAGE_W } from '#tv/shared/stage';
 
 export interface GridCard {
@@ -26,8 +25,6 @@ const TILE_MIN = 203;
 const POSTER_RATIO = 3 / 2;
 const GAP = 24;
 const ROW_GAP = 32;
-
-const posterAt = (card: GridCard, width: number) => card.poster(width);
 
 interface GridTileProps {
   card: GridCard;
@@ -56,15 +53,18 @@ function GridTile({ card, width, autoFocus, caption = 'fallback' }: Readonly<Gri
   );
 }
 
-function renderTile(c: GridCard, index: number, width: number) {
-  // tvOS picks an entry point by geometry and the web by DOM order, so it is stated.
-  return <GridTile card={c} width={width} autoFocus={index === 0} />;
+interface PosterGridProps<T> {
+  entries: readonly T[];
+  /** Makes an entry's tile. Asked for the tiles near the screen only, so a
+   *  whole library costs no more than a page of it. */
+  cardOf: (entry: T) => GridCard;
 }
 
-function PosterGridImpl({ cards }: Readonly<{ cards: GridCard[] }>) {
+/** A windowed grid of posters that fills the screen under it, for a library of any length. */
+export function PosterGrid<T>({ entries, cardOf }: Readonly<PosterGridProps<T>>) {
   return (
     <VirtualGrid
-      data={cards}
+      data={entries}
       min={TILE_MIN}
       ratio={POSTER_RATIO}
       gap={GAP}
@@ -72,14 +72,14 @@ function PosterGridImpl({ cards }: Readonly<{ cards: GridCard[] }>) {
       px={SCREEN_PAD}
       pt={32}
       width={STAGE_W}
-      art={posterAt}
-      renderItem={renderTile}
+      art={(entry, width) => cardOf(entry).poster(width)}
+      renderItem={(entry, index, width) => (
+        // tvOS picks an entry point by geometry and the web by DOM order, so it is stated.
+        <GridTile card={cardOf(entry)} width={width} autoFocus={index === 0} />
+      )}
     />
   );
 }
-
-// Browse renders on every focus move, and the same `cards` must skip this subtree.
-export const PosterGrid = memo(PosterGridImpl);
 
 /** The same grid laid out whole, for a page that scrolls as one around it.
  *  Every tile is mounted, so it is for tens of titles, not a library. `entry`

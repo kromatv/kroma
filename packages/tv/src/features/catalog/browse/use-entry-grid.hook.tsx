@@ -8,7 +8,8 @@ import { useTitleMenu } from '#tv/features/catalog/title-menu.hook';
 import { useClient, useNav } from '#tv/shared/navigation/router';
 
 export interface EntryGrid {
-  cards: GridCard[];
+  entries: readonly CatalogEntry[];
+  cardOf: (entry: CatalogEntry) => GridCard;
   focused: CatalogEntry | null;
   menu: ReactNode;
 }
@@ -31,9 +32,7 @@ export function useEntryGrid(
   const { open: openMenu, onBack, menu } = useTitleMenu(nav.back);
   useFocusNav({ onBack, resetKey: section });
   const [focused, focus] = useFocusedEntry(entries, section);
-  const cards = entries.map((entry) => ({
-    ...entryCard(entry, { client, nav, openMenu, focus }),
-    ...face(entry),
-  }));
-  return { cards, focused, menu };
+  const on = { client, nav, openMenu, focus };
+  const cardOf = (entry: CatalogEntry) => ({ ...entryCard(entry, on), ...face(entry) });
+  return { entries, cardOf, focused, menu };
 }
