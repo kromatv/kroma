@@ -46,6 +46,11 @@ each write at most 128 KB more than the line has taken, instead of the 4 MB the 
 would hold, so that answer goes out after the next piece of the film and not after
 seconds of it. On a line of 20 Mb/s it takes 0.55 s instead of 2.8 s.
 
+The relay also lets a server run no further ahead than its visitor's line needs: what
+the line takes in two round trips to the server, at the speed it kept for half a second,
+and never less than about 200 KB. The system goes by the fastest moment of a line
+instead, and a far one was found with 2.4 MB waiting, more than a second of film.
+
 ### What the two say to each other
 
 Before a visitor's bytes come, everything on a server's connection is sealed. It takes
