@@ -8,6 +8,7 @@ mod field;
 mod login;
 mod scalar;
 mod search;
+mod site;
 #[cfg(test)]
 mod test_support;
 
@@ -54,7 +55,6 @@ pub struct Caps {
     pub categorymappings: Vec<CategoryMapping>,
     pub categories: IndexMap<String, String>,
     pub modes: IndexMap<String, Vec<String>>,
-    pub allowrawsearch: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -105,7 +105,6 @@ mod tests {
         assert_eq!(d.request_delay, None);
         assert!(d.caps.categorymappings.is_empty());
         assert!(d.caps.modes.is_empty());
-        assert!(!d.caps.allowrawsearch);
         assert!(d.settings.is_empty());
         assert!(d.login.is_none());
         assert!(d.download.is_none());
@@ -178,12 +177,10 @@ caps:
     search: [q]
     tv-search: [q, season, ep, imdbid, tvdbid]
     movie-search: [q, imdbid]
-  allowrawsearch: true
 search:
   rows: {}
 ",
         );
-        assert!(d.caps.allowrawsearch);
         assert_eq!(d.caps.categories["5000"], "TV");
         assert_eq!(
             d.caps.modes["tv-search"],

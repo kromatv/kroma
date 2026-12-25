@@ -2,7 +2,7 @@ use indexmap::IndexMap;
 use serde::Deserialize;
 
 use super::scalar::{de_headers, de_string_or_seq, ScalarString};
-use super::{Field, Filter, Selector};
+use super::{Field, Filter};
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Search {
@@ -44,8 +44,6 @@ pub struct ResponseSpec {
     #[serde(rename = "type", default)]
     pub kind: String,
     pub attribute: Option<String>,
-    #[serde(default)]
-    pub nocookies: bool,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -58,10 +56,7 @@ pub struct Rows {
     // Rows to merge upward into the previous one (multi-line row layouts).
     pub after: i64,
     pub count: Option<CountBlock>,
-    pub dateheaders: Option<Selector>,
     pub filters: Vec<Filter>,
-    #[serde(rename = "missingAttributeEqualsNoResults")]
-    pub missing_attribute_equals_no_results: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -110,7 +105,7 @@ search:
       followredirect: true
       categories: tv
       inputs: {sort: seeders}
-      response: {type: json, attribute: results, nocookies: true}
+      response: {type: json, attribute: results}
   rows: {}
 ",
         );
@@ -133,7 +128,6 @@ search:
         let response = modern.response.as_ref().unwrap();
         assert_eq!(response.kind, "json");
         assert_eq!(response.attribute.as_deref(), Some("results"));
-        assert!(response.nocookies);
     }
 
     #[test]
@@ -166,8 +160,6 @@ search:
     selector: tr.torrent
     after: 1
     count: {selector: span.total}
-    dateheaders: {selector: td.date, attribute: title}
-    missingAttributeEqualsNoResults: true
     filters:
       - {name: andmatch}
 ",
@@ -179,11 +171,6 @@ search:
             rows.count.as_ref().unwrap().selector.as_deref(),
             Some("span.total")
         );
-        assert_eq!(
-            rows.dateheaders.as_ref().unwrap().attribute.as_deref(),
-            Some("title")
-        );
-        assert!(rows.missing_attribute_equals_no_results);
         assert_eq!(rows.filters[0].name, "andmatch");
     }
 }
