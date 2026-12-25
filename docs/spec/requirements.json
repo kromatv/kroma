@@ -284,7 +284,7 @@
     "domain": "ACCT",
     "space": "accounts",
     "number": 29,
-    "status": "AGREED",
+    "status": "SHIPPED",
     "text": "The owner account cannot be deleted while it is the only admin.",
     "file": "docs/spec/accounts/README.md",
     "line": 386
@@ -294,8 +294,8 @@
     "domain": "ACCT",
     "space": "accounts",
     "number": 30,
-    "status": "AGREED",
-    "text": "A user may request deletion of their own account, which revokes their",
+    "status": "SHIPPED",
+    "text": "A person deletes their own account from their profile, on the phone and",
     "file": "docs/spec/accounts/README.md",
     "line": 390
   },
@@ -307,7 +307,7 @@
     "status": "SHIPPED",
     "text": "Revocation stops a session doing anything new. It cannot fetch, refresh",
     "file": "docs/spec/accounts/README.md",
-    "line": 399
+    "line": 407
   },
   {
     "id": "ACCT-32",
@@ -317,7 +317,7 @@
     "status": "AGREED",
     "text": "Bytes already downloaded for offline viewing sit in local storage the",
     "file": "docs/spec/accounts/README.md",
-    "line": 402
+    "line": 410
   },
   {
     "id": "ACCT-33",
@@ -327,7 +327,7 @@
     "status": "AGREED",
     "text": "The guarantee is that a revoked device gains nothing new and loses its",
     "file": "docs/spec/accounts/README.md",
-    "line": 406
+    "line": 414
   },
   {
     "id": "ACCT-34",
@@ -1790,6 +1790,26 @@
     "line": 145
   },
   {
+    "id": "ACCT-210",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 210,
+    "status": "SHIPPED",
+    "text": "A person who deletes their own account takes their plays out of the",
+    "file": "docs/spec/accounts/README.md",
+    "line": 394
+  },
+  {
+    "id": "ACCT-211",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 211,
+    "status": "SHIPPED",
+    "text": "The phone an account is deleted from also loses what that account",
+    "file": "docs/spec/accounts/README.md",
+    "line": 398
+  },
+  {
     "id": "ADMIN-1",
     "domain": "ADMIN",
     "space": "admin",
@@ -2495,7 +2515,7 @@
     "space": "admin",
     "number": 71,
     "status": "AGREED",
-    "text": "An account deleted from the server keeps its rows, attributed to the",
+    "text": "An account an admin deletes keeps its rows, attributed to the",
     "file": "docs/spec/admin/watch-history.md",
     "line": 86
   },

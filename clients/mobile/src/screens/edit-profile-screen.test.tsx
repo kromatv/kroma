@@ -51,6 +51,7 @@ vi.mock('#mobile/lib/lang-prefs.hook', () => ({
 vi.mock('#mobile/components/profile/profile-photo.component', () => ({
   ProfilePhoto: () => null,
 }));
+vi.mock('#mobile/lib/downloads', () => ({ useDownloads: () => ({ entries: [] }) }));
 
 interface PickerProps {
   ref: Ref<{ present(): void; dismiss(): void }>;

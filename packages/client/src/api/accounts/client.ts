@@ -9,6 +9,7 @@ import { passkeysApi } from './passkeys';
 import { quickConnectApi } from './quick-connect';
 import {
   type AccountPatch,
+  AccountDeletion,
   AuthConfig,
   AuthResult,
   Invite,
@@ -93,6 +94,14 @@ export default function accountsApi(ctx: RequestContext) {
      * password goes through the owner-minted reset instead. */
     changePassword: (current: string, next: string) =>
       ctx.patch('/auth/me/password', { body: { current, next } }),
+
+    /** What deleting the signed-in account asks of the person. */
+    deletion: () => ctx.get('/auth/me/deletion', AccountDeletion),
+
+    /** Delete the signed-in account with everything the server kept of it.
+     * `password` is needed where {@link deletion} says so. Throws
+     * `KromaApiError` 401 on a wrong one, 409 for the server's only admin. */
+    deleteMe: (password?: string) => ctx.delete('/auth/me', { body: { password } }),
 
     /** Public login-gate config read before any credential: whether the profile
      * roster is public and whether any account exists yet. */

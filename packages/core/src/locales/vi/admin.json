@@ -33,7 +33,7 @@
   "admin.cacheLimitDesc": "Dung lượng tối đa dành cho poster và ảnh nền đã tải xuống",
   "admin.cacheMaintenance": "Bộ nhớ đệm và bảo trì",
   "admin.cachedImages": "Hình ảnh trong bộ nhớ đệm",
-  "admin.cantDeleteSelf": "Không thể xóa tài khoản của chính bạn",
+  "admin.cantDeleteSelf": "Bạn xóa tài khoản của mình trong hồ sơ của bạn",
   "admin.cantDeleteYourself": "Bạn không thể tự xóa mình",
   "admin.cantRemoveLastOwner": "Không thể gỡ chủ sở hữu máy chủ cuối cùng",
   "admin.changeFolder": "Đổi thư mục",

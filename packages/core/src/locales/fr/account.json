@@ -32,6 +32,10 @@
   "account.confirmPin": "Confirmer le code PIN",
   "account.currentPassword": "Mot de passe actuel",
   "account.currentPin": "Code PIN actuel",
+  "account.delete": "Supprimer mon compte",
+  "account.deleteOnlyAdmin": "Vous êtes la seule personne à pouvoir gérer ce serveur. Donnez d'abord à quelqu'un d'autre le droit de gérer les comptes et les réglages.",
+  "account.deleteText": "Votre profil, votre liste, votre historique et vos appareils sont effacés de ce serveur, sans retour possible. Les films et les séries restent.",
+  "account.deleteTitle": "Supprimer votre compte ?",
   "account.devices": "Appareils",
   "account.devicesDesc": "Les appareils connectés à ce compte.",
   "account.identities": "Fournisseurs de connexion",
@@ -84,6 +88,9 @@
   "account.profileInfoHint": "Votre nom apparaît sur vos demandes et vos signalements.",
   "account.profileLock": "Verrouillage du profil",
   "account.profileSaved": "Profil enregistré",
+  "account.ratingsCountry": "Classification par âge",
+  "account.ratingsCountryDesc": "Le pays dont la classification s'affiche sur les titres.",
+  "account.ratingsCountryHousehold": "Comme le serveur ({country})",
   "account.removePin": "Supprimer le code PIN",
   "account.saveFailed": "Impossible d'enregistrer",
   "account.sectionInfo": "Informations personnelles",
@@ -121,8 +128,5 @@
   "account.uiLanguageInSettingsHint": "Choisissez-y la même langue pour que les deux correspondent.",
   "account.uiLanguageOpenSettings": "Ouvrir les réglages",
   "account.unknownDevice": "Appareil inconnu",
-  "account.updatePassword": "Changer le mot de passe",
-  "account.ratingsCountry": "Classification par âge",
-  "account.ratingsCountryDesc": "Le pays dont la classification s'affiche sur les titres.",
-  "account.ratingsCountryHousehold": "Comme le serveur ({country})"
+  "account.updatePassword": "Changer le mot de passe"
 }

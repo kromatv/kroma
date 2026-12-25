@@ -32,6 +32,10 @@
   "account.confirmPin": "تأكيد رمز PIN",
   "account.currentPassword": "كلمة المرور الحالية",
   "account.currentPin": "رمز PIN الحالي",
+  "account.delete": "حذف حسابي",
+  "account.deleteOnlyAdmin": "أنت الوحيد الذي يمكنه إدارة هذا الخادم. امنح شخصًا آخر أولًا صلاحية إدارة الحسابات والإعدادات.",
+  "account.deleteText": "يُمحى ملفك الشخصي وقائمتك وسجل مشاهدتك وأجهزتك من هذا الخادم، ولا يمكن التراجع عن ذلك. تبقى الأفلام والمسلسلات.",
+  "account.deleteTitle": "هل تريد حذف حسابك؟",
   "account.devices": "الأجهزة",
   "account.devicesDesc": "الأجهزة المتصلة بهذا الحساب.",
   "account.identities": "مزودو تسجيل الدخول",
@@ -84,6 +88,9 @@
   "account.profileInfoHint": "يظهر اسمك على طلباتك وبلاغاتك.",
   "account.profileLock": "قفل الملف الشخصي",
   "account.profileSaved": "تم حفظ الملف الشخصي",
+  "account.ratingsCountry": "التصنيف العمري",
+  "account.ratingsCountryDesc": "البلد الذي تظهر تصنيفاته العمرية على الأعمال.",
+  "account.ratingsCountryHousehold": "كما في الخادم ({country})",
   "account.removePin": "إزالة رمز PIN",
   "account.saveFailed": "تعذّر الحفظ",
   "account.sectionInfo": "المعلومات الشخصية",
@@ -121,8 +128,5 @@
   "account.uiLanguageInSettingsHint": "اختر اللغة نفسها هناك لتتطابق اللغتان.",
   "account.uiLanguageOpenSettings": "فتح الإعدادات",
   "account.unknownDevice": "جهاز غير معروف",
-  "account.updatePassword": "تغيير كلمة المرور",
-  "account.ratingsCountry": "التصنيف العمري",
-  "account.ratingsCountryDesc": "البلد الذي تظهر تصنيفاته العمرية على الأعمال.",
-  "account.ratingsCountryHousehold": "كما في الخادم ({country})"
+  "account.updatePassword": "تغيير كلمة المرور"
 }

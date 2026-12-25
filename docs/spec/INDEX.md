@@ -35,8 +35,8 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ACCT-26** (SHIPPED) - Watch state is per user and never per device: resume a film on the <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-27** (SHIPPED) - Deletion destroys the account's credentials, all of its sessions and <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-28** (SHIPPED) - Everything per-server survives. Libraries, media, metadata and <sub>[README.md](accounts/README.md)</sub>
-- **ACCT-29** (AGREED) - The owner account cannot be deleted while it is the only admin. <sub>[README.md](accounts/README.md)</sub>
-- **ACCT-30** (AGREED) - A user may request deletion of their own account, which revokes their <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-29** (SHIPPED) - The owner account cannot be deleted while it is the only admin. <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-30** (SHIPPED) - A person deletes their own account from their profile, on the phone and <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-31** (SHIPPED) - Revocation stops a session doing anything new. It cannot fetch, refresh <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-32** (AGREED) - Bytes already downloaded for offline viewing sit in local storage the <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-33** (AGREED) - The guarantee is that a revoked device gains nothing new and loses its <sub>[README.md](accounts/README.md)</sub>
@@ -186,6 +186,8 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ACCT-207** (SHIPPED) - A person an invitation brings picks their avatar or their photo as <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-208** (SHIPPED) - An avatar moves while it is pointed at or holds the focus, and the <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-209** (SHIPPED) - An admin picks another avatar for a Kids profile among its settings <sub>[kids.md](accounts/kids.md)</sub>
+- **ACCT-210** (SHIPPED) - A person who deletes their own account takes their plays out of the <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-211** (SHIPPED) - The phone an account is deleted from also loses what that account <sub>[README.md](accounts/README.md)</sub>
 
 ## ADMIN - [admin](admin/)
 
@@ -259,7 +261,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ADMIN-68** (AGREED) - A session is written to the log when it ends, carrying everything <sub>[watch-history.md](admin/watch-history.md)</sub>
 - **ADMIN-69** (AGREED) - The log is kept indefinitely by default. It is small, it is the only <sub>[watch-history.md](admin/watch-history.md)</sub>
 - **ADMIN-70** (AGREED) - The log survives a backup and restore, because a restored server <sub>[watch-history.md](admin/watch-history.md)</sub>
-- **ADMIN-71** (AGREED) - An account deleted from the server keeps its rows, attributed to the <sub>[watch-history.md](admin/watch-history.md)</sub>
+- **ADMIN-71** (AGREED) - An account an admin deletes keeps its rows, attributed to the <sub>[watch-history.md](admin/watch-history.md)</sub>
 - **ADMIN-72** (SHIPPED) - The screen requires the permission to manage users. A watch history <sub>[watch-history.md](admin/watch-history.md)</sub>
 - **ADMIN-73** (AGREED) - A member can always read their own history. What the product does <sub>[watch-history.md](admin/watch-history.md)</sub>
 - **ADMIN-74** (AGREED) - A column is bounded in height and scrolls inside that bound. The <sub>[dashboard-most-watched.md](admin/dashboard-most-watched.md)</sub>

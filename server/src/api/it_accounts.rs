@@ -12,6 +12,7 @@ use crate::api::test_support::{TestApp, raw};
 mod faults;
 mod frozen_database;
 mod identifiers;
+mod leaving;
 mod profile;
 mod quick_connect;
 mod sessions;

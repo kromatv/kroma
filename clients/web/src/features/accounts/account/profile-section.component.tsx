@@ -3,6 +3,7 @@ import type { User } from '@kromatv/client/accounts';
 import { SaveBar } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Box, Field } from '@kromatv/ui/kit';
+import { DeleteAccount } from '#web/features/accounts/account/delete-account.component';
 import { useProfileForm } from '#web/features/accounts/account/use-profile-form.hook';
 import { useAuth } from '#web/shared/lib/providers/auth';
 
@@ -59,8 +60,14 @@ function ProfileForm({ user }: Readonly<{ user: User }>) {
   );
 }
 
-/** The name and the address this account goes by, saved together. */
+/** The name and the address this account goes by, saved together, then the way
+ * to delete the account. */
 export function ProfileSection() {
   const { user } = useAuth();
-  return user ? <ProfileForm user={user} /> : null;
+  return user ? (
+    <>
+      <ProfileForm user={user} />
+      <DeleteAccount />
+    </>
+  ) : null;
 }

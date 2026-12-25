@@ -32,6 +32,10 @@
   "account.confirmPin": "Confirmar PIN",
   "account.currentPassword": "Senha atual",
   "account.currentPin": "PIN atual",
+  "account.delete": "Excluir minha conta",
+  "account.deleteOnlyAdmin": "Só você pode administrar este servidor. Antes, dê a outra pessoa permissão para gerenciar contas e configurações.",
+  "account.deleteText": "Seu perfil, sua lista, seu histórico e seus dispositivos são apagados deste servidor. Não dá para desfazer. Os filmes e as séries continuam aqui.",
+  "account.deleteTitle": "Excluir sua conta?",
   "account.devices": "Dispositivos",
   "account.devicesDesc": "Onde esta conta está conectada.",
   "account.identities": "Provedores de login",
@@ -84,6 +88,9 @@
   "account.profileInfoHint": "Seu nome aparece nos seus pedidos e nos problemas que você relata.",
   "account.profileLock": "Bloqueio do perfil",
   "account.profileSaved": "Perfil salvo",
+  "account.ratingsCountry": "Classificação indicativa",
+  "account.ratingsCountryDesc": "O país cuja classificação indicativa aparece nos títulos.",
+  "account.ratingsCountryHousehold": "Igual ao servidor ({country})",
   "account.removePin": "Remover PIN",
   "account.saveFailed": "Não foi possível salvar",
   "account.sectionInfo": "Informações pessoais",
@@ -121,8 +128,5 @@
   "account.uiLanguageInSettingsHint": "Escolha o mesmo idioma lá para que os dois fiquem iguais.",
   "account.uiLanguageOpenSettings": "Abrir configurações",
   "account.unknownDevice": "Dispositivo desconhecido",
-  "account.updatePassword": "Alterar senha",
-  "account.ratingsCountry": "Classificação indicativa",
-  "account.ratingsCountryDesc": "O país cuja classificação indicativa aparece nos títulos.",
-  "account.ratingsCountryHousehold": "Igual ao servidor ({country})"
+  "account.updatePassword": "Alterar senha"
 }

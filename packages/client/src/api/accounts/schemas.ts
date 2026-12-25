@@ -38,6 +38,15 @@ export const User = z.object({
 });
 export type User = z.infer<typeof User>;
 
+/** What stands between a person and the deletion of their account: the password
+ * they must give, and whether nobody else could run the server, which refuses
+ * it. */
+export const AccountDeletion = z.object({
+  needsPassword: z.boolean(),
+  onlyAdmin: z.boolean(),
+});
+export type AccountDeletion = z.infer<typeof AccountDeletion>;
+
 /** True if the user holds `permission`. Tolerates a missing `permissions` array
  * so a session persisted by an older client (before capabilities existed)
  * degrades to "no permissions" instead of crashing. */

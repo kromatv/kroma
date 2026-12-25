@@ -96,6 +96,30 @@ On a phone, open **Account**: these pages are listed in their own group, under
 **Settings**. On a tablet, the sidebar lists them after **My list**. You see
 only the pages your account has the rights for. A Kids profile sees them too.
 
+## Delete your account
+
+You can delete your own account from the app or from your server's web page.
+Your profile, your list, your watch history and your devices are erased from
+that server, and nobody can bring them back. The films and shows stay.
+
+1. Open **Account** and tap your name or your picture. In a web browser, open
+   your account settings, on the **Profile** tab.
+2. At the bottom of the page, select **Delete my account**.
+3. Type your password, then select **Delete my account** again. The app also
+   removes what your account downloaded to the phone, and signs you out.
+
+If you signed up through another service and have no password, KROMA asks only
+for the confirmation.
+
+If you are the only person who can run the server, KROMA asks you to give
+someone else the right to manage accounts and settings first, in **Server** >
+**Users**. To remove a server that only you use, uninstall it and delete its
+data folder instead.
+
+If you cannot sign in any more, ask the person who runs your server: they can
+delete your account in **Server** > **Users**. KROMA has no copy of your
+account, because your account exists only on that server.
+
 ## Watch over your server
 
 If your account can manage the server, open **Account** > **Server**. It lists

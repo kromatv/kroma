@@ -32,6 +32,10 @@
   "account.confirmPin": "Xác nhận mã PIN",
   "account.currentPassword": "Mật khẩu hiện tại",
   "account.currentPin": "Mã PIN hiện tại",
+  "account.delete": "Xóa tài khoản của tôi",
+  "account.deleteOnlyAdmin": "Chỉ mình bạn quản lý được máy chủ này. Trước tiên, hãy cấp cho người khác quyền quản lý tài khoản và cài đặt.",
+  "account.deleteText": "Hồ sơ, danh sách, lịch sử xem và các thiết bị của bạn sẽ bị xóa khỏi máy chủ này và không thể khôi phục. Phim lẻ và phim bộ vẫn còn.",
+  "account.deleteTitle": "Xóa tài khoản của bạn?",
   "account.devices": "Thiết bị",
   "account.devicesDesc": "Các thiết bị đang đăng nhập tài khoản này.",
   "account.identities": "Dịch vụ đăng nhập",
@@ -84,6 +88,9 @@
   "account.profileInfoHint": "Tên của bạn hiển thị trên các yêu cầu và báo cáo bạn gửi.",
   "account.profileLock": "Khóa hồ sơ",
   "account.profileSaved": "Đã lưu hồ sơ",
+  "account.ratingsCountry": "Phân loại độ tuổi",
+  "account.ratingsCountryDesc": "Phim hiển thị phân loại độ tuổi theo quốc gia này.",
+  "account.ratingsCountryHousehold": "Theo máy chủ ({country})",
   "account.removePin": "Xóa mã PIN",
   "account.saveFailed": "Không thể lưu",
   "account.sectionInfo": "Thông tin cá nhân",
@@ -121,8 +128,5 @@
   "account.uiLanguageInSettingsHint": "Chọn cùng ngôn ngữ đó trong cài đặt để hai bên khớp nhau.",
   "account.uiLanguageOpenSettings": "Mở cài đặt",
   "account.unknownDevice": "Thiết bị không xác định",
-  "account.updatePassword": "Đổi mật khẩu",
-  "account.ratingsCountry": "Phân loại độ tuổi",
-  "account.ratingsCountryDesc": "Phim hiển thị phân loại độ tuổi theo quốc gia này.",
-  "account.ratingsCountryHousehold": "Theo máy chủ ({country})"
+  "account.updatePassword": "Đổi mật khẩu"
 }
