@@ -56,3 +56,20 @@ fn the_line_says_when_nothing_was_noted_or_judged_yet() {
         "For You showed 40 titles to 3 viewers; of the 20 first shown more than a week ago, 5 (25.0%) were played within that week."
     );
 }
+
+#[test]
+fn a_title_is_judged_when_its_week_ends_on_what_was_played_from_its_first_moment_to_before_its_last() {
+    let week = |played_at: i64, now: i64| {
+        let first = TODAY - 7;
+        let event = ViewingEvent { at: played_at, ..played("ann", "dune", 0) };
+        let uptake = Uptake::of(&[ForYouShown { day: first, ..shown("ann", "dune", 0) }], &[event], now);
+        (uptake.judged, uptake.played)
+    };
+    let (start, end) = ((TODAY - 7) * DAY, TODAY * DAY);
+
+    assert_eq!(week(start, end), (1, 1));
+    assert_eq!(week(start - 1, end), (1, 0));
+    assert_eq!(week(end - 1, end), (1, 1));
+    assert_eq!(week(end, end), (1, 0));
+    assert_eq!(week(start, end - 1), (0, 0));
+}

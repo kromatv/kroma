@@ -104,7 +104,7 @@ mod tests {
     }
 
     fn with_job(schedule: Option<&'static str>) -> JobManager {
-        let mut jm = JobManager::new();
+        let mut jm = JobManager::default();
         add_job(&mut jm, CACHE_CLEANUP, schedule);
         jm
     }
@@ -185,7 +185,7 @@ mod tests {
     #[tokio::test]
     async fn a_due_job_starts_while_one_already_running_and_one_unregistered_are_left_alone() {
         let state = test_support::test_state();
-        let mut jm = JobManager::new();
+        let mut jm = JobManager::default();
         add_job(&mut jm, CACHE_CLEANUP, Some("0 4 * * *"));
         add_job(&mut jm, ARTWORK_SWEEP, Some("0 4 * * *"));
         jm.schedules.write().unwrap().insert(

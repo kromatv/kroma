@@ -17,7 +17,7 @@ pub const PLAYED_THRESHOLD_KEY: &str = "playedThreshold";
 pub fn watch_thresholds(settings: &Settings) -> WatchThresholds {
     WatchThresholds {
         resume_percent: settings
-            .get_i64(RESUME_THRESHOLD_KEY, DEFAULT_RESUME_PERCENT)
+            .get_i64(RESUME_THRESHOLD_KEY)
             .clamp(0, 25),
         played_percent: super::played_percent(settings),
     }

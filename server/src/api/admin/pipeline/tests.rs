@@ -263,7 +263,7 @@ async fn a_running_stage_is_not_started_twice_and_can_be_cancelled() {
 #[tokio::test]
 async fn a_hold_on_the_pipeline_is_kept_in_the_settings_until_it_is_released() {
     let t = idle_stages();
-    let kept = || t.state.settings.get_bool("pipelinePaused", false);
+    let kept = || t.state.settings.get_bool("pipelinePaused");
 
     let held = post(&t, "pause", json!({ "paused": true })).await;
     let while_held = (t.state.jobs.pipeline_paused(), kept());

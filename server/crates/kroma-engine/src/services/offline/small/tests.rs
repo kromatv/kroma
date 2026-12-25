@@ -1,13 +1,11 @@
 use std::path::Path;
 use std::process::Command;
-use std::sync::Arc;
 
 use kroma_media::input;
 use kroma_testing::{temp_dir, TempDir};
 
 use super::*;
 use crate::model::{NotificationEvent, Permission, VideoStream};
-use crate::services::jobs::RunHandle;
 use crate::test_support::{seed_movie, seed_show_episode, test_state};
 
 struct Bench {
@@ -163,10 +161,7 @@ fn a_run_ends_once_nobody_waits_for_anything() {
 fn a_cancelled_run_leaves_everyone_waiting() {
     let bench = Bench::new();
     bench.wanted("dune");
-    let handle = Arc::new(RunHandle::new("r".into(), "k".into()));
-    handle.request_cancel();
-
-    run(&JobContext::from_handle(bench.state.clone(), handle)).unwrap();
+    run(&JobContext::cancelled_for_test(bench.state.clone())).unwrap();
 
     assert!(bench.still_wanted());
 }

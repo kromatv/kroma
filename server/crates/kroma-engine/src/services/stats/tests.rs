@@ -28,16 +28,16 @@ fn an_install_whose_operator_switched_it_off_sends_nothing() {
 
     assert_eq!(report, Report::Off);
     assert_eq!(calls.load(Ordering::SeqCst), 0);
-    assert_eq!(state.settings.get_str(SENT_KEY, ""), "");
+    assert_eq!(state.settings.get_str(SENT_KEY), "");
 }
 
 #[test]
 fn statistics_are_on_until_somebody_turns_them_off() {
     let state = test_state();
 
-    assert!(state.settings.get_bool(ENABLED_KEY, false));
+    assert!(state.settings.get_bool(ENABLED_KEY));
     assert_eq!(
-        state.settings.get_str(ID_KEY, "").len(),
+        state.settings.get_str(ID_KEY).len(),
         64,
         "the identifier exists from boot, because the settings page shows it"
     );
@@ -49,7 +49,7 @@ fn opting_in_mints_one_id_and_keeps_it_across_runs() {
     enable(&state);
 
     report(&state, |_| Ok(Outcome::Accepted)).unwrap();
-    let first = state.settings.get_str(ID_KEY, "");
+    let first = state.settings.get_str(ID_KEY);
     state
         .settings
         .set_internal(&state.db, SENT_KEY, json!(""))
@@ -58,7 +58,7 @@ fn opting_in_mints_one_id_and_keeps_it_across_runs() {
 
     assert_eq!(first.len(), 64);
     assert_ne!(first, state.instance_id);
-    assert_eq!(state.settings.get_str(ID_KEY, ""), first);
+    assert_eq!(state.settings.get_str(ID_KEY), first);
 }
 
 #[test]
@@ -66,7 +66,7 @@ fn no_caller_can_choose_the_stats_id_through_the_settings_patch() {
     let state = test_state();
     enable(&state);
     report(&state, |_| Ok(Outcome::Accepted)).unwrap();
-    let minted = state.settings.get_str(ID_KEY, "");
+    let minted = state.settings.get_str(ID_KEY);
 
     let written = state
         .settings
@@ -76,7 +76,7 @@ fn no_caller_can_choose_the_stats_id_through_the_settings_patch() {
         written.is_empty(),
         "the allow-list let it through: {written:?}"
     );
-    assert_eq!(state.settings.get_str(ID_KEY, ""), minted);
+    assert_eq!(state.settings.get_str(ID_KEY), minted);
 }
 
 #[test]
@@ -87,7 +87,7 @@ fn a_run_that_was_accepted_stamps_when_it_happened() {
     let report = report(&state, |_| Ok(Outcome::Accepted)).unwrap();
 
     assert!(matches!(report, Report::Sent(_)));
-    assert!(!state.settings.get_str(SENT_KEY, "").is_empty());
+    assert!(!state.settings.get_str(SENT_KEY).is_empty());
 }
 
 #[test]
@@ -99,7 +99,7 @@ fn a_payload_the_collector_will_not_take_is_reported_and_never_raised() {
 
     assert_eq!(report, Report::Refused(400));
     assert!(
-        !state.settings.get_str(SENT_KEY, "").is_empty(),
+        !state.settings.get_str(SENT_KEY).is_empty(),
         "a refusal an operator cannot act on must back off to daily, not retry hourly"
     );
 }
@@ -112,7 +112,7 @@ fn a_wobble_at_the_far_end_defers_rather_than_pretending_it_landed() {
     let report = report(&state, |_| Ok(Outcome::Transient(503))).unwrap();
 
     assert_eq!(report, Report::Deferred(503));
-    assert_eq!(state.settings.get_str(SENT_KEY, ""), "");
+    assert_eq!(state.settings.get_str(SENT_KEY), "");
 }
 
 // The one seam the tests above stub out: `post` actually speaking HTTP.
@@ -128,7 +128,7 @@ fn a_real_collector_accepts_what_this_server_actually_sends() {
     let report = run(&state).unwrap();
 
     assert!(matches!(report, Report::Sent(_)), "{report:?}");
-    assert!(!state.settings.get_str(SENT_KEY, "").is_empty());
+    assert!(!state.settings.get_str(SENT_KEY).is_empty());
 }
 
 #[test]

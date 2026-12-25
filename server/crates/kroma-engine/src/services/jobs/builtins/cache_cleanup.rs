@@ -7,6 +7,7 @@ use std::path::Path;
 use super::prelude::*;
 use crate::infra::folder_usage::FolderUsage;
 use crate::services::image_cache::uploaded_pictures;
+use crate::services::settings::{image_cache_limit_bytes, transcode_cache_limit_bytes};
 
 pub(super) const SPEC: Builtin = Builtin {
     key: JobKey("cache.cleanup"),
@@ -19,11 +20,9 @@ pub(super) const SPEC: Builtin = Builtin {
 pub(super) fn run(ctx: &JobContext) -> Result<()> {
     let data_dir = &ctx.state.config.data_dir;
 
-    let budget = crate::services::settings::transcode_cache_limit_bytes(&ctx.state.settings);
-    let limit = if budget == 0 {
-        "unlimited".to_string()
-    } else {
-        human_bytes(budget)
+    let limit = match transcode_cache_limit_bytes(&ctx.state.settings) {
+        0 => "unlimited".to_string(),
+        budget => human_bytes(budget),
     };
     ctx.info(format!(
         "HLS segment cache: {} / {limit} budget",
@@ -36,11 +35,11 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
 }
 
 fn enforce_image_limit(ctx: &JobContext, images: &Path) {
-    let label = ctx.state.settings.get_str("cacheLimit", "80 Go");
-    let Some(limit) = parse_limit_bytes(&label) else {
-        ctx.info(format!("image cache limit “{label}” → no trimming"));
+    let limit = image_cache_limit_bytes(&ctx.state.settings);
+    if limit == 0 {
+        ctx.info("the image cache has no limit: nothing to trim");
         return;
-    };
+    }
     let used = FolderUsage::of(images).bytes;
     if used <= limit {
         ctx.info(format!(
@@ -52,76 +51,51 @@ fn enforce_image_limit(ctx: &JobContext, images: &Path) {
     }
 
     let Ok(protected) = uploaded_pictures(&ctx.state.db) else {
-        ctx.info(
-            "image cache: could not read the referenced images, skipping the trim".to_string(),
-        );
+        ctx.info("image cache: could not read the referenced images, skipping the trim");
         return;
     };
 
-    let mut files: Vec<(std::path::PathBuf, u64, std::time::SystemTime)> =
-        walkdir::WalkDir::new(images)
-            .into_iter()
-            .filter_map(std::result::Result::ok)
-            .filter(|e| e.file_type().is_file())
-            .filter(|e| {
-                !e.path()
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .is_some_and(|n| protected.contains(n))
-            })
-            .filter_map(|e| {
-                let m = e.metadata().ok()?;
-                Some((e.path().to_path_buf(), m.len(), m.modified().ok()?))
-            })
-            .collect();
-    files.sort_by_key(|(_, _, mtime)| *mtime);
+    let mut files: Vec<_> = walkdir::WalkDir::new(images)
+        .into_iter()
+        .filter_map(std::result::Result::ok)
+        .filter(|entry| entry.file_type().is_file())
+        .filter(|entry| !protected.contains(entry.file_name().to_string_lossy().as_ref()))
+        .filter_map(|entry| {
+            let meta = entry.metadata().ok()?;
+            Some((meta.modified().ok()?, meta.len(), entry.into_path()))
+        })
+        .collect();
+    files.sort();
 
-    let (mut remaining, mut freed, mut removed) = (used, 0u64, 0usize);
-    for (path, size, _) in files {
+    let (mut remaining, mut removed) = (used, 0);
+    for (_, size, path) in files {
         if remaining <= limit || ctx.cancelled() {
             break;
         }
         if std::fs::remove_file(&path).is_ok() {
             remaining = remaining.saturating_sub(size);
-            freed += size;
             removed += 1;
         }
     }
     ctx.info(format!(
-        "image cache over limit ({} > {}) trimmed {} across {removed} files (now {})",
+        "image cache over limit ({} > {}): removed {removed} files, {} left",
         human_bytes(used),
         human_bytes(limit),
-        human_bytes(freed),
         human_bytes(remaining),
     ));
 }
 
-fn parse_limit_bytes(label: &str) -> Option<u64> {
-    let digits: String = label
-        .chars()
-        .take_while(|c| !c.is_alphabetic())
-        .filter(char::is_ascii_digit)
-        .collect();
-    match digits.parse::<u64>() {
-        // Decimal Go (1 Go = 1e9 B), not binary.
-        Ok(n) if n > 0 => Some(n * 1_000_000_000),
-        _ => None,
-    }
-}
-
 fn human_bytes(bytes: u64) -> String {
-    const UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
-    let mut size = bytes as f64;
-    let mut unit = 0;
-    while size >= 1024.0 && unit < UNITS.len() - 1 {
-        size /= 1024.0;
-        unit += 1;
+    if bytes < 1024 {
+        return format!("{bytes} B");
     }
-    if unit == 0 {
-        format!("{bytes} B")
-    } else {
-        format!("{size:.1} {}", UNITS[unit])
+    let (mut size, mut unit) = (bytes as f64 / 1024.0, "KB");
+    for larger in ["MB", "GB", "TB"] {
+        if size >= 1024.0 {
+            (size, unit) = (size / 1024.0, larger);
+        }
     }
+    format!("{size:.1} {unit}")
 }
 
 #[cfg(test)]
@@ -129,6 +103,7 @@ mod tests {
     use super::*;
     use std::collections::BTreeMap;
 
+    use crate::services::jobs::test_support::run_log;
     use crate::services::jobs::JobContext;
     use crate::state::SharedState;
     use crate::test_support::test_state;
@@ -141,15 +116,6 @@ mod tests {
     }
 
     #[test]
-    fn parse_limit_bytes_reads_leading_gigabytes() {
-        assert_eq!(parse_limit_bytes("80 Go"), Some(80_000_000_000));
-        assert_eq!(parse_limit_bytes("256 Go"), Some(256_000_000_000));
-        assert_eq!(parse_limit_bytes("Illimité"), None);
-        assert_eq!(parse_limit_bytes("0 Go"), None);
-        assert_eq!(parse_limit_bytes(""), None);
-    }
-
-    #[test]
     fn human_bytes_scales_units() {
         assert_eq!(human_bytes(0), "0 B");
         assert_eq!(human_bytes(512), "512 B");
@@ -157,6 +123,7 @@ mod tests {
         assert_eq!(human_bytes(1536), "1.5 KB");
         assert_eq!(human_bytes(1024 * 1024), "1.0 MB");
         assert_eq!(human_bytes(1_500_000_000), "1.4 GB");
+        assert_eq!(human_bytes(3 << 50), "3072.0 TB");
     }
 
     // A sparse file: `len` bytes reported by metadata, near-zero bytes on disk -
@@ -253,6 +220,24 @@ mod tests {
     }
 
     #[test]
+    fn a_trim_stops_at_the_limit_and_a_cache_that_is_at_it_is_not_trimmed() {
+        let state = test_state();
+        set_limit(&state, "1 Go");
+        let images = images_dir(&state);
+        sparse(&images.join("old.jpg"), GB, 1);
+        sparse(&images.join("new.jpg"), GB, 9);
+
+        for _ in 0..2 {
+            enforce_image_limit(&JobContext::for_test(state.clone()), &images);
+        }
+
+        let log = run_log(&state);
+        assert_eq!(names(&images), vec!["new.jpg"]);
+        assert!(log[0].contains("removed 1 files"), "{log:?}");
+        assert!(log[1].contains("within limit"), "{log:?}");
+    }
+
+    #[test]
     fn never_evicts_an_avatar_an_account_still_references() {
         let state = test_state();
         set_limit(&state, "1 Go");
@@ -311,12 +296,7 @@ mod tests {
         sparse(&images.join("a.jpg"), 1500 * 1_000_000, 1);
         sparse(&images.join("b.jpg"), 1500 * 1_000_000, 2);
 
-        let handle = std::sync::Arc::new(crate::services::jobs::RunHandle::new(
-            "test-run".into(),
-            "cache.cleanup".into(),
-        ));
-        handle.request_cancel();
-        enforce_image_limit(&JobContext::from_handle(state.clone(), handle), &images);
+        enforce_image_limit(&JobContext::cancelled_for_test(state.clone()), &images);
         assert_eq!(names(&images), vec!["a.jpg", "b.jpg"]);
     }
 

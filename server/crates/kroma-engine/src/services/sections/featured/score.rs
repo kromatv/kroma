@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 
 use crate::db::HeroCandidate;
+use crate::services::reco::rank::{hash, span};
 
 /// Milliseconds in a day: the quantum for both the scoring clock and the
 /// rotation (see the module docs on staying stable within a day).
@@ -25,10 +26,6 @@ const W_CINEMA: f32 = 0.10;
 /// Score `candidates` and return the best `top` of them, best first. Ties break
 /// on id for determinism (the rotation indexes into this list, so its order must
 /// not wobble between requests).
-///
-/// Only the head is ordered: the pool is a whole-catalog scan and the caller
-/// keeps one entry, so this partitions with `select_nth_unstable_by` and sorts
-/// the survivors, and it hands back borrows so nothing is cloned on the way.
 pub(super) fn rank<'a>(
     candidates: &[&'a HeroCandidate],
     taste: &HashMap<String, f32>,
@@ -36,36 +33,15 @@ pub(super) fn rank<'a>(
     now_ms: i64,
     top: usize,
 ) -> Vec<&'a HeroCandidate> {
-    let head = top.min(candidates.len());
-    if head == 0 {
-        return Vec::new();
-    }
     // Min-max normalize the taste cosine across the pool: raw lexical cosines
     // barely separate titles, so spread them to a usable 0..1.
-    let vals: Vec<f32> = candidates
-        .iter()
-        .filter_map(|e| taste.get(&e.id))
-        .copied()
-        .collect();
-    let (lo, hi) = vals
-        .iter()
-        .fold((f32::MAX, f32::MIN), |(l, h), v| (l.min(*v), h.max(*v)));
-    let spread = hi - lo;
-    let norm = (vals.len() > 1 && spread > f32::EPSILON).then_some((lo, spread));
-
+    let norm = span(candidates.iter().filter_map(|e| taste.get(&e.id)).copied());
     let mut scored: Vec<(&HeroCandidate, f32)> = candidates
         .iter()
         .map(|e| (*e, blend(e, taste, trend, now_ms, norm)))
         .collect();
-    let by_rank = |a: &(&HeroCandidate, f32), b: &(&HeroCandidate, f32)| {
-        b.1.total_cmp(&a.1).then_with(|| a.0.id.cmp(&b.0.id))
-    };
-    if head < scored.len() {
-        scored.select_nth_unstable_by(head - 1, by_rank);
-        scored.truncate(head);
-    }
-    scored.sort_by(by_rank);
-    scored.into_iter().map(|(e, _)| e).collect()
+    scored.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.id.cmp(&b.0.id)));
+    scored.into_iter().map(|(e, _)| e).take(top).collect()
 }
 
 // One candidate's blended score. The weights are summed **per candidate**: a
@@ -128,17 +104,7 @@ fn cinematic(width: u32, hdr: bool) -> f32 {
 /// Deterministic daily rotation slot: same user + same day -> same index, next
 /// day -> the next of the top `k`; the user hash de-syncs household members.
 pub(super) fn rotation_index(day: u64, user_id: &str, k: usize) -> usize {
-    (day.wrapping_add(fnv1a(user_id)) % k.max(1) as u64) as usize
-}
-
-// FNV-1a 64: tiny, stable, good enough to spread users across rotation slots.
-fn fnv1a(s: &str) -> u64 {
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in s.bytes() {
-        h ^= u64::from(b);
-        h = h.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    h
+    (day.wrapping_add(hash(0, user_id)) % k.max(1) as u64) as usize
 }
 
 #[cfg(test)]

@@ -1,16 +1,14 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
-use kroma_media::tmp_file::unique_tmp;
+use kroma_media::tmp_file::publish;
 use tokio::sync::Semaphore;
 use tokio::task::JoinHandle;
 
-use super::encode::probe_width;
+use super::encode::{cwebp, shrink_to, width_of, Picture, Webp};
 use super::images_dir;
-use super::rendition::ffmpeg_rendition;
-use super::scratch::finalize;
+use super::rendition::rendition;
 
 mod listed;
 
@@ -30,6 +28,11 @@ const HELD_MAX: usize = 50_000;
 const CUT_AT_ONCE: usize = 2;
 const WAITING_MAX: usize = 512;
 
+const CUT: Webp = Webp {
+    quality: "82",
+    effort: "4",
+    width: None,
+};
 const CUT_FORMATS: [(&str, &str); 2] = [("webp", "image/webp"), ("jpg", "image/jpeg")];
 
 type Key = (PathBuf, u32);
@@ -202,7 +205,7 @@ fn found(src: &Path, width: u32) -> Option<SizedRendition> {
     // the ask would come back UPSCALED: more bytes than the original, for fewer
     // pixels of detail. Posters arrive from TMDB at w500 and the widest bucket is
     // wider than that. A failed probe falls through and resizes as before.
-    if probe_width(src).is_some_and(|w| w <= width) {
+    if width_of(Picture::at(src)).is_some_and(|w| w <= width) {
         return Some(SizedRendition::Master);
     }
     Some(SizedRendition::Unmade)
@@ -238,28 +241,17 @@ fn sized_path(src: &Path, width: u32, extension: &str) -> PathBuf {
 }
 
 fn encode(src: &Path, width: u32) -> Option<SizedRendition> {
-    let webp_out = sized_path(src, width, "webp");
-    let tmp = unique_tmp(&webp_out);
-    let cwebp = Command::new("cwebp")
-        .args(["-quiet", "-q", "82", "-resize", &width.to_string(), "0"])
-        .arg(src)
-        .arg("-o")
-        .arg(&tmp)
-        .status();
-    if matches!(cwebp, Ok(s) if s.success()) && tmp.exists() {
-        if let Some(p) = finalize(&tmp, &webp_out) {
-            return Some(SizedRendition::Made(p, "image/webp"));
-        }
+    let webp = sized_path(src, width, "webp");
+    let resized = Webp {
+        width: Some(width),
+        ..CUT
+    };
+    if publish(&webp, |tmp| cwebp(src, tmp, resized)) {
+        return Some(SizedRendition::Made(webp, "image/webp"));
     }
-    let _ = std::fs::remove_file(&tmp);
-
-    ffmpeg_rendition(
-        src,
-        &sized_path(src, width, "jpg"),
-        &format!("scale='min(iw,{width})':-2:flags=lanczos"),
-        &["-q:v", "4"],
-    )
-    .map(|p| SizedRendition::Made(p, "image/jpeg"))
+    let jpeg = sized_path(src, width, "jpg");
+    rendition(src, jpeg, &["-vf", &shrink_to(width), "-q:v", "4"])
+        .map(|path| SizedRendition::Made(path, "image/jpeg"))
 }
 
 #[cfg(test)]

@@ -22,6 +22,17 @@ fn parse_cues_extracts_timing_and_joined_text() {
 }
 
 #[test]
+fn a_cue_ends_where_the_next_begins_even_with_no_blank_line_between() {
+    let cues = parse_cues("intro\n1 --> 2\nHello\n2 --> 3\nBye\n \nnobody says this\n");
+
+    let said: Vec<_> = cues
+        .iter()
+        .map(|cue| (cue.timing.as_str(), cue.text.as_str()))
+        .collect();
+    assert_eq!(said, [("1 --> 2", "Hello"), ("2 --> 3", "Bye")]);
+}
+
+#[test]
 fn parse_cues_empty_when_no_timing() {
     assert!(parse_cues("WEBVTT\n\njust some header text\n").is_empty());
     assert!(parse_cues("").is_empty());
@@ -78,11 +89,11 @@ fn reassemble_vtt_falls_back_to_original_on_gap_or_missing_batch() {
     ];
     let cues1 = vec![cue("00:00:03.000 --> 00:00:04.000", "Original")];
     let chunks: Vec<&[Cue]> = vec![&cues0, &cues1];
-    let results = vec![
-        Mutex::new(Some(vec![Some("Bonjour".to_string()), None])),
-        Mutex::new(None),
+    let answers = [
+        Ok(vec![Some("Bonjour".to_string()), None]),
+        Err("refused".to_string()),
     ];
-    let out = reassemble_vtt(&chunks, &results);
+    let out = reassemble_vtt(&chunks, &answers);
     assert!(out.starts_with("WEBVTT\n\n"));
     assert!(out.contains("00:00:01.000 --> 00:00:02.000\nBonjour\n\n"));
     assert!(out.contains("00:00:02.000 --> 00:00:03.000\nWorld\n\n"));

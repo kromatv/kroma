@@ -56,7 +56,7 @@ mod tests {
 
     #[test]
     fn a_job_key_one_module_holds_is_claimed_by_no_other() {
-        let m = JobManager::new();
+        let m = JobManager::default();
 
         let first = m.claim_remote("mod.sweep", "tv.kroma.one");
         let second = m.claim_remote("mod.sweep", "tv.kroma.two");
@@ -67,7 +67,7 @@ mod tests {
 
     #[test]
     fn a_built_in_job_key_is_claimed_by_no_module() {
-        let mut m = JobManager::new();
+        let mut m = JobManager::default();
         m.register(&TEST_BUILTIN);
 
         let claimed = m.claim_remote("test.job", "tv.kroma.one");
@@ -77,7 +77,7 @@ mod tests {
 
     #[test]
     fn an_uninstalled_module_frees_its_job_keys_and_no_other() {
-        let m = JobManager::new();
+        let m = JobManager::default();
         m.claim_remote("one.sweep", "tv.kroma.one");
         m.claim_remote("two.sweep", "tv.kroma.two");
 
@@ -90,7 +90,7 @@ mod tests {
 
     #[test]
     fn an_uninstalled_module_s_jobs_leave_the_list() {
-        let m = JobManager::new();
+        let m = JobManager::default();
         let run: RemoteRun = Arc::new(|_ctx: &JobContext| Ok(()));
         m.claim_remote("one.sweep", "tv.kroma.one");
         m.register_remote("one.sweep", Category::Maintenance, None, run);

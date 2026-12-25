@@ -32,7 +32,7 @@ pub fn household_country_with(
     config: &Config,
     owner_region: impl FnOnce() -> Option<String>,
 ) -> String {
-    let chosen = settings.get_str(RATINGS_COUNTRY_KEY, super::TMDB_LANGUAGE_AUTO);
+    let chosen = settings.get_str(RATINGS_COUNTRY_KEY);
     known(&chosen)
         .or_else(owner_region)
         .unwrap_or_else(|| metadata_country(settings, config))

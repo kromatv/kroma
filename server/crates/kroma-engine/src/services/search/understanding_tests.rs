@@ -97,6 +97,22 @@ fn a_query_that_only_looks_like_an_episode_number_falls_back_to_its_words() {
 }
 
 #[test]
+fn a_season_nothing_was_filed_under_is_read_word_for_word() {
+    let e = engine_of(&[movie("m", "Season 4 Greetings", None)], &[], &[]);
+
+    assert_eq!(ids(&e, "season 4 greetings", 5), ["m"]);
+    assert_eq!(ids(&e, "greetings season 4", 5), ["m"]);
+}
+
+#[test]
+fn most_of_three_words_are_enough_and_one_of_two_is_not() {
+    let e = engine_of(&[movie("mk", "Moonrise Kingdom", None)], &[], &[]);
+
+    assert_eq!(ids(&e, "moonrise kingdom gibberish", 5), ["mk"]);
+    assert!(ids(&e, "moonrise gibberish", 5).is_empty());
+}
+
+#[test]
 fn a_sequel_is_found_however_its_number_is_written() {
     let e = engine_of(
         &[
@@ -314,6 +330,8 @@ fn a_theme_is_carried_by_a_title_or_a_synopsis_in_any_wording_given() {
     );
 
     let carried = e.carrying(&["christmas", "père noël", "noel"]);
+    let empty = SearchEngine::new().unwrap();
+    assert!(empty.carrying(&["christmas"]).is_empty());
 
     assert_eq!(carried.get("title").copied(), Some(1.0));
     assert!(carried["synopsis"] < 1.0);

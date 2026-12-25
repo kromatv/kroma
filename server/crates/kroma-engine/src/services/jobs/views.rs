@@ -59,15 +59,13 @@ impl JobManager {
             }
         };
 
-        let next_run_at = if st.enabled {
-            st.schedule
-                .as_deref()
-                .and_then(|e| Cron::parse(e).ok())
-                .and_then(|c| c.next_after(now))
-                .map(|t| (t.unix_timestamp_nanos() / 1_000_000) as i64)
-        } else {
-            None
-        };
+        let next_run_at = st
+            .schedule
+            .as_deref()
+            .filter(|_| st.enabled)
+            .and_then(|e| Cron::parse(e).ok())
+            .and_then(|c| c.next_after(now))
+            .map(|t| t.unix_timestamp() * 1000);
 
         let running = self.running.read().unwrap().get(&job).cloned();
         let (progress_done, progress_total) = progress_of(running.as_deref());
@@ -147,9 +145,10 @@ mod tests {
             .find(|i| i.key == KNOWN)
             .unwrap();
         assert!(info.enabled, "built-ins start enabled");
+        let ahead = info.next_run_at.unwrap() - crate::services::jobs::now_ms();
         assert!(
-            info.next_run_at.is_some(),
-            "a cron'd job knows when it fires next"
+            (0..=86_400_000).contains(&ahead),
+            "a daily job fires within a day: {ahead} ms"
         );
         assert!(!info.customized, "and says so until an admin changes it");
     }

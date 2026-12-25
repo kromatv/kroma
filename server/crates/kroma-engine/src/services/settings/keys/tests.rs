@@ -45,6 +45,47 @@ fn every_key_that_carries_a_default_declares_who_may_reach_it() {
     );
 }
 
+fn keys_starting_as(value: &Value) -> Vec<String> {
+    let starting = defaults().into_iter().filter(|(_, v)| v == value);
+    starting.map(|(key, _)| key).collect()
+}
+
+#[test]
+fn a_new_server_has_these_switches_on_and_these_limits_off() {
+    let on = keys_starting_as(&json!(true));
+    let zero = keys_starting_as(&json!(0));
+
+    assert_eq!(
+        on,
+        [
+            "acqPreferHevc",
+            "acqReplaceOnUpgrade",
+            "anonStats",
+            "anonStatsStatistics",
+            "anonStatsUsage",
+            "autoUpdate",
+            "deleteAfter",
+            "directConnections",
+            "llmEnabled",
+            "localDiscovery",
+            "moduleAutoUpdate",
+            "performanceProfiling",
+            "showRecentHome",
+            "watchAutoScan",
+        ]
+    );
+    assert_eq!(
+        zero,
+        [
+            "jobsUtcOffset",
+            "rqbitDownKbps",
+            "rqbitPort",
+            "rqbitUpKbps",
+            "torrentMaxActive",
+        ]
+    );
+}
+
 #[test]
 fn a_key_that_reads_like_a_credential_is_the_cores_unless_a_module_runs_on_it() {
     let declared = declared();

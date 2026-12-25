@@ -48,6 +48,19 @@ impl OpenAi {
         }
     }
 
+    fn body(&self, ask: &Ask<'_>, turns: &[Value]) -> Value {
+        let system = json!({ "role": "system", "content": ask.system });
+        let messages: Vec<&Value> = std::iter::once(&system).chain(turns).collect();
+        let mut body = json!({
+            "model": ask.model,
+            "temperature": ask.temperature,
+            "stream": false,
+            "messages": messages,
+        });
+        self.set_budget(&mut body, ask);
+        body
+    }
+
     fn set_budget(&self, body: &mut Value, ask: &Ask<'_>) {
         match self.reasoning {
             ReasoningControl::Unsent => body["max_tokens"] = json!(ask.answer_tokens),
@@ -70,27 +83,12 @@ impl Provider for OpenAi {
         format!("{base}/models")
     }
     fn headers(&self, api_key: &str) -> Vec<(&'static str, String)> {
-        let mut h = Vec::new();
-        if !api_key.is_empty() {
-            h.push(("authorization", format!("Bearer {api_key}")));
-        }
-        if let Some((k, v)) = self.extra_header {
-            h.push((k, v.to_string()));
-        }
-        h
+        let key = (!api_key.is_empty()).then(|| ("authorization", format!("Bearer {api_key}")));
+        let extra = self.extra_header.map(|(k, v)| (k, v.to_string()));
+        key.into_iter().chain(extra).collect()
     }
     fn chat_body(&self, ask: &Ask<'_>, user: &str) -> Value {
-        let mut body = json!({
-            "model": ask.model,
-            "temperature": ask.temperature,
-            "stream": false,
-            "messages": [
-                {"role": "system", "content": ask.system},
-                {"role": "user", "content": user},
-            ],
-        });
-        self.set_budget(&mut body, ask);
-        body
+        self.body(ask, &[json!({ "role": "user", "content": user })])
     }
     fn parse_reply(&self, v: &Value) -> Result<String> {
         let content = v
@@ -118,21 +116,11 @@ impl Provider for OpenAi {
         tools: &[ToolDef],
         choice: ToolChoice,
     ) -> Value {
-        // System is a leading message; the running turns follow.
-        let mut msgs = Vec::with_capacity(messages.len() + 1);
-        msgs.push(json!({ "role": "system", "content": ask.system }));
-        msgs.extend(messages.iter().cloned());
-        let mut body = json!({
-            "model": ask.model,
-            "temperature": ask.temperature,
-            "stream": false,
-            "messages": msgs,
-            "tools": tools.iter().map(openai_tool).collect::<Vec<_>>(),
-        });
+        let mut body = self.body(ask, messages);
+        body["tools"] = tools.iter().map(openai_tool).collect();
         if choice == ToolChoice::None {
             body["tool_choice"] = json!("none");
         }
-        self.set_budget(&mut body, ask);
         body
     }
     fn parse_turn(&self, v: &Value) -> Result<Turn> {

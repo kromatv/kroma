@@ -214,12 +214,7 @@ fn a_cancelled_drain_stops_claiming() {
         .collect();
     PROCESSED.lock().unwrap().clear();
 
-    let handle = std::sync::Arc::new(crate::services::jobs::RunHandle::new(
-        "t".into(),
-        "pipeline.testing".into(),
-    ));
-    handle.request_cancel();
-    run(&TEST_STAGE, &JobContext::from_handle(state, handle)).unwrap();
+    run(&TEST_STAGE, &JobContext::cancelled_for_test(state)).unwrap();
 
     assert!(
         PROCESSED.lock().unwrap().is_empty(),

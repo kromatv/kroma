@@ -150,10 +150,8 @@ pub fn person_key(name: &str) -> String {
 
 pub(super) fn unit(mut features: Vec<(Feature, f32)>) -> Vec<(Feature, f32)> {
     let norm = features.iter().map(|(_, w)| w * w).sum::<f32>().sqrt();
-    if norm > 0.0 {
-        for (_, weight) in &mut features {
-            *weight /= norm;
-        }
+    for (_, weight) in &mut features {
+        *weight /= norm.max(f32::MIN_POSITIVE);
     }
     features
 }

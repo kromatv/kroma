@@ -29,8 +29,8 @@ pub struct Cluster {
 pub fn cluster(pool: &Pool, vectors: &VectorCache, watched: &[String], k: usize) -> Vec<Cluster> {
     let mut vecs = vectors.vectors_for(watched);
     // A stale vector from a backend switch would poison the centroids.
-    let dim = vecs.iter().map(|(_, v)| v.len()).max().unwrap_or(0);
-    vecs.retain(|(_, v)| v.len() == dim);
+    let dim = vecs.iter().map(|(_, v)| v.len()).max();
+    vecs.retain(|(_, v)| Some(v.len()) == dim);
     if vecs.len() < MIN_WATCHED {
         return Vec::new();
     }

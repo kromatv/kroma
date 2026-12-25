@@ -1,0 +1,207 @@
+use std::process::Command;
+
+use kroma_media::input;
+use kroma_media::storyboard::{Plan, TILE_H, TILE_W};
+use kroma_testing::TempDir;
+
+use super::*;
+
+const CLIP_S: u32 = 12;
+
+struct Bench {
+    dir: TempDir,
+    storyboard: Storyboard,
+}
+
+fn bench() -> Bench {
+    let dir = kroma_testing::temp_dir("storyboard");
+    let storyboard = Storyboard::new(dir.path());
+    Bench { dir, storyboard }
+}
+
+impl Bench {
+    fn film(&self, name: &str) -> MediaItem {
+        MediaItem {
+            id: "film".to_string(),
+            abs_path: Some(self.dir.path().join(name).display().to_string()),
+            duration_ms: Some(u64::from(CLIP_S) * 1000),
+            ..MediaItem::default()
+        }
+    }
+
+    fn clip(&self) -> MediaItem {
+        let film = self.film("clip.mp4");
+        let made = Command::new("ffmpeg")
+            .args(["-y", "-v", "error"])
+            .args(input::generated(&format!(
+                "testsrc=size=320x180:rate=4:duration={CLIP_S}"
+            )))
+            .args(["-c:v", "libx264", "-g", "4", "-pix_fmt", "yuv420p"])
+            .arg(film.abs_path.as_deref().unwrap())
+            .status()
+            .unwrap();
+        assert!(made.success());
+        film
+    }
+
+    async fn settled(&self, film: &MediaItem) -> Status {
+        loop {
+            match self.storyboard.get(film).await {
+                Status::Pending => tokio::time::sleep(Duration::from_millis(20)).await,
+                settled => return settled,
+            }
+        }
+    }
+}
+
+#[test]
+fn a_ten_bit_source_keys_its_sheet_apart_from_the_black_one_it_had() {
+    let eight = Storyboard::key("/films/one.mkv", tiles_of(Some(8)));
+
+    let ten = Storyboard::key("/films/one.mkv", tiles_of(Some(10)));
+
+    assert_eq!(eight, short_hash("/films/one.mkv:0:v3"));
+    assert_eq!(ten, short_hash("/films/one.mkv:0:v3:rgb24"));
+}
+
+#[test]
+fn a_source_whose_depth_nothing_measured_keeps_the_sheet_it_has() {
+    let kept = [None, Some(8)].map(tiles_of);
+
+    assert_eq!(kept, ["", ""]);
+    assert_eq!(tiles_of(Some(9)), ":rgb24");
+}
+
+#[tokio::test]
+async fn a_film_asked_for_twice_is_drawn_once_and_its_sheet_holds_every_tile() {
+    let bench = bench();
+    let film = bench.clip();
+
+    let first = bench.storyboard.get(&film).await;
+    let again = bench.storyboard.get(&film).await;
+    let attempts = bench.storyboard.attempts.lock().unwrap().len();
+    let settled = bench.settled(&film).await;
+
+    assert!(matches!((first, again), (Status::Pending, Status::Pending)));
+    assert_eq!(attempts, 1);
+    let Status::Ready(manifest) = settled else {
+        panic!("no storyboard");
+    };
+    let plan = Plan::for_duration(f64::from(CLIP_S));
+    assert_eq!(
+        (manifest.cols, manifest.rows, manifest.count),
+        (plan.cols, plan.rows, plan.count)
+    );
+    assert_eq!(
+        (manifest.duration, manifest.interval),
+        (12.0, f64::from(plan.interval))
+    );
+    let key = Storyboard::key(film.abs_path.as_deref().unwrap(), "");
+    assert_eq!(
+        manifest.url,
+        format!("/api/items/film/storyboard.img?v={key}")
+    );
+    assert!(bench.storyboard.attempts.lock().unwrap().is_empty());
+
+    let (sheet, _) = bench.storyboard.sheet(&film).await.unwrap();
+    let drawn = bench.dir.path().join("drawn");
+    std::fs::write(&drawn, sheet).unwrap();
+    let probed = Command::new("ffprobe")
+        .args([
+            "-v",
+            "error",
+            "-show_entries",
+            "stream=width,height",
+            "-of",
+            "csv=p=0",
+        ])
+        .args(input::file(&drawn))
+        .output()
+        .unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&probed.stdout).trim(),
+        format!("{},{}", plan.cols * TILE_W, plan.rows * TILE_H)
+    );
+}
+
+#[tokio::test]
+async fn a_film_nothing_can_draw_is_not_tried_again_for_two_minutes() {
+    let bench = bench();
+    let film = bench.film("broken.mp4");
+    std::fs::write(film.abs_path.as_deref().unwrap(), b"not a film").unwrap();
+    let since = |ago| {
+        let mut attempts = bench.storyboard.attempts.lock().unwrap();
+        let attempt = attempts.values_mut().next().unwrap();
+        assert!(matches!(attempt, Attempt::FailedAt(_)));
+        *attempt = Attempt::FailedAt(Instant::now() - ago);
+    };
+
+    let failed = bench.settled(&film).await;
+    since(FAIL_COOLDOWN - Duration::from_secs(5));
+    let soon = bench.storyboard.get(&film).await;
+    since(FAIL_COOLDOWN);
+    let later = bench.storyboard.get(&film).await;
+
+    assert!(matches!(
+        (failed, soon),
+        (Status::Unavailable, Status::Unavailable)
+    ));
+    assert!(matches!(later, Status::Pending));
+}
+
+#[tokio::test]
+async fn a_film_with_no_file_or_no_length_has_no_storyboard() {
+    let bench = bench();
+    let gone = bench.film("gone.mp4");
+    let endless = MediaItem {
+        duration_ms: Some(0),
+        ..bench.film("endless.mp4")
+    };
+    let listed = MediaItem {
+        abs_path: None,
+        ..bench.film("listed.mp4")
+    };
+
+    for film in [&gone, &endless, &listed] {
+        assert!(matches!(
+            bench.storyboard.get(film).await,
+            Status::Unavailable
+        ));
+        assert!(bench.storyboard.sheet(film).await.is_none());
+        assert!(!bench.storyboard.is_cached(film));
+    }
+    assert!(playable(&MediaItem {
+        duration_ms: Some(1),
+        ..gone
+    })
+    .is_some());
+    let refused = bench
+        .storyboard
+        .generate_blocking_cancellable(&endless, &|| false);
+    assert_eq!(refused.unwrap_err(), "no media file or unknown duration");
+}
+
+#[test]
+fn a_storyboard_is_made_once_and_again_after_it_is_thrown_away() {
+    let bench = bench();
+    let film = bench.clip();
+    let make = |cancelled: bool| {
+        bench
+            .storyboard
+            .generate_blocking_cancellable(&film, &move || cancelled)
+    };
+
+    let stopped = make(true);
+    let left: Vec<_> = std::fs::read_dir(&bench.storyboard.dir).unwrap().collect();
+    let made = make(false);
+    let kept = make(true);
+    bench.storyboard.invalidate(&film);
+    let gone = !bench.storyboard.is_cached(&film);
+    let again = make(true);
+
+    assert!(stopped.is_err());
+    assert!(left.is_empty(), "{left:?}");
+    assert_eq!((made, kept), (Ok(()), Ok(())));
+    assert!(gone);
+    assert!(again.is_err());
+}

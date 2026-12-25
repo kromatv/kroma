@@ -132,7 +132,7 @@ fn apply_live(state: &SharedState, key: &str) {
 }
 
 fn check_the_new_channel(state: &SharedState) {
-    if !state.settings.get_bool(updates::AUTO_KEY, true) {
+    if !state.settings.get_bool(updates::AUTO_KEY) {
         return;
     }
     let state = state.clone();
@@ -211,7 +211,7 @@ pub async fn relay_test(
                 to: user.email.clone(),
                 locale: loc,
                 url: String::new(),
-                server_name: state.settings.get_str("serverName", "KROMA"),
+                server_name: state.settings.get_str("serverName"),
                 kind: email::EmailKind::Activate,
             };
             email::ask_activation(&state.settings, &state.db, &target, &question, &token)

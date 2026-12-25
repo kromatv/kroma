@@ -66,7 +66,7 @@ fn parts(id: u32) -> &'static [u32] {
 /// The genres a title counts under: its own ids, a combined television genre
 /// replaced by its parts, each once.
 pub fn canonical(ids: &[u32]) -> Vec<u32> {
-    let mut out: Vec<u32> = Vec::with_capacity(ids.len() + 1);
+    let mut out: Vec<u32> = Vec::new();
     for id in ids {
         let parts = parts(*id);
         let spread: &[u32] = if parts.is_empty() {

@@ -14,6 +14,15 @@ pub(super) fn test_pool() -> TempPool {
     crate::db::testing::temp_pool("jobs-test")
 }
 
+/// What the run of [`JobContext::for_test`] logged, each line after its level.
+pub(crate) fn run_log(state: &SharedState) -> Vec<String> {
+    crate::db::list_job_logs(&state.db, "test-run", 50)
+        .unwrap()
+        .into_iter()
+        .map(|log| format!("{}: {}", log.level, log.message))
+        .collect()
+}
+
 pub(super) fn noop_run(_ctx: &JobContext) -> anyhow::Result<()> {
     Ok(())
 }

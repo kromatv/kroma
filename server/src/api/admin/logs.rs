@@ -10,7 +10,7 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::api::permission::AnyAdmin;
-use crate::infra::logbuf::LOG_BUFFER;
+use crate::infra::logbuf::{Wanted, LOG_BUFFER};
 use crate::state::SharedState;
 
 // Max lines one request returns (the buffer itself holds more).
@@ -40,11 +40,11 @@ async fn list_logs(
     axum::extract::Query(query): axum::extract::Query<LogsQuery>,
 ) -> Result<Response, Response> {
     let limit = query.limit.unwrap_or(DEFAULT_LIMIT).min(MAX_LIMIT);
-    let entries = LOG_BUFFER.snapshot(
-        limit,
-        query.level.as_deref().filter(|s| !s.is_empty()),
-        query.source.as_deref().filter(|s| !s.is_empty()),
-        query.q.as_deref(),
-    );
+    let wanted = Wanted {
+        level: query.level.as_deref().filter(|s| !s.is_empty()),
+        source: query.source.as_deref().filter(|s| !s.is_empty()),
+        text: query.q.as_deref().unwrap_or_default(),
+    };
+    let entries = LOG_BUFFER.snapshot(limit, &wanted);
     Ok(Json(json!({ "entries": entries, "sources": LOG_BUFFER.sources() })).into_response())
 }

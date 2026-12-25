@@ -28,8 +28,8 @@ pub(super) fn best_id(
     Ok(matching::pick_best(&query, &found).map(|(c, _)| c.tmdb_id))
 }
 
-// Deduped by id: the year-filtered results first, widened with an unfiltered
-// search when the filtered set holds nothing credible.
+// The year-filtered results, widened with an unfiltered search when they hold
+// nothing credible.
 fn candidates(
     api_key: &str,
     language: &str,
@@ -40,11 +40,7 @@ fn candidates(
     let mut found = search_page(api_key, language, target, title, year)?;
     let query = Query { title, year };
     if year.is_some() && matching::pick_best(&query, &found).is_none() {
-        for extra in search_page(api_key, language, target, title, None)? {
-            if !found.iter().any(|c| c.tmdb_id == extra.tmdb_id) {
-                found.push(extra);
-            }
-        }
+        found.extend(search_page(api_key, language, target, title, None)?);
     }
     Ok(found)
 }
@@ -117,7 +113,33 @@ pub(super) fn year_of(date: Option<&str>) -> Option<u32> {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+
+    use serde_json::json;
+
     use super::*;
+    use crate::test_support::FakeTmdb;
+
+    fn found_after(misses: usize, year: Option<u32>) -> (Option<u64>, usize) {
+        let asked = Arc::new(AtomicUsize::new(0));
+        let asks = Arc::clone(&asked);
+        let _tmdb = FakeTmdb::start(move |_| {
+            let missed = asks.fetch_add(1, Ordering::SeqCst) < misses;
+            let ronin = json!([{ "id": 8195, "title": "Ronin", "release_date": "1998-09-25" }]);
+            (200, json!({ "results": if missed { json!([]) } else { ronin } }))
+        });
+        let found = best_id("key", "en-US", Target::Movie, "Ronin", year).unwrap();
+        (found, asked.load(Ordering::SeqCst))
+    }
+
+    #[test]
+    fn a_title_nobody_filed_under_its_year_is_looked_for_once_more_without_it() {
+        assert_eq!(found_after(0, Some(1998)), (Some(8195), 1));
+        assert_eq!(found_after(1, Some(1997)), (Some(8195), 2));
+        assert_eq!(found_after(9, Some(1997)), (None, 2));
+        assert_eq!(found_after(9, None), (None, 1));
+    }
 
     fn hit(json: &str) -> Candidate {
         serde_json::from_str::<SearchHit>(json)

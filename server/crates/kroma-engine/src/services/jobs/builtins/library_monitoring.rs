@@ -36,6 +36,7 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::services::jobs::test_support::run_log;
     use crate::test_support::{test_state, test_state_with_tmdb};
 
     fn seed_vanished_films(state: &crate::state::SharedState, count: u64) {
@@ -63,9 +64,13 @@ mod tests {
     #[test]
     fn a_run_without_a_tmdb_key_still_reconciles_the_disk() {
         let state = test_state();
-        let ctx = JobContext::for_test(state);
+        let ctx = JobContext::for_test(state.clone());
 
         run(&ctx).unwrap();
+
+        drop(ctx);
+        let log = run_log(&state);
+        assert!(log.iter().all(|line| line.starts_with("info: ")), "{log:?}");
     }
 
     #[test]
@@ -88,6 +93,9 @@ mod tests {
         let available: i64 = conn
             .query_row("SELECT COUNT(*) FROM wanted WHERE status = 'available'", [], |r| r.get(0))
             .unwrap();
+        drop(ctx);
+        let log = run_log(&state);
         assert_eq!(available, 30);
+        assert!(log[1].starts_with("warn: 30 monitored files vanished"), "{log:?}");
     }
 }

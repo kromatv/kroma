@@ -26,15 +26,7 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
     let items = crate::db::list_items(&state.db, None)?;
     let shows = crate::db::list_shows(&state.db, None)?;
     let catalog = curate::build_catalog(&items, &shows);
-    let movies = items
-        .iter()
-        .filter(|i| !matches!(i.kind, crate::model::Kind::Episode))
-        .count();
-    ctx.info(format!(
-        "catalog: {} entries ({movies} movies/videos + {} shows)",
-        catalog.len(),
-        shows.len()
-    ));
+    ctx.info(format!("catalog: {} titles", catalog.len()));
 
     let director_rows = curate::director_collections(&catalog);
     ctx.debug(format!("director collections: {}", director_rows.len()));

@@ -8,6 +8,7 @@ use kroma_db::push_subs::PushSubscription;
 use kroma_module_host::HostStorage;
 
 use kroma_domain::DeliveryStatus;
+use kroma_primitives::excerpt;
 
 use crate::db::Pool;
 use crate::services::auth::random_token;
@@ -17,13 +18,6 @@ use crate::services::scan::short_hash;
 const MAX_ERROR: usize = 400;
 
 const SHORTEST_ADDRESS: usize = 8;
-
-fn bounded(error: String) -> String {
-    match error.char_indices().nth(MAX_ERROR) {
-        None => error,
-        Some((at, _)) => format!("{}…", &error[..at]),
-    }
-}
 
 fn without(text: String, address: &str) -> String {
     if address.len() < SHORTEST_ADDRESS || !text.contains(address) {
@@ -48,7 +42,7 @@ fn readable(error: String, endpoint: &str) -> String {
         Some(path) => without(said, path),
         None => said,
     };
-    bounded(said)
+    excerpt(&said, MAX_ERROR)
 }
 
 /// Write down one attempt against the device it was aimed at.

@@ -1,13 +1,10 @@
-use crate::infra::llm::LlmClient;
+use super::backends::Backend;
+use super::{Answer, Cue};
+use crate::infra::llm::snippet;
 
-use super::Cue;
-
-pub(super) fn translate_batch(
-    llm: &dyn LlmClient,
-    batch: &[Cue],
-    target_lang: &str,
-    token_cap: u32,
-) -> std::result::Result<Vec<Option<String>>, String> {
+/// The lines of `batch` in `target_lang` as one request to `backend` gave them,
+/// `None` where the reply skipped a line.
+pub(super) fn translate_batch(backend: &Backend, batch: &[Cue], target_lang: &str) -> Answer {
     let numbered: String = batch
         .iter()
         .enumerate()
@@ -18,59 +15,53 @@ pub(super) fn translate_batch(
          Output EXACTLY the same number of lines, each prefixed with its number and a period, and NOTHING else. \
          Preserve meaning and tone; keep proper nouns. Do not merge or split lines."
     );
-    let max_tokens = ((batch.len() as u32) * 80 + 200).min(token_cap);
-    let reply = llm
+    let max_tokens = ((batch.len() as u32) * 80 + 200).min(backend.token_cap);
+    let reply = backend
+        .client
         .complete(&system, &numbered, max_tokens)
         .map_err(|e| format!("LLM request failed: {e:#}"))?;
-    // None marks a gap; the caller keeps that cue's original text instead of blanking it.
-    let mut out: Vec<Option<String>> = vec![None; batch.len()];
-    let mut filled = 0;
-    for line in reply.lines() {
-        let line = line.trim();
-        let Some((num, rest)) = line.split_once('.') else {
-            continue;
-        };
-        if let Ok(n) = num.trim().parse::<usize>() {
-            let rest = rest.trim();
-            if n >= 1 && n <= batch.len() && !rest.is_empty() {
-                out[n - 1] = Some(rest.to_string());
-                filled += 1;
-            }
-        }
-    }
+    let lines = read_reply(&reply, batch.len());
+    let filled = lines.iter().flatten().count();
     // At least half the lines must parse, or the batch is treated as failed.
     if filled * 2 >= batch.len() {
-        Ok(out)
-    } else {
-        Err(format!(
-            "model reply did not match the numbered format ({filled}/{} lines parsed); reply began: {}",
-            batch.len(),
-            snippet(&reply),
-        ))
+        return Ok(lines);
     }
+    Err(format!(
+        "model reply did not match the numbered format ({filled}/{} lines parsed); reply began: {}",
+        batch.len(),
+        snippet(&reply),
+    ))
 }
 
-fn snippet(text: &str) -> String {
-    let one_line: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    if one_line.chars().count() > 160 {
-        format!("{}…", one_line.chars().take(160).collect::<String>())
-    } else {
-        one_line
+fn read_reply(reply: &str, asked: usize) -> Vec<Option<String>> {
+    let mut lines = vec![None; asked];
+    for (number, text) in reply.lines().filter_map(|line| line.split_once('.')) {
+        let text = text.trim();
+        let place = number
+            .trim()
+            .parse()
+            .ok()
+            .and_then(|n: usize| n.checked_sub(1));
+        if let Some(line) = place
+            .and_then(|at| lines.get_mut(at))
+            .filter(|_| !text.is_empty())
+        {
+            *line = Some(text.to_string());
+        }
     }
+    lines
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::services::subtitles::translate::test_support::{cue, FakeLlm};
+    use crate::services::subtitles::translate::test_support::{backend, cue};
 
     #[test]
     fn translate_batch_parses_numbered_reply() {
-        let llm = FakeLlm {
-            reply: Ok("1. Bonjour\n2. Salut".to_string()),
-        };
+        let llm = backend("x", Ok("1. Bonjour\n2. Salut".to_string()));
         let batch = [cue("t0", "Hello"), cue("t1", "Hi")];
-        let out = translate_batch(&llm, &batch, "French", 8192).unwrap();
+        let out = translate_batch(&llm, &batch, "French").unwrap();
         assert_eq!(
             out,
             vec![Some("Bonjour".to_string()), Some("Salut".to_string())]
@@ -79,34 +70,30 @@ mod tests {
 
     #[test]
     fn translate_batch_keeps_gap_as_none_when_mostly_parsed() {
-        let llm = FakeLlm {
-            reply: Ok("1. Bonjour".to_string()),
-        };
+        let llm = backend("x", Ok("1. Bonjour".to_string()));
         let batch = [cue("t0", "Hello"), cue("t1", "Hi")];
-        let out = translate_batch(&llm, &batch, "French", 8192).unwrap();
+        let out = translate_batch(&llm, &batch, "French").unwrap();
         assert_eq!(out, vec![Some("Bonjour".to_string()), None]);
     }
 
     #[test]
     fn translate_batch_errors_when_reply_unparseable() {
-        let llm = FakeLlm {
-            reply: Ok("1. Bonjour\ngarbage without numbers".to_string()),
-        };
+        let llm = backend("x", Ok("1. Bonjour\ngarbage without numbers".to_string()));
         let batch = [
             cue("t0", "a"),
             cue("t1", "b"),
             cue("t2", "c"),
             cue("t3", "d"),
         ];
-        let err = translate_batch(&llm, &batch, "French", 8192).unwrap_err();
+        let err = translate_batch(&llm, &batch, "French").unwrap_err();
         assert!(err.contains("numbered format"), "unexpected error: {err}");
     }
 
     #[test]
     fn translate_batch_propagates_llm_error() {
-        let llm = FakeLlm { reply: Err(()) };
+        let llm = backend("x", Err(()));
         let batch = [cue("t0", "Hello")];
-        let err = translate_batch(&llm, &batch, "French", 8192).unwrap_err();
+        let err = translate_batch(&llm, &batch, "French").unwrap_err();
         assert!(
             err.contains("LLM request failed"),
             "unexpected error: {err}"
@@ -114,21 +101,20 @@ mod tests {
     }
 
     #[test]
-    fn snippet_collapses_whitespace_and_caps_length() {
-        assert_eq!(snippet("  hello\n\tworld  "), "hello world");
-        let long = "x ".repeat(200);
-        let s = snippet(&long);
-        assert!(s.chars().count() <= 161); // 160 chars + the ellipsis
-        assert!(s.ends_with('…'));
+    fn translate_batch_ignores_out_of_range_line_numbers() {
+        let llm = backend("x", Ok("0. Note\n1. Bonjour\n2.\n3. Stray".to_string()));
+        let batch = [cue("t0", "Hello"), cue("t1", "Hi")];
+        let out = translate_batch(&llm, &batch, "French").unwrap();
+        assert_eq!(out, vec![Some("Bonjour".to_string()), None]);
     }
 
     #[test]
-    fn translate_batch_ignores_out_of_range_line_numbers() {
-        let llm = FakeLlm {
-            reply: Ok("1. Bonjour\n5. Stray".to_string()),
-        };
-        let batch = [cue("t0", "Hello"), cue("t1", "Hi")];
-        let out = translate_batch(&llm, &batch, "French", 8192).unwrap();
-        assert_eq!(out, vec![Some("Bonjour".to_string()), None]);
+    fn a_model_that_numbers_every_line_one_has_translated_one_line() {
+        let llm = backend("x", Ok("1. Bonjour\n1. Salut\n1. Au revoir".to_string()));
+        let batch = ["Hello", "Hi", "Bye"].map(|text| cue("t", text));
+
+        let refused = translate_batch(&llm, &batch, "French").unwrap_err();
+
+        assert!(refused.contains("(1/3 lines parsed)"), "{refused}");
     }
 }

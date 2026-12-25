@@ -159,3 +159,41 @@ fn unsatisfiable_returns_none() {
         .next_after(from)
         .is_none());
 }
+
+#[test]
+fn a_december_day_goes_on_to_the_first_of_january() {
+    let from = datetime!(2026-12-31 23:59:59.5 +13);
+
+    assert_eq!(next("@monthly", from), datetime!(2027-01-01 00:00 +13));
+    assert_eq!(next("* * * * * *", from), datetime!(2027-01-01 00:00 +13));
+}
+
+#[test]
+fn every_named_month_and_day_is_the_one_its_number_is() {
+    let from = datetime!(2026-01-31 12:00 UTC);
+    let spelled = |names: &[&str], spec: fn(&str) -> String| {
+        names
+            .iter()
+            .map(|name| next(&spec(name), from))
+            .collect::<Vec<_>>()
+    };
+    let numbered = |range: std::ops::RangeInclusive<u8>, spec: fn(&str) -> String| {
+        range
+            .map(|n| next(&spec(&n.to_string()), from))
+            .collect::<Vec<_>>()
+    };
+    let monthly = |month: &str| format!("0 0 1 {month} *");
+    let weekly = |day: &str| format!("0 0 * * {day}");
+
+    assert_eq!(spelled(MONTHS.names, monthly), numbered(1..=12, monthly));
+    assert_eq!(spelled(WEEKDAYS.names, weekly), numbered(0..=6, weekly));
+}
+
+#[test]
+fn either_day_rule_holds_only_when_both_are_given() {
+    let monday = datetime!(2026-06-29 12:00 UTC);
+
+    assert_eq!(next("0 0 3 * *", monday), datetime!(2026-07-03 00:00 UTC));
+    assert_eq!(next("0 0 * * thu", monday), datetime!(2026-07-02 00:00 UTC));
+    assert_eq!(next("0 0 3 * thu", monday), datetime!(2026-07-02 00:00 UTC));
+}

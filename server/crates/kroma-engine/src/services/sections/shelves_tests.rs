@@ -1,5 +1,6 @@
 use super::fixtures::{finished, plain, plenty, Page, DAY, NOW};
 use crate::db::{Engagement, TitleFacts};
+use crate::domain::playback::Reaction;
 use crate::services::reco::catalog::test_support::series;
 use crate::services::reco::genre::COMEDY;
 use crate::test_support;
@@ -135,6 +136,7 @@ fn what_was_loved_four_months_ago_is_offered_again_the_best_first() {
         rated("fresh", 9.0),
         rated("undated", 9.0),
         rated("left", 9.0),
+        rated("never-ended", 9.0),
         series("sampled", &[COMEDY]),
     ];
     let page = Page::after(
@@ -154,6 +156,14 @@ fn what_was_loved_four_months_ago_is_offered_again_the_best_first() {
                 },
             ),
             ("sampled", loved(long_ago)),
+            (
+                "never-ended",
+                Engagement {
+                    reaction: Some(Reaction::Love),
+                    last_at: long_ago,
+                    ..Engagement::default()
+                },
+            ),
         ],
     );
 

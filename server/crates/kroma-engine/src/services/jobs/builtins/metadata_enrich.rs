@@ -19,14 +19,7 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
     }
     let items = crate::db::list_items(&state.db, None)?;
     let shows = crate::db::list_shows(&state.db, None)?;
-    let titles = items
-        .iter()
-        .filter(|i| !matches!(i.kind, crate::model::Kind::Episode))
-        .count();
-    ctx.info(format!(
-        "re-enriching {titles} movies/videos and {} shows from TMDB…",
-        shows.len()
-    ));
+    ctx.info("re-enriching every title from TMDB…");
 
     let summary = crate::services::enrich::run_tracked(
         state,
@@ -36,18 +29,15 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
         || ctx.cancelled(),
     );
 
-    let done = summary.resolved + summary.missed + summary.failed;
+    let counts = format!(
+        "enriched {} of {} titles, {} without a TMDB match, {} failed",
+        summary.resolved, summary.total, summary.missed, summary.failed
+    );
     if summary.cancelled {
-        ctx.warn(format!(
-            "cancelled after {done}/{} titles {} enriched, {} without a match, {} failed",
-            summary.total, summary.resolved, summary.missed, summary.failed
-        ));
+        ctx.warn(format!("cancelled: {counts}"));
         return Ok(());
     }
-    ctx.info(format!(
-        "enriched {} titles, {} without a TMDB match, {} failed (of {})",
-        summary.resolved, summary.missed, summary.failed, summary.total
-    ));
+    ctx.info(counts);
 
     // Freshly-resolved cast / overview / localized titles only become searchable
     // after a reindex.
@@ -62,30 +52,19 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::run;
-    use crate::services::jobs::{JobContext, RunHandle};
-    use crate::state::SharedState;
+    use crate::services::jobs::test_support::run_log;
+    use crate::services::jobs::JobContext;
     use crate::test_support::{seed_movie, test_state, test_state_with_tmdb, FakeTmdb};
 
     fn empty_page() -> serde_json::Value {
         serde_json::json!({ "page": 1, "total_pages": 1, "results": [] })
     }
 
-    fn log_lines(state: &SharedState, run_id: &str) -> Vec<String> {
-        let conn = state.db.get().unwrap();
-        let mut stmt = conn
-            .prepare("SELECT level || ': ' || message FROM job_logs WHERE run_id = ?1 ORDER BY ts")
-            .unwrap();
-        let rows = stmt.query_map([run_id], |r| r.get::<_, String>(0)).unwrap();
-        rows.map(|r| r.unwrap()).collect()
-    }
-
-    fn run_with(state: &SharedState, cancelled: bool) -> Vec<String> {
-        let handle = std::sync::Arc::new(RunHandle::new("run-1".into(), "metadata.enrich".into()));
-        if cancelled {
-            handle.request_cancel();
-        }
-        run(&JobContext::from_handle(state.clone(), handle)).unwrap();
-        log_lines(state, "run-1")
+    fn log_of(ctx: JobContext) -> Vec<String> {
+        let state = ctx.state.clone();
+        run(&ctx).unwrap();
+        drop(ctx);
+        run_log(&state)
     }
 
     #[test]
@@ -93,7 +72,7 @@ mod tests {
         let state = test_state();
         seed_movie(&state, "itm-1");
 
-        let lines = run_with(&state, false);
+        let lines = log_of(JobContext::for_test(state.clone()));
         assert_eq!(lines.len(), 1, "{lines:?}");
         assert!(lines[0].starts_with("warn: "), "{lines:?}");
         assert!(lines[0].contains("TMDB"), "{lines:?}");
@@ -106,7 +85,7 @@ mod tests {
         seed_movie(&state, "itm-1");
         let _tmdb = FakeTmdb::start(|_| (200, empty_page()));
 
-        let lines = run_with(&state, false);
+        let lines = log_of(JobContext::for_test(state.clone()));
         let joined = lines.join("\n");
         assert!(joined.contains("re-enriching"), "{joined}");
         assert!(
@@ -122,9 +101,12 @@ mod tests {
         seed_movie(&state, "itm-1");
         let _tmdb = FakeTmdb::start(|_| (200, empty_page()));
 
-        let lines = run_with(&state, true);
+        let lines = log_of(JobContext::cancelled_for_test(state.clone()));
         let joined = lines.join("\n");
-        assert!(joined.contains("cancelled after"), "{joined}");
+        assert!(
+            joined.contains("warn: cancelled: enriched 0 of 1 titles"),
+            "{joined}"
+        );
         assert!(
             !joined.contains("rebuilding search index"),
             "reindexed anyway: {joined}"
@@ -135,11 +117,8 @@ mod tests {
     fn an_empty_catalogue_still_reports_and_reindexes() {
         let state = test_state_with_tmdb("test-key");
         let _tmdb = FakeTmdb::start(|_| (200, empty_page()));
-        let joined = run_with(&state, false).join("\n");
-        assert!(
-            joined.contains("0 shows") || joined.contains("re-enriching 0"),
-            "{joined}"
-        );
+        let joined = log_of(JobContext::for_test(state.clone())).join("\n");
+        assert!(joined.contains("enriched 0 of 0 titles"), "{joined}");
         assert!(joined.contains("search index rebuilt"), "{joined}");
     }
 }

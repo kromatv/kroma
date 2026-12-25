@@ -114,3 +114,39 @@ async fn without_a_module_that_reads_meaning_only_the_words_count() {
 
     assert_eq!(found(&body), []);
 }
+
+#[tokio::test]
+async fn a_search_kept_to_one_library_reads_meaning_in_that_library_only() {
+    let t = an_app_that_reads_meaning(0.5);
+    let (movies, _) = demo_library_ids();
+
+    let (_, body) = t
+        .owner()
+        .get(&format!("{BY_MEANING}&library={movies}"))
+        .await;
+
+    assert_eq!(found(&body), [hit("movie", "The Matrix")]);
+}
+
+#[tokio::test]
+async fn a_title_the_words_found_is_not_found_again_by_its_meaning() {
+    let t = an_app_that_reads_meaning(0.8);
+
+    let (_, body) = t.owner().get("/api/search?q=the%20matrix").await;
+
+    assert_eq!(
+        found(&body),
+        [hit("movie", "The Matrix"), hit("show", "Planet Earth II")]
+    );
+}
+
+#[tokio::test]
+async fn a_search_answers_at_least_one_title_and_no_meaning_past_a_floor_of_one() {
+    let t = an_app_that_reads_meaning(1.0);
+
+    let (_, one) = t.owner().get("/api/search?q=matrix&limit=0").await;
+    let (_, none) = t.owner().get(BY_MEANING).await;
+
+    assert_eq!(found(&one).len(), 1);
+    assert_eq!(found(&none), []);
+}

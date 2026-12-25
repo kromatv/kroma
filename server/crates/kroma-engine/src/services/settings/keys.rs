@@ -274,6 +274,7 @@ fn declared() -> Declared {
 }
 
 fn privacy_keys(m: &mut Declared) {
+    m.core_only("performanceProfiling", json!(true));
     m.module_declared("anonStats", json!(true));
     m.module_declared("anonStatsUsage", json!(true));
     m.module_declared("anonStatsStatistics", json!(true));

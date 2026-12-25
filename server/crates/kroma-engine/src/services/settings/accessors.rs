@@ -15,7 +15,7 @@ use super::store::Settings;
 /// client IP as LAN vs WAN. Comma/space separated.
 pub fn local_networks(settings: &Settings) -> Vec<String> {
     settings
-        .get_str("localNetworks", "192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12")
+        .get_str("localNetworks")
         .split([',', ' '])
         .map(str::trim)
         .filter(|s| !s.is_empty())
@@ -27,7 +27,7 @@ pub fn local_networks(settings: &Settings) -> Vec<String> {
 /// with the settings. Opaque and non-guessable: it is served on the public health
 /// endpoint, so it must carry no information about the box.
 pub fn ensure_instance_id(settings: &Settings, pool: &Pool) -> String {
-    let existing = settings.get_str("instanceId", "");
+    let existing = settings.get_str("instanceId");
     if !existing.trim().is_empty() {
         return existing;
     }
@@ -40,7 +40,7 @@ pub fn ensure_instance_id(settings: &Settings, pool: &Pool) -> String {
 
 /// The persisted display name for the server (falls back to "KROMA").
 pub fn server_name(settings: &Settings) -> String {
-    let n = settings.get_str("serverName", "KROMA");
+    let n = settings.get_str("serverName");
     if n.trim().is_empty() {
         "KROMA".to_string()
     } else {
@@ -51,15 +51,13 @@ pub fn server_name(settings: &Settings) -> String {
 /// The percent of a runtime past which a title counts as watched when it carries
 /// no credits marker (`playedThreshold`), held between 50 and 100.
 pub fn played_percent(settings: &Settings) -> i64 {
-    settings
-        .get_i64("playedThreshold", kroma_domain::DEFAULT_PLAYED_PERCENT)
-        .clamp(50, 100)
+    settings.get_i64("playedThreshold").clamp(50, 100)
 }
 
 /// Max concurrent HLS sessions (functional cap), 1..=32. Seeds the semaphore in
 /// [`kroma_media::hls::HlsEngine`].
 pub fn max_transcodes(settings: &Settings) -> usize {
-    settings.get_i64("maxConcurrent", 8).clamp(1, 32) as usize
+    settings.get_i64("maxConcurrent").clamp(1, 32) as usize
 }
 
 /// How many CPU-heavy media passes (storyboard tiles/montage, subtitle extraction,
@@ -67,7 +65,7 @@ pub fn max_transcodes(settings: &Settings) -> usize {
 /// [`kroma_media::ffmpeg_gate::capacity_from`]. Seeds + live-updates the
 /// process-wide gate.
 pub fn media_workers(settings: &Settings) -> usize {
-    kroma_media::ffmpeg_gate::capacity_from(settings.get_i64("mediaConcurrency", 0))
+    kroma_media::ffmpeg_gate::capacity_from(settings.get_i64("mediaConcurrency"))
 }
 
 /// Byte budget for the on-disk transcode (HLS segment) cache, from the
@@ -75,32 +73,35 @@ pub fn media_workers(settings: &Settings) -> usize {
 /// "Illimité"). Labels use decimal "Go" (1 Go = 1e9 bytes), matching the image
 /// `cacheLimit`. Seeds the budget in [`kroma_media::hls::HlsEngine`].
 pub fn transcode_cache_limit_bytes(settings: &Settings) -> u64 {
-    let label = settings.get_str("transcodeCacheLimit", "20 Go");
-    // Take the leading numeric run INCLUDING a decimal point (e.g. "1.5 Go" -> 1.5,
-    // "20 Go" -> 20). Filtering the '.' out would concatenate "1.5" into "15" (a 10x
-    // error); a non-numeric label ("Illimité") parses to nothing => unlimited (0).
-    let num: String = label
+    gigabytes(&settings.get_str("transcodeCacheLimit"))
+}
+
+/// Byte budget for the pictures kept on disk, from the `cacheLimit` setting,
+/// read as [`transcode_cache_limit_bytes`] is.
+pub fn image_cache_limit_bytes(settings: &Settings) -> u64 {
+    gigabytes(&settings.get_str("cacheLimit"))
+}
+
+fn gigabytes(label: &str) -> u64 {
+    let number: String = label
         .trim()
         .chars()
         .take_while(|c| c.is_ascii_digit() || *c == '.')
         .collect();
-    match num.parse::<f64>() {
-        Ok(gb) if gb > 0.0 => (gb * 1_000_000_000.0) as u64,
-        _ => 0,
-    }
+    (number.parse::<f64>().unwrap_or_default() * 1e9) as u64
 }
 
 /// Whether Plex-style theme songs are enabled: enrichment downloads a show's
 /// theme and the detail page loops it. Opt-in (off by default).
 pub fn theme_songs_enabled(settings: &Settings) -> bool {
-    settings.get_bool("themeSongs", false)
+    settings.get_bool("themeSongs")
 }
 
 /// The public base URL clients reach the server at (e.g. `https://kroma.example.com`),
 /// used for share / Quick Connect links. Trailing slash trimmed; empty if unset.
 pub fn public_url(settings: &Settings) -> String {
     settings
-        .get_str("remoteUrl", "")
+        .get_str("remoteUrl")
         .trim()
         .trim_end_matches('/')
         .to_string()
@@ -383,25 +384,19 @@ mod tests {
     }
 
     #[test]
-    fn transcode_cache_limit_parses_decimal_and_unlimited() {
+    fn a_cache_limit_is_read_in_decimal_gigabytes_and_no_number_is_no_limit() {
+        let read = [" 20 Go", "1.5 Go", "0 Go", "Illimité", ""].map(gigabytes);
+
+        assert_eq!(read, [20_000_000_000, 1_500_000_000, 0, 0, 0]);
+    }
+
+    #[test]
+    fn the_two_caches_have_a_limit_of_their_own_before_anybody_sets_one() {
         let pool = test_pool();
         let s = settings(&pool);
-        assert_eq!(transcode_cache_limit_bytes(&s), 20_000_000_000); // default "20 Go"
-        s.set_patch(
-            &pool,
-            BTreeMap::from([("transcodeCacheLimit".to_string(), json!("1.5 Go"))]),
-        );
-        assert_eq!(transcode_cache_limit_bytes(&s), 1_500_000_000);
-        s.set_patch(
-            &pool,
-            BTreeMap::from([("transcodeCacheLimit".to_string(), json!("Illimité"))]),
-        );
-        assert_eq!(transcode_cache_limit_bytes(&s), 0); // non-numeric -> unlimited
-        s.set_patch(
-            &pool,
-            BTreeMap::from([("transcodeCacheLimit".to_string(), json!("0 Go"))]),
-        );
-        assert_eq!(transcode_cache_limit_bytes(&s), 0);
+
+        assert_eq!(transcode_cache_limit_bytes(&s), 20_000_000_000);
+        assert_eq!(image_cache_limit_bytes(&s), 80_000_000_000);
     }
 
     #[test]
@@ -463,7 +458,7 @@ mod tests {
         let first = ensure_instance_id(&settings(&pool), &pool);
 
         let restarted = settings(&pool);
-        assert_eq!(restarted.get_str("instanceId", ""), first);
+        assert_eq!(restarted.get_str("instanceId"), first);
         assert_eq!(ensure_instance_id(&restarted, &pool), first);
     }
 

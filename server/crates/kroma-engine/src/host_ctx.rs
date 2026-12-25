@@ -11,6 +11,7 @@ use kroma_domain::{Permission, User};
 use kroma_module_host::{json_error, Event, HostCtx, HostStorage};
 
 use crate::services::jobs::JobKey;
+use crate::services::settings::whole_number;
 use crate::state::AppState;
 
 fn forbidden(user: &User) -> Response {
@@ -69,18 +70,20 @@ impl HostCtx for AppState {
     }
 
     fn setting_str(&self, key: &str, default: &str) -> String {
-        self.settings.get_str(key, default)
+        let value = self.settings.get(key);
+        value.as_str().unwrap_or(default).to_owned()
     }
 
     fn setting_bool(&self, key: &str, default: bool) -> bool {
         let serving = || self.config.https_override.or(self.direct.has_door().then_some(true));
         let known = (key == "httpsEnabled").then(serving).flatten();
-        known.unwrap_or_else(|| self.settings.get_bool(key, default))
+        known.unwrap_or_else(|| self.settings.get(key).as_bool().unwrap_or(default))
     }
 
     fn setting_i64(&self, key: &str, default: i64) -> i64 {
         let forced = self.config.https_port_override.filter(|_| key == "httpsPort");
-        forced.map_or_else(|| self.settings.get_i64(key, default), i64::from)
+        let stored = || whole_number(&self.settings.get(key)).unwrap_or(default);
+        forced.map_or_else(stored, i64::from)
     }
 
     fn set_settings(&self, patch: std::collections::BTreeMap<String, serde_json::Value>) {
