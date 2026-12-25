@@ -7,8 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { KitHistory } from './history';
 import type { Page } from '../page/page';
 import { withPageHistory } from './page-history';
-import { memoryRouter } from '../router/router';
-import { SourceProvider, type StorySource, useSourceLink } from './source';
+import { SourceProvider, type StorySource } from './source';
 
 afterEach(cleanup);
 
@@ -47,10 +46,9 @@ const pageAt = (path: string): Page => ({
 });
 
 function Mounted({ page, source = SOURCE }: Readonly<{ page: Page; source?: StorySource }>) {
-  const link = useSourceLink(source, [], memoryRouter());
   const Document = page.content;
   return (
-    <SourceProvider binding={link.binding}>
+    <SourceProvider binding={{ source, stories: [], go: () => undefined }}>
       <Document />
     </SourceProvider>
   );

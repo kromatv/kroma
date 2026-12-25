@@ -1,5 +1,5 @@
 import { NavigatorNode, type NodeHandle } from '@kromatv/spatial-nav/react';
-import { memo, type ReactElement, useCallback } from 'react';
+import { memo, type ReactElement } from 'react';
 import type { ViewStyle } from 'react-native';
 import { NativeView } from '#ui/lib/host/native-host';
 import { useDirection } from '#ui/lib/language/direction';
@@ -30,7 +30,7 @@ function GridRowImpl<T>({
   renderCell,
   onNode,
 }: Readonly<GridRowProps<T>>) {
-  const attach = useCallback((node: NodeHandle | null) => onNode(row, node), [onNode, row]);
+  const attach = (node: NodeHandle | null) => onNode(row, node);
 
   const cells: ReactElement[] = [];
   for (let column = 0; column < columns; column += 1) {

@@ -4,7 +4,6 @@ import {
   type ReactElement,
   type ReactNode,
   useEffect,
-  useMemo,
   useState,
 } from 'react';
 import type { FrostBackdropProps } from './components/atoms/frost';
@@ -59,13 +58,10 @@ const createOwned = () => ({
 function useSettings<P extends FrostBackdropProps>(config: Readonly<KitConfig<P>>): KitSettings {
   const parent = useKitSettings();
   const [owned] = useState(createOwned);
-  return useMemo(
-    () => ({
-      ...settingsOf(config, parent, owned),
-      frost: (config.frost ?? parent.frost) as ComponentType<FrostBackdropProps> | null,
-    }),
-    [config, parent, owned],
-  );
+  return {
+    ...settingsOf(config, parent, owned),
+    frost: (config.frost ?? parent.frost) as ComponentType<FrostBackdropProps> | null,
+  };
 }
 
 const EMPTY = Object.freeze({});

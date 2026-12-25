@@ -1,6 +1,6 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { canDirectPlay, type DirectPlayVerdict } from '@kromatv/core';
-import { useCallback, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { detectTvEnv } from '#tv/features/playback/player/detect-tv-env';
 import { type EnginePlan, usePlaybackBackend } from '#tv/features/playback/player/playback-backend';
 import { useVlcFallback } from '#tv/features/playback/player/use-vlc-fallback.hook';
@@ -39,18 +39,15 @@ export function useEnginePlan(item: MediaItem): EngineChoice {
   const vlc = useVlcFallback(item, pref, capabilities);
   const plan = backend.planEngine(item, env, vlc.active ? 'vlc' : pref, capabilities);
   // Remux-only server: an undecodable video codec here truly cannot play.
-  const verdict = useMemo(() => canDirectPlay(item, capabilities), [item, capabilities]);
+  const verdict = canDirectPlay(item, capabilities);
   const undecodable = plan.surface === 'video' && !verdict.canDirectPlay;
 
   const clearVlc = vlc.clear;
-  const choose = useCallback(
-    (wanted: EnginePref) => {
-      persistPref(wanted);
-      clearVlc();
-      setPref(wanted);
-    },
-    [persistPref, clearVlc],
-  );
+  const choose = (wanted: EnginePref) => {
+    persistPref(wanted);
+    clearVlc();
+    setPref(wanted);
+  };
 
   return {
     plan,

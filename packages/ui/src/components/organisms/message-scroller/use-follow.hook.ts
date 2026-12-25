@@ -1,4 +1,4 @@
-import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import type { ScrollView } from 'react-native';
 import { useReducedMotion } from '#ui/lib/motion/reduced-motion.hook';
 import type { ScrollExtent } from '#ui/lib/scroll/use-scroll-extent.hook';
@@ -53,10 +53,10 @@ function useFollow({ autoScroll, ...rows }: Rows & { autoScroll: boolean }) {
     seen.current = { ...extent, offset: settled.target ?? extent.offset };
     setBehind(!atEnd(seen.current));
   };
-  const jump = useCallback(() => {
+  const jump = () => {
     grip.current = { ...grip.current, following: autoScroll };
     scrollRef.current?.scrollTo({ y: endOf(seen.current), animated: !reduced });
-  }, [autoScroll, reduced]);
+  };
   return { scrollRef, onExtent, behind, jump };
 }
 

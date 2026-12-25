@@ -133,10 +133,7 @@ export function useNearbyTvs(opts: NearbyTvsOptions): NearbyTvs {
   // longer waiting". Filtered on the way OUT: learning our own id a beat after
   // mount would otherwise tear every source down and start it again, which
   // costs a duplicate poll and a link browse that can blink the list empty.
-  const devices = useMemo(
-    () => rows.filter((row) => !row.server || !ourServer || row.server === ourServer),
-    [rows, ourServer],
-  );
+  const devices = rows.filter((row) => !row.server || !ourServer || row.server === ourServer);
 
   return { devices, connecting, connect };
 }

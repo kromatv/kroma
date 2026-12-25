@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 
 /** The slice of an expo-video player that says whether AirPlay has the
  *  picture. The property exists on iOS alone. */
@@ -17,13 +17,10 @@ function externalOn(player: AirPlaySource): boolean {
 
 /** Whether `player` is playing on an AirPlay screen rather than in the app. */
 export function useExternalPlayback(player: AirPlaySource): boolean {
-  const subscribe = useCallback(
-    (changed: () => void) => {
-      const subscription = player.addListener('isExternalPlaybackActiveChange', changed);
-      return () => subscription.remove();
-    },
-    [player],
-  );
+  const subscribe = (changed: () => void) => {
+    const subscription = player.addListener('isExternalPlaybackActiveChange', changed);
+    return () => subscription.remove();
+  };
   return useSyncExternalStore(subscribe, () => externalOn(player));
 }
 

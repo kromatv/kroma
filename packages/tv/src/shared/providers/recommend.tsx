@@ -1,15 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { CardSection, SectionItem, SectionLayoutRequest } from '@kromatv/client/media';
 import { useRequiredContext } from '@kromatv/ui/kit';
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { createContext, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useLauncherBackend } from '#tv/shared/launcher/launcher';
 import { useAuth } from '#tv/shared/providers/auth';
 import { useConnection } from '#tv/shared/providers/connection';
@@ -92,9 +84,9 @@ function useHomeRows(): Recommend {
 
   useResetWhenOff({ on: ready && !!user && !!client, reset: () => setRows(NO_ROWS) });
 
-  const show = useCallback((part: Partial<Rows>) => setRows((was) => ({ ...was, ...part })), []);
+  const show = (part: Partial<Rows>) => setRows((was) => ({ ...was, ...part }));
   const refresh = useHomeRequest(show);
-  return useMemo(() => ({ ...rows, refresh }), [rows, refresh]);
+  return { ...rows, refresh };
 }
 
 /** Bearer-scoped, so it must be mounted inside auth + connection; stays empty

@@ -1,7 +1,7 @@
 import type { AccountAvatar, AuthResult, User } from '@kromatv/client/accounts';
 import { type AuthSession, useAuthSession } from '@kromatv/ui';
 import { useRouter } from '@tanstack/react-router';
-import { type ReactNode, useCallback, useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { getPasskey } from '#web/shared/lib/accounts/webauthn';
 import { AuthContext, type AuthValue } from '#web/shared/lib/providers/auth-context';
 import { useKromaClient, useWebRuntime } from '#web/shared/lib/providers/web-runtime';
@@ -37,10 +37,10 @@ async function passkeySession({ accounts }: Client): Promise<AuthResult> {
 function useAskAgain(): () => void {
   const { queryClient } = useWebRuntime();
   const router = useRouter();
-  return useCallback(() => {
+  return () => {
     void router.invalidate();
     void queryClient.resetQueries();
-  }, [router, queryClient]);
+  };
 }
 
 function useSignIn(client: Client, auth: AuthSession): SignIn {
@@ -76,24 +76,21 @@ function useSignIn(client: Client, auth: AuthSession): SignIn {
 function useSignOut(auth: AuthSession): SignOut {
   const { queryClient, kept } = useWebRuntime();
   // Every cached per-user entry must go, or it leaks into the next session.
-  return useMemo(
-    () => ({
-      async logout() {
-        await auth.logout();
-        queryClient.clear();
-        void kept.sweep();
-      },
-      switchProfile() {
-        auth.switchProfile();
-        queryClient.clear();
-      },
-      forget(userId) {
-        auth.forget(userId);
-        void kept.sweep();
-      },
-    }),
-    [auth, queryClient, kept],
-  );
+  return {
+    async logout() {
+      await auth.logout();
+      queryClient.clear();
+      void kept.sweep();
+    },
+    switchProfile() {
+      auth.switchProfile();
+      queryClient.clear();
+    },
+    forget(userId) {
+      auth.forget(userId);
+      void kept.sweep();
+    },
+  };
 }
 
 /** The browser's session: the one KromaClient of the page, and the ways in and out

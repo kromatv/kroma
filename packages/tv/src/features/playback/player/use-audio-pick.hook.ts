@@ -1,6 +1,6 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { audioTracksOf, preferredAudioIndex } from '@kromatv/core';
-import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 
 export interface AudioPick {
   index: number;
@@ -42,10 +42,10 @@ export function useAudioPick(item: MediaItem, audioLanguage?: string | null): Au
     setIndex(openingAudioIndex(item, audioLanguage));
   }, [item, audioLanguage]);
 
-  const pick = useCallback((picked: number) => {
+  const pick = (picked: number) => {
     setIndex(picked);
     setNonce((n) => n + 1);
-  }, []);
+  };
 
   return { index, indexRef, nonce, pick };
 }

@@ -7,7 +7,6 @@ import {
   useContext,
   useEffect,
   useId,
-  useMemo,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -235,12 +234,9 @@ export function useCommandMenu(): {
   setQuery: (next: string) => void;
 } {
   const store = useContext(CommandStore);
-  return useMemo(
-    () => ({
-      open: () => store?.setOpen(true),
-      close: () => store?.setOpen(false),
-      setQuery: (next: string) => store?.setQuery(next),
-    }),
-    [store],
-  );
+  return {
+    open: () => store?.setOpen(true),
+    close: () => store?.setOpen(false),
+    setQuery: (next: string) => store?.setQuery(next),
+  };
 }

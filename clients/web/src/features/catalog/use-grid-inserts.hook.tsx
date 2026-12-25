@@ -1,13 +1,5 @@
 import { classes, styles } from '@kromatv/ui/kit';
-import {
-  memo,
-  type ReactNode,
-  useCallback,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { memo, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { breakTop, type GridBreak, TILE_ROW_GAP } from '#web/shared/lib/layout/tile-layout';
 
 /** Something laid across a grid with `row` rows above it. */
@@ -65,11 +57,11 @@ export interface LaidInserts {
  * the inserts placed in those breaks. */
 export function useGridInserts(inserts: readonly GridInsert[], pitch: number): LaidInserts {
   const [heights, setHeights] = useState<ReadonlyMap<string, number>>(() => new Map());
-  const onHeight = useCallback((id: string, height: number) => {
+  const onHeight = (id: string, height: number) => {
     setHeights((current) =>
       current.get(id) === height ? current : new Map(current).set(id, height),
     );
-  }, []);
+  };
   const breaks = useMemo(
     () => inserts.map(({ key, row }) => ({ at: row, height: heights.get(key) ?? 0 })),
     [inserts, heights],

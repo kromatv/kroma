@@ -1,6 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import type { Season, ShowDetail, ShowId } from '@kromatv/client/media';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useAnswer } from '#tv/shared/use-answer.hook';
 
 /** A series as far as the server has answered, and the season on screen. */
@@ -17,7 +17,7 @@ const readShow = (client: KromaClient, id: ShowId) => client.media.show(id);
 export function useShowSeasons(showId: ShowId): ShowSeasonsState {
   const { value: detail, error } = useAnswer(readShow, showId);
   const [picked, setPicked] = useState<{ showId: ShowId; number: number } | null>(null);
-  const pickSeason = useCallback((number: number) => setPicked({ showId, number }), [showId]);
+  const pickSeason = (number: number) => setPicked({ showId, number });
 
   const seasons = detail?.seasons ?? [];
   const chosen = picked?.showId === showId ? picked.number : null;

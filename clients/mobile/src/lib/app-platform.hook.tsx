@@ -15,7 +15,6 @@ import { callOnDemand, FacePicture } from '@kromatv/room-call/native';
 import { Box, styles } from '@kromatv/ui/kit';
 import * as Haptics from 'expo-haptics';
 import { useIsFocused, useRouter } from 'expo-router';
-import { useMemo } from 'react';
 import { Linking, View, type ViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useClientCache } from '#mobile/components/sign-in-hooks';
@@ -102,28 +101,25 @@ export function useMobileAppPlatform(): AppPlatform {
   const { serverUrl, client } = useSession();
   const clientFor = useClientCache();
   const router = useRouter();
-  return useMemo(
-    () => ({
-      imageUrl: (path) => (serverUrl ? clientFor(serverUrl).media.artwork.resolve(path) : null),
-      client,
-      lan,
-      callMedia: callOnDemand,
-      FacePicture,
-      openSettings,
-      feedback,
-      TitleLink: TitleHost,
-      openTitle: (target) => router.push(titleRoute(target)),
-      PageGutters,
-      pagePadding: PADDED_BY_EACH_ROW,
-      PlayLink: PlayHost,
-      PlayPress,
-      MyList,
-      PageInFront,
-      EdgeDock,
-      TitleMenu,
-      openRoom: (room) => router.push(playerInRoom(room)),
-      watchInRoom: (room) => router.push(playerInRoom(room)),
-    }),
-    [serverUrl, clientFor, client, router],
-  );
+  return {
+    imageUrl: (path) => (serverUrl ? clientFor(serverUrl).media.artwork.resolve(path) : null),
+    client,
+    lan,
+    callMedia: callOnDemand,
+    FacePicture,
+    openSettings,
+    feedback,
+    TitleLink: TitleHost,
+    openTitle: (target) => router.push(titleRoute(target)),
+    PageGutters,
+    pagePadding: PADDED_BY_EACH_ROW,
+    PlayLink: PlayHost,
+    PlayPress,
+    MyList,
+    PageInFront,
+    EdgeDock,
+    TitleMenu,
+    openRoom: (room) => router.push(playerInRoom(room)),
+    watchInRoom: (room) => router.push(playerInRoom(room)),
+  };
 }

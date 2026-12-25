@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { sceneAt } from '#site/lib/reel';
 
 function start(film: HTMLVideoElement | null) {
@@ -56,13 +56,13 @@ export function useReel() {
   const [isHeld, setIsHeld] = useState(false);
   const { isPlaying, scene } = useFollowed(film);
 
-  const begin = useCallback(() => {
+  const begin = () => {
     setIsShown(true);
     if (!isHeld) {
       start(film);
     }
     return () => film?.pause();
-  }, [film, isHeld]);
+  };
 
   const toggle = () => {
     setIsHeld(isPlaying);

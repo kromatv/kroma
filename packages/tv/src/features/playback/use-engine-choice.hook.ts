@@ -1,5 +1,4 @@
 import { useT } from '@kromatv/ui';
-import { useCallback, useMemo } from 'react';
 import type { Playback } from '#tv/features/playback/player/use-direct-playback.hook';
 import {
   availableEngines,
@@ -14,23 +13,16 @@ export function useEngineChoice({
   setEngine: pickEngine,
 }: Pick<Playback, 'enginePref' | 'setEngine'>) {
   const t = useT();
-  const engines = useMemo(
-    () =>
-      availableEngines().map((id) => ({
-        id,
-        label: t(ENGINE_LABEL_KEY[id]),
-        note: t(ENGINE_NOTE_KEY[id]),
-      })),
-    [t],
-  );
-  const setEngine = useCallback(
-    (id: string) => {
-      const picked = engines.find((engine) => engine.id === id);
-      if (picked) {
-        pickEngine(picked.id);
-      }
-    },
-    [engines, pickEngine],
-  );
+  const engines = availableEngines().map((id) => ({
+    id,
+    label: t(ENGINE_LABEL_KEY[id]),
+    note: t(ENGINE_NOTE_KEY[id]),
+  }));
+  const setEngine = (id: string) => {
+    const picked = engines.find((engine) => engine.id === id);
+    if (picked) {
+      pickEngine(picked.id);
+    }
+  };
   return { engines, engineId: enginePref, setEngine };
 }

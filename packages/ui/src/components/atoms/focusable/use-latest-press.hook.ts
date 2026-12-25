@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 /** A press that runs the handler of the last drawn frame. The platform's
  *  pressable takes a new handler only after that frame is on screen, and until
@@ -8,7 +8,7 @@ function useLatestPress(press: () => void): () => void {
   useLayoutEffect(() => {
     latest.current = press;
   });
-  return useCallback(() => latest.current(), []);
+  return () => latest.current();
 }
 
 export { useLatestPress };

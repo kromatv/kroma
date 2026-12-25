@@ -3,12 +3,9 @@
 import { onScreen } from '@kromatv/ui/testing';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { storyEntries } from '../discovery/entry';
 import type { KitHistory } from '../history/history';
 import { StoryHistory } from './history-menu.component';
-import { memoryRouter } from '../router/router';
-import { SourceProvider, type StorySource, useSourceLink } from '../history/source';
-import { type Story, story } from '../story/story';
+import { SourceProvider, type StorySource } from '../history/source';
 
 afterEach(cleanup);
 
@@ -27,10 +24,6 @@ const HISTORY: KitHistory = {
   },
 };
 
-const STORIES: readonly Story[] = [
-  { ...story({ name: 'Button', group: 'Actions', render: () => null }), path: BUTTON },
-];
-
 const SOURCE: StorySource = {
   repository: 'https://github.com/kromatv/kroma',
   commit: 'c51eb485a1b2c3d4e5f60718293a4b5c6d7e8f90',
@@ -40,10 +33,8 @@ const SOURCE: StorySource = {
 };
 
 function Mounted({ open, source }: Readonly<{ open: boolean; source: StorySource }>) {
-  const link = useSourceLink(source, storyEntries(STORIES), memoryRouter({ story: 'button' }));
-  link.router();
   return (
-    <SourceProvider binding={link.binding}>
+    <SourceProvider binding={{ source, stories: [], openPath: BUTTON, go: () => undefined }}>
       <StoryHistory open={open} onOpen={() => undefined} onClose={() => undefined} />
     </SourceProvider>
   );

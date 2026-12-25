@@ -46,17 +46,14 @@ export function useAccountStore(): AccountStore {
     void saveAccounts(next);
   }, []);
 
-  const hydrate = useCallback((stored: MobileAccount[]) => {
+  const hydrate = (stored: MobileAccount[]) => {
     ref.current = stored;
     setAccounts(stored);
-  }, []);
+  };
 
-  const forget = useCallback(
-    (serverUrl: string, userId: string) => {
-      persist(ref.current.filter((a) => !sameAccount(a, serverUrl, userId)));
-    },
-    [persist],
-  );
+  const forget = (serverUrl: string, userId: string) => {
+    persist(ref.current.filter((a) => !sameAccount(a, serverUrl, userId)));
+  };
 
   return { accounts, ref, persist, hydrate, forget };
 }
@@ -80,22 +77,19 @@ export function useServerStore(): ServerStore {
     void saveServers(next);
   }, []);
 
-  const hydrate = useCallback((stored: ServerEntry[]) => {
+  const hydrate = (stored: ServerEntry[]) => {
     ref.current = stored;
     setServers(stored);
-  }, []);
+  };
 
-  const touch = useCallback(
-    (url: string, name?: string) => {
-      const prev = ref.current;
-      const known = prev.find((s) => s.url === url);
-      persist([
-        { url, name: name ?? known?.name, lastUsedAt: Date.now() },
-        ...prev.filter((s) => s.url !== url),
-      ]);
-    },
-    [persist],
-  );
+  const touch = (url: string, name?: string) => {
+    const prev = ref.current;
+    const known = prev.find((s) => s.url === url);
+    persist([
+      { url, name: name ?? known?.name, lastUsedAt: Date.now() },
+      ...prev.filter((s) => s.url !== url),
+    ]);
+  };
 
   const rename = useCallback(
     (url: string, name: string) => {

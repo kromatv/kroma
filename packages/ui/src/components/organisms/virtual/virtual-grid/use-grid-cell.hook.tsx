@@ -1,4 +1,4 @@
-import { type ReactElement, useCallback } from 'react';
+import type { ReactElement } from 'react';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { FocusReporter } from '#ui/lib/focus/focus-report';
 import { usePerfSampler } from '#ui/lib/perf/perf-provider.component';
@@ -27,12 +27,9 @@ export function useGridCell<T>({
     onRing(row + headerRows);
   });
 
-  return useCallback(
-    (item: T, index: number) => (
-      <FocusReporter onFocus={onCellFocus} index={index}>
-        {renderItem(item, index, cell)}
-      </FocusReporter>
-    ),
-    [cell, onCellFocus, renderItem],
+  return (item: T, index: number) => (
+    <FocusReporter onFocus={onCellFocus} index={index}>
+      {renderItem(item, index, cell)}
+    </FocusReporter>
   );
 }

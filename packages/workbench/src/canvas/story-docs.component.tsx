@@ -7,7 +7,7 @@
 
 import { Box, styles } from '@kromatv/ui/kit';
 import { space } from '@kromatv/ui/tokens';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView } from 'react-native';
 import { DocHeader } from '../page/doc-header.component';
 import type { WorkbenchLayout } from '../layout';
@@ -38,21 +38,15 @@ function StoryDocs({ story, args, content, layout }: Readonly<StoryDocsProps>) {
   const listed = outlineOf(outline.sections);
   const top = outline.top;
 
-  const onScroll = useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const at = sectionAtScroll(listed, top, event.nativeEvent);
-      setActive((prev) => (prev === at ? prev : at));
-    },
-    [listed, top],
-  );
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const at = sectionAtScroll(listed, top, event.nativeEvent);
+    setActive((prev) => (prev === at ? prev : at));
+  };
 
-  const jump = useCallback(
-    (at: Section) => {
-      setActive(at.id);
-      scroller?.scrollTo({ y: Math.max(0, top + at.y - JUMP_PAD), animated: true });
-    },
-    [scroller, top],
-  );
+  const jump = (at: Section) => {
+    setActive(at.id);
+    scroller?.scrollTo({ y: Math.max(0, top + at.y - JUMP_PAD), animated: true });
+  };
 
   // The column is held open whether or not this story fills it, so moving
   // between two documents does not move the text - and neither does the

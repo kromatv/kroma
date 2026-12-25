@@ -36,7 +36,7 @@ function useRoomPlayer(room: Room): { player: TvRoomPlayer; seat: PlayerRoom } {
   useEffect(() => () => player.close(), [player]);
   return {
     player,
-    seat: useMemo(() => ({ session, startSec, see: setElsewhere }), [session, startSec]),
+    seat: { session, startSec, see: setElsewhere },
   };
 }
 

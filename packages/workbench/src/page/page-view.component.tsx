@@ -75,23 +75,17 @@ function PageView({ page, layout, section, onSection }: Readonly<PageViewProps>)
     [top],
   );
 
-  const onScroll = useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const at = sectionAtScroll(listed, top, event.nativeEvent);
-      setActive((prev) => (prev === at ? prev : at));
-    },
-    [listed, top],
-  );
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const at = sectionAtScroll(listed, top, event.nativeEvent);
+    setActive((prev) => (prev === at ? prev : at));
+  };
 
-  const jump = useCallback(
-    (at: Section) => {
-      arrived.current = landing(page.id, at, top);
-      setActive(at.id);
-      scrollTo(at, true);
-      onSection?.(at.id);
-    },
-    [page.id, scrollTo, onSection, top],
-  );
+  const jump = (at: Section) => {
+    arrived.current = landing(page.id, at, top);
+    setActive(at.id);
+    scrollTo(at, true);
+    onSection?.(at.id);
+  };
 
   // A section named in the address is reached once the document has said where
   // it is - which is a layout pass later than the render that opened the page.

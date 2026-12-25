@@ -34,10 +34,7 @@ interface QuestionnaireChoicesProps {
 function Choices({ children }: Readonly<QuestionnaireChoicesProps>) {
   const { answers, shortcuts, engaged, answer, toggle } = useQuestionnairePart('Choices');
   const { name, multiple, label } = useItemPart('Choices');
-  const values = useMemo(
-    () => partsOf(children, Choice).map((each) => each.props.value),
-    [children],
-  );
+  const values = partsOf(children, Choice).map((each) => each.props.value);
   const held = answers[name];
   const state = useMemo(
     () => ({

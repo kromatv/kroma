@@ -33,8 +33,7 @@
         "packages/core/src/playback/fake-video.fixture.ts",
         "packages/core/src/playback/playback-stall.ts",
         "packages/core/src/progress-queue/queue.ts",
-        "packages/core/src/react/handoff-picker.ts",
-        "packages/core/src/react/lang-prefs.ts"
+        "packages/core/src/react/handoff-picker.ts"
       ],
       "rules": {
         "eslint/max-lines-per-function": "off"

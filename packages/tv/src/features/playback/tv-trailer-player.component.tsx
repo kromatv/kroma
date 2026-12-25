@@ -2,7 +2,7 @@ import { TRAILER_LABEL } from '@kromatv/core';
 import { useTrailerStream } from '@kromatv/core/react';
 import { Player, TV_FLAGS, useT } from '@kromatv/ui';
 import { Box, Button, radius as cornerRadius, Icon, Spinner, style, Text } from '@kromatv/ui/kit';
-import { type ReactNode, useEffect, useMemo } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { usePlayerDock } from '#tv/shared/playback/player-dock';
 import { useEnv } from '#tv/shared/providers/env';
 import { useClient, useNav, useParams } from '#tv/shared/navigation/router';
@@ -37,10 +37,7 @@ export function TvTrailerPlayer<E extends ClipEngine>({
   const { state, src } = useTrailerStream(client, { kind, tmdbId, trailer });
   const clip = useClipPlayback(backend, src);
   const controller = useTvClipController(clip);
-  const flags = useMemo(
-    () => ({ ...TV_FLAGS, pointer: mousePointer, tracks: false }),
-    [mousePointer],
-  );
+  const flags = { ...TV_FLAGS, pointer: mousePointer, tracks: false };
   const { Surface } = backend;
 
   return (

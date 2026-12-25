@@ -41,7 +41,7 @@ function hasSeamAfter(shown: readonly number[], at: number): boolean {
 }
 
 function useColumnLayout({ columns, step, resizable, ...kept }: ResizeOptions): ColumnLayout {
-  const shown = useMemo(() => shownColumns(columns, step), [columns, step]);
+  const shown = shownColumns(columns, step);
   const { sizes, keep, save, reset } = useColumnSizes({ shown, resizable, ...kept });
   const { shares: measured, measure, widthsNow } = useColumnWidths(shown, sizes);
   const { begin, drag } = useColumnDrag({ columns, shown, sizes, keep, save, widthsNow });
@@ -60,10 +60,7 @@ function useColumnLayout({ columns, step, resizable, ...kept }: ResizeOptions): 
       reset,
     };
   }, [resizable, shares, shown, measure, begin, drag, reset]);
-  const boxes = useMemo(
-    () => (sizes ? sharedBoxes(columns, shown, sizes) : null),
-    [sizes, columns, shown],
-  );
+  const boxes = sizes ? sharedBoxes(columns, shown, sizes) : null;
 
   return { boxes, resize };
 }

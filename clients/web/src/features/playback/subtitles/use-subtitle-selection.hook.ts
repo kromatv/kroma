@@ -1,5 +1,5 @@
 import { LANG_OFF, preferredSubIndex } from '@kromatv/core';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import type { SubtitleView } from '#web/shared/lib/connection/api';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { useLangPrefs } from '#web/shared/lib/settings/lang-pref.hook';
@@ -42,17 +42,14 @@ export function useSubtitleSelection(
     }
   }
 
-  const pick = useCallback(
-    (index: number | null) => {
-      setActiveIndex(index);
-      const language =
-        index === null ? LANG_OFF : tracks.find((track) => track.index === index)?.language;
-      if (language) {
-        setSubtitle(language);
-      }
-    },
-    [setSubtitle, tracks],
-  );
+  const pick = (index: number | null) => {
+    setActiveIndex(index);
+    const language =
+      index === null ? LANG_OFF : tracks.find((track) => track.index === index)?.language;
+    if (language) {
+      setSubtitle(language);
+    }
+  };
 
   return { activeIndex, select: setActiveIndex, pick };
 }

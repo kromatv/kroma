@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { defineControl, typed, useControl } from '#ui/lib/control';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { useAutoSave } from './resizable-autosave.hook';
@@ -35,7 +35,7 @@ const resizableControl = defineControl('resizable', {
 
 function useSaved(props: GroupLayoutProps, arrangement: string) {
   const { storage, autoSaveId, defaultLayout } = props;
-  const store = useMemo(() => (storage === undefined ? browserStorage() : storage), [storage]);
+  const store = storage === undefined ? browserStorage() : storage;
   const [restored] = useState(
     () => readLayout(store, autoSaveId, arrangement) ?? defaultLayout ?? null,
   );
@@ -67,7 +67,7 @@ export function useGroupLayout(
     disabled,
   });
   const mine = wish?.length === limits.length ? wish : null;
-  const layout = useMemo(() => (mine ? solve(mine, limits) : opened), [mine, limits, opened]);
+  const layout = mine ? solve(mine, limits) : opened;
 
   useEffect(() => report.follow(layout), [report, layout]);
   useAutoSave({ ...saved, mine, restore: setLayout });

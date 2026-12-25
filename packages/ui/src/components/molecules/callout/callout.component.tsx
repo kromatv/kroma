@@ -85,7 +85,7 @@ function Root({ tone = 'neutral', size, icon, children }: Readonly<CalloutRootPr
   const entryDefaults = useEntryDefaults();
   const step = size ?? entryDefaults.size;
   const metrics = CONTROL[step];
-  const [media, actions, message] = useMemo(() => sortParts(children, Media, Actions), [children]);
+  const [media, actions, message] = sortParts(children, Media, Actions);
   const context = useMemo<Context>(
     () => ({ shape: SHAPE[step], paint: TONE[tone], metrics }),
     [step, tone, metrics],

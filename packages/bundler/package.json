@@ -15,6 +15,7 @@
     ".": "./src/kroma.ts",
     "./boot-script": "./src/boot-script/boot-script.ts",
     "./build-info": "./src/build-info.ts",
+    "./compiled-for-tests": "./src/react-compiler/compiled-for-tests.ts",
     "./deep-tier": "./src/legacy/deep-tier.ts",
     "./deps-without-maps": "./src/deps-without-maps.ts",
     "./direct-imports": "./src/direct-imports/direct-imports.ts",

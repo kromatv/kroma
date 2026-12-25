@@ -1,6 +1,5 @@
 import type { RatingsCountry } from '@kromatv/client/accounts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback } from 'react';
 import { useAuth } from '#web/shared/lib/providers/auth';
 
 export const RATINGS_HOUSEHOLD = 'household';
@@ -20,12 +19,9 @@ export function useRatingsCountry({ enabled = true }: Readonly<{ enabled?: boole
     queryFn: () => client.accounts.ratings.get(),
     enabled,
   });
-  const choose = useCallback(
-    async (value: string) => {
-      const saved = await client.accounts.ratings.set(value === RATINGS_HOUSEHOLD ? null : value);
-      queryClient.setQueryData(RATINGS_COUNTRY, saved);
-    },
-    [client, queryClient],
-  );
+  const choose = async (value: string) => {
+    const saved = await client.accounts.ratings.set(value === RATINGS_HOUSEHOLD ? null : value);
+    queryClient.setQueryData(RATINGS_COUNTRY, saved);
+  };
   return { ratings: data, choose };
 }

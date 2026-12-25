@@ -38,7 +38,7 @@ export function useLibraryCandidates({ enabled, monitored, needle }: LibraryAsk)
     () => (library ? monitorCandidates(library.movies, library.shows, monitored) : []),
     [library, monitored],
   );
-  const matching = useMemo(() => searchCandidates(candidates, needle), [candidates, needle]);
+  const matching = searchCandidates(candidates, needle);
   return { loading: library === undefined, offers: candidates.length > 0, matching };
 }
 

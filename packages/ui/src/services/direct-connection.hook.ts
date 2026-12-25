@@ -5,7 +5,7 @@ import {
   type DirectState,
   startDirectConnection,
 } from '@kromatv/core';
-import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { lanPermission, onOnline, withLocalAddressSpace } from '../lib/device/lan-reach';
 import { useForeground } from '../lib/device/use-foreground.hook';
 
@@ -84,12 +84,9 @@ export function useDirectConnection(
   useEffect(() => connectionRef.current?.setForeground(inFront), [connectionRef, client, inFront]);
   useRecheckOnNetwork(connectionRef, client, platform);
 
-  return useMemo(
-    () => ({
-      ...state,
-      connectNow: () => connectionRef.current?.connectNow() ?? Promise.resolve({ kind: 'unknown' }),
-      recheck: () => connectionRef.current?.recheck(),
-    }),
-    [connectionRef, state],
-  );
+  return {
+    ...state,
+    connectNow: () => connectionRef.current?.connectNow() ?? Promise.resolve({ kind: 'unknown' }),
+    recheck: () => connectionRef.current?.recheck(),
+  };
 }

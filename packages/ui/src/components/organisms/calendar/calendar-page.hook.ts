@@ -60,10 +60,7 @@ function useCalendarPage(bounds: Readonly<PageBounds>, month: string): CalendarP
   const { lowest, top, highest } = range;
   const fit = (at: string) => fitIn(range, at);
   const first = fit(month);
-  const months = useMemo(
-    () => Array.from({ length: count }, (_, at) => monthAfter(first, at)),
-    [first, count],
-  );
+  const months = Array.from({ length: count }, (_, at) => monthAfter(first, at));
   const { min, max, today } = bounds;
   const years = useMemo(
     () => yearsOf({ min, max, today, numberOfMonths: count }, months),

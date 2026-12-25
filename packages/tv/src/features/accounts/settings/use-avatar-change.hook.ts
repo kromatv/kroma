@@ -1,7 +1,7 @@
 import type { AvatarRow, User } from '@kromatv/client/accounts';
 import { avatarShelves, avatarWorn } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useClient } from '#tv/shared/navigation/router';
 import { useAuth } from '#tv/shared/providers/auth';
 import { type Ask, useAnswer } from '#tv/shared/use-answer.hook';
@@ -38,11 +38,9 @@ export function useAvatarChange(user: User, width: number) {
   const { artwork } = useClient().media;
   const { value: rows, error } = useAnswer(askAvatars, 'avatars');
   const { putOn, failed, wear } = useWear();
-  const shelves = useMemo(
-    () =>
-      rows ? avatarShelves(rows, { t, resolve: (path) => artwork.resolve(path, width) }) : null,
-    [rows, t, artwork, width],
-  );
+  const shelves = rows
+    ? avatarShelves(rows, { t, resolve: (path) => artwork.resolve(path, width) })
+    : null;
   const worn = rows ? avatarWorn(rows, user.avatarUrl) : null;
   return { shelves, unread: error !== null, value: putOn ?? worn, failed, wear };
 }

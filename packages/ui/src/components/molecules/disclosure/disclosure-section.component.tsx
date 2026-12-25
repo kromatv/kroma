@@ -1,4 +1,4 @@
-import { type JSXElementConstructor, type ReactNode, useMemo } from 'react';
+import type { JSXElementConstructor, ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Divider } from '#ui/components/atoms/divider';
@@ -34,10 +34,7 @@ interface DisclosureSectionProps {
 /** A trigger above the region it opens. Yoga has no `order`, so the section
  *  sorts its direct children once and publishes `state` to the two parts. */
 function DisclosureSection({ state, parts, style, children }: Readonly<DisclosureSectionProps>) {
-  const [trigger, panel, loose] = useMemo(
-    () => sortParts(children, parts.trigger, parts.panel),
-    [children, parts],
-  );
+  const [trigger, panel, loose] = sortParts(children, parts.trigger, parts.panel);
   const Region = parts.panel;
   return (
     <DisclosureContext value={state}>

@@ -1,4 +1,4 @@
-import { type RefObject, useCallback } from 'react';
+import type { RefObject } from 'react';
 import type { View } from 'react-native';
 import { setRef } from '@kromatv/spatial-nav/react';
 import { useHoverPassthrough } from '#ui/lib/pointer/hover-passthrough.hook';
@@ -12,14 +12,11 @@ const DISABLED = { disabled: true };
 // disabled <Focusable> renders a different one.
 function useBoxRef(box: RefObject<View | null>, ref: FocusableProps['ref']) {
   const passthrough = useHoverPassthrough<View>();
-  return useCallback(
-    (view: View | null) => {
-      passthrough(view);
-      setRef(box, view);
-      setRef(ref, view);
-    },
-    [box, passthrough, ref],
-  );
+  return (view: View | null) => {
+    passthrough(view);
+    setRef(box, view);
+    setRef(ref, view);
+  };
 }
 
 /** What a control tells its own element: its ref, what it is, its name and the

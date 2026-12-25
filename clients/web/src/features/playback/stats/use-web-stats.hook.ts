@@ -1,6 +1,6 @@
 import type { Translate } from '@kromatv/i18n';
 import { type PlayerStats, useLocale } from '@kromatv/ui';
-import { useCallback, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { makeFpsSampler, readEngineStats } from '#web/features/playback/stats/engine-stats';
 import { useFileSize } from '#web/features/playback/stats/use-file-size.hook';
 import type { VideoPlayback } from '#web/features/playback/engine/video-engine';
@@ -34,5 +34,5 @@ export function useWebStats(item: MovieView, pb: VideoPlayback, t: Translate): (
         locale,
       });
   });
-  return useCallback(() => latest.current(), []);
+  return () => latest.current();
 }

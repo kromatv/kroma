@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useSession } from '#mobile/lib/session';
 import type { MobileAccount } from '#mobile/lib/storage';
 import { useDownloads } from './downloads';
@@ -26,7 +26,7 @@ export function useLeftBehind(): LeftBehind {
     () => (accounts.length > 0 ? leftBehind(everyone, accounts.map(ownerOf)) : []),
     [everyone, accounts],
   );
-  const dropAll = useCallback(() => drop(entries.map((entry) => entry.itemId)), [drop, entries]);
+  const dropAll = () => drop(entries.map((entry) => entry.itemId));
   const bytes = entries.reduce((sum, entry) => sum + entry.sizeBytes, 0);
   return { entries, bytes, drop: dropAll };
 }

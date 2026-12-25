@@ -12,7 +12,7 @@ import { useDeviceStore } from '#ui/lib/device/device-store';
 // preference and the key it lives under - is shared with the native half in
 // ./lib/theme-audio. Only the machinery differs.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { readThemeMuted, writeThemeMuted } from '#ui/lib/theme-audio';
 import { ThemeElement } from './theme-element';
 
@@ -74,7 +74,7 @@ export function useThemeAudio(themeUrl: string | null | undefined): ThemeAudio {
     };
   }, [themeUrl, storage]);
 
-  const toggle = useCallback(() => {
+  const toggle = () => {
     const next = !readThemeMuted(storage);
     writeThemeMuted(next, storage);
     setMuted(next);
@@ -83,7 +83,7 @@ export function useThemeAudio(themeUrl: string | null | undefined): ThemeAudio {
     } else {
       playing.current?.unmute();
     }
-  }, [storage]);
+  };
 
   return { active: Boolean(themeUrl), muted, toggle };
 }

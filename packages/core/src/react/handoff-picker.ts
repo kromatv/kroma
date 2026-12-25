@@ -4,7 +4,7 @@
 // whatever else the platform answers with (a phone also buzzes).
 
 import type { Translate } from '@kromatv/i18n';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { DiscoveredTv, FinalRefusal, GrantRefusal, GrantResult } from '../handoff';
 import { checkRetryable } from '../handoff';
 
@@ -128,10 +128,10 @@ export function useHandoffPicker(opts: HandoffPickerOptions): HandoffPicker {
     [grant],
   );
 
-  const rows = useMemo(() => rowsWith(devices, attempt), [attempt, devices]);
-  const outcomeFor = useCallback((device: DiscoveredTv) => outcomeOf(attempt, device), [attempt]);
+  const rows = rowsWith(devices, attempt);
+  const outcomeFor = (device: DiscoveredTv) => outcomeOf(attempt, device);
 
-  const stopAsking = useCallback(() => setAsking(null), []);
+  const stopAsking = () => setAsking(null);
 
   return { rows, asking, outcomeFor, start, grant, stopAsking };
 }

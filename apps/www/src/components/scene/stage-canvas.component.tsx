@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback } from 'react';
+import type { ReactNode } from 'react';
 import { SceneCanvas } from '#site/components/scene/scene-canvas.component';
 import { Studio } from '#site/components/scene/studio.component';
 import { usePointing } from '#site/components/scene/use-pointing.hook';
@@ -34,10 +34,8 @@ export function StageCanvas({
   children,
 }: Readonly<StageCanvasProps>) {
   const pointing = usePointing();
-  const view = useCallback(
-    (aspect: number, seconds: number) => stageView(framings, aspect, pointing.step(seconds)),
-    [framings, pointing],
-  );
+  const view = (aspect: number, seconds: number) =>
+    stageView(framings, aspect, pointing.step(seconds));
   return (
     <SceneCanvas fieldOfView={FIELD_OF_VIEW} view={view} lights={lights} isHeld={isHeld}>
       {children}

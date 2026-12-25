@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 const SUBPIXEL = 1;
 
@@ -18,10 +18,10 @@ function useHeadingWidths(): {
   fit: (at: number, width: number) => void;
 } {
   const [headings, setHeadings] = useState(NONE);
-  const fit = useCallback((at: number, width: number) => {
+  const fit = (at: number, width: number) => {
     const needed = width > 0 ? Math.ceil(width) + SUBPIXEL : 0;
     setHeadings((was) => withHeading(was, at, needed));
-  }, []);
+  };
   return { headings, fit };
 }
 

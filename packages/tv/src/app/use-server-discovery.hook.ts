@@ -1,5 +1,5 @@
 import { discoverServer } from '@kromatv/core';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ServerBrowse } from '#tv/app/server-browse';
 import { useWhenChanged } from '#tv/app/use-when-changed.hook';
 import type { Connection } from '#tv/shared/providers/connection';
@@ -67,8 +67,5 @@ export function useServerDiscovery(list: KnownServers, browse?: ServerBrowse): D
     };
   }, [sweep, setDiscovering]);
 
-  return useMemo(
-    () => ({ discovering, discovered, discover }),
-    [discovering, discovered, discover],
-  );
+  return { discovering, discovered, discover };
 }

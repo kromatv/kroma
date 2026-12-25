@@ -5,7 +5,7 @@
 // input across three branches. The rows themselves are in `sidebar-rows.component.tsx`.
 
 import { Box, styles } from '@kromatv/ui/kit';
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { RULE_TOP } from '../chrome';
 import type { StoryEntry } from '../discovery/entry';
@@ -86,7 +86,7 @@ function Sidebar({
   layout,
   onClose,
 }: Readonly<SidebarProps>) {
-  const groups = useMemo(() => tree(stories), [stories]);
+  const groups = tree(stories);
   // Folded state is per branch and lives here rather than in the shell: it is how
   // the list is being read, not part of what the workbench is showing, and it
   // should survive changing story (which it does - the drawer remounts, a column

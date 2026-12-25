@@ -1,6 +1,6 @@
 import type { UserId } from '@kromatv/client/accounts';
 import type { SubjectId } from '@kromatv/client/media';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { type AuthValue, useAuth } from '#web/shared/lib/providers/auth';
 import { useRefused } from '#web/shared/lib/use-refused.hook';
 
@@ -33,16 +33,13 @@ function without(id: SubjectId): Change {
 function useHeldIds(viewer: UserId | undefined) {
   const [held, setHeld] = useState<Held>(new Map());
   const latest = useRef(held);
-  const heldNow = useCallback(() => heldBy(latest.current, viewer), [viewer]);
-  const change = useCallback(
-    (next: Change) => {
-      if (viewer) {
-        latest.current = new Map(latest.current).set(viewer, next(heldNow()));
-        setHeld(latest.current);
-      }
-    },
-    [viewer, heldNow],
-  );
+  const heldNow = () => heldBy(latest.current, viewer);
+  const change = (next: Change) => {
+    if (viewer) {
+      latest.current = new Map(latest.current).set(viewer, next(heldNow()));
+      setHeld(latest.current);
+    }
+  };
   return { ids: heldBy(held, viewer), heldNow, change };
 }
 

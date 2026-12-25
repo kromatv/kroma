@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { type ChangeDetails, type ControlOf, useControl } from '#ui/lib/control';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { accordionControl } from './accordion-control';
@@ -27,10 +26,7 @@ type AccordionValueProps = AccordionSingleValueProps | AccordionMultipleValuePro
 function useAccordionControl(
   props: Readonly<AccordionValueProps>,
 ): ControlOf<typeof accordionControl> {
-  const value = useMemo(
-    () => (props.value === undefined ? undefined : listOf(props.value)),
-    [props.value],
-  );
+  const value = props.value === undefined ? undefined : listOf(props.value);
   const onValueChange = useStableCallback((next: readonly string[], details: ChangeDetails) => {
     reportOneOrMany(props, next, details);
   });

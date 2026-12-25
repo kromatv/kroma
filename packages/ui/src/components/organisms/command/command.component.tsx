@@ -92,10 +92,7 @@ function Root({
   const [{ query, setQuery }] = useControl(commandControl, props);
   const pages = useCommandPages({ items, query, setQuery });
   const [cursor, setCursor] = useQueryCursor(pages.scope, pages.start);
-  const sections = useMemo(
-    () => sectionsOf(pages.listed, query, boost),
-    [pages.listed, query, boost],
-  );
+  const sections = sectionsOf(pages.listed, query, boost);
   const flat = useMemo(() => flatten(sections), [sections]);
   const at = Math.min(cursor, Math.max(0, flat.length - 1));
 

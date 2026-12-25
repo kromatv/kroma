@@ -6,7 +6,7 @@ import {
   type ModuleHostState,
   moduleContributions,
 } from '@kromatv/module-sdk';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { NativeModules } from './native-modules';
 
 interface Snapshot {
@@ -63,15 +63,12 @@ export function useNativeModuleHost(
     void refresh();
     return runtime.dispose;
   }, [refresh, runtime]);
-  const state = useMemo<ModuleHostState>(
-    () => ({
-      registry: runtime.registry,
-      host: snapshot.host,
-      ...snapshot.contributions,
-      disabledIds: NONE_OFF,
-      refresh,
-    }),
-    [runtime, snapshot, refresh],
-  );
+  const state: ModuleHostState = {
+    registry: runtime.registry,
+    host: snapshot.host,
+    ...snapshot.contributions,
+    disabledIds: NONE_OFF,
+    refresh,
+  };
   return { state, failures: snapshot.failures };
 }

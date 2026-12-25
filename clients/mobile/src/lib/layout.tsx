@@ -3,7 +3,7 @@
 // freely, so a narrow floating window must collapse back to single-column.
 
 import { Box, styles } from '@kromatv/ui/kit';
-import { createContext, type ReactNode, use, useMemo } from 'react';
+import { createContext, type ReactNode, use } from 'react';
 import { type StyleProp, useWindowDimensions, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing } from './theme';
@@ -39,10 +39,7 @@ export function useGutters(min: number = spacing.md): {
   const insets = useSafeAreaInsets();
   const left = Math.max(insets.left, min);
   const right = Math.max(insets.right, min);
-  return useMemo(
-    () => ({ left, right, style: { paddingLeft: left, paddingRight: right } }),
-    [left, right],
-  );
+  return { left, right, style: { paddingLeft: left, paddingRight: right } };
 }
 
 /** How far a strip that scrolls sideways reaches past its row, in points: a

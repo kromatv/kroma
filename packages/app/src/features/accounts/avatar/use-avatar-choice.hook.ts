@@ -1,7 +1,7 @@
 import { avatarShelves, avatarWorn, type ShelvedAvatar, sizedImageUrl } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useAppPlatform, useSignedInClient } from '#app/shared/platform/app-platform';
 
 const TILE = 96;
@@ -16,13 +16,9 @@ export function useAvatarChoice(worn: string | null) {
   const [picked, setPicked] = useState<string | null>(null);
 
   const rows = data?.rows;
-  const shelves = useMemo(
-    () =>
-      rows
-        ? avatarShelves(rows, { t, resolve: (path) => sizedImageUrl(imageUrl(path), TILE) })
-        : null,
-    [rows, t, imageUrl],
-  );
+  const shelves = rows
+    ? avatarShelves(rows, { t, resolve: (path) => sizedImageUrl(imageUrl(path), TILE) })
+    : null;
   const value = picked ?? (rows ? avatarWorn(rows, worn) : null);
   const chosen: ShelvedAvatar | undefined = shelves
     ?.flatMap(({ avatars }) => avatars)

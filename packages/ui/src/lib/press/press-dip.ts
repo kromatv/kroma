@@ -68,7 +68,7 @@ const FLAT: Record<string, unknown> = {};
  *  rather than presses. */
 export function useFlatPress(): PressScale {
   const [pressed, setPressed] = useState(false);
-  const onPressIn = useCallback(() => setPressed(true), []);
-  const onPressOut = useCallback(() => setPressed(false), []);
+  const onPressIn = () => setPressed(true);
+  const onPressOut = () => setPressed(false);
   return { pressed, style: FLAT, onPressIn, onPressOut };
 }

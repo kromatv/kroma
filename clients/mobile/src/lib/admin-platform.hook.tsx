@@ -9,7 +9,6 @@ import {
 import { useModuleHostState } from '@kromatv/module-sdk';
 import { usePathname, usePreventRemove, useRouter } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
-import { useMemo } from 'react';
 import { Share, View, type ViewProps } from 'react-native';
 import {
   type AdminDestination,
@@ -74,24 +73,21 @@ const SHARE: LinkHandOver = {
 export function useMobileAdminPlatform(serverUrl: string): AdminPlatform {
   const router = useRouter();
   const { refresh } = useModuleHostState();
-  return useMemo(
-    () => ({
-      Link: LinkHost,
-      open: (target) => openDestination(router, adminDestination(target, serverUrl)),
-      openPage: (url) => void openBrowserAsync(url),
-      Current: ScreenCurrent,
-      handOver: SHARE,
-      origin: serverUrl,
-      pickImage: () => pickImage(),
-      pickFile,
-      saveFile,
-      LeaveGuard: ScreenLeaveGuard,
-      refreshModules: refresh,
-      ModulePanels: AppModulePanels,
-      drawsBack: true,
-    }),
-    [router, serverUrl, refresh],
-  );
+  return {
+    Link: LinkHost,
+    open: (target) => openDestination(router, adminDestination(target, serverUrl)),
+    openPage: (url) => void openBrowserAsync(url),
+    Current: ScreenCurrent,
+    handOver: SHARE,
+    origin: serverUrl,
+    pickImage: () => pickImage(),
+    pickFile,
+    saveFile,
+    LeaveGuard: ScreenLeaveGuard,
+    refreshModules: refresh,
+    ModulePanels: AppModulePanels,
+    drawsBack: true,
+  };
 }
 
 /** The console's services for its sidebar: a page opened from it takes the
@@ -99,11 +95,8 @@ export function useMobileAdminPlatform(serverUrl: string): AdminPlatform {
  *  top of it. */
 export function useSidebarAdminPlatform(platform: AdminPlatform, serverUrl: string): AdminPlatform {
   const router = useRouter();
-  return useMemo(
-    () => ({
-      ...platform,
-      open: (target) => openInPlace(router, adminDestination(target, serverUrl)),
-    }),
-    [platform, router, serverUrl],
-  );
+  return {
+    ...platform,
+    open: (target) => openInPlace(router, adminDestination(target, serverUrl)),
+  };
 }

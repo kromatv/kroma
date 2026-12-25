@@ -4,6 +4,7 @@ import { shotStage } from './canvas/shot';
 import { renderBody } from './canvas/render-body';
 import { CommandPalette } from './command/command';
 import { type Registry, storyEntries } from './discovery/entry';
+import { SourceProvider, type StorySource } from './history/source';
 import type { Page } from './page/page';
 import { pathRouter, type WorkbenchRouter } from './router/router';
 import { type Bench, type BenchProps, useBench } from './shell/bench.hook';
@@ -23,6 +24,8 @@ interface WorkbenchProps {
   lenses?: readonly ToolbarLens[];
   /** Defaults to `pathRouter()`, degrading to memory off the web. */
   router?: WorkbenchRouter;
+  /** Where the stories' code is published, for the toolbar to link to. */
+  source?: StorySource;
 }
 
 // Built once: an adapter is a hook, and a fresh one per render would remount
@@ -39,14 +42,27 @@ function Workbench(props: Readonly<WorkbenchProps>) {
   );
 }
 
-function WorkbenchShell({ stories, router = DEFAULT_ROUTER, ...host }: Readonly<WorkbenchProps>) {
+function WorkbenchShell({
+  stories,
+  router = DEFAULT_ROUTER,
+  source,
+  ...host
+}: Readonly<WorkbenchProps>) {
   // The router is a hook held in a prop. React Compiler takes the call for a
   // plain function and keeps its first answer, so navigating moves nothing.
   'use no memo';
   const entries = useMemo(() => storyEntries(stories), [stories]);
   const [at, go] = router();
   const opened = openedAt(at, { entries, pages: host.pages });
-  return opened ? <OpenBench {...host} entries={entries} at={at} go={go} opened={opened} /> : null;
+  if (!opened) {
+    return null;
+  }
+  const openPath = opened.entry.path;
+  return (
+    <SourceProvider binding={source ? { source, stories: entries, openPath, go } : null}>
+      <OpenBench {...host} entries={entries} at={at} go={go} opened={opened} />
+    </SourceProvider>
+  );
 }
 
 function OpenBench(props: Readonly<BenchProps>) {

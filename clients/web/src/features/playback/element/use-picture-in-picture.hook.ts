@@ -1,4 +1,4 @@
-import { type RefObject, useCallback, useEffect, useState } from 'react';
+import { type RefObject, useEffect, useState } from 'react';
 import { addMediaListeners } from '#web/features/playback/element/media-listeners';
 
 export interface PictureInPicture {
@@ -26,7 +26,7 @@ export function usePictureInPicture(
     ]);
   }, [videoRef, mounted]);
 
-  const toggle = useCallback(() => {
+  const toggle = () => {
     const v = videoRef.current;
     if (!document.pictureInPictureEnabled || !v) {
       return;
@@ -35,7 +35,7 @@ export function usePictureInPicture(
       ? document.exitPictureInPicture()
       : v.requestPictureInPicture();
     void asked.catch(() => undefined);
-  }, [videoRef]);
+  };
 
   return { active, toggle };
 }

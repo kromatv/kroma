@@ -1,4 +1,4 @@
-import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { EXIT_MS } from './constants';
 
 export interface IntroExit {
@@ -34,7 +34,7 @@ export function useIntroExit(onDone: () => void): IntroExit {
     onDoneRef.current = onDone;
   });
 
-  const exit = useCallback(() => {
+  const exit = () => {
     if (exitedRef.current) {
       return;
     }
@@ -42,35 +42,35 @@ export function useIntroExit(onDone: () => void): IntroExit {
     clearTimeout(safetyRef.current);
     setExiting(true);
     exitRef.current = setTimeout(() => onDoneRef.current(), EXIT_MS);
-  }, []);
+  };
 
-  const handOff = useCallback(() => {
+  const handOff = () => {
     if (exitedRef.current) {
       return;
     }
     exitedRef.current = true;
     clearTimeout(safetyRef.current);
     onDoneRef.current();
-  }, []);
+  };
 
-  const reopen = useCallback(() => {
+  const reopen = () => {
     exitedRef.current = false;
     clearTimeout(safetyRef.current);
     clearTimeout(exitRef.current);
     setExiting(false);
-  }, []);
+  };
 
-  const clearTimers = useCallback(() => {
+  const clearTimers = () => {
     clearTimeout(safetyRef.current);
     clearTimeout(exitRef.current);
-  }, []);
+  };
 
-  const armSafety = useCallback((ms: number, run: () => void) => {
+  const armSafety = (ms: number, run: () => void) => {
     clearTimeout(safetyRef.current);
     safetyRef.current = setTimeout(run, ms);
-  }, []);
+  };
 
-  const disarmSafety = useCallback(() => clearTimeout(safetyRef.current), []);
+  const disarmSafety = () => clearTimeout(safetyRef.current);
 
   return { exiting, exitedRef, armSafety, disarmSafety, exit, handOff, reopen, clearTimers };
 }

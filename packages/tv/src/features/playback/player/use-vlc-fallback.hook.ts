@@ -1,6 +1,6 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { beyondDecoder, type PlaybackCapabilities } from '@kromatv/core';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import type { EnginePref } from '#tv/shared/settings/engine-pref';
 import { vlcAvailable } from '#tv/shared/playback/vlc-plane';
 
@@ -36,6 +36,6 @@ export function useVlcFallback(
     setFallbackFor(item.id);
     return true;
   };
-  const clear = useCallback(() => setFallbackFor(null), []);
+  const clear = () => setFallbackFor(null);
   return { active, take, clear };
 }

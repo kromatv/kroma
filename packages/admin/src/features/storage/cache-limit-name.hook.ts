@@ -1,6 +1,5 @@
 import { useLocale, useT } from '@kromatv/ui';
 import { formatGigabytes } from '@kromatv/ui/intl';
-import { useCallback } from 'react';
 
 function gigabytesOf(limit: string): number | null {
   const lead = /^[\d.]+/.exec(limit.trim());
@@ -13,11 +12,8 @@ function gigabytesOf(limit: string): number | null {
 export function useCacheLimitName(): (limit: string) => string {
   const t = useT();
   const locale = useLocale();
-  return useCallback(
-    (limit: string) => {
-      const gigabytes = gigabytesOf(limit);
-      return gigabytes === null ? t('opt.unlimited') : formatGigabytes({ locale, t }, gigabytes);
-    },
-    [t, locale],
-  );
+  return (limit: string) => {
+    const gigabytes = gigabytesOf(limit);
+    return gigabytes === null ? t('opt.unlimited') : formatGigabytes({ locale, t }, gigabytes);
+  };
 }

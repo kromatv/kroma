@@ -2,7 +2,7 @@ import type { LibraryTitle, MonitorPreset, TitleRef } from '@kromatv/client/moni
 import { useAdminHost } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import type { useBreakpoint } from '@kromatv/ui/kit';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { LibraryFilter, LibraryState } from '#admin/shared/monitoring/monitoring-index-model';
 import type { RowColumns } from '#admin/features/monitoring/monitoring-title-row.component';
 
@@ -28,7 +28,7 @@ export interface ViewProps {
 /** The index's filter: its view comes from the shell, the rest is the page's. */
 export function useLibraryFilter({ view, onView }: ViewProps) {
   const [rest, setRest] = useState(FRESH);
-  const filter = useMemo<LibraryFilter>(() => ({ ...rest, state: view }), [rest, view]);
+  const filter: LibraryFilter = { ...rest, state: view };
   const setFilter = ({ state, ...next }: LibraryFilter) => {
     if (state !== view) {
       onView(state);

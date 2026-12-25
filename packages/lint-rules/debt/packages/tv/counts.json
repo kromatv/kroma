@@ -26,7 +26,6 @@
     "packages/tv/src/features/playback/player/use-direct-playback.hook.ts": 1,
     "packages/tv/src/features/playback/player/use-engine-lifecycle.hook.ts": 1,
     "packages/tv/src/features/playback/player/use-now-playing.hook.ts": 1,
-    "packages/tv/src/features/playback/player/use-seek-gesture.hook.ts": 1,
     "packages/tv/src/features/playback/player/use-subtitle-selection.hook.ts": 1,
     "packages/tv/src/features/playback/tv-player.component.tsx": 1,
     "packages/tv/src/features/playback/tv-trailer-player.component.tsx": 1,

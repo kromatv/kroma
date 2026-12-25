@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ImageStyle, LayoutChangeEvent, StyleProp, View, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
@@ -104,7 +104,7 @@ function Frame({ label = 'Crop', style }: Readonly<CropperFrameProps>) {
   const { panBy, zoomBy } = cropper;
 
   const [held, setHeld] = useState(false);
-  const release = useCallback(() => setHeld(false), []);
+  const release = () => setHeld(false);
   useCropKeys({
     held,
     onPan: (x, y) => panBy(x * NUDGE, y * NUDGE),
@@ -119,7 +119,7 @@ function Frame({ label = 'Crop', style }: Readonly<CropperFrameProps>) {
   };
 
   const surface = useRef<View>(null);
-  const onWheel = useCallback((delta: number) => zoomBy(-delta * WHEEL_ZOOM), [zoomBy]);
+  const onWheel = (delta: number) => zoomBy(-delta * WHEEL_ZOOM);
   useWheelTravel(surface, onWheel, cropper.src !== null);
   const { handlers, dragging } = useCropGestures(cropper, box);
 

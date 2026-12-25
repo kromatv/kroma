@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { storyEntries } from '../discovery/entry';
 import type { KitHistory } from './history';
 import { RecentChanges } from './recent-changes.component';
-import type { WorkbenchLocation, WorkbenchRouter } from '../router/router';
-import { SourceProvider, type StorySource, useSourceLink } from './source';
+import type { WorkbenchLocation } from '../router/router';
+import { SourceProvider, type StorySource } from './source';
 import { type Story, story } from '../story/story';
 
 afterEach(cleanup);
@@ -49,25 +49,16 @@ const SOURCE: StorySource = {
   pages: [{ id: 'tokens', title: 'Tokens', group: 'Guides', path: TOKENS }],
 };
 
-function Mounted({
-  router,
-  source = SOURCE,
-}: Readonly<{ router: WorkbenchRouter; source?: StorySource }>) {
-  const link = useSourceLink(source, storyEntries(STORIES), router);
-  // The shell calls the router at the top of its own render; the list reads what
-  // that call published.
-  link.router();
-  return (
-    <SourceProvider binding={link.binding}>
-      <RecentChanges />
-    </SourceProvider>
-  );
-}
-
-function show(source?: StorySource): WorkbenchLocation[] {
+function show(source: StorySource = SOURCE): WorkbenchLocation[] {
   const went: WorkbenchLocation[] = [];
-  const router: WorkbenchRouter = () => [{}, (next) => went.push(next)] as const;
-  render(onScreen(<Mounted router={router} source={source} />));
+  const go = (next: WorkbenchLocation) => went.push(next);
+  render(
+    onScreen(
+      <SourceProvider binding={{ source, stories: storyEntries(STORIES), go }}>
+        <RecentChanges />
+      </SourceProvider>,
+    ),
+  );
   return went;
 }
 

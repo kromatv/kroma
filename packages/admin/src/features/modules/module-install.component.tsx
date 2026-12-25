@@ -2,7 +2,7 @@ import type { StorePlan } from '@kromatv/client/modules';
 import type { Translate } from '@kromatv/i18n';
 import { useFormat, useT } from '@kromatv/ui';
 import { Box, Dialog, Divider, Icon, Progress, Row, Text } from '@kromatv/ui/kit';
-import { Fragment, useMemo } from 'react';
+import { Fragment } from 'react';
 import { createCallable } from 'react-call';
 import { useModuleData } from '#admin/features/modules/module-data.hook';
 import {
@@ -134,10 +134,7 @@ function StageActions({
 
 function useCatalogIcons() {
   const { modules, catalog } = useModuleData();
-  const icons = useMemo(
-    () => Object.fromEntries((catalog?.modules ?? []).map((m) => [m.id, m.icon])),
-    [catalog],
-  );
+  const icons = Object.fromEntries((catalog?.modules ?? []).map((m) => [m.id, m.icon]));
   return { installed: modules ?? [], icons };
 }
 

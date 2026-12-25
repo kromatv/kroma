@@ -1,6 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import type { ItemId, StoryboardManifest } from '@kromatv/client/media';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image } from 'react-native';
 import { webDocument } from '#ui/lib/dom/dom';
 import { lazySheetWait, StoryboardPoll } from './storyboard-poll';
@@ -95,10 +95,8 @@ export function useStoryboard(
   const asks = kept === undefined;
   const served = useSheet({ client, itemId, generate, asks });
   const sheet = asks ? served : kept;
-  const tile = useCallback(
-    (sec: number, displayW: number) => (sheet ? storyboardTile(sheet, sec, displayW) : null),
-    [sheet],
-  );
+  const tile = (sec: number, displayW: number) =>
+    sheet ? storyboardTile(sheet, sec, displayW) : null;
   return { ready: sheet !== null, tile };
 }
 

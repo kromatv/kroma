@@ -1,5 +1,5 @@
 import type { KromaClient } from '@kromatv/client';
-import { useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 import type { CastHeld } from './use-cast-held.hook';
 import { drivenBase } from './cast-position';
 
@@ -9,7 +9,7 @@ export function useCastRoster(
   client: KromaClient | null,
   { set, latest }: Pick<CastHeld, 'set' | 'latest'>,
 ): () => void {
-  const refresh = useCallback(() => {
+  const refresh = () => {
     client?.cast
       .receivers()
       .then((rows) => {
@@ -17,7 +17,7 @@ export function useCastRoster(
         set.base((was) => drivenBase(rows, latest.current.activeId, was));
       })
       .catch(() => undefined);
-  }, [client, set, latest]);
+  };
   useEffect(refresh, [refresh]);
   return refresh;
 }

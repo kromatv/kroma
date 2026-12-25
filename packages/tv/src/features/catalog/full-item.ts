@@ -1,6 +1,5 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaCard, MediaItem } from '@kromatv/client/media';
-import { useCallback } from 'react';
 import { useAnswer } from '#tv/shared/use-answer.hook';
 import { useClient, useNav } from '#tv/shared/navigation/router';
 
@@ -23,13 +22,10 @@ export function useFullItem(title: MediaCard): MediaItem | null {
 export function usePlayTitle(): (title: MediaCard) => void {
   const client = useClient();
   const nav = useNav();
-  return useCallback(
-    (title: MediaCard) => {
-      fullItem(client, title).then(
-        (item) => nav.go('player', { item }),
-        () => undefined,
-      );
-    },
-    [client, nav],
-  );
+  return (title: MediaCard) => {
+    fullItem(client, title).then(
+      (item) => nav.go('player', { item }),
+      () => undefined,
+    );
+  };
 }

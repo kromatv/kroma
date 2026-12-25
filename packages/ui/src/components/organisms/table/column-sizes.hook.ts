@@ -29,7 +29,7 @@ const NONE: readonly number[] = [];
 
 function useColumnSizes({ shown, resizable, autoSaveId, storage }: SizesOptions): ColumnSizes {
   const arrangement = shown.join(',');
-  const store = useMemo(() => (storage === undefined ? browserStorage() : storage), [storage]);
+  const store = storage === undefined ? browserStorage() : storage;
 
   const restored = useMemo(() => {
     if (!resizable) {
@@ -45,14 +45,11 @@ function useColumnSizes({ shown, resizable, autoSaveId, storage }: SizesOptions)
     (next: readonly number[]) => setKept({ arrangement, sizes: next }),
     [arrangement],
   );
-  const save = useCallback(
-    (next: readonly number[]) => writeLayout(store, autoSaveId, arrangement, next),
-    [store, autoSaveId, arrangement],
-  );
-  const reset = useCallback(() => {
+  const save = (next: readonly number[]) => writeLayout(store, autoSaveId, arrangement, next);
+  const reset = () => {
     setKept({ arrangement, sizes: null });
     save(NONE);
-  }, [arrangement, save]);
+  };
 
   return { sizes, keep, save, reset };
 }

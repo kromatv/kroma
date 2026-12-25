@@ -1,5 +1,5 @@
 import { type PlayerController, type PlayerStats, useT } from '@kromatv/ui';
-import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { useFullscreenFrame } from '#web/features/playback/fullscreen-frame.component';
 import { failureCopy } from '#web/features/playback/player-choices';
 import { useClipState } from '#web/features/playback/clip/use-clip-state.hook';
@@ -50,15 +50,12 @@ function useFullscreen() {
 
 function useClipControls(videoRef: RefObject<HTMLVideoElement | null>) {
   const { togglePlay, toggleMute, applyRate } = useElementControls(videoRef);
-  const seekTo = useCallback(
-    (sec: number) => {
-      const v = videoRef.current;
-      if (v) {
-        v.currentTime = clamp(sec, Number.isFinite(v.duration) ? v.duration : sec);
-      }
-    },
-    [videoRef],
-  );
+  const seekTo = (sec: number) => {
+    const v = videoRef.current;
+    if (v) {
+      v.currentTime = clamp(sec, Number.isFinite(v.duration) ? v.duration : sec);
+    }
+  };
   const setVolume = (volume: number) => {
     const v = videoRef.current;
     if (!v) {

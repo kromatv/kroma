@@ -1,5 +1,4 @@
 import { NavigatorView } from '@kromatv/spatial-nav/react';
-import { useMemo } from 'react';
 import type { ViewStyle } from 'react-native';
 import { MovingStrip } from '#ui/components/organisms/virtual/moving-strip.component';
 import { styles } from '#ui/core';
@@ -33,11 +32,8 @@ const boxes = styles({
 });
 
 function useStripStyles({ px, pt, gap, height }: StripBox): Record<'content' | 'row', ViewStyle> {
-  const content = useMemo<ViewStyle>(
-    () => ({ paddingHorizontal: px, paddingTop: pt, height }),
-    [px, pt, height],
-  );
-  const row = useMemo<ViewStyle>(() => ({ ...boxes.row, flexDirection: 'row', gap }), [gap]);
+  const content: ViewStyle = { paddingHorizontal: px, paddingTop: pt, height };
+  const row: ViewStyle = { ...boxes.row, flexDirection: 'row', gap };
   return { content, row };
 }
 

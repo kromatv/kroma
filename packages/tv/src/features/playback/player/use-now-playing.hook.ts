@@ -1,6 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { mediaKeyCommand, RemoteKey } from '#tv/features/playback/player/media-keys';
 import { posterBytes } from '#tv/features/playback/player/now-playing-artwork';
@@ -71,21 +71,18 @@ function useWidgetPush(shell: TauriBridge | null, info: FilmInfo): (artwork: num
   useEffect(() => {
     infoRef.current = info;
   });
-  return useCallback(
-    (artwork: number[]) => {
-      const { title, subtitle, durationSec, positionSec, playing } = infoRef.current;
-      const film = {
-        title,
-        artist: subtitle,
-        duration: durationSec,
-        position: positionSec,
-        playing,
-        artwork,
-      };
-      void shell?.core.invoke('set_now_playing', film).catch(() => undefined);
-    },
-    [shell],
-  );
+  return (artwork: number[]) => {
+    const { title, subtitle, durationSec, positionSec, playing } = infoRef.current;
+    const film = {
+      title,
+      artist: subtitle,
+      duration: durationSec,
+      position: positionSec,
+      playing,
+      artwork,
+    };
+    void shell?.core.invoke('set_now_playing', film).catch(() => undefined);
+  };
 }
 
 /** Pushes the current item + playback progress to the OS "Now Playing" widget

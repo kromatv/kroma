@@ -45,15 +45,15 @@ export function useRowRequest(): RowRequest {
     nodes.current.get(row)?.focus();
   });
 
-  const ask = useCallback((row: number) => {
+  const ask = (row: number) => {
     wanted.current = row;
-  }, []);
-  const answer = useCallback((row: number) => {
+  };
+  const answer = (row: number) => {
     ringed.current = row;
     if (row === wanted.current) {
       redraw();
     }
-  }, []);
+  };
 
   return { ask, answer, onNode };
 }

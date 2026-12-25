@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 // `view` itself when the patch says nothing new, so a player that repeats itself
 // draws nothing.
@@ -15,9 +15,6 @@ export function useView<View extends object>(
   opening: () => View,
 ): [View, (patch: Partial<View>) => void] {
   const [view, setView] = useState(opening);
-  const show = useCallback(
-    (patch: Partial<View>) => setView((before) => patched(before, patch)),
-    [],
-  );
+  const show = (patch: Partial<View>) => setView((before) => patched(before, patch));
   return [view, show];
 }

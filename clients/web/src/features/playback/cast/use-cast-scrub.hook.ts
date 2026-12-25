@@ -1,5 +1,5 @@
 import type { Cast, SeekTarget } from '@kromatv/ui';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 interface CastScrubOptions {
   positionMs: number;
@@ -20,13 +20,13 @@ export interface CastScrub extends SeekTarget {
 export function useCastScrub({ positionMs, durationMs, send }: CastScrubOptions): CastScrub {
   const [preview, setPreview] = useState<number | null>(null);
 
-  const scrubCommit = useCallback(() => {
+  const scrubCommit = () => {
     if (preview === null) {
       return;
     }
     void send({ type: 'seek', positionMs: Math.round(preview * 1000) });
     setPreview(null);
-  }, [preview, send]);
+  };
 
   return {
     cur: positionMs / 1000,

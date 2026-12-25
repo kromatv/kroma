@@ -2,7 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import type { MediaItem, SubtitleTrack } from '@kromatv/client/media';
 import { LANG_OFF } from '@kromatv/core';
 import type { PlayerSub, SubtitleGenBundle } from '@kromatv/ui';
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import type { SubView } from '#tv/features/playback/player/subtitle-views';
 import { useSubtitleSelection } from '#tv/features/playback/player/use-subtitle-selection.hook';
 import { useSubtitleGen } from '#tv/features/playback/use-subtitle-gen.hook';
@@ -37,10 +37,7 @@ export function useTvSubtitles(
   const { rendered, active, pick, drop } = selection;
   const subtitleGen = useSubtitleGen(client, item.id, selection);
 
-  const subtitles = useMemo(
-    () => rendered.map((track) => playerSub(track, item.subtitles)),
-    [rendered, item.subtitles],
-  );
+  const subtitles = rendered.map((track) => playerSub(track, item.subtitles));
 
   // A pick is also a preference. Turning subtitles OFF is a real choice, so it
   // is remembered as such; picking a track whose language the file never

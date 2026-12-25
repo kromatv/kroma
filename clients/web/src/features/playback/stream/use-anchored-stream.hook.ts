@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import {
   type AudioChoice,
   useAudioChoice,
@@ -59,13 +59,10 @@ export function useAnchoredStream(item: MovieView, held?: HeldStart): AnchoredSt
 
 function useOpenings(setAnchor: (absSec: number) => void) {
   const [openings, setOpenings] = useState(0);
-  const restartAt = useCallback((absSec: number) => setAnchor(Math.max(0, absSec)), [setAnchor]);
-  const reopenAt = useCallback(
-    (absSec: number) => {
-      restartAt(absSec);
-      setOpenings((count) => count + 1);
-    },
-    [restartAt],
-  );
+  const restartAt = (absSec: number) => setAnchor(Math.max(0, absSec));
+  const reopenAt = (absSec: number) => {
+    restartAt(absSec);
+    setOpenings((count) => count + 1);
+  };
   return { restartAt, reopenAt, openings };
 }

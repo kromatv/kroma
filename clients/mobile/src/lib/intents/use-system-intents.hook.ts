@@ -4,7 +4,6 @@ import {
   useAppIntents,
 } from 'expo-app-intents';
 import { useRouter } from 'expo-router';
-import { useCallback } from 'react';
 import { titleRoute } from '#mobile/lib/home-sections';
 import { usePlay } from '#mobile/lib/play.hook';
 import { useClient } from '#mobile/lib/session';
@@ -18,19 +17,16 @@ export function useSystemIntents(): void {
   const router = useRouter();
   const { play } = usePlay();
 
-  const answer = useCallback(
-    (pending: AppIntentInvocation[]) =>
-      answerAsks(pending, {
-        forget: removePendingInvocationAsync,
-        title: (ask) =>
-          answerAsk(ask, {
-            playback: client.playback,
-            open: (target) => router.push(titleRoute(target)),
-            play,
-          }),
-        clearWatched: () => router.push({ pathname: '/downloads', params: { clear: 'watched' } }),
-      }),
-    [client, router, play],
-  );
+  const answer = (pending: AppIntentInvocation[]) =>
+    answerAsks(pending, {
+      forget: removePendingInvocationAsync,
+      title: (ask) =>
+        answerAsk(ask, {
+          playback: client.playback,
+          open: (target) => router.push(titleRoute(target)),
+          play,
+        }),
+      clearWatched: () => router.push({ pathname: '/downloads', params: { clear: 'watched' } }),
+    });
   useAppIntents(answer);
 }

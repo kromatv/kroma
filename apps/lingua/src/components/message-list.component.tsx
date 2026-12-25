@@ -33,7 +33,7 @@ function Cards({
 
 /** Every message of a section: the notes they share, the search and the filters, then a card for each one listed. */
 export function MessageList({ view }: Readonly<{ view: NamespaceView }>) {
-  const groups = useMemo(() => groupRows(view.rows), [view.rows]);
+  const groups = groupRows(view.rows);
   const shared = useMemo(() => sharedNotes(groups), [groups]);
   const [fields] = useState<FieldActions>(() => new Map());
   const context = useCardContext(view, shared);

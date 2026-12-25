@@ -2,7 +2,7 @@ import type { UserId } from '@kromatv/client/accounts';
 import type { Reaction } from '@kromatv/client/together';
 import type { Translate } from '@kromatv/i18n';
 import type { RoomEntry, RoomMessage, RoomPresence, RoomReaction } from '../../together';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { fromOthers, useRoomChat } from './room-chat';
 
 const MOST = 8;
@@ -10,7 +10,7 @@ const MOST = 8;
 function useSaidSince(session: RoomPresence | null): RoomEntry[] {
   const { entries } = useRoomChat(session);
   const chat = session?.chat;
-  const before = useMemo(() => chat?.snapshot().entries.at(-1)?.id ?? 0, [chat]);
+  const before = chat?.snapshot().entries.at(-1)?.id ?? 0;
   return entries.filter(({ id }) => id > before);
 }
 

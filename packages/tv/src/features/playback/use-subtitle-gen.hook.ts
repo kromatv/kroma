@@ -33,15 +33,12 @@ interface GenerationActions extends Pick<SubtitleSelection, 'rendered' | 'reload
 }
 
 function useGenerationActions({ client, itemId, rendered, reload, refresh }: GenerationActions) {
-  const onDelete = useCallback(
-    (subId: string) => {
-      client.subtitles
-        .delete(itemId, SubtitleId.parse(subId))
-        .then(reload)
-        .catch(() => undefined);
-    },
-    [client, itemId, reload],
-  );
+  const onDelete = (subId: string) => {
+    client.subtitles
+      .delete(itemId, SubtitleId.parse(subId))
+      .then(reload)
+      .catch(() => undefined);
+  };
 
   const onStart = useCallback(
     (asked: SubtitleGenRequest) => {

@@ -1,7 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { TmdbKind } from '@kromatv/client/discovery';
 import type { Trailer, TrailerPreparation } from '@kromatv/client/trailers';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type TrailerState = TrailerPreparation['status'];
 
@@ -66,9 +66,5 @@ export function useTrailerStream(client: KromaClient, { kind, tmdbId, trailer }:
   );
 
   const state = answer?.video === video ? answer.state : 'preparing';
-  const src = useMemo(
-    () => (state === 'ready' ? trailers.streamUrl(kind, tmdbId, video) : null),
-    [state, trailers, kind, tmdbId, video],
-  );
-  return { state, src };
+  return { state, src: state === 'ready' ? trailers.streamUrl(kind, tmdbId, video) : null };
 }

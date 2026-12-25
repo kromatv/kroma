@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { type DeviceStore, useDeviceStore } from '#ui/lib/device/device-store';
 import { migrateAppearance } from './stored-appearance';
 import { DEFAULT_SUB_APPEARANCE, type SubtitleAppearance } from './subtitle-appearance';
@@ -37,16 +37,13 @@ export function useSubtitleAppearance(): [
     }
   }, [store]);
 
-  const update = useCallback(
-    (next: Partial<SubtitleAppearance>) => {
-      setStyle((prev) => {
-        const merged = { ...prev, ...next };
-        persistAppearance(merged, store);
-        return merged;
-      });
-    },
-    [store],
-  );
+  const update = (next: Partial<SubtitleAppearance>) => {
+    setStyle((prev) => {
+      const merged = { ...prev, ...next };
+      persistAppearance(merged, store);
+      return merged;
+    });
+  };
 
   return [style, update];
 }

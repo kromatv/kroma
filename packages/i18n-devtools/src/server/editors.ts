@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ask } from './host';
 
 /** An editor the machine running the dev server can open a file in. */
@@ -15,7 +15,7 @@ export function useEditors() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [revision, setRevision] = useState(0);
-  const refresh = useCallback(() => setRevision((value) => value + 1), []);
+  const refresh = () => setRevision((value) => value + 1);
   useEffect(() => {
     let live = true;
     setLoading(true);

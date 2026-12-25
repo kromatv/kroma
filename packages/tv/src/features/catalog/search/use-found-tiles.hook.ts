@@ -1,5 +1,4 @@
 import { useT } from '@kromatv/ui';
-import { useCallback } from 'react';
 import { libraryMatches } from '#tv/features/catalog/search/library-matches';
 import { useSearchAnswers } from '#tv/features/catalog/use-search-answers.hook';
 import {
@@ -13,9 +12,6 @@ import { useConnection } from '#tv/shared/providers/connection';
 export function useFoundTiles(query: string, handlers: SearchTileHandlers) {
   const { movies, shows } = useConnection();
   const t = useT();
-  const offline = useCallback(
-    (asked: string) => libraryMatches(asked, { movies, shows }, t),
-    [movies, shows, t],
-  );
+  const offline = (asked: string) => libraryMatches(asked, { movies, shows }, t);
   return useSearchTiles(useSearchAnswers(query, offline), handlers);
 }

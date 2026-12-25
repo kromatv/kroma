@@ -46,9 +46,9 @@ function useColumnDrag(options: DragOptions): ColumnDrag {
   const { columns, shown, sizes, keep, save, widthsNow } = options;
   const start = useRef<DragStart | null>(null);
 
-  const begin = useCallback(() => {
+  const begin = () => {
     start.current = dragStart(widthsNow(), floorSpecs(columns, shown), sizes);
-  }, [columns, shown, sizes, widthsNow]);
+  };
 
   const drag = useCallback(
     (at: number, delta: number, committed: boolean) => {

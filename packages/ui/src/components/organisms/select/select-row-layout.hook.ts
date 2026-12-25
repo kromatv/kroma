@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useRef } from 'react';
 
 interface RowBox {
   group: string | undefined;
@@ -27,34 +27,25 @@ function rowsIn(laid: Laid, group: string): number[] {
 function useGroupedRowLayout(onRowLayout: RowLayout) {
   const laid = useRef<Laid>({ groups: new Map(), rows: new Map() });
 
-  const report = useCallback(
-    (index: number) => {
-      const row = laid.current.rows.get(index);
-      const top = row ? topOf(laid.current, row) : undefined;
-      if (row && top !== undefined) {
-        onRowLayout(index, top + row.y, row.height);
-      }
-    },
-    [onRowLayout],
-  );
+  const report = (index: number) => {
+    const row = laid.current.rows.get(index);
+    const top = row ? topOf(laid.current, row) : undefined;
+    if (row && top !== undefined) {
+      onRowLayout(index, top + row.y, row.height);
+    }
+  };
 
-  const onRow = useCallback(
-    (index: number, box: RowBox) => {
-      laid.current.rows.set(index, box);
+  const onRow = (index: number, box: RowBox) => {
+    laid.current.rows.set(index, box);
+    report(index);
+  };
+
+  const onGroup = (group: string, y: number) => {
+    laid.current.groups.set(group, y);
+    for (const index of rowsIn(laid.current, group)) {
       report(index);
-    },
-    [report],
-  );
-
-  const onGroup = useCallback(
-    (group: string, y: number) => {
-      laid.current.groups.set(group, y);
-      for (const index of rowsIn(laid.current, group)) {
-        report(index);
-      }
-    },
-    [report],
-  );
+    }
+  };
 
   return { onRow, onGroup };
 }

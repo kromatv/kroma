@@ -4,7 +4,6 @@ import {
   type ReactNode,
   useContext,
   useEffect,
-  useMemo,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -46,6 +45,6 @@ export function useModuleOps(): {
     store?.getSnapshot ?? noOps,
     noOps,
   );
-  const activeByModule = useMemo(() => activeIn(ops), [ops]);
+  const activeByModule = activeIn(ops);
   return { ops, activeByModule };
 }

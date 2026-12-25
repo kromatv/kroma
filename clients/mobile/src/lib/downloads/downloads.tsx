@@ -126,7 +126,7 @@ export function DownloadsProvider({
     },
     [enqueue, giveUp, promptFirst],
   );
-  const later = useCallback((item: MediaItem) => promptFirst(() => ask(item)), [ask, promptFirst]);
+  const later = (item: MediaItem) => promptFirst(() => ask(item));
   const choose = useSizeChoice({ client, now: start, later });
   const cancel = useCallback(
     (itemId: string) => {
@@ -153,29 +153,21 @@ export function DownloadsProvider({
     [active, entries, pausedIds, queuedIds, waiting],
   );
 
-  const totalBytes = useMemo(() => entries.reduce((sum, e) => sum + e.sizeBytes, 0), [entries]);
+  const totalBytes = entries.reduce((sum, e) => sum + e.sizeBytes, 0);
 
-  const downloading = useMemo(
-    () =>
-      Object.entries(active).flatMap(([id, progress]) => {
-        if (pausedIds.includes(id)) {
-          return [];
-        }
-        const item = activeItems.get(id);
-        return item ? [{ item, progress, mode: modeOf(preparingIds, id) }] : [];
-      }),
-    [active, activeItems, pausedIds, preparingIds],
-  );
+  const downloading = Object.entries(active).flatMap(([id, progress]) => {
+    if (pausedIds.includes(id)) {
+      return [];
+    }
+    const item = activeItems.get(id);
+    return item ? [{ item, progress, mode: modeOf(preparingIds, id) }] : [];
+  });
 
-  const paused = useMemo(
-    () =>
-      pausedIds.flatMap((id) => {
-        const item = activeItems.get(id);
-        const progress = active[id];
-        return item && progress !== undefined ? [{ item, progress }] : [];
-      }),
-    [active, activeItems, pausedIds],
-  );
+  const paused = pausedIds.flatMap((id) => {
+    const item = activeItems.get(id);
+    const progress = active[id];
+    return item && progress !== undefined ? [{ item, progress }] : [];
+  });
 
   const queuedItems = useMemo(
     () =>

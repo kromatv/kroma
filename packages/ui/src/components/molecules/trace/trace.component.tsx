@@ -89,7 +89,7 @@ function Item({
   ...state
 }: Readonly<TraceItemProps>) {
   const [{ open, toggle }] = useControl(traceStepControl, state);
-  const [panel, line] = useMemo(() => sortParts(children, Panel), [children]);
+  const [panel, line] = sortParts(children, Panel);
   const step = useMemo(() => ({ tone, open }), [tone, open]);
   const expands = panel.length > 0;
   return (

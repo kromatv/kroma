@@ -1,7 +1,6 @@
 import type { RoomSession } from '@kromatv/core';
 import type { ItemId } from '@kromatv/client/media';
 import { type PlayerFlags, useCast, WEB_FLAGS } from '@kromatv/ui';
-import { useMemo } from 'react';
 import { castOffer } from '#web/features/playback/cast/cast-offer';
 import { type AirPlay, useAirPlay } from '#web/features/playback/cast/use-airplay.hook';
 import type { WebController } from '#web/features/playback/controller/use-web-controller.hook';
@@ -26,7 +25,7 @@ export function usePlayerCast(options: PlayerCastOptions): PlayerCast {
   const cast = useCast();
   const airplay = useAirPlay(videoRef, { key: surfaceKey, native: pb.nativeSource });
   const offer = castOffer(cast, airplay);
-  const flags = useMemo(() => ({ ...WEB_FLAGS, cast: offer.cast }), [offer.cast]);
+  const flags = { ...WEB_FLAGS, cast: offer.cast };
   const castHere = useCastFromPlayer(itemId, {
     session,
     positionMs: () => Math.round(pb.getPosition() * 1000),

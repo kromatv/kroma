@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compiledForTests } from '@kromatv/bundler/compiled-for-tests';
 import { gitHistory } from '@kromatv/bundler/git-history';
 import { kromaMdx } from '@kromatv/bundler/mdx';
 import { propDocs } from '@kromatv/bundler/props-docs';
@@ -109,9 +110,8 @@ const include = [
 // the two projects cannot drift apart in coverage.
 const nativeInclude = include.map((p) => p.replace('*.test.', '*.native.test.'));
 
-// The kit audit is its own project because it is the one place that must run
-// the React Compiler: it measures what a component costs to re-render, and
-// without the compiler it would measure work every shell already removes.
+// The kit audit is its own project because it measures what a component costs to
+// re-render, with its library installed before React loads.
 const auditInclude = [
   'packages/ui/audit/**/*.test.{ts,tsx}',
   'packages/react-audit/src/**/*.test.{ts,tsx}',
@@ -166,7 +166,7 @@ const shared = (files: Files) => ({ ...files, isolate: false });
 const isolated = (files: Files) => ({ ...files, sequence: { groupOrder: 1 } });
 
 const webProject = (files: ReturnType<typeof shared | typeof isolated>) => ({
-  plugins: plugins(),
+  plugins: [...plugins(), ...compiledForTests()],
   // `.web.*` wins over the plain file, mirroring the shells' Vite config.
   resolve: { alias, extensions: WEB_EXTENSIONS, dedupe },
   test: { pool, environment, environmentOptions, setupFiles, server, ...files },
@@ -211,7 +211,7 @@ const nativeAlias = [
 // consulted unless named outright. Derived from the web list so an extension
 // can't be added to one universe and forgotten in the other.
 const nativeProject = (files: ReturnType<typeof shared | typeof isolated>) => ({
-  plugins: plugins(),
+  plugins: [...plugins(), ...compiledForTests()],
   resolve: {
     alias: [...nativeAlias, ...alias],
     extensions: [

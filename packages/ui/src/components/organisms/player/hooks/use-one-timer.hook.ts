@@ -14,13 +14,10 @@ export function useOneTimer(): OneTimer {
     }
     pending.current = null;
   }, []);
-  const start = useCallback(
-    (run: () => void, ms: number) => {
-      clear();
-      pending.current = setTimeout(run, ms);
-    },
-    [clear],
-  );
+  const start = (run: () => void, ms: number) => {
+    clear();
+    pending.current = setTimeout(run, ms);
+  };
   useEffect(() => clear, [clear]);
   return { start, clear };
 }

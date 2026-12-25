@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Vector4 } from 'three';
 import { Device } from '#site/components/devices/device.component';
 import { ScreenGlow } from '#site/components/devices/screen-glow.component';
@@ -28,8 +28,8 @@ function useBoth(film: HTMLVideoElement) {
   const television = usePlayer(shot, TV);
   const phone = usePlayer(shot, LYING);
   const over = useMemo(() => new HandOver(), []);
-  const onTelevision = useCallback(() => over.on.television, [over]);
-  const onPhone = useCallback(() => over.on.phone, [over]);
+  const onTelevision = () => over.on.television;
+  const onPhone = () => over.on.phone;
   useFrame((_, seconds) => {
     const done = over.step(seconds);
     television.play({ done, on: over.on.television });

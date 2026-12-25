@@ -20,14 +20,14 @@ function runtimeOf(engine: TvEngine | null): number | undefined {
 export function useTransport({ engineRef, durationSec, setCur }: TransportParts) {
   const [seekNonce, setSeekNonce] = useState(0);
 
-  const getPosition = useCallback(() => engineRef.current?.position() ?? 0, [engineRef]);
+  const getPosition = () => engineRef.current?.position() ?? 0;
 
   const runtime = useCallback(
     () => runtimeOf(engineRef.current) ?? durationSec,
     [engineRef, durationSec],
   );
 
-  const togglePlay = useCallback(() => togglePaused(engineRef.current), [engineRef]);
+  const togglePlay = () => togglePaused(engineRef.current);
 
   const seekTo = useCallback(
     (absSec: number) => {
@@ -42,7 +42,7 @@ export function useTransport({ engineRef, durationSec, setCur }: TransportParts)
     [runtime, engineRef, setCur],
   );
 
-  const seek = useCallback((delta: number) => seekTo(getPosition() + delta), [seekTo, getPosition]);
+  const seek = (delta: number) => seekTo(getPosition() + delta);
 
   return { getPosition, runtime, togglePlay, seekTo, seek, seekNonce };
 }

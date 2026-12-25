@@ -26,10 +26,7 @@ export function useGridLayout(options: GridLayoutOptions): GridLayout {
   const { width: measured, height: viewport, onLayout } = useGridBox();
   const width = measured > 0 ? measured : (options.width ?? 0);
 
-  const geometry = useMemo(
-    () => gridGeometry({ width, px, columns, min, itemHeight, ratio, gap, rowGap }),
-    [width, px, columns, min, itemHeight, ratio, gap, rowGap],
-  );
+  const geometry = gridGeometry({ width, px, columns, min, itemHeight, ratio, gap, rowGap });
 
   const { count, pitch } = geometry;
   const rows = Math.ceil(data.length / count);

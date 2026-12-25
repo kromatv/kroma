@@ -2,7 +2,7 @@ import { useRoomCall, useRoomSession } from '@kromatv/app';
 import { useFilmDuck, useLiveSession, useOutsideToggles } from '@kromatv/core/react';
 import type { UserId } from '@kromatv/client/accounts';
 import type { Room } from '@kromatv/client/together';
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { EngineRoomPlayer } from '#mobile/player/room/engine-room-player';
 import type { PlayerRoom } from '#mobile/player/room/player-room';
@@ -35,5 +35,5 @@ export function useRoomPlayer(room: Room, viewer: UserId | null): PlayerRoom {
   const call = useRoomCall(session, viewer);
   useFilmDuck(call, viewer, player.duck);
   useCameraInSight(call);
-  return useMemo(() => ({ player, session, call, see: setElsewhere }), [player, session, call]);
+  return { player, session, call, see: setElsewhere };
 }

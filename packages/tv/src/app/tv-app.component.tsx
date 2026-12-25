@@ -10,7 +10,7 @@ import {
   useStyleScope,
 } from '@kromatv/ui/kit';
 
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { canExitOnBack, exitOnBack } from '#tv/shared/device/app-quit';
 import { BrandIntro } from '#tv/app/brand-intro.component';
 import { CompatBanner } from '#tv/app/compat-banner.component';
@@ -138,7 +138,7 @@ export function TvApp({
   const inheritedTheme = useStyleScope().theme;
   const [devicePreferences] = useState(() => createDevicePreferences(storage));
   const [artworkPref] = useState(() => createArtworkPref(storage));
-  const artworkScale = useCallback(() => ARTWORK_SCALE[artworkPref.get()], [artworkPref]);
+  const artworkScale = () => ARTWORK_SCALE[artworkPref.get()];
   const { connection, client, activeServerUrl, setActiveServer, setSignedIn, events, openLink } =
     useCatalogue(platform, serverBrowse ?? undefined, deepLinks, artworkScale);
   const kitConfig = useMemo(
@@ -157,10 +157,7 @@ export function TvApp({
   useScreenResponder(events, { screenId: identity(), name, platform });
   const homeConsent = useHomeReach(events, homeRequest, client);
   const urgentNotices = useUrgentNoticeFeed(events, client, openLink);
-  const screens = useMemo(
-    () => ({ ...SCREENS, player: playback.Player, trailer: playback.Trailer }),
-    [playback.Player, playback.Trailer],
-  );
+  const screens = { ...SCREENS, player: playback.Player, trailer: playback.Trailer };
 
   return (
     <DevicePreferencesProvider value={devicePreferences}>

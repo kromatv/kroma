@@ -13,7 +13,7 @@ import { useDeviceStore } from '#ui/lib/device/device-store';
 import { type KromaClient, saveLocalePref } from '@kromatv/client';
 import { normalizeLocale } from '@kromatv/core';
 import type { Locale } from '@kromatv/i18n';
-import { type ReactNode, type RefObject, useCallback, useEffect, useEffectEvent } from 'react';
+import { type ReactNode, type RefObject, useEffect, useEffectEvent } from 'react';
 import { useActiveLocale } from './active-locale.hook';
 import { I18nProvider } from './i18n';
 
@@ -92,14 +92,11 @@ export function LocaleProvider({
     client?.setLocale(applied.current);
   }, [client, applied]);
 
-  const handleChange = useCallback(
-    (next: Locale) => {
-      apply(next);
-      saveLocalePref(next, storage);
-      tellAccount({ client, onAccountChange }, next);
-    },
-    [apply, client, onAccountChange, storage],
-  );
+  const handleChange = (next: Locale) => {
+    apply(next);
+    saveLocalePref(next, storage);
+    tellAccount({ client, onAccountChange }, next);
+  };
 
   return (
     <I18nProvider locale={locale} onLocaleChange={handleChange}>

@@ -11,7 +11,7 @@ import {
   useSubtitleAppearance,
   useT,
 } from '@kromatv/ui';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useEnv } from '#tv/shared/providers/env';
 import { usePlayerSlot } from '#tv/shared/playback/player-dock';
 import { useClient } from '#tv/shared/navigation/router';
@@ -39,10 +39,7 @@ const PREVIEW_W = 256;
 function usePlayerFlags(surface: Playback['surface']) {
   const { mousePointer } = useEnv();
   const canPip = usePlaybackBackend().pictureInPicture(surface);
-  return useMemo(
-    () => ({ ...TV_FLAGS, pointer: mousePointer, pip: canPip }),
-    [mousePointer, canPip],
-  );
+  return { ...TV_FLAGS, pointer: mousePointer, pip: canPip };
 }
 
 function useRevealedPlane({ surface, ready }: Pick<Playback, 'surface' | 'ready'>): void {
@@ -56,7 +53,7 @@ function useRevealedPlane({ surface, ready }: Pick<Playback, 'surface' | 'ready'
 
 function useTileAt(client: KromaClient, item: MediaItem) {
   const storyboard = useStoryboard(client, item.id);
-  return useCallback((sec: number) => storyboard.tile(sec, PREVIEW_W), [storyboard]);
+  return (sec: number) => storyboard.tile(sec, PREVIEW_W);
 }
 
 // Targets exactly what is playing: for a series, the episode, not the show.

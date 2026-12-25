@@ -122,10 +122,7 @@ function outsideAModulePage(caller: string): never {
 export function useModuleApi(): ModuleApi {
   const id = useContext(ModuleIdContext);
   const { client, moduleMount } = useAdminHost();
-  const api = useMemo(
-    () => (id === null ? null : client.modules.api(id, moduleMount)),
-    [client, id, moduleMount],
-  );
+  const api = id === null ? null : client.modules.api(id, moduleMount);
   return api ?? outsideAModulePage('useModuleApi');
 }
 

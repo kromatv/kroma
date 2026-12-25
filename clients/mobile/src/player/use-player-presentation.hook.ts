@@ -69,7 +69,7 @@ export function usePlayerPresentation() {
     landscape: liesOnItsSide({ turnsFreely: tablet, posture, landscape }),
   });
   const collapse = useCallback(() => ask(false), [ask]);
-  const toggle = useCallback(() => ask(!fullscreen), [ask, fullscreen]);
+  const toggle = () => ask(!fullscreen);
   useScreenTurn({ fullscreen, automatic: sensorless && requested === null, tablet });
   useBackOutOf({ fullscreen, collapse });
   return { fullscreen, fold, collapse, toggle };

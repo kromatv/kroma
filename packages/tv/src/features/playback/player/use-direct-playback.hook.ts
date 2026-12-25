@@ -2,7 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import type { AudioTrack, MediaItem } from '@kromatv/client/media';
 import { audioTracksOf, type DirectPlayVerdict, declaredAspect } from '@kromatv/core';
 import type { AudioFilterMode, PlaneRect } from '@kromatv/ui';
-import { useCallback, useRef } from 'react';
+import { useRef } from 'react';
 import type { EnginePref } from '#tv/shared/settings/engine-pref';
 import type { Surface, TvEngine } from '#tv/shared/playback/engine';
 import type { EngineState } from '#tv/features/playback/player/use-engine-state.hook';
@@ -65,18 +65,12 @@ export function useDirectPlayback(
   const terminated = useReportedViewing(client, item, { ...engine, getPosition });
   const gesture = useSeekGesture({ duration: runtime, seekTo });
 
-  const setPlaneRect = useCallback(
-    (rect: PlaneRect | null) => {
-      engineRef.current?.setRect?.(rect);
-    },
-    [engineRef],
-  );
-  const setAudioFilter = useCallback(
-    (mode: AudioFilterMode) => {
-      engineRef.current?.setAudioFilter?.(mode);
-    },
-    [engineRef],
-  );
+  const setPlaneRect = (rect: PlaneRect | null) => {
+    engineRef.current?.setRect?.(rect);
+  };
+  const setAudioFilter = (mode: AudioFilterMode) => {
+    engineRef.current?.setAudioFilter?.(mode);
+  };
 
   return {
     videoRef,

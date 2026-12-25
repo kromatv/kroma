@@ -6,7 +6,6 @@ import {
   type RefObject,
   type SetStateAction,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -55,10 +54,7 @@ export function useCastHeld(session: KromaClient | null): CastHeld {
   useLayoutEffect(() => {
     latest.current = { receivers, activeId };
   });
-  const set = useMemo(
-    () => ({ receivers: setReceivers, activeId: setActiveId, error: setError, base: setBase }),
-    [],
-  );
+  const set = { receivers: setReceivers, activeId: setActiveId, error: setError, base: setBase };
   return { receivers, activeId, error, base, set, latest };
 }
 

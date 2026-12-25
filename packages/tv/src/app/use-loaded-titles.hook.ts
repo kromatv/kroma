@@ -41,13 +41,10 @@ export function useLoadedTitles(client: KromaClient | null): LoadedTitles {
     }
   }, [client, keep]);
 
-  const refresh = useCallback(
-    (from: KromaClient) =>
-      readTitles(from).then(
-        (next) => startTransition(() => keep(next)),
-        () => undefined,
-      ),
-    [keep],
-  );
+  const refresh = (from: KromaClient) =>
+    readTitles(from).then(
+      (next) => startTransition(() => keep(next)),
+      () => undefined,
+    );
   return { loaded, refresh };
 }

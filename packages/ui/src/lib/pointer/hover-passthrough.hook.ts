@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useRef } from 'react';
 import { WEB } from '../platform';
 
 // react-native-web's <Pressable> hard-codes `contain: true` (Pressable/index.js),
@@ -25,7 +25,7 @@ function stop(event: Event) {
  */
 export function useHoverPassthrough<T>(): (node: T | null) => void {
   const bound = useRef<EventTarget | null>(null);
-  return useCallback((node: T | null) => {
+  return (node: T | null) => {
     const previous = bound.current;
     if (previous) {
       previous.removeEventListener(LOCK, stop);
@@ -43,5 +43,5 @@ export function useHoverPassthrough<T>(): (node: T | null) => void {
     target.addEventListener(LOCK, stop);
     target.addEventListener(UNLOCK, stop);
     bound.current = target;
-  }, []);
+  };
 }

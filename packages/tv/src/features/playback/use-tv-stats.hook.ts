@@ -1,6 +1,6 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { buildLeanStats, useT } from '@kromatv/ui';
-import { useCallback, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { Playback } from '#tv/features/playback/player/use-direct-playback.hook';
 
 /** The seconds held ahead that count as healthy, where the default is too many:
@@ -32,5 +32,5 @@ export function useTvStats(item: MediaItem, pb: Playback) {
         extra: engineRows(pb),
       });
   });
-  return useCallback(() => read.current(), []);
+  return () => read.current();
 }

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { setEntityCatalogAsync } from 'expo-app-intents';
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import { useQuiet } from '#mobile/lib/quiet.hook';
 import { useClient } from '#mobile/lib/session';
@@ -20,16 +20,12 @@ export function useTitleCatalog(): void {
   const movies = useQuery({ ...client.query.media.movieCards(), enabled: quiet }).data;
   const shows = useQuery({ ...client.query.media.showCards(), enabled: quiet }).data;
   const { resolve } = client.media.artwork;
-  const catalog = useMemo(
-    () =>
-      quiet
-        ? systemCatalog(movies, shows, {
-            kinds: { movie: t('content.film'), show: t('content.series') },
-            artwork: resolve,
-          })
-        : null,
-    [quiet, movies, shows, t, resolve],
-  );
+  const catalog = quiet
+    ? systemCatalog(movies, shows, {
+        kinds: { movie: t('content.film'), show: t('content.series') },
+        artwork: resolve,
+      })
+    : null;
 
   useEffect(() => {
     if (catalog) {

@@ -2,7 +2,7 @@
 // workbench was built from - and, where the build could read one, the history
 // that got it there.
 
-import { createContext, type ReactNode, type RefObject, useContext, useMemo, useRef } from 'react';
+import { createContext, type ReactNode, useContext } from 'react';
 import type { StoryEntry } from '../discovery/entry';
 import {
   fileUrl,
@@ -15,7 +15,7 @@ import {
 } from './history';
 import { permalink } from '../link';
 import { folderOf, repoPath } from './repo-path';
-import type { Navigate, WorkbenchRouter } from '../router/router';
+import type { Navigate } from '../router/router';
 
 /** An article the source link can name a file for. The workbench hands the
  * binding its stories, never its pages, so a host that wants a page linked
@@ -70,41 +70,11 @@ function sourceUrl(source: StorySource, path: string | undefined): string | null
 interface SourceBinding {
   source: StorySource;
   stories: readonly StoryEntry[];
-  showing: RefObject<string | undefined>;
-  go: RefObject<Navigate | undefined>;
+  openPath?: string;
+  go: Navigate;
 }
 
 const SourceContext = createContext<SourceBinding | null>(null);
-
-/** Ties the source link to the router: hand the workbench the `router` this
- * returns and wrap it in the provider with the `binding`, and the toolbar's
- * link follows whatever story the canvas is showing - on a memory router as
- * much as on an address bar. */
-function useSourceLink(
-  source: StorySource | undefined,
-  stories: readonly StoryEntry[],
-  router: WorkbenchRouter,
-): { router: WorkbenchRouter; binding: SourceBinding | null } {
-  const showing = useRef<string | undefined>(undefined);
-  const go = useRef<Navigate | undefined>(undefined);
-  return useMemo(() => {
-    if (!source) {
-      return { router, binding: null };
-    }
-    const paths = new Map(stories.map((story) => [story.id, story.path]));
-    const first = stories[0]?.id ?? '';
-    // The workbench calls the router at the top of its own render, before the
-    // toolbar that reads this, so the path is never a navigation behind.
-    const routed: WorkbenchRouter = () => {
-      const at = router();
-      const [where, navigate] = at;
-      showing.current = paths.get(where.story ?? first);
-      go.current = navigate;
-      return at;
-    };
-    return { router: routed, binding: { source, stories, showing, go } };
-  }, [source, stories, router]);
-}
 
 /** Publishes the source link to the toolbar and the article. */
 function SourceProvider({
@@ -121,7 +91,7 @@ function useStorySource(): SourceLink | null {
   if (!binding) {
     return null;
   }
-  const href = sourceUrl(binding.source, binding.showing.current);
+  const href = sourceUrl(binding.source, binding.openPath);
   return href ? { href, dirty: binding.source.dirty } : null;
 }
 
@@ -131,12 +101,12 @@ function useStoryHistory(): Provenance | null {
   if (!binding) {
     return null;
   }
-  const { source, showing } = binding;
-  const entry = historyOf(source.history, source.root, showing.current);
+  const { source, openPath } = binding;
+  const entry = historyOf(source.history, source.root, openPath);
   if (!entry) {
     return null;
   }
-  return { href: sourceUrl(source, showing.current), entry, repository: source.repository };
+  return { href: sourceUrl(source, openPath), entry, repository: source.repository };
 }
 
 /** One discovered FILE's own link and history - what an article is, where a
@@ -183,31 +153,17 @@ function useKitHistory(): {
   open: (row: HistoryRow) => void;
 } | null {
   const binding = useContext(SourceContext);
-  const rows = useMemo(
-    () =>
-      binding
-        ? recentChanges(binding.source.history, binding.source.root, subjectsOf(binding))
-        : [],
-    [binding],
-  );
   if (!binding) {
     return null;
   }
+  const { source, go } = binding;
   return {
-    rows,
-    shallow: binding.source.history?.shallow ?? false,
-    repository: binding.source.repository,
-    open: (row) => binding.go.current?.(row.page ? { page: row.id } : { story: row.id }),
+    rows: recentChanges(source.history, source.root, subjectsOf(binding)),
+    shallow: source.history?.shallow ?? false,
+    repository: source.repository,
+    open: (row) => go(row.page ? { page: row.id } : { story: row.id }),
   };
 }
 
 export type { PageRef, StorySource };
-export {
-  SourceProvider,
-  sourceUrl,
-  useKitHistory,
-  usePathSource,
-  useSourceLink,
-  useStoryHistory,
-  useStorySource,
-};
+export { SourceProvider, sourceUrl, useKitHistory, usePathSource, useStoryHistory, useStorySource };

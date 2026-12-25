@@ -18,7 +18,7 @@ export function useSearchQuery(): SearchQuery {
   const [query, setQuery] = useState(() => takePendingSearch() ?? '');
   const [listening, setListening] = useState(takePendingListen);
   const listen = useCallback(() => setListening(true), []);
-  const stopListening = useCallback(() => setListening(false), []);
+  const stopListening = () => setListening(false);
 
   useEffect(() => onSearchRequest(setQuery), [onSearchRequest]);
 

@@ -59,10 +59,16 @@ export function useCatalogue(
   const { link, openLink } = useAppLink(suppliedDeepLinks);
   const { movies, shows } = loaded;
 
-  const connection = useMemo<Connection>(
-    () => ({ platform, client, movies, shows, ...list, ...discovery, ...live, ...link }),
-    [platform, client, movies, shows, list, discovery, live, link],
-  );
+  const connection: Connection = {
+    platform,
+    client,
+    movies,
+    shows,
+    ...list,
+    ...discovery,
+    ...live,
+    ...link,
+  };
 
   const { events } = live;
   return { connection, client, activeServerUrl, setActiveServer, setSignedIn, events, openLink };

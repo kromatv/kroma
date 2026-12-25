@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { PipBinding, PipHandle } from '#tv/features/playback/player/playback-backend';
 
 export interface TvPip {
@@ -13,14 +13,14 @@ export interface TvPip {
 export function useTvPip(onStart: () => void, onStop: (playing: boolean) => void): TvPip {
   const view = useRef<PipHandle | null>(null);
   const [active, setActive] = useState(false);
-  const toggle = useCallback(() => {
+  const toggle = () => {
     const handle = view.current;
     if (!handle) {
       return;
     }
     const request = active ? handle.stopPictureInPicture() : handle.startPictureInPicture();
     request.catch(() => undefined);
-  }, [active]);
+  };
   const binding = useMemo<PipBinding>(
     () => ({
       attach: (handle) => {

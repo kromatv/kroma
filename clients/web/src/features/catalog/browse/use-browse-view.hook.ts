@@ -32,12 +32,9 @@ export function useBrowseView<T extends Sortable & Spoken>(
 ): BrowseView<T> {
   const sort = browseSort(search);
   const { genre, audio, subtitles } = search;
-  const kept = useMemo(
-    () => filterTitles(items, { genre, audio, subtitles }),
-    [items, genre, audio, subtitles],
-  );
+  const kept = filterTitles(items, { genre, audio, subtitles });
   const titles = useMemo(() => sortTitles(kept, sort), [kept, sort]);
-  const marks = useMemo(() => (sort === 'title' ? letterMarks(titles) : NO_MARKS), [titles, sort]);
-  const letters = useMemo(() => new Set(kept.map(({ title }) => titleLetter(title))), [kept]);
+  const marks = sort === 'title' ? letterMarks(titles) : NO_MARKS;
+  const letters = new Set(kept.map(({ title }) => titleLetter(title)));
   return { sort, kept, titles, marks, letters };
 }

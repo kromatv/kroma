@@ -1,5 +1,5 @@
 import { useReducedMotion } from '@kromatv/ui/kit';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export const HERO_DWELL_MS = 10_000;
 
@@ -38,17 +38,14 @@ export function useHeroPager({ count, held }: HeroPagerOptions): HeroPager {
     return () => clearTimeout(dwell);
   }, [playing, position, count]);
 
-  const page = useCallback(
-    (by: 1 | -1) => {
-      if (count < 2) {
-        return;
-      }
-      setPagedByHand(true);
-      setPosition((at) => ({ index: (shownOf(at, count) + by + count) % count }));
-    },
-    [count],
-  );
-  const touch = useCallback(() => setPosition((at) => ({ index: at.index })), []);
+  const page = (by: 1 | -1) => {
+    if (count < 2) {
+      return;
+    }
+    setPagedByHand(true);
+    setPosition((at) => ({ index: (shownOf(at, count) + by + count) % count }));
+  };
+  const touch = () => setPosition((at) => ({ index: at.index }));
 
   return { index: shownOf(position, count), page, touch };
 }

@@ -4,7 +4,7 @@
 // renders at without a transition; null hands the transform back to the row
 // transition, and that glide is the snap.
 
-import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import type { View } from 'react-native';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { useWheelTravel } from '#ui/lib/pointer/wheel-pan.hook';
@@ -43,30 +43,27 @@ export function useWheelScroll(
 
   const lastIndex = lastRow + headerRows;
 
-  const pan = useCallback(
-    (delta: number) => {
-      if (!active.current) {
-        active.current = true;
-        frac.current = startRow();
-        committed.current = Math.round(frac.current);
-      }
-      frac.current = Math.min(lastIndex, Math.max(0, frac.current + delta / rowPitch));
-      setFraction(frac.current);
-      const nearest = Math.round(frac.current);
-      if (nearest !== committed.current) {
-        committed.current = nearest;
-        focusRow(nearest);
-      }
-      if (settle.current) {
-        clearTimeout(settle.current);
-      }
-      settle.current = setTimeout(() => {
-        active.current = false;
-        setFraction(null);
-      }, SNAP_AFTER_MS);
-    },
-    [focusRow, startRow, lastIndex, rowPitch],
-  );
+  const pan = (delta: number) => {
+    if (!active.current) {
+      active.current = true;
+      frac.current = startRow();
+      committed.current = Math.round(frac.current);
+    }
+    frac.current = Math.min(lastIndex, Math.max(0, frac.current + delta / rowPitch));
+    setFraction(frac.current);
+    const nearest = Math.round(frac.current);
+    if (nearest !== committed.current) {
+      committed.current = nearest;
+      focusRow(nearest);
+    }
+    if (settle.current) {
+      clearTimeout(settle.current);
+    }
+    settle.current = setTimeout(() => {
+      active.current = false;
+      setFraction(null);
+    }, SNAP_AFTER_MS);
+  };
   useWheelTravel(viewport, pan);
 
   return fraction;

@@ -1,7 +1,7 @@
 import { useT } from '@kromatv/ui';
 import { useDeviceStore } from '@kromatv/ui/device-store';
 import { useFocusNav } from '@kromatv/ui/kit';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { KeyboardSearch } from '#tv/features/catalog/search/keyboard-search.component';
 import { RecentSearches } from '#tv/features/catalog/search/recent-searches.component';
 import { resultsWidth } from '#tv/features/catalog/search/results-width';
@@ -16,10 +16,7 @@ import { useSearchShell } from '#tv/shared/search/search-shell';
 function useRecentSearches() {
   const storage = useDeviceStore();
   const [terms, setTerms] = useState(() => getRecentSearches(storage));
-  const remember = useCallback(
-    (found: string) => setTerms(addRecentSearch(found, storage)),
-    [storage],
-  );
+  const remember = (found: string) => setTerms(addRecentSearch(found, storage));
   return { terms, remember };
 }
 

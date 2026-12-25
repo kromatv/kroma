@@ -140,7 +140,7 @@ function SavedList({ list, tab, onTab }: Readonly<SavedListProps>) {
     });
   const setSort = (next: SavedSort) =>
     navigate({ search: (p) => ({ ...p, sort: next === 'recent' ? undefined : next }) });
-  const facets = useMemo(() => savedFacets(list.titles), [list.titles]);
+  const facets = savedFacets(list.titles);
   const view = useMemo(
     () => sortSavedTitles(filterSavedTitles(list.titles, filter), sort),
     [list.titles, filter, sort],
