@@ -365,7 +365,7 @@ mod stats_identity_tests {
 
     fn seeded(name: &str) -> (kroma_testing::TempDir, Pool) {
         let dir = kroma_testing::temp_dir(name);
-        let pool = crate::init(&dir.path().join("kroma.db")).unwrap();
+        let pool = crate::testing::empty_at(&dir.path().join("kroma.db"));
         {
             let conn = pool.get().unwrap();
             for (key, value) in [

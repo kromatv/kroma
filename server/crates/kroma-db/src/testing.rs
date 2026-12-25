@@ -1,15 +1,32 @@
 //! A throwaway core database for one test, behind the `testing` feature.
 
+use std::path::Path;
+use std::sync::LazyLock;
+
 pub use kroma_sqlite::testing::{grant_from_manifest, TempPool};
 
 use crate::art_beside::{self, Picture};
 use crate::Pool;
 
+static EMPTY: LazyLock<Vec<u8>> = LazyLock::new(|| {
+    let dir = kroma_testing::temp_dir("empty");
+    let path = dir.path().join("kroma.db");
+    drop(crate::init(&path).expect("init test db"));
+    std::fs::read(path).expect("read test db")
+});
+
+/// A migrated, empty core database at `path`. The migrations run once per
+/// process: every later one starts from a copy of the first.
+pub fn empty_at(path: &Path) -> Pool {
+    std::fs::write(path, &*EMPTY).expect("copy test db");
+    crate::init(path).expect("init test db")
+}
+
 /// A fresh, migrated, empty core database no other test shares. `tag` only
 /// shapes the directory name, to make a stray one identifiable.
 pub fn temp_pool(tag: &str) -> TempPool {
     let dir = kroma_testing::temp_dir(tag);
-    let pool = crate::init(&dir.path().join("kroma.db")).expect("init test db");
+    let pool = empty_at(&dir.path().join("kroma.db"));
     TempPool::over(pool, dir)
 }
 

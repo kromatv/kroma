@@ -17,6 +17,7 @@ mod carried;
 mod covered;
 mod cut;
 mod delay;
+mod early;
 mod ffmpeg;
 mod fit;
 mod fragment;

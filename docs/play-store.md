@@ -89,8 +89,9 @@ repository variables:
 
 Track names must match the API; consult Google's
 [form-factor track documentation](https://developers.google.com/android-publisher/tracks#ff-track-name).
-A custom closed track keeps the name it was created with. The workflow refuses
-`production` and `tv:production`. The upload action checks every name before it
+A custom closed track keeps the name it was created with. This workflow refuses
+`production` and `tv:production`, which only [`public-stores.yml`](#production)
+releases to. The upload action checks every name before it
 uploads, and a name Play does not know fails the job with the list of the
 app's tracks.
 
@@ -118,7 +119,41 @@ produce signed AAB artifacts, with no Play upload.
 The key in use today belongs to the Firebase Admin service account of the
 `kroma-media` Google Cloud project, where the Google Play Android Developer API
 is on. In Play Console it has access to `tv.kroma.app` only, and may release to
-and manage the testing tracks, never production.
+and manage the testing tracks. It needs **Release to production, exclude devices,
+and use Play App Signing** too before `PLAY_PRODUCTION_READY` is set.
+
+## Production
+
+Everyone gets a stable release, not only testers. When `deploy.yml` has published
+one, `public-stores.yml` runs `bun run ci play-store release`, which puts the two
+bundles of the promoted run on `production` and `tv:production`:
+
+- Both go in one edit, so the phone and the television are reviewed together.
+- A bundle a testing track already brought to Google Play is not sent twice.
+- What is new comes from `releases/<version>/store`, see
+  [the store texts](release-notes.md#the-store-texts).
+- It goes to every country chosen in Play Console, to everyone at once, as soon
+  as Google has reviewed it. There is no staged rollout.
+
+It is off until the repository variable `PLAY_PRODUCTION_READY` is `true`. Before
+that, in Play Console:
+
+1. Ask for production access and wait for Google's answer.
+2. Choose the countries of the production track of each form factor.
+3. Give the service account the right above.
+
+By default a new edit [takes back what Google is reviewing](https://developers.google.com/android-publisher/api-ref/rest/v3/edits/commit)
+and sends everything again. A push to `main` would start the review of a public
+release over every two hours, so `_release-play.yml` first asks
+[the state of the public tracks](https://developers.google.com/android-publisher/api-ref/rest/v3/applications.tracks.releases/list)
+with `bun run ci play-store reviewing`, and uploads nothing to testers while one
+is under review.
+
+An edit another one overtook is refused. Run the workflow again alone:
+
+```sh
+gh workflow run public-stores.yml -f build_run_id=<the run deploy.yml promoted>
+```
 
 ## Older Android TV installs
 

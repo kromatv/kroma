@@ -24,8 +24,7 @@
     "packages/core/src/playback/playback-stall.ts": 1,
     "packages/core/src/progress-queue/queue.ts": 1,
     "packages/core/src/react/handoff-picker.ts": 1,
-    "packages/core/src/react/lang-prefs.ts": 1,
-    "packages/core/src/react/trailer-preparation.hook.ts": 1
+    "packages/core/src/react/lang-prefs.ts": 1
   },
   "eslint/max-params": {
     "packages/core/src/auth/auth.ts": 1,

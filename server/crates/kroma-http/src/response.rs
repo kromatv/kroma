@@ -3,6 +3,8 @@
 use anyhow::{bail, Context, Result};
 use serde::de::DeserializeOwned;
 
+use crate::keys::without_keys;
+
 /// One HTTP exchange: final status + final header block + body bytes.
 #[derive(Debug)]
 pub struct Response {
@@ -26,7 +28,8 @@ impl Response {
             .with_context(|| format!("parse JSON response: {}", snippet(&self.body)))
     }
 
-    /// Error out (with a body snippet) unless the status is 2xx.
+    /// Error out unless the status is 2xx, with the start of the body. The keys
+    /// in the addresses it quotes are hidden: this text ends in logs.
     pub fn ensure_ok(self) -> Result<Self> {
         if !(200..300).contains(&self.status) {
             bail!("HTTP {}: {}", self.status, snippet(&self.body));
@@ -43,10 +46,9 @@ pub(crate) fn header_in<'a>(headers: &'a [(String, String)], name: &str) -> Opti
 }
 
 fn snippet(body: &[u8]) -> String {
-    let text = String::from_utf8_lossy(body);
-    let trimmed = text.trim();
-    let mut s: String = trimmed.chars().take(200).collect();
-    if trimmed.chars().count() > 200 {
+    let text = without_keys(String::from_utf8_lossy(body).trim());
+    let mut s: String = text.chars().take(200).collect();
+    if text.chars().count() > 200 {
         s.push_str("...");
     }
     s
@@ -80,6 +82,27 @@ mod tests {
         let err = resp.ensure_ok().unwrap_err().to_string();
         assert!(err.contains("500"), "{err}");
         assert!(err.contains("boom"), "{err}");
+    }
+
+    #[test]
+    fn a_refusal_that_quotes_an_address_does_not_repeat_its_key() {
+        let key = "k3y".repeat(20);
+        let resp = Response {
+            status: 400,
+            headers: Vec::new(),
+            body: format!(
+                r#"<error code="900" description="Request to https://tracker.example/api?apikey={key}&amp;t=search failed" />"#
+            )
+            .into_bytes(),
+        };
+
+        let err = resp.ensure_ok().unwrap_err().to_string();
+
+        assert!(!err.contains("k3y"), "{err}");
+        assert!(
+            err.contains("https://tracker.example/api?apikey=[hidden]&amp;t=search failed"),
+            "{err}"
+        );
     }
 
     #[test]

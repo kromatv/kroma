@@ -32,6 +32,10 @@
   "account.confirmPin": "确认 PIN 码",
   "account.currentPassword": "当前密码",
   "account.currentPin": "当前 PIN 码",
+  "account.delete": "删除我的账户",
+  "account.deleteOnlyAdmin": "只有你能管理此服务器。请先授予其他人管理账户和设置的权限。",
+  "account.deleteText": "你的个人资料、片单、观看记录和设备将从此服务器上清除，且无法恢复。电影和剧集会保留。",
+  "account.deleteTitle": "要删除你的账户吗？",
   "account.devices": "设备",
   "account.devicesDesc": "已登录此账户的设备。",
   "account.identities": "登录方式",
@@ -84,6 +88,9 @@
   "account.profileInfoHint": "名称会显示在你提交的请求和问题反馈中。",
   "account.profileLock": "个人资料锁",
   "account.profileSaved": "个人资料已保存",
+  "account.ratingsCountry": "年龄分级",
+  "account.ratingsCountryDesc": "作品上显示的年龄分级所依据的国家或地区。",
+  "account.ratingsCountryHousehold": "与服务器相同（{country}）",
   "account.removePin": "移除 PIN 码",
   "account.saveFailed": "无法保存",
   "account.sectionInfo": "个人信息",
@@ -121,8 +128,5 @@
   "account.uiLanguageInSettingsHint": "在设备设置中选择相同的语言，让两边保持一致。",
   "account.uiLanguageOpenSettings": "打开设置",
   "account.unknownDevice": "未知设备",
-  "account.updatePassword": "更改密码",
-  "account.ratingsCountry": "年龄分级",
-  "account.ratingsCountryDesc": "作品上显示的年龄分级所依据的国家或地区。",
-  "account.ratingsCountryHousehold": "与服务器相同（{country}）"
+  "account.updatePassword": "更改密码"
 }

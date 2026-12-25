@@ -11,6 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { put } from '../module-files.fixture';
 import type { Project } from '../project';
 import { packBundle } from './pack';
 import { type Bundle, readBundle, readBundles, toEntries } from './read';
@@ -38,9 +39,8 @@ interface Shipped {
 function pack(outDir: string, shipped: Shipped = {}): string {
   made += 1;
   const dir = join(work, `module-${made}`);
-  mkdirSync(dir, { recursive: true });
   const manifest = { ...MANIFEST, id: shipped.id ?? MANIFEST.id };
-  writeFileSync(join(dir, 'module.json'), JSON.stringify(shipped.moduleJson ?? manifest));
+  put(join(dir, 'module.json'), shipped.moduleJson ?? manifest);
   const icon = shipped.icon === undefined ? 'icon.svg' : shipped.icon;
   if (icon) {
     writeFileSync(join(dir, icon), icon === 'icon.svg' ? '<svg/>' : 'PNG');

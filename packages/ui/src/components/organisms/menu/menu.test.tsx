@@ -329,6 +329,25 @@ describe('a Menu.Item that delegates its host to a link', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
+  it('says that a held row cannot be pressed, and does not answer a press', () => {
+    const onSelect = vi.fn();
+    render(
+      <Menu.Root label="Account">
+        <Menu.Trigger />
+        <Menu.Item label="Rename" disabled onSelect={onSelect} />
+        <Menu.Item label="Leave" onSelect={onSelect} />
+      </Menu.Root>,
+    );
+
+    fireEvent.click(screen.getByLabelText('Account'));
+    const [held, open] = screen.getAllByRole('menuitem');
+    fireEvent.click(screen.getByLabelText('Rename'));
+
+    expect(held?.getAttribute('aria-disabled')).toBe('true');
+    expect(open?.getAttribute('aria-disabled')).not.toBe('true');
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it('renders no link at all for a disabled row', () => {
     render(
       <Menu.Root label="Account">

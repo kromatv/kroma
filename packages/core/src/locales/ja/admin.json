@@ -33,7 +33,7 @@
   "admin.cacheLimitDesc": "ダウンロードしたポスターと背景画像に使う最大容量です",
   "admin.cacheMaintenance": "キャッシュとメンテナンス",
   "admin.cachedImages": "キャッシュ済みの画像",
-  "admin.cantDeleteSelf": "自分のアカウントは削除できません",
+  "admin.cantDeleteSelf": "自分のアカウントはマイプロフィールから削除できます",
   "admin.cantDeleteYourself": "自分自身は削除できません",
   "admin.cantRemoveLastOwner": "最後のオーナーは削除できません",
   "admin.changeFolder": "フォルダーを変更",

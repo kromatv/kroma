@@ -4,12 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reachedEnd } from './heartbeat';
 import {
   beats,
+  clientOf,
   heard,
   later,
   phone,
   playing,
   resetHeartbeat,
-  sleep,
+  RONIN,
+  sayStop,
   stage,
   trail,
   watch,
@@ -28,7 +30,7 @@ describe('telling the server what plays', () => {
 
     expect(beats).toEqual([
       {
-        sessionId: expect.stringMatching(/^mob-pixel-9-[a-z0-9]+-[A-Za-z0-9]*-0$/),
+        sessionId: expect.stringMatching(/^mob-[a-z0-9]+-[A-Za-z0-9]+$/),
         itemId: 'heat',
         positionMs: 60_000,
         durationMs: 7_200_000,
@@ -116,51 +118,20 @@ describe('telling the server what plays', () => {
   });
 });
 
-describe('a phone that slept past the session', () => {
-  it.each([
-    { what: 'stays quiet until the title moved', asleep: 30_000, after: 10_000, heardOf: 1 },
-    { what: 'opens it again at the next beat', asleep: 30_000, after: 20_000, heardOf: 2 },
-    { what: 'keeps it when its last beat is recent', asleep: 20_000, after: 10_000, heardOf: 2 },
-  ])('$what', async ({ asleep, after, heardOf }) => {
-    watch();
-    sleep(asleep);
+describe('a session an admin stops', () => {
+  it('passes the message on', () => {
+    const said: string[] = [];
+    watch((message) => said.push(message));
 
-    await later(after);
+    sayStop();
 
-    expect(beats).toHaveLength(heardOf);
+    expect(said).toEqual(['bed time']);
   });
 
-  it('opens it again once the title moved, under the same name', async () => {
+  it('needs no one to listen', () => {
     watch();
-    sleep(30_000);
-    stage.shown = { ...playing, positionSec: 61 };
 
-    await later(10_000);
-
-    expect(beats).toHaveLength(2);
-    expect(beats[1]?.sessionId).toBe(beats[0]?.sessionId);
-  });
-
-  it('does not open it again while the title is paused', async () => {
-    watch();
-    sleep(30_000);
-    stage.shown = { ...playing, positionSec: 90, playing: false };
-
-    await later(20_000);
-
-    expect(beats).toHaveLength(1);
-  });
-
-  it('has nothing to stop until it is open again', async () => {
-    const { unmount } = watch();
-    sleep(30_000);
-    await later(10_000);
-    heard();
-
-    unmount();
-    await later(0);
-
-    expect(heard()).toEqual(['hang up', 'home save heat 60000/7200000', 'settle heat']);
+    expect(() => sayStop()).not.toThrow();
   });
 });
 
@@ -183,6 +154,28 @@ describe('keeping the position', () => {
     await later(10_000);
 
     expect(heard()).toContain('remember heat 60000/7200000');
+  });
+
+  it('saves once more when the player closes', async () => {
+    const { unmount } = watch();
+    await later(0);
+    heard();
+
+    unmount();
+
+    expect(heard()).toContain('home save heat 60000/7200000');
+  });
+
+  it('saves the title it leaves for another on the server it was playing from', async () => {
+    const { rerender } = watch();
+    await later(0);
+    heard();
+
+    rerender({ client: clientOf('away'), item: RONIN });
+
+    expect(heard().filter((line) => line.includes('save'))).toEqual([
+      'home save heat 60000/7200000',
+    ]);
   });
 
   it('says a held position ran the file out', async () => {

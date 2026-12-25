@@ -1,15 +1,15 @@
 import {
   type LanguageFilter,
+  type LanguageFilterControl,
   type LanguageStream,
   languagesByStream,
   type Spoken,
 } from '@kromatv/core';
 import { useMemo, useState } from 'react';
-import type { LanguageChipProps } from '#tv/features/catalog/browse/language-chip.component';
 
 export interface LanguageFilters {
   filter: LanguageFilter;
-  chips: LanguageChipProps[];
+  chips: LanguageFilterControl[];
 }
 
 interface Picked extends LanguageFilter {

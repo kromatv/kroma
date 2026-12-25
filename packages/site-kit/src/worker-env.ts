@@ -10,7 +10,7 @@ const drop = (p: Promise<unknown>) => void p.catch(() => {});
  * only exists inside workerd; off it the process environment stands in.
  */
 export async function workerContext(): Promise<{
-  env: Record<string, string>;
+  env: NodeJS.ProcessEnv;
   waitUntil: (p: Promise<unknown>) => void;
 }> {
   try {
@@ -21,25 +21,6 @@ export async function workerContext(): Promise<{
       waitUntil: typeof waitUntil === 'function' ? waitUntil : drop,
     };
   } catch {
-    return { env: processEnv(), waitUntil: drop };
+    return { env: process.env, waitUntil: drop };
   }
-}
-
-// Built once: callers key caches on the env object's identity.
-let ambientEnv: Record<string, string> | undefined;
-
-function processEnv(): Record<string, string> {
-  if (ambientEnv) {
-    return ambientEnv;
-  }
-  const ambient = (globalThis as { process?: { env?: Record<string, string | undefined> } })
-    .process;
-  const out: Record<string, string> = {};
-  for (const [key, value] of Object.entries(ambient?.env ?? {})) {
-    if (value !== undefined) {
-      out[key] = value;
-    }
-  }
-  ambientEnv = out;
-  return out;
 }

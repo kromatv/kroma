@@ -5,6 +5,7 @@ import { playerSubtitle } from '@kromatv/core';
 import {
   Player as UnifiedPlayer,
   useChapters,
+  useStoryboard,
   useSubtitleAppearance,
   useT,
   useUpNext,
@@ -20,7 +21,6 @@ import { usePlayerCast } from '#web/features/playback/cast/use-player-cast.hook'
 import { useResumeProgress } from '#web/features/playback/use-resume-progress.hook';
 import { useViewing } from '#web/features/playback/use-viewing.hook';
 import type { MovieView } from '#web/shared/lib/connection/api';
-import { useStoryboard } from '#web/shared/lib/playback/use-storyboard.hook';
 import { useKidsSession } from '#web/shared/lib/providers/use-kids-session.hook';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
@@ -50,7 +50,7 @@ export function Player(props: Readonly<PlayerProps>) {
   const viewing = useViewing(props);
   const { controller, videoRef, surfaceKey, pb, session, viewer, goOn } = viewing;
   const [appearance, setAppearance] = useSubtitleAppearance();
-  const storyboard = useStoryboard(item.id);
+  const storyboard = useStoryboard(client, item.id);
   const tileAt = useCallback((sec: number) => storyboard.tile(sec, PREVIEW_W), [storyboard]);
   const upNext = useUpNext(client, t, item, following);
   const chapters = useChapters(client, item.id);

@@ -1,16 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { decode, pem } from '../pem.fixture';
 import { ascToken, readAscKey } from './asc-token';
 
 const keyPair = () =>
   crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
-
-async function pem(key: CryptoKey): Promise<string> {
-  const der = Buffer.from(await crypto.subtle.exportKey('pkcs8', key)).toString('base64');
-  const lines = der.match(/.{1,64}/g) ?? [];
-  return ['-----BEGIN PRIVATE KEY-----', ...lines, '-----END PRIVATE KEY-----'].join('\n');
-}
-
-const decode = (part: string) => JSON.parse(Buffer.from(part, 'base64url').toString('utf8'));
 
 describe('ascToken', () => {
   it('signs a token App Store Connect can verify with the public half of the key', async () => {

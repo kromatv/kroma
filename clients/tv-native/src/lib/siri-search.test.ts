@@ -2,30 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const requestSearch = vi.hoisted(() => vi.fn());
 
-const linking = vi.hoisted(() => ({
-  initial: null as string | null,
-  initialFails: false,
-  handler: null as ((event: { url: string }) => void) | null,
-  removed: 0,
-}));
-vi.mock('react-native', () => ({
-  Linking: {
-    getInitialURL: async () => {
-      if (linking.initialFails) {
-        throw new Error('no activity attached');
-      }
-      return linking.initial;
-    },
-    addEventListener: (_event: string, handler: (e: { url: string }) => void) => {
-      linking.handler = handler;
-      return {
-        remove: () => {
-          linking.removed += 1;
-        },
-      };
-    },
-  },
-}));
+vi.mock('react-native', async () => (await import('./linking.fixture')).linkingModule);
 
 const siri = vi.hoisted(() => ({
   present: true,
@@ -52,13 +29,11 @@ vi.mock('../../modules/siri-search', () => ({
   },
 }));
 
+import { linking, resetLinking } from './linking.fixture';
 import { parseSearchUrl, startSiriSearch } from './siri-search';
 
 beforeEach(() => {
-  linking.initial = null;
-  linking.initialFails = false;
-  linking.handler = null;
-  linking.removed = 0;
+  resetLinking();
   siri.present = true;
   siri.pending = null;
   siri.handler = null;

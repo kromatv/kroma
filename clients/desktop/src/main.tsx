@@ -3,6 +3,7 @@ import { mountTv } from '@kromatv/tv/mount';
 import { installStage } from '@kromatv/tv/stage';
 import { desktopDeviceName } from './device-name';
 import { startGamepadBridge } from './gamepad';
+import { tauriInvoke } from './tauri-invoke';
 import { startUpdater } from './updater';
 import { installVideoHole, nativePlane } from './video-hole';
 
@@ -26,11 +27,7 @@ installVideoHole();
 // The frontend is alive: disarm the GPU-rendering crash guard for this boot
 // (src-tauri/src/webview_gpu.rs). The command exists on the Linux shell only.
 if (fixedScreen) {
-  (
-    globalThis as { __TAURI__?: { core?: { invoke?: (cmd: string) => Promise<unknown> } } }
-  ).__TAURI__?.core
-    ?.invoke?.('webview_boot_ok')
-    .catch(() => undefined);
+  tauriInvoke()?.('webview_boot_ok').catch(() => undefined);
 }
 
 // Keep the app current from GitHub Releases (no-op in a browser dev run).

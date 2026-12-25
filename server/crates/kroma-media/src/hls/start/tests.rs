@@ -271,3 +271,36 @@ fn video_that_does_not_reorder_frames_takes_no_step_back() {
 
     assert_eq!(lead(probed), 0.0);
 }
+
+#[test]
+fn a_matroska_file_is_guessed_to_want_the_step_back() {
+    let seek = likely_seek(Path::new("/films/clip.mkv"), 42.0);
+
+    assert_eq!(seek, 42.0 + FFMPEG_STEP_BACK);
+}
+
+#[test]
+fn an_mp4_is_guessed_to_want_no_step_back() {
+    let seek = likely_seek(Path::new("/films/clip.MP4"), 42.0);
+
+    assert_eq!(seek, 42.0);
+}
+
+#[test]
+fn the_top_of_a_film_is_never_guessed_elsewhere() {
+    let seek = likely_seek(Path::new("/films/clip.mkv"), 0.0);
+
+    assert_eq!(seek, 0.0);
+}
+
+#[tokio::test]
+async fn the_guess_is_what_the_probe_finds_of_a_film_that_reorders_its_frames() {
+    let dir = kroma_testing::temp_dir("hls-start-guessed");
+    let Some(path) = reordering_clip(dir.path()) else {
+        return;
+    };
+
+    let entry = entry_before(&path, 2.0).await;
+
+    assert_eq!(entry.seek, likely_seek(&path, 2.0));
+}

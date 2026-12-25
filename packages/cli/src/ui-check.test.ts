@@ -1,14 +1,9 @@
 import type { Manifest } from '@kromatv/registry';
 import { describe, expect, it } from 'vitest';
+import { manifestOf } from './module-files.fixture';
 import { actionLabelProblems, uiCheckProblems } from './ui-check';
 
-const notes = (fields: Partial<Manifest>): Manifest => ({
-  schemaVersion: 3,
-  id: 'tv.acme.notes',
-  name: 'Notes',
-  version: '0.1.0',
-  ...fields,
-});
+const notes = (fields: Partial<Manifest>): Manifest => manifestOf({ ...fields });
 
 const SEARCH = { 'requests.detail': [{ id: 'search' }] };
 

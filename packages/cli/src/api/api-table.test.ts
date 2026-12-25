@@ -1,7 +1,8 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { manifestOf, put } from '../module-files.fixture';
 import type { Project } from '../project';
 import { ApiTable, describesRoutes, readApiTable } from './api-table';
 import { fakeCargo } from './fake-cargo.fixture';
@@ -14,11 +15,10 @@ const SCAN = { name: 'scan', method: 'POST', path: '/scan' };
 
 function project(cargo: string, bin: string | null = 'kroma-notes'): Project {
   const server = join(dir, 'server');
-  mkdirSync(server, { recursive: true });
-  writeFileSync(join(server, 'Cargo.toml'), cargo);
+  put(join(server, 'Cargo.toml'), cargo);
   return {
     dir,
-    manifest: { schemaVersion: 3, id: 'tv.acme.notes', name: 'Notes', version: '0.1.0' },
+    manifest: manifestOf(),
     server: { dir: server, crate: 'kroma-notes', bin, features: [] },
     ui: null,
   };

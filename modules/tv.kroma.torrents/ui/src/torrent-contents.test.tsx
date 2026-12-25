@@ -100,6 +100,24 @@ describe('what a torrent holds', () => {
     expect(screen.getByText('2/18/22')).toBeTruthy();
   });
 
+  it('keeps a frame for the still of an episode once the season is known', async () => {
+    await show(season(1));
+
+    expect(document.querySelector('svg')).toBeNull();
+
+    cleanup();
+    await show(season(1), [NAMED]);
+
+    expect(document.querySelector('svg')).not.toBeNull();
+  });
+
+  it('weighs a group of several files beside its heading, never a file alone', async () => {
+    await show(MIXED_TORRENT);
+
+    expect(screen.getAllByText(gigabytes('2.0'))).toHaveLength(2);
+    expect(screen.getAllByText(gigabytes('1.0'))).toHaveLength(5);
+  });
+
   it('offers nothing to tick when it is only shown', async () => {
     await show(MIXED_TORRENT);
 

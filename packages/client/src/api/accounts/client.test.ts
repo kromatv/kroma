@@ -135,6 +135,19 @@ describe('the accounts endpoints', () => {
       body: { current: '1234' },
     },
     {
+      name: 'deletion',
+      call: (c) => c.accounts.deletion(),
+      method: 'GET',
+      path: '/auth/me/deletion',
+    },
+    {
+      name: 'deleteMe',
+      call: (c) => c.accounts.deleteMe('pw'),
+      method: 'DELETE',
+      path: '/auth/me',
+      body: { password: 'pw' },
+    },
+    {
       name: 'avatars',
       call: (c) => c.accounts.avatars(),
       method: 'GET',

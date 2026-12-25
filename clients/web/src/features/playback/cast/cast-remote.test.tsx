@@ -6,11 +6,9 @@ import { createInputTestHost } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mediaItem, nowPlaying } from '#web/shared/lib/cast/cast.fixture';
+import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
+import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { CastRemote } from './cast-remote.component';
-
-vi.mock('#web/shared/lib/playback/use-storyboard.hook', () => ({
-  useStoryboard: () => ({ tile: () => null }),
-}));
 
 vi.mock('@kromatv/ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/ui')>()),
@@ -41,12 +39,15 @@ vi.mock('@kromatv/ui', async (importOriginal) => ({
 }));
 
 const inputHost = createInputTestHost();
+const runtime = createWebTestRuntime({ media: { storyboard: async () => null } });
 
 function mount(now: CastNowPlaying, view: { scrub: boolean }) {
   const send = vi.fn(async () => null);
   inputHost.render(
     <I18nProvider locale="en">
-      <CastRemote playing={now} send={send} scrub={view.scrub} />
+      <WebRuntimeProvider value={runtime}>
+        <CastRemote playing={now} send={send} scrub={view.scrub} />
+      </WebRuntimeProvider>
     </I18nProvider>,
   );
   return send;

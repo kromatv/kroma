@@ -3,12 +3,12 @@ import {
   radius as cornerRadius,
   growth,
   Icon,
-  IconButton,
   styles,
   Text,
   fontSizes as textSizes,
 } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
+import { HeaderButton } from '#mobile/components/header-button.component';
 import { useT } from '#mobile/lib/i18n';
 import { useUnseenCount } from '#mobile/lib/notifications';
 import { type } from '#mobile/lib/theme';
@@ -19,11 +19,7 @@ export function NotificationBell() {
   const unseen = useUnseenCount();
 
   return (
-    <IconButton
-      variant="ghost"
-      diameter={40}
-      glyph={22}
-      hitSlop={10}
+    <HeaderButton
       label={unseen > 0 ? t('notifications.titleNew', { count: unseen }) : t('notifications.title')}
       onPress={() => router.push('/notifications')}
     >
@@ -38,7 +34,7 @@ export function NotificationBell() {
           </Box>
         ) : null}
       </Box>
-    </IconButton>
+    </HeaderButton>
   );
 }
 

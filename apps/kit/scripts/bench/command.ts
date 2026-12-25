@@ -1,7 +1,8 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { changeReport, costReport } from './markdown';
 import { measure } from './measure';
+import { reportOn } from './report-on';
 import { type BuildResult, buildResult } from './result';
 import { closeSurfaces, type Surface, SURFACES } from './surfaces';
 
@@ -11,13 +12,12 @@ const HELP = `bun run perf:ui [options]
   one costs to appear and to render again.
 
   --against <what>  report what changed since a branch, a commit, or a file
-                    written by --save
+                    of what --json printed
   --on <surfaces>   where to measure, with commas (desktop,phone,tv)
 ${SURFACES.map(({ name, about }) => `                      ${name.padEnd(9)}${about}`).join('\n')}
   --only <words>    only the components whose id contains one of these words
   --runs <n>        runs of each build on each surface (5)
-  --save <file>     keep the measurements, to compare with later
-  --out <file>      write the report there as well
+  --json            print the measurements, for a later --against
 `;
 
 const OPTIONS = {
@@ -25,8 +25,7 @@ const OPTIONS = {
   on: { type: 'string', default: 'desktop,phone,tv' },
   only: { type: 'string', default: '' },
   runs: { type: 'string', default: '5' },
-  save: { type: 'string' },
-  out: { type: 'string' },
+  json: { type: 'boolean', default: false },
   help: { type: 'boolean', default: false },
 } as const;
 
@@ -40,19 +39,6 @@ function surfaceNamed(name: string): Surface {
 
 const savedRun = (path: string): BuildResult =>
   buildResult.parse(JSON.parse(readFileSync(path, 'utf8')));
-
-function keep(path: string | undefined, content: string): void {
-  if (path) {
-    writeFileSync(path, content);
-  }
-}
-
-function reportOn([first, second]: readonly BuildResult[]): string {
-  if (!first) {
-    return '';
-  }
-  return second ? changeReport(first, second) : costReport(first);
-}
 
 const measureAll: typeof measure = async (plan) => {
   try {
@@ -75,8 +61,7 @@ export async function perfUi(args: string[]): Promise<string> {
     only: values.only,
     runs: Number(values.runs),
   });
-  const report = reportOn([...saved, ...results]);
-  keep(values.out, report);
-  keep(values.save, JSON.stringify(results.at(-1)));
-  return report;
+  return values.json
+    ? JSON.stringify(results.at(-1))
+    : reportOn([...saved, ...results], { costReport, changeReport });
 }

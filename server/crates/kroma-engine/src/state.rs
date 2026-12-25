@@ -294,7 +294,7 @@ mod tests {
     #[test]
     fn a_modules_own_jobs_join_the_roster_beside_the_built_ins() {
         let dir = kroma_testing::temp_dir("state-module-jobs");
-        let db = crate::db::init(&dir.path().join("kroma.db")).unwrap();
+        let db = crate::db::testing::empty_at(&dir.path().join("kroma.db"));
         let settings = Settings::load(&db);
         let config = Config {
             host: "127.0.0.1".into(),

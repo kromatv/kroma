@@ -6,6 +6,7 @@ import { kromaAtomic } from './atomic/index.ts';
 import { kromaBoundStyles } from './bind/index.ts';
 import { kromaFontPreload } from './font-preload.ts';
 import { kromaNames } from './names/index.ts';
+import { kromaStyleRefresh } from './refresh/refresh.ts';
 import { kromaTokens } from './stylesheet.ts';
 import { KNOWN_COLOR_NAMES } from './tokens.ts';
 
@@ -73,5 +74,6 @@ export function kromaUI({
     kromaFontPreload(),
     ...(names ? [kromaNames({ repoRoot: root })] : []),
     atomic ? kromaAtomic({ repoRoot: root }) : kromaBoundStyles({ repoRoot: root }),
+    kromaStyleRefresh(),
   ];
 }

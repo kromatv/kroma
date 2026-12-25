@@ -33,7 +33,7 @@
   "admin.cacheLimitDesc": "المساحة القصوى المخصصة للملصقات وصور الخلفية المنزّلة",
   "admin.cacheMaintenance": "ذاكرة التخزين المؤقت والصيانة",
   "admin.cachedImages": "الصور المخزنة مؤقتًا",
-  "admin.cantDeleteSelf": "لا يمكن حذف حسابك الخاص",
+  "admin.cantDeleteSelf": "يمكنك حذف حسابك من ملفك الشخصي",
   "admin.cantDeleteYourself": "لا يمكنك حذف حسابك بنفسك",
   "admin.cantRemoveLastOwner": "لا يمكن إزالة آخر مالك",
   "admin.changeFolder": "تغيير المجلد",

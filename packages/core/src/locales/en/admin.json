@@ -33,7 +33,7 @@
   "admin.cacheLimitDesc": "Maximum space reserved for downloaded posters and backdrops",
   "admin.cacheMaintenance": "Cache & maintenance",
   "admin.cachedImages": "Cached images",
-  "admin.cantDeleteSelf": "You can't delete your own account",
+  "admin.cantDeleteSelf": "You delete your own account from your profile",
   "admin.cantDeleteYourself": "You can't delete yourself",
   "admin.cantRemoveLastOwner": "Can't remove the last owner",
   "admin.changeFolder": "Change folder",

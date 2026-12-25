@@ -43,6 +43,12 @@ describe('a declaration', () => {
 });
 
 describe('the exports', () => {
+  it('reads a class, and each name taken out of an object', () => {
+    const code = 'export class A {}\nexport const { b, c: d, ...rest } = make();';
+
+    expect([...shapeOf(code, FILE).exports.keys()]).toEqual(['A', 'b', 'd']);
+  });
+
   it('reads inline exports, export lists and re-exports, and skips types', () => {
     const code = [
       'export function A() {}',
@@ -76,5 +82,26 @@ describe('the exports', () => {
 
   it('is empty for a module that does not parse', () => {
     expect(shapeOf('export const = ', FILE).exports.size).toBe(0);
+  });
+});
+
+describe('what a module runs', () => {
+  it('is nothing when it only imports, declares and exports', () => {
+    const code = [
+      "import { a } from './a';",
+      'interface T {}',
+      'type U = T;',
+      'const b = a;',
+      'export { b };',
+      "export * from './c';",
+    ].join('\n');
+
+    expect(shapeOf(code, FILE).runs).toBe(false);
+  });
+
+  it('is something for a call, a class of its own or a default export', () => {
+    for (const code of ['register();', 'class Own {}', 'export default 1;']) {
+      expect(shapeOf(code, FILE).runs).toBe(true);
+    }
   });
 });

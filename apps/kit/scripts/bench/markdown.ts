@@ -8,6 +8,7 @@ import {
   middleCosts,
   type Weight,
 } from './result';
+import { change, kilobytes, table } from './table';
 
 type Runs = readonly BenchReport[];
 
@@ -17,20 +18,6 @@ const total = (scenes: readonly SceneCost[], cost: Cost) =>
   scenes.reduce((sum, scene) => sum + scene[cost], 0);
 
 const millis = (value: number) => `${value.toFixed(2)} ms`;
-
-const kilobytes = (bytes: number) => `${(bytes / 1024).toFixed(1)} kB`;
-
-function change(before: number, after: number): string {
-  const share = before === 0 ? 0 : (after - before) / before;
-  return `${share > 0 ? '+' : ''}${(share * 100).toFixed(1)}%`;
-}
-
-const line = (cells: readonly string[]) => `| ${cells.join(' | ')} |`;
-
-function table(head: readonly string[], rows: readonly (readonly string[])[]): string[] {
-  const rule = head.map((_, at) => (at === 0 ? '---' : '---:'));
-  return [line(head), line(rule), ...rows.map(line)];
-}
 
 function failures(runs: Runs): string[] {
   const failed: Record<string, string> = Object.assign({}, ...runs.map((run) => run.failed));

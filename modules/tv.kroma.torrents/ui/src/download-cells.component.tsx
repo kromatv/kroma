@@ -120,7 +120,7 @@ export function RowProgressCell({
   tone,
 }: Readonly<{ dl: DownloadView; progress: number; tone: ColorValue }>) {
   const fmt = useFormat();
-  const done = dl.sizeBytes != null ? fmt.bytes(dl.sizeBytes * progress) : null;
+  const size = dl.sizeBytes;
   return (
     <Box gap={5}>
       <Progress value={progress} color={tone} thickness={5} rounded />
@@ -128,71 +128,75 @@ export function RowProgressCell({
         <Text variant="meta" color="text/55" style={s.tabular}>
           {percentOf(progress)}
         </Text>
-        {dl.sizeBytes != null ? (
+        {size === null ? null : (
           <Text variant="meta" color="text/35" lines={1} style={s.tabular}>
-            {done ? `${done} / ${fmt.bytes(dl.sizeBytes)}` : fmt.bytes(dl.sizeBytes)}
+            {`${fmt.bytes(size * progress)} / ${fmt.bytes(size)}`}
           </Text>
-        ) : null}
+        )}
       </Row>
     </Box>
   );
 }
 
+/** What a download moves a second while it runs, or what it gave back so far. */
 export function RowSpeedCell({
   dl,
   active,
   stat,
 }: Readonly<{ dl: DownloadView; active: boolean; stat: LiveStat }>) {
+  const fmt = useFormat();
+  const inSwarm = joinsSwarm(dl);
+  if (active) {
+    return (
+      <Box gap={3}>
+        <Rate icon="arrow-down" tone="success" value={`${fmt.bytes(stat.downBps)}/s`} />
+        {inSwarm ? <SwarmLine stat={stat} /> : null}
+      </Box>
+    );
+  }
+  if (inSwarm && dl.lifetimeUploadedBytes > 0) {
+    return (
+      <GivenBack uploaded={dl.lifetimeUploadedBytes} downloaded={dl.lifetimeDownloadedBytes} />
+    );
+  }
+  return (
+    <Text variant="meta" color="text/25">
+      -
+    </Text>
+  );
+}
+
+function GivenBack({ uploaded, downloaded }: Readonly<{ uploaded: number; downloaded: number }>) {
   const t = useT();
   const fmt = useFormat();
-  if (!joinsSwarm(dl)) {
-    return active ? (
-      <Rate icon="arrow-down" tone="success" value={`${fmt.bytes(stat.downBps)}/s`} />
-    ) : (
-      <Text variant="meta" color="text/25">
-        -
-      </Text>
-    );
-  }
-  if (!active) {
-    return dl.lifetimeUploadedBytes > 0 ? (
-      <Box gap={3}>
-        <Rate icon="arrow-up" tone="text/45" value={fmt.bytes(dl.lifetimeUploadedBytes)} />
-        {dl.lifetimeDownloadedBytes > 0 ? (
-          <Text variant="meta" color="text/30" style={s.tabular}>
-            {t('downloads.ratioShort', {
-              ratio: (dl.lifetimeUploadedBytes / dl.lifetimeDownloadedBytes).toFixed(2),
-            })}
-          </Text>
-        ) : null}
-      </Box>
-    ) : (
-      <Text variant="meta" color="text/25">
-        -
-      </Text>
-    );
-  }
-  const peerTone = stat.peers > 0 ? 'info' : 'accent';
   return (
     <Box gap={3}>
-      <Rate icon="arrow-down" tone="success" value={`${fmt.bytes(stat.downBps)}/s`} />
-      <Row gap={8} minW={0}>
-        <Rate icon="arrow-up" tone="text/40" value={`${fmt.bytes(stat.upBps)}/s`} />
-        <Tooltip
-          label={t('downloads.peersDetail', {
-            live: String(stat.peers),
-            seen: String(stat.peersSeen),
-          })}
-        >
-          <Row gap={2}>
-            <Icon name="users" size={11} thickness={2} color={peerTone} />
-            <Text variant="meta" color={peerTone} style={s.tabular}>
-              {stat.peersSeen > stat.peers ? `${stat.peers}/${stat.peersSeen}` : stat.peers}
-            </Text>
-          </Row>
-        </Tooltip>
-      </Row>
+      <Rate icon="arrow-up" tone="text/45" value={fmt.bytes(uploaded)} />
+      {downloaded > 0 ? (
+        <Text variant="meta" color="text/30" style={s.tabular}>
+          {t('downloads.ratioShort', { ratio: (uploaded / downloaded).toFixed(2) })}
+        </Text>
+      ) : null}
     </Box>
+  );
+}
+
+function SwarmLine({ stat: { upBps, peers, peersSeen } }: Readonly<{ stat: LiveStat }>) {
+  const t = useT();
+  const fmt = useFormat();
+  const tone = peers > 0 ? 'info' : 'accent';
+  return (
+    <Row gap={8} minW={0}>
+      <Rate icon="arrow-up" tone="text/40" value={`${fmt.bytes(upBps)}/s`} />
+      <Tooltip label={t('downloads.peersDetail', { live: String(peers), seen: String(peersSeen) })}>
+        <Row gap={2}>
+          <Icon name="users" size={11} thickness={2} color={tone} />
+          <Text variant="meta" color={tone} style={s.tabular}>
+            {peersSeen > peers ? `${peers}/${peersSeen}` : peers}
+          </Text>
+        </Row>
+      </Tooltip>
+    </Row>
   );
 }
 
@@ -221,33 +225,18 @@ export function RowAddedCell({ dl }: Readonly<{ dl: DownloadView }>) {
 }
 
 export function RowStatusCell({
-  dl,
   status,
   tone,
   active,
-  showClient,
-}: Readonly<{
-  dl: DownloadView;
-  status: string;
-  tone: ColorValue;
-  active: boolean;
-  showClient: boolean;
-}>) {
+}: Readonly<{ status: string; tone: ColorValue; active: boolean }>) {
   const t = useT();
   const ink = color(tone);
   return (
-    <Box gap={4}>
-      <Row self="flex-start" gap={6} px={10} py={4} radius="pill" style={washOf(ink)}>
-        <Box style={[chip.dot, dotOf(ink), active ? chip.breathe : null]} />
-        <Text variant="meta" color={tone}>
-          {t(`downloads.st.${status}` as MessageKey)}
-        </Text>
-      </Row>
-      {showClient ? (
-        <Text variant="meta" color="text/30" lines={1}>
-          {dl.clientName}
-        </Text>
-      ) : null}
-    </Box>
+    <Row self="flex-start" gap={6} px={10} py={4} radius="pill" style={washOf(ink)}>
+      <Box style={[chip.dot, dotOf(ink), active ? chip.breathe : null]} />
+      <Text variant="meta" color={tone}>
+        {t(`downloads.st.${status}` as MessageKey)}
+      </Text>
+    </Row>
   );
 }

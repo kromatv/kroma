@@ -49,6 +49,12 @@ describe('VpnCard', () => {
     expect(screen.queryByRole('button', { name: 'vpn.test' })).toBeNull();
   });
 
+  it('keeps the provider dialog away until it is asked for', async () => {
+    await card(vpnView());
+
+    expect(screen.queryByText('vpn.modalTitle')).toBeNull();
+  });
+
   it('opens the provider dialog from the reconfigure button', async () => {
     await card(vpnView());
 

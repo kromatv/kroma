@@ -21,8 +21,7 @@
   "typescript/consistent-type-assertions": {
     "clients/tv-native/scripts/focus-probe.ts": 1,
     "clients/tv-native/scripts/perf-androidtv.ts": 2,
-    "clients/tv-native/src/lib/launcher-links.test.ts": 2,
-    "clients/tv-native/src/lib/siri-search.test.ts": 4,
+    "clients/tv-native/src/lib/siri-search.test.ts": 2,
     "clients/tv-native/src/lib/storage.test.ts": 4,
     "clients/tv-native/src/lib/storage.ts": 1,
     "clients/tv-native/src/lib/vlc-plane.ts": 1

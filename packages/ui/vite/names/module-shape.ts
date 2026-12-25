@@ -1,4 +1,5 @@
 import { type ESTree, parseSync } from 'vite';
+import { oncePerSource } from '../once-per-source.ts';
 
 /** Where a binding comes from when another module declares it. */
 export interface Reexport {
@@ -24,6 +25,8 @@ export interface ModuleShape {
   exportAll: string[];
   imports: Map<string, Reexport>;
   declared: Map<string, Declared>;
+  /** Whether it does more than import, declare and export. */
+  runs: boolean;
 }
 
 type Statement = ESTree.Program['body'][number];
@@ -34,6 +37,8 @@ export const PASCAL = /^[A-Z](?=[A-Za-z0-9]*[a-z])[A-Za-z0-9]*$/;
 const OTHER: Declared = { kind: 'other' };
 
 const FUNCTION_LIKE = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'CallExpression']);
+
+const TYPES = new Set(['TSInterfaceDeclaration', 'TSTypeAliasDeclaration']);
 
 const nameOf = (node: ESTree.ModuleExportName) =>
   node.type === 'Literal' ? node.value : node.name;
@@ -60,9 +65,24 @@ function declaredOf(init: ESTree.Expression): Declared {
   return parts.every((part) => part !== null) ? { kind: 'namespace', parts } : OTHER;
 }
 
+function takenApart(shape: ModuleShape, pattern: ESTree.BindingPattern): string[] {
+  const parts = pattern.type === 'ObjectPattern' ? pattern.properties : [];
+  return parts.flatMap((part) => {
+    if (part.type !== 'Property' || part.value.type !== 'Identifier') {
+      return [];
+    }
+    shape.declared.set(part.value.name, OTHER);
+    return [part.value.name];
+  });
+}
+
 function declare(shape: ModuleShape, decl: ESTree.Declaration): string[] {
   if (decl.type === 'FunctionDeclaration' && decl.id) {
     shape.declared.set(decl.id.name, { kind: 'function' });
+    return [decl.id.name];
+  }
+  if (decl.type === 'ClassDeclaration' && decl.id) {
+    shape.declared.set(decl.id.name, OTHER);
     return [decl.id.name];
   }
   if (decl.type !== 'VariableDeclaration') {
@@ -70,7 +90,7 @@ function declare(shape: ModuleShape, decl: ESTree.Declaration): string[] {
   }
   return decl.declarations.flatMap(({ id, init }) => {
     if (id.type !== 'Identifier') {
-      return [];
+      return takenApart(shape, id);
     }
     const kind = decl.kind === 'const' && init ? declaredOf(init) : OTHER;
     shape.declared.set(id.name, kind);
@@ -112,27 +132,36 @@ function bindExport(shape: ModuleShape, stmt: ESTree.ExportNamedDeclaration): vo
   }
 }
 
+function bindWhole(shape: ModuleShape, stmt: ESTree.ExportAllDeclaration): void {
+  if (stmt.exportKind !== 'type' && !stmt.exported) {
+    shape.exportAll.push(stmt.source.value);
+  }
+}
+
 function bind(shape: ModuleShape, stmt: Statement): void {
   if (stmt.type === 'ExportNamedDeclaration') {
     bindExport(shape, stmt);
-  } else if (stmt.type === 'ExportAllDeclaration' && stmt.exportKind !== 'type' && !stmt.exported) {
-    shape.exportAll.push(stmt.source.value);
+  } else if (stmt.type === 'ExportAllDeclaration') {
+    bindWhole(shape, stmt);
   } else if (stmt.type === 'ImportDeclaration') {
     bindImport(shape, stmt);
   } else if (stmt.type === 'VariableDeclaration' || stmt.type === 'FunctionDeclaration') {
     declare(shape, stmt);
+  } else if (!TYPES.has(stmt.type)) {
+    shape.runs = true;
   }
 }
 
 const lang = (file: string) => (file.endsWith('.tsx') ? 'tsx' : 'ts');
 
 /** Reads the shape of one module; a module that does not parse has none. */
-export function shapeOf(code: string, file: string): ModuleShape {
+export const shapeOf = oncePerSource((code: string, file: string): ModuleShape => {
   const shape: ModuleShape = {
     exports: new Map(),
     exportAll: [],
     imports: new Map(),
     declared: new Map(),
+    runs: false,
   };
   const { program, errors } = parseSync(file, code, { lang: lang(file) });
   if (errors.length === 0) {
@@ -141,4 +170,4 @@ export function shapeOf(code: string, file: string): ModuleShape {
     }
   }
   return shape;
-}
+});

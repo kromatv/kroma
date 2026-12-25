@@ -67,6 +67,30 @@ published.
 commit, followed by an "All changes" list of every feature and fix since the last
 tag. Land the note before promoting; without one the body is the list alone.
 
+## The store texts
+
+The App Store and Google Play show a few lines of their own, under **What's
+New**. They live beside the note, one file per screen, in the languages of the
+store page, as both stores spell them:
+
+```
+releases/0.1.41/store/en-US/phone.txt
+releases/0.1.41/store/en-US/tv.txt
+releases/0.1.41/store/fr-FR/phone.txt
+releases/0.1.41/store/fr-FR/tv.txt
+```
+
+- At most 500 characters, Google's limit. Plain text, since neither store reads
+  Markdown.
+- `phone.txt` goes to iPhone, iPad and Android, `tv.txt` to Apple TV and Android
+  TV. Name no device and no other store: Apple refuses a page that does.
+- Only what changed in that app. Someone in a store has no use for a line about
+  the server.
+
+`public-stores.yml` sends them, see [Google Play](play-store.md#production) and
+the [App Store](app-store.md#a-release). Unlike the note, they are not in the
+build, so a text that lands after the candidate still counts.
+
 ## Shape
 
 Up to four sections, in this order, each left out when it would be empty. The

@@ -35,6 +35,12 @@ describe('connecting through Proton', () => {
     expect(isHeld('vpn.connect')).toBe(true);
   });
 
+  it('numbers its steps from one', async () => {
+    await panel();
+
+    expect(screen.getAllByText(/^\d$/).map((step) => step.textContent)).toEqual(['1', '2', '3']);
+  });
+
   it('names what each dropped file reaches', async () => {
     await panel();
 

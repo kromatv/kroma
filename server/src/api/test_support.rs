@@ -249,7 +249,7 @@ fn build_app_answering(
 ) -> TestApp {
     let tmp = unique_data_dir();
     let data_dir = tmp.path().to_path_buf();
-    let db = db::init(&data_dir.join("kroma.db")).expect("init db");
+    let db = db::testing::empty_at(&data_dir.join("kroma.db"));
 
     let mut config = test_config(data_dir.clone());
     config.tmdb_api_key = tmdb_api_key.map(str::to_string);

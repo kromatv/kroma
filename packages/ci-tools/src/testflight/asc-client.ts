@@ -1,24 +1,25 @@
-import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
+import { ApiError, type Fetch, jsonCall } from '../json-call';
 import { type AscKey, ascToken } from './asc-token';
 
 const API = 'https://api.appstoreconnect.apple.com/v1';
-const ATTEMPTS = 4;
-const BACKOFF_MS = 2000;
-const MAX_BODY = 4 * 1024 * 1024;
+
+const Refusal = z.object({ code: z.string().optional(), detail: z.string().optional() });
 
 const ErrorBody = z.object({
-  errors: z.array(z.object({ code: z.string().optional(), detail: z.string().optional() })),
+  errors: z.array(
+    Refusal.extend({
+      meta: z
+        .object({ associatedErrors: z.record(z.string(), z.array(Refusal)).default({}) })
+        .optional(),
+    }),
+  ),
 });
 
 /** A refusal from App Store Connect, with its HTTP status and Apple's own words. */
-export class AscError extends Error {
-  constructor(
-    readonly status: number,
-    readonly detail: string,
-    request: string,
-  ) {
-    super(`App Store Connect ${request} answered ${status}: ${detail}`);
+export class AscError extends ApiError {
+  constructor(status: number, detail: string, request: string) {
+    super(status, detail, `App Store Connect ${request}`);
   }
 }
 
@@ -35,51 +36,36 @@ export interface AscEditor extends Asc {
   remove(path: string): Promise<void>;
 }
 
-type Fetch = (url: string, init: RequestInit) => Promise<Response>;
-
-async function readBody(res: Response): Promise<unknown> {
-  const text = await res.text();
-  if (text.length > MAX_BODY) {
-    throw new Error(`App Store Connect answered ${text.length} bytes, more than ${MAX_BODY}`);
-  }
-  return text ? JSON.parse(text) : {};
-}
-
 function explain(body: unknown): string {
   const parsed = ErrorBody.safeParse(body);
   if (!parsed.success) {
     return 'no error detail';
   }
-  return parsed.data.errors.map((e) => e.detail ?? e.code ?? '?').join('; ');
+  const { errors } = parsed.data;
+  const parts = errors.flatMap((e) => Object.values(e.meta?.associatedErrors ?? {}).flat());
+  return [...errors, ...parts].map((e) => e.detail ?? e.code ?? '?').join('; ');
 }
 
 const retryable = (status: number) => status === 401 || status === 429 || status >= 500;
 
-interface Call {
-  method: string;
-  path: string;
-  body?: unknown;
-}
-
 function send(key: AscKey, fetcher: Fetch) {
-  const attempt = async (call: Call, n: number): Promise<unknown> => {
-    const headers = {
-      authorization: `Bearer ${await ascToken(key)}`,
-      'content-type': 'application/json',
-    };
-    const body = call.body === undefined ? undefined : JSON.stringify(call.body);
-    const res = await fetcher(`${API}/${call.path}`, { method: call.method, headers, body });
-    const answer = await readBody(res);
-    if (res.ok) {
-      return answer;
+  return async (method: string, path: string, content?: unknown) => {
+    const body = content === undefined ? undefined : JSON.stringify(content);
+    const init = async () => ({
+      method,
+      headers: {
+        authorization: `Bearer ${await ascToken(key)}`,
+        'content-type': 'application/json',
+      },
+      body,
+    });
+    const answer = await jsonCall(fetcher, { url: `${API}/${path}`, init, retryable });
+    if (!answer.ok) {
+      const request = `${method} ${path.split('?')[0]}`;
+      throw new AscError(answer.status, explain(answer.body), request);
     }
-    if (!retryable(res.status) || n >= ATTEMPTS) {
-      throw new AscError(res.status, explain(answer), `${call.method} ${call.path.split('?')[0]}`);
-    }
-    await delay(BACKOFF_MS * 2 ** (n - 1));
-    return attempt(call, n + 1);
+    return answer.body;
   };
-  return (method: string, path: string, body?: unknown) => attempt({ method, path, body }, 1);
 }
 
 /** A client signed with `key`. `fetcher` stands in for the network in tests. */

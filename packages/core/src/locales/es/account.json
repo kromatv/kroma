@@ -32,6 +32,10 @@
   "account.confirmPin": "Confirmar PIN",
   "account.currentPassword": "Contraseña actual",
   "account.currentPin": "PIN actual",
+  "account.delete": "Eliminar mi cuenta",
+  "account.deleteOnlyAdmin": "Eres la única persona que puede administrar este servidor. Da antes a otra persona permiso para gestionar cuentas y ajustes.",
+  "account.deleteText": "Tu perfil, tu lista, tu historial y tus dispositivos se borran de este servidor. No se puede deshacer. Las películas y las series se quedan.",
+  "account.deleteTitle": "¿Eliminar tu cuenta?",
   "account.devices": "Dispositivos",
   "account.devicesDesc": "Dispositivos con la sesión iniciada en esta cuenta.",
   "account.identities": "Proveedores de inicio de sesión",
@@ -84,6 +88,9 @@
   "account.profileInfoHint": "Tu nombre aparece en tus solicitudes y en los problemas que notifiques.",
   "account.profileLock": "Bloqueo del perfil",
   "account.profileSaved": "Perfil guardado",
+  "account.ratingsCountry": "Clasificación por edades",
+  "account.ratingsCountryDesc": "El país cuya clasificación por edades se muestra en los títulos.",
+  "account.ratingsCountryHousehold": "Igual que el servidor ({country})",
   "account.removePin": "Quitar el PIN",
   "account.saveFailed": "No se ha podido guardar",
   "account.sectionInfo": "Información personal",
@@ -121,8 +128,5 @@
   "account.uiLanguageInSettingsHint": "Elige ahí el mismo idioma para que ambos coincidan.",
   "account.uiLanguageOpenSettings": "Abrir ajustes",
   "account.unknownDevice": "Dispositivo desconocido",
-  "account.updatePassword": "Cambiar contraseña",
-  "account.ratingsCountry": "Clasificación por edades",
-  "account.ratingsCountryDesc": "El país cuya clasificación por edades se muestra en los títulos.",
-  "account.ratingsCountryHousehold": "Igual que el servidor ({country})"
+  "account.updatePassword": "Cambiar contraseña"
 }

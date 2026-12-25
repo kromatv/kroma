@@ -1,35 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { fakeEditor } from './asc.fixture';
-import { openVersion, putSubtitle, putTexts } from './texts';
-
-const version = (id: string, appVersionState: string) => ({
-  id,
-  attributes: { versionString: `${id}.0`, appVersionState },
-});
+import { putSubtitle, putTexts } from './texts';
 
 const page = (id: string, locale: string) => ({ id, attributes: { locale } });
 
 const texts = { description: 'd', keywords: 'k', promotionalText: 'p' };
-
-describe('openVersion', () => {
-  it('takes the version nobody submitted yet', async () => {
-    const { asc } = fakeEditor({
-      'apps/a/appStoreVersions?filter[platform]=TV_OS': [
-        { data: [version('1', 'READY_FOR_DISTRIBUTION'), version('2', 'PREPARE_FOR_SUBMISSION')] },
-      ],
-    });
-
-    expect(await openVersion(asc, 'a', 'tvos')).toEqual({ id: '2', name: '2.0' });
-  });
-
-  it('is null while Apple reviews the only one', async () => {
-    const { asc } = fakeEditor({
-      'apps/a/appStoreVersions?filter[platform]=IOS': [{ data: [version('1', 'IN_REVIEW')] }],
-    });
-
-    expect(await openVersion(asc, 'a', 'ios')).toBeNull();
-  });
-});
 
 describe('putTexts', () => {
   const pages = { data: [page('p-en', 'en-US'), page('p-fr', 'fr-FR')] };

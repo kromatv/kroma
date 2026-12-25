@@ -171,7 +171,6 @@ function FollowButton({
         size="sm"
         icon={followed ? 'radar' : 'radar-off'}
         variant={followed ? 'glass' : 'primary'}
-        active={followed}
         pressed={followed}
         block={stretch}
         label={t(followed ? 'monitoring.followedState' : 'monitoring.follow')}

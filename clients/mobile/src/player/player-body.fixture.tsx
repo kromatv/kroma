@@ -180,7 +180,7 @@ vi.doMock('#mobile/player/use-player-presentation.hook', () => ({
   }),
 }));
 vi.doMock('#mobile/player/use-player-chapters.hook', () => ({ usePlayerChapters: () => [] }));
-vi.doMock('#mobile/player/use-storyboard.hook', () => ({ useStoryboard: () => () => null }));
+vi.doMock('#mobile/player/use-scrub-tiles.hook', () => ({ useScrubTiles: () => () => null }));
 vi.doMock('#mobile/player/use-sub-appearance.hook', () => ({
   useSubAppearance: () => [{}, quiet],
 }));

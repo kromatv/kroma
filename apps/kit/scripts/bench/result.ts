@@ -13,7 +13,7 @@ const measured = z.object({ surface: z.string(), runs: z.array(benchReport) });
  *  milliseconds. */
 export type Measured = z.infer<typeof measured>;
 
-/** Everything the bench knows about one build, as `--save` writes it. The
+/** Everything the bench knows about one build, as `--json` prints it. The
  *  weight is null for an app that was already installed. */
 export const buildResult = z.object({
   name: z.string(),

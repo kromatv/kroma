@@ -107,7 +107,9 @@ interface Reading {
   readonly bound: readonly BoundRead[];
 }
 
-function read({ code, file, loader }: TransformInput): Reading {
+const NONE: ReadonlySet<string> = new Set();
+
+function read({ code, file, loader, inject }: TransformInput): Reading {
   const { body } = parseModule(code, file);
   const scope = scopeOf({ body }, file);
   const bindings = kitBindings(scope);
@@ -122,7 +124,8 @@ function read({ code, file, loader }: TransformInput): Reading {
       }
     });
   }
-  const fixed = compiledWhole(scope, rewrite);
+  // A dev server's style can change under the component that reads it.
+  const fixed = inject ? NONE : compiledWhole(scope, rewrite);
   return { rewrite, bound: boundReads({ body, scope, loader, fixed }) };
 }
 

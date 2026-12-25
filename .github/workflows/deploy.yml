@@ -66,6 +66,8 @@ jobs:
       GH_REPO: ${{ github.repository }}
       RUN_ID: ${{ inputs.build_run_id }}
       PRERELEASE: ${{ inputs.prerelease }}
+      PLAY_PRODUCTION_READY: ${{ vars.PLAY_PRODUCTION_READY }}
+      APP_STORE_READY: ${{ vars.APP_STORE_READY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -307,3 +309,18 @@ jobs:
           IPA: dist/KROMA-appletv-${{ needs.verify.outputs.version }}.ipa
           PLATFORM: tvos
         run: .github/scripts/upload-to-testflight.sh
+
+  # Everyone else gets the same bytes: the public tracks of Google Play, and App
+  # Review. After `distribute`, which uploads an .ipa App Store Connect does not
+  # have yet, and also when that failed, since a push to main usually brought it.
+  stores:
+    name: Public stores
+    needs: [verify, publish, distribute]
+    if: ${{ !cancelled() && needs.publish.result == 'success' && !inputs.prerelease }}
+    uses: ./.github/workflows/public-stores.yml
+    permissions:
+      actions: read
+      contents: read
+    with:
+      build_run_id: ${{ inputs.build_run_id }}
+    secrets: inherit

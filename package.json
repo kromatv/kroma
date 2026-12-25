@@ -38,6 +38,7 @@
     "kit:compiler": "bun packages/ui/scripts/compiler-coverage.ts",
     "kit:fanout": "bun packages/ui/scripts/fanout-audit.ts",
     "kit:memo": "bun packages/ui/scripts/memo-audit.ts",
+    "perf:build": "bun apps/kit/scripts/build-bench/cli.ts",
     "perf:ui": "bun apps/kit/scripts/bench/cli.ts",
     "perf:scan": "bun packages/ui/scripts/perf-audit.ts",
     "kit:perf": "KROMA_PERF=1 bun x vitest run --project audit packages/ui/audit/perf-report.test.tsx --reporter=dot --disable-console-intercept",

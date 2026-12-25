@@ -1,18 +1,18 @@
 // @vitest-environment jsdom
 
+import type { LanguageFilterControl } from '@kromatv/core';
 import { typeSpec } from '@kromatv/ui/kit';
 import { declared } from '@kromatv/ui/testing';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrowseFilters } from '#tv/features/catalog/browse/browse-filters.component';
-import type { LanguageChipProps } from '#tv/features/catalog/browse/language-chip.component';
 import { openCatalog, pick, walk } from '#tv/features/catalog/catalog-stage.fixture';
 
 const GENRES = [
   { slug: 'horror', name: 'Horror', count: 144 },
   { slug: 'comedy', name: 'Comedy', count: 12 },
 ];
-const FRENCH: LanguageChipProps = {
+const FRENCH: LanguageFilterControl = {
   stream: 'subtitles',
   languages: [{ code: 'fr', count: 2 }],
   value: 'fr',
@@ -22,7 +22,7 @@ const FRENCH: LanguageChipProps = {
 const onGenre = vi.fn();
 const onSort = vi.fn();
 
-const open = (languages: readonly LanguageChipProps[] = [], genres = GENRES) => {
+const open = (languages: readonly LanguageFilterControl[] = [], genres = GENRES) => {
   const Strip = () => (
     <BrowseFilters
       sort="added"

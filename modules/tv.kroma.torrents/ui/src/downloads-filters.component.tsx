@@ -22,16 +22,14 @@ interface FilterOption {
 }
 
 const GROUPS = [
-  { value: 'active', icon: 'download' },
-  { value: 'done', icon: 'circle-check' },
-  { value: 'failed', icon: 'alert-triangle' },
-] as const satisfies readonly { value: string; icon: IconName }[];
-
-const GROUP_STATUSES: Record<string, readonly string[]> = {
-  active: ['queued', 'downloading', 'seeding', 'paused'],
-  done: ['completed', 'imported'],
-  failed: ['failed', 'removed'],
-};
+  {
+    value: 'active',
+    icon: 'download',
+    statuses: ['queued', 'downloading', 'seeding', 'paused'],
+  },
+  { value: 'done', icon: 'circle-check', statuses: ['completed', 'imported'] },
+  { value: 'failed', icon: 'alert-triangle', statuses: ['failed', 'removed'] },
+] as const satisfies readonly { value: string; icon: IconName; statuses: readonly string[] }[];
 
 const KINDS = [
   { value: 'movie', icon: 'movie' },
@@ -45,15 +43,11 @@ const ALL = 'all';
 type Placement = 'inline' | 'sheet';
 
 function selected(value: string | undefined): string[] {
-  return value ? value.split(SEPARATOR).filter(Boolean) : [];
+  return value?.split(SEPARATOR).filter(Boolean) ?? [];
 }
 
-function joined(values: readonly string[]): string | undefined {
-  return values.length > 0 ? values.join(SEPARATOR) : undefined;
-}
-
-function countFor(group: string, byStatus: Record<string, number>): number {
-  return (GROUP_STATUSES[group] ?? []).reduce((sum, status) => sum + (byStatus[status] ?? 0), 0);
+function countOf(statuses: readonly string[], byStatus: Record<string, number>): number {
+  return statuses.reduce((sum, status) => sum + (byStatus[status] ?? 0), 0);
 }
 
 interface FilterSelectProps {
@@ -63,39 +57,6 @@ interface FilterSelectProps {
   options: readonly FilterOption[];
   onValueChange: (next: string | undefined) => void;
   placement: Placement;
-}
-
-function FilterSelect(props: Readonly<FilterSelectProps>) {
-  const { label, all, options, onValueChange } = props;
-  const picked = useMemo(() => selected(props.value), [props.value]);
-  return (
-    <Select.Root
-      multiple
-      label={label}
-      placeholder={label}
-      value={picked}
-      onValueChange={(next, { item }) =>
-        onValueChange(
-          options.some((option) => option.value === item.value) ? joined(next) : undefined,
-        )
-      }
-    >
-      <Select.Trigger size="sm" block={props.placement === 'sheet'} />
-      {/* Written out of the parts so it carries no checkbox: it is the row that
-          undoes the others, and a box that never ticks would say otherwise. */}
-      <Select.Item value={ALL} label={all}>
-        <Icon name="list" size={18} color="textMuted" />
-        <Text variant="body" color="textMuted">
-          {all}
-        </Text>
-      </Select.Item>
-      {options.map((option) => (
-        <Select.Item key={option.value} value={option.value} icon={option.icon} note={option.note}>
-          {option.label}
-        </Select.Item>
-      ))}
-    </Select.Root>
-  );
 }
 
 function Labelled({
@@ -113,6 +74,44 @@ function Labelled({
       </Text>
       {children}
     </Box>
+  );
+}
+
+function FilterSelect(props: Readonly<FilterSelectProps>) {
+  const { label, all, options, onValueChange, placement } = props;
+  const picked = useMemo(() => selected(props.value), [props.value]);
+  return (
+    <Labelled label={label} placement={placement}>
+      <Select.Root
+        multiple
+        label={label}
+        placeholder={label}
+        value={picked}
+        onValueChange={(next, { item }) =>
+          onValueChange(item.value === ALL ? undefined : next.join(SEPARATOR) || undefined)
+        }
+      >
+        <Select.Trigger size="sm" block={placement === 'sheet'} />
+        {/* Written out of the parts so it carries no checkbox: it is the row that
+            undoes the others, and a box that never ticks would say otherwise. */}
+        <Select.Item value={ALL} label={all}>
+          <Icon name="list" size={18} color="textMuted" />
+          <Text variant="body" color="textMuted">
+            {all}
+          </Text>
+        </Select.Item>
+        {options.map((option) => (
+          <Select.Item
+            key={option.value}
+            value={option.value}
+            icon={option.icon}
+            note={option.note}
+          >
+            {option.label}
+          </Select.Item>
+        ))}
+      </Select.Root>
+    </Labelled>
   );
 }
 
@@ -134,21 +133,19 @@ function StatusSelect({ filters, placement }: Readonly<SelectsProps>) {
   const t = useT();
   const { query, onQueryChange, stats } = filters;
   return (
-    <Labelled label={t('downloads.filterStatus')} placement={placement}>
-      <FilterSelect
-        label={t('downloads.filterStatus')}
-        all={t('downloads.group.all')}
-        value={query.status}
-        options={GROUPS.map(({ value, icon }) => ({
-          value,
-          icon,
-          label: t(`downloads.group.${value}`),
-          note: String(countFor(value, stats.byStatus)),
-        }))}
-        onValueChange={(status) => onQueryChange({ ...query, status, page: 1 })}
-        placement={placement}
-      />
-    </Labelled>
+    <FilterSelect
+      label={t('downloads.filterStatus')}
+      all={t('downloads.group.all')}
+      value={query.status}
+      options={GROUPS.map(({ value, icon, statuses }) => ({
+        value,
+        icon,
+        label: t(`downloads.group.${value}`),
+        note: String(countOf(statuses, stats.byStatus)),
+      }))}
+      onValueChange={(status) => onQueryChange({ ...query, status, page: 1 })}
+      placement={placement}
+    />
   );
 }
 
@@ -156,20 +153,18 @@ function KindSelect({ filters, placement }: Readonly<SelectsProps>) {
   const t = useT();
   const { query, onQueryChange } = filters;
   return (
-    <Labelled label={t('downloads.filterKind')} placement={placement}>
-      <FilterSelect
-        label={t('downloads.filterKind')}
-        all={t('downloads.kind.all')}
-        value={query.kind}
-        options={KINDS.map(({ value, icon }) => ({
-          value,
-          icon,
-          label: t(`downloads.kind.${value}`),
-        }))}
-        onValueChange={(kind) => onQueryChange({ ...query, kind, page: 1 })}
-        placement={placement}
-      />
-    </Labelled>
+    <FilterSelect
+      label={t('downloads.filterKind')}
+      all={t('downloads.kind.all')}
+      value={query.kind}
+      options={KINDS.map(({ value, icon }) => ({
+        value,
+        icon,
+        label: t(`downloads.kind.${value}`),
+      }))}
+      onValueChange={(kind) => onQueryChange({ ...query, kind, page: 1 })}
+      placement={placement}
+    />
   );
 }
 
@@ -180,20 +175,18 @@ function ClientSelect({ filters, placement }: Readonly<SelectsProps>) {
     return null;
   }
   return (
-    <Labelled label={t('downloads.filterClient')} placement={placement}>
-      <FilterSelect
-        label={t('downloads.filterClient')}
-        all={t('downloads.client.all')}
-        value={query.clientId}
-        options={clients.map((client) => ({
-          value: client.id,
-          icon: 'server',
-          label: client.name,
-        }))}
-        onValueChange={(clientId) => onQueryChange({ ...query, clientId, page: 1 })}
-        placement={placement}
-      />
-    </Labelled>
+    <FilterSelect
+      label={t('downloads.filterClient')}
+      all={t('downloads.client.all')}
+      value={query.clientId}
+      options={clients.map((client) => ({
+        value: client.id,
+        icon: 'server',
+        label: client.name,
+      }))}
+      onValueChange={(clientId) => onQueryChange({ ...query, clientId, page: 1 })}
+      placement={placement}
+    />
   );
 }
 

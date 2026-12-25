@@ -33,7 +33,7 @@
   "admin.cacheLimitDesc": "为下载的海报和背景图预留的最大空间",
   "admin.cacheMaintenance": "缓存与维护",
   "admin.cachedImages": "已缓存的图片",
-  "admin.cantDeleteSelf": "不能删除自己的账户",
+  "admin.cantDeleteSelf": "请在个人资料中删除你自己的账户",
   "admin.cantDeleteYourself": "不能删除自己",
   "admin.cantRemoveLastOwner": "不能移除最后一位所有者",
   "admin.changeFolder": "更改文件夹",

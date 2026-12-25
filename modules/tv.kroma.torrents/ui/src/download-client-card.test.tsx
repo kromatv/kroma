@@ -35,6 +35,11 @@ afterEach(() => {
   cleanup();
 });
 
+const inkOf = (startingForMs: number, line: string) => {
+  card(aClient({ state: 'starting', startingForMs }));
+  return declared(screen.getByText(line), 'color');
+};
+
 describe('a download client card', () => {
   it('sets the kind and protocols under the name, so a long name has the width', () => {
     card(ENGINE);
@@ -100,6 +105,13 @@ describe('a download client card', () => {
     card(aClient({ state }));
 
     expect(screen.getByText(`dlclients.state.${state}`)).toBeTruthy();
+    expect(screen.queryAllByRole('progressbar')).toHaveLength(state === 'starting' ? 1 : 0);
+  });
+
+  it('sets a start that takes too long in the accent colour', () => {
+    expect(inkOf(45_000, 'dlclients.state.startingSlow')).not.toBe(
+      inkOf(44_999, 'dlclients.state.starting'),
+    );
   });
 
   it.each([

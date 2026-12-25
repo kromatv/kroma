@@ -11,11 +11,12 @@ import {
   SKIP_FORWARD_ICON,
   useCastPosition,
   useSeekNudge,
+  useStoryboard,
   useT,
 } from '@kromatv/ui';
 import { formatTimecode } from '@kromatv/ui/intl';
 import { Box, Row, Text } from '@kromatv/ui/kit';
-import { useStoryboard } from '#web/shared/lib/playback/use-storyboard.hook';
+import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { TransportButton } from './transport-button.component';
 import { type CastScrub, useCastScrub } from './use-cast-scrub.hook';
 
@@ -123,7 +124,7 @@ interface TrackProps {
 // The player's own seek bar, drawn alone: the times are printed beside it, and
 // a remote has no chapters and no focus ring to report.
 function Track({ playing, target, nudge, elapsed }: Readonly<TrackProps>) {
-  const storyboard = useStoryboard(playing.item.id);
+  const storyboard = useStoryboard(useWebRuntime().client, playing.item.id);
   const { bufferedMs } = playing;
   return (
     <SeekBar

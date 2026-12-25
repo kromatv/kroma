@@ -98,6 +98,32 @@ Vous pouvez aussi la choisir dans les réglages du téléphone :
   **Applications** > **KROMA** > **Langue**. Une langue choisie dans KROMA s'y
   affiche aussi.
 
+## Supprimer votre compte
+
+Vous pouvez supprimer vous-même votre compte, depuis l'application ou depuis la
+page web de votre serveur. Votre profil, votre liste, votre historique et vos
+appareils sont effacés de ce serveur, sans retour possible. Les films et les
+séries restent.
+
+1. Ouvrez **Compte**, puis touchez votre photo ou votre nom. Dans un navigateur,
+   ouvrez les réglages de votre compte, onglet **Profil**.
+2. En bas de la page, choisissez **Supprimer mon compte**.
+3. Saisissez votre mot de passe, puis choisissez de nouveau **Supprimer mon
+   compte**. L'application retire aussi du téléphone ce que votre compte y avait
+   téléchargé, puis vous déconnecte.
+
+Si vous vous connectez par un autre service, sans mot de passe, KROMA demande
+seulement de confirmer.
+
+Si vous êtes la seule personne à pouvoir gérer le serveur, KROMA vous demande de
+donner d'abord à quelqu'un d'autre le droit de gérer les comptes et les réglages,
+dans **Serveur** > **Utilisateurs**. Pour supprimer un serveur que vous êtes seul
+à utiliser, désinstallez-le et effacez son dossier de données.
+
+Si vous ne pouvez plus vous connecter, adressez-vous à la personne qui gère votre
+serveur : elle peut supprimer votre compte dans **Serveur** > **Utilisateurs**.
+KROMA n'en a aucune copie, car votre compte n'existe que sur ce serveur.
+
 ## Étapes suivantes
 
 - Connectez un téléviseur depuis votre téléphone :

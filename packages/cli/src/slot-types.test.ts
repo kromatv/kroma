@@ -1,7 +1,8 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { put } from './module-files.fixture';
 import { openProject } from './project';
 import { renderSlotTypes, writeSlotTypes } from './slot-types';
 
@@ -18,15 +19,14 @@ const MANIFEST = { schemaVersion: 3, id: 'tv.kroma.notes', name: 'Notes', versio
 function serverOnlyAt(manifest: object): string {
   const dir = mkdtempSync(join(tmpdir(), 'kroma-cli-slots-'));
   dirs.push(dir);
-  writeFileSync(join(dir, 'module.json'), JSON.stringify({ ...MANIFEST, ...manifest }));
-  writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'notes' }));
+  put(join(dir, 'module.json'), { ...MANIFEST, ...manifest });
+  put(join(dir, 'package.json'), { name: 'notes' });
   return dir;
 }
 
 function moduleAt(manifest: object): string {
   const dir = serverOnlyAt(manifest);
-  mkdirSync(join(dir, 'ui/src'), { recursive: true });
-  writeFileSync(join(dir, 'ui/src/module.tsx'), 'export default {};');
+  put(join(dir, 'ui/src/module.tsx'), 'export default {};');
   return dir;
 }
 
@@ -35,10 +35,9 @@ const declared = (dir: string) => join(dir, 'ui/src/slots.d.ts');
 const SETTINGS = 'tv.acme.torrents/client.settings';
 
 function contractAt(dir: string, definer: string, slots: object): void {
-  mkdirSync(join(dir, 'points'), { recursive: true });
   const types = { ClientSettings: { fields: { clientId: 'string', readOnly: 'bool' } } };
   const file = { definer, points: {}, slots, types };
-  writeFileSync(join(dir, 'points', `${definer}.json`), JSON.stringify(file));
+  put(join(dir, 'points', `${definer}.json`), file);
 }
 
 const settingsSlot = { kind: 'panel', version: 1, revision: 1, props: 'ClientSettings' };

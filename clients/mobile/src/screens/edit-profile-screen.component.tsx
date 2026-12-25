@@ -1,7 +1,8 @@
-import { SettingsSection } from '@kromatv/app';
+import { DeleteAccount, SettingsSection } from '@kromatv/app';
 import { styles } from '@kromatv/ui/kit';
 import { FormScroll } from '#mobile/components/form-scroll.component';
 import { PageHeader } from '#mobile/components/page-header.component';
+import { useAccountGone } from '#mobile/components/profile/account-gone.hook';
 import { IdentityForm } from '#mobile/components/profile/identity-form.component';
 import { PasswordForm } from '#mobile/components/profile/password-form.component';
 import { PlaybackLanguages } from '#mobile/components/profile/playback-languages.component';
@@ -13,6 +14,7 @@ import { spacing } from '#mobile/lib/theme';
 
 export default function EditProfileScreen() {
   const t = useT();
+  const accountGone = useAccountGone();
 
   return (
     <Screen padded={false} scrolls>
@@ -28,6 +30,7 @@ export default function EditProfileScreen() {
         <SettingsSection title={t('account.sectionSecurity')}>
           <PasswordForm />
         </SettingsSection>
+        <DeleteAccount onDeleted={() => void accountGone()} />
       </FormScroll>
     </Screen>
   );

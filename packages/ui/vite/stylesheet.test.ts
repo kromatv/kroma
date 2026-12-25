@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { kromaTokens } from './stylesheet';
 import { baseCss, fontsCss, languageCss, SOURCE_ROOTS, themeCss, tokensCss, tvCss } from './tokens';
 
@@ -171,6 +171,7 @@ describe('a step written mid-session', () => {
     const server = devServer();
     await plugin.hotUpdate.call(server.ctx, {
       file: under('made-up.tsx'),
+      timestamp: 1,
       read: () => '<Box bg="accent/43" />',
     });
 
@@ -185,6 +186,7 @@ describe('a step written mid-session', () => {
     const server = devServer();
     await plugin.hotUpdate.call(server.ctx, {
       file: under('made-up.tsx'),
+      timestamp: 1,
       read: () => '<Box bg="accent/43" />',
     });
 
@@ -198,6 +200,7 @@ describe('a step written mid-session', () => {
     const server = devServer();
     await plugin.hotUpdate.call(server.ctx, {
       file: under('made-up.test.tsx'),
+      timestamp: 1,
       read: () => '<Box bg="accent/44" />',
     });
 
@@ -211,7 +214,7 @@ describe('a step written mid-session', () => {
 
     await plugin.hotUpdate.call(
       {},
-      { file: under('made-up.tsx'), read: () => '<Box bg="accent/47" />' },
+      { file: under('made-up.tsx'), timestamp: 1, read: () => '<Box bg="accent/47" />' },
     );
 
     expect(expand(plugin)).toContain('--kroma-accent-47:');
@@ -307,10 +310,28 @@ describe('the virtual stylesheet', () => {
     plugin.load.call({}, id);
     await plugin.hotUpdate.call(ctx, {
       file: join(SOURCE_ROOTS[0] ?? '', 'ui', 'src', 'components', 'made-up.tsx'),
+      timestamp: 1,
       read: () => '<Box bg="accent/41" />',
     });
 
     expect(reloaded).toEqual([module]);
     expect(plugin.load.call({}, id)).toContain('--kroma-accent-41:');
   });
+
+  it('repaints a page in place when a token file only says other values', async () => {
+    const plugin = kromaTokens();
+    const module = { id: resolved('tokens') };
+    const reloadModule = vi.fn();
+    const ctx = { environment: { moduleGraph: { getModuleById: () => module }, reloadModule } };
+    plugin.load.call({}, module.id);
+
+    const affected = await plugin.hotUpdate.call(ctx, {
+      file: join(SOURCE_ROOTS[0] ?? '', 'ui', 'src', 'core', 'tokens', 'colors.ts'),
+      timestamp: 2,
+      read: () => '',
+    });
+
+    expect(affected).toEqual([]);
+    expect(reloadModule).toHaveBeenCalledExactlyOnceWith(module);
+  }, 30_000);
 });

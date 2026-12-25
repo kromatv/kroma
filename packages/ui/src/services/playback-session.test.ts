@@ -110,6 +110,17 @@ describe('a beat', () => {
     expect(playback.ping).toHaveBeenCalledTimes(2);
   });
 
+  it('does not open the session again for a title moved while it is paused', () => {
+    const playback = server();
+    const session = new PlaybackSession(ID, vi.fn());
+    session.beat(playback, report(5000));
+    vi.setSystemTime(START + 60_000);
+
+    session.beat(playback, report(6000, 'paused'));
+
+    expect(playback.ping).toHaveBeenCalledTimes(1);
+  });
+
   it('counts the silence from the last beat that was sent', () => {
     const playback = server();
     const session = new PlaybackSession(ID, vi.fn());

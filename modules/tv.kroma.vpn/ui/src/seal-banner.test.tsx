@@ -29,10 +29,26 @@ describe('the seal banner', () => {
     expect(screen.getByText(text)).toBeTruthy();
   });
 
-  it('counts what another client moved beside the bridge', async () => {
-    await open(<SealBanner view={bandwidthView({ totals: { bypassUpBytes: 1024 } })} />);
+  it.each([
+    ['interrupts a reader when bytes left the tunnel', { unsealedDownBytes: 1 }, 'alert'],
+    ['waits for a pause to say the tunnel held', {}, 'status'],
+  ])('%s', async (_, totals, role) => {
+    await open(<SealBanner view={bandwidthView({ totals })} />);
 
-    expect(screen.getByText(echoT('vpnBandwidth.bypassed', { total: kilobytes(1) }))).toBeTruthy();
+    expect(screen.getByRole(role)).toBeTruthy();
+  });
+
+  it('says a gap where nothing leaked without interrupting', async () => {
+    await open(<SealBanner view={bandwidthView({ totals: { unsealedSecs: 60 } })} />);
+
+    expect(screen.queryByRole('alert') ?? screen.queryByRole('status')).toBeNull();
+  });
+
+  it('counts what another client moved beside the bridge', async () => {
+    await open(<SealBanner view={bandwidthView({ totals: { bypassUpBytes: 1 } })} />);
+
+    const total = echoT('format.size.bytes', { size: '1' });
+    expect(screen.getByText(echoT('vpnBandwidth.bypassed', { total }))).toBeTruthy();
   });
 
   it('says nothing of another client when none moved a byte', async () => {

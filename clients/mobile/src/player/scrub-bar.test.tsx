@@ -5,14 +5,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { touch } from './gestures.fixture';
-
-vi.mock('expo-image', () => ({
-  Image: ({ source, style }: { source: { uri: string }; style: object }) => (
-    <img alt="preview" src={source.uri} title={JSON.stringify(style)} />
-  ),
-}));
-
-const { ScrubBar } = await import('./scrub-bar.component');
+import { ScrubBar } from './scrub-bar.component';
 
 afterEach(cleanup);
 
@@ -22,7 +15,16 @@ const CHAPTERS = [
   { startMs: 100_000, endMs: 120_000, title: 'Past the end' },
 ];
 
-const TILE = { sheet: 'sheet.jpg', x: 160, y: 90, tileW: 160, tileH: 90, sheetW: 800, sheetH: 180 };
+const TILE = {
+  sheet: 'sheet.jpg',
+  width: 148,
+  height: 83,
+  sheetWidth: 800,
+  sheetHeight: 180,
+  offsetX: -148,
+  offsetY: -83,
+  scale: 0.925,
+};
 
 type Bar = Partial<ComponentProps<typeof ScrubBar>>;
 
@@ -143,23 +145,16 @@ describe('dragging along the bar', () => {
     expect(side(bar.firstElementChild, 'left')).toBe(start);
   });
 
-  it('shows the picture of the moment, scaled to the preview', () => {
+  it('shows the picture of the moment over its time', () => {
     const tileFor = vi.fn(() => TILE);
     const { bar } = scrubBar({ tileFor });
 
     touch('pan', 'onBegin', { x: 200 });
 
-    const picture = screen.getByRole('img', { name: 'preview' });
+    const picture = bar.firstElementChild?.firstElementChild;
     expect(tileFor).toHaveBeenLastCalledWith(50);
-    expect(picture.getAttribute('src')).toBe('sheet.jpg');
-    expect(JSON.parse(picture.title)).toEqual({
-      position: 'absolute',
-      start: -148,
-      top: -83.25,
-      width: 740,
-      height: 166.5,
-    });
-    expect(side(bar.firstElementChild?.firstElementChild, 'height')).toBe('83px');
+    expect(picture?.querySelector('img')?.getAttribute('src')).toBe('sheet.jpg');
+    expect([side(picture, 'width'), side(picture, 'height')]).toEqual(['148px', '83px']);
   });
 
   it('shows the time alone without a picture of the moment', () => {

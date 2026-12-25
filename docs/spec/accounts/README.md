@@ -383,12 +383,20 @@ in, and none of their screens can refresh access.
 installed modules are untouched, because they were never the deleted account's to take, and
 another user's watch state is untouched even where it points at the same titles.
 
-**ACCT-29** (AGREED) - The owner account cannot be deleted while it is the only admin.
+**ACCT-29** (SHIPPED) - The owner account cannot be deleted while it is the only admin.
 Ownership must first pass to another account, so a server is never left with no one able to run
-it.
+it. Someone invited as an admin counts once they have joined.
 
-**ACCT-30** (AGREED) - A user may request deletion of their own account, which revokes their
-access on the spot. An admin deleting another user is an [`admin/`](../admin/) action.
+**ACCT-30** (SHIPPED) - A person deletes their own account from their profile, on the phone and
+on the web, which revokes their access on the spot. They give their password first, where the
+account has one. An admin deleting another user is an [`admin/`](../admin/) action.
+
+**ACCT-210** (SHIPPED) - A person who deletes their own account takes their plays out of the
+server's watch history. Leaving is their decision, and the record of what they watched is
+theirs. An account an admin deletes keeps its plays (ADMIN-71).
+
+**ACCT-211** (SHIPPED) - The phone an account is deleted from also loses what that account
+downloaded there, unless another account on the phone downloaded it too.
 
 ### Does a revoked or deleted device lose downloaded content?
 

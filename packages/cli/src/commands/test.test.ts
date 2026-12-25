@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,6 +8,7 @@ vi.mock('../cargo', async (importActual) => ({
   cargo: vi.fn(),
 }));
 
+import { manifestOf, put } from '../module-files.fixture';
 import { cargo } from '../cargo';
 import { testCommand } from './test';
 
@@ -16,15 +17,12 @@ let dir = '';
 const ran = () =>
   vi.mocked(cargo).mock.calls.map(([cwd, args]) => [cwd.slice(dir.length + 1), args.join(' ')]);
 
-function put(rel: string, text = ''): void {
-  mkdirSync(join(dir, rel, '..'), { recursive: true });
-  writeFileSync(join(dir, rel), text);
-}
+const write = (rel: string, content: string | object = '') => put(join(dir, rel), content);
 
 function moduleAt(at: string, id: string, crate = ''): void {
-  put(`${at}/module.json`, JSON.stringify({ schemaVersion: 3, id, name: id, version: '0.1.0' }));
-  put(`${at}/server/Cargo.toml`, `[package]\nname = "kroma-module"\n${crate}`);
-  put(`${at}/server/src/lib.rs`);
+  write(`${at}/module.json`, manifestOf({ id, name: id }));
+  write(`${at}/server/Cargo.toml`, `[package]\nname = "kroma-module"\n${crate}`);
+  write(`${at}/server/src/lib.rs`);
 }
 
 beforeEach(() => {
@@ -51,7 +49,7 @@ describe('testCommand', () => {
 
   it('adds the suites of tests/ when the crate has some, and the features it is built with', async () => {
     moduleAt('notes', 'tv.acme.notes', '[package.metadata.kmod]\nfeatures = ["local"]\n');
-    put('notes/server/tests/conformance.rs');
+    write('notes/server/tests/conformance.rs');
 
     await testCommand({ args: [], cwd: join(dir, 'notes') });
 
@@ -89,10 +87,7 @@ describe('testCommand', () => {
   });
 
   it('says a page alone has no tests to run', async () => {
-    put(
-      'page/module.json',
-      JSON.stringify({ schemaVersion: 3, id: 'tv.acme.page', name: 'Page', version: '0.1.0' }),
-    );
+    write('page/module.json', manifestOf({ id: 'tv.acme.page', name: 'Page' }));
 
     const code = await testCommand({ args: [], cwd: join(dir, 'page') });
 

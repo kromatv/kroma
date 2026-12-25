@@ -16,7 +16,7 @@ struct Env {
 impl Env {
     fn new() -> Self {
         let dir = kroma_testing::temp_dir("subgen");
-        let pool = db::init(&dir.path().join("kroma.db")).unwrap();
+        let pool = db::testing::empty_at(&dir.path().join("kroma.db"));
         pool.get()
             .unwrap()
             .execute_batch(

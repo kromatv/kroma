@@ -212,6 +212,26 @@ describe('opening a session', () => {
   });
 });
 
+describe('another title in the same player', () => {
+  it('ends the session of the first one and opens one of its own at once', async () => {
+    const { client, ping, stop } = heartbeatClient();
+    const { rerender } = renderHook(
+      ({ id }) => usePlaybackHeartbeat(params({ client, itemId: ItemId.parse(id) })),
+      { initialProps: { id: 'item-1' } },
+    );
+    await settle();
+    vi.setSystemTime(Date.now() + 1);
+
+    rerender({ id: 'item-2' });
+    await settle();
+
+    const [first, second] = ping.mock.calls.map(([sent]) => sent);
+    expect(second?.itemId).toBe('item-2');
+    expect(second?.sessionId).not.toBe(first?.sessionId);
+    expect(stop).toHaveBeenCalledExactlyOnceWith(first?.sessionId);
+  });
+});
+
 describe('stopping', () => {
   // Without this the admin panel shows a film nobody is watching until the
   // reaper eventually times it out.
@@ -351,8 +371,12 @@ describe('prompt pings', () => {
     renderHook(() => usePlaybackHeartbeat(params({ client, videoRef: { current: video } })));
     await settle();
     const before = ping.mock.calls.length;
-    act(() => void video.dispatchEvent(new Event('play')));
-    act(() => void video.dispatchEvent(new Event('pause')));
+    act(() => {
+      video.dispatchEvent(new Event('play'));
+    });
+    act(() => {
+      video.dispatchEvent(new Event('pause'));
+    });
     expect(ping.mock.calls).toHaveLength(before + 2);
   });
 });

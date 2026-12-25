@@ -4,7 +4,7 @@ name: Prepare Google Play releases
 # invalidates other open edits. Each variable names one or more testing tracks,
 # comma-separated, and every one of them gets the bundle as a finished release:
 # internal testers have it at once, a closed track after Google's review.
-# Production is refused.
+# Production is refused: public-stores.yml releases there.
 on:
   workflow_call:
     inputs:
@@ -17,8 +17,36 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # An upload to a testing track takes back what Google is reviewing and sends
+  # it again, which would start the review of a public release over.
+  review:
+    name: Public release under review
+    if: ${{ vars.PLAY_PRODUCTION_READY == 'true' }}
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
+      deployment: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    outputs:
+      reviewing: ${{ steps.ask.outputs.reviewing }}
+    env:
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - run: bun install --frozen-lockfile --filter '@kromatv/ci-tools'
+      - id: ask
+        run: bun run ci play-store reviewing
+
   play:
     name: Mobile + Android TV releases
+    needs: review
+    if: ${{ !cancelled() && needs.review.result != 'failure' && needs.review.outputs.reviewing != 'true' }}
     environment:
       name: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
       deployment: false
@@ -53,11 +81,11 @@ jobs:
           IFS=, read -ra tv <<< "$PLAY_TV_TRACK"
           for track in "${mobile[@]}"; do
             [[ -n "$track" && "$track" != *:* ]] || refuse "PLAY_MOBILE_TRACK: \"$track\" is not a mobile track."
-            [[ "$track" != production ]] || refuse 'PLAY_MOBILE_TRACK names production; CI releases to testing tracks only.'
+            [[ "$track" != production ]] || refuse 'PLAY_MOBILE_TRACK names production; only public-stores.yml releases there.'
           done
           for track in "${tv[@]}"; do
             [[ "$track" == tv:?* ]] || refuse "PLAY_TV_TRACK: \"$track\" is not a tv: track."
-            [[ "$track" != tv:production ]] || refuse 'PLAY_TV_TRACK names tv:production; CI releases to testing tracks only.'
+            [[ "$track" != tv:production ]] || refuse 'PLAY_TV_TRACK names tv:production; only public-stores.yml releases there.'
           done
           echo 'ready=true' >> "$GITHUB_OUTPUT"
           echo "mobile: $PLAY_MOBILE_TRACK; TV: $PLAY_TV_TRACK"

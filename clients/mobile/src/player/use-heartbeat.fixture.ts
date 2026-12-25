@@ -48,7 +48,7 @@ vi.doMock('#mobile/lib/progress', () => ({
 
 const { useHeartbeat } = await import('./use-heartbeat.hook');
 
-export const HEAT = MediaItem.parse({ ...movie([]), id: 'heat' });
+const HEAT = MediaItem.parse({ ...movie([]), id: 'heat' });
 export const RONIN = MediaItem.parse({ ...movie([]), id: 'ronin' });
 
 export const playing = {
@@ -101,7 +101,7 @@ export function clientOf(name: string): KromaClient {
   );
 }
 
-export const HOME = clientOf('home');
+const HOME = clientOf('home');
 
 export function watch(onTerminated?: (message: string) => void) {
   return renderHook(
@@ -110,9 +110,8 @@ export function watch(onTerminated?: (message: string) => void) {
   );
 }
 
-export const sleep = (ms: number) => vi.setSystemTime(Date.now() + ms);
-
-export function sayStop(sessionId = beats[0]?.sessionId ?? PlaybackSessionId.parse('none')): void {
+export function sayStop(): void {
+  const sessionId = beats[0]?.sessionId ?? PlaybackSessionId.parse('none');
   stage.events.onEvent?.({ type: 'playback.terminate', sessionId, message: 'bed time' });
 }
 

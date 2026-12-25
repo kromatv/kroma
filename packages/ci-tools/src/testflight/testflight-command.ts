@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util';
 import { notice, setOutput, summary, warning } from '../github/actions';
 import { changedFiles } from '../github/changed-files';
 import { readRepo } from '../github/event';
+import { runVerb, type Verb } from '../verbs';
 import { ascClient } from './asc-client';
 import { readAscKey } from './asc-token';
 import {
@@ -136,7 +137,7 @@ async function crashes(argv: string[]): Promise<void> {
   summary(text);
 }
 
-const VERBS = new Map([
+const VERBS = new Map<string, Verb>([
   ['changed', changed],
   ['feed', feedGroup],
   ['crashes', crashes],
@@ -144,10 +145,5 @@ const VERBS = new Map([
 
 /** `bun run ci testflight`: whether an Apple app changed, feeding a TestFlight group, and the crashes testers shared. */
 export async function main(argv: string[]): Promise<void> {
-  const [verb, ...rest] = argv;
-  const run = VERBS.get(verb ?? '');
-  if (!run) {
-    throw new Error(USAGE);
-  }
-  return run(rest);
+  await runVerb(VERBS, USAGE, argv);
 }

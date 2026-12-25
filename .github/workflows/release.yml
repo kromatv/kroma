@@ -155,15 +155,19 @@ jobs:
           TARGETS_INPUT: ${{ github.event.inputs.targets }}
           GH_TOKEN: ${{ github.token }}
       # deploy.yml promotes the version this run stamped, read back from here
-      # rather than worked out again once other tags may exist.
+      # rather than worked out again once other tags may exist, and
+      # public-stores.yml finds its builds on the stores by the build number.
       - name: Record the stamped version
         env:
           VERSION: ${{ steps.v.outputs.version }}
-        run: echo "$VERSION" > candidate-version.txt
+          BUILD: ${{ steps.v.outputs.build }}
+        run: |
+          echo "$VERSION" > candidate-version.txt
+          echo "$BUILD" > candidate-build.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: candidate-version
-          path: candidate-version.txt
+          path: candidate-*.txt
           retention-days: 90
 
   # NB: the Synology .spk + its GitHub Pages "package source" (stable + canary)

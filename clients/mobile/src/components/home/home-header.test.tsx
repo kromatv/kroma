@@ -65,7 +65,7 @@ describe('<HomeHeader>', () => {
   it('opens the downloads', () => {
     render(header());
 
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'offline.downloads' }));
 
     expect(app.push).toHaveBeenCalledWith('/downloads');
   });

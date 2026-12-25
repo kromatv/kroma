@@ -13,18 +13,12 @@
     "clients/desktop/src/gamepad.ts": 2,
     "clients/desktop/src/updater.ts": 2
   },
-  "eslint/no-underscore-dangle": {
-    "clients/desktop/src/main.tsx": 1,
-    "clients/desktop/src/video-hole.ts": 1
-  },
   "typescript/consistent-type-assertions": {
     "clients/desktop/scripts/create-developer-id-cert.ts": 1,
     "clients/desktop/src/gamepad-map.test.ts": 4,
     "clients/desktop/src/gamepad.test.ts": 1,
-    "clients/desktop/src/main.tsx": 1,
     "clients/desktop/src/updater.test.ts": 3,
-    "clients/desktop/src/video-hole.dom.test.ts": 2,
-    "clients/desktop/src/video-hole.ts": 1
+    "clients/desktop/src/video-hole.dom.test.ts": 2
   },
   "typescript/no-deprecated": {
     "clients/desktop/vite.config.ts": 2
@@ -33,8 +27,6 @@
     "clients/desktop/scripts/create-developer-id-cert.ts": 1,
     "clients/desktop/src/gamepad-map.test.ts": 1,
     "clients/desktop/src/gamepad.test.ts": 1,
-    "clients/desktop/src/main.tsx": 1,
-    "clients/desktop/src/video-hole.dom.test.ts": 2,
-    "clients/desktop/src/video-hole.ts": 1
+    "clients/desktop/src/video-hole.dom.test.ts": 2
   }
 }
