@@ -13,6 +13,7 @@ use kroma_scene::Verdict;
 use crate::auto::{target_label, AutoSummary, Hunt, Ledger, Pass, MAX_TARGETS};
 use crate::rules::store;
 use crate::search::standing::monitored_titles;
+use crate::search::whole_season::brings_only_monitored;
 use crate::search::{wanted_ids_for, SearchTarget};
 
 mod targets;
@@ -123,12 +124,40 @@ fn upgrade_title<S: HostStorage>(
         return Ok(None);
     }
     let standing = pass.book.standing_under(pass.state, key, profile)?;
-    let targets = upgrade_targets(title.kind, &rows, &standing.files, profile);
+    let improvable = upgrade_targets(title.kind, &rows, &standing.files, profile);
+    let targets = only_monitored(pass.state, title, improvable)?;
     if targets.is_empty() {
         return Ok(None);
     }
     let mut hunt = Hunt::start(pass, ledger, standing)?.named(&title.title, title.year);
     Ok(Some(search_upgrades(&mut hunt, &targets, summary)))
+}
+
+fn only_monitored<S: HostStorage>(
+    state: &S,
+    title: &MonitoredTitle,
+    targets: Vec<SearchTarget>,
+) -> Result<Vec<SearchTarget>> {
+    let key = (title.kind, title.tmdb_id);
+    let mut kept = Vec::new();
+    for target in targets {
+        if brings_only_monitored(state, key, &target)? {
+            kept.push(target);
+        } else {
+            kept.extend(one_by_one(title, &target));
+        }
+    }
+    Ok(kept)
+}
+
+fn one_by_one(title: &MonitoredTitle, pack: &SearchTarget) -> Vec<SearchTarget> {
+    let of_season = |season| {
+        let episodes = pack.episodes.iter().flatten();
+        episodes.map(move |&episode| {
+            SearchTarget::episode(title.tmdb_id, title.title.clone(), season, episode)
+        })
+    };
+    pack.season.into_iter().flat_map(of_season).collect()
 }
 
 fn search_upgrades<S: HostStorage>(

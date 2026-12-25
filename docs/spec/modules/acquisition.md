@@ -136,6 +136,11 @@ changed or turned off.
 release found says whether grabbing it fills a hole, upgrades a file, sits beside one, or
 improves nothing, and why.
 
+**MOD-113** (AGREED) - An automatic grab brings nothing a person switched off (LIB-52). A season
+pack is taken by the missing search, by the latest releases or as an upgrade only when every
+episode of its season is monitored; otherwise the monitored episodes are searched one by one. A
+person can still pick the pack by hand.
+
 ## Failures and replacements
 
 Status: **AGREED**

@@ -7427,7 +7427,7 @@
     "status": "AGREED",
     "text": "A download that fails, stalls past a limit, or is removed puts the units",
     "file": "docs/spec/modules/acquisition.md",
-    "line": 143
+    "line": 148
   },
   {
     "id": "MOD-73",
@@ -7437,7 +7437,7 @@
     "status": "AGREED",
     "text": "A release whose download failed is blocklisted for its title, so the next",
     "file": "docs/spec/modules/acquisition.md",
-    "line": 148
+    "line": 153
   },
   {
     "id": "MOD-74",
@@ -7447,7 +7447,7 @@
     "status": "AGREED",
     "text": "The library never deletes (LIB-48). Replacing a file is acquisition acting",
     "file": "docs/spec/modules/acquisition.md",
-    "line": 151
+    "line": 156
   },
   {
     "id": "MOD-75",
@@ -7497,7 +7497,7 @@
     "status": "AGREED",
     "text": "A file an upgrade replaces goes to the recycle bin when one is set, and is",
     "file": "docs/spec/modules/acquisition.md",
-    "line": 155
+    "line": 160
   },
   {
     "id": "MOD-80",
@@ -7657,7 +7657,7 @@
     "status": "AGREED",
     "text": "A release names the protocol that downloads it. A release that names",
     "file": "docs/spec/modules/acquisition.md",
-    "line": 165
+    "line": 170
   },
   {
     "id": "MOD-96",
@@ -7667,7 +7667,7 @@
     "status": "AGREED",
     "text": "The minimum number of seeders, and seeders as a tie-break, apply only to",
     "file": "docs/spec/modules/acquisition.md",
-    "line": 168
+    "line": 173
   },
   {
     "id": "MOD-97",
@@ -7677,7 +7677,7 @@
     "status": "AGREED",
     "text": "A grab goes to the enabled download client ranked first among those that",
     "file": "docs/spec/modules/acquisition.md",
-    "line": 172
+    "line": 177
   },
   {
     "id": "MOD-98",
@@ -7687,7 +7687,7 @@
     "status": "AGREED",
     "text": "A download whose client is still verifying, repairing or unpacking it is",
     "file": "docs/spec/modules/acquisition.md",
-    "line": 176
+    "line": 181
   },
   {
     "id": "MOD-99",
@@ -7697,7 +7697,7 @@
     "status": "AGREED",
     "text": "A download its client gave up on fails at once (MOD-72), without waiting",
     "file": "docs/spec/modules/acquisition.md",
-    "line": 179
+    "line": 184
   },
   {
     "id": "MOD-100",
@@ -7707,7 +7707,7 @@
     "status": "AGREED",
     "text": "A profile can name a preferred protocol. Between two releases of the same",
     "file": "docs/spec/modules/acquisition.md",
-    "line": 182
+    "line": 187
   },
   {
     "id": "MOD-101",
@@ -7717,7 +7717,7 @@
     "status": "AGREED",
     "text": "The VPN kill switch holds torrent grabs only. While it is closed, a release",
     "file": "docs/spec/modules/acquisition.md",
-    "line": 185
+    "line": 190
   },
   {
     "id": "MOD-102",
@@ -7727,7 +7727,7 @@
     "status": "AGREED",
     "text": "A manual add says which protocol its link is when the enabled download",
     "file": "docs/spec/modules/acquisition.md",
-    "line": 189
+    "line": 194
   },
   {
     "id": "MOD-103",
@@ -7827,7 +7827,17 @@
     "status": "AGREED",
     "text": "A download client may know its download folder by another path than the",
     "file": "docs/spec/modules/acquisition.md",
-    "line": 192
+    "line": 197
+  },
+  {
+    "id": "MOD-113",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 113,
+    "status": "AGREED",
+    "text": "An automatic grab brings nothing a person switched off (LIB-52). A season",
+    "file": "docs/spec/modules/acquisition.md",
+    "line": 139
   },
   {
     "id": "PLAY-1",
