@@ -99,9 +99,6 @@ pub struct Metadata {
     /// them, never the provider.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
-    // Internal: consumed by `build_doc` during enrichment, never persisted.
-    #[serde(default, skip_serializing)]
-    pub keywords: Vec<String>,
     // Internal: looks up the theme song, then dropped.
     #[serde(default, skip_serializing)]
     pub tvdb_id: Option<u64>,
@@ -230,8 +227,8 @@ pub fn build_doc(title: &str, year: Option<u32>, meta: &Metadata) -> String {
         parts.push(genres.clone()); // repeat: genres dominate similarity
         parts.push(genres);
     }
-    if !meta.keywords.is_empty() {
-        parts.push(meta.keywords.join(" "));
+    if !meta.taste.keywords.is_empty() {
+        parts.push(meta.taste.keywords.join(" "));
     }
     for c in meta.cast.iter().take(6) {
         parts.push(c.name.clone());
@@ -381,7 +378,10 @@ mod tests {
     fn the_embedded_doc_carries_every_discriminating_field_in_order() {
         let meta = Metadata {
             genres: vec!["Science Fiction".into(), "Action".into()],
-            keywords: vec!["dystopia".into(), "simulation".into()],
+            taste: TasteFacts {
+                keywords: vec!["dystopia".into(), "simulation".into()],
+                ..TasteFacts::default()
+            },
             cast: vec![cast("Keanu Reeves"), cast("Carrie-Anne Moss")],
             tagline: Some("Welcome to the Real World".into()),
             overview: Some("A hacker learns the truth.".into()),
