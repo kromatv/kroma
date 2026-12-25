@@ -31,7 +31,7 @@ fn named(entries: &[(f64, &str)]) -> Vec<(f64, String)> {
 
 #[test]
 fn the_opening_is_listed_piece_by_piece_and_the_rest_a_group_at_a_time() {
-    let playlist = listed(&written(&[2.0; 12]));
+    let playlist = listed(&written(&[2.0; 12]), Detail::Pieces);
 
     assert_eq!(
         entries(&playlist),
@@ -48,7 +48,7 @@ fn the_opening_is_listed_piece_by_piece_and_the_rest_a_group_at_a_time() {
 
 #[test]
 fn a_group_still_being_written_is_not_listed() {
-    let playlist = listed(&written(&[2.0; 5]));
+    let playlist = listed(&written(&[2.0; 5]), Detail::Pieces);
 
     assert_eq!(entries(&playlist).len(), 3);
     assert!(playlist.ends_with("seg_00002.m4s\n"), "{playlist}");
@@ -56,7 +56,10 @@ fn a_group_still_being_written_is_not_listed() {
 
 #[test]
 fn the_end_of_the_film_is_listed_however_short_it_is() {
-    let playlist = listed(&format!("{}#EXT-X-ENDLIST\n", written(&[2.0; 5])));
+    let playlist = listed(
+        &format!("{}#EXT-X-ENDLIST\n", written(&[2.0; 5])),
+        Detail::Pieces,
+    );
 
     assert_eq!(
         entries(&playlist).last(),
@@ -70,8 +73,8 @@ fn an_entry_once_listed_never_changes_as_the_film_grows() {
     let lengths = [4.0, 1.0, 3.5, 2.0, 10.0, 0.5, 5.0, 2.0, 2.0, 2.0, 7.0];
 
     for shown in 1..lengths.len() {
-        let before = entries(&listed(&written(&lengths[..shown])));
-        let after = entries(&listed(&written(&lengths[..=shown])));
+        let before = entries(&listed(&written(&lengths[..shown]), Detail::Pieces));
+        let after = entries(&listed(&written(&lengths[..=shown]), Detail::Pieces));
 
         assert_eq!(before, after[..before.len()]);
     }
@@ -79,7 +82,7 @@ fn an_entry_once_listed_never_changes_as_the_film_grows() {
 
 #[test]
 fn a_film_keyed_far_apart_is_listed_as_ffmpeg_cut_it() {
-    let playlist = listed(&written(&[10.0, 9.6, 10.0]));
+    let playlist = listed(&written(&[10.0, 9.6, 10.0]), Detail::Pieces);
 
     assert_eq!(
         entries(&playlist),
@@ -96,7 +99,7 @@ fn a_group_never_joins_more_than_one_name_may_ask_for() {
     let mut lengths = vec![6.0];
     lengths.extend([0.04; MOST_JOINED + 1]);
 
-    let playlist = listed(&written(&lengths));
+    let playlist = listed(&written(&lengths), Detail::Pieces);
 
     assert_eq!(entries(&playlist).len(), 2);
     assert!(
@@ -107,8 +110,8 @@ fn a_group_never_joins_more_than_one_name_may_ask_for() {
 
 #[test]
 fn the_header_is_kept_with_a_target_no_entry_outlasts() {
-    let short = listed(&written(&[2.0, 2.0, 2.0]));
-    let long = listed(&written(&[2.0, 4.0, 5.0, 4.2]));
+    let short = listed(&written(&[2.0, 2.0, 2.0]), Detail::Pieces);
+    let long = listed(&written(&[2.0, 4.0, 5.0, 4.2]), Detail::Pieces);
 
     assert!(short.starts_with(&HEAD.replace("DURATION:4", "DURATION:6")));
     assert!(long.starts_with(&HEAD.replace("DURATION:4", "DURATION:10")));
@@ -116,14 +119,17 @@ fn the_header_is_kept_with_a_target_no_entry_outlasts() {
 
 #[test]
 fn a_target_ffmpeg_wrote_longer_than_any_entry_stands() {
-    let playlist = listed(&written(&[2.0; 3]).replace("DURATION:4", "DURATION:12"));
+    let playlist = listed(
+        &written(&[2.0; 3]).replace("DURATION:4", "DURATION:12"),
+        Detail::Pieces,
+    );
 
     assert!(playlist.contains("#EXT-X-TARGETDURATION:12\n"));
 }
 
 #[test]
 fn a_playlist_with_nothing_in_it_yet_is_only_its_header() {
-    assert_eq!(listed(HEAD), HEAD.replace("DURATION:4", "DURATION:6"));
+    assert_eq!(listed(HEAD, Detail::Pieces), HEAD.replace("DURATION:4", "DURATION:6"));
 }
 
 #[test]
@@ -135,4 +141,35 @@ fn the_opening_is_there_once_six_seconds_or_the_whole_film_is() {
         "{}#EXT-X-ENDLIST\n",
         written(&[2.0])
     )));
+}
+
+#[test]
+fn the_first_four_seconds_can_be_listed_in_parts_and_the_rest_as_it_was() {
+    let written = written(&[1.0; 12]);
+
+    let parts = entries(&listed(&written, Detail::Parts));
+
+    let whole = entries(&listed(&written, Detail::Pieces));
+    assert_eq!(
+        parts[..4],
+        named(&[
+            (0.5, "seg_00000.0of2.m4s"),
+            (0.5, "seg_00000.1of2.m4s"),
+            (0.5, "seg_00001.0of2.m4s"),
+            (0.5, "seg_00001.1of2.m4s"),
+        ])
+    );
+    assert_eq!(parts[8..], whole[4..]);
+}
+
+#[test]
+fn a_playlist_in_parts_does_not_say_that_each_begins_on_a_keyframe() {
+    let written = written(&[2.0; 3]).replace("#EXT-X-MAP", "#EXT-X-INDEPENDENT-SEGMENTS\n#EXT-X-MAP");
+
+    let pieces = listed(&written, Detail::Pieces);
+    let parts = listed(&written, Detail::Parts);
+
+    assert!(pieces.contains(INDEPENDENT));
+    assert!(!parts.contains(INDEPENDENT));
+    assert!(parts.contains("#EXT-X-MAP:URI=\"init.mp4\""));
 }

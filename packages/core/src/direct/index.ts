@@ -9,3 +9,4 @@ export { startDirectConnection } from './direct-connection';
 export type { DirectConnectionOptions, DirectState, LanPermission } from './direct-watch';
 export { isLanBase, isLanRoute } from './lan-base';
 export type { Timers } from './recheck-timer';
+export { isFarAway, isKnownFarAway } from './far-away';

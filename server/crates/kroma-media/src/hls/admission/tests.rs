@@ -2,6 +2,7 @@ use std::path::Path;
 
 use super::super::session::testing::{keys, registry, seed, LIVE};
 use super::super::{AudioMode, Asked, Rung, StreamMode, VideoMode};
+use super::super::listing::Detail;
 use super::*;
 
 const TRANSCODE: &str = "itA:h264-1080-copy:0:a0";
@@ -105,7 +106,7 @@ async fn a_host_with_no_slot_left_refuses_a_master_before_it_spawns_anything() {
         source: None,
     };
 
-    let answer = s.master("itB:h264-1080-copy:0:a0", &asked).await;
+    let answer = s.master(&asked, Detail::Pieces).await;
 
     assert_eq!(answer.err(), Some(Refusal::Busy));
     assert!(!input.exists(), "nothing read the file it was refused for");
@@ -209,7 +210,7 @@ async fn a_new_title_at_a_full_session_cap_is_refused_before_it_spawns_anything(
     let s = Arc::new(s);
     let input = dir.path().join("never-opened.mkv");
 
-    let answer = s.master("itB:copy:0:a0", &copy_of("itB", &input, 0)).await;
+    let answer = s.master(&copy_of("itB", &input, 0), Detail::Pieces).await;
 
     assert_eq!(answer.err(), Some(Refusal::Busy));
     assert_eq!(keys(&s).await, ["itA:copy:0:a0"]);
@@ -222,7 +223,7 @@ async fn a_seek_at_a_full_session_cap_takes_the_place_of_the_viewers_own_anchor(
     let s = Arc::new(s);
     let input = kroma_testing::clip(dir.path());
 
-    let answer = s.master("itA:copy:3:a0", &copy_of("itA", &input, 3)).await;
+    let answer = s.master(&copy_of("itA", &input, 3), Detail::Pieces).await;
 
     assert!(answer.is_ok());
     assert_eq!(keys(&s).await, ["itA:copy:3:a0"]);

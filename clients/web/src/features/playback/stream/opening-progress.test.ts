@@ -2,7 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import { UserId } from '@kromatv/client/accounts';
 import { ItemId } from '@kromatv/client/media';
 import { createQueryClient } from '@kromatv/client/query';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   askOpeningProgress,
   openingProgress,
@@ -19,8 +19,10 @@ beforeEach(() => {
   client = createQueryClient({ baseUrl: 'https://home.test', fetch: answers });
 });
 
+afterEach(() => vi.useRealTimers());
+
 it('gives the answer asked for ahead to everyone who opens the film with it', async () => {
-  askOpeningProgress(client, FILM);
+  void askOpeningProgress(client, FILM);
 
   const both = await Promise.all([openingProgress(client, FILM), openingProgress(client, FILM)]);
 
@@ -29,7 +31,7 @@ it('gives the answer asked for ahead to everyone who opens the film with it', as
 });
 
 it('asks again for the next opening of the same film', async () => {
-  askOpeningProgress(client, FILM);
+  void askOpeningProgress(client, FILM);
   await openingProgress(client, FILM);
 
   await openingProgress(client, FILM);
@@ -37,13 +39,32 @@ it('asks again for the next opening of the same film', async () => {
   expect(answers).toHaveBeenCalledTimes(2);
 });
 
-it('keeps a newer answer that was asked for while the first was in use', async () => {
-  askOpeningProgress(client, FILM);
-  const first = openingProgress(client, FILM);
-  askOpeningProgress(client, FILM);
-  await first;
+it('asks once however often it is asked ahead of the opening', async () => {
+  await Promise.all([askOpeningProgress(client, FILM), askOpeningProgress(client, FILM)]);
 
   await openingProgress(client, FILM);
+
+  expect(answers).toHaveBeenCalledTimes(1);
+});
+
+it('asks again once the answer is a minute old', async () => {
+  vi.useFakeTimers();
+  await askOpeningProgress(client, FILM);
+  vi.advanceTimersByTime(60_000);
+
+  await openingProgress(client, FILM);
+
+  expect(answers).toHaveBeenCalledTimes(2);
+});
+
+it('keeps a newer answer that was asked for while the first was in use', async () => {
+  const other = { ...FILM, itemId: ItemId.parse('m2') };
+  void askOpeningProgress(client, FILM);
+  const first = openingProgress(client, FILM);
+  void askOpeningProgress(client, other);
+  await first;
+
+  await openingProgress(client, other);
 
   expect(answers).toHaveBeenCalledTimes(2);
 });
@@ -52,16 +73,23 @@ it.each([
   ['another film', { ...FILM, itemId: ItemId.parse('m2') }],
   ['another viewer', { ...FILM, viewer: UserId.parse('ben') }],
 ])('never gives it to %s', async (_name, viewing) => {
-  askOpeningProgress(client, FILM);
+  void askOpeningProgress(client, FILM);
 
   await openingProgress(client, viewing);
 
   expect(answers).toHaveBeenCalledTimes(2);
 });
 
+it('asks again after a failure', async () => {
+  answers.mockRejectedValueOnce(new TypeError('offline'));
+  await expect(askOpeningProgress(client, FILM)).rejects.toThrow();
+
+  await expect(openingProgress(client, FILM)).resolves.toBeNull();
+});
+
 it('leaves a failure to whoever opens the film', async () => {
   answers.mockRejectedValue(new TypeError('offline'));
-  askOpeningProgress(client, FILM);
+  void askOpeningProgress(client, FILM);
 
   await expect(openingProgress(client, FILM)).rejects.toThrow();
 });

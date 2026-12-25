@@ -1,17 +1,18 @@
-import type { ItemId } from '@kromatv/client/media';
-import { decodableVideoCodecs, type EngineDecision, streamRefusal } from '@kromatv/core';
+import { type EngineDecision, streamRefusal } from '@kromatv/core';
 import { useCallback, useEffect, useState } from 'react';
 import { type StreamClock, streamClock } from '#web/features/playback/stream/stream-clock';
+import { askStream } from '#web/features/playback/stream/ask-stream';
+import {
+  type StreamChoice,
+  type StreamUrls,
+  streamUrls,
+} from '#web/features/playback/stream/stream-urls';
 import type { ReadMaster } from '#web/features/playback/engine/read-master';
 import type { StreamFailure } from '#web/features/playback/engine/stream-failure';
 import { useStreamRefusal } from '#web/features/playback/engine/use-stream-refusal.hook';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
-interface ProbeInput {
-  itemId: ItemId;
-  decision: EngineDecision;
-  anchor: number;
-  audioIndex: number;
+interface ProbeInput extends StreamChoice {
   booted: boolean;
   /** Moves each time the stream is wanted again as it is. */
   openings: number;
@@ -37,6 +38,7 @@ const PROBE_FIELDS = [
   'booted',
   'itemId',
   'decision',
+  'throughShaka',
   'anchor',
   'audioIndex',
   'openings',
@@ -83,17 +85,30 @@ interface Listener extends Pick<AnsweredStream, 'start'> {
   accepted: () => void;
 }
 
-async function openMaster(url: string, signal: AbortSignal, listener: Listener): Promise<void> {
-  const response = await fetch(url, { signal });
+async function openStream(
+  urls: StreamUrls,
+  signal: AbortSignal,
+  listener: Listener,
+): Promise<void> {
+  const { response, read } = await askStream(urls, signal);
   if (!signal.aborted && streamRefusal(response.status)) {
     listener.refused(response.status);
     return;
   }
-  const master = response.ok ? { url, from: response.url, text: await response.text() } : null;
+  const master = await read();
   if (!signal.aborted) {
     listener.accepted();
     listener.start(streamClock(response.headers, listener.anchor), master);
   }
+}
+
+function useStreamUrls(choice: StreamChoice): () => StreamUrls {
+  const { itemId, decision, throughShaka, anchor, audioIndex } = choice;
+  const { media } = useWebRuntime().client;
+  return useCallback(
+    () => streamUrls(media, { itemId, decision, throughShaka, anchor, audioIndex }),
+    [media, itemId, decision, throughShaka, anchor, audioIndex],
+  );
 }
 
 /**
@@ -105,8 +120,8 @@ async function openMaster(url: string, signal: AbortSignal, listener: Listener):
  * asks again from `resumeAt` when the refusal came mid-film.
  */
 export function useStreamProbe({ restartAt, ...input }: ProbeInput): StreamProbe {
-  const { itemId, decision, anchor, audioIndex, booted, openings } = input;
-  const { media } = useWebRuntime().client;
+  const { decision, anchor, booted, openings } = input;
+  const urls = useStreamUrls(input);
   const { failure, setFailure, renewals, refused, accepted } = useStreamRefusal(restartAt);
   const { start, startOver, ...answered } = useAnsweredStream(decision);
 
@@ -122,14 +137,11 @@ export function useStreamProbe({ restartAt, ...input }: ProbeInput): StreamProbe
     }
     const asking = new AbortController();
     const { signal } = asking;
-    const url = media.hlsMasterUrl(itemId, decision.aacMaster, anchor, audioIndex, {
-      videoCodecs: decodableVideoCodecs(),
-    });
-    openMaster(url, signal, { anchor, refused, accepted, start }).catch(
+    openStream(urls(), signal, { anchor, refused, accepted, start }).catch(
       () => !signal.aborted && start({ baseSec: anchor, durationSec: null }, null),
     );
     return () => asking.abort();
-  }, [itemId, decision, anchor, audioIndex, booted, openings, renewals, refused, accepted, start]);
+  }, [urls, decision, anchor, booted, openings, renewals, refused, accepted, start]);
 
   return { ...answered, failure, refused, fail: setFailure };
 }

@@ -1,5 +1,6 @@
 import { ItemId } from '@kromatv/client/media';
 import { classes, styles, Text } from '@kromatv/ui/kit';
+import type { ComponentType } from 'react';
 import { useTitleCommands } from '#web/features/catalog/commands/use-title-commands.hook';
 import { heldTitle } from '#web/features/catalog/detail/held-title';
 import type { TogetherAction } from '#web/features/catalog/detail/hero/hero-actions.component';
@@ -36,11 +37,16 @@ function RequestRefused({ reason }: Readonly<{ reason: string }>) {
   );
 }
 
+/** What a shell does about the item a page offers to play before it is played. */
+export type AheadOfPlay = ComponentType<{ id: ItemId }>;
+
 type Props = Readonly<{
   initial: TitleView;
   season?: number;
   similar?: readonly SimilarTarget[];
   together: TogetherAction;
+  /** Gets the title Play would open ready while the page is read. */
+  ahead?: AheadOfPlay;
 }>;
 
 function CastOrSeasons({
@@ -56,7 +62,7 @@ function CastOrSeasons({
 
 /** The page of a film or a show, on disk or only known to TMDB. `season` is the
  * one a show opens on, and `similar` replaces the titles `initial` lists. */
-export function TitleDetail({ initial, season, similar, together }: Props) {
+export function TitleDetail({ initial, season, similar, together, ahead: Ahead }: Props) {
   const request = useTitleRequest(initial);
   const play = usePlayTitle();
   const { view, busy, error, onRequestClick } = request;
@@ -75,6 +81,7 @@ export function TitleDetail({ initial, season, similar, together }: Props) {
       <CastOrSeasons season={season} request={request} onPlay={play} />
       <SimilarRail targets={similar ?? view.similar} />
       {held ? <AiSuggestRail id={ItemId.parse(held.id)} /> : null}
+      {held && Ahead ? <Ahead key={held.playable.id} id={held.playable.id} /> : null}
     </main>
   );
 }

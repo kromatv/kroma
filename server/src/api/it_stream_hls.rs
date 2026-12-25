@@ -1,6 +1,7 @@
-use axum::http::StatusCode;
+use axum::body::Bytes;
+use axum::http::{HeaderMap, StatusCode};
 
-use crate::api::test_support::{demo_item_id, raw, seed_playable_item, test_app, TestApp};
+use crate::api::test_support::{demo_item_id, fetch, raw, seed_playable_item, test_app, TestApp};
 
 // A decoder that stops at 1920 on both axes, which is how a Chromecast HD
 // declares itself: one number for both, not a 16:9 shape.
@@ -131,6 +132,77 @@ async fn a_file_ffmpeg_can_read_is_remuxed_into_a_playlist_the_player_opens() {
         "application/vnd.apple.mpegurl"
     );
     assert_eq!(headers.get("x-hls-start").unwrap(), "0.000");
+}
+
+async fn asked(t: &TestApp, uri: &str) -> (StatusCode, HeaderMap, Bytes) {
+    let compressed = [("accept-encoding", "gzip")];
+    fetch(&t.app, uri, Some(&t.token), &compressed).await
+}
+
+#[tokio::test]
+async fn the_playlist_in_parts_lists_names_the_session_answers() {
+    let t = test_app();
+    let id = seed_playable_item(&t.state, "Clip", &clip_bytes());
+
+    let (status, headers, playlist) = asked(&t, &child(&id, "copy", "parts.m3u8")).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers.get("x-hls-start").unwrap(), "0.000");
+    let playlist = String::from_utf8(playlist.to_vec()).unwrap();
+    let part = playlist
+        .lines()
+        .find(|line| line.starts_with("seg_"))
+        .expect("a part");
+    assert!(part.starts_with("seg_00000.0of"), "{part}");
+    let (status, headers, _) = asked(&t, &child(&id, "copy", part)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers.get("content-type").unwrap(), "video/iso.segment");
+}
+
+#[tokio::test]
+async fn the_beginning_names_where_its_playlist_is_asked_for_in_the_mode_it_plays() {
+    let t = test_app();
+    let id = seed_playable_item(&t.state, "Clip", &clip_bytes());
+
+    let uri = format!("{}?video=none", child(&id, "copy", "parts/first"));
+    let (status, headers, body) = asked(&t, &uri).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers.get("content-encoding"), None);
+    let length = u32::from_be_bytes(body[..4].try_into().unwrap()) as usize;
+    let contents: serde_json::Value = serde_json::from_slice(&body[4..4 + length]).unwrap();
+    assert_eq!(
+        contents["files"][0]["name"],
+        format!("/api/items/{id}/hls/h264-copy/0/0/parts.m3u8")
+    );
+}
+
+#[tokio::test]
+async fn a_beginning_asked_for_ahead_of_play_never_costs_a_re_encode() {
+    let t = test_app();
+    let id = seed_playable_item(&t.state, "Clip", &clip_bytes());
+    let first = child(&id, "copy", "parts/first");
+
+    let (copied, ..) = asked(&t, &format!("{first}?ahead=1")).await;
+    let (re_encoded, ..) = asked(&t, &format!("{first}?ahead=1&video=none")).await;
+
+    assert_eq!(copied, StatusCode::OK);
+    assert_eq!(re_encoded, StatusCode::SERVICE_UNAVAILABLE);
+}
+
+#[tokio::test]
+async fn the_playlist_in_parts_is_redirected_to_itself_in_the_mode_it_plays() {
+    let t = test_app();
+    let id = demo_item_id("Blade Runner 2049");
+
+    let uri = format!("{}?{HD_ONLY}", child(&id, "copy", "parts.m3u8"));
+    let (status, location) = location(&t, &uri).await;
+
+    assert_eq!(status, StatusCode::TEMPORARY_REDIRECT);
+    assert_eq!(
+        location,
+        format!("/api/items/{id}/hls/h264-1080-copy/0/0/parts.m3u8")
+    );
 }
 
 #[tokio::test]

@@ -220,22 +220,24 @@ describe('useVideoPlayback resume', () => {
   });
 });
 
-const answering = (answer: () => Response) =>
+const answering = (answer: (url: string) => Response) =>
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => answer()),
+    vi.fn(async (url: string) => answer(url)),
   );
 const handedOver = () => vi.mocked(attachMediaSource).mock.lastCall?.[0].master;
 
 describe('useVideoPlayback HLS master, once read', () => {
   it('is handed to the engine', async () => {
     H.decision = { kind: 'web-mse', aacMaster: false };
-    answering(() => new Response('#EXTM3U'));
+    answering((url) =>
+      url.startsWith('beginning:') ? new Response(null, { status: 404 }) : new Response('#EXTM3U'),
+    );
 
     render();
     await settle();
 
-    expect(handedOver()).toMatchObject({ url: 'hls://0', text: '#EXTM3U' });
+    expect(handedOver()).toMatchObject({ text: '#EXTM3U' });
   });
 
   it('is left for the engine to ask for where the server could not write it', async () => {

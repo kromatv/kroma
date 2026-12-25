@@ -4,6 +4,13 @@ import { makeItem, track, UNPROBED } from './directplay.fixture';
 import { avplayDirectPlayable, nativeDirectPlayable, type PlayEnv, selectEngine } from './engine';
 import { MSE_CAPS, SAFARI_CAPS } from './runtime-caps';
 
+const aacMp4 = (videoCodec: string) =>
+  makeItem({
+    container: 'mp4',
+    videoCodec,
+    audio: [track({ index: 0, codec: 'aac', channels: 2, default: true })],
+  });
+
 describe('nativeDirectPlayable', () => {
   it('opens the QuickTime family on both, but Matroska only on Media3', () => {
     const mkv = makeItem({
@@ -89,6 +96,29 @@ describe('selectEngine', () => {
       audio: [track({ index: 0, codec: 'aac', channels: 2, default: true })],
     });
     expect(selectEngine(item, WEB_CHROME)).toEqual({ kind: 'direct', aacMaster: false });
+  });
+
+  describe('far from the server', () => {
+    it('streams a file the browser could open, which asks the server less', () => {
+      const chrome = { ...WEB_CHROME, far: true };
+
+      expect(selectEngine(aacMp4('h264'), chrome)).toEqual({ kind: 'web-mse', aacMaster: false });
+    });
+
+    it('opens the file where the server would encode its picture for the stream', () => {
+      const eightBits: PlayEnv = {
+        platform: 'web',
+        safari: false,
+        runtimeCaps: { ...MSE_CAPS, hevc: true, hevc10bit: false },
+        far: true,
+      };
+
+      expect(selectEngine(aacMp4('hevc'), eightBits).kind).toBe('direct');
+    });
+
+    it('opens the file on Safari, whose own player reads the stream', () => {
+      expect(selectEngine(aacMp4('h264'), { ...WEB_SAFARI, far: true }).kind).toBe('direct');
+    });
   });
 
   it('keeps HEVC off direct-play when the runtime probes NO HEVC decode', () => {
