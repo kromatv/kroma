@@ -1,3 +1,4 @@
+import { type PinStep, type PinTurn, turnAfter } from '@kromatv/core';
 import { useEffect, useState } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import {
@@ -9,7 +10,6 @@ import {
 import { useClient, useSession } from '#mobile/lib/session';
 import { type LockDeps, lockByFace, spendPin } from './lock-commands';
 import { LOCK_MENU, type LockView, type NextView } from './lock-view';
-import { type PinStep, type PinTurn, turnAfter } from './pin-steps';
 
 /** The profile lock page: what it shows and what its controls do. */
 export interface ProfileLock extends LockView {
@@ -47,7 +47,7 @@ type LockPage = ReturnType<typeof useLockView>;
 
 function takeCode({ setView, follow }: LockPage, deps: LockDeps, turn: PinTurn): void {
   if (turn.kind === 'ask') {
-    const error = turn.mismatch ? deps.t('account.pinMismatch') : null;
+    const error = turn.mismatch ? deps.t('pin.mismatch') : null;
     setView({ ...LOCK_MENU, step: turn.step, error });
   } else {
     void follow(spendPin(deps, turn));

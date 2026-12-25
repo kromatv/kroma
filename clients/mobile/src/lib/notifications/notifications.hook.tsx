@@ -1,8 +1,5 @@
-import { KromaEvents } from '@kromatv/client/events';
-import type { NotificationsView } from '@kromatv/client/notifications';
-import { inboxListener, type QueryClient } from '@kromatv/client/query';
+import { useInboxCount, useInboxStream, useMarkInboxSeen } from '@kromatv/app';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo } from 'react';
 import { useClient, useSession } from '#mobile/lib/session';
 
 export type { Notification } from '@kromatv/client/notifications';
@@ -10,32 +7,13 @@ export { notificationPath } from './route';
 
 /** Opens the stream while signed in. Mount once, near the root. */
 export function useNotificationStream(): void {
-  const { status, client } = useSession();
-  const queryClient = useQueryClient();
-  const signedIn = status === 'signedIn';
-
-  useEffect(() => {
-    if (!signedIn || !client) {
-      return undefined;
-    }
-    const { queryKey } = client.query.notifications.list();
-    const events = new KromaEvents(client.baseUrl, {
-      token: () => client.sessionToken,
-      refresh: () => client.refreshSession(),
-      onEvent: inboxListener(queryClient, queryKey),
-    });
-    events.connect();
-    return () => events.close();
-  }, [signedIn, client, queryClient]);
-}
-
-function inbox(client: QueryClient) {
-  return { ...client.query.notifications.list(), staleTime: 30_000 };
+  const { status, client, user } = useSession();
+  useInboxStream(client, status === 'signedIn' && user ? user.id : null);
 }
 
 /** The inbox, newest first. */
 export function useNotifications() {
-  return useQuery(inbox(useClient()));
+  return useQuery({ ...useClient().query.notifications.list(), staleTime: 30_000 });
 }
 
 /** The rows put away. Only a server that keeps an archive is asked. */
@@ -48,42 +26,10 @@ export function useArchivedNotifications(enabled: boolean) {
   });
 }
 
-export function useUnreadCount(): number {
-  const { data } = useQuery({
-    ...inbox(useClient()),
-    select: (v: NotificationsView) => v.unread,
-  });
-  return data ?? 0;
-}
-
 /** What the bell counts: rows not seen since the inbox was last open. */
-export function useUnseenCount(): number {
-  const { data } = useQuery({
-    ...inbox(useClient()),
-    select: (v: NotificationsView) => v.unseen,
-  });
-  return data ?? 0;
-}
+export const useUnseenCount = (): number => useInboxCount(useClient(), 'unseen');
 
-/** Clears the bell: everything in the inbox counts as seen once it has been
- * open. A server too old to know "seen" refuses the call, and the refetch puts
- * its unread count back on the bell. */
-export function useMarkSeen(): () => void {
-  const client = useClient();
-  const queryClient = useQueryClient();
-  return useMemo(() => {
-    const { queryKey } = client.query.notifications.list();
-    return () => {
-      const current = queryClient.getQueryData<NotificationsView>(queryKey);
-      if (!current || current.unseen === 0) {
-        return;
-      }
-      queryClient.setQueryData(queryKey, { ...current, unseen: 0 });
-      const settle = () => void queryClient.invalidateQueries({ queryKey });
-      client.notifications.markSeen().then(settle, settle);
-    };
-  }, [client, queryClient]);
-}
+export const useMarkSeen = (): (() => void) => useMarkInboxSeen(useClient());
 
 export function useRefreshNotifications(): () => void {
   const queryClient = useQueryClient();

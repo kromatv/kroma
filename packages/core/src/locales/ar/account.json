@@ -73,7 +73,6 @@
   "account.pinForgotConfirm": "إيقاف القفل",
   "account.pinForgotHint": "أدخل كلمة المرور لإيقاف قفل الملف الشخصي، ثم يمكنك تعيين رمز PIN جديد مباشرة.",
   "account.pinForgotTitle": "استخدم كلمة المرور بدلًا من ذلك",
-  "account.pinMismatch": "رمزا PIN غير متطابقين",
   "account.pinStepConfirm": "أدخله مرة أخرى",
   "account.pinStepConfirmHint": "للتأكد من أنه الرمز الذي تقصده.",
   "account.pinStepCurrent": "أدخل رمز PIN الحالي",

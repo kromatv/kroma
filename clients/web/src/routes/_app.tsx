@@ -1,3 +1,4 @@
+import { useInboxStream } from '@kromatv/app';
 import { CastProvider } from '@kromatv/ui';
 import { Box, useSidebar } from '@kromatv/ui/kit';
 import { createFileRoute, Outlet } from '@tanstack/react-router';
@@ -7,7 +8,6 @@ import { AppSidebar, MobileTopbar } from '#web/app/sidebar.component';
 import { usePagesAtHand } from '#web/app/use-pages-at-hand.hook';
 import { NotificationPresses } from '#web/features/notifications/notification-presses.component';
 import { SealPush } from '#web/features/notifications/seal-push.component';
-import { useNotificationStream } from '#web/features/notifications/use-notifications.hook';
 import { PointedAhead } from '#web/features/playback/ahead/pointed-ahead.component';
 import { CastBar } from '#web/features/playback/cast/cast-bar.component';
 import { ResumeSetup } from '#web/features/setup/resume-setup.component';
@@ -18,6 +18,7 @@ import { useRequireAuth } from '#web/shared/lib/navigation/require-auth.hook';
 import { useKidsRoutes } from '#web/shared/lib/navigation/use-kids-routes.hook';
 import { tvReach } from '#web/shared/lib/cast/tv-reach';
 import { useWebGoogleCast } from '#web/shared/lib/cast/google-cast/use-web-google-cast.hook';
+import { useViewerId } from '#web/shared/lib/providers/auth-context';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { CastPicker } from '#web/shared/ui/cast/cast-picker.component';
 import { DirectOffer } from '#web/shared/ui/connection/direct-offer.component';
@@ -67,7 +68,7 @@ function AppCast({ children }: Readonly<{ children: ReactNode }>) {
 function AppLayout() {
   const { ready, authed } = useRequireAuth();
   useKidsRoutes();
-  useNotificationStream();
+  useInboxStream(useWebRuntime().client, useViewerId());
   usePagesAtHand();
   if (!(ready && authed)) {
     return null;

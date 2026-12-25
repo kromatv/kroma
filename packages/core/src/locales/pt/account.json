@@ -73,7 +73,6 @@
   "account.pinForgotConfirm": "Desativar o bloqueio",
   "account.pinForgotHint": "A senha da conta desativa o bloqueio do perfil. Você pode definir um novo PIN logo em seguida.",
   "account.pinForgotTitle": "Usar a senha",
-  "account.pinMismatch": "Os PINs não coincidem",
   "account.pinStepConfirm": "Digite o PIN de novo",
   "account.pinStepConfirmHint": "Só para ter certeza de que é esse mesmo.",
   "account.pinStepCurrent": "Digite o PIN atual",

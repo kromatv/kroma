@@ -73,7 +73,6 @@
   "account.pinForgotConfirm": "关闭锁定",
   "account.pinForgotHint": "输入密码即可关闭个人资料锁，之后可以立即设置新的 PIN 码。",
   "account.pinForgotTitle": "改用密码",
-  "account.pinMismatch": "两次输入的 PIN 码不一致",
   "account.pinStepConfirm": "再输入一次",
   "account.pinStepConfirmHint": "确认输入无误。",
   "account.pinStepCurrent": "输入当前 PIN 码",

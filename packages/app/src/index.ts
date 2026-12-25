@@ -47,6 +47,11 @@ export { AirPlayStage } from './features/playback/airplay-stage.component';
 export { watchEvents } from './shared/events/watch-events';
 export { modulesQuery } from './shared/modules/modules-query';
 export { WatchTogether } from './features/together/watch-together.component';
+export {
+  useInboxCount,
+  useInboxStream,
+  useMarkInboxSeen,
+} from './features/notifications/inbox.hook';
 export { useRoomsHeld } from './features/together/use-rooms-held.hook';
 export { useRoomsNow } from './features/together/use-rooms-now.hook';
 export { useRoomTiles } from './features/together/use-room-tiles.hook';

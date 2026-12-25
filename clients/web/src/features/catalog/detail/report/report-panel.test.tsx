@@ -91,6 +91,7 @@ describe('reporting a problem', () => {
       subjectKind: 'episode',
       subjectId: 's1e1',
       category: 'metadata',
+      message: null,
     });
   });
 

@@ -5,7 +5,12 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const hold = vi.hoisted(() => ({ ready: true, authed: true, width: 257 }));
+const app = vi.hoisted(() => ({ client: {}, listen: vi.fn() }));
 
+vi.mock('@kromatv/app', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@kromatv/app')>()),
+  useInboxStream: app.listen,
+}));
 vi.mock('@kromatv/ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/ui')>()),
   CastProvider: ({ children }: { children: ReactNode }) => <div data-testid="cast">{children}</div>,
@@ -25,9 +30,6 @@ vi.mock('#web/app/sidebar.component', () => ({
   MobileTopbar: () => <div>topbar</div>,
 }));
 vi.mock('#web/features/catalog/modal-hosts.component', () => ({ CatalogModalHosts: () => null }));
-vi.mock('#web/features/notifications/use-notifications.hook', () => ({
-  useNotificationStream: () => undefined,
-}));
 vi.mock('#web/features/notifications/notification-presses.component', () => ({
   NotificationPresses: () => null,
 }));
@@ -45,7 +47,8 @@ vi.mock('#web/shared/lib/navigation/require-auth.hook', () => ({
 vi.mock('#web/shared/lib/navigation/use-kids-routes.hook', () => ({
   useKidsRoutes: () => undefined,
 }));
-vi.mock('#web/shared/lib/providers/web-runtime', () => ({ useWebRuntime: () => ({ client: {} }) }));
+vi.mock('#web/shared/lib/providers/web-runtime', () => ({ useWebRuntime: () => app }));
+vi.mock('#web/shared/lib/providers/auth-context', () => ({ useViewerId: () => 'ana' }));
 vi.mock('#web/shared/ui/cast/cast-picker.component', () => ({ CastPicker: () => null }));
 vi.mock('#web/shared/ui/connection/direct-offer.component', () => ({ DirectOffer: () => null }));
 
@@ -90,6 +93,12 @@ describe('the app layout', () => {
     expect(room.textContent).toContain('topbar');
     expect(room.textContent).toContain('page');
     expect(room.contains(screen.getByTestId('bar'))).toBe(true);
+  });
+
+  it('listens to the server for the person signed in', () => {
+    layout();
+
+    expect(app.listen).toHaveBeenCalledWith(app.client, 'ana');
   });
 
   it('keeps the cast bar clear of the column standing beside the page', () => {

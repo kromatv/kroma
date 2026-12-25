@@ -73,7 +73,6 @@
   "account.pinForgotConfirm": "Sperre ausschalten",
   "account.pinForgotHint": "Mit deinem Passwort schaltest du die Profilsperre aus. Gleich danach kannst du eine neue PIN festlegen.",
   "account.pinForgotTitle": "Stattdessen Passwort verwenden",
-  "account.pinMismatch": "Die PINs stimmen nicht überein",
   "account.pinStepConfirm": "Gib sie noch einmal ein",
   "account.pinStepConfirmHint": "Damit sich kein Tippfehler einschleicht.",
   "account.pinStepCurrent": "Gib deine aktuelle PIN ein",

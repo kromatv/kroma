@@ -6,6 +6,7 @@ export * from './message';
 export * from './kids';
 export * from './kids-ask';
 export * from './permissions';
+export * from './pin-steps';
 export type { FlowEnd, FlowPurpose, FlowStore, PendingFlow } from './provider-flow';
 export { memoryFlowStore } from './provider-flow';
 export * from './route-under';

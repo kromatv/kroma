@@ -73,7 +73,6 @@
   "account.pinForgotConfirm": "Turn off the lock",
   "account.pinForgotHint": "Your password turns the profile lock off. You can set a new PIN right after.",
   "account.pinForgotTitle": "Use your password instead",
-  "account.pinMismatch": "PINs don't match",
   "account.pinStepConfirm": "Enter it once more",
   "account.pinStepConfirmHint": "To be sure it is the one you meant.",
   "account.pinStepCurrent": "Enter your current PIN",

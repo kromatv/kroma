@@ -1,11 +1,12 @@
 import type { User } from '@kromatv/client/accounts';
+import { type PinStep, stepSubtitle } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { Box, type FocusHandle, ListRow, styles, Text } from '@kromatv/ui/kit';
 import { type RefObject, useEffect } from 'react';
 import { useAuth } from '#tv/shared/providers/auth';
 import { PinEntry } from '../pin-entry.component';
-import { pinActions, type PinPrompt, pinSubtitle } from './pin-steps';
+import { pinActions } from './pin-actions';
 import { usePinChange } from './use-pin-change.hook';
 
 type Entry = RefObject<FocusHandle | null>;
@@ -36,7 +37,7 @@ export function PinPanel({ entry }: Readonly<{ entry: Entry }>) {
 interface PinMenuProps {
   user: User;
   entry: Entry;
-  onChoose: (step: PinPrompt) => void;
+  onChoose: (step: PinStep) => void;
 }
 
 function PinMenu({ user, entry, onChoose }: Readonly<PinMenuProps>) {
@@ -62,13 +63,13 @@ function PinMenu({ user, entry, onChoose }: Readonly<PinMenuProps>) {
 }
 
 interface PinQuestionProps {
-  step: PinPrompt;
+  step: PinStep;
   onSubmit: (pin: string) => Promise<MessageKey | undefined>;
 }
 
 function PinQuestion({ step, onSubmit }: Readonly<PinQuestionProps>) {
   const t = useT();
-  const subtitle = t(pinSubtitle(step));
+  const subtitle = t(stepSubtitle(step));
   return (
     <Box self="center" align="center">
       <Text variant="bodyTv" color="textDim">
