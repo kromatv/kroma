@@ -9,6 +9,7 @@ import type { Player } from '#web/features/playback/player.component';
 import type { TrailerPlayer } from '#web/features/playback/clip/trailer-player.component';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { person } from '#web/shared/lib/providers/page-stage.fixture';
+import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { visitRoute } from './-route-stage.fixture';
 import { Route as TrailerRoute } from './_app._player.trailer.$kind.$tmdbId';
 import { Route as WatchRoute } from './_app._player.watch.$id';
@@ -53,11 +54,15 @@ const trailer = (video: string) => ({
 });
 
 const answers = new Map<string, unknown>();
+const unanswered = new Set<string>();
 
 const pathOf = (input: RequestInfo | URL) =>
   new URL(input instanceof Request ? input.url : input).pathname;
 
 const fetched = vi.fn(async (input: RequestInfo | URL) => {
+  if (unanswered.has(pathOf(input))) {
+    return new Promise<Response>(() => undefined);
+  }
   const answer = answers.get(pathOf(input));
   return answer === undefined
     ? Response.json({ error: 'not found' }, { status: 404 })
@@ -91,6 +96,7 @@ afterEach(() => {
   cleanup();
   clearSession();
   answers.clear();
+  unanswered.clear();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   playing.mockReset();
@@ -112,12 +118,45 @@ describe('the watch route', () => {
     });
   });
 
+  it('plays the title before the server has told what comes after it', async () => {
+    serve('e1', EPISODE);
+    unanswered.add('/api/items/e1/following');
+
+    await watch('/watch/e1');
+
+    expect(watching()).toMatchObject({ item: { id: 'e1' }, next: undefined });
+  });
+
+  it('plays the title when the server cannot tell what comes after it', async () => {
+    serve('e1', EPISODE);
+    answers.delete('/api/items/e1/following');
+
+    await watch('/watch/e1');
+
+    expect(watching()).toMatchObject({ item: { id: 'e1' }, next: undefined });
+  });
+
   it('asks where the viewer left the title along with the title itself', async () => {
     serve('m1', {});
 
     await watch('/watch/m1');
 
     expect(fetched.mock.calls.map(([input]) => pathOf(input))).toContain('/api/progress/m1');
+  });
+
+  it('tells which title is pointed at when its page is fetched ahead', async () => {
+    serve('m1', {});
+    serve('m2', {});
+    const runtime = createWebTestRuntime({});
+    const pointedAt = () =>
+      runtime.queryClient.getQueryData(runtime.queries.catalogQueries.pointedAt().queryKey);
+    const visit = { path: '/watch/$id', at: '/watch/m1', runtime };
+    const router = await visitRoute(WatchRoute, visit);
+    expect(pointedAt()).toBeUndefined();
+
+    await act(() => router.preloadRoute({ to: '/watch/$id', params: { id: 'm2' } }));
+
+    expect(pointedAt()).toBe('m2');
   });
 
   it('sends a signed-out visitor home before asking the server anything', async () => {

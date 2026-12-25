@@ -8,24 +8,32 @@ export interface Viewing {
   viewer: UserId;
 }
 
-interface Asked extends Viewing {
+interface Asked {
   at: number;
   answer: Promise<ProgressEntry | null>;
 }
 
 const FRESH_MS = 60_000;
 
-const asked = new WeakMap<KromaClient, Asked>();
+const asked = new WeakMap<KromaClient, Map<string, Asked>>();
 
-function freshly(client: KromaClient, { itemId, viewer }: Viewing): Asked | null {
-  const early = asked.get(client);
-  const fits = early?.itemId === itemId && early.viewer === viewer;
-  return fits && Date.now() - early.at < FRESH_MS ? early : null;
+const keyOf = ({ itemId, viewer }: Viewing) => `${viewer}/${itemId}`;
+
+const isFresh = ({ at }: Asked) => Date.now() - at < FRESH_MS;
+
+function freshly(client: KromaClient, viewing: Viewing): Asked | null {
+  const early = asked.get(client)?.get(keyOf(viewing));
+  return early && isFresh(early) ? early : null;
 }
 
-function drop(client: KromaClient, early: Asked): void {
-  if (asked.get(client) === early) {
-    asked.delete(client);
+function hold(client: KromaClient, viewing: Viewing, entry: Asked): void {
+  const others = [...(asked.get(client) ?? [])].filter(([, other]) => isFresh(other));
+  asked.set(client, new Map([...others, [keyOf(viewing), entry]]));
+}
+
+function drop(client: KromaClient, viewing: Viewing, early: Asked): void {
+  if (asked.get(client)?.get(keyOf(viewing)) === early) {
+    asked.get(client)?.delete(keyOf(viewing));
   }
 }
 
@@ -41,9 +49,9 @@ export function askOpeningProgress(
     return early.answer;
   }
   const answer = client.playback.itemProgress(viewing.itemId);
-  const entry = { ...viewing, at: Date.now(), answer };
-  answer.catch(() => drop(client, entry));
-  asked.set(client, entry);
+  const entry = { at: Date.now(), answer };
+  answer.catch(() => drop(client, viewing, entry));
+  hold(client, viewing, entry);
   return answer;
 }
 
@@ -53,10 +61,11 @@ export async function renewOpeningProgress(
   client: KromaClient,
   viewing: Viewing,
 ): Promise<ProgressEntry | null> {
-  const [early, at] = [asked.get(client), Date.now()];
+  const inHand = () => asked.get(client)?.get(keyOf(viewing));
+  const [early, at] = [inHand(), Date.now()];
   const progress = await client.playback.itemProgress(viewing.itemId);
-  if (asked.get(client) === early) {
-    asked.set(client, { ...viewing, at, answer: Promise.resolve(progress) });
+  if (inHand() === early) {
+    hold(client, viewing, { at, answer: Promise.resolve(progress) });
   }
   return progress;
 }
@@ -71,5 +80,5 @@ export function openingProgress(
   if (!early) {
     return client.playback.itemProgress(viewing.itemId);
   }
-  return early.answer.finally(() => drop(client, early));
+  return early.answer.finally(() => drop(client, viewing, early));
 }

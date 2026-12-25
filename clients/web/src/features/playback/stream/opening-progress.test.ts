@@ -93,6 +93,16 @@ it('keeps a newer answer that was asked for while the first was in use', async (
   expect(answers).toHaveBeenCalledTimes(2);
 });
 
+it('has the answer for each of the films it was asked for ahead', async () => {
+  const other = { ...FILM, itemId: ItemId.parse('m2') };
+  await askOpeningProgress(client, FILM);
+  await askOpeningProgress(client, other);
+
+  await Promise.all([openingProgress(client, FILM), openingProgress(client, other)]);
+
+  expect(answers).toHaveBeenCalledTimes(2);
+});
+
 it.each([
   ['another film', { ...FILM, itemId: ItemId.parse('m2') }],
   ['another viewer', { ...FILM, viewer: UserId.parse('ben') }],

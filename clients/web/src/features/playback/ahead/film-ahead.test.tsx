@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 
+import { clearSession, saveSession } from '@kromatv/client/accounts';
 import { ItemId, type MediaItem } from '@kromatv/client/media';
+import { isFarAway } from '@kromatv/core';
 import type { Cast } from '@kromatv/ui';
 import { act, cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { askWithPage } from '#web/features/playback/ahead/ask-with-page';
 import { FilmAhead } from '#web/features/playback/ahead/film-ahead.component';
 import { setWebEnginePref } from '#web/features/playback/engine/engine-pref';
 import { castSession, mediaItem, receiver } from '#web/shared/lib/cast/cast.fixture';
@@ -30,7 +33,6 @@ const PLAIN_MP4: Partial<MediaItem> = {
   audio: { index: 0, codec: 'aac', channels: 2, language: null, default: true },
 };
 const FAR_MS = 300;
-const SETTLED_MS = 400;
 
 let server = 0;
 
@@ -44,6 +46,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  clearSession();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -86,14 +89,14 @@ function serving(far: Server = {}) {
 
 const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
-async function arrive() {
-  const runtime = createWebTestRuntime({ baseUrl: `https://home-${server}.test` });
+const signedIn = () => createWebTestRuntime({ baseUrl: `https://home-${server}.test` });
+
+async function arrive(runtime = signedIn()) {
   await showOnStage(<FilmAhead id={FILM} />, { runtime, auth: { user: person('ana') } });
 }
 
 async function show() {
   await arrive();
-  await pass(SETTLED_MS);
   await pass(1000);
   await pass(2000);
 }
@@ -178,11 +181,25 @@ it('leaves alone a film the browser plays as it is', async () => {
   expect(beginnings()).toEqual([]);
 });
 
-it('does nothing for a page that was only passed by', async () => {
+it('asks at once where the page brought what the beginning waits for', async () => {
+  const beginnings = serving();
+  const runtime = signedIn();
+  saveSession({ accessToken: 'ana-access', user: person('ana') });
+  void runtime.queryClient.query(runtime.queries.catalogQueries.item(FILM));
+  void isFarAway(runtime.client.route.media());
+  askWithPage(runtime.client, FILM);
+  await pass(1000);
+
+  await arrive(runtime);
+
+  expect(beginnings()).toHaveLength(1);
+});
+
+it('asks for no film whose page was only passed by', async () => {
   const beginnings = serving();
 
   await arrive();
-  await pass(SETTLED_MS - 1);
+  await pass(FAR_MS - 1);
   cleanup();
   await pass(3000);
 

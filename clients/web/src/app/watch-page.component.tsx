@@ -1,6 +1,6 @@
 import type { ItemId } from '@kromatv/client/media';
 import type { Room } from '@kromatv/client/together';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { Player } from '#web/features/playback/player.component';
 import { playerKey } from '#web/features/together/room-url';
@@ -21,17 +21,17 @@ interface WatchPageProps {
 /** The player of a title, alone or in `room`. Closing it opens the title's own
  * page, the show's for an episode, in its place. */
 export function WatchPage({ id, room }: Readonly<WatchPageProps>) {
-  const { queries } = useWebRuntime();
-  const { data } = useSuspenseQuery(queries.catalogQueries.watch(id));
+  const { catalogQueries } = useWebRuntime().queries;
+  const { data: item } = useSuspenseQuery(catalogQueries.film(id));
+  const { data: following } = useQuery(catalogQueries.following(id));
   const navigate = useNavigate();
   const router = useRouter();
-  const { item, next, following } = data;
   return (
     <Player
       key={playerKey(item.id, room)}
       room={room}
       item={item}
-      next={next}
+      next={following?.[0]}
       following={following}
       onPlayItem={(itemId) => navigate({ to: '/watch/$id', params: { id: itemId } })}
       onFollowRoom={(moved) => followRoom(router, moved)}

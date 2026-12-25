@@ -10,7 +10,7 @@ import { isAuthed } from '#web/shared/lib/connection/api';
 export const Route = createFileRoute('/_app/_player/watch/$id')({
   validateSearch: validateRoomSearch,
   loaderDeps: ({ search }) => ({ room: search.room }),
-  loader: async ({ params, deps, context: { runtime, queryClient } }) => {
+  loader: async ({ params, deps, cause, context: { runtime, queryClient } }) => {
     if (!isAuthed()) {
       throw redirect({ to: '/' });
     }
@@ -19,9 +19,14 @@ export const Route = createFileRoute('/_app/_player/watch/$id')({
     if (viewer && !deps.room) {
       void askOpeningProgress(runtime.client, { itemId: id, viewer });
     }
+    const { catalogQueries } = runtime.queries;
+    if (cause === 'preload') {
+      queryClient.setQueryData(catalogQueries.pointedAt().queryKey, id);
+    }
+    void queryClient.query(catalogQueries.following(id)).catch(() => undefined);
     const [room] = await Promise.all([
       roomToWatch(runtime.client.together, deps.room, { itemId: id, viewer }),
-      queryClient.ensureQueryData(runtime.queries.catalogQueries.watch(id)),
+      queryClient.query({ ...catalogQueries.item(id), staleTime: 'static' }),
     ]);
     return { id, room };
   },
