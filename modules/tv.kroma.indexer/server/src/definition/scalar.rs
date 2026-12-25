@@ -1,3 +1,4 @@
+use indexmap::IndexMap;
 use serde::Deserialize;
 
 /// Any YAML scalar, always read as a string.
@@ -56,6 +57,22 @@ pub(super) fn de_string_or_seq<'de, D: serde::Deserializer<'de>>(
         serde_yaml::Value::Sequence(seq) => seq.into_iter().map(scalar_to_string).collect(),
         other => vec![scalar_to_string(other)],
     })
+}
+
+// Every definition writes a header's value as a list of one.
+pub(super) fn de_headers<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<IndexMap<String, String>, D::Error> {
+    let written = IndexMap::<String, serde_yaml::Value>::deserialize(d)?;
+    Ok(written
+        .into_iter()
+        .map(|(name, value)| match value {
+            serde_yaml::Value::Sequence(mut values) if !values.is_empty() => {
+                (name, scalar_to_string(values.swap_remove(0)))
+            }
+            other => (name, scalar_to_string(other)),
+        })
+        .collect())
 }
 
 pub(super) fn de_filter_args<'de, D: serde::Deserializer<'de>>(

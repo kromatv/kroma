@@ -16,6 +16,7 @@ use crate::{engine, template, IndexerConfig};
 use pace::Pace;
 
 mod download;
+mod headers;
 mod login;
 mod pace;
 mod response;
@@ -98,30 +99,24 @@ impl Session {
         Ok(url)
     }
 
-    fn cookieless_fetch(&self) -> kroma::http::Fetch {
+    fn fetch(&self) -> kroma::http::Fetch {
         let f = kroma::http::Fetch::new()
             .purpose("indexer")
-            .max_time(MAX_TIME_SECS)
-            .header("User-Agent", USER_AGENT);
+            .max_time(MAX_TIME_SECS);
         match &self.socks5 {
             Some(proxy) => f.socks5(proxy.clone()),
             None => f,
         }
     }
 
-    fn base_fetch(&self) -> kroma::http::Fetch {
-        let f = self.cookieless_fetch().cookie_jar(&self.cookie_jar);
-        match self.state.lock().unwrap().cookie_header.clone() {
-            Some(cookie) => f.header("Cookie", cookie),
-            None => f,
-        }
-    }
-
     fn fetch_for(&self, url: &str) -> kroma::http::Fetch {
-        if engine::on_site(url, &self.rendered_base()) {
-            return self.base_fetch();
+        if !engine::on_site(url, &self.rendered_base()) {
+            return self.fetch().header("User-Agent", USER_AGENT);
         }
-        self.cookieless_fetch()
+        self.site_headers()
+            .into_iter()
+            .fold(self.fetch(), |f, (name, value)| f.header(&name, value))
+            .cookie_jar(&self.cookie_jar)
     }
 
     fn throttle(&self) -> Result<()> {
@@ -195,7 +190,7 @@ impl Session {
         self.throttle()?;
         let body = flaresolverr_body(cmd, url, post_data);
         let resp: serde_json::Value = self
-            .base_fetch()
+            .fetch()
             .purpose("flaresolverr")
             .post_json(&format!("{base}/v1"), &body)?
             .ensure_ok()?

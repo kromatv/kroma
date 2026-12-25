@@ -5,6 +5,8 @@ mod download;
 #[cfg(not(target_family = "wasm"))]
 mod fake_tracker;
 #[cfg(not(target_family = "wasm"))]
+mod headers;
+#[cfg(not(target_family = "wasm"))]
 mod login;
 #[cfg(not(target_family = "wasm"))]
 mod search;

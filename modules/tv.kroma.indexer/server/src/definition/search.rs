@@ -1,7 +1,7 @@
 use indexmap::IndexMap;
 use serde::Deserialize;
 
-use super::scalar::{de_string_or_seq, ScalarString};
+use super::scalar::{de_headers, de_string_or_seq, ScalarString};
 use super::{Field, Filter, Selector};
 
 #[derive(Debug, Clone, Deserialize)]
@@ -10,8 +10,8 @@ pub struct Search {
     pub paths: Vec<SearchPath>,
     #[serde(default)]
     pub inputs: IndexMap<String, ScalarString>,
-    #[serde(default)]
-    pub headers: IndexMap<String, ScalarString>,
+    #[serde(default, deserialize_with = "de_headers")]
+    pub headers: IndexMap<String, String>,
     #[serde(default)]
     pub keywordsfilters: Vec<Filter>,
     #[serde(default)]
