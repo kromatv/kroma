@@ -69,16 +69,13 @@ impl Stages for Recording {
             .collect())
     }
 
-    fn titles(&self, _: &Importing<'_>, page: &TitlePage<'_>) -> Result<Vec<Outcome>> {
+    fn titles(&self, _: &Importing<'_>, titles: &[&Title]) -> Result<Vec<Outcome>> {
         if let Some(run) = self.cancels_at_the_first_titles.lock().unwrap().take() {
             run.request_cancel();
         }
-        let source = page.source.unwrap_or("nothing");
-        let ids = page.titles.iter().map(|title| title.id.as_str());
+        let ids = titles.iter().map(|title| title.id.as_str());
         let mut given = self.given.lock().unwrap();
-        given
-            .titles
-            .extend(ids.clone().map(|id| format!("{id} in {source}")));
+        given.titles.extend(ids.clone().map(str::to_string));
         Ok(ids.map(|id| self.of_title(id)).collect())
     }
 

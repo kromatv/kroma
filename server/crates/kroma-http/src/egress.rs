@@ -68,9 +68,6 @@ pub struct Exchange {
     pub duration_ms: u64,
     pub error: Option<String>,
     pub rule: Option<String>,
-    /// The process's [`Gateway`] carried this call and files the connection
-    /// itself, so this record only adds what the gateway cannot see.
-    pub carried: bool,
 }
 
 impl Exchange {
@@ -108,7 +105,6 @@ impl Exchange {
             duration_ms: 0,
             error: None,
             rule: ruling.rule,
-            carried: false,
         };
         (exchange, refusal)
     }
@@ -143,17 +139,6 @@ impl Gateway {
         }
         username
     }
-
-    /// This gateway as a SOCKS5 URL, for a library that takes one and cannot go
-    /// through [`crate::Fetch`].
-    pub fn proxy_url(&self, purpose: &str, sealed: bool) -> String {
-        format!(
-            "socks5://{}:{}@{}",
-            Self::username(purpose, false, sealed),
-            self.credential,
-            self.address
-        )
-    }
 }
 
 pub type Gate = Arc<dyn Fn(&Outgoing) -> Ruling + Send + Sync>;
@@ -171,7 +156,6 @@ const MAX_ERROR_CHARS: usize = 300;
 
 static GATE: OnceLock<Gate> = OnceLock::new();
 static SINK: OnceLock<Sink> = OnceLock::new();
-static GATEWAY: OnceLock<Gateway> = OnceLock::new();
 static GATE_REQUIRED: AtomicBool = AtomicBool::new(false);
 static PENDING: Mutex<Vec<(Exchange, SystemTime)>> = Mutex::new(Vec::new());
 
@@ -190,20 +174,6 @@ pub fn set_gate(gate: Gate) -> Result<()> {
         bail!("an egress gate is already installed");
     }
     Ok(())
-}
-
-/// Send every [`crate::Fetch`] this process makes through `gateway`. Once per
-/// process, like [`set_gate`].
-pub fn set_gateway(gateway: Gateway) -> Result<()> {
-    if GATEWAY.set(gateway).is_err() {
-        bail!("an egress gateway is already installed");
-    }
-    Ok(())
-}
-
-/// The gateway this process goes through, when it has one.
-pub fn gateway() -> Option<&'static Gateway> {
-    GATEWAY.get()
 }
 
 /// Install the process's sink, then hand it the exchanges recorded before it,

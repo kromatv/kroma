@@ -29,8 +29,8 @@ impl Stages for People {
         Ok(outcomes)
     }
 
-    fn titles(&self, importing: &Importing<'_>, page: &TitlePage<'_>) -> Result<Vec<Outcome>> {
-        self.others.titles(importing, page)
+    fn titles(&self, importing: &Importing<'_>, titles: &[&Title]) -> Result<Vec<Outcome>> {
+        self.others.titles(importing, titles)
     }
 
     fn states(&self, importing: &Importing<'_>, page: &StatePage<'_>) -> Result<Vec<Outcome>> {

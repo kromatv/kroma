@@ -473,8 +473,7 @@ Phases 1 through 5 have landed. Each was green on `cargo clippy --workspace`,
    and was therefore wrong the moment two modules answered one name. A
    contribution carries the instance it registered under, so a consumer can fan
    out over every indexer or pick the download client the operator chose.
-   `point_resolver` re-resolves per call; `/api/_host/contributions` is the
-   callback.
+   `/api/_host/contributions` is the callback.
 2. **The contract layer, deleted.** `kroma-module-sdk/src/ports/` is gone: 4000
    lines of trait, client, route builder and resolver, inside the core workspace,
    describing what six modules were for. Each module declares the structs it

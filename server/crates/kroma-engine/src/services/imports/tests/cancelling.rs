@@ -55,7 +55,7 @@ fn the_import_after_a_cancelled_one_brings_only_what_was_left() {
 
     let given = stages.given();
     assert_eq!(next.import.status, Status::Completed);
-    assert_eq!(given.titles, vec!["t3 in source-1", "e1 in source-2"]);
+    assert_eq!(given.titles, vec!["t3", "e1"]);
     assert_eq!(given.states.len(), 4);
     assert_eq!(given.plays.len(), 3);
 }

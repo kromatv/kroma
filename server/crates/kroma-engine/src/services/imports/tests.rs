@@ -23,11 +23,10 @@ use recording::{Given, Recording};
 use serde_json::{Value, json};
 
 use super::run::run_with;
-use super::stages::{
-    Importing, LibraryRow, Outcome, PlayRow, Stages, StatePage, TitlePage, UserRows,
-};
+use super::stages::{Importing, LibraryRow, Outcome, PlayRow, Stages, StatePage, UserRows};
 use crate::db;
 use crate::db::imports::NewImport;
+use crate::model::import::Title;
 use crate::model::imports::{AccountChoice, Import, KeptLibrary, KeptUser, Origin, Selection};
 use crate::point::{Point, StubFn};
 use crate::services::importers::{Importers, POINT};

@@ -8,13 +8,13 @@ use anyhow::{anyhow, Result};
 
 use crate::address::WebTarget;
 use crate::curl::{run, shown_key};
-use crate::egress::{self, scrubbed, Decision, Exchange, Gateway, Route, Ruling, BLOCKED};
+use crate::egress::{self, scrubbed, Decision, Exchange, Route, Ruling, BLOCKED};
 use crate::pin::public_resolve_line;
 use crate::response::Response;
 
 use super::bare_proxy;
 use super::payload::Payload;
-use super::render::{gateway_lines, proxy_lines};
+use super::render::proxy_lines;
 use super::Fetch;
 
 pub(super) struct Call<'a> {
@@ -106,20 +106,17 @@ impl Fetch {
             Ok(proxy) => proxy,
             Err(reason) => {
                 let refused = Err(anyhow!("{BLOCKED}: {reason}"));
-                self.report(sent, Route::Blocked, url, &refused, false);
+                self.report(sent, Route::Blocked, url, &refused);
                 return refused;
             }
         };
-        match egress::gateway() {
-            Some(gateway) => self.carried(gateway, sent, config),
-            None => self.direct(sent, proxy, config),
-        }
+        self.through(proxy, sent, config)
     }
 
-    fn direct(
+    fn through(
         &self,
-        sent: Sent<'_>,
         proxy: Option<String>,
+        sent: Sent<'_>,
         mut config: String,
     ) -> Result<Response> {
         if let Some(proxy) = &proxy {
@@ -128,23 +125,10 @@ impl Fetch {
         let url = sent.url;
         let outcome = self
             .pinned(url, config)
-            .and_then(|c| self.ran(&sent.call, c));
+            .and_then(|config| (sent.call.runner)(config, self.held_limit()));
         let route = proxy.map_or(Route::Direct, |_| Route::Proxy);
-        self.report(sent, route, url, &outcome, false);
+        self.report(sent, route, url, &outcome);
         outcome
-    }
-
-    fn carried(&self, gateway: &Gateway, sent: Sent<'_>, mut config: String) -> Result<Response> {
-        let username = Gateway::username(self.purpose, self.public_only, self.socks5.is_some());
-        config.push_str(&gateway_lines(gateway, &username));
-        let outcome = self.ran(&sent.call, config);
-        let url = sent.url;
-        self.report(sent, Route::Proxy, url, &outcome, true);
-        outcome
-    }
-
-    fn ran(&self, call: &Call<'_>, config: String) -> Result<Response> {
-        (call.runner)(config, self.held_limit())
     }
 
     fn pinned(&self, url: &str, mut config: String) -> Result<String> {
@@ -154,14 +138,7 @@ impl Fetch {
         Ok(config)
     }
 
-    fn report(
-        &self,
-        sent: Sent<'_>,
-        route: Route,
-        url: &str,
-        outcome: &Result<Response>,
-        carried: bool,
-    ) {
+    fn report(&self, sent: Sent<'_>, route: Route, url: &str, outcome: &Result<Response>) {
         let (host, port) = sent
             .target
             .map_or((String::new(), 0), |target| (target.host, target.port));
@@ -180,7 +157,6 @@ impl Fetch {
                 .err()
                 .map(|error| scrubbed(&format!("{error:#}"), url, &host)),
             rule: sent.rule,
-            carried,
             route,
             host,
             port,

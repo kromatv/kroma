@@ -62,7 +62,7 @@ fn a_second_import_brings_only_the_rows_the_other_server_changed() {
     let again = import(&state, &stages, &everything());
 
     let given = stages.given();
-    assert_eq!(given.titles, vec!["t3 in source-1"]);
+    assert_eq!(given.titles, vec!["t3"]);
     assert_eq!(given.states, vec!["t2 for account-42"]);
     assert_eq!(given.plays, vec!["p6 for account-42"]);
     assert_eq!(again.import.report.states.read, 5);
@@ -122,7 +122,7 @@ fn a_row_a_stage_left_untouched_is_offered_again_by_the_next_import() {
 
     import(&state, &stages, &kept(&["1"], &[]));
 
-    assert_eq!(stages.given().titles, vec!["t1 in source-1"]);
+    assert_eq!(stages.given().titles, vec!["t1"]);
 }
 
 #[test]

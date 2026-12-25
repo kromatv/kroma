@@ -372,13 +372,6 @@ fn the_gateway_hears_what_the_caller_asked_of_the_route() {
 }
 
 #[test]
-fn a_gateway_url_carries_the_flags_a_library_cannot_pass_otherwise() {
-    let url = gateway().proxy_url("peers", true);
-
-    assert_eq!(url, "socks5://peers.vpn:module-token@127.0.0.1:41000");
-}
-
-#[test]
 fn a_gateway_never_prints_its_credential() {
     let printed = format!("{:?}", gateway());
 

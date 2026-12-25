@@ -5,8 +5,6 @@
 use std::any::{Any, TypeId};
 use std::sync::Arc;
 
-use axum::Json;
-
 use super::HostCtx;
 
 /// One live answer to a point: which module contributes it, under which instance
@@ -30,28 +28,11 @@ impl Contribution {
 }
 
 /// Resolves the module currently answering a point: its `(base_url, auth_token)`,
-/// or `None` when nothing installed and running answers it. Called on EVERY
-/// cross-module request, so a provider that restarted on a new port is picked
-/// up without anyone re-wiring.
+/// or `None` when nothing installed and running answers it.
 pub type Resolver = Arc<dyn Fn() -> Option<(String, String)> + Send + Sync>;
 
-/// A [`Resolver`] for whichever module contributes `point`
-/// (`"tv.kroma.indexer/engine"`), narrowed to one `instance` when the point takes
-/// several. Which module answers is the supervisor's business and changes as
-/// modules are installed, so this re-resolves on every call rather than pinning
-/// an endpoint.
-pub fn point_resolver(host: Arc<dyn HostCtx>, point: &str, instance: Option<&str>) -> Resolver {
-    let point = point.to_string();
-    let instance = instance.map(str::to_string);
-    Arc::new(move || {
-        let found = answering(&*host, &point, instance.as_deref())?;
-        Some((found.base_url, found.token))
-    })
-}
-
-/// A [`Resolver`] pinned to `point`'s contribution as it is right now, for a
-/// caller holding a bare `&dyn HostCtx` and making one call. It does not
-/// re-resolve, so anything outliving the call should hold a [`point_resolver`].
+/// A [`Resolver`] pinned to `point`'s contribution as it is right now, narrowed
+/// to one `instance` when the point takes several.
 pub fn pinned_resolver(
     host: &dyn HostCtx,
     point: &str,
@@ -105,21 +86,6 @@ pub fn call_raw<B: serde::Serialize, T: serde::de::DeserializeOwned>(
         )?
         .ensure_ok()?;
     resp.json()
-}
-
-/// Wrap a provider-side point handler: run the blocking work off the runtime and
-/// answer with the `Result<T, String>` envelope [`call`] expects.
-pub async fn port_reply<T>(
-    job: impl FnOnce() -> anyhow::Result<T> + Send + 'static,
-) -> Json<Result<T, String>>
-where
-    T: Send + 'static,
-{
-    let out = crate::run_blocking(job)
-        .await
-        .map_err(|e| e.to_string())
-        .and_then(|r| r.map_err(|e| format!("{e:#}")));
-    Json(out)
 }
 
 pub fn service<T: Any + Send + Sync>(host: &dyn HostCtx) -> Option<Arc<T>> {

@@ -51,12 +51,6 @@ pub(super) struct DetailResp {
     // "Released"/"Post Production"/…
     pub(super) status: Option<String>,
     pub(super) next_episode_to_air: Option<RawEpisodeStub>,
-    // Parsed for the coming-soon calendar (later phase); not read yet.
-    #[allow(dead_code)]
-    pub(super) last_episode_to_air: Option<RawEpisodeStub>,
-    // Backs the calendar's completeness check (later phase); not read yet.
-    #[allow(dead_code)]
-    pub(super) number_of_episodes: Option<u32>,
     pub(super) release_dates: Option<Certifications>,
     pub(super) content_ratings: Option<Certifications>,
     pub(super) production_companies: Vec<Company>,
