@@ -54,24 +54,30 @@ interface Server {
   positionMs?: number;
 }
 
-function serving({ roundTripMs = FAR_MS, item, positionMs = 0 }: Server = {}) {
+const placeAt = (positionMs: number) => ({
+  itemId: 'it1',
+  positionMs,
+  durationMs: 600_000,
+  updatedAt: '2026-01-01T00:00:00Z',
+  resumable: positionMs > 0,
+});
+
+function serving(far: Server = {}) {
+  const { roundTripMs = FAR_MS, item } = far;
   const asked: URL[] = [];
   const answers: Record<string, () => unknown> = {
     '/api/items/it1': () => mediaItem(item),
     '/api/items/it1/following': () => [],
-    '/api/progress/it1': () => ({
-      itemId: 'it1',
-      positionMs,
-      durationMs: 600_000,
-      updatedAt: '2026-01-01T00:00:00Z',
-      resumable: positionMs > 0,
-    }),
+    '/api/progress/it1': () => placeAt(far.positionMs ?? 0),
     '/api/health': () => ({ status: 'ok' }),
   };
-  vi.stubGlobal('fetch', async (input: string | URL | Request) => {
+  vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input);
     asked.push(url);
-    await new Promise((answered) => setTimeout(answered, roundTripMs));
+    await new Promise((answered, giveUp) => {
+      setTimeout(answered, roundTripMs);
+      init?.signal?.addEventListener('abort', giveUp);
+    });
     const answer = answers[url.pathname];
     return answer ? Response.json(answer()) : new Response(null, { status: 404 });
   });
@@ -109,6 +115,29 @@ it('asks from where the viewer left the film', async () => {
   await show();
 
   expect(beginnings()[0]?.pathname).toBe('/api/items/it1/hls/aac/90/0/parts/first');
+});
+
+it('asks for it as well when a busy line keeps the server from saying how far it is', async () => {
+  const beginnings = serving({ roundTripMs: 4000 });
+
+  await show();
+  await pass(10_000);
+
+  expect(beginnings()).toHaveLength(1);
+});
+
+it('asks from the new place once the film was watched on another device', async () => {
+  const viewed = { positionMs: 90_000 };
+  const beginnings = serving(viewed);
+  await show();
+
+  viewed.positionMs = 200_000;
+  await pass(46_000);
+
+  expect(beginnings().map(({ pathname }) => pathname)).toEqual([
+    '/api/items/it1/hls/aac/90/0/parts/first',
+    '/api/items/it1/hls/aac/200/0/parts/first',
+  ]);
 });
 
 it('gets the player ready and no film where the server is near', async () => {

@@ -83,6 +83,36 @@ async fn storage_reports_volumes_and_cache() {
 }
 
 #[tokio::test]
+async fn storage_says_when_the_images_are_still_being_measured() {
+    let t = test_app();
+
+    let (status, body) = t.owner().get("/api/admin/storage").await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["cache"]["imagesMeasured"], json!(false));
+    assert_eq!(body["cache"]["imagesCount"], json!(0));
+}
+
+#[tokio::test]
+async fn storage_adds_the_images_last_measured_to_the_transcodes() {
+    let t = test_app();
+    let data = &t.state.config.data_dir;
+    std::fs::create_dir_all(data.join("hls")).unwrap();
+    std::fs::create_dir_all(data.join("images")).unwrap();
+    std::fs::write(data.join("hls/seg.ts"), b"abcd").unwrap();
+    std::fs::write(data.join("images/a.webp"), b"xy").unwrap();
+    t.state.image_cache.measure();
+
+    let (_, body) = t.owner().get("/api/admin/storage").await;
+
+    assert_eq!(body["cache"]["imagesMeasured"], json!(true));
+    assert_eq!(body["cache"]["imagesCount"], json!(1));
+    assert_eq!(body["cache"]["imagesBytes"], json!(2));
+    assert_eq!(body["cache"]["transcodeBytes"], json!(4));
+    assert_eq!(body["cache"]["bytes"], json!(6));
+}
+
+#[tokio::test]
 async fn settings_view_returns_grouped_schema() {
     let t = test_app();
     let (status, body) = t.owner().get("/api/admin/settings?view=general").await;

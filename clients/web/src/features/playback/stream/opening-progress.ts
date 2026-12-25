@@ -2,7 +2,8 @@ import type { KromaClient } from '@kromatv/client';
 import type { UserId } from '@kromatv/client/accounts';
 import type { ItemId, ProgressEntry } from '@kromatv/client/media';
 
-interface Viewing {
+/** A title, and whose place in it is asked for. */
+export interface Viewing {
   itemId: ItemId;
   viewer: UserId;
 }
@@ -44,6 +45,20 @@ export function askOpeningProgress(
   answer.catch(() => drop(client, entry));
   asked.set(client, entry);
   return answer;
+}
+
+/** Asks once more while the page that offers a title is read. The answer in hand
+ * stays there until the new one is in, for a Play pressed meanwhile. */
+export async function renewOpeningProgress(
+  client: KromaClient,
+  viewing: Viewing,
+): Promise<ProgressEntry | null> {
+  const [early, at] = [asked.get(client), Date.now()];
+  const progress = await client.playback.itemProgress(viewing.itemId);
+  if (asked.get(client) === early) {
+    asked.set(client, { ...viewing, at, answer: Promise.resolve(progress) });
+  }
+  return progress;
 }
 
 /** Where the viewer left a title: the answer already asked for, which serves one
