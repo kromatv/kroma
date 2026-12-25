@@ -152,6 +152,13 @@ impl HlsEngine {
         self.playlist(&asked, Detail::Parts).await
     }
 
+    /// [`Self::master`] once it lists the twelve seconds of film past the anchor
+    /// that a Google Cast TV wants before its first picture. Told of less, it
+    /// shows nothing until it asks again, a segment's length later.
+    pub async fn stocked(&self, asked: Asked<'_>) -> Result<(String, f64), Refusal> {
+        self.playlist(&asked, Detail::Stocked).await
+    }
+
     /// What [`Self::parts`] lists, along with the first seconds of film in it.
     pub async fn beginning(&self, asked: Asked<'_>) -> Result<Beginning, Refusal> {
         let (playlist, start) = self.playlist(&asked, Detail::Parts).await?;

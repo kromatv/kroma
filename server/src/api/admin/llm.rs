@@ -14,6 +14,7 @@ use serde_json::json;
 
 use crate::api::dto::{LlmAdminConfig, LlmProviderView};
 use crate::api::permission::{AnyAdmin, SettingsManager};
+use crate::api::util::free_ids;
 use crate::services::settings::{self, LlmProvider, Settings};
 use crate::state::SharedState;
 use axum::routing::{get, post};
@@ -39,7 +40,7 @@ pub async fn get_llm(State(state): State<SharedState>, _: AnyAdmin) -> Result<Re
         .map(view_of)
         .collect();
     Ok(Json(LlmAdminConfig {
-        enabled: s.get_bool("llmEnabled", false),
+        enabled: s.get_bool("llmEnabled"),
         default_id,
         providers,
     })
@@ -91,15 +92,10 @@ pub struct LlmProviderInput {
 
 impl LlmProviderInput {
     fn into_provider(self, id: String) -> LlmProvider {
-        let provider = if self.provider.trim().is_empty() {
-            "openai".into()
-        } else {
-            self.provider
-        };
         LlmProvider {
             id,
             name: self.name,
-            provider,
+            provider: typed(Some(self.provider)).unwrap_or_else(|| "openai".into()),
             base_url: self.base_url,
             model: self.model,
             spare_model: self.spare_model,
@@ -119,32 +115,15 @@ pub async fn save_llm(
     _: SettingsManager,
     Json(body): Json<LlmSaveBody>,
 ) -> Result<Response, Response> {
-    // New providers send a blank id; the server assigns the lowest free `p{n}`
-    // not already taken. A plain index-based `p{i}` would collide after a
-    // delete/reorder, silently merging two providers onto one stored key.
-    let mut taken: std::collections::HashSet<String> = body
-        .providers
-        .iter()
-        .map(|p| p.id.trim().to_string())
-        .filter(|s| !s.is_empty())
-        .collect();
-    let mut next_free = 0usize;
+    // A new provider comes with no id and takes the lowest one free. Its place in
+    // the list would do until one is removed, then two would share a stored key.
+    let mut free = free_ids(body.providers.iter().map(|p| p.id.clone()).collect());
     let providers: Vec<LlmProvider> = body
         .providers
         .into_iter()
-        .map(|p| {
-            let id = if p.id.trim().is_empty() {
-                loop {
-                    let cand = format!("p{next_free}");
-                    next_free += 1;
-                    if taken.insert(cand.clone()) {
-                        break cand;
-                    }
-                }
-            } else {
-                p.id.clone()
-            };
-            p.into_provider(id)
+        .filter_map(|input| {
+            let id = typed(Some(input.id.clone())).or_else(|| free.next())?;
+            Some(input.into_provider(id))
         })
         .collect();
     let default_id = providers
@@ -174,42 +153,25 @@ pub struct ProbeBody {
     pub api_key: Option<String>,
 }
 
-fn resolved(settings: &Settings, body: &ProbeBody) -> (String, String, String, String) {
-    // The saved provider this probe edits (by id), else the default, back-fills
-    // any blank form field - including a masked API key, which only exists per
-    // provider id (the legacy flat keys are empty on these installs).
-    let saved = body
-        .id
-        .as_deref()
-        .filter(|s| !s.trim().is_empty())
-        .and_then(|id| {
-            settings::llm_providers(settings)
-                .into_iter()
-                .find(|p| p.id == id)
-        })
-        .or_else(|| settings::default_provider(settings));
-    let (s_provider, s_base, s_model, s_key) = saved
+fn typed(field: Option<String>) -> Option<String> {
+    field.filter(|value| !value.trim().is_empty())
+}
+
+// A field left blank keeps what is saved for the provider the form edits, or for
+// the default one. The saved key never leaves the server, so a form cannot hold it.
+fn resolved(settings: &Settings, form: ProbeBody) -> (String, String, String, String) {
+    let (provider, base_url, model, api_key) = settings::llm_providers(settings)
+        .into_iter()
+        .find(|p| form.id.as_ref() == Some(&p.id))
+        .or_else(|| settings::default_provider(settings))
         .map(|p| (p.provider, p.base_url, p.model, p.api_key))
         .unwrap_or_default();
-    let pick = |v: &Option<String>, fallback: String, default: &str| {
-        v.as_deref()
-            .filter(|s| !s.trim().is_empty())
-            .map(str::to_string)
-            .unwrap_or_else(|| {
-                if fallback.trim().is_empty() {
-                    default.to_string()
-                } else {
-                    fallback
-                }
-            })
-    };
     (
-        pick(&body.provider, s_provider, "openai"),
-        // base_url: take the typed value verbatim if present (may legitimately be
-        // empty for Anthropic), else the saved provider's.
-        body.base_url.clone().unwrap_or(s_base),
-        pick(&body.model, s_model, ""),
-        pick(&body.api_key, s_key, ""),
+        typed(form.provider).unwrap_or(provider),
+        // An address typed empty is meant: a hosted service has one of its own.
+        form.base_url.unwrap_or(base_url),
+        typed(form.model).unwrap_or(model),
+        typed(form.api_key).unwrap_or(api_key),
     )
 }
 
@@ -220,7 +182,7 @@ pub async fn llm_models(
     _: SettingsManager,
     Json(body): Json<ProbeBody>,
 ) -> Result<Response, Response> {
-    let (provider, base_url, _model, api_key) = resolved(&state.settings, &body);
+    let (provider, base_url, _, api_key) = resolved(&state.settings, body);
     let result = tokio::task::spawn_blocking(move || {
         crate::infra::llm::list_models(&provider, &base_url, &api_key)
     })
@@ -238,7 +200,7 @@ pub async fn test_llm(
     _: SettingsManager,
     Json(body): Json<ProbeBody>,
 ) -> Result<Response, Response> {
-    let (provider, base_url, model, api_key) = resolved(&state.settings, &body);
+    let (provider, base_url, model, api_key) = resolved(&state.settings, body);
     let (ok, message) = tokio::task::spawn_blocking(move || {
         match crate::infra::llm::build_http(&provider, &base_url, &model, &api_key, 0.7, false) {
             None => (false, "not configured set a base URL and model".to_string()),

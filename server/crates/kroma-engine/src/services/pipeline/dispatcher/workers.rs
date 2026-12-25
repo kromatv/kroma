@@ -1,9 +1,12 @@
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::Mutex;
-use std::thread;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::sync::atomic::AtomicBool;
 use std::time::Instant;
 
-use crate::db;
+use anyhow::anyhow;
+use kroma_media::machine;
+
+use crate::db::pipeline::TaskResult;
+use crate::infra::workers::share_out;
 use crate::services::jobs::JobContext;
 
 use super::super::stage::Stage;
@@ -15,79 +18,41 @@ pub(super) fn process_batch(
     stage: &Stage,
     ctx: &JobContext,
     batch: &[(String, String)],
-) -> Vec<db::pipeline::TaskResult> {
-    let next = AtomicUsize::new(0);
+) -> Vec<TaskResult> {
     let paused = AtomicBool::new(false);
-    let slots: Vec<Mutex<Option<db::pipeline::TaskResult>>> =
-        (0..batch.len()).map(|_| Mutex::new(None)).collect();
-    // Hardware clamp on top of the per-stage setting: a stage tuned on a dev
-    // machine (metadata: 8, probe: 4) must not oversubscribe a 2-core NAS.
-    let cores = thread::available_parallelism()
-        .map(std::num::NonZeroUsize::get)
-        .unwrap_or(4);
-    let workers = stage
-        .concurrency
-        .min(cores * 2)
-        .max(1)
-        .min(batch.len().max(1));
-    thread::scope(|scope| {
-        for _ in 0..workers {
-            scope.spawn(kroma_perf::carry(|| {
-                process_task_worker(&next, batch, ctx, &paused, &slots, stage);
-            }));
-        }
-    });
-    slots
-        .into_iter()
-        .filter_map(|m| m.into_inner().unwrap())
-        .collect()
+    let results = share_out(
+        batch,
+        workers(stage.concurrency, machine::cores()),
+        |(id, _)| {
+            wait_while_held(ctx, &paused, stage.pause_for_playback);
+            (!ctx.cancelled()).then(|| process(stage, ctx, id))
+        },
+    );
+    results.into_iter().flatten().collect()
 }
 
-// Pulls the next index off the batch until drained or cancelled; a panic in
-// `process` is caught and recorded like an `Err` so it never unwinds out of scope.
-fn process_task_worker(
-    next: &AtomicUsize,
-    batch: &[(String, String)],
-    ctx: &JobContext,
-    paused: &AtomicBool,
-    slots: &[Mutex<Option<db::pipeline::TaskResult>>],
-    stage: &Stage,
-) {
-    loop {
-        let i = next.fetch_add(1, Ordering::Relaxed);
-        if i >= batch.len() || ctx.cancelled() {
-            break;
-        }
-        // Yield per item to the global pause (all stages) and, for the
-        // playback-sensitive stages, to a live stream. Keeps an in-flight batch
-        // from starting new ffmpeg the moment either fires.
-        wait_while_held(ctx, paused, stage.pause_for_playback);
-        if ctx.cancelled() {
-            break;
-        }
-        let (id, _sig) = &batch[i];
-        let started = Instant::now();
-        // Catch a panic in `process` so one bad file can't unwind out of the
-        // scope and skip `finish_batch`/`reset_running`, wedging the whole
-        // claimed batch as `running`. A panic is recorded like a returned Err.
-        let outcome =
-            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| (stage.process)(ctx, id)));
-        let duration_ms = started.elapsed().as_millis() as i64;
-        let error = match outcome {
-            Ok(Ok(())) => None,
-            Ok(Err(e)) => Some(format!("{e:#}")),
-            Err(_) => Some("panicked during processing".to_string()),
-        };
-        *slots[i].lock().unwrap() = Some(db::pipeline::TaskResult {
-            id: id.clone(),
-            error,
-            duration_ms,
-        });
+// A stage tuned on a dev machine (metadata: 8, probe: 4) must not oversubscribe
+// a 2-core NAS.
+fn workers(asked: usize, cores: usize) -> usize {
+    asked.min(cores * 2)
+}
+
+// A panic is recorded like a returned Err: one bad file must not unwind past
+// `finish_batch` and wedge the whole claimed batch as `running`.
+fn process(stage: &Stage, ctx: &JobContext, id: &str) -> TaskResult {
+    let started = Instant::now();
+    let outcome = catch_unwind(AssertUnwindSafe(|| (stage.process)(ctx, id)))
+        .unwrap_or_else(|_| Err(anyhow!("panicked during processing")));
+    TaskResult {
+        id: id.to_string(),
+        error: outcome.err().map(|e| format!("{e:#}")),
+        duration_ms: started.elapsed().as_millis() as i64,
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::Ordering;
     use std::time::Duration;
 
     use super::*;
@@ -160,21 +125,11 @@ mod tests {
     }
 
     #[test]
-    fn process_task_worker_drains_the_batch_cooperatively() {
-        let state = test_support::test_state();
-        let ctx = JobContext::for_test(state);
-        let batch: Vec<(String, String)> = (0..4)
-            .map(|i| (format!("f{i}"), "sig".to_string()))
-            .collect();
-        let next = AtomicUsize::new(0);
-        let paused = AtomicBool::new(false);
-        let slots: Vec<Mutex<Option<db::pipeline::TaskResult>>> =
-            (0..batch.len()).map(|_| Mutex::new(None)).collect();
-        let stage = test_stage(process_ok);
-        process_task_worker(&next, &batch, &ctx, &paused, &slots, &stage);
-        let filled = slots.iter().filter(|m| m.lock().unwrap().is_some()).count();
-        assert_eq!(filled, 4);
-        assert!(next.load(Ordering::Relaxed) >= 4);
+    fn a_small_machine_runs_no_more_than_two_tasks_a_core() {
+        assert_eq!(
+            [(1, 2), (4, 2), (8, 2)].map(|(asked, cores)| workers(asked, cores)),
+            [1, 4, 4]
+        );
     }
 
     #[test]
@@ -199,27 +154,15 @@ mod tests {
 
         let cancel_after = std::sync::Arc::clone(&handle);
         std::thread::spawn(move || {
-            thread::sleep(Duration::from_millis(200));
+            std::thread::sleep(Duration::from_millis(200));
             cancel_after.request_cancel();
         });
 
         let batch = [("f0".to_string(), "sig".to_string())];
-        let next = AtomicUsize::new(0);
-        let paused = AtomicBool::new(false);
-        let slots: Vec<Mutex<Option<db::pipeline::TaskResult>>> = vec![Mutex::new(None)];
-        process_task_worker(
-            &next,
-            &batch,
-            &ctx,
-            &paused,
-            &slots,
-            &test_stage(process_ok),
-        );
 
-        assert!(
-            slots[0].lock().unwrap().is_none(),
-            "the held task was never started"
-        );
+        let results = process_batch(&test_stage(process_ok), &ctx, &batch);
+
+        assert!(results.is_empty(), "the held task was never started");
         assert_eq!(
             log_lines(&mut rx),
             vec!["paused (pipeline held by admin)".to_string()]

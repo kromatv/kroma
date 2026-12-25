@@ -125,27 +125,16 @@ pub fn register_all(m: &mut JobManager) {
 /// Shared imports for the per-job handler files `use super::prelude::*;`, so each
 /// can declare its `SPEC` and `run` tersely.
 pub(crate) mod prelude {
-    pub(crate) use super::{snippet, Builtin};
+    pub(crate) use super::Builtin;
+    pub(crate) use crate::infra::llm::snippet;
     pub(crate) use crate::model::Category;
     pub(crate) use crate::services::jobs::{JobContext, JobKey, Trigger};
     pub use anyhow::Result;
 }
 
-/// A single-line, length-capped snippet of an LLM reply, for error logs (so a
-/// parse failure shows *what* the model returned without flooding). Shared by the
-/// personalize + curate jobs.
-pub(crate) fn snippet(text: &str) -> String {
-    let one_line: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    if one_line.chars().count() > 500 {
-        format!("{}…", one_line.chars().take(500).collect::<String>())
-    } else {
-        one_line
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{snippet, str_eq, JOBS};
+    use super::{str_eq, JOBS};
     use std::collections::HashSet;
 
     #[test]
@@ -163,20 +152,6 @@ mod tests {
         for b in JOBS {
             assert!(str_eq(b.key.0, b.key.0));
         }
-    }
-
-    #[test]
-    fn snippet_collapses_whitespace_and_caps_length() {
-        assert_eq!(snippet("  hello   world \n foo "), "hello world foo");
-        assert_eq!(snippet(""), "");
-        assert_eq!(snippet("   \t\n  "), "");
-        let long = "word ".repeat(600);
-        let s = snippet(&long);
-        assert_eq!(s.chars().count(), 501);
-        assert!(s.ends_with('…'));
-        let short = snippet("just a few words");
-        assert_eq!(short, "just a few words");
-        assert!(!short.ends_with('…'));
     }
 
     #[test]

@@ -182,3 +182,10 @@ fn a_free_model_says_what_stands_behind_it() {
         )
     );
 }
+
+#[test]
+fn a_reply_is_quoted_on_one_line_and_cut_after_five_hundred_letters() {
+    assert_eq!(snippet("  hello \n\t world "), "hello world");
+    assert_eq!(snippet(&"é".repeat(500)), "é".repeat(500));
+    assert_eq!(snippet(&"é".repeat(501)), "é".repeat(500) + "…");
+}

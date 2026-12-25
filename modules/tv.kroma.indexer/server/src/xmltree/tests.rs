@@ -150,6 +150,19 @@ fn an_attribute_selector_needs_every_attribute_and_reads_past_quotes_and_spaces(
 }
 
 #[test]
+fn an_element_is_found_before_what_it_holds_when_the_selector_names_it() {
+    let doc = parse("<r><a>one<b><a>two</a></b></a></r>");
+    let outer = select_first(&doc, "a").unwrap();
+
+    let named = find(outer, "a:contains(one)").unwrap();
+    let below = find(outer, "b > a").unwrap();
+
+    assert_eq!(named.text(), "onetwo");
+    assert_eq!(below.text(), "two");
+    assert!(find(outer, "i").is_none());
+}
+
+#[test]
 fn a_star_matches_any_tag_and_a_tag_matches_in_any_case() {
     let doc = parse("<r><Item>a</Item><other>b</other></r>");
 

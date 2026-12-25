@@ -141,7 +141,7 @@ async fn export(
         "product": "KROMA",
         "version": crate::VERSION,
         "build": crate::BUILD,
-        "server": state.settings.get_str("serverName", "KROMA"),
+        "server": state.settings.get_str("serverName"),
     });
     let body = blocking(move || Ok(profiler().export(window, source))).await?;
     Ok((

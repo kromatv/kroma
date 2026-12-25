@@ -27,7 +27,8 @@ impl Value {
     pub fn render(&self) -> String {
         match self {
             Value::Str(s) => s.clone(),
-            Value::Bool(b) => b.to_string(),
+            Value::Bool(true) => "True".to_string(),
+            Value::Bool(false) => String::new(),
             Value::List(l) => l.join(" "),
             Value::Nil => String::new(),
         }
@@ -100,6 +101,7 @@ impl Context {
             "Config" => self.config.get(key).cloned().unwrap_or(Value::Nil),
             "Query" => text_at(&self.query, key),
             "Result" => text_at(&self.result, key),
+            "Today" if key == "Year" => Value::Str(chrono::Utc::now().format("%Y").to_string()),
             _ => Value::Nil,
         }
     }
@@ -138,10 +140,27 @@ mod tests {
     }
 
     #[test]
+    fn a_boolean_is_written_so_that_only_true_reads_back_as_true() {
+        let written = [true, false].map(|b| Value::Str(Value::Bool(b).render()));
+
+        assert_eq!(written.clone().map(|value| value.truthy()), [true, false]);
+        assert_eq!(written[0].render(), "True");
+    }
+
+    #[test]
     fn the_two_constants_are_the_booleans_they_name() {
         let ctx = Context::default();
 
         assert_eq!(ctx.resolve(&["True"]), Value::Bool(true));
         assert_eq!(ctx.resolve(&["False"]), Value::Bool(false));
+    }
+
+    #[test]
+    fn today_knows_its_year_and_nothing_else() {
+        let ctx = Context::default();
+        let year = chrono::Utc::now().format("%Y").to_string();
+
+        assert_eq!(ctx.resolve(&["Today", "Year"]), Value::Str(year));
+        assert_eq!(ctx.resolve(&["Today", "Month"]), Value::Nil);
     }
 }

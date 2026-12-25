@@ -43,7 +43,7 @@ fn storage_info(state: &AppState, pool: &Pool) -> StorageInfo {
         total_bytes,
         used_bytes,
         available_bytes: total_bytes.saturating_sub(used_bytes),
-        media_bytes: db::total_media_bytes(pool).unwrap_or(0).max(0) as u64,
+        media_bytes: counted(db::total_media_bytes(pool).unwrap_or_default()),
         cache: cache_info(state, pool),
     }
 }
@@ -52,20 +52,29 @@ fn cache_info(state: &AppState, pool: &Pool) -> CacheInfo {
     let measured = state.image_cache.usage();
     let images = measured.unwrap_or_default();
     let transcode_bytes = state.hls.cache_bytes();
-    let (items, shows, embeddings) = db::metadata_counts(pool).unwrap_or((0, 0, 0));
+    let (items, shows, embeddings) = db::metadata_counts(pool).unwrap_or_default();
     CacheInfo {
-        dir: state.config.data_dir.join("hls").to_string_lossy().into_owned(),
+        dir: state
+            .config
+            .data_dir
+            .join("hls")
+            .to_string_lossy()
+            .into_owned(),
         bytes: transcode_bytes + images.bytes,
-        limit: state.settings.get_str("cacheLimit", "80 Go"),
-        transcode_limit: state.settings.get_str("transcodeCacheLimit", "20 Go"),
+        limit: state.settings.get_str("cacheLimit"),
+        transcode_limit: state.settings.get_str("transcodeCacheLimit"),
         transcode_bytes,
         images_bytes: images.bytes,
         images_count: images.files,
         images_measured: measured.is_some(),
-        enriched_items: items.max(0) as u64,
-        enriched_shows: shows.max(0) as u64,
-        embeddings: embeddings.max(0) as u64,
+        enriched_items: counted(items),
+        enriched_shows: counted(shows),
+        embeddings: counted(embeddings),
     }
+}
+
+fn counted(rows: i64) -> u64 {
+    rows.try_into().unwrap_or_default()
 }
 
 /// `POST /api/admin/cache/clear` → wipe transcode + image caches, all but the

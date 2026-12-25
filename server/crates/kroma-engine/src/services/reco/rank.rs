@@ -142,18 +142,18 @@ fn score(signals: &Signals, spans: &Spans, (title, fit): (&Title, &Fit)) -> f32 
             weight += share;
         }
     }
-    let mut score = if weight > 0.0 { sum / weight } else { 0.0 };
+    let mut score = sum / weight.max(f32::EPSILON);
     if signals.taste.saved.contains(id) {
         score += w.saved;
     }
     score * (1.0 + w.sway * (sway(signals.salt, id) - 0.5))
 }
 
-fn span(values: impl Iterator<Item = f32>) -> Option<(f32, f32)> {
-    let (low, high, count) = values.fold((f32::MAX, f32::MIN, 0usize), |(l, h, n), v| {
-        (l.min(v), h.max(v), n + 1)
-    });
-    (count > 1 && high - low > f32::EPSILON).then_some((low, high - low))
+/// The lowest of `values` and how far above it the highest is, `None` when
+/// they do not differ.
+pub fn span(values: impl Iterator<Item = f32>) -> Option<(f32, f32)> {
+    let (low, high) = values.fold((f32::MAX, f32::MIN), |(l, h), v| (l.min(v), h.max(v)));
+    (high - low > f32::EPSILON).then_some((low, high - low))
 }
 
 pub fn quality(title: &Title) -> f32 {
@@ -188,23 +188,20 @@ pub fn freshness(added_at: i64, now: i64) -> f32 {
     0.5f32.powf(age_days / FRESH_HALF_LIFE_DAYS)
 }
 
+/// FNV-1a of `text`, another for each `salt`.
+pub fn hash(salt: u64, text: &str) -> u64 {
+    text.bytes().fold(0xcbf2_9ce4_8422_2325 ^ salt, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)
+    })
+}
+
 fn sway(salt: u64, id: &str) -> f32 {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325 ^ salt;
-    for byte in id.bytes() {
-        hash ^= u64::from(byte);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    (hash >> 40) as f32 / (1u64 << 24) as f32
+    (hash(salt, id) >> 40) as f32 / (1u64 << 24) as f32
 }
 
 /// The salt of one viewer on one day.
 pub fn salt(user_id: &str, day: i64) -> u64 {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in user_id.bytes() {
-        hash ^= u64::from(byte);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    hash ^ (day as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
+    hash(0, user_id) ^ (day as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
 }
 
 const SAMENESS_COST: f32 = 0.12;
@@ -281,11 +278,9 @@ pub fn by_place(ranked: Vec<String>) -> impl Iterator<Item = (String, f32)> {
 }
 
 pub(super) fn to_top(mut scores: HashMap<String, f32>) -> HashMap<String, f32> {
-    let top = scores.values().copied().fold(0.0, f32::max);
-    if top > 0.0 {
-        for score in scores.values_mut() {
-            *score /= top;
-        }
+    let top = scores.values().copied().fold(f32::MIN_POSITIVE, f32::max);
+    for score in scores.values_mut() {
+        *score /= top;
     }
     scores
 }

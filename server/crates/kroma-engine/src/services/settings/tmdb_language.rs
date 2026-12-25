@@ -15,7 +15,7 @@ use super::TMDB_LANGUAGE_AUTO;
 /// language for everyone, so this is the household's metadata language, not a
 /// per-user UI choice. Always a tag TMDB knows: a script is never sent.
 pub fn metadata_language(settings: &Settings, config: &Config) -> String {
-    let v = settings.get_str("tmdbLanguage", "");
+    let v = settings.get_str("tmdbLanguage");
     let v = v.trim();
     let configured = if v.is_empty() || v == TMDB_LANGUAGE_AUTO {
         config.tmdb_language.as_str()

@@ -17,7 +17,7 @@ mod trigger;
 mod views;
 
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;
 
 pub use builtins::{register_all, Builtin};
 pub use context::JobContext;
@@ -83,7 +83,7 @@ pub use kroma_primitives::now_ms;
 // "Now" shifted into the configured scheduler timezone, so cron `0 4 * * *` means
 // 4am local.
 fn now_local(state: &SharedState) -> OffsetDateTime {
-    let mins = state.settings.get_i64("jobsUtcOffset", 0);
+    let mins = state.settings.get_i64("jobsUtcOffset");
     let offset =
         time::UtcOffset::from_whole_seconds((mins * 60) as i32).unwrap_or(time::UtcOffset::UTC);
     OffsetDateTime::now_utc().to_offset(offset)
@@ -110,7 +110,18 @@ struct ScheduleState {
     customized: bool,
 }
 
+impl ScheduleState {
+    fn by_default(schedule: Option<String>) -> Self {
+        Self {
+            schedule,
+            enabled: true,
+            customized: false,
+        }
+    }
+}
+
 /// The job registry + live run state. Built once at startup and shared behind an `Arc`.
+#[derive(Default)]
 pub struct JobManager {
     order: Vec<JobKey>,
     jobs: HashMap<JobKey, &'static Builtin>,
@@ -131,23 +142,6 @@ pub struct JobManager {
 }
 
 impl JobManager {
-    pub fn new() -> Self {
-        Self {
-            order: Vec::new(),
-            jobs: HashMap::new(),
-            remote: RwLock::new(HashMap::new()),
-            remote_order: RwLock::new(Vec::new()),
-            remote_owners: RwLock::new(HashMap::new()),
-            schedules: RwLock::new(HashMap::new()),
-            running: RwLock::new(HashMap::new()),
-            again: Mutex::new(HashMap::new()),
-            counter: AtomicU64::new(0),
-            stopping: AtomicBool::new(false),
-            pipeline_paused: AtomicBool::new(false),
-            since_boot: SinceBoot::default(),
-        }
-    }
-
     /// Takes effect within a poll tick of the dispatcher, not immediately.
     pub fn set_pipeline_paused(&self, paused: bool) {
         self.pipeline_paused.store(paused, Ordering::Relaxed);
@@ -155,12 +149,6 @@ impl JobManager {
 
     pub fn pipeline_paused(&self) -> bool {
         self.pipeline_paused.load(Ordering::Relaxed)
-    }
-}
-
-impl Default for JobManager {
-    fn default() -> Self {
-        Self::new()
     }
 }
 
@@ -176,6 +164,19 @@ mod tests {
         let mut map = std::collections::HashMap::new();
         map.insert(k, 7);
         assert_eq!(map.get("cache.cleanup"), Some(&7));
+    }
+
+    #[test]
+    fn the_scheduler_s_clock_runs_at_the_offset_the_owner_set() {
+        let state = crate::test_support::test_state();
+        let before = now_local(&state).offset();
+        let offset = serde_json::json!(-90);
+        state
+            .settings
+            .set_patch(&state.db, [("jobsUtcOffset".into(), offset)].into());
+
+        assert_eq!(before, time::UtcOffset::UTC);
+        assert_eq!(now_local(&state).offset().whole_minutes(), -90);
     }
 
     #[test]

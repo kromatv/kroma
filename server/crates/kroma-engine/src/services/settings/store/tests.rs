@@ -19,17 +19,33 @@ fn get_falls_back_to_default_then_null() {
 fn typed_getters_coerce_and_fall_back() {
     let pool = test_pool();
     let s = Settings::load(&pool);
-    assert!(s.get_bool("watchAutoScan", false));
-    assert!(s.get_bool("anonStats", false));
-    assert!(s.get_bool("missingBool", true));
-    assert!(s.get_bool("serverName", true));
-    assert_eq!(s.get_str("serverName", "x"), "KROMA");
-    assert_eq!(s.get_str("anonStats", "fb"), "fb");
-    assert_eq!(s.get_str("missingStr", "fb"), "fb");
-    assert_eq!(s.get_i64("watchIntervalSecs", 99), -1);
-    assert_eq!(s.get_i64("maxConcurrent", 0), 8);
-    assert_eq!(s.get_i64("serverName", 42), 42);
-    assert_eq!(s.get_i64("missingI64", 7), 7);
+    assert!(s.get_bool("watchAutoScan"));
+    assert!(!s.get_bool("missingBool"));
+    assert!(!s.get_bool("serverName"));
+    assert_eq!(s.get_str("serverName"), "KROMA");
+    assert_eq!(s.get_str("anonStats"), "");
+    assert_eq!(s.get_str("missingStr"), "");
+    assert_eq!(s.get_i64("watchIntervalSecs"), -1);
+    assert_eq!(s.get_i64("maxConcurrent"), 8);
+    assert_eq!(s.get_i64("serverName"), 0);
+    assert_eq!(s.get_i64("missingI64"), 0);
+}
+
+#[test]
+fn a_value_of_another_kind_reads_as_the_built_in_default() {
+    let pool = test_pool();
+    let s = Settings::load(&pool);
+    for (key, value) in [
+        ("watchAutoScan", json!("on")),
+        ("serverName", json!(12)),
+        ("maxConcurrent", json!("many")),
+    ] {
+        s.set_internal(&pool, key, value).unwrap();
+    }
+
+    assert!(s.get_bool("watchAutoScan"));
+    assert_eq!(s.get_str("serverName"), "KROMA");
+    assert_eq!(s.get_i64("maxConcurrent"), 8);
 }
 
 #[test]
@@ -55,8 +71,8 @@ fn update_json_read_modify_writes_known_key_only() {
     s.update_json(&pool, "watchIntervalSecs", |v| {
         json!(v.as_i64().unwrap_or(0) + 5)
     });
-    assert_eq!(s.get_i64("watchIntervalSecs", 0), 4);
-    assert_eq!(Settings::load(&pool).get_i64("watchIntervalSecs", 0), 4);
+    assert_eq!(s.get_i64("watchIntervalSecs"), 4);
+    assert_eq!(Settings::load(&pool).get_i64("watchIntervalSecs"), 4);
     s.update_json(&pool, "notAKey", |_| json!("x"));
     assert_eq!(s.get("notAKey"), Value::Null);
 }

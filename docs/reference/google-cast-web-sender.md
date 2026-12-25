@@ -5,8 +5,8 @@ Web Sender SDK and the Default Media Receiver. The bridge is
 `clients/web/src/shared/lib/cast/google-cast/`; what to load and what the TV's
 status means is the same on every platform, in
 `packages/core/src/cast/google-cast/`. This page records the SDK facts that code
-depends on, with sources. Read 2026-12-18; nothing here was verified on a
-device.
+depends on, with sources. Read 2026-12-18 unless a date says otherwise; nothing
+here was verified on a TV.
 
 ## Loading the SDK
 
@@ -49,8 +49,18 @@ Sources: [CastContext](https://developers.google.com/cast/docs/reference/web_sen
   [a few seconds](https://html.spec.whatwg.org/multipage/interaction.html#transient-activation-duration)
   after the press. That the Web Sender goes through this check is inferred from
   the overview tying it to the Presentation API, not stated on a Cast page.
-- `CAST_STATE_CHANGED` carries `NO_DEVICES_AVAILABLE`, `NOT_CONNECTED`,
-  `CONNECTING` or `CONNECTED`; a Cast control shows for anything but the first.
+- `getCastState()` is `NO_DEVICES_AVAILABLE`, `NOT_CONNECTED`, `CONNECTING` or
+  `CONNECTED`, and the first says nothing on macOS and Windows. Chrome does not
+  look for devices there when a page asks whether there is one, since looking
+  may bring up the system's local network prompt: it starts once its own Cast
+  dialog is open
+  ([`RegisterMediaSinksObserver`](https://source.chromium.org/chromium/chromium/src/+/main:chrome/browser/media/router/mojo/media_router_desktop.cc)
+  and `OnUserGesture` in the same file). A page that hides its Cast button for
+  `NO_DEVICES_AVAILABLE` hides the only way to find the TV, so KROMA shows the
+  row wherever the SDK is up. Seen on Chrome for macOS, 2026-12-25.
+- From macOS 15, Chrome finds devices only with System Settings, Privacy &
+  Security, Local Network turned on for it
+  ([Chromecast Help](https://support.google.com/chromecast/answer/3249268)).
 - `getCastDevice().friendlyName` is the name the user gave the device,
   URI-escaped; `label` identifies it for this profile and origin.
 - `endCurrentSession(true)` stops the receiver app; `false` only disconnects.
@@ -103,3 +113,24 @@ Source: [chrome.cast.media.Media](https://developers.google.com/cast/docs/refere
 - `play`, `pause`, `seek` and `editTracksInfo` take a request and two
   callbacks. `SeekRequest.currentTime` counts from the start of the media as
   loaded. `new EditTracksInfoRequest([])` shows no text track.
+
+## What the TV does with a load
+
+Read on 2026-12-25 from Google's own Default Media Receiver page, version
+3.0.0162 of the receiver framework, run in Chromium over a stubbed Cast platform
+against a real server.
+
+- It answers a LOAD at once with an `IDLE` status that names no reason, then
+  says `BUFFERING` when the first segment is in. An idle status with no reason is
+  a title on its way, never one that ended.
+- It plays HLS with Shaka Player and wants 10 seconds of film
+  (`autoResumeDuration`, which only a receiver of one's own can set) before the
+  first picture. It reads a growing playlist again about every 8 seconds, so
+  told of 6 seconds of film it shows nothing until the next reading. The server
+  therefore answers a Cast TV once 12 seconds are listed (`HlsEngine::stocked`).
+- A request with no answer after 10 seconds is asked again, four times in all.
+- A codec the TV does not decode ends in an `IDLE` status with the reason
+  `ERROR`, as late as the init segment takes to arrive. The sender steps down a
+  rung for it however long that took, as long as no picture was shown.
+- Its user agent says `CrKey`, on an Android TV as well
+  ([Android TV debugging](https://developers.google.com/cast/docs/android_tv_receiver/debugging)).

@@ -244,3 +244,78 @@ fn variety_is_the_share_of_items_that_differ_from_the_one_before() {
     assert_eq!(variety(&[1, 1, 2, 2]), 0.25);
     assert_eq!(variety(&[]), 0.0);
 }
+
+#[test]
+fn a_window_that_is_all_shared_is_one_stretch_from_its_first_item_to_its_last() {
+    let whole = print(24, 7);
+
+    assert_eq!(shared_runs(&whole, &whole, 24), [run(0..24, 0..24)]);
+    assert!(shared_runs(&whole, &whole, 25).is_empty());
+}
+
+#[test]
+fn windows_that_never_meet_at_a_shift_share_nothing_there() {
+    let (long, short) = (print(100, 7), print(40, 7));
+
+    assert_eq!(runs_at(&long, &short, 0), [run(0..40, 0..40)]);
+    for shift in [-41, -40, 100, 101] {
+        assert!(runs_at(&long, &short, shift).is_empty(), "{shift}");
+    }
+}
+
+#[test]
+fn audio_that_changes_at_every_second_item_is_varied_enough_to_match() {
+    let held = |changes: usize| -> Vec<u32> {
+        let every = print(48, 7);
+        (0..48).map(|i| every[(i / 2).min(changes)]).collect()
+    };
+    let shared = |items: Vec<u32>| runs_at(&items, &items, 0).len();
+    let varied = spliced(&[&print(2, 9), &held(23)]);
+
+    assert_eq!(variety(&varied), 0.5);
+    assert_eq!((shared(varied), shared(held(23))), (1, 0));
+}
+
+#[test]
+fn a_single_item_that_matches_is_a_stretch_of_one() {
+    assert_eq!(good_stretches(&[0]), vec![0..1]);
+    assert_eq!(good_stretches(&[]), Vec::<Range<usize>>::new());
+}
+
+#[test]
+fn stretches_that_only_touch_do_not_overlap() {
+    assert!(overlaps(&(0..5), &(4..9)) && overlaps(&(4..9), &(0..5)));
+    assert!(!overlaps(&(0..5), &(5..9)) && !overlaps(&(5..9), &(0..5)));
+}
+
+#[test]
+fn a_piece_of_a_hole_counts_from_twenty_four_items_on() {
+    let theme = print(200, 7);
+    let prints = Prints {
+        a: &theme,
+        b: &theme,
+    };
+
+    assert_eq!(hole_pieces(prints, &(50..74), 0..=0), vec![50..74]);
+    assert!(hole_pieces(prints, &(50..73), 0..=0).is_empty());
+}
+
+#[test]
+fn a_hole_is_bridged_when_both_windows_have_one_and_play_the_same_over_it() {
+    let theme = print(900, 7);
+    let prints = Prints {
+        a: &theme,
+        b: &theme,
+    };
+    let before = run(0..100, 0..100);
+    let one = |a: usize, b: usize| bridges(prints, &before, &run(a..900, b..900));
+
+    assert!(one(585, 585), "the longest hole");
+    assert!(!one(586, 586), "a longer one");
+    assert!(
+        one(200, 140) && one(140, 200),
+        "sixty items cut from either"
+    );
+    assert!(!one(200, 139) && !one(139, 200), "sixty-one");
+    assert!(!one(130, 100) && !one(100, 130), "no hole in one of them");
+}

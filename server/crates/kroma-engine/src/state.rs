@@ -222,13 +222,13 @@ fn job_manager(
     db: &Pool,
     settings: &Settings,
 ) -> JobManager {
-    let mut jobs = JobManager::new();
+    let mut jobs = JobManager::default();
     crate::services::jobs::register_all(&mut jobs);
     for b in module_jobs {
         jobs.register(b);
     }
     jobs.load_schedules(db);
-    jobs.set_pipeline_paused(settings.get_bool("pipelinePaused", false));
+    jobs.set_pipeline_paused(settings.get_bool("pipelinePaused"));
     jobs
 }
 
@@ -243,7 +243,7 @@ fn mint_identities(settings: &Settings, db: &Pool) -> (String, String) {
     // Minted here rather than on the statistics job's first run: the settings
     // page shows it and an operator quotes it to have their row erased, so it
     // has to exist from the moment the feature is on rather than an hour later.
-    if settings.get_bool(crate::services::stats::ENABLED_KEY, false) {
+    if settings.get_bool(crate::services::stats::ENABLED_KEY) {
         crate::services::stats::ensure_identity(settings, db);
     }
     (instance_id, media_ticket_key)

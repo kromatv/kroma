@@ -179,7 +179,7 @@ static CHAINED_BUILTIN: Builtin = Builtin {
 async fn a_dependent_still_running_when_its_upstream_ends_runs_once_more_after_it() {
     let state = test_support::test_state();
     let manager = Arc::new({
-        let mut m = JobManager::new();
+        let mut m = JobManager::default();
         m.register(&TEST_BUILTIN);
         m.register(&CHAINED_BUILTIN);
         m

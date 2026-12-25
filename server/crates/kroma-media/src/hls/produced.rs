@@ -5,11 +5,12 @@ use std::time::Duration;
 use tokio::time::{sleep, timeout};
 
 use super::covered::Answer;
-use super::listing::has_its_opening;
+use super::listing::{has_its_opening, has_its_stock};
 use super::naming::seg_name;
 use super::session::Session;
 
 pub(super) const FILE_WAIT: Duration = Duration::from_secs(20);
+const STOCK_WAIT: Duration = Duration::from_secs(8);
 const LOOK_AGAIN: Duration = Duration::from_millis(20);
 
 impl Session {
@@ -53,17 +54,27 @@ impl Session {
 
     pub(super) async fn opening(&self) -> Option<String> {
         let path = self.dir.join("index.m3u8");
-        match timeout(FILE_WAIT, self.once_opened(&path)).await {
+        match timeout(FILE_WAIT, self.once(&path, has_its_opening)).await {
             Ok(written) => Some(written),
             Err(_) => tokio::fs::read_to_string(&path).await.ok(),
         }
     }
 
-    async fn once_opened(&self, path: &Path) -> String {
+    pub(super) async fn stocked(&self, anchor: f64) -> Option<String> {
+        let path = self.dir.join("index.m3u8");
+        let skipped = (anchor - self.start.secs()).max(0.0);
+        let stock = self.once(&path, |written| has_its_stock(written, skipped));
+        match timeout(STOCK_WAIT, stock).await {
+            Ok(written) => Some(written),
+            Err(_) => self.opening().await,
+        }
+    }
+
+    async fn once(&self, path: &Path, is_there: impl Fn(&str) -> bool) -> String {
         loop {
             let finished = self.finished().await;
             match tokio::fs::read_to_string(path).await {
-                Ok(written) if finished || has_its_opening(&written) => return written,
+                Ok(written) if finished || is_there(&written) => return written,
                 _ => sleep(LOOK_AGAIN).await,
             }
         }

@@ -89,6 +89,12 @@ describe('the ink of a field nobody has filled in', () => {
     expect(declares).toHaveLength(1);
   });
 
+  it('is written in the typeface of the interface, as what is typed over it is', () => {
+    render(<TextField label="Nom" value="" onValueChange={() => {}} physicalKeyboard />);
+
+    expect(declared(screen.getByLabelText('Nom'), 'fontFamily')).toContain(activeTheme().fonts.ui);
+  });
+
   it('is muted rather than faint, because a placeholder is text a reader must read', () => {
     const { container } = render(
       <TextField value="" onValueChange={() => {}} placeholder="Nom" physicalKeyboard />,

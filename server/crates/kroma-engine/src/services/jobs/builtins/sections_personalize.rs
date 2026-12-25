@@ -48,8 +48,8 @@ struct Pass<'a> {
 
 #[derive(Default)]
 struct Tally {
-    asked: usize,
     named: usize,
+    unanswered: usize,
 }
 
 enum Outcome {
@@ -69,11 +69,8 @@ impl Pass<'_> {
             self.ctx.progress(i + 1, users.len());
             match self.user(uid, lang.as_deref())? {
                 Outcome::Skipped => {}
-                Outcome::Named => {
-                    tally.asked += 1;
-                    tally.named += 1;
-                }
-                Outcome::Unanswered => tally.asked += 1,
+                Outcome::Named => tally.named += 1,
+                Outcome::Unanswered => tally.unanswered += 1,
             }
         }
         Ok(tally)
@@ -159,10 +156,10 @@ fn finish(ctx: &JobContext, tally: &Tally, total: usize) -> Result<()> {
     ctx.state
         .events
         .publish(crate::infra::events::ServerEvent::LibraryUpdated);
-    if tally.asked > 0 && tally.named == 0 {
+    if tally.unanswered > 0 && tally.named == 0 {
         anyhow::bail!(
             "the model gave no usable answer for any account ({} asked)",
-            tally.asked
+            tally.unanswered
         );
     }
     Ok(())
@@ -401,12 +398,7 @@ mod tests {
         let llm = FakeLlm::always(GOOD_REPLY);
         llm.configure(&state);
 
-        let handle = std::sync::Arc::new(crate::services::jobs::RunHandle::new(
-            "test-run".into(),
-            "sections.personalize".into(),
-        ));
-        handle.request_cancel();
-        run(&JobContext::from_handle(state.clone(), handle)).unwrap();
+        run(&JobContext::cancelled_for_test(state.clone())).unwrap();
         assert!(crate::db::get_user_taste(&state.db, &user)
             .unwrap()
             .is_none());

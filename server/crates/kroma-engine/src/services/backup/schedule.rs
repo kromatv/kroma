@@ -50,20 +50,20 @@ pub fn default_folder(data_dir: &Path) -> PathBuf {
 }
 
 fn kept(settings: &Settings) -> u32 {
-    let asked = settings.get_i64(KEEP_KEY, i64::from(DEFAULT_KEEP));
+    let asked = settings.get_i64(KEEP_KEY);
     u32::try_from(asked.clamp(1, i64::from(MAX_KEEP))).unwrap_or(DEFAULT_KEEP)
 }
 
 /// The schedule the settings hold.
 pub fn schedule(settings: &Settings, data_dir: &Path) -> Schedule {
-    let chosen = settings.get_str(FOLDER_KEY, "").trim().to_string();
+    let chosen = settings.get_str(FOLDER_KEY).trim().to_string();
     let folder = if chosen.is_empty() {
         default_folder(data_dir).to_string_lossy().into_owned()
     } else {
         chosen.clone()
     };
     Schedule {
-        enabled: settings.get_bool(ENABLED_KEY, false),
+        enabled: settings.get_bool(ENABLED_KEY),
         folder,
         chosen: !chosen.is_empty(),
         keep: kept(settings),

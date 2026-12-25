@@ -5,6 +5,7 @@ import { type Casting, countedPosition, type Playhead } from './casting';
 import type { LoadIntent } from './loader';
 import { Listeners } from './listeners';
 import { type GoogleCastShown, googleCastRows } from './rows';
+import { isOnItsWay } from './status';
 
 /** What a Google Cast session knows at one moment: the bridge's last
  *  snapshot, the title on the TV, the one on its way there, and the playhead.
@@ -62,14 +63,15 @@ export class GoogleCastState {
     return countedPosition(this.playhead, durationMs, this.now());
   }
 
-  /** Whether the title plays or is meant to: buffering counts, and so does a
-   *  title on its way that is not to wait there. */
+  /** Whether the title plays or is meant to: one on its way counts, unless it
+   *  is to wait there. */
   playing(): boolean {
     if (this.pending) {
       return !this.pending.paused;
     }
-    const buffering = this.snapshot.media?.state === 'buffering' && this.casting?.pausedAt === null;
-    return Boolean(this.playhead?.playing) || buffering;
+    const { media } = this.snapshot;
+    const starting = media !== null && isOnItsWay(media) && this.casting?.pausedAt === null;
+    return Boolean(this.playhead?.playing) || starting;
   }
 
   hold(held: Omit<Playhead, 'at'>): void {

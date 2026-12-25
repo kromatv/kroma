@@ -134,12 +134,56 @@ fn the_embedder_is_asked_its_width_once_an_hour() {
     let state = meta_module("tv.kroma.vector", &calls, 384);
     let phrases = Phrases::default();
 
-    let first = phrases.meta_at(&state, 0);
-    let within = phrases.meta_at(&state, META_FRESH_FOR_MS - 1);
-    let after = phrases.meta_at(&state, META_FRESH_FOR_MS);
+    let noon = 12 * META_FRESH_FOR_MS;
+    let first = phrases.meta_at(&state, noon);
+    let within = phrases.meta_at(&state, noon + META_FRESH_FOR_MS - 1);
+    let after = phrases.meta_at(&state, noon + META_FRESH_FOR_MS);
 
     assert_eq!((first.dim, within.dim, after.dim), (384, 384, 384));
     assert_eq!(calls.load(Ordering::SeqCst), 2);
+}
+
+#[test]
+fn a_width_of_one_is_a_width() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let phrases = Phrases::default();
+    let state = meta_module("tv.kroma.vector", &calls, 1);
+    phrases.meta_at(&state, 0);
+    phrases.meta_at(&state, 0);
+    let asked_its_width = calls.swap(0, Ordering::SeqCst);
+
+    let vector = phrases.vector(
+        &embedding("tv.kroma.vector", &calls, json!([1.0])),
+        1,
+        "noir",
+    );
+
+    assert_eq!(asked_its_width, 1);
+    assert_eq!(&*vector, &[1.0]);
+}
+
+#[test]
+fn a_hundred_and_twenty_eight_phrases_are_held_and_one_more_starts_again() {
+    let phrases = Phrases::default();
+    let keep = |n: usize| {
+        let entry = Held {
+            module: "tv.kroma.vector".into(),
+            vector: Arc::from([n as f32]),
+        };
+        phrases.keep(&n.to_string(), entry);
+    };
+    let holds = |n: usize| {
+        phrases
+            .recall("tv.kroma.vector", 1, &n.to_string())
+            .is_some()
+    };
+
+    (0..MOST_HELD).for_each(keep);
+    let all = (0..MOST_HELD).all(holds);
+    keep(MOST_HELD);
+
+    assert!(all);
+    assert_eq!((holds(0), holds(MOST_HELD)), (false, true));
 }
 
 #[test]

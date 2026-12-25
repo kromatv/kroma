@@ -62,7 +62,7 @@ async fn the_seed_is_withheld_from_a_module_that_declares_it() {
     let (status, told) = read_setting(&t, &token, "serverKey").await;
 
     assert_eq!(status, StatusCode::FORBIDDEN);
-    let seed = t.state.settings.get_str("serverKey", "");
+    let seed = t.state.settings.get_str("serverKey");
     assert_eq!(seed.len(), 64);
     assert!(!told.to_string().contains(&seed));
 }

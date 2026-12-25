@@ -19,14 +19,11 @@ pub(super) fn width_of(path: &Path) -> Option<u32> {
 }
 
 fn width(header: &[u8; HEADER]) -> Option<u32> {
-    if &header[0..4] != b"RIFF" || &header[8..12] != b"WEBP" {
-        return None;
-    }
     let payload = &header[20..];
-    match &header[12..16] {
-        b"VP8 " => lossy(payload),
-        b"VP8L" => lossless(payload),
-        b"VP8X" => extended(payload),
+    match (&header[..4], &header[8..16]) {
+        (b"RIFF", b"WEBPVP8 ") => lossy(payload),
+        (b"RIFF", b"WEBPVP8L") => lossless(payload),
+        (b"RIFF", b"WEBPVP8X") => extended(payload),
         _ => None,
     }
 }
@@ -91,6 +88,16 @@ mod tests {
         png[..8].copy_from_slice(b"\x89PNG\r\n\x1a\n");
 
         assert_eq!(width(&png), None);
+    }
+
+    #[test]
+    fn a_webp_chunk_in_another_container_has_no_width() {
+        let poster = "52494646fa0200005745425056503820ee0200005054009d012af401ee02";
+        let riff_of_waves = header(&poster.replacen("57454250", "57415645", 1));
+        let not_riff = header(&poster.replacen("52494646", "52494658", 1));
+
+        assert_eq!(width(&riff_of_waves), None);
+        assert_eq!(width(&not_riff), None);
     }
 
     #[test]

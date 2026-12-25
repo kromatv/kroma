@@ -25,7 +25,7 @@ function useInk(size: number, { min, max }: Readonly<ReturnType<typeof boundsOf>
   const fontSize = useEntryFontSize(size);
   return sharedStyle(
     `text-area:entry:${min}:${max}:${fontSize}`,
-    { color: 'text', minHeight: min, maxHeight: max, fontSize },
+    { font: 'ui', color: 'text', minHeight: min, maxHeight: max, fontSize },
     scope,
   );
 }

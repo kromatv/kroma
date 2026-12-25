@@ -3,18 +3,16 @@ use std::process::Command;
 
 use kroma_media::input;
 
-// 80/6 keeps posters crisp at a fraction of JPEG's size.
-const WEBP_QUALITY: &str = "80";
-const WEBP_EFFORT: &str = "6";
-
+/// A picture on disk, and the ffmpeg demuxer it is read with when that is not
+/// left to ffmpeg.
 #[derive(Clone, Copy)]
-pub(super) struct Picture<'a> {
+pub(crate) struct Picture<'a> {
     path: &'a Path,
     format: Option<&'static str>,
 }
 
 impl<'a> Picture<'a> {
-    pub(super) fn at(path: &'a Path) -> Self {
+    pub(crate) fn at(path: &'a Path) -> Self {
         Self { path, format: None }
     }
 
@@ -26,48 +24,77 @@ impl<'a> Picture<'a> {
     }
 }
 
-pub(super) fn encode_webp_capped(src: &Path, out: &Path, max_width: u32) -> bool {
-    encode_capped(Picture::at(src), out, max_width)
+/// How a WebP is written: its quality, cwebp's effort (0 to 6) and its width.
+#[derive(Clone, Copy)]
+pub(crate) struct Webp {
+    pub quality: &'static str,
+    pub effort: &'static str,
+    pub width: Option<u32>,
 }
 
-pub(super) fn encode_upload(src: Picture<'_>, out: &Path, max_width: Option<u32>) -> bool {
-    match max_width {
-        Some(width) => encode_capped(src, out, width),
-        None => encode_at(src, out, WEBP_QUALITY),
+impl Webp {
+    // 80/6 keeps posters crisp at a fraction of JPEG's size.
+    pub(crate) const POSTER: Self = Self {
+        quality: "80",
+        effort: "6",
+        width: None,
+    };
+
+    pub(super) fn within(width: Option<u32>) -> Self {
+        Self {
+            width,
+            ..Self::POSTER
+        }
     }
 }
 
-// `cwebp -resize` blows a small logo up, so the source is measured first. `min(iw,W)` says the
-// same to ffmpeg, the fallback: some of its builds have no libwebp.
-fn encode_capped(picture: Picture<'_>, out: &Path, max_width: u32) -> bool {
-    let src = picture.path;
-    // `is_some_and`, not `is_none_or`: an unreadable width must mean "do not
-    // resize", never "resize anyway" (which would upscale).
-    let too_wide = width_of(picture).is_some_and(|w| w > max_width);
+/// Writes `picture` to `out`, never wider than `asked` or than it is. Prefers
+/// `cwebp`; falls back to ffmpeg's libwebp encoder.
+pub(crate) fn encode_webp(picture: Picture<'_>, out: &Path, asked: Webp) -> bool {
+    // cwebp has no "shrink only" flag: `-resize 1280 0` blows a 320px logo up to
+    // a blurry 1280. An unreadable width must mean "do not resize" too.
+    let too_wide = |most: &u32| width_of(picture).is_some_and(|width| width > *most);
+    let width = asked.width.filter(too_wide);
+    cwebp(picture.path, out, Webp { width, ..asked }) || ffmpeg_webp(picture, out, asked)
+}
+
+pub(super) fn cwebp(src: &Path, out: &Path, asked: Webp) -> bool {
     let mut cwebp = Command::new("cwebp");
-    cwebp.args(["-quiet", "-q", WEBP_QUALITY, "-m", WEBP_EFFORT]);
-    if too_wide {
-        cwebp.args(["-resize", &max_width.to_string(), "0"]);
+    cwebp.args(["-quiet", "-q", asked.quality, "-m", asked.effort]);
+    if let Some(width) = asked.width {
+        cwebp.args(["-resize", &width.to_string(), "0"]);
     }
-    let status = cwebp.arg(src).arg("-o").arg(out).status();
-    if matches!(status, Ok(s) if s.success()) && out.exists() {
-        return true;
-    }
-    let _ = std::fs::remove_file(out);
-
-    let shrink = format!("scale='min(iw,{max_width})':-2:flags=lanczos");
-    if ffmpeg_webp(picture, out, WEBP_QUALITY, Some(&shrink)) {
-        return true;
-    }
-    let _ = std::fs::remove_file(out);
-    false
+    succeeds(cwebp.arg(src).arg("-o").arg(out))
 }
 
-pub(super) fn probe_width(src: &Path) -> Option<u32> {
-    width_of(Picture::at(src))
+fn ffmpeg_webp(picture: Picture<'_>, out: &Path, asked: Webp) -> bool {
+    let shrink = asked.width.map(shrink_to);
+    let mut how = vec!["-c:v", "libwebp", "-q:v", asked.quality];
+    how.extend(["-compression_level", asked.effort]);
+    how.extend(shrink.iter().flat_map(|shrink| ["-vf", shrink]));
+    still(picture, &how, out)
 }
 
-fn width_of(picture: Picture<'_>) -> Option<u32> {
+pub(super) fn shrink_to(width: u32) -> String {
+    format!("scale='min(iw,{width})':-2:flags=lanczos")
+}
+
+pub(super) fn still(picture: Picture<'_>, how: &[&str], out: &Path) -> bool {
+    succeeds(
+        Command::new("ffmpeg")
+            .args(["-y", "-loglevel", "error", "-threads", "1"])
+            .args(input::file_as(picture.format, picture.path))
+            .args(how)
+            .args(["-frames:v", "1"])
+            .arg(out),
+    )
+}
+
+fn succeeds(command: &mut Command) -> bool {
+    command.status().is_ok_and(|status| status.success())
+}
+
+pub(super) fn width_of(picture: Picture<'_>) -> Option<u32> {
     super::webp_header::width_of(picture.path).or_else(|| ffprobe_width(picture))
 }
 
@@ -94,46 +121,6 @@ fn ffprobe_width(src: Picture<'_>) -> Option<u32> {
         .ok()
 }
 
-pub(super) fn encode_webp(src: &Path, out: &Path) -> bool {
-    encode_webp_quality(src, out, WEBP_QUALITY)
-}
-
-/// Prefers `cwebp`; falls back to ffmpeg's libwebp encoder. Shared with the
-/// storyboard sheet, which wants a lower quality than posters.
-pub(crate) fn encode_webp_quality(src: &Path, out: &Path, quality: &str) -> bool {
-    encode_at(Picture::at(src), out, quality)
-}
-
-fn encode_at(picture: Picture<'_>, out: &Path, quality: &str) -> bool {
-    let cwebp = Command::new("cwebp")
-        .args(["-quiet", "-q", quality, "-m", WEBP_EFFORT])
-        .arg(picture.path)
-        .arg("-o")
-        .arg(out)
-        .status();
-    if matches!(cwebp, Ok(s) if s.success()) {
-        return true;
-    }
-
-    ffmpeg_webp(picture, out, quality, None)
-}
-
-fn ffmpeg_webp(src: Picture<'_>, out: &Path, quality: &str, vf: Option<&str>) -> bool {
-    let mut ffmpeg = Command::new("ffmpeg");
-    ffmpeg
-        .args(["-y", "-loglevel", "error", "-threads", "1"])
-        .args(input::file_as(src.format, src.path));
-    if let Some(vf) = vf {
-        ffmpeg.args(["-vf", vf]);
-    }
-    let status = ffmpeg
-        .args(["-frames:v", "1", "-c:v", "libwebp", "-q:v", quality])
-        .args(["-compression_level", WEBP_EFFORT])
-        .arg(out)
-        .status();
-    matches!(status, Ok(s) if s.success()) && out.exists()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -150,13 +137,18 @@ mod tests {
             .args(["-frames:v", "1"])
             .arg(&src)
             .status();
-        if !matches!(drawn, Ok(s) if s.success())
-            || !ffmpeg_webp(Picture::at(&src), &low, "20", None)
-        {
+        let encode = |quality, out: &Path| {
+            let asked = Webp {
+                quality,
+                ..Webp::POSTER
+            };
+            ffmpeg_webp(Picture::at(&src), out, asked)
+        };
+        if !matches!(drawn, Ok(s) if s.success()) || !encode("20", &low) {
             return;
         }
 
-        assert!(ffmpeg_webp(Picture::at(&src), &high, "90", None));
+        assert!(encode("90", &high));
 
         let size = |p: &Path| std::fs::metadata(p).unwrap().len();
         assert!(size(&high) > size(&low));

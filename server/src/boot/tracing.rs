@@ -116,13 +116,14 @@ impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for LogBufferLayer {
             fields.message.push_str(&fields.extra);
         }
         let meta = event.metadata();
-        infra::logbuf::LOG_BUFFER.push_core(meta.level().as_str(), meta.target(), fields.message);
+        infra::logbuf::LOG_BUFFER.push_core(meta.level().as_str(), meta.target(), &fields.message);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::infra::logbuf::Wanted;
     use tracing_subscriber::layer::SubscriberExt;
 
     fn with_layer(emit: impl FnOnce()) {
@@ -132,7 +133,7 @@ mod tests {
 
     fn latest(q: &str) -> Option<infra::logbuf::LogEntry> {
         infra::logbuf::LOG_BUFFER
-            .snapshot(200, None, Some("core"), Some(q))
+            .snapshot(200, &Wanted { level: None, source: Some("core"), text: q })
             .pop()
     }
 

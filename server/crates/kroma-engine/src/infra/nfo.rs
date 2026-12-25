@@ -75,8 +75,7 @@ fn parsed(text: &str, root: &str) -> Contents {
     } else {
         text.rfind(&close)
     };
-    let end = at.map_or(0, |at| at + close.len());
-    let (document, link) = text.split_at(end);
+    let (document, link) = at.map_or(("", text), |at| text.split_at(at + close.len()));
     let mut contents = described(document, root).unwrap_or_default();
     contents.tmdb = contents.tmdb.or_else(|| linked(link, root));
     if root == MOVIE || root == TVSHOW {
