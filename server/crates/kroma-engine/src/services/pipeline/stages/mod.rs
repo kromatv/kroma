@@ -41,15 +41,7 @@ impl FileSigs {
 
 fn stat_sig(abs: &str) -> String {
     match std::fs::metadata(abs) {
-        Ok(m) => {
-            let mtime = m
-                .modified()
-                .ok()
-                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                .map(|d| d.as_secs())
-                .unwrap_or(0);
-            format!("{mtime}:{}", m.len())
-        }
+        Ok(meta) => format!("{}:{}", kroma_primitives::changed_secs(&meta), meta.len()),
         Err(_) => crate::db::pipeline::UNREADABLE_SIG.to_string(),
     }
 }

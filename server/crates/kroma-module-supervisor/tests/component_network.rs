@@ -8,7 +8,7 @@ use kroma_testing::TlsDevice;
 mod component_support;
 
 use component_support::wasm::guest_component;
-use component_support::{DECLARES, GUEST, RAW_UDP, Server, http_server, udp_echo};
+use component_support::{DECLARES, GUEST, RAW_UDP, Server, http_answering, http_server, udp_echo};
 
 const NOTHING: &str = r#", "storage": {}"#;
 
@@ -25,6 +25,22 @@ fn a_call_a_component_makes_goes_through_its_gateway_and_is_journaled() {
     let flows = server.network.flows.lock().unwrap();
     assert_eq!(flows[0].purpose, "probe");
     assert_eq!(flows[0].route, NetworkRoute::Direct);
+    let told: Vec<_> = flows.iter().filter(|flow| flow.carried).collect();
+    assert_eq!(told.len(), 1);
+    assert_eq!((told[0].status, told[0].port), (Some(200), port));
+}
+
+#[test]
+fn a_call_sent_elsewhere_follows_there() {
+    let server = Server::new("component-redirect", NetworkAction::Direct);
+    let endpoint = server.started(GUEST, guest_component(), DECLARES);
+    let (port, _) = http_server("from the target");
+    let elsewhere = format!("location: http://127.0.0.1:{port}/\r\ncontent-length: 0\r\n\r\n");
+    let (first, _) = http_answering("302 Found", &elsewhere);
+
+    let answered = server.get(&endpoint, &format!("/fetch?http://127.0.0.1:{first}/"));
+
+    assert_eq!(answered.text(), "200 from the target");
 }
 
 #[test]

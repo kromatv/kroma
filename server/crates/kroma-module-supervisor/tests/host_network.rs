@@ -1,5 +1,5 @@
 use axum::http::StatusCode;
-use kroma_module_host::{NetworkAnswer, NetworkFlow, NetworkRoute};
+use kroma_module_host::{NetworkAnswer, NetworkFlow};
 use serde_json::json;
 
 mod test_support;
@@ -12,14 +12,10 @@ fn flow(host: &str) -> NetworkFlow {
         method: "GET".into(),
         host: host.into(),
         port: 443,
-        route: NetworkRoute::Direct,
         status: Some(200),
         bytes_in: 10,
-        bytes_out: 0,
         duration_ms: 5,
-        error: None,
-        rule: None,
-        carried: false,
+        ..NetworkFlow::default()
     }
 }
 
@@ -102,15 +98,20 @@ async fn reported_flows_are_filed_under_the_module_the_token_names() {
 }
 
 #[tokio::test]
-async fn a_report_past_the_batch_cap_is_refused_whole() {
+async fn a_report_of_two_hundred_flows_is_filed_and_one_past_it_refused_whole() {
     let modules = Modules::new("network-batch").declaring("tv.kroma.torznab", None);
     let token = modules.token("tv.kroma.torznab");
-    let flows = serde_json::to_string(&vec![flow("a.example"); 201]).unwrap();
+    let report = |flows: usize| serde_json::to_string(&vec![flow("a.example"); flows]).unwrap();
 
-    let (status, _) = modules
-        .post("/_host/network/flows", Some(&token), flows)
+    let (over, _) = modules
+        .post("/_host/network/flows", Some(&token), report(201))
+        .await;
+    let refused = modules.network.flows.lock().unwrap().len();
+    let (full, _) = modules
+        .post("/_host/network/flows", Some(&token), report(200))
         .await;
 
-    assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
-    assert!(modules.network.flows.lock().unwrap().is_empty());
+    assert_eq!((over, refused), (StatusCode::PAYLOAD_TOO_LARGE, 0));
+    assert_eq!(full, StatusCode::NO_CONTENT);
+    assert_eq!(modules.network.flows.lock().unwrap().len(), 200);
 }

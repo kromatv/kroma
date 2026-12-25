@@ -58,6 +58,28 @@ async fn a_declared_setting_comes_back_stored() {
 }
 
 #[tokio::test]
+async fn a_setting_nobody_stored_comes_back_as_the_default_the_module_asked_for() {
+    let modules = installed();
+    let token = modules.token(NOTES);
+    let mut read = Vec::new();
+
+    for asked in [
+        "bool&default=true",
+        "bool&default=no",
+        "i64&default=7",
+        "i64&default=x",
+        "str&default=y",
+    ] {
+        let uri = format!("/_host/setting?key=acqEnabled&kind={asked}");
+        read.push(modules.get(StubHost::new(), &uri, Some(&token)).await.1);
+    }
+
+    let defaults =
+        ["true", "false", "7", "0", "\"y\""].map(|value| format!("{{\"value\":{value}}}"));
+    assert_eq!(read, defaults);
+}
+
+#[tokio::test]
 async fn reading_a_setting_the_manifest_does_not_declare_is_refused_naming_what_to_declare() {
     let modules = installed();
     let host = StubHost::new().with_setting("namingMovieFolder", json!("{Title}"));

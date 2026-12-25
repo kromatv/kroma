@@ -3,7 +3,7 @@
 use std::sync::{Arc, Mutex};
 
 use axum::body::Body;
-use axum::http::{Request, StatusCode};
+use axum::http::{Request, StatusCode, request};
 use kroma_module_host::testing::StubHost;
 use kroma_module_host::{
     NetworkAction, NetworkAnswer, NetworkAsk, NetworkFlow, NetworkPolicy, NetworkPolicyOf,
@@ -85,17 +85,26 @@ impl Modules {
     /// Install `id` with the `settings` block it declares, as JSON, or `None` for a
     /// manifest that declares none.
     pub fn declaring(self, id: &str, settings: Option<&str>) -> Self {
+        let settings = settings.map_or(serde_json::Value::Null, |s| {
+            serde_json::from_str(s).unwrap()
+        });
+        self.installed(id, "settings", settings)
+    }
+
+    /// Install `id` with one more field in its manifest, none when `value` is null.
+    pub fn installed(self, id: &str, field: &str, value: serde_json::Value) -> Self {
         let dir = self.dir.path().join(INSTALLED_DIR).join(id);
         std::fs::create_dir_all(&dir).unwrap();
-        let settings = settings.map_or(String::new(), |s| format!(r#", "settings": {s}"#));
-        std::fs::write(
-            dir.join("module.json"),
-            format!(
-                r#"{{ "schemaVersion": {}, "id": "{id}", "name": "{id}", "version": "1.0.0"{settings} }}"#,
-                kroma_module_manifest::MODULE_SCHEMA_VERSION,
-            ),
-        )
-        .unwrap();
+        let mut manifest = serde_json::json!({
+            "schemaVersion": kroma_module_manifest::MODULE_SCHEMA_VERSION,
+            "id": id,
+            "name": id,
+            "version": "1.0.0",
+        });
+        if !value.is_null() {
+            manifest[field] = value;
+        }
+        std::fs::write(dir.join("module.json"), manifest.to_string()).unwrap();
         self
     }
 
@@ -125,25 +134,11 @@ impl Modules {
         token: Option<&str>,
         body: String,
     ) -> (StatusCode, String) {
-        let mut req = Request::builder().method("POST").uri(uri);
-        if let Some(t) = token {
-            req = req.header("authorization", format!("Bearer {t}"));
-        }
-        let res = self
-            .router::<StubHost>(NOTHING_WITHHELD)
-            .with_state(host)
-            .oneshot(
-                req.header("content-type", "application/json")
-                    .body(Body::from(body))
-                    .unwrap(),
-            )
-            .await
+        let asked = asking("POST", uri, token)
+            .header("content-type", "application/json")
+            .body(Body::from(body))
             .unwrap();
-        let status = res.status();
-        let bytes = axum::body::to_bytes(res.into_body(), 64 * 1024)
-            .await
-            .unwrap();
-        (status, String::from_utf8(bytes.to_vec()).unwrap())
+        self.answer(NOTHING_WITHHELD, host, asked).await
     }
 
     pub async fn get(
@@ -152,14 +147,20 @@ impl Modules {
         uri: &str,
         token: Option<&str>,
     ) -> (StatusCode, String) {
-        let mut req = Request::builder().method("GET").uri(uri);
-        if let Some(t) = token {
-            req = req.header("authorization", format!("Bearer {t}"));
-        }
+        let asked = asking("GET", uri, token).body(Body::empty()).unwrap();
+        self.answer(NOTHING_WITHHELD, host, asked).await
+    }
+
+    pub async fn answer(
+        &self,
+        reach: SettingReachOf,
+        host: StubHost,
+        asked: Request<Body>,
+    ) -> (StatusCode, String) {
         let res = self
-            .router::<StubHost>(NOTHING_WITHHELD)
+            .router::<StubHost>(reach)
             .with_state(host)
-            .oneshot(req.body(Body::empty()).unwrap())
+            .oneshot(asked)
             .await
             .unwrap();
         let status = res.status();
@@ -167,5 +168,14 @@ impl Modules {
             .await
             .unwrap();
         (status, String::from_utf8(bytes.to_vec()).unwrap())
+    }
+}
+
+/// A request to the callback, with `token` as the bearer.
+pub fn asking(method: &str, uri: &str, token: Option<&str>) -> request::Builder {
+    let asked = Request::builder().method(method).uri(uri);
+    match token {
+        Some(token) => asked.header("authorization", format!("Bearer {token}")),
+        None => asked,
     }
 }

@@ -55,6 +55,32 @@ fn a_contained_third_party_module_starts_nothing() {
 }
 
 #[test]
+fn every_program_asked_for_is_heard_with_whether_it_was_granted() {
+    let dir = kroma_testing::temp_dir("programs-heard");
+    let heard: Arc<Mutex<Vec<crate::asked::Asked>>> = Arc::default();
+    let sink = heard.clone();
+    let watch = Watch::over(
+        "tv.example",
+        Some(Arc::new(move |_, asked| sink.lock().unwrap().push(asked))),
+    );
+    let first_party = programs(dir.path(), &["echo"], true).watched(watch.clone());
+    let contained = programs(dir.path(), &["echo"], false).watched(watch);
+
+    let _ = first_party.check_allowed("echo");
+    let _ = first_party.check_allowed("sh");
+    let _ = contained.check_allowed("echo");
+
+    let asked = |name: &str, granted| crate::asked::Asked::Program {
+        name: name.to_string(),
+        granted,
+    };
+    assert_eq!(
+        *heard.lock().unwrap(),
+        [asked("echo", true), asked("sh", false), asked("echo", false)]
+    );
+}
+
+#[test]
 fn a_declared_program_runs_and_its_output_comes_back() {
     let dir = kroma_testing::temp_dir("programs-echo");
     let programs = programs(dir.path(), &["echo"], true);

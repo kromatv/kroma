@@ -86,6 +86,29 @@ fn a_module_the_core_refuses_to_register_still_answers_and_says_what_was_refused
     );
 }
 
+#[test]
+fn a_module_that_crashed_gets_a_new_primary_and_is_registered_once() {
+    let server = Server::new("component-startup-crashed", NetworkAction::Direct);
+    let core = server.core_hearing();
+    let endpoint = server.started(LIFECYCLE, lifecycle_component(), FOUR);
+    let get = |path: &str| server.as_the_core(LIFECYCLE).get(&endpoint.url(path));
+    let mut answer = String::new();
+    let mut primary_answered = || {
+        wait_until(|| {
+            answer = get("/state").unwrap().text();
+            answer.starts_with("primary")
+        })
+    };
+    assert!(primary_answered());
+
+    let crashed = wait_until(|| get("/crash").map_or(500, |answer| answer.status) != 200);
+    let another_answered = primary_answered();
+
+    assert!(crashed && another_answered);
+    assert_eq!(answer, "primary enabled 1");
+    assert_eq!(core.count("/api/_host/register-events"), 1);
+}
+
 fn calls_counted_by(answers: &[String], instance: &str) -> Vec<u32> {
     answers
         .iter()

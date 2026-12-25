@@ -16,12 +16,9 @@ fn declaring(version: &str, permissions: &str) -> Vec<u8> {
 fn offered(accept: Accept<'_>) -> Source<'_> {
     Source {
         kind: "registry",
-        url: None,
         official: true,
-        registry: None,
-        signer: None,
         accept,
-        dev: false,
+        ..Source::default()
     }
 }
 

@@ -39,7 +39,7 @@ fn the_viewer_seen_last_finds_their_home_already_built() {
 }
 
 fn seen_days_ago(state: &SharedState, user: &str, days: i64) {
-    let at = kroma_primitives::iso8601_of_secs(crate::test_support::now_secs() - days * 86_400);
+    let at = kroma_primitives::iso8601_of_secs(kroma_primitives::now_secs() - days * 86_400);
     state
         .db
         .execute(

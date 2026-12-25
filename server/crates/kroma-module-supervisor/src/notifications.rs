@@ -104,6 +104,19 @@ mod tests {
     }
 
     #[test]
+    fn a_catalog_past_its_ceiling_is_left_out() {
+        let dir = kroma_testing::temp_dir("notification-catalog-size");
+        install(dir.path(), "com.example.dl", COMPLETED);
+        let full = "x".repeat(256 * 1024);
+        let catalogs = [("en", full.as_str()), ("fr", &format!("{full}x"))];
+        ship_catalogs(dir.path(), "com.example.dl", &catalogs);
+
+        let read = supervisor(dir.path()).catalogs_of("com.example.dl");
+
+        assert_eq!(read, [("en".to_string(), full)]);
+    }
+
+    #[test]
     fn the_declared_types_are_read_again_once_the_manifests_are_dropped() {
         let dir = kroma_testing::temp_dir("notification-types-cache");
         let sup = supervisor(dir.path());

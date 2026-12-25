@@ -85,25 +85,28 @@ impl Supervisor {
         else {
             return;
         };
-        let changed = matches!(seen.get(id), Some(&last) if last != stamp);
-        seen.insert(id.to_string(), stamp);
-        if !changed {
+        if seen
+            .insert(id.to_string(), stamp)
+            .is_none_or(|last| last == stamp)
+        {
             return;
         }
+        if let Err(error) = self.start_again(id) {
+            tracing::error!(module = %id, %error, "hot reload failed; retrying every poll");
+            self.say(id, &format!("ERROR hot reload failed: {error}"));
+            down.insert(id.to_string());
+        }
+    }
+
+    fn start_again(&self, id: &str) -> Result<(), String> {
         tracing::info!(module = %id, "component changed; restarting the module");
         self.stop(id);
         if let Err(error) = self.accept_local_build(id) {
             self.say(id, &format!("ERROR the rebuilt component could not be recorded: {error}"));
         }
-        if let Err(e) = self.start_installed(id) {
-            tracing::error!(
-                module = %id,
-                error = %format!("{e:#}"),
-                "hot reload failed; retrying every poll",
-            );
-            self.say(id, &format!("ERROR hot reload failed: {e:#}"));
-            down.insert(id.to_string());
-        }
+        self.start_installed(id)
+            .map(|_| ())
+            .map_err(|error| format!("{error:#}"))
     }
 
     /// Restart, every half minute, each running module whose library folders or
@@ -164,16 +167,4 @@ impl Supervisor {
 }
 
 #[cfg(all(test, unix))]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_module_that_started_before_the_first_library_starts_again_once_it_is_there() {
-        let library = vec![PathBuf::from("/films")];
-
-        assert!(moved(Some(&Vec::new()), &library));
-        assert!(moved(Some(&library), &[]));
-        assert!(!moved(Some(&library), &library));
-        assert!(!moved(None, &library));
-    }
-}
+mod tests;

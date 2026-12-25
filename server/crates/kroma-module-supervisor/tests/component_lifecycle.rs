@@ -50,6 +50,22 @@ fn a_component_hears_that_it_is_stopping() {
 }
 
 #[test]
+fn a_component_that_is_answering_when_it_is_stopped_still_hears_it() {
+    let server = Server::new("component-stop-busy", NetworkAction::Direct);
+    let endpoint = server.started(GUEST, guest_component(), DECLARES);
+    server.get(&endpoint, "/echo");
+    let heard = server.own_dir(GUEST).join("stopped.txt");
+
+    std::thread::scope(|threads| {
+        threads.spawn(|| server.as_the_core(GUEST).get(&endpoint.url("/slow")));
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        server.supervisor.stop(GUEST);
+    });
+
+    assert!(heard.exists());
+}
+
+#[test]
 fn a_second_start_reuses_the_compiled_component() {
     let server = Server::new("component-cache", NetworkAction::Direct);
     seed_core(&server);

@@ -69,7 +69,8 @@ pub fn themed(state: &SharedState, pool: &Pool, phrase: &str, n: usize) -> Resul
 mod tests {
     use super::*;
     use crate::point::Point;
-    use crate::test_support::{now_secs, seed_play, test_state, test_state_with_embedder};
+    use crate::test_support::{seed_play, test_state, test_state_with_embedder};
+    use kroma_primitives::now_secs;
 
     fn seed_catalog(state: &SharedState) {
         state.sql(

@@ -11,7 +11,8 @@ use crate::model::{Layout, SectionItem};
 use crate::services::reco::genre::{COMEDY, DRAMA, FAMILY};
 use crate::services::reco::Viewer;
 use crate::state::SharedState;
-use crate::test_support::{self, now_secs};
+use crate::test_support;
+use kroma_primitives::now_secs;
 
 const DAY: i64 = 86_400;
 

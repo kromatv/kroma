@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use kroma_wasm_host::{
     Compilation, FetchRequest, Grant, Lan, Limits, Media, ModuleComponent, ModuleInstance, NetPolicy,
-    Request, Response, Settings, SocketGrant, Verdict, WasmHost,
+    Request, Response, Settings, SocketGrant, WasmHost,
 };
 
 pub const MEMORY_CEILING_BYTES: usize = 32 * 1024 * 1024;
@@ -29,8 +29,8 @@ const GUEST_TARGET: &str = "wasm32-wasip2";
 pub struct BlockEverything;
 
 impl NetPolicy for BlockEverything {
-    fn fetch(&self, request: &FetchRequest) -> Verdict {
-        Verdict::Block(format!("{} is not declared", request.purpose))
+    fn fetch(&self, request: &FetchRequest) -> Result<Response, String> {
+        Err(format!("{} is not declared", request.purpose))
     }
 }
 
