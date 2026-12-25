@@ -32,6 +32,7 @@ fn the_log_keeps_the_device_and_the_treatment_the_stream_got() {
 
     let row = &plays(&p, &since(0), 50, 0).unwrap()[0];
 
+    assert_eq!((row.id.len(), row.user_id.as_deref()), (16, Some("u1")));
     assert_eq!(row.device.as_deref(), Some("Chrome · Windows"));
     assert_eq!(row.mode.as_deref(), Some("transcode"));
     assert_eq!(row.network.as_deref(), Some("WAN"));

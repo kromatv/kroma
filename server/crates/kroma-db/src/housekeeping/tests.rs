@@ -54,7 +54,7 @@ fn a_pass_drops_expired_credentials_and_work_whose_subject_is_gone() {
 #[test]
 fn a_pass_drops_a_push_record_past_its_retention_and_keeps_a_recent_one() {
     let pool = seeded();
-    let stale = NOW * 1_000 - (crate::notification_deliveries::RETENTION_DAYS + 1) * 86_400_000;
+    let stale = NOW * 1_000 - crate::notification_deliveries::RETENTION_DAYS * 86_400_000 - 1;
     pool.get()
         .unwrap()
         .execute_batch(&format!(
@@ -89,11 +89,20 @@ fn a_pass_drops_the_flow_tallies_past_their_retention() {
             stale = today - crate::network_flows::RETENTION_DAYS - 1,
         ))
         .unwrap();
+    pool.sql(
+        "INSERT INTO network_inbound_daily \
+             SELECT day, 'a', 'lan', 'web', 1, 0, 0, 0 FROM network_flows_daily \
+             UNION SELECT day - 1, 'a', 'lan', 'web', 1, 0, 0, 0 FROM network_flows_daily WHERE day < (SELECT MAX(day) FROM network_flows_daily)",
+    );
 
     let tidied = tidy(&pool, NOW).unwrap();
 
-    assert_eq!(tidied.flow_tallies, 1);
+    assert_eq!(tidied.flow_tallies, 3);
     assert_eq!(count(&pool, "SELECT COUNT(*) FROM network_flows_daily"), 1);
+    assert_eq!(
+        count(&pool, "SELECT COUNT(*) FROM network_inbound_daily"),
+        1
+    );
 }
 
 #[test]

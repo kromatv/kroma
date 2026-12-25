@@ -140,6 +140,12 @@ mod contributed_tests;
 #[cfg(test)]
 mod fixtures;
 #[cfg(test)]
+mod rows_tests;
+#[cfg(test)]
+mod shelves_tests;
+#[cfg(test)]
+mod strips_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod trending_tests;

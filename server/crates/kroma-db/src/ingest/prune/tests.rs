@@ -49,15 +49,22 @@ fn file_paths(tx: &rusqlite::Transaction) -> Vec<String> {
 #[test]
 fn a_library_that_is_no_longer_configured_goes_with_its_titles_and_what_they_cached() {
     let p = two_libraries();
+    p.sql("INSERT INTO item_vectors (id,dim,vec,updated_at) VALUES ('m1',2,x'00','t'), ('m2',2,x'00','t')");
 
     let dropped = drop_unconfigured_libraries(&p, &["kept"]).unwrap();
 
     assert_eq!(dropped, 1);
+    let embedded: Vec<String> = p
+        .query_map("SELECT id FROM item_vectors", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(embedded, ["m1"]);
     assert_eq!(crate::counts(&p).unwrap(), (1, 1, 0));
     assert!(crate::get_item(&p, "m1").unwrap().is_some());
-    assert!(metadata_core::get_core(&p, metadata_core::ITEM, "m2")
-        .unwrap()
-        .is_none());
+    assert!(
+        metadata_core::get_core(&p, metadata_core::ITEM, "m2")
+            .unwrap()
+            .is_none()
+    );
 }
 
 #[test]
@@ -68,9 +75,11 @@ fn libraries_that_are_all_configured_lose_nothing() {
 
     assert_eq!(dropped, 0);
     assert_eq!(crate::counts(&p).unwrap(), (2, 2, 0));
-    assert!(metadata_core::get_core(&p, metadata_core::ITEM, "m2")
-        .unwrap()
-        .is_some());
+    assert!(
+        metadata_core::get_core(&p, metadata_core::ITEM, "m2")
+            .unwrap()
+            .is_some()
+    );
 }
 
 #[test]

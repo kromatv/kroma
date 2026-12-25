@@ -165,28 +165,22 @@ pub fn all_for_kind(pool: &Pool, kind: &str) -> Result<HashMap<String, Vec<Trans
 /// entirely, or written before [`REV`] and so missing whatever that revision
 /// added.
 pub fn stale_langs(pool: &Pool, kind: &str, id: &str, langs: &[&str]) -> Result<Vec<String>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare(
+    let stored: HashMap<String, String> = pool.query_map(
         "SELECT lang, data FROM translations \
          WHERE subject_kind=?1 AND subject_id=?2 AND source=?3",
+        params![kind, id, TMDB],
+        |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
-    let rows = stmt.query_map(params![kind, id, TMDB], |r| {
-        Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-    })?;
-    let mut current: Vec<String> = Vec::new();
-    for row in rows {
-        let (lang, json) = row?;
-        let rev = serde_json::from_str::<TransData>(&json)
-            .map(|d| d.rev)
-            .unwrap_or(0);
-        if rev >= REV {
-            current.push(lang);
-        }
-    }
+    let is_current = |lang: &str| {
+        let data = stored
+            .get(lang)
+            .map(|json| serde_json::from_str::<TransData>(json));
+        matches!(data, Some(Ok(data)) if data.rev >= REV)
+    };
     Ok(langs
         .iter()
-        .filter(|l| !current.iter().any(|c| c == *l))
-        .map(|l| (*l).to_string())
+        .filter(|lang| !is_current(lang))
+        .map(|lang| (*lang).to_string())
         .collect())
 }
 
@@ -307,6 +301,7 @@ mod tests {
     #[test]
     fn is_empty_reports_payload_presence() {
         assert!(TransData::default().is_empty());
+        assert_eq!(serde_json::to_string(&TransData::default()).unwrap(), "{}");
         assert!(!td("x").is_empty());
         assert!(!TransData {
             genres: vec!["Drama".into()],

@@ -16,5 +16,10 @@ mod picture;
 mod season;
 pub mod video;
 
+fn fmt_ms(ms: u64) -> String {
+    let secs = ms / 1000;
+    format!("{}:{:02}", secs / 60, secs % 60)
+}
+
 #[cfg(test)]
 mod test_support;

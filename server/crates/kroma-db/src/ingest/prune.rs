@@ -19,13 +19,12 @@ pub fn drop_unconfigured_libraries(pool: &Pool, configured: &[&str]) -> Result<u
     let mut conn = pool.get()?;
     let tx = conn.transaction()?;
     let dropped = delete_unlisted_libraries(&tx, configured)?;
-    if dropped > 0 {
-        prune_rows_of_gone_titles(&tx)?;
+    if dropped == 0 {
+        return Ok(0);
     }
+    prune_rows_of_gone_titles(&tx)?;
     tx.commit()?;
-    if dropped > 0 {
-        let _ = prune_orphan_vectors(pool);
-    }
+    let _ = prune_orphan_vectors(pool);
     Ok(dropped)
 }
 

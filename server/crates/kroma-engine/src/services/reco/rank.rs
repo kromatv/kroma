@@ -163,6 +163,13 @@ pub fn quality(title: &Title) -> f32 {
         .map_or(UNRATED, |r| (r / 10.0).clamp(0.0, 1.0))
 }
 
+const ACCLAIMED: f32 = 0.78;
+
+/// Whether people rate the title highly. One nobody rated is not.
+pub fn is_acclaimed(title: &Title) -> bool {
+    quality(title) >= ACCLAIMED
+}
+
 fn trusted(title: &Title, prior_votes: f32) -> f32 {
     let rated = quality(title);
     match title.facts.votes {
@@ -174,10 +181,9 @@ fn trusted(title: &Title, prior_votes: f32) -> f32 {
     }
 }
 
+/// Halved every 30 days since the title arrived. One that arrived on no known
+/// day, `0`, is as old as can be.
 pub fn freshness(added_at: i64, now: i64) -> f32 {
-    if added_at <= 0 {
-        return 0.0;
-    }
     let age_days = (now - added_at).max(0) as f32 / DAY;
     0.5f32.powf(age_days / FRESH_HALF_LIFE_DAYS)
 }
@@ -265,6 +271,13 @@ pub fn cowatched(plays: &[(String, String)], user_id: &str) -> HashMap<String, f
         }
     }
     to_top(scores)
+}
+
+/// Each of `ranked` with how high it stands, from 1.0 for the first down to
+/// one share of the list for the last.
+pub fn by_place(ranked: Vec<String>) -> impl Iterator<Item = (String, f32)> {
+    let len = ranked.len() as f32;
+    ranked.into_iter().enumerate().map(move |(place, id)| (id, (len - place as f32) / len))
 }
 
 pub(super) fn to_top(mut scores: HashMap<String, f32>) -> HashMap<String, f32> {

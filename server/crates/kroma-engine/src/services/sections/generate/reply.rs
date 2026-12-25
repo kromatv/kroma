@@ -99,16 +99,9 @@ pub(crate) fn outermost(text: &str, [open, close]: [char; 2]) -> Option<&str> {
 
 /// ASCII slug for a section key (`"Neon Noir Nights"` → `"neon-noir-nights"`).
 pub(crate) fn slug(s: &str) -> String {
-    let mut out = String::new();
-    let mut prev_dash = false;
-    for c in s.chars() {
-        if c.is_ascii_alphanumeric() {
-            out.push(c.to_ascii_lowercase());
-            prev_dash = false;
-        } else if !prev_dash && !out.is_empty() {
-            out.push('-');
-            prev_dash = true;
-        }
-    }
-    out.trim_matches('-').to_string()
+    let words: Vec<&str> = s
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    words.join("-").to_ascii_lowercase()
 }

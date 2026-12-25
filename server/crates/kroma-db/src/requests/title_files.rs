@@ -66,7 +66,7 @@ mod tests {
             "INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib1','Show','now');
              INSERT INTO metadata_core (subject_kind,subject_id,tmdb_id,updated_at) VALUES ('show','s1',77,0);
              INSERT INTO items (id,kind,title,container,library,show_id,season,episode,episode_end,added_at)
-                 VALUES ('e1','episode','E','mkv','lib1','s1',1,1,2,'now');
+                 VALUES ('e1','episode','E','mkv','lib1','s1',4,1,2,'now');
              INSERT INTO files (id,item_id,abs_path,rel_path,container,probed,v_codec,v_width,v_height,audio_tracks)
                  VALUES ('f1','e1','/x/e1.mkv','e1.mkv','mkv',1,'hevc',1920,1080,
                          '[{\"codec\":\"eac3\",\"language\":\"fre\",\"title\":\"VFQ\"}]');
@@ -88,7 +88,7 @@ mod tests {
         assert_eq!(files.len(), 1);
         assert_eq!(
             (files[0].season, files[0].episode, files[0].episode_end),
-            (Some(1), Some(1), Some(2))
+            (Some(4), Some(1), Some(2))
         );
         assert_eq!(files[0].file.video.as_ref().unwrap().width, Some(1920));
         assert_eq!(files[0].file.audio_tracks[0].region.as_deref(), Some("CA"));

@@ -196,6 +196,25 @@ fn an_identity_with_no_tmdb_id_is_to_ask_about_until_tmdb_answers() {
 }
 
 #[test]
+fn a_tmdb_id_of_zero_is_no_id() {
+    let p = pool();
+    let server_id = a_server(&p);
+    a_scanned_film(&p, "film-1", HEAT);
+    let named = |tmdb| {
+        let heat = of(
+            HEAT,
+            Subject::Movie,
+            held(Some(tmdb), Some("tt0113277"), None),
+        );
+        keep_identities(&p, &server_id, &[heat]).unwrap();
+        identity_leads(&p, Subject::Movie).unwrap()["film-1"].clone()
+    };
+
+    assert_eq!(named(0), Lead::Ask(known_by_imdb("tt0113277")));
+    assert_eq!(named(1), Lead::Tmdb(1));
+}
+
+#[test]
 fn an_identity_tmdb_knows_no_title_for_leads_nowhere() {
     let p = pool();
     let server_id = a_server(&p);

@@ -1,5 +1,5 @@
 use super::*;
-use crate::db::Engagement;
+use crate::db::{Engagement, TitleFacts};
 use crate::services::reco::catalog::test_support::film;
 use crate::services::reco::catalog::Catalog;
 use crate::services::reco::genre::{COMEDY, HORROR, SCIENCE_FICTION};
@@ -256,4 +256,121 @@ fn what_a_like_minded_viewer_watched_is_scored_and_a_stranger_s_is_not() {
     assert!(!scores.contains_key("z"));
     assert!(!scores.contains_key("a"), "what I watched is not news to me");
     assert!(cowatched(&plays, "nobody").is_empty());
+}
+
+const EVERY_SIGNAL: Weights = Weights {
+    taste: 0.5,
+    recent: 0.25,
+    interests: 0.125,
+    quality: 0.0625,
+    vector: 0.3,
+    social: 0.2,
+    fresh: 0.4,
+    similar: 0.1,
+    saved: 0.08,
+    sway: 0.0,
+    prior_votes: 0.0,
+};
+
+fn close(a: f32, b: f32) -> bool {
+    (a - b).abs() < 1e-5
+}
+
+#[test]
+fn a_score_is_the_mean_of_what_is_known_of_a_title_each_signal_at_its_weight() {
+    let catalog = Catalog::build(vec![TitleFacts {
+        rating: Some(8.0),
+        added_at: NOW - 30 * 86_400,
+        ..film("a", &[COMEDY], &[], "")
+    }]);
+    let mut taste = taste_for(&catalog, &[]);
+    taste.similar.insert("a".to_string(), 1.0);
+    let (vectors, social) = ([("a".to_string(), 0.6)].into(), [("a".to_string(), 0.5)].into());
+    let fit = Fit { taste: 0.4, recent: 0.9, interest: 0.25 };
+    let spans = Spans {
+        taste: Some((0.2, 0.4)),
+        recent: None,
+        interest: Some((0.0, 0.5)),
+        vector: Some((0.2, 0.8)),
+    };
+    let of = |taste: &Taste, weights: Weights| {
+        let signals = Signals { taste, vectors: &vectors, social: &social, now: NOW, salt: 7, weights };
+        score(&signals, &spans, (&catalog.titles[0], &fit))
+    };
+    let known = 0.0625 * 0.8 + 0.4 * 0.5 + 0.2 * 0.5 + 0.1 + (0.5 + 0.125 + 0.3) * 0.5;
+    let mean = known / (0.0625 + 0.4 + 0.2 + 0.1 + 0.5 + 0.125 + 0.3);
+
+    assert!(close(of(&taste, EVERY_SIGNAL), mean));
+    let swayed = of(&taste, Weights { sway: 1.0, ..EVERY_SIGNAL });
+    assert!(close(swayed, mean * (0.5 + sway(7, "a"))));
+    taste.saved.insert("a".to_string());
+    assert!(close(of(&taste, EVERY_SIGNAL), mean + 0.08));
+}
+
+#[test]
+fn a_signal_counts_once_two_titles_differ_by_it() {
+    let of = |values: &[f32]| span(values.iter().copied());
+
+    assert_eq!(of(&[0.25, 0.75]), Some((0.25, 0.5)));
+    assert_eq!(of(&[0.5]), None);
+    assert_eq!(of(&[0.5, 0.5]), None);
+    assert_eq!(of(&[0.0, f32::EPSILON]), None);
+}
+
+#[test]
+fn a_rating_weighs_as_much_as_the_votes_behind_it() {
+    let rated = |rating: Option<f32>, votes: Option<u32>, prior: f32| {
+        let title = TitleFacts { rating, votes, ..film("a", &[], &[], "") };
+        trusted(&Catalog::build(vec![title]).titles[0], prior)
+    };
+
+    assert!(close(rated(Some(9.0), Some(30), 10.0), (30.0 * 0.9 + 10.0 * 0.65) / 40.0));
+    assert!(close(rated(Some(9.0), Some(30), 0.0), 0.9));
+    assert!(close(rated(Some(9.0), None, 10.0), 0.9));
+    assert!(close(rated(None, Some(30), 10.0), UNRATED));
+}
+
+#[test]
+fn a_title_is_half_as_fresh_after_a_month_and_not_at_all_without_a_day() {
+    assert_eq!(freshness(NOW, NOW), 1.0);
+    assert_eq!(freshness(NOW + 86_400, NOW), 1.0);
+    assert!(close(freshness(NOW - 30 * 86_400, NOW), 0.5));
+    assert_eq!(freshness(0, NOW), 0.0);
+}
+
+#[test]
+fn a_closer_viewer_counts_for_more_than_one_with_less_in_common() {
+    let plays: Vec<(String, String)> = ["me a", "me b", "near a", "near b", "near c", "far a", "far d"]
+        .iter()
+        .filter_map(|play| play.split_once(' '))
+        .map(|(user, title)| (user.to_string(), title.to_string()))
+        .collect();
+
+    let scores = cowatched(&plays, "me");
+
+    assert_eq!(scores["c"], 1.0);
+    assert!(close(scores["d"], 0.5 / (2.0 / 6.0f32.sqrt())));
+}
+
+#[test]
+fn the_first_of_a_ranking_scores_one_and_the_last_one_share_of_it() {
+    let ranked = by_place(["a", "b", "c", "d"].map(String::from).to_vec());
+
+    let scores: Vec<f32> = ranked.map(|(_, score)| score).collect();
+
+    assert_eq!(scores, [1.0, 0.75, 0.5, 0.25]);
+    assert_eq!(by_place(Vec::new()).count(), 0);
+}
+
+#[test]
+fn two_titles_share_the_genres_they_have_in_common_out_of_all_they_have() {
+    let catalog = Catalog::build(vec![
+        film("a", &[COMEDY, HORROR], &[], ""),
+        film("b", &[HORROR, SCIENCE_FICTION], &[], ""),
+        film("c", &[], &[], ""),
+    ]);
+    let title = |id: &str| catalog.get(id).unwrap();
+
+    assert!(close(shared_genres(title("a"), title("b")), 1.0 / 3.0));
+    assert_eq!(shared_genres(title("c"), title("c")), 0.0);
 }

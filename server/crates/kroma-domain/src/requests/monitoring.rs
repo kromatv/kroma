@@ -108,7 +108,7 @@ impl SearchNow {
 
 /// One title of the library, with what monitoring knows of it. `tmdb_id` is
 /// absent for a title no provider matched, which nothing can monitor.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryTitle {
     pub kind: RequestKind,

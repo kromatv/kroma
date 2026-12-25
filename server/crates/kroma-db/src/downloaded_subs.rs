@@ -125,6 +125,10 @@ mod tests {
         let conn = p.get().unwrap();
         let subs = downloaded_subs_for_item(&conn, "m1").unwrap();
         assert_eq!(subs.len(), 2);
+        assert_eq!(
+            (subs[0].id.as_str(), subs[0].item_id.as_str()),
+            ("s1", "m1")
+        );
         assert_eq!(subs[0].language.as_deref(), Some("fr"));
         assert_eq!(subs[0].provider, "whisper");
         let one = downloaded_sub(&conn, "m1", "s1").unwrap().unwrap();

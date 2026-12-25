@@ -1,11 +1,11 @@
 //! Who a digest goes to, and what the library added since it last ran.
 
-use rusqlite::{params, Connection};
+use rusqlite::{Connection, params};
 
 use kroma_domain::User;
 
-use crate::art_beside::kept_url;
 use crate::Statements;
+use crate::art_beside::kept_url;
 
 /// Every account, for audience resolution: a household-sized table, scanned and
 /// filtered in Rust rather than queried with `LIKE` on the permissions JSON.
@@ -150,6 +150,14 @@ mod tests {
         assert_eq!(poster("m2").as_deref(), Some("/blob/m2.webp"));
         // An episode has a still of its own, never a poster: the show's answers.
         assert_eq!(poster("e1").as_deref(), Some("/blob/shw.webp"));
+        assert_eq!(
+            added.iter().map(|a| a.kind.as_str()).collect::<Vec<_>>(),
+            ["episode", "movie", "movie"]
+        );
+        assert_eq!(
+            newest_added_at(&conn).unwrap().as_deref(),
+            Some("2026-01-04T00:00:00Z")
+        );
     }
 
     #[test]

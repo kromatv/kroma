@@ -242,7 +242,7 @@ mod tests {
         assert!(user_by_id(&p, "missing").unwrap().is_none());
         let list = list_users(&p).unwrap();
         assert_eq!(list.len(), 1);
-        assert_eq!(list[0].username, "alice");
+        assert_eq!((&list[0].id, list[0].username.as_str()), (&u.id, "alice"));
         assert!(!list[0].has_pin);
     }
 

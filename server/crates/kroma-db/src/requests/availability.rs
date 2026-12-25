@@ -82,23 +82,17 @@ pub fn episode_files(
 /// Every `(season, episode)` of `show_id` the library holds, a file that holds a
 /// run of episodes answering for each one in the run.
 pub fn episodes_present(conn: &Connection, show_id: &str) -> rusqlite::Result<Vec<(u32, u32)>> {
-    let mut stmt = conn.prepare(
+    let runs: Vec<(u32, _)> = conn.query_map(
         "SELECT DISTINCT season, episode, episode_end FROM items \
          WHERE show_id = ?1 AND season IS NOT NULL AND episode IS NOT NULL \
            AND absent_since IS NULL",
+        params![show_id],
+        |r| Ok((r.get(0)?, episode_run(r.get(1)?, r.get(2)?))),
     )?;
-    let rows = stmt.query_map(params![show_id], |r| {
-        Ok((
-            r.get::<_, u32>(0)?,
-            r.get::<_, u32>(1)?,
-            r.get::<_, Option<u32>>(2)?,
-        ))
-    })?;
-    let mut present = Vec::new();
-    for row in rows {
-        let (season, first, last) = row?;
-        present.extend(episode_run(first, last).map(|episode| (season, episode)));
-    }
+    let mut present: Vec<(u32, u32)> = runs
+        .into_iter()
+        .flat_map(|(season, run)| run.map(move |episode| (season, episode)))
+        .collect();
     present.sort_unstable();
     present.dedup();
     Ok(present)
@@ -166,7 +160,7 @@ fn episode_on_disk(r: &rusqlite::Row) -> rusqlite::Result<(Option<u32>, EpisodeO
             codec: r.get(4)?,
             width: r.get(5)?,
             height: r.get(6)?,
-            hdr: r.get::<_, Option<i64>>(7)?.unwrap_or(0) != 0,
+            hdr: r.get::<_, Option<bool>>(7)? == Some(true),
             bit_depth: r.get(8)?,
             duration_ms: r.get(9)?,
         },
@@ -254,8 +248,8 @@ mod tests {
         let rows = episodes_on_disk(&conn, "s1").unwrap();
 
         let e2 = rows.iter().find(|r| r.episode == 2).unwrap();
-        assert_eq!(e2.item_id, "e2");
-        assert_eq!(e2.width, None);
+        assert_eq!((e2.item_id.as_str(), e2.season), ("e2", 1));
+        assert_eq!((e2.width, e2.hdr), (None, false));
     }
 
     #[test]
@@ -278,10 +272,11 @@ mod tests {
         let p = pool();
         let conn = p.get().unwrap();
         seed_show_with_episodes(&conn);
+        seed_episode(&conn, "e7", 7, None);
 
         let present = episodes_present(&conn, "s1").unwrap();
 
-        assert_eq!(present, [(1, 1), (1, 2), (1, 3), (1, 4)]);
+        assert_eq!(present, [(1, 1), (1, 2), (1, 3), (1, 4), (1, 7)]);
     }
 
     #[test]

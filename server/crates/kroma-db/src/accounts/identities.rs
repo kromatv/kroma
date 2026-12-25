@@ -1,14 +1,14 @@
 //! Provider identities: the (issuer, subject) pairs an account can sign in as.
 
 use anyhow::Result;
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
 use kroma_domain::{LibraryScope, Permission, User};
 
-use super::passwordless::{insert_passwordless, Passwordless};
+use super::passwordless::{Passwordless, insert_passwordless};
 use super::{minted_user, with_avatar};
 use crate::rows::row_to_user;
-use crate::{now_or_blank, Pool};
+use crate::{Pool, now_or_blank};
 
 pub struct IdentityRow {
     pub id: String,
@@ -228,7 +228,10 @@ mod tests {
         assert_eq!(found.map(|u| u.id), Some(user.id.clone()));
         let listed = list_identities(&p, &user.id).unwrap();
         assert_eq!(listed.len(), 1);
-        assert_eq!(listed[0].label, "lea@id.test");
+        assert_eq!(
+            (listed[0].issuer.as_str(), listed[0].label.as_str()),
+            (ISSUER, "lea@id.test")
+        );
         assert!(listed[0].last_used.is_some());
     }
 
@@ -284,6 +287,10 @@ mod tests {
         assert_eq!((means.password, means.passkeys), (false, 0));
         assert_eq!(means.identities.len(), 1);
         assert_eq!(means.identities[0].issuer, ISSUER);
+        assert_eq!(
+            means.identities[0].id,
+            list_identities(&p, &user.id).unwrap()[0].id
+        );
         let found = identity_user(&p, ISSUER, "sub-lea").unwrap().unwrap();
         assert_eq!(found.libraries, films);
     }
@@ -322,6 +329,7 @@ mod tests {
         assert!(means.password);
         assert_eq!(means.passkeys, 0);
         assert!(means.identities.is_empty());
+        assert!(!sign_in_means(&p, "nobody").unwrap().password);
     }
 
     #[test]

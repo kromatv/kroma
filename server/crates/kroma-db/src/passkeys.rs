@@ -1,7 +1,7 @@
 //! Storage for WebAuthn credentials. The ceremonies live in `api::passkeys`,
 //! which serializes the webauthn-rs `Passkey` into the `credential` column.
 
-use super::{now_or_blank, params, Pool, Result};
+use super::{Pool, Result, now_or_blank, params};
 
 pub struct PasskeyRow {
     // Credential id, base64url.
@@ -109,6 +109,11 @@ mod tests {
 
         let alice_keys = list_passkeys(&p, &alice).unwrap();
         assert_eq!(alice_keys.len(), 2);
+        assert!(
+            alice_keys
+                .iter()
+                .any(|k| k.id == "cred-a1" && k.name == "Alice iPhone")
+        );
         assert!(alice_keys.iter().all(|k| k.last_used.is_none()));
 
         assert_eq!(passkey_credentials(&p, &alice).unwrap().len(), 2);

@@ -62,12 +62,9 @@ pub fn vector_dim(pool: &Pool, id: &str) -> Result<Option<usize>> {
 /// Current stored embedding dimension per id, so a re-embed can skip vectors
 /// already at the active embedder's dim.
 pub fn vector_dims(pool: &Pool) -> Result<std::collections::HashMap<String, usize>> {
-    let conn = pool.get()?;
-    let mut stmt = conn.prepare("SELECT id, dim FROM item_vectors")?;
-    let rows = stmt.query_map([], |r| {
-        Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as usize))
-    })?;
-    Ok(rows.filter_map(std::result::Result::ok).collect())
+    pool.query_map("SELECT id, dim FROM item_vectors", [], |r| {
+        Ok((r.get(0)?, r.get::<_, i64>(1)? as usize))
+    })
 }
 
 /// Drop vectors whose id is no longer a live item or show (call after a rescan;
@@ -101,11 +98,7 @@ pub fn recent_watched_ids(pool: &Pool, user_id: &str) -> Result<Vec<String>> {
 }
 
 fn vec_to_blob(v: &[f32]) -> Vec<u8> {
-    let mut bytes = Vec::with_capacity(v.len() * 4);
-    for x in v {
-        bytes.extend_from_slice(&x.to_le_bytes());
-    }
-    bytes
+    v.iter().flat_map(|x| x.to_le_bytes()).collect()
 }
 
 fn blob_to_vec(bytes: &[u8]) -> Vec<f32> {
@@ -143,6 +136,19 @@ mod tests {
 
         clear_item_vector(&p, "a").unwrap();
         assert!(!has_vector(&p, "a").unwrap());
+    }
+
+    #[test]
+    fn what_an_account_watched_last_comes_first_and_once() {
+        let p = seeded();
+        p.sql(
+            "INSERT INTO play_history (id,user_id,item_id,title,kind,started_at,ended_at) VALUES \
+             ('p1','u1','a','T','movie',0,1), ('p2','u1','b','T','movie',0,2), \
+             ('p3','u1','a','T','movie',0,3)",
+        );
+
+        assert_eq!(recent_watched_ids(&p, "u1").unwrap(), ["a", "b"]);
+        assert!(recent_watched_ids(&p, "u2").unwrap().is_empty());
     }
 
     #[test]

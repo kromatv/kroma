@@ -56,3 +56,24 @@ fn a_journal_lands_its_lines_in_order_and_its_progress_in_one_write() {
     let run = last_one(&p, "r1");
     assert_eq!((run.progress_done, run.progress_total), (Some(3), Some(10)));
 }
+
+#[test]
+fn a_journal_with_a_line_or_a_progress_to_write_is_not_empty() {
+    let logs = [line(1, "one")];
+
+    assert!(RunJournal::default().is_empty());
+    assert!(
+        !RunJournal {
+            progress: None,
+            logs: &logs
+        }
+        .is_empty()
+    );
+    assert!(
+        !RunJournal {
+            progress: Some((0, 1)),
+            logs: &[]
+        }
+        .is_empty()
+    );
+}

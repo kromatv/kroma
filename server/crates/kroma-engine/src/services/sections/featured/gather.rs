@@ -6,6 +6,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::db::{self, HeroCandidate, Pool};
+use crate::services::reco::rank::by_place;
 
 // How deep the trending rank signal looks.
 const TREND_DEPTH: usize = 50;
@@ -58,17 +59,7 @@ pub(super) fn seen_ids(pool: &Pool, user_id: &str, recent: &[String]) -> HashSet
 /// the shared [`crate::services::sections::trending_ids`] so a failing query is
 /// logged instead of silently zeroing this signal for every candidate.
 pub(super) fn trend_scores(pool: &Pool) -> HashMap<String, f32> {
-    rank_scores(super::super::trending_ids(pool, TREND_DEPTH))
-}
-
-// Rank -> score: first place scores 1.0 and the tail scales linearly down to
-// `1/len`, so the signal reads the same in a library of any size.
-fn rank_scores(ids: Vec<String>) -> HashMap<String, f32> {
-    let len = ids.len() as f32;
-    ids.into_iter()
-        .enumerate()
-        .map(|(i, id)| (id, (len - i as f32) / len))
-        .collect()
+    by_place(super::super::trending_ids(pool, TREND_DEPTH)).collect()
 }
 
 #[cfg(test)]
@@ -140,18 +131,5 @@ mod tests {
         // no parent, so it adds nothing else).
         let seen = seen_ids(&state.db, "u1", &["m1".to_string()]);
         assert!(seen.contains("m1"));
-    }
-
-    #[test]
-    fn rank_scores_normalize_the_trending_rank_to_0_1() {
-        let scores = rank_scores(vec!["hot".into(), "warm".into(), "cool".into()]);
-        // Top of the list scores 1.0, the tail scales down by rank, and anything
-        // never played is simply absent (the blend reads that as 0.0).
-        assert_eq!(scores.get("hot").copied(), Some(1.0));
-        assert!(scores["warm"] < 1.0 && scores["cool"] < scores["warm"]);
-        assert!(scores["cool"] > 0.0);
-        assert!(!scores.contains_key("ghost"));
-        // An empty trending list yields no scores (and no division by zero).
-        assert!(rank_scores(Vec::new()).is_empty());
     }
 }

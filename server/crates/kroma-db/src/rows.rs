@@ -66,54 +66,20 @@ pub(crate) fn parse_permissions(json: &str) -> Vec<Permission> {
 
 // Build a [`MediaFile`] from a row selected with [`FILE_COLS`].
 pub(crate) fn row_to_file(r: &Row) -> rusqlite::Result<MediaFile> {
-    let probed: i64 = r.get(5)?;
-    let v_codec: Option<String> = r.get(7)?;
-    let color = ColorInfo {
-        primaries: r.get(21).ok().flatten(),
-        transfer: r.get(22).ok().flatten(),
-        matrix: r.get(23).ok().flatten(),
-    };
-    let video = v_codec.map(|codec| VideoStream {
-        codec,
-        width: r.get(8).ok().flatten(),
-        height: r.get(9).ok().flatten(),
-        hdr: r.get::<_, Option<i64>>(10).ok().flatten().unwrap_or(0) != 0,
-        bit_depth: r.get(11).ok().flatten(),
-        hdr_format: r
-            .get::<_, Option<String>>(19)
-            .ok()
-            .flatten()
-            .as_deref()
-            .and_then(HdrFormat::parse),
-        dolby_vision_profile: r.get(20).ok().flatten(),
-        color: (!color.is_empty()).then_some(color),
-    });
-    let subs_json: String = r.get(15)?;
-    let subtitles: Vec<SubtitleTrack> = serde_json::from_str(&subs_json).unwrap_or_default();
-    let tracks_json: String = r.get(17)?;
+    let subtitles: Vec<SubtitleTrack> =
+        serde_json::from_str(&r.get::<_, String>(15)?).unwrap_or_default();
     let mut audio_tracks: Vec<AudioStream> =
-        serde_json::from_str(&tracks_json).unwrap_or_default();
+        serde_json::from_str(&r.get::<_, String>(17)?).unwrap_or_default();
     for track in audio_tracks.iter_mut().filter(|t| t.region.is_none()) {
         track.region = kroma_primitives::language::track_region(
             track.language.as_deref(),
             track.title.as_deref(),
         );
     }
-    // Representative audio = first listed track. Fall back to the legacy
-    // a_codec/a_channels/a_language columns for rows probed before audio_tracks
-    // existed (their JSON is still `[]`).
-    let audio = audio_tracks.first().cloned().or_else(|| {
-        r.get::<_, Option<String>>(12)
-            .ok()
-            .flatten()
-            .map(|codec| AudioStream {
-                codec,
-                channels: r.get(13).ok().flatten(),
-                language: r.get(14).ok().flatten(),
-                default: true,
-                ..AudioStream::default()
-            })
-    });
+    let audio = match audio_tracks.first() {
+        Some(first) => Some(first.clone()),
+        None => audio_without_tracks(r)?,
+    };
 
     Ok(MediaFile {
         id: r.get(0)?,
@@ -121,9 +87,9 @@ pub(crate) fn row_to_file(r: &Row) -> rusqlite::Result<MediaFile> {
         container: r.get(2)?,
         size: r.get::<_, Option<i64>>(3)?.map(|s| s as u64),
         edition: r.get(4)?,
-        probed: probed != 0,
+        probed: r.get(5)?,
         duration_ms: r.get::<_, Option<i64>>(6)?.map(|d| d as u64),
-        video,
+        video: row_to_video(r)?,
         audio,
         audio_tracks,
         subtitles,
@@ -131,6 +97,42 @@ pub(crate) fn row_to_file(r: &Row) -> rusqlite::Result<MediaFile> {
         unreadable: r.get(18)?,
         edition_id: None,
     })
+}
+
+fn row_to_video(r: &Row) -> rusqlite::Result<Option<VideoStream>> {
+    let Some(codec) = r.get(7)? else {
+        return Ok(None);
+    };
+    let hdr_format: Option<String> = r.get(19)?;
+    let color = ColorInfo {
+        primaries: r.get(21)?,
+        transfer: r.get(22)?,
+        matrix: r.get(23)?,
+    };
+    Ok(Some(VideoStream {
+        codec,
+        width: r.get(8)?,
+        height: r.get(9)?,
+        hdr: r.get::<_, Option<bool>>(10)? == Some(true),
+        bit_depth: r.get(11)?,
+        hdr_format: hdr_format.as_deref().and_then(HdrFormat::parse),
+        dolby_vision_profile: r.get(20)?,
+        color: (!color.is_empty()).then_some(color),
+    }))
+}
+
+// A row probed before `audio_tracks` existed holds its only track in columns.
+fn audio_without_tracks(r: &Row) -> rusqlite::Result<Option<AudioStream>> {
+    let Some(codec) = r.get(12)? else {
+        return Ok(None);
+    };
+    Ok(Some(AudioStream {
+        codec,
+        channels: r.get(13)?,
+        language: r.get(14)?,
+        default: true,
+        ..AudioStream::default()
+    }))
 }
 
 /// Build a [`MediaItem`] base from a row selected with [`ITEM_COLS`]. The
@@ -210,24 +212,38 @@ mod row_tests {
         );
     }
 
-    #[test]
-    fn a_file_probed_before_audio_tracks_existed_still_reports_its_audio() {
+    fn film_file(columns: &str, values: &str) -> MediaFile {
         let pool = crate::testing::temp_pool("row-file");
-        let conn = pool.get().unwrap();
-        pool.sql(
+        pool.sql(&format!(
             "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movie','/x','t');\
              INSERT INTO items (id,kind,title,container,library,added_at) VALUES ('it','movie','F','mkv','lib','t');\
-             INSERT INTO files (id,item_id,abs_path,container,probed,a_codec,a_channels,a_language,audio_tracks) \
-             VALUES ('f1','it','/m/a.mkv','mkv',1,'eac3',6,'fr','[]');",
-        );
+             INSERT INTO files (id,item_id,abs_path,rel_path,container,{columns}) \
+             VALUES ('f1','it','/m/a.mkv','a.mkv','mkv',{values});",
+        ));
+        pool.query_row(&format!("SELECT {FILE_COLS} FROM files"), [], row_to_file)
+            .unwrap()
+    }
 
-        let file = conn
-            .query_row(
-                &format!("SELECT {FILE_COLS} FROM files WHERE id='f1'"),
-                [],
-                row_to_file,
-            )
-            .unwrap();
+    #[test]
+    fn a_picture_is_hdr_and_has_colours_only_where_the_probe_said_so() {
+        let graded = film_file("v_codec,v_hdr,v_color_primaries", "'hevc',1,'bt2020'");
+        let plain = film_file("v_codec,v_hdr", "'h264',NULL");
+        let unprobed = film_file("size", "1");
+
+        assert_eq!(graded.rel_path.as_deref(), Some("a.mkv"));
+        let (graded, plain) = (graded.video.unwrap(), plain.video.unwrap());
+        assert_eq!((graded.hdr, plain.hdr), (true, false));
+        assert_eq!(graded.color.unwrap().primaries.as_deref(), Some("bt2020"));
+        assert!(plain.color.is_none());
+        assert!(unprobed.video.is_none());
+    }
+
+    #[test]
+    fn a_file_probed_before_audio_tracks_existed_still_reports_its_audio() {
+        let file = film_file(
+            "probed,a_codec,a_channels,a_language,audio_tracks",
+            "1,'eac3',6,'fr','[]'",
+        );
         let audio = file
             .audio
             .expect("the legacy columns stand in for an empty audio_tracks");

@@ -249,3 +249,47 @@ fn a_title_fits_the_interest_it_belongs_to_better_than_the_blur_of_two() {
     assert!(taste.interest_affinity(title("more-comedy")) > taste.affinity(title("more-comedy")));
     assert_eq!(Taste::default().interest_affinity(title("more-horror")), 0.0);
 }
+
+#[test]
+fn a_title_counts_by_how_far_it_was_watched_and_how_long_ago() {
+    let film = |engagement: &Engagement| weight(engagement, false, NOW);
+    let show = |engagement: &Engagement| weight(engagement, true, NOW);
+    let close = |a: f32, b: f32| (a - b).abs() < 1e-5;
+
+    assert_eq!(film(&Engagement { plays: 2, ..finished(0) }), 1.5);
+    assert_eq!(film(&sampled(0.5, 0)), 0.5);
+    assert_eq!(film(&sampled(0.49, 9)), 0.0);
+    assert_eq!(film(&sampled(0.24, 1)), 0.0);
+    assert!(close(film(&sampled(0.24, 2)), DROPPED * fade(2)));
+    assert_eq!(film(&sampled(0.25, 2)), 0.0);
+    assert_eq!(film(&Engagement { started: 0, ..sampled(0.1, 9) }), 0.0);
+    assert_eq!(show(&sampled(0.5, 6)), 0.0);
+    assert!(close(show(&sampled(0.5, 7)), SHOW_SAMPLED_AND_LEFT * fade(7)));
+    assert_eq!(show(&Engagement { started: 0, ..sampled(0.0, 9) }), 0.0);
+    let season = Engagement { finished: 3, ..finished(0) };
+    assert!(close(show(&season), SHOW_CEILING * (1.0 - (-1.0f32).exp())));
+    assert_eq!(film(&finished(-1)), 1.0, "a clock ahead of the server's");
+    assert!(close(film(&finished(90)), 0.675));
+}
+
+#[test]
+fn the_recent_taste_reaches_fourteen_days_back() {
+    let catalog = Catalog::build(vec![film("seen", &[HORROR], &[], ""), film("other", &[COMEDY], &[], "")]);
+    let recent = |ago: i64| {
+        let seen = Engagement { last_at: NOW - ago, ..finished(0) };
+        Taste::read(&catalog, &[("seen".to_string(), seen)].into(), NOW).recent_affinity(&catalog.titles[0])
+    };
+
+    assert!(recent(14 * DAY) > 0.0);
+    assert_eq!(recent(14 * DAY + 1), 0.0);
+}
+
+#[test]
+fn what_a_viewer_leans_to_most_in_a_title_is_never_its_form_or_its_decade() {
+    let catalog = Catalog::build(vec![film("seen", &[HORROR], &["Ada"], ""), film("bare", &[], &[], "")]);
+    let taste = Taste::read(&catalog, &[("seen".to_string(), finished(0))].into(), NOW);
+
+    assert_eq!(taste.strongest(&catalog.titles[0]), Some(&Feature::Genre(HORROR)));
+    assert_eq!(taste.strongest(&catalog.titles[1]), None);
+    assert_eq!(taste.last_at("never seen"), 0);
+}

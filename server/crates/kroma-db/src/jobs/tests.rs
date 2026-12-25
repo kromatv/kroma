@@ -185,6 +185,7 @@ fn an_end_whose_start_was_lost_still_lands_its_row_and_its_last_lines() {
 
     let run = last_one(&p, "r1");
     assert_eq!(run.status, "success");
+    assert_eq!((run.started_at, run.duration_ms), (1, Some(1)));
     assert_eq!(run.progress_done, Some(1));
     assert_eq!(messages(&p, "r1"), ["done"]);
 }

@@ -3,7 +3,7 @@ use kroma::testing::TestApp;
 use kroma::User;
 use serde_json::{json, Value};
 
-use super::test_support::{admin, row, seed, stored, with_definition};
+use super::test_support::{admin, row, seed, stored, with_definition, with_yaml, DEFINITION};
 use crate::admin::{definition_store, KIND_BUILTIN, SYNC_JOB};
 use crate::store::SyncRecord;
 use crate::IndexersModule;
@@ -216,7 +216,30 @@ async fn testing_a_torznab_indexer_nobody_answers_for_reports_the_failure() {
         .json();
 
     assert_eq!(body["ok"], false);
+    assert_eq!(body["supportsTmdb"], false);
     assert!(body["error"].as_str().is_some_and(|e| !e.is_empty()));
+}
+
+#[kroma::test]
+async fn testing_a_builtin_indexer_whose_site_does_not_answer_its_login_reports_the_failure() {
+    let login = "login: {method: post, path: /login, inputs: {user: ana}}\n";
+    let app = with_yaml(admin(), &format!("{DEFINITION}{login}"));
+    seed(&app, &row("b", KIND_BUILTIN));
+
+    let body: Value = app.post("/indexers/b/test", json!({})).await.json();
+
+    assert_eq!(body["ok"], false);
+}
+
+#[kroma::test]
+async fn an_indexer_that_finds_films_by_their_tmdb_id_says_so() {
+    let modes = "search: [q]\n    movie-search: [q, tmdbid]";
+    let app = with_yaml(admin(), &DEFINITION.replace("search: [q]", modes));
+    seed(&app, &row("b", KIND_BUILTIN));
+
+    let body: Value = app.post("/indexers/b/test", json!({})).await.json();
+
+    assert_eq!(body["supportsTmdb"], true);
 }
 
 #[kroma::test]
@@ -232,6 +255,7 @@ async fn testing_a_builtin_indexer_that_needs_no_login_reports_success() {
 
     assert_eq!(body["ok"], true);
     assert_eq!(body["serverTitle"], "Demo Tracker");
+    assert_eq!(body["supportsTmdb"], false);
 }
 
 #[kroma::test]

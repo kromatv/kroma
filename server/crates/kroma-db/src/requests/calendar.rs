@@ -163,6 +163,7 @@ mod tests {
         let mut eps: Vec<u32> = missing.iter().filter_map(|e| e.episode).collect();
         eps.sort_unstable();
         assert_eq!(eps, vec![1], "an undated episode has not aired");
+        assert_eq!(missing[0].kind, RequestKind::Show);
         assert!(
             missing_items(&conn, "2026-07-05", Some("someone-else"), 50)
                 .unwrap()

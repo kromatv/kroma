@@ -55,9 +55,10 @@ fn rows_for_a_module_this_server_does_not_have_are_left_in_the_document() {
     );
 
     assert!(import_portable(&dst, &dir, &doc, false).unwrap().is_empty());
-    assert!(!dir
-        .join("databases/tv.kroma.indexer/module.sqlite")
-        .exists());
+    assert!(
+        !dir.join("databases/tv.kroma.indexer/module.sqlite")
+            .exists()
+    );
 }
 
 #[test]
@@ -147,4 +148,56 @@ fn a_restore_never_writes_through_a_journal_that_is_a_link() {
 
     assert!(summary.is_empty(), "{summary:?}");
     assert_eq!(std::fs::read_to_string(&elsewhere).unwrap(), "untouched");
+}
+
+#[test]
+fn a_module_id_is_words_joined_by_dots() {
+    let long = "a".repeat(128);
+    for id in ["tv.kroma.torrents", "a", "A_b-9.c", long.as_str()] {
+        assert!(is_module_id(id), "{id}");
+    }
+
+    let too_long = "a".repeat(129);
+    for id in [
+        "",
+        ".",
+        ".hidden",
+        "a..b",
+        "a.",
+        "tv kroma",
+        "a/b",
+        "tv.kroma.\u{e9}",
+        too_long.as_str(),
+    ] {
+        assert!(!is_module_id(id), "{id}");
+    }
+}
+
+#[test]
+fn only_a_folder_named_like_a_module_that_holds_a_database_is_exported() {
+    let src = fresh_pool("mod-folders");
+    let dir = data_dir(&src);
+    seed_indexer_store(&dir, "");
+    let stores = dir.join(kroma_sqlite::MODULE_DATABASES_DIR);
+    let store = stores.join("tv.kroma.indexer").join(MODULE_STORE);
+    std::fs::create_dir_all(stores.join("not a module")).unwrap();
+    std::fs::copy(&store, stores.join("not a module").join(MODULE_STORE)).unwrap();
+    std::fs::create_dir_all(stores.join("tv.kroma.empty")).unwrap();
+
+    let found = module_stores(&dir);
+
+    assert_eq!(found, [("tv.kroma.indexer".to_string(), store)]);
+}
+
+#[test]
+fn a_table_the_module_does_not_have_is_passed_over() {
+    let dst = fresh_pool("mod-tables");
+    let dir = data_dir(&dst);
+    let store = seed_indexer_store(&dir, "CREATE TABLE \"odd name\" (id TEXT);");
+    let row = || vec![Map::from_iter([("id".to_string(), Value::from("ix1"))])];
+    let tables = BTreeMap::from([("gone".to_string(), row()), ("odd name".to_string(), row())]);
+
+    let summary = restore_store(&store, &tables, false).unwrap();
+
+    assert!(summary.is_empty(), "{summary:?}");
 }

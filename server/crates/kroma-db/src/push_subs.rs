@@ -190,19 +190,14 @@ pub fn record_success(pool: &Pool, id: &str, now_ms: i64) -> Result<()> {
 /// [`MAX_FAILURES`] times in a row and should be dropped.
 pub fn record_failure(pool: &Pool, id: &str) -> Result<bool> {
     let conn = pool.get()?;
-    conn.execute(
-        "UPDATE push_subscriptions SET failures = failures + 1 WHERE id = ?1",
-        params![id],
-    )?;
-    let failures: i64 = conn
+    let failures: Option<i64> = conn
         .query_row(
-            "SELECT failures FROM push_subscriptions WHERE id = ?1",
+            "UPDATE push_subscriptions SET failures = failures + 1 WHERE id = ?1 RETURNING failures",
             params![id],
             |r| r.get(0),
         )
-        .optional()?
-        .unwrap_or(0);
-    Ok(failures >= MAX_FAILURES)
+        .optional()?;
+    Ok(failures.is_some_and(|failures| failures >= MAX_FAILURES))
 }
 
 #[cfg(test)]
@@ -285,6 +280,7 @@ mod tests {
         let conn = p.get().unwrap();
         let list = subscriptions_for_user(&conn, &a).unwrap();
         assert_eq!(list.len(), 1);
+        assert_eq!((list[0].id.as_str(), &list[0].user_id), ("s1", &a));
         assert_eq!(list[0].endpoint, "https://push.example/1");
         assert_eq!(list[0].p256dh.as_deref(), Some("BCVxsr7N"));
         assert_eq!(list[0].transport, PushTransport::WebPush);

@@ -57,7 +57,10 @@ mod tests {
         }
         let libs = list_libraries(&p).unwrap();
         assert_eq!(libs.len(), 2);
-        assert_eq!(libs[0].id, "l1");
+        assert_eq!(
+            (libs[0].id.as_str(), libs[0].name.as_str()),
+            ("l1", "Films")
+        );
         assert_eq!(libs[0].kind, LibraryKind::Movies);
         assert_eq!(libs[0].item_count, 2);
         assert_eq!(libs[1].id, "l2");

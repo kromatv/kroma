@@ -285,6 +285,11 @@ mod tests {
         let rows = list_access_tokens(&p, &u.id).unwrap();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].id, kroma_primitives::short_hash("at1"));
+        assert!(
+            rows[0].created_at.starts_with("20"),
+            "{}",
+            rows[0].created_at
+        );
         assert_eq!(rows[0].user_agent.as_deref(), Some("Firefox"));
 
         let conn = p.get().unwrap();
