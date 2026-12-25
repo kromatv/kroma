@@ -44,11 +44,7 @@ mod tests {
 
         let left: i64 = state
             .db
-            .query_row(
-                "SELECT COUNT(*) FROM sessions WHERE token = 'expired'",
-                [],
-                |r| r.get(0),
-            )
+            .value("SELECT COUNT(*) FROM sessions WHERE token = 'expired'", [])
             .unwrap();
         assert_eq!(left, 0);
     }

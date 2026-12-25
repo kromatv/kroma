@@ -179,19 +179,16 @@ mod tests {
 
         upsert_progress(&pool, &uid, "m2", 100, Some(1000)).unwrap();
         upsert_progress(&pool, &uid, "m3", 200, Some(1000)).unwrap();
-        {
-            let conn = pool.get().unwrap();
-            for (id, at) in [
-                ("m1", "2021-01-01T00:00:00Z"),
-                ("m2", "2021-01-03T00:00:00Z"),
-                ("m3", "2021-01-02T00:00:00Z"),
-            ] {
-                conn.execute(
-                    "UPDATE progress SET updated_at=?2 WHERE item_id=?1",
-                    params![id, at],
-                )
-                .unwrap();
-            }
+        for (id, at) in [
+            ("m1", "2021-01-01T00:00:00Z"),
+            ("m2", "2021-01-03T00:00:00Z"),
+            ("m3", "2021-01-02T00:00:00Z"),
+        ] {
+            pool.execute(
+                "UPDATE progress SET updated_at=?2 WHERE item_id=?1",
+                params![id, at],
+            )
+            .unwrap();
         }
         let ids: Vec<String> = list_progress(&pool, &uid, WatchThresholds::default())
             .unwrap()

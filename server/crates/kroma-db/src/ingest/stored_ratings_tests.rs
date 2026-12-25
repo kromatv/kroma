@@ -49,9 +49,8 @@ fn a_shows_stored_metadata_keeps_every_countrys_label() {
 
     set_show_metadata(&p, "s1", &rated(1396, "Show")).unwrap();
 
-    let conn = p.get().unwrap();
-    let blob: String = conn
-        .query_row("SELECT metadata FROM shows WHERE id = ?1", params!["s1"], |r| r.get(0))
+    let blob: String = p
+        .value("SELECT metadata FROM shows WHERE id = ?1", params!["s1"])
         .unwrap();
     let stored: Metadata = serde_json::from_str(&blob).unwrap();
     assert_eq!(stored.ratings.get("US").map(String::as_str), Some("R"));

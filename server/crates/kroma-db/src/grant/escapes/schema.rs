@@ -83,13 +83,9 @@ fn the_schema_is_readable_and_the_rows_behind_it_are_not() {
     // column lookups. It carries DDL, never a row: this pins that the one does
     // not become the other.
     let f = fixture();
-    let conn = f.scoped.get().unwrap();
-    let n: i64 = conn
-        .query_row(
-            "SELECT count(*) FROM sqlite_master WHERE type='table'",
-            [],
-            |r| r.get(0),
-        )
+    let n: i64 = f
+        .scoped
+        .value("SELECT count(*) FROM sqlite_master WHERE type='table'", [])
         .unwrap();
     assert!(n > 0, "the schema is readable");
 
@@ -105,8 +101,7 @@ fn loading_an_extension_is_refused_before_the_authorizer_even_sees_it() {
     let f = fixture();
     let call = "SELECT load_extension('/tmp/evil.dylib')";
     for (which, pool) in [("scoped", &f.scoped), ("core", &f.core)] {
-        let conn = pool.get().unwrap();
-        let err = conn
+        let err = pool
             .query_row(call, [], |_| Ok(()))
             .expect_err("extension loading must not be reachable")
             .to_string();

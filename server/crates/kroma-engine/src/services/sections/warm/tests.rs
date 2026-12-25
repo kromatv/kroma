@@ -214,9 +214,9 @@ fn no_embedder_installed_embeds_no_phrase() {
 
     embed_phrases(&state);
 
-    let conn = state.db.get().unwrap();
-    let kept: i64 = conn
-        .query_row("SELECT COUNT(*) FROM phrase_vectors", [], |r| r.get(0))
+    let kept: i64 = state
+        .db
+        .value("SELECT COUNT(*) FROM phrase_vectors", [])
         .unwrap();
     assert_eq!(kept, 0);
 }

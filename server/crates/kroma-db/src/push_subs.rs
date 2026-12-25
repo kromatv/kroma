@@ -129,10 +129,9 @@ pub fn subscriptions_for_user(
 
 /// Whether this user has any push endpoint at all (drives the settings toggle).
 pub fn has_subscription(conn: &Connection, user_id: &str) -> rusqlite::Result<bool> {
-    let n: i64 = conn.query_row(
+    let n: i64 = conn.value(
         "SELECT COUNT(*) FROM push_subscriptions WHERE user_id = ?1",
         params![user_id],
-        |r| r.get(0),
     )?;
     Ok(n > 0)
 }
@@ -189,14 +188,10 @@ pub fn record_success(pool: &Pool, id: &str, now_ms: i64) -> Result<()> {
 /// A delivery failed. Returns true once the endpoint has failed
 /// [`MAX_FAILURES`] times in a row and should be dropped.
 pub fn record_failure(pool: &Pool, id: &str) -> Result<bool> {
-    let conn = pool.get()?;
-    let failures: Option<i64> = conn
-        .query_row(
-            "UPDATE push_subscriptions SET failures = failures + 1 WHERE id = ?1 RETURNING failures",
-            params![id],
-            |r| r.get(0),
-        )
-        .optional()?;
+    let failures: Option<i64> = pool.optional_value(
+        "UPDATE push_subscriptions SET failures = failures + 1 WHERE id = ?1 RETURNING failures",
+        params![id],
+    )?;
     Ok(failures.is_some_and(|failures| failures >= MAX_FAILURES))
 }
 

@@ -27,11 +27,10 @@ pub fn season_on_disk(pool: &Pool, id: &str) -> Result<bool> {
     let Some((show, number)) = season_of(id) else {
         return Ok(false);
     };
-    pool.query_row(
+    pool.value(
         "SELECT EXISTS(SELECT 1 FROM items \
          WHERE show_id = ?1 AND season = ?2 AND absent_since IS NULL)",
         params![show, number],
-        |r| r.get(0),
     )
 }
 
@@ -39,7 +38,7 @@ const SHOW_METADATA: &str = "SELECT metadata FROM shows WHERE id = ?1";
 
 /// The show's full enrichment metadata, when one is stored.
 pub fn show_metadata(pool: &Pool, id: &str) -> Result<Option<Metadata>> {
-    pool.query_optional(SHOW_METADATA, params![id], |r| r.get(0))
+    pool.optional_value(SHOW_METADATA, params![id])
         .map(|raw: Option<Option<String>>| parse_metadata(raw.flatten()))
 }
 
@@ -110,20 +109,17 @@ mod tests {
     #[test]
     fn get_show_groups_seasons_and_attaches_cast() {
         let p = pool();
-        {
-            let conn = p.get().unwrap();
-            p.sql(
-                "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
-                 INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
-            );
-            for (id, s, e) in [("e1", 1, 1), ("e2", 1, 2), ("e3", 2, 1)] {
-                conn.execute(
-                    "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,added_at) \
-                     VALUES (?1,'episode','Ep','mkv','lib','s1',?2,?3,'t')",
-                    params![id, s, e],
-                )
-                .unwrap();
-            }
+        p.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
+             INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
+        );
+        for (id, s, e) in [("e1", 1, 1), ("e2", 1, 2), ("e3", 2, 1)] {
+            p.execute(
+                "INSERT INTO items (id,kind,title,container,library,show_id,season,episode,added_at) \
+                 VALUES (?1,'episode','Ep','mkv','lib','s1',?2,?3,'t')",
+                params![id, s, e],
+            )
+            .unwrap();
         }
         crate::set_season_cast(
             &p,

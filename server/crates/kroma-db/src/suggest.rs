@@ -8,8 +8,7 @@ use std::collections::HashMap;
 
 use super::translations::{self, TransData};
 use super::{params, Pool, Result};
-
-use rusqlite::OptionalExtension;
+use crate::Statements;
 
 const ASKED_BEFORE_THE_RECORD: &[&str] = &["en", "fr"];
 
@@ -105,13 +104,10 @@ pub fn set_suggestion(
 pub fn mark_suggestion_asked(pool: &Pool, item_id: &str, asked: &[&str]) -> Result<()> {
     let mut conn = pool.get()?;
     let tx = conn.transaction()?;
-    let recorded = tx
-        .query_row(
-            "SELECT asked_langs FROM item_suggestions WHERE item_id = ?1",
-            params![item_id],
-            |r| r.get::<_, Option<String>>(0),
-        )
-        .optional()?;
+    let recorded = tx.optional_value::<Option<String>>(
+        "SELECT asked_langs FROM item_suggestions WHERE item_id = ?1",
+        params![item_id],
+    )?;
     let Some(recorded) = recorded else {
         return Ok(());
     };

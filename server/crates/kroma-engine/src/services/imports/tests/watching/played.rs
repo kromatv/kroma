@@ -92,12 +92,14 @@ fn held_plays(world: &World) -> Vec<String> {
 }
 
 fn runs_for(world: &World, file: &str, runtime_ms: i64) {
-    let conn = world.state.db.get().unwrap();
-    conn.execute(
-        "UPDATE items SET duration_ms = CAST(?2 AS INTEGER) WHERE id = ?1",
-        [world.title_of(file), runtime_ms.to_string()],
-    )
-    .unwrap();
+    world
+        .state
+        .db
+        .execute(
+            "UPDATE items SET duration_ms = CAST(?2 AS INTEGER) WHERE id = ?1",
+            [world.title_of(file), runtime_ms.to_string()],
+        )
+        .unwrap();
 }
 
 fn time_watched(world: &World) -> (i64, i64) {

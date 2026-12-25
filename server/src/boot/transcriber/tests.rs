@@ -59,15 +59,11 @@ async fn heard_from(client: TranscriberClient) -> Heard {
 }
 
 fn rows_left(pool: &Pool) -> i64 {
-    let conn = pool.get().unwrap();
-    conn.query_row("SELECT COUNT(*) FROM whisper_jobs", [], |row| row.get(0))
-        .unwrap()
+    pool.value("SELECT COUNT(*) FROM whisper_jobs", []).unwrap()
 }
 
 fn is_cancelled(pool: &Pool) -> bool {
-    let conn = pool.get().unwrap();
-    conn.query_row("SELECT cancel FROM whisper_jobs", [], |row| row.get(0))
-        .unwrap()
+    pool.value("SELECT cancel FROM whisper_jobs", []).unwrap()
 }
 
 fn pool() -> TempPool {

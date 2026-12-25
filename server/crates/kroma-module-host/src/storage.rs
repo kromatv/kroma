@@ -58,8 +58,7 @@ mod tests {
     async fn query_hands_the_closure_its_own_pool() {
         let pool = kroma_sqlite::testing::temp_pool("host-query");
         let n: Result<i64, Response> = query(&pool, |p| {
-            let conn = p.get()?;
-            let v: i64 = conn.query_row("SELECT 1 + 1", [], |r| r.get(0))?;
+            let v: i64 = p.value("SELECT 1 + 1", [])?;
             Ok(v)
         })
         .await;
@@ -77,11 +76,7 @@ mod tests {
 
         let in_core: i64 = via_arc
             .db()
-            .query_row(
-                "SELECT count(*) FROM sqlite_master WHERE name = 'mine'",
-                [],
-                |r| r.get(0),
-            )
+            .value("SELECT count(*) FROM sqlite_master WHERE name = 'mine'", [])
             .unwrap();
         assert_eq!(
             in_core, 0,

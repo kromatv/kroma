@@ -30,7 +30,7 @@ pub(super) fn hash_bearers(conn: &Connection) -> rusqlite::Result<()> {
 }
 
 fn column(conn: &Connection, sql: &str) -> rusqlite::Result<Vec<String>> {
-    conn.query_map(sql, [], |r| r.get(0))
+    conn.column(sql, [])
 }
 
 #[cfg(test)]

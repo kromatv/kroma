@@ -61,12 +61,11 @@ pub(super) fn ep_row(id: &str, season: u32, episode: u32, status: &str) -> Wante
 }
 
 pub(super) fn seed_show(p: &crate::testing::TempPool, show_id: &str) {
-    let conn = p.get().unwrap();
     p.sql(
         "INSERT OR IGNORE INTO libraries (id, name, kind, path, added_at) \
          VALUES ('lib1','Films','movies','/x','now')",
     );
-    conn.execute(
+    p.execute(
         "INSERT INTO shows (id, library, title, added_at) VALUES (?1,'lib1','S','now')",
         params![show_id],
     )

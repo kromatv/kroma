@@ -51,11 +51,9 @@ fn reconcile_is_incremental_and_idempotent() {
 
     reconcile(&p, "s", "item", &subj(&[("b", "v1")]), 8).unwrap();
     let all: i64 = {
-        let conn = p.get().unwrap();
-        conn.query_row(
+        p.value(
             "SELECT COUNT(*) FROM pipeline_tasks WHERE subject_id='a'",
             [],
-            |r| r.get(0),
         )
         .unwrap()
     };
@@ -75,10 +73,9 @@ fn a_task_a_worker_already_claimed_is_left_alone_when_its_input_changes() {
     reconcile(&p, "s", "item", &subj(&[("a", "v2")]), 3).unwrap();
     assert_eq!(c(&p), (0, 1, 0, 0, 0));
     let sig: Option<String> = p
-        .query_row(
+        .value(
             "SELECT input_sig FROM pipeline_tasks WHERE stage='s' AND subject_id='a'",
             [],
-            |r| r.get(0),
         )
         .unwrap();
     assert_eq!(sig.as_deref(), Some("v1"));

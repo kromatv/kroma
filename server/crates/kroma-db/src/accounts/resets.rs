@@ -86,12 +86,11 @@ pub fn get_reset(pool: &Pool, token: &str) -> Result<Option<CredentialReset>> {
 /// `None` if the token is unknown / used / expired / locked.
 pub fn consume_reset(pool: &Pool, token: &str) -> Result<Option<String>> {
     let now = time::OffsetDateTime::now_utc().unix_timestamp();
-    pool.query_optional(
+    pool.optional_value(
         "UPDATE credential_resets SET used_at = ?2 \
          WHERE token = ?1 AND used_at IS NULL AND expires_at > ?3 AND attempts < ?4 \
          RETURNING user_id",
         params![token, now_or_blank(), now, MAX_RESET_ATTEMPTS],
-        |r| r.get(0),
     )
 }
 
@@ -99,11 +98,10 @@ pub fn consume_reset(pool: &Pool, token: &str) -> Result<Option<String>> {
 /// cap. Returns the new count, or `None` when the token is already at the cap,
 /// so concurrent guesses cannot all pass a separate check before any is counted.
 pub fn reserve_reset_attempt(pool: &Pool, token: &str) -> Result<Option<i64>> {
-    pool.query_optional(
+    pool.optional_value(
         "UPDATE credential_resets SET attempts = attempts + 1 \
          WHERE token = ?1 AND attempts < ?2 RETURNING attempts",
         params![token, MAX_RESET_ATTEMPTS],
-        |r| r.get(0),
     )
 }
 

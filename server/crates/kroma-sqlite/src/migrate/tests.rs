@@ -38,7 +38,7 @@ fn columns(conn: &Connection, table: &str) -> Vec<String> {
 }
 
 fn count(conn: &Connection, sql: &str) -> i64 {
-    conn.query_row(sql, [], |r| r.get(0)).unwrap()
+    conn.value(sql, []).unwrap()
 }
 
 fn read_at_run_time<'a>(steps: &'a [SqlStep<'a>]) -> Schema<'a, SqlStep<'a>> {

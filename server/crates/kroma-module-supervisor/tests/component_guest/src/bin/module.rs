@@ -128,20 +128,22 @@ async fn download_into(
 
 async fn own_database(State(host): State<RemoteHost>) -> String {
     let answered = (|| -> anyhow::Result<i64> {
-        let conn = host.store().get()?;
-        conn.execute_batch("CREATE TABLE IF NOT EXISTS mine (id INTEGER PRIMARY KEY, name TEXT)")?;
-        conn.execute("INSERT INTO mine (name) VALUES (?1)", ["row"])?;
-        Ok(conn.query_row("SELECT COUNT(*) FROM mine", [], |row| row.get(0))?)
+        let store = host.store();
+        store.write(
+            "CREATE TABLE IF NOT EXISTS mine (id INTEGER PRIMARY KEY, name TEXT)",
+            [],
+        )?;
+        store.write("INSERT INTO mine (name) VALUES (?1)", ["row"])?;
+        store.value("SELECT COUNT(*) FROM mine", [])
     })();
     format!("{answered:?}")
 }
 
 async fn core_table(State(host): State<RemoteHost>, Path(table): Path<String>) -> String {
-    let answered = (|| -> anyhow::Result<i64> {
-        let conn = host.db().get()?;
-        Ok(conn.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| row.get(0))?)
-    })();
-    match answered {
+    match host
+        .db()
+        .value::<i64>(&format!("SELECT COUNT(*) FROM {table}"), [])
+    {
         Ok(count) => format!("rows {count}"),
         Err(error) => format!("refused: {error:#}"),
     }

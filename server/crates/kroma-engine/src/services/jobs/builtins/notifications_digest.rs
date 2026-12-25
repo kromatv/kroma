@@ -58,7 +58,7 @@ mod tests {
 
         let inbox: i64 = state
             .db
-            .query_row("SELECT COUNT(*) FROM notifications", [], |r| r.get(0))
+            .value("SELECT COUNT(*) FROM notifications", [])
             .unwrap();
         assert_eq!(inbox, 0);
     }

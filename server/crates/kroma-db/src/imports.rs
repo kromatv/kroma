@@ -32,6 +32,7 @@ use rusqlite::{OptionalExtension, TransactionBehavior};
 use serde::de::DeserializeOwned;
 
 use super::{Connection, Pool, Result, Row, params};
+use crate::Statements;
 
 const COLS: &str = "i.id, s.importer, s.server, s.name, i.sign_in, i.selection, i.started_by, \
     i.status, i.run_id, i.created_at, i.started_at, i.finished_at, i.report, i.failure, \
@@ -143,13 +144,10 @@ pub fn withdraw(pool: &Pool, id: &str) -> Result<bool> {
 pub fn claim(pool: &Pool, run_id: &str, now_ms: i64) -> Result<Option<Import>> {
     let mut conn = pool.get()?;
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let queued: Option<String> = tx
-        .query_row(
-            "SELECT id FROM imports WHERE status = 'queued' ORDER BY created_at LIMIT 1",
-            [],
-            |r| r.get(0),
-        )
-        .optional()?;
+    let queued: Option<String> = tx.optional_value(
+        "SELECT id FROM imports WHERE status = 'queued' ORDER BY created_at LIMIT 1",
+        [],
+    )?;
     let Some(id) = queued else {
         return Ok(None);
     };

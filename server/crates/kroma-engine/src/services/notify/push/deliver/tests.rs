@@ -260,10 +260,9 @@ fn a_success_forgives_the_failures_before_it() {
 
     let failures: i64 = state
         .db
-        .query_row(
+        .value(
             "SELECT failures FROM push_subscriptions WHERE id = 'sub-1'",
             [],
-            |r| r.get(0),
         )
         .unwrap();
     assert_eq!(failures, 0, "a delivery must reset the streak");

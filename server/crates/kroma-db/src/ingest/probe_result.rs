@@ -153,10 +153,9 @@ mod tests {
     #[test]
     fn an_item_with_nothing_probed_yet_keeps_its_scanned_columns() {
         let p = pool_with_probed_movie();
-        let conn = p.get().unwrap();
         recompute_all_representatives(&p).unwrap();
 
-        let container: String = conn
+        let container: String = p
             .query_row("SELECT container FROM items WHERE id='m1'", [], |r| {
                 r.get(0)
             })

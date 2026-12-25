@@ -432,7 +432,7 @@ mod tests {
             "2001: A Space Odyssey"
         );
         let show_title: String = p
-            .query_row("SELECT title FROM shows WHERE id = 's1'", [], |r| r.get(0))
+            .value("SELECT title FROM shows WHERE id = 's1'", [])
             .unwrap();
         assert_eq!(show_title, "Severance");
     }
@@ -568,7 +568,7 @@ mod tests {
         .unwrap();
 
         let sql = "SELECT tmdb_id FROM metadata_core WHERE subject_id = 'm1'";
-        let id: Option<i64> = p.query_row(sql, [], |r| r.get(0)).unwrap();
+        let id: Option<i64> = p.value(sql, []).unwrap();
         assert_eq!(id, None);
     }
 }

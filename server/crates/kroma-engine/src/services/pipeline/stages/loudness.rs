@@ -132,7 +132,7 @@ mod tests {
         assert!(process(&ctx, "gone-f").is_err());
         let n: i64 = state
             .db
-            .query_row("SELECT count(*) FROM audio_analysis", [], |r| r.get(0))
+            .value("SELECT count(*) FROM audio_analysis", [])
             .unwrap_or(0);
         assert_eq!(n, 0);
     }
@@ -152,7 +152,7 @@ mod tests {
         assert!(process(&ctx, "m1-f").is_ok());
         let n: i64 = state
             .db
-            .query_row("SELECT count(*) FROM audio_analysis", [], |r| r.get(0))
+            .value("SELECT count(*) FROM audio_analysis", [])
             .unwrap_or(0);
         assert_eq!(n, 0);
     }

@@ -51,7 +51,7 @@ pub fn unread_files(pool: &Pool) -> Result<Vec<(String, String)>> {
 
 /// Whether `file_id` is a file of an episode.
 pub fn of_an_episode(pool: &Pool, file_id: &str) -> Result<bool> {
-    pool.query_row(OF_AN_EPISODE, [file_id], |r| r.get(0))
+    pool.value(OF_AN_EPISODE, [file_id])
 }
 
 #[cfg(test)]

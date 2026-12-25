@@ -12,6 +12,7 @@
 //! core copy.
 
 use anyhow::{Context, Result};
+use kroma_sqlite::Statements;
 use rusqlite::Connection;
 
 /// Move `tables` from the core database into the module's own `store_path`.
@@ -183,20 +184,15 @@ fn strip_prefix_ci<'a>(sql: &'a str, prefix: &str) -> Option<&'a str> {
 }
 
 fn table_exists(conn: &Connection, schema: &str, name: &str) -> Result<bool> {
-    let n: i64 = conn.query_row(
+    let n: i64 = conn.value(
         &format!("SELECT count(*) FROM {schema}.sqlite_master WHERE type='table' AND name=?1"),
         [name],
-        |r| r.get(0),
     )?;
     Ok(n > 0)
 }
 
 fn count(conn: &Connection, schema: &str, table: &str) -> Result<i64> {
-    Ok(conn.query_row(
-        &format!("SELECT count(*) FROM {schema}.\"{table}\""),
-        [],
-        |r| r.get(0),
-    )?)
+    Ok(conn.value(&format!("SELECT count(*) FROM {schema}.\"{table}\""), [])?)
 }
 
 #[cfg(test)]
@@ -243,11 +239,7 @@ mod tests {
         assert_eq!(key, "secret", "the rows travelled, credentials included");
         assert_eq!(count(&moved, "main", "indexers").unwrap(), 2);
         let idx: i64 = moved
-            .query_row(
-                "SELECT count(*) FROM sqlite_master WHERE type='index' AND name='idx_indexers_name'",
-                [],
-                |r| r.get(0),
-            )
+            .value("SELECT count(*) FROM sqlite_master WHERE type='index' AND name='idx_indexers_name'", [])
             .unwrap();
         assert_eq!(idx, 1);
     }

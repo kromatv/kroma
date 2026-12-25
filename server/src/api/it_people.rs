@@ -75,14 +75,13 @@ async fn a_person_slug_resolves_to_the_credit_it_was_folded_from() {
     let t = test_app();
     let movie = demo_item_id("The Matrix");
     let cast = r#"{"tmdbId":1,"tmdbUrl":"","genres":[],"cast":[{"name":"Timothée Chalamet"}]}"#;
-    {
-        let conn = t.state.db.get().unwrap();
-        conn.execute(
+    t.state
+        .db
+        .execute(
             "UPDATE items SET metadata = ?2 WHERE id = ?1",
             (movie.as_str(), cast),
         )
         .unwrap();
-    }
 
     let (status, body): (StatusCode, Value) =
         t.owner().get("/api/people?name=timothee-chalamet").await;
@@ -98,14 +97,13 @@ async fn a_person_id_answers_ahead_of_any_name() {
     let movie = demo_item_id("The Matrix");
     let cast =
         r#"{"tmdbId":1,"tmdbUrl":"","genres":[],"cast":[{"name":"Keanu Reeves","tmdbId":6384}]}"#;
-    {
-        let conn = t.state.db.get().unwrap();
-        conn.execute(
+    t.state
+        .db
+        .execute(
             "UPDATE items SET metadata = ?2 WHERE id = ?1",
             (movie.as_str(), cast),
         )
         .unwrap();
-    }
 
     let (status, body): (StatusCode, Value) = t.owner().get("/api/people?name=6384").await;
 
@@ -136,12 +134,13 @@ async fn person_details_with_a_blank_name_never_reaches_the_provider() {
 }
 
 fn credit_on(t: &crate::api::test_support::TestApp, title: &str, cast: &str) {
-    let conn = t.state.db.get().unwrap();
-    conn.execute(
-        "UPDATE items SET metadata = ?2 WHERE id = ?1",
-        (demo_item_id(title).as_str(), cast),
-    )
-    .unwrap();
+    t.state
+        .db
+        .execute(
+            "UPDATE items SET metadata = ?2 WHERE id = ?1",
+            (demo_item_id(title).as_str(), cast),
+        )
+        .unwrap();
 }
 
 #[tokio::test]

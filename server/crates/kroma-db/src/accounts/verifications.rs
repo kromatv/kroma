@@ -5,9 +5,9 @@
 //! longer matches it (ADMIN-87).
 
 use anyhow::Result;
-use rusqlite::{params, OptionalExtension, Row};
+use rusqlite::{params, Row};
 
-use crate::{now_or_blank, Pool};
+use crate::{now_or_blank, Pool, Statements};
 
 pub struct EmailVerification {
     pub token: String,
@@ -67,17 +67,14 @@ pub fn get_verification(pool: &Pool, token: &str) -> Result<Option<EmailVerifica
 pub fn confirm_verification(pool: &Pool, token: &str) -> Result<Option<String>> {
     let conn = pool.get()?;
     let now = time::OffsetDateTime::now_utc().unix_timestamp();
-    let user_id: Option<String> = conn
-        .query_row(
-            "UPDATE users SET email_verified_at = ?2 \
+    let user_id: Option<String> = conn.optional_value(
+        "UPDATE users SET email_verified_at = ?2 \
              WHERE id = (SELECT user_id FROM email_verifications \
                          WHERE token = ?1 AND used_at IS NULL AND expires_at > ?2) \
                AND email = (SELECT email FROM email_verifications WHERE token = ?1) \
              RETURNING id",
-            params![token, now],
-            |r| r.get(0),
-        )
-        .optional()?;
+        params![token, now],
+    )?;
     if user_id.is_some() {
         conn.execute(
             "UPDATE email_verifications SET used_at = ?2 WHERE token = ?1",
@@ -158,10 +155,9 @@ mod tests {
     }
 
     fn email_verified(p: &Pool, id: &str) -> bool {
-        p.query_row(
+        p.value(
             "SELECT email_verified_at IS NOT NULL FROM users WHERE id = ?1",
             params![id],
-            |r| r.get(0),
         )
         .unwrap()
     }

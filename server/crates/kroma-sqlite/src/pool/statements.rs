@@ -1,4 +1,5 @@
 use anyhow::Result;
+use rusqlite::types::FromSql;
 use rusqlite::{Connection, Params, Row};
 
 use super::PoolInner;
@@ -47,6 +48,25 @@ impl PoolInner {
         F: FnMut(&Row<'_>) -> rusqlite::Result<T>,
     {
         self.lend(|conn| conn.prepare(sql)?.query_map(params, f)?.collect())
+    }
+
+    /// The first column of the first row `sql` returns; an error when it returns none.
+    pub fn value<T: FromSql>(&self, sql: &str, params: impl Params) -> Result<T> {
+        self.query_row(sql, params, |row| row.get(0))
+    }
+
+    /// The first column of the first row `sql` returns, or `None` when it returns none.
+    pub fn optional_value<T: FromSql>(&self, sql: &str, params: impl Params) -> Result<Option<T>> {
+        self.query_optional(sql, params, |row| row.get(0))
+    }
+
+    /// The first column of every row `sql` returns, collected into `C`.
+    pub fn column<T: FromSql, C: FromIterator<T>>(
+        &self,
+        sql: &str,
+        params: impl Params,
+    ) -> Result<C> {
+        self.query_map(sql, params, |row| row.get(0))
     }
 }
 

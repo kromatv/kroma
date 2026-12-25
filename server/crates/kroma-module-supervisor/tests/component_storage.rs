@@ -6,6 +6,7 @@ mod component_support;
 
 use component_support::wasm::guest_component;
 use component_support::{DECLARES, GUEST, STORES, Server, THIRD_PARTY, place_component, seed_core};
+use kroma_sqlite::Statements;
 
 const NO_STORAGE: &str =
     r#", "permissions": { "net": { "connect": [{ "purpose": "probe", "to": ["lan"] }] } }"#;
@@ -28,10 +29,9 @@ fn holding_a_legacy_table(tag: &str) -> Server {
 fn core_holds_indexers(server: &Server) -> bool {
     server
         .core_database()
-        .query_row(
+        .value::<i64>(
             "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'indexers'",
             [],
-            |row| row.get::<_, i64>(0),
         )
         .unwrap()
         == 1

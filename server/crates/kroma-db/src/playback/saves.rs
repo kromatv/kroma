@@ -6,7 +6,7 @@ use kroma_domain::{ProgressEntry, WatchThresholds};
 use rusqlite::{Connection, TransactionBehavior, params};
 
 use super::stamped::{Stopped, write_progress, write_watched};
-use crate::Pool;
+use crate::{Pool, Statements};
 
 const ITEM_MARKS: &str = "SELECT (SELECT duration_ms FROM items WHERE id = ?1), \
      (SELECT start_ms FROM markers WHERE item_id = ?1 AND kind = 'credits')";
@@ -49,7 +49,7 @@ pub fn write_saves(pool: &Pool, saves: &[PositionSave]) -> Result<()> {
 
 fn write_save(conn: &Connection, save: &PositionSave) -> rusqlite::Result<()> {
     let (user_id, item_id) = (save.user_id.as_str(), save.item_id.as_str());
-    if !conn.query_row(STILL_THERE, params![user_id, item_id], |r| r.get(0))? {
+    if !conn.value(STILL_THERE, params![user_id, item_id])? {
         return Ok(());
     }
     let stopped = Stopped {

@@ -133,7 +133,6 @@ mod tests {
             seed_movie(&pool, id);
         }
         {
-            let conn = pool.get().unwrap();
             // (item, position, duration, updated_at)
             let rows: [(&str, i64, Option<i64>, &str); 4] = [
                 ("nodur", 30_000, None, "2021-01-01T00:00:00Z"),
@@ -142,7 +141,7 @@ mod tests {
                 ("done", 91_000, Some(100_000), "2021-01-04T00:00:00Z"),
             ];
             for (id, pos, dur, at) in rows {
-                conn.execute(
+                pool.execute(
                     "INSERT INTO progress (user_id,item_id,position_ms,duration_ms,updated_at) \
                      VALUES (?1,?2,?3,?4,?5)",
                     params![uid, id, pos, dur, at],
@@ -199,16 +198,13 @@ mod tests {
             "video",
         )
         .unwrap();
-        {
-            let conn = pool.get().unwrap();
-            for (id, pos) in [("m1", 60_000), ("marked", 60_000)] {
-                conn.execute(
-                    "INSERT INTO progress (user_id,item_id,position_ms,duration_ms,updated_at) \
-                     VALUES (?1,?2,?3,100000,'2021-01-01T00:00:00Z')",
-                    params![uid, id, pos],
-                )
-                .unwrap();
-            }
+        for (id, pos) in [("m1", 60_000), ("marked", 60_000)] {
+            pool.execute(
+                "INSERT INTO progress (user_id,item_id,position_ms,duration_ms,updated_at) \
+                 VALUES (?1,?2,?3,100000,'2021-01-01T00:00:00Z')",
+                params![uid, id, pos],
+            )
+            .unwrap();
         }
 
         let cw = continue_watching(&pool, &uid, WatchThresholds::default()).unwrap();
@@ -257,15 +253,12 @@ mod tests {
         let (pool, uid) = pool_with_user();
         seed_show(&pool, "s1", "e", 3);
 
-        {
-            let conn = pool.get().unwrap();
-            conn.execute(
-                "INSERT INTO watched (user_id,item_id,watched_at) \
-                 VALUES (?1,'e1','2021-01-05T00:00:00Z')",
-                params![uid],
-            )
-            .unwrap();
-        }
+        pool.execute(
+            "INSERT INTO watched (user_id,item_id,watched_at) \
+             VALUES (?1,'e1','2021-01-05T00:00:00Z')",
+            params![uid],
+        )
+        .unwrap();
 
         let cw = continue_watching(&pool, &uid, WatchThresholds::default()).unwrap();
 

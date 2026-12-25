@@ -56,6 +56,7 @@ mod history;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Statements;
     use kroma_sqlite::apply_migrations;
 
     #[test]
@@ -77,9 +78,7 @@ mod tests {
             "CREATE TABLE IF NOT EXISTS notes (id TEXT PRIMARY KEY, body TEXT NOT NULL);",
         )
         .unwrap();
-        let rows: i64 = conn
-            .query_row("SELECT COUNT(*) FROM notes", [], |r| r.get(0))
-            .unwrap();
+        let rows: i64 = conn.value("SELECT COUNT(*) FROM notes", []).unwrap();
         assert_eq!(
             rows, 1,
             "re-applying the schema must not drop the module's data"
@@ -122,10 +121,9 @@ mod tests {
         let conn = pool.get().unwrap();
 
         let due: i64 = conn
-            .query_row(
+            .value(
                 "SELECT COUNT(*) FROM wanted WHERE next_search_at IS NULL",
                 [],
-                |r| r.get(0),
             )
             .unwrap();
         assert_eq!(due, 1, "rows from before the column keep their turn");
@@ -222,7 +220,7 @@ mod tests {
             "{left:?}"
         );
         let title: String = pool
-            .query_row("SELECT title FROM items WHERE id='m1'", [], |r| r.get(0))
+            .value("SELECT title FROM items WHERE id='m1'", [])
             .unwrap();
         assert_eq!(title, "Dune");
     }
@@ -345,9 +343,7 @@ mod tests {
 
         let pool = init(&path).unwrap();
 
-        let monitored: i64 = pool
-            .query_row("SELECT COUNT(*) FROM monitored", [], |r| r.get(0))
-            .unwrap();
+        let monitored: i64 = pool.value("SELECT COUNT(*) FROM monitored", []).unwrap();
         assert_eq!(monitored, 0);
     }
 
@@ -370,7 +366,7 @@ mod tests {
         repair_restored(&conn);
 
         let series: Option<String> = conn
-            .query_row("SELECT show_title FROM play_history WHERE id = 'p1'", [], |r| r.get(0))
+            .value("SELECT show_title FROM play_history WHERE id = 'p1'", [])
             .unwrap();
         assert_eq!(series.as_deref(), Some("House of the Dragon"));
     }

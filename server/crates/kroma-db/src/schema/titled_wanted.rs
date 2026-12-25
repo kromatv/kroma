@@ -1,5 +1,6 @@
 //! Moving `wanted` from one ledger per request to one row per monitored unit.
 
+use crate::Statements;
 use rusqlite::Connection;
 
 const COLUMNS: &str = "id, request_id, kind, tmdb_id, imdb_id, title, year, season, episode, \
@@ -43,11 +44,10 @@ pub(super) fn apply(conn: &Connection) -> rusqlite::Result<()> {
 }
 
 fn requires_request(conn: &Connection) -> rusqlite::Result<bool> {
-    conn.query_row(
+    conn.value(
         "SELECT EXISTS (SELECT 1 FROM pragma_table_info('wanted') \
          WHERE name = 'request_id' AND \"notnull\")",
         [],
-        |r| r.get(0),
     )
 }
 
@@ -162,9 +162,8 @@ mod tests {
     fn a_movie_is_one_unit_even_with_no_season() {
         let dir = kroma_testing::temp_dir("titled-wanted-movie");
         let pool = init(&dir.path().join("kroma.db")).unwrap();
-        let conn = pool.get().unwrap();
         let insert = |id: &str| {
-            conn.execute(
+            pool.execute(
                 "INSERT INTO wanted (id, kind, tmdb_id, title, updated_at) \
                  VALUES (?1, 'movie', 603, 'The Matrix', 1)",
                 [id],

@@ -8,7 +8,7 @@ use kroma_domain::{LibraryScope, Permission, User};
 use super::passwordless::{Passwordless, insert_passwordless};
 use super::{minted_user, with_avatar};
 use crate::rows::row_to_user;
-use crate::{Pool, now_or_blank};
+use crate::{Pool, Statements, now_or_blank};
 
 pub struct IdentityRow {
     pub id: String,
@@ -150,10 +150,9 @@ pub fn create_member_with_identity(
 ) -> Result<Option<User>> {
     let mut conn = pool.get()?;
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let taken: bool = tx.query_row(
+    let taken: bool = tx.value(
         "SELECT EXISTS (SELECT 1 FROM identities WHERE issuer = ?1 AND subject = ?2)",
         params![identity.issuer, identity.subject],
-        |r| r.get(0),
     )?;
     if taken {
         return Ok(None);

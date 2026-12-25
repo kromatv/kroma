@@ -1,6 +1,7 @@
 //! Step 0020: an account may wait on an invitation, so its address becomes
 //! optional and an invitation can name the account it gives a credential to.
 
+use crate::Statements;
 use rusqlite::Connection;
 
 const USERNAME_INDEX: &str = "idx_users_username";
@@ -17,10 +18,9 @@ pub(super) fn rebuild_users(conn: &Connection) -> rusqlite::Result<()> {
 }
 
 fn index_exists(conn: &Connection, name: &str) -> rusqlite::Result<bool> {
-    conn.query_row(
+    conn.value(
         "SELECT EXISTS (SELECT 1 FROM sqlite_schema WHERE type = 'index' AND name = ?1)",
         [name],
-        |r| r.get(0),
     )
 }
 

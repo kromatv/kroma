@@ -47,8 +47,12 @@ fn series(state: &SharedState, n: usize) {
             "genres": [],
             "tmdbGenreIds": [DRAMA],
         });
-        let conn = state.db.get().unwrap();
-        conn.execute("UPDATE shows SET metadata = json(?1) WHERE id = ?2", [meta.to_string(), id])
+        state
+            .db
+            .execute(
+                "UPDATE shows SET metadata = json(?1) WHERE id = ?2",
+                [meta.to_string(), id],
+            )
             .unwrap();
     }
 }

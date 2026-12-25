@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use rusqlite::{params, params_from_iter, OptionalExtension, ToSql};
+use rusqlite::{params, params_from_iter, ToSql};
 
 use crate::{Pool, Result, Statements};
 
@@ -31,7 +31,6 @@ const FILMS: &str = "items t ON t.id = c.subject_id AND t.kind IN ('movie', 'vid
 const SHOWS: &str = "shows t ON t.id = c.subject_id WHERE c.subject_kind = 'show'";
 
 fn by_ids(pool: &Pool, subjects: &str, ids: &CatalogueIds<'_>) -> Result<Option<String>> {
-    let conn = pool.get()?;
     let asked: [(&str, Option<&dyn ToSql>); 3] = [
         ("tmdb_id", ids.tmdb.as_ref().map(|id| id as &dyn ToSql)),
         ("imdb_id", ids.imdb.as_ref().map(|id| id as &dyn ToSql)),
@@ -45,7 +44,7 @@ fn by_ids(pool: &Pool, subjects: &str, ids: &CatalogueIds<'_>) -> Result<Option<
             "SELECT t.id FROM metadata_core c JOIN {subjects} AND c.{column} = ?1 \
              ORDER BY t.id LIMIT 1"
         );
-        let found: Option<String> = conn.query_row(&sql, [id], |r| r.get(0)).optional()?;
+        let found: Option<String> = pool.optional_value(&sql, [id])?;
         if found.is_some() {
             return Ok(found);
         }
@@ -74,12 +73,11 @@ pub struct EpisodeOf<'a> {
 
 /// The item that holds an episode, a file of several episodes included.
 pub fn episode_item(pool: &Pool, episode: &EpisodeOf<'_>) -> Result<Option<String>> {
-    pool.query_optional(
+    pool.optional_value(
         "SELECT id FROM items WHERE kind = 'episode' AND show_id = ?1 AND season = ?2 \
            AND ?3 BETWEEN episode AND COALESCE(episode_end, episode) \
          ORDER BY episode, id LIMIT 1",
         params![episode.show, episode.season, episode.episode],
-        |r| r.get(0),
     )
 }
 

@@ -150,9 +150,7 @@ mod pool_tests {
 
         {
             let first = pool.get().unwrap();
-            first
-                .query_row("SELECT 1", [], |r| r.get::<_, i64>(0))
-                .unwrap();
+            first.execute_batch("SELECT 1").unwrap();
         }
         assert_eq!(
             pool.idle.lock().unwrap().len(),

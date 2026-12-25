@@ -57,9 +57,8 @@ pub(super) fn row(page: &Page) -> SettingRow {
 /// The region of the owner's locale, the household's country when the admin
 /// chose none. Blocking: it reads the database.
 pub fn owner_region(pool: &Pool) -> Option<String> {
-    let conn = pool.get().ok()?;
-    let locale: Option<String> = conn.query_row(OWNER_LOCALE, [], |r| r.get(0)).ok()?;
-    known(i18n::region(locale.as_deref()?)?)
+    let locale = pool.value::<Option<String>>(OWNER_LOCALE, []).ok()??;
+    known(i18n::region(&locale)?)
 }
 
 #[cfg(test)]

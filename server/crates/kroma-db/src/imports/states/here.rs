@@ -8,7 +8,7 @@ use super::Merged;
 use crate::playback::{
     remove_progress, removed, write_listed, write_progress, write_watched, Stopped,
 };
-use crate::{now_or_blank, Result};
+use crate::{now_or_blank, Result, Statements};
 
 const NEWER_THAN_ANY: i64 = i64::MAX;
 
@@ -81,10 +81,9 @@ fn write(conn: &Connection, title: &Title<'_>, here: &Watching, merged: &Watchin
 }
 
 pub(super) fn exists(conn: &Connection, table: &str, id: &str) -> rusqlite::Result<bool> {
-    conn.query_row(
+    conn.value(
         &format!("SELECT EXISTS (SELECT 1 FROM {table} WHERE id = ?1)"),
         [id],
-        |r| r.get(0),
     )
 }
 

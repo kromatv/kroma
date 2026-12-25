@@ -205,10 +205,9 @@ mod tests {
         assert_eq!(requeue_stage(&p, "probe", 10).unwrap(), 1);
         assert_eq!(row(&p, "probe", "a").0, "pending");
         let sig: Option<String> = p
-            .query_row(
+            .value(
                 "SELECT input_sig FROM pipeline_tasks WHERE subject_id='a'",
                 [],
-                |r| r.get(0),
             )
             .unwrap();
         assert!(sig.is_none());

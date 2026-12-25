@@ -49,8 +49,7 @@ pub(super) fn ended<'a>(
 }
 
 pub(super) fn last_one(p: &Pool, id: &str) -> JobRun {
-    let conn = p.get().unwrap();
-    conn.query_row(
+    p.query_row(
         &format!("SELECT {RUN_COLS} FROM job_runs WHERE id=?1"),
         params![id],
         row_to_run,

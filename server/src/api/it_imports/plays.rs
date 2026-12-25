@@ -17,20 +17,14 @@ fn an_hour_ago() -> i64 {
 }
 
 fn a_film_that_runs_two_hours(t: &TestApp) -> String {
-    let conn = t.state.db.get().unwrap();
-    let film: String = conn
-        .query_row(
-            "SELECT id FROM items WHERE kind = 'movie' ORDER BY id LIMIT 1",
-            [],
-            |r| r.get(0),
+    let a_film = "SELECT id FROM items WHERE kind = 'movie' ORDER BY id LIMIT 1";
+    t.state
+        .db
+        .value(
+            &format!("UPDATE items SET duration_ms = ?1 WHERE id = ({a_film}) RETURNING id"),
+            [TWO_HOURS_MS],
         )
-        .unwrap();
-    conn.execute(
-        "UPDATE items SET duration_ms = CAST(?2 AS INTEGER) WHERE id = ?1",
-        [film.clone(), TWO_HOURS_MS.to_string()],
-    )
-    .unwrap();
-    film
+        .unwrap()
 }
 
 fn an_import_brought_a_play_of(t: &TestApp, film: &str) {

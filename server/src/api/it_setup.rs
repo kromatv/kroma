@@ -37,9 +37,7 @@ async fn ended_early(t: &TestApp, start: &str) -> String {
 }
 
 fn the_owner(t: &TestApp) -> String {
-    let conn = t.state.db.get().unwrap();
-    conn.query_row("SELECT id FROM users", [], |row| row.get(0))
-        .unwrap()
+    t.state.db.value("SELECT id FROM users", []).unwrap()
 }
 
 fn checklist(setup: &Value) -> Vec<&str> {

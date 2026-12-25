@@ -33,14 +33,14 @@ pub fn set_item_vector(pool: &Pool, id: &str, vec: &[f32]) -> Result<()> {
 
 /// Ids that have a stored embedding.
 pub fn item_ids_with_vector(pool: &Pool) -> Result<HashSet<String>> {
-    pool.query_map("SELECT id FROM item_vectors", [], |r| r.get(0))
+    pool.column("SELECT id FROM item_vectors", [])
 }
 
 const VECTOR_COUNT: &str = "SELECT COUNT(*) FROM item_vectors WHERE id=?1";
 
 /// Whether a title has a stored embedding.
 pub fn has_vector(pool: &Pool, id: &str) -> Result<bool> {
-    pool.query_row(VECTOR_COUNT, params![id], |r| r.get(0))
+    pool.value(VECTOR_COUNT, params![id])
 }
 
 /// Delete one title's stored embedding, so a reprocess recomputes it.
@@ -51,11 +51,8 @@ pub fn clear_item_vector(pool: &Pool, id: &str) -> Result<()> {
 /// The stored embedding dimension for one id, or `None` if unset. Cheaper than
 /// [`vector_dims`] when checking a single id.
 pub fn vector_dim(pool: &Pool, id: &str) -> Result<Option<usize>> {
-    let dim: Option<i64> = pool.query_optional(
-        "SELECT dim FROM item_vectors WHERE id=?1",
-        params![id],
-        |r| r.get(0),
-    )?;
+    let dim: Option<i64> =
+        pool.optional_value("SELECT dim FROM item_vectors WHERE id=?1", params![id])?;
     Ok(dim.map(|d| d as usize))
 }
 
@@ -94,7 +91,7 @@ const RECENTLY_WATCHED: &str = "SELECT item_id FROM play_history \
 /// Most-recently-watched distinct item ids for one user (newest first, capped):
 /// the taste window for "For You" and the section generator.
 pub fn recent_watched_ids(pool: &Pool, user_id: &str) -> Result<Vec<String>> {
-    pool.query_map(RECENTLY_WATCHED, params![user_id], |r| r.get(0))
+    pool.column(RECENTLY_WATCHED, params![user_id])
 }
 
 fn vec_to_blob(v: &[f32]) -> Vec<u8> {

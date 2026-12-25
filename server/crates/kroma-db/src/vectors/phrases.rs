@@ -17,10 +17,9 @@ pub struct Phrase<'a> {
 /// The vector kept for `phrase`, `None` when there is none or it was embedded
 /// at another width.
 pub fn phrase_vector(pool: &Pool, phrase: &Phrase) -> Result<Option<Vec<f32>>> {
-    let blob: Option<Vec<u8>> = pool.query_optional(
+    let blob: Option<Vec<u8>> = pool.optional_value(
         "SELECT vec FROM phrase_vectors WHERE module = ?1 AND phrase = ?2 AND dim = ?3",
         params![phrase.module, phrase.text, phrase.dim as i64],
-        |r| r.get(0),
     )?;
     Ok(blob.as_deref().map(blob_to_vec))
 }

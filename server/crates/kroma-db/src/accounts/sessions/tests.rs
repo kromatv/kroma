@@ -82,11 +82,7 @@ fn renewing_stamps_the_account_and_relabels_the_device_beside_the_new_session() 
         .unwrap();
     assert!(account.last_seen.is_some());
     let left: i64 = p
-        .query_row(
-            "SELECT COUNT(*) FROM sessions WHERE token = 'expired'",
-            [],
-            |r| r.get(0),
-        )
+        .value("SELECT COUNT(*) FROM sessions WHERE token = 'expired'", [])
         .unwrap();
     assert_eq!(left, 0);
 }

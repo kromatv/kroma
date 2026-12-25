@@ -127,7 +127,7 @@ fn permissions_json(permissions: &[Permission]) -> String {
 }
 
 pub fn user_count(pool: &Pool) -> Result<i64> {
-    pool.query_row("SELECT COUNT(*) FROM users", [], |r| r.get(0))
+    pool.value("SELECT COUNT(*) FROM users", [])
 }
 
 const BY_EMAIL: &str = "SELECT id,email,username,avatar_url,created_at,permissions,language,(pin_hash IS NOT NULL),audio_language,subtitle_language,libraries,password_hash FROM users WHERE email = ?1";

@@ -30,14 +30,15 @@ fn clip() -> Vec<u8> {
 
 fn measured(t: &TestApp, item: &str, seconds: i64, hdr: bool) {
     let track = r#"[{"index":0,"codec":"ac3","default":true}]"#;
-    let conn = t.state.db.get().unwrap();
-    conn.execute(
-        "UPDATE files SET probed = 1, duration_ms = ?2, v_codec = 'h264', v_width = 128, \
+    t.state
+        .db
+        .execute(
+            "UPDATE files SET probed = 1, duration_ms = ?2, v_codec = 'h264', v_width = 128, \
          v_height = 72, v_hdr = ?3, a_codec = 'ac3', audio_tracks = ?4, subtitles = '[]' \
          WHERE item_id = ?1",
-        rusqlite::params![item, seconds * 1000, hdr, track],
-    )
-    .unwrap();
+            rusqlite::params![item, seconds * 1000, hdr, track],
+        )
+        .unwrap();
 }
 
 fn playable(t: &TestApp) -> String {

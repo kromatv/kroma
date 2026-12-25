@@ -42,8 +42,10 @@ fn a_second_import_drafts_no_second_invitation() {
     let house = household();
     let account = account_of(&house.bring(&ben()));
     let drafted = |house: &Household| -> String {
-        let conn = house.state.db.get().unwrap();
-        conn.query_row("SELECT group_concat(token) FROM invites", [], |r| r.get(0))
+        house
+            .state
+            .db
+            .value("SELECT group_concat(token) FROM invites", [])
             .unwrap()
     };
     let first = drafted(&house);

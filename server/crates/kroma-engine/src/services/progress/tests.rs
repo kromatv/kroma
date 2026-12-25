@@ -64,7 +64,7 @@ impl World {
     }
 
     fn number(&self, sql: &str) -> Option<i64> {
-        self.pool.query_row(sql, [], |r| r.get(0)).unwrap()
+        self.pool.value(sql, []).unwrap()
     }
 
     fn run(&self, sql: &str) {

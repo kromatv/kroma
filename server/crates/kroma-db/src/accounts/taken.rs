@@ -3,7 +3,7 @@
 use anyhow::Result;
 use rusqlite::{params, Connection};
 
-use crate::Pool;
+use crate::{Pool, Statements};
 
 /// Checks the username column (case-sensitive, as username login resolves) AND
 /// the email column (case-insensitive): a username equal to someone's email
@@ -25,11 +25,10 @@ pub(super) fn name_in_use(
     username: &str,
     exclude_id: Option<&str>,
 ) -> rusqlite::Result<bool> {
-    conn.query_row(
+    conn.value(
         "SELECT EXISTS(SELECT 1 FROM users \
          WHERE (username = ?1 OR email = ?1 COLLATE NOCASE) AND (?2 IS NULL OR id <> ?2))",
         params![username, exclude_id],
-        |r| r.get(0),
     )
 }
 
@@ -38,10 +37,9 @@ pub(super) fn address_in_use(
     email: &str,
     exclude_id: Option<&str>,
 ) -> rusqlite::Result<bool> {
-    conn.query_row(
+    conn.value(
         "SELECT EXISTS(SELECT 1 FROM users WHERE email = ?1 AND (?2 IS NULL OR id <> ?2))",
         params![email, exclude_id],
-        |r| r.get(0),
     )
 }
 

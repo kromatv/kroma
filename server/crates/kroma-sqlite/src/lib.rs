@@ -23,6 +23,7 @@ mod own_file;
 #[cfg(not(target_family = "wasm"))]
 mod private;
 mod pool;
+mod statements;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 
@@ -41,6 +42,7 @@ pub use open::{apply_migrations, migrate_store, migrate_store_sql, open, open_wi
 #[cfg(not(target_family = "wasm"))]
 pub use own_file::{journal_of, module_databases_dir, open_owned, refuse_unowned, JOURNALS};
 pub use pool::{Generation, Pool, PoolInner, PooledConn};
+pub use statements::{placeholders, Statements, IN_CHUNK};
 
 pub const MODULE_DATABASES_DIR: &str = "databases";
 

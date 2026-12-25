@@ -155,7 +155,7 @@ mod tests {
     fn gap_rows(state: &crate::state::SharedState) -> i64 {
         state
             .db
-            .query_row("SELECT COUNT(*) FROM library_gaps", [], |r| r.get(0))
+            .value("SELECT COUNT(*) FROM library_gaps", [])
             .unwrap()
     }
 

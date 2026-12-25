@@ -62,7 +62,7 @@ const TRENDING: &str = "SELECT COALESCE(i.show_id, ph.item_id) AS ent_id, \
 /// jump could otherwise make it negative (SQLite would shift the other way and
 /// divide by zero) or overflow a 64-bit shift.
 pub fn trending_ids(pool: &Pool, n: usize) -> Result<Vec<String>> {
-    pool.query_map(TRENDING, params![n as i64], |r| r.get(0))
+    pool.column(TRENDING, params![n as i64])
 }
 
 const NEWEST_TITLES: &str = "SELECT id FROM items WHERE kind != 'episode' \
@@ -70,7 +70,7 @@ const NEWEST_TITLES: &str = "SELECT id FROM items WHERE kind != 'episode' \
 
 /// Most-recently-added movie ids (episodes excluded rows are movie/show level).
 pub fn recently_added_ids(pool: &Pool, n: usize) -> Result<Vec<String>> {
-    pool.query_map(NEWEST_TITLES, params![n as i64], |r| r.get(0))
+    pool.column(NEWEST_TITLES, params![n as i64])
 }
 
 #[cfg(test)]
@@ -82,16 +82,13 @@ mod tests {
     #[test]
     fn recently_added_and_trending() {
         let p = seeded();
-        {
-            let conn = p.get().unwrap();
-            for (id, item) in [("p1", "c1"), ("p2", "c1"), ("p3", "c2")] {
-                conn.execute(
-                    "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
-                     VALUES (?1,'u1',?2,'movie','T',0,strftime('%s','now'))",
-                    params![id, item],
-                )
-                .unwrap();
-            }
+        for (id, item) in [("p1", "c1"), ("p2", "c1"), ("p3", "c2")] {
+            p.execute(
+                "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
+                 VALUES (?1,'u1',?2,'movie','T',0,strftime('%s','now'))",
+                params![id, item],
+            )
+            .unwrap();
         }
         let recent = recently_added_ids(&p, 10).unwrap();
         assert!(!recent.contains(&"e1".to_string())); // episodes excluded
@@ -104,10 +101,9 @@ mod tests {
         let p = seeded();
         let day = 86_400i64;
         {
-            let conn = p.get().unwrap();
             let play = |item: &str, ago: i64| {
                 let id = format!("ph-{item}-{ago}-{}", SEQ.fetch_add(1, Ordering::Relaxed));
-                conn.execute(
+                p.execute(
                     "INSERT INTO play_history (id,user_id,item_id,kind,title,started_at,ended_at) \
                      VALUES (?1,'u1',?2,'movie','T',0,strftime('%s','now') - ?3)",
                     params![id, item, ago],

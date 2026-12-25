@@ -293,10 +293,7 @@ mod tests {
 
         process(&ctx, "shw-2#1").unwrap();
 
-        let markers: i64 = state
-            .db
-            .query_row("SELECT COUNT(*) FROM markers", [], |r| r.get(0))
-            .unwrap();
+        let markers: i64 = state.db.value("SELECT COUNT(*) FROM markers", []).unwrap();
         assert_eq!(markers, 0, "a single unreadable episode yields no marker");
     }
 }

@@ -51,7 +51,7 @@ pub fn fresh_shows(pool: &Pool, since: i64, n: usize) -> Result<Vec<FreshShow>> 
 
 /// Show ids by when their first episode arrived, newest first.
 pub fn recently_added_show_ids(pool: &Pool, n: usize) -> Result<Vec<String>> {
-    pool.query_map(FIRST_ARRIVED, params![n as i64], |r| r.get(0))
+    pool.column(FIRST_ARRIVED, params![n as i64])
 }
 
 #[cfg(test)]

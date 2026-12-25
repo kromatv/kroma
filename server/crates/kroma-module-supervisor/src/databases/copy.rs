@@ -7,6 +7,7 @@ use anyhow::{ensure, Context};
 
 use super::is_database_name;
 use crate::private_folder::private_folder;
+use kroma_sqlite::Statements;
 
 const HEADER: &[u8; 16] = b"SQLite format 3\0";
 const CARRIED: [&str; 2] = ["-wal", "-journal"];
@@ -102,7 +103,7 @@ fn carry(mut source: File, to: &Path) -> anyhow::Result<()> {
 fn settle(copy: &Path) -> anyhow::Result<()> {
     let conn = kroma_sqlite::open_owned(copy)?;
     conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
-    let verdict: String = conn.query_row("PRAGMA quick_check", [], |row| row.get(0))?;
+    let verdict: String = conn.value("PRAGMA quick_check", [])?;
     ensure!(
         verdict == "ok",
         "{} does not read back whole: {verdict}",
