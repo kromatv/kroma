@@ -8,13 +8,8 @@ use crate::model::{MediaRequest, RequestStatus};
 use crate::tmdb::{test_override, Reader};
 
 /// The notification a request's transition raises, through `state`'s own delivery.
-pub fn notify_requester<S: HostStorage>(
-    state: &S,
-    req: &MediaRequest,
-    status: RequestStatus,
-    link: &str,
-) {
-    crate::lifecycle::notify_requester(state, req, status, link);
+pub fn notify_requester<S: HostStorage>(state: &S, req: &MediaRequest, status: RequestStatus) {
+    crate::lifecycle::notify_requester(state, req, status);
 }
 
 /// TMDB as a test reads it, in `language`.

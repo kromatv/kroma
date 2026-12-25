@@ -8,7 +8,7 @@ use kroma_primitives::now_ms;
 use crate::db;
 use crate::model::{MediaRequest, RequestKind, RequestStatus};
 
-use super::notify::{notify_requester, publish, request_link};
+use super::notify::{notify_requester, publish};
 use super::today_ymd;
 
 #[cfg(test)]
@@ -119,8 +119,7 @@ fn reach<S: HostStorage>(
 ) -> Result<RequestStatus> {
     if status != req.status {
         db::set_request_status(state.db(), &req.id, status, None, None, now_ms())?;
-        let link = request_link(state, req);
-        notify_requester(state, req, status, &link);
+        notify_requester(state, req, status);
     }
     Ok(status)
 }

@@ -6,40 +6,40 @@ use rusqlite::{Connection, Row, params};
 use crate::{Pool, Statements};
 use kroma_domain::{CalendarEntry, RequestKind};
 
-/// Replace one show's library-scan gaps (aired TMDB episodes not on disk) in one
-/// transaction. `rows` = (season, episode, air_date); empty clears the show.
-pub fn replace_show_gaps(
-    pool: &Pool,
-    show_id: &str,
-    tmdb_id: u64,
-    title: &str,
-    poster_url: Option<&str>,
-    rows: &[(u32, u32, Option<String>)],
-    now_ms: i64,
-) -> Result<()> {
+/// The aired episodes one show on disk is missing.
+pub struct ShowGaps<'a> {
+    pub show_id: &'a str,
+    pub tmdb_id: u64,
+    pub title: &'a str,
+    pub poster_url: Option<&'a str>,
+    /// Each as (season, episode, air date).
+    pub episodes: &'a [(u32, u32, Option<String>)],
+}
+
+/// Replace one show's library-scan gaps in one transaction; no episode clears
+/// the show.
+pub fn replace_show_gaps(pool: &Pool, gaps: &ShowGaps<'_>, now_ms: i64) -> Result<()> {
     let mut conn = pool.get()?;
     let tx = conn.transaction()?;
     tx.execute(
         "DELETE FROM library_gaps WHERE show_id = ?1",
-        params![show_id],
+        params![gaps.show_id],
     )?;
-    {
-        let mut stmt = tx.prepare(
+    for (season, episode, air_date) in gaps.episodes {
+        tx.execute(
             "INSERT INTO library_gaps (show_id, tmdb_id, title, poster_url, season, episode, air_date, detected_at) \
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-        )?;
-        for (season, episode, air_date) in rows {
-            stmt.execute(params![
-                show_id,
-                tmdb_id as i64,
-                title,
-                poster_url,
+            params![
+                gaps.show_id,
+                gaps.tmdb_id as i64,
+                gaps.title,
+                gaps.poster_url,
                 season,
                 episode,
                 air_date,
                 now_ms
-            ])?;
-        }
+            ],
+        )?;
     }
     tx.commit()?;
     Ok(())
@@ -97,15 +97,35 @@ mod tests {
         rows.into_iter().map(|(_, entry)| entry).collect()
     }
 
+    type Episodes<'a> = &'a [(u32, u32, Option<String>)];
+
+    fn missing<'a>(
+        show_id: &'a str,
+        (tmdb_id, title): (u64, &'a str),
+        episodes: Episodes<'a>,
+    ) -> ShowGaps<'a> {
+        ShowGaps {
+            show_id,
+            tmdb_id,
+            title,
+            poster_url: None,
+            episodes,
+        }
+    }
+
+    fn found(pool: &Pool, gaps: ShowGaps<'_>) {
+        replace_show_gaps(pool, &gaps, 1).unwrap();
+    }
+
     #[test]
     fn replace_show_gaps_rewrites_only_that_show() {
         let p = pool();
         seed_show(&p, "s1");
         seed_show(&p, "s2");
-        replace_show_gaps(&p, "s1", 1, "Alpha", None, &[gap(1, 1, "2020-01-01")], 1).unwrap();
-        replace_show_gaps(&p, "s2", 2, "Beta", None, &[gap(1, 1, "2020-01-01")], 1).unwrap();
+        found(&p, missing("s1", (1, "Alpha"), &[gap(1, 1, "2020-01-01")]));
+        found(&p, missing("s2", (2, "Beta"), &[gap(1, 1, "2020-01-01")]));
 
-        replace_show_gaps(&p, "s1", 1, "Alpha", None, &[gap(2, 5, "2021-02-02")], 2).unwrap();
+        found(&p, missing("s1", (1, "Alpha"), &[gap(2, 5, "2021-02-02")]));
         let conn = p.get().unwrap();
         let rows = entries(library_gaps_list(&conn, 50).unwrap());
         assert_eq!(rows.len(), 2);
@@ -118,8 +138,8 @@ mod tests {
     fn replace_show_gaps_with_no_rows_clears_a_now_complete_show() {
         let p = pool();
         seed_show(&p, "s1");
-        replace_show_gaps(&p, "s1", 1, "Alpha", None, &[gap(1, 1, "2020-01-01")], 1).unwrap();
-        replace_show_gaps(&p, "s1", 1, "Alpha", None, &[], 2).unwrap();
+        found(&p, missing("s1", (1, "Alpha"), &[gap(1, 1, "2020-01-01")]));
+        found(&p, missing("s1", (1, "Alpha"), &[]));
         assert!(library_gaps_list(&p.get().unwrap(), 50).unwrap().is_empty());
     }
 
@@ -127,16 +147,12 @@ mod tests {
     fn library_gaps_list_reports_gaps_as_unrequested_missing_rows() {
         let p = pool();
         seed_show(&p, "s1");
-        replace_show_gaps(
-            &p,
-            "s1",
-            42,
-            "Alpha",
-            Some("/p.jpg"),
-            &[gap(1, 3, "2020-01-01")],
-            1,
-        )
-        .unwrap();
+        let third = [gap(1, 3, "2020-01-01")];
+        let gaps = ShowGaps {
+            poster_url: Some("/p.jpg"),
+            ..missing("s1", (42, "Alpha"), &third)
+        };
+        found(&p, gaps);
 
         let rows = library_gaps_list(&p.get().unwrap(), 50).unwrap();
         assert_eq!(rows.len(), 1);
@@ -153,7 +169,7 @@ mod tests {
     fn library_gaps_list_hides_a_show_that_already_has_an_open_request() {
         let p = pool();
         seed_show(&p, "s1");
-        replace_show_gaps(&p, "s1", 42, "Alpha", None, &[gap(1, 1, "2020-01-01")], 1).unwrap();
+        found(&p, missing("s1", (42, "Alpha"), &[gap(1, 1, "2020-01-01")]));
         insert_request(&p, &new_req("r1", RequestKind::Show, 42, None), 1).unwrap();
 
         assert!(library_gaps_list(&p.get().unwrap(), 50).unwrap().is_empty());
@@ -163,7 +179,7 @@ mod tests {
     fn library_gaps_list_shows_a_gap_again_once_its_request_is_denied() {
         let p = pool();
         seed_show(&p, "s1");
-        replace_show_gaps(&p, "s1", 42, "Alpha", None, &[gap(1, 1, "2020-01-01")], 1).unwrap();
+        found(&p, missing("s1", (42, "Alpha"), &[gap(1, 1, "2020-01-01")]));
         insert_request(&p, &new_req("r1", RequestKind::Show, 42, None), 1).unwrap();
         assert!(library_gaps_list(&p.get().unwrap(), 50).unwrap().is_empty());
 
@@ -175,7 +191,7 @@ mod tests {
     fn library_gaps_list_ignores_a_movie_request_for_the_same_tmdb_id() {
         let p = pool();
         seed_show(&p, "s1");
-        replace_show_gaps(&p, "s1", 42, "Alpha", None, &[gap(1, 1, "2020-01-01")], 1).unwrap();
+        found(&p, missing("s1", (42, "Alpha"), &[gap(1, 1, "2020-01-01")]));
         insert_request(&p, &new_req("r1", RequestKind::Movie, 42, None), 1).unwrap();
         assert_eq!(library_gaps_list(&p.get().unwrap(), 50).unwrap().len(), 1);
     }
@@ -185,17 +201,15 @@ mod tests {
         let p = pool();
         seed_show(&p, "s1");
         seed_show(&p, "s2");
-        replace_show_gaps(&p, "s2", 2, "Beta", None, &[gap(1, 1, "2020-01-01")], 1).unwrap();
-        replace_show_gaps(
+        found(&p, missing("s2", (2, "Beta"), &[gap(1, 1, "2020-01-01")]));
+        found(
             &p,
-            "s1",
-            1,
-            "Alpha",
-            None,
-            &[gap(2, 1, "2020-01-01"), gap(1, 2, "2020-01-01")],
-            1,
-        )
-        .unwrap();
+            missing(
+                "s1",
+                (1, "Alpha"),
+                &[gap(2, 1, "2020-01-01"), gap(1, 2, "2020-01-01")],
+            ),
+        );
 
         let conn = p.get().unwrap();
         let rows = entries(library_gaps_list(&conn, 50).unwrap());

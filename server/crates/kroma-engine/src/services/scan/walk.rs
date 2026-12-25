@@ -34,64 +34,73 @@ pub(super) fn scan_root<S>(
     lib: &mut LibraryWalk<'_>,
     batches: &mut Batches<'_, S>,
 ) -> Result<usize, S> {
-    let lib_name = root
-        .file_name()
-        .and_then(std::ffi::OsStr::to_str)
-        .unwrap_or("library")
-        .to_string();
     let added_at = now_iso8601();
 
     // Resolve the root once (cheap, single syscall) so file abs-paths are stable
     // without a per-file `canonicalize()` (which is very slow over SMB).
     let abs_root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
 
-    // jwalk reads the directories and stats the files on its own pool, so the round trips of a
-    // network share overlap.
+    let mut left_out = LeftOut::default();
     let descent = Descent::new(root, &abs_root, lib.found.beside.clone());
-    let walk = WalkDirGeneric::<((), FileMeta)>::new(root)
-        .follow_links(true)
-        .skip_hidden(false)
-        .parallelism(Parallelism::RayonNewPool(walk_threads()))
-        .process_read_dir(move |_depth, _path, _state, children| {
-            prepare_children(&descent, children);
-        });
-
-    let mut unreadable = Skipped::default();
-    let mut unplaced = Skipped::default();
-    for result in walk {
+    for result in descended(descent, root) {
         if batches.due() {
             batches.close(&lib.library(), lib.found)?;
         }
-        let entry = match result {
-            Ok(entry) => entry,
-            Err(err) => {
-                unreadable.note(err.path().unwrap_or(root));
-                debug!("skipping an unreadable entry: {err}");
-                continue;
-            }
+        let Some(entry) = left_out.read(result, root) else {
+            continue;
         };
         let Some(seen) = video_file(root, &abs_root, &entry) else {
             continue;
         };
         let path = entry.path();
-        let Some(parsed) = lib.parse(root, &path) else {
-            unplaced.note(&path);
-            continue;
-        };
-        batches.note(lib.index(parsed, &added_at, seen));
-
-        debug!("indexed file under {}", lib_name);
+        match lib.parse(root, &path) {
+            Some(parsed) => batches.note(lib.index(parsed, &added_at, seen)),
+            None => left_out.unplaced.note(&path),
+        }
     }
 
-    unreadable.warn(
-        root,
-        "entries skipped: a symlink whose target is not mounted reads as missing",
-    );
-    unplaced.warn(
-        root,
-        "files left out: a Series library holds episodes, and these names carry no episode number",
-    );
-    Ok(unreadable.count)
+    left_out.warn(root);
+    Ok(left_out.unreadable.count)
+}
+
+// jwalk reads the directories and stats the files on its own pool, so the round trips of a
+// network share overlap.
+fn descended(descent: Descent, root: &Path) -> WalkDirGeneric<((), FileMeta)> {
+    WalkDirGeneric::new(root)
+        .follow_links(true)
+        .skip_hidden(false)
+        .parallelism(Parallelism::RayonNewPool(walk_threads()))
+        .process_read_dir(move |_depth, _path, _state, children| {
+            prepare_children(&descent, children);
+        })
+}
+
+#[derive(Default)]
+struct LeftOut {
+    unreadable: Skipped,
+    unplaced: Skipped,
+}
+
+impl LeftOut {
+    fn read(&mut self, entry: jwalk::Result<WalkEntry>, root: &Path) -> Option<WalkEntry> {
+        entry
+            .inspect_err(|err| {
+                self.unreadable.note(err.path().unwrap_or(root));
+                debug!("skipping an unreadable entry: {err}");
+            })
+            .ok()
+    }
+
+    fn warn(&self, root: &Path) {
+        self.unreadable.warn(
+            root,
+            "entries skipped: a symlink whose target is not mounted reads as missing",
+        );
+        self.unplaced.warn(
+            root,
+            "files left out: a Series library holds episodes, and these names carry no episode number",
+        );
+    }
 }
 
 #[derive(Default)]

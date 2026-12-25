@@ -2,7 +2,9 @@
 //! elsewhere) and enforces the `cacheLimit` budget on the poster/backdrop
 //! image cache, evicting oldest-first.
 
-use std::path::Path;
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use super::prelude::*;
 use crate::infra::folder_usage::FolderUsage;
@@ -55,6 +57,33 @@ fn enforce_image_limit(ctx: &JobContext, images: &Path) {
         return;
     };
 
+    let enough = |left: u64| left <= limit || ctx.cancelled();
+    let (left, removed) = trim(oldest_first(images, &protected), used, enough);
+    ctx.info(format!(
+        "image cache over limit ({} > {}): removed {removed} files, {} left",
+        human_bytes(used),
+        human_bytes(limit),
+        human_bytes(left),
+    ));
+}
+
+type Aged = (SystemTime, u64, PathBuf);
+
+fn trim(files: Vec<Aged>, used: u64, enough: impl Fn(u64) -> bool) -> (u64, usize) {
+    let (mut left, mut removed) = (used, 0);
+    for (_, size, path) in files {
+        if enough(left) {
+            break;
+        }
+        if std::fs::remove_file(&path).is_ok() {
+            left = left.saturating_sub(size);
+            removed += 1;
+        }
+    }
+    (left, removed)
+}
+
+fn oldest_first(images: &Path, protected: &HashSet<String>) -> Vec<Aged> {
     let mut files: Vec<_> = walkdir::WalkDir::new(images)
         .into_iter()
         .filter_map(std::result::Result::ok)
@@ -66,23 +95,7 @@ fn enforce_image_limit(ctx: &JobContext, images: &Path) {
         })
         .collect();
     files.sort();
-
-    let (mut remaining, mut removed) = (used, 0);
-    for (_, size, path) in files {
-        if remaining <= limit || ctx.cancelled() {
-            break;
-        }
-        if std::fs::remove_file(&path).is_ok() {
-            remaining = remaining.saturating_sub(size);
-            removed += 1;
-        }
-    }
-    ctx.info(format!(
-        "image cache over limit ({} > {}): removed {removed} files, {} left",
-        human_bytes(used),
-        human_bytes(limit),
-        human_bytes(remaining),
-    ));
+    files
 }
 
 fn human_bytes(bytes: u64) -> String {
@@ -148,7 +161,7 @@ mod tests {
     fn names(dir: &std::path::Path) -> Vec<String> {
         let mut v: Vec<String> = std::fs::read_dir(dir)
             .unwrap()
-            .filter_map(|e| e.ok())
+            .filter_map(Result::ok)
             .filter(|e| e.file_type().map(|t| t.is_file()).unwrap_or(false))
             .map(|e| e.file_name().to_string_lossy().into_owned())
             .collect();
