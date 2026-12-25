@@ -5537,7 +5537,7 @@
     "status": "AGREED",
     "text": "What is missing stays true in both directions: a file that lands makes",
     "file": "docs/spec/library/monitoring.md",
-    "line": 109
+    "line": 112
   },
   {
     "id": "LIB-66",
@@ -5547,7 +5547,7 @@
     "status": "AGREED",
     "text": "A unit goes back to missing only after it has been without its file for",
     "file": "docs/spec/library/monitoring.md",
-    "line": 114
+    "line": 117
   },
   {
     "id": "LIB-67",
@@ -5557,7 +5557,7 @@
     "status": "AGREED",
     "text": "When more monitored units lose their file in one pass than 20, or than a",
     "file": "docs/spec/library/monitoring.md",
-    "line": 118
+    "line": 121
   },
   {
     "id": "LIB-68",
@@ -5567,7 +5567,7 @@
     "status": "AGREED",
     "text": "A file holding several episodes answers for every episode in it, in the",
     "file": "docs/spec/library/monitoring.md",
-    "line": 123
+    "line": 126
   },
   {
     "id": "LIB-69",
@@ -5637,7 +5637,7 @@
     "status": "AGREED",
     "text": "What is still coming is the missing list read forwards: a monitored",
     "file": "docs/spec/library/monitoring.md",
-    "line": 126
+    "line": 129
   },
   {
     "id": "LIB-76",
@@ -6108,6 +6108,16 @@
     "text": "A title is compared over all of its letters, whatever script it is",
     "file": "docs/spec/library/README.md",
     "line": 183
+  },
+  {
+    "id": "LIB-123",
+    "domain": "LIB",
+    "space": "library",
+    "number": 123,
+    "status": "AGREED",
+    "text": "A monitored title reads as complete only when the library holds something",
+    "file": "docs/spec/library/monitoring.md",
+    "line": 109
   },
   {
     "id": "MEDIA-1",

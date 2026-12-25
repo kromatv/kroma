@@ -88,6 +88,7 @@
   "monitoring.noSeasons": "Keine Staffel bekannt",
   "monitoring.noTmdbMatch": "Keine TMDB-Zuordnung, daher nicht überwachbar",
   "monitoring.notMonitored": "Dieser Titel wird nicht überwacht",
+  "monitoring.notOut": "Noch nicht erschienen",
   "monitoring.onDiskCount": "{count} vorhanden",
   "monitoring.openInLibrary": "In der Bibliothek öffnen",
   "monitoring.preset": "Überwachte Folgen",

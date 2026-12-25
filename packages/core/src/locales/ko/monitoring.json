@@ -83,6 +83,7 @@
   "monitoring.noSeasons": "알려진 시즌 없음",
   "monitoring.noTmdbMatch": "TMDB에서 일치하는 항목이 없어 팔로우할 수 없습니다",
   "monitoring.notMonitored": "이 작품은 모니터링하지 않습니다",
+  "monitoring.notOut": "공개 예정",
   "monitoring.onDiskCount": "디스크에 {count}개",
   "monitoring.openInLibrary": "라이브러리에서 열기",
   "monitoring.preset": "모니터링할 에피소드",

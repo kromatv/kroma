@@ -1,5 +1,5 @@
 import type { VideoTrack } from '@kromatv/client/media';
-import type { TitleRef } from '@kromatv/client/monitoring';
+import type { LibraryTitle, TitleRef } from '@kromatv/client/monitoring';
 import type { LedgerEpisode, LedgerSeason, RequestKind } from '@kromatv/client/requests';
 import { codecLabel } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
@@ -101,6 +101,32 @@ export function searchCandidates(
 
 export function airStatusKey(status: string | null): MessageKey | null {
   return status === null ? null : (AIR_STATUS_KEYS[status] ?? null);
+}
+
+type TitleStanding = 'missing' | 'grabbed' | 'notOut' | 'complete';
+
+type TitleTally = Pick<
+  LibraryTitle,
+  'monitored' | 'monitoredUnits' | 'available' | 'missing' | 'grabbed' | 'onDisk'
+>;
+
+/** Where a followed title stands, its gaps first. Complete needs something on
+ * disk: a title whose every unit is still ahead has no gap and no file. Null
+ * when there is nothing to say of it. */
+export function titleStanding(row: TitleTally): TitleStanding | null {
+  if (row.missing > 0) {
+    return 'missing';
+  }
+  if (row.grabbed > 0) {
+    return 'grabbed';
+  }
+  if (!row.monitored) {
+    return null;
+  }
+  if (row.monitoredUnits === 0) {
+    return row.onDisk > 0 ? 'complete' : null;
+  }
+  return row.available > 0 ? 'complete' : 'notOut';
 }
 
 type SeasonTally = Pick<LedgerSeason, 'season' | 'episodeCount' | 'requested' | 'onDisk'>;
